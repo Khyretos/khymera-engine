@@ -89,6 +89,10 @@ public:
     virtual void setOverlapAllowed(float metres) = 0;
     // RigidWorld::overlapAllowed: what it does is written there (khy/RigidWorld.h).
     virtual float overlapAllowed() const = 0;
+    // RigidWorld::setCrumbsTouchCrumbs: what it does is written there (khy/RigidWorld.h).
+    virtual void setCrumbsTouchCrumbs(bool touch) = 0;
+    // RigidWorld::crumbsTouchCrumbs: what it does is written there (khy/RigidWorld.h).
+    virtual bool crumbsTouchCrumbs() const = 0;
     // RigidWorld::setSolverRounds: what it does is written there (khy/RigidWorld.h).
     virtual void setSolverRounds(int speed, int push) = 0;
     // RigidWorld::solverSpeedRounds: what it does is written there (khy/RigidWorld.h).
@@ -428,6 +432,8 @@ inline auto RigidWorld::remove(std::span<const BodyId> bodies) -> void { return 
 inline auto RigidWorld::bodyCount() const -> size_t { return m->bodyCount(); }
 inline auto RigidWorld::setOverlapAllowed(float metres) -> void { return m->setOverlapAllowed(metres); }
 inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllowed(); }
+inline auto RigidWorld::setCrumbsTouchCrumbs(bool touch) -> void { return m->setCrumbsTouchCrumbs(touch); }
+inline auto RigidWorld::crumbsTouchCrumbs() const -> bool { return m->crumbsTouchCrumbs(); }
 inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { return m->setSolverRounds(speed, push); }
 inline auto RigidWorld::solverSpeedRounds() const -> int { return m->solverSpeedRounds(); }
 inline auto RigidWorld::setStepsPerFrame(int steps) -> void { return m->setStepsPerFrame(steps); }

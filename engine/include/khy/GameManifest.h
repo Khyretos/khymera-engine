@@ -61,6 +61,9 @@ struct GameManifest {
     // "physics": {"terrainCollision": false}; Game settings > Breaking, G389). Read at the start. True: players, cars and
     // Jolt pieces stand on the ground; FEMFX pieces fall as before either way (the ground isn't mirrored into FEMFX).
     bool terrainCollision = true;
+    // Whether rubble touches rubble (game.json "physics": {"crumbsTouchCrumbs": false}; RigidWorld::setCrumbsTouchCrumbs),
+    // set in the editor's Game settings > Breaking (G470). True, the engine's own: crumbs pile on crumbs.
+    bool crumbsTouchCrumbs = true;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

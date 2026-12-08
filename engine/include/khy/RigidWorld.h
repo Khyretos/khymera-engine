@@ -125,7 +125,8 @@ public:
         float spinLoss = -1.0f;
         uint32_t material = 0;               // game-defined id, reported in contacts (sounds, effects)
         bool clothOnly = false;              // seen only by cloth: a moving mannequin's arms, a cape's body proxy
-        bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris, but
+        bool debris = false;                 // falling rubble (not Static): lands on the level, bodies and other debris (unless
+                                             // Settings::crumbsTouchCrumbs is off), but
                                              // characters pass through it and rays and overlap queries don't see it
         // Mesh / ConvexHull / DistanceMap / Automatic only: a name for these points (a model, "farm/SM_Fence_01"). The first body with a key
         // builds its shape; later bodies with the same key reuse it and ignore their own points, so a prop placed
@@ -185,6 +186,11 @@ public:
         // with a joint is never held. Off by default: a trial (research/contact-theory.md, section 43).
         // KHY_STILL_PARTS_REST=0/1 overrides it.
         bool stillPartsRest = false;
+        // Whether rubble (debris bodies: crumbs, and single pieces thrown fast until they land) touches other rubble.
+        // Off: crumbs pass through crumbs, so a heap of them costs no pairs among themselves; they still land on the
+        // floor and on solid pieces as before. On by default (G470); games turn it off in
+        // game.json "physics": {"crumbsTouchCrumbs": false} (Game settings > Breaking). KHY_CRUMBS_TOUCH_CRUMBS=0/1 wins.
+        bool crumbsTouchCrumbs = true;
         float stillPartsRestAfter = 0.5f; // s a body is still before it is held
         // A body pressed into another deeper than overlapAllowed plus this is not held yet: it is still being pushed
         // out, and held now the overlap would stay. Smaller: fewer overlaps left, less saved (pile of 600 exact
@@ -331,6 +337,11 @@ public:
     void setOverlapAllowed(float metres);
     // How far bodies may sink into each other before they are pushed apart, in metres.
     float overlapAllowed() const;
+    // Settings::crumbsTouchCrumbs while the world runs: whether rubble touches rubble. Pairs already touching keep
+    // touching until they part; new pairs follow it from the next step.
+    void setCrumbsTouchCrumbs(bool touch);
+    // Whether rubble touches rubble now (KHY_CRUMBS_TOUCH_CRUMBS wins over what was set).
+    bool crumbsTouchCrumbs() const;
     // Settings::solverSpeedRounds and solverPushRounds while the world runs: the rounds the solver takes each step
     // (speed 2 to 64, push 1 to 32; Jolt's own are 10 and 2; 0 leaves that one as it is). Six push rounds freed the
     // pieces jammed 50 to 95 mm into each other in a wreck at no measurable cost (research/contact-theory.md,
@@ -843,6 +854,8 @@ public:
     struct StepParts {
         double charactersMs = 0.0, updateMs = 0.0, vehiclesMs = 0.0;
         size_t characters = 0, awakeBodies = 0;
+        // Body pairs that touched, a collision step (G470/G471: what a heap costs), and bodies held still.
+        size_t touchingPairs = 0, heldBodies = 0;
     };
     // Where the last step spent its time, part by part.
     StepParts lastStepParts() const;

@@ -174,6 +174,16 @@ TEST_F(GameManifestTest, TheGroundCollidesUnlessTheGameSaysNot) {
     EXPECT_TRUE(khy::loadGameManifest(root.string()).terrainCollision); // not a true/false: not said
 }
 
+// G470: rubble touches rubble unless game.json says not (Game settings > Physics).
+TEST_F(GameManifestTest, CrumbsTouchCrumbsUnlessTheGameSaysNot) {
+    writeGameJson(R"({"id": "com.test.p", "title": "P"})");
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).crumbsTouchCrumbs);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"crumbsTouchCrumbs": false}})");
+    EXPECT_FALSE(khy::loadGameManifest(root.string()).crumbsTouchCrumbs);
+    writeGameJson(R"({"id": "com.test.p", "title": "P", "physics": {"crumbsTouchCrumbs": 0}})");
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).crumbsTouchCrumbs); // not a true/false: not said
+}
+
 TEST_F(GameManifestTest, LayersAndThePairsThatNeverTouch) {
     writeGameJson(R"({ "id": "com.test.layers", "title": "L", "collisionLayers": ["Default", "Player", "Walls", "Debris"], "layerPairsOff": [["Debris", "Player"], ["bad"]] })");
     const khy::GameManifest m = khy::loadGameManifest(root.string());

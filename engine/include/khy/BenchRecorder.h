@@ -106,6 +106,9 @@ public:
     // spikes go. Not counted again anywhere (rank_systems.py leaves them
     // out). `name` is a string literal.
     void addPart(const char* name, double ms);
+    // A count seen this frame ("physics: touching pairs", "physics: awake bodies"); several in one frame keep the
+    // largest. The report's `counts` give each its value a frame (avg, p50, p95, p99, max). `name` is a literal.
+    void setCount(const char* name, double value);
     // One GPU pass's time this frame ("sun shadows", "Water.render"), as
     // the renderer's timestamps reported it (a few frames late, so a
     // frame's passes belong to a frame a little earlier: averages are
@@ -265,6 +268,7 @@ private:
         double frameMs = 0.0;       // this frame's (scratch)
     };
     std::vector<PartTotal> m_parts;
+    std::vector<PartTotal> m_counts; // setCount: the same rows, a value a frame instead of ms
     std::vector<ModuleTotal> m_moduleTotals;
     std::vector<double> m_moduleFrameMs; // this frame's per-module sum (scratch)
     std::vector<double> m_moduleFramePeak; // worst per-frame sum per module

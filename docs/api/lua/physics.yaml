@@ -434,6 +434,22 @@ functions:
   errors: ["outside 1 to 8", "no physics in this game"]
   example: |
     physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other
+- name: setCrumbsTouchCrumbs
+  tip: Whether rubble piles on rubble or passes through it.
+  doc: "For the whole world; pairs already touching keep touching until they part. Off: crumbs (rubble too small to become solid, and pieces thrown fast until they land) pass through each other, so a heap of them costs no pairs among themselves; they still land on the floor and on solid pieces. On is the engine's own. The game's default is game.json \"physics\": {\"crumbsTouchCrumbs\": false} (editor: Game settings > Physics); KHY_CRUMBS_TOUCH_CRUMBS=0/1 wins over both."
+  params: [{name: on, type: boolean, doc: "True: rubble touches rubble"}]
+  returns: []
+  errors: ["not a boolean", "no physics in this game"]
+  example: |
+    physics.setCrumbsTouchCrumbs(false) -- a heap of crumbs costs no pairs among itself
+- name: crumbsTouchCrumbs
+  tip: Whether rubble touches rubble now.
+  doc: "What physics.setCrumbsTouchCrumbs, the game's game.json or KHY_CRUMBS_TOUCH_CRUMBS set; true when none did."
+  params: []
+  returns: [{name: on, type: boolean, doc: "True: rubble touches rubble"}]
+  errors: ["no physics in this game"]
+  example: |
+    print(physics.crumbsTouchCrumbs())
 - name: overlapAllowed
   tip: How deep two bodies may sit in each other now, in metres.
   doc: "What physics.setOverlapAllowed or the game's game.json set; 0.02 when neither did."

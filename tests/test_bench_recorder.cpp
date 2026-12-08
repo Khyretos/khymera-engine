@@ -381,3 +381,35 @@ TEST(BenchRecorder, TheSummaryLineSaysFramePhysicsAndGpuMs) {
     EXPECT_NE(line.find("most: Game 4.00, UI 0.50"), std::string::npos) << line;
     EXPECT_TRUE(BenchRecorder::summaryLine(nlohmann::json::object()).empty());
 }
+
+TEST(BenchRecorder, CountsKeepTheLargestOfAFrameAndGoInTheReportAndSummary) {
+    BenchRecorder r = make(1.0, 0.0);
+    double t = 0.0;
+    for (int i = 0; i < 120; ++i) {
+        r.beginFrame(t, 1.7e12 + t * 1000.0);
+        r.addModule(0, "fixedUpdate", 3.0);
+        if (i >= 60) r.setCount("Jolt: touching pairs", 40.0); // a count that starts late gets 0 for the frames before
+        r.setCount("Jolt: awake bodies", 10.0); // no setFrameInfo: no GPU times, as on GL
+        r.setCount("Jolt: awake bodies", double(i % 2 ? 30 : 20)); // two steps in one frame: the larger
+        r.endFrame(10.0, 100.0);
+        t += 0.010;
+    }
+    const nlohmann::json j = r.toJson({}, {}, {});
+    ASSERT_EQ(j["counts"].size(), 2u);
+    double awakeMax = 0.0, awakeAvg = 0.0, pairsAvg = -1.0;
+    for (const auto& c : j["counts"]) {
+        if (c["name"] == "Jolt: awake bodies") {
+            awakeMax = c["per_frame"]["max"].get<double>();
+            awakeAvg = c["per_frame"]["avg"].get<double>();
+        } else {
+            pairsAvg = c["per_frame"]["avg"].get<double>();
+        }
+    }
+    EXPECT_DOUBLE_EQ(awakeMax, 30.0);
+    EXPECT_NEAR(awakeAvg, 25.0, 0.6);
+    EXPECT_GT(pairsAvg, 5.0);
+    EXPECT_LT(pairsAvg, 39.0);
+    const std::string line = BenchRecorder::summaryLine(j);
+    EXPECT_NE(line.find("gpu 0.00 ms"), std::string::npos) << line;
+    EXPECT_NE(line.find("counts: Jolt: awake bodies 25/30, Jolt: touching pairs 16/40"), std::string::npos) << line;
+}

@@ -205,6 +205,19 @@ void BenchRecorder::addPart(const char* name, double ms) {
     m_parts.back().frameMs = ms;
 }
 
+void BenchRecorder::setCount(const char* name, double value) {
+    for (PartTotal& p : m_counts)
+        if (p.name == name) {
+            p.frameMs = std::max(p.frameMs, value);
+            return;
+        }
+    const size_t before = m_counts.empty() ? 0 : m_counts.front().frames.size();
+    m_counts.push_back({});
+    m_counts.back().name = name;
+    m_counts.back().frames.assign(before, 0.0);
+    m_counts.back().frameMs = value;
+}
+
 // Ends a frame for the sections or the GPU passes: a measured frame adds to
 // the totals; every frame clears its scratch.
 void BenchRecorder::foldNamed(std::vector<NamedTotal>& list, bool measured) {
@@ -345,10 +358,11 @@ void BenchRecorder::endFrame(double wallMs, double residentMb) {
     }
     foldNamed(m_sections, measured);
     foldNamed(m_gpuPasses, measured);
-    for (PartTotal& p : m_parts) {
-        if (measured) p.frames.push_back(p.frameMs);
-        p.frameMs = 0.0;
-    }
+    for (std::vector<PartTotal>* list : { &m_parts, &m_counts })
+        for (PartTotal& p : *list) {
+            if (measured) p.frames.push_back(p.frameMs);
+            p.frameMs = 0.0;
+        }
     if (excluded) {
         m_lastResidentMb = residentMb;
         return; // a screenshot frame says nothing about the game's usual pace
@@ -538,6 +552,9 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     json parts = json::array();
     for (const PartTotal& p : m_parts) parts.push_back({ { "name", p.name }, { "ms_per_frame", stats(p.frames) } });
     j["parts"] = parts;
+    json counts = json::array();
+    for (const PartTotal& p : m_counts) counts.push_back({ { "name", p.name }, { "per_frame", stats(p.frames) } });
+    j["counts"] = counts;
 
     // --- Per second ------------------------------------------------------------
     json cols = { "t_s", "fps", "frame_avg_ms", "frame_max_ms", "gpu_avg_ms" };
@@ -622,8 +639,8 @@ std::string BenchRecorder::summaryLine(const nlohmann::json& report) {
     const int frames = s.value("frames", 0);
     if (frames <= 0) return {};
     const auto stat = [&](const char* key, const char* which) {
-        const json& j = s.value(key, json::object());
-        return j.value(which, 0.0);
+        const auto it = s.find(key); // null when nothing was measured (no GPU timings on GL)
+        return it != s.end() && it->is_object() ? it->value(which, 0.0) : 0.0;
     };
     double physics = 0.0;
     std::vector<std::pair<double, std::string>> modules;
@@ -638,7 +655,16 @@ std::string BenchRecorder::summaryLine(const nlohmann::json& report) {
                           stat("frame_ms", "avg"), stat("frame_ms", "p99"), stat("frame_ms", "max"), physics, stat("gpu_ms", "avg"), stat("gpu_ms", "p99"));
     for (size_t i = 0; i < modules.size() && i < 3 && n > 0 && n < int(sizeof line); ++i)
         n += std::snprintf(line + n, sizeof line - size_t(n), "%s%s %.2f", i == 0 ? "; most: " : ", ", modules[i].second.c_str(), modules[i].first);
-    return line;
+    std::string out = line;
+    // Counts (setCount) as "name avg/max".
+    for (const json& c : report.value("counts", json::array())) {
+        const json& f = c.value("per_frame", json::object());
+        if (!f.is_object()) continue;
+        std::snprintf(line, sizeof line, "%s%s %.0f/%.0f", out.find("; counts: ") == std::string::npos ? "; counts: " : ", ",
+                      c.value("name", std::string("?")).c_str(), f.value("avg", 0.0), f.value("max", 0.0));
+        out += line;
+    }
+    return out;
 }
 
 } // namespace khy

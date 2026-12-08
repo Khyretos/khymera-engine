@@ -1076,3 +1076,57 @@ TEST(RigidWorld, StepsPerFrameCanBeSetWhileItRuns) {
     EXPECT_EQ(w.stepsPerFrame(), 8);
     w.step(1.0f / 60.0f);
 }
+
+// G470: with crumbsTouchCrumbs off, rubble falls through rubble (no pair between them) but still lands on the floor and on
+// solid bodies; switched on again, a crumb dropped on a crumb rests on it as before.
+TEST(RigidWorld, CrumbsPassThroughCrumbsWhenTheGameSaysSo) {
+    for (const bool touch : { true, false }) {
+        khy::RigidWorld::Settings s = single();
+        s.crumbsTouchCrumbs = touch;
+        khy::RigidWorld w(s);
+        ground(w);
+        EXPECT_EQ(w.crumbsTouchCrumbs(), touch);
+        khy::RigidWorld::BodyDesc d;
+        d.halfExtents = glm::vec3(0.1f);
+        d.debris = true;
+        d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+        const auto low = w.add(d);
+        d.position = glm::vec3(0.0f, 0.6f, 0.0f);
+        const auto high = w.add(d); // a crumb over a crumb
+        d.debris = false;
+        d.position = glm::vec3(2.0f, 0.1f, 0.0f);
+        const auto solid = w.add(d);
+        d.debris = true;
+        d.position = glm::vec3(2.0f, 0.6f, 0.0f);
+        const auto onSolid = w.add(d); // a crumb over a solid piece
+        size_t pairs = 0;
+        for (int i = 0; i < 120; ++i) {
+            w.step(1.0f / 60.0f);
+            pairs = std::max(pairs, w.lastStepParts().touchingPairs);
+        }
+        EXPECT_NEAR(w.position(low).y, 0.1f, 0.02f);
+        EXPECT_NEAR(w.position(high).y, touch ? 0.3f : 0.1f, 0.03f) << (touch ? "rests on the crumb" : "falls through to the floor");
+        EXPECT_NEAR(w.position(solid).y, 0.1f, 0.02f);
+        EXPECT_NEAR(w.position(onSolid).y, 0.3f, 0.03f) << "a crumb still lands on a solid piece";
+        EXPECT_GE(pairs, touch ? 4u : 3u) << "each body on the floor, the crumb on the solid one, and on: the crumbs";
+    }
+    // Switched while the world runs, from the next step.
+    khy::RigidWorld w(single());
+    ground(w);
+    w.setCrumbsTouchCrumbs(false);
+    EXPECT_FALSE(w.crumbsTouchCrumbs());
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.1f);
+    d.debris = true;
+    d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+    w.add(d);
+    d.position = glm::vec3(0.0f, 0.6f, 0.0f);
+    const auto high = w.add(d);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(high).y, 0.1f, 0.03f);
+    w.setCrumbsTouchCrumbs(true);
+    d.position = glm::vec3(0.0f, 0.6f, 0.0f);
+    const auto third = w.add(d);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(w.position(third).y, 0.25f) << "on again: it rests on the crumbs below";
+}

@@ -94,6 +94,8 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             manifest.breaksPerStep = std::clamp(physics["breaksPerStep"].get<int>(), 0, 64);
         if (physics.contains("terrainCollision") && physics["terrainCollision"].is_boolean())
             manifest.terrainCollision = physics["terrainCollision"].get<bool>();
+        if (physics.contains("crumbsTouchCrumbs") && physics["crumbsTouchCrumbs"].is_boolean())
+            manifest.crumbsTouchCrumbs = physics["crumbsTouchCrumbs"].get<bool>();
     }
     if (json.contains("intro") && json["intro"].is_object()) {
         const auto& intro = json["intro"];

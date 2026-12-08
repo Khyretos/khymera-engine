@@ -71,6 +71,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -137,7 +138,10 @@ public:
 
 class ObjectPairs final : public JPH::ObjectLayerPairFilter {
 public:
+    // Settings::crumbsTouchCrumbs: off, rubble passes through rubble (it still lands on the floor and on solid pieces).
+    std::atomic<bool> crumbsTouchCrumbs{ true };
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
+        if (a == Layers::kDebris && b == Layers::kDebris) return crumbsTouchCrumbs.load(std::memory_order_relaxed);
         if (a > b) std::swap(a, b);
         switch (a) {
         case Layers::kStatic:
@@ -180,6 +184,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     BroadPhaseLayers broadLayers;
     ObjectVsBroadPhase objectVsBroad;
     ObjectPairs objectPairs;
+    int crumbsEnv = -1; // KHY_CRUMBS_TOUCH_CRUMBS: -1 not set, else 0/1 (wins over setCrumbsTouchCrumbs)
     std::unique_ptr<JPH::TempAllocatorImpl> temp;
     std::unique_ptr<JPH::JobSystem> jobs;
     JPH::PhysicsSystem system;
@@ -358,6 +363,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     std::vector<Contact> contacts;
     double stepMs = 0.0;
     RigidWorld::StepParts stepParts;
+    std::atomic<size_t> touching{ 0 }; // pairs the contact listener heard this step (StepParts::touchingPairs)
     double simulatedTime = 0.0;
     float lastDt = 1.0f / 60.0f; // the last step (a wheel's load is its suspension impulse over it)
     std::unique_ptr<detail::ClothSystem> cloth; // made on the first addCloth (it adds a step listener)
@@ -392,6 +398,13 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         bool deep;      // pressed into each other deeper than a body may be to be held
     };
     std::unordered_map<uint32_t, Held> held;
+    // KHY_STILL_PARTS_LOG=1: once a simulated second, how many were held and why held bodies were let go (G471).
+    enum LetGoWhy { kWhyLeft, kWhyDeep, kWhyFast, kWhyPushed, kWhyAsleep, kWhySweep, kWhyOther, kWhyCount };
+    bool restLog = false;
+    int letGoWhy = kWhyOther; // the reason letGo counts under
+    std::array<size_t, kWhyCount> letGoCount{};
+    size_t heldCount = 0;
+    float restLogT = 0.0f;
     std::unordered_map<uint32_t, float> stillFor; // s each awake loose body has been still
     std::unordered_set<uint32_t> loose;           // the bodies add() made dynamic: only these are ever held
     std::vector<uint8_t> heldFlag;                // by body index; the workers read it during a step, written between steps only
@@ -460,6 +473,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
                             manifold.mPenetrationDepth > settings.overlapAllowed + settings.stillPartsRestPressedIn});
     }
     void OnContactPersisted(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
+        touching.fetch_add(1, std::memory_order_relaxed);
         notePressed(b1, b2, manifold);
         if (!held.empty()) noteHeld(b1, b2, manifold);
     }
@@ -472,6 +486,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     }
     // Called from worker threads during step().
     void OnContactAdded(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
+        touching.fetch_add(1, std::memory_order_relaxed);
         notePressed(b1, b2, manifold);
         if (!held.empty()) noteHeld(b1, b2, manifold);
         JPH::RVec3 p = manifold.GetWorldSpaceContactPointOn1(0);
@@ -508,12 +523,16 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     m->system.SetSimShapeFilter(&m->mapLookAhead);
     if (const char* still = std::getenv("KHY_STILL_PARTS_REST")) m->settings.stillPartsRest = still[0] == '1';
     if (m->settings.stillPartsRest) {
+        m->restLog = dev::env("KHY_STILL_PARTS_LOG") != nullptr; // dev builds only
         m->heldFlag.assign(settings.maxBodies, 0);
         m->pressed = std::make_unique<std::atomic<uint8_t>[]>(settings.maxBodies);
         m->pressedSize = settings.maxBodies;
         for (size_t i = 0; i < m->pressedSize; ++i) m->pressed[i].store(0, std::memory_order_relaxed);
     }
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
+    setCrumbsTouchCrumbs(settings.crumbsTouchCrumbs);
+    if (const char* crumbs = std::getenv("KHY_CRUMBS_TOUCH_CRUMBS")) m->crumbsEnv = crumbs[0] == '1' ? 1 : 0; // A/B: wins over the game's
+    if (m->crumbsEnv >= 0) m->objectPairs.crumbsTouchCrumbs = m->crumbsEnv == 1;
     {
         // The rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); to try values without
         // a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
@@ -795,6 +814,12 @@ void JoltWorld::setOverlapAllowed(float metres) {
     m->settings.overlapAllowed = ps.mPenetrationSlop;
 }
 float JoltWorld::overlapAllowed() const { return m->system.GetPhysicsSettings().mPenetrationSlop; }
+void JoltWorld::setCrumbsTouchCrumbs(bool touch) {
+    m->settings.crumbsTouchCrumbs = touch;
+    // Pairs already touching keep their contact until they part; new pairs follow the rule from the next step.
+    m->objectPairs.crumbsTouchCrumbs = m->crumbsEnv >= 0 ? m->crumbsEnv == 1 : touch;
+}
+bool JoltWorld::crumbsTouchCrumbs() const { return m->objectPairs.crumbsTouchCrumbs.load(std::memory_order_relaxed); }
 void JoltWorld::setSolverRounds(int speed, int push) {
     if (speed <= 0 && push <= 0) return;
     JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
@@ -2364,11 +2389,13 @@ void JoltWorld::Impl::hold(const JPH::BodyID& id) {
     bi.DeactivateBody(id);
     heldFlag[id.GetIndex()] = 1;
     held[id.GetIndexAndSequenceNumber()] = {};
+    ++heldCount;
 }
 
 void JoltWorld::Impl::letGo(const JPH::BodyID& id, bool wake) {
     if (!held.erase(id.GetIndexAndSequenceNumber())) return;
     heldFlag[id.GetIndex()] = 0;
+    ++letGoCount[size_t(letGoWhy)];
     JPH::BodyInterface& bi = system.GetBodyInterfaceNoLock();
     if (bi.IsAdded(id)) bi.SetMotionType(id, JPH::EMotionType::Dynamic, wake ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
 }
@@ -2402,7 +2429,8 @@ void JoltWorld::Impl::restStillParts(float dt) {
     if (!held.empty()) {
         // What touched each held body this step, and how fast.
         std::sort(seen.begin(), seen.end(), [](const SeenHeld& a, const SeenHeld& b) { return a.held != b.held ? a.held < b.held : a.other < b.other; });
-        std::vector<uint32_t> awake, asleep, touchers;
+        std::vector<std::pair<uint32_t, int>> awake;
+        std::vector<uint32_t> asleep, touchers;
         for (auto& [id, h] : held) {
             touchers.clear();
             float fastest = 0.0f, pushing = 0.0f;
@@ -2435,7 +2463,8 @@ void JoltWorld::Impl::restStillParts(float dt) {
             h.pushed = pushing > kStillSpeed ? h.pushed + dt : 0.0f;
             // Something awake is pressed into it: held, it cannot give way, and the other one is squeezed against it for
             // good (one piece of 600 stayed awake for ever, and more pairs were left deeper than 2 mm).
-            if (left || deep || fastest > kLetGoSpeed || h.pushed >= kPushedFor) awake.push_back(id);
+            if (left || deep || fastest > kLetGoSpeed || h.pushed >= kPushedFor)
+                awake.emplace_back(id, left ? kWhyLeft : deep ? kWhyDeep : fastest > kLetGoSpeed ? kWhyFast : kWhyPushed);
             else if (h.alone >= kAloneFor) {
                 // An ordinary sleeper is woken by the lightest touch and wakes its neighbours in turn: with something
                 // restless near, a heap of them woke in waves (446 of 600 a second after 2 were awake). It stays held
@@ -2444,8 +2473,13 @@ void JoltWorld::Impl::restStillParts(float dt) {
                 else asleep.push_back(id);
             }
         }
-        for (uint32_t id : awake) letGo(JPH::BodyID(id), true);
+        for (const auto& [id, why] : awake) {
+            letGoWhy = why;
+            letGo(JPH::BodyID(id), true);
+        }
+        letGoWhy = kWhyAsleep;
         for (uint32_t id : asleep) letGo(JPH::BodyID(id), false);
+        letGoWhy = kWhyOther;
     }
     JPH::BodyIDVector active;
     system.GetActiveBodies(JPH::EBodyType::RigidBody, active);
@@ -2462,7 +2496,9 @@ void JoltWorld::Impl::restStillParts(float dt) {
             ahead.Translate(b->GetLinearVelocity() * (2.0f * dt));
             box.Encapsulate(ahead);
             box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+            letGoWhy = b->IsKinematic() ? kWhySweep : kWhyFast;
             letGoIn(box);
+            letGoWhy = kWhyOther;
         }
         const uint32_t key = id.GetIndexAndSequenceNumber();
         const bool deep = id.GetIndex() < pressedSize && pressed[id.GetIndex()].exchange(0, std::memory_order_relaxed) != 0;
@@ -2474,6 +2510,16 @@ void JoltWorld::Impl::restStillParts(float dt) {
     }
     stillFor.swap(stillNow);
     for (const JPH::BodyID& id : toHold) hold(id);
+    if (restLog && (restLogT += dt) >= 1.0f) {
+        restLogT = 0.0f;
+        const auto& n = letGoCount;
+        log::get("Physics")->info("still parts rest: {} held now, {} held this second; let go: {} left, {} pressed in, {} fast, {} pushed, {} alone "
+                     "(asleep), {} moved by hand, {} other (calls, removals); {} awake",
+                     held.size(), heldCount, n[kWhyLeft], n[kWhyDeep], n[kWhyFast], n[kWhyPushed], n[kWhyAsleep], n[kWhySweep],
+                     n[kWhyOther], system.GetNumActiveBodies(JPH::EBodyType::RigidBody));
+        letGoCount = {};
+        heldCount = 0;
+    }
 }
 
 void JoltWorld::step(float dt) {
@@ -2527,10 +2573,12 @@ void JoltWorld::step(float dt) {
         int collisionSteps = std::max(1, static_cast<int>(std::ceil(dt * 60.0f - 0.01f))) * std::max(1, m->settings.stepsPerFrame);
         if (m->cloth) collisionSteps *= m->cloth->beginStep();
         m->mapLookAhead.beginStep(dt / float(collisionSteps));
+        m->touching.store(0, std::memory_order_relaxed);
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
         if (m->settings.stillPartsRest) m->restStillParts(dt);
+        parts.touchingPairs = m->touching.load(std::memory_order_relaxed) / size_t(collisionSteps);
     }
     parts.updateMs = lap.lapMs();
     m->lastDt = dt;
@@ -2540,6 +2588,7 @@ void JoltWorld::step(float dt) {
     }
     parts.vehiclesMs = lap.lapMs();
     parts.awakeBodies = m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
+    parts.heldBodies = m->held.size();
     m->simulatedTime += static_cast<double>(dt);
     m->stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }

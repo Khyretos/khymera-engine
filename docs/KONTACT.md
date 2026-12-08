@@ -372,3 +372,5 @@ comes near, what touched it leaves, or the game moves or removes it or its neigh
 machine, one core, a pile of 600 dented pieces: 7.5 ms a step becomes 2.4 ms and the heap is at rest after
 7.0 s instead of 14.7 s, with the heap the same height. With plain wraps the same pile goes from 1.5 to 0.5 ms.
 It works for any shape, not only exact ones. It stays a trial until it has been seen in the two games.
+`KHY_STILL_PARTS_LOG=1` (with the trial on) logs once a simulated second how many pieces are held and why held
+pieces were let go. The bench report's `counts` give awake bodies, held bodies and touching pairs a frame.

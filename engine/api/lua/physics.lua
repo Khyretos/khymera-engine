@@ -31,6 +31,10 @@ function physics.capsule(opts) end
 ---@return integer n Bodies
 function physics.count() end
 
+--- What physics.setCrumbsTouchCrumbs, the game's game.json or KHY_CRUMBS_TOUCH_CRUMBS set; true when none did.
+---@return boolean on True: rubble touches rubble
+function physics.crumbsTouchCrumbs() end
+
 --- A static box for the ground under kit pieces (road and floor tiles, paving): its top goes a
 --- small gap under `top`, so a piece lying at `top` doesn't fight it in depth (striped,
 --- crawling triangles). The gap grows with `viewDistance`, because depth is coarser far from
@@ -137,6 +141,10 @@ function physics.seeThroughLayers() end
 ---@param body BodyId From physics.box, sphere... (this script's own)
 ---@param color Vec Red, green and blue, each 0 to 1
 function physics.setColor(body, color) end
+
+--- For the whole world; pairs already touching keep touching until they part. Off: crumbs (rubble too small to become solid, and pieces thrown fast until they land) pass through each other, so a heap of them costs no pairs among themselves; they still land on the floor and on solid pieces. On is the engine's own. The game's default is game.json "physics": {"crumbsTouchCrumbs": false} (editor: Game settings > Physics); KHY_CRUMBS_TOUCH_CRUMBS=0/1 wins over both.
+---@param on boolean True: rubble touches rubble
+function physics.setCrumbsTouchCrumbs(on) end
 
 --- Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: what the game's table says (every layer but the pairs unticked in Game settings > Layers, game.json layerPairsOff). Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls.
 ---@param body integer The body

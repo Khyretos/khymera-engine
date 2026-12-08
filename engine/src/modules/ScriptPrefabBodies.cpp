@@ -1205,6 +1205,7 @@ void ScriptModule::bindPrefabComponents() {
         if (manifest.overlapAllowed >= 0.0f) rbm->world().setOverlapAllowed(manifest.overlapAllowed);
         rbm->world().setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
         if (manifest.stepsPerFrame > 0) rbm->world().setStepsPerFrame(manifest.stepsPerFrame);
+        rbm->world().setCrumbsTouchCrumbs(manifest.crumbsTouchCrumbs);
     }
     // physics.setOverlapAllowed(metres): how deep two bodies may sit in each other before they are pushed apart, for the
     // whole world, from the next step (RigidWorld::setOverlapAllowed). 0.001 keeps rubble and piles within millimetres.
@@ -1225,6 +1226,21 @@ void ScriptModule::bindPrefabComponents() {
         if (n < 1 || n > 8) khy::luaError(L, "physics.setStepsPerFrame: from 1 to 8, got %d", int(n));
         rbm->world().setStepsPerFrame(int(n));
         return 0;
+    });
+    // physics.setCrumbsTouchCrumbs(on): whether rubble touches rubble (RigidWorld::setCrumbsTouchCrumbs, G470).
+    vm.registerFunction("physics", "setCrumbsTouchCrumbs", [this](lua_State* L) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (!rbm) khy::luaError(L, "physics.setCrumbsTouchCrumbs: no physics in this game");
+        luaL_checktype(L, 1, LUA_TBOOLEAN);
+        rbm->world().setCrumbsTouchCrumbs(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    // physics.crumbsTouchCrumbs() -> boolean: whether rubble touches rubble now.
+    vm.registerFunction("physics", "crumbsTouchCrumbs", [this](lua_State* L) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (!rbm) khy::luaError(L, "physics.crumbsTouchCrumbs: no physics in this game");
+        lua_pushboolean(L, rbm->world().crumbsTouchCrumbs() ? 1 : 0);
+        return 1;
     });
     // physics.overlapAllowed() -> metres: what it is now.
     vm.registerFunction("physics", "overlapAllowed", [this](lua_State* L) {

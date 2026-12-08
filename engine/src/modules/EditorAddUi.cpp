@@ -1599,6 +1599,22 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Steps a frame saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // G470: rubble against rubble.
+            bool crumbs = rb->world().crumbsTouchCrumbs();
+            if (gui::checkbox("Crumbs touch crumbs", &crumbs)) {
+                rb->world().setCrumbsTouchCrumbs(crumbs);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["crumbsTouchCrumbs"] = crumbs;
+                });
+                m_status = ok ? "Crumbs touch crumbs saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
+            ui::explain("Crumbs touch crumbs",
+                        "On (the engine's own): rubble piles on rubble. Off: crumbs (rubble too small to become solid, and pieces thrown "
+                        "fast until they land) pass through each other, so a heap of them costs no pairs among themselves; they still "
+                        "land on the floor and on solid pieces (players walk through rubble either way). Pieces big enough to pick up become solid where they land "
+                        "and touch everything. Scripts: physics.setCrumbsTouchCrumbs(false).");
             ui::endSection();
         }
     }

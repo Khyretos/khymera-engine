@@ -70,6 +70,7 @@ RigidWorld& RigidBodyModule::ensureWorld(Application& app) {
         if (manifest.overlapAllowed >= 0.0f) m_world->setOverlapAllowed(manifest.overlapAllowed);
         m_world->setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
         if (manifest.stepsPerFrame > 0) m_world->setStepsPerFrame(manifest.stepsPerFrame);
+        m_world->setCrumbsTouchCrumbs(manifest.crumbsTouchCrumbs);
     }
     watch::add("Game", *m_world); // the editor's Cloth panel lists its cloth
     return *m_world;
@@ -93,6 +94,9 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
         bench->addPart("Jolt: characters", p.charactersMs);
         bench->addPart("Jolt: update", p.updateMs);
         bench->addPart("Jolt: vehicles", p.vehiclesMs);
+        bench->setCount("Jolt: awake bodies", double(p.awakeBodies));
+        bench->setCount("Jolt: held bodies", double(p.heldBodies));
+        bench->setCount("Jolt: touching pairs", double(p.touchingPairs));
         m_world->reportClothParts(*bench);
     }
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
