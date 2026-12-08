@@ -23,6 +23,7 @@ local T = {
   seed = tonumber(opt("houseseed") or "") or 3,
   camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the cutaway camera: up, toward the street, to the side (m)
   camFov = 55,
+  camEase = 2.0,             -- 1/s: how fast the camera moves to the other side of the house
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
 }
 
@@ -171,6 +172,7 @@ end
 khy.log(string.format("houses: walk-through of %s home %d: %d steps", b0.plan.type, unit, #steps))
 
 local started, teleported = nil, false
+local cam = nil -- the camera's place, eased
 hook.Add("Think", "houses.frame", function(dt)
   local now = khy.time()
   if not teleported then
@@ -188,9 +190,21 @@ hook.Add("Think", "houses.frame", function(dt)
     local storey = math.floor((q.y + 0.6) / b.plan.storeyHeight)
     setCut(b, inside and math.max(0, storey) or 99)
   end
-  -- Camera: down at the walker from the street side.
+  -- Camera: down at the walker; from the street side while in front of the house or inside it (the storeys above taken
+  -- off), from the garden side once out at the back (else it would sit in the roof). It eases between the two.
+  local inAny, behind = false, false
+  for _, b in ipairs(built) do
+    local inside, q = homeOf(b, pos)
+    inAny = inAny or inside
+    if not inside and q.x > b.plan.plot.min.x and q.x < b.plan.plot.max.x and q.z > b.plan.footprint.max.z - 0.5 then behind = true end
+  end
+  local back = (behind and not inAny) and T.camBack or -T.camBack
+  local want = pos + Vec(-T.camSide, T.camUp, back)
   local look = pos + Vec(0, 1.0, 0)
-  camera.hold(pos + Vec(-T.camSide, T.camUp, -T.camBack), look, { fov = T.camFov, blend = 0 })
+  cam = cam and (cam + (want - cam) * (1 - math.exp(-dt * T.camEase))) or want
+  -- (No pull-in on a hit: 9 m up, a 2.2 m shed hides the walker for a moment at most, and pulling in on it put the camera
+  -- in the walker's face at the brandgang gate.)
+  camera.hold(cam, look, { fov = T.camFov, blend = 0 })
   if not tourOn then return end
   local s = steps[si]
   if not s then return end

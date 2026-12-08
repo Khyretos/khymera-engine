@@ -68,8 +68,8 @@ void drawPlan(const HouseViewState& v) {
     const float fs = gui::fontSize();
     const housekit::Rect view = v.storey == 0 ? h.plot : housekit::Rect{ h.footprint.min - glm::vec2(1.0f), h.footprint.max + glm::vec2(1.0f) };
     const glm::vec2 size = view.max - view.min;
-    const float width = std::max(fs * 18.0f, gui::contentRegionAvail().x);
-    const float scale = std::min(width / size.x, fs * 34.0f / size.y);
+    const glm::vec2 room = gui::contentRegionAvail();
+    const float scale = std::max(2.0f, std::min(std::max(fs * 12.0f, room.x) / size.x, std::max(fs * 12.0f, room.y - fs) / size.y));
     const glm::vec2 at = gui::cursorScreenPos();
     gui::dummy(glm::vec2(size.x * scale, size.y * scale));
     gui::DrawList dl = gui::windowDrawList();
@@ -217,6 +217,8 @@ void EditorModule::housePanel() {
     }
     if (!v.note.empty()) gui::textWrapped("%s", v.note.c_str());
 
+    // Two columns: the parameters and the report on the left, the plan on the right.
+    gui::beginChild("##houseLeft", gui::Vec2(fs * 24.0f, 0.0f));
     // The parameters: any change builds the house again (a few ms).
     housekit::Params& p = v.params;
     bool changed = false;
@@ -270,7 +272,9 @@ void EditorModule::housePanel() {
     else
         gui::textColored(gui::Vec4(0.95f, 0.45f, 0.35f, 1.0f), "Not livable: %d of %d not reached", h.report.unreached, h.report.targets);
     for (const std::string& l : h.report.lines) gui::text("  %s", l.c_str());
-    gui::separator();
+    gui::endChild();
+    gui::sameLine();
+    gui::beginChild("##houseRight", gui::Vec2(0.0f, 0.0f));
     for (int s = 0; s < h.storeys; ++s) {
         if (s) gui::sameLine();
         const std::string label = (s == 0 ? std::string("Ground floor and plot") : "Storey " + std::to_string(s)) + "##houseStorey" + std::to_string(s);
@@ -280,6 +284,7 @@ void EditorModule::housePanel() {
     gui::checkbox("Walk-through##houseWalk", &v.showWalk);
     ui::explain("Walk-through", "The route a person takes: in at each front door, every room, outside, up the stairs, every room upstairs (house.plan's routes).");
     drawPlan(v);
+    gui::endChild();
     gui::end();
 }
 
