@@ -659,6 +659,12 @@ piece cut from voxels) is built again at 1 cm, then 5 cm. The world keeps
 compound parts' hulls by their points (`RigidWorld::partHullCount`), so a
 breakable rebuilt after a break (the same pieces, fewer of them) builds no
 new hulls: a building of 230 pieces splits for the cost of one compound.
+Every piece's hull is made when the breakable is added, on worker threads
+when there are many, and kept by the piece's key (`BodyDesc::hullKey` /
+`partKeys`, `RigidWorld::prepareHulls`); a piece that flies off alone takes
+that same hull, so a break only makes bodies (G468, `RigidWorld::hullBuildCount`
+counts the hulls built). Cloud, a 711-piece wall broken into every piece at
+once: 38 ms before, 3.5 ms after (tests/test_break_cost.cpp).
 
 `makeStructure` merges each piece's flat outside faces into rectangles
 (`StructureOptions::mergeFaces`, on by default): a box cut at 10 cm is two

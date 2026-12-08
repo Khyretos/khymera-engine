@@ -88,6 +88,11 @@ public:
         // 4.7 ms, and every piece's points were kept for good). Keys must differ between any two different hulls.
         std::vector<const std::vector<glm::vec3>*> partRefs;
         std::vector<uint64_t> partKeys;
+        // ConvexHull: a key that names this hull for good, the same keys as partKeys (G468). A key seen before (as a
+        // compound's part or a hull) gives its hull at once, nothing built: a breakable's piece flying off on its own
+        // takes the hull it already had in the whole. With a key the points may come as partRefs[0] instead of points
+        // (not copied). 0 = no key: the hull is built from points, as before.
+        uint64_t hullKey = 0;
         float hullRadius = 0.01f;            // ConvexHull / Compound: rounding of the hulls' corners (m)
         int mapCells = 32;                   // DistanceMap: cells along the map's side (8..128); 32 = 128 KB per model
         // DistanceMap: extra points on faces wider than this (m), so a big flat face still feels a corner pressed
@@ -371,6 +376,13 @@ public:
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
     size_t partHullCount() const;     // compound parts' hulls kept for reuse (a breakable rebuilt after a break builds no new ones)
+    // Convex hulls built since the world was made (any shape that needs one, any thread): a break that reuses its pieces' hulls
+    // builds none (G468).
+    size_t hullBuildCount() const;
+    // Builds the hulls of these parts that are not known yet (by key, BodyDesc::hullKey/partKeys), on worker threads,
+    // and keeps them: a later add() of a body or compound with those keys builds nothing. Same radius and density as
+    // the bodies will ask for. Returns how many were built. Main thread (the parts' points only read).
+    size_t prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density);
     // True when add(desc) would reuse a shape (desc.shareKey already built): the caller can skip gathering its points.
     bool hasSharedShape(const BodyDesc& desc) const;
     void forgetSharedShapes(); // bodies keep theirs; only the next add of a key builds anew

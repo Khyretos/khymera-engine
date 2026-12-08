@@ -27,6 +27,7 @@ uint64_t RigidBreakables::nextHullSerial() {
 }
 
 namespace {
+constexpr float kHullRadius = 0.005f; // every piece's hull's rounded corners (m): one value, so a piece's hull is found again by key
 float pointBoxDistance(const glm::vec3& p, const glm::vec3& lo, const glm::vec3& hi) { return glm::length(glm::max(glm::max(lo - p, p - hi), glm::vec3(0.0f))); }
 } // namespace
 
@@ -43,16 +44,19 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     d.restitution = o.options.restitution;
     d.material = o.options.material;
     d.gravity = o.options.gravity * s_pieceGravity;
-    d.hullRadius = 0.005f;
+    d.hullRadius = kHullRadius;
     if (chunks.size() == 1) {
         d.shape = RigidWorld::Shape::ConvexHull;
-        d.points = o.fracture.chunks[chunks[0]].hull;
+        // The hull it had in the whole, by its key (G468): a break makes bodies, not hulls (the points by pointer, not copied).
+        const std::vector<glm::vec3>& hull = o.fracture.chunks[chunks[0]].hull;
+        d.partRefs.push_back(&hull);
+        d.hullKey = (o.hullSerial << 24) ^ chunks[0];
         // Falling or flying rubble (characters pass through it), unless it comes loose slowly and is
         // bigger than gravel: then it is solid at once (solidSpeed).
         d.debris = o.options.singlesAreDebris && !fixed;
         if (d.debris && glm::length(velocity) < o.options.solidSpeed && o.options.solidAfter >= 0.0f) {
             glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-            for (const glm::vec3& v : d.points) {
+            for (const glm::vec3& v : hull) {
                 lo = glm::min(lo, v);
                 hi = glm::max(hi, v);
             }
@@ -87,6 +91,18 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
         if (mixed || tooLight) d.mass = std::max(mass, 1e-3f);
     }
     return m_world.add(d);
+}
+
+void RigidBreakables::prepareHulls(const Object& o, const std::vector<uint32_t>& chunks) {
+    std::vector<const std::vector<glm::vec3>*> parts;
+    std::vector<uint64_t> keys;
+    parts.reserve(chunks.size());
+    keys.reserve(chunks.size());
+    for (uint32_t c : chunks) {
+        parts.push_back(&o.fracture.chunks[c].hull);
+        keys.push_back((o.hullSerial << 24) ^ c);
+    }
+    m_world.prepareHulls(parts, keys, kHullRadius, o.options.density);
 }
 
 bool RigidBreakables::isFixed(const Object& o, const std::vector<uint32_t>& chunks) const {
@@ -482,6 +498,7 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
     std::vector<uint32_t> all(o.fracture.chunks.size());
     for (uint32_t i = 0; i < all.size(); ++i) all[i] = i;
     const ObjectId id = m_next++;
+    prepareHulls(o, all); // every piece's hull now, while loading, on workers: a break later only makes bodies
     for (std::vector<uint32_t>& group : o.fracture.islands(all)) {
         const bool fixed = isFixed(o, group);
         const BodyId b = makeBody(o, group, position, rotation, fixed ? glm::vec3(0.0f) : velocity, glm::vec3(0.0f), fixed);
@@ -739,6 +756,7 @@ RigidBreakables::Bends RigidBreakables::bends(ObjectId object) const {
 bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
     const Piece old = o.bodies[index];
     burst(o, old.chunks);
+    prepareHulls(o, old.chunks); // pieces cut just now (Options::fracture) have none yet
     std::vector<std::vector<uint32_t>> groups = o.fracture.islands(old.chunks);
     if (groups.size() < 2) return false;
     // Each group starts where its part of the body was, moving as that part moved.
@@ -1826,6 +1844,11 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
     // Every body again, one per piece, moving as its part of the body did.
     const std::vector<Piece> old = o.bodies;
     o.bodies.clear();
+    {
+        std::vector<uint32_t> all;
+        for (const Piece& p : old) all.insert(all.end(), p.chunks.begin(), p.chunks.end());
+        prepareHulls(o, all);
+    }
     for (const Piece& p : old) {
         const glm::vec3 pos = m_world.position(p.body);
         const glm::quat rot = m_world.rotation(p.body);

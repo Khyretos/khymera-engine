@@ -109,6 +109,10 @@ public:
     virtual size_t sharedShapeCount() const = 0;
     // RigidWorld::partHullCount: what it does is written there (khy/RigidWorld.h).
     virtual size_t partHullCount() const = 0;
+    // RigidWorld::hullBuildCount: what it does is written there (khy/RigidWorld.h).
+    virtual size_t hullBuildCount() const = 0;
+    // RigidWorld::prepareHulls: what it does is written there (khy/RigidWorld.h).
+    virtual size_t prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) = 0;
     // RigidWorld::hasSharedShape: what it does is written there (khy/RigidWorld.h).
     virtual bool hasSharedShape(const BodyDesc& desc) const = 0;
     // RigidWorld::forgetSharedShapes: what it does is written there (khy/RigidWorld.h).
@@ -434,6 +438,10 @@ inline auto RigidWorld::dent(BodyId body, const glm::vec3& centre, float radius)
 inline auto RigidWorld::heldBodyCount() const -> size_t { return m->heldBodyCount(); }
 inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedShapeCount(); }
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }
+inline auto RigidWorld::hullBuildCount() const -> size_t { return m->hullBuildCount(); }
+inline auto RigidWorld::prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) -> size_t {
+    return m->prepareHulls(parts, keys, hullRadius, density);
+}
 inline auto RigidWorld::hasSharedShape(const BodyDesc& desc) const -> bool { return m->hasSharedShape(desc); }
 inline auto RigidWorld::forgetSharedShapes() -> void { return m->forgetSharedShapes(); }
 inline auto RigidWorld::buildShape(const BodyDesc& desc) const -> std::shared_ptr<const void> { return m->buildShape(desc); }

@@ -58,6 +58,73 @@ struct Scene {
 
 } // namespace
 
+// A piece on its own has the very hull it had in the whole (by key): the same mass and the same place, so a break looks
+// and moves as it did when every piece built its own hull (G468).
+TEST(BreakCost, APieceAloneHasTheHullItHadInTheWhole) {
+    const khy::RigidFracture& cut = wallCut();
+    khy::RigidBreakables::Options o;
+    o.strength = 50.0f;
+    // Reference: each piece's hull built from its points, no key.
+    Scene ref;
+    std::vector<float> mass;
+    for (size_t c = 0; c < 40; ++c) {
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::ConvexHull;
+        d.points = cut.chunks[c].hull;
+        d.hullRadius = 0.005f;
+        d.density = o.density;
+        const auto b = ref.w.add(d);
+        ASSERT_NE(b, khy::RigidWorld::kNoBody);
+        mass.push_back(ref.w.mass(b));
+    }
+    Scene s;
+    s.br.maxBodiesPerObject = 0; // every piece kept
+    const auto wall = s.br.add(cut, glm::vec3(0.0f, 1.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    ASSERT_NE(wall, 0u);
+    s.br.shatter(wall, glm::vec3(0.0f), 0.0f);
+    for (uint32_t c = 0; c < 40; ++c) {
+        const auto b = s.br.bodyOf(wall, c);
+        ASSERT_NE(b, khy::RigidWorld::kNoBody) << "piece " << c << " of " << s.br.bodyCount(wall) << " bodies";
+        EXPECT_NEAR(s.w.mass(b), mass[c], mass[c] * 1e-5f) << "piece " << c;
+    }
+}
+
+// A hull asked for by key twice is built once; a key with other corners' rounding or density is built again for them.
+TEST(BreakCost, AHullByKeyIsBuiltOnce) {
+    Scene s;
+    std::vector<glm::vec3> box;
+    for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::ConvexHull;
+    d.partRefs = { &box };
+    d.hullKey = 42;
+    const size_t before = s.w.hullBuildCount();
+    ASSERT_NE(s.w.add(d), khy::RigidWorld::kNoBody);
+    ASSERT_NE(s.w.add(d), khy::RigidWorld::kNoBody);
+    EXPECT_EQ(s.w.hullBuildCount(), before + 1);
+    d.density = 2000.0f;
+    const auto heavy = s.w.add(d);
+    ASSERT_NE(heavy, khy::RigidWorld::kNoBody);
+    EXPECT_EQ(s.w.hullBuildCount(), before + 2);
+    EXPECT_NEAR(s.w.mass(heavy), 2000.0f * 0.125f, 2.0f);
+    // Prepared ahead: nothing left to build, and a part too small for a hull is skipped.
+    std::vector<glm::vec3> tiny(box.begin(), box.begin() + 3);
+    EXPECT_EQ(s.w.prepareHulls({ &box, &tiny }, { 42, 43 }, d.hullRadius, d.density), 0u);
+    EXPECT_EQ(s.w.prepareHulls({ &box }, { 42, 43 }, d.hullRadius, d.density), 0u) << "keys and parts must pair up";
+    // A key whose points are too few makes no body.
+    khy::RigidWorld::BodyDesc bad = d;
+    bad.partRefs = { &tiny };
+    bad.hullKey = 44;
+    EXPECT_EQ(s.w.add(bad), khy::RigidWorld::kNoBody);
+    // Points given as points (not by reference) work the same.
+    khy::RigidWorld::BodyDesc byPoints = d;
+    byPoints.partRefs.clear();
+    byPoints.points = box;
+    byPoints.hullKey = 45;
+    EXPECT_NE(s.w.add(byPoints), khy::RigidWorld::kNoBody);
+    EXPECT_EQ(s.w.hullBuildCount(), before + 3);
+}
+
 TEST(BreakCost, AWallBrokenIntoEveryPieceAtOnce) {
     const size_t pieces = wallCut().chunks.size();
     ASSERT_GT(pieces, 400u);
@@ -71,18 +138,23 @@ TEST(BreakCost, AWallBrokenIntoEveryPieceAtOnce) {
         const auto wall = s.br.add(wallCut(), glm::vec3(0.0f, 1.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
         addMs = std::min(addMs, msSince(t));
         ASSERT_NE(wall, 0u);
+        const size_t hullsAtLoad = s.w.hullBuildCount();
+        EXPECT_GE(hullsAtLoad, pieces) << "every piece's hull made while loading";
         t = Clock::now();
         shattered = s.br.shatter(wall, glm::vec3(0.0f, 0.0f, 1.0f), 2.0f);
         shatterMs = std::min(shatterMs, msSince(t));
         EXPECT_EQ(shattered, pieces) << "every piece its own body";
+        EXPECT_EQ(s.w.hullBuildCount(), hullsAtLoad) << "a break makes bodies, not hulls (G468)";
 
         Scene b;
         const auto wall2 = b.br.add(wallCut(), glm::vec3(0.0f, 1.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
         ASSERT_NE(wall2, 0u);
+        const size_t hulls = b.w.hullBuildCount();
         t = Clock::now();
         blasted = b.br.blast(glm::vec3(0.0f, 1.5f, -0.3f), 3.0e6f, 2.5f);
         blastMs = std::min(blastMs, msSince(t));
         EXPECT_GT(blasted, 0u);
+        EXPECT_EQ(b.w.hullBuildCount(), hulls) << "no hull built in the blast";
     }
     std::printf("break cost: %zu pieces; add %.1f ms; shatter %.1f ms (%zu bodies, %.3f ms a body); blast %.1f ms (%zu broken)\n", pieces,
                 addMs, shatterMs, shattered, shatterMs / double(std::max<size_t>(shattered, 1)), blastMs, blasted);

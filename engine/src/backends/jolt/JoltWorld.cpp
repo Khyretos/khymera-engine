@@ -286,6 +286,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JPH::ShapeRefC shape;
     };
     std::unordered_map<uint64_t, KeyedHull> keyedHulls;
+    std::atomic<size_t> hullsBuilt{ 0 }; // RigidWorld::hullBuildCount
     struct Ragdoll {
         std::vector<BodyId> bodies;
         std::vector<JPH::Ref<JPH::Constraint>> joints; // per RagdollDesc joint
@@ -566,13 +567,14 @@ JPH::ShapeRefC shapeFromSettings(const JPH::ShapeSettings& s) {
 }
 // A hull from points. Jolt's builder can give up on points it can't place within its tolerance (a big flat slab piece cut from voxels,
 // ~1 mm by default); then again a little coarser, which changes the shape by at most that much (1 cm, then 5 cm).
-JPH::ShapeRefC hullFromPoints(const RigidWorld::BodyDesc& d, const std::vector<glm::vec3>& points) {
+JPH::ShapeRefC hullFromPoints(float hullRadius, float density, const std::vector<glm::vec3>& points, std::atomic<size_t>& built) {
+    built.fetch_add(1, std::memory_order_relaxed);
     JPH::Array<JPH::Vec3> pts;
     pts.reserve(points.size());
     for (const glm::vec3& p : points) pts.push_back(toJ(p));
     for (const float tolerance : { 1.0e-3f, 1.0e-2f, 5.0e-2f }) {
-        JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
-        s.mDensity = d.density;
+        JPH::ConvexHullShapeSettings s(pts, std::clamp(hullRadius, 0.0f, 0.05f));
+        s.mDensity = density;
         s.mHullTolerance = tolerance;
         if (JPH::ShapeRefC made = shapeFromSettings(s)) return made;
     }
@@ -599,7 +601,7 @@ std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
 RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     JPH::ShapeRefC shape;
     auto fromSettings = [&](const JPH::ShapeSettings& s) -> JPH::ShapeRefC { return shapeFromSettings(s); };
-    auto hullOf = [&](const std::vector<glm::vec3>& points) -> JPH::ShapeRefC { return hullFromPoints(d, points); };
+    auto hullOf = [&](const std::vector<glm::vec3>& points) -> JPH::ShapeRefC { return hullFromPoints(d.hullRadius, d.density, points, m->hullsBuilt); };
     const bool dynamic = d.motion == Motion::Dynamic;
     // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
     // every body that names the same key. The key says which kind it is, so a
@@ -663,6 +665,17 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         }
         [[fallthrough]]; // a moving triangle mesh can't collide robustly: use its hull
     case Shape::ConvexHull:
+        if (d.hullKey) { // a piece's hull by its key (G468): the one it had in the whole, when that was built
+            const std::vector<glm::vec3>* points = d.points.empty() && d.partRefs.size() == 1 && d.partRefs[0] ? d.partRefs[0] : &d.points;
+            if (points->size() < 4) return kNoBody;
+            const std::vector<const std::vector<glm::vec3>*> part{ points };
+            const std::vector<uint64_t> key{ d.hullKey };
+            prepareHulls(part, key, d.hullRadius, d.density);
+            const auto it = m->keyedHulls.find(d.hullKey);
+            if (it == m->keyedHulls.end() || !it->second.shape) return kNoBody;
+            shape = it->second.shape;
+            break;
+        }
         shape = hullOf(d.points);
         break;
     case Shape::Compound: {
@@ -675,53 +688,15 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         JPH::StaticCompoundShapeSettings s;
         const float radius = std::clamp(d.hullRadius, 0.0f, 0.05f);
         if (keyed) {
-            if (m->keyedHulls.size() > Impl::kMaxPartHulls) m->keyedHulls.clear();
-            // The hulls not made yet, made on worker threads first (CB load time 2026-12-07: a base's wall and house are
-            // hundreds of hulls, one after another on the main thread). The same hulls as below would make, in any order.
-            {
-                std::vector<size_t> missing;
-                for (size_t k = 0; k < count; ++k) {
-                    const std::vector<glm::vec3>* part = d.partRefs[k];
-                    if (!part || part->size() < 4) return kNoBody;
-                    const auto it = m->keyedHulls.find(d.partKeys[k]);
-                    if (it == m->keyedHulls.end() || !it->second.shape || it->second.radius != radius || it->second.density != d.density)
-                        missing.push_back(k);
-                }
-                const size_t hw = std::max(1u, std::thread::hardware_concurrency());
-                const size_t threads = std::min<size_t>(missing.size() / 32, hw > 1 ? hw - 1 : 1);
-                if (threads > 1) {
-                    std::vector<JPH::ShapeRefC> made(missing.size());
-                    std::atomic<size_t> next{ 0 };
-                    auto work = [&] {
-                        for (size_t i = next++; i < missing.size(); i = next++) made[i] = hullOf(*d.partRefs[missing[i]]);
-                    };
-                    std::vector<std::thread> pool;
-                    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
-                    work();
-                    for (std::thread& t : pool) t.join();
-                    for (size_t i = 0; i < missing.size(); ++i) {
-                        if (!made[i]) continue; // made again below, which gives up the body the usual way
-                        Impl::KeyedHull& known = m->keyedHulls[d.partKeys[missing[i]]];
-                        known.shape = made[i];
-                        known.radius = radius;
-                        known.density = d.density;
-                    }
-                }
-            }
+            for (size_t k = 0; k < count; ++k)
+                if (!d.partRefs[k] || d.partRefs[k]->size() < 4) return kNoBody;
+            // The hulls not made yet, made on worker threads when there are many (CB load time 2026-12-07: a base's wall
+            // and house are hundreds of hulls, one after another on the main thread); kept by key for every later body.
+            prepareHulls(d.partRefs, d.partKeys, d.hullRadius, d.density);
             for (size_t k = 0; k < count; ++k) {
-                const std::vector<glm::vec3>* part = d.partRefs[k];
-                if (!part || part->size() < 4) return kNoBody;
-                Impl::KeyedHull& known = m->keyedHulls[d.partKeys[k]];
-                if (!known.shape || known.radius != radius || known.density != d.density) {
-                    known.shape = hullOf(*part);
-                    if (!known.shape) {
-                        m->keyedHulls.erase(d.partKeys[k]);
-                        return kNoBody;
-                    }
-                    known.radius = radius;
-                    known.density = d.density;
-                }
-                s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), known.shape.GetPtr());
+                const auto it = m->keyedHulls.find(d.partKeys[k]);
+                if (it == m->keyedHulls.end() || !it->second.shape) return kNoBody;
+                s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), it->second.shape.GetPtr());
             }
             shape = fromSettings(s);
             break;
@@ -875,6 +850,45 @@ bool JoltWorld::touchView(BodyId body, std::vector<RigidWorld::TouchViewPoint>& 
 size_t JoltWorld::heldBodyCount() const { return m->held.size(); }
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
 size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
+size_t JoltWorld::hullBuildCount() const { return m->hullsBuilt.load(std::memory_order_relaxed); }
+
+size_t JoltWorld::prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) {
+    if (parts.size() != keys.size()) return 0;
+    const float radius = std::clamp(hullRadius, 0.0f, 0.05f);
+    if (m->keyedHulls.size() > Impl::kMaxPartHulls) m->keyedHulls.clear();
+    std::vector<size_t> missing;
+    for (size_t k = 0; k < parts.size(); ++k) {
+        if (!parts[k] || parts[k]->size() < 4) continue;
+        const auto it = m->keyedHulls.find(keys[k]);
+        if (it == m->keyedHulls.end() || !it->second.shape || it->second.radius != radius || it->second.density != density) missing.push_back(k);
+    }
+    if (missing.empty()) return 0;
+    std::vector<JPH::ShapeRefC> made(missing.size());
+    std::atomic<size_t> next{ 0 };
+    auto work = [&] {
+        for (size_t i = next++; i < missing.size(); i = next++) made[i] = hullFromPoints(radius, density, *parts[missing[i]], m->hullsBuilt);
+    };
+    // Threads only when there are many (starting one costs about what a few hulls do).
+    const size_t hw = std::max(1u, std::thread::hardware_concurrency());
+    const size_t threads = std::min<size_t>(missing.size() / 32, hw > 1 ? hw - 1 : 1);
+    std::vector<std::thread> pool;
+    for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+    work();
+    for (std::thread& t : pool) t.join();
+    size_t built = 0;
+    for (size_t i = 0; i < missing.size(); ++i) {
+        if (!made[i]) { // Jolt gave up on these points: the body that asks for it gets none, as before
+            m->keyedHulls.erase(keys[missing[i]]);
+            continue;
+        }
+        Impl::KeyedHull& known = m->keyedHulls[keys[missing[i]]];
+        known.shape = std::move(made[i]);
+        known.radius = radius;
+        known.density = density;
+        ++built;
+    }
+    return built;
+}
 
 bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;
@@ -884,7 +898,7 @@ bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
 std::shared_ptr<const void> JoltWorld::buildShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull) || d.points.empty()) return nullptr;
     const bool hull = d.shape == Shape::ConvexHull || (d.motion == Motion::Dynamic && !d.exactMoving);
-    JPH::ShapeRefC shape = hull ? hullFromPoints(d, d.points) : meshFromDesc(d);
+    JPH::ShapeRefC shape = hull ? hullFromPoints(d.hullRadius, d.density, d.points, m->hullsBuilt) : meshFromDesc(d);
     if (!shape) return nullptr;
     return std::make_shared<JPH::ShapeRefC>(std::move(shape)); // a shared_ptr<const void> to the reference: the Jolt shape counts its own users
 }

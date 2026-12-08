@@ -34,6 +34,8 @@ public:
     size_t heldBodyCount() const override;
     size_t sharedShapeCount() const override;
     size_t partHullCount() const override;
+    size_t hullBuildCount() const override;
+    size_t prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) override;
     bool hasSharedShape(const BodyDesc& desc) const override;
     void forgetSharedShapes() override;
     std::shared_ptr<const void> buildShape(const BodyDesc& desc) const override;

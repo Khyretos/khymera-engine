@@ -804,6 +804,9 @@ private:
     void buildStress(Object& o, const glm::quat& rotation);
     // Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.
     size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used
+    // These pieces' hulls built now where not yet known, on worker threads when there are many (G468): the bodies made
+    // next take them by key.
+    void prepareHulls(const Object& o, const std::vector<uint32_t>& chunks);
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     static float s_pieceGravity; // setPieceGravity
