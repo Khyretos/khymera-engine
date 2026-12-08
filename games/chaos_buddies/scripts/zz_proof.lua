@@ -238,6 +238,38 @@ end
 --   KHY_OPTION_PROOF=slottap  you hold a pistol (weapon) and C4 (tool); the log says which slot is in hand each
 --                            time it changes, so an input tape of taps on the toolbar slots (phone column, hud.lua)
 --                            can be checked: hand = put away, tool / weapon = that one in hand.
+-- teams (Kees 2026-12-08: "the enemy team should always have the same amount of characters as the main team"; a 4v4
+-- simulation): run with KHY_OPTION_TEAM_SIZE=4. You stand still at your base; every 10 s one line per team: people,
+-- CPUs standing, crates on the pad and how much of the base is down. The end line says whether the teams were equal.
+if mode == "teams" then
+  if not (shared.cb.allies and shared.cb.each) then print("zz_proof.lua: teams proof needs ally.lua"); return end
+  local t0, nextAt, most = khy.time(), 0, {}
+  hook.Add("Tick", "cb.proof.teams", function()
+    local now = khy.time() - t0
+    if now < nextAt then return end
+    nextAt = now + 10
+    local count = {}
+    shared.cb.each(function(p) count[p.team] = (count[p.team] or 0) + 1 end)
+    if shared.cb.rival and shared.cb.rival().pos then count.blue = (count.blue or 0) + 1 end
+    for _, a in ipairs(shared.cb.allies()) do count[a.team] = (count[a.team] or 0) + 1 end
+    local parts = {}
+    for team in pairs(shared.cb.bases or {}) do
+      local n = count[team] or 0
+      most[team] = math.max(most[team] or 0, n)
+      parts[#parts + 1] = string.format("%s %d on the team, pad %d, base %d%% down", team, n,
+        shared.cb.padValue and shared.cb.padValue(team) or 0, math.floor(((shared.cb.demolished or {})[team] or 0) * 100 + 0.5))
+    end
+    table.sort(parts)
+    print(string.format("proof teams: %3.0f s: %s", now, table.concat(parts, "; ")))
+    local sizes = {}
+    for _, n in pairs(most) do if n > 0 then sizes[n] = true end end
+    local k = 0
+    for _ in pairs(sizes) do k = k + 1 end
+    print(string.format("proof teams: %3.0f s: the teams %s", now, k <= 1 and "are the same size" or "differ in size"))
+  end)
+  print("zz_proof.lua: teams proof")
+  return
+end
 -- shopbuy (Kees 2026-12-08: no double click, no pad A to buy): you stand at your computer with its menu open and a
 -- full pad (run with KHY_OPTION_FILL_PAD=6); an input tape clicks and presses. Each order prints a line.
 if mode == "shopbuy" then

@@ -5,9 +5,10 @@
 --   fetch   else it brings loose crates home to your pad (and now and then steals the top one off theirs)
 --   idle    nothing to do: it stands by your pad and tells you about it
 -- Hits (slaps, shots, blasts, hammers) knock it back; health_hits of them send it home for good. One ordered ally a team.
--- Extra CPU enemies (Kees 5 Dec, "you can set the number of enemies"): the lobby's Enemies row past 1 drops that many
--- more onto the CPU's base at the start (shared.cb.setup.enemies; the first enemy is the rival, rival.lua); they work
--- like an ally of that team: guard their pad, slap you, carry crates home.
+-- Team size (Kees 5 Dec "you can set the number of enemies", 8 Dec "the enemy team should always have the same amount
+-- of characters as the main team"): the lobby's Team size row (shared.cb.setup.enemies, KHY_OPTION_TEAM_SIZE) is how
+-- many are on every team in play. The CPU base gets the rival (rival.lua) and CPUs up to that size; a team with people
+-- gets CPU buddies up to it. They work like an ally of their team: guard their pad, slap intruders, carry crates home.
 --
 -- For the other scripts, in shared.cb:
 --   airDrop{model, scale, tint, at, height, speed, yaw, clip, chute, onLand(pos, inst)}  anything that comes by
@@ -39,7 +40,8 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
 }, "Ally")
 local HITS = A.health_hits or 5
 
-local TEAM_NAME = { red = "Red", blue = "Blue" }
+local TEAM_NAME = setmetatable({ red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" },
+  { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) end })
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not the rival's blue (0.35 0.5 1.0)
 -- the teams' own colours (_colours.lua), lighter than the players' so an ally reads as a helper
@@ -330,7 +332,7 @@ end
 local function spawnAlly(team, at, extra)
   local a = {
     id = extra and ("cpu_" .. team .. "_" .. extra) or ("ally_" .. team), team = team, summoned = not extra,
-    title = TEAM_NAME[team] .. (extra and (" CPU " .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
+    title = TEAM_NAME[team] .. (extra and ((shared.cb.hasPeople and shared.cb.hasPeople(team) and " buddy " or " CPU ") .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
     knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
   }
   local out = bases[team].gate and bases[team].gate.out
@@ -384,21 +386,63 @@ local function dropEnemy(team, n)
     end,
   }
 end
+shared.cb.hasPeople = function(team)
+  local yes = false
+  shared.cb.each(function(p) if p.team == team then yes = true end end)
+  return yes
+end
+-- Who drops in at the start: { {team, n}, ... }, the teams taking turns so every team fills at the same pace.
+-- size: how many on every team; people: team -> people on it; cpuTeam: the rival's team (nil: no rival).
+local function teamFill(size, people, cpuTeam, teams)
+  local want = {}
+  for _, team in ipairs(teams) do
+    local have = (people[team] or 0) + (team == cpuTeam and 1 or 0)
+    if (people[team] or 0) > 0 or team == cpuTeam then want[team] = { have = have, n = math.max(1, have) } end
+  end
+  local drops = {}
+  for _ = 1, size do
+    for _, team in ipairs(teams) do
+      local w = want[team]
+      if w and w.have < size then
+        w.have, w.n = w.have + 1, w.n + 1
+        drops[#drops + 1] = { team = team, n = w.n }
+      end
+    end
+  end
+  return drops
+end
+shared.cb.teamFill = teamFill -- (zz_proof's teams check)
 do
   local setup = shared.cb.setup or {}
-  local count = tonumber(khy.option("enemies")) or setup.enemies or 1 -- KHY_OPTION_ENEMIES=3 (tests)
-  local foeTeam = "blue"
-  if (setup.cpus or 1) > 0 and khy.option("rival") ~= "0" and count > 1 and bases[foeTeam] then
-    print(string.format("ally: %d CPU enemies (the rival and %d more)", count, count - 1))
-    local n, waitUntil = 1, nil
+  -- KHY_OPTION_TEAM_SIZE=4 (tests; KHY_OPTION_ENEMIES, its old name, too)
+  local size = tonumber(khy.option("team_size")) or tonumber(khy.option("enemies")) or setup.enemies or 1
+  local rival = (setup.cpus or 1) > 0 and khy.option("rival") ~= "0"
+  if size > 0 and shared.cb.bases then
+    local drops, i, waitUntil
     timer.Create("cb.ally.enemies", 0.5, 0, function()
       if shared.cb.over then return end
+      if not drops then
+        local people, teams = {}, {}
+        shared.cb.each(function(p) people[p.team] = (people[p.team] or 0) + 1 end)
+        for team in pairs(shared.cb.bases) do teams[#teams + 1] = team end
+        table.sort(teams)
+        drops = teamFill(size, people, rival and bases.blue and not people.blue and "blue" or nil, teams)
+        i = 0
+        local per = {}
+        for _, d in ipairs(drops) do per[d.team] = (per[d.team] or 0) + 1 end
+        local parts = {}
+        for _, team in ipairs(teams) do
+          if per[team] then parts[#parts + 1] = string.format("%s +%d", team, per[team]) end
+        end
+        print(string.format("ally: team size %d: %s", size, #parts > 0 and table.concat(parts, ", ") or "nobody to add"))
+      end
       waitUntil = waitUntil or khy.time() + 3
       if khy.time() < waitUntil then return end
-      n = n + 1
-      if n > count then timer.Remove("cb.ally.enemies"); return end
-      dropEnemy(foeTeam, n)
-      waitUntil = khy.time() + 2
+      i = i + 1
+      local d = drops[i]
+      if not d then timer.Remove("cb.ally.enemies"); return end
+      dropEnemy(d.team, d.n)
+      waitUntil = khy.time() + 1
     end)
   end
 end

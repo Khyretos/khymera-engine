@@ -92,9 +92,11 @@ void VersusModule::init(khy::Application& app) {
                      if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
                  } });
     l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });
-    // Enemies (Kees 2026-12-05: "you can set the number of enemies"): None, the rival alone, or the rival and up to 3 more
-    // CPUs on its base (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's own CPU row, kept off).
-    l.addOption({ "rival", "Enemies", { "None", "1", "2", "3", "4" }, 1, true, {}, {} });
+    // Team size (Kees 2026-12-08: "the enemy team should always have the same amount of characters as the main team"):
+    // No CPUs, or 1 to 4 on every team in play. The CPU team is the rival and more CPUs; your team is you (and player 2)
+    // and CPU buddies up to the same size (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's
+    // own CPU row, kept off).
+    l.addOption({ "rival", "Team size", { "No CPUs", "1", "2", "3", "4" }, 1, true, {}, {} });
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });

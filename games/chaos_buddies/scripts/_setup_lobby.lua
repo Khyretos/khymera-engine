@@ -30,7 +30,7 @@ local function fromLobby()
     local was = shared.cb.setup
     s.seed = (was and was.map == "random" and was.seed) or newSeed()
   end
-  -- the lobby's Enemies row: None, 1 (the rival), 2, 3 or 4 (the rival and more CPUs on its base, ally.lua)
+  -- the lobby's Team size row: No CPUs, or 1 to 4 on every team in play (the rival and more CPUs, buddies on yours: ally.lua)
   s.enemies = o.rival or 1
   s.cpus = s.enemies > 0 and 1 or 0
   s.crate_preset = ({ [0] = "sparse", [1] = "normal", [2] = "plenty" })[o.crates or 1] or "normal"
