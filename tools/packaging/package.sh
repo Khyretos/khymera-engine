@@ -270,6 +270,8 @@ fi
 # copies the programs and this into the folder the person picks. -------------
 python3 "$repo/tools/packaging/install_layout.py" --payload ${editor_only:+--editor-only} "$stage" "$stage/install" >/dev/null ||
 	die "install_layout.py --payload failed"
+# The payload copies the demos as they are here: their own .khy/ notes (history, assistant) stay out of it.
+python3 "$repo/tools/packaging/runtime_layout.py" trim "$stage/install" || die "could not trim $stage/install"
 if [ "$platform" = windows ]; then
 	# Double-click to install (the editor opens on its installer screen). A setup .exe that
 	# does the same is windows_setup.nsi, made below when NSIS is installed.
