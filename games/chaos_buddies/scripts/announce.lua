@@ -75,7 +75,8 @@ hook.Add("Think", "cb.announce", function()
   local age = khy.time() - shownAt
   -- a little pop: bigger for the first 0.25 s
   local pop = age < 0.25 and (1.25 - age) or 1
-  ui.property(banner, "title", "font-size", string.format("%ddp", math.floor(44 * pop)))
+  -- a scale, not a font size: the sheet's size stays (44dp, 32dp on a phone held upright)
+  ui.property(banner, "title", "transform", string.format("scale(%.3f)", pop))
   if age > K.SHOW then
     local a = math.max(0, 1 - (age - K.SHOW) / K.FADE)
     ui.property(banner, "box", "opacity", string.format("%.2f", a))
