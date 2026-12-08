@@ -472,7 +472,10 @@ elif sys.argv[1] == "--bundle":
             touch(packs / "POLYGON_B" / "Textures" / "Twice.png")
             proj = base / "games" / "yard"
             touch(proj / "game.json", '{"title": "Yard"}')
-            touch(proj / "scripts" / "main.lua", 'models.load("models/ground_gravel.obj")\n')
+            touch(proj / "scripts" / "main.lua", 'models.load("models/ground_gravel.obj")\n'
+                  'models.texture(t, "assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png")\n'
+                  'models.texture(t, "assets/synty/POLYGON_Town/Textures/Missing.png")\n')
+            touch(packs / "POLYGON_Town" / "Textures" / "PolygonTown_Road_01.png")
             touch(proj / "models" / "ground_gravel.obj", "mtllib ground_gravel.mtl\n")
             touch(proj / "models" / "ground_gravel.mtl",
                   "newmtl gravel\nmap_Kd ../assets/synty/POLYGON_Meadow/Textures/Terrain/Gravel_Texture_01.png\n")
@@ -482,6 +485,8 @@ elif sys.argv[1] == "--bundle":
             refs = export_game.referenced_art("yard", packs)
             self.assertIn(gravel, refs)
             self.assertIn(packs / "POLYGON_Town" / "Textures" / "Brick_Brown_01.png", refs)  # by name: one pack has it
+            self.assertIn(packs / "POLYGON_Town" / "Textures" / "PolygonTown_Road_01.png", refs)  # a script's models.texture
+            self.assertFalse(any(p.name == "Missing.png" for p in refs), refs)  # named but not in the packs
             self.assertFalse(any(p.name in ("Twice.png", "Unused_Texture_01.png") for p in refs), refs)
         finally:
             export_game.PROJECT_FOLDERS.clear()

@@ -263,8 +263,11 @@ end
 -- pack's SM_Env_Road_01 / SM_Env_Sidewalk_Straight_01, 5 x 5 m) side by side, each turned `yaw` (0/90/180/270) and filling
 -- its own cell, the row's pos being the cells' low corner (smallest x and z). `lift` m up (default 0.012: above the ground
 -- box under it, which stays as the walkable floor). No collider of their own. Grass blades keep off them (look.lua reads
--- shared.bladesKeepOutExtra). What you can edit: the entity in the editor's Level panel (pos, to, model, yaw, lift).
-local function tileRow(model, from, to, yaw, lift)
+-- shared.bladesKeepOutExtra). What you can edit: the entity in the editor's Level panel (pos, to, model, yaw, lift,
+-- texture). A tile whose pack picture isn't its model's own (the Town pack's road: its FBX falls back to the sign atlas,
+-- flags and "FOR SALE" all over the street on PC n109) is drawn with props `texture`, else B.tileTextures[model].
+local function tileRow(model, from, to, yaw, lift, texture)
+  texture = texture or (shared.balance.tileTextures or {})[model]
   local path = A.path(model)
   local m = path and models.load(path)
   if not m then missing[#missing + 1] = model; return 0 end
@@ -288,7 +291,11 @@ local function tileRow(model, from, to, yaw, lift)
   for i = 0, nx - 1 do
     for k = 0, nz - 1 do
       local cx, cz = x0 + i * sx, z0 + k * sz
-      models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles" })
+      local inst = models.spawn(m, { pos = Vec(cx - minX, y, cz - minZ), yaw = yaw or 0, group = "Ground tiles" })
+      if inst and texture then
+        local ok, why = models.texture(inst, texture)
+        if not ok and n == 0 then print("game.lua: " .. model .. " keeps its own picture: " .. tostring(why)) end
+      end
       n = n + 1
     end
   end
@@ -376,7 +383,7 @@ for _, e in ipairs(lv.entities) do
     end
   elseif e.class == "tile_row" then
     local to = vecOf(pr.to)
-    if to and pr.model then tileRow(pr.model, e.pos, to, tonumber(pr.yaw) or e.yaw or 0, tonumber(pr.lift)) end
+    if to and pr.model then tileRow(pr.model, e.pos, to, tonumber(pr.yaw) or e.yaw or 0, tonumber(pr.lift), pr.texture) end
   elseif e.class == "fence_line" then
     local to = vecOf(pr.to)
     if to then fenceLine(pr.model or "SM_Prop_Fence_Wire_01", e.pos, to, tonumber(pr.gap)) end

@@ -577,6 +577,12 @@ def referenced_art(game, assets_dir, traced_packs=(), scenes=()):
         hits = idx.get(name, [])
         mine = [h for h in hits if pack_of(h, assets_dir) in traced_packs]
         refs.update(mine or hits)
+    # pictures the sources name by their pack path (models.texture(inst, "assets/synty/POLYGON_Town/Textures/X.png"):
+    # KD's road tiles), which a short recording run may never draw
+    for m in re.finditer(r"synty/([A-Za-z0-9_][A-Za-z0-9_ ./-]*\.(?:png|tga|jpe?g))", text, re.I):
+        pic = Path(assets_dir) / m.group(1)
+        if pic.is_file():
+            refs.add(pic)
     refs.update(own_model_maps(game, assets_dir))
     return sorted(refs)
 

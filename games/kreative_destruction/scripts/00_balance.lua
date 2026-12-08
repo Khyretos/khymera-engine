@@ -525,6 +525,10 @@ B.nails = {
 -- The paper notes up top (02_hud_notes.lua, Kees 2026-12-07): tap one to bring it forward, tap its coffee ring to tuck it
 -- away. Per note: side it tucks to ("left"/"right"), width = its dp across (its padding too), strip = dp of it left showing when tucked, ring = the printed ring's middle in % of the note,
 -- ringSize = dp of the ring's tap spot. Where a note sits is the HUD layout's (data-hud). time: s the tuck takes; tuckedOpacity: how solid a tucked note stays.
+-- Ground tiles drawn with a pack picture other than their model's own (game.lua tileRow): the Town pack's road FBX
+-- names no picture and fell back to the pack's sign atlas (PC n109: flags and "FOR SALE" across the street). The
+-- export ships a picture named here (tools/packaging/export_game.py referenced_art).
+B.tileTextures = { SM_Env_Road_01 = "assets/synty/POLYGON_Town/Textures/PolygonTown_Road_01.png" }
 B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
   money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
   order = { side = "right", width = 336, strip = 34, ring = { 82, false }, ringSize = 48 } } -- order's ring height: foreman.lua #card_ring
