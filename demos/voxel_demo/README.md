@@ -76,3 +76,18 @@ a dig costs), `NOTREES=1`, `VIEW=overview|hill|top|cave|tunnel|ruin|blocks|compa
 
 Without the Synty packs or the sound library the demo still runs: plain
 shapes and no sounds, and the log lists what is missing.
+
+## Weak GPUs (task 205)
+
+On the GL tier (`KHY_RENDERER=gl`, a PC without Vulkan) the textured ground is
+most of the frame: the terrain and the voxel ground blend their layers in every
+pixel. Two developer switches time the cheaper looks, any game:
+
+- `KHY_GL_ANISOTROPY=<1..16>`: at most that much anisotropic filtering on GL
+  (default 8; 1 = none).
+- `KHY_TERRAIN_LOOK=cheap` (from above only, no detiling, no height blend) or
+  `flat` (vertex colours, no textures).
+
+Cloud (llvmpipe, 1024x576, ms a frame): 283 as it is, 247 with filtering 1,
+267 cheap, 213 flat. The picture with filtering 1 differs from the default in
+431 pixels at the start view. The defaults wait for the Intel HD 4600 numbers.

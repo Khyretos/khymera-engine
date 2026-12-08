@@ -471,11 +471,27 @@ void ScriptTerrain::notMirrored(uint32_t body) {
 #endif
 }
 
+namespace {
+// KHY_TERRAIN_LOOK=flat (vertex colours, no textures) or cheap (from above only, no detiling, no height blend), for
+// timing weak GPUs (task 205); unset, the game's terrain.look stands.
+enum class LookOverride { None, Flat, Cheap };
+LookOverride lookOverride() {
+    static const LookOverride o = [] {
+        const char* v = dev::env("KHY_TERRAIN_LOOK");
+        if (!v) return LookOverride::None;
+        const std::string s(v);
+        return s == "flat" ? LookOverride::Flat : s == "cheap" ? LookOverride::Cheap : LookOverride::None;
+    }();
+    return o;
+}
+} // namespace
+
 void ScriptTerrain::applyLook() {
     if (!m_look) return;
-    m_look->heightBlend = m_lookHeightBlend;
-    m_look->triplanar = m_lookTriplanar;
-    m_look->detiling = m_lookDetiling;
+    const bool cheap = lookOverride() == LookOverride::Cheap;
+    m_look->heightBlend = cheap ? 0.0f : m_lookHeightBlend;
+    m_look->triplanar = cheap ? false : m_lookTriplanar;
+    m_look->detiling = cheap ? 0.0f : m_lookDetiling;
     m_look->virtualTexture = m_lookVirtual;
     m_look->texelsPerMetre = m_lookTexelsPerMetre;
     m_look->liveSteepness = m_lookLiveSteepness;
@@ -500,6 +516,7 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         if (m_sinceEdit >= collisionDelay || m_dirtyFor >= collisionDelay * 4.0f) rebuildCollision();
     }
     if (!m_app) return;
+    if (textured && lookOverride() == LookOverride::Flat) textured = false;
     if (textured && !m_look) {
         try {
             m_look = std::make_unique<TerrainLook>(*m_app);
