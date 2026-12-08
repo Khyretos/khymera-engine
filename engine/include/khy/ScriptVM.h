@@ -192,6 +192,7 @@ public:
     // G376: while on, every engine call made from Lua ("terrain.scatter") adds its own
     // wall time (engine calls made inside it taken out) to that call's total.
     void timeEngineCalls(bool on);
+    // One engine call's total time and how often it was called.
     struct CallTime {
         std::string name; // "table.name"
         double seconds = 0.0;
@@ -315,6 +316,7 @@ private:
     std::map<std::string, uint32_t> m_profileIds; // the Profiler zone of each script ("lua script: <file>"), made when a capture first sees it
     std::vector<std::string> m_stopped;
     std::vector<Error> m_errors;
+    // An engine function Lua can call: what it runs, its name and its timing.
     struct Function {
         Fn fn;
         std::string name; // "table.name"

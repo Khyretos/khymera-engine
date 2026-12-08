@@ -203,7 +203,7 @@ public:
     bool hideSetting(const std::string& keyOrPrefix, std::string* why = nullptr);
     // Shows a setting again that hideSetting took off.
     void showSetting(const std::string& keyOrPrefix);
-    // False when the setting is hidden (by the game, or on this platform).
+    // False when the game hid the setting (hideSetting; a trailing * hides a whole group).
     bool settingShown(const std::string& key) const;
     // The settings the game hid.
     const std::vector<std::string>& hiddenSettings() const { return m_hiddenSettings; }
@@ -327,6 +327,7 @@ public:
     static int placeMenuBelow(ui::Document doc, int belowPx);
     // Puts the menu box back where the stylesheet has it.
     static void placeMenuAtRest(ui::Document doc);
+    // Sizes the menu box to fit its labels and values (w.grow measures them on one line first); returns the width in use.
     static float fitMenuWidth(ui::Document doc, const MenuWidth& w);
     // Whether the Settings and Controls pages fill the screen (tabs on top, rows on the left,
     // a pane on the right that explains the focused row, shows every choice, a controller map
@@ -564,6 +565,7 @@ private:
     // The menu box starts under the frame-rate readout (G408): the pixels it was moved down to, and the page that was for (-1: not moved).
     int m_menuPushed = -1;
     Page m_menuPushedPage = Page::None;
+    // Moves the menu box down under the frame-rate readout while the readout would cover it, back when it goes.
     void keepMenuUnderFpsReadout();
     int m_raiseIn = 5; // frames until the start menu goes over the documents the scripts open as they start
     std::string m_style, m_theme; // setStyle, setTheme
