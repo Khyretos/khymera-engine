@@ -21,7 +21,9 @@ local T = {
   origin = Vec(70, 0, 30),   -- where the first house's street front starts (x along the street, z away from it)
   gap = 8,                   -- m between two houses' plots when all three are built
   seed = tonumber(opt("houseseed") or "") or 3,
-  camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the cutaway camera: up, toward the street, to the side (m)
+  camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the camera outside: up, toward the street (or the garden), to the side (m)
+  camBackIn = 2.0, camSideIn = 1.0,          -- inside: steeper, so the walls of the walker's storey hide less
+  roofMargin = 1.0,          -- m round a house's walls the camera counts as over it (the roof's eaves are 0.4)
   camFov = 55,
   camEase = 2.0,             -- 1/s: how fast the camera moves to the other side of the house
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
@@ -91,8 +93,11 @@ for _, b in ipairs(built) do
   -- What stands in the house, per storey: every piece (outer doors left out: the doorway stays open so the walker goes
   -- in; a game builds them as it likes) and the fixtures as plain boxes of their height.
   b.items = {}
+  b.sheds = {} -- shed roofs: off while the walker is in the shed (else the walk in is out of sight)
   for _, p in ipairs(plan.pieces) do
-    if p.role ~= "door" then
+    if p.role == "shed_roof" then
+      b.sheds[#b.sheds + 1] = { pos = p.pos, size = p.size, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8) }
+    elseif p.role ~= "door" then
       b.items[#b.items + 1] = { storey = p.storey, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
                                 glass = p.material == "glass" or p.material == "water" }
     end
@@ -112,6 +117,7 @@ for _, b in ipairs(built) do
   end
   b.spawn(0, 99)
   b.cut = 99 -- storeys above this are taken off (99: none)
+  for _, sh in ipairs(b.sheds) do sh.id = box(lift(at + sh.pos), sh.size, sh.colour) end
 end
 
 -- The cutaway: take off (or put back) what is above the walker's storey.
@@ -184,27 +190,39 @@ hook.Add("Think", "houses.frame", function(dt)
     return
   end
   local pos = player.position()
-  -- Cutaway per house.
-  for _, b in ipairs(built) do
-    local inside, q = homeOf(b, pos)
-    local storey = math.floor((q.y + 0.6) / b.plan.storeyHeight)
-    setCut(b, inside and math.max(0, storey) or 99)
-  end
-  -- Camera: down at the walker; from the street side while in front of the house or inside it (the storeys above taken
-  -- off), from the garden side once out at the back (else it would sit in the roof). It eases between the two.
+  -- Camera: down at the walker; steep from the street side while inside (the storeys above taken off), from the street
+  -- side in front, from the garden side once out at the back (else it would sit in the roof). It eases between them.
   local inAny, behind = false, false
   for _, b in ipairs(built) do
     local inside, q = homeOf(b, pos)
     inAny = inAny or inside
     if not inside and q.x > b.plan.plot.min.x and q.x < b.plan.plot.max.x and q.z > b.plan.footprint.max.z - 0.5 then behind = true end
   end
-  local back = (behind and not inAny) and T.camBack or -T.camBack
-  local want = pos + Vec(-T.camSide, T.camUp, back)
+  local off = inAny and Vec(-T.camSideIn, T.camUp, -T.camBackIn) or Vec(-T.camSide, T.camUp, behind and T.camBack or -T.camBack)
+  local want = pos + off
   local look = pos + Vec(0, 1.0, 0)
   cam = cam and (cam + (want - cam) * (1 - math.exp(-dt * T.camEase))) or want
-  -- (No pull-in on a hit: 9 m up, a 2.2 m shed hides the walker for a moment at most, and pulling in on it put the camera
-  -- in the walker's face at the brandgang gate.)
   camera.hold(cam, look, { fov = T.camFov, blend = 0 })
+  -- Cutaway per house: the storeys above the walker's come off while the walker is inside, and stay off while the camera
+  -- is over the house (moving to the other side), so it never looks out from inside a roof.
+  for _, b in ipairs(built) do
+    local inside, q = homeOf(b, pos)
+    local c = cam - b.at - Vec(0, level, 0)
+    local f, m = b.plan.footprint, T.roofMargin
+    local camOver = c.x > f.min.x - m and c.x < f.max.x + m and c.z > f.min.z - m and c.z < f.max.z + m
+    local storey = math.max(0, math.floor((q.y + 0.6) / b.plan.storeyHeight))
+    setCut(b, (inside or camOver) and storey or 99)
+    -- A shed's roof is off while the walker is in it.
+    for _, sh in ipairs(b.sheds) do
+      local inShed = math.abs(q.x - sh.pos.x) < sh.size.x / 2 and math.abs(q.z - sh.pos.z) < sh.size.z / 2
+      if inShed and sh.id then
+        physics.remove(sh.id)
+        sh.id = nil
+      elseif not inShed and not sh.id then
+        sh.id = box(lift(b.at + sh.pos), sh.size, sh.colour)
+      end
+    end
+  end
   if not tourOn then return end
   local s = steps[si]
   if not s then return end

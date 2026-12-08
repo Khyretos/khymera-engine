@@ -265,10 +265,10 @@ void EditorModule::housePanel() {
     }
     const housekit::House& h = v.house;
     gui::separator();
-    gui::text("%.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
+    gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
               h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
     if (h.report.ok())
-        gui::textColored(gui::Vec4(0.45f, 0.85f, 0.45f, 1.0f), "Livable: every room, stair, fixture and outside place reached (%d of %d)", h.report.targets, h.report.targets);
+        gui::textColored(gui::Vec4(0.45f, 0.85f, 0.45f, 1.0f), "Livable: all %d places reached", h.report.targets);
     else
         gui::textColored(gui::Vec4(0.95f, 0.45f, 0.35f, 1.0f), "Not livable: %d of %d not reached", h.report.unreached, h.report.targets);
     for (const std::string& l : h.report.lines) gui::text("  %s", l.c_str());
