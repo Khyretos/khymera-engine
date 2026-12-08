@@ -693,6 +693,13 @@ bool PlayerBody::load(khy::ModelModule& models) {
     for (const std::string& k : m_extraClips.ual2) inPlaceKeep.push_back(k);
     ClipFile rootMotion{ ual2rm.empty() ? ual2 : ual2rm, { std::begin(kUal2RootMotionClips), std::end(kUal2RootMotionClips) }, {}, {}, 0.0 };
     ClipFile inPlace{ ual2.empty() ? ual2rm : ual2, inPlaceKeep, {}, {}, 0.0 };
+    // One file for both (only the free edition's root-motion cut, or one of the pair missing): parsed once, for both lists.
+    const bool oneFile = !oldLoad && inPlace.path == rootMotion.path;
+    if (oneFile) {
+        rootMotion.keep.insert(rootMotion.keep.end(), inPlace.keep.begin(), inPlace.keep.end());
+        inPlace.path.clear();
+    }
+    const ClipFile& inPlaceSource = oneFile ? rootMotion : inPlace;
     auto parse = [oldLoad](ClipFile& f) {
         if (f.path.empty()) return;
         const auto t0 = std::chrono::steady_clock::now();
@@ -709,7 +716,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
     khy::JobBatch clipFiles;
     if (haveUal2) {
         clipFiles.add(1, [&] { parse(rootMotion); });
-        clipFiles.add(2, [&] { parse(inPlace); });
+        if (!inPlace.path.empty()) clipFiles.add(2, [&] { parse(inPlace); });
     }
     clipFiles.start(oldLoad ? 1 : 2);
 
@@ -747,13 +754,13 @@ bool PlayerBody::load(khy::ModelModule& models) {
     } else {
         if (ual2rm.empty())
             khy::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);
-        addUal2(rootMotion, rootMotion.keep);
-        addUal2(inPlace, { std::begin(kUal2InPlaceClips), std::end(kUal2InPlaceClips) });
-        if (!m_extraClips.ual2.empty()) addUal2(inPlace, m_extraClips.ual2);
+        addUal2(rootMotion, { std::begin(kUal2RootMotionClips), std::end(kUal2RootMotionClips) });
+        addUal2(inPlaceSource, { std::begin(kUal2InPlaceClips), std::end(kUal2InPlaceClips) });
+        if (!m_extraClips.ual2.empty()) addUal2(inPlaceSource, m_extraClips.ual2);
     }
     khy::log::get("Player")->info("clip files: mannequin {:.0f} ms here; volume 2 {:.0f} ms ({}) and {:.0f} ms ({}) {}, {:.0f} ms in all",
                                   mannequinMs, rootMotion.ms, rootMotion.path.empty() ? "-" : std::filesystem::path(rootMotion.path).filename().string(),
-                                  inPlace.ms, inPlace.path.empty() ? "-" : std::filesystem::path(inPlace.path).filename().string(),
+                                  inPlace.ms, oneFile ? "the same file, parsed once" : inPlace.path.empty() ? "-" : std::filesystem::path(inPlace.path).filename().string(),
                                   oldLoad ? "one after the other, every clip (KHY_PLAYER_CLIP_LOAD=old)" : "beside it, kept clips only",
                                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
     if (m_extraClips.ual1Full) khy::appendMissingClips(m_rig, khy::findMannequinFiles(exeDir).ual1Full, "Player");
