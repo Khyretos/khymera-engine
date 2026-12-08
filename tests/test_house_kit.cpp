@@ -18,11 +18,12 @@ using namespace khy::housekit;
 
 namespace {
 
-House make(Type type, uint32_t seed, int units = 3) {
+House make(Type type, uint32_t seed, int units = 3, Roof roof = Roof::Loft) {
     Params p;
     p.type = type;
     p.seed = seed;
     p.units = units;
+    p.roof = roof;
     return generate(p);
 }
 
@@ -355,10 +356,12 @@ TEST(HouseKit, CheckFindsABlockedRoom) {
 }
 
 TEST(HouseKit, RoutesWalkEveryRoom) {
-    for (Type type : { Type::Row, Type::Semi, Type::Villa }) {
-        const House h = make(type, 1);
+    for (const auto& [type, roof] : { std::pair{ Type::Row, Roof::Loft }, std::pair{ Type::Semi, Roof::Loft }, std::pair{ Type::Villa, Roof::Loft },
+                                      std::pair{ Type::Row, Roof::Attic }, std::pair{ Type::Semi, Roof::Attic } }) {
+        const House h = make(type, 1, 3, roof);
         const std::vector<Route> rs = routes(h);
-        ASSERT_EQ(rs.size(), h.checks.size() - 1 + h.unitRects.size()); // the plot walked once per home
+        // The plot walked once per home; with an attic each home also walks from its landing to the attic stair's foot.
+        ASSERT_EQ(rs.size(), h.checks.size() - 1 + h.unitRects.size() * (h.attic ? 2 : 1));
         std::set<std::string> rooms;
         for (const Route& r : rs) {
             EXPECT_GE(r.path.size(), 2u) << r.name;
@@ -379,12 +382,13 @@ TEST(HouseKit, SimplifyKeepsCorners) {
     EXPECT_EQ(s[1], glm::vec2(2, 0));
 }
 
-// The livable check's report for each type (seed 1), printed: the proof sheet quotes it.
+// The livable check's report for each type and roof (seed 1), printed: the proof sheet quotes it.
 TEST(HouseKit, PrintsTheReport) {
-    for (Type type : { Type::Row, Type::Semi, Type::Villa }) {
-        const House h = make(type, 1);
-        std::printf("house kit: %s seed 1: %.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t, livable %s (%d of %d reached)\n",
-                    typeName(type), h.width, h.depth, h.unitRects.size(), h.storeys, h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f,
+    for (const auto& [type, roof] : { std::pair{ Type::Row, Roof::Loft }, std::pair{ Type::Semi, Roof::Loft }, std::pair{ Type::Villa, Roof::Loft },
+                                      std::pair{ Type::Row, Roof::Attic }, std::pair{ Type::Semi, Roof::Attic }, std::pair{ Type::Row, Roof::Flat } }) {
+        const House h = make(type, 1, 3, roof);
+        std::printf("house kit: %s %s roof seed 1: %.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t, livable %s (%d of %d reached)\n",
+                    typeName(type), roofName(roof), h.width, h.depth, h.unitRects.size(), h.storeys, h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f,
                     h.report.ok() ? "yes" : "NO", h.report.targets - h.report.unreached, h.report.targets);
         for (const std::string& l : h.report.lines) std::printf("house kit:   %s\n", l.c_str());
         if (std::getenv("KHY_HOUSE_DUMP")) {
@@ -416,6 +420,15 @@ TEST(HouseKit, ParamsFileRoundTrip) {
     EXPECT_FALSE(paramsFromJson("not json", &q, &why));
     EXPECT_FALSE(paramsFromJson(R"({"format":"khymera.house","type":"castle"})", &q, &why));
     EXPECT_FALSE(paramsFromJson(R"({"format":"khymera.house","width":-3})", &q, &why));
+    EXPECT_FALSE(paramsFromJson(R"({"format":"khymera.house","roof":"dome"})", &q, &why));
+    EXPECT_NE(why.find("loft, attic or flat"), std::string::npos);
+    p.roof = Roof::Attic;
+    p.headroom = 2.05f;
+    ASSERT_TRUE(paramsFromJson(paramsToJson(p), &q));
+    EXPECT_EQ(q.roof, Roof::Attic);
+    EXPECT_FLOAT_EQ(q.headroom, 2.05f);
+    p.roof = Roof::Loft;
+    p.headroom = 1.9f;
     EXPECT_EQ(paramsPath("/g", "town1_row"), "/g/houses/town1_row.house.json");
     EXPECT_EQ(paramsPath("/g", "x/y.json"), "/g/x/y.json");
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_kit_test";
@@ -458,6 +471,15 @@ TEST(HouseKit, LuaPlan) {
       badType = tostring(pcall(house.plan, { type = "castle" }))
       badUnits = tostring(pcall(house.plan, { type = "row", units = 40 }))
       badFile = tostring(pcall(house.plan, { file = "nothing" }))
+      local a = house.plan { type = "row", units = 2, seed = 4, roof = "attic", headroom = 2.0 }
+      local toStairs, atticRoutes = 0, 0
+      for _, r in ipairs(a.routes) do
+        if r.toStairs then toStairs = toStairs + 1 end
+        if r.storey == a.storeys then atticRoutes = atticRoutes + 1 end
+      end
+      attic = string.format("%s %s %s %d %d", a.roof, tostring(a.attic), tostring(a.report.ok), toStairs, atticRoutes)
+      flat = house.plan { type = "row", units = 2, roof = "flat" }.roof .. " " .. tostring(house.plan { type = "villa", roof = "attic" }.attic)
+      badRoof = tostring(pcall(house.plan, { type = "row", roof = "dome" }))
     )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     auto str = [&](const char* name) {
         vm.pushEnv("console");
@@ -480,4 +502,188 @@ TEST(HouseKit, LuaPlan) {
     EXPECT_EQ(str("badType"), "false");
     EXPECT_EQ(str("badUnits"), "false");
     EXPECT_EQ(str("badFile"), "false");
+    EXPECT_EQ(str("attic"), "attic true true 2 2");
+    EXPECT_EQ(str("flat"), "flat false");
+    EXPECT_EQ(str("badRoof"), "false");
+}
+
+// G482 (Kees 2026-12-08: a row "with and without an attic, and a slanted roof that gives a room a sloped ceiling"): an attic
+// row and semi go up a second stair over the main one to a room under the slopes, livable over the whole size range and
+// many seeds; the attic has no walls of its own outside (the roof and the gables are them), its balustrade stays under
+// the roof, and its floor has the stairwell cut out.
+TEST(HouseKit, AtticRowAndSemiAreLivableUpToTheirAttic) {
+    for (Type type : { Type::Row, Type::Semi }) {
+        for (uint32_t seed = 1; seed <= 8; ++seed) {
+            const House h = make(type, seed, 3, Roof::Attic);
+            ASSERT_TRUE(h.attic);
+            EXPECT_EQ(h.storeys, 2);
+            EXPECT_EQ(h.levels(), 3);
+            EXPECT_TRUE(h.report.ok()) << why(h);
+            const float H = h.params.storeyHeight;
+            for (size_t u = 0; u < h.unitRects.size(); ++u) {
+                const std::string tag = "u" + std::to_string(u + 1);
+                const Room* attic = h.room(tag + ".2.attic");
+                ASSERT_NE(attic, nullptr) << tag;
+                EXPECT_GT(attic->area(), 0.8f * h.width * h.depth);
+                int flights = 0;
+                for (const Stair& st : h.stairs)
+                    if (st.unit == static_cast<int>(u)) {
+                        ++flights;
+                        if (st.fromStorey == 1) {
+                            // Stacked over the main flight, the same way up: its top lands where a person stands upright.
+                            EXPECT_GE(roofClearance(h, st.top.y + 0.45f * (st.top.y > st.bottom.y ? 1.0f : -1.0f)), h.params.headroom) << tag;
+                        }
+                    }
+                EXPECT_EQ(flights, 2) << tag;
+                bool checked = false;
+                for (const Check& c : h.checks)
+                    if (c.unit == static_cast<int>(u) && c.storey == 2) {
+                        checked = true;
+                        EXPECT_EQ(c.name, tag + " attic");
+                        int beds = 0;
+                        for (size_t i = 0; i < c.targets.size(); ++i) {
+                            // Every place walked to is under the high part of the slopes.
+                            EXPECT_GE(roofClearance(h, c.targets[i].area.min.y), h.params.headroom - 0.31f) << c.targets[i].id;
+                            EXPECT_GE(roofClearance(h, c.targets[i].area.max.y), h.params.headroom - 0.31f) << c.targets[i].id;
+                            beds += c.targets[i].kind == "bed" && c.result.targets[i].reached ? 1 : 0;
+                        }
+                        EXPECT_EQ(beds, 1) << tag;
+                    }
+                EXPECT_TRUE(checked) << tag;
+            }
+            for (const Wall& w : h.walls) {
+                if (w.storey != 2 || w.kind == Wall::Kind::Fence || w.kind == Wall::Kind::Shed) continue;
+                EXPECT_EQ(w.kind, Wall::Kind::Rail) << w.id;
+                EXPECT_LE(w.height, std::min(roofClearance(h, w.a.y), roofClearance(h, w.b.y)) - 0.049f) << w.id;
+            }
+            // The attic floor (storey 2) is cut round the stairs up to it; the stairs' top step is one riser under it.
+            float topStep = 0.0f;
+            for (const Piece& p : h.pieces) {
+                if (p.role == "stair") topStep = std::max(topStep, p.pos.y + 0.5f * p.size.y);
+                if (p.role != "floor" || p.storey != 2) continue;
+                for (const Stair& st : h.stairs)
+                    if (st.fromStorey == 1) {
+                        const Rect box{ { p.pos.x - 0.5f * p.size.x + 0.01f, p.pos.z - 0.5f * p.size.z + 0.01f }, { p.pos.x + 0.5f * p.size.x - 0.01f, p.pos.z + 0.5f * p.size.z - 0.01f } };
+                        EXPECT_FALSE(overlap(box, st.rect)) << p.id;
+                    }
+            }
+            EXPECT_NEAR(topStep, 2.0f * H - H / static_cast<float>(h.stairs.back().risers), 1e-3f) << why(h);
+        }
+        // The whole size range: its corners and middle, two seeds each.
+        const SizeRange r = sizeRange(type);
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j)
+                for (uint32_t seed = 1; seed <= 2; ++seed) {
+                    Params q;
+                    q.type = type;
+                    q.seed = seed;
+                    q.roof = Roof::Attic;
+                    q.width = r.widthLo + (r.widthHi - r.widthLo) * 0.5f * float(i);
+                    q.depth = r.depthLo + (r.depthHi - r.depthLo) * 0.5f * float(j);
+                    const House h = generate(q);
+                    EXPECT_TRUE(h.report.ok()) << q.width << " x " << q.depth << "\n" << why(h);
+                }
+    }
+    pictures(make(Type::Row, 1, 3, Roof::Attic), "row-attic");
+}
+
+// The sloped ceiling: 0 over the eaves' wall line, rising at the pitch to the ridge; the attic is walked only where it is
+// at least the headroom high, so a headroom the roof never gives leaves the attic unreached (and the house not livable).
+TEST(HouseKit, AtticCeilingSlopesAndTheHeadroomRuleBites) {
+    House h = make(Type::Row, 1, 3, Roof::Attic);
+    const float d = h.depth;
+    EXPECT_NEAR(roofClearance(h, 0.0f), 0.0f, 1e-5f);
+    EXPECT_NEAR(roofClearance(h, 1.0f), 1.0f, 1e-4f); // 45 degrees
+    EXPECT_NEAR(roofClearance(h, 0.5f * d), 0.5f * d, 1e-4f);
+    EXPECT_NEAR(roofClearance(h, d - 1.0f), 1.0f, 1e-4f);
+    EXPECT_NEAR(roofClearance(h, -2.0f), 0.0f, 1e-5f);
+    // Every walk in the attic keeps its walker's middle where it stands upright.
+    for (const Route& r : routes(h))
+        if (r.storey == 2) {
+            for (const glm::vec2& p : r.path) EXPECT_GE(roofClearance(h, p.y), h.params.headroom - 0.05f) << r.name << " " << p.y;
+            // It crosses the room to its middle and its bed (not just a step off the stairs) and comes back.
+            float length = 0.0f;
+            for (size_t i = 1; i < r.path.size(); ++i) length += glm::length(r.path[i] - r.path[i - 1]);
+            EXPECT_GT(length, 4.0f) << r.name;
+            bool bed = false;
+            for (const std::string& stop : r.stops) bed |= stop.find(".bed-") != std::string::npos;
+            EXPECT_TRUE(bed) << r.name;
+            EXPECT_LT(glm::length(r.path.back() - r.path.front()), 0.3f) << r.name;
+        }
+    Params p = h.params;
+    p.roofPitch = 30.0f;
+    p.headroom = 2.6f;
+    const House low = generate(p);
+    EXPECT_FALSE(low.report.ok());
+    bool atticLine = false;
+    for (const std::string& l : low.report.lines) atticLine |= l.find("attic") != std::string::npos && l.find("not reached") != std::string::npos;
+    EXPECT_TRUE(atticLine) << why(low);
+    // The plan with a lower roof's balustrade: it stops under the roof.
+    p.roofPitch = 25.0f;
+    p.headroom = 1.6f;
+    const House lowRail = generate(p);
+    for (const Wall& w : lowRail.walls)
+        if (w.storey == 2) {
+            EXPECT_LT(w.height, 1.0f) << w.id;
+        }
+    // A flat roof has no space under it.
+    EXPECT_EQ(roofClearance(make(Type::Row, 1, 3, Roof::Flat), 0.5f * d), 0.0f);
+}
+
+// Without an attic: Loft is the house as it always was; Flat has no gables or tiles, a bitumen roof on its deck and a
+// parapet round it; a villa asked for an attic builds a loft (its plan has no stair up), and can be flat too.
+TEST(HouseKit, LoftAndFlatRoofsHaveNoAttic) {
+    for (Type type : { Type::Row, Type::Semi, Type::Villa }) {
+        const House loft = make(type, 2, 3, Roof::Loft);
+        EXPECT_FALSE(loft.attic);
+        EXPECT_EQ(loft.levels(), 2);
+        const House flat = make(type, 2, 3, Roof::Flat);
+        EXPECT_FALSE(flat.attic);
+        EXPECT_TRUE(flat.report.ok()) << why(flat);
+        EXPECT_EQ(flat.rooms.size(), loft.rooms.size());
+        std::set<std::string> roles, mats;
+        float top = 0.0f;
+        int parapets = 0;
+        for (const Piece& p : flat.pieces) {
+            roles.insert(p.role);
+            mats.insert(p.material);
+            if (p.role == "roof" || p.role == "parapet") top = std::max(top, p.pos.y + 0.5f * p.size.y);
+            parapets += p.role == "parapet" ? 1 : 0;
+        }
+        EXPECT_FALSE(roles.count("gable")) << typeName(type);
+        EXPECT_FALSE(mats.count("roof_tile")) << typeName(type);
+        EXPECT_TRUE(mats.count("bitumen")) << typeName(type);
+        EXPECT_EQ(parapets, 4) << typeName(type);
+        const float deck = static_cast<float>(flat.storeys) * flat.params.storeyHeight + 0.13f;
+        EXPECT_NEAR(top, deck + 0.5f, 1e-3f) << typeName(type);
+        EXPECT_EQ(flat.layers.at("roof").front().first, "bitumen");
+        EXPECT_EQ(flat.joints.at("bitumen|insulation").front(), "glue");
+        // The deck sits on the walls: its underside at the top floor's height less a floor's build-up.
+        for (const Piece& p : flat.pieces)
+            if (p.role == "roof" && p.material == "concrete") {
+                EXPECT_NEAR(p.pos.y - 0.5f * p.size.y, deck - 0.38f, 1e-3f);
+            }
+        // Parapets do not overlap each other at the corners.
+        std::vector<Rect> ps;
+        for (const Piece& p : flat.pieces)
+            if (p.role == "parapet") // 1 mm in: boxes that only touch
+                ps.push_back(Rect{ { p.pos.x - 0.5f * p.size.x + 1e-3f, p.pos.z - 0.5f * p.size.z + 1e-3f }, { p.pos.x + 0.5f * p.size.x - 1e-3f, p.pos.z + 0.5f * p.size.z - 1e-3f } });
+        for (size_t i = 0; i < ps.size(); ++i)
+            for (size_t j = i + 1; j < ps.size(); ++j) EXPECT_FALSE(overlap(ps[i], ps[j])) << i << " " << j;
+    }
+    // Loft is the default: the same house as the params' default.
+    const House a = make(Type::Row, 3), b = make(Type::Row, 3, 3, Roof::Loft);
+    EXPECT_EQ(a.pieces.size(), b.pieces.size());
+    const House villa = make(Type::Villa, 1, 1, Roof::Attic);
+    EXPECT_FALSE(villa.attic);
+    EXPECT_EQ(villa.params.roof, Roof::Loft);
+    EXPECT_STREQ(roofName(Roof::Attic), "attic");
+    EXPECT_STREQ(roofName(Roof::Flat), "flat");
+    EXPECT_STREQ(roofName(Roof::Loft), "loft");
+    Roof r = Roof::Loft;
+    EXPECT_TRUE(roofFromName("zolder", &r));
+    EXPECT_EQ(r, Roof::Attic);
+    EXPECT_TRUE(roofFromName("flat", &r));
+    EXPECT_TRUE(roofFromName("loft", &r));
+    EXPECT_FALSE(roofFromName("dome", &r));
 }

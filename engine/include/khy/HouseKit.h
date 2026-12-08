@@ -55,6 +55,19 @@ const char* typeName(Type type);
 // The type called `name` ("row", "semi", "villa"); false for any other name.
 bool typeFromName(const std::string& name, Type* type);
 
+// What is under a row's or a semi's roof (G482, Kees 2026-12-08: "variants with and without an attic, and a slanted roof
+// that gives a room a sloped ceiling").
+enum class Roof : uint8_t {
+    Loft,  // a gable roof over a closed loft: no room up there (the attic floor is its floor; reached by a hatch, not a stair)
+    Attic, // a gable roof over an attic room (zolderkamer): a fixed stair over the main one goes up to it, its ceiling the
+           // roof's slopes; a person stands where the clear height is at least Params::headroom (a villa builds Loft)
+    Flat,  // a flat roof (bitumen on insulation on the concrete deck, a parapet round it): no attic
+};
+// The roof's name in files and scripts: "loft", "attic", "flat".
+const char* roofName(Roof roof);
+// The roof called `name` ("loft", "attic", "flat"); false for any other name.
+bool roofFromName(const std::string& name, Roof* roof);
+
 // What a house is made from: its type, how many homes, sizes (0: from the seed within the type's range) and gardens.
 struct Params {
     Type type = Type::Row;
@@ -69,6 +82,8 @@ struct Params {
     float backGarden = 0.0f;   // m (0: row 10, semi 12, villa 18)
     float brandgang = 1.2f;    // m: the path behind a row's gardens (0: none)
     float walkerRadius = 0.3f; // m: half the walker's width for the livable check
+    Roof roof = Roof::Loft;    // what is under the roof (row and semi; a villa has Loft or Flat)
+    float headroom = 1.9f;     // m: an attic counts as floor where the clear height under the slopes is at least this
 };
 
 // A doorway or a window in a wall: `at` m along the wall from its start to the opening's middle.
@@ -179,7 +194,8 @@ struct Check {
 struct House {
     Params params;
     float width = 0.0f, depth = 0.0f;  // one home
-    int storeys = 2;
+    int storeys = 2;                   // full storeys (the roof stands on the top of the last)
+    bool attic = false;                // an attic storey (index `storeys`) under the roof: Roof::Attic on a row or a semi
     Rect footprint;                    // all homes, between the outer walls' centre lines
     Rect plot;                         // everything, the street included
     std::vector<Rect> unitRects;       // each home's footprint
@@ -198,7 +214,13 @@ struct House {
     float mass = 0.0f; // kg, every piece (volume x density)
     // The room called `id`, nullptr when there is none.
     const Room* room(const std::string& id) const;
+    // The storeys a person walks on: the full ones and the attic.
+    int levels() const { return storeys + (attic ? 1 : 0); }
 };
+
+// The clear height (m) under a gable roof's slopes over the top floor (storeys x storeyHeight) at `z` (m from the street,
+// as the plan's z): 0 at the eaves' wall line, the most under the ridge; 0 for a flat roof.
+float roofClearance(const House& house, float z);
 
 // A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them):
 // <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder).
@@ -239,6 +261,7 @@ struct Route {
     int unit = -1, storey = 0;
     std::vector<glm::vec2> path;    // x, z; corners only
     std::vector<std::string> stops; // the rooms and areas in the order walked to
+    bool toStairs = false;          // the walk from the storey's entrance to the foot of the stairs up from it (an attic's)
 };
 // One walk-through route per check of the house (see Route).
 std::vector<Route> routes(const House& house);
@@ -247,11 +270,12 @@ std::vector<Route> routes(const House& house);
 std::vector<glm::vec2> simplifyPath(const std::vector<glm::vec2>& path);
 
 // house.plan{file = "<name>" (params saved by the editor; the fields below override them), type = "row"|"semi"|"villa",
-//             units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius}
-//   -> {type, width, depth, storeys, footprint = {min, max}, plot = {min, max}, frontDoors = {Vec...}, rooms = {...},
+//             units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius,
+//             roof = "loft"|"attic"|"flat", headroom}
+//   -> {type, roof, attic (true when it has an attic storey, index storeys), width, depth, storeys, footprint = {min, max}, plot = {min, max}, frontDoors = {Vec...}, rooms = {...},
 //       walls = {...}, stairs = {...}, plotAreas = {...}, fixtures = {...}, pieces = {{id, material, role, owner, unit,
 //       storey, pos, size, rot}...}, materials = {name = {density, like}}, joints = {["a|b"] = {...}}, mass,
-//       report = {ok, unreached, targets, lines}, routes = {{name, unit, storey, path = {Vec...}}...}}
+//       report = {ok, unreached, targets, lines}, routes = {{name, unit, storey, toStairs, path = {Vec...}}...}}
 // (Vecs on the floor: x, 0, z; pieces' pos and size in 3D; quat = {x, y, z, w} as physics.box reads it; routes from housekit::routes.) Called from ScriptGen::bind.
 // writeFolder, readFolder: where house.plan{file} looks (the project's folder, then the game's); empty: file is a path.
 void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder = {}, std::function<std::string()> readFolder = {});

@@ -155,12 +155,33 @@ std::vector<Route> routes(const House& h) {
             }
             continue;
         }
-        // An upper storey: from the stairs' top to every room and back.
-        std::vector<const walkreach::Target*> rooms;
+        // An upper storey: from the stairs' top to every room and back; and, where stairs go on up from it (to an attic),
+        // the walk from the top to their foot. An attic is one room entered in it: its walk goes to the middle of each
+        // part a person stands upright in and to its bed (each the nearest square of a target would be at the stairs).
+        const bool attic = c.storey >= h.storeys;
+        std::vector<walkreach::Target> middles;
+        middles.reserve(c.targets.size());
+        std::vector<const walkreach::Target*> rooms, up;
         std::set<std::string> seen;
-        for (size_t i = 0; i < c.targets.size(); ++i)
-            if (reached(i) && !c.targets[i].group.empty() && seen.insert(c.targets[i].group).second) rooms.push_back(&c.targets[i]);
+        for (size_t i = 0; i < c.targets.size(); ++i) {
+            if (!reached(i)) continue;
+            const walkreach::Target& t = c.targets[i];
+            if (attic && t.kind != "stair") {
+                const glm::vec2 m = t.group.empty() ? c.result.targets[i].standAt : 0.5f * (t.area.min + t.area.max);
+                middles.push_back(walkreach::roomTarget(t.group.empty() ? t.id : t.group, Rect{ m - glm::vec2(0.15f), m + glm::vec2(0.15f) }));
+                rooms.push_back(&middles.back());
+                continue;
+            }
+            if (!t.group.empty() && seen.insert(t.group).second) rooms.push_back(&t);
+            if (t.kind == "stair") up.push_back(&t);
+        }
         out.push_back(walkStops(c, c.plan.entrances.front(), { rooms }, true));
+        if (!up.empty()) {
+            Route r = walkStops(c, c.plan.entrances.front(), { up }, false);
+            r.name += " to stairs";
+            r.toStairs = true;
+            out.push_back(std::move(r));
+        }
     }
     return out;
 }
@@ -199,7 +220,10 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         p.backGarden = ScriptVM::fieldNumber(L, 1, "backGarden", p.backGarden);
         p.brandgang = ScriptVM::fieldNumber(L, 1, "brandgang", p.brandgang);
         p.walkerRadius = ScriptVM::fieldNumber(L, 1, "walkerRadius", p.walkerRadius);
-        const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius };
+        p.headroom = ScriptVM::fieldNumber(L, 1, "headroom", p.headroom);
+        const std::string roof = ScriptVM::fieldString(L, 1, "roof", roofName(p.roof));
+        if (!roofFromName(roof, &p.roof)) luaError(L, "%s: roof is \"loft\", \"attic\" or \"flat\" (not \"%s\")", what, roof.c_str());
+        const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom };
         for (float n : nums)
             if (!std::isfinite(n) || n < 0.0f || n > 100.0f) luaError(L, "%s: sizes are numbers from 0 to 100", what);
         if (p.units < 1 || p.units > 12) luaError(L, "%s: units is 1 to 12", what);
@@ -208,6 +232,9 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
 
         lua_newtable(L);
         setString(L, "type", typeName(h.params.type));
+        setString(L, "roof", roofName(h.params.roof));
+        lua_pushboolean(L, h.attic ? 1 : 0);
+        lua_setfield(L, -2, "attic");
         setNumber(L, "width", h.width);
         setNumber(L, "depth", h.depth);
         setInt(L, "storeys", h.storeys);
@@ -384,6 +411,8 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             const Route& r = rs[i];
             lua_newtable(L);
             setString(L, "name", r.name);
+            lua_pushboolean(L, r.toStairs ? 1 : 0);
+            lua_setfield(L, -2, "toStairs");
             setInt(L, "unit", r.unit + 1);
             setInt(L, "storey", r.storey);
             const float y = static_cast<float>(r.storey) * h.params.storeyHeight;

@@ -53,6 +53,7 @@ uint32_t roomColour(const std::string& kind) {
     if (kind == "bath" || kind == "wc" || kind == "ensuite") return ui::colour(ui::Colour::Cyan, 0.32f);
     if (kind == "stair") return ui::colour(ui::Colour::Slate, 0.55f);
     if (kind == "study") return ui::colour(ui::Colour::Teal, 0.30f);
+    if (kind == "attic") return ui::colour(ui::Colour::Periwinkle, 0.22f);
     return ui::colour(ui::Colour::Mist, 0.18f); // hall, landing
 }
 
@@ -89,6 +90,20 @@ void drawPlan(const HouseViewState& v) {
         if (r.storey != v.storey) continue;
         for (const housekit::Rect& q : r.rects) R(q, roomColour(r.kind), true);
     }
+    // Under an attic's slopes: the strips along the eaves lower than the headroom, hatched dark (no one stands there).
+    if (h.attic && v.storey == h.storeys) {
+        const float t = std::tan(glm::radians(h.params.roofPitch > 0.0f ? h.params.roofPitch : 45.0f));
+        const float in = t > 1e-3f ? h.params.headroom / t : 1e3f;
+        const housekit::Rect f = h.footprint;
+        for (const housekit::Rect& low : { housekit::Rect{ f.min, { f.max.x, std::min(f.max.y, f.min.y + in) } },
+                                           housekit::Rect{ { f.min.x, std::max(f.min.y, f.max.y - in) }, f.max } }) {
+            R(low, ui::colour(ui::Colour::Night, 0.55f), true);
+            for (float x = low.min.x; x < low.max.x; x += 0.5f) dl.addLine(P({ x, low.min.y }), P({ std::min(low.max.x, x + (low.max.y - low.min.y)), std::min(low.max.y, low.min.y + (low.max.x - x)) }), ui::colour(ui::Colour::Muted, 0.5f), 1.0f);
+        }
+    }
+    // An attic's own walls are the roof and the gables: each home's outline stands for them.
+    if (h.attic && v.storey == h.storeys)
+        for (const housekit::Rect& u : h.unitRects) R(u, ui::colour(ui::Colour::Mist), false);
     for (const housekit::Fixture& f : h.fixtures)
         if (f.storey == v.storey) R(f.box, ui::colour(ui::Colour::Lilac, 0.85f), true);
     // Walls: each as a thick line, broken where it has a doorway (doors cyan across the gap, windows pale blue).
@@ -203,12 +218,13 @@ void EditorModule::housePanel() {
         return;
     }
     const float fs = gui::fontSize();
-    // Pictures and tests: KHY_EDITOR_HOUSE=row|semi|villa[:storey] opens on that type.
+    // Pictures and tests: KHY_EDITOR_HOUSE=row|semi|villa[:storey[:loft|attic|flat]] opens on that type (and roof).
     static const char* pick = dev::env("KHY_EDITOR_HOUSE");
     if (pick && *pick) {
         const std::string s(pick);
         housekit::typeFromName(s.substr(0, s.find(':')), &v.params.type);
         if (s.find(':') != std::string::npos) v.storey = std::atoi(s.c_str() + s.find(':') + 1);
+        if (const size_t r = s.find(':', s.find(':') + 1); s.find(':') != std::string::npos && r != std::string::npos) housekit::roofFromName(s.substr(r + 1), &v.params.roof);
         std::snprintf(v.name, sizeof v.name, "town1_%s", housekit::typeName(v.params.type));
         v.built = false;
         pick = nullptr;
@@ -300,6 +316,24 @@ void EditorModule::housePanel() {
     changed |= sizeRow("##houseW", "Width of a home (m)", wTip, &p.width, range.widthLo, range.widthHi);
     changed |= sizeRow("##houseD", "Depth of a home (m)", dTip, &p.depth, range.depthLo, range.depthHi);
     changed |= numberRow("##houseH", "Floor to floor (m)", "A storey's height from floor to floor; the clear height is this less the floor (2.9 - 0.25 = 2.65 m).", &p.storeyHeight, 0.01f, 2.4f, 3.6f, "%.2f");
+    // The roof: what is under it (row and twee-onder-een-kap; a villa has a loft or a flat roof).
+    {
+        static const char* const roofs[] = { "Loft (no attic)", "Attic room (sloped ceiling)", "Flat roof (no attic)" };
+        int roof = static_cast<int>(p.roof);
+        gui::setNextItemWidth(fs * 15.0f);
+        if (gui::combo("##houseRoof", &roof, roofs, 3)) {
+            p.roof = static_cast<housekit::Roof>(roof);
+            changed = true;
+        }
+        gui::sameLine();
+        gui::text("Roof");
+        ui::explain("Roof", "Loft: a gable roof over a closed loft (its floor is there; no stair up). Attic room: a fixed stair over the main one goes "
+                            "up to a room under the roof, its ceiling the sloped roof; the livable check walks it where the ceiling is at least the "
+                            "headroom high. Flat roof: no attic, a parapet round the roof. A villa builds a loft for Attic room.");
+        if (p.roof == housekit::Roof::Attic)
+            changed |= numberRow("##houseHeadroom", "Headroom (m)", "Where the attic's sloped ceiling is at least this high a person stands upright: the livable check walks only there "
+                                                               "(the plan hatches the strips along the eaves that are lower).", &p.headroom, 0.01f, 1.5f, 2.6f, "%.2f");
+    }
     changed |= numberRow("##housePitch", "Roof pitch (deg)", "0: the type's (45 for row and twee-onder-een-kap, 35 for a villa).", &p.roofPitch, 0.5f, 0.0f, 60.0f, "%.1f");
     changed |= numberRow("##houseFront", "Front garden (m)", "0: the type's (row 3.5, twee-onder-een-kap 6, villa 8 m).", &p.frontGarden, 0.1f, 0.0f, 30.0f, "%.1f");
     changed |= numberRow("##houseBack", "Back garden (m)", "0: the type's (row 10, twee-onder-een-kap 12, villa 18 m).", &p.backGarden, 0.1f, 0.0f, 40.0f, "%.1f");
@@ -311,23 +345,21 @@ void EditorModule::housePanel() {
         v.house = housekit::generate(p);
         v.routes = housekit::routes(v.house);
         v.built = true;
-        v.storey = std::clamp(v.storey, 0, v.house.storeys - 1);
+        v.storey = std::clamp(v.storey, 0, v.house.levels() - 1);
     }
     const housekit::House& h = v.house;
     gui::separator();
-    gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
-              h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
-    if (h.report.ok())
-        gui::textColored(gui::Vec4(0.45f, 0.85f, 0.45f, 1.0f), "Livable: all %d places reached", h.report.targets);
-    else
-        gui::textColored(gui::Vec4(0.95f, 0.45f, 0.35f, 1.0f), "Not livable: %d of %d not reached", h.report.unreached, h.report.targets);
+    gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys%s, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
+              h.attic ? " and an attic" : "", h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
+    // (The Livable line itself is at the top of the panel: shown twice it was noise, PC n128.)
     for (const std::string& l : h.report.lines) gui::text("  %s", l.c_str());
     gui::endChild();
     gui::sameLine();
     gui::beginChild("##houseRight", gui::Vec2(0.0f, 0.0f));
-    for (int s = 0; s < h.storeys; ++s) {
+    for (int s = 0; s < h.levels(); ++s) {
         if (s) gui::sameLine();
-        const std::string label = (s == 0 ? std::string("Ground floor and plot") : "Storey " + std::to_string(s)) + "##houseStorey" + std::to_string(s);
+        const std::string label = (s == 0 ? std::string("Ground floor and plot") : s >= h.storeys ? std::string("Attic") : "Storey " + std::to_string(s)) +
+                                  "##houseStorey" + std::to_string(s);
         if (gui::radioButton(label.c_str(), v.storey == s)) v.storey = s;
     }
     gui::checkbox("Walk-through##houseWalk", &v.showWalk); // its own line: beside the storeys it ran off a narrow panel

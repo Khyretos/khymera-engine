@@ -34,6 +34,9 @@ const std::vector<std::pair<std::string, float>> kHedge = { { "hedge", 0.6f } };
 const std::vector<std::pair<std::string, float>> kShed = { { "timber", 0.05f } };
 const std::vector<std::pair<std::string, float>> kFloor = { { "screed", 0.05f }, { "concrete", 0.20f } };
 const std::vector<std::pair<std::string, float>> kRoof = { { "roof_tile", 0.03f }, { "timber", 0.03f }, { "insulation", 0.10f }, { "timber", 0.03f } };
+// A flat roof, from the top: the bitumen, insulation, the concrete deck (as thick as a floor's build-up: it sits on the walls).
+const std::vector<std::pair<std::string, float>> kFlatRoof = { { "bitumen", 0.01f }, { "insulation", 0.12f }, { "concrete", 0.25f } };
+constexpr float kParapet = 0.5f; // m, the parapet over a flat roof's top
 
 float total(const std::vector<std::pair<std::string, float>>& layers) {
     float t = 0.0f;
@@ -105,10 +108,12 @@ struct LFix {
 struct LStair {
     Rect rect;
     glm::vec2 bottom{ 0.0f }, top{ 0.0f };
+    int storey = 0; // the storey it goes up from
 };
 struct Template {
     float w = 5.4f, d = 9.0f;
     int storeys = 2;
+    bool attic = false; // an attic storey (index storeys) under the roof
     std::vector<LRoom> rooms;
     std::vector<LDoor> doors;
     std::vector<LFix> fixtures;
@@ -119,10 +124,13 @@ struct Template {
 
 // The rijtjeshuis and, wider, the twee-onder-een-kap home: hall with the stairs along the party wall and the toilet at
 // the front, the living room through to an open kitchen at the back; three bedrooms and a bathroom off the landing.
-Template rowLike(float W, float D, float H, bool semi) {
+// `attic`: a fixed stair over the main one, in the same direction, goes on up to an attic room under the roof (as Dutch
+// row houses have it); its foot is reached from the landing along a corridor beside the stairwell, taken off bedroom 1.
+Template rowLike(float W, float D, float H, bool semi, bool attic) {
     Template t;
     t.w = W;
     t.d = D;
+    t.attic = attic;
     const float stairW = semi ? 1.0f : 0.95f;
     const float hallW = stairW + (semi ? 1.15f : 1.0f);
     const int risers = std::max(12, static_cast<int>(std::lround(H / 0.19f)));
@@ -160,13 +168,19 @@ Template rowLike(float W, float D, float H, bool semi) {
     const float landD = 1.8f;
     const float bz = s1 + landD;
     t.rooms.push_back({ "stair", "stair", 1, { rectOf(0, s0, stairW, s1) } });
-    t.rooms.push_back({ "bedroom1", "bedroom", 1, { rectOf(stairW, 0, W, s1), rectOf(0, 0, stairW, s0) } });
-    t.rooms.push_back({ "landing", "landing", 1, { rectOf(0, s1, landW, bz) } });
+    const float corridor = 0.9f; // to the attic stair's foot, at the front of the stairwell
+    if (attic) {
+        t.rooms.push_back({ "bedroom1", "bedroom", 1, { rectOf(stairW + corridor, 0, W, s1) } });
+        t.rooms.push_back({ "landing", "landing", 1, { rectOf(0, s1, landW, bz), rectOf(stairW, 0, stairW + corridor, s1), rectOf(0, 0, stairW, s0) } });
+    } else {
+        t.rooms.push_back({ "bedroom1", "bedroom", 1, { rectOf(stairW, 0, W, s1), rectOf(0, 0, stairW, s0) } });
+        t.rooms.push_back({ "landing", "landing", 1, { rectOf(0, s1, landW, bz) } });
+    }
     t.rooms.push_back({ "bath", "bath", 1, { rectOf(landW, s1, W, bz) } });
     const float split = std::min(W * 0.5f, landW - 0.95f); // leaves bedroom 3 a doorway off the landing
     t.rooms.push_back({ "bedroom2", "bedroom", 1, { rectOf(0, bz, split, D) } });
     t.rooms.push_back({ "bedroom3", "bedroom", 1, { rectOf(split, bz, W, D) } });
-    t.doors.push_back({ 1, { stairW + 0.55f, s1 }, true, 0.78f, Opening::Kind::Door });                // landing -> bedroom 1
+    t.doors.push_back({ 1, { stairW + (attic ? corridor : 0.0f) + 0.55f, s1 }, true, 0.78f, Opening::Kind::Door }); // landing -> bedroom 1
     t.doors.push_back({ 1, { landW, s1 + 0.45f }, false, 0.73f, Opening::Kind::Door });                // landing -> bath
     t.doors.push_back({ 1, { std::max(0.6f, split - 0.75f), bz }, true, 0.78f, Opening::Kind::Door }); // landing -> bedroom 2
     t.doors.push_back({ 1, { 0.5f * (split + landW), bz }, true, std::min(0.8f, landW - split - 0.15f), Opening::Kind::Door }); // -> bedroom 3
@@ -184,6 +198,14 @@ Template rowLike(float W, float D, float H, bool semi) {
     if (semi) {
         t.fixtures.push_back({ "bath", "bath", 1, 'b', 1.0f, { 1.0f, 0.75f }, 0.6f });
         t.fixtures.push_back({ "utility", "washer", 0, 'r', 0.5f, { 0.6f, 0.6f }, 0.85f });
+    }
+    if (attic) {
+        // The attic: one room under the slopes round the stairwell, its bed along the gable (or party) wall, where the
+        // ceiling is highest; the stair up from storey 1 in the same column as the main one.
+        t.rooms.push_back({ "stair", "stair", 2, { rectOf(0, s0, stairW, s1) } });
+        t.rooms.push_back({ "attic", "attic", 2, { rectOf(stairW, 0, W, D), rectOf(0, 0, stairW, s0), rectOf(0, s1, stairW, D) } });
+        t.stairs.push_back({ rectOf(0, s0, stairW, s1), { stairW * 0.5f, s0 }, { stairW * 0.5f, s1 }, 1 });
+        t.fixtures.push_back({ "attic", "bed", 2, 'r', 0.5f, { 2.05f, 1.4f }, 0.5f, walkreach::Side::Long });
     }
     return t;
 }
@@ -297,7 +319,8 @@ int roomAt(const std::vector<Room>& rooms, int storey, glm::vec2 p) {
     return -1;
 }
 
-bool circulation(const std::string& kind) { return kind == "hall" || kind == "landing"; }
+// Rooms a stairwell opens onto (a balustrade, not a wall, between them): an attic is one open room round its stairs.
+bool circulation(const std::string& kind) { return kind == "hall" || kind == "landing" || kind == "attic"; }
 
 bool habitable(const std::string& kind) {
     return kind == "living" || kind == "kitchen" || kind == "bedroom" || kind == "study" || kind == "dining" || kind == "bath" || kind == "wc" ||
@@ -313,6 +336,23 @@ const char* typeName(Type type) {
     case Type::Villa: return "villa";
     }
     return "row";
+}
+
+const char* roofName(Roof roof) {
+    switch (roof) {
+    case Roof::Loft: return "loft";
+    case Roof::Attic: return "attic";
+    case Roof::Flat: return "flat";
+    }
+    return "loft";
+}
+
+bool roofFromName(const std::string& name, Roof* roof) {
+    if (name == "loft") *roof = Roof::Loft;
+    else if (name == "attic" || name == "zolder") *roof = Roof::Attic;
+    else if (name == "flat") *roof = Roof::Flat;
+    else return false;
+    return true;
 }
 
 bool typeFromName(const std::string& name, Type* type) {
@@ -345,6 +385,8 @@ std::string paramsToJson(const Params& p) {
     j["backGarden"] = p.backGarden;
     j["brandgang"] = p.brandgang;
     j["walkerRadius"] = p.walkerRadius;
+    j["roof"] = roofName(p.roof);
+    j["headroom"] = p.headroom;
     return j.dump(2) + "\n";
 }
 
@@ -363,6 +405,10 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
         if (why) *why = "type should be row, semi or villa";
         return false;
     }
+    if (!roofFromName(j.value("roof", std::string("loft")), &p.roof)) {
+        if (why) *why = "roof should be loft, attic or flat";
+        return false;
+    }
     auto num = [&](const char* key, float fallback) {
         const auto it = j.find(key);
         return it != j.end() && it->is_number() ? it->get<float>() : fallback;
@@ -378,7 +424,8 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
     p.backGarden = num("backGarden", p.backGarden);
     p.brandgang = num("brandgang", p.brandgang);
     p.walkerRadius = num("walkerRadius", p.walkerRadius);
-    for (float v : { p.width, p.depth, p.storeyHeight, p.floorThick, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius })
+    p.headroom = num("headroom", p.headroom);
+    for (float v : { p.width, p.depth, p.storeyHeight, p.floorThick, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom })
         if (!std::isfinite(v) || v < 0.0f || v > 100.0f) {
             if (why) *why = "sizes should be numbers from 0 to 100";
             return false;
@@ -430,8 +477,25 @@ const Room* House::room(const std::string& id) const {
 
 namespace {
 
+// The roof's pitch in degrees: the params', else the type's (45 for row and semi, 35 for a villa).
+float pitchOf(const Params& p) { return p.roofPitch > 0.0f ? p.roofPitch : (p.type == Type::Villa ? 35.0f : 45.0f); }
+
+} // namespace
+
+float roofClearance(const House& h, float z) {
+    if (h.params.roof == Roof::Flat) return 0.0f;
+    // The slopes' undersides pass through the top of the walls (and of the attic floor) over the eaves' wall lines
+    // (buildPieces: each slope's line is its underside), rising at the pitch to the ridge over the middle.
+    const float d = std::min(z - h.footprint.min.y, h.footprint.max.y - z);
+    return std::max(0.0f, d) * std::tan(glm::radians(pitchOf(h.params)));
+}
+
+namespace {
+
 // The walls of one storey: every room edge, cut where the rooms on its two sides change, then joined.
+// An attic storey (index storeys) has no walls of its own outside or between homes: its roof's slopes and gables are them.
 void wallsOf(House& h, int storey, const std::vector<std::pair<std::string, std::string>>& open, const std::vector<Stair>& stairs) {
+    const bool atticStorey = storey >= h.storeys;
     std::vector<Seg> segs;
     for (int axis = 0; axis < 2; ++axis) {
         const bool alongX = axis == 0; // lines of constant z
@@ -470,6 +534,7 @@ void wallsOf(House& h, int storey, const std::vector<std::pair<std::string, std:
                 s.roomA = a;
                 s.roomB = b;
                 if (a < 0 || b < 0) {
+                    if (atticStorey) continue;
                     s.kind = Wall::Kind::Outer;
                     s.unit = h.rooms[static_cast<size_t>(a < 0 ? b : a)].unit;
                     // outside: +1 = the + side of the line (z+ for a line along x, x+ for one along z) is outside.
@@ -478,6 +543,7 @@ void wallsOf(House& h, int storey, const std::vector<std::pair<std::string, std:
                     const Room& ra = h.rooms[static_cast<size_t>(a)];
                     const Room& rb = h.rooms[static_cast<size_t>(b)];
                     if (ra.unit != rb.unit) {
+                        if (atticStorey) continue;
                         s.kind = Wall::Kind::Party;
                     } else {
                         s.unit = ra.unit;
@@ -492,14 +558,18 @@ void wallsOf(House& h, int storey, const std::vector<std::pair<std::string, std:
                             const Room& other = stairA ? rb : ra;
                             if (circulation(other.kind)) {
                                 if (storey == 0) continue; // the flight's open side, in the hall
-                                // Upstairs: the top end is open onto the landing, the rest has a balustrade.
+                                // Upstairs: the top end of the flight up to here is open onto the landing, and so is the
+                                // foot of a flight going on up from here (an attic's); the rest has a balustrade.
                                 bool topEnd = false;
-                                for (const Stair& st : stairs)
-                                    if (st.unit == ra.unit && st.fromStorey == storey - 1) {
-                                        const bool runsZ = std::abs(st.top.x - st.bottom.x) < kEps;
-                                        if (runsZ && alongX && std::abs(c - st.top.y) < 0.02f) topEnd = true;
-                                        if (!runsZ && !alongX && std::abs(c - st.top.x) < 0.02f) topEnd = true;
+                                for (const Stair& st : stairs) {
+                                    if (st.unit != ra.unit) continue;
+                                    const bool runsZ = std::abs(st.top.x - st.bottom.x) < kEps;
+                                    for (const auto& [from, end] : { std::pair<int, glm::vec2>{ storey - 1, st.top }, std::pair<int, glm::vec2>{ storey, st.bottom } }) {
+                                        if (st.fromStorey != from) continue;
+                                        if (runsZ && alongX && std::abs(c - end.y) < 0.02f) topEnd = true;
+                                        if (!runsZ && !alongX && std::abs(c - end.x) < 0.02f) topEnd = true;
                                     }
+                                }
                                 if (topEnd) continue;
                                 s.kind = Wall::Kind::Rail;
                             }
@@ -534,6 +604,8 @@ void wallsOf(House& h, int storey, const std::vector<std::pair<std::string, std:
         w.y = static_cast<float>(storey) * H;
         w.height = H - h.params.floorThick;
         if (w.kind == Wall::Kind::Rail) w.height = 1.0f;
+        // Under an attic's slopes a balustrade stops 5 cm under the roof where the roof is lower than it.
+        if (atticStorey) w.height = std::max(0.1f, std::min(w.height, std::min(roofClearance(h, w.a.y), roofClearance(h, w.b.y)) - 0.05f));
         w.thickness = total(layersOf(w.kind, h.params.type));
         // a->b runs +x or +z. Its left normal (-dz, dx): for +x that is +z... (0, 1)? (-0, 1): +z; for +z it is (-1, 0): -x.
         if (w.kind == Wall::Kind::Outer) w.outside = s.alongX ? s.outside : -s.outside;
@@ -802,6 +874,13 @@ void wallSolids(const House& h, int storey, bool plot, std::vector<walkreach::So
     }
 }
 
+// The foot of a flight: the floor just before its first step.
+Rect footOf(const Stair& s) {
+    const bool runsZ = std::abs(s.top.x - s.bottom.x) < kEps;
+    const float dir = runsZ ? (s.top.y > s.bottom.y ? 1.0f : -1.0f) : (s.top.x > s.bottom.x ? 1.0f : -1.0f);
+    return runsZ ? rectOf(s.rect.min.x, s.bottom.y - dir * 0.7f, s.rect.max.x, s.bottom.y) : rectOf(s.bottom.x - dir * 0.7f, s.rect.min.y, s.bottom.x, s.rect.max.y);
+}
+
 } // namespace
 
 Report check(House& h) {
@@ -834,14 +913,8 @@ Report check(House& h) {
                 c.targets.push_back(t);
             }
         }
-        for (const Stair& s : h.stairs) {
-            if (s.fromStorey != 0) continue;
-            // The foot: the floor just before the first step.
-            const bool runsZ = std::abs(s.top.x - s.bottom.x) < kEps;
-            const float dir = runsZ ? (s.top.y > s.bottom.y ? 1.0f : -1.0f) : (s.top.x > s.bottom.x ? 1.0f : -1.0f);
-            Rect foot = runsZ ? rectOf(s.rect.min.x, s.bottom.y - dir * 0.7f, s.rect.max.x, s.bottom.y) : rectOf(s.bottom.x - dir * 0.7f, s.rect.min.y, s.bottom.x, s.rect.max.y);
-            c.targets.push_back({ unitTag(s.unit) + ".stair-foot", "stair", foot, {}, {} });
-        }
+        for (const Stair& s : h.stairs)
+            if (s.fromStorey == 0) c.targets.push_back({ unitTag(s.unit) + ".stair-foot", "stair", footOf(s), {}, {} });
         for (const Fixture& f : h.fixtures)
             if (f.storey == 0) c.targets.push_back(walkreach::useSpot(f.id, f.kind, f.box, f.side, f.front));
         for (const PlotArea& a : h.plotAreas) {
@@ -857,12 +930,13 @@ Report check(House& h) {
         c.result = walkreach::check(c.plan, c.targets);
         h.checks.push_back(std::move(c));
     }
-    // Each upper storey of each home, entered at the top of its stairs.
-    for (int s = 1; s < h.storeys; ++s)
+    // Each upper storey of each home (and its attic), entered at the top of its stairs.
+    for (int s = 1; s < h.levels(); ++s)
         for (size_t u = 0; u < h.unitRects.size(); ++u) {
             const int unit = static_cast<int>(u);
+            const bool attic = s >= h.storeys;
             Check c;
-            c.name = unitTag(unit) + " storey " + std::to_string(s);
+            c.name = unitTag(unit) + (attic ? " attic" : " storey " + std::to_string(s));
             c.unit = unit;
             c.storey = s;
             c.plan.bounds = Rect{ h.unitRects[u].min - glm::vec2(0.5f), h.unitRects[u].max + glm::vec2(0.5f) };
@@ -877,11 +951,28 @@ Report check(House& h) {
                 }
             for (const Fixture& f : h.fixtures)
                 if (f.storey == s && f.unit == unit) c.plan.solids.push_back({ f.id, f.box, false });
+            // Under an attic's slopes a person stands where the clear height is at least the headroom: the strips along the
+            // eaves are solid (less the walker's radius: its middle, its head, may stand at the line).
+            Rect band{ c.plan.bounds.min, c.plan.bounds.max };
+            if (attic) {
+                const float t = std::tan(glm::radians(pitchOf(h.params)));
+                const float in = t > 1e-3f ? h.params.headroom / t : 1e3f;
+                band.min.y = h.footprint.min.y + in;
+                band.max.y = h.footprint.max.y - in;
+                const Rect& b = c.plan.bounds;
+                c.plan.solids.push_back({ "low roof front", rectOf(b.min.x, b.min.y, b.max.x, std::max(b.min.y, band.min.y - radius)), true });
+                c.plan.solids.push_back({ "low roof back", rectOf(b.min.x, std::min(b.max.y, band.max.y + radius), b.max.x, b.max.y), true });
+            }
+            for (const Stair& st : h.stairs)
+                if (st.unit == unit && st.fromStorey == s) c.targets.push_back({ unitTag(unit) + ".stair-foot-" + std::to_string(s), "stair", footOf(st), {}, {} });
             for (const Room& r : h.rooms) {
                 if (r.storey != s || r.unit != unit || r.kind == "stair") continue;
                 for (size_t i = 0; i < r.rects.size(); ++i) {
-                    if (std::min(r.rects[i].size().x, r.rects[i].size().y) < 0.6f) continue;
-                    walkreach::Target t = walkreach::roomTarget(r.id + "#" + std::to_string(i), inset(r.rects[i], 0.2f));
+                    Rect q = r.rects[i];
+                    q.min.y = std::max(q.min.y, band.min.y);
+                    q.max.y = std::min(q.max.y, band.max.y);
+                    if (std::min(q.size().x, q.size().y) < 0.6f) continue;
+                    walkreach::Target t = walkreach::roomTarget(r.id + "#" + std::to_string(i), inset(q, 0.2f));
                     t.kind = r.kind;
                     t.group = r.id;
                     c.targets.push_back(t);
@@ -1034,12 +1125,13 @@ std::vector<Rect> minus(const Rect& r, const Rect& hole) {
     return o;
 }
 
-void slab(const House& h, const Rect& r, float top, int unit, int storey, const std::string& owner, std::vector<Piece>& out, float* mass) {
+void slab(const House& h, const Rect& r, float top, int unit, int storey, const std::string& owner, std::vector<Piece>& out, float* mass,
+          const std::vector<std::pair<std::string, float>>& layers = kFloor, const char* role = "floor") {
     float y = top;
-    for (const auto& [mat, t] : kFloor) {
+    for (const auto& [mat, t] : layers) {
         Piece q;
         q.material = mat;
-        q.role = "floor";
+        q.role = role;
         q.owner = owner;
         q.unit = unit;
         q.storey = storey;
@@ -1057,9 +1149,11 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
     float m = 0.0f;
     const float H = h.params.storeyHeight;
     for (const Wall& w : h.walls) wallPieces(h, w, out, &m);
-    // Floors: the ground slab, each upper floor (with its stairwell cut out) and, for row and semi, the attic floor.
+    // Floors: the ground slab, each upper floor (with its stairwell cut out) and, for row and semi, the attic floor; under a
+    // flat roof the top one is the roof's deck, the bitumen and insulation on it.
     const float outerHalf = 0.5f * total(kOuter);
-    const int floors = h.storeys + (h.params.type == Type::Villa ? 0 : 1);
+    const bool flat = h.params.roof == Roof::Flat;
+    const int floors = h.storeys + (h.params.type == Type::Villa && !flat ? 0 : 1);
     for (size_t u = 0; u < h.unitRects.size(); ++u) {
         const int unit = static_cast<int>(u);
         Rect r = h.unitRects[u];
@@ -1079,7 +1173,10 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
                         for (const Rect& q : minus(p, s.rect)) next.push_back(q);
                     parts = next;
                 }
-            for (const Rect& p : parts) slab(h, p, top, unit, f, "floor-" + std::to_string(f) + "-" + unitTag(unit), out, &m);
+            for (const Rect& p : parts) {
+                if (flat && f == h.storeys) slab(h, p, top + total(kFlatRoof) - total(kFloor), unit, f, "roof-" + unitTag(unit), out, &m, kFlatRoof, "roof");
+                else slab(h, p, top, unit, f, "floor-" + std::to_string(f) + "-" + unitTag(unit), out, &m);
+            }
         }
         // The stairs: one block per step (timber), from the floor up.
         for (const Stair& s : h.stairs) {
@@ -1107,11 +1204,30 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
             }
         }
     }
-    // The roof: a gable roof, its ridge along x over the whole building, eaves 0.4 m past the walls.
-    {
+    // A flat roof's parapet: brick on the deck's edge, over the outer walls' brick, all round the building.
+    if (flat) {
         const Rect f = h.footprint;
-        const float pitchDeg = h.params.roofPitch > 0.0f ? h.params.roofPitch : (h.params.type == Type::Villa ? 35.0f : 45.0f);
-        const float p = glm::radians(pitchDeg);
+        const float y0 = static_cast<float>(h.storeys) * H + total(kFlatRoof) - total(kFloor);
+        const float t = kOuter.front().second, o = outerHalf - 0.5f * t; // the brick's middle, out from the wall's centre line
+        const float lx = f.size().x + 2.0f * outerHalf, lz = f.size().y + 2.0f * outerHalf - 2.0f * t;
+        const glm::vec2 c = 0.5f * (f.min + f.max);
+        const std::pair<glm::vec3, glm::vec3> sides[] = { { { c.x, 0, f.min.y - o }, { lx, 0, t } }, { { c.x, 0, f.max.y + o }, { lx, 0, t } },
+                                                           { { f.min.x - o, 0, c.y }, { t, 0, lz } }, { { f.max.x + o, 0, c.y }, { t, 0, lz } } };
+        for (const auto& [pos, size] : sides) {
+            Piece q;
+            q.material = "brick";
+            q.role = "parapet";
+            q.owner = "parapet";
+            q.storey = h.storeys;
+            q.pos = { pos.x, y0 + 0.5f * kParapet, pos.z };
+            q.size = { size.x, kParapet, size.z };
+            addBox(out, &m, h.materials, q);
+        }
+    }
+    // The roof: a gable roof, its ridge along x over the whole building, eaves 0.4 m past the walls.
+    if (!flat) {
+        const Rect f = h.footprint;
+        const float p = glm::radians(pitchOf(h.params));
         const float top = static_cast<float>(h.storeys) * H; // the walls' (and attic floor's) top
         const float span = f.size().y, half = 0.5f * span;
         const float over = 0.4f;
@@ -1263,8 +1379,10 @@ House generate(const Params& params) {
     h.params.depth = D;
     h.params.units = units;
     const float H = h.params.storeyHeight;
-    const Template t = type == Type::Villa ? villa(W, D, H) : rowLike(W, D, H, type == Type::Semi);
+    if (type == Type::Villa && h.params.roof == Roof::Attic) h.params.roof = Roof::Loft; // its plan has no stair up to one
+    const Template t = type == Type::Villa ? villa(W, D, H) : rowLike(W, D, H, type == Type::Semi, h.params.roof == Roof::Attic);
     h.storeys = t.storeys;
+    h.attic = t.attic;
     // Where each home goes: a row side by side (every other one mirrored, so two halls share a party wall), a semi's two
     // homes mirrored about x = 0, a villa as it is.
     std::vector<Place> places;
@@ -1302,7 +1420,7 @@ House generate(const Params& params) {
         for (const LStair& s : t.stairs) {
             Stair st;
             st.unit = u;
-            st.fromStorey = 0;
+            st.fromStorey = s.storey;
             st.rect = pl.rect(s.rect);
             st.bottom = pl.point(s.bottom);
             st.top = pl.point(s.top);
@@ -1310,7 +1428,7 @@ House generate(const Params& params) {
             h.stairs.push_back(st);
         }
     }
-    for (int s = 0; s < h.storeys; ++s) wallsOf(h, s, t.open, h.stairs);
+    for (int s = 0; s < h.levels(); ++s) wallsOf(h, s, t.open, h.stairs);
     // Doors.
     for (int u = 0; u < units; ++u) {
         const Place& pl = places[static_cast<size_t>(u)];
@@ -1337,7 +1455,7 @@ House generate(const Params& params) {
                     { "plaster", { 1200.0f, "concrete" } },     { "gypsum_block", { 1000.0f, "concrete" } },  { "concrete", { 2400.0f, "concrete" } },
                     { "screed", { 2000.0f, "concrete" } },      { "timber", { 450.0f, "wood" } },             { "roof_tile", { 1900.0f, "brick" } },
                     { "frame", { 600.0f, "wood" } },            { "glass", { 2500.0f, "glass" } },            { "hedge", { 150.0f, "soft" } },
-                    { "water", { 1000.0f, "soft" } } };
+                    { "water", { 1000.0f, "soft" } },           { "bitumen", { 1100.0f, "soft" } } };
     h.joints = {
         { "brick|brick", { "mortar" } },
         { "calcium_silicate|calcium_silicate", { "glue" } },  // thin-bed glue mortar
@@ -1370,10 +1488,13 @@ House generate(const Params& params) {
         { "frame|frame", { "screw" } },
         { "frame|glass", { "glue" } },
         { "frame|timber", { "screw" } },
+        { "bitumen|insulation", { "glue" } },    // a flat roof's bitumen, torched onto its insulation
+        { "bitumen|brick", { "glue" } },         // turned up against the parapet
+        { "concrete|insulation", { "glue" } },
         { "*", { "screw" } },
     };
     h.layers = { { "outer", kOuter }, { "party", kParty }, { "inner", kInner }, { "rail", kRail }, { "fence", type == Type::Villa ? kHedge : kFence },
-                 { "shed", kShed }, { "floor", kFloor }, { "roof", kRoof } };
+                 { "shed", kShed }, { "floor", kFloor }, { "roof", h.params.roof == Roof::Flat ? kFlatRoof : kRoof } };
     check(h);
     h.pieces = buildPieces(h, &h.mass);
     return h;

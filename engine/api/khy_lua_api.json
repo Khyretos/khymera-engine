@@ -18771,19 +18771,19 @@
      "qualified": "house.plan",
      "signature": "house.plan(spec) -> house",
      "tip": "Generates a row, semi or villa with its rooms, layered pieces, joints and livable check.",
-     "doc": "spec: {type = \"row\" | \"semi\" | \"villa\" (also \"rijtjeshuis\", \"twee-onder-een-kap\"), units (row only, 1 to 12, 3),\nseed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:\nrow 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch\n(degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (1.2 m,\n0 = none), walkerRadius (0.3 m)}. The house stands at the origin: x along the street, z away from it (the street at\nz < 0), y up. Units count from 1 (0 = shared, such as a party wall or a plot fence).\nEach piece: {id, material, role, owner, unit, storey, pos (its middle), size (along its run, up, through it), quat =\n{x, y, z, w} (as physics.box{quat} takes it)}. joints[\"a|b\"] (material names in order) lists the joint library's\ntypes that tie the two where they touch; joints[\"*\"] any other pair. routes: per storey of each home (and the plot),\n{name, unit, storey, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area ids}}.\n",
+     "doc": "spec: {type = \"row\" | \"semi\" | \"villa\" (also \"rijtjeshuis\", \"twee-onder-een-kap\"), units (row only, 1 to 12, 3),\nseed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:\nrow 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch\n(degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (1.2 m,\n0 = none), walkerRadius (0.3 m), roof = \"loft\" (a closed loft, the default) | \"attic\" (row and semi: a stair over the\nmain one up to an attic room whose ceiling is the roof's slopes; a villa builds a loft) | \"flat\" (a flat roof with a\nparapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high)}. The\nresult's attic is true when the house has an attic storey (its index is storeys). The house stands at the origin: x along the street, z away from it (the street at\nz < 0), y up. Units count from 1 (0 = shared, such as a party wall or a plot fence).\nEach piece: {id, material, role, owner, unit, storey, pos (its middle), size (along its run, up, through it), quat =\n{x, y, z, w} (as physics.box{quat} takes it)}. joints[\"a|b\"] (material names in order) lists the joint library's\ntypes that tie the two where they touch; joints[\"*\"] any other pair. routes: per storey of each home (and the plot),\n{name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area\nids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.\n",
      "params": [
       {
        "name": "spec",
        "type": "table",
-       "doc": "{type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius}"
+       "doc": "{type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom}"
       }
      ],
      "returns": [
       {
        "name": "house",
        "type": "table",
-       "doc": "{type, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}"
+       "doc": "{type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}"
       }
      ],
      "side": "client",
@@ -18796,7 +18796,8 @@
       "type is \"row\", \"semi\" or \"villa\"",
       "sizes are numbers from 0 to 100",
       "units is 1 to 12",
-      "roofPitch is 0 (the type's) to 60 degrees"
+      "roofPitch is 0 (the type's) to 60 degrees",
+      "roof is \"loft\", \"attic\" or \"flat\""
      ],
      "examples": [
       {

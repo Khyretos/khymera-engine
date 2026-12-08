@@ -7,7 +7,10 @@
 --                               floor, out to the garden (shed, brandgang, terrace, pool), back in, up the stairs, every
 --                               room upstairs, down and out to the street, along the routes the livable check found;
 --   HOUSEUNIT=<n>               which home of a row or a semi it walks (default: the middle one of a row, the first);
---   HOUSESEED=<n>               the kit's seed (sizes, which way the first home faces).
+--   HOUSESEED=<n>               the kit's seed (sizes, which way the first home faces);
+--   HOUSEROOF=loft|attic|flat   what is under the roof (G482): a closed loft (default), an attic room with a sloped ceiling
+--                               (the tour goes on up its stair from the landing and walks it), or a flat roof;
+--   HOUSECAMSCALE=<n>           the camera outside this many times as far (default 1; 3 shows the whole row's roof).
 --
 -- The camera looks down at the house from the street side; whatever of the house is between the camera and the walker
 -- (walls, the storeys above, the roof, a shed's roof) fades with the engine's camera fade (player.cameraFade, eased in
@@ -26,6 +29,7 @@ local T = {
   camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the camera outside: up, toward the street (or the garden), to the side (m)
   camBackIn = 2.0, camSideIn = 1.0,          -- inside: steeper, so the walls of the walker's storey hide less
   camFov = 55,
+  camScale = tonumber(opt("housecamscale") or "") or 1, -- the outside offsets times this (pictures of the whole roof)
   camEase = 2.0,             -- 1/s: how fast the camera follows the walker
   camTurnEase = 0.8,         -- 1/s: how fast it swings round the walker to the other side of the house (no whip pans)
   sideHysteresis = 1.0,      -- m: the walker goes this far past the line before the camera changes side (back again)
@@ -40,7 +44,7 @@ local COLOURS = {
   brick = Vec(0.55, 0.26, 0.18), calcium_silicate = Vec(0.82, 0.80, 0.76), insulation = Vec(0.93, 0.83, 0.35),
   plaster = Vec(0.94, 0.92, 0.88), gypsum_block = Vec(0.90, 0.90, 0.90), concrete = Vec(0.62, 0.62, 0.60),
   screed = Vec(0.70, 0.68, 0.64), timber = Vec(0.60, 0.43, 0.26), roof_tile = Vec(0.28, 0.22, 0.20),
-  frame = Vec(0.95, 0.95, 0.95), glass = Vec(0.6, 0.8, 0.9), hedge = Vec(0.20, 0.42, 0.18), water = Vec(0.25, 0.55, 0.85),
+  frame = Vec(0.95, 0.95, 0.95), bitumen = Vec(0.16, 0.16, 0.17), glass = Vec(0.6, 0.8, 0.9), hedge = Vec(0.20, 0.42, 0.18), water = Vec(0.25, 0.55, 0.85),
 }
 local AREA_COLOURS = {
   garden = Vec(0.33, 0.55, 0.25), front_garden = Vec(0.38, 0.58, 0.28), street = Vec(0.32, 0.32, 0.34),
@@ -69,12 +73,12 @@ end
 -- The plans first (their plots set where they go), then one flat ground for all of them over the terrain's highest point.
 local x = T.origin.x
 for _, t in ipairs(types) do
-  local plan = house.plan { type = t, units = 3, seed = T.seed }
+  local plan = house.plan { type = t, units = 3, seed = T.seed, roof = opt("houseroof") or "loft" }
   local at = Vec(x - plan.plot.min.x, 0, T.origin.z - plan.plot.min.z)
   built[#built + 1] = { plan = plan, at = at, ids = {} }
   x = x + (plan.plot.max.x - plan.plot.min.x) + T.gap
-  khy.log(string.format("houses: %s %.2f x %.2f m a home, %d storeys, %d pieces, %.1f t, livable %s (%d of %d reached)",
-    t, plan.width, plan.depth, plan.storeys, #plan.pieces, plan.mass / 1000, tostring(plan.report.ok),
+  khy.log(string.format("houses: %s (%s roof%s) %.2f x %.2f m a home, %d storeys, %d pieces, %.1f t, livable %s (%d of %d reached)",
+    t, plan.roof, plan.attic and ", attic room" or "", plan.width, plan.depth, plan.storeys, #plan.pieces, plan.mass / 1000, tostring(plan.report.ok),
     plan.report.targets - plan.report.unreached, plan.report.targets))
   for _, line in ipairs(plan.report.lines) do khy.log("houses:   " .. line) end
 end
@@ -133,15 +137,22 @@ local steps, si, st = {}, 1, 0
 local b0 = built[1]
 local unit = tonumber(opt("houseunit") or "") or (b0.plan.type == "row" and 2 or 1)
 local function world(v) return lift(b0.at + Vec(v.x, 0, v.z)) end
-local function routeOf(u, storey)
+local function routeOf(u, storey, toStairs)
   for _, r in ipairs(b0.plan.routes) do
-    if r.unit == u and r.storey == storey then return r end
+    if r.unit == u and r.storey == storey and (r.toStairs or false) == (toStairs or false) then return r end
   end
 end
-local function stairOf(u)
+local function stairOf(u, from)
   for _, s in ipairs(b0.plan.stairs) do
-    if s.unit == u then return s end
+    if s.unit == u and s.fromStorey == (from or 0) then return s end
   end
+end
+-- Steps up a flight: to its foot, then just past its top. Returns the way up (flat).
+local function upFlight(stair, mark)
+  local flat = Vec(stair.top.x - stair.bottom.x, 0, stair.top.z - stair.bottom.z):normalized()
+  steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.3), mark = mark .. " up" }
+  steps[#steps + 1] = { walk = world(stair.top + flat * 0.45) }
+  return flat
 end
 do
   local ground, upper, stair = routeOf(unit, 0), routeOf(unit, 1), stairOf(unit)
@@ -153,6 +164,17 @@ do
     steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.3), mark = "stairs up" }
     steps[#steps + 1] = { walk = world(stair.top + flat * 0.45) }
     for i, p in ipairs(upper.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "upstairs" or nil } end
+    -- An attic (G482): along the landing to the foot of its stair, up, every place under the slopes where a person
+    -- stands upright, down, and back along the landing to the top of the main stairs.
+    local toAttic, atticWalk, atticStair = routeOf(unit, 1, true), routeOf(unit, b0.plan.storeys), stairOf(unit, 1)
+    if b0.plan.attic and toAttic and atticWalk and atticStair then
+      for i, p in ipairs(toAttic.path) do steps[#steps + 1] = { walk = world(p), mark = i == #toAttic.path and "attic stairs" or nil } end
+      local up = upFlight(atticStair, "attic stairs")
+      for i, p in ipairs(atticWalk.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "attic" or nil } end
+      steps[#steps + 1] = { walk = world(atticStair.top + up * 0.1), mark = "attic stairs down" }
+      steps[#steps + 1] = { walk = world(atticStair.bottom - up * 0.6) }
+      for i = #toAttic.path, 1, -1 do steps[#steps + 1] = { walk = world(toAttic.path[i]) } end
+    end
     steps[#steps + 1] = { walk = world(stair.top + flat * 0.1), mark = "stairs down" }
     steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.6) }
     -- And out the front door to the street.
@@ -193,7 +215,7 @@ hook.Add("Think", "houses.frame", function(dt)
     end
   end
   if inAny or front then behind = false elseif back then behind = true end
-  local off = inAny and Vec(-T.camSideIn, T.camUp, -T.camBackIn) or Vec(-T.camSide, T.camUp, behind and T.camBack or -T.camBack)
+  local off = inAny and Vec(-T.camSideIn, T.camUp, -T.camBackIn) or Vec(-T.camSide, T.camUp, behind and T.camBack or -T.camBack) * T.camScale
   -- The swing goes round the walker at its distance (eased as an angle): moved as a straight line it passed close over
   -- the walker's head, where the view turned half round in a few frames.
   local a, r = math.atan(off.z, off.x), math.sqrt(off.x * off.x + off.z * off.z)

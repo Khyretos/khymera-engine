@@ -33,6 +33,24 @@ Each type is a template in its home's own frame (x from the party wall, z from t
 - **Villa, upstairs**: gallery and landing round the stairwell (balustrades), main bedroom with ensuite, three bedrooms,
   bathroom.
 
+## Roofs: loft, attic room, flat (G482)
+
+`Params::roof` (`house.plan{roof = ...}`, the panel's Roof choice) says what is under a row's or a semi's roof:
+
+- **loft** (default): the gable roof over a closed loft, its floor laid but no stair up (a hatch in real houses). The house
+  as before G482.
+- **attic**: an attic room (zolderkamer) whose ceiling is the roof's slopes. A fixed stair stands over the main one, the
+  same way up, as in many Dutch row houses; its foot is reached from the landing along a 0.9 m corridor at the front of the
+  stairwell, taken off the main bedroom. The attic is one room round its stairwell (balustrades, kept 5 cm under the roof
+  where the roof is lower than 1 m) with a bed along the gable or party wall. It has no walls of its own outside or
+  between homes: the slopes and the gables are them. A person stands where the clear height under the slopes is at least
+  `headroom` (1.9 m default; at 45 degrees that is 1.9 m in from each eave line), so the livable check walks only that
+  band: the strips along the eaves are solid in its plan (less the walker's radius) and its room targets are clipped to
+  it. `roofClearance(house, z)` gives the height. A headroom the roof never gives leaves the attic unreached (test
+  `AtticCeilingSlopesAndTheHeadroomRuleBites`). A villa asked for an attic builds a loft (its plan has no stair up).
+- **flat**: no attic; the top floor is the roof deck (concrete) with insulation and bitumen on it and a 0.5 m brick
+  parapet round the building, no gables or tiles. Any type can have it.
+
 Walls are not drawn by hand: every edge where two rooms (or a room and outside) meet becomes a wall of the right kind
 (outer, party between homes, inner between rooms, a balustrade round the stairwell upstairs, none between rooms open to
 each other). Doors come from the template; windows are placed in each habitable room's stretch of outside wall (not in a
@@ -65,7 +83,7 @@ a game gets by leaving parts out (no ground slab, thinner floors) or scaling den
 ## The livable check (156)
 
 `generate()` runs `check()`: one plan for the ground (the plot with every home's ground floor, walked in from the street
-at each front door) and one per upper storey of each home (entered at its stairs' top), on `khy::walkreach` with a walker
+at each front door) and one per upper storey of each home and its attic (entered at its stairs' top), on `khy::walkreach` with a walker
 0.6 m across. Targets: every room (inset 0.2 m from the walls), each stair's foot, every fixture's use spot (bed from a
 long side, the others from the front), the back garden, terrace, pool, shed and brandgang. The test runs 24 seeds of each
 type and every target is reached. `house.routes` walks each home: its ground-floor rooms nearest first, outside, back to
@@ -76,6 +94,6 @@ in front of every doorway stays clear (test `DoorsStayClear`).
 
 ## Not done yet
 
-- Attic rooms (the row and semi attic is an empty floor under the roof), dormers, a ground-floor extension.
+- Roof windows and dormers in an attic, a knee wall (a short upright wall under the slopes) variant, a ground-floor extension.
 - More than one template per type (the seed changes sizes and handedness only).
 - Placing houses in the editor (they are made by script, `house.plan`, for now).
