@@ -579,7 +579,7 @@ private:
     long long m_fingerRow = -1; // the slider row whose knob the finger went down on, or -1
     float m_fingerGrab = 0.0f;  // where on the knob it took hold (UI pixels from the knob's middle)
     bool touchMenu() const;
-    void keepMenuAboveHelp();
+    void keepMenuAboveHelp(); // the menu box ends above the help text (G420): its max height, set again when the page changes
     std::string m_helpKey;
     bool m_helpClamped = false;
     float m_held[2] = {}, m_repeatAt[2] = {}, m_vHeld[2] = {}, m_vRepeatAt[2] = {};

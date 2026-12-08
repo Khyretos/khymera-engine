@@ -12859,7 +12859,7 @@
      "name": "scenario",
      "qualified": "console.scenario",
      "signature": "console.scenario(name, help?, fn)",
-     "tip": "Adds a test situation the scenario command sets up and measures (frame, physics, GPU ms to a report).",
+     "tip": "Adds a test situation that \"scenario run\" sets up and measures (frame, physics, GPU ms).",
      "doc": "\"scenario run name [seconds] [capped] a b\" calls fn({\"a\", \"b\"}) to set it up, then measures it for the seconds (10 by default) after a 1 s warm-up and writes benchmark/scenario_name_<stamp>.json in the user data folder; KHY_SCENARIO=name:seconds runs it at start and quits. What fn returns is shown. A reloaded script takes its scenario with it.",
      "params": [
       {
