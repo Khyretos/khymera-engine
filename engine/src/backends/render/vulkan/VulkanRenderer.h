@@ -242,6 +242,7 @@ private:
     // The scale in use: the requested one, lowered so the picture stays within the pixel budget (never below the clamp).
     float effectiveScale() const;
     bool scaled() const { return effectiveScale() < 1.0f; }
+    bool autoMayBeTemporal() const;
     void createScenePass();
     // The tone-map pass: its pipeline (against the swapchain's pass,
     // remade when the swapchain's format changes), sampler and one

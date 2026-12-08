@@ -400,16 +400,26 @@ bool VulkanRenderer::beginFrame() {
     return true;
 }
 
+// "Automatic" never picks FSR 2 or 3.1 on an Android phone: with MSAA off, FSR 3.1 grew an Adreno 730's graphics memory to 3.4 GB in a
+// minute (G459, one context, so the growth is in the FFX Vulkan backend) and the system killed the game. Chosen by hand it still works.
+bool VulkanRenderer::autoMayBeTemporal() const {
+#ifdef __ANDROID__
+    return false;
+#else
+    return true;
+#endif
+}
+
 bool VulkanRenderer::fsr2Wanted() const {
     // Auto: the newest temporal upscaler that runs here (models write their
     // own motion vectors, so a followed character doesn't smear): FSR 3.1,
     // else FSR 2, else FSR 1.
-    const bool temporal = m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Fsr2 || m_upscaler == Upscaler::Auto;
+    const bool temporal = m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Fsr2 || (m_upscaler == Upscaler::Auto && autoMayBeTemporal());
     return temporal && scaled() && m_msaa <= 1 && Fsr2Pass::exists() && (!m_fsr2Failed || useFsr3());
 }
 
 bool VulkanRenderer::useFsr3() const {
-    return (m_upscaler == Upscaler::Fsr3 || m_upscaler == Upscaler::Auto) && !m_fsr3Failed && Fsr3Upscaler::exists();
+    return (m_upscaler == Upscaler::Fsr3 || (m_upscaler == Upscaler::Auto && autoMayBeTemporal())) && !m_fsr3Failed && Fsr3Upscaler::exists();
 }
 
 glm::vec2 VulkanRenderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), displayExtent()); }
