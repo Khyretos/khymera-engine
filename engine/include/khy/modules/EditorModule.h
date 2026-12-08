@@ -1103,6 +1103,10 @@ private:
     static bool kindHasLock(Item::Kind kind);
     std::set<std::pair<int, uint32_t>> m_editorLocked, m_editorHidden; // (kind, id)
     void paintGaps();
+    // G284 (Kees 4 Dec: every panel went black, only the side bar left): logs the editor's state once when no panel but the
+    // side bar has drawn for two seconds, so the fault can be read if it comes back.
+    void watchLostPanels();
+    int m_lostPanelFrames = 0;     // frames in a row with no panel drawn but the side bar (watchLostPanels)
     bool m_sceneViewPlaced = false;    // the Scene view panel was put in the middle once this run (EditorShellUi.cpp centre)
     std::set<uint32_t> m_hiddenLights; // light slots the eye switched off at some point: still listed while off
     bool itemLocked(const Item& item) const;

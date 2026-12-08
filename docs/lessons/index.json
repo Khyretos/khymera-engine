@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 73
+   "count": 74
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 539,
+ "count": 540,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1056,6 +1056,9 @@
   "G124": [
    "editor/the-editor-opens-at-1080p"
   ],
+  "G132": [
+   "editor/panel-menu-on-a-bottom-group-ran-off-screen"
+  ],
   "G135": [
    "animation/slots-are-data-on-the-character"
   ],
@@ -1098,6 +1101,9 @@
   "G264": [
    "lighting/a-mood-never-falls-back-to-a-bare-sky",
    "world/every-demo-figure-stands-on-ground"
+  ],
+  "G284": [
+   "editor/panel-menu-on-a-bottom-group-ran-off-screen"
   ],
   "G289": [
    "editor/the-ui-page-stays-in-front",
@@ -9100,6 +9106,30 @@
    ],
    "path": "editor/one-building-model.md",
    "words": 228
+  },
+  {
+   "id": "editor/panel-menu-on-a-bottom-group-ran-off-screen",
+   "title": "The panel menu on a minimised bottom group ran off the screen",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-08",
+   "tasks": [
+    "G132",
+    "G284"
+   ],
+   "tags": [
+    "editor",
+    "docking",
+    "imgui",
+    "menus"
+   ],
+   "what": "The arrow menu at a panel group's corner on a minimised bottom group opened under its tab bar, past the window's edge: only its first row showed and Restore could not be reached.",
+   "why": "ImGui pins that docking menu under the tab bar with SetNextWindowPos(Always) every frame, and a pinned window is never kept on the screen.",
+   "how": "Our menu handler turns the pin off after the first (hidden) frame (SetWindowPosAllowFlags), so ImGui places it as any popup: at the arrow, flipped above when there is no room. Moving it with SetWindowPos inside the popup drew an empty box (content clipped to the old place).",
+   "purpose": "Every editor menu stays whole on the screen wherever its button is.",
+   "path": "editor/panel-menu-on-a-bottom-group-ran-off-screen.md",
+   "words": 77
   },
   {
    "id": "editor/panels-are-thin-and-the-side-bar-is-background",

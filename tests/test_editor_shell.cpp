@@ -494,3 +494,19 @@ TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
     EXPECT_NE(why.find("there again"), std::string::npos) << why;
     fs::remove_all(game.parent_path(), ec);
 }
+
+// G284: the lost-panels watch counts only real panels: the left column, the dock's hosts, ImGui's fallback window, hidden
+// or tiny windows don't keep it quiet.
+TEST(EditorShell, OnlyARealPanelCountsAsShownForTheLostPanelsWatch) {
+    using khy::editor::panelShown;
+    const float fs = 16.0f;
+    EXPECT_TRUE(panelShown(true, false, false, false, false, 400.0f, 300.0f, fs));   // the Inspector, the Scene view
+    EXPECT_FALSE(panelShown(true, false, false, true, false, 400.0f, 300.0f, fs));   // the side bar or Project panel
+    EXPECT_FALSE(panelShown(true, false, true, false, false, 400.0f, 300.0f, fs));   // a dock node's host
+    EXPECT_FALSE(panelShown(true, false, false, false, true, 400.0f, 300.0f, fs));   // ImGui's Debug##Default
+    EXPECT_FALSE(panelShown(false, false, false, false, false, 400.0f, 300.0f, fs)); // not drawn this frame
+    EXPECT_FALSE(panelShown(true, true, false, false, false, 400.0f, 300.0f, fs));   // hidden (measuring)
+    EXPECT_FALSE(panelShown(true, false, false, false, false, 60.0f, 300.0f, fs));   // squeezed to a sliver
+    EXPECT_FALSE(panelShown(true, false, false, false, false, 400.0f, 30.0f, fs));   // only its title left
+    EXPECT_GE(khy::editor::kLostPanelFrames, 60);
+}

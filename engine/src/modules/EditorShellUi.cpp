@@ -4064,6 +4064,46 @@ void EditorModule::paintGaps() {
     bg.addRectFilled(glm::vec2(g.x + g.z, g.y), glm::vec2(d.x, g.y + g.w), night);   // right
 }
 
+// G284: Kees saw every panel go black with only the side bar left (4 Dec, twice), with no log and no repro since. Each frame
+// this counts the panels that drew with some size (not the side bar or the Project panel under it, not the dock's hosts;
+// the Scene view counts); after two seconds with none
+// it logs which windows the editor knows and where the layout stands, once, and again when they come back.
+void EditorModule::watchLostPanels() {
+    const glm::vec2 d = gui::displaySize();
+    if (d.x < 200.0f || d.y < 200.0f) { // a minimised or tiny window draws nothing on purpose
+        m_lostPanelFrames = 0;
+        return;
+    }
+    const float fs = gui::fontSize();
+    const gui::Id side = gui::hash(kSideBar), project = gui::hash(kProject); // the left column, which stayed
+    int drawn = 0;
+    for (int i = 0, n = gui::dock::windowCount(); i < n; ++i)
+        if (gui::dock::Window w; gui::dock::windowAt(i, w) &&
+                                 editor::panelShown(w.active, w.hidden, w.dockHost, w.id == side || w.id == project,
+                                                    !w.name || std::string_view(w.name).rfind("Debug##", 0) == 0, w.size.x, w.size.y, fs))
+            ++drawn;
+    constexpr int kLost = editor::kLostPanelFrames;
+    if (drawn > 0) {
+        if (m_lostPanelFrames >= kLost) log::get(name())->warn("editor: panels drawn again ({}) after {} frames with none (G284)", drawn, m_lostPanelFrames);
+        m_lostPanelFrames = 0;
+        return;
+    }
+    if (++m_lostPanelFrames != kLost) return;
+    std::string list;
+    for (int i = 0, n = gui::dock::windowCount(); i < n && i < 40; ++i)
+        if (gui::dock::Window w; gui::dock::windowAt(i, w) && w.name)
+            list += fmt::format("\n  {} active {} hidden {} host {} dock {:x} node {:x} at {:.0f},{:.0f} size {:.0f}x{:.0f}", w.name, w.active, w.hidden,
+                                w.dockHost, w.dockId, w.dockNode, w.pos.x, w.pos.y, w.size.x, w.size.y);
+    gui::dock::Node root, central;
+    const unsigned dock = m_app->debugUi().dockSpaceId();
+    const bool hasRoot = gui::dock::node(dock, root), hasCentral = gui::dock::centralNode(dock, central);
+    log::get(name())->warn("editor: no panel but the side bar has drawn for {} frames (G284: every panel black). View > Reset Layout puts "
+                           "them back. Window {:.0f}x{:.0f}, view {} tab {}, side bar {}, panel {}, inspector {}, dock {:x} root {} {:.0f}x{:.0f}, "
+                           "middle {} {:.0f}x{:.0f}, scene {:.0f},{:.0f} {:.0f}x{:.0f}, windows:{}",
+                           kLost, d.x, d.y, int(m_view), int(m_tab), m_prefs.showSideBar, m_prefs.showPanel, m_showInspector, dock, hasRoot,
+                           root.size.x, root.size.y, hasCentral, central.size.x, central.size.y, m_sceneUi.x, m_sceneUi.y, m_sceneUi.z, m_sceneUi.w, list);
+}
+
 void EditorModule::centre() {
     const unsigned dock = m_app->debugUi().dockSpaceId();
     gui::dock::Node central;

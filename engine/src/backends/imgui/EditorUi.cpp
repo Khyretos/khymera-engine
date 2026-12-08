@@ -258,6 +258,11 @@ std::string tabMenuName(const char* windowName, const char* shown);
 // Kees 2026-11-27): the group's panels to bring forward, then float or close the one in front.
 void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
     IM_UNUSED(ctx);
+    // ImGui pins this menu under the group's tab bar every frame, unclamped: on a group at the bottom of the window (a
+    // minimised bottom panel) it ran off the screen, only its first row showing and Restore out of reach (G132 proof, 8 Dec).
+    // Its pin is turned off after the first (hidden, measuring) frame, so ImGui places it as any popup: at the arrow, kept
+    // on the screen, above when there is no room below.
+    if (ImGuiWindow* menu = ImGui::GetCurrentWindow()) menu->SetWindowPosAllowFlags &= ~ImGuiCond_Always;
     ImGuiTabItem* front = nullptr;
     for (ImGuiTabItem& tab : tabBar->Tabs) {
         if (tab.Window == nullptr) continue;

@@ -1922,6 +1922,7 @@ void EditorModule::renderUi() {
         KHY_PROFILE_SCOPE("Editor.centre");
         centre();
         paintGaps();
+        watchLostPanels();
     }
     {
         KHY_PROFILE_SCOPE("Editor.sceneOverlay");

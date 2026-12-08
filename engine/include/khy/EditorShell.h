@@ -105,6 +105,15 @@ struct PanelFit {
 // Works out how to fit the panels in the window.
 PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
                    bool wasTabbed);
+// A window that counts as a panel shown this frame for the lost-panels watch (G284): drawn, not hidden, not a dock's own
+// host, not in the left column (the side bar and the Project panel stayed when the rest went black), not ImGui's fallback
+// "Debug##" window, and bigger than 4 by 2 font sizes.
+inline bool panelShown(bool active, bool hidden, bool dockHost, bool leftColumn, bool fallback, float width, float height, float fontSize) {
+    return active && !hidden && !dockHost && !leftColumn && !fallback && width > fontSize * 4.0f && height > fontSize * 2.0f;
+}
+// Frames in a row with no panel shown before the watch logs (two seconds at 60 fps).
+inline constexpr int kLostPanelFrames = 120;
+
 // The share a panel `pixels` wide (or tall) has of `total`, as kept in Prefs
 // (between 0.05 and 0.6; 0 when there is no total).
 float panelShare(float pixels, float total);

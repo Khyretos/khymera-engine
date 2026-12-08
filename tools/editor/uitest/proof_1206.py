@@ -777,6 +777,43 @@ def g454_design_docs(ed, out, game):
     return "page shown (check the pictures in design-page.png); " + ("; ".join(t[:60] for t in seen[:3]) or "its text is not in the probe")
 
 
+def g132_panel_menu(ed, out, game):
+    """G132: the arrow at a panel group's corner opens a menu that does something: its panels, Minimise/Restore, Float, Close
+    (ImGui's own menu only hid the tab bar)."""
+    c = Check(ed, out, "G132")
+    c.keep_trying()
+    c.shot("start")
+    ed.click_at(455, 760)  # the arrow left of the bottom group's tabs (Problems, Output, Docs)
+    c.settle()
+    c.shot("menu")
+    c.click("Minimise")
+    c.settle()
+    c.shot("minimised")
+    fr = ed.frame().dedup()
+    low = [i for i in fr if i.visible and i.text == "Problems"]
+    ed.click_at(455, low[0].centre[1] if low else 1040)
+    c.settle()
+    c.shot("menu-again")
+    c.click("Restore")
+    c.settle()
+    c.shot("restored")
+    return "menu opened, minimised and restored (check menu.png, minimised.png, restored.png)"
+
+
+def g133_chat_history(ed, out, game):
+    """G133: the assistant's earlier conversations (kept as you go): the history button's list, delete asks twice."""
+    c = Check(ed, out, "G133")
+    c.keep_trying()
+    got = [i for i in c.find("history") if i.window and "ssistant" in i.window]
+    if got:
+        ed.click(got[0])
+    else:
+        ed.click_at(1808, 654)  # the clock button in the assistant's top row
+    c.settle()
+    c.shot("history")
+    return "history list open (check history.png)"
+
+
 # A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
@@ -787,7 +824,7 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "72d": ("games/biomes", "biomes", "Khymera Biomes")}
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
