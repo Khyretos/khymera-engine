@@ -31,6 +31,7 @@
 #include "khy/Mood.h"
 #include "khy/ParticleEffects.h"
 #include "khy/ParticleLibrary.h"
+#include "khy/Profiler.h"
 #include "khy/Timers.h"
 #include "khy/UiCheck.h"
 #include <fstream>
@@ -2451,8 +2452,10 @@ void ScriptModule::update(const UpdateContext& ctx) {
     checkBreaks();
     slowFrame.mark("checks");
 #if KHY_ENABLE_JOLT
-    if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
+    if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables) {
+        KHY_PROFILE_SCOPE("Scripts.breakables"); // G467: a capture names the breakables' share of a long Scripts.update
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
+    }
     slowFrame.mark("breakables.update");
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) updateWalkerLimbs(rbm->world());
     // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with
@@ -2548,12 +2551,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
     updateButtons();
     updateThings();
     slowFrame.mark("updates before Think");
-    m_vm->callHook("Think", ctx.dt);
+    {
+        KHY_PROFILE_SCOPE("Scripts.think");
+        m_vm->callHook("Think", ctx.dt);
+    }
     slowFrame.mark("Think");
-    m_ragdolls.update(ctx.dt); // after Think: the scripts' hits and clips this frame drive the bodies
+    { KHY_PROFILE_SCOPE("Scripts.ragdolls"); m_ragdolls.update(ctx.dt); } // after Think: the scripts' hits and clips this frame drive the bodies
     pumpSceneLoads(); // scene.loadAsync's finished loads into the world, their functions called
     if (m_twod) m_twod->update(ctx.dt);
-    m_water->update(ctx.dt);
+    { KHY_PROFILE_SCOPE("Scripts.water"); m_water->update(ctx.dt); }
     if (m_surf) m_surf->update(ctx.dt); // surfers (G371) on the shared clock's waves
     // The breaking waves' spray (G370): puffs off the lips and where they land, drawn by the scripts' particles.
     if (m_surf && m_surf->loaded() && m_app && m_surf->waves().spot().brk.spray > 0.0f) {
@@ -2563,8 +2569,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
             for (const SurfSpray& p : m_surfSpray) m_fxEffects->smoke(p.position, p.velocity, glm::vec3(0.93f, 0.96f, 0.98f), p.radius, 1.4f, 0.5f);
         }
     }
-    m_terrain->update(ctx.dt, shownCamera().position); // chunks for the camera shown (a cutscene's shot); collision after sculpting
-    m_voxels->update(ctx.dt);                          // voxel chunks made on the workers: drawn and collided
+    { KHY_PROFILE_SCOPE("Scripts.terrain"); m_terrain->update(ctx.dt, shownCamera().position); } // chunks for the camera shown (a cutscene's shot); collision after sculpting
+    { KHY_PROFILE_SCOPE("Scripts.voxels"); m_voxels->update(ctx.dt); } // voxel chunks made on the workers: drawn and collided
     slowFrame.mark("ragdolls..voxels");
     if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
     stepCreatures(ctx.dt);

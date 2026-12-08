@@ -1,5 +1,6 @@
 // Credit: see khy/VoronoiFracture.h.
 #include "khy/Log.h"
+#include "khy/Profiler.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/ScriptBodySpawn.h"
 #include "khy/ScriptBullets.h"
@@ -1677,7 +1678,10 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
 
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     m_rigid.step(dt, contacts);
-    m_fasteners->update(dt);
+    {
+        KHY_PROFILE_SCOPE("Fasteners.update"); // G467: nails/plaster joints, named in a capture
+        m_fasteners->update(dt);
+    }
     m_time += dt;
     if (!m_plates.empty()) platesFromContacts(contacts);
     // Whole creasing models (cardboard) dent and fold where something lands on them or they land.
@@ -1979,6 +1983,18 @@ unsigned ScriptBreakables::refreshMeshes() const {
             mine.clear();
             im.tex[c].clear();
             scratch.clear();
+            KHY_PROFILE_SCOPE("Breakables.pieceMesh"); // G467: one piece's draw mesh made again
+            struct SlowPiece { // G467: a piece whose mesh takes over 100 ms is named in the log (the first few)
+                const Item& item; uint32_t chunk; const RigidFracture& f; std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now(); // determinism: ok (log only)
+                ~SlowPiece() {
+                    static int told = 0;
+                    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); // determinism: ok (log only)
+                    if (ms < 100.0 || told >= 8) return;
+                    ++told;
+                    khy::log::get("Breakables")->info("slow piece mesh: {:.0f} ms for piece {} of breakable {} ({} pieces, {} outer and {} crack face corners, model {})",
+                                                      ms, chunk, item.id, f.chunks.size(), f.chunks[chunk].outerFaces.size(), f.chunks[chunk].crackFaces.size(), item.model ? "yes" : "no");
+                }
+            } slowPiece{ item, c, *f };
             // A piece cut by a hit has the colour of the piece it was cut from.
             uint32_t from = c;
             while (from >= item.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
@@ -1993,6 +2009,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             const MaterialInfo* madeOf = look ? library.find(materialOfPiece(item, *f, c)) : nullptr;
             const glm::vec3 inside = madeOf ? madeOf->color * 0.9f : color * 0.78f;
             if (asModel) {
+                KHY_PROFILE_SCOPE("Breakables.wholeModel");
                 const glm::mat3 r(m);
                 for (size_t k = 0; k < item.model->corners.size(); ++k) {
                     const uint8_t slot = look && k / 3 < look->triangleTexture.size() ? modelSlot(look->triangleTexture[k / 3]) : uint8_t(0);
@@ -2164,6 +2181,7 @@ unsigned ScriptBreakables::meshLists(const std::vector<Vertex>*& held, const std
 
 // Each changed bucket made again from its pieces' kept triangles (see meshBuckets in the header).
 bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
+    KHY_PROFILE_SCOPE("Breakables.meshBuckets");
     changed.clear();
     if (!m_bucketsUsed) { // the first ask: every piece drawn again, so every bucket is made
         m_bucketsUsed = true;

@@ -409,6 +409,7 @@ void RigidBreakables::jointTypesChanged() {
 }
 
 void RigidBreakables::buildStress(Object& o, const glm::quat& rotation) {
+    KHY_PROFILE_SCOPE("RigidBreakables.buildStress");
     StressSolver& s = o.stress;
     const RigidFracture& f = o.fracture;
     auto material = [&](uint32_t c) -> const RigidFracture::Material* {
@@ -541,6 +542,7 @@ void RigidBreakables::clear() {
 // in a body breaks, every bond between pieces of it in that body goes too, so it falls apart all at once into its
 // small pieces instead of cracking where it was hit.
 void RigidBreakables::burst(Object& o, const std::vector<uint32_t>& chunks) {
+    KHY_PROFILE_SCOPE("RigidBreakables.burst");
     RigidFracture& f = o.fracture;
     if (f.materials.empty()) return;
     auto bursts = [&](uint32_t c) {
@@ -565,6 +567,7 @@ void RigidBreakables::burst(Object& o, const std::vector<uint32_t>& chunks) {
 // flap instead of spinning on a point), so the sheet cracks and sags but hangs on to what still holds it. Joints go
 // with their bodies: when a body splits again, its new bodies are joined afresh.
 void RigidBreakables::hangLaminated(Object& o, size_t firstNew) {
+    KHY_PROFILE_SCOPE("RigidBreakables.hangLaminated");
     RigidFracture& f = o.fracture;
     if (f.materials.empty() || firstNew >= o.bodies.size() || !m_world.supports(RigidWorld::Feature::Joints)) return;
     auto laminated = [&](uint32_t c) {
@@ -603,6 +606,7 @@ void RigidBreakables::hangLaminated(Object& o, size_t firstNew) {
 // across the beam and across the push that bent it (the weight's, down, when nothing pushed). A hinge is made afresh
 // when one of its bodies splits again, carrying on from how far it was bent; checkHinges lets it give past bendGive.
 void RigidBreakables::bendHinges(Object& o, size_t firstNew, const glm::vec3& push) {
+    KHY_PROFILE_SCOPE("RigidBreakables.bendHinges");
     RigidFracture& f = o.fracture;
     // Hinges whose body is gone (it split): remember how far their bonds were bent.
     for (auto it = o.hinges.begin(); it != o.hinges.end();) {
@@ -835,6 +839,7 @@ void RigidBreakables::protectBody(BodyId body, bool on) {
 }
 
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
+    KHY_PROFILE_SCOPE("RigidBreakables.step");
     for (auto g = m_guarded.begin(); g != m_guarded.end();) // a guarded body that went (split, taken) keeps no guard
         g = m_world.exists(g->first) ? std::next(g) : m_guarded.erase(g);
     for (auto p = m_protected.begin(); p != m_protected.end();)
@@ -1021,6 +1026,7 @@ std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed, boo
 }
 
 void RigidBreakables::findDebrisHits() {
+    KHY_PROFILE_SCOPE("RigidBreakables.findDebrisHits");
     if (!(hitSpeed > 0.0f)) return;
     const std::vector<RigidWorld::CharacterId> people = m_world.characterIds();
     if (people.empty()) return;
@@ -1055,6 +1061,7 @@ void RigidBreakables::findDebrisHits() {
 }
 
 void RigidBreakables::settle(float dt) {
+    KHY_PROFILE_SCOPE("RigidBreakables.settle");
     // The loose pieces' mass-weighted speed (sqrt(2 x kinetic energy / mass)):
     // a pile that has come down shakes and creeps on the spot for ever at a
     // few cm a second (that never drops to Jolt's own sleep threshold);
@@ -1239,6 +1246,7 @@ void RigidBreakables::settle(float dt) {
 }
 
 void RigidBreakables::restPieces(float dt) {
+    KHY_PROFILE_SCOPE("RigidBreakables.restPieces");
     m_restsLastStep = 0;
     if (restAfter <= 0.0f) return;
     for (auto& [id, o] : m_objects) {
@@ -1263,6 +1271,7 @@ void RigidBreakables::restPieces(float dt) {
 }
 
 size_t RigidBreakables::thaw(const glm::vec3& worldPoint, float radius) {
+    KHY_PROFILE_SCOPE("RigidBreakables.thaw");
     size_t n = 0;
     for (auto& [id, o] : m_objects)
         for (Piece& p : o.bodies) {
@@ -1290,6 +1299,7 @@ size_t RigidBreakables::stillPieces() const {
 }
 
 void RigidBreakables::solidifyRubble(float dt) {
+    KHY_PROFILE_SCOPE("RigidBreakables.solidifyRubble");
     // Rubble that settled in a character (it passed through them while it fell) waits until they
     // step out: turning solid inside a capsule makes the character controller push out of it at
     // once and launches the player (Kees 2026-11-28, G148 note). Only pieces near a character are found.
@@ -1327,6 +1337,7 @@ void RigidBreakables::solidifyRubble(float dt) {
 }
 
 void RigidBreakables::removeFallen() {
+    KHY_PROFILE_SCOPE("RigidBreakables.removeFallen");
     if (!(removeBelow > -std::numeric_limits<float>::infinity())) return;
     for (auto& [id, o] : m_objects) {
         bool gone = false;
@@ -1351,6 +1362,7 @@ void RigidBreakables::removeFallen() {
 }
 
 void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
+    KHY_PROFILE_SCOPE("RigidBreakables.crushOnLanding");
     const float notMoving = std::numeric_limits<float>::quiet_NaN();
     std::vector<glm::vec3> now(o.fracture.chunks.size(), glm::vec3(0.0f, notMoving, 0.0f));
     if (o.lastVelocity.size() != now.size()) o.lastVelocity = now;
@@ -1442,6 +1454,7 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
 }
 
 size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
+    KHY_PROFILE_SCOPE("RigidBreakables.stepStress");
     StressSolver& s = o.stress;
     const size_t broken = o.fracture.brokenCount();
     if (o.stressHeldAt != SIZE_MAX) { // put to sleep: held as it lies until a bond breaks again
@@ -1800,6 +1813,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
 }
 
 size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const glm::vec3& push, float radius, float speed) {
+    KHY_PROFILE_SCOPE("RigidBreakables.strike");
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
     if (restAfter > 0.0f) thaw(worldPoint, std::max(radius, 0.2f)); // what lies still next to the hit moves again
@@ -1898,6 +1912,7 @@ void RigidBreakables::passOnBurst(RigidWorld::BodyId from, ObjectId parent, Obje
 }
 
 size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chunks) {
+    KHY_PROFILE_SCOPE("RigidBreakables.takeChunks");
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;
     Object& o = it->second;
@@ -1938,6 +1953,7 @@ size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chu
 }
 
 size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where, bool evenHeld) {
+    KHY_PROFILE_SCOPE("RigidBreakables.pulverize");
     size_t gone = 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue;
@@ -2078,6 +2094,7 @@ size_t RigidBreakables::bodyCount(ObjectId id) const {
 }
 
 size_t RigidBreakables::sleep(ObjectId id) {
+    KHY_PROFILE_SCOPE("RigidBreakables.sleep");
     size_t stopped = 0;
     for (auto& [oid, o] : m_objects) {
         if (oid != id && o.from != id) continue;
