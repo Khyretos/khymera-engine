@@ -174,7 +174,7 @@ local function carryLine(p)
   local name = (long >= (D.longFrom or 0.9) and thin < (D.thinUnder or 0.2)) and k.long or k.chunk
   local bin = shared.yard and shared.yard.binFor and shared.yard.binFor(mat)
   local kg = p.mass or 0
-  return ('<span class="what">%s</span> &nbsp; %.2f kg &nbsp; %s &nbsp; %s%s'):format(name, kg, mat, k.kind, bin and (" &rarr; " .. bin) or "")
+  return ('<span class="what">%s</span> &nbsp; %.2f kg &nbsp; %s &nbsp; %s%s'):format(name, kg, mat, k.kind, bin and (" &nbsp; to the " .. bin) or "")
 end
 shared.carryLine = carryLine
 
