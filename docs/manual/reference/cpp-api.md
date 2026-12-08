@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**613 headers, 13025 public declarations, 12864 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**614 headers, 13039 public declarations, 12888 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -36,7 +36,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `AutoTile.h` | Auto-tile rules, as in LDtk: after a paint, each cell looks at its 3x3 neighbourhood and the first rule that fits gives the tile to show th… | 8 | 8 |
 | `BackendPtr.h` | A render backend object that an engine class owns (Application, ModelModule). | 1 | 1 |
 | `BackgroundJobs.h` | Work that runs beside the game instead of inside a frame (ENG-F64: a scene's files read and parsed while the player keeps moving). | 12 | 12 |
-| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 36 | 36 |
+| `BenchRecorder.h` | How a benchmark run is set up (BenchRecorder::fromEnvironment()). | 37 | 37 |
 | `BenchmarkReport.h` | One benchmark run, written to disk as both .json (for tools and for an AI to analyze precisely) and .txt (for a person to read), so results… | 9 | 9 |
 | `Bidi.h` | Right-to-left text for a UI that has no shaping engine of its own (docs/LOCALIZATION.md "Right to left"): the text a game stores is in logi… | 7 | 7 |
 | `BigCrowd.h` | Credit: see Hearing.cpp (Dijkstra). | 65 | 65 |
@@ -102,6 +102,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `DepLayout.h` | Drawing a dependency graph (task 214, docs/EDITOR.md "Dependencies"): the editor's Dependencies window lays a khy::dep graph (khy/DepGraph.… | 23 | 23 |
 | `DepScene.h` | Game to graph (task 215, docs/DEPENDENCY_GRAPHS.md): the dependency graph of a scene that was made by hand. | 12 | 12 |
 | `DepthOfField.h` | Depth of field (ENG-F10 part 3): what is nearer or farther than the focus is blurred as a camera lens would, a circle of confusion per pixe… | 5 | 5 |
+| `DesignDocs.h` | A game's own design documents (G454, Kees 2026-12-08: "the design documents of the game itself in the project of the game, with their pictu… | 5 | 5 |
 | `DevConsole.h` | The developer console: a line to type commands into, over any game (Kees 6 Dec: "a console window in our game or the engine, to set up scen… | 31 | 31 |
 | `DevTools.h` | Developer tools and shipping builds (docs/ANTI_CHEAT.md "Shipping builds"). | 2 | 2 |
 | `DeviceProfile.h` | The device profile (docs/DEVICE_PROFILE.md): what this machine is, in words a player reads at the top of Settings > Graphics, and which opt… | 7 | 7 |
@@ -190,7 +191,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HoldInHand.h` | HoldInHand: how a body holds a thing in one hand as the editor set it for that thing (khy/Interactions.h Entry "still" and "hold_pose", Ani… | 9 | 9 |
 | `HotModule.h` | C++ hot reload for game code (task 74b, docs/HOT_RELOAD.md): a game module built as a shared library is swapped for its new build while the… | 21 | 21 |
 | `HotPe.h` | Fixes a copy of a Windows hot module before it is loaded (khy/HotModule.h, task 74c, docs/HOT_RELOAD.md). | 2 | 2 |
-| `HouseKit.h` | HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... | 33 | 24 |
+| `HouseKit.h` | HouseKit (G433, Kees 2026-12-08: "make a rijtjeshuis of 3 ... | 33 | 33 |
 | `HudLayout.h` | Where the player put one HUD element: moved, made bigger or smaller, or hidden (still there for the game, not drawn). | 20 | 20 |
 | `Human.h` | A MakeHuman body made from slider values (docs/HUMANS.md). | 18 | 18 |
 | `HumanBodyTypes.h` | The body types of the character creator (docs/HUMANS.md "Body type"): the build sliders each one sets (decr\|incr sliders run -1..1, the res… | 6 | 6 |
@@ -202,7 +203,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ImpactFeedback.h` | How a hit feels on screen and in the ears: shake, hit-stop, speed lines, a light flash, particles and a sound, all scaled by the hit's forc… | 15 | 15 |
 | `ImpactFracture.h` | ImpactFracture: pieces cut where an object is hit, at run time (task 144, docs/BREAKABLES.md "Real fracture: cut where it is hit"). | 26 | 26 |
 | `ImpactSynth.h` | How a material sounds when hit, and how much sound gets through it. | 24 | 24 |
-| `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 10 | 10 |
+| `Impostor.h` | Impostors (ENG-F62, docs/LOD.md "Impostors"): the last level of detail of a far rigid model is one card showing a picture of it, taken befo… | 12 | 12 |
 | `Index.h` | An int sum used as an index or a count into a container: `y * width + x` over a grid or an image. | 2 | 2 |
 | `Inertialization.h` | Inertialization: switch animations at once, and let the old motion die out on its own (task 121). | 7 | 7 |
 | `InputDevices.h` | Credit: see khy/Random.h. | 65 | 65 |
@@ -308,7 +309,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Parts.h` | Parts (tasks 99-101, docs/PARTS.md): the scene layer. | 39 | 39 |
 | `PathTrace.h` | The path-traced reference view (task 68b, docs/PATH_TRACE.md): a developer switch that replaces the real-time picture with a path-traced on… | 10 | 10 |
 | `PeopleLibrary.h` | People a player can pick as their body in a start menu (docs/OUTFITS.md "Synty people"): the POLYGON City Characters, drawn over a game's o… | 9 | 9 |
-| `PhysicsBackend.h` | GENERATED by tools/physics/gen_physics_backend.py from khy/RigidWorld.h: do not edit, change RigidWorld.h and run the script. | 335 | 190 |
+| `PhysicsBackend.h` | GENERATED by tools/physics/gen_physics_backend.py from khy/RigidWorld.h: do not edit, change RigidWorld.h and run the script. | 339 | 194 |
 | `PhysicsBridge.h` | FEMFX <-> Jolt (issue #7, docs/PHYSICS_BRIDGE.md): the two worlds don't see each other, so each fixed step the bridge 1. | 6 | 6 |
 | `PhysicsWorld.h` | Every physics engine at once (khy::IPhysicsWorld, issue #31). | 5 | 5 |
 | `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 11 | 11 |
@@ -341,12 +342,12 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 3 |
 | `Refraction.h` | Refraction through see-through surfaces (ENG-F02 part 4): where on screen the light seen through a glass or water surface comes from. | 4 | 4 |
 | `Renderer.h` | Credit: see khy/Smaa.h. | 92 | 92 |
-| `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 4 | 3 |
+| `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 4 | 4 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
 | `RiderPose.h` | How a character sits on a vehicle, without a game running: the sitting clip, the hips on the seat, the hands and feet reaching their points… | 11 | 11 |
 | `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 97 | 97 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 19 | 19 |
-| `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 188 | 188 |
+| `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 190 | 190 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
 | `RmlPatch.h` | Small, careful edits to an .rml file's text (task 158-12, the editor's UI tab): set one style property, the text inside one element or add… | 7 | 7 |
 | `RmlTextSafety.h` | The one sanctioned way to place untrusted or user-generated text into RML markup that RmlUi will parse. | 1 | 1 |

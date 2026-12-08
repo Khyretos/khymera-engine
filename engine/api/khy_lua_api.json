@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1208,
-  "documented": 1208,
+  "functions": 1210,
+  "documented": 1210,
   "draft": 0,
   "missing": 0
  },
@@ -5343,12 +5343,12 @@
        "line": 762
       },
       {
-       "path": "games/kreative_destruction/tests/carry_bump.lua",
-       "line": 35
+       "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
+       "line": 48
       },
       {
-       "path": "games/kreative_destruction/tests/meteor_house.lua",
-       "line": 16
+       "path": "games/kreative_destruction/tests/carry_bump.lua",
+       "line": 35
       }
      ]
     },
@@ -13027,7 +13027,13 @@
       "engine/src/ScriptConsole.cpp:97"
      ],
      "stability": "stable",
-     "example": "console.scenario(\"load\", \"N pieces in the barrow\", function(args) fillBarrow(tonumber(args[1]) or 30) end)"
+     "example": "console.scenario(\"load\", \"N pieces in the barrow\", function(args) fillBarrow(tonumber(args[1]) or 30) end)",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
+       "line": 59
+      }
+     ]
     }
    ]
   },
@@ -21859,10 +21865,6 @@
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 533
-      },
-      {
-       "path": "games/kreative_destruction/scripts/shed_furniture.lua",
-       "line": 44
       }
      ]
     },
@@ -22856,10 +22858,6 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 139
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 188
       }
      ]
     },
@@ -23454,10 +23452,6 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 118
-      },
-      {
-       "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 534
       }
      ]
     },
@@ -24362,10 +24356,6 @@
       {
        "path": "games/battle_test/.khy/assistant/undo/20261203-153810/files/scripts/trainee.lua",
        "line": 103
-      },
-      {
-       "path": "games/battle_test/scripts/trainee.lua",
-       "line": 103
       }
      ]
     },
@@ -24840,10 +24830,6 @@
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 533
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 208
       }
      ]
     },
@@ -29003,6 +28989,31 @@
      ]
     },
     {
+     "id": "lua:physics.crumbsTouchCrumbs",
+     "name": "crumbsTouchCrumbs",
+     "qualified": "physics.crumbsTouchCrumbs",
+     "signature": "physics.crumbsTouchCrumbs() -> on",
+     "tip": "Whether rubble touches rubble now.",
+     "doc": "What physics.setCrumbsTouchCrumbs, the game's game.json or KHY_CRUMBS_TOUCH_CRUMBS set; true when none did.",
+     "params": [],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "True: rubble touches rubble"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1239"
+     ],
+     "stability": "stable",
+     "example": "print(physics.crumbsTouchCrumbs())\n",
+     "errors": [
+      "no physics in this game"
+     ]
+    },
+    {
      "id": "lua:physics.ground",
      "name": "ground",
      "qualified": "physics.ground",
@@ -29524,7 +29535,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1247"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1263"
      ],
      "stability": "stable"
     },
@@ -29556,7 +29567,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1237"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1253"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -29639,7 +29650,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1230"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1246"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -29940,6 +29951,32 @@
      "stability": "stable"
     },
     {
+     "id": "lua:physics.setCrumbsTouchCrumbs",
+     "name": "setCrumbsTouchCrumbs",
+     "qualified": "physics.setCrumbsTouchCrumbs",
+     "signature": "physics.setCrumbsTouchCrumbs(on)",
+     "tip": "Whether rubble piles on rubble or passes through it.",
+     "doc": "For the whole world; pairs already touching keep touching until they part. Off: crumbs (rubble too small to become solid, and pieces thrown fast until they land) pass through each other, so a heap of them costs no pairs among themselves; they still land on the floor and on solid pieces. On is the engine's own. The game's default is game.json \"physics\": {\"crumbsTouchCrumbs\": false} (editor: Game settings > Physics); KHY_CRUMBS_TOUCH_CRUMBS=0/1 wins over both.",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "True: rubble touches rubble"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1231"
+     ],
+     "stability": "stable",
+     "example": "physics.setCrumbsTouchCrumbs(false) -- a heap of crumbs costs no pairs among itself\n",
+     "errors": [
+      "not a boolean",
+      "no physics in this game"
+     ]
+    },
+    {
      "id": "lua:physics.setLayer",
      "name": "setLayer",
      "qualified": "physics.setLayer",
@@ -29995,7 +30032,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1211"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1212"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -30179,7 +30216,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1221"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1222"
      ],
      "stability": "stable",
      "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
@@ -32580,10 +32617,6 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 69
-      },
-      {
-       "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 51
       }
      ]
     },
@@ -33701,10 +33734,6 @@
       {
        "path": "games/kreative_destruction/scripts/welcome_box.lua",
        "line": 142
-      },
-      {
-       "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 72
       }
      ]
     },
@@ -33752,10 +33781,6 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 72
-      },
-      {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 26
       }
      ]
     },
@@ -41605,10 +41630,6 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 53
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 61
       }
      ]
     },
@@ -46864,10 +46885,6 @@
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
        "line": 46
-      },
-      {
-       "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 180
       }
      ]
     },
@@ -47318,10 +47335,6 @@
       {
        "path": "games/battle_test/scripts/trainee.lua",
        "line": 214
-      },
-      {
-       "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 361
       }
      ]
     },
