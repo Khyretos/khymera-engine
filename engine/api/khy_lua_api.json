@@ -19519,7 +19519,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 241
+       "line": 243
       }
      ]
     },
@@ -19698,7 +19698,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 132
+       "line": 134
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -24360,7 +24360,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 157
+       "line": 159
       }
      ]
     },
@@ -31627,7 +31627,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 227
+       "line": 229
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -31639,7 +31639,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
-       "line": 183
+       "line": 184
       }
      ]
     },
@@ -33554,7 +33554,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 204
+       "line": 206
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -38975,7 +38975,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 183
+       "line": 185
       }
      ]
     },
@@ -46217,7 +46217,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 262
+       "line": 264
       }
      ]
     },
@@ -46458,7 +46458,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 247
+       "line": 249
       }
      ]
     },
@@ -47298,7 +47298,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 238
+       "line": 240
       }
      ]
     }
@@ -47844,7 +47844,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 310
+       "line": 312
       }
      ]
     },
