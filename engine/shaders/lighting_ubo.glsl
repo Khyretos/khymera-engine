@@ -15,7 +15,8 @@
 // KHY_LITE_DEBUG=<bits> (profiling the phone's per-pixel cost; 0 = everything on, as always): each bit leaves one part of the
 // lighting out of every lit shader, so one capture per bit shows what that part costs on the device. 1 specular anti-aliasing,
 // 2 cloud shadows, 4 contact and ray shadow lookups, 8 decals and weather, 16 the many-lights loop, 32 sky reflection (the
-// prefiltered map; the flat ambient stands in), 64 fog, 128 baked probes (the sky's ambient alone). The GL tier has no
+// prefiltered map; the flat ambient stands in), 64 fog, 128 baked probes (the sky's ambient alone), 256 the ground mist (only
+// the analytic fog stays), 512 the volumetric fog grid (same). The GL tier has no
 // specialization constants: no switch there.
 #ifndef KHY_GL_TIER
 layout(constant_id = 253) const int kLite = 0;
@@ -829,7 +830,7 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
 #ifdef KHY_GL_TIER
     return color;
 #else
-    if (lighting.mistGrid.w < 2.0) return color;
+    if ((kLite & 256) != 0 || lighting.mistGrid.w < 2.0) return color;
     float far = dist < 0.0 ? 1e5 : dist;
     // The slab between the lowest ground and the highest top, then the map's square.
     float t0 = 0.0, t1 = far;
@@ -905,7 +906,7 @@ vec3 fogAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
 #ifdef KHY_GL_TIER
     return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist)); // the analytic fog
 #else
-    if (lighting.fogVolume.x < 0.5) return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist));
+    if ((kLite & 512) != 0 || lighting.fogVolume.x < 0.5) return mix(color, fogInscatter(rd), fogAmount(ro, rd, dist));
     float near = lighting.fogVolume.y, far = lighting.fogVolume.z, slices = lighting.fogVolume.w;
     float inside = dist < 0.0 ? far : min(dist, far);
     vec4 c = lighting.viewProj * vec4(ro + rd * inside, 1.0);

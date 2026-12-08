@@ -73,6 +73,7 @@ TEST(EngineSettings, CmaaIsOffByDefaultAndKept) {
 }
 
 TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
+    constexpr uint32_t kFogGrid = 512u; // the volumetric fog grid is left out while volumetricFog is off (its default)
     EngineSettings s;
     EXPECT_FALSE(s.graphics.liteShading);
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u); // off: every lighting part stays
@@ -82,23 +83,31 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     // Clouds shadows on (default 1) and contact shadows on (default): nothing may be left out.
     s.graphics.cloudShadows = 1.0f;
     s.graphics.contactShadows = true;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u);
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), kFogGrid);
     s.graphics.cloudShadows = 0.0f;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u);
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u | kFogGrid);
     s.graphics.contactShadows = false;
     s.graphics.shadowRays = "khy";
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u); // ray shadows still use the lookup
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2u | kFogGrid); // ray shadows still use the lookup
     s.graphics.shadowRays = "off";
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u);
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u | kFogGrid);
     // Decals and weather: only when the decals are off AND the weather on surfaces is 0.
     EXPECT_TRUE(s.graphics.surfaceDecals);
     s.graphics.surfaceDecals = false;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u); // weather on surfaces still 1
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 6u | kFogGrid); // weather on surfaces still 1
     s.graphics.weatherSurfaces = 0.0f;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 14u);
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), 14u | kFogGrid);
     s.graphics.liteShading = false;
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 0u);
     EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.surfaceDecals);
+    // Fog: the ground mist code is left out only at groundMist 0, the volumetric grid only while volumetricFog is off.
+    s.graphics.liteShading = true;
+    s.graphics.groundMist = 0.0f;
+    EXPECT_NE(khy::liteShadingBits(s.graphics) & 256u, 0u);
+    s.graphics.groundMist = 0.5f;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics) & 256u, 0u);
+    s.graphics.volumetricFog = true;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics) & 512u, 0u);
 }
 
 TEST(EngineSettings, ShadowLodBiasIsTwoByDefaultKeptAndClamped) {

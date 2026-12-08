@@ -75,7 +75,7 @@ public:
 void setHashedAlphaTest(bool on);
 
 // Lite shading: bits of the lighting parts the Vulkan surface shaders are built without (engine/shaders/lighting_ubo.glsl kLite:
-// 2 cloud shadows, 4 contact and ray shadow lookups, 8 decals and weather). Baked into the scene pipelines made afterwards. 0 = all parts, as always.
+// 2 cloud shadows, 4 contact and ray shadow lookups, 8 decals and weather, 256 ground mist, 512 volumetric fog grid). Baked into the scene pipelines made afterwards. 0 = all parts, as always.
 void setLiteShadingBits(uint32_t bits);
 
 } // namespace khy::rhi

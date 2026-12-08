@@ -342,6 +342,8 @@ uint32_t liteShadingBits(const EngineSettings::Graphics& g) {
     if (g.cloudShadows <= 0.0f) bits |= 2u;
     if (!g.contactShadows && g.shadowRays == "off") bits |= 4u;
     if (!g.surfaceDecals && g.weatherSurfaces <= 0.0f) bits |= 8u;
+    if (g.groundMist <= 0.0f) bits |= 256u;
+    if (!g.volumetricFog) bits |= 512u;
     return bits;
 }
 
