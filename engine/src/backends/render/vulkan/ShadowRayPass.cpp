@@ -55,7 +55,9 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
                   VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
     }
     std::vector<VkDescriptorSetLayoutBinding> b(types.size());
-    for (uint32_t i = 0; i < b.size(); ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    // The top level is two (task 126: RayScene::topLevels, the still part and the moving part).
+    auto countOf = [](VkDescriptorType t) { return t == VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR ? 2u : 1u; };
+    for (uint32_t i = 0; i < b.size(); ++i) b[i] = { i, types[i], countOf(types[i]), VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
     VkDescriptorSetLayoutCreateInfo li{};
     li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     li.bindingCount = static_cast<uint32_t>(b.size());
@@ -74,7 +76,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
     std::vector<VkDescriptorPoolSize> sizes;
     sizes.reserve(types.size());
-    for (VkDescriptorType t : types) sizes.push_back({ t, n });
+    for (VkDescriptorType t : types) sizes.push_back({ t, n * countOf(t) });
     VkDescriptorPoolCreateInfo pi{};
     pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pi.maxSets = n;
@@ -219,7 +221,7 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     write(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo = &depth;
     write(1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE).pImageInfo = &out;
     VkWriteDescriptorSetAccelerationStructureKHR asw{};
-    VkAccelerationStructureKHR tlas = VK_NULL_HANDLE;
+    std::array<VkAccelerationStructureKHR, 2> tlas{};
     std::array<VkDescriptorBufferInfo, 6> sw{};
     const VkDescriptorBufferInfo mb{ slot.materials->handle(), 0, VK_WHOLE_SIZE };
     if (m_software) {
@@ -232,11 +234,13 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
             write(3 + i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &sw[i];
         }
     } else {
-        tlas = rays.scene->topLevel(s);
+        tlas = rays.scene->topLevels(s);
         asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
-        asw.accelerationStructureCount = 1;
-        asw.pAccelerationStructures = &tlas;
-        write(2, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR).pNext = &asw;
+        asw.accelerationStructureCount = 2;
+        asw.pAccelerationStructures = tlas.data();
+        VkWriteDescriptorSet& x = write(2, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR);
+        x.descriptorCount = 2;
+        x.pNext = &asw;
         write(3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &mb;
         write(4, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER).pBufferInfo = &pb;
     }

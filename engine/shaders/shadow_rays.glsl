@@ -59,11 +59,7 @@ bool pointBlocked(vec3 p, vec3 to, float near) {
     vec3 d = to - p;
     float len = length(d);
     if (len <= near + 0.03) return false;
-    rayQueryEXT s;
-    rayQueryInitializeEXT(s, standIns, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, p, 0.02, d / len, len - near);
-    while (rayQueryProceedEXT(s)) {
-    }
-    return rayQueryGetIntersectionTypeEXT(s, true) == gl_RayQueryCommittedIntersectionTriangleEXT;
+    return rayBlocked(p, d / len, 0.02, len - near);
 }
 #endif
 

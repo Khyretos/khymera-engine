@@ -125,7 +125,7 @@ void ReflectionPass::createRayPath() {
                                         VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,          VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
                                         VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
                                         VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
-    for (uint32_t i = 0; i < 8; ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr };
+    for (uint32_t i = 0; i < 8; ++i) b[i] = { i, types[i], i == 4 ? 2u : 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr }; // 4: still and moving parts (task 126)
     VkDescriptorSetLayoutCreateInfo li{};
     li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     li.bindingCount = static_cast<uint32_t>(b.size());
@@ -142,7 +142,7 @@ void ReflectionPass::createRayPath() {
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
     const std::array<VkDescriptorPoolSize, 5> sizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2 * n },
                                                       { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2 * n },
-                                                      { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, n },
+                                                      { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 2 * n },
                                                       { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 * n },
                                                       { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, n } } };
     VkDescriptorPoolCreateInfo pi{};
@@ -294,11 +294,11 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRen
         mb.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
 
-        const auto tlas = rays->scene->topLevel(slotIndex);
+        const auto tlas = rays->scene->topLevels(slotIndex);
         VkWriteDescriptorSetAccelerationStructureKHR asw{};
         asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
-        asw.accelerationStructureCount = 1;
-        asw.pAccelerationStructures = &tlas;
+        asw.accelerationStructureCount = 2;
+        asw.pAccelerationStructures = tlas.data();
         const VkDescriptorBufferInfo cb{ slot.materials->handle(), 0, VK_WHOLE_SIZE }, bb{ slot.budget->handle(), 0, VK_WHOLE_SIZE },
             pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };
         std::array<VkWriteDescriptorSet, 4> rw{};
@@ -309,6 +309,7 @@ void ReflectionPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRen
             rw[i].descriptorCount = 1;
         }
         rw[0].descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+        rw[0].descriptorCount = 2;
         rw[0].pNext = &asw;
         rw[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         rw[1].pBufferInfo = &cb;

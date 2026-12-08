@@ -1522,21 +1522,37 @@ void Application::buildRayScene(rhi::CommandList& list, const glm::mat4& view, c
     }
     // Software rays (ENG-F86): this frame's instances sorted by where they stand seen from the sun, round the camera.
     m_rayScene->setSunGrid(rays.sunDirection, glm::vec3(rays.viewToWorld[3]), m_shadowRaySettings.maxDistance);
-    // Timed apart (task 126: is a static/moving split of the top level worth it?): the bottom levels built or
-    // refitted this frame, then the top level rebuilt from every instance. The log names each new peak of instances.
+    // Timed apart (task 126): the bottom levels built or refitted this frame, the top level's still part (built only
+    // when it changed, khy/TopLevelSplit.h) and its moving part (every frame). The log names each new peak of instances.
+    {
+        KHY_PROFILE_SCOPE("ray scene: split");
+        m_rayScene->split(m_rayMaterials);
+    }
     {
         KHY_PROFILE_SCOPE("ray scene: bottom levels");
         const Renderer::GpuZone z(*m_renderer, gpuZoneId("ray bottom levels"));
         m_rayScene->buildBottomLevels(cmd);
     }
     {
+        KHY_PROFILE_SCOPE("ray scene: top level, still part");
+        const Renderer::GpuZone z(*m_renderer, gpuZoneId("ray top level still"));
+        m_rayScene->buildStill(cmd, context.frame);
+    }
+    {
         KHY_PROFILE_SCOPE("ray scene: top level");
         const Renderer::GpuZone z(*m_renderer, gpuZoneId("ray top level"));
         m_rayScene->build(cmd, context.frame);
     }
+    const RayScene::SplitCounts split = m_rayScene->splitCounts();
+    Profiler& profiler = Profiler::get();
+    static const uint32_t stillId = profiler.intern("rays: top level still"), movingId = profiler.intern("rays: top level moving"),
+                          rebuiltId = profiler.intern("rays: still part built");
+    profiler.counter(stillId, split.still);
+    profiler.counter(movingId, split.moving);
+    profiler.counter(rebuiltId, split.stillBuilt ? 1 : 0);
     static size_t loggedInstances = 0; // the count last logged: each doubling is named once
-    if (const size_t n = m_rayScene->instanceCount(); n > 0 && (loggedInstances == 0 || n >= 2 * loggedInstances)) {
-        log::get("Renderer")->info("ray scene: {} instances in the top level", n);
+    if (const size_t n = size_t(split.still) + m_rayScene->instanceCount(); n > 0 && (loggedInstances == 0 || n >= 2 * loggedInstances)) {
+        log::get("Renderer")->info("ray scene: {} instances in the top level ({} still, {} moving)", n, split.still, m_rayScene->instanceCount());
         loggedInstances = n;
     }
     rays.scene = m_rayScene.get();

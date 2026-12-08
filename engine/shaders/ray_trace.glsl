@@ -5,7 +5,8 @@
 #extension GL_EXT_ray_query : require
 #extension GL_EXT_buffer_reference : require
 #extension GL_EXT_buffer_reference_uvec2 : require
-layout(set = RAY_SET, binding = RAY_TLAS) uniform accelerationStructureEXT standIns;
+// Task 126: the top level in two parts, [0] the still part, [1] the moving part (khy::RayScene::topLevels).
+layout(set = RAY_SET, binding = RAY_TLAS) uniform accelerationStructureEXT standIns[2];
 // khy::RayMaterial, per instance (its custom index).
 struct RayMaterial {
     vec4 color;        // linear albedo
@@ -37,15 +38,53 @@ vec3 vec3At(uvec2 base, uint offset) {
     return vec3(f.f[0], f.f[1], f.f[2]);
 }
 
-// Whether anything is between p and the sun (classic ray tracing's shadows).
-bool sunBlocked(vec3 p) {
-    rayQueryEXT s;
-    rayQueryInitializeEXT(s, standIns, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, p, 0.02,
-                          normalize(rays.sunDirection.xyz), 200.0);
-    while (rayQueryProceedEXT(s)) {
+// Whether anything is along the ray from o (direction d, unit length) between tMin and tMax, in either part.
+bool rayBlocked(vec3 o, vec3 d, float tMin, float tMax) {
+    for (int part = 0; part < 2; ++part) {
+        rayQueryEXT s;
+        rayQueryInitializeEXT(s, standIns[part], gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, o, tMin, d, tMax);
+        while (rayQueryProceedEXT(s)) {
+        }
+        if (rayQueryGetIntersectionTypeEXT(s, true) == gl_RayQueryCommittedIntersectionTriangleEXT) return true;
     }
-    return rayQueryGetIntersectionTypeEXT(s, true) == gl_RayQueryCommittedIntersectionTriangleEXT;
+    return false;
 }
+
+// The nearest triangle along the ray in either part: the moving part is searched only up to the still part's hit.
+struct RayHit {
+    bool hit;
+    float t;
+    uint custom;    // the instance's custom index: its RayMaterial
+    uint primitive; // the triangle in its geometry
+    vec2 bary;
+    mat4x3 toWorld;
+};
+RayHit rayNearest(vec3 o, vec3 d, float tMin, float tMax) {
+    RayHit h;
+    h.hit = false;
+    h.t = tMax;
+    h.custom = 0u;
+    h.primitive = 0u;
+    h.bary = vec2(0.0);
+    h.toWorld = mat4x3(1.0);
+    for (int part = 0; part < 2; ++part) {
+        rayQueryEXT q;
+        rayQueryInitializeEXT(q, standIns[part], gl_RayFlagsOpaqueEXT, 0xFF, o, tMin, d, h.t);
+        while (rayQueryProceedEXT(q)) {
+        }
+        if (rayQueryGetIntersectionTypeEXT(q, true) != gl_RayQueryCommittedIntersectionTriangleEXT) continue;
+        h.hit = true;
+        h.t = rayQueryGetIntersectionTEXT(q, true);
+        h.custom = uint(rayQueryGetIntersectionInstanceCustomIndexEXT(q, true));
+        h.primitive = uint(rayQueryGetIntersectionPrimitiveIndexEXT(q, true));
+        h.bary = rayQueryGetIntersectionBarycentricsEXT(q, true);
+        h.toWorld = rayQueryGetIntersectionObjectToWorldEXT(q, true);
+    }
+    return h;
+}
+
+// Whether anything is between p and the sun (classic ray tracing's shadows).
+bool sunBlocked(vec3 p) { return rayBlocked(p, normalize(rays.sunDirection.xyz), 0.02, 200.0); }
 
 // The light the first thing along a world-space ray sends back (a = 1), or
 // (0, 0, 0, 0) for nothing. A stand-in: its colour
@@ -56,19 +95,16 @@ vec4 traceWorld(vec3 o, vec3 d, float maxDist) {
 #ifdef RAY_BUDGET
     if (rays.ambient.w < 0.5 && atomicAdd(raysCast, 1u) >= uint(rays.sunDirection.w)) return vec4(0.0); // over budget: the sky
 #endif
-    rayQueryEXT q;
-    rayQueryInitializeEXT(q, standIns, gl_RayFlagsOpaqueEXT, 0xFF, o, 0.02, d, maxDist);
-    while (rayQueryProceedEXT(q)) {
-    }
-    if (rayQueryGetIntersectionTypeEXT(q, true) != gl_RayQueryCommittedIntersectionTriangleEXT) return vec4(0.0);
-    RayMaterial m = materials[rayQueryGetIntersectionInstanceCustomIndexEXT(q, true)];
+    const RayHit h = rayNearest(o, d, 0.02, maxDist);
+    if (!h.hit) return vec4(0.0);
+    RayMaterial m = materials[h.custom];
     vec3 albedo = m.color.rgb;
     if (m.vertices == uvec2(0u)) return vec4(albedo * (rays.ambient.rgb + 0.3 * rays.sunColor.rgb), 1.0);
     // The hit triangle's vertices, by index, and its point's barycentric weights.
     Uints idx = Uints(m.indices);
-    uint tri = uint(rayQueryGetIntersectionPrimitiveIndexEXT(q, true)) * 3u;
+    uint tri = h.primitive * 3u;
     uint i0 = idx.u[tri], i1 = idx.u[tri + 1u], i2 = idx.u[tri + 2u];
-    vec2 b = rayQueryGetIntersectionBarycentricsEXT(q, true);
+    vec2 b = h.bary;
     vec3 w = vec3(1.0 - b.x - b.y, b.x, b.y);
     vec3 n = vec3At(m.vertices, i0 * m.stride + m.normalOffset) * w.x + vec3At(m.vertices, i1 * m.stride + m.normalOffset) * w.y
            + vec3At(m.vertices, i2 * m.stride + m.normalOffset) * w.z;
@@ -77,10 +113,10 @@ vec4 traceWorld(vec3 o, vec3 d, float maxDist) {
                + vec3At(m.vertices, i2 * m.stride + m.colorOffset) * w.z;
         albedo *= pow(max(c, vec3(0.0)), vec3(2.2)); // sRGB vertex colour
     }
-    mat4x3 toWorld = rayQueryGetIntersectionObjectToWorldEXT(q, true);
+    mat4x3 toWorld = h.toWorld;
     n = normalize(mat3(toWorld) * n);
     if (dot(n, d) > 0.0) n = -n; // facing the ray
-    vec3 p = o + d * rayQueryGetIntersectionTEXT(q, true) + n * 0.01;
+    vec3 p = o + d * h.t + n * 0.01;
     float sun = max(dot(n, normalize(rays.sunDirection.xyz)), 0.0);
     if (sun > 0.0 && rays.ambient.w > 0.5 && sunBlocked(p)) sun = 0.0; // the sun's shadow: classic only
     return vec4(albedo * (rays.ambient.rgb + sun * rays.sunColor.rgb), 1.0);

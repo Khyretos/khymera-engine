@@ -26,7 +26,7 @@ RefractionRays::RefractionRays(VulkanDevice& device) : m_device(device) {
     const std::array<VkDescriptorType, 3> types{ VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
                                                  VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER };
     std::array<VkDescriptorSetLayoutBinding, 3> b{};
-    for (uint32_t i = 0; i < 3; ++i) b[i] = { i, types[i], 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr };
+    for (uint32_t i = 0; i < 3; ++i) b[i] = { i, types[i], i == 0 ? 2u : 1u, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr }; // 0: still and moving parts (task 126)
     VkDescriptorSetLayoutCreateInfo li{};
     li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
     li.bindingCount = static_cast<uint32_t>(b.size());
@@ -34,7 +34,7 @@ RefractionRays::RefractionRays(VulkanDevice& device) : m_device(device) {
     VK_CHECK(vkCreateDescriptorSetLayout(dev, &li, nullptr, &m_setLayout));
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
-    const std::array<VkDescriptorPoolSize, 3> sizes{ { { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, n },
+    const std::array<VkDescriptorPoolSize, 3> sizes{ { { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 2 * n },
                                                       { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, n },
                                                       { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, n } } };
     VkDescriptorPoolCreateInfo pi{};
@@ -79,11 +79,11 @@ VkDescriptorSet RefractionRays::update(uint32_t frame, const RayScene& scene, co
                             glm::vec4(ambient, classic ? 1.0f : 0.0f) };
     slot.params->upload(&params, sizeof(params));
 
-    const auto tlas = scene.topLevel(s);
+    const auto tlas = scene.topLevels(s);
     VkWriteDescriptorSetAccelerationStructureKHR asw{};
     asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
-    asw.accelerationStructureCount = 1;
-    asw.pAccelerationStructures = &tlas;
+    asw.accelerationStructureCount = 2;
+    asw.pAccelerationStructures = tlas.data();
     const VkDescriptorBufferInfo mb{ slot.materials->handle(), 0, VK_WHOLE_SIZE }, pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };
     std::array<VkWriteDescriptorSet, 3> w{};
     for (uint32_t i = 0; i < 3; ++i) {
@@ -93,6 +93,7 @@ VkDescriptorSet RefractionRays::update(uint32_t frame, const RayScene& scene, co
         w[i].descriptorCount = 1;
     }
     w[0].descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+    w[0].descriptorCount = 2;
     w[0].pNext = &asw;
     w[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     w[1].pBufferInfo = &mb;

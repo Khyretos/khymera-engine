@@ -49,7 +49,7 @@ PathTracePass::PathTracePass(VulkanDevice& device) : m_device(device) {
     const std::array<VkDescriptorSetLayoutBinding, 5> b{ {
         { 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
         { 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
-        { 4, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+        { 4, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 2, VK_SHADER_STAGE_COMPUTE_BIT, nullptr }, // still and moving parts (task 126)
         { 5, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
         { 7, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
     } };
@@ -70,7 +70,7 @@ PathTracePass::PathTracePass(VulkanDevice& device) : m_device(device) {
 
     constexpr uint32_t n = Renderer::kMaxFramesInFlight;
     const std::array<VkDescriptorPoolSize, 4> sizes{ { { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2 * n },
-                                                      { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, n },
+                                                      { VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 2 * n },
                                                       { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, n },
                                                       { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, n } } };
     VkDescriptorPoolCreateInfo pi{};
@@ -199,11 +199,11 @@ void PathTracePass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     const VkDescriptorSet set = m_sets[slotIndex];
     const VkDescriptorImageInfo accumInfo{ VK_NULL_HANDLE, m_accumView, VK_IMAGE_LAYOUT_GENERAL };
     const VkDescriptorImageInfo colorInfo{ VK_NULL_HANDLE, scene.color, VK_IMAGE_LAYOUT_GENERAL };
-    const VkAccelerationStructureKHR tlas = rays.scene->topLevel(slotIndex);
+    const std::array<VkAccelerationStructureKHR, 2> tlas = rays.scene->topLevels(slotIndex);
     VkWriteDescriptorSetAccelerationStructureKHR asw{};
     asw.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
-    asw.accelerationStructureCount = 1;
-    asw.pAccelerationStructures = &tlas;
+    asw.accelerationStructureCount = 2;
+    asw.pAccelerationStructures = tlas.data();
     const VkDescriptorBufferInfo mb{ slot.materials->handle(), 0, VK_WHOLE_SIZE }, pb{ slot.params->handle(), 0, VK_WHOLE_SIZE };
     std::array<VkWriteDescriptorSet, 5> w{};
     const uint32_t bindings[5] = { 0, 1, 4, 5, 7 };
@@ -218,6 +218,7 @@ void PathTracePass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     w[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
     w[1].pImageInfo = &colorInfo;
     w[2].descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+    w[2].descriptorCount = 2;
     w[2].pNext = &asw;
     w[3].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     w[3].pBufferInfo = &mb;

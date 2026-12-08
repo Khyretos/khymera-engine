@@ -4,6 +4,8 @@
 
 #include "SoftwareRayScene.h"
 #include "SubmitNow.h"
+#include "khy/DevTools.h"
+#include "khy/Hash.h"
 #include "khy/Profiler.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
@@ -11,7 +13,10 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <stdexcept>
+#include <string>
 
 namespace khy {
 
@@ -41,6 +46,8 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
     props.pNext = &as;
     vkGetPhysicalDeviceProperties2(device.physicalDevice(), &props);
     m_scratchAlign = std::max<VkDeviceSize>(1, as.minAccelerationStructureScratchOffsetAlignment);
+    if (const char* v = dev::env("KHY_RAY_SPLIT"); v && *v) m_splitOn = std::string(v) != "0";
+    if (const char* v = dev::env("KHY_RAY_SPLIT_SETTLE"); v && *v) m_splitter.settleFrames = static_cast<uint32_t>(std::max(0, std::atoi(v)));
 }
 
 RayScene::~RayScene() {
@@ -49,6 +56,8 @@ RayScene::~RayScene() {
     for (Structure& s : m_geometries) destroy(s);
     for (auto& [frame, s] : m_retired) destroy(s);
     for (Top& t : m_top)
+        if (t.handle) vkDestroyAccelerationStructureKHR(m_device.device(), t.handle, nullptr);
+    for (Top& t : m_still)
         if (t.handle) vkDestroyAccelerationStructureKHR(m_device.device(), t.handle, nullptr);
 }
 
@@ -305,6 +314,7 @@ size_t RayScene::geometryCount() const { return m_software ? m_software->geometr
 void RayScene::clear() {
     if (m_software) m_software->clear();
     m_instances.clear();
+    m_splitThisFrame = false;
 }
 
 size_t RayScene::instanceCount() const { return m_software ? m_software->instanceCount() : m_instances.size(); }
@@ -379,10 +389,79 @@ void RayScene::buildBottomLevels(VkCommandBuffer cmd) {
     if (!m_software) recordPending(cmd);
 }
 
+namespace {
+const RayMaterial kNoMaterial{};
+} // namespace
+
+void RayScene::split(std::vector<RayMaterial>& materials) {
+    if (m_software) return;
+    m_splitThisFrame = true;
+    m_splitCounts = { 0, static_cast<uint32_t>(m_instances.size()), false };
+    if (!m_splitOn) {
+        if (!m_stillInstances.empty() || m_splitter.stillCount() > 0) { // switched off: nothing stays in the still part
+            m_stillInstances.clear();
+            m_stillMaterials.clear();
+            m_splitter.reset();
+            ++m_stillVersion;
+        }
+        return;
+    }
+    // Each instance's key: what it is, where and how it looks (its material's bytes, not its index: that moves).
+    // Most instances are the same bytes at the same place in the list as last frame: those keep last frame's key.
+    const size_t n = m_instances.size();
+    m_keyed.resize(n); // last frame's rows stay where they are: one that matches is not written again
+    m_keys.resize(n);
+    for (size_t i = 0; i < n; ++i) {
+        VkAccelerationStructureInstanceKHR inst = m_instances[i];
+        const uint32_t custom = inst.instanceCustomIndex;
+        inst.instanceCustomIndex = 0;
+        const RayMaterial& material = custom < materials.size() ? materials[custom] : kNoMaterial;
+        Keyed& k = m_keyed[i];
+        if (i < m_keyedCount && std::memcmp(&k.instance, &inst, sizeof inst) == 0 && std::memcmp(&k.material, &material, sizeof material) == 0)
+            continue; // the same bytes at the same place: last frame's key
+        k.instance = inst;
+        k.material = material;
+        m_keys[i] = hash64(&k.material, sizeof(RayMaterial), hash64(&k.instance, sizeof k.instance));
+    }
+    m_keyedCount = n;
+    const TopLevelSplit::Result& r = m_splitter.sort(m_keys);
+    // The table both parts index: the still part's materials by position, then the moving part's.
+    if (r.stillChanged) {
+        m_stillInstances.resize(r.still.size());
+        m_stillMaterials.resize(r.still.size());
+        for (uint32_t p = 0; p < r.still.size(); ++p) {
+            m_stillInstances[p] = m_instances[r.still[p]];
+            m_stillInstances[p].instanceCustomIndex = p;
+            m_stillMaterials[p] = m_keyed[r.still[p]].material;
+        }
+        ++m_stillVersion;
+    }
+    std::vector<RayMaterial> ordered;
+    ordered.reserve(r.still.size() + r.moving.size());
+    ordered.insert(ordered.end(), m_stillMaterials.begin(), m_stillMaterials.end()); // a still position's key holds its material's bytes: the same as when built
+    std::vector<VkAccelerationStructureInstanceKHR> moving;
+    moving.reserve(r.moving.size());
+    for (uint32_t i : r.moving) {
+        ordered.push_back(m_keyed[i].material);
+        moving.push_back(m_instances[i]);
+        moving.back().instanceCustomIndex = static_cast<uint32_t>(ordered.size() - 1);
+    }
+    m_instances.swap(moving);
+    materials.swap(ordered);
+    m_splitCounts = { static_cast<uint32_t>(r.still.size()), static_cast<uint32_t>(m_instances.size()), false };
+}
+
+void RayScene::buildStill(VkCommandBuffer cmd, uint32_t slot) {
+    if (m_software) return;
+    const uint32_t s = slot % kSlots;
+    if (m_still[s].handle && m_stillBuiltVersion[s] == m_stillVersion) return;
+    buildTop(cmd, m_still[s], m_stillInstances);
+    m_stillBuiltVersion[s] = m_stillVersion;
+    m_splitCounts.stillBuilt = true;
+}
+
 void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
     if (m_software) return m_software->build(cmd, slot);
-    Top& top = m_top[slot % kSlots];
-    const uint32_t count = static_cast<uint32_t>(m_instances.size());
     recordPending(cmd);
     // Removed geometry the frames still in flight could trace: gone once they are done.
     std::erase_if(m_retired, [this](std::pair<uint64_t, Structure>& r) {
@@ -392,8 +471,30 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
     });
     std::erase_if(m_retiredBuffers, [this](const std::pair<uint64_t, std::unique_ptr<Buffer>>& r) { return r.first + kSlots + 1 <= m_frame; });
     ++m_frame;
+    // Without split() this frame every instance is in m_instances, indexing the materials as given: the still part
+    // then must be empty, or its instances would be there twice with indices from another frame's table.
+    if (!m_splitThisFrame && !m_stillInstances.empty()) {
+        m_stillInstances.clear();
+        m_stillMaterials.clear();
+        m_splitter.reset();
+        ++m_stillVersion;
+    }
+    buildStill(cmd, slot); // (done already when the caller timed it apart)
+    buildTop(cmd, m_top[slot % kSlots], m_instances);
+
+    // Built (this part and the still part before it) before any ray query reads them.
+    VkMemoryBarrier b{};
+    b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    b.srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
+    b.dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
+                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &b, 0, nullptr, 0, nullptr);
+}
+
+void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances) {
+    const uint32_t count = static_cast<uint32_t>(instances.size());
     if (!top.handle || count > top.capacity) growTop(top, count);
-    if (count > 0) top.instances->upload(m_instances.data(), count * sizeof(VkAccelerationStructureInstanceKHR));
+    if (count > 0) top.instances->upload(instances.data(), count * sizeof(VkAccelerationStructureInstanceKHR));
 
     VkAccelerationStructureGeometryKHR g{};
     g.sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR;
@@ -412,14 +513,6 @@ void RayScene::build(VkCommandBuffer cmd, uint32_t slot) {
     VkAccelerationStructureBuildRangeInfoKHR range{ count, 0, 0, 0 };
     const VkAccelerationStructureBuildRangeInfoKHR* ranges = &range;
     vkCmdBuildAccelerationStructuresKHR(cmd, 1, &build, &ranges);
-
-    // Built before any ray query reads it.
-    VkMemoryBarrier b{};
-    b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    b.srcAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
-    b.dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
-                         VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &b, 0, nullptr, 0, nullptr);
 }
 
 } // namespace khy

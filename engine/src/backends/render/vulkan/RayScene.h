@@ -3,12 +3,14 @@
 #include "Buffer.h"
 
 #include "khy/RayMaterial.h"
+#include "khy/TopLevelSplit.h"
 #include "khy/rhi/CommandList.h"
 
 #include <glm/glm.hpp>
 #include <volk.h>
 
 #include <cstdint>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -98,6 +100,26 @@ public:
     void buildBottomLevels(VkCommandBuffer cmd);
     VkAccelerationStructureKHR topLevel(uint32_t slot) const { return m_top[slot % kSlots].handle; }
 
+    // Task 126: the top level in two parts (khy/TopLevelSplit.h). Instances unchanged for a while go into a still
+    // part that is built again only when it changes; the rest into the moving part build() makes every frame. Each
+    // frame, after the instances are added: split() sorts them and puts `materials` (the custom indices' table) in
+    // the order both parts' custom indices now use, the still part's first; buildStill() builds the still part when
+    // it changed (or this slot's copy is older), then build() the moving part. Without split() every instance is
+    // in the moving part and the still part is empty. Shaders trace both: topLevels(slot) (still, moving).
+    // KHY_RAY_SPLIT=0: no split (the old single top level); KHY_RAY_SPLIT_SETTLE=<frames> how long an instance
+    // stays unchanged before it is still (default 30).
+    void split(std::vector<RayMaterial>& materials);
+    void buildStill(VkCommandBuffer cmd, uint32_t slot);
+    std::array<VkAccelerationStructureKHR, 2> topLevels(uint32_t slot) const {
+        return { m_still[slot % kSlots].handle, m_top[slot % kSlots].handle };
+    }
+    // This frame's split, for the log and the profiler.
+    struct SplitCounts {
+        uint32_t still = 0, moving = 0;
+        bool stillBuilt = false; // buildStill() built this slot's still part this frame
+    };
+    SplitCounts splitCounts() const { return m_splitCounts; }
+
     // Software only. Where the sun is and what the shadow rays will see this
     // frame (before build()): rays start within `radius` of `centre`.
     void setSunGrid(const glm::vec3& towardsSun, const glm::vec3& centre, float radius);
@@ -143,6 +165,7 @@ private:
     Structure makeStructure(VkAccelerationStructureTypeKHR type, VkDeviceSize size);
     void destroy(Structure& s);
     void growTop(Top& top, uint32_t count);
+    void buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccelerationStructureInstanceKHR>& instances);
 
     VulkanDevice& m_device;
     std::unique_ptr<SoftwareRayScene> m_software; // software mode: everything goes there
@@ -159,6 +182,25 @@ private:
     void retire(std::unique_ptr<Buffer> buffer);
     void recordPending(VkCommandBuffer cmd);
     Top m_top[kSlots];
+    // Task 126: the still part, its instances (custom index = position) and each slot's copy of it.
+    TopLevelSplit m_splitter;
+    bool m_splitOn = true;
+    bool m_splitThisFrame = false; // split() since the last clear()
+    std::vector<VkAccelerationStructureInstanceKHR> m_stillInstances;
+    std::vector<RayMaterial> m_stillMaterials; // by position: the same every frame until the still part is rebuilt
+    // Last frame's instances as keyed (custom index 0, then the material's bytes) and their keys, by list place:
+    // an instance whose bytes match the one at its place last frame keeps its key without hashing or copying.
+    struct Keyed {
+        VkAccelerationStructureInstanceKHR instance;
+        RayMaterial material;
+    };
+    std::vector<Keyed> m_keyed;
+    std::vector<uint64_t> m_keys;
+    size_t m_keyedCount = 0; // rows of m_keyed (and m_keys) that hold last frame's instances
+    uint64_t m_stillVersion = 1;
+    Top m_still[kSlots];
+    uint64_t m_stillBuiltVersion[kSlots] = {};
+    SplitCounts m_splitCounts;
 };
 
 // Builds a small scene (two boxes, a floor, and a triangle refitted after it

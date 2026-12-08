@@ -404,6 +404,7 @@ add_executable(khy_tests
     test_draw_order.cpp
     test_tone_mapper.cpp
     test_tone_map_cpu.cpp
+    test_top_level_split.cpp
     test_color_formats.cpp
     test_script_fx.cpp
     test_model_shape.cpp
