@@ -135,7 +135,7 @@ public:
     void setNetId(uint32_t id, uint16_t netId);
     // A box's description and owner (world saves); null / "" when unknown.
     const std::vector<uint8_t>* descOf(uint32_t id) const;
-    std::string sourceOf(uint32_t id) const;
+    std::string sourceOf(uint32_t id) const; // its owner (world saves); "" when unknown
     // Counts as broken already: update() won't report it (a restored save).
     void setBroken(uint32_t id);
     // (id, network id) of every box that has one.
@@ -197,7 +197,7 @@ public:
     // How many breakables there are.
     size_t count() const { return m_items.size(); }
     std::vector<uint32_t> ids() const; // every breakable it draws (crumbs too)
-    RigidBreakables& rigid() { return m_rigid; }
+    RigidBreakables& rigid() { return m_rigid; } // the pieces, bodies and breaks under the drawing
     // The nails, screws, bolts, straps and glue on its pieces (fastener.*, khy/Fasteners.h).
     Fasteners& fasteners() { return *m_fasteners; }
     // What a breakable.box (or its crumbs) is made of ("glass", "stone",
@@ -206,7 +206,7 @@ public:
     // A breakable's layers (bits as physics.layer gives them): which the camera's see-through may hide
     // (Lighting::seeThroughLayers). breakable.structure{layers = ...} or breakable.setLayers. 1 (the first layer) by default.
     uint32_t layersOf(uint32_t id) const;
-    const RigidBreakables& rigid() const { return m_rigid; }
+    const RigidBreakables& rigid() const { return m_rigid; } // the pieces, bodies and breaks under the drawing
     size_t maxPerScript = 64;
 
     // A baked wreck (G331, khy/BreakableBake.h): the breakables `ids` and every crumb made from them, as they lie now,
@@ -325,12 +325,17 @@ private:
         std::unique_ptr<TriangleBvh> tree;
     };
     mutable std::vector<ModelTree> m_modelTrees;
+    // The tree of `look`'s triangles scaled by `fit`: made the first time it is asked for, kept while a breakable uses it.
     const TriangleBvh& modelTree(const std::shared_ptr<const BreakableLook>& look, const glm::vec3& fit) const;
     // A piece of a model: which model triangle each outer face wears and the model's own triangles inside it (G474/G475).
     // prepareLooks finds them for every new piece of an item on worker threads (when there are kLookWorkerMin or more).
     static constexpr size_t kLookWorkerMin = 16;
+    // Piece c's part kind in a structure with part models: 0 none (or no part models), 1 a modelled part, 2 a plain part.
     static uint8_t partKindOf(const Item& item, const RigidFracture& f, uint32_t c);
+    // Piece c's face triangles (im.source) and own model triangles (im.own, im.caps), where not found yet; safe on a
+    // worker when no two calls share a piece.
     static void findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model);
+    // findPieceLook for every piece of the item that has none yet, on worker threads (kLookWorkerMin or more pieces).
     void prepareLooks(const Item& item, const RigidFracture& f, ItemMesh& im) const;
     mutable uint64_t m_materialsSeen = 0;        // MaterialLibrary::revision() the meshes were made with
     mutable uint64_t m_madeStamp = 0;            // materialsOfBody's answers, and what they were made from

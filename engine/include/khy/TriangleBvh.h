@@ -27,8 +27,9 @@ public:
 
     // `corners`: three per triangle.
     void build(std::vector<glm::vec3> corners);
-    bool empty() const { return m_nodes.empty(); }
-    size_t triangles() const { return m_corners.size() / 3; }
+    bool empty() const { return m_nodes.empty(); } // nothing built (or no triangles)
+    size_t triangles() const { return m_corners.size() / 3; } // how many it holds
+    // The nearest triangle a ray from `origin` along `dir` (unit length) meets within maxDistance m.
     Hit intersect(const glm::vec3& origin, const glm::vec3& dir, float maxDistance) const;
     // The triangles whose bounds meet the box [lo, hi], in the order given to build() (ascending), into `out` (cleared).
     void overlapping(const glm::vec3& lo, const glm::vec3& hi, std::vector<uint32_t>& out) const;
@@ -36,6 +37,7 @@ public:
     // score(t) must be at least the distance from `at` to triangle t: whole branches farther than the best so far are
     // skipped, so the answer is the same as scoring every triangle in turn (a piece's face finds its model triangle).
     template <class Score> uint32_t nearest(const glm::vec3& at, Score&& score, uint32_t none) const;
+    // The three corners of triangle `triangle` (its number in the order given to build()).
     const glm::vec3* corners(uint32_t triangle) const { return &m_corners[size_t(triangle) * 3]; }
 
 private:
