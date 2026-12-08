@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1204,
-  "documented": 1204,
+  "functions": 1205,
+  "documented": 1205,
   "draft": 0,
   "missing": 0
  },
@@ -21736,7 +21736,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
-       "line": 327
+       "line": 329
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -21745,10 +21745,6 @@
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 533
-      },
-      {
-       "path": "games/kreative_destruction/scripts/shed_furniture.lua",
-       "line": 44
       }
      ]
     },
@@ -21787,7 +21783,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
-       "line": 325
+       "line": 327
       }
      ]
     },
@@ -22742,10 +22738,6 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 139
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 188
       }
      ]
     },
@@ -23340,10 +23332,6 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 118
-      },
-      {
-       "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 534
       }
      ]
     },
@@ -24248,10 +24236,6 @@
       {
        "path": "games/battle_test/.khy/assistant/undo/20261203-153810/files/scripts/trainee.lua",
        "line": 103
-      },
-      {
-       "path": "games/battle_test/scripts/trainee.lua",
-       "line": 103
       }
      ]
     },
@@ -24669,7 +24653,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
-       "line": 296
+       "line": 298
       }
      ]
     },
@@ -24726,10 +24710,6 @@
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 533
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 208
       }
      ]
     },
@@ -29384,6 +29364,10 @@
        "line": 79
       },
       {
+       "path": "games/kreative_destruction/tests/fade_outside_kept.lua",
+       "line": 9
+      },
+      {
        "path": "games/kreative_destruction/tests/fade_walls_only.lua",
        "line": 31
       }
@@ -31362,7 +31346,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2478"
+      "games/template/animation/PlayerModule.cpp:2482"
      ],
      "stability": "stable",
      "examples": [
@@ -31589,7 +31573,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 95
+       "line": 96
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -31600,8 +31584,8 @@
        "line": 20
       },
       {
-       "path": "games/kreative_destruction/tests/fade_walls_only.lua",
-       "line": 28
+       "path": "games/kreative_destruction/tests/fade_outside_kept.lua",
+       "line": 10
       }
      ]
     },
@@ -31939,7 +31923,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2679"
+      "games/template/animation/PlayerModule.cpp:2683"
      ],
      "stability": "experimental",
      "examples": [
@@ -32086,7 +32070,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2734"
+      "games/template/animation/PlayerModule.cpp:2738"
      ],
      "stability": "experimental",
      "examples": [
@@ -32117,7 +32101,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2705"
+      "games/template/animation/PlayerModule.cpp:2709"
      ],
      "stability": "experimental",
      "examples": [
@@ -32462,10 +32446,6 @@
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
        "line": 69
-      },
-      {
-       "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 51
       }
      ]
     },
@@ -32630,7 +32610,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2697"
+      "games/template/animation/PlayerModule.cpp:2701"
      ],
      "stability": "experimental",
      "examples": [
@@ -32657,7 +32637,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2483"
+      "games/template/animation/PlayerModule.cpp:2487"
      ],
      "stability": "experimental",
      "examples": [
@@ -32837,7 +32817,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2524"
+      "games/template/animation/PlayerModule.cpp:2528"
      ],
      "stability": "experimental",
      "examples": [
@@ -33045,7 +33025,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2492"
+      "games/template/animation/PlayerModule.cpp:2496"
      ],
      "stability": "experimental",
      "examples": [
@@ -33086,7 +33066,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2685"
+      "games/template/animation/PlayerModule.cpp:2689"
      ],
      "stability": "experimental",
      "examples": [
@@ -33262,7 +33242,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2446"
+      "games/template/animation/PlayerModule.cpp:2450"
      ],
      "stability": "experimental",
      "examples": [
@@ -33295,7 +33275,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2766"
+      "games/template/animation/PlayerModule.cpp:2770"
      ],
      "stability": "experimental",
      "examples": [
@@ -33579,10 +33559,6 @@
       {
        "path": "games/kreative_destruction/scripts/welcome_box.lua",
        "line": 142
-      },
-      {
-       "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 72
       }
      ]
     },
@@ -33630,10 +33606,6 @@
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
        "line": 72
-      },
-      {
-       "path": "games/kreative_destruction/tests/barrow_hands.lua",
-       "line": 26
       }
      ]
     },
@@ -33666,7 +33638,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2596"
+      "games/template/animation/PlayerModule.cpp:2600"
      ],
      "stability": "experimental",
      "examples": [
@@ -33711,7 +33683,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2690"
+      "games/template/animation/PlayerModule.cpp:2694"
      ],
      "stability": "experimental"
     },
@@ -33932,7 +33904,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2466"
+      "games/template/animation/PlayerModule.cpp:2470"
      ],
      "stability": "experimental",
      "examples": [
@@ -33988,7 +33960,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2640"
+      "games/template/animation/PlayerModule.cpp:2644"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -41479,10 +41451,6 @@
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 53
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 61
       }
      ]
     },
@@ -46738,10 +46706,6 @@
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
        "line": 46
-      },
-      {
-       "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 180
       }
      ]
     },
@@ -47192,10 +47156,6 @@
       {
        "path": "games/battle_test/scripts/trainee.lua",
        "line": 214
-      },
-      {
-       "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 357
       }
      ]
     },
