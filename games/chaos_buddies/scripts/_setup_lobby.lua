@@ -16,7 +16,7 @@ shared.cb.setupDefaults = {
 }
 local DEFAULT = shared.cb.setupDefaults
 local LOBBY = cblobby and cblobby.options and cblobby.isOpen
-local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random" }
+local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
 -- The Random map's seed: a new one each time Random is picked, and on a re-roll (the lobby's "Roll again" row, or R /
 -- Y on a pad while the lobby is up); kept in shared.cb across the reloads. KHY_OPTION_SEED fixes it (tests).
 local function newSeed() return tonumber(khy.option("seed")) or (math.floor(khy.time() * 1000) % 2147483646 + 1) end
@@ -25,7 +25,7 @@ local function fromLobby()
   local s = {}
   for k, v in pairs(DEFAULT) do s[k] = v end
   s.map = MAP_KEYS[o.map or 0] or "arena"
-  s.bases = s.map == "map1" and 4 or 2
+  s.bases = (s.map == "map1" or s.map == "ring") and 4 or 2
   if s.map == "random" then
     local was = shared.cb.setup
     s.seed = (was and was.map == "random" and was.seed) or newSeed()

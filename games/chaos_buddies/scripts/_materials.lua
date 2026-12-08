@@ -12,6 +12,13 @@ if materials and materials.define then
               texture = BLOCK, texture_size = 1.6, texture_tint = { 0.7, 0.7, 0.68 } },
   }
   if not ok then print("_materials.lua: " .. tostring(why)) end
+  -- the Ring map's town (town.lua): red-brown brick fronts and light inner block, brick's strength
+  local ok3, why3 = materials.define {
+    town_brick = { like = "brick", label = "Brick", color = { 0.56, 0.27, 0.2 }, roughness = 0.9,
+                   texture = BLOCK, texture_size = 0.8, texture_tint = { 0.62, 0.3, 0.22 } },
+    town_block = { like = "brick", label = "Sand-lime block", color = { 0.86, 0.84, 0.78 }, roughness = 0.9 },
+  }
+  if not ok3 then print("_materials.lua: " .. tostring(why3)) end
   -- the warehouse in each base painted in its team's colour (2026-11-29: "make the bases themselves be the
   -- colour of the team, the outer wall stays brick"): brick's strength, so the house breaks as it did.
   -- The colour is the team's (2026-12-05, _colours.lua: the main colour the player picked), the posts and frame of

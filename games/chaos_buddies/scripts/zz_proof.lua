@@ -1895,6 +1895,38 @@ if mode == "online" and cbnet then
   end)
 end
 
+-- KHY_OPTION_PROOF=ring (KHY_OPTION_LEVEL=ring): the Ring map from above, then one house close up as a blast takes a
+-- corner out (town.lua's houses break like the bases); the log says how much of each house stands.
+if mode == "ring" then
+  local t0 = khy.time()
+  local blasted = false
+  hook.Add("Tick", "cb.proof.ring", function()
+    if not (camera and camera.hold) then return end
+    local now = khy.time() - t0
+    local town = shared.cb.town or {}
+    local h = town[1]
+    if now < 3 or not h then
+      camera.hold(Vec(0, 95, 80), Vec(0, 0, 0), { blend = 0 })
+    else
+      local c = h.centre
+      camera.hold(c + Vec(-14, 12, -20), c + Vec(0, 3, 0), { blend = 0 })
+      if now > 4.5 and not blasted then
+        blasted = true
+        local n = breakable.blast(c + Vec(-6, 2, -5), 3.5, 900, 8)
+        print(string.format("proof ring: %.1f s: blast on house 1, %d bonds broke", now, n or 0))
+      end
+    end
+  end)
+  timer.Create("cb.proof.ring.log", 2, 0, function()
+    local parts = {}
+    for i, h in ipairs(shared.cb.town or {}) do
+      local s, t = breakable.standing(h.structure)
+      parts[#parts + 1] = string.format("house %d %.0f%%", i, t > 0 and 100 * s / t or 0)
+    end
+    print(string.format("proof ring: %.1f s: %s", khy.time() - t0, table.concat(parts, ", ")))
+  end)
+end
+
 if mode ~= "chase" then return end
 local rival = shared.cb and shared.cb.rival
 if not rival then
@@ -1947,4 +1979,5 @@ hook.Add("Tick", "cb.proof", function(dt)
   end
 end)
 print("zz_proof.lua: chase camera behind the rival")
+
 

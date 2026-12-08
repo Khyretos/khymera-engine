@@ -52,6 +52,11 @@ if LEVEL == "random" and shared.cb.mapgen then
   local st = shared.cb.setup or {}
   blockout.define("random", shared.cb.mapgen(st.seed or tonumber(khy.option("seed")) or 1, st.bases or 2))
 end
+-- "ring": the Ring map (_mapgen.lua shared.cb.ringmap: bases round a town, town.lua builds the town)
+if LEVEL == "ring" and shared.cb.ringmap then
+  local st = shared.cb.setup or {}
+  blockout.define("ring", shared.cb.ringmap(tonumber(khy.option("bases")) or st.bases or 4))
+end
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("arena.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")

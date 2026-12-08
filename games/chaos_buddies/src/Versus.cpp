@@ -88,7 +88,8 @@ void VersusModule::init(khy::Application& app) {
     // the match setup (Kees's setup screen, scripts/setup.lua, 2026-11-27): the choices live here in the lobby now, and
     // setup.lua hands them to the match scripts (shared.cb.setup) and reloads them when one changes
     // Random: a map made from a seed (scripts/_mapgen.lua); "Roll again" under it makes another
-    l.addOption({ "map", "Map", { "Arena", "Map 1", "Random" }, 0, true, {}, [this](int v) {
+    // Ring (Kees 2026-12-08): four bases round a town in the middle that breaks (_mapgen.lua ringmap, town.lua)
+    l.addOption({ "map", "Map", { "Arena", "Map 1", "Random", "Ring" }, 0, true, {}, [this](int v) {
                      if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
                  } });
     l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });

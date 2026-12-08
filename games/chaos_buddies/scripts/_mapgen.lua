@@ -95,3 +95,33 @@ shared.cb.mapgen = function(seed, teams)
   end
   return { grid = 0.5, brushes = brushes, entities = entities }
 end
+
+-- shared.cb.ringmap(teams) -> the Ring map (Kees 2026-12-08: bases on the outer ends, the same way to the middle for every
+-- base, a town in the middle that breaks). Four base spots on a circle, every gate facing the middle at the same
+-- distance (RING.radius); 2 teams take two opposite spots. The town (town.lua) stands in the four corners between the
+-- roads from the gates to the square in the middle, the same house turned a quarter each time, so every team's road and
+-- cover is the same. The crate drop is the square.
+shared.cb.RING = { radius = 50, field = 150, square = 14 }
+shared.cb.ringmap = function(teams)
+  local R = shared.cb.RING
+  teams = math.max(2, math.min(4, math.floor(tonumber(teams) or 2)))
+  local brushes, entities = {}, {}
+  brushes[#brushes + 1] = { name = "field", pos = Vec(0, -0.2, 0), size = Vec(R.field, 0.5, R.field), material = "grass" }
+  -- the roads: from each gate to the square, and the square (thin concrete on the grass)
+  brushes[#brushes + 1] = { name = "square", pos = Vec(0, 0.06, 0), size = Vec(R.square, 0.02, R.square), material = "concrete" }
+  for _, a in ipairs({ 0, 90 }) do
+    local along = R.radius * 2 - 30
+    brushes[#brushes + 1] = { name = "road " .. a, pos = Vec(0, 0.055, 0), size = Vec(along, 0.01, 6), yaw = a, material = "concrete" }
+  end
+  brushes[#brushes + 1] = { name = "drop centre", pos = Vec(0, 0.07, 0), size = Vec(R.square - 4, 0, R.square - 4) }
+  local spots = { 1, 2, 3, 4 } -- red and blue face each other
+  local SPOT = { -- radius out along -x, +x, +z, -z; yaw turns the base's gate (+x in levels/base) to the middle
+    { pos = Vec(-R.radius, 0, 0), yaw = 0 }, { pos = Vec(R.radius, 0, 0), yaw = 180 },
+    { pos = Vec(0, 0, R.radius), yaw = 90 }, { pos = Vec(0, 0, -R.radius), yaw = -90 },
+  }
+  for i = 1, teams do
+    local e = SPOT[spots[i]]
+    entities[#entities + 1] = { class = "func_instance", pos = e.pos, yaw = e.yaw, props = { file = "base", ["$team"] = TEAM_ORDER[i] } }
+  end
+  return { grid = 0.5, brushes = brushes, entities = entities }
+end
