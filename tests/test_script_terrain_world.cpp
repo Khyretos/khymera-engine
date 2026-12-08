@@ -300,3 +300,26 @@ TEST(Packaging, TheShadersOfTheWaterApiShipWithTheEngine) {
     }
     EXPECT_GE(found, 2); // ocean.vert and ocean.frag
 }
+
+// G464: a game's baked impostor cards must ship with it (ModelModule::addImpostorFolder looks in games/<game>/impostors/ at run time); the
+// Android build copies what the build folder holds, so khy_add_game puts them there. They are made from the project's art on each machine
+// and stay out of git.
+TEST(Packaging, ABakedGamesImpostorCardsAreCopiedNextToItsScripts) {
+    const std::filesystem::path root(KHY_SOURCE_DIR);
+    auto slurp = [](const std::filesystem::path& p) {
+        std::ifstream in(p);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const std::string cmake = slurp(root / "CMakeLists.txt");
+    ASSERT_FALSE(cmake.empty());
+    const size_t at = cmake.find("function(khy_add_game");
+    ASSERT_NE(at, std::string::npos);
+    const size_t end = cmake.find("endfunction()", at);
+    ASSERT_NE(end, std::string::npos);
+    const std::string body = cmake.substr(at, end - at);
+    EXPECT_NE(body.find("GLOB_RECURSE _khy_cards CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impostors/*"), std::string::npos);
+    EXPECT_NE(body.find("games/${TARGET}/impostors/${_card_rel}"), std::string::npos);
+    EXPECT_NE(slurp(root / ".gitignore").find("/games/*/impostors/"), std::string::npos) << "baked cards are made from paid art: never committed";
+    // The folder the engine reads at run time.
+    EXPECT_NE(slurp(root / "engine/src/modules/ScriptModule.cpp").find("/ \"impostors\""), std::string::npos);
+}

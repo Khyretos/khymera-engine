@@ -1604,6 +1604,13 @@ function(khy_add_game TARGET)
     if(KHY_HOT_RELOAD)
         khy_hot_host_program(${TARGET})
     endif()
+    # G464: the game's baked impostor cards (./khy bake: made on each machine from the project's art, never committed, .gitignore) travel with it:
+    # ModelModule looks for games/<game>/impostors/ next to the game's scripts, and an APK or a package without them draws every far tree as a full mesh.
+    file(GLOB_RECURSE _khy_cards CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/impostors/*)
+    foreach(_card IN LISTS _khy_cards)
+        file(RELATIVE_PATH _card_rel ${CMAKE_CURRENT_SOURCE_DIR}/impostors ${_card})
+        engine_copy_runtime_file(${TARGET} ${_card} games/${TARGET}/impostors/${_card_rel})
+    endforeach()
     # G357: a shipping game that still holds a developer tool (console, live link, hitch log) fails its build.
     if(KHY_SHIPPING AND Python3_EXECUTABLE AND NOT IOS)
         add_custom_command(TARGET ${TARGET} POST_BUILD
