@@ -786,7 +786,9 @@ private:
     // View > House kit (G433): the engine's house generator (khy/HouseKit.h): its parameters, a plan per storey, the
     // livable check; saved to houses/<name>.house.json for house.plan{file = "<name>"}.
     void housePanel();
+    // Opens View > House kit.
     void showHouse();
+    // The House kit panel's state.
     HouseViewState& houseView() const;
     void wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
     void wiresStep(WiresViewState& v, ScriptModule& scripts); // KHY_EDITOR_WIRES_STEP (EditorWiresUi.cpp)

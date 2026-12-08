@@ -74,6 +74,7 @@ public:
     // A cap on the 3D picture in megapixels (0 = none): the scale is lowered until the picture has at most that many pixels, whatever the
     // panel. 0.93 is 1280x720, the mobile baseline (performance.pixelBudgetMpx).
     void setPixelBudget(float megapixels) { m_pixelBudgetMpx = std::max(0.0f, megapixels); }
+    // The cap on the 3D picture in megapixels (0 = none).
     float pixelBudget() const { return m_pixelBudgetMpx; }
     // Morphological anti-aliasing over the scene before the tone map (ENG-F05,
     // khy/Smaa.h): edges MSAA can't reach (shading, alpha tests, a render

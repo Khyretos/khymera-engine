@@ -14,6 +14,7 @@ namespace khy {
 // never below 0.4 (the picture is then over the budget on a very large panel) and never above 1.
 float scaleForPixelBudget(float requested, float megapixels, float width, float height);
 
+// What this machine may spend: worker threads, frame caps, the render scale and a cap on the picture's pixels.
 struct ResourceBudget {
     int workerThreads = 1;           // physics / job threads, including the main one
     float frameRateLimit = 0.0f;     // 0 = none (vsync or unlimited)

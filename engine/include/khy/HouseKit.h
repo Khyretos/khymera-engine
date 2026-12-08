@@ -44,14 +44,18 @@ namespace housekit {
 
 using Rect = walkreach::Rect;
 
+// The kind of house: what generate() lays out.
 enum class Type : uint8_t {
     Row,   // a rijtjeshuis row (units in a row, every other one mirrored, party walls between)
     Semi,  // a twee-onder-een-kap: two mirrored homes under one roof, each with a drive and a shed
     Villa, // a detached villa on a big plot with a pool
 };
+// The type's name in files and scripts: "row", "semi", "villa".
 const char* typeName(Type type);
+// The type called `name` ("row", "semi", "villa"); false for any other name.
 bool typeFromName(const std::string& name, Type* type);
 
+// What a house is made from: its type, how many homes, sizes (0: from the seed within the type's range) and gardens.
 struct Params {
     Type type = Type::Row;
     int units = 3;             // homes in the row (Row; Semi is always 2, Villa 1)
@@ -69,7 +73,13 @@ struct Params {
 
 // A doorway or a window in a wall: `at` m along the wall from its start to the opening's middle.
 struct Opening {
-    enum class Kind : uint8_t { Door, OuterDoor, Window, Gate };
+    // What the opening is: a door between rooms, a home's door to the outside, a window, a garden gate.
+    enum class Kind : uint8_t {
+        Door,      // between two rooms
+        OuterDoor, // a home's front or back door
+        Window,    // a window (sill over the floor)
+        Gate,      // a garden gate in a fence
+    };
     Kind kind = Kind::Door;
     float at = 0.0f, width = 0.8f;
     float sill = 0.0f, top = 2.1f; // m over the wall's foot
@@ -92,6 +102,7 @@ struct Wall {
     int outside = 0;                  // Outer: which side is outside: +1 the left of a->b (seen from above, +y up), -1 the right
     std::vector<Opening> openings;
     std::string id;
+    // How long the wall is along its centre line, in metres.
     float length() const { return glm::length(b - a); }
 };
 
@@ -100,6 +111,7 @@ struct Room {
     std::string id, kind; // kind: hall, living, kitchen, wc, bath, bedroom, landing, stair, study, dining, utility, ensuite
     int unit = 0, storey = 0;
     std::vector<Rect> rects;
+    // Its floor area in m^2: its rectangles added up.
     float area() const;
 };
 
@@ -150,6 +162,7 @@ struct Report {
     int unreached = 0;
     int targets = 0;
     std::vector<std::string> lines; // one per plan checked, then each target not reached ("u1 storey 1 bed bed-2: walled off")
+    // True when every target was reached.
     bool ok() const { return unreached == 0; }
 };
 
@@ -162,6 +175,7 @@ struct Check {
     walkreach::Result result;
 };
 
+// A generated house: its homes' rooms, walls, stairs, plot, fixtures, the pieces to build and the livable check.
 struct House {
     Params params;
     float width = 0.0f, depth = 0.0f;  // one home
@@ -189,9 +203,13 @@ struct House {
 // A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them):
 // <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder).
 std::string paramsPath(const std::string& folder, const std::string& name);
+// Writes `params` to the file at `path`; false, with the reason in *why, when it can't.
 bool saveParams(const Params& params, const std::string& path, std::string* why = nullptr);
+// Reads the params at `path` into *params; false, with the reason in *why, when the file is missing or wrong.
 bool loadParams(const std::string& path, Params* params, std::string* why = nullptr);
+// The params as the JSON text a .house.json file holds.
 std::string paramsToJson(const Params& params);
+// Params from .house.json text (fields left out keep their defaults); false, with the reason in *why, when it is wrong.
 bool paramsFromJson(const std::string& text, Params* params, std::string* why = nullptr);
 
 // The house of `params`. Deterministic: the same params give the same house.
@@ -212,6 +230,7 @@ struct Route {
     std::vector<glm::vec2> path;    // x, z; corners only
     std::vector<std::string> stops; // the rooms and areas in the order walked to
 };
+// One walk-through route per check of the house (see Route).
 std::vector<Route> routes(const House& house);
 
 // A grid path with its straight runs joined (corners kept).
