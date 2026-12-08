@@ -798,3 +798,11 @@ into 80 pieces is 0.85 MB. Test: tests/test_breakable_bake.cpp.
 Cost: making one takes 10-45 ms (voxelizing and gluing), so make a few
 a frame rather than a whole level at once (the sandbox does 3 a frame).
 FEMFX then costs ~0.1 ms a step while everything sleeps.
+
+**First frame of a modelled breakable (G474-G476).** Which model triangle each piece's face wears, and the model's own
+triangles inside each piece, are found through a TriangleBvh of the model (one per model and size, kept while a
+breakable uses it; `TriangleBvh::nearest` / `overlapping` give exactly the triangles a look at every one gives), on
+worker threads, when the scripts have started (`ScriptBreakables::prepareMeshes`, called by ScriptModule behind the
+load screen) or when an item gets new pieces. The terrain's first update runs there too. Zones: Breakables.prepareMeshes,
+prepareLooks, pieceColours, modelInsidePiece, textureLoad; Terrain.update and its parts; Breakables.split/blast/shatter/
+makeBody/trimDebris and Jolt.prepareHulls/hullBuild for a break.
