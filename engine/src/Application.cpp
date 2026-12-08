@@ -3,6 +3,7 @@
 #include "khy/Application.h"
 #include "khy/CrashGuard.h"
 #include "khy/ModelPrefetch.h"
+#include "khy/TexturePrefetch.h"
 #include "ApplicationParts.h"
 #include "CoverageFlush.h"
 #include "khy/HotModule.h"
@@ -1166,6 +1167,9 @@ void Application::run() {
     // The models the last start loaded: read and parsed on workers from now, behind the logo (khy/ModelPrefetch.h).
     const std::string prefetchList = modelprefetch::listFile(m_title);
     modelprefetch::start(prefetchList);
+    // and their textures, decoded the same way (khy/TexturePrefetch.h)
+    const std::string texturePrefetchList = texprefetch::listFile(m_title);
+    texprefetch::start(texturePrefetchList);
     if (m_introEnabled && !m_bench && !m_glFrame) playIntro();
     startLoadScreen();
     const auto loadStart = std::chrono::steady_clock::now();
@@ -1468,6 +1472,7 @@ void Application::run() {
         if (!prefetchDone && std::chrono::steady_clock::now() - loadStart > std::chrono::seconds(20)) {
             prefetchDone = true;
             modelprefetch::finishStart(prefetchList);
+            texprefetch::finishStart(texturePrefetchList);
         }
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
@@ -1703,7 +1708,10 @@ void Application::run() {
         const VulkanFrameTimes drawn = drawVulkanFrame(dt, advancingThisFrame);
         finishFrame({ now, stepCap, benchAfterUpdate, drawn.beforeBegin, drawn.afterBegin, drawn.beforeEnd, drawn.afterEnd, drawn.gpuMs });
     }
-    if (!prefetchDone) modelprefetch::finishStart(prefetchList); // a run shorter than 20 s still keeps its list
+    if (!prefetchDone) { // a run shorter than 20 s still keeps its lists
+        modelprefetch::finishStart(prefetchList);
+        texprefetch::finishStart(texturePrefetchList);
+    }
     Accessibility::get().removeOnChange(accessibilityListener);
     {
         // Whole-GPU waits while the game ran (khy/QueueWait.h): each one is a stall on the CPU's clock.

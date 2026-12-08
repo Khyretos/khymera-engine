@@ -1,0 +1,36 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace khy {
+
+// Texture prefetch (CB start time, PC n121: models.load spent 1327 ms of its 1383 ms making the models' textures on the
+// main thread). The textures a game loaded while it started last time are read and decoded on worker threads from the
+// program's start, behind the logo, the way khy/ModelPrefetch.h does the models' parse. Texture::loadFile takes the
+// decoded pixels instead of decoding again; making the GPU image (and its mips) stays where it was. Only the decode
+// that the cooked twin and the texture cache would not have saved is used (cooked art never goes in the cache, so
+// every start decoded it all again). A texture the list names but the start no longer asks for is dropped.
+//
+//   KHY_TEXTURE_PREFETCH=0   off (each texture decoded when asked, as before)
+//   KHY_TEXTURE_PREFETCH=N   N worker threads (default: half the machine's, at least 1)
+namespace texprefetch {
+
+// The list's file for a game (next to the model prefetch list; empty when there is none or prefetch is off).
+std::string listFile(const std::string& game);
+// Starts the workers on the list in `file` (nothing when it is missing); records the start's textures from now.
+// Returns how many were queued.
+int start(const std::string& file);
+// Writes the textures decoded since start() (in the order asked) to `file`, for the next start; drops the rest.
+// Returns how many were written.
+int finishStart(const std::string& file);
+
+// Texture::loadFile's side: notes a decode for the next start's list (only while recording) and takes the prefetched
+// file and pixels (RGBA8) for `path`, waiting while a worker is on it; false when it was not prefetched (or failed).
+bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height);
+// Notes a decode that take() did not serve, for the next start's list.
+void note(const std::string& path);
+
+} // namespace texprefetch
+} // namespace khy

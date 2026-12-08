@@ -6,6 +6,7 @@
 #include "khy/TextureCache.h"
 #include "khy/TextureCompress.h"
 #include "khy/TextureMips.h"
+#include "khy/TexturePrefetch.h"
 #include "khy/Log.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
@@ -124,8 +125,12 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
     // fixed VK_FORMAT_R8G8B8A8_SRGB exactly.
     // Through khy::cooked so cooked art (docs/COOKED_ART.md) loads too.
     std::vector<uint8_t> bytes;
+    // Read and decoded on a worker since the program started (khy/TexturePrefetch.h)?
+    std::vector<uint8_t> prefetched;
+    uint32_t prefetchedW = 0, prefetchedH = 0;
+    const bool ahead = !style && texprefetch::take(filePath, bytes, prefetched, prefetchedW, prefetchedH);
     std::string readError;
-    if (!cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("khy::Texture: " + readError);
+    if (!ahead && !cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("khy::Texture: " + readError);
     // The texture cache (khy/TextureCache.h): this image cooked on an earlier start.
     const std::string cached = style ? std::string() : cachePath(filePath, bytes, srgb);
     if (!cached.empty()) {
@@ -136,6 +141,11 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
             log::get("Texture")->warn("cached '{}' for '{}' not used ({}): cooking it again", cached, filePath, why);
             std::filesystem::remove(cached, ec);
         }
+    }
+    if (ahead) {
+        createFromPixels(prefetched.data(), prefetchedW, prefetchedH, srgb);
+        if (!cached.empty()) texcache::cookLater(cached, std::move(prefetched), prefetchedW, prefetchedH, srgb);
+        return;
     }
     stbi_uc* pixels = stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height, &channels, 4);
     if (!pixels) {

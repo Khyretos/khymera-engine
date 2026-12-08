@@ -390,6 +390,7 @@ add_executable(khy_tests
     test_log.cpp
     test_logo_mesh.cpp
     test_texture_cache.cpp
+    test_texture_prefetch.cpp
     test_model_cache.cpp
     test_clip_list.cpp
     test_pipeline_cache.cpp
