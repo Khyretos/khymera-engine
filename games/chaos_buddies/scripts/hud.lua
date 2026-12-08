@@ -99,6 +99,8 @@ local SPIKES = {
 }
 local DISC, BURST_W = 92, 1.45 -- the disc's radius; the burst is stretched this much sideways for the word
 local BURST_X, BURST_Y = 485, 140 -- the burst's centre (dp from the top middle, on the side that was hit)
+local BURST_X_UPRIGHT, BURST_Y_UPRIGHT = 330, 290 -- the same on a phone held upright: at 485 KA-BOOM ran off the
+-- screen's edge (n130 phone); under the houses, so it no longer hides the hit base's %
 
 local function dp(v) return string.format("%.1fdp", v * K) end
 
@@ -224,6 +226,13 @@ local function hudRmlRaw() return [[
   .ray { display: none; position: absolute; width: ]] .. dp(22) .. [[; height: ]] .. dp(5) .. [[; border-radius: ]] .. dp(2) .. [[; background-color: #ffd23a; }
   .fly { display: none; position: absolute; width: ]] .. dp(16) .. [[; height: ]] .. dp(8) .. [[; border-radius: ]] .. dp(2) .. [[; border-width: 1dp; border-color: ]] .. DARK .. [[; }
   #boom { display: none; position: absolute; top: ]] .. dp(BURST_Y - BR) .. [[; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
+  #boom.left { left: ]] .. dp(-BURST_X - BR) .. [[; }
+  #boom.right { left: ]] .. dp(BURST_X - BR) .. [[; }
+  @media (orientation: portrait) {
+    #boom { top: ]] .. dp(BURST_Y_UPRIGHT - BR) .. [[; }
+    #boom.left { left: ]] .. dp(-BURST_X_UPRIGHT - BR) .. [[; }
+    #boom.right { left: ]] .. dp(BURST_X_UPRIGHT - BR) .. [[; }
+  }
   #burst { position: absolute; left: 0; top: 0; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
   #boomword { position: absolute; left: ]] .. dp(-60) .. [[; width: ]] .. dp(2 * BR + 120) .. [[; text-align: center; white-space: nowrap; font-weight: bold;
               font-effect: outline(]] .. dp(5) .. [[ #1c1424); }
@@ -481,7 +490,7 @@ local function startHit(team, gain, hold)
     prop("fly" .. i, "background-color", COLOR[team])
   end
   -- the hit word on its burst, beside the outer side of the badge that was hit
-  prop("boom", "left", dp(s * BURST_X - BR))
+  ui.class(hud, "boom", "left", s < 0); ui.class(hud, "boom", "right", s >= 0) -- (its place: the rules by #boom's style)
   h.total, h.pop = gain, 0
   hit = h
   setWord(tierOf(gain))
@@ -561,7 +570,7 @@ local function drawTop(now)
     local e = math.exp(-wt * 6)
     local tilt = (SIDE[hit.team] > 0 and -6 or 6) + tier.shake * e * math.sin(wt * 55)
     prop("boom", "transform", string.format("rotate(%.1fdeg) scale(%.2f)", tilt, math.max(0.01, scale)))
-    prop("boom", "top", dp(BURST_Y - BR + tier.shake * 0.5 * e * math.sin(wt * 47 + 1)))
+    prop("boom", "margin-top", dp(tier.shake * 0.5 * e * math.sin(wt * 47 + 1))) -- (the shake; its place is #boom's style)
     prop("boom", "opacity", string.format("%.2f", wt < 0.9 and 1 or math.max(0, 1 - (wt - 0.9) / 0.3)))
   end
 
@@ -980,7 +989,7 @@ refit = function()
   shownSec = nil
   if hit then -- what startHit set once, for the smash going on
     setWord(hit.tier)
-    prop("boom", "left", dp(SIDE[hit.team] * BURST_X - BR))
+    ui.class(hud, "boom", "left", SIDE[hit.team] < 0); ui.class(hud, "boom", "right", SIDE[hit.team] >= 0)
     for i = 1, FLY do prop("fly" .. i, "background-color", COLOR[hit.team]) end
   end
   ui.onClick(hud, "again", toSetup)

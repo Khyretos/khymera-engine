@@ -244,6 +244,19 @@ end
 if mode == "teams" then
   if not (shared.cb.allies and shared.cb.each) then print("zz_proof.lua: teams proof needs ally.lua"); return end
   local t0, nextAt, most = khy.time(), 0, {}
+  -- the camera follows the action from above (BUILD PC n130: it stayed on the idle player, so the other seven never
+  -- showed): it looks at the middle of everyone on the map, eased, high enough to see both bases' fronts
+  local look
+  hook.Add("Tick", "cb.proof.teams.camera", function()
+    if not (camera and camera.hold) then return end
+    local sum, n = Vec(0, 0, 0), 0
+    for _, a in ipairs(shared.cb.allies()) do sum = sum + a.pos; n = n + 1 end
+    shared.cb.each(function(p) local at = p.pos(); if at then sum = sum + at; n = n + 1 end end)
+    if n == 0 then return end
+    local mid = sum * (1 / n)
+    look = look and (look + (mid - look) * 0.05) or mid
+    camera.hold(look + Vec(0, 34, 26), look, { blend = 0 })
+  end)
   hook.Add("Tick", "cb.proof.teams", function()
     local now = khy.time() - t0
     if now < nextAt then return end

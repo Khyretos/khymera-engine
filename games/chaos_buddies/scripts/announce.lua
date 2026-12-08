@@ -22,10 +22,10 @@ local banner = ui.open([[
   #title { font-size: 44dp; font-weight: bold; color: #ffc640; font-effect: outline(4dp #1c1424); }
   #line { font-size: 20dp; color: #f2eee6; margin-top: 4dp; }
   /* a phone held upright: the banner fits the screen's width and its title wraps (cut at the right edge before);
-     at the top under the base scores, off the middle of the view (Kees 2026-12-08: "why is it almost in the middle
-     of the screen? Why is it not at the top?") */
+     near the top right under the base scores, off the middle of the view (Kees 2026-12-08: "why is it almost in the
+     middle of the screen? Why is it not at the top?"; n130 phone: at 9% the scores' houses sat over it) */
   @media (orientation: portrait) {
-    #box { top: 9%; left: 3%; right: 3%; margin-left: 0; width: auto; padding: 8dp 10dp 10dp 10dp; }
+    #box { top: 17%; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
     #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); } /* 44dp: the box reached the player's head */
   }
 </style></head>
@@ -51,6 +51,7 @@ local function show(title, line, colour)
   ui.property(banner, "title", "color", hex(c))
   ui.property(banner, "box", "border-color", hex(c))
   ui.property(banner, "box", "display", "block")
+  if ui.front then ui.front(banner) end -- over the HUD (n130 phone: the base scores' houses were drawn over it)
   ui.property(banner, "box", "opacity", "1")
   -- the event list gets it once the banner is gone (phone n108, 7 Dec: the list's line sat right above the banner,
   -- the title twice); a banner replaced early still leaves its line there

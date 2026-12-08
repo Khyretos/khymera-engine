@@ -37,6 +37,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   STEAL_EVERY = 30,
   FETCH_STUCK_S = 6, -- s without getting 0.5 m closer to the crate it is after: it can't reach it
   FETCH_SKIP_S = 40, -- s it then leaves that crate for others
+  TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
 }, "Ally")
 local HITS = A.health_hits or 5
 
@@ -301,6 +302,13 @@ local function knockOut(a, from, push)
     if a.sign then sign.remove(a.sign); a.sign = nil end
     if allies[a.id] == a then allies[a.id] = nil end
   end)
+  -- a team's CPU or buddy (lobby "Team size") parachutes back in a while later, so the teams stay the same size
+  -- (PC n130 4v4: knocked-out ones were gone for good, 4 v 4 fell to 2 v 2); a bought ally stays gone
+  if not a.summoned and a.n then
+    timer.Simple(K.TEAM_BACK_S, function()
+      if not shared.cb.over and shared.cb.allyBack then shared.cb.allyBack(a.team, a.n) end
+    end)
+  end
 end
 
 local function hit(a, push, from, big, who)
@@ -332,7 +340,7 @@ end
 local function spawnAlly(team, at, extra)
   local a = {
     id = extra and ("cpu_" .. team .. "_" .. extra) or ("ally_" .. team), team = team, summoned = not extra,
-    title = TEAM_NAME[team] .. (extra and ((shared.cb.hasPeople and shared.cb.hasPeople(team) and " buddy " or " CPU ") .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
+    n = extra, title = TEAM_NAME[team] .. (extra and ((shared.cb.hasPeople and shared.cb.hasPeople(team) and " buddy " or " CPU ") .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
     knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
   }
   local out = bases[team].gate and bases[team].gate.out
@@ -386,6 +394,7 @@ local function dropEnemy(team, n)
     end,
   }
 end
+shared.cb.allyBack = dropEnemy
 shared.cb.hasPeople = function(team)
   local yes = false
   shared.cb.each(function(p) if p.team == team then yes = true end end)

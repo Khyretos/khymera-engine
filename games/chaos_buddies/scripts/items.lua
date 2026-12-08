@@ -163,7 +163,7 @@ local menu = ui.open([[
   .card:hover { background-color: #3a3a3a; }
   .card.sel, .card.sel:hover { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; }
   .card.sel .key, .card.sel .cls, .card.sel .about, .card.sel .cost { color: #1b1b1b; }
-  .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin-top: 4dp; }
+  .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin: 2dp 0 4dp 0; }
   .got.bad { color: #e08a7a; }
   body.garage .got { color: #1d6b1d; }
   body.garage .got.bad { color: #a3271b; }
@@ -185,35 +185,38 @@ local menu = ui.open([[
   body.treehouse .about { color: #4a3f66; }
   body.treehouse .key, body.treehouse .cls, body.treehouse .cost { color: #e8443a; }
   body.treehouse .card.sel { background-color: #ffd23f; }
-  /* a phone held upright: the sheet takes the width and stops above the stick and the buttons (bottom 27%); the picture
-     shrinks and the words flow round it, so names, what it does and the price all show (n126: cut off) */
+  /* a phone held upright: the sheet takes the width, starts under the FPS box and stops above the stick and the buttons;
+     the picture shrinks and the words flow round it, so names, what it does and the price all show (n126: cut off). The
+     hint and the buy notice sit above the cards and the cards share what room is left (n130 phone: a fixed card height
+     pushed the notice off the sheet's bottom, so no notice showed) */
   @media (orientation: portrait) {
-    .panel { bottom: 30%; background-color: #0b0b0b90; }
-    .sheet, body.split .sheet { top: 4.5%; height: 89%; left: 3%; width: 88%; margin-left: 0; padding: 10dp 10dp; }
+    .panel { bottom: 32%; background-color: #0b0b0b90; }
+    .sheet, body.split .sheet { top: 10%; height: 88%; left: 3%; width: 88%; margin-left: 0; padding: 10dp 10dp; }
     .title { font-size: 26dp; line-height: 38dp; }
     .close { font-size: 17dp; padding: 6dp 12dp; margin-top: 2dp; }
     .head { height: 40dp; padding-right: 56dp; } /* (Close clear of the pause button; the sheet starts under the FPS box) */
     .how { display: none; }
     .pad { font-size: 16dp; margin-bottom: 6dp; }
-    .card { height: 108dp; padding: 6dp; margin-bottom: 6dp; }
+    .cards { position: absolute; top: 172dp; bottom: 6dp; left: 3%; width: 94%; }
+    .card { height: 15.6%; padding: 4dp 6dp; margin-bottom: 1.2%; overflow: hidden; }
     .ipic { position: static; float: left; width: 46dp; height: 46dp; margin: 0 6dp 2dp 0; }
     .ipic img { width: 46dp; height: 46dp; }
     .itext { margin-left: 0; }
     .name { font-size: 16dp; }
-    .cls { display: block; margin-left: 0; font-size: 12dp; }
+    .cls { font-size: 12dp; }
     .about { font-size: 13dp; }
     .cost { font-size: 13dp; }
-    .got { font-size: 15dp; }
-    .hint { font-size: 14dp; }
+    .got { font-size: 14dp; min-height: 36dp; }
+    .hint { font-size: 13dp; padding: 3dp 8dp; }
   }
 </style></head>
 <body id="shopbody" class="site">
 <div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div><div class="close" id="close1" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="got" id="got1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E closes.</div></div></div>
+<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it.</div><div class="got" id="got1"></div>
+<div class="cards" id="cards1"></div></div></div>
 <div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div><div class="close" id="close2" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
-<div class="got" id="got2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div></div></div>
+<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div><div class="got" id="got2"></div>
+<div class="cards" id="cards2"></div></div></div>
 </body>
 </rml>]])
 

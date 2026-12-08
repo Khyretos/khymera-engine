@@ -79,7 +79,7 @@
   },
   "pistol": {
     "label": "Handgun",
-    "about": "One shot a click, right where you aim. Hurts people a little, barely scratches walls.",
+    "about": "One shot per press, right where you aim. Hurts people a little, barely scratches walls.",
     "class": "AP",
     "cost": 1,
     "kg": 1.2,
@@ -175,7 +175,7 @@
   },
   "c4": {
     "label": "C4",
-    "about": "Stick it on a wall, walk away, press Q. Best wall breaker.",
+    "about": "Stick it on a wall, walk away, set it off. Best wall breaker.",
     "class": "AS",
     "cost": 1,
     "kg": 1,
@@ -293,7 +293,7 @@
   },
   "motorbike": {
     "label": "Motorbike",
-    "about": "Comes down by parachute beside your pad. E gets on and off; drive with the move keys.",
+    "about": "Comes down by parachute beside your pad. Use it to get on and off; steer as you walk.",
     "class": "VEHICLE",
     "cost": 3,
     "person": 0,
