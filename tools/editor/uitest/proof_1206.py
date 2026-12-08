@@ -698,6 +698,12 @@ def g291_add_script(ed, out, game):
     c.keep_trying()
     c.click("Scene", window="ActivityBar")
     c.settle()
+    if not [i for i in ed.frame().dedup() if i.visible and i.kind == "tree row" and "torch" in i.text.lower()]:
+        # Clicking the workspace that is already shown folds the side bar away (as in VS Code): open it with its toggle.
+        toggle = [i for i in ed.frame().dedup() if i.visible and i.tip.startswith("Side bar.")]
+        if toggle:
+            ed.click(toggle[0])
+            c.settle()
     rows = [i for i in ed.frame().dedup() if i.visible and "torch" in i.text.lower() and "tree" in (i.window or "").lower()]
     if not rows:
         rows = [i for i in ed.frame().dedup() if i.visible and "torch" in i.text.lower()]
@@ -712,7 +718,7 @@ def g291_add_script(ed, out, game):
     if not item:
         items_dump(ed, c.dir, "missing-add-script")
         raise Missing("no Add Script in the torch's menu")
-    x, y = item[0].centre()
+    x, y = item[0].centre
     ed.move(x, y, settle=40)
     c.settle()
     c.shot("add-script-tooltip")
