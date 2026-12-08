@@ -418,6 +418,9 @@ B.look = {
   -- The light in soft bands on the ground and what you break (shading.toon); the Synty props keep theirs.
   toonLight = { bands = 3, softness = 0.35, strength = 0.7, terrain = true, boxes = true, models = false },
   -- The land round the site: flat where the level is (plain, as a share of half the size), hills beyond.
+  -- How far the camera draws, m (G492: the engine's 100 m cut the 400 m land's hills off mid-slope). The phone draws
+  -- less (visual only: the same game, Kees 8 Dec 11:46).
+  viewRange = 280, viewRangePhone = 170,
   terrain = { size = 400, resolution = 257, height = 22, seed = 7, plain = 0.34, rim = 0.4,
     -- Up to four layers (engine terrain; 1 grass, 2 rock on steep slopes, then dirt and asphalt). `texture` =
     -- a picture in the game's folder (e.g. a CC0 photo from ambientCG) repeated every `scale` m; without one the
