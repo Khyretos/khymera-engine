@@ -442,6 +442,28 @@ TEST(ModelAsset, ThePrefetchListKeepsTheClipNames) {
     khy::modelprefetch::finishStart((dir / "next.prefetch").string());
 }
 
+// The start's load times by part (CB n115 PC: models.load 1598 ms with 222 ms of it waiting on the prefetch, the rest
+// unknown): a load of a model adds its parse and materials, and only while the start is being recorded.
+TEST(ModelAsset, TheStartsModelLoadsAreTimedByPart) {
+    const fs::path dir = tempDir("khy_prefetch_times");
+    const fs::path obj = writeCubeObj(dir / "models", true);
+    khy::modelprefetch::start((dir / "none.prefetch").string()); // no list yet: records, prefetches nothing
+    EXPECT_EQ(khy::modelprefetch::timesText(), "parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms");
+    khy::modelprefetch::addTime(khy::modelprefetch::LoadPart::Textures, 12.4);
+    khy::modelprefetch::addTime(khy::modelprefetch::LoadPart::Meshes, 2.6);
+    EXPECT_EQ(khy::modelprefetch::timesText(), "parse 0 ms, materials 0 ms, textures 12 ms, meshes 3 ms");
+    const khy::ModelData cube = khy::loadModel(obj.string());
+    EXPECT_FALSE(cube.meshes.empty());
+    EXPECT_GT(khy::modelprefetch::timeMs(khy::modelprefetch::LoadPart::Parse), 0.0);
+    EXPECT_GT(khy::modelprefetch::timeMs(khy::modelprefetch::LoadPart::Materials), 0.0);
+    khy::modelprefetch::finishStart((dir / "next.prefetch").string());
+    khy::modelprefetch::start((dir / "none-again.prefetch").string()); // a new start counts from 0
+    EXPECT_EQ(khy::modelprefetch::timesText(), "parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms");
+    khy::modelprefetch::finishStart(std::string());
+    khy::modelprefetch::addTime(khy::modelprefetch::LoadPart::Parse, 50.0); // not recording: not counted
+    EXPECT_EQ(khy::modelprefetch::timesText(), "parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms");
+}
+
 // A download: the game's own model names a picture in the project's assets folder, and the export keeps that file in
 // the shared runtime assets folder (Chaos Buddies' ground and pavement, 2026-11-29).
 TEST(ModelAsset, AProjectAssetPathIsFoundInTheSharedAssets) {

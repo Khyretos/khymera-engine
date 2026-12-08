@@ -15,6 +15,7 @@
 #include "khy/LiveWatch.h"
 #include "khy/LodChain.h"
 #include "khy/ModelCache.h"
+#include "khy/ModelPrefetch.h"
 #include "khy/EngineSettings.h"
 #include "khy/Morph.h"
 #include "khy/modules/SettingsModule.h"
@@ -51,6 +52,7 @@
 #include <thread>
 #include <tuple>
 #include <string>
+#include <chrono>
 #include <iterator>
 #include <utility>
 
@@ -526,6 +528,8 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
         if (const int n = m_materialOverrides.apply(m_overrideName(key), loaded->data.materials, m_overrideResolve); n > 0)
             log::get(name())->info("'{}': {} material(s) changed by the game (model_materials.json)", key, n);
     const ModelData& data = loaded->data;
+    using Clock = std::chrono::steady_clock;
+    const auto texturesFrom = Clock::now();
     for (const ModelMaterial& mat : data.materials) {
         const GpuMaterial gm = gpuMaterial(mat);
         if (!mat.albedoTextureOriginal.empty() && mat.albedoTexture.empty()) {
@@ -534,6 +538,8 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
         }
         loaded->materials.push_back(gm);
     }
+    const auto meshesFrom = Clock::now();
+    if (!transient) modelprefetch::addTime(modelprefetch::LoadPart::Textures, std::chrono::duration<double, std::milli>(meshesFrom - texturesFrom).count());
     for (uint32_t i = 0; i < data.meshes.size(); ++i) {
         const ModelMesh& m = data.meshes[i];
         GpuMesh gm;
@@ -555,6 +561,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
         }
         loaded->meshes.push_back(std::move(gm));
     }
+    if (!transient) modelprefetch::addTime(modelprefetch::LoadPart::Meshes, std::chrono::duration<double, std::milli>(Clock::now() - meshesFrom).count());
     ModelId id = m_nextModel++;
     if (!transient) log::get(name())->info("loaded '{}': {} mesh part(s), {} triangles, {} material(s), {} bone(s), {} animation(s), "
                            "bounds ({:.2f},{:.2f},{:.2f})..({:.2f},{:.2f},{:.2f})",

@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <iterator>
 #include <condition_variable>
 #include <cstdio>
 #include <deque>
@@ -979,6 +980,7 @@ struct Prefetch {
     bool stopping = false;
     int queued = 0, served = 0; // for the log: how many the list had, how many loads it answered
     double waitedMs = 0.0;      // the main thread's waits on a worker still parsing
+    double partMs[static_cast<int>(LoadPart::Count)] = {}; // addTime's sums since start()
     ~Prefetch() { // a program that ends while workers still run (an error during the start): they finish the file they are on
         {
             std::lock_guard<std::mutex> lock(mutex);
@@ -1129,6 +1131,7 @@ int start(const std::string& file) {
     {
         std::lock_guard<std::mutex> lock(p.mutex);
         p.recording = !file.empty();
+        for (double& ms : p.partMs) ms = 0.0;
     }
     if (file.empty()) return 0;
     isolation::ifstream in(file);
@@ -1159,15 +1162,46 @@ int start(const std::string& file) {
     return static_cast<int>(keys.size());
 }
 
+void addTime(LoadPart part, double ms) {
+    const int i = static_cast<int>(part);
+    if (i < 0 || i >= static_cast<int>(LoadPart::Count)) return;
+    Prefetch& p = state();
+    std::lock_guard<std::mutex> lock(p.mutex);
+    if (p.recording) p.partMs[i] += ms;
+}
+
+double timeMs(LoadPart part) {
+    const int i = static_cast<int>(part);
+    if (i < 0 || i >= static_cast<int>(LoadPart::Count)) return 0.0;
+    Prefetch& p = state();
+    std::lock_guard<std::mutex> lock(p.mutex);
+    return p.partMs[i];
+}
+
+std::string timesText() {
+    static const char* const names[] = { "parse", "materials", "textures", "meshes" };
+    static_assert(std::size(names) == static_cast<size_t>(LoadPart::Count));
+    Prefetch& p = state();
+    std::lock_guard<std::mutex> lock(p.mutex);
+    std::string text;
+    for (size_t i = 0; i < std::size(names); ++i)
+        text += (i ? ", " : "") + std::string(names[i]) + " " + std::to_string(static_cast<long long>(p.partMs[i] + 0.5)) + " ms";
+    return text;
+}
+
 int finishStart(const std::string& file) {
     Prefetch& p = state();
     std::vector<std::string> asked;
     int queued = 0, served = 0;
     double waitedMs = 0.0;
+    bool times = false;
+    // (before recording stops: timesText reads the sums)
+    const std::string timeText = timesText();
     {
         std::lock_guard<std::mutex> lock(p.mutex);
         if (!p.recording) return 0;
         queued = p.queued;
+        times = true;
         served = p.served;
         waitedMs = p.waitedMs;
         p.recording = false;
@@ -1186,6 +1220,7 @@ int finishStart(const std::string& file) {
     if (queued > 0)
         log::get("Models")->info("prefetch: {} of {} model(s) were read and parsed ahead; the loads waited {:.0f} ms on the workers", served,
                                  queued, waitedMs);
+    if (times) log::get("Models")->info("model loads of the start, main thread: {}", timeText);
     if (file.empty() || asked.empty()) return 0;
     std::error_code ec;
     fs::create_directories(fs::path(file).parent_path(), ec);
@@ -1215,6 +1250,7 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     // Read and parsed already on a worker since the program started (khy/ModelPrefetch.h)?
     const std::string prefetchKey = modelprefetch::keyFor(path, options);
     modelprefetch::note(prefetchKey);
+    const auto parseFrom = std::chrono::steady_clock::now();
     if (!modelprefetch::take(prefetchKey, bytes, baked)) {
         std::string readError;
         if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
@@ -1228,6 +1264,8 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
         }
     }
 
+    const auto materialsFrom = std::chrono::steady_clock::now();
+    modelprefetch::addTime(modelprefetch::LoadPart::Parse, std::chrono::duration<double, std::milli>(materialsFrom - parseFrom).count());
     ModelData model = std::move(baked.model);
     model.sourcePath = path;
     const std::vector<fs::path> searchDirs = detail::textureSearchDirs(path, options);
@@ -1237,6 +1275,8 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
         def.name = "default";
         model.materials.push_back(def);
     }
+    modelprefetch::addTime(modelprefetch::LoadPart::Materials,
+                           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - materialsFrom).count());
     applyPartOptions(model, options);
     return model;
 }

@@ -33,6 +33,16 @@ int start(const std::string& file);
 // prefetched but never asked for. Returns how many were written.
 int finishStart(const std::string& file);
 
+// Where the start's model loads spent their time, for the prefetch line (CB n115 PC: models.load took 1598 ms for 60
+// models while the loads waited only 222 ms on the workers, so the rest was somewhere after the parse).
+enum class LoadPart { Parse, Materials, Textures, Meshes, Count };
+// Adds `ms` to a part (any thread; counted only while the start is being recorded).
+void addTime(LoadPart part, double ms);
+// One part's sum since start(), in ms.
+double timeMs(LoadPart part);
+// "parse 12 ms, materials 3 ms, textures 800 ms, meshes 40 ms" for what was added since start().
+std::string timesText();
+
 // loadModel's side. The key: the path and the options that change the parse.
 std::string keyFor(const std::string& path, const ModelLoadOptions& options);
 // Notes a load for the next start's list (only while the start is being recorded).
