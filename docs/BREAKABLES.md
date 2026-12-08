@@ -806,3 +806,9 @@ worker threads, when the scripts have started (`ScriptBreakables::prepareMeshes`
 load screen) or when an item gets new pieces. The terrain's first update runs there too. Zones: Breakables.prepareMeshes,
 prepareLooks, pieceColours, modelInsidePiece, textureLoad; Terrain.update and its parts; Breakables.split/blast/shatter/
 makeBody/trimDebris and Jolt.prepareHulls/hullBuild for a break.
+The pictures the pieces wear (`ScriptBreakables::pictures`: the model pictures their triangles use and their materials')
+are loaded there too: decoded on the texture prefetch workers (`texprefetch::queue`) while the looks are found, then sent
+to the GPU (zone Breakables.texturesAhead), not on the first frame (PC n128 KD meteor: 2.0 s of it). For a before/after
+on one build, `KHY_PIECES_AHEAD=0` and `KHY_TERRAIN_AHEAD=0` put the looks and pictures, and the terrain's first update,
+back on the first frame. Hulls built while playing are the pieces a hit cuts just then (`Options::fracture`): new
+shapes, one hull each; a piece that only comes apart from the rest keeps the hull it had at load (BreakCost tests).
