@@ -25,7 +25,9 @@ local T = {
   camBackIn = 2.0, camSideIn = 1.0,          -- inside: steeper, so the walls of the walker's storey hide less
   roofMargin = 1.0,          -- m round a house's walls the camera counts as over it (the roof's eaves are 0.4)
   camFov = 55,
-  camEase = 2.0,             -- 1/s: how fast the camera moves to the other side of the house
+  camEase = 2.0,             -- 1/s: how fast the camera follows the walker
+  camTurnEase = 1.0,         -- 1/s: how fast it swings to the other side of the house (slower: no whip pans)
+  sideHysteresis = 1.0,      -- m: the walker goes this far past the line before the camera changes side (back again)
   insideMargin = 0.3,        -- m: the walker counts as inside a home this far within its footprint
   leaveMargin = 1.5,         -- m: the storeys above stay off until the walker is this far out of a house (door step)
   shedMargin = 1.5,          -- m round a shed: its roof stays off while the walker (or the camera) is this close
@@ -40,8 +42,11 @@ local COLOURS = {
 local AREA_COLOURS = {
   garden = Vec(0.33, 0.55, 0.25), front_garden = Vec(0.38, 0.58, 0.28), street = Vec(0.32, 0.32, 0.34),
   path = Vec(0.62, 0.58, 0.52), brandgang = Vec(0.58, 0.55, 0.50), drive = Vec(0.55, 0.52, 0.48),
-  terrace = Vec(0.70, 0.66, 0.58), shed = Vec(0.50, 0.45, 0.40),
+  terrace = Vec(0.70, 0.66, 0.58), shed = Vec(0.50, 0.45, 0.40), pool = Vec(0.25, 0.55, 0.85),
 }
+-- Which ground cover lies on which: each layer 1 cm higher, so two that overlap (a terrace on the garden, the pool's
+-- water in the terrace) never share a face. The pool's own water piece lies under the ground here (the demo digs no hole).
+local AREA_LAYER = { street = 0, garden = 0, front_garden = 0, path = 1, brandgang = 1, drive = 1, terrace = 1, shed = 1, pool = 2 }
 local FIXTURE_COLOURS = {
   bed = Vec(0.35, 0.45, 0.70), sofa = Vec(0.55, 0.30, 0.30), wc = Vec(0.97, 0.97, 0.97), shower = Vec(0.75, 0.85, 0.90),
   sink = Vec(0.95, 0.95, 0.95), bath = Vec(0.95, 0.95, 0.95), cooker = Vec(0.20, 0.20, 0.22), fridge = Vec(0.85, 0.85, 0.88),
@@ -88,8 +93,9 @@ for _, b in ipairs(built) do
     local c = AREA_COLOURS[a.kind]
     if c then
       local mn, mx = a.rect.min, a.rect.max
-      -- From the ground (0.25 m under the floor) up to 2 cm under the floor: a step up at the front door, no shared face.
-      box(lift(at + Vec((mn.x + mx.x) / 2, -0.135, (mn.z + mx.z) / 2)), Vec(mx.x - mn.x, 0.23, mx.z - mn.z), c)
+      -- From the ground (0.25 m under the floor) up to 2-4 cm under the floor (by layer): a step up at the front door.
+      local top = -0.04 + 0.01 * (AREA_LAYER[a.kind] or 0)
+      box(lift(at + Vec((mn.x + mx.x) / 2, (top - 0.25) / 2, (mn.z + mx.z) / 2)), Vec(mx.x - mn.x, top + 0.25, mx.z - mn.z), c)
     end
   end
   -- What stands in the house, per storey: every piece (outer doors left out: the doorway stays open so the walker goes
@@ -99,7 +105,7 @@ for _, b in ipairs(built) do
   for _, p in ipairs(plan.pieces) do
     if p.role == "shed_roof" then
       b.sheds[#b.sheds + 1] = { pos = p.pos, size = p.size, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8) }
-    elseif p.role ~= "door" then
+    elseif p.role ~= "door" and p.role ~= "water" then
       b.items[#b.items + 1] = { storey = p.storey, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
                                 glass = p.material == "glass" or p.material == "water" }
     end
@@ -181,6 +187,8 @@ khy.log(string.format("houses: walk-through of %s home %d: %d steps", b0.plan.ty
 
 local started, teleported = nil, false
 local cam = nil -- the camera's place, eased
+local camOff = nil -- its offset from the walker, eased on its own (the side swing)
+local behind = false -- the camera is on the garden side
 hook.Add("Think", "houses.frame", function(dt)
   local now = khy.time()
   if not teleported then
@@ -194,14 +202,21 @@ hook.Add("Think", "houses.frame", function(dt)
   local pos = player.position()
   -- Camera: down at the walker; steep from the street side while inside (the storeys above taken off), from the street
   -- side in front, from the garden side once out at the back (else it would sit in the roof). It eases between them.
-  local inAny, behind = false, false
+  -- The side changes with a margin each way round the house's back line, so walking along it does not swing it to and fro.
+  local inAny, back, front = false, false, false
   for _, b in ipairs(built) do
     local inside, q = homeOf(b, pos)
     inAny = inAny or inside
-    if not inside and q.x > b.plan.plot.min.x and q.x < b.plan.plot.max.x and q.z > b.plan.footprint.max.z - 0.5 then behind = true end
+    if not inside and q.x > b.plan.plot.min.x and q.x < b.plan.plot.max.x then
+      local line = b.plan.footprint.max.z - 0.5
+      if q.z > line + T.sideHysteresis / 2 then back = true end
+      if q.z < line - T.sideHysteresis / 2 then front = true end
+    end
   end
+  if inAny or front then behind = false elseif back then behind = true end
   local off = inAny and Vec(-T.camSideIn, T.camUp, -T.camBackIn) or Vec(-T.camSide, T.camUp, behind and T.camBack or -T.camBack)
-  local want = pos + off
+  camOff = camOff and (camOff + (off - camOff) * (1 - math.exp(-dt * T.camTurnEase))) or off
+  local want = pos + camOff
   local look = pos + Vec(0, 1.0, 0)
   cam = cam and (cam + (want - cam) * (1 - math.exp(-dt * T.camEase))) or want
   camera.hold(cam, look, { fov = T.camFov, blend = 0 })

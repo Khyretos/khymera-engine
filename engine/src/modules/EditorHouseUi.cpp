@@ -80,24 +80,13 @@ void drawPlan(const HouseViewState& v) {
         else dl.addRect(a, b, col);
     };
     dl.addRectFilled(P({ view.min.x, view.max.y }), P({ view.max.x, view.min.y }), ui::colour(ui::Colour::Night, 0.92f));
-    if (v.storey == 0)
+    if (v.storey == 0) {
+        R(h.plot, ui::colour(ui::Colour::Slate, 0.35f), true); // the plot's ground where no area says otherwise
         for (const housekit::PlotArea& a : h.plotAreas) R(a.rect, areaColour(a.kind), true);
+    }
     for (const housekit::Room& r : h.rooms) {
         if (r.storey != v.storey) continue;
         for (const housekit::Rect& q : r.rects) R(q, roomColour(r.kind), true);
-    }
-    // Room names after all fills: centred in the room's biggest rect, left out where the name does not fit (hover the
-    // room in the report instead), so two names never run into each other.
-    for (const housekit::Room& r : h.rooms) {
-        if (r.storey != v.storey) continue;
-        const housekit::Rect* big = &r.rects.front();
-        for (const housekit::Rect& q : r.rects)
-            if (q.size().x * q.size().y > big->size().x * big->size().y) big = &q;
-        const std::string label = r.id.substr(r.id.rfind('.') + 1);
-        const gui::Vec2 ts = gui::calcTextSize(label.c_str());
-        const glm::vec2 a = P({ big->min.x, big->max.y }), b = P({ big->max.x, big->min.y });
-        if (ts.x + 4.0f > b.x - a.x || ts.y + 2.0f > b.y - a.y) continue;
-        dl.addText(glm::vec2(0.5f * (a.x + b.x - ts.x), a.y + 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
     }
     for (const housekit::Fixture& f : h.fixtures)
         if (f.storey == v.storey) R(f.box, ui::colour(ui::Colour::Lilac, 0.85f), true);
@@ -136,6 +125,19 @@ void drawPlan(const HouseViewState& v) {
             if (r.storey != v.storey) continue;
             for (size_t i = 1; i < r.path.size(); ++i) dl.addLine(P(r.path[i - 1]), P(r.path[i]), ui::colour(ui::Colour::Neon, 0.8f), 1.5f);
         }
+    // Room names last (over fixtures, walls and the walk), centred in the room's biggest rect and left out where the name
+    // does not fit, so two names never run into each other.
+    for (const housekit::Room& r : h.rooms) {
+        if (r.storey != v.storey) continue;
+        const housekit::Rect* big = &r.rects.front();
+        for (const housekit::Rect& q : r.rects)
+            if (q.size().x * q.size().y > big->size().x * big->size().y) big = &q;
+        const std::string label = r.id.substr(r.id.rfind('.') + 1);
+        const gui::Vec2 ts = gui::calcTextSize(label.c_str());
+        const glm::vec2 a = P({ big->min.x, big->max.y }), b = P({ big->max.x, big->min.y });
+        if (ts.x + 4.0f > b.x - a.x || ts.y + 2.0f > b.y - a.y) continue;
+        dl.addText(glm::vec2(0.5f * (a.x + b.x - ts.x), a.y + 2.0f), ui::colour(ui::Colour::Muted), label.c_str());
+    }
     // A metre scale.
     const glm::vec2 s0 = at + glm::vec2(6.0f, size.y * scale - 10.0f);
     dl.addLine(s0, s0 + glm::vec2(5.0f * scale, 0.0f), ui::colour(ui::Colour::Mist), 2.0f);
