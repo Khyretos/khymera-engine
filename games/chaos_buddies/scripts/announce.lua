@@ -65,6 +65,7 @@ end
 shared.cb.announce = function(title, line, colour) queued = { title, line, colour } end
 
 hook.Add("Think", "cb.announce", function()
+  shared.cb.bannerUp = shownAt ~= nil or queued ~= nil -- hud.lua: the portrait event list waits under it
   if queued then
     local q = queued
     queued = nil

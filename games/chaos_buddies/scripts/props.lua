@@ -13,6 +13,9 @@
 --            generator, container, barriers and the like get a shape fitted to the mesh (shapes.fit), a plain
 --            box only when the mesh can't be fitted.
 -- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+-- Walls layer: the camera fades what is on it between you and the camera (G117/G388; PC n109 the props hid you)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
 local FLOOR2 = 4.2 -- the warehouse's upper floor (warehouse.lua)
@@ -91,7 +94,7 @@ local function loosen(team, name, x, z, y, yaw, shape, density, sound, brk)
     o.points = shape == "cone" and cone(math.max(0.03, s.x * 0.08), s.y, s.x / 2) or cylinder(math.min(s.x, s.z) / 2, s.y)
     body = physics.hull(o)
   end
-  local inst = models.spawn(m, { pos = pos - yawed(c, Y), yaw = Y, group = GROUP[team] .. "/Props" })
+  local inst = models.spawn(m, { pos = pos - yawed(c, Y), yaw = Y, group = GROUP[team] .. "/Props", layers = WALLS })
   local p = { body = body, inst = inst, model = m, size = s, c = c, r = math.max(s.x, s.z) / 2, h = s.y,
               brk = brk, hp = brk and brk.hp or nil }
   loose[#loose + 1] = p
@@ -172,7 +175,7 @@ local function solid(team, name, x, z, yaw, y, boards)
   local s, c = hi - lo, (lo + hi) * 0.5
   local X, Z = at(team, x, z)
   local Y = turn(team, yaw)
-  models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = Y, group = GROUP[team] .. "/Props" })
+  models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = Y, group = GROUP[team] .. "/Props", layers = WALLS })
   counts.static = counts.static + 1
   if boards then return frame(X, y, Z, Y, s, c, boards) end
   if fitted[name] == nil then
@@ -261,7 +264,7 @@ for _, team in ipairs({ "red", "blue" }) do
     if m then
       local lo = models.bounds(m)
       local X, Z = at(team, p[1], p[2])
-      models.spawn(m, { pos = Vec(X, -lo.y, Z), yaw = turn(team, p[3]), group = GROUP[team] .. "/Props" })
+      models.spawn(m, { pos = Vec(X, -lo.y, Z), yaw = turn(team, p[3]), group = GROUP[team] .. "/Props", layers = WALLS })
     end
   end
 end
@@ -273,8 +276,6 @@ end
 local atan2 = math.atan
 local onWalls = {} -- {inst, m, scale, pos (origin), n (out of the wall), yaw, probe}
 -- on the Walls layer, so they fade with the wall behind them (the camera fades only that layer: G117)
-local okWalls, WALLS = pcall(physics.layer, "Walls")
-if not okWalls or WALLS == 0 then WALLS = nil end
 local function onWall(team, name, x, y, z, dx, dz, opts)
   opts = opts or {}
   local m = load(name)

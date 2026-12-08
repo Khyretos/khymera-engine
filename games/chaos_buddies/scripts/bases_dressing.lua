@@ -7,6 +7,9 @@
 --   * Synty props: radio tower, floodlights, a small container, pallets, a cable spool, barrels, barriers
 -- Everything is laid out for the red base and turned through the middle for blue (the level mirrors so).
 -- Ground pieces are models only (no collision): the level's field still carries everything.
+-- Walls layer: the camera fades what is on it between you and the camera (G117/G388; PC n109 props hid you)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 
 local BR = "POLYGON_BattleRoyale/"
 models.limit(4000)
@@ -78,7 +81,7 @@ local function prop(team, name, x, z, yaw, solid, scale)
   local lo, hi = models.bounds(m)
   local X, Z = at(team, x, z)
   local Y = turn(team, yaw or 0)
-  models.spawn(m, { pos = Vec(X, -lo.y * scale, Z), yaw = Y, scale = scale, group = GROUP[team] .. "/Props" })
+  models.spawn(m, { pos = Vec(X, -lo.y * scale, Z), yaw = Y, scale = scale, group = GROUP[team] .. "/Props", layers = WALLS })
   if solid then
     local s = (hi - lo) * scale
     local quarter = math.floor(Y / 90 + 0.5) % 2 == 1

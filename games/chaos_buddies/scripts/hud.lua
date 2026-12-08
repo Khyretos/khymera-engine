@@ -306,7 +306,10 @@ local function hudRmlRaw() return [[
     body.touch.col #bar1 .pic { left: 2dp; top: 2dp; width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .pic img { width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .count { font-size: 17dp; }
-    body.touch.col #feed { top: 17%; }
+    /* the event list right of the item column, under the item hint (phone n109: at 17% it lay across the base
+       scores, which now sit under the FPS box); hidden while a banner is up there (announce.lua) */
+    body.touch.col #feed { top: 40%; left: %COLRIGHT%dp; right: 3%; width: auto; margin-left: 0; }
+    body.touch.col #feed .row { text-align: right; }
   }
 ]] .. sdp([[
   @media (orientation: landscape) {
@@ -337,6 +340,7 @@ local function hudRml()
   local step = COL_SLOT + 8 + 8 -- slot + its two borders + a gap
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
     COLTOP = COL_TOP .. "%", COLLEFT = tostring(COL_LEFT), COLW = tostring(COL_SLOT + 8), COLH = tostring(step * 3),
+    COLRIGHT = tostring(COL_LEFT + COL_SLOT + 8 + 12),
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4) }))
 end
 local hud = ui.open(hudRml())
@@ -401,6 +405,8 @@ local function say(text)
 end
 shared.cb.feed = say
 local function drawFeed(now)
+  -- a banner over the same place (portrait phone): the list waits under it (announce.lua sets bannerUp)
+  prop("feed", "visibility", (shared.cb.bannerUp and COLUMN and input.style and input.style() == "touch") and "hidden" or "visible")
   for i = #feed, 1, -1 do
     if not (proof and proof.feedHold) and now - feed[i].at > HF.FEED_LIFE + HF.FEED_FADE then table.remove(feed, i) end
   end
