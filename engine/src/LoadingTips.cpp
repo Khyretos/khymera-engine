@@ -13,7 +13,7 @@ const std::vector<std::string>& LoadingTips::engineTips() {
         "Teaching the crates how to fall over",
         "[desktop] Tip: F2 opens the editor on whatever you are looking at",
         "Counting every nail in the walls",
-        "Tip: every number in a game is a setting you can change in the editor",
+        "[desktop] Tip: every number in a game is a setting you can change in the editor",
         "Warming up the physics",
         "Sweeping up yesterday's rubble",
         "[desktop] Tip: in the demos, F4 flies the camera like a drone",
