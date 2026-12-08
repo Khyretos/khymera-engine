@@ -425,6 +425,19 @@ Leaves the cloud and contact shadow lookups out of the shaders while those are o
 | Takes effect | the next time the game starts |
 | Lua | `settings.set("graphics.liteShading", false)` |
 
+#### Surface decals
+
+Scorch marks and damage drawn on surfaces. Off with lite shading also drops them (and wet and snow) from the shaders. Restart.
+
+| | |
+|---|---|
+| Key | `graphics.surfaceDecals` |
+| Kind | on / off (`true`, `false`) |
+| Default | `true` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.surfaceDecals", true)` |
+
 #### Temporal smoothing (TAA)
 
 The smoothest edges when standing still, a little softer while moving.
