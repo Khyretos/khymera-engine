@@ -68,6 +68,23 @@ class GatherAssets(unittest.TestCase):
         self.assertTrue(self.copied("POLYGON_Construction", "Models", "SM_Prop_Crate_01.fbx"))
         self.assertFalse(self.copied("POLYGON_BattleRoyale", "Models", "SM_Prop_Crate_01.fbx"))
 
+    def test_the_short_pack_name_on_the_assets_md_row_wins(self):
+        # KD's docs/ASSETS.md says "Town", not POLYGON_Town; the road came from POLYGON_BattleRoyale-like packs (n109).
+        self.lua('models.load("SM_Prop_Crate_01")\n')
+        write(os.path.join(self.proj, "docs", "ASSETS.md"),
+              "| Pack | Name |\n|---|---|\n| Town | `SM_Prop_Crate_01` |\n| BattleRoyale | `SM_Chr_Attach_Hat_01` |\n")
+        out = self.run_tool()
+        self.assertNotIn("warning", out)
+        self.assertTrue(self.copied("POLYGON_Town", "Models", "SM_Prop_Crate_01.fbx"))
+        self.assertFalse(self.copied("POLYGON_BattleRoyale", "Models", "SM_Prop_Crate_01.fbx"))
+
+    def test_a_pack_picture_named_by_its_path_comes(self):
+        # models.texture(t, "assets/synty/POLYGON_Town/Textures/X.png"): a picture no model names (KD's road, n109)
+        write(os.path.join(self.packs, "POLYGON_Town", "Textures", "PolygonTown_Road_01.png"), "road")
+        self.lua('models.texture(t, "POLYGON_Town/Textures/PolygonTown_Road_01.png")\n')
+        self.run_tool()
+        self.assertTrue(self.copied("POLYGON_Town", "Textures", "PolygonTown_Road_01.png"))
+
     def test_a_pack_qualified_name_wins(self):
         self.lua('models.load("POLYGON_Town/SM_Prop_Crate_01")\n')
         out = self.run_tool()

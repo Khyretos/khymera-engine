@@ -120,13 +120,20 @@ def pick(cands, wanted, hints=None, warn=None):
         q = [(r, p) for r, p in cands if all(f in parts(p) for f in folders)]
         if q:
             return q[0]
-    # Only the folders that differ between candidates say anything about the pack ("Models" is in every one).
-    common = set.intersection(*[set(parts(p)[:-1]) for _, p in cands])
+    # Only the folders that differ between candidates say anything about the pack ("Models" is in every one). A folder's
+    # words count too: docs/ASSETS.md says "Town" for POLYGON_Town (KD n109: SM_Env_Road_01 came from POLYGON_City).
+    def folder_words(p):
+        out = set()
+        for c in parts(p)[:-1]:
+            out.add(c)
+            out.update(x for x in re.split(r"[_\-. ]+", c) if x)
+        return out
+    common = set.intersection(*[folder_words(p) for _, p in cands])
     if hints is not None:
         for words in (hints.for_name(os.path.basename(w)), hints.words):
             if not words:
                 continue
-            q = [(r, p) for r, p in cands if (set(parts(p)[:-1]) - common) & words]
+            q = [(r, p) for r, p in cands if (folder_words(p) - common) & words]
             if q:
                 return q[0]
     packs = sorted({pack_of(r, p) for r, p in cands})
