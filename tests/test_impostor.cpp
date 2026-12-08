@@ -131,3 +131,31 @@ TEST(Impostor, ACardSaysHowManyMaterialsWereBakedWithTheirPicture) {
     EXPECT_EQ(found->texturedMaterials, 0) << "a game drawing it with a picture leaves this card out";
     std::filesystem::remove_all(dir);
 }
+
+// G464: 25 model names are in several packs (SM_Env_Bush_01 is in 8). A card by file name alone was another pack's; the pack is in the name now,
+// and a card's size has to be the model's.
+TEST(Impostor, TheCardNameCarriesThePackSoTwoPacksCanShareAModelName) {
+    namespace fs = std::filesystem;
+    EXPECT_EQ(khy::impostorName("assets/synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Bush_01.fbx"), "POLYGON_NatureBiomes_MeadowForest__SM_Env_Bush_01");
+    EXPECT_EQ(khy::impostorName("/x/Synty/POLYGON_NatureBiomes_AridDesert/SM_Env_Bush_01.fbx"), "POLYGON_NatureBiomes_AridDesert__SM_Env_Bush_01");
+    EXPECT_NE(khy::impostorName("assets/synty/A/SM_Env_Bush_01.fbx"), khy::impostorName("assets/synty/B/SM_Env_Bush_01.fbx"));
+    EXPECT_EQ(khy::impostorName("games/my_game/models/SM_Crate.fbx"), "SM_Crate"); // not a pack: the stem, as before
+    // Found by the pack's name; the other pack's card is not taken.
+    const fs::path dir = fs::temp_directory_path() / "khy_impostor_pack_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const khy::ModelData model = cube();
+    ASSERT_TRUE(khy::saveImpostor(khy::bakeImpostor(model), dir / khy::impostorName("assets/synty/A/SM_Env_Bush_01.fbx")));
+    EXPECT_TRUE(khy::findImpostor("assets/synty/A/SM_Env_Bush_01.fbx", { dir }).has_value());
+    EXPECT_FALSE(khy::findImpostor("assets/synty/B/SM_Env_Bush_01.fbx", { dir }).has_value());
+    // A card baked under the plain stem (before the pack was in the name) is still found, and its size says whether it is this model's.
+    ASSERT_TRUE(khy::saveImpostor(khy::bakeImpostor(model), dir / "SM_Env_Rock_01"));
+    const auto old = khy::findImpostor("assets/synty/C/SM_Env_Rock_01.fbx", { dir });
+    ASSERT_TRUE(old.has_value());
+    EXPECT_TRUE(khy::impostorMatchesModel(*old, model));
+    khy::ModelData bigger = model;
+    bigger.boundsMin *= 3.0f;
+    bigger.boundsMax *= 3.0f;
+    EXPECT_FALSE(khy::impostorMatchesModel(*old, bigger)); // another model of the same name
+    fs::remove_all(dir);
+}

@@ -9,6 +9,7 @@
 #include <stb_image_write.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <fstream>
 #include <map>
@@ -241,12 +242,34 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
     return true;
 }
 
+std::string impostorName(const std::filesystem::path& modelFile) {
+    const std::string stem = modelFile.stem().string();
+    std::vector<std::string> parts;
+    for (const std::filesystem::path& p : modelFile.parent_path())
+        if (!p.empty() && p != "/" && p != "\\") parts.push_back(p.string());
+    for (size_t i = 0; i + 1 < parts.size(); ++i) {
+        std::string low = parts[i];
+        std::transform(low.begin(), low.end(), low.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        if (low == "synty") return parts[i + 1] + "__" + stem; // the folder after synty is the pack
+    }
+    return stem;
+}
+
+bool impostorMatchesModel(const ImpostorFiles& card, const ModelData& model) {
+    const glm::vec3 centre = 0.5f * (model.boundsMin + model.boundsMax);
+    const float radius = std::max(1e-4f, 0.5f * glm::length(model.boundsMax - model.boundsMin));
+    return std::abs(radius - card.radius) <= 0.02f * radius + 1e-3f && glm::length(centre - card.centre) <= 0.02f * radius + 1e-3f;
+}
+
 std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs) {
     std::vector<std::filesystem::path> where = dirs;
     where.push_back(modelFile.parent_path());
-    const std::string stem = modelFile.stem().string();
+    const std::string plain = modelFile.stem().string(), keyed = impostorName(modelFile);
+    std::vector<std::string> stems = { keyed };
+    if (plain != keyed) stems.push_back(plain); // a card baked before the pack was in the name (ModelModule checks its bounds)
     std::error_code ec;
-    for (const std::filesystem::path& dir : where) {
+    for (const std::filesystem::path& dir : where)
+      for (const std::string& stem : stems) {
         const std::filesystem::path meta = dir / (stem + ".impostor.json");
         if (!std::filesystem::is_regular_file(meta, ec)) continue;
         try {

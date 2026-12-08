@@ -63,7 +63,7 @@ std::string deviceHeaderText(const DeviceInfo& i, const Translate& tr) {
 std::string deviceProfileNote(DeviceTier tier, const Translate& tr) {
     switch (tier) {
     case DeviceTier::Mobile:
-        return t(tr, "This device starts on the mobile profile: lower render scale and no shadows, contact shadows or heavy effects, so it runs "
+        return t(tr, "This device starts on the mobile profile: the 3D view drawn at 720p and brought up to the screen, no shadows, contact shadows or heavy effects, so it runs "
                      "cool and smooth. Every option is still here; the heavy ones are marked in red. If the game ever crashes after a change, start it with --reset-settings or clear the app's data to get the default settings back.");
     case DeviceTier::Weak:
         return t(tr, "This device is on the low-power profile. Every option is still here; the heavy ones are marked in red.");

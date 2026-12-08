@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
     }
     int failed = 0, baked = 0, skipped = 0, had = 0, levelled = 0, plain = 0, noMesh = 0;
     for (const fs::path& m : models) {
-        const fs::path base = (out.empty() ? m.parent_path() : out) / m.stem();
+        const fs::path base = (out.empty() ? m.parent_path() : out) / khy::impostorName(m);
         std::error_code ec;
         const bool hasCard = fs::exists(base.string() + ".impostor.json", ec);
         if (missing && hasCard && !lods) {

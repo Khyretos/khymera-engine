@@ -67,7 +67,13 @@ struct ImpostorFiles {
     float radius = 0.0f;
     int texturedMaterials = -1; // ImpostorAtlas's, from the file (-1: a card baked before G109 does not say)
 };
-// The baked impostor of a model file: `<dir>/<stem>.impostor.json` for each dir in order, then beside the model.
+// The name a model's card files carry: `<Pack>__<stem>` for a model under a folder named synty (the folder after it is the pack), else the
+// file's stem. 25 model names are in several packs (SM_Env_Bush_01 is in 8): by stem alone one pack's card was taken for another's (G464).
+[[nodiscard]] std::string impostorName(const std::filesystem::path& modelFile);
+// Whether a card was baked from this model: its centre and radius are the model's bounds'. A card kept under the plain stem from before
+// impostorName, or copied by hand, can belong to another model of the same file name.
+[[nodiscard]] bool impostorMatchesModel(const ImpostorFiles& card, const ModelData& model);
+// The baked impostor of a model file: `<dir>/<impostorName>.impostor.json` (then the plain stem, for cards baked before) for each dir in order, then beside the model.
 [[nodiscard]] std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs);
 
 } // namespace khy

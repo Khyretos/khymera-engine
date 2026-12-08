@@ -2473,6 +2473,12 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     const std::optional<ImpostorFiles> found = findImpostor(lm.data.sourcePath, m_impostorDirs);
     if (!found) return;
     const ImpostorFiles& files = *found;
+    // G464: a card of another model with the same file name (SM_Env_Bush_01 is in 8 packs): its size is not this model's.
+    if (!impostorMatchesModel(files, lm.data)) {
+        log::get(name())->warn("'{}': the impostor card found for it was baked from another model of the same name (its size differs): not used "
+                               "(bake it again: khy bake)", lm.data.sourcePath);
+        return;
+    }
     // G109: a card that records it was baked without the pictures the game draws the model with (a bake that could not
     // find the pack's atlas) draws the model white: it is left out, the mesh levels stay, and the log says so (b68: a
     // plain bake of the town made 172 white cards). A card from before the record (texturedMaterials -1) is used as it was.

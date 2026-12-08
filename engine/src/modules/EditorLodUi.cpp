@@ -405,13 +405,13 @@ bool EditorModule::lodBakePickedCard() {
     std::error_code ec;
     khy::isolation::makeFolders(folder, ec);
     std::string error;
-    if (!saveImpostor(bakeImpostor(*data), folder / std::filesystem::path(file).stem(), &error)) {
+    if (!saveImpostor(bakeImpostor(*data), folder / impostorName(std::filesystem::path(file)), &error)) {
         m_lodNote = "Not baked: " + error;
         return false;
     }
     const bool found = models->findImpostorAgain(mid);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    m_lodNote = std::string(found ? "Baked and in use: " : "Baked, but impostors are off: ") + (folder / std::filesystem::path(file).stem()).string() +
+    m_lodNote = std::string(found ? "Baked and in use: " : "Baked, but impostors are off: ") + (folder / impostorName(std::filesystem::path(file))).string() +
                 ".impostor.* (" + std::to_string(int(ms)) + " ms)";
     log::get("Editor")->info("lod.bakeCard: {}", m_lodNote);
     return found;
