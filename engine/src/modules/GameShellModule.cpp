@@ -627,6 +627,7 @@ void GameShellModule::addSettingsTab(SettingsTab tab, EngineSettings& s) {
     };
     for (const SettingInfo& info : settingsCatalog()) {
         if (info.tab != tab || !settingShown(info.key)) continue; // the game hid it (hideSetting, G149)
+        if (touchMenu() && desktopOnlySetting(info.key)) continue; // a phone has no window, monitor or VSync to choose
         heading(info.group);
         addSettingRow(info, s, &caps);
     }
@@ -918,7 +919,17 @@ void GameShellModule::init(Application& app) {
         for (const char* event : { "click", "mousedown", "mouseover" }) // mouseover: the hint follows the mouse
             m_doc.root().listen(event, [this](const ui::ElementEvent& e) {
                 if (e.type == "mouseover") onHover(e.target());
-                else onClick(e.target(), e.x, e.type == "mousedown");
+                else {
+                    if (e.type == "mousedown" && touchMenu() && m_page != Page::None) { // a finger: a drag may be a scroll
+                        m_fingerDown = true;
+                        m_fingerMode = 0;
+                        m_fingerRow = -1;
+                        m_fingerX = e.x;
+                        m_fingerY = e.y;
+                        if (ui::Element menu = m_doc.find("menu")) m_fingerScroll = menu.scrollTop();
+                    }
+                    onClick(e.target(), e.x, e.type == "mousedown");
+                }
             });
         m_rowsEl = m_doc.find("rows");
         showClosed(m_doc);
@@ -1420,6 +1431,7 @@ void GameShellModule::buildPage() {
         loadGameValues(s);
         if (!tabHasRows(m_settingsTab)) m_settingsTab = SettingsTab::Display;
         if (m_confirmLeft < 0.0f) m_confirmBefore = s.graphics;
+        if (touchMenu()) button("Back", [this] { back(); }); // a phone: the way out at the top, not only after a long list
         addSettingsTab(m_settingsTab, s);
         heading("");
         if (m_settingsTab == SettingsTab::Display) addHudRows();
@@ -1560,7 +1572,7 @@ void GameShellModule::buildPage() {
             break;
         case Row::Kind::SliderF:
         case Row::Kind::SliderI:
-            khy::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"></div></div></div>");
+            khy::append(rml, "<div class=\"item\" ", attrs, ">", escapeRmlText(r.label), "<span class=\"value\" id=\"v", id, "\"></span><div class=\"bar\" id=\"b", id, "\"><div class=\"fill\" id=\"f", id, "\"><div class=\"knob\" id=\"k", id, "\"></div></div></div></div>");
             break;
         case Row::Kind::Binding:
             if (m_wide) {
@@ -1821,7 +1833,7 @@ void GameShellModule::refresh() {
             m_doc.setClass("warned", warned);
             m_rescroll = 3; // the rows end higher or lower now: the focused one must stay in view
         }
-        if (m_rescroll > 0 && --m_rescroll == 0 && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
+        if (m_rescroll > 0 && !(m_fingerDown && m_fingerMode != 0) && --m_rescroll == 0 && m_focus < m_rows.size() && m_rows[m_focus].el) m_rows[m_focus].el.scrollIntoView();
         if (markup != m_aboutShown) {
             m_aboutShown = markup;
             if (ui::Element e = m_doc.find("about")) e.setMarkup(markup);
@@ -2055,6 +2067,10 @@ void GameShellModule::captureEvent(const khy::InputEvent& e) {
     }
 }
 
+bool GameShellModule::touchMenu() const {
+    return m_input && m_input->promptStyle() == PromptStyle::Touch;
+}
+
 void GameShellModule::setSliderFromMouse(size_t index, float mouseX) {
     if (index >= m_rows.size() || !m_doc) return;
     Row& r = m_rows[index];
@@ -2087,6 +2103,7 @@ void GameShellModule::onHover(ui::Element target) {
     // Only a mouse that moved: rows drawn again under a resting pointer (a new tab) must not take the
     // controller's or the keyboard's focus.
     if (!m_mouseMoved || m_page == Page::None || !m_capture.empty() || m_confirmLeft >= 0.0f || m_dragRow >= 0) return;
+    if (m_fingerDown && m_fingerMode != 0) return; // a finger scrolling the list must not move the focus under it
     for (ui::Element el = target; el; el = el.parent())
         if (el.hasAttribute("data-row")) {
             const size_t index = static_cast<size_t>(el.attributeInt("data-row", -1));
@@ -2099,6 +2116,7 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!down && target && InputModule::traceTouch())
         log::get(name())->info("touch trace: menu click on <{}>, page {}, capturing {}", target.id().empty() ? "?" : target.id(), static_cast<int>(m_page), m_capture.empty() ? "no" : "yes");
     if (!target || m_page == Page::None || !m_capture.empty()) return;
+    if (!down && touchMenu() && m_fingerMode != 0) return; // the finger scrolled or slid: that is no tap
     for (ui::Element el = target; el && !down; el = el.parent()) {
         if (el.hasAttribute("data-confirm")) {
             confirmDisplay(el.attributeInt("data-confirm", 0) == 1);
@@ -2148,6 +2166,21 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     const Row::Kind kind = m_rows[index].kind;
     if (!down && InputModule::traceTouch()) log::get(name())->info("touch trace: menu row '{}' chosen", m_rows[index].label);
     if (kind == Row::Kind::SliderF || kind == Row::Kind::SliderI) {
+        if (touchMenu()) {
+            // A finger moves a slider only from its knob (Kees): anywhere else on the row a press may start a scroll
+            // (phone n109: a drag up the page set Render scale and Sharpening). Dragged from where the knob is: no jump.
+            if (!down) return;
+            m_fingerRow = -1;
+            const ui::Element knob = m_doc.find("k" + std::to_string(index));
+            if (!knob) return;
+            const ui::Box kb = knob.box(ui::Area::Border);
+            const UiModule* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+            const float reach = 12.0f * (ui ? ui->dpRatio() : 1.0f);
+            if (mouseX < kb.x - reach || mouseX > kb.x + kb.width + reach) return;
+            m_fingerRow = static_cast<long long>(index);
+            m_fingerGrab = mouseX - (kb.x + kb.width * 0.5f);
+            return;
+        }
         if (down) {
             m_dragRow = static_cast<long long>(index);
             setSliderFromMouse(index, mouseX);
@@ -2189,11 +2222,28 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
         // RmlUi may have moved its hover before this module heard the motion: the row under it now.
         if (const UiModule* ui = m_doc ? m_app->getModule<UiModule>() : nullptr) onHover(ui->hovered());
     }
-    if (e.type == khy::EventType::MouseMove && m_dragRow >= 0) {
+    if (InputModule::traceTouch() && (e.type == khy::EventType::MouseDown || e.type == khy::EventType::MouseUp))
+        log::get(name())->info("touch trace: menu mouse {} down {} finger {}", e.type == khy::EventType::MouseDown ? "down" : "up", m_fingerDown, e.fromTouch);
+    if (e.type == khy::EventType::MouseMove && m_fingerDown && touchMenu()) {
+        const UiModule* ui = m_app->getModule<UiModule>();
+        if (ui) {
+            const glm::vec2 p = ui->toContext(glm::vec2(e.x, e.y));
+            const float dx = p.x - m_fingerX, dy = p.y - m_fingerY;
+            if (m_fingerMode == 0 && std::max(std::fabs(dx), std::fabs(dy)) > 10.0f)
+                m_fingerMode = m_fingerRow >= 0 && std::fabs(dx) > std::fabs(dy) * 1.2f ? 2 : 1;
+            if (InputModule::traceTouch()) log::get(name())->info("touch trace: menu finger d=({:.0f},{:.0f}) mode {} row {}", dx, dy, m_fingerMode, m_fingerRow);
+            if (m_fingerMode == 1) {
+                if (ui::Element menu = m_doc.find("menu")) menu.setScrollTop(std::max(0.0f, m_fingerScroll - dy));
+            } else if (m_fingerMode == 2) {
+                setSliderFromMouse(static_cast<size_t>(m_fingerRow), p.x - m_fingerGrab);
+            }
+        }
+    } else if (e.type == khy::EventType::MouseMove && m_dragRow >= 0) {
         const UiModule* ui = m_app->getModule<UiModule>();
         if (ui) setSliderFromMouse(static_cast<size_t>(m_dragRow), ui->toContext(glm::vec2(e.x, e.y)).x);
     } else if (e.type == khy::EventType::MouseUp) {
         m_dragRow = -1;
+        m_fingerDown = false;
     }
 
     // Opening the pause menu: Start or Select on any controller, Esc on the
@@ -2207,7 +2257,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
             open = (e.padButton == khy::PadButton::Back && !(selectIsTheGames && selectIsTheGames())) ||
                    (e.padButton == khy::PadButton::Start && !inLobby && !(startIsTheGames && startIsTheGames()));
         else if (e.type == khy::EventType::KeyDown && !e.repeat)
-            open = e.key == khy::Key::Escape && !inLobby && !m_app->toolsWantEscape(); // Esc closes the editor's popup or field first
+            open = (e.key == khy::Key::Escape || e.key == khy::Key::AcBack) && !inLobby && !m_app->toolsWantEscape(); // Esc closes the editor's popup or field first
         if (open) openPause();
         return;
     }
@@ -2222,7 +2272,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
     if (m_confirmLeft >= 0.0f) {
         if (e.repeat) return;
         if (e.key == khy::Key::Return || e.key == khy::Key::KeypadEnter || e.key == khy::Key::Space) confirmDisplay(true);
-        else if (e.key == khy::Key::Escape || e.key == khy::Key::Backspace) confirmDisplay(false);
+        else if (e.key == khy::Key::Escape || e.key == khy::Key::AcBack || e.key == khy::Key::Backspace) confirmDisplay(false);
         return;
     }
     // The bindings table: letters and digits search, Backspace takes one back, Esc clears the search
@@ -2268,6 +2318,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
         if (!e.repeat) press();
         break;
     case khy::Key::Escape:
+    case khy::Key::AcBack: // Android's Back
     case khy::Key::Backspace:
         if (!e.repeat) back();
         break;

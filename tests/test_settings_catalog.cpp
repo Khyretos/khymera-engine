@@ -533,3 +533,13 @@ TEST(SettingsCatalog, TheReferencePageIsCurrent) {
         }
     }
 }
+
+// A phone's Settings menu leaves out what only a desktop has (G413: it showed "Borderless sits over the desktop").
+TEST(SettingsCatalog, DesktopOnlyRowsAreTheWindowOnes) {
+    for (const char* key : { "graphics.windowMode", "graphics.display", "graphics.resolution", "graphics.vsync" }) {
+        EXPECT_TRUE(khy::desktopOnlySetting(key)) << key;
+        EXPECT_NE(khy::findSetting(key), nullptr) << key; // a renamed key must not silently stay in the phone's menu
+    }
+    for (const char* key : { "graphics.frameRateLimit", "performance.renderScale", "graphics.brightness", "graphics.uiScale" })
+        EXPECT_FALSE(khy::desktopOnlySetting(key)) << key;
+}

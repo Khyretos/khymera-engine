@@ -42,7 +42,10 @@
         .text { font-size: 14dp; color: #aab3cc; margin: 4dp 0; width: 380dp; max-width: 96%; }
         .hidden { display: none; }
         .bar { height: 5dp; margin: 6dp 0 1dp 0; border-radius: 3dp; background-color: #0b0f1c; border: 1dp #3a4670; }
-        .fill { height: 100%; border-radius: 3dp; background-color: #ffcf5c; }
+        .fill { position: relative; height: 100%; border-radius: 3dp; background-color: #ffcf5c; }
+        /* The knob a finger drags (a drag anywhere else on the row scrolls the page). */
+        .knob { position: absolute; right: -8dp; top: -6dp; width: 14dp; height: 14dp; border-radius: 7dp;
+                background-color: #fff1c7; border: 1dp #05070e; }
         .box { display: inline-block; width: 12dp; height: 12dp; border-radius: 3dp; border: 2dp #4a5888; background-color: #0b0f1c; }
         .box.on { background-color: #ffcf5c; border-color: #fff1c7; }
         #tabs { margin: 0 0 8dp 0; font-size: 15dp; }

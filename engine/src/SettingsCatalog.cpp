@@ -534,6 +534,10 @@ const SettingInfo* findSetting(std::string_view key) {
     return nullptr;
 }
 
+bool desktopOnlySetting(std::string_view key) {
+    return key == "graphics.windowMode" || key == "graphics.display" || key == "graphics.resolution" || key == "graphics.vsync";
+}
+
 std::string settingValue(const SettingInfo& info, const EngineSettings& s) {
     EngineSettings& m = const_cast<EngineSettings&>(s); // the field accessors only read here
     switch (info.kind) {

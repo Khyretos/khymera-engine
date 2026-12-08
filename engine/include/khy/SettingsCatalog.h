@@ -91,6 +91,8 @@ struct SettingInfo {
 // The whole list, in the menu's order (tab by tab, heading by heading).
 const std::vector<SettingInfo>& settingsCatalog();
 const SettingInfo* findSetting(std::string_view key);
+// True for a setting that only means something on a desktop (window mode, monitor, resolution, VSync): the phone's menu leaves it out.
+bool desktopOnlySetting(std::string_view key);
 // Why this machine can't use the setting ("" when it can): "Vulkan only", "Needs ray tracing hardware", ...
 std::string settingLockedBy(const SettingInfo& info, const MachineCaps& caps);
 // Why it can't use choice `option` of a Choice setting ("" when it can).

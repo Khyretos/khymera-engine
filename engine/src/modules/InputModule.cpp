@@ -1005,7 +1005,8 @@ void InputModule::onInput(const khy::InputEvent& event) {
     // Button prompts follow the device that was just used.
     switch (event.type) {
     case khy::EventType::KeyDown:
-        if (!event.repeat) notePromptDevice(0, true, PromptStyle::Keyboard);
+        // Android's back button is the phone's own, not a keyboard (phone n109: keyboard hints after Back).
+        if (!event.repeat && event.key != khy::Key::AcBack) notePromptDevice(0, true, PromptStyle::Keyboard);
         break;
     case khy::EventType::MouseDown:
         if (!event.fromTouch) notePromptDevice(0, true, PromptStyle::Keyboard);

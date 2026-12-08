@@ -566,6 +566,14 @@ private:
     std::string m_style, m_theme; // setStyle, setTheme
     ui::Element m_rowsEl = nullptr;
     long long m_dragRow = -1;
+    // A finger on the menu (phone): a drag up or down scrolls the list, a drag along a slider moves it, a tap picks.
+    // mode 0 = not decided yet, 1 = scrolling, 2 = sliding. It stays until the next press so the tap that follows a drag is ignored.
+    bool m_fingerDown = false;
+    int m_fingerMode = 0;
+    float m_fingerX = 0.0f, m_fingerY = 0.0f, m_fingerScroll = 0.0f;
+    long long m_fingerRow = -1; // the slider row whose knob the finger went down on, or -1
+    float m_fingerGrab = 0.0f;  // where on the knob it took hold (UI pixels from the knob's middle)
+    bool touchMenu() const;
     float m_held[2] = {}, m_repeatAt[2] = {}, m_vHeld[2] = {}, m_vRepeatAt[2] = {};
     std::string m_hintShown;
     MenuWidth m_menuWidth;
