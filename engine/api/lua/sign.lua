@@ -13,6 +13,15 @@ sign = {}
 ---@return integer id For the other sign functions
 function sign.add(sign) end
 
+--- Shares of the screen's width (0 to 0.4 each): a sign by an edge is pushed in past the band, whole, so it still
+--- shows which way its thing is. One too wide for the space between the bands keeps only to the screen. It is the
+--- same for every script. 0, 0, the default, keeps signs only on the screen. Left out, it only answers.
+---@param left? number The left band's width as a share of the screen's, 0 to 0.4
+---@param right? number The right band's, 0 to 0.4
+---@return number left The left band now
+---@return number right The right band now
+function sign.clearSides(left, right) end
+
 --- A share of the screen's height (0 to 0.5) no sign shows in: a sign that reaches into it fades out, all of it gone
 --- once it is wholly inside. It is the same for every script. 0, the default, lets signs go anywhere. Left out, it
 --- only answers.

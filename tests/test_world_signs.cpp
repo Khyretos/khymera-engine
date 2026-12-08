@@ -61,3 +61,21 @@ TEST(WorldSigns, ASignFadesOutInTheGamesTopBand) {
     EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(220.0f, 40.0f, 200.0f), 0.5f) << "half way in";
     EXPECT_FLOAT_EQ(khy::WorldSigns::bandAlpha(190.0f, 40.0f, 200.0f), 0.0f) << "its bottom in the band: gone";
 }
+
+// A game's side bands (sign.clearSides, KD phone n109: the foreman's name tag over the tool slots down the left edge):
+// a sign by an edge is pushed in past the band, whole; one too wide for the space between keeps only to the screen.
+TEST(WorldSigns, ASignKeepsOutOfTheGamesSideBands) {
+    khy::WorldSigns signs;
+    EXPECT_FLOAT_EQ(signs.clearLeft(), 0.0f);
+    signs.setClearSides(0.9f, -1.0f);
+    EXPECT_FLOAT_EQ(signs.clearLeft(), 0.4f) << "at most 40% of the width";
+    EXPECT_FLOAT_EQ(signs.clearRight(), 0.0f);
+    using W = khy::WorldSigns;
+    EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 40.0f, 8.0f, 720.0f, 0.0f, 0.0f), 48.0f) << "no band: just on the screen";
+    EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 40.0f, 8.0f, 720.0f, 0.1f, 0.0f), 120.0f) << "past a 72-point left band";
+    EXPECT_FLOAT_EQ(W::placeAcross(700.0f, 40.0f, 8.0f, 720.0f, 0.0f, 0.1f), 600.0f) << "past a right band";
+    EXPECT_FLOAT_EQ(W::placeAcross(360.0f, 40.0f, 8.0f, 720.0f, 0.1f, 0.1f), 360.0f) << "in the middle: left alone";
+    EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 300.0f, 8.0f, 720.0f, 0.2f, 0.2f), 308.0f) << "too wide for the bands: on the screen";
+    EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 400.0f, 8.0f, 720.0f, 0.0f, 0.0f), 10.0f) << "wider than the screen: as it is";
+    EXPECT_FLOAT_EQ(W::placeAcross(10.0f, 0.0f, 8.0f, 720.0f, 0.1f, 0.0f), 10.0f) << "not laid out yet";
+}

@@ -166,7 +166,8 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         const float half = e.width() * p.scale * 0.5f, margin = 8.0f;
         // Inside the UI's own area, not the whole frame: a phone's safe area starts 18 px in (KD n105 portrait).
         const float room = ui.size().x > 0.0f ? ui.size().x : frame.x - 2.0f * origin.x;
-        if (half > 0.0f && room > 2.0f * (half + margin)) x = std::clamp(x, half + margin, room - half - margin);
+        // Past the game's side bands too (setClearSides), when the sign fits between them; else only on the screen.
+        x = placeAcross(x, half, margin, room, m_clearLeft, m_clearRight);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(x));
         e.setProperty("left", buf);
         // The game's top band (setClearTop): a sign reaching into it fades out over its own height, so it never

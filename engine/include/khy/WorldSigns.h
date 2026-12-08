@@ -63,6 +63,27 @@ public:
     /// 0 (the default): signs go anywhere.
     void setClearTop(float share) { m_clearTop = share < 0.0f ? 0.0f : (share > 0.5f ? 0.5f : share); }
     float clearTop() const { return m_clearTop; }
+    /// Bands at the left and right edges of the screen (shares of its width, 0..0.4 each) signs keep out of: a sign by
+    /// an edge is pushed in past the band, whole, so a HUD column there stays readable (KD on the phone n109: the
+    /// foreman's name tag lay over the tool slots down the left edge). 0 (the default): only the edge itself.
+    void setClearSides(float left, float right) { m_clearLeft = clampSide(left); m_clearRight = clampSide(right); }
+    /// The left side band now (a share of the screen's width).
+    float clearLeft() const { return m_clearLeft; }
+    /// The right side band now (a share of the screen's width).
+    float clearRight() const { return m_clearRight; }
+    /// Where a sign's middle may go across `room` window points: `x` kept so its `half` width plus `margin` stays
+    /// inside, past the side bands (`left`, `right` shares of `room`); only on the screen when it doesn't fit between
+    /// them; `x` as it is when it is wider than the screen.
+    static float placeAcross(float x, float half, float margin, float room, float left, float right) {
+        if (half <= 0.0f) return x;
+        float lo = left * room + half + margin, hi = room - right * room - half - margin;
+        if (lo > hi) {
+            lo = half + margin;
+            hi = room - half - margin;
+        }
+        if (lo > hi) return x;
+        return x < lo ? lo : (x > hi ? hi : x);
+    }
     /// How much of a sign shows against that band: 1 when its top (bottom `y` less `height`, window points) is under
     /// the band's edge `band`, 0 once its bottom is in the band, between as it slides in.
     static float bandAlpha(float y, float height, float band) {
@@ -89,6 +110,10 @@ public:
 
 private:
     float m_clearTop = 0.0f;
+    float m_clearLeft = 0.0f, m_clearRight = 0.0f;
+    /// A side band's share kept to 0..0.4.
+    /// A side band's share kept to 0..0.4.
+    static float clampSide(float share) { return share < 0.0f ? 0.0f : (share > 0.4f ? 0.4f : share); }
     struct Entry {
         uint32_t id;
         Sign sign;

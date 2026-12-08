@@ -1325,6 +1325,15 @@ void ScriptModule::bindAll() {
         lua_pushnumber(L, lua_Number(m_signs.clearTop()));
         return 1;
     });
+    // sign.clearSides([left, right]) -> left, right: bands at the screen's left and right edges (0..0.4 of its width)
+    // signs are pushed in past, so a HUD column there stays readable (WorldSigns::setClearSides); 0, 0 by default.
+    vm.registerFunction("sign", "clearSides", [this](lua_State* L) {
+        if (lua_isnumber(L, 1) || lua_isnumber(L, 2))
+            m_signs.setClearSides(float(luaL_optnumber(L, 1, m_signs.clearLeft())), float(luaL_optnumber(L, 2, m_signs.clearRight())));
+        lua_pushnumber(L, lua_Number(m_signs.clearLeft()));
+        lua_pushnumber(L, lua_Number(m_signs.clearRight()));
+        return 2;
+    });
     // sign.count() -> the signs this script placed
     vm.registerFunction("sign", "count", [this](lua_State* L) {
         lua_Integer n = 0;

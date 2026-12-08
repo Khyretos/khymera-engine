@@ -66,3 +66,17 @@ functions:
   returns: [{name: share, type: number, doc: "The band now"}]
   errors: []
   example: sign.clearTop(0.2)
+- name: clearSides
+  tip: Keeps signs out of bands at the screen's left and right edges, so a HUD column there stays readable.
+  doc: |
+    Shares of the screen's width (0 to 0.4 each): a sign by an edge is pushed in past the band, whole, so it still
+    shows which way its thing is. One too wide for the space between the bands keeps only to the screen. It is the
+    same for every script. 0, 0, the default, keeps signs only on the screen. Left out, it only answers.
+  params:
+  - {name: left, type: number, optional: true, doc: "The left band's width as a share of the screen's, 0 to 0.4"}
+  - {name: right, type: number, optional: true, doc: "The right band's, 0 to 0.4"}
+  returns:
+  - {name: left, type: number, doc: "The left band now"}
+  - {name: right, type: number, doc: "The right band now"}
+  errors: []
+  example: sign.clearSides(0.1, 0)
