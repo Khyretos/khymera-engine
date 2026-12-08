@@ -1,0 +1,162 @@
+<title>KD vehicle fleet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday-work: a design page for Kees to judge
+   IDEA a plant-hire fleet catalogue: each machine on its own spec card, hazard-yellow fleet numbers, an upgrade ladder like a dealer's range chart
+   PICTURE the fleet ladder: three yards as columns, every vehicle placed by when you unlock it, its 3 upgrade steps as notches
+   COLOUR white ground, near-black ink, construction yellow #f2b705 leading, slate #3d4a57 support, signal orange #e2571e for "start here"
+   TYPE Archivo 800 + Inter
+   LAYOUT laptop: title + ask, ladder full width, then a two-column grid of vehicle cards; phone: stacked, ladder becomes rows */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eceef1);--soft:light-dark(#5b626b,#a4abb4);--line:light-dark(#dcdfe3,#2c3036);--panel:light-dark(#f5f6f7,#1a1d22);--yel:#f2b705;--slate:light-dark(#3d4a57,#8fa3b6);--org:#e2571e;--shot:light-dark(#e9ebee,#22262c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--yel);color:#16181c}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:end}
+h1{font:800 clamp(32px,4.4vw,50px)/1.03 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:800 26px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+h3{font:800 21px/1.15 Archivo,Inter,sans-serif;margin:0}
+.lead{font-size:18px;max-width:60ch;margin:0}
+.rules{margin:0;padding:0;list-style:none;font-size:15px}
+.rules li{border-top:2px solid #16181c;padding:7px 0}
+.rules b{font-family:Archivo,sans-serif}
+.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.yard{border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:14px}
+.yard h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.yard h3 small{font:600 13px Inter,sans-serif;color:var(--soft)}
+.rung{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rung:first-of-type{border-top:0}
+.fleet{font:800 13px/1 Archivo,sans-serif;background:var(--yel);color:#16181c;border-radius:3px;padding:5px 6px;white-space:nowrap}
+.fleet.start{background:var(--org);color:#fff}
+.notch{display:flex;gap:3px}
+.notch i{width:10px;height:10px;border-radius:2px;background:var(--slate);opacity:.35}
+.notch i:nth-child(1){opacity:1}.notch i:nth-child(2){opacity:.7}
+.lvl{font-size:13px;color:var(--soft);white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.card{border:1px solid var(--line);border-radius:8px;overflow:hidden;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+.shot{position:relative;aspect-ratio:16/9;background:var(--shot)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:12px}
+.shot .tag{position:absolute;left:10px;top:10px}
+.body{padding:14px 16px 16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--soft);margin:4px 0 10px}
+.body p{margin:0 0 8px}
+.ups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.up{border-top:3px solid var(--slate);padding-top:6px;font-size:14px}
+.up b{display:block;font-family:Archivo,sans-serif;font-size:13px;color:var(--soft)}
+.ctl{font-size:14px;color:var(--soft);margin-top:10px}
+.ctl b{color:var(--ink);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tools span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.note{color:var(--soft);font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gal figure{margin:0}
+.gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.gal figcaption{font-size:13px;margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.panel ol{margin:0;padding-left:1.2em}.panel li{margin-bottom:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;color:var(--soft);font-weight:600;border-bottom:1px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+@media(max-width:820px){.top .wrap{grid-template-columns:minmax(0,1fr)}.ladder{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.ups{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="band top"><div class="wrap">
+  <div>
+    <h1>The fleet: 12 machines and 2 trailers, two yards, three upgrades each</h1>
+    <p class="lead">Revision 3, from your notes of 8 Dec 11:33 and 11:42. Town 1 gives you the pickup, the aanhanger, the container truck (the big goal), the mini loader and the mini digger. The city in level 3 brings the heavy machines. Every machine has its own job.</p>
+  </div>
+  <ul class="rules">
+    <li><b>No fuel.</b> You buy it, it's yours, and it's out at once.</li>
+    <li><b>Three upgrades each,</b> cheap and instant, and each one shows on the machine.</li>
+    <li><b>Damage, no fuel:</b> a wreck goes back to the yard to be fixed.</li>
+    <li><b>Several out at once,</b> in co-op too; the session owner's company owns them.</li>
+    <li><b>Your colours:</b> a main, secondary and third colour per vehicle, plus a few decals.</li>
+    <li><b>Same game on the phone:</b> parked machines sleep, a full container or a load on the road counts as one load, not hundreds of pieces.</li>
+    <li><b>No grinding:</b> working smart buys each machine sooner; never 10 hours for one.</li>
+  </ul>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <h2>When each machine unlocks</h2>
+  <div class="ladder" id="ladder"></div>
+  <p class="note">The squares are its three upgrade steps. The levels are a first guess, to tune after playtests. The beginner town takes you to about level 36, so its machines come by level 17 and the city's after that. Houses 1 to 3 pay for three upgrades each on the pickup and the aanhanger; houses 4 to 6 pay for the container truck. The concrete mixer is in the pack but left out, because it builds instead of breaking.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Every machine</h2>
+  <div class="cards" id="cards"></div>
+  <p class="note" id="shotnote">Shots: the PC's model viewer draws no paint, so the machines are plain grey (the bulldozer is the one with its colours) and windows show as red placeholders. They get their real colours in the game. The truck trays are put on the cab by hand for the shot.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Arm tools: what an upgrade puts on the arm</h2>
+  <div class="gal" id="gal"></div>
+  <p class="note">The mini digger takes the bucket, ripper bucket, breaker and auger; the wheel loader takes the claw or the bucket; the crane takes either ball. The packs have no third bucket and no forklift, scissor lift or tipping trailer. The telehandler's forks stand in for a forklift.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div class="panel">
+    <h2>Controls, one scheme for all</h2>
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>PC</th><th>Gamepad</th><th>Phone</th></tr></thead>
+      <tbody>
+        <tr><td>Drive</td><td>W A S D</td><td>left stick, triggers</td><td>left stick</td></tr>
+        <tr><td>Arm / boom</td><td>hold right mouse, move mouse</td><td>right stick</td><td>right stick</td></tr>
+        <tr><td>Tool (curl, drill, hammer)</td><td>left mouse; Q / E tilt</td><td>RB / LB</td><td>tool button</td></tr>
+        <tr><td>Reach out / in</td><td>mouse wheel</td><td>d-pad up / down</td><td>+ / − buttons</td></tr>
+        <tr><td>Swap arm tool</td><td>T (in the yard or from the truck)</td><td>Y</td><td>swap button</td></tr>
+        <tr><td>Camera</td><td>V: cab / behind</td><td>R3</td><td>camera button</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Tracked machines steer like a tank (each track its own speed), as the engine's vehicle rig already does. The HUD shows the cab's two sticks moving as you steer, so you learn the real levers. Every seat, stick and tool mount is set in the editor, with nothing hard-coded.</p>
+  </div>
+  <div class="panel">
+    <h2>Questions for you</h2>
+    <ol>
+      <li><b>The roller:</b> you didn't put it in either list. I moved it to the city, because flattening a wooden house in one go is a big moment. Or should it come in town 1, after the mini digger?</li>
+      <li><b>The plant trailer (6 wheels):</b> the engine's vehicles take 2 or 4 wheels today. It needs a small engine change before the city, and I'll do that when we get there.</li>
+    </ol>
+  </div>
+</div></div>
+
+<script>
+{
+const V=[
+ {id:'SK_Veh_Pickup_01',n:'Pickup',f:'P1',y:0,l:1,start:true,kind:'wheels',role:'Your first vehicle. Hauls loose loads in the bed (plank ramp for the barrow) and tows the aanhanger.',load:'500 kg in the bed',ups:['Canopy or net: nothing bounces out over a drempel','Tool box: two more tools ride along','Stronger engine: pulls a full aanhanger uphill']},
+ {id:'SK_Veh_Trailer_01',n:'Aanhanger',f:'A1',y:0,l:3,kind:'towed',role:'Your first unlock. Buy it more than once and set each one up: a debris loader (sides round the deck, a bak you fill like the pickup bed: the first one you buy) or a vehicle loader (the ramps down: carries the mini loader or the mini digger, which are slow on the road).',load:'350 kg debris, or one small machine',ups:['Higher sides: more kg','Net or tarp: nothing flies out over a drempel','Second one, set up as the vehicle loader']},
+ {id:'SK_Veh_Mini_Loader_01',n:'Mini loader',f:'L1',y:0,l:13,kind:'wheels',role:'You work the shovel yourself: scoop the rubble off the floor and tip it into a container or the aanhanger. The end of carrying by hand. Rides to the job on the vehicle loader.',load:'150 kg a scoop',ups:['Wider bucket: 250 kg a scoop','Tracks (Mini_Loader_02): no slipping on rubble','Grab claw on the bucket: picks up beams and doors'],tools:['bucket','tracks']},
+ {id:'SK_Veh_Truck_01_DumpsterTray',img:'Truck_01_with_DumpsterTray',n:'Container truck',f:'C1',y:0,l:10,kind:'wheels',role:'The big goal of town 1, shown from the start as a dark silhouette. Set containers down wherever you like, one per material (sorting pays more), fill them, hook the full ones back up and haul them to the yard. Parking and hooking up take real driving.',load:'1 to 2 t a container',ups:['1.5 t container','2 t container','More containers: one per material']},
+ {id:'SK_Veh_Excavator_02',n:'Mini digger',f:'D1',y:0,l:17,kind:'tracks',role:'The small tool carrier. Pulls walls down from outside, rips roof sheets and stud walls, loads the container from the ground. Each upgrade is a new tool on its arm. Rides to the job on the vehicle loader.',load:'arm, 4 tools',ups:['Ripper bucket (teeth): tears floors and roofs','Breaker: smashes slabs and brick','Auger: drills out posts and foundations'],tools:['bucket','ripper bucket','breaker','auger']},
+ {id:'SK_Veh_Roller_01',n:'Roller',f:'R1',y:1,l:37,kind:'wheels',role:'Drive it over a wooden house and it is flat in one go (your idea). It also rolls a cleared lot flat for the gold medal.',load:'flattens wood',ups:['Heavier drum: flattens brick sheds too','Vibration: one pass is enough','Wider drum']},
+ {id:'SK_Veh_Trailer_02',n:'Plant trailer',f:'A2',y:1,l:38,kind:'towed',role:'Big three-axle trailer with ramps for the heavy machines: the excavator, the bulldozer, the wheel loader.',load:'one big machine',ups:['Winch: drags a machine up','Wider deck','Steering rear axle: tighter turns']},
+ {id:'SK_Veh_Excavator_01',n:'Excavator',f:'D2',y:1,l:38,kind:'tracks',role:'The big digger, with a closed cab and a long arm. It takes the mini digger\'s tools in big sizes and reaches upper floors from the street.',load:'arm, big tools',ups:['Heavy bucket: 1 t a scoop','Long arm: the 2nd floor from outside','Big breaker'],tools:['bucket','heavy bucket','breaker']},
+ {id:'SK_Veh_Telehandler_01',n:'Telehandler (forklift)',f:'T1',y:1,l:40,kind:'wheels',role:'Long reach for upper floors: pulls a roof or floor section out whole, and sets a container on scaffolding or a balcony so upstairs rubble drops straight in.',load:'1 t on the forks',ups:['Arm 2: reaches the 2nd floor','Arm 3: reaches the roof','Clamp forks: hold loose loads'],tools:['forks']},
+ {id:'SK_Veh_Cherry_Picker_01',n:'Cherry picker',f:'H1',y:1,l:42,kind:'wheels',role:'Puts you in a cage up at the roof and gutters with your hand tools, instead of climbing ladders.',load:'you + tools',ups:['Arm 2: higher','Arm 3: over the roof ridge','Cage door: step onto a roof'],tools:['cage']},
+ {id:'SK_Veh_Loader_01',n:'Wheel loader',f:'L2',y:1,l:44,kind:'wheels',role:'A big bucket that fills a container in a few loads where the mini loader needs many. With the claw on (shown) it grabs whole wall panels, beams and joists.',load:'claw or 500 kg bucket',ups:['Bucket: clears a whole floor of rubble','Bigger claw','Rubble tyres: no flats'],tools:['claw','bucket']},
+ {id:'SM_Veh_Bulldozer_01',n:'Bulldozer',f:'B1',y:1,l:46,kind:'tracks',role:'Pushes walls over and shoves rubble into heaps for the loaders.',load:'blade',ups:['Wider blade','Ripper tooth at the back','Heavier: pushes brick walls'],tools:['blade']},
+ {id:'SK_Veh_Truck_01_DumpTray_01',img:'Truck_01_with_DumpTray',n:'Tipper truck',f:'K1',y:1,l:48,kind:'wheels',role:'Loaders fill it and it tips at the yard; no container to set down.',load:'4 t',ups:['DumpTray_02: 6 t','Tail door that opens wide','Faster tip'],tools:['tray 1','tray 2']},
+ {id:'SK_Veh_Crane_01',n:'Crane + wrecking ball',f:'X1',y:1,l:50,kind:'wheels',role:'The big toy: legs out, swing the ball through a house. Lifts whole roof sections off.',load:'ball or hook',ups:['Ball 2: heavier','Longer arm (4 sections)','Hook: lifts roof sections whole'],tools:['ball 1','ball 2','hook']}
+];
+const Y=[['Beginner town','small yard'],['City (level 3)','giant yard: the heavy machines']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+V.sort((a,b)=>a.y-b.y||a.l-b.l);
+document.getElementById('ladder').innerHTML=Y.map((y,i)=>`<div class="yard"><h3>${esc(y[0])}<small>${esc(y[1])}</small></h3>${V.filter(v=>v.y===i).map(v=>`<div class="rung"><span class="fleet${v.start?' start':''}">${v.f}</span><span>${esc(v.n)}</span><span class="lvl">lvl ${v.l} <span class="notch"><i></i><i></i><i></i></span></span></div>`).join('')}</div>`).join('');
+const G=[['SM_Veh_Excavator_02_Bucket_01','Bucket','mini digger'],['SM_Veh_Excavator_02_Bucket_02','Ripper bucket','mini digger, upgrade 1'],['SK_Veh_Excavator_02_Breaker_01','Breaker','mini digger, upgrade 2'],['SK_Veh_Excavator_02_Auger_01','Auger','mini digger, upgrade 3'],['SM_Veh_Loader_01_Bucket','Loader bucket','wheel loader, upgrade 1'],['SK_Veh_Crane_01_WreckingBall_01','Wrecking ball','crane'],['SK_Veh_Crane_01_WreckingBall_02','Heavy ball','crane, upgrade 1']];
+document.getElementById('gal').innerHTML=G.map(([f,n,w])=>`<figure><img src="../images/kd-veh-${f}.jpg" alt="${esc(n)}" loading="lazy"><figcaption><b>${esc(n)}</b><br><span class="note">${esc(w)}</span></figcaption></figure>`).join('');
+document.getElementById('cards').innerHTML=V.map(v=>`<article class="card"><div class="shot"><div class="ph">3D shot from the PC to come<br>${esc(v.id)}</div><img src="../images/kd-veh-${esc(v.img||v.id)}.jpg" alt="${esc(v.n)}, untextured 3D view" loading="lazy" onerror="this.remove()"><span class="fleet tag${v.start?' start':''}">${v.f}</span></div>
+ <div class="body"><h3>${esc(v.n)}</h3><div class="meta"><span>unlock level ${v.l}</span><span>${esc(v.kind)}</span><span>${esc(v.load)}</span><span>${esc(v.id)}</span></div>
+ <p>${esc(v.role)}</p>
+ <div class="ups">${v.ups.map((u,i)=>`<div class="up"><b>Upgrade ${i+1}</b>${esc(u)}</div>`).join('')}</div>
+ ${v.tools?`<div class="tools">${v.tools.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div></article>`).join('');
+}
+</script>

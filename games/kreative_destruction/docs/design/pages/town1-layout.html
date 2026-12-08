@@ -1,0 +1,228 @@
+<title>KD town 1 layout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a planning proposal for Kees to OK (revision 2, after his 8 Dec answer)
+   IDEA a town planner's site plan: a Dutch row-house quarter, a villa suburb round a playground, a ring road, the haul road to the yard
+   PICTURE one large top-down plan with true proportions, then the numbers (XP, tonnes, drive time), then story beats
+   COLOUR white ground, ink, brick red (row houses), wood amber (detached), slate (villas), yard green, road charcoal
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: title, figures, plan full width, tables + questions side by side; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#e9ebee);--soft:light-dark(#5d636c,#a3a9b2);--line:light-dark(#d9dce1,#2c3036);--panel:light-dark(#f4f5f7,#1a1d22);--grass:light-dark(#dfeccf,#1f2b1c);--road:light-dark(#3a3d42,#5a5f66);--wood:#c8833a;--brick:#b5473a;--steel:#5f7184;--yard:#2f7d4f;--water:#3a8fc9;--accent:#e2571e}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.2vw,46px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:700 24px/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.ask{font-size:18px;max-width:66ch;margin:0}
+.ask b{color:var(--accent)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin-top:20px}
+.fg{border-top:2px solid var(--ink);padding-top:8px}
+.fg .n{font:700 30px/1 "Inter Tight",sans-serif;white-space:nowrap}
+.fg .l{color:var(--soft);font-size:14px}
+.fig{position:relative;min-height:720px;margin-top:24px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--grass)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--grass);stroke-width:4px;font-family:Inter,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:14px;height:14px;border-radius:2px;display:inline-block}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--soft);border-bottom:1px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+td.num,th.num{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+tr.tot td{border-top:1px solid var(--ink);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+ol{margin:0;padding-left:1.2em}
+ol li{margin-bottom:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.note{color:var(--soft);font-size:14px;margin-top:10px}
+.tag{font-size:12px;font-weight:600;color:var(--soft);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.beats{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px;margin-top:6px}
+.beat{border-left:3px solid var(--accent);padding:4px 0 4px 12px}
+.beat b{display:block;font-family:"Inter Tight",sans-serif}
+.beat span{color:var(--soft);font-size:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.fig{min-height:640px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font:700 12px/1 "Inter Tight",sans-serif;color:#1b1b1b;margin-right:8px;vertical-align:middle}
+.m-b{background:#c98a52}.m-s{background:#c4cad2}.m-g{background:#e8c04a}
+.ask2{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:14px 18px;margin-top:20px}
+.ask2 ol{margin-top:6px}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Beginner town: 18 homes round a car-free park</h1>
+  <p class="ask">Revision 8 (your notes of 8 Dec 11:16, 11:24, 11:29 and 11:33). The town is small but covers every tier of house. The yard road runs straight into the middle and ends at parking by the park. Every street meets the main ring road at both ends, with a drempel at each end. The speeltuin and lake are a car-free park with footpaths and a fietspad. Every home has its garden, with a brandgang behind the gardens; the two villas face each other, each in a big garden with a pool.</p>
+  <div class="ask2">
+    <b>Your answers (11:33)</b>
+    <ol>
+      <li><b>Twee-onder-een-kap:</b> 4 homes in 2 buildings.</li>
+      <li><b>Villas:</b> 2, facing each other. To keep the whole town at about level 36, each villa now gives half the XP one villa gave.</li>
+      <li><b>Gold and "done":</b> bronze 50%, silver 75%, gold 90% = done.</li>
+      <li><b>Vehicles:</b> the pickup is your first vehicle and the aanhanger your first unlock. The container truck is the big goal of town 1: you see it from the start as a dark silhouette, price unknown. Prices are set so that the first 3 houses pay for the first 3 upgrades of the pickup and of the aanhanger, and the next 3 houses pay for the container truck. Cranes and the big machines wait for level 3.</li>
+    </ol>
+  </div>
+  <div class="figs">
+    <div class="fg"><div class="n">18</div><div class="l">homes: 12 row houses, 4 twee-onder-een-kap, 2 villas</div></div>
+    <div class="fg"><div class="n">≤ 1 min</div><div class="l">yard to the middle of town (750 m)</div></div>
+    <div class="fg"><div class="n">3–5 min</div><div class="l">one lap of the ring road (about 3 km)</div></div>
+    <div class="fg"><div class="n">6 → 15 → 36</div><div class="l">level after the first house → all row houses → the whole town</div></div>
+    <div class="fg"><div class="n">1.0 × 1.8 km</div><div class="l">land for town plus yard (today 400 m)</div></div>
+  </div>
+  <div class="fig" id="plan"><svg id="s" role="img" aria-label="Top-down plan: the yard road comes in from the south to a lake with a speeltuin in the middle of town; row houses on the left, twee-onder-een-kap and a villa with pool on the right; a ring road round it all"></svg></div>
+  <div class="key">
+    <span><i style="background:var(--brick)"></i>rijtjeshuizen, rows of 3</span>
+    <span><i style="background:var(--wood)"></i>twee-onder-een-kap</span>
+    <span><i style="background:var(--steel)"></i>villa</span>
+    <span><i style="background:#8fc46a;opacity:.6"></i>garden (every home has one)</span>
+    <span><i style="background:transparent;border:2px dotted #9a8a70"></i>brandgang (path behind the gardens)</span>
+    <span><i style="background:var(--water)"></i>lake and pool</span>
+    <span><i style="background:var(--yard)"></i>speeltuin and recycling yard</span>
+    <span><i style="background:var(--accent)"></i>the first house</span>
+    <span><i style="background:#c94a3a"></i>fietspad (bike path)</span>
+    <span><i style="background:transparent;border:2px dashed var(--soft)"></i>footpath</span>
+    <span><i style="background:var(--road);opacity:.45"></i>parking (P)</span>
+    <span><i style="background:#f2c94c"></i>drempel (speed bump): at both ends of every street and by the park; loose load can fly out</span>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2>Three tiers of house, each worth more</h2>
+    <div class="scroll"><table><thead><tr><th>Tier</th><th class="num">Homes</th><th class="num">Weight each</th><th class="num">XP each (gold)</th><th class="num">XP all</th></tr></thead><tbody id="tiers"></tbody></table></div>
+    <p class="note">The weights are estimates. The one I measured is today's meteor house at 51 t (cloud, n114). The rich side pays more XP per kg because it's harder work: more steel, concrete, glass, joints and appliances. Row houses 0.04 XP/kg, twee-onder-een-kap 0.25, villa 0.37, plus the gold medal bonus (+25%). All of these numbers live in the game's data, so they can be tuned after you play. Once the houses are built from the kit, I'll replace the estimates with each house's real weight and joint count.</p>
+
+    <h2 style="margin-top:28px">How the levels come</h2>
+    <div class="scroll"><table><thead><tr><th>After</th><th class="num">Total XP</th><th class="num">Level</th></tr></thead><tbody id="lv"></tbody></table></div>
+    <p class="note">The level curve stays as it is today (level n to n+1 costs 50 × n^1.5, so it climbs). That matches what you asked for: the first house gets you to about level 5-6, the first 10-15 levels come easily, and then they slow down.</p>
+
+    <h2 style="margin-top:28px">Medals per house</h2>
+    <p><span class="medal m-b">B</span>Bronze at 50% &nbsp; <span class="medal m-s">S</span>Silver at 75% &nbsp; <span class="medal m-g">G</span>Gold at 90%: done, ready for reconstruction</p>
+    <p class="note">Each medal pings and pays a bonus. The town map shows each house with its medal or its %, and the tools it calls for.</p>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>Vehicles</h2>
+      <p><b>Start: the pickup.</b> SK_Veh_Pickup_01 from the Construction pack, with its plank ramp for the barrow.</p>
+      <p><b>First unlock: the aanhanger</b> (trailer): SK_Veh_Trailer_01 or _02. Upgrades on both, for example bed size, sides, a net or tarp so nothing flies out over a drempel, and the engine.</p>
+      <p><b>The big goal: the container truck</b> (hook-lift, "containerwagen"): SK_Veh_Truck_01 with its container (DumpsterTray). It's on show from the start as a dark silhouette. It carries 1 to 2 t, has a ramp for the barrow, and tips out at the yard. Bigger hauls, more money.</p>
+      <p class="note">Money plan: houses 1 to 3 pay for 3 upgrades each on the pickup and the aanhanger; houses 4 to 6 pay for the container truck. You can have several vehicles out at once. No speed limit, no fuel; vehicles take damage, and you fix them at the yard. Full fleet: <a href="https://claude.ai/artifact/WPjbAToZaKvkaDCMMihp9k">vehicle page</a>.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Story in three visits from Leo</h2>
+      <div class="beats">
+        <div class="beat"><b>1. First house</b><span>You wake up, walk out, and get signed on: "You the new guy?" Leo tells you about the first house.</span></div>
+        <div class="beat"><b>2. The yard</b><span>Leo shows you the small yard: it's yours to run, alone or with friends. Then he hands over the helmet he forgot.</span></div>
+        <div class="beat"><b>3. Owner</b><span>The contractor hands you the company papers and flies to the Caribbean. Leo says: "You're the owner now. All these tools, use them wisely." He gives you a gift and leaves. Free play.</span></div>
+      </div>
+      <p class="note">The small yard here has upgrades. The giant yard (cranes, big tools, vehicle upgrades) comes at level 3, the city. Everything is upgradable, pings and does something: no timers, no waiting.</p>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>House plans</h2>
+      <p class="note" style="margin-top:0">I'll use your four links (two Dutch house plan sites, 21wonen and Studio Weij) for inspiration when I design the house kit. Plans that help most are a <b>plattegrond met maten</b> (floor plan with measurements) and a <b>doorsnede</b> (cross-section) showing what walls and floors are made of: brick, cavity, studs, plaster, concrete floor or wooden beams. That decides the layers and joints. A rijtjeshuis, a twee-onder-een-kap and a villa, one of each, would be enough.</p>
+    </div>
+  </div>
+</div></div>
+
+<script>
+{
+const T=[
+ {k:'brick',t:'Rijtjeshuis (rows of 3)',n:12,w:30,x:1500},
+ {k:'wood',t:'Twee-onder-een-kap (per home)',n:4,w:45,x:14060},
+ {k:'steel',t:'Villa with pool',n:2,w:90,x:42190}];
+let all=0;
+document.getElementById('tiers').innerHTML=T.map(r=>{all+=r.n*r.x;return `<tr><td><span class="dot" style="background:var(--${r.k})"></span>${r.t}</td><td class="num">${r.n}</td><td class="num">~${r.w} t</td><td class="num">${r.x.toLocaleString('en')}</td><td class="num">${(r.n*r.x).toLocaleString('en')}</td></tr>`;}).join('')+`<tr class="tot"><td>Town</td><td class="num">18</td><td></td><td></td><td class="num">${all.toLocaleString('en')}</td></tr>`;
+const need=L=>{let t=0;for(let n=1;n<L;n++)t+=Math.floor(50*n**1.5);return t;};
+const lvl=x=>{let L=1;while(need(L+1)<=x)L++;return L;};
+const steps=[['the first house',1500],['all 12 row houses',18000],['+ the twee-onder-een-kap',18000+4*14060],['+ the 2 villas (whole town)',all]];
+document.getElementById('lv').innerHTML=steps.map(([a,x])=>`<tr><td>${a}</td><td class="num">${x.toLocaleString('en')}</td><td class="num">${lvl(x)}</td></tr>`).join('');
+
+const s=document.getElementById('s');
+const draw=()=>{
+ const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const narrow=W<700;let o='';
+ const col=k=>`var(--${k})`;
+ const pad=18;
+ const tw=narrow?W-2*pad:Math.min(W-2*pad,H*1.05), th=tw*0.6;
+ const tx=(W-tw)/2, ty=pad+18;
+ const rw=Math.max(7,Math.min(13,tw*0.014));
+ const X=f=>tx+tw*f, Y=f=>ty+th*f;
+ const road=(x1,y1,x2,y2)=>o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--road)" stroke-width="${rw}" stroke-linecap="round"/>`;
+ const bike=(d)=>o+=`<path d="${d}" fill="none" stroke="#c94a3a" stroke-width="${Math.max(3,rw*0.45)}" stroke-linecap="round" opacity=".9"/>`;
+ const foot=(d)=>o+=`<path d="${d}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="3 4"/>`;
+ // the park zone (no cars): speeltuin + lake, footpaths round, a bike path through
+ const px1=X(0.40),px2=X(0.60),py1=Y(0.14),py2=Y(0.70);
+ o+=`<rect x="${px1}" y="${py1}" width="${px2-px1}" height="${py2-py1}" rx="${rw*2}" fill="color-mix(in srgb,var(--yard) 14%,var(--grass))"/>`;
+ const cx=(px1+px2)/2, cy=(py1+py2)/2, pw=px2-px1, ph=py2-py1;
+ o+=`<ellipse cx="${cx}" cy="${cy+ph*0.16}" rx="${pw*0.32}" ry="${ph*0.2}" fill="var(--water)" opacity=".85"/>`;
+ o+=`<circle cx="${cx}" cy="${cy-ph*0.2}" r="${Math.min(pw,ph)*0.2}" fill="color-mix(in srgb,var(--yard) 45%,var(--grass))" stroke="var(--yard)" stroke-width="1.5"/>`;
+ if(!narrow){o+=`<text x="${cx}" y="${cy-ph*0.2+4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">speeltuin</text>`;
+  o+=`<text x="${cx}" y="${cy+ph*0.16+4}" text-anchor="middle" font-size="12" fill="#fff" style="stroke:none">lake</text>`;}
+ foot(`M${px1+8},${py1+8} H${px2-8} V${py2-8} H${px1+8} Z`);
+ // ring road = the main road
+ o+=`<rect x="${tx+rw/2}" y="${ty+rw/2}" width="${tw-rw}" height="${th-rw}" fill="none" stroke="var(--road)" stroke-width="${rw}" rx="${rw*3}"/>`;
+ // cross road south of the park, ring to ring; the yard avenue joins it in the middle; parking by the park
+ const cyR=Y(0.84);
+ road(tx+rw/2,cyR,tx+tw-rw/2,cyR);
+ o+=`<rect x="${cx-pw*0.28}" y="${py2+6}" width="${pw*0.56}" height="${cyR-py2-rw/2-10}" fill="var(--road)" opacity=".45" rx="3"/>`;
+ o+=`<text x="${cx}" y="${(py2+cyR)/2+5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">P</text>`;
+ const garden=(x,y,w,h)=>o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8fc46a" fill-opacity=".45" stroke="#6fa64c" stroke-width=".8"/>`;
+ const brandgang=(d)=>o+=`<path d="${d}" fill="none" stroke="#9a8a70" stroke-width="2.2" stroke-dasharray="2 3"/>`;
+ // west quarter: a local road along the park, two streets from the ring to it (in and out at both ends)
+ const wl=X(0.34); road(wl,ty+rw/2,wl,cyR);
+ const hh=Math.max(10,tw*0.018);
+ [0.28,0.6].forEach((f,i)=>{const sy=Y(f); road(tx+rw/2,sy,wl,sy);
+   const rowL=Math.max(42,(wl-tx)*0.5), x0=tx+(wl-tx)*0.25;
+   const gd=hh*1.5;
+   [sy-rw/2-hh-3,sy+rw/2+3].forEach((yy,j)=>{const gy=j===0?yy-gd:yy+hh;
+     for(let k=0;k<3;k++){const first=i===0&&j===0&&k===0;
+       garden(x0+k*rowL/3,gy,rowL/3-2,gd);
+       o+=`<rect x="${x0+k*rowL/3}" y="${yy}" width="${rowL/3-2}" height="${hh}" fill="${first?col('accent'):col('brick')}"/>`;}
+     const by=j===0?gy-3:gy+gd+3; brandgang(`M${x0-4},${by} H${wl-rw/2}`);});});
+ if(!narrow)o+=`<text x="${tx+(wl-tx)*0.25}" y="${Y(0.28)-rw/2-hh*2.5-12}" font-size="12" fill="var(--ink)">first house</text>`;
+ // east side: a local road along the park, the twee-onder-een-kap street, the villa on its own lane
+ const el=X(0.66); road(el,ty+rw/2,el,cyR);
+ const sy2=Y(0.3); road(el,sy2,tx+tw-rw/2,sy2);
+ const sw=Math.max(26,(tx+tw-el)*0.2), sh=Math.max(14,tw*0.026);
+ [0.18,0.55].forEach(f=>{const x=el+(tx+tw-el)*f;garden(x-sw*0.15,sy2-rw/2-sh*2.8-3,sw*1.3,sh*1.8);o+=`<rect x="${x}" y="${sy2-rw/2-sh-3}" width="${sw}" height="${sh}" fill="var(--wood)"/><line x1="${x+sw/2}" y1="${sy2-rw/2-sh-3}" x2="${x+sw/2}" y2="${sy2-rw/2-3}" stroke="#fff" stroke-width="1.5" opacity=".8"/>`;});
+ brandgang(`M${el+rw/2},${sy2-rw/2-sh*2.8-6} H${tx+tw-rw/2}`);
+ const vy=Y(0.62), vs=Math.max(18,tw*0.036), vx=el+(tx+tw-el)*0.3;
+ road(el,vy,tx+tw-rw/2,vy);
+ // two villas facing each other across their lane, each in a big garden with a pool
+ [-1,1].forEach(d=>{const hy=d<0?vy-rw/2-vs-3:vy+rw/2+3, gy=d<0?hy-vs*1.3:hy;
+   garden(vx-vs*0.4,gy,vs*3.2,vs*2.3);
+   o+=`<rect x="${vx}" y="${hy}" width="${vs*1.3}" height="${vs}" fill="var(--steel)"/>`;
+   o+=`<rect x="${vx+vs*1.6}" y="${d<0?gy+vs*0.3:hy+vs*1.3}" width="${vs*0.9}" height="${vs*0.55}" fill="var(--water)" rx="3"/>`;});
+ // the bike path: through the park, linking both quarters, out to the yard avenue
+ bike(`M${wl+rw},${Y(0.45)} H${px1} C${px1+pw*0.15},${Y(0.45)} ${px1+pw*0.2},${cy+ph*0.42} ${cx},${cy+ph*0.42} S${px2-pw*0.15},${Y(0.45)} ${px2},${Y(0.45)} H${el-rw}`);
+ // drempels (speed bumps): town entry on the yard avenue, cross road, local roads by the park
+ const bump=(x,y,vert)=>o+=vert?`<rect x="${x-rw*0.75}" y="${y-2.5}" width="${rw*1.5}" height="5" fill="#f2c94c" stroke="#fff" stroke-width="1"/>`:`<rect x="${x-2.5}" y="${y-rw*0.75}" width="5" height="${rw*1.5}" fill="#f2c94c" stroke="#fff" stroke-width="1"/>`;
+ bump(cx,ty+th+16,true); bump(wl,Y(0.45),true); bump(el,Y(0.45),true);
+ // both ends of every house street
+ [Y(0.28),Y(0.6)].forEach(y=>{bump(tx+rw*2.2,y,false);bump(wl-rw*1.6,y,false);});
+ [sy2,vy].forEach(y=>{bump(el+rw*1.6,y,false);bump(tx+tw-rw*2.2,y,false);});
+ // by the park and its parking
+ bump(cx-pw*0.42,cyR,false); bump(cx+pw*0.42,cyR,false);
+ // labels
+ o+=`<text x="${tx}" y="${ty-6}" font-size="13" fill="var(--soft)">${narrow?'Town, about 900 × 600 m':'Beginner town, about 900 × 600 m; main ring road about 3 km (houses drawn about twice their size)'}</text>`;
+ o+=`<text x="${tx+rw*2}" y="${ty+rw*2+16}" font-size="13" fill="var(--soft)">row houses (12)</text>`;
+ o+=`<text x="${tx+tw-rw*2}" y="${ty+rw*2+16}" text-anchor="end" font-size="13" fill="var(--soft)">${narrow?'rich side':'rich side (4 semi, 2 villas)'}</text>`;
+ if(!narrow)o+=`<text x="${cx}" y="${py1-6}" text-anchor="middle" font-size="12" fill="var(--soft)">car-free park</text>`;
+ // yard avenue + yard
+ const yy=ty+th+70, yh=Math.max(80,H-yy-24), yw=Math.min(narrow?W*0.7:320,W-2*pad);
+ road(cx,cyR,cx,yy);
+ o+=`<line x1="${cx}" y1="${ty+th}" x2="${cx}" y2="${yy}" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 7" opacity=".8"/>`;
+ o+=`<text x="${cx+rw+6}" y="${ty+th+40}" font-size="13" font-weight="600" fill="var(--ink)">750 m, ≤ 1 min</text>`;
+ o+=`<rect x="${cx-yw/2}" y="${yy}" width="${yw}" height="${yh}" fill="color-mix(in srgb,var(--yard) 22%,var(--bg))" stroke="var(--yard)" stroke-width="2" stroke-dasharray="6 4" rx="4"/>`;
+ o+=`<text x="${cx}" y="${yy+yh/2+5}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--yard)">Small recycling yard (upgradable)</text>`;
+ s.innerHTML=o;
+};
+new ResizeObserver(draw).observe(s);
+}
+</script>

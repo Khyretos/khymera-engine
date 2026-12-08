@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wisdom Not For Sale</title>
+<style>
+:root{
+  --bg:#f3f2f0; --card:#ffffff; --card2:#f8f7f5; --ink:#1b1b1d; --muted:#6a6a70; --line:#d9d7d3;
+  --accent:#f08a24; --accent-ink:#8a4300; --accent-soft:#fdeedc; --dark:#222226;
+  --basic:#7d8590; --modern:#3b82c4; --v:#2e8b57; --t:#b8860b; --power:#e0561f; --super:#9b5de5;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111113; --card:#1c1c20; --card2:#25252a; --ink:#f0eeea; --muted:#9a9aa3; --line:#34343b;
+  --accent:#f59a3c; --accent-ink:#ffc58a; --accent-soft:#3a2a17; --dark:#0a0a0b;
+  --basic:#9aa3ae; --modern:#5aa0e0; --v:#4cb07a; --t:#d4a52a; --power:#f2703a; --super:#b583f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+}}
+:root[data-theme="dark"]{
+  --bg:#111113; --card:#1c1c20; --card2:#25252a; --ink:#f0eeea; --muted:#9a9aa3; --line:#34343b;
+  --accent:#f59a3c; --accent-ink:#ffc58a; --accent-soft:#3a2a17; --dark:#0a0a0b;
+  --basic:#9aa3ae; --modern:#5aa0e0; --v:#4cb07a; --t:#d4a52a; --power:#f2703a; --super:#b583f0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
+section{margin-top:44px}
+h1,h2,h3{margin:0;line-height:1.15}
+h2{font-size:1.5rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 .n{background:var(--accent);color:#111;border-radius:8px;font-size:.9rem;padding:3px 9px;font-weight:700}
+.sub{color:var(--muted);margin:6px 0 16px;font-size:.95rem}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);border:1px solid var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg text{font-family:inherit}
+.t-ink{fill:var(--ink)} .t-muted{fill:var(--muted)}
+
+/* header */
+header{background:var(--dark);color:#f2f0ec;margin:0 -16px;padding:40px 16px 34px;border-bottom:4px solid var(--accent);position:relative;overflow:hidden}
+header .in{max-width:1180px;margin:0 auto;position:relative}
+header .kicker{color:var(--accent);font-weight:700;letter-spacing:.14em;font-size:.78rem;text-transform:uppercase}
+header h1{font-size:clamp(2rem,7vw,3.6rem);margin:8px 0 10px;letter-spacing:-.02em}
+header h1 span{color:var(--accent)}
+header p.pitch{font-size:1.1rem;max-width:640px;margin:0 0 20px;color:#d6d3cd}
+.quote{border-left:4px solid var(--accent);background:rgba(255,255,255,.06);padding:12px 16px;border-radius:0 12px 12px 0;max-width:640px}
+.quote q{display:block;font-size:1.15rem;font-style:italic;quotes:"\201C" "\201D"}
+.quote small{display:block;margin-top:6px;color:#aaa7a0;font-size:.85rem}
+header svg.deco{position:absolute;right:-20px;top:-10px;width:min(46%,380px);opacity:.9;pointer-events:none}
+@media(max-width:700px){header svg.deco{opacity:.25;width:70%}}
+
+/* timeline */
+.tl{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;position:relative;counter-reset:s}
+.tl::before{content:"";position:absolute;left:4%;right:4%;top:34px;height:4px;background:linear-gradient(90deg,var(--basic),var(--accent),var(--super));border-radius:4px;opacity:.6}
+.node{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column;gap:6px}
+.node .ic{width:44px;height:44px;border-radius:50%;background:var(--dark);border:3px solid var(--accent);display:grid;place-items:center;position:relative;z-index:1;margin:-2px 0 2px}
+.node .ic svg{width:26px;height:26px}
+.node h3{font-size:.98rem}
+.node .lbl{font-size:.7rem;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.06em}
+.node ul{margin:0;padding-left:16px;font-size:.84rem;color:var(--muted)}
+.node li{margin:2px 0}
+.node li b{color:var(--ink);font-weight:600}
+.node.glow{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft),var(--shadow)}
+@media(max-width:1000px){
+  .tl{grid-template-columns:1fr;gap:14px;padding-left:52px}
+  .tl::before{left:24px;right:auto;top:20px;bottom:20px;width:4px;height:auto;background:linear-gradient(180deg,var(--basic),var(--accent),var(--super))}
+  .node .ic{position:absolute;left:-52px;top:10px;margin:0}
+}
+@media(min-width:1001px){ .node .quoteline{font-style:italic} }
+.qline{font-style:italic;color:var(--ink)}
+
+/* chart */
+.chart-box{min-width:620px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:1.25rem;color:var(--accent-ink)}
+.stat span{font-size:.8rem;color:var(--muted)}
+
+/* tools */
+.ladder{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-bottom:18px}
+.step{flex:1 1 150px;position:relative;padding:12px 14px;color:#fff;font-weight:700;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%);margin-right:-8px;min-height:64px;display:flex;flex-direction:column;justify-content:center;padding-left:26px}
+.step:first-child{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);padding-left:14px}
+.step small{font-weight:500;opacity:.9;font-size:.74rem}
+.step.b{background:#6b7480}.step.m{background:#2f6fb0}.step.p{background:#c8481a}.step.s{background:#7e45c9}
+.step.v{background:#2e8b57}.step.t{background:#b8860b}
+.hammer{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:3px;font-size:.85rem}
+.hcard i{font-style:normal;font-weight:800;width:22px;height:22px;border-radius:50%;background:var(--basic);color:#fff;display:grid;place-items:center;font-size:.72rem}
+.hcard em{font-style:normal;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:1px 7px;justify-self:start}
+.magnet{display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:8px;font-size:.92rem}
+.magnet svg{width:100%;height:auto}
+.cap{height:12px;border-radius:6px;background:var(--card2);border:1px solid var(--line);margin:10px 0 4px;overflow:hidden}.cap div{height:100%;background:var(--accent)}
+@media(max-width:600px){.magnet{grid-template-columns:1fr}}
+@media(max-width:600px){.step,.step:first-child{clip-path:none;margin:0 0 6px;border-radius:12px;padding-left:14px;flex-basis:100%}}
+.group{margin-top:22px}
+.ghead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ghead h3{font-size:1.1rem}
+.ghead .dot{width:14px;height:14px;border-radius:50%}
+.ghead span.d{color:var(--muted);font-size:.85rem}
+.tree{position:relative;margin-left:8px;padding-left:20px;border-left:3px solid var(--gc)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tool{position:relative;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gc);border-radius:14px;box-shadow:var(--shadow);padding:12px}
+.tool::before{content:"";position:absolute;left:-23px;top:22px;width:20px;height:3px;background:var(--gc)}
+.tgrid .tool:not(:first-child)::before{display:none}
+.tool h4{margin:0;font-size:1rem;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tool h4 em{font-style:normal;font-size:.78rem;color:var(--muted);font-weight:600}
+.tool .purpose{font-size:.85rem;color:var(--muted);margin:3px 0 10px}
+.pill{font-size:.66rem;font-weight:800;background:var(--accent);color:#111;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.lv{display:flex;flex-direction:column;gap:0}
+.lvr{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start;position:relative;padding-bottom:9px}
+.lvr:last-child{padding-bottom:0}
+.lvr::before{content:"";position:absolute;left:10px;top:20px;bottom:-2px;width:2px;background:var(--line)}
+.lvr:last-child::before{display:none}
+.lvr i{width:22px;height:22px;border-radius:50%;background:var(--gc);color:#fff;font-style:normal;font-size:.7rem;font-weight:800;display:grid;place-items:center;position:relative;z-index:1}
+.lvr .w{font-size:.82rem;line-height:1.3}
+.lvr .w b{display:block;font-size:.84rem}
+.lvr .c{font-size:.78rem;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.lvr .c.free{background:var(--card2);color:var(--muted)}
+.note{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.note div{background:var(--card2);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:.88rem}
+
+/* supers */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.sgrid .card h3{font-size:1.05rem;display:flex;gap:8px;align-items:center}
+.sgrid .card p{margin:4px 0 8px;font-size:.85rem;color:var(--muted)}
+.sgrid svg{width:100%;height:auto;display:block}
+.callout{margin-top:14px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:.9rem;color:var(--ink)}
+
+.loopwrap{display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:20px;align-items:center}
+@media(max-width:800px){.loopwrap{grid-template-columns:1fr}}
+.loopwrap svg{width:100%;height:auto}
+.legend{display:grid;gap:8px;font-size:.9rem}
+.legend div{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.legend b{background:var(--accent);color:#111;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-size:.75rem;flex:none}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;text-align:center}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.flow .st{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;position:relative}
+.flow .st b{display:block;font-size:13px;margin-bottom:3px}.flow .st span{font-size:12px;color:var(--muted)}
+.flow .st .k{display:inline-block;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:20px;margin-bottom:6px}
+.map{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:8px;align-items:center}
+.map .zone{border:2px dashed var(--line);border-radius:14px;padding:12px;min-height:90px}
+.map .road{text-align:center;font-size:12px;color:var(--muted)}
+.map .road i{display:block;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--muted) 0 14px,transparent 14px 24px);opacity:.5;margin:6px 0}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:640px){.map{grid-template-columns:1fr}.tiers{grid-template-columns:1fr}}
+.ladder{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;align-items:end}
+.ladder .lv{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 6px;font-size:11px;text-align:center}
+.ladder .lv b{display:block;font-size:12px;margin-bottom:3px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent)}
+.load{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.slots span{border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px}
+.slots .big{border:2px solid var(--accent);font-weight:700}
+@media (max-width:760px){.ladder{grid-template-columns:repeat(5,1fr)}.load{grid-template-columns:1fr}}
+.paths{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.paths .col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px}
+.paths .col h4{margin:0 0 6px;font-size:13px}
+.paths .floor{border-left:4px solid #2bb673;padding:4px 6px;margin-bottom:6px;background:color-mix(in srgb,#2bb673 10%,transparent);border-radius:4px}
+.paths .up{border-left:4px solid var(--accent);padding:4px 6px;border-radius:4px}
+.pool{margin:10px auto 0;text-align:center;font-size:13px;border:2px solid var(--accent);border-radius:999px;padding:8px 14px;max-width:560px}
+.clash{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px}
+.clash div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.clash b{display:block;font-size:12.5px}
+@media (max-width:760px){.paths{grid-template-columns:1fr 1fr}.clash{grid-template-columns:1fr}}
+.hours{display:grid;grid-template-columns:1fr 4fr 10fr 14fr 6fr;margin-top:12px;font-size:11.5px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.hours div{padding:7px 6px;border-right:1px solid var(--line)}
+.hours div:nth-child(1){background:color-mix(in srgb,#2bb673 25%,transparent)}
+.hours div:nth-child(2){background:color-mix(in srgb,#2bb673 15%,transparent)}
+.hours div:nth-child(3){background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.hours div:nth-child(4){background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.hours div:nth-child(5){background:var(--card)}
+.hours b{display:block}
+@media (max-width:760px){.hours{grid-template-columns:1fr}}
+.ymock{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.ymock svg text{font-family:inherit}
+.mach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;margin-top:10px}
+.mach div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+.mach b{display:block;font-size:12.5px}
+@media (max-width:760px){.mach{grid-template-columns:1fr}}
+.joints{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.joints th,.joints td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+.joints th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+ <svg class="deco" viewBox="0 0 400 260" aria-hidden="true">
+  <defs><linearGradient id="trail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f08a24" stop-opacity="0"/><stop offset="1" stop-color="#f08a24" stop-opacity=".8"/></linearGradient></defs>
+  <path d="M30 10 L250 150" stroke="url(#trail)" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="262" cy="158" r="26" fill="#f08a24"/><circle cx="256" cy="150" r="9" fill="#c1650f"/>
+  <path d="M120 250 V190 L170 160 L220 190 V250Z" fill="#3a3a40"/>
+  <path d="M250 250 V200 H300 V250Z" fill="#2c2c31"/>
+  <path d="M310 250 V215 H360 V250Z" fill="#35353b"/>
+ </svg>
+ <div class="in">
+  <div class="kicker">Game design document &middot; codename Kreative Destruction</div>
+  <h1>Wisdom <span>Not For Sale</span></h1>
+  <p class="pitch">Tear down a meteorite-struck town, tool by tool, until the stone gives you powers.</p>
+  <div class="quote"><q>Wisdom is not for sale, so you need to figure things out on your own.</q><small>The foreman's line. Dev's stepdad's saying: wisdom = experience, not being smart.</small></div>
+ </div>
+</header>
+
+<!-- 2 STORY -->
+<section>
+ <h2><span class="n">1</span>Story timeline</h2>
+ <p class="sub">Tutorial house, a whole town, one hard building, the rock, then generated playgrounds. Progress is never tied to a mission.</p>
+ <div class="tl">
+  <div class="node">
+   <div class="ic"><svg viewBox="0 0 32 32"><path d="M4 28V16l8-6 8 6v12z" fill="#8a8a92"/><path d="M4 16l8-6 3 2.3L9 18z" fill="#555"/><path d="M30 2L17 12" stroke="#f08a24" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="13" r="3.5" fill="#f08a24"/></svg></div>
+   <span class="lbl">a &middot; Tutorial</span>
+   <h3>The wooden house and the shed</h3>
+   <ul>
+    <li>A meteorite already wrecked the house next to your first job.</li>
+    <li><b>Contractor:</b> welcome box: basic hammer + magnet. Claw hammer = first $10 buy.</li>
+    <li><b>Foreman</b> (break container): shows menus, gives the notebook, sends you to the shed first.</li>
+    <li class="qline">Asked about the house: "Some meteorite hit, not our job to ask."</li>
+    <li>Leaving line: the wisdom quote.</li>
+   </ul>
+  </div>
+  <div class="node">
+   <div class="ic"><svg viewBox="0 0 32 32"><path d="M3 28V14h7v14zM12 28V8h8v20zM22 28V16h7v12z" fill="#c9c6c0"/><path d="M14 12h4M14 16h4M14 20h4" stroke="#555" stroke-width="1.5"/></svg></div>
+   <span class="lbl">b &middot; The town</span>
+   <h3>The whole town is the job</h3>
+   <ul><li>An abandoned town of houses, to be rebuilt. No single jobs: just have at it.</li><li>Place your base where you start, even in the street.</li><li>A tracker: "90% of this town done".</li><li>A computer calls out vehicles: wheelbarrow, boom lift, more.</li><li>Keep buying and upgrading tools.</li></ul>
+  </div>
+  <div class="node">
+   <div class="ic"><svg viewBox="0 0 32 32"><path d="M16 3L30 28H2z" fill="#f08a24"/><rect x="14.8" y="11" width="2.4" height="9" rx="1" fill="#111"/><circle cx="16" cy="23.5" r="1.5" fill="#111"/></svg></div>
+   <span class="lbl">c &middot; Emergency job</span>
+   <h3>Your first building</h3>
+   <ul><li>Picked from the main menu once the town is done.</li><li>One building, site ready, skips right in front.</li><li>Harder by nature: you need bigger tools.</li><li>Third underground floor: an abandoned lab.</li><li class="qline">"People started going crazy."</li></ul>
+  </div>
+  <div class="node glow">
+   <div class="ic"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#f08a24" opacity=".25"/><path d="M16 5l7 6 3 9-8 7-9-3-3-8z" fill="#3b3550"/><path d="M16 5l-3 8 5 3 5-5z" fill="#9b5de5" opacity=".8"/></svg></div>
+   <span class="lbl">d &middot; The rock</span>
+   <h3>Powers</h3>
+   <ul><li>The rock at the lab's centre.</li><li>Touch it: flashy power-up, super trees unlocked.</li><li>Now the building goes easy. Finish 90% of it.</li><li>Player ~ level 30-40.</li></ul>
+  </div>
+  <div class="node">
+   <div class="ic"><svg viewBox="0 0 32 32"><path d="M16 3l3.5 8.5 9 .8-6.8 6 2.1 8.9L16 22.5 8.2 27.2l2.1-8.9-6.8-6 9-.8z" fill="#f08a24"/></svg></div>
+   <span class="lbl">e &middot; Playgrounds</span>
+   <h3>Generated towns and cities</h3>
+   <ul><li>Pick a job: low (a few houses), medium (a town with some buildings), high (a whole city).</li><li>Made by the procedural generators.</li><li>90% done = finished.</li><li>Save and continue, or cancel any time. Progress is never lost.</li></ul>
+  </div>
+ </div>
+</section>
+
+<!-- 3 PROGRESSION -->
+<section>
+ <h2><span class="n">2</span>Progression curve</h2>
+ <p class="sub">XP per level climbs to level 50, then goes flat. No endless grind.</p>
+ <div class="card">
+  <div class="scroll"><div class="chart-box" id="chart"></div></div>
+  <div class="stats" id="stats"></div>
+ </div>
+</section>
+
+<!-- 4 TOOLS -->
+<section>
+ <h2><span class="n">3</span>Tool tiers <span class="tag">Proposal, for you to change</span></h2>
+ <p class="sub">Five separate trees: a basic tool never turns into a power tool. Every tool has 3 levels, bought for a few dollars. Each level makes the same job faster and less tedious.</p>
+ <div class="ladder">
+  <div class="step b">BASIC TOOLS<small>by hand, from day 1</small></div>
+  <div class="step m">POWER TOOLS<small>their own tree</small></div>
+  <div class="step v">VEHICLES<small>drive them, steer the arm</small></div>
+  <div class="step t">SUPER TOOLS<small>after the stone</small></div>
+  <div class="step s">SUPERPOWERS<small>section 4</small></div>
+ </div>
+ <div class="hammer">
+  <div class="hcard"><i>1</i><b>Basic hammer</b><span>Start. You see the nails but cannot pull them.</span><em>start</em></div>
+  <div class="hcard"><i>2</i><b>Claw hammer</b><span>Pull nails: hold to charge each one.</span><em>$10</em></div>
+  <div class="hcard"><i>3</i><b>Claw Lv2</b><span>Charge is twice as fast.</span><em>$25</em></div>
+  <div class="hcard"><i>4</i><b>Claw Lv3</b><span>No charge: one click, nail out.</span><em>$60</em></div>
+ </div>
+ <div class="magnet">
+  <svg viewBox="0 0 360 172" aria-hidden="true">
+   <ellipse cx="110" cy="150" rx="95" ry="16" fill="none" stroke="var(--muted)" stroke-dasharray="5 5"/>
+   <text x="12" y="166" font-size="10" fill="var(--muted)">pickup radius (invisible in game)</text>
+   <circle cx="110" cy="30" r="14" fill="var(--basic)"/>
+   <rect x="96" y="46" width="28" height="52" rx="8" fill="var(--basic)"/>
+   <rect x="94" y="88" width="32" height="8" fill="#6b4a2a"/>
+   <rect x="98" y="98" width="10" height="48" rx="4" fill="var(--basic)"/><rect x="112" y="98" width="10" height="48" rx="4" fill="var(--basic)"/>
+   <path d="M124 94 l8 14" stroke="#555" stroke-width="2"/>
+   <path d="M126 108 h14 v16 a7 7 0 0 1 -14 0z" fill="#d23" /><rect x="126" y="122" width="4" height="6" fill="#ccc"/><rect x="136" y="122" width="4" height="6" fill="#ccc"/>
+   <path d="M141 116 l7 -4 M142 121 l8 2 M140 126 l6 6 M127 130 l-4 6" stroke="#888" stroke-width="2"/>
+   <path d="M200 140 q-20 -20 -55 -18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>
+   <path d="M196 141 l8 -3" stroke="#888" stroke-width="2.5"/>
+   <text x="160" y="40" font-size="12" font-weight="700" fill="var(--ink)">Magnet on the belt</text>
+   <text x="160" y="56" font-size="11" fill="var(--muted)">hangs at the hip like a lantern</text>
+   <text x="160" y="72" font-size="11" fill="var(--muted)">nails stay stuck, cluster grows</text>
+  </svg>
+  <div>
+   <b>Magnet</b> (starter, passive, never in your hands). Nails and small metal that fall inside the radius fly to it.
+   <div class="cap"><div style="width:68%"></div></div>
+   <small>3.4 / 5.0 kg. Each nail has its own weight. Full: empty it at the skip. Steel pays more than wood.</small>
+  </div>
+ </div>
+ <div id="tools"></div>
+ <div class="note">
+  <div><b>Separate trees.</b> Basic tools stay useful; power tools are new tools, not upgrades.</div>
+  <div><b>Levels remove tedium.</b> Charge, then faster, then one click.</div>
+  <div><b>Everything has a purpose.</b> Crowbar for whole pieces, sledge for brick, vehicles for big jobs. Some tools you outgrow; some you always need.</div>
+ </div>
+</section>
+
+<!-- 5 SUPERPOWERS -->
+<section>
+ <h2><span class="n">4</span>Superpower trees <span class="tag">Proposal</span></h2>
+ <p class="sub">Unlocked at level 30 by the stone. 3 nodes in a line, then a fork. Each tree is its own.</p>
+ <div class="callout"><b>Powers level up by using them, never with money</b> (Kees 16:08). Each power earns its own power XP when it's used well: debris lifted, parts broken, distance carried. Money and the shop don't touch them.</div>
+ <div class="sgrid" id="supers"></div>
+ <div class="callout"><b>One character, one branch</b> (Kees 17:07). At level 30 a character picks Spirit, Super strength or Telekinesis for good, and gets that branch's own tool. Want another branch? Level another character: a new playthrough with new powers. Friends with different branches mix in co-op. A character that has done the tutorial once can skip it and start in the first town.</div>
+ <div class="callout" style="margin-top:10px"><b>One tree does not overrule another.</b> Each tree has its own special: Spirit drops a road roller from the sky where you point; Super strength jumps high and power-lands in a crater; Telekinesis focuses on an area and blows it up.</div>
+ <div class="callout" style="margin-top:10px"><b>Performance first.</b> Destruction has to run on every device, phones included. PC comes first, but every system is built as efficiently as it can be.</div>
+</section>
+
+<!-- 6 LOOP -->
+<section>
+ <h2><span class="n">5</span>The loop</h2>
+ <p class="sub">Every job feeds the next, bigger one.</p>
+ <div class="loopwrap card">
+  <div id="loop"></div>
+  <div class="legend">
+   <div><b>1</b>Take a job</div><div><b>2</b>Break it</div><div><b>3</b>Haul to the skip (magnet, vacuum)</div>
+   <div><b>4</b>Get paid + XP</div><div><b>5</b>Shop and upgrade</div><div><b>6</b>Bigger jobs</div>
+  </div>
+ </div>
+</section>
+
+<!-- 7 TOWN + CO-OP (Kees 15:13) -->
+<section>
+ <h2><span class="n">6</span>The town: drive, unload, co-op <span class="tag">Kees 15:13</span></h2>
+ <p class="sub">Your base sits at the recycling yard outside town: a reason to drive, and a quiet moment between jobs.</p>
+ <div class="map card">
+  <div class="zone"><b>The town</b><br><span class="t-muted" style="font-size:12px">One job. Break it, load the pickup (wheelbarrow up a plank ramp into the bed, tip it).</span></div>
+  <div class="road">about 1 min drive<i></i>or 2 min sprint</div>
+  <div class="zone"><b>Recycling yard + base</b><br><span class="t-muted" style="font-size:12px">The bins (wood, metal, rubble...), cash out, the shop computer, the garage computer that spawns vehicles.</span></div>
+ </div>
+ <div class="flow" style="margin-top:10px">
+  <div class="st"><div class="k">1</div><b>Break</b><span>Tools on the job</span></div>
+  <div class="st"><div class="k">2</div><b>Load</b><span>Barrow up a plank into the pickup bed</span></div>
+  <div class="st"><div class="k">3</div><b>Drive</b><span>To the yard, about a minute</span></div>
+  <div class="st"><div class="k">4</div><b>Unload</b><span>Into the right bins; tipper beds tilt up</span></div>
+  <div class="st"><div class="k">5</div><b>Cash out</b><span>Then shop or garage</span></div>
+ </div>
+ <div class="callout" style="margin-top:10px"><b>Co-op, at your own pace.</b> One player keeps breaking while another drives and unloads ("can you unload the truck, please?"). Progression is the host's: the host buys the tools, and there's one copy of each unless you buy more (four sledgehammers or four trucks if everyone wants one). Vehicles are spawned at the garage computer, the way No Man's Sky or Borderlands 2 do it, then driven to the job.</div>
+ <div class="tiers" style="margin-top:10px">
+  <div class="card"><b>Tier 1: tooling around</b><br><span class="t-muted" style="font-size:12px">The basic tools by hand.</span></div>
+  <div class="card"><b>Tier 2: vehicles and a plan</b><br><span class="t-muted" style="font-size:12px">Trucks, tippers, the garage, a whole operation.</span></div>
+  <div class="card"><b>Tier 3: ridiculous superpowers</b><br><span class="t-muted" style="font-size:12px">Super strength sprints very fast, telekinesis floats like a magician (not flying), Spirit gets a mobility move (open).</span></div>
+ </div>
+</section>
+
+<!-- 8 YARD + TRUCKS + LOADOUT (Kees 15:43) -->
+<section>
+ <h2><span class="n">7</span>Your base is the recycling yard <span class="tag">Kees 15:43 · level order is a proposal</span></h2>
+ <p class="sub">You signed a waiver to take any job at any risk, so the yard is yours to run. About 10 upgrades.</p>
+ <div class="ladder"><div class="lv"><b>1</b><div>One bin</div><span class="t-muted">sort by hand; 1 garage; 3 tool slots</span></div><div class="lv"><b>2</b><div>Split bins</div><span class="t-muted">metal, wood, rubble: better pay</span></div><div class="lv"><b>3</b><div>Garage 2</div><span class="t-muted">a second vehicle</span></div><div class="lv"><b>4</b><div>Shed 6</div><span class="t-muted">6 tool slots</span></div><div class="lv"><b>5</b><div>Tipper bay</div><span class="t-muted">semi tips into a bin with E</span></div><div class="lv"><b>6</b><div>Garage 3</div><span class="t-muted">third vehicle</span></div><div class="lv"><b>7</b><div>Shed 10</div><span class="t-muted">10 tool slots</span></div><div class="lv"><b>8</b><div>Sorter</div><span class="t-muted">auto-sorts a tipped load</span></div><div class="lv"><b>9</b><div>Garage 4</div><span class="t-muted">one vehicle per player</span></div><div class="lv"><b>10</b><div>Full yard</div><span class="t-muted">sorter arms, max slots</span></div></div>
+ <h3 style="margin:16px 0 6px;font-size:15px">Trucks have a load limit; a full truck is a payout</h3>
+ <div class="load">
+  <div class="card"><b>Pickup (start)</b><div class="bar"><i style="width:17%"></i></div><span class="t-muted" style="font-size:12px">about 500 kg. Unload piece by piece, or barrow down the ramp.</span></div>
+  <div class="card"><b>Semi truck</b><div class="bar"><i style="width:100%"></i></div><span class="t-muted" style="font-size:12px">about 3 t. Press E to tip the whole bed into a bin.</span></div>
+  <div class="card"><b>Auto sorter (yard upgrade)</b><span class="t-muted" style="font-size:12px;display:block;margin-top:6px">Drive the truck in; it empties and sorts metal, wood and rubble by itself.</span></div>
+ </div>
+ <h3 style="margin:16px 0 6px;font-size:15px">Tools are physical things</h3>
+ <div class="card">
+  <span style="font-size:13px">They live in the tool shed. Grab them, put them in the truck, drive them to the job, bring back the ones you don't need ("can you get the jackhammer?"). Take everything if you play chaotically, or only what the job needs if you play organised. Up to 4 copies of a tool (one per player); everyone always has the magnet and the claw hammer.</span>
+  <div class="slots"><span>Belt: claw hammer</span><span>Belt: magnet</span><span>Belt: small tool</span><span>Belt: small tool</span><span class="big">Back: big tool 1</span><span class="big">Back: big tool 2</span><span>+ wheelbarrow</span></div>
+  <span class="t-muted" style="font-size:12px;display:block;margin-top:6px">About 5 to 6 items with you: small tools on the belt, and 2 big tools on your back (or they vanish: still to decide).</span>
+ </div>
+ <div class="callout" style="margin-top:10px"><b>Rhythm.</b> The action is destroying. The pauses are the drives to the yard and fetching tools.</div>
+ <div class="callout" style="margin-top:10px"><b>Never tedious (Kees 15:45).</b> No waiting anywhere: payouts are instant, with pings, and a bought tool appears in the shed straight away. The trips, loading and unloading must be fun in themselves, so the vehicles have to drive well. Realism or chaos is the player's choice. You start with nothing and end as a superpowered god who flattens anything with one click.</div>
+</section>
+
+<!-- 9 CLEAN PATHS (consistency check, Kees 15:59) -->
+<section>
+ <h2><span class="n">8</span>Clean paths: every tree stands on its own <span class="tag">Agreed by Kees, 6 Dec 16:08</span></h2>
+ <p class="sub">Each tree only takes money or XP. None of them needs another tree to be upgraded. The green row is what you have at level 1, and the game can be played to the end on it, only slower.</p>
+ <div class="paths">
+  <div class="col"><h4>You (XP, skills)</h4><div class="floor">Level 1: carry small pieces, normal sprint</div><div class="up">Strength, carry weight, stamina. XP rises to 50, then flat</div></div>
+  <div class="col"><h4>Yard (base)</h4><div class="floor">Level 1: one bin (sort by hand), 1 garage with the free pickup, a shed with one of every tool</div><div class="up">Split bins (pay more), garages, spare copies for co-op, tipper bay, auto sorter</div></div>
+  <div class="col"><h4>Tools</h4><div class="floor">Basic hammer + magnet: breaks every material, slowly</div><div class="up">Each tool 3 cheap levels; power tools do it faster; careful tools pay a salvage bonus</div></div>
+  <div class="col"><h4>Vehicles</h4><div class="floor">The free pickup (500 kg) + wheelbarrow</div><div class="up">Tipper, semi (3 t, E tips), boom lift, excavator, roller</div></div>
+  <div class="col"><h4>Superpowers</h4><div class="floor">None: the whole game works without them</div><div class="up">Gate: level 30 + the rock. Levels up only by using powers well (lifting debris, breaking things), never with money. Spirit, strength and telekinesis trees after it</div></div>
+ </div>
+ <div class="pool">Money (instant payouts) and XP feed every tree. You choose where it goes.</div>
+ <div class="hours">
+  <div><b>0-1 h</b>Tutorial</div>
+  <div><b>1-5 h</b>Town by hand + pickup. Buy the tools. Level 1-11</div>
+  <div><b>5-15 h</b>Yard levels 2-5, tipper, boom lift. Level 11-25</div>
+  <div><b>15-30 h</b>Level 30: the rock. Powers, semi, yard 6-10. Level 25-50</div>
+  <div><b>30 h +</b>Open play. Every level costs the same</div>
+ </div>
+ <p class="sub" style="margin:8px 0 0">Width = hours. [theory] Earn rates are estimates, not measured: 1.5 t per hour by hand, 6 t with the pickup, 10 t with the tipper, 20 t with the semi and powers. XP = 1 per kg, so level 50 (345,000 XP) comes at about 28 h, which hits the 20-30 h target. <b>Money doesn't:</b> all 10 tools cost $2,450 together, about 5 h of pay, while 28 h earns about $128,000. Agreed: yard levels $500 to $40,000 (about $60,000 total) and vehicles $2,000 to $30,000, so there's something worth saving for until about hour 30.</p>
+ <h3 style="margin:16px 0 6px;font-size:15px">Clashes found, each with its fix (all 12 agreed)</h3>
+ <div class="clash">
+  <div><b>Base: in the street, or at the yard?</b>12:41 says place the base where you start; 15:13 says the base is the recycling yard. <i>Fix:</i> the yard is the base. At the job you only drop a small kit (skip, barrow ramp).</div>
+  <div><b>Starter kit</b>09:23 says claw + magnet; 12:20 says basic hammer + magnet; 15:43 says everyone has the claw. <i>Fix:</i> start with the basic hammer + magnet. Once bought, the claw counts as a basic: every player has one.</div>
+  <div><b>Shed slots block the tools tree</b>A level 1 yard with 3 tool slots would cap your tools. <i>Fix:</i> the level 1 shed holds one of every tool; upgrades only add spare copies (co-op) and vehicles.</div>
+  <div><b>No truck at yard level 1</b>Town hauling without a vehicle is a 2 min sprint per load, which breaks "never tedious". <i>Fix:</i> the pickup is free and parked in garage 1.</div>
+  <div><b>Where you get paid</b>"At the skip", "at the yard bins" and "when the truck is full". <i>Fix:</i> you're paid when material goes into a bin or skip (the tutorial site has a skip). The truck shows its load's value while you load it.</div>
+  <div><b>Powers: a mission gate</b>"Progression never tied to missions", but the rock is in the emergency job. <i>Fix:</i> the emergency job appears at level 30 and is the one story gate. Everything else never needs a mission.</div>
+  <div><b>Small tools useless later?</b>11:11 says higher tiers make small tools unnecessary; 12:41 says every tool has a purpose. <i>Fix:</i> big tools are faster, while careful tools (claw, crowbar) pay a salvage bonus for whole pieces.</div>
+  <div><b>Claw only, but brick?</b>A claw-only player would get stuck at brick and concrete. <i>Fix:</i> every material breaks with any tool, just slower (the basic hammer chips brick).</div>
+  <div><b>Spirit's 10 tools vs 4 copies</b>Spirit uses many copies of a tool, but you own at most 4. <i>Fix:</i> Spirit's copies are spectral: they don't need owning.</div>
+  <div><b>Vehicles: called, or spawned?</b>12:41 says a computer calls vehicles; 15:13 says the garage spawns them at the yard. <i>Fix:</i> the garage computer at the yard; you drive the vehicle to the job. The wheelbarrow rides in the truck.</div>
+  <div><b>Big tools: on the back, or vanishing?</b><i>Fix:</i> on the back (2 slots), since it fits "tools are physical".</div>
+  <div><b>New (17:07): one branch per character vs "equip any mix"</b>Section 4 said mix trees freely. <i>Fix:</i> one branch per character, picked at level 30; mixing comes from co-op friends.</div>
+  <div><b>New (17:07): what does a second character keep?</b>If the yard, money and tools carry over, a second character skips the 20-30 h of progress. <i>Agreed (Kees 17:10):</i> each character has its own level, money, yard and tools: a fresh playthrough. Only the tutorial skip (and cosmetics) carry over.</div>
+  <div><b>New (17:07): branch tools vs the shop</b><i>Fix:</i> the blade, the fists and the spirit belong to the powers tree. They're never sold, and they level by use like the powers.</div>
+  <div><b>New (17:07): skipping the tutorial</b><i>Fix:</i> the skip starts in town 1 exactly as the tutorial ends: basic hammer, magnet, the free pickup, the foreman gone.</div>
+  <div><b>Money runs dry at hour 5</b>Tools total $2,450, and nothing else has a price yet. <i>Fix:</i> price the yard and vehicles as above. XP already paces to about 28 h.</div>
+  <div><b>Scope</b>Co-op networking, 6+ drivable vehicles with arms, an auto sorter, procedural cities and 3 power trees, all on phones. <i>Fix:</i> build in order: solo tutorial + town with pickup + yard 1-3 + basic and power tools, then vehicles, then powers, then co-op.</div>
+ </div>
+</section>
+
+<!-- 10 YARD BUILD MODE -->
+<section>
+ <h2><span class="n">9</span>Lay out your own yard <span class="tag">Proposal · Kees 17:11</span></h2>
+ <p class="sub"><b>My take: yes, but as placing ready-made pieces on a grid, not free building.</b> The yard computer opens a top-down build mode with the same green/red ghost the carry "place" already uses. You place, move and turn what you own. No walls or roofs to build by hand, so it stays small enough to make well, and it works on phones.</p>
+ <div class="ymock"><svg viewBox="0 0 720 420" width="100%" role="img" aria-label="Top-down mock-up of the recycling yard in build mode">
+<rect x="40" y="40" width="440" height="340" fill="color-mix(in srgb,#2bb673 8%,transparent)"/><line x1="40" y1="40" x2="40" y2="380" stroke="var(--line)"/><line x1="60" y1="40" x2="60" y2="380" stroke="var(--line)"/><line x1="80" y1="40" x2="80" y2="380" stroke="var(--line)"/><line x1="100" y1="40" x2="100" y2="380" stroke="var(--line)"/><line x1="120" y1="40" x2="120" y2="380" stroke="var(--line)"/><line x1="140" y1="40" x2="140" y2="380" stroke="var(--line)"/><line x1="160" y1="40" x2="160" y2="380" stroke="var(--line)"/><line x1="180" y1="40" x2="180" y2="380" stroke="var(--line)"/><line x1="200" y1="40" x2="200" y2="380" stroke="var(--line)"/><line x1="220" y1="40" x2="220" y2="380" stroke="var(--line)"/><line x1="240" y1="40" x2="240" y2="380" stroke="var(--line)"/><line x1="260" y1="40" x2="260" y2="380" stroke="var(--line)"/><line x1="280" y1="40" x2="280" y2="380" stroke="var(--line)"/><line x1="300" y1="40" x2="300" y2="380" stroke="var(--line)"/><line x1="320" y1="40" x2="320" y2="380" stroke="var(--line)"/><line x1="340" y1="40" x2="340" y2="380" stroke="var(--line)"/><line x1="360" y1="40" x2="360" y2="380" stroke="var(--line)"/><line x1="380" y1="40" x2="380" y2="380" stroke="var(--line)"/><line x1="400" y1="40" x2="400" y2="380" stroke="var(--line)"/><line x1="420" y1="40" x2="420" y2="380" stroke="var(--line)"/><line x1="440" y1="40" x2="440" y2="380" stroke="var(--line)"/><line x1="460" y1="40" x2="460" y2="380" stroke="var(--line)"/><line x1="480" y1="40" x2="480" y2="380" stroke="var(--line)"/><line x1="500" y1="40" x2="500" y2="380" stroke="var(--line)"/><line x1="520" y1="40" x2="520" y2="380" stroke="var(--line)"/><line x1="540" y1="40" x2="540" y2="380" stroke="var(--line)"/><line x1="560" y1="40" x2="560" y2="380" stroke="var(--line)"/><line x1="580" y1="40" x2="580" y2="380" stroke="var(--line)"/><line x1="600" y1="40" x2="600" y2="380" stroke="var(--line)"/><line x1="620" y1="40" x2="620" y2="380" stroke="var(--line)"/><line x1="640" y1="40" x2="640" y2="380" stroke="var(--line)"/><line x1="660" y1="40" x2="660" y2="380" stroke="var(--line)"/><line x1="680" y1="40" x2="680" y2="380" stroke="var(--line)"/><line x1="40" y1="40" x2="680" y2="40" stroke="var(--line)"/><line x1="40" y1="60" x2="680" y2="60" stroke="var(--line)"/><line x1="40" y1="80" x2="680" y2="80" stroke="var(--line)"/><line x1="40" y1="100" x2="680" y2="100" stroke="var(--line)"/><line x1="40" y1="120" x2="680" y2="120" stroke="var(--line)"/><line x1="40" y1="140" x2="680" y2="140" stroke="var(--line)"/><line x1="40" y1="160" x2="680" y2="160" stroke="var(--line)"/><line x1="40" y1="180" x2="680" y2="180" stroke="var(--line)"/><line x1="40" y1="200" x2="680" y2="200" stroke="var(--line)"/><line x1="40" y1="220" x2="680" y2="220" stroke="var(--line)"/><line x1="40" y1="240" x2="680" y2="240" stroke="var(--line)"/><line x1="40" y1="260" x2="680" y2="260" stroke="var(--line)"/><line x1="40" y1="280" x2="680" y2="280" stroke="var(--line)"/><line x1="40" y1="300" x2="680" y2="300" stroke="var(--line)"/><line x1="40" y1="320" x2="680" y2="320" stroke="var(--line)"/><line x1="40" y1="340" x2="680" y2="340" stroke="var(--line)"/><line x1="40" y1="360" x2="680" y2="360" stroke="var(--line)"/><line x1="40" y1="380" x2="680" y2="380" stroke="var(--line)"/>
+<rect x="40" y="40" width="440" height="340" fill="none" stroke="var(--ink)" stroke-width="2"/>
+<rect x="500" y="40" width="180" height="160" rx="4" fill="transparent" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="6 4"/><text x="590.0" y="124.0" text-anchor="middle" font-size="12" fill="var(--ink)">Expansion plot 1</text><text x="590.0" y="138.0" text-anchor="middle" font-size="10" fill="var(--muted)">buy: $5,000</text>
+<rect x="500" y="220" width="180" height="160" rx="4" fill="transparent" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="6 4"/><text x="590.0" y="304.0" text-anchor="middle" font-size="12" fill="var(--ink)">Expansion plot 2</text><text x="590.0" y="318.0" text-anchor="middle" font-size="10" fill="var(--muted)">buy: $20,000</text>
+<rect x="40" y="190" width="440" height="40" fill="var(--line)" opacity=".8"/>
+<text x="60" y="215" font-size="11" fill="var(--muted)">drive lane (kept clear: checked from the gate to every bin)</text>
+<rect x="0" y="190" width="40" height="40" fill="var(--accent)"/><text x="20" y="250" text-anchor="middle" font-size="11" fill="var(--ink)">gate</text><text x="20" y="264" text-anchor="middle" font-size="10" fill="var(--muted)">to town</text>
+<rect x="60" y="60" width="80" height="60" rx="4" fill="#c9a27a" stroke="var(--ink)" stroke-opacity=".5"/><text x="100.0" y="94.0" text-anchor="middle" font-size="12" fill="var(--ink)">Wood bin</text><text x="100.0" y="108.0" text-anchor="middle" font-size="10" fill="var(--muted)">$0.30/kg</text>
+<rect x="160" y="60" width="80" height="60" rx="4" fill="#9aa7b4" stroke="var(--ink)" stroke-opacity=".5"/><text x="200.0" y="94.0" text-anchor="middle" font-size="12" fill="var(--ink)">Steel bin</text><text x="200.0" y="108.0" text-anchor="middle" font-size="10" fill="var(--muted)">$1.00/kg</text>
+<rect x="260" y="60" width="80" height="60" rx="4" fill="#b9b2a6" stroke="var(--ink)" stroke-opacity=".5"/><text x="300.0" y="94.0" text-anchor="middle" font-size="12" fill="var(--ink)">Rubble bin</text><text x="300.0" y="108.0" text-anchor="middle" font-size="10" fill="var(--muted)">$0.10/kg</text>
+<rect x="360" y="60" width="100" height="100" rx="4" fill="#e0b84a" stroke="var(--ink)" stroke-opacity=".5"/><text x="410.0" y="114.0" text-anchor="middle" font-size="12" fill="var(--ink)">Crusher</text><text x="410.0" y="128.0" text-anchor="middle" font-size="10" fill="var(--muted)">rubble x2 pay</text>
+<rect x="60" y="250" width="120" height="110" rx="4" fill="#8fa6c8" stroke="var(--ink)" stroke-opacity=".5"/><text x="120.0" y="309.0" text-anchor="middle" font-size="12" fill="var(--ink)">Garage</text><text x="120.0" y="323.0" text-anchor="middle" font-size="10" fill="var(--muted)">spawns vehicles</text>
+<rect x="200" y="250" width="100" height="80" rx="4" fill="#a58f7a" stroke="var(--ink)" stroke-opacity=".5"/><text x="250.0" y="294.0" text-anchor="middle" font-size="12" fill="var(--ink)">Tool shed</text>
+<rect x="320" y="250" width="70" height="60" rx="4" fill="#d0d0d0" stroke="var(--ink)" stroke-opacity=".5"/><text x="355.0" y="284.0" text-anchor="middle" font-size="12" fill="var(--ink)">Computer</text><text x="355.0" y="298.0" text-anchor="middle" font-size="10" fill="var(--muted)">build mode</text>
+<rect x="400" y="245" width="70" height="60" rx="4" fill="#2bb673" fill-opacity=".35" stroke="#2bb673" stroke-width="2"/>
+<text x="435" y="272" text-anchor="middle" font-size="11" fill="var(--ink)">Baler</text><text x="435" y="288" text-anchor="middle" font-size="10" fill="var(--muted)">green = fits</text>
+<rect x="400" y="320" width="70" height="50" rx="4" fill="#e04a4a" fill-opacity=".3" stroke="#e04a4a" stroke-width="2"/>
+<text x="435" y="350" text-anchor="middle" font-size="10" fill="var(--ink)">red: blocks</text>
+<path d="M150 190 v-60 M250 190 v-60 M300 190 v-60" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 3"/>
+<text x="40" y="405" font-size="11" fill="var(--muted)">A mid-game yard, 1 square = 1 m. Snap to grid, turn 90°, move again for free.</text>
+</svg></div>
+ <h3 style="margin:14px 0 6px;font-size:15px">Why it has a purpose: the layout makes money</h3>
+ <p class="sub">Every machine does one job you can feel in your pay, and a good layout saves walking and driving. Getting faster means cashing in more, and that's the point.</p>
+ <div class="mach">
+  <div><b>Bins per material</b>Sorted material pays its full price; mixed material in one bin pays half. Bins near the drop-off mean short trips.</div>
+  <div><b>Ramp</b>Barrow or truck straight up to the bin rim, so you tip instead of lifting.</div>
+  <div><b>Crusher</b>Rubble and concrete pay double. The pay still comes in at once: no waiting for the machine.</div>
+  <div><b>Baler</b>Steel is pressed into bales, so a truck carries more value per trip.</div>
+  <div><b>Shredder / auto sorter</b>Tip a mixed load and it sorts itself (the late yard levels).</div>
+  <div><b>Garage pads, shed</b>More pads = more vehicles ready at once; the shed holds the spare tool copies.</div>
+ </div>
+ <div class="callout" style="margin-top:10px"><b>Clean paths.</b> Build mode belongs to the yard tree only. The level 1 yard comes laid out and works without touching it: layout is a bonus, never a gate. Expansion plots ($5k, $20k, ...) and machines are the big money sink of hours 5-30. Editor-first: a yard layout is level data, so the same pieces can be placed and checked in the editor.</div>
+ <div class="callout" style="margin-top:10px"><b>Ideas taken from:</b> the snap grid and green/red ghost of Planet Coaster, The Sims and Valheim; machines that each turn one thing into more money, like Satisfactory or Factorio (a lot smaller); the yard theme of junkyard games. Not copied: free-form building and long conveyor chains (too much scope, and they turn the game into a factory game).</div>
+ <h3 style="margin:14px 0 6px;font-size:15px">Smallest first version</h3>
+ <ol class="sub" style="margin:0;padding-left:20px">
+  <li>Build mode from the yard computer: top-down camera, 1 m grid, place/move/turn/store, green/red ghost.</li>
+  <li>6 pieces: material bins, ramp, garage pad, tool shed, crusher, baler.</li>
+  <li>The drive lane check: the gate must reach every bin and garage pad (reuses the engine's reachability check, item 156).</li>
+  <li>The layout is saved per character, and the level 1 default layout is set in the editor.</li>
+  <li>One expansion plot to buy.</li>
+ </ol>
+ <p class="sub">Later: more plots, shredder and auto sorter, decorations. Never: hand-built walls or roofs.</p>
+</section>
+
+<!-- 11 JOINTS -->
+<section>
+ <h2><span class="n">10</span>Joints: one library to break and to build <span class="tag">Agreed · Kees 19:22</span></h2>
+ <p class="sub">Every building is pieces tied together by joints. The way a joint is tied is the way it's untied, and each kind has its own motion and its own best tool, so every tool has a situation where it shines.</p>
+ <table class="joints">
+  <tr><th>Joint</th><th>Kind</th><th>Undo motion</th><th>Best tool</th><th>Tie motion (construction)</th></tr>
+  <tr><td>Nail</td><td>point</td><td>pull</td><td>claw hammer</td><td>hammer in</td></tr>
+  <tr><td>Screw</td><td>point</td><td>twist</td><td>impact driver</td><td>twist in</td></tr>
+  <tr><td>Bracket</td><td>point</td><td>pry</td><td>crowbar</td><td>screw on</td></tr>
+  <tr><td>Rebar (in concrete)</td><td>point</td><td>cut</td><td>grinder</td><td>pour around</td></tr>
+  <tr><td>Plaster, glue, mortar</td><td>surface</td><td>pry or smash</td><td>crowbar, hammers</td><td>spread</td></tr>
+ </table>
+ <div class="callout" style="margin-top:10px"><b>How it works.</b> A joint adds strength to the bond between two pieces. It lets go when it's overloaded (a hit, the meteorite, too much weight), or when its undo motion is done with the right tool. Joint types are data, edited in the editor: name, model, strength, motion, tool. Houses and sheds place joints the way builders do (nails every 60 cm on the studs, plaster between board and stud), so they hold themselves up with no extra "sturdiness".</div>
+ <div class="callout" style="margin-top:10px"><b>Later DLC: construction.</b> The same library run the other way: tie pieces together with the tie motion and build houses. The base game is about destruction; the construction game comes after.</div>
+</section>
+
+<footer>Draft from Kees's notes, 6 Dec 2026. Proposals marked; nothing is final.</footer>
+</div>
+
+<script>
+(function(){
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
+var fmt=function(n){return n.toLocaleString('en-US');};
+
+/* ---- XP chart ---- */
+function xp(n){return n<=50?Math.floor(50*Math.pow(n,1.5)):17677;}
+var W=720,H=340,L=64,R=20,T=24,B=48,YM=20000;
+var pw=W-L-R,ph=H-T-B;
+var X=function(n){return L+(n-1)/99*pw;}, Y=function(v){return T+ph-v/YM*ph;};
+var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="XP needed per level, rising until level 50 then flat at 17,677">';
+s+='<rect x="'+X(30)+'" y="'+T+'" width="'+(X(40)-X(30))+'" height="'+ph+'" fill="#9b5de5" opacity=".18"/>';
+s+='<text x="'+(X(35))+'" y="'+(T+14)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#9b5de5">POWER UNLOCK</text>';
+s+='<text x="'+(X(35))+'" y="'+(T+27)+'" text-anchor="middle" font-size="10" class="t-muted">lvl 30-40, gated by the stone</text>';
+[0,5000,10000,15000,20000].forEach(function(v){
+ s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/>';
+ s+='<text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" class="t-muted">'+fmt(v)+'</text>';
+});
+[1,10,20,30,40,50,60,70,80,90,100].forEach(function(n){
+ s+='<text x="'+X(n)+'" y="'+(H-B+16)+'" text-anchor="middle" font-size="11" class="t-muted">'+n+'</text>';
+});
+s+='<text x="'+(L+pw/2)+'" y="'+(H-8)+'" text-anchor="middle" font-size="12" font-weight="600" class="t-ink">Level</text>';
+s+='<text transform="translate(14 '+(T+ph/2)+') rotate(-90)" text-anchor="middle" font-size="12" font-weight="600" class="t-ink">XP to reach next level</text>';
+var up='',pts=[];for(var n=1;n<=100;n++)pts.push(X(n).toFixed(1)+','+Y(xp(n)).toFixed(1));
+s+='<polyline points="'+pts.slice(0,50).join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round"/>';
+s+='<polyline points="'+pts.slice(49).join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-dasharray="7 5"/>';
+s+='<line x1="'+X(50)+'" x2="'+X(50)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--ink)" stroke-dasharray="3 4" opacity=".6"/>';
+s+='<circle cx="'+X(50)+'" cy="'+Y(17677)+'" r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>';
+s+='<text x="'+(X(50)+10)+'" y="'+(Y(17677)-26)+'" font-size="12" font-weight="700" class="t-ink">Lvl 50: cap, no endless grind</text>';
+s+='<text x="'+(X(50)+10)+'" y="'+(Y(17677)-11)+'" font-size="11" class="t-muted">17,677 XP, then flat forever</text>';
+[[10,'#'],[25],[40]].forEach(function(a){var n=a[0];
+ s+='<circle cx="'+X(n)+'" cy="'+Y(xp(n))+'" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.5"/>';
+ s+='<text x="'+(X(n)-6)+'" y="'+(Y(xp(n))-9)+'" text-anchor="end" font-size="11" font-weight="600" class="t-ink">L'+n+': '+fmt(xp(n))+'</text>';
+});
+s+='<text x="'+X(80)+'" y="'+(Y(17677)+22)+'" text-anchor="middle" font-size="11" class="t-muted">same cost every level</text>';
+s+='</svg>';
+document.getElementById('chart').innerHTML=s;
+var cum=0;for(var i=1;i<=50;i++)cum+=xp(i);
+var st=[[fmt(xp(10)),'XP at level 10'],[fmt(xp(30)),'XP at level 30'],[fmt(17677),'XP, every level from 50 on'],[fmt(cum),'cumulative XP to reach level 50']];
+document.getElementById('stats').innerHTML=st.map(function(a){return '<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>';}).join('');
+document.querySelector('.stats').insertAdjacentHTML('afterend','<p class="sub" style="margin:10px 0 0">Formula: xpForLevel(n) = floor(50 &times; n<sup>1.5</sup>) up to 50; after that always xpForLevel(50). Level 100 costs only about 50 levels x 17,677 more XP than level 50.</p>');
+
+/* ---- tools ---- */
+var G=[
+ {n:'BASIC TOOLS',d:'by hand',c:'--basic',t:[
+  ['Hammer to claw',[0,10,25,60],'Woodwork, then nails','start',[['Basic hammer','Smash wood; nails stay in'],['Claw hammer','Pull nails, hold to charge'],['Claw Lv2','Charge 2x faster'],['Claw Lv3','One click per nail']]],
+  ['Magnet',[0,15,40],'Catches fallen nails and metal','passive',[['Magnet','5 kg, small radius'],['Strong magnet','8 kg, wider radius'],['Big magnet','12 kg, empties itself at the skip']]],
+  ['Site vacuum',[40,20,50],'Splinters and dust','',[['Vacuum','Visible vortex, 10 kg bag'],['Long nozzle','Reaches further, 20 kg'],['Big bag','30 kg bag']]],
+  ['Crowbar',[30,20,50],'Pry whole boards, doors, frames, sheets off','',[['Crowbar','Pries a whole plank, nails and all'],['Long bar','Doors and window frames'],['Pro bar','Floorboards and big sheets pop in one pull']]],
+  ['Sledgehammer',[80,40,100],'Brick and block walls','',[['Sledge','Slow heavy swing'],['Power hit','Charged hit breaks a block at once'],['Wide head','Bigger hit area']]]
+ ]},
+ {n:'POWER TOOLS',d:'own tree',c:'--modern',t:[
+  ['Impact driver',[120,60,150],'Screws out, roofs apart','',[['Driver','One screw at a time'],['Torque+','2x faster'],['Auto-feed','Whole panel at once']]],
+  ['Angle grinder',[250,120,300],'Steel beams, lintels, pipes','',[['Grinder','Thin steel, slow'],['Bigger disc','Thicker steel'],['Pro disc','Beams in one pass']]],
+  ['Floor breaker',[500,250,600],'Concrete floors and slabs, on the ground','',[['Breaker','Strong kick'],['Damped','Less kick, faster'],['Pro','Wide strip per pass']]],
+  ['Hand jackhammer',[350,180,450],'Walls and columns, held like a gun','',[['Jackhammer','Short bursts'],['Steady','Longer bursts'],['Pro','Bigger chunks']]]
+ ]},
+ {n:'VEHICLES',d:'called from the computer, driven and steered',c:'--v',t:[
+  ['Boom lift',[800,300,800],'Reach roofs and upper floors','',[['Boom lift','Basket up and down'],['Long boom','Higher, further out'],['Swing arm','Rotates and reaches round corners']]],
+  ['Road roller',[2000,800,2000],'Flatten a wooden house','',[['Roller','Crushes sheds and walls'],['Heavy drum','Whole wooden house'],['Vibro drum','Shakes brick apart too']]],
+  ['Skid loader',[1500,600,1500],'Shove rubble to the skip','',[['Loader','Small bucket'],['Big bucket','More per trip'],['Tipper','Dumps straight in the skip']]],
+  ['Excavator',[3000,1200,3000],'Tear a house down; arm you steer','',[['Excavator','Bucket arm'],['Drill head','Breaks concrete'],['Shear head','Cuts steel too']]]
+ ]},
+ {n:'SUPER TOOLS',d:'after the stone',c:'--t',t:[
+  ['Stone hammer',[5000,2500,6000],'Walls fall in one hit','',[['Stone hammer','Shock ring'],['Charged','Ring spreads further'],['Quake','Whole room shakes apart']]],
+  ['Gravity glove',[6000,3000,7000],'Pull a wall off its frame','',[['Glove','Pulls one panel'],['Strong pull','Pulls a wall'],['Fling','Throws it to the skip']]]
+ ]}
+];
+var out='';
+G.forEach(function(g){
+ out+='<div class="group" style="--gc:var('+g.c+')"><div class="ghead"><span class="dot" style="background:var(--gc)"></span><h3>'+g.n+'</h3><span class="d">'+g.d+'</span></div><div class="tree"><div class="tgrid">';
+ g.t.forEach(function(t){
+  var tag=t[3]?'<span class="pill">'+t[3]+'</span>':'';
+  out+='<div class="tool"><h4><span>'+t[0]+tag+'</span><em>'+(t[1][0]?'$'+fmt(t[1][0]):'start')+'</em></h4><div class="purpose">'+t[2]+'</div><div class="lv">';
+  t[4].forEach(function(lv,i){
+   var c=t[1][i];
+   out+='<div class="lvr"><i>'+(i+1)+'</i><div class="w"><b>'+lv[0]+'</b>'+lv[1]+'</div><span class="c'+(c?'':' free')+'">'+(c?(i?'+ $':'$')+fmt(c):'start')+'</span></div>';
+  });
+  out+='</div></div>';
+ });
+ out+='</div></div></div>';
+});
+document.getElementById('tools').innerHTML=out;
+
+/* ---- superpowers ---- */
+var S=[
+ {n:'SPIRIT',p:'Own tool: the spirit itself, running several tools at once.',c:'#9b5de5',nodes:['Spirit appears','Wields 3 tools','Wields 10 tools'],br:['Roller drop','10 drills']},
+ {n:'SUPER STRENGTH',p:'Own tool: power fists. Fast punches, or charge one giant impact.',c:'#e0561f',nodes:['Power fist','Cracks walls','Blows walls apart'],br:['Power landing','Throw cars']},
+ {n:'TELEKINESIS',p:'Own tool: an energy blade (generic name). Steer it, throw it, cut steel like butter.',c:'#2aa6a0',nodes:['Lift debris','Carry a pile','Throw to the skip'],br:['Mind bomb','Auto-sort to skip']}
+];
+var so='';
+S.forEach(function(t){
+ var v='<svg viewBox="0 0 280 372" role="img" aria-label="'+t.n+' tree">';
+ var xs=[140,140,140],ys=[40,125,210];
+ var all=[[140,40],[140,125],[140,210],[70,295],[210,295]];
+ var lines=[[0,1],[1,2],[2,3],[2,4]];
+ lines.forEach(function(l){var a=all[l[0]],b=all[l[1]];v+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+t.c+'" stroke-width="4" opacity=".6"/>';});
+ var lab=t.nodes.concat(t.br);
+ all.forEach(function(p,i){
+  var br=i>=3;
+  v+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i==0?24:21)+'" fill="'+t.c+'" stroke="var(--card)" stroke-width="3"/>';
+  v+='<text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">'+(i<3?i+1:(i==3?'4a':'4b'))+'</text>';
+  var tx=p[0],ty=p[1]+(i==0?42:38),anchor='middle';
+  if(i<3){tx=p[0]+34;ty=p[1]+5;anchor='start';}
+  v+='<text x="'+tx+'" y="'+ty+'" text-anchor="'+anchor+'" font-size="12.5" font-weight="600" class="t-ink">'+lab[i]+'</text>';
+ });
+ v+='<text x="140" y="364" text-anchor="middle" font-size="10" class="t-muted">choose one or both at the fork</text>';
+ v+='</svg>';
+ so+='<div class="card"><h3><span style="width:12px;height:12px;border-radius:50%;background:'+t.c+'"></span>'+t.n+'</h3><p>'+t.p+'</p>'+v+'</div>';
+});
+document.getElementById('supers').innerHTML=so;
+
+/* ---- loop ---- */
+var labels=['Take a job','Break','Haul to skip','Paid + XP','Shop / upgrade','Bigger jobs'];
+var cx=260,cy=215,r=140,v='<svg viewBox="0 0 520 440" role="img" aria-label="Game loop"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>';
+v+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/>';
+var ang=function(i){return (-90+i*60)*Math.PI/180;};
+for(var i=0;i<6;i++){
+ var a1=ang(i)+0.34,a2=ang(i+1)-0.34;
+ var x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+ v+='<path d="M'+x1.toFixed(1)+' '+y1.toFixed(1)+' A'+r+' '+r+' 0 0 1 '+x2.toFixed(1)+' '+y2.toFixed(1)+'" fill="none" stroke="var(--accent)" stroke-width="4" marker-end="url(#ah)"/>';
+}
+for(var i=0;i<6;i++){
+ var x=cx+r*Math.cos(ang(i)),y=cy+r*Math.sin(ang(i));
+ v+='<g><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="30" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/><text x="'+x.toFixed(1)+'" y="'+(y+6).toFixed(1)+'" text-anchor="middle" font-size="18" font-weight="800" fill="var(--accent)">'+(i+1)+'</text></g>';
+ var lx=cx+(r+48)*Math.cos(ang(i)),ly=cy+(r+48)*Math.sin(ang(i));
+ var an=Math.abs(Math.cos(ang(i)))<.1?'middle':(Math.cos(ang(i))>0?'start':'end');
+ if(i==0){ly=cy-r-42;lx=cx;} if(i==3){ly=cy+r+50;lx=cx;}
+ if(i==0||i==3){an='middle';}
+ else{lx=cx+(r+38)*Math.cos(ang(i));}
+ v+='<text x="'+lx.toFixed(1)+'" y="'+(ly+4).toFixed(1)+'" text-anchor="'+an+'" font-size="13.5" font-weight="700" class="t-ink">'+labels[i]+'</text>';
+}
+v+='<text x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle" font-size="15" font-weight="800" fill="var(--accent)">DEMOLISH</text><text x="'+cx+'" y="'+(cy+16)+'" text-anchor="middle" font-size="12" class="t-muted">repeat, bigger</text></svg>';
+document.getElementById('loop').innerHTML=v;
+})();
+</script>
+</body>
+</html>
