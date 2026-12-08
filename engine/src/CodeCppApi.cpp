@@ -10264,6 +10264,7 @@ constexpr ApiEntry kEntries[] = {
     { "ref", "virtual TextureRef ref() const", "The reference to the texture.", "khy/rhi/Device.h" },
     { "Refill", "khy::dep::FixKind::Refill", "the item comes back", "khy/DepLayout.h" },
     { "Refill", "khy::rulebook::ThingKind::Refill", "One of khy::rulebook::ThingKind: What a thing placed in a map is: a key, a pickup, a refill and so on.", "khy/RuleBook.h" },
+    { "refineForIntegratedGpu", "TargetChoice refineForIntegratedGpu(const TargetChoice& choice, bool integrated, const std::string& deviceName)", "Once the Vulkan device is known: an automatic \"desktop\" or \"desktop-low\" choice on an integrated GPU (Vulkan's device type, or an Intel name) becomes \"integr...", "khy/HardwareTarget.h" },
     { "refineForSoftwareGpu", "TargetChoice refineForSoftwareGpu(const TargetChoice& choice, bool softwareRasterizer, const std::string& deviceName)", "Once the Vulkan device is known: when it is a CPU (Mesa lavapipe, on a graphics chip without a Vulkan driver), an automatic \"desktop\" or \"desktop-low\" choice...", "khy/HardwareTarget.h" },
     { "RefitBvh", "struct khy::RefitBvh", "Triangles that move (a skinned character): a binary BVH built once from one pose, whose boxes the GPU refits every frame from the vertices as they are then (...", "khy/SoftwareBvh.h" },
     { "refitBvh", "void refitBvh(RefitBvh& bvh, const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices)", "New boxes for the vertices now at `positions` (same count): the CPU twin of sw_refit.comp.", "khy/SoftwareBvh.h" },

@@ -459,7 +459,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 137
+       "line": 24
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -6253,7 +6253,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 488
+       "line": 505
       }
      ]
     },
@@ -6460,7 +6460,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 496
+       "line": 513
       }
      ]
     },
@@ -6534,7 +6534,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 497
+       "line": 514
       }
      ]
     }
@@ -7610,7 +7610,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 147
+       "line": 164
       }
      ]
     },
@@ -7706,7 +7706,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 23
+       "line": 28
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -10854,7 +10854,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 336
+       "line": 353
       }
      ]
     },
@@ -34804,7 +34804,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 368
+       "line": 385
       }
      ]
     },
@@ -35658,7 +35658,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 365
+       "line": 382
       }
      ]
     },
@@ -35700,7 +35700,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 375
+       "line": 392
       }
      ]
     },
@@ -35756,7 +35756,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 376
+       "line": 393
       },
       {
        "path": "games/kreative_destruction/tests/screw_driver.lua",
@@ -36267,7 +36267,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 396
+       "line": 413
       }
      ]
     },
@@ -40507,7 +40507,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 209
+       "line": 226
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -40859,7 +40859,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 206
+       "line": 223
       }
      ]
     },
@@ -40894,7 +40894,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 413
+       "line": 430
       },
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
@@ -40964,7 +40964,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 260
+       "line": 277
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -41067,7 +41067,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 240
+       "line": 257
       }
      ]
     },
@@ -41212,7 +41212,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 72
+       "line": 89
       }
      ]
     },
@@ -41595,7 +41595,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 413
+       "line": 430
       }
      ]
     },
@@ -41664,7 +41664,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 207
+       "line": 224
       }
      ]
     },
@@ -41882,7 +41882,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 51
+       "line": 67
       }
      ]
     },
@@ -41909,7 +41909,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 401
+       "line": 418
       }
      ]
     },
@@ -43131,7 +43131,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 483
+       "line": 500
       }
      ]
     },
@@ -46824,7 +46824,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 443
+       "line": 460
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -47116,7 +47116,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 441
+       "line": 458
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -49329,7 +49329,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 282
+       "line": 299
       }
      ]
     },
@@ -49381,7 +49381,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 411
+       "line": 428
       }
      ]
     },
@@ -49495,7 +49495,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 242
+       "line": 259
       }
      ]
     },
@@ -50972,7 +50972,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 537
+       "line": 554
       }
      ]
     },
@@ -51193,7 +51193,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 547
+       "line": 564
       }
      ]
     },
@@ -51543,7 +51543,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 501
+       "line": 518
       }
      ]
     },

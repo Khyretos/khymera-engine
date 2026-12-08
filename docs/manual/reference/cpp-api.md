@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**611 headers, 12975 public declarations, 12969 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**611 headers, 12976 public declarations, 12970 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -176,7 +176,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `HandheldFit.h` | Where a hand holds a model it was never told about: a gun's grip and muzzle, a breaker's handles and chisel tip, measured from the mesh's o… | 6 | 6 |
 | `Haptics.h` | Haptics (ENG-F48, docs/INPUT.md "Haptics"): what each player's controller feels, mixed from many sources at once. | 13 | 13 |
 | `HardwareCheck.h` | Checks a game's developer-declared requirements (game.json's "requirements" section — see GameManifest.h) against the ACTUAL running hardwa… | 2 | 2 |
-| `HardwareTarget.h` | Hardware targets (docs/PLATFORMS.md): a named device class with the settings a game should START on there. | 10 | 10 |
+| `HardwareTarget.h` | Hardware targets (docs/PLATFORMS.md): a named device class with the settings a game should START on there. | 11 | 11 |
 | `Hash.h` | hash64: a fast 64-bit hash of bytes, the same on every platform the engine runs on (all little-endian). | 2 | 2 |
 | `Hearing.h` | Credit: see khy/ai/Perception.h. | 24 | 24 |
 | `HeldKeys.h` | Which keys are held, from the key events themselves. | 5 | 5 |
