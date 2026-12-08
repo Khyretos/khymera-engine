@@ -253,7 +253,7 @@ if mode == "shopbuy" then
       print("proof shopbuy: menu open")
     end
     local now = string.format("pad worth %d, building %s", shared.cb.padValue(me.team), tostring(shared.cb.building(me.team)))
-    if now ~= was then was = now; print(string.format("proof shopbuy: %.2f s (frame %d): %s", khy.time() - t0, khy.frame and khy.frame() or -1, now)) end
+    if now ~= was then was = now; print(string.format("proof shopbuy: %.2f s: %s", khy.time() - t0, now)) end
   end)
   print("zz_proof.lua: shopbuy proof")
   return
