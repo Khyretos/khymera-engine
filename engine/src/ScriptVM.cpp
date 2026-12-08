@@ -329,8 +329,28 @@ int tracebackOf(lua_State* L) {
     luaL_traceback(L, lua_tothread(L, 1), lua_tostring(L, 2), 0);
     return 1;
 }
+// G376: engine call timing (ScriptVM::timeEngineCalls). Scripts run on one thread.
+bool g_timeCalls = false;
+std::vector<double> g_childSeconds; // per open timed call: time spent in engine calls inside it
 int trampoline(lua_State* L) {
     auto* fn = static_cast<ScriptVM::Fn*>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!g_timeCalls) return (*fn)(L);
+    auto* seconds = static_cast<double*>(lua_touserdata(L, lua_upvalueindex(2)));
+    auto* calls = static_cast<uint64_t*>(lua_touserdata(L, lua_upvalueindex(3)));
+    // determinism: ok (start-up profiling only, never feeds game state)
+    struct Timer {
+        double* seconds;
+        uint64_t* calls;
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+        Timer(double* s, uint64_t* c) : seconds(s), calls(c) { g_childSeconds.push_back(0.0); }
+        ~Timer() { // also on a Lua error thrown through here
+            const double all = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+            *seconds += all - g_childSeconds.back();
+            ++*calls;
+            g_childSeconds.pop_back();
+            if (!g_childSeconds.empty()) g_childSeconds.back() += all;
+        }
+    } timer(seconds, calls);
     return (*fn)(L);
 }
 
@@ -1077,6 +1097,26 @@ void ScriptVM::registerFunction(const ApiFunction& api, Fn fn) {
     m_apiFunctions.push_back(api);
 }
 
+void ScriptVM::timeEngineCalls(bool on) {
+    g_timeCalls = on;
+    if (!on) g_childSeconds.clear();
+}
+
+std::vector<ScriptVM::CallTime> ScriptVM::engineCallTimes() const {
+    std::map<std::string, CallTime> byName; // a function registered again keeps one row
+    for (const Function& f : m_functions) {
+        if (f.calls == 0) continue;
+        CallTime& t = byName[f.name];
+        t.name = f.name;
+        t.seconds += f.seconds;
+        t.calls += f.calls;
+    }
+    std::vector<CallTime> out;
+    for (auto& [name, t] : byName) out.push_back(std::move(t));
+    std::sort(out.begin(), out.end(), [](const CallTime& a, const CallTime& b) { return a.seconds > b.seconds; });
+    return out;
+}
+
 void ScriptVM::describeEvent(const ApiEvent& event) {
     std::erase_if(m_apiEvents, [&](const ApiEvent& e) { return e.name == event.name; });
     m_apiEvents.push_back(event);
@@ -1084,7 +1124,7 @@ void ScriptVM::describeEvent(const ApiEvent& event) {
 
 void ScriptVM::registerFunction(const std::string& table, const std::string& name, Fn fn) {
     if (!m_L) return;
-    m_functions.push_back(std::move(fn));
+    m_functions.push_back({std::move(fn), table + "." + name});
     lua_getglobal(m_L, table.c_str());
     if (!lua_istable(m_L, -1)) {
         lua_pop(m_L, 1);
@@ -1092,8 +1132,11 @@ void ScriptVM::registerFunction(const std::string& table, const std::string& nam
         lua_pushvalue(m_L, -1);
         lua_setglobal(m_L, table.c_str());
     }
-    lua_pushlightuserdata(m_L, &m_functions.back());
-    lua_pushcclosure(m_L, trampoline, 1);
+    Function& f = m_functions.back();
+    lua_pushlightuserdata(m_L, &f.fn);
+    lua_pushlightuserdata(m_L, &f.seconds);
+    lua_pushlightuserdata(m_L, &f.calls);
+    lua_pushcclosure(m_L, trampoline, 3);
     lua_setfield(m_L, -2, name.c_str());
     lua_pop(m_L, 1);
 }

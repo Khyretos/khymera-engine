@@ -780,7 +780,9 @@ double g_startLoadFramesMs = 0.0, g_startRunMs = 0.0;
 void ScriptModule::afterInit(Application& /*app*/) {
     noteDataFiles();
     const auto started = std::chrono::steady_clock::now();
+    if (m_vm) m_vm->timeEngineCalls(true);
     scanFolder(false);
+    if (m_vm) m_vm->timeEngineCalls(false);
     log::get(name())->info("{} script(s) from '{}'", m_files.size(), m_dir);
     // G376: which scripts the start waits on (each one's own code plus the engine calls it makes while loading).
     if (m_vm) {
@@ -796,6 +798,14 @@ void ScriptModule::afterInit(Application& /*app*/) {
         log::get(name())->info("scripts started in {:.0f} ms: running files {:.0f} ({:.0f} counted per script), load screen frames {:.0f}, "
                                "the rest {:.0f}; slowest (ms): {}",
                                ms, g_startRunMs, sum * 1000.0, g_startLoadFramesMs, ms - g_startRunMs - g_startLoadFramesMs, top);
+        // ...and which engine calls inside those scripts the time goes to.
+        std::string calls;
+        double callSum = 0.0;
+        const auto callTimes = m_vm->engineCallTimes();
+        for (const auto& t : callTimes) callSum += t.seconds;
+        for (size_t i = 0; i < callTimes.size() && i < 12; ++i)
+            calls += fmt::format("{}{} {:.0f} ({}x)", i ? ", " : "", callTimes[i].name, callTimes[i].seconds * 1000.0, callTimes[i].calls);
+        log::get(name())->info("scripts started: engine calls took {:.0f} ms; slowest (ms): {}", callSum * 1000.0, calls);
     }
 }
 

@@ -189,6 +189,16 @@ public:
     double cpuSeconds(const std::string& source) const;
     // cpuSeconds for every script, by source.
     const std::map<std::string, double>& cpuTimes() const { return m_cpuSeconds; }
+    // G376: while on, every engine call made from Lua ("terrain.scatter") adds its own
+    // wall time (engine calls made inside it taken out) to that call's total.
+    void timeEngineCalls(bool on);
+    struct CallTime {
+        std::string name; // "table.name"
+        double seconds = 0.0;
+        uint64_t calls = 0;
+    };
+    // The timed engine calls, slowest first.
+    std::vector<CallTime> engineCallTimes() const;
 
     // Callbacks kept by bindings (ui.onClick, ...): ref() keeps the value at
     // `index` alive and returns a handle (0 for nil), unref() lets it go.
@@ -305,7 +315,13 @@ private:
     std::map<std::string, uint32_t> m_profileIds; // the Profiler zone of each script ("lua script: <file>"), made when a capture first sees it
     std::vector<std::string> m_stopped;
     std::vector<Error> m_errors;
-    std::deque<Fn> m_functions; // stable addresses: Lua holds pointers to these
+    struct Function {
+        Fn fn;
+        std::string name; // "table.name"
+        double seconds = 0.0; // timed while timeEngineCalls is on
+        uint64_t calls = 0;
+    };
+    std::deque<Function> m_functions; // stable addresses: Lua holds pointers to these
     std::vector<ApiFunction> m_apiFunctions;
     std::vector<ApiEvent> m_apiEvents;
     int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1, m_runOfRef = -1;
