@@ -459,7 +459,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 130
+       "line": 137
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -6253,7 +6253,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 481
+       "line": 488
       }
      ]
     },
@@ -6460,7 +6460,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 489
+       "line": 496
       }
      ]
     },
@@ -6534,7 +6534,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 490
+       "line": 497
       }
      ]
     }
@@ -7610,7 +7610,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 140
+       "line": 147
       }
      ]
     },
@@ -7703,6 +7703,10 @@
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
        "line": 327
+      },
+      {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 23
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -10850,7 +10854,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 329
+       "line": 336
       }
      ]
     },
@@ -34739,7 +34743,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 361
+       "line": 368
       }
      ]
     },
@@ -35593,7 +35597,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 358
+       "line": 365
       }
      ]
     },
@@ -35635,7 +35639,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 368
+       "line": 375
       }
      ]
     },
@@ -35691,7 +35695,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 369
+       "line": 376
       },
       {
        "path": "games/kreative_destruction/tests/screw_driver.lua",
@@ -36202,7 +36206,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 389
+       "line": 396
       }
      ]
     },
@@ -40418,7 +40422,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1162"
+      "engine/src/ScriptTerrain.cpp:1169"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -40442,7 +40446,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 202
+       "line": 209
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -40473,7 +40477,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1272"
+      "engine/src/ScriptTerrain.cpp:1279"
      ],
      "stability": "experimental"
     },
@@ -40494,7 +40498,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1362"
+      "engine/src/ScriptTerrain.cpp:1369"
      ],
      "stability": "experimental",
      "examples": [
@@ -40527,7 +40531,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1340"
+      "engine/src/ScriptTerrain.cpp:1347"
      ],
      "stability": "experimental",
      "examples": [
@@ -40554,7 +40558,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1326"
+      "engine/src/ScriptTerrain.cpp:1333"
      ],
      "stability": "experimental",
      "examples": [
@@ -40703,7 +40707,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:827"
+      "engine/src/ScriptTerrain.cpp:834"
      ],
      "stability": "stable",
      "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
@@ -40775,7 +40779,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1120"
+      "engine/src/ScriptTerrain.cpp:1127"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -40794,7 +40798,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 199
+       "line": 206
       }
      ]
     },
@@ -40815,7 +40819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1043"
+      "engine/src/ScriptTerrain.cpp:1050"
      ],
      "stability": "stable",
      "examples": [
@@ -40829,7 +40833,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 406
+       "line": 413
       },
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
@@ -40871,7 +40875,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1220"
+      "engine/src/ScriptTerrain.cpp:1227"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -40899,7 +40903,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 253
+       "line": 260
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -40983,7 +40987,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1473"
+      "engine/src/ScriptTerrain.cpp:1480"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -41002,7 +41006,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 233
+       "line": 240
       }
      ]
     },
@@ -41048,7 +41052,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1536"
+      "engine/src/ScriptTerrain.cpp:1543"
      ],
      "stability": "stable"
     },
@@ -41075,7 +41079,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1103"
+      "engine/src/ScriptTerrain.cpp:1110"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -41117,7 +41121,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1068"
+      "engine/src/ScriptTerrain.cpp:1075"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -41147,7 +41151,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 65
+       "line": 72
       }
      ]
     },
@@ -41186,7 +41190,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1405"
+      "engine/src/ScriptTerrain.cpp:1412"
      ],
      "stability": "stable",
      "errors": [
@@ -41212,7 +41216,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1048"
+      "engine/src/ScriptTerrain.cpp:1055"
      ],
      "stability": "stable",
      "errors": [
@@ -41248,7 +41252,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1417"
+      "engine/src/ScriptTerrain.cpp:1424"
      ],
      "stability": "stable",
      "errors": [
@@ -41277,7 +41281,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1237"
+      "engine/src/ScriptTerrain.cpp:1244"
      ],
      "stability": "stable",
      "errors": [
@@ -41302,7 +41306,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1248"
+      "engine/src/ScriptTerrain.cpp:1255"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -41334,7 +41338,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1208"
+      "engine/src/ScriptTerrain.cpp:1215"
      ],
      "stability": "stable",
      "errors": [
@@ -41372,7 +41376,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1086"
+      "engine/src/ScriptTerrain.cpp:1093"
      ],
      "stability": "stable",
      "errors": [
@@ -41418,7 +41422,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1227"
+      "engine/src/ScriptTerrain.cpp:1234"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -41481,7 +41485,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1203"
+      "engine/src/ScriptTerrain.cpp:1210"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -41516,7 +41520,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1546"
+      "engine/src/ScriptTerrain.cpp:1553"
      ],
      "stability": "stable",
      "errors": [
@@ -41530,7 +41534,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 406
+       "line": 413
       }
      ]
     },
@@ -41585,7 +41589,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1139"
+      "engine/src/ScriptTerrain.cpp:1146"
      ],
      "stability": "stable",
      "errors": [
@@ -41599,7 +41603,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 200
+       "line": 207
       }
      ]
     },
@@ -41631,7 +41635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:933"
+      "engine/src/ScriptTerrain.cpp:940"
      ],
      "stability": "stable",
      "errors": [
@@ -41785,7 +41789,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1424"
+      "engine/src/ScriptTerrain.cpp:1431"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -41817,7 +41821,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 44
+       "line": 51
       }
      ]
     },
@@ -41838,13 +41842,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1542"
+      "engine/src/ScriptTerrain.cpp:1549"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 394
+       "line": 401
       }
      ]
     },
@@ -41877,7 +41881,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1097"
+      "engine/src/ScriptTerrain.cpp:1104"
      ],
      "stability": "stable",
      "errors": [
@@ -41912,7 +41916,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1214"
+      "engine/src/ScriptTerrain.cpp:1221"
      ],
      "stability": "stable",
      "errors": [
@@ -42053,7 +42057,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:957"
+      "engine/src/ScriptTerrain.cpp:964"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
@@ -42081,7 +42085,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1016"
+      "engine/src/ScriptTerrain.cpp:1023"
      ],
      "stability": "stable",
      "examples": [
@@ -42102,7 +42106,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1039"
+      "engine/src/ScriptTerrain.cpp:1046"
      ],
      "stability": "stable"
     },
@@ -42228,7 +42232,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1439"
+      "engine/src/ScriptTerrain.cpp:1446"
      ],
      "stability": "stable",
      "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
@@ -42250,7 +42254,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1523"
+      "engine/src/ScriptTerrain.cpp:1530"
      ],
      "stability": "stable",
      "errors": [
@@ -42276,7 +42280,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1375"
+      "engine/src/ScriptTerrain.cpp:1382"
      ],
      "stability": "stable"
     }
@@ -43066,7 +43070,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 476
+       "line": 483
       }
      ]
     },
@@ -46759,7 +46763,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 436
+       "line": 443
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -47051,7 +47055,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 434
+       "line": 441
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -49264,7 +49268,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 275
+       "line": 282
       }
      ]
     },
@@ -49316,7 +49320,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 404
+       "line": 411
       }
      ]
     },
@@ -49430,7 +49434,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 235
+       "line": 242
       }
      ]
     },
@@ -50907,7 +50911,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 530
+       "line": 537
       }
      ]
     },
@@ -51128,7 +51132,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 540
+       "line": 547
       }
      ]
     },
@@ -51478,7 +51482,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 494
+       "line": 501
       }
      ]
     },

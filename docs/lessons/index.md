@@ -207,7 +207,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [On stairs the body's momentum calls the step, and the landing is chosen once at lift-off](animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md) | method | 122 | Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
-### camera (13)
+### camera (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -218,6 +218,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
 | [First person eyes sit over the chest front and lean out only past -54](camera/first-person-eyes-sit-over-the-chest-front.md) | fix | 229, 225, 224 | Task 229b: looking down at -60 in Chaos Buddies (MVP13/14) and Kreative Destruction (M8) showed only the hands, no body or legs. Moving the eyes back (CB) put the camera in the chest; moving them forward (KD M9) put the feet behind the view's lower edge at -60. |
 | [A tour's throw: turn to the target, film it over the shoulder, arm the targets](camera/frame-a-throw-over-the-shoulder.md) | fix | 122h | The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune. |
+| [Land past 100 m was cut off, so rocks floated](camera/land-past-100-m-was-cut-off.md) | fix | 401 | Biomes showed rocks floating over a ridge and oaks that were only leaf clumps without trunks. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
 | [Props put on the see-through layer vanished](camera/props-on-a-see-through-layer-vanished.md) | fix | 416 | Chaos Buddies spawned its props and crates with models.spawn{layers = Walls} so the camera would fade them; they were then not drawn at all, anywhere in view. |
 | [The follow camera's height rides a gimbal: steps are one smooth rise](camera/the-camera-height-rides-a-gimbal.md) | fix | 243 | Kees 2026-11-30: gimbal the camera, smooth out the camera following the character on stairs. The capsule climbs a flight in bursts (a step-up is 5-8 cm in one frame), and the camera followed the height as fast as the walk, so the view bobbed once a step. |

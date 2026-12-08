@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 13
+   "count": 14
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 537,
+ "count": 538,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -944,6 +944,9 @@
   "243": [
    "camera/the-camera-height-rides-a-gimbal",
    "physics/a-step-up-keeps-the-walking-speed"
+  ],
+  "401": [
+   "camera/land-past-100-m-was-cut-off"
   ],
   "416": [
    "camera/props-on-a-see-through-layer-vanished"
@@ -5559,6 +5562,42 @@
    ],
    "path": "camera/free-camera-flies-like-a-drone.md",
    "words": 127
+  },
+  {
+   "id": "camera/land-past-100-m-was-cut-off",
+   "title": "Land past 100 m was cut off, so rocks floated",
+   "area": "camera",
+   "kind": "fix",
+   "status": "merged",
+   "date": "2026-12-08",
+   "tasks": [
+    "401"
+   ],
+   "tags": [
+    "biomes",
+    "far-plane",
+    "draw-distance",
+    "floating-rocks",
+    "missing-trunks",
+    "clipping",
+    "terrain"
+   ],
+   "what": "Biomes showed rocks floating over a ridge and oaks that were only leaf clumps without trunks.",
+   "why": "The camera draws 100 m by default and the 240 m land never raised it, so ground and trunks past that were sliced off while the nearer leaves stayed.",
+   "how": "biomes.lua calls camera.range(400) at Init, and the engine warns once when a land is wider than the camera's draw range.",
+   "purpose": "When things float or lose parts far away, try camera.range before suspecting fog, clusters or mesh LOD: none of those changed it.",
+   "settings": [
+    {
+     "name": "camera.range",
+     "does": "How far the camera draws, in metres (default 100; biomes uses 400)"
+    }
+   ],
+   "proof": [
+    "games/biomes/scripts/biomes.lua",
+    "engine/src/ScriptTerrain.cpp"
+   ],
+   "path": "camera/land-past-100-m-was-cut-off.md",
+   "words": 40
   },
   {
    "id": "camera/overview-sets-its-draw-distance",

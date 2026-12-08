@@ -6554,6 +6554,7 @@ constexpr ApiEntry kEntries[] = {
     { "keepFinestAuthoredLods", "size_t keepFinestAuthoredLods(ModelData& model)", "Drops every authored LOD part but the finest of each (finestAuthoredLod). Returns how many parts went.", "khy/ModelAsset.h" },
     { "keepHeldOutOfBody", "bool keepHeldOutOfBody(glm::mat4& held, const WeaponGrip& grip, float bladeRadius, const std::vector<Capsule>& body)", "Turns `held` about its handle until its blade (handle to tip, `bladeRadius` thick) is out of every one of `body`'s capsules (the wielder's own torso, head, l...", "khy/ScriptCombat.h" },
     { "KeepIt", "khy::dep::FixKind::KeepIt", "a \"uses\" edge becomes \"needs\" (the door keeps the key... and opens)", "khy/DepLayout.h" },
+    { "keepMenuAboveHelp", "void keepMenuAboveHelp()", "", "khy/modules/GameShellModule.h" },
     { "keepMenuUnderFpsReadout", "void keepMenuUnderFpsReadout()", "Moves the menu box down under the frame-rate readout while the readout would cover it, back when it goes.", "khy/modules/GameShellModule.h" },
     { "keepOf", "glm::vec2 keepOf(const Instance& inst, glm::vec2 keep) const", "keep.xy for a copy: its LOD keep range, marked when the see-through circle must leave it whole (setSeeThrough).", "khy/modules/ModelModule.h" },
     { "keepOffHead", "static glm::vec3 keepOffHead(const glm::vec3& p, const glm::vec4& sphere, float lift, float length, float s)", "Where a drawn hair's point at s (0 root ..", "khy/HairStrands.h" },
