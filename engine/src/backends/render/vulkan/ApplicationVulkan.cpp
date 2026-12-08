@@ -205,8 +205,11 @@ bool Application::startVulkan(const std::string& title) {
         if (const char* env = dev::env("KHY_LITE_SHADING"); env && *env) lite = env[0] == '1';
         // KHY_SURFACE_DECALS=0/1 overrides the setting, to time it on a phone whose saved settings can't be reached.
         if (const char* env = dev::env("KHY_SURFACE_DECALS"); env && *env) saved.graphics.surfaceDecals = env[0] == '1';
-        rhi::setLiteShadingBits(lite ? liteShadingBits(saved.graphics) : 0u);
-        log::get("Application")->info("Lite shading {} (bits {}; cloud shadows {}, contact shadows {}, ray shadows {})", lite ? "on" : "off", lite ? liteShadingBits(saved.graphics) : 0u, saved.graphics.cloudShadows, saved.graphics.contactShadows, saved.graphics.shadowRays);
+        // KHY_LITE_KEEP=<bits> keeps those parts in the shaders anyway (768: mist and fog grid), to time one part alone.
+        uint32_t liteBits = lite ? liteShadingBits(saved.graphics) : 0u;
+        if (const char* env = dev::env("KHY_LITE_KEEP"); env && *env) liteBits &= ~static_cast<uint32_t>(khy::toInt(env));
+        rhi::setLiteShadingBits(liteBits);
+        log::get("Application")->info("Lite shading {} (bits {}; cloud shadows {}, contact shadows {}, ray shadows {})", lite ? "on" : "off", liteBits, saved.graphics.cloudShadows, saved.graphics.contactShadows, saved.graphics.shadowRays);
         // Keep the frame rate (khy/DynamicResolution.h): the player's setting, or KHY_DYNRES=1 / 0.
         m_dynamicResolution = saved.performance.dynamicResolution;
         if (const char* env = dev::env("KHY_DYNRES"); env && *env) m_dynamicResolution = khy::toInt(env) != 0;
