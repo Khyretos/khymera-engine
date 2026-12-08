@@ -16,6 +16,13 @@
 
 local SIZE, RES = 240, 257
 
+-- The camera draws 100 m by default; the land is 240 m across and the flight skims its far side, so ground and trees past
+-- 100 m were cut off (G401: rocks floated over a ridge whose far side was clipped, oaks lost their trunks). 400 m draws all of it.
+local DRAW_RANGE = 400
+hook.Add("Init", "biomes.range", function()
+  if camera and camera.range then camera.range(DRAW_RANGE) end
+end)
+
 -- A pack's model by name, or nil (once per missing pack, a line in the log).
 local missing = {}
 local function load(pack, name)

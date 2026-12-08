@@ -175,6 +175,7 @@ private:
     std::vector<ScatterGroup> m_groups;
     int m_nextGroup = 1;
     Application* m_app;
+    bool m_rangeWarned = false; // the warning about a land wider than the camera's draw range was logged
     RigidWorld* m_world;
     std::unique_ptr<Terrain> m_terrain;
     uint64_t m_made = 0;

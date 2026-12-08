@@ -10,6 +10,8 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
+#include <regex>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -252,4 +254,18 @@ TEST(ScriptTerrain, GrazedGrassGrowsBack) {
     st.update(10.0f, glm::vec3(0.0f));
     EXPECT_NEAR(st.grassAt(x, z, 3.0f), before, 1e-3f * before);
     EXPECT_EQ(st.grazedCount(), 0u);
+}
+
+// G401: biomes' land is 240 m across but the camera draws 100 m by default, so ground and trees past that were cut off (rocks
+// floated over a ridge, oaks lost their trunks). The game must set a draw range that covers its land from the far side.
+TEST(BiomesGame, DrawsFarEnoughToShowItsWholeLand) {
+    std::ifstream in(std::filesystem::path(KHY_SOURCE_DIR) / "games/biomes/scripts/biomes.lua");
+    ASSERT_TRUE(in.good());
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::smatch size, range;
+    ASSERT_TRUE(std::regex_search(text, size, std::regex(R"(local SIZE, RES = (\d+),)")));
+    ASSERT_TRUE(std::regex_search(text, range, std::regex(R"(local DRAW_RANGE = (\d+))")));
+    EXPECT_NE(text.find("camera.range(DRAW_RANGE)"), std::string::npos);
+    // The diagonal of the land is the longest sight line across it.
+    EXPECT_GE(std::stof(range[1]), std::stof(size[1]) * 1.41f);
 }

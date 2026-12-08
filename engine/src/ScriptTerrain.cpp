@@ -628,6 +628,13 @@ GrassGround ScriptTerrain::bladesGround(float x, float z) const {
 }
 
 void ScriptTerrain::render(const RenderContext& ctx) {
+    // G401: the camera draws 100 m by default, so ground past that is cut off (biomes: rocks floated over a ridge whose far side was
+    // clipped, trunks vanished behind it). Say so once when the land is wider than that.
+    if (!m_rangeWarned && m_terrain && m_app && m_app->camera().farPlane <= 100.0f && m_terrain->size() > 150.0f) {
+        m_rangeWarned = true;
+        log::get("terrain")->warn("the land is {:.0f} m across but the camera draws only {:.0f} m: ground and things past that are cut off; camera.range(metres) in Lua, Camera::farPlane in C++",
+                                  m_terrain->size(), m_app->camera().farPlane);
+    }
     // Only the chunks the camera can see.
     const Frustum f = Frustum::fromViewProj(ctx.proj * ctx.view);
     m_drawnLastFrame = 0;
