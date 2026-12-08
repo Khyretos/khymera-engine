@@ -332,9 +332,22 @@ int tracebackOf(lua_State* L) {
 // G376: engine call timing (ScriptVM::timeEngineCalls). Scripts run on one thread.
 bool g_timeCalls = false;
 std::vector<double> g_childSeconds; // per open timed call: time spent in engine calls inside it
+// Lua is built as C++, so its protected call catches every C++ exception with catch (...) and raises an error with no message
+// ("nil": water.river on a phone). An engine call that throws now raises a Lua error with the exception's text.
+int callGuarded(ScriptVM::Fn& fn, lua_State* L) {
+    std::string what;
+    try {
+        return fn(L);
+    } catch (const std::exception& e) {
+        what = e.what();
+        if (what.empty()) what = "engine error";
+    }
+    return luaL_error(L, "%s", what.c_str()); // outside the handler: the exception is gone before Lua unwinds
+}
+
 int trampoline(lua_State* L) {
     auto* fn = static_cast<ScriptVM::Fn*>(lua_touserdata(L, lua_upvalueindex(1)));
-    if (!g_timeCalls) return (*fn)(L);
+    if (!g_timeCalls) return callGuarded(*fn, L);
     auto* seconds = static_cast<double*>(lua_touserdata(L, lua_upvalueindex(2)));
     auto* calls = static_cast<uint64_t*>(lua_touserdata(L, lua_upvalueindex(3)));
     // determinism: ok (start-up profiling only, never feeds game state)
@@ -351,7 +364,7 @@ int trampoline(lua_State* L) {
             if (!g_childSeconds.empty()) g_childSeconds.back() += all;
         }
     } timer(seconds, calls);
-    return (*fn)(L);
+    return callGuarded(*fn, L);
 }
 
 } // namespace

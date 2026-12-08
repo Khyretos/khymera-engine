@@ -12,6 +12,7 @@
 #include "khy/modules/ScriptModule.h"
 
 #include <gtest/gtest.h>
+#include <stdexcept>
 #include <nlohmann/json.hpp>
 #include <lua.h>
 
@@ -273,6 +274,17 @@ TEST(ScriptVM, BoundFunctionsAndVec) {
     EXPECT_EQ(got, glm::vec3(3, 4, 6));
     EXPECT_EQ(globalNumber(vm, "len"), 5.0);
     EXPECT_NE(globalString(vm, "msg").find("bad argument"), std::string::npos);
+}
+
+// Lua is built as C++ and catches every exception with catch (...): an engine call that threw used to come back as an error with no
+// message (water.river on a phone, G401). Now the exception's text is the Lua error.
+TEST(ScriptVM, ACppExceptionInAnEngineCallBecomesALuaErrorWithItsText) {
+    ScriptVM vm;
+    vm.registerFunction("test", "boom", [](lua_State*) -> int { throw std::runtime_error("pipeline: no such shader"); });
+    ASSERT_TRUE(vm.runString(R"(ok, msg = pcall(test.boom) after = 1)"));
+    EXPECT_FALSE(globalBool(vm, "ok"));
+    EXPECT_NE(globalString(vm, "msg").find("pipeline: no such shader"), std::string::npos);
+    EXPECT_EQ(globalNumber(vm, "after"), 1.0);
 }
 
 // khy::luaError (khy/LuaAux.h): printf formats Lua's own formatter lacks,
