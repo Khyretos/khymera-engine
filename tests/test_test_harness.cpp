@@ -548,6 +548,18 @@ TEST(TestHarness, PadChangesSurviveATape) {
     EXPECT_FALSE(khy::harness::decodeEvent("1 pad 5 9 0 1 0").has_value()); // no such control kind
 }
 
+// Phone n109: a menu's finger drags are SDL's mouse copies of a finger (fromTouch): a tape can play them.
+TEST(TestHarness, ATapeKeepsAFingersMouseCopy) {
+    for (const char* line : { "7 mousedown 1 1 120 300 touch", "8 motion 120 250 0 -50 1 touch", "9 mouseup 1 1 120 250 touch" }) {
+        const auto e = khy::harness::decodeEvent(line);
+        KHY_ASSERT_HAS_VALUE(e);
+        EXPECT_EQ(khy::harness::encodeEvent(e->frame, e->event), line);
+    }
+    const auto plain = khy::harness::decodeEvent("7 mousedown 1 1 120 300");
+    KHY_ASSERT_HAS_VALUE(plain);
+    EXPECT_EQ(khy::harness::encodeEvent(plain->frame, plain->event), "7 mousedown 1 1 120 300"); // a real mouse stays one
+}
+
 TEST(TestHarness, ATapePlaysPadsOnAStandInDevice) {
     using khy::harness::PadTapeChange;
     khy::InputDevices devices;

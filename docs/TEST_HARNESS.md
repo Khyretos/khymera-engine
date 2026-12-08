@@ -133,6 +133,12 @@ clicks x y), `wheel` (x y mouse_x mouse_y), `fingerdown`/`fingerup`/
 held keys are let go). Lines may come in any order; they play sorted by
 frame. While a tape plays, real input to the window is ignored.
 
+A `motion`, `mousedown` or `mouseup` line that ends in `touch` is SDL's
+mouse copy of a finger, as a phone sends it (the engine reads it as
+`fromTouch`): `120 mousedown 1 1 200 600 touch`. Menus and the UI treat it as
+a finger (a drag scrolls a menu, a slider moves only from its knob), so a
+phone-size window plus these lines checks touch menus in the cloud.
+
 Gamepads are read by polling, not from events, so a tape doesn't hold
 them: script a virtual pad with `KHY_VIRTUAL_PAD_SCRIPT` (docs/INPUT.md).
 

@@ -1,4 +1,5 @@
 #include "TestHarness.h"
+#include "SdlMouseIds.h"
 
 #include "khy/Log.h"
 #include "khy/Window.h"
@@ -211,11 +212,13 @@ std::string encodeEvent(uint64_t frame, const SDL_Event& e) {
     case SDL_EVENT_TEXT_INPUT: o << "text " << escapeText(e.text.text); break;
     case SDL_EVENT_MOUSE_MOTION:
         o << "motion " << e.motion.x << ' ' << e.motion.y << ' ' << e.motion.xrel << ' ' << e.motion.yrel << ' ' << e.motion.state;
+        if (e.motion.which == kTouchMouseId) o << " touch"; // SDL's mouse copy of a finger
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
         o << (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? "mousedown " : "mouseup ") << static_cast<int>(e.button.button) << ' '
           << static_cast<int>(e.button.clicks) << ' ' << e.button.x << ' ' << e.button.y;
+        if (e.button.which == kTouchMouseId) o << " touch";
         break;
     case SDL_EVENT_MOUSE_WHEEL: o << "wheel " << e.wheel.x << ' ' << e.wheel.y << ' ' << e.wheel.mouse_x << ' ' << e.wheel.mouse_y; break;
     case SDL_EVENT_WINDOW_FOCUS_LOST: o << "focuslost"; break;
@@ -256,6 +259,7 @@ std::optional<TapeEvent> decodeEvent(const std::string& line, std::string* error
     } else if (kind == "motion") {
         ok = static_cast<bool>(in >> e.motion.x >> e.motion.y >> e.motion.xrel >> e.motion.yrel >> e.motion.state);
         e.type = SDL_EVENT_MOUSE_MOTION;
+        if (std::string mark; ok && in >> mark && mark == "touch") e.motion.which = kTouchMouseId; // a phone's finger, as SDL sends it
     } else if (kind == "mousedown" || kind == "mouseup") {
         int button = 0, clicks = 0;
         ok = static_cast<bool>(in >> button >> clicks >> e.button.x >> e.button.y);
@@ -263,6 +267,7 @@ std::optional<TapeEvent> decodeEvent(const std::string& line, std::string* error
         e.button.button = static_cast<Uint8>(button);
         e.button.clicks = static_cast<Uint8>(clicks);
         e.button.down = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+        if (std::string mark; ok && in >> mark && mark == "touch") e.button.which = kTouchMouseId;
     } else if (kind == "wheel") {
         ok = static_cast<bool>(in >> e.wheel.x >> e.wheel.y >> e.wheel.mouse_x >> e.wheel.mouse_y);
         e.type = SDL_EVENT_MOUSE_WHEEL;
