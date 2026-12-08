@@ -2162,7 +2162,7 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!rowEl) return;
     const size_t index = static_cast<size_t>(rowEl.attributeInt("data-row", -1));
     if (index >= m_rows.size() || !m_rows[index].focusable()) return;
-    m_focus = index;
+    if (!(down && touchMenu())) m_focus = index; // a finger's press only becomes the focus when it turns out to be a tap (a drag scrolls)
     const Row::Kind kind = m_rows[index].kind;
     if (!down && InputModule::traceTouch()) log::get(name())->info("touch trace: menu row '{}' chosen", m_rows[index].label);
     if (kind == Row::Kind::SliderF || kind == Row::Kind::SliderI) {
@@ -2239,6 +2239,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
             }
             if (InputModule::traceTouch()) log::get(name())->info("touch trace: menu finger d=({:.0f},{:.0f}) mode {} row {}", dx, dy, m_fingerMode, m_fingerRow);
             if (m_fingerMode == 1) {
+                m_rescroll = 0; // a pending "keep the focused row in view" would pull the list back when the finger lifts
                 if (ui::Element menu = m_doc.find("menu")) menu.setScrollTop(std::max(0.0f, m_fingerScroll - dy));
             } else if (m_fingerMode == 2) {
                 setSliderFromMouse(static_cast<size_t>(m_fingerRow), p.x - m_fingerGrab);
@@ -2460,10 +2461,21 @@ void GameShellModule::keepMenuUnderFpsReadout() {
 void GameShellModule::keepMenuAboveHelp() {
     if (!m_doc || m_page == Page::None) return;
     const std::string key = m_aboutShown + "|" + std::to_string(m_menuPushed) + "|" + std::to_string(static_cast<int>(m_page));
-    if (key == m_helpKey) return;
-    m_helpKey = key;
     ui::Element menu = m_doc.find("menu"), about = m_doc.find("about");
     if (!menu || !about) return;
+    if (key == m_helpKey) {
+        // Same text and page: only tighten when the help text grew or moved since (its lines wrap after the text is set, so the
+        // first measure can be of the old text). Uses the last layout, no extra update.
+        const ui::Box a = about.box(ui::Area::Border), m = menu.box(ui::Area::Border);
+        if (a.height <= 0.0f || a.width <= 0.0f) return;
+        const float room = a.y - 8.0f - m.y;
+        if (m.height > room + 1.0f && room > m_doc.viewSize().y * 0.2f) {
+            menu.setProperty("max-height", std::to_string(static_cast<int>(room)) + "px");
+            m_helpClamped = true;
+        }
+        return;
+    }
+    m_helpKey = key;
     if (m_helpClamped) {
         if (m_menuPushed >= 0) placeMenuBelow(m_doc, m_menuPushed);
         else menu.removeProperty("max-height");
