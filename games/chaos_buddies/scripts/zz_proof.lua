@@ -172,6 +172,27 @@ end
 --                            mouse/key test can press E and pick with Up/Down.
 --   KHY_OPTION_PROOF=wire     the camera looks along the red base's outer
 --                            wall top from just above: the barbed wire coils.
+--   KHY_OPTION_PROOF=layerdraw  two stand-in motorbikes 3 m past you: the left one on the Walls layer
+--   (models.spawn{layers}), the right one on none. Both must be drawn solid (CB n115 PC: props on Walls vanished).
+if mode == "layerdraw" then
+  local bike = models and models.load("models/motorbike_standin.obj")
+  local okW, W = pcall(physics.layer, "Walls")
+  if not (bike and okW and W ~= 0) then print("zz_proof.lua: layerdraw needs the stand-in bike and a Walls layer"); return end
+  local t0, p, made = khy.time(), nil, false
+  hook.Add("Tick", "cb.proof.layerdraw", function()
+    if khy.time() - t0 < 1 then return end
+    p = p or player.position()
+    if not made then
+      made = true
+      models.spawn(bike, { pos = p + Vec(-1.5, 0, -3), layers = W })
+      models.spawn(bike, { pos = p + Vec(1.5, 0, -3) })
+      print("zz_proof.lua: layerdraw: left bike on Walls (" .. W .. "), right bike on none")
+    end
+    camera.hold(p + Vec(0, 2.2, 4), p + Vec(0, 0.6, -3), { blend = 0 })
+  end)
+  return
+end
+
 if mode == "wire" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local w = shared.cb and shared.cb.wires and shared.cb.wires[1]

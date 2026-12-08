@@ -48,6 +48,7 @@ layout(push_constant) uniform PushConstants {
 #define WEATHER_SNOW_SCALE (1.0 - pc.keep.z)
 #include "pbr_common.glsl"
 #include "camera_cutout.glsl"
+#include "lod_keep.glsl"
 
 // Schueler's "Normal Mapping Without Precomputed Tangents".
 vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) {
@@ -105,7 +106,7 @@ void main() {
     // keep.y over 2 marks a copy the see-through never cuts (khy::lodKeepNoCutout: anything not on a see-through layer,
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
     bool seeThrough = fragKeep.y < 3.0 && !cameraFadeOn(); // the camera fade blends copies whole, never in a pattern
-    vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
+    vec2 keep = lodKeepMarkOff(fragKeep);
     // A see-through copy (ModelModule::setOpacity) comes as keep.y = 8 + opacity. It is drawn with model_fade.frag
     // (KHY_MODEL_FADE) after everything opaque, alpha-blended: no pattern with or without MSAA (Kees 2026-11-27: "I can
     // visibly see squares"; 2026-11-30: a protected body "dotted"). Only where that pipeline is missing does the share

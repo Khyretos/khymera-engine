@@ -642,6 +642,8 @@ local FADE = khy.option("camera_fade") ~= "0"
 -- Editable in arena.lua's Inspector (tuning.json), the game follows at once (Kees 2026-12-06: everything editable).
 local function fadeAmount()
     -- 1: the middle round you clear (Kees 2026-12-07 on the phone: "the center is completely blank")
+    local try = khy.option and tonumber(khy.option("fadeamount")) -- developer builds: KHY_OPTION_FADEAMOUNT for an A/B
+    if try then return try end
     return tune.number("arena.cameraFade.amount", 1, 0, 1, "Camera fade amount",
                        "How see-through what is between the camera and you gets round you: 0 solid .. 1 gone.")
 end

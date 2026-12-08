@@ -9,6 +9,12 @@
 #include <random>
 #include <vector>
 
+// The shader's own lines (engine/shaders/lod_keep.glsl is plain GLSL that is also C++ over glm).
+namespace shader {
+using vec2 = glm::vec2;
+#include "../engine/shaders/lod_keep.glsl"
+}
+
 using khy::LodSettings;
 using khy::ModelMesh;
 using khy::LodLimits;
@@ -481,4 +487,20 @@ TEST(LodChain, NoCutoutMarkKeepsTheRange) {
     const glm::vec2 fade = khy::lodFadeKeep(0.4f, true);
     EXPECT_LE(fade.y, 2.0f) << "a real keep range stays under the mark";
     EXPECT_FLOAT_EQ(khy::lodKeepNoCutout(fade).y - 4.0f, fade.y);
+}
+
+// CB n115 PC (BUILD): crates, boxes, a pallet and a shelf rack put on the Walls layer (models.spawn{layers}) were not
+// drawn at all. With the camera fade on (CB), model_main.glsl never cuts, and it took the mark's 4 off every copy:
+// a copy on a see-through layer carries no mark, so its keep range went to (0, -2) and every pixel failed the LOD test.
+TEST(LodChain, ACopyOnASeeThroughLayerKeepsItsRangeWithTheCameraFadeOn) {
+    const glm::vec2 all = khy::lodKeepAll();
+    const glm::vec2 onLayer = shader::lodKeepMarkOff(all); // the camera fade on: nothing is cut
+    EXPECT_FLOAT_EQ(onLayer.x, all.x);
+    EXPECT_FLOAT_EQ(onLayer.y, all.y) << "a crate on the Walls layer, solid, is drawn";
+    const glm::vec2 fade = khy::lodFadeKeep(0.4f, true);
+    EXPECT_FLOAT_EQ(shader::lodKeepMarkOff(fade).y, fade.y) << "and cross-fades its levels as before";
+    // a marked copy (not on a see-through layer) loses only its mark, cut or not
+    EXPECT_FLOAT_EQ(shader::lodKeepMarkOff(khy::lodKeepNoCutout(all)).y, all.y);
+    const glm::vec2 faded(0.0f, 8.4f); // a faded copy: model_main.glsl reads 8 + opacity itself
+    EXPECT_FLOAT_EQ(shader::lodKeepMarkOff(faded).y, faded.y);
 }
