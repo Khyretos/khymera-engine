@@ -1,6 +1,8 @@
 // Credit: see khy/Random.h.
 #include "khy/RigidBreakables.h"
 #include "khy/Profiler.h"
+#include "khy/DevTools.h"
+#include "khy/Log.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -838,8 +840,25 @@ void RigidBreakables::protectBody(BodyId body, bool on) {
         m_protected.erase(body);
 }
 
+namespace {
+// KHY_BLAST_LOG=1: each blast, what it broke, and each step that took from what still stands (replays compared line by line).
+bool blastLog() {
+    static const bool on = khy::dev::env("KHY_BLAST_LOG") != nullptr;
+    return on;
+}
+// The volume of every chunk still held fixed (what a meter of damage reads).
+template <class Objects> double standingVolume(const Objects& objects) {
+    double standing = 0.0;
+    for (const auto& [id, o] : objects)
+        for (uint32_t c = 0; c < o.bodyOfChunk.size() && c < o.fracture.chunks.size(); ++c)
+            if (o.bodyOfChunk[c] >= 0 && o.bodies[size_t(o.bodyOfChunk[c])].fixed) standing += double(o.fracture.chunks[c].volume);
+    return standing;
+}
+} // namespace
+
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     KHY_PROFILE_SCOPE("RigidBreakables.step");
+    const double standingBefore = blastLog() ? standingVolume(m_objects) : 0.0;
     for (auto g = m_guarded.begin(); g != m_guarded.end();) // a guarded body that went (split, taken) keeps no guard
         g = m_world.exists(g->first) ? std::next(g) : m_guarded.erase(g);
     for (auto p = m_protected.begin(); p != m_protected.end();)
@@ -916,6 +935,16 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 m_fractureMs += fw.ms();
             }
             if (o.fracture.damage(local, impulse, reachNow, o.bodies[size_t(index)].chunks) == 0) continue;
+            if (blastLog()) {
+                const auto hitter = m_owner.find(other);
+                double age = -1.0;
+                if (hitter != m_owner.end() && m_objects.count(hitter->second))
+                    for (const Piece& p : m_objects.at(hitter->second).bodies)
+                        if (p.body == other) age = m_time - p.born;
+                log::get("Breakables")->info("hit at {:.3f} s: {:.2f} m/s, impulse {:.0f}, on a {} piece of {} kg by a {} of {} kg{}", m_time, c.speed, impulse,
+                                             o.bodies[size_t(index)].fixed ? "fixed" : "loose", m1, hitter == m_owner.end() ? "body" : "piece", m2,
+                                             age >= 0.0 ? fmt::format(" ({:.1f} s old, {})", age, m_world.isActive(other) ? "awake" : "asleep") : std::string());
+            }
             // Jolt's normal points from a to b: b was pushed along it, a against it.
             // Only something moving into it (not the ground it lands on) kicks the pieces it struck.
             const glm::vec3 dir = side == 0 ? -c.normal : c.normal;
@@ -941,6 +970,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 break;
             }
     }
+    const double standingAfterHits = blastLog() ? standingVolume(m_objects) : 0.0;
     // Burst pieces (blast() with a dir): kept going their way for burstHold s, whatever they rub on.
     for (size_t k = 0; k < m_bursting.size();) {
         Bursting& u = m_bursting[k];
@@ -975,6 +1005,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     restPieces(dt);
     solidifyRubble(dt);
     removeFallen();
+    const double standingBeforeStress = blastLog() ? standingVolume(m_objects) : 0.0;
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
     m_stressIterations = 0;
@@ -1001,6 +1032,13 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         solveFrom(m_objects.begin(), first);
     }
     m_stressMs = sw.ms();
+    if (blastLog()) {
+        const double standingNow = standingVolume(m_objects);
+        if (standingNow < standingBefore - 1e-6)
+            log::get("Breakables")->info("step at {:.3f} s took {:.4f} m^3: {} contact hit(s) {:.4f}, settling {:.4f}, {} bond(s) under weight {:.4f}; {:.4f} m^3 standing", m_time,
+                                         standingBefore - standingNow, hits.size(), standingBefore - standingAfterHits, standingAfterHits - standingBeforeStress,
+                                         m_stressBreaks, standingBeforeStress - standingNow, standingNow);
+    }
     flushJointEvents();
     trimDebris();
     findDebrisHits();
@@ -1809,6 +1847,15 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
         }
     }
     trimDebris();
+    // KHY_BLAST_LOG=1: each blast, what it broke and how much of every breakable still stands (replays compared line by line).
+    if (blastLog()) {
+        size_t pieces = 0;
+        for (const auto& [id, o] : m_objects) pieces += o.bodies.size();
+        const double standing = standingVolume(m_objects);
+        for (const Blast& b : blasts)
+            log::get("Breakables")->info("blast at {:.3f} {:.3f} {:.3f} radius {:.2f} impulse {:.0f} push {:.1f}", b.point.x, b.point.y, b.point.z, b.radius, b.impulse, b.push);
+        log::get("Breakables")->info("blast: {} bond(s) broke; {} pieces, {:.4f} m^3 standing", broke, pieces, standing);
+    }
     return broke;
 }
 

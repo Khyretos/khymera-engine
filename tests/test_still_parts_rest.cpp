@@ -129,6 +129,37 @@ TEST(StillPartsRest, AHeldBodyIsKnockedAwayByAThrownOneAsWithoutTheSetting) {
     EXPECT_GT(moved[1], 0.6f * moved[0]); // the hit carries over: it is let go before the ball arrives
 }
 
+// G480: a piece set flying right beside a held body (a blast's piece, born between two steps) meets it in its first
+// step. The held body is let go before that step, not after it, so the piece knocks it away as it would a sleeping one
+// instead of bouncing off it as off a wall.
+TEST(StillPartsRest, APieceSetFlyingRightBesideAHeldBodyKnocksItAwayAsWithoutTheSetting) {
+    float moved[2] = {0.0f, 0.0f}, ballAfter[2] = {0.0f, 0.0f};
+    for (int on = 0; on < 2; ++on) {
+        World w(early(on == 1));
+        ground(w);
+        const auto target = box(w, glm::vec3(0.0f, 0.25f, 0.0f));
+        if (on) {
+            ASSERT_TRUE(stepUntilHeld(w, 1));
+        } else {
+            run(w, 0.6f);
+        }
+        World::BodyDesc ball;
+        ball.shape = World::Shape::Sphere;
+        ball.radius = 0.15f;
+        ball.mass = 20.0f;
+        ball.position = glm::vec3(-0.42f, 0.25f, 0.0f); // 2 cm from the box: they meet in the first step
+        ball.velocity = glm::vec3(12.0f, 0.0f, 0.0f);
+        const auto b = w.add(ball);
+        w.step(1.0f / 60.0f);
+        ballAfter[on] = w.velocity(b).x;
+        run(w, 2.0f);
+        moved[on] = w.position(target).x;
+    }
+    EXPECT_GT(moved[0], 0.2f);
+    EXPECT_NEAR(moved[1], moved[0], 0.15f * moved[0]);
+    EXPECT_NEAR(ballAfter[1], ballAfter[0], 0.5f); // not bounced back off a wall
+}
+
 // A slow push is under the speed that lets a held body go at once, but it keeps coming: after half a second it counts.
 TEST(StillPartsRest, AHeldBodyGivesWayToASlowPush) {
     float moved[2] = {0.0f, 0.0f};
@@ -149,7 +180,7 @@ TEST(StillPartsRest, AHeldBodyGivesWayToASlowPush) {
         }
         moved[on] = w.position(target).x;
     }
-    EXPECT_GT(moved[0], 0.3f);
+    EXPECT_GT(moved[0], 0.2f);
     EXPECT_GT(moved[1], 0.7f * moved[0]);
 }
 

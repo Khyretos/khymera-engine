@@ -374,3 +374,12 @@ machine, one core, a pile of 600 dented pieces: 7.5 ms a step becomes 2.4 ms and
 It works for any shape, not only exact ones. It stays a trial until it has been seen in the two games.
 `KHY_STILL_PARTS_LOG=1` (with the trial on) logs once a simulated second how many pieces are held and why held
 pieces were let go. The bench report's `counts` give awake bodies, held bodies and touching pairs a frame.
+For the pieces let go as "fast" it also logs what touched them: its speed where it touched, its own speed, its spin
+and how fast it came in. What is moving fast lets go the held pieces ahead of it before each step, so a piece a blast
+or a split sets flying between two steps knocks them away as it would sleeping ones (G480).
+A smash with the trial on does not replay the same as with it off: a held piece is a different body to the solver
+than a sleeping one, and in Chaos Buddies the walls take damage from any touch over 0.5 m/s, so settling rubble
+grinds on them and blows the first small difference up (cloud n130, the same smash with its aims 0.3 m apart:
+48%, 26% and 7% of the red base with the trial off; 7%, 33% and 41% with it on). `KHY_BLAST_LOG=1` logs each
+blast, each step that takes from what still stands (contact hits, settling, weight) and each damaging hit, for
+comparing two such runs line by line; Chaos Buddies' smash run takes `KHY_OPTION_SMASH_NUDGE=m` for another sample.

@@ -13,7 +13,7 @@
 -- KHY_BENCHMARK=60 for the frame-time report (runtime/benchmark/chaos_buddies_<stamp>.json).
 -- The timetable is in SMASH below; KHY_OPTION_SMASH_LOOPS=n runs it n times (the house is rebuilt by the
 -- next round only if the game rebuilds it; otherwise later rounds hit what is left). KHY_OPTION_SMASH_FROM=s starts
--- later (checking only).
+-- later (checking only). KHY_OPTION_SMASH_NUDGE=m aims every shot that far along the wall (a second sample).
 local mode = khy.option and khy.option("proof")
 if mode ~= "smash" then return end
 
@@ -38,9 +38,12 @@ local side = Vec(-out.z, 0, out.x)
 local gate = Vec(base.gate.pos.x, 0, base.gate.pos.z)
 local yawFacing = math.deg(math.atan(-out.x, out.z)) -- the camera's yaw looking at the wall (as zz_proof's seefilm)
 
+-- KHY_OPTION_SMASH_NUDGE=m moves every aim that far along the wall: a second sample of the same smash (the run has
+-- no random numbers, so a seed changes nothing), for telling a real change from chaos in an A/B (G480).
+local nudge = tonumber(khy.option("smash_nudge") or "") or 0
 -- The camera yaw that puts the crosshair on a point along the wall, from where you stand.
 local function yawAt(from, along)
-  local target = gate + side * along
+  local target = gate + side * (along + nudge)
   local d = target - from
   return math.deg(math.atan(d.x, -d.z))
 end

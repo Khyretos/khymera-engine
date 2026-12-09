@@ -405,6 +405,12 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     std::array<size_t, kWhyCount> letGoCount{};
     size_t heldCount = 0;
     float restLogT = 0.0f;
+    // KHY_STILL_PARTS_LOG: for each "fast" let-go, what touched it (G479): its speed where it touched, its own speed,
+    // its spin and how fast it came in.
+    struct FastTouch {
+        float at, own, spin, in;
+    };
+    std::vector<FastTouch> fastTouches;
     std::unordered_map<uint32_t, float> stillFor; // s each awake loose body has been still
     std::unordered_set<uint32_t> loose;           // the bodies add() made dynamic: only these are ever held
     std::vector<uint8_t> heldFlag;                // by body index; the workers read it during a step, written between steps only
@@ -430,6 +436,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     void letGoIn(const JPH::AABox& box);
     bool awakeNear(const JPH::BodyID& id);
     void restStillParts(float dt);
+    void letGoAhead(float dt);
     // Before a call moves, pushes or changes a body: a held one becomes the ordinary sleeping body it stands for.
     // A body about to be removed: no longer loose or held, and what was held against it is let go (it may have
     // stood on it).
@@ -2418,6 +2425,31 @@ bool JoltWorld::Impl::awakeNear(const JPH::BodyID& id) {
     return false;
 }
 
+// Before a step: what is fast, and what a game moves by hand (a kinematic body touches no held one, so it would pass
+// through it): everything held on its way this step and the next is let go before it gets there. Before the step, not
+// after it: a piece a blast or a split set flying since the last step met the held ones as walls in its first step,
+// and so bounced off differently than with the rest off (G480).
+void JoltWorld::Impl::letGoAhead(float dt) {
+    if (held.empty()) return;
+    const JPH::BodyLockInterface& locks = system.GetBodyLockInterfaceNoLock();
+    JPH::BodyIDVector active;
+    system.GetActiveBodies(JPH::EBodyType::RigidBody, active);
+    for (const JPH::BodyID& id : active) {
+        const JPH::Body* b = locks.TryGetBody(id);
+        if (!b) continue;
+        const float speed = b->GetLinearVelocity().Length(), spin = b->GetAngularVelocity().Length();
+        if (!(b->IsKinematic() ? speed > 1e-4f || spin > 1e-4f : speed > kFastSpeed)) continue;
+        JPH::AABox box = b->GetWorldSpaceBounds(), ahead = box;
+        ahead.Translate(b->GetLinearVelocity() * (2.0f * dt));
+        box.Encapsulate(ahead);
+        box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
+        letGoWhy = b->IsKinematic() ? kWhySweep : kWhyFast;
+        letGoIn(box);
+        letGoWhy = kWhyOther;
+        if (held.empty()) return;
+    }
+}
+
 void JoltWorld::Impl::restStillParts(float dt) {
     JPH::BodyInterface& bi = system.GetBodyInterfaceNoLock();
     const JPH::BodyLockInterface& locks = system.GetBodyLockInterfaceNoLock();
@@ -2434,12 +2466,15 @@ void JoltWorld::Impl::restStillParts(float dt) {
         for (auto& [id, h] : held) {
             touchers.clear();
             float fastest = 0.0f, pushing = 0.0f;
+            FastTouch why{};
             bool deep = false;
             for (auto s = std::lower_bound(seen.begin(), seen.end(), id, [](const SeenHeld& a, uint32_t key) { return a.held < key; }); s != seen.end() && s->held == id; ++s) {
                 if (touchers.empty() || touchers.back() != s->other) touchers.push_back(s->other);
                 deep = deep || s->deep;
                 if (const JPH::Body* other = locks.TryGetBody(JPH::BodyID(s->other))) {
                     const JPH::Vec3 speed = other->GetPointVelocity(s->at);
+                    if (restLog && speed.Length() > fastest)
+                        why = {speed.Length(), other->GetLinearVelocity().Length(), other->GetAngularVelocity().Length(), speed.Dot(s->into)};
                     fastest = std::max(fastest, speed.Length());
                     pushing = std::max(pushing, speed.Dot(s->into));
                 }
@@ -2465,6 +2500,7 @@ void JoltWorld::Impl::restStillParts(float dt) {
             // good (one piece of 600 stayed awake for ever, and more pairs were left deeper than 2 mm).
             if (left || deep || fastest > kLetGoSpeed || h.pushed >= kPushedFor)
                 awake.emplace_back(id, left ? kWhyLeft : deep ? kWhyDeep : fastest > kLetGoSpeed ? kWhyFast : kWhyPushed);
+            if (restLog && !left && !deep && fastest > kLetGoSpeed) fastTouches.push_back(why);
             else if (h.alone >= kAloneFor) {
                 // An ordinary sleeper is woken by the lightest touch and wakes its neighbours in turn: with something
                 // restless near, a heap of them woke in waves (446 of 600 a second after 2 were awake). It stays held
@@ -2489,17 +2525,6 @@ void JoltWorld::Impl::restStillParts(float dt) {
         const JPH::Body* b = locks.TryGetBody(id);
         if (!b) continue;
         const float speed = b->GetLinearVelocity().Length(), spin = b->GetAngularVelocity().Length();
-        // What is fast, and what a game moves by hand (a kinematic body touches no held one, so it would pass through
-        // it): everything held on its way this step and the next is let go before it gets there.
-        if (!held.empty() && (b->IsKinematic() ? speed > 1e-4f || spin > 1e-4f : speed > kFastSpeed)) {
-            JPH::AABox box = b->GetWorldSpaceBounds(), ahead = box;
-            ahead.Translate(b->GetLinearVelocity() * (2.0f * dt));
-            box.Encapsulate(ahead);
-            box.ExpandBy(JPH::Vec3::sReplicate(0.05f));
-            letGoWhy = b->IsKinematic() ? kWhySweep : kWhyFast;
-            letGoIn(box);
-            letGoWhy = kWhyOther;
-        }
         const uint32_t key = id.GetIndexAndSequenceNumber();
         const bool deep = id.GetIndex() < pressedSize && pressed[id.GetIndex()].exchange(0, std::memory_order_relaxed) != 0;
         if (deep || !b->IsDynamic() || speed > kStillSpeed || spin > kStillSpin || !loose.count(key)) continue;
@@ -2517,6 +2542,21 @@ void JoltWorld::Impl::restStillParts(float dt) {
                      "(asleep), {} moved by hand, {} other (calls, removals); {} awake",
                      held.size(), heldCount, n[kWhyLeft], n[kWhyDeep], n[kWhyFast], n[kWhyPushed], n[kWhyAsleep], n[kWhySweep],
                      n[kWhyOther], system.GetNumActiveBodies(JPH::EBodyType::RigidBody));
+        if (!fastTouches.empty()) {
+            // middle and largest of each, over the "fast" let-gos of this second
+            auto mid = [&](float FastTouch::*f) {
+                std::vector<float> v;
+                for (const FastTouch& t : fastTouches) v.push_back(t.*f);
+                std::sort(v.begin(), v.end());
+                return std::pair<float, float>(v[v.size() / 2], v.back());
+            };
+            const auto at = mid(&FastTouch::at), own = mid(&FastTouch::own), spin = mid(&FastTouch::spin), in = mid(&FastTouch::in);
+            const size_t turning = size_t(std::count_if(fastTouches.begin(), fastTouches.end(), [](const FastTouch& t) { return t.own <= kLetGoSpeed; }));
+            log::get("Physics")->info("still parts rest: the fast let-gos, middle/most: speed where it touched {:.2f}/{:.2f} m/s, own speed {:.2f}/{:.2f} m/s, "
+                                      "spin {:.2f}/{:.2f} rad/s, coming in {:.2f}/{:.2f} m/s; {} of {} only fast by turning",
+                                      at.first, at.second, own.first, own.second, spin.first, spin.second, in.first, in.second, turning, fastTouches.size());
+            fastTouches.clear();
+        }
         letGoCount = {};
         heldCount = 0;
     }
@@ -2574,6 +2614,7 @@ void JoltWorld::step(float dt) {
         if (m->cloth) collisionSteps *= m->cloth->beginStep();
         m->mapLookAhead.beginStep(dt / float(collisionSteps));
         m->touching.store(0, std::memory_order_relaxed);
+        if (m->settings.stillPartsRest) m->letGoAhead(dt);
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
