@@ -15,7 +15,8 @@ if LEVEL ~= "ring" then return end
 
 local K = tune.table("park", {
   ON = 1,
-  TREE_SCALE = 0.8,  -- the large tree (12 m across at 1)
+  TREE = 1,          -- the tree in each pocket (0: none)
+  TREE_SCALE = 0.6,  -- the meadow tree (the field's own; about 9 m tall at 1)
   FLOWERS = 8,       -- flower patches round each pocket's playground piece
   BREAK_BLAST = 0.6, -- a blast's share of its reach that still breaks the playground and the fountain
   BREAK_TREE = 0.3,  -- ... that fells a tree
@@ -57,6 +58,9 @@ local function put(name, x, z, k, face, scale, hard, box, post, material)
   elseif post then
     p.body = physics.capsule { pos = at + Vec(0, 2, 0), radius = post, height = 4, static = true, visible = false }
   end
+  -- low things (benches, swings, hedges, flowers) never stand between the camera and you long enough to need fading:
+  -- drawn solid, so the park reads at once (the tree keeps the fade)
+  if (hard or 0) < 2 and p.inst and models.seeThrough then models.seeThrough(p.inst, false) end
   props[#props + 1] = p
   placed = placed + 1
 end
@@ -73,7 +77,12 @@ local BUSHES = { "POLYGON_Town/SM_Env_Bush_01", "POLYGON_Town/SM_Env_Bush_02", "
 local edge = RING.park - 0.6 -- the hedge's line, inside the loop street's kerb
 for k = 0, 3 do
   -- the pocket: x from the plaza's walk to the loop street, z from past the path to the street's end
-  put("POLYGON_Town/SM_Env_Tree_Large_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.45 * K.TREE_SCALE)
+  -- (BUILD 9 Dec 23:33, Ring park filmed low: grey see-through shards over the whole view [theory: POLYGON_Town's
+  -- Tree_Large_01 leaf cards drawn without their leaf picture, 12 m wide round the camera, faded as items in the way];
+  -- the meadow tree the field already shows well instead)
+  if K.TREE ~= 0 then
+    put("POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Meadow_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.5 * K.TREE_SCALE)
+  end
   local fx0, fz0 = 12.2, 1.6
   for _, f in ipairs(FEATURES[k + 1]) do
     put(f[1], fx0 + f[2], fz0 + f[3], k, f[4], 1, 1, f[5], nil, f[1]:find("Fountain") and "Stone" or "Metal")

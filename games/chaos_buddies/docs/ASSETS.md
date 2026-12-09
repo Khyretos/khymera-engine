@@ -28,7 +28,7 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | City maps | POLYGON_City (`POLYGON_City_SourceFiles`) | streets, apartments, shops, offices, props (register below) | M3 |
 | Bat, SMG, rifle, shotgun, sniper (.50), RPG | POLYGON_BattleRoyale | `SM_Wep_Bat_01`, `SM_Wep_SubMGun_01`, `SM_Wep_Rifle_Assault_01`, `SM_Wep_Shotgun_01`, `SM_Wep_Sniper_Heavy_01`, `SM_Wep_RPG_01` + `SM_Wep_RPG_Rocket_Active_01` | M2 |
 | Big bomb | POLYGON_BattleRoyale | `SM_Prop_BriefcaseBomb_01` | M2 |
-| Ring park (town_park.lua) | POLYGON_Town | `SM_Env_Tree_Large_01`, `SM_Prop_Playground_Swing_01` / `_Fort_01` / `_Slide_01` / `_Roundabout_01`, `SM_Prop_Fountain_01` + `_Base_01`, `SM_Prop_ParkBench_01`, `SM_Prop_RubbishBin_01`, `SM_Env_Hedge_01` / `_02`, `SM_Env_Bush_01..03`, `SM_Env_FlowerPatch_01..03` (written whole in the script so gather_assets takes the Town pack) | Ring |
+| Ring park (town_park.lua) | POLYGON_Town (+ MeadowForest `SM_Env_Tree_Meadow_01`) | `SM_Prop_Playground_Swing_01` / `_Fort_01` / `_Slide_01` / `_Roundabout_01`, `SM_Prop_Fountain_01` + `_Base_01`, `SM_Prop_ParkBench_01`, `SM_Prop_RubbishBin_01`, `SM_Env_Hedge_01` / `_02`, `SM_Env_Bush_01..03`, `SM_Env_FlowerPatch_01..03` (written whole in the script so gather_assets takes the Town pack) | Ring |
 | Garage lever | POLYGON_Town | `SM_Prop_Lightswitch_01` | MVP |
 | Goofy guns | POLYGON_WaterGuns | `SK_Wep_Watergun_01`, `SK_Wep_Watergun_02`, `SK_Wep_WaterPistol_01` | free (a fun variant) |
 | Guard tower, base dressing | POLYGON_BattleRoyale | `SM_Prop_GuardTower_01`, `SM_Prop_Barrier_*`, `SM_Prop_Barricade_01`, `SM_Prop_TankTrap_01` | M3 |
