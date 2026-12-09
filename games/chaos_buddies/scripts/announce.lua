@@ -76,8 +76,11 @@ hook.Add("Think", "cb.announce", function()
   end
   if not shownAt then return end
   local age = khy.time() - shownAt
-  -- a little pop: bigger for the first 0.25 s
-  local pop = age < 0.25 and (1.25 - age) or 1
+  -- a little pop over the first 0.25 s: it grows into its size, never past it (n136 phone: at 1.25x the title ran off
+  -- both edges of a phone held upright while it popped)
+  local from = tune.number("announce.popFrom", 0.85, 0.5, 1, "Banner pop start size",
+                           "How big the banner's title starts (1 = no pop); it grows to full size in 0.25 s, never bigger.")
+  local pop = age < 0.25 and (from + (1 - from) * age / 0.25) or 1
   -- a scale, not a font size: the sheet's size stays (44dp, 32dp on a phone held upright)
   ui.property(banner, "title", "transform", string.format("scale(%.3f)", pop))
   if age > K.SHOW then
