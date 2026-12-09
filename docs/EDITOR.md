@@ -1907,6 +1907,8 @@ like Unreal's Persona or Unity's Animation window preview:
   scene shows a handle at the thing's top (Move tool, W): drag it up, down, in or out and Loop below top and Out from
   hip follow, so you place where it hangs by eye. `KHY_EDITOR_HOLD=<asset>` opens this tab with the asset in the
   copy's hand (for pictures); `KHY_EDITOR_HOLD=<asset>@player` also has the player hold it and wear it on the right hip.
+  With `KHY_EDITOR_HOLD_CLIP=<clip>` the copy plays that clip paused at frame 0, isolated, the held thing picked with its
+  grab point on the gizmo (Interactions tab); moving the grab point re-hangs the thing on the hand at once.
   The Assets view's Asset panel has the same two buttons under **See it held** for the picked model (E10).
 - **Pose on a thing**: pick a vehicle, chair or box in the scene and press **Use the picked thing**: the copy sits on
   it with the same solve as `player.ride` (khy/RiderPose.h), hips on the `seat`, hands and feet on `hand_l`/`hand_r`

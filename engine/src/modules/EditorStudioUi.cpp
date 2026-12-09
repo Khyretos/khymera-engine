@@ -211,6 +211,8 @@ struct StudioState {
     uint32_t holding = 0;
     glm::mat4 holdFrom{ 1.0f };   // where the thing stood in the scene: it goes back there
     bool holdingOwn = false;      // the copy in the hand was made for it (a game's tool from the list): let go removes it
+    int holdHand = -1;            // the hand bone it hangs on
+    glm::mat4 holdGrip{ 1.0f };   // its grab point when it was put there: moved in the Interactions tab, it is put there again
     std::string toolPick;         // the game's tool picked in the list (its interactions key)
     bool stillPreview = true;     // show the still bones kept still (off: the clip as it is, to compare)
     Pose standPose;               // the idle's first frame (else the rest pose): what still bones keep
@@ -397,7 +399,7 @@ void EditorModule::studioIsolate(bool on) {
     if (!models) return;
     if (on) {
         for (const ModelModule::InstanceId id : models->instanceIds())
-            if (id != s.instance && id != s.poseOn && models->instanceVisible(id)) {
+            if (id != s.instance && id != s.poseOn && id != s.holding && models->instanceVisible(id)) {
                 models->setVisible(id, false);
                 s.hidden.push_back(id);
             }
@@ -667,12 +669,18 @@ struct HoldHook {
     std::string key;
     bool player = false;
     int frames = 0, stowAt = 0;
+    // KHY_EDITOR_HOLD_CLIP=<clip>: that clip on the copy, paused at its first frame, the held thing picked with its grab
+    // point on the gizmo, the scene isolated and framed on the hand (Kees 9 Dec 21:12: "isolate ... frame zero when he has
+    // the gun hold up ... what would be the actual position if the gun is equipped")
+    std::string clip;
+    int pickAt = 0;
 };
 HoldHook& holdHook() {
     static HoldHook hook = [] {
         HoldHook h;
         const char* v = dev::env("KHY_EDITOR_HOLD");
         h.key = v ? v : "";
+        if (const char* c = dev::env("KHY_EDITOR_HOLD_CLIP"); c && *c) h.clip = c;
         const size_t at = h.key.rfind("@player");
         if (at != std::string::npos && at + 7 == h.key.size()) {
             h.key.erase(at);
@@ -688,13 +696,33 @@ HoldHook& holdHook() {
 // Studio, and the stow once the player holds the asset.
 void EditorModule::studioHookFrame() {
     HoldHook& hook = holdHook();
-    if (hook.key.empty() && hook.stowAt == 0) return;
+    if (hook.key.empty() && hook.stowAt == 0 && hook.pickAt == 0) return;
     ++hook.frames;
     if (!hook.key.empty() && hook.frames > 180 && (!m_showStudio || m_view != Workspace::Animation)) { // shown only there
         log::get(name())->info("KHY_EDITOR_HOLD: opening Animation Studio > Holding for {}", hook.key);
         studioOpenTab(1);
     }
     if (!hook.key.empty() && hook.frames > 1200) hook.key.clear(); // nothing to stage: give up
+    if (hook.pickAt > 0 && hook.frames >= hook.pickAt) {
+        hook.pickAt = 0;
+        StudioState& s = studio();
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!studioPlay(hook.clip)) log::get(name())->warn("KHY_EDITOR_HOLD_CLIP: the copy has no clip '{}'", hook.clip);
+        s.playing = false;
+        s.time = 0.0f;
+        studioIsolate(true);
+        if (s.holding) {
+            pickModelItem(s.holding);
+            const interact::Entry* e = scripts ? scripts->interactionsOf(s.holding) : nullptr;
+            const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
+            if (g) pickInteractShape(g->name);
+            m_tool = Tool::Move;
+            frameSelection();
+            log::get(name())->info("KHY_EDITOR_HOLD_CLIP: {} at frame 0, holding picked{}", hook.clip,
+                                   g ? ", its grab point '" + g->name + "' on the gizmo" : " (it has no grab point: Interactions > Add > Grab point)");
+        }
+        studioOpenTab(3); // Interactions: the held thing's shapes, the grab point picked
+    }
     if (hook.stowAt > 0 && hook.frames >= hook.stowAt) {
         hook.stowAt = 0;
         if (auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -718,6 +746,7 @@ void EditorModule::studioTick() {
         } else if (!s.holding) {
             log::get(name())->info("KHY_EDITOR_HOLD: holding {}{}", hook.key, hook.player ? " (and on the player)" : "");
             studioHoldAsset(hook.key, false);
+            if (!hook.clip.empty()) hook.pickAt = hook.frames + 30; // once the copy holds it (studioHookFrame)
             if (hook.player) {
                 studioHoldAsset(hook.key, true);
                 hook.stowAt = hook.frames + 90;
@@ -726,6 +755,19 @@ void EditorModule::studioTick() {
             hook.key.clear();
         }
     }
+    // The held thing's grab point moved (Interactions tab, the gizmo): hang it on the hand by the new one at once.
+    if (s.holding && s.instance && s.holdHand >= 0 && models->instanceModel(s.holding) != 0)
+        if (auto* scripts = m_app->getModule<ScriptModule>())
+            if (const interact::Entry* e = scripts->interactionsOf(s.holding))
+                if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) {
+                    const glm::mat4 now = g->local();
+                    bool moved = false;
+                    for (int c = 0; c < 4 && !moved; ++c) moved = glm::length(now[c] - s.holdGrip[c]) > 1e-6f;
+                    if (moved) {
+                        models->attach(s.holding, s.instance, s.holdHand, glm::inverse(now));
+                        s.holdGrip = now;
+                    }
+                }
     // A file asked for the stage has loaded.
     if (!s.waitingFor.empty()) {
         auto it = s.loads.find(s.waitingFor);
@@ -748,7 +790,7 @@ void EditorModule::studioTick() {
     // otherwise undo it at once (mouse pass 2026-11-29). What appears later (a spawned crate) is hidden too.
     if (s.isolate && models) {
         for (const ModelModule::InstanceId id : models->instanceIds())
-            if (id != s.instance && id != s.poseOn && models->instanceVisible(id)) {
+            if (id != s.instance && id != s.poseOn && id != s.holding && models->instanceVisible(id)) {
                 models->setVisible(id, false);
                 if (std::find(s.hidden.begin(), s.hidden.end(), id) == s.hidden.end()) s.hidden.push_back(id);
             }
@@ -1790,6 +1832,8 @@ bool EditorModule::studioHold(uint32_t thing) {
         if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) grip = g->local();
     s.holdFrom = models->transform(thing);
     models->attach(thing, s.instance, hand, glm::inverse(grip));
+    s.holdHand = hand;
+    s.holdGrip = grip;
     s.holding = thing;
     s.note.clear();
     return true;

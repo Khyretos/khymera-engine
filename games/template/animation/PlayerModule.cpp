@@ -1613,6 +1613,9 @@ bool PlayerModule::holdWith(const HoldOpts& given) {
     // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
     std::optional<glm::mat4> grabFrame;
     const bool fromGrab = (!o.gripGiven || o.grabFirst) && gripFromInteractions(m_app, model, grip, radius, &grabFrame);
+    m_holdGrab = fromGrab ? grabFrame : std::nullopt;
+    m_holdGrabGrip = fromGrab ? grip : 0.0f;
+    m_holdGrabRadius = fromGrab ? radius : 0.0f;
     if (!fromGrab) {
         grip = o.grip;
         radius = o.radius;
@@ -1700,12 +1703,23 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // The editor changed how the held thing is carried or worn (Animation Studio > Holding): take it again with the new
     // values, so the edit shows on the player while the game runs.
     if (m_holdOpts && m_heldModel == m_holdOpts->model && (m_holdRecheck -= ctx.dt) <= 0.0f) {
-        m_holdRecheck = 0.25f;
+        m_holdRecheck = 0.1f;
         auto* scripts = m_app->getModule<khy::ScriptModule>();
         const khy::interact::Entry* e = scripts ? scripts->interactionsOfModel(m_heldModel) : nullptr;
         const khy::interact::Carry c = e ? e->carry : khy::interact::Carry{};
         const khy::interact::Worn w = e ? e->worn : khy::interact::Worn{};
-        if (!(c == m_holdCarry)) {
+        // its grab point moved (Inspector > Interactions > Shapes, the Grab row, with the gizmo): the hand takes it there now
+        bool grabMoved = false;
+        if (m_holdGrab) {
+            float g = 0.0f, r = 0.0f;
+            std::optional<glm::mat4> now;
+            if (gripFromInteractions(m_app, m_heldModel, g, r, &now)) {
+                const glm::mat4 a = now.value_or(glm::mat4(1.0f)), b = *m_holdGrab;
+                for (int col = 0; col < 4 && !grabMoved; ++col) grabMoved = glm::length(a[col] - b[col]) > 1e-5f;
+                grabMoved = grabMoved || std::abs(g - m_holdGrabGrip) > 1e-5f || std::abs(r - m_holdGrabRadius) > 1e-5f;
+            }
+        }
+        if (!(c == m_holdCarry) || grabMoved) {
             const HoldOpts again = *m_holdOpts;
             holdWith(again);
         } else if (!(w == m_holdWorn)) {

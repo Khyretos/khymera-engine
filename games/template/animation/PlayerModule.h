@@ -314,6 +314,9 @@ private:
     void applyWorn(const khy::interact::Entry* entry);
     std::optional<HoldOpts> m_holdOpts;
     khy::interact::Carry m_holdCarry;
+    // the held thing's grab point when it was taken (interactions.json): moved in the editor, it is taken again (Kees 9 Dec 21:04)
+    std::optional<glm::mat4> m_holdGrab;
+    float m_holdGrabGrip = 0.0f, m_holdGrabRadius = 0.0f;
     khy::interact::Worn m_holdWorn;
     khy::interact::Worn m_scriptWorn; // what player.holster last set (every field it has)
     float m_holdRecheck = 0.0f;
