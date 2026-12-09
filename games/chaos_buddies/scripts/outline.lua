@@ -144,8 +144,8 @@ local function focused()
   if id then
     local shape = shared.cb.outlineShapes[id]
     if not shape then return nil end
-    local centre, half, yaw, name, action, condition = shape()
-    return centre and { centre = centre, half = half, yaw = yaw or 0, name = name, action = action, condition = condition } or nil
+    local centre, half, yaw, name, action, condition, input = shape()
+    return centre and { centre = centre, half = half, yaw = yaw or 0, name = name, action = action, condition = condition, input = input } or nil
   end
   local best, bestD = nil, math.huge
   local here = p1.pos()

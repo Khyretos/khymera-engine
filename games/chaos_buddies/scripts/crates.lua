@@ -375,6 +375,7 @@ local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 202
   PENDING = 1.5, -- s a joiner waits for the host to agree to its pick-up or throw
   SUPPLY_S = 2.5, -- s a bought item's supply box takes to come down in front of the pad (Kees: "within 3 seconds")
   SUPPLY_M = 9,   -- m it starts above the ground
+  DROP_GAP_M = 1.6, -- m a bought item lands at least this far from the last ones when it can (Kees 9 Dec 21:59: no stacking)
   SUPPLY_PLANKS_S = 4,  -- s the bought item's box's planks lie where it broke (Kees 9 Dec 20:51)
   SUPPLY_FADE_S = 0.6,  -- s they take to shrink away after that
   SUPPLY_ITEM_S = 0.2,  -- s after the crunch the item drops out
@@ -942,12 +943,72 @@ local function updatePlanks()
     end
   end
 end
+-- Where a bought item lands (Kees 9 Dec 21:59: "when you drop two items on top of each other ... drop inside of an
+-- area ... from the build plate to the garage door, and also ... in front of where you spawn"): spots along the strip
+-- from the pad to the garage and round the front of the spawn, on bare floor (not the pad, not a crate or a roof), the
+-- one farthest from the items lying there and the boxes still coming down; past DROP_GAP_M any of the far ones.
+local recent = {} -- team -> {Vec}: the last landing spots (the items may still be in the air)
+local function dropSpot(base, team)
+  local pad = base.pad
+  local floor = pad.centre.y
+  local cands = {}
+  local function add(p) cands[#cands + 1] = Vec(p.x, floor, p.z) end
+  local gar = base.garage and base.garage.pos
+  local from = pad.stand or pad.centre
+  if gar then
+    local into = (base.gate and base.gate.out or Vec(1, 0, 0)) * -1
+    local to = Vec(gar.x, floor, gar.z) + into * 1.5 -- (not in the garage's doorway)
+    local d = to - from
+    local side = Vec(-d.z, 0, d.x)
+    side = side:length() > 0.01 and side:normalized() or Vec(1, 0, 0)
+    for i = 0, 6 do
+      for _, w in ipairs({ 0, -1.4, 1.4, -2.8, 2.8 }) do add(from + d * (i / 6) + side * w) end
+    end
+  end
+  if base.spawn then
+    local toPad = Vec(pad.centre.x - base.spawn.x, 0, pad.centre.z - base.spawn.z)
+    toPad = toPad:length() > 0.01 and toPad:normalized() or Vec(1, 0, 0)
+    local side = Vec(-toPad.z, 0, toPad.x)
+    for _, f in ipairs({ 1.8, 3.2 }) do
+      for _, w in ipairs({ 0, -1.4, 1.4, -2.8, 2.8 }) do add(base.spawn + toPad * f + side * w) end
+    end
+  end
+  if #cands == 0 then add(from) end
+  local taken = {}
+  for _, p in ipairs(recent[team] or {}) do taken[#taken + 1] = p end
+  for _, s in ipairs(supplies) do taken[#taken + 1] = s.pos end
+  if shared.cb.pickupsAt then for _, p in ipairs(shared.cb.pickupsAt(team)) do taken[#taken + 1] = p end end
+  for _, v in ipairs(shared.cb.vehicles or {}) do
+    local ok, st = pcall(vehicle.state, v.id)
+    if ok and st and st.pos then taken[#taken + 1] = st.pos; taken[#taken + 1] = st.pos + (st.forward or Vec(0, 0, 1)) * 2 end
+  end
+  local good = {}
+  for _, c in ipairs(cands) do
+    local inPad = c.x > pad.min.x - 0.5 and c.x < pad.max.x + 0.5 and c.z > pad.min.z - 0.5 and c.z < pad.max.z + 0.5
+    local hit = not inPad and physics.raycast(c + Vec(0, 30, 0), Vec(0, -1, 0), 40) -- (from high: never under a roof)
+    if hit and hit.pos and math.abs(hit.pos.y - floor) < 0.35 then
+      local near = math.huge
+      for _, t in ipairs(taken) do near = math.min(near, Vec(c.x - t.x, 0, c.z - t.z):length()) end
+      good[#good + 1] = { at = Vec(c.x, hit.pos.y, c.z), near = near }
+    end
+  end
+  if #good == 0 then return from end
+  table.sort(good, function(a, b) return a.near > b.near end)
+  local pick = good[1]
+  local far = {}
+  for _, g in ipairs(good) do if g.near >= K.DROP_GAP_M * 2 then far[#far + 1] = g end end
+  if #far > 1 then pick = far[math.random(#far)] end
+  local list = recent[team] or {}
+  recent[team] = list
+  table.insert(list, 1, pick.at)
+  while #list > 6 do table.remove(list) end
+  return pick.at
+end
+shared.cb.dropSpot = function(team) return bases[team] and dropSpot(bases[team], team) end
+
 local function dropSupply(team, done)
   local base = bases[team]
-  local spot = base.pad.stand or base.pad.centre
-  -- between the garage and the build pad (Kees 9 Dec: away from the pad's crates, so it never lands on them)
-  local gar = base.garage and base.garage.pos
-  if gar then spot = Vec((gar.x + base.pad.centre.x) / 2, base.pad.centre.y, (gar.z + base.pad.centre.z) / 2) end
+  local spot = dropSpot(base, team)
   local hit = physics.raycast(Vec(spot.x, spot.y + 30, spot.z), Vec(0, -1, 0), 80)
   local ground = hit and hit.pos.y or spot.y
   local s = { pos = Vec(spot.x, ground + K.SUPPLY_M, spot.z), ground = ground, speed = K.SUPPLY_M / math.max(0.5, K.SUPPLY_S),

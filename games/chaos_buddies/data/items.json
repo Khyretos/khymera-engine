@@ -370,6 +370,7 @@
     "half_width_m": 1.0,
     "half_length_m": 2.7,
     "exit_m": 1.0,
+    "health": 400,
     "seat2": {
       "side_m": 0.75,
       "down_m": 0.45

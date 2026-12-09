@@ -68,25 +68,79 @@ local sound, engineSound -- (below) the vehicles' sounds
 -- button is always added and removed here (a button belongs to the script that placed it).
 local pending = nil
 local function rideButton(v)
-  if v.button then button.remove(v.button); v.button = nil end
+  if v.button then
+    if shared.cb.outlineShapes then shared.cb.outlineShapes[v.button] = nil end
+    button.remove(v.button); v.button = nil
+  end
   if not button then return end
   local s = vehicle.state(v.id)
   local at, reach = s.pos, 2.4
   if items[v.key].bed_crates and s.right then at, reach = s.pos - s.right * 1.2, 1.5 end -- (a truck: at the driver's door, clear of the tailgate)
   v.button = button.add { pos = at + Vec(0, 0.6, 0), label = "Ride " .. items[v.key].label, reach = reach,
     press = function() pending = v end }
+  -- one prompt (Kees 9 Dec 21:59 "the double interface again"): the standard pickup callout (outline.lua) points at the
+  -- vehicle and says "Y  Get in" with its health; the engine's own "E Ride" prompt stays off
+  if callout and button.prompt then button.prompt(v.button, false) end
+  shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+  shared.cb.outlineShapes[v.button] = function()
+    local ok, st = pcall(vehicle.state, v.id)
+    if not (ok and st and st.pos) then return nil end
+    local it = items[v.key]
+    local cond = v.hp and string.format("%d%%", math.floor(100 * v.hp / (it.health or 1) + 0.5)) or nil
+    return st.pos + Vec(0, 0.9, 0), Vec(it.half_width_m or 0.5, 0.8, it.half_length_m or 1.1), st.yaw or 0,
+      it.label, "Get in", cond, "cb_ride"
+  end
 end
 -- Player 1 gets on (what its Ride button does; proofs call it too).
 shared.cb.rideVehicle = function(v) pending = v end
+
+-- A spot inside the base, behind the garage door, where the vehicle's whole footprint is bare floor with nothing
+-- standing in it (rays down from high, and across at knee and roof height); nearest the door first, then to the sides.
+local function insideGarage(base, it)
+  local gar = base.garage
+  if not (gar and base.gate) then return nil end
+  local out = base.gate.out
+  local into = out * -1
+  local side = Vec(-out.z, 0, out.x)
+  local halfLen = it.half_length_m or 1.1
+  local halfW = it.half_width_m or 0.5
+  local floor = gar.pos.y - gar.size.y / 2
+  local door = Vec(gar.pos.x, floor, gar.pos.z)
+  local function bare(c)
+    for _, f in ipairs({ -halfLen, 0, halfLen }) do
+      for _, w in ipairs({ -halfW, halfW }) do
+        local p = c + out * f + side * w
+        local hit = physics.raycast(Vec(p.x, floor + 30, p.z), Vec(0, -1, 0), 40)
+        if not (hit and hit.pos and math.abs(hit.pos.y - floor) < 0.35) then return false end
+      end
+    end
+    for _, y in ipairs({ 0.5, 1.6 }) do
+      local back = c + into * (halfLen + 0.3) + Vec(0, y, 0)
+      for _, w in ipairs({ -halfW, 0, halfW }) do
+        if physics.raycast(back + side * w, out, 2 * halfLen + 0.6) then return false end
+      end
+    end
+    return true
+  end
+  for _, d in ipairs({ halfLen + 1.0, halfLen + 2.0, halfLen + 3.2 }) do
+    for _, w in ipairs({ 0, -1.5, 1.5, -3, 3 }) do
+      local c = door + into * d + side * w
+      if bare(c) then return Vec(c.x, 0, c.z) end
+    end
+  end
+  print("vehicles.lua: no bare floor behind the garage door; it lands beside the pad")
+  return nil
+end
 
 shared.cb.dropVehicle = function(team, key, at)
   local it = items[key]
   if not it then print('vehicles.lua: no item ' .. tostring(key)); return end
   local base = bases[team]
-  -- beside the pad, toward the gate, facing out of the base
+  -- inside the base, in front of the garage door and facing it, so it drives out when the door rolls up (Kees 9 Dec
+  -- 21:59: "the truck should land inside the base ... go from inside outside of the base"); else beside the pad
   local out = base.gate and base.gate.out or Vec(1, 0, 0)
   local side = Vec(-out.z, 0, out.x)
-  local spot = Vec(at.x, 0, at.z) + side * (it.land_beside_m or 4.5)
+  local spot = insideGarage(base, it) or (Vec(at.x, 0, at.z) + side * (it.land_beside_m or 4.5))
   local ground = groundUnder(Vec(spot.x, 30, spot.z))
   -- (bought, it comes down in about 3 s like any order, Kees 2026-12-09: drop_m at the crates' fall speed)
   local d = { key = key, team = team, pos = Vec(spot.x, ground + math.min(it.drop_m or 24, FALL * 3), spot.z),
@@ -98,6 +152,14 @@ shared.cb.dropVehicle = function(team, key, at)
   drops[#drops + 1] = d
   print(string.format("vehicles.lua: a %s for %s comes down at %.1f %.1f %.1f", key, team, d.pos.x, d.pos.y, d.pos.z))
   return true
+end
+
+-- a pedal: how far the controller trigger bound to `a` is pushed, on its own (0 under a small dead zone); the keyboard
+-- drives with W / S (the move axis)
+local function pedal(a)
+  local ok, v = pcall(input.value, a, "pad")
+  v = ok and tonumber(v) or 0
+  return v >= 0.06 and v or 0
 end
 
 -- pad Y gets in and out (pad X stays interact; keyboard E does both, as before)
@@ -190,7 +252,106 @@ engineSound = function(v, on)
   elseif not v.braking then v.skidding = nil end
 end
 
+-- Health (Kees 9 Dec 21:59: "the truck would have health as well ... next to your health, like maybe with a car
+-- icon"): items.json "health" points; shots, blasts and swings that reach it take them off, so do crashes; at 0 it
+-- blows up and whoever sits in it is put out beside it. hud.lua shows it by your health while your team has one.
+local VK = tune.table("vehicleHealth", {
+  SHOT = 0.6,    -- x a shot's person damage
+  BLAST = 3.0,   -- x a blast's person damage (C4, rockets, grenades), full at its middle
+  MELEE = 1.0,   -- x a swing's person damage
+  CRASH = 12,    -- points per m/s of speed lost in one step past CRASH_FROM
+  CRASH_FROM = 6, -- m/s lost at once before a crash costs anything
+}, "Vehicle health")
+local function wreck(v, who)
+  local st = vehicle.state(v.id)
+  local at = st and st.pos or Vec(0, 0, 0)
+  print(string.format("vehicles.lua: the %s of %s is wrecked (%s)", v.key, v.team, tostring(who)))
+  if riding == v then
+    player.ride()
+    local spot, face = exitSpot(v, -1)
+    if spot then player.teleport(spot, face) end
+    riding = nil
+  end
+  local p2 = shared.cb.people and shared.cb.people.p2
+  if passengerOf == v and p2 then
+    passengerOf = nil
+    p2.still(false)
+    local spot, face = exitSpot(v, 1)
+    if spot then p2.teleport(spot, face) end
+  end
+  if fx then fx.play("explosion", at + Vec(0, 0.8, 0), { scale = 1.6 }) end
+  shared.cb.sfx("blast_thump", at, 1, "Metal")
+  shared.cb.sfx("metal_hit", at, 1, "Metal")
+  if camera and camera.shake then camera.shake(0.5, 0.4) end
+  for _, c in ipairs(v.bed or {}) do
+    shared.cb.release(c, at + Vec(math.random() - 0.5, 1.6, math.random() - 0.5), 0, Vec(math.random() * 4 - 2, 4, math.random() * 4 - 2))
+  end
+  v.bed = nil
+  if v.button then
+    if shared.cb.outlineShapes then shared.cb.outlineShapes[v.button] = nil end
+    button.remove(v.button); v.button = nil
+  end
+  if v.voices then for _, h in pairs(v.voices) do pcall(audio.stop, h, 0.2) end end
+  pcall(vehicle.remove, v.id)
+  for i, w in ipairs(landed) do if w == v then table.remove(landed, i) break end end
+  hook.Run("CbVehicleWrecked", v.team, v.key, at)
+end
+local function hurt(v, amount, who)
+  if not v.hp or amount <= 0 or v.dead then return end
+  v.hp = math.max(0, v.hp - amount)
+  v.hurtAt = khy.time()
+  if v.hp <= 0 then v.dead = true; wreck(v, who) end
+end
+-- what reaches a vehicle: within `reach` of its body (a box round its middle, half_length/half_width)
+local function each(at, reach, fn)
+  for i = #landed, 1, -1 do
+    local v = landed[i]
+    local ok, st = pcall(vehicle.state, v.id)
+    if ok and st and st.pos then
+      local it = items[v.key]
+      local off = at - (st.pos + Vec(0, 0.8, 0))
+      local fwd = st.forward and Vec(st.forward.x, 0, st.forward.z):normalized() or Vec(0, 0, 1)
+      local right = Vec(fwd.z, 0, -fwd.x)
+      local dx = math.max(0, math.abs(off:dot(right)) - (it.half_width_m or 0.5))
+      local dz = math.max(0, math.abs(off:dot(fwd)) - (it.half_length_m or 1.1))
+      local dy = math.max(0, math.abs(off.y) - 0.9)
+      local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+      if d <= reach then fn(v, d) end
+    end
+  end
+end
+hook.Add("CbShot", "cb.vehicles.hurt", function(at, _, dmg, who)
+  if at then each(at, 0.25, function(v) hurt(v, (dmg or 10) * VK.SHOT, who) end) end
+end)
+hook.Add("CbBlast", "cb.vehicles.hurt", function(at, reach, _, dmg, who)
+  if not at then return end
+  reach = reach or 2
+  each(at, reach, function(v, d) hurt(v, (dmg or 20) * VK.BLAST * (1 - 0.6 * d / math.max(0.1, reach)), who) end)
+end)
+hook.Add("CbMelee", "cb.vehicles.hurt", function(from, dir, reach, dmg, _, who)
+  if not (from and dir) then return end
+  each(from + dir * ((reach or 2) * 0.5), (reach or 2) * 0.5, function(v) hurt(v, (dmg or 10) * VK.MELEE, who) end)
+end)
+-- for hud.lua: your team's vehicle health, 0..1, and its kind ("truck" / "bike"); nil without one
+shared.cb.vehicleHealth = function(team)
+  for _, v in ipairs(landed) do
+    local it = items[v.key]
+    if v.team == team and v.hp and it.health then return v.hp / it.health, it.bed_crates and "truck" or "bike", v.hurtAt end
+  end
+  return nil
+end
+
 hook.Add("Think", "cb.vehicles", function(dt)
+  -- crashes: speed lost at once
+  for i = #landed, 1, -1 do
+    local v = landed[i]
+    local ok, st = pcall(vehicle.state, v.id)
+    if ok and st and st.speed then
+      local sp = math.abs(st.speed)
+      if v.lastSpeed and v.lastSpeed - sp > VK.CRASH_FROM then hurt(v, (v.lastSpeed - sp - VK.CRASH_FROM) * VK.CRASH, "crash") end
+      v.lastSpeed = sp
+    end
+  end
   for i = #drops, 1, -1 do
     local d = drops[i]
     d.pos = d.pos - Vec(0, FALL * dt, 0)
@@ -204,11 +365,12 @@ hook.Add("Think", "cb.vehicles", function(dt)
       -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
       -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
       opts.alpha = { Glass = 0.3, Window = 0.3 }
+      opts.seeThrough = false -- (never faded by the camera: Kees 9 Dec 21:59 "he is semi-transparent")
       local id, why = vehicle.spawn(name, Vec(d.pos.x, d.ground + 0.4, d.pos.z), opts)
       if not id then
         print("vehicles.lua: the " .. d.key .. " could not be made: " .. tostring(why))
       else
-        local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil }
+        local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health }
         landed[#landed + 1] = v
         rideButton(v)
         print(string.format("vehicles.lua: the %s landed for %s (vehicle %d)", d.key, d.team, id))
@@ -234,7 +396,10 @@ hook.Add("Think", "cb.vehicles", function(dt)
     if not ok then print("vehicles.lua: can't get on: " .. tostring(why))
     else
       riding, v.since = v, khy.time() -- this press got on; the next one gets off
-      if v.button then button.remove(v.button); v.button = nil end
+      if v.button then
+        if shared.cb.outlineShapes then shared.cb.outlineShapes[v.button] = nil end
+        button.remove(v.button); v.button = nil
+      end
       sound(v, "start", "cb.vehicle.start", false, 0.8)
       print(string.format("vehicles.lua: p1 rides the %s", v.key))
     end
@@ -280,8 +445,10 @@ hook.Add("Think", "cb.vehicles", function(dt)
   if riding then
     local s = vehicle.state(riding.id)
     local mx, my = input.axis("move")
-    local gas = math.max(input.value("fire") or 0, math.max(0, my or 0))
-    local back = math.max(input.value("aim") or 0, math.max(0, -(my or 0)))
+    -- the triggers read on their own (input.value(a, "pad")): the plain value is any binding's, and one still reading
+    -- down kept the truck accelerating after RT was let go (Kees 9 Dec 21:59, the same as R2 never letting go)
+    local gas = math.max(pedal("fire"), math.max(0, my or 0))
+    local back = math.max(pedal("aim"), math.max(0, -(my or 0)))
     local speed = s.speed or 0
     local throttle, brake = gas, 0
     if back > 0.05 then

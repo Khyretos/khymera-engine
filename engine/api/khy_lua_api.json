@@ -3002,7 +3002,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2088
+       "line": 2089
       }
      ]
     },
@@ -3104,7 +3104,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1929
+       "line": 1930
       }
      ]
     },
@@ -3362,7 +3362,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1008
+       "line": 1009
       }
      ]
     },
@@ -3653,7 +3653,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1303
+       "line": 1304
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -3939,7 +3939,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1301
+       "line": 1302
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -4773,7 +4773,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1076
+       "line": 1077
       }
      ]
     },
@@ -5440,7 +5440,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1978
+       "line": 1979
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5497,7 +5497,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1989
+       "line": 1990
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -6232,7 +6232,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1991
+       "line": 1992
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -6858,7 +6858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 100
+       "line": 101
       },
       {
        "path": "games/chaos_buddies/scripts/items_cart.lua",
@@ -6941,7 +6941,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 136
+       "line": 137
       },
       {
        "path": "games/chaos_buddies/scripts/items_cart.lua",
@@ -7125,7 +7125,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 104
+       "line": 105
       },
       {
        "path": "games/chaos_buddies/scripts/items_cart.lua",
@@ -7159,7 +7159,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 130
+       "line": 131
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -14104,7 +14104,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1125
+       "line": 1126
       }
      ]
     },
@@ -14171,7 +14171,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1134
+       "line": 1135
       }
      ]
     },
@@ -19208,11 +19208,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 734
+       "line": 735
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 282
+       "line": 290
       }
      ]
     },
@@ -19546,7 +19546,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2115
+       "line": 2116
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -19878,7 +19878,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 124
+       "line": 125
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -19926,10 +19926,6 @@
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 861
-      },
-      {
-       "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 283
       }
      ]
     },
@@ -21390,7 +21386,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 448
+       "line": 449
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -22911,7 +22907,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1486
+       "line": 1487
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -23509,7 +23505,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 446
+       "line": 447
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -24965,7 +24961,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1445
+       "line": 1446
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -25054,7 +25050,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1485
+       "line": 1486
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -28517,7 +28513,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 313
+       "line": 323
       }
      ]
     },
@@ -28682,7 +28678,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 315
+       "line": 325
       }
      ]
     },
@@ -28758,7 +28754,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 312
+       "line": 322
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -30303,7 +30299,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1695
+       "line": 1696
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -32278,7 +32274,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2352
+       "line": 2353
       },
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
@@ -32324,7 +32320,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2360
+       "line": 2361
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -32590,7 +32586,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 385
+       "line": 386
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -33739,7 +33735,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 233
+       "line": 241
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -33802,7 +33798,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 277
+       "line": 285
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -34651,7 +34647,13 @@
      "sources": [
       "games/template/animation/PlayerModule.cpp:2712"
      ],
-     "stability": "experimental"
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/camera_modes.lua",
+       "line": 20
+      }
+     ]
     },
     {
      "id": "lua:player.windup",
@@ -44353,7 +44355,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1244
+       "line": 1245
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -44565,7 +44567,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1234
+       "line": 1235
       }
      ]
     }
@@ -47211,7 +47213,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 724
+       "line": 725
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -47528,7 +47530,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 675
+       "line": 676
       }
      ]
     },
@@ -48113,7 +48115,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:612"
+      "engine/src/modules/ScriptVehicles.cpp:625"
      ],
      "stability": "stable",
      "errors": [
@@ -48152,7 +48154,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:458"
+      "engine/src/modules/ScriptVehicles.cpp:471"
      ],
      "stability": "stable",
      "errors": [
@@ -48161,7 +48163,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 290
+       "line": 300
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -48224,7 +48226,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:543"
+      "engine/src/modules/ScriptVehicles.cpp:556"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -48267,7 +48269,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:693"
+      "engine/src/modules/ScriptVehicles.cpp:706"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -48315,7 +48317,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:672"
+      "engine/src/modules/ScriptVehicles.cpp:685"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -48350,7 +48352,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:709"
+      "engine/src/modules/ScriptVehicles.cpp:722"
      ],
      "stability": "stable",
      "errors": [
@@ -48392,7 +48394,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:527"
+      "engine/src/modules/ScriptVehicles.cpp:540"
      ],
      "stability": "stable",
      "errors": [
@@ -48411,7 +48413,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\nseeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
@@ -48428,7 +48430,7 @@
        "name": "opts",
        "type": "table",
        "optional": true,
-       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha}"
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough}"
       }
      ],
      "returns": [
@@ -48452,7 +48454,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 207
+       "line": 215
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -48491,7 +48493,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:470"
+      "engine/src/modules/ScriptVehicles.cpp:483"
      ],
      "stability": "stable",
      "errors": [
@@ -48541,7 +48543,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:599"
+      "engine/src/modules/ScriptVehicles.cpp:612"
      ],
      "stability": "stable",
      "errors": [
@@ -48575,7 +48577,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:701"
+      "engine/src/modules/ScriptVehicles.cpp:714"
      ],
      "stability": "stable",
      "examples": [

@@ -441,6 +441,19 @@ void ScriptModule::bindVehicles() {
         }
         for (size_t i = 0; i < parts.wheels.size(); ++i)
             v.wheels.push_back(models->spawn(modelFor(key + "#wheel" + std::to_string(i), std::move(parts.wheels[i]))));
+        // seeThrough = true lets the camera's see-through fade a vehicle in the way like any item; left out it stays
+        // solid (CB 2026-12-09: the truck you drive sat between the camera and you and faded to a ghost; KD 2026-12-07:
+        // the pickup faded to its wheels). Its alpha windows stay as set.
+        bool fades = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "seeThrough");
+            fades = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        if (!fades) {
+            models->setSeeThrough(v.body, false);
+            for (ModelModule::InstanceId w : v.wheels) models->setSeeThrough(w, false);
+        }
         for (size_t i = 0; i < d.wheels.size(); ++i)
             log::get("Scripts")->info("vehicle.spawn {}: wheel {} middle ({:.2f}, {:.2f}, {:.2f}) radius {:.2f}", asset, i, centres[i].x, centres[i].y,
                                       centres[i].z, d.wheels[i].radius);

@@ -561,6 +561,12 @@ hook.Add("Think", "cb.items.spin", function(dt)
     end
   end
 end)
+-- where a team's items lie now (crates.lua dropSpot keeps new ones off them)
+shared.cb.pickupsAt = function(team)
+  local out = {}
+  for _, p in ipairs(pickups[team] or {}) do if not p.gone then out[#out + 1] = p.at end end
+  return out
+end
 -- For the rival: the first item lying on a pad (its spot) or nil.
 shared.cb.pickupOn = function(team) return pickups[team] and pickups[team][1] end
 shared.cb.takePickup = function(team)

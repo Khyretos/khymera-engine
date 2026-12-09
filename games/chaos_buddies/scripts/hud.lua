@@ -175,7 +175,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div></div></div>]], n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div></div>]], n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -283,6 +283,16 @@ local function hudRmlRaw() return [[
   .ph.rim { left: -3dp; top: 12dp; width: 50dp; height: 20dp; background-color: #102a12; border-radius: 4dp; }
   .hpnum { position: absolute; left: 70dp; top: -4dp; font-size: 62dp; font-weight: bold; color: #ffffff;
            font-effect: outline(4dp #1c1424); }
+  /* your team's vehicle beside your health (Kees 9 Dec 21:59: "next to your health, like maybe with a car icon"):
+     the white line car, a slanted bar and the percent, the game's outlined look; the bar flashes red when hit */
+  .veh { position: absolute; left: 188dp; top: 14dp; width: 150dp; height: 48dp; display: none; }
+  .vico { position: absolute; left: 0; top: 2dp; width: 40dp; height: 40dp; line-height: 40dp; font-size: 36dp;
+          color: #ffffff; font-effect: outline(3dp #1c1424); }
+  .vbar { position: absolute; left: 46dp; top: 8dp; width: 96dp; height: 14dp; background-color: #1c1424;
+          border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
+  .vfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fb8ff; border-radius: 1dp; }
+  .vnum { position: absolute; left: 48dp; top: 24dp; font-size: 20dp; font-weight: bold; color: #ffffff;
+          font-effect: outline(3dp #1c1424); }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2 { left: 75%; display: none; }
   body.split #bar1 { left: 25%; }
@@ -1041,6 +1051,17 @@ hook.Add("Think", "cb.hud.me", function()
       badge("knext1", corners, pad and "{cb_item_next}" or "{cb_swap} swap")
       badge("kstow1", corners and not pad and key ~= nil, "{cb_stow} put away")
       badge("kdrop1", corners and key ~= nil, "{cb_drop} drop")
+    end
+    -- your team's vehicle: the car, its bar and percent (none: hidden)
+    local vk, vkind, vhurt = nil, nil, nil
+    if cbs.vehicleHealth then vk, vkind, vhurt = cbs.vehicleHealth(person.team) end
+    prop("veh" .. n, "display", vk and "block" or "none")
+    if vk then
+      local pct = math.floor(vk * 100 + 0.5)
+      set("vnum" .. n, string.format("%d%%", pct))
+      prop("vfill" .. n, "width", string.format("%d%%", pct))
+      local hit = vhurt and now - vhurt < 0.5
+      prop("vfill" .. n, "background-color", hit and "#ff5a4a" or pct <= 30 and "#ff9a3a" or "#4fb8ff")
     end
     -- health: the big number beside the green plus
     if cbs.health then
