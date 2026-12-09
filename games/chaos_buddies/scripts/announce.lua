@@ -25,7 +25,7 @@ local banner = ui.open([[
      near the top right under the base scores, off the middle of the view (Kees 2026-12-08: "why is it almost in the
      middle of the screen? Why is it not at the top?"; n130 phone: at 9% the scores' houses sat over it) */
   @media (orientation: portrait) {
-    #box { top: 17%; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
+    #box { top: 12%; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
     #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); } /* 44dp: the box reached the player's head */
   }
 </style></head>
