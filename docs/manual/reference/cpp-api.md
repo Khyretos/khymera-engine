@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**615 headers, 13095 public declarations, 12935 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**615 headers, 13095 public declarations, 12939 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -365,7 +365,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
 | `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 13 | 13 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 55 | 53 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 55 | 55 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
@@ -414,7 +414,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `SoftwareBvh.h` | Software ray tracing (ENG-F86): what khy::RayScene builds on the CPU when the GPU has no ray query, for the compute shaders in engine/shade… | 11 | 11 |
 | `SoundGraph.h` | SoundGraph: a sound built from nodes, saved as data and played by the audio mixer (task 158-38, docs/SOUND_GRAPH.md). | 7 | 7 |
 | `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 21 |
-| `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 27 | 25 |
+| `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 27 | 27 |
 | `SpriteCatalog.h` | 2D images for menus and HUDs (Synty INTERFACE packs, icon packs, your own), found in the sprite folder: KHY_SPRITES_DIR, else assets/sprite… | 7 | 7 |
 | `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 29 | 29 |
 | `StallSampler.h` | StallSampler: when a watched piece of work on a thread runs longer than a limit, a helper thread takes stack samples of that thread while i… | 15 | 15 |

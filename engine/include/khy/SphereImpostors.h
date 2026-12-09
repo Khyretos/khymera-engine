@@ -78,7 +78,9 @@ public:
         glm::mat4 model{ 1.0f };
         uint32_t firstIndex = 0, indexCount = 0;
     };
+    // G472: draw these pieces (each with its matrix and index range) at the next draw(); null: the whole mesh again.
     void usePieceDraws(const std::vector<PieceDraw>* pieces) { m_pieceDraws = pieces; }
+    // How many indices the mesh holds now (G472: what the piece ranges count up to).
     uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
     void setTexture(rhi::BindGroup texture) { m_texture = texture; }

@@ -161,6 +161,17 @@ public:
     // Gives the mesh lists of the pieces; returns how many.
     unsigned meshLists(const std::vector<Vertex>*& held, const std::vector<Vertex>*& loose, const std::vector<Vertex>*& resting,
                        const std::vector<Vertex>*& glass) const;
+    // G472: one piece's run of a loose bucket's vertices when instancedPieces is on: the vertices are in the piece's own space
+    // (made once), drawn with the piece's matrix (pieceTransform) as a push constant; no per-frame rebuild or upload while it moves.
+    // chunk kWorldPiece: those vertices are already in world space (a whole model body): identity.
+    static constexpr uint32_t kWorldPiece = 0xffffffffu;
+    // One piece of a loose bucket: its run of vertices and the bounds of them in its own space (G472).
+    struct PieceRange {
+        uint32_t item = 0, chunk = 0;
+        uint32_t first = 0, count = 0;       // vertices (the indices count up)
+        glm::vec3 centre{ 0.0f };            // bounds of the vertices as made (the piece's own space; world for kWorldPiece)
+        float radius = 0.0f;
+    };
     // The same pieces in small groups ("buckets": up to kBucketPieces pieces of one breakable in one of the four
     // lists), for a renderer per bucket: a piece breaking off a standing wall rebuilds and re-sends only its own
     // bucket, not every standing wall (CB on heavy rubble 2026-11-26: one held list of 868 000 vertices was made
@@ -168,16 +179,6 @@ public:
     // call: its key, its list (kHeldBit .. kRestBit as a list number 0 loose 1 glass 2 rest 3) and its triangles
     // (a soup; empty: the bucket is gone, drop its renderer). Returns true when every renderer made from earlier
     // calls must be dropped first (everything was cleared). Use this, meshLists or appendMeshes, not two of them.
-    // G472: one piece's run of a loose bucket's vertices when instancedPieces is on: the vertices are in the piece's own space
-    // (made once), drawn with the piece's matrix (pieceTransform) as a push constant; no per-frame rebuild or upload while it moves.
-    // chunk kWorldPiece: those vertices are already in world space (a whole model body): identity.
-    static constexpr uint32_t kWorldPiece = 0xffffffffu;
-    struct PieceRange {
-        uint32_t item = 0, chunk = 0;
-        uint32_t first = 0, count = 0;       // vertices (the indices count up)
-        glm::vec3 centre{ 0.0f };            // bounds of the vertices as made (the piece's own space; world for kWorldPiece)
-        float radius = 0.0f;
-    };
     struct BucketChange {
         const std::vector<PieceRange>* pieces = nullptr; // non-null: a loose bucket of pieces in their own spaces (instancedPieces)
         uint64_t key = 0;                        // the bucket, stable while it exists
