@@ -285,7 +285,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1169",
+      "engine/src/modules/ScriptModule.cpp:1170",
       "engine/src/server/ServerScripts.cpp:443"
      ],
      "stability": "stable",
@@ -326,7 +326,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1181"
+      "engine/src/modules/ScriptModule.cpp:1182"
      ],
      "stability": "stable",
      "example": "if not khy.exported() then khy.log(\"edit scripts/game.lua and save to change the level\") end",
@@ -358,7 +358,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1173"
+      "engine/src/modules/ScriptModule.cpp:1174"
      ],
      "stability": "stable",
      "example": "ui.text(card, \"title\", khy.gameName())",
@@ -386,7 +386,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1152",
+      "engine/src/modules/ScriptModule.cpp:1153",
       "engine/src/server/ServerScripts.cpp:430"
      ],
      "stability": "stable",
@@ -441,7 +441,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1127"
+      "engine/src/modules/ScriptModule.cpp:1128"
      ],
      "stability": "stable",
      "example": "local n = tonumber(khy.option(\"crowd_size\")) or 200",
@@ -486,7 +486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1190"
+      "engine/src/modules/ScriptModule.cpp:1191"
      ],
      "stability": "stable",
      "example": "if khy.option(\"tour\") then khy.quit() end",
@@ -526,7 +526,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1162",
+      "engine/src/modules/ScriptModule.cpp:1163",
       "engine/src/server/ServerScripts.cpp:442"
      ],
      "stability": "stable",
@@ -581,7 +581,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1164"
+      "engine/src/modules/ScriptModule.cpp:1165"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"slow\") then khy.timeScale(khy.timeScale() < 1 and 1 or 0.25) end",
@@ -3335,7 +3335,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1803"
+      "engine/src/modules/ScriptModule.cpp:1804"
      ],
      "stability": "stable",
      "example": "audio.impact(hit.pos, \"Wood\", 0.9)",
@@ -3389,7 +3389,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1818"
+      "engine/src/modules/ScriptModule.cpp:1819"
      ],
      "stability": "experimental"
     },
@@ -3410,7 +3410,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1846"
+      "engine/src/modules/ScriptModule.cpp:1847"
      ],
      "stability": "stable",
      "examples": [
@@ -4366,7 +4366,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:818",
+      "engine/src/ScriptBreakables.cpp:835",
       "engine/src/modules/ScriptBindings.cpp:1613"
      ],
      "stability": "experimental",
@@ -4425,7 +4425,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1187",
+      "engine/src/ScriptBreakables.cpp:1204",
       "engine/src/modules/ScriptBindings.cpp:1763",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:991",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:991"
@@ -4570,7 +4570,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:736",
+      "engine/src/ScriptBreakables.cpp:753",
       "engine/src/modules/ScriptBindings.cpp:1571",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:630",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:630"
@@ -4631,7 +4631,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:866",
+      "engine/src/ScriptBreakables.cpp:883",
       "engine/src/modules/ScriptBindings.cpp:1652",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:715",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:715"
@@ -4692,7 +4692,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:876"
+      "engine/src/ScriptBreakables.cpp:893"
      ],
      "stability": "stable",
      "example": "breakable.char(house, Vec(2, 1, 0), 3, 0.8) -- the fire's reach, after a minute\n",
@@ -4728,7 +4728,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:919",
+      "engine/src/ScriptBreakables.cpp:936",
       "engine/src/modules/ScriptBindings.cpp:1660",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:750",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:750"
@@ -4765,7 +4765,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1265",
+      "engine/src/ScriptBreakables.cpp:1282",
       "engine/src/modules/ScriptBindings.cpp:1724",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1069",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1069"
@@ -4806,7 +4806,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:915",
+      "engine/src/ScriptBreakables.cpp:932",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:746",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:746"
      ],
@@ -4829,7 +4829,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:812",
+      "engine/src/ScriptBreakables.cpp:829",
       "engine/src/modules/ScriptBindings.cpp:1806"
      ],
      "stability": "stable",
@@ -4873,7 +4873,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1307",
+      "engine/src/ScriptBreakables.cpp:1324",
       "engine/src/modules/ScriptBindings.cpp:1778",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1111",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1111"
@@ -4904,7 +4904,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1165"
+      "engine/src/ScriptBreakables.cpp:1182"
      ],
      "stability": "experimental",
      "examples": [
@@ -4956,7 +4956,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1233",
+      "engine/src/ScriptBreakables.cpp:1250",
       "engine/src/modules/ScriptBindings.cpp:1674",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1037",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1037"
@@ -5332,7 +5332,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:941",
+      "engine/src/ScriptBreakables.cpp:958",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:772",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:772"
      ],
@@ -5376,7 +5376,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:870",
+      "engine/src/ScriptBreakables.cpp:887",
       "engine/src/modules/ScriptBindings.cpp:1656",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:719",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:719"
@@ -5583,7 +5583,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:900",
+      "engine/src/ScriptBreakables.cpp:917",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:731",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:731"
      ],
@@ -5624,7 +5624,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:926",
+      "engine/src/ScriptBreakables.cpp:943",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:757",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:757"
      ],
@@ -5674,7 +5674,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:862",
+      "engine/src/ScriptBreakables.cpp:879",
       "engine/src/modules/ScriptBindings.cpp:1644",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:711",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:711"
@@ -5810,7 +5810,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1140",
+      "engine/src/ScriptBreakables.cpp:1157",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:952",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:952"
      ],
@@ -5849,7 +5849,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:894",
+      "engine/src/ScriptBreakables.cpp:911",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:725",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:725"
      ],
@@ -5890,7 +5890,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1172",
+      "engine/src/ScriptBreakables.cpp:1189",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:976",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:976"
      ],
@@ -5941,7 +5941,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1157",
+      "engine/src/ScriptBreakables.cpp:1174",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:969",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:969"
      ],
@@ -6071,7 +6071,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:952",
+      "engine/src/ScriptBreakables.cpp:969",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:783",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:783"
      ],
@@ -6132,7 +6132,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1149",
+      "engine/src/ScriptBreakables.cpp:1166",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:961",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:961"
      ],
@@ -6822,7 +6822,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1387"
+      "engine/src/modules/ScriptModule.cpp:1388"
      ],
      "stability": "stable",
      "example": "local start = button.add{pos = Vec(3, 0, 4), label = \"Start target practice\", press = function(id) button.label(id, \"Stop target practice\") end}",
@@ -6873,7 +6873,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1440"
+      "engine/src/modules/ScriptModule.cpp:1441"
      ],
      "stability": "stable"
     },
@@ -6906,7 +6906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1410"
+      "engine/src/modules/ScriptModule.cpp:1411"
      ],
      "stability": "stable",
      "errors": [
@@ -6949,7 +6949,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1406"
+      "engine/src/modules/ScriptModule.cpp:1407"
      ],
      "stability": "stable",
      "errors": [
@@ -6992,7 +6992,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1424"
+      "engine/src/modules/ScriptModule.cpp:1425"
      ],
      "stability": "stable",
      "errors": [
@@ -7022,7 +7022,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1435"
+      "engine/src/modules/ScriptModule.cpp:1436"
      ],
      "stability": "stable",
      "examples": [
@@ -7069,7 +7069,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1418"
+      "engine/src/modules/ScriptModule.cpp:1419"
      ],
      "stability": "stable",
      "example": "if callout then button.prompt(id, false) end",
@@ -7108,7 +7108,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1428"
+      "engine/src/modules/ScriptModule.cpp:1429"
      ],
      "stability": "stable",
      "errors": [
@@ -9957,7 +9957,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2150",
+      "engine/src/modules/ScriptModule.cpp:2153",
       "engine/src/server/ServerScripts.cpp:810"
      ],
      "stability": "stable"
@@ -9985,7 +9985,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2129"
+      "engine/src/modules/ScriptModule.cpp:2132"
      ],
      "stability": "stable",
      "examples": [
@@ -10018,7 +10018,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2134",
+      "engine/src/modules/ScriptModule.cpp:2137",
       "engine/src/server/ServerScripts.cpp:791"
      ],
      "stability": "stable",
@@ -10056,7 +10056,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2108"
+      "engine/src/modules/ScriptModule.cpp:2111"
      ],
      "stability": "stable"
     },
@@ -10088,7 +10088,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2097",
+      "engine/src/modules/ScriptModule.cpp:2100",
       "engine/src/server/ServerScripts.cpp:784"
      ],
      "stability": "stable",
@@ -10122,7 +10122,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2125",
+      "engine/src/modules/ScriptModule.cpp:2128",
       "engine/src/server/ServerScripts.cpp:789"
      ],
      "stability": "stable",
@@ -10150,7 +10150,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2139",
+      "engine/src/modules/ScriptModule.cpp:2142",
       "engine/src/server/ServerScripts.cpp:796"
      ],
      "stability": "stable",
@@ -10232,7 +10232,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2086",
+      "engine/src/modules/ScriptModule.cpp:2089",
       "engine/src/server/ServerScripts.cpp:775"
      ],
      "stability": "stable",
@@ -10269,7 +10269,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2135",
+      "engine/src/modules/ScriptModule.cpp:2138",
       "engine/src/server/ServerScripts.cpp:792"
      ],
      "stability": "stable",
@@ -10307,7 +10307,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2145",
+      "engine/src/modules/ScriptModule.cpp:2148",
       "engine/src/server/ServerScripts.cpp:804"
      ],
      "stability": "stable",
@@ -10345,7 +10345,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2133",
+      "engine/src/modules/ScriptModule.cpp:2136",
       "engine/src/server/ServerScripts.cpp:790"
      ],
      "stability": "stable",
@@ -13976,7 +13976,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1494"
+      "engine/src/modules/ScriptModule.cpp:1495"
      ],
      "stability": "stable"
     },
@@ -13997,7 +13997,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1498"
+      "engine/src/modules/ScriptModule.cpp:1499"
      ],
      "stability": "stable"
     },
@@ -14105,7 +14105,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1446"
+      "engine/src/modules/ScriptModule.cpp:1447"
      ],
      "stability": "stable",
      "example": "decal.place(\"scorch\", hit.pos, {normal = hit.normal, size = 1.5, life = 20})",
@@ -14159,7 +14159,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1473"
+      "engine/src/modules/ScriptModule.cpp:1474"
      ],
      "stability": "stable",
      "example": "decal.prepare(\"scorch\", \"crack\")",
@@ -14193,7 +14193,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1490"
+      "engine/src/modules/ScriptModule.cpp:1491"
      ],
      "stability": "stable",
      "examples": [
@@ -14220,7 +14220,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1502"
+      "engine/src/modules/ScriptModule.cpp:1503"
      ],
      "stability": "stable",
      "examples": [
@@ -17359,7 +17359,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1558"
+      "engine/src/modules/ScriptModule.cpp:1559"
      ],
      "stability": "stable"
     },
@@ -17396,7 +17396,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1580"
+      "engine/src/modules/ScriptModule.cpp:1581"
      ],
      "stability": "stable",
      "examples": [
@@ -17437,7 +17437,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1600"
+      "engine/src/modules/ScriptModule.cpp:1601"
      ],
      "stability": "stable"
     },
@@ -17469,7 +17469,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1547"
+      "engine/src/modules/ScriptModule.cpp:1548"
      ],
      "stability": "stable",
      "errors": [
@@ -17515,7 +17515,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1571"
+      "engine/src/modules/ScriptModule.cpp:1572"
      ],
      "stability": "stable"
     },
@@ -17588,7 +17588,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1528"
+      "engine/src/modules/ScriptModule.cpp:1529"
      ],
      "stability": "stable",
      "example": "fx.play(\"sparks\", hit.pos, {normal = hit.normal, scale = 1.5})",
@@ -17642,7 +17642,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1564"
+      "engine/src/modules/ScriptModule.cpp:1565"
      ],
      "stability": "stable",
      "example": "fx.prepare(\"torch\", \"campfire\")",
@@ -17692,7 +17692,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1534"
+      "engine/src/modules/ScriptModule.cpp:1535"
      ],
      "stability": "stable",
      "example": "local smoke = fx.start(\"smoke\", Vec(0, 0, -5))",
@@ -17740,7 +17740,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1552"
+      "engine/src/modules/ScriptModule.cpp:1553"
      ],
      "stability": "stable",
      "errors": [
@@ -17778,7 +17778,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1594"
+      "engine/src/modules/ScriptModule.cpp:1595"
      ],
      "stability": "stable",
      "examples": [
@@ -18843,7 +18843,7 @@
      "qualified": "house.plan",
      "signature": "house.plan(spec) -> house",
      "tip": "Generates a row, semi or villa with its rooms, layered pieces, joints and livable check.",
-     "doc": "spec: {type = \"row\" | \"semi\" | \"villa\" (also \"rijtjeshuis\", \"twee-onder-een-kap\"), units (row only, 1 to 12, 3),\nseed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:\nrow 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch\n(degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (1.2 m,\n0 = none), walkerRadius (0.3 m), roof = \"loft\" (a closed loft, the default) | \"attic\" (row and semi: a stair over the\nmain one up to an attic room whose ceiling is the roof's slopes; a villa builds a loft) | \"flat\" (a flat roof with a\nparapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high)}. The\nresult's attic is true when the house has an attic storey (its index is storeys). The house stands at the origin: x along the street, z away from it (the street at\nz < 0), y up. Units count from 1 (0 = shared, such as a party wall or a plot fence).\nEach piece: {id, material, role, owner, unit, storey, pos (its middle), size (along its run, up, through it), quat =\n{x, y, z, w} (as physics.box{quat} takes it)}. joints[\"a|b\"] (material names in order) lists the joint library's\ntypes that tie the two where they touch; joints[\"*\"] any other pair. routes: per storey of each home (and the plot),\n{name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area\nids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.\n",
+     "doc": "spec: {type = \"row\" | \"semi\" | \"villa\" (also \"rijtjeshuis\", \"twee-onder-een-kap\"), units (row only, 1 to 12, 3),\nseed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:\nrow 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch\n(degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (2.4 m,\n0 = none), walkerRadius (0.3 m), roof = \"loft\" (a closed loft, the default) | \"attic\" (row and semi: a stair over the\nmain one up to an attic room whose ceiling is the roof's slopes; a villa builds a loft) | \"flat\" (a flat roof with a\nparapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high)}. The\nresult's attic is true when the house has an attic storey (its index is storeys). The house stands at the origin: x along the street, z away from it (the street at\nz < 0), y up. Units count from 1 (0 = shared, such as a party wall or a plot fence).\nEach piece: {id, material, role, owner, unit, storey, pos (its middle), size (along its run, up, through it), quat =\n{x, y, z, w} (as physics.box{quat} takes it)}. joints[\"a|b\"] (material names in order) lists the joint library's\ntypes that tie the two where they touch; joints[\"*\"] any other pair. routes: per storey of each home (and the plot),\n{name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area\nids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.\n",
      "params": [
       {
        "name": "spec",
@@ -18874,7 +18874,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 76
+       "line": 90
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
@@ -19232,7 +19232,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1672"
+      "engine/src/modules/ScriptModule.cpp:1673"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nif input.held(\"interact\") and y > 0.3 then print(\"pushing\") end\n",
@@ -19286,7 +19286,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1625"
+      "engine/src/modules/ScriptModule.cpp:1626"
      ],
      "stability": "stable",
      "example": "input.define(\"jump\", \"Jump\", \"Space\", \"a\")",
@@ -19343,7 +19343,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1715"
+      "engine/src/modules/ScriptModule.cpp:1716"
      ],
      "stability": "stable",
      "example": "input.gesture(\"swipe_up\", \"jump\")",
@@ -19368,7 +19368,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1723"
+      "engine/src/modules/ScriptModule.cpp:1724"
      ],
      "stability": "stable"
     },
@@ -19406,7 +19406,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1761"
+      "engine/src/modules/ScriptModule.cpp:1762"
      ],
      "stability": "stable",
      "errors": [
@@ -19448,7 +19448,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1738"
+      "engine/src/modules/ScriptModule.cpp:1739"
      ],
      "stability": "stable",
      "example": "input.haptic(\"explosion\", 0.6)",
@@ -19484,7 +19484,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1742"
+      "engine/src/modules/ScriptModule.cpp:1743"
      ],
      "stability": "stable",
      "example": "input.hapticLevel(\"engine\", rpm / maxRpm)",
@@ -19515,7 +19515,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1668"
+      "engine/src/modules/ScriptModule.cpp:1669"
      ],
      "stability": "stable",
      "examples": [
@@ -19574,7 +19574,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1793"
+      "engine/src/modules/ScriptModule.cpp:1794"
      ],
      "stability": "stable",
      "example": "input.offer(\"cb_detonate\", hasC4)",
@@ -19616,7 +19616,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1663"
+      "engine/src/modules/ScriptModule.cpp:1664"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"jump\") then physics.impulse(ball, Vec(0, 5, 0)) end",
@@ -19682,7 +19682,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1782"
+      "engine/src/modules/ScriptModule.cpp:1783"
      ],
      "stability": "stable"
     },
@@ -19715,7 +19715,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1788"
+      "engine/src/modules/ScriptModule.cpp:1789"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump, hold {sprint} to run\"))",
@@ -19769,7 +19769,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1686"
+      "engine/src/modules/ScriptModule.cpp:1687"
      ],
      "stability": "stable",
      "examples": [
@@ -19834,7 +19834,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1695"
+      "engine/src/modules/ScriptModule.cpp:1696"
      ],
      "stability": "stable"
     },
@@ -19856,7 +19856,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1747"
+      "engine/src/modules/ScriptModule.cpp:1748"
      ],
      "stability": "stable"
     },
@@ -19884,7 +19884,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1757"
+      "engine/src/modules/ScriptModule.cpp:1758"
      ],
      "stability": "stable",
      "errors": [
@@ -19940,7 +19940,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1669"
+      "engine/src/modules/ScriptModule.cpp:1670"
      ],
      "stability": "stable"
     },
@@ -19974,7 +19974,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1751"
+      "engine/src/modules/ScriptModule.cpp:1752"
      ],
      "stability": "stable"
     }
@@ -21118,7 +21118,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1307"
+      "engine/src/modules/ScriptModule.cpp:1308"
      ],
      "stability": "stable"
     },
@@ -21187,7 +21187,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1288"
+      "engine/src/modules/ScriptModule.cpp:1289"
      ],
      "stability": "stable",
      "example": "light.flash{pos = hit, color = Vec(1, 0.8, 0.5), intensity = 12, range = 15, seconds = 0.35}",
@@ -21220,7 +21220,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1264"
+      "engine/src/modules/ScriptModule.cpp:1265"
      ],
      "stability": "stable",
      "errors": [
@@ -21332,7 +21332,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1226"
+      "engine/src/modules/ScriptModule.cpp:1227"
      ],
      "stability": "stable",
      "example": "local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}",
@@ -21380,7 +21380,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1280"
+      "engine/src/modules/ScriptModule.cpp:1281"
      ],
      "stability": "stable",
      "errors": [
@@ -21475,7 +21475,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1268"
+      "engine/src/modules/ScriptModule.cpp:1269"
      ],
      "stability": "stable",
      "example": "light.set(lamp, {on = false})",
@@ -21931,7 +21931,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:723",
+      "engine/src/ScriptBreakables.cpp:740",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:617",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:617"
      ],
@@ -21986,7 +21986,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:621",
+      "engine/src/ScriptBreakables.cpp:638",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:515",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:515"
      ],
@@ -22066,7 +22066,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:687",
+      "engine/src/ScriptBreakables.cpp:704",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:581",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:581"
      ],
@@ -22090,7 +22090,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:712",
+      "engine/src/ScriptBreakables.cpp:729",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:606",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:606"
      ],
@@ -22119,7 +22119,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:678",
+      "engine/src/ScriptBreakables.cpp:695",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:572",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:572"
      ],
@@ -22143,7 +22143,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:653",
+      "engine/src/ScriptBreakables.cpp:670",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:547",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:547"
      ],
@@ -22222,7 +22222,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:634",
+      "engine/src/ScriptBreakables.cpp:651",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:528",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:528"
      ],
@@ -25081,7 +25081,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1214"
+      "engine/src/modules/ScriptModule.cpp:1215"
      ],
      "stability": "stable",
      "examples": [
@@ -25108,7 +25108,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1215"
+      "engine/src/modules/ScriptModule.cpp:1216"
      ],
      "stability": "stable",
      "examples": [
@@ -25146,7 +25146,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1204"
+      "engine/src/modules/ScriptModule.cpp:1205"
      ],
      "stability": "stable",
      "example": "local ok, why = mood.set(\"golden_hour\")\nif not ok then print(\"no mood:\", why) end\n",
@@ -28874,6 +28874,13 @@
          "optional": true,
          "default": "0",
          "doc": "Multiplayer: only players who see this group get it (docs/NETWORKING.md)"
+        },
+        {
+         "name": "fadeGroup",
+         "type": "integer",
+         "optional": true,
+         "default": "0",
+         "doc": "The camera fade (player.cameraFade): when its rays meet one body of this group, every body of it fades (a storey of a house as a whole: no part of a wall vanishing on its own). 0: none"
         }
        ]
       }
@@ -28887,7 +28894,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1908",
+      "engine/src/modules/ScriptModule.cpp:1911",
       "engine/src/server/ServerScripts.cpp:650"
      ],
      "stability": "stable",
@@ -29065,7 +29072,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1910",
+      "engine/src/modules/ScriptModule.cpp:1913",
       "engine/src/server/ServerScripts.cpp:652"
      ],
      "stability": "stable",
@@ -29102,7 +29109,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2030",
+      "engine/src/modules/ScriptModule.cpp:2033",
       "engine/src/server/ServerScripts.cpp:764"
      ],
      "stability": "stable",
@@ -29215,7 +29222,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1916"
+      "engine/src/modules/ScriptModule.cpp:1919"
      ],
      "stability": "stable",
      "example": "-- Grass under a town block seen from up to 120 m away; road tiles are placed at y = 0.\nphysics.ground{width = 140, viewDistance = 120, color = Vec(0.25, 0.3, 0.2)}\n",
@@ -29367,7 +29374,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1912",
+      "engine/src/modules/ScriptModule.cpp:1915",
       "engine/src/server/ServerScripts.cpp:654"
      ],
      "stability": "stable",
@@ -29418,7 +29425,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2009",
+      "engine/src/modules/ScriptModule.cpp:2012",
       "engine/src/server/ServerScripts.cpp:740"
      ],
      "stability": "stable",
@@ -29537,7 +29544,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2155"
+      "engine/src/modules/ScriptModule.cpp:2158"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -29593,7 +29600,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2235"
+      "engine/src/modules/ScriptModule.cpp:2238"
      ],
      "stability": "stable",
      "errors": [
@@ -29635,7 +29642,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 67
+       "line": 77
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -29742,7 +29749,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2224"
+      "engine/src/modules/ScriptModule.cpp:2227"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -29814,7 +29821,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1983",
+      "engine/src/modules/ScriptModule.cpp:1986",
       "engine/src/server/ServerScripts.cpp:718"
      ],
      "stability": "stable",
@@ -29879,7 +29886,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2014",
+      "engine/src/modules/ScriptModule.cpp:2017",
       "engine/src/server/ServerScripts.cpp:745"
      ],
      "stability": "stable",
@@ -29928,7 +29935,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1952",
+      "engine/src/modules/ScriptModule.cpp:1955",
       "engine/src/server/ServerScripts.cpp:655"
      ],
      "stability": "stable",
@@ -29980,7 +29987,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2239"
+      "engine/src/modules/ScriptModule.cpp:2242"
      ],
      "stability": "stable",
      "examples": [
@@ -30018,7 +30025,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1991",
+      "engine/src/modules/ScriptModule.cpp:1994",
       "engine/src/server/ServerScripts.cpp:721"
      ],
      "stability": "stable",
@@ -30078,7 +30085,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2033",
+      "engine/src/modules/ScriptModule.cpp:2036",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable"
@@ -30202,7 +30209,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2004",
+      "engine/src/modules/ScriptModule.cpp:2007",
       "engine/src/server/ServerScripts.cpp:735"
      ],
      "stability": "stable",
@@ -30263,7 +30270,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2059",
+      "engine/src/modules/ScriptModule.cpp:2062",
       "engine/src/server/ServerScripts.cpp:703"
      ],
      "stability": "stable"
@@ -30290,7 +30297,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1998"
+      "engine/src/modules/ScriptModule.cpp:2001"
      ],
      "stability": "stable",
      "example": "physics.setRotation(door, Vec(0, 90, 0)) -- swing it open\n",
@@ -30327,7 +30334,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2043",
+      "engine/src/modules/ScriptModule.cpp:2046",
       "engine/src/server/ServerScripts.cpp:687"
      ],
      "stability": "stable"
@@ -30380,7 +30387,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2008",
+      "engine/src/modules/ScriptModule.cpp:2011",
       "engine/src/server/ServerScripts.cpp:739"
      ],
      "stability": "stable",
@@ -30438,7 +30445,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1947"
+      "engine/src/modules/ScriptModule.cpp:1950"
      ],
      "stability": "stable",
      "examples": [
@@ -30564,7 +30571,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1909",
+      "engine/src/modules/ScriptModule.cpp:1912",
       "engine/src/server/ServerScripts.cpp:651"
      ],
      "stability": "stable",
@@ -30623,7 +30630,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1985"
+      "engine/src/modules/ScriptModule.cpp:1988"
      ],
      "stability": "stable",
      "example": "if not physics.valid(crate) then crate = physics.box { pos = Vec(0, 2, 0) } end",
@@ -30673,7 +30680,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1989",
+      "engine/src/modules/ScriptModule.cpp:1992",
       "engine/src/server/ServerScripts.cpp:719"
      ],
      "stability": "stable",
@@ -30839,7 +30846,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1911",
+      "engine/src/modules/ScriptModule.cpp:1914",
       "engine/src/server/ServerScripts.cpp:653"
      ],
      "stability": "stable",
@@ -31650,7 +31657,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2493"
+      "games/template/animation/PlayerModule.cpp:2500"
      ],
      "stability": "stable",
      "examples": [
@@ -31677,7 +31684,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1181"
+      "games/template/animation/PlayerModule.cpp:1182"
      ],
      "stability": "experimental",
      "examples": [
@@ -31704,7 +31711,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:861"
+      "games/template/animation/PlayerModule.cpp:862"
      ],
      "stability": "experimental",
      "examples": [
@@ -31753,7 +31760,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:855"
+      "games/template/animation/PlayerModule.cpp:856"
      ],
      "stability": "experimental",
      "examples": [
@@ -31787,7 +31794,7 @@
      "id": "lua:player.cameraFade",
      "name": "cameraFade",
      "qualified": "player.cameraFade",
-     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?, outside?) -> on, amount, width, edge, layers, outside",
+     "signature": "player.cameraFade(on?, amount?, width?, edge?, layers?, outside?, ease?) -> on, amount, width, edge, layers, outside, ease",
      "tip": "Turns the camera fade on or off (what is between camera and you turns see-through).",
      "doc": "The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.\n",
      "params": [
@@ -31826,6 +31833,12 @@
        "type": "number",
        "doc": "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)",
        "optional": true
+      },
+      {
+       "name": "ease",
+       "type": "number",
+       "doc": "seconds a script body takes to fade in once met and back out after (0 to start with: at once). A body spawned with physics.box{fadeGroup} fades with every body of its group: one met, all of them fade (a storey of a house as a whole). Left out: what an earlier call gave",
+       "optional": true
       }
      ],
      "returns": [
@@ -31857,15 +31870,20 @@
       {
        "name": "outside",
        "type": "number",
-       "doc": "how see-through the rest of the wall is now, outside the circle (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)"
+       "doc": "how see-through the rest of the wall is now, outside the circle"
+      },
+      {
+       "name": "ease",
+       "type": "number",
+       "doc": "the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)"
       }
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2425"
+      "games/template/animation/PlayerModule.cpp:2430"
      ],
      "stability": "stable",
-     "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\n",
+     "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -31873,7 +31891,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 126
+       "line": 142
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
@@ -31917,7 +31935,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1018"
+      "games/template/animation/PlayerModule.cpp:1019"
      ],
      "stability": "stable",
      "examples": [
@@ -31981,7 +31999,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1039"
+      "games/template/animation/PlayerModule.cpp:1040"
      ],
      "stability": "experimental",
      "examples": [
@@ -32030,7 +32048,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1052"
+      "games/template/animation/PlayerModule.cpp:1053"
      ],
      "stability": "experimental",
      "examples": [
@@ -32064,7 +32082,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:728"
+      "games/template/animation/PlayerModule.cpp:729"
      ],
      "stability": "experimental",
      "examples": [
@@ -32110,7 +32128,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:748"
+      "games/template/animation/PlayerModule.cpp:749"
      ],
      "stability": "experimental",
      "examples": [
@@ -32148,7 +32166,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1026"
+      "games/template/animation/PlayerModule.cpp:1027"
      ],
      "stability": "experimental",
      "examples": [
@@ -32198,7 +32216,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1169"
+      "games/template/animation/PlayerModule.cpp:1170"
      ],
      "stability": "experimental",
      "examples": [
@@ -32227,7 +32245,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2694"
+      "games/template/animation/PlayerModule.cpp:2701"
      ],
      "stability": "experimental",
      "examples": [
@@ -32263,7 +32281,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1077"
+      "games/template/animation/PlayerModule.cpp:1078"
      ],
      "stability": "experimental",
      "examples": [
@@ -32292,7 +32310,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:178",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/animation/PlayerModule.cpp:1195"
+      "games/template/animation/PlayerModule.cpp:1196"
      ],
      "stability": "experimental",
      "examples": [
@@ -32339,7 +32357,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1061"
+      "games/template/animation/PlayerModule.cpp:1062"
      ],
      "stability": "stable",
      "examples": [
@@ -32374,7 +32392,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2749"
+      "games/template/animation/PlayerModule.cpp:2756"
      ],
      "stability": "experimental",
      "examples": [
@@ -32405,7 +32423,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2720"
+      "games/template/animation/PlayerModule.cpp:2727"
      ],
      "stability": "experimental",
      "examples": [
@@ -32441,7 +32459,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1150"
+      "games/template/animation/PlayerModule.cpp:1151"
      ],
      "stability": "experimental",
      "examples": [
@@ -32483,7 +32501,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:761"
+      "games/template/animation/PlayerModule.cpp:762"
      ],
      "stability": "experimental"
     },
@@ -32504,7 +32522,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:720"
+      "games/template/animation/PlayerModule.cpp:721"
      ],
      "stability": "experimental"
     },
@@ -32533,7 +32551,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2401"
+      "games/template/animation/PlayerModule.cpp:2403"
      ],
      "stability": "experimental",
      "examples": [
@@ -32587,7 +32605,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:769"
+      "games/template/animation/PlayerModule.cpp:770"
      ],
      "stability": "experimental",
      "examples": [
@@ -32640,7 +32658,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:931"
+      "games/template/animation/PlayerModule.cpp:932"
      ],
      "stability": "experimental",
      "examples": [
@@ -32679,7 +32697,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:922"
+      "games/template/animation/PlayerModule.cpp:923"
      ],
      "stability": "experimental",
      "examples": [
@@ -32723,7 +32741,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:601"
+      "games/template/animation/PlayerModule.cpp:602"
      ],
      "stability": "experimental",
      "examples": [
@@ -32771,7 +32789,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:868"
+      "games/template/animation/PlayerModule.cpp:869"
      ],
      "stability": "experimental",
      "examples": [
@@ -32808,7 +32826,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:816"
+      "games/template/animation/PlayerModule.cpp:817"
      ],
      "stability": "experimental",
      "examples": [
@@ -32840,7 +32858,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1009"
+      "games/template/animation/PlayerModule.cpp:1010"
      ],
      "stability": "experimental",
      "examples": [
@@ -32886,7 +32904,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1100"
+      "games/template/animation/PlayerModule.cpp:1101"
      ],
      "stability": "experimental",
      "examples": [
@@ -32914,7 +32932,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2712"
+      "games/template/animation/PlayerModule.cpp:2719"
      ],
      "stability": "experimental",
      "examples": [
@@ -32941,7 +32959,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2498"
+      "games/template/animation/PlayerModule.cpp:2505"
      ],
      "stability": "experimental",
      "examples": [
@@ -32968,7 +32986,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1175"
+      "games/template/animation/PlayerModule.cpp:1176"
      ],
      "stability": "experimental",
      "examples": [
@@ -33003,7 +33021,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:713"
+      "games/template/animation/PlayerModule.cpp:714"
      ],
      "stability": "experimental"
     },
@@ -33024,7 +33042,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:523"
+      "games/template/animation/PlayerModule.cpp:524"
      ],
      "stability": "stable"
     },
@@ -33051,7 +33069,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1084"
+      "games/template/animation/PlayerModule.cpp:1085"
      ],
      "stability": "experimental",
      "examples": [
@@ -33078,7 +33096,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:945"
+      "games/template/animation/PlayerModule.cpp:946"
      ],
      "stability": "experimental",
      "examples": [
@@ -33121,7 +33139,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2539"
+      "games/template/animation/PlayerModule.cpp:2546"
      ],
      "stability": "experimental",
      "examples": [
@@ -33155,7 +33173,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:888"
+      "games/template/animation/PlayerModule.cpp:889"
      ],
      "stability": "experimental",
      "examples": [
@@ -33186,7 +33204,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:918"
+      "games/template/animation/PlayerModule.cpp:919"
      ],
      "stability": "experimental",
      "examples": [
@@ -33220,7 +33238,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:685"
+      "games/template/animation/PlayerModule.cpp:686"
      ],
      "stability": "experimental"
     },
@@ -33243,7 +33261,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:170",
       "games/showcase/src/Weather.cpp:165",
-      "games/template/animation/PlayerModule.cpp:515"
+      "games/template/animation/PlayerModule.cpp:516"
      ],
      "stability": "experimental",
      "examples": [
@@ -33290,7 +33308,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:979"
+      "games/template/animation/PlayerModule.cpp:980"
      ],
      "stability": "experimental",
      "examples": [
@@ -33329,7 +33347,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2507"
+      "games/template/animation/PlayerModule.cpp:2514"
      ],
      "stability": "experimental",
      "examples": [
@@ -33370,7 +33388,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2700"
+      "games/template/animation/PlayerModule.cpp:2707"
      ],
      "stability": "experimental",
      "examples": [
@@ -33419,7 +33437,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:550"
+      "games/template/animation/PlayerModule.cpp:551"
      ],
      "stability": "stable",
      "example": "player.ride(bike)",
@@ -33456,7 +33474,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:538"
+      "games/template/animation/PlayerModule.cpp:539"
      ],
      "stability": "stable",
      "example": "player.rideInputs{ boom = 1, left_y = 0.5 }"
@@ -33478,7 +33496,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:530"
+      "games/template/animation/PlayerModule.cpp:531"
      ],
      "stability": "stable",
      "example": "if player.riding() == bike then player.ride() end",
@@ -33546,7 +33564,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2461"
+      "games/template/animation/PlayerModule.cpp:2468"
      ],
      "stability": "experimental",
      "examples": [
@@ -33579,7 +33597,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2781"
+      "games/template/animation/PlayerModule.cpp:2788"
      ],
      "stability": "experimental",
      "examples": [
@@ -33606,7 +33624,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1162"
+      "games/template/animation/PlayerModule.cpp:1163"
      ],
      "stability": "experimental",
      "examples": [
@@ -33644,7 +33662,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1140"
+      "games/template/animation/PlayerModule.cpp:1141"
      ],
      "stability": "experimental",
      "examples": [
@@ -33699,7 +33717,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:987"
+      "games/template/animation/PlayerModule.cpp:988"
      ],
      "stability": "experimental",
      "examples": [
@@ -33743,7 +33761,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1003"
+      "games/template/animation/PlayerModule.cpp:1004"
      ],
      "stability": "experimental",
      "examples": [
@@ -33789,7 +33807,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:958"
+      "games/template/animation/PlayerModule.cpp:959"
      ],
      "stability": "experimental",
      "examples": [
@@ -33807,7 +33825,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 244
+       "line": 260
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -33843,7 +33861,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1092"
+      "games/template/animation/PlayerModule.cpp:1093"
      ],
      "stability": "experimental",
      "examples": [
@@ -33870,7 +33888,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:843"
+      "games/template/animation/PlayerModule.cpp:844"
      ],
      "stability": "experimental",
      "examples": [
@@ -33917,7 +33935,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:847"
+      "games/template/animation/PlayerModule.cpp:848"
      ],
      "stability": "experimental",
      "examples": [
@@ -33976,7 +33994,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2611"
+      "games/template/animation/PlayerModule.cpp:2618"
      ],
      "stability": "experimental",
      "examples": [
@@ -34021,7 +34039,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2705"
+      "games/template/animation/PlayerModule.cpp:2712"
      ],
      "stability": "experimental"
     },
@@ -34049,7 +34067,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:640"
+      "games/template/animation/PlayerModule.cpp:641"
      ],
      "stability": "experimental",
      "examples": [
@@ -34091,7 +34109,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:790"
+      "games/template/animation/PlayerModule.cpp:791"
      ],
      "stability": "experimental"
     },
@@ -34112,7 +34130,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:670"
+      "games/template/animation/PlayerModule.cpp:671"
      ],
      "stability": "experimental",
      "examples": [
@@ -34155,7 +34173,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:174",
       "games/showcase/src/Weather.cpp:173",
-      "games/template/animation/PlayerModule.cpp:590"
+      "games/template/animation/PlayerModule.cpp:591"
      ],
      "stability": "experimental",
      "examples": [
@@ -34202,7 +34220,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:709"
+      "games/template/animation/PlayerModule.cpp:710"
      ],
      "stability": "experimental"
     },
@@ -34242,7 +34260,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2481"
+      "games/template/animation/PlayerModule.cpp:2488"
      ],
      "stability": "experimental",
      "examples": [
@@ -34298,7 +34316,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2655"
+      "games/template/animation/PlayerModule.cpp:2662"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -39044,7 +39062,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1314"
+      "engine/src/modules/ScriptModule.cpp:1315"
      ],
      "stability": "stable",
      "example": "local m = materials.get(\"brick\")\nlocal id = sign.add{ pos = Vec(0, 2.6, -5), title = m.label, text = m.sign }\n",
@@ -39108,7 +39126,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1371"
+      "engine/src/modules/ScriptModule.cpp:1372"
      ],
      "stability": "stable",
      "example": "sign.clearBody(player.position(), 1.8, 0.35)",
@@ -39154,7 +39172,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1362"
+      "engine/src/modules/ScriptModule.cpp:1363"
      ],
      "stability": "stable",
      "example": "sign.clearSides(0.1, 0)",
@@ -39189,7 +39207,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1355"
+      "engine/src/modules/ScriptModule.cpp:1356"
      ],
      "stability": "stable",
      "example": "sign.clearTop(0.2)",
@@ -39217,7 +39235,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1377"
+      "engine/src/modules/ScriptModule.cpp:1378"
      ],
      "stability": "stable",
      "example": "print(sign.count())"
@@ -39244,7 +39262,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1342"
+      "engine/src/modules/ScriptModule.cpp:1343"
      ],
      "stability": "stable",
      "example": "sign.move(id, Vec(0, 3, -5))",
@@ -39291,7 +39309,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1347"
+      "engine/src/modules/ScriptModule.cpp:1348"
      ],
      "stability": "stable",
      "example": "sign.remove(id)",
@@ -39345,7 +39363,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1336"
+      "engine/src/modules/ScriptModule.cpp:1337"
      ],
      "stability": "stable",
      "example": "sign.text(id, \"Brick\", \"Cracked\")",
@@ -41167,7 +41185,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 88
+       "line": 102
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -41481,7 +41499,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 90
+       "line": 104
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
