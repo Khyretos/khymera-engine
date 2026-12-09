@@ -81,6 +81,7 @@ class Equipment;
 class DynamicMeshRenderer;
 struct MaterialLook; // MaterialLibrary.h
 class RigidWorld;
+class RigidBodyModule;
 class ScriptClock;
 class ScriptTerrain;
 class ScriptVoxels;
@@ -813,10 +814,37 @@ private:
         int towedBy = 0;      // vehicle.hitch: the vehicle pulling it (0: none)
         uint32_t hitch = 0;   // that hitch's RigidWorld::JointId
         glm::vec3 hitchAt{0.0f}, hitchTrailerAt{0.0f}; // its two points, each in its own vehicle's space
-        // vehicle.spawn bedColor: its load bed's sides drawn in this colour (a model without them, a flat trailer made a
-        // debris loader); body space boxes.
-        std::vector<VehicleDesc::Box> shownWalls;
-        glm::vec3 wallColor{0.5f};
+        // vehicle.drag: an anchor (kinematic, touches nothing) its drag point is held to by a soft spring, moved to
+        // where the hands are each call (0: not dragged)
+        uint32_t dragBody = 0, dragJoint = 0;
+        // vehicle.spawn bedColor: its load bed's sides drawn (a model without them, a flat trailer made a debris loader):
+        // the walls down over the deck's edge (bedSkirt), a rim along their tops and a post at each corner (bedRim's
+        // colour); body space boxes, each with its colour.
+        struct ShownBox {
+            glm::vec3 center{0.0f}, halfExtents{0.0f}, color{0.5f};
+            bool gate = false; // the tailgate's: folds down with the ramp
+        };
+        std::vector<ShownBox> shownWalls;
+        // vehicle.spawn ramp (G490, Kees 8 Dec 19:31 "always give it a ramp"): a board stowed under the deck that slides
+        // out backwards and tips down to the ground while the tailgate folds onto it (vehicle.ramp). Body space; 0 long:
+        // none. Out, it is a still body (a barrow or a car drives up it); the chassis loses its tailgate box meanwhile.
+        struct Ramp {
+            float length = 0.0f, width = 0.0f, thick = 0.05f, time = 1.5f;
+            glm::vec3 color{0.45f};
+            float rearZ = 0.0f, deckY = 0.0f, stowY = 0.0f, groundY = 0.0f; // the deck's back edge, its top, under it, the ground
+            float t = 0.0f;                                                  // 0 stowed .. 1 down on the ground
+            bool out = false;                                                // where it is going
+            bool held = false;                                               // standing on its brakes (ramp out, unhitched)
+            uint32_t body = 0;                                               // the still body while it is down
+            glm::vec3 downAt{0.0f};                                          // where the vehicle stood when it went down
+            // At `t`, in body space: the board's middle and turn (box half (width/2, thick/2, length/2)) and the
+            // tailgate's fold about the deck's back edge
+            glm::mat4 board(float at) const;
+            glm::mat4 gate(float at) const;
+        } ramp;
+        float scale = 1.0f;                  // vehicle.spawn scale: its model drawn this size, its parts' places and sizes too
+        std::vector<VehicleDesc::Box> boxes; // its chassis as made; the tailgate's box is left out while the ramp is out
+        int gateBox = -1;
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
     int m_nextScriptVehicle = 1;
@@ -1153,6 +1181,7 @@ private:
     void updateVehicles();
     // The vehicle goes, and the model it was made from shows again.
     void dropVehicle(const ScriptVehicle& v);
+    void stepRamp(ScriptVehicle& v, RigidBodyModule& rb); // vehicle.ramp on its way (ScriptVehicles.cpp)
     // Takes out the vehicles a script made (null: every one).
     void releaseVehicles(const std::string* source);
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)

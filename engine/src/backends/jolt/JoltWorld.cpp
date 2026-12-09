@@ -3035,6 +3035,27 @@ void JoltWorld::resetVehicle(VehicleId id) {
     m->bodies().ActivateBody(body);
 }
 
+bool JoltWorld::setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box>& boxes) {
+    auto it = m->vehicles.find(id);
+    if (it == m->vehicles.end() || boxes.empty()) return false;
+    const JPH::BodyID body(it->second.body);
+    if (!m->bodies().IsAdded(body)) return false;
+    JPH::StaticCompoundShapeSettings parts;
+    for (const VehicleDesc::Box& b : boxes) { // as addVehicle builds them
+        const glm::vec3 half = glm::max(b.halfExtents, glm::vec3(0.02f));
+        const float rounding = std::min(0.05f, 0.5f * std::min(half.x, std::min(half.y, half.z)));
+        parts.AddShape(toJ(b.center), JPH::Quat::sIdentity(), new JPH::BoxShapeSettings(toJ(half), rounding));
+    }
+    const JPH::ShapeSettings::ShapeResult made = parts.Create();
+    if (made.HasError()) return false;
+    // Its centre of mass where it was (the body's position is that point to Jolt: it doesn't jump), mass and inertia kept.
+    const JPH::Vec3 was = m->bodies().GetShape(body)->GetCenterOfMass();
+    const JPH::ShapeSettings::ShapeResult moved = JPH::OffsetCenterOfMassShapeSettings(was - made.Get()->GetCenterOfMass(), made.Get()).Create();
+    if (moved.HasError()) return false;
+    m->bodies().SetShape(body, moved.Get(), /*inUpdateMassProperties=*/false, JPH::EActivation::Activate);
+    return true;
+}
+
 double JoltWorld::lastStepMs() const { return m->stepMs; }
 RigidWorld::StepParts JoltWorld::lastStepParts() const { return m->stepParts; }
 

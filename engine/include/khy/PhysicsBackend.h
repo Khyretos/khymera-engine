@@ -392,6 +392,8 @@ public:
     virtual void setAmbientTemperature([[maybe_unused]] float celsius) {}
     // RigidWorld::punctureVehicleTyre: what it does is written there (khy/RigidWorld.h).
     virtual void punctureVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float leak) {}
+    // RigidWorld::setVehicleBoxes: what it does is written there (khy/RigidWorld.h).
+    virtual bool setVehicleBoxes([[maybe_unused]] VehicleId id, [[maybe_unused]] const std::vector<VehicleDesc::Box>& boxes) { return false; }
     // RigidWorld::setVehicleTyre: what it does is written there (khy/RigidWorld.h).
     virtual void setVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] TyreCondition condition) {}
     // RigidWorld::setVehicleTyreTemperature: what it does is written there (khy/RigidWorld.h).
@@ -584,6 +586,7 @@ inline auto RigidWorld::resetVehicle(VehicleId id) -> void { return m->resetVehi
 inline auto RigidWorld::setGroundGrip(uint32_t material, const GroundGrip& grip) -> void { return m->setGroundGrip(material, grip); }
 inline auto RigidWorld::setAmbientTemperature(float celsius) -> void { return m->setAmbientTemperature(celsius); }
 inline auto RigidWorld::punctureVehicleTyre(VehicleId id, int wheel, float leak) -> void { return m->punctureVehicleTyre(id, wheel, leak); }
+inline auto RigidWorld::setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box>& boxes) -> bool { return m->setVehicleBoxes(id, boxes); }
 inline auto RigidWorld::setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) -> void { return m->setVehicleTyre(id, wheel, condition); }
 inline auto RigidWorld::setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) -> void { return m->setVehicleTyreTemperature(id, wheel, surface, core); }
 inline auto RigidWorld::replaceVehicleTyres(VehicleId id) -> void { return m->replaceVehicleTyres(id); }

@@ -16,7 +16,9 @@
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <lua.h>
 
 #include <algorithm>
@@ -29,6 +31,29 @@ namespace khy {
 const ScriptModule::ScriptVehicle* ScriptModule::scriptVehicle(int id) const {
     const auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [id](const ScriptVehicle& v) { return v.id == id; });
     return it == m_scriptVehicles.end() ? nullptr : &*it;
+}
+
+constexpr float kLap = 0.08f; // m the ramp's top end lies on the deck
+
+// The ramp's way out (G490): it slides straight back from under the deck (t 0..0.5), its front end then rises to the
+// deck's back edge while its foot goes down to the ground (0.5..0.8), then the tailgate folds down onto it (0.8..1).
+glm::mat4 ScriptModule::ScriptVehicle::Ramp::board(float at) const {
+    const float slide = std::clamp(at / 0.5f, 0.0f, 1.0f), tip = std::clamp((at - 0.5f) / 0.3f, 0.0f, 1.0f);
+    // Down, its top end lies on the deck's back edge (kLap m onto it, a hair above): a barrow's wheel rolls off it onto
+    // the deck, never into the deck's edge (a pushed barrow snagged there threw the 450 kg trailer up, cloud n129).
+    const float drop = std::max(0.0f, deckY + 0.005f - groundY);
+    const float down = std::asin(std::clamp(drop / std::max(length, 0.1f), 0.0f, 0.95f)) * tip;
+    const glm::vec2 front = glm::mix(glm::vec2(stowY, rearZ + length * (1.0f - slide)), glm::vec2(deckY + 0.5f * thick + 0.005f, rearZ + kLap), tip);
+    const glm::vec2 back = front + 0.5f * length * glm::vec2(-std::sin(down), -std::cos(down)); // its middle, (y, z)
+    return glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, back.x, back.y)), -down, glm::vec3(1.0f, 0.0f, 0.0f));
+}
+glm::mat4 ScriptModule::ScriptVehicle::Ramp::gate(float at) const {
+    const float fold = std::clamp((at - 0.8f) / 0.2f, 0.0f, 1.0f);
+    const float drop = std::max(0.0f, deckY + 0.005f - groundY);
+    const float down = std::asin(std::clamp(drop / std::max(length, 0.1f), 0.0f, 0.95f));
+    const glm::vec3 hinge(0.0f, deckY, rearZ);
+    return glm::translate(glm::mat4(1.0f), hinge) * glm::rotate(glm::mat4(1.0f), -(glm::half_pi<float>() + down) * fold, glm::vec3(1.0f, 0.0f, 0.0f)) *
+           glm::translate(glm::mat4(1.0f), -hinge);
 }
 
 #if KHY_ENABLE_JOLT
@@ -62,7 +87,7 @@ glm::vec3 ScriptModule::vehicleHitchPoint(const ScriptVehicle& v) {
     const interact::Entry* own = v.from ? interactionsOf(v.from) : nullptr;
     if (!own) own = interactions().get(v.asset);
     if (own)
-        if (const int i = own->find("hitch"); i >= 0) return own->shapes[size_t(i)].position;
+        if (const int i = own->find("hitch"); i >= 0) return own->shapes[size_t(i)].position * v.scale; // the model's own space, drawn scaled
     for (const interact::Shape& s : v.guesses)
         if (s.name == "hitch") return s.position;
     return glm::vec3(0.0f);
@@ -118,9 +143,56 @@ void ScriptModule::updateVehicles() {
                 rb->world().resetVehicle(v.vehicle);
             }
         }
-        models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)));
+        const glm::mat4 drawn = glm::scale(glm::mat4(1.0f), glm::vec3(v.scale)); // vehicle.spawn scale
+        models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)) * drawn);
+        if (v.ramp.length > 0.0f) stepRamp(v, *rb);
         if (!rb->world().vehicleState(v.vehicle, state)) continue;
-        for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) models->setTransform(v.wheels[i], state.wheels[i].transform);
+        for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) models->setTransform(v.wheels[i], state.wheels[i].transform * drawn);
+    }
+}
+
+// The ramp on its way (vehicle.ramp): the tailgate's box leaves the chassis as it starts out and comes back once it is
+// stowed; down on the ground it is a still body, taken away (and the ramp stowed) when the vehicle moves off.
+void ScriptModule::stepRamp(ScriptVehicle& v, RigidBodyModule& rb) {
+    ScriptVehicle::Ramp& r = v.ramp;
+    RigidWorld& world = rb.world();
+    const glm::mat4 at = world.transform(world.vehicleBody(v.vehicle));
+    if (r.body && glm::length(glm::vec3(at[3]) - r.downAt) > 0.5f) r.out = false; // pulled away (not bumped): it comes up
+    if (!r.out && r.body) {
+        world.remove(r.body);
+        r.body = 0;
+    }
+    const float was = r.t;
+    const float step = std::clamp(m_dt, 0.0f, 0.1f) / std::max(0.2f, r.time);
+    r.t = std::clamp(r.t + (r.out ? step : -step), 0.0f, 1.0f);
+    if (was == 0.0f && r.t > 0.0f && v.gateBox >= 0) { // the tailgate opens
+        std::vector<VehicleDesc::Box> open = v.boxes;
+        open.erase(open.begin() + v.gateBox);
+        world.setVehicleBoxes(v.vehicle, open);
+    } else if (was > 0.0f && r.t == 0.0f && v.gateBox >= 0) {
+        world.setVehicleBoxes(v.vehicle, v.boxes);
+    }
+    // While its ramp is out a parked (unhitched) trailer stands on its brakes (the service brake: a trailer's wheels
+    // have no hand brake torque): a barrow pushed up into it rolled it 0.6 m off the ramp's foot (trailer_ramp, n131).
+    // Hitched, the puller's brakes reach it (driveVehicle).
+    const bool hold = r.t > 0.0f && v.towedBy == 0;
+    if (hold != r.held) {
+        VehicleInput in;
+        in.brake = hold ? 1.0f : 0.0f;
+        world.setVehicleInput(v.vehicle, in);
+        r.held = hold;
+    }
+    if (r.out && r.t >= 1.0f && !r.body) {
+        const glm::mat4 b = at * r.board(1.0f);
+        RigidWorld::BodyDesc d;
+        d.shape = RigidWorld::Shape::Box;
+        d.halfExtents = glm::vec3(0.5f * r.width, 0.5f * r.thick, 0.5f * r.length);
+        d.motion = RigidWorld::Motion::Static;
+        d.position = glm::vec3(b[3]);
+        d.rotation = glm::normalize(glm::quat_cast(glm::mat3(b)));
+        d.friction = 0.9f; // a barrow's wheel grips it
+        r.body = world.add(d);
+        r.downAt = glm::vec3(at[3]);
     }
 }
 
@@ -141,6 +213,9 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
             other.towedBy = 0, other.hitch = 0;
         }
     if (rb && v.hitch && rb->world().hasJoint(v.hitch)) rb->world().removeJoint(v.hitch);
+    if (rb && v.dragJoint && rb->world().hasJoint(v.dragJoint)) rb->world().removeJoint(v.dragJoint);
+    if (rb && v.dragBody) rb->world().remove(v.dragBody);
+    if (rb && v.ramp.body) rb->world().remove(v.ramp.body);
     if (rb) rb->world().removeVehicle(v.vehicle);
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -162,7 +237,7 @@ void ScriptModule::bindVehicles() {
         if (!v) khy::luaError(L, "%s: there is no vehicle %d", what, id);
         return *v;
     };
-    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, trailer, hide}]) -> id, or nil + why
+    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
     vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
@@ -217,6 +292,15 @@ void ScriptModule::bindVehicles() {
         }
         VehicleModelParts parts;
         if (!splitVehicleModel(data, parts, &why)) return fail(L, asset + ": " + why);
+        // scale (G491: a small trailer from the big one's model): its parts' places and sizes, its model drawn that size
+        const float scale = optNumber(L, 3, "scale", 1.0f, 0.25f, 4.0f);
+        if (scale != 1.0f) {
+            for (glm::vec3& c : parts.centres) c *= scale;
+            for (float& r : parts.radius) r *= scale;
+            for (float& w : parts.width) w *= scale;
+            parts.boundsMin *= scale, parts.boundsMax *= scale, parts.seat *= scale, parts.handle *= scale;
+            parts.hitch *= scale, parts.drawbar *= scale, parts.handleReach *= scale;
+        }
         VehicleModelOptions o;
         o.mass = optNumber(L, 3, "mass", 0.0f, 0.0f, 40000.0f);
         o.torque = optNumber(L, 3, "torque", 0.0f, 0.0f, 5000.0f);
@@ -246,12 +330,63 @@ void ScriptModule::bindVehicles() {
         v.seat = parts.seat;
         v.guesses = vehicleRiderShapes(parts, d.towed);
         v.towed = d.towed;
+        v.scale = scale;
+        v.boxes = d.boxes;
+        float gateZ = 1e9f; // a trailer's tailgate: its rearmost side
+        for (size_t i = 0; d.towed && i < d.boxes.size(); ++i)
+            if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
+        if (lua_istable(L, 3) && d.towed && !d.boxes.empty()) {
+            lua_getfield(L, 3, "ramp");
+            if (lua_istable(L, -1)) {
+                const int at = lua_gettop(L);
+                const VehicleDesc::Box& deck = d.boxes.front();
+                ScriptVehicle::Ramp& r = v.ramp;
+                r.deckY = deck.center.y + deck.halfExtents.y;
+                r.rearZ = deck.center.z - deck.halfExtents.z;
+                r.length = optNumber(L, at, "length", 2.6f, 0.5f, 2.0f * deck.halfExtents.z);
+                r.width = optNumber(L, at, "width", 1.6f * deck.halfExtents.x, 0.3f, 2.0f * deck.halfExtents.x);
+                r.thick = optNumber(L, at, "thick", 0.05f, 0.02f, 0.2f);
+                r.time = optNumber(L, at, "time", 1.5f, 0.2f, 10.0f);
+                r.stowY = r.deckY - 2.0f * deck.halfExtents.y - 0.5f * r.thick - 0.02f;
+                r.groundY = 1e9f;
+                for (size_t i = 0; i < d.wheels.size() && i < parts.centres.size(); ++i) r.groundY = std::min(r.groundY, parts.centres[i].y - d.wheels[i].radius);
+                if (r.groundY > r.deckY) r.groundY = r.deckY - 0.5f;
+                lua_getfield(L, at, "color");
+                if (!lua_isnil(L, -1)) r.color = ScriptVM::toVec3(L, lua_gettop(L), r.color);
+                lua_pop(L, 1);
+            }
+            lua_pop(L, 1);
+        }
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "bedColor");
             if (!lua_isnil(L, -1)) {
-                v.wallColor = ScriptVM::toVec3(L, lua_gettop(L), v.wallColor);
-                for (const VehicleDesc::Box& b : d.boxes)
-                    if (b.wall) v.shownWalls.push_back(b);
+                const glm::vec3 color = ScriptVM::toVec3(L, lua_gettop(L), glm::vec3(0.5f));
+                lua_getfield(L, 3, "bedRim");
+                const glm::vec3 rim = lua_isnil(L, -1) ? glm::min(color * 1.25f + glm::vec3(0.05f), glm::vec3(1.0f))
+                                                       : ScriptVM::toVec3(L, lua_gettop(L), color);
+                lua_pop(L, 1);
+                // The sides reach down over the deck's edge (bedSkirt m below its top), so the bak sits on the
+                // chassis as one piece, not a frame standing on the planks (Kees 8 Dec 19:31: "a floating square").
+                const float skirt = optNumber(L, 3, "bedSkirt", 0.0f, 0.0f, 1.0f);
+                const float rimH = 0.035f, post = 0.035f;
+                glm::vec3 lo(1e9f), hi(-1e9f);
+                for (size_t bi = 0; bi < d.boxes.size(); ++bi) {
+                    const VehicleDesc::Box& b = d.boxes[bi];
+                    if (!b.wall) continue;
+                    const bool gate = static_cast<int>(bi) == v.gateBox && v.ramp.length > 0.0f; // folds down with the ramp
+                    const float bottom = b.center.y - b.halfExtents.y - skirt, top = b.center.y + b.halfExtents.y;
+                    const glm::vec3 c(b.center.x, 0.5f * (bottom + top), b.center.z), h(b.halfExtents.x, 0.5f * (top - bottom), b.halfExtents.z);
+                    v.shownWalls.push_back({ c, h, color, gate });
+                    // its rim: a little proud of the wall on both faces
+                    const glm::vec3 rh = glm::vec3(h.x + (h.x < h.z ? 0.012f : 0.0f), rimH, h.z + (h.z < h.x ? 0.012f : 0.0f));
+                    v.shownWalls.push_back({ glm::vec3(c.x, top - rimH, c.z), rh, rim, gate });
+                    lo = glm::min(lo, c - h);
+                    hi = glm::max(hi, c + h);
+                }
+                if (lo.x < hi.x) // a post at each corner, deck edge to rim
+                    for (const float x : { lo.x + post, hi.x - post })
+                        for (const float z : { lo.z + post, hi.z - post })
+                            v.shownWalls.push_back({ glm::vec3(x, 0.5f * (lo.y + hi.y), z), glm::vec3(post + 0.01f, 0.5f * (hi.y - lo.y), post + 0.01f), rim, false });
             }
             lua_pop(L, 1);
         }
@@ -311,7 +446,7 @@ void ScriptModule::bindVehicles() {
         rb->world().vehicleState(v.vehicle, s);
         const glm::mat4 t = rb->world().transform(body);
         const glm::vec3 forward = glm::vec3(t[2]);
-        lua_createtable(L, 0, 13);
+        lua_createtable(L, 0, 14);
         ScriptVM::pushVec3(L, glm::vec3(t[3]));
         lua_setfield(L, -2, "pos");
         lua_pushnumber(L, static_cast<lua_Number>(glm::degrees(std::atan2(forward.x, forward.z))));
@@ -340,6 +475,10 @@ void ScriptModule::bindVehicles() {
         lua_setfield(L, -2, "seat");
         lua_pushboolean(L, v.towed);
         lua_setfield(L, -2, "trailer");
+        if (v.ramp.length > 0.0f) { // 0 stowed .. 1 down (vehicle.ramp)
+            lua_pushnumber(L, static_cast<lua_Number>(v.ramp.t));
+            lua_setfield(L, -2, "ramp");
+        }
         if (v.towedBy && rb->world().hasJoint(v.hitch)) {
             lua_pushinteger(L, v.towedBy);
             lua_setfield(L, -2, "towedBy");
@@ -434,6 +573,88 @@ void ScriptModule::bindVehicles() {
         if (it->hitch && rb->world().hasJoint(it->hitch)) rb->world().removeJoint(it->hitch);
         it->towedBy = 0, it->hitch = 0;
         return 0;
+    });
+    // vehicle.drag(id, target [, {at, strength}]) / vehicle.drag(id, nil): pulls the vehicle's drag point (its own space:
+    // `at`, default its hitch point, a trailer's drawbar eye) toward `target` (world) on a soft spring, as a person
+    // lifting a trailer by its drawbar walks it somewhere (Kees 8 Dec 19:31). Call it each frame with where the hands
+    // are; nil lets go. strength: the spring's Hz (default 3, 1 soft to 6 firm).
+    vm.registerFunction("vehicle", "drag", [this, fail](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [&](const ScriptVehicle& v) { return v.id == id; });
+        if (it == m_scriptVehicles.end()) khy::luaError(L, "vehicle.drag: there is no vehicle %d", id);
+        ScriptVehicle& v = *it;
+        RigidWorld& world = m_app->getModule<RigidBodyModule>()->world();
+        auto letGo = [&] {
+            if (v.dragJoint && world.hasJoint(v.dragJoint)) world.removeJoint(v.dragJoint);
+            if (v.dragBody) world.remove(v.dragBody);
+            v.dragJoint = 0, v.dragBody = 0;
+        };
+        if (lua_isnoneornil(L, 2)) {
+            letGo();
+            return 0;
+        }
+        const glm::vec3 target = ScriptVM::toVec3(L, 2, glm::vec3(0.0f));
+        if (!v.dragBody || !world.hasJoint(v.dragJoint)) {
+            letGo();
+            glm::vec3 at = vehicleHitchPoint(v);
+            float hz = 3.0f;
+            if (lua_istable(L, 3)) {
+                lua_getfield(L, 3, "at");
+                if (!lua_isnil(L, -1)) at = ScriptVM::toVec3(L, lua_gettop(L), at);
+                lua_pop(L, 1);
+                hz = optNumber(L, 3, "strength", 3.0f, 0.5f, 10.0f);
+            }
+            const RigidWorld::BodyId body = world.vehicleBody(v.vehicle);
+            const glm::vec3 point = glm::vec3(world.transform(body) * glm::vec4(at, 1.0f));
+            RigidWorld::BodyDesc anchor;
+            anchor.shape = RigidWorld::Shape::Sphere;
+            anchor.radius = 0.05f;
+            anchor.motion = RigidWorld::Motion::Kinematic;
+            anchor.position = target;
+            anchor.collidesWith = 0u; // touches nothing
+            v.dragBody = world.add(anchor);
+            RigidWorld::JointDesc j;
+            j.type = RigidWorld::JointType::Spring;
+            j.a = body;
+            j.b = v.dragBody;
+            j.anchor = point;
+            j.anchorB = target;
+            j.limited = true;
+            j.min = 0.0f;
+            j.max = 0.0f;
+            j.frequency = hz;
+            j.damping = 0.9f;
+            j.collide = false;
+            v.dragJoint = world.addJoint(j);
+            if (!v.dragJoint) {
+                letGo();
+                return fail(L, "the physics engine could not make the drag joint");
+            }
+        }
+        world.setTransform(v.dragBody, target, glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+        const RigidWorld::BodyId moved = world.vehicleBody(v.vehicle);
+        if (!world.isActive(moved)) world.addImpulse(moved, glm::vec3(0.0f, 1e-3f, 0.0f), world.position(moved)); // wakes it
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // vehicle.ramp(id [, out]) -> how far out (0..1), or nil + why: out true slides it out and down, false stows it.
+    vm.registerFunction("vehicle", "ramp", [this, fail](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [&](const ScriptVehicle& v) { return v.id == id; });
+        if (it == m_scriptVehicles.end()) khy::luaError(L, "vehicle.ramp: there is no vehicle %d", id);
+        ScriptVehicle& v = *it;
+        if (v.ramp.length <= 0.0f) return fail(L, "it has no ramp (vehicle.spawn ramp = {...})");
+        if (!lua_isnoneornil(L, 2)) {
+            const bool out = lua_toboolean(L, 2) != 0;
+            if (out && !v.ramp.out) {
+                RigidWorld& world = m_app->getModule<RigidBodyModule>()->world();
+                VehicleState s;
+                if (world.vehicleState(v.vehicle, s) && std::abs(s.speed) > 0.5f) return fail(L, "it is moving");
+            }
+            v.ramp.out = out;
+        }
+        lua_pushnumber(L, static_cast<lua_Number>(v.ramp.t));
+        return 1;
     });
     // vehicle.remove(id)
     vm.registerFunction("vehicle", "remove", [this, vehicle](lua_State* L) {

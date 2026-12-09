@@ -174,6 +174,7 @@ public:
     void setGroundGrip(uint32_t material, const GroundGrip& grip) override;
     void setAmbientTemperature(float celsius) override;
     void punctureVehicleTyre(VehicleId id, int wheel, float leak) override;
+    bool setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box>& boxes) override;
     void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) override;
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) override;
     void replaceVehicleTyres(VehicleId id) override;

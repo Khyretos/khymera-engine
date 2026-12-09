@@ -2692,9 +2692,13 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
         // Load bed sides a vehicle's art doesn't have (vehicle.spawn bedColor), riding with its body.
         for (const ScriptVehicle& sv0 : m_scriptVehicles) {
-            if (sv0.shownWalls.empty()) continue;
+            if (sv0.shownWalls.empty() && sv0.ramp.length <= 0.0f) continue;
             const glm::mat4 t = rbm->world().transform(rbm->world().vehicleBody(sv0.vehicle));
-            for (const VehicleDesc::Box& w : sv0.shownWalls) appendBox(t * glm::translate(glm::mat4(1.0f), w.center), w.halfExtents, sv0.wallColor, v, idx);
+            const glm::mat4 gate = sv0.ramp.length > 0.0f ? t * sv0.ramp.gate(sv0.ramp.t) : t; // the tailgate folds onto the ramp
+            for (const ScriptVehicle::ShownBox& w : sv0.shownWalls)
+                appendBox((w.gate ? gate : t) * glm::translate(glm::mat4(1.0f), w.center), w.halfExtents, w.color, v, idx);
+            if (sv0.ramp.length > 0.0f) // its ramp (G490): under the deck, on its way, or down
+                appendBox(t * sv0.ramp.board(sv0.ramp.t), glm::vec3(0.5f * sv0.ramp.width, 0.5f * sv0.ramp.thick, 0.5f * sv0.ramp.length), sv0.ramp.color, v, idx);
         }
     }
     if (m_rigidBreakables) {

@@ -9,6 +9,16 @@
 --- it reloads.
 vehicle = {}
 
+--- The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by
+--- a spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the
+--- eye to a tow ball and vehicle.hitch it there.
+---@param id integer The vehicle
+---@param target Vec|nil Where the hands are (world); nil lets go
+---@param opts? table {at (Vec, its own space), strength (Hz, default 3: 1 soft to 6 firm)}
+---@return boolean ok true, or nil
+---@return string why Why not, when it is nil
+function vehicle.drag(id, target, opts) end
+
 --- Stays until changed. throttle -1..1 (below 0 reverses once stopped), steer -1 left .. 1 right, brake and handBrake
 --- 0..1. player.ride drives with the player's own keys unless told drive = false.
 ---@param id integer The vehicle
@@ -27,6 +37,16 @@ function vehicle.drive(id, input) end
 ---@return string why Why not, when it is nil
 function vehicle.hitch(towing, trailer, opts) end
 
+--- For a vehicle spawned with ramp = {...}. out true: the board slides back from under the deck, tips down to the
+--- ground and the tailgate folds onto it (its box leaves the chassis, so a barrow or a car goes up into the bed); down,
+--- it is a still body. out false stows it and shuts the tailgate. It comes up by itself when the vehicle is pulled
+--- away. Leave out `out` to only read how far it is. Gives nil and the reason when it has no ramp, or it is moving.
+---@param id integer The vehicle
+---@param out? boolean true out and down, false stowed
+---@return number t How far out: 0 stowed .. 1 down, or nil
+---@return string why Why not, when it is nil
+function vehicle.ramp(id, out) end
+
 --- A rider on it gets off by itself.
 ---@param id integer The vehicle
 function vehicle.remove(id) end
@@ -41,19 +61,19 @@ function vehicle.reset(id, pos, yaw) end
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
 --- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
---- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader),
+--- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),
 --- trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or
 --- four wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, trailer, hide}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.

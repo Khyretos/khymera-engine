@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1215,
-  "documented": 1215,
+  "functions": 1217,
+  "documented": 1217,
   "draft": 0,
   "missing": 0
  },
@@ -47684,6 +47684,58 @@
    "doc": "Vehicles on Jolt's vehicle physics (docs/VEHICLES.md \"From Lua\"), made from a model whose wheels are separate parts\nwith \"wheel\" in their names, as Synty's packs name them. Two wheels make a motorcycle that stays upright and leans\ninto turns; four make a car. The model faces +Z. Sit the player on one with player.ride. A script's vehicles go when\nit reloads.\n",
    "functions": [
     {
+     "id": "lua:vehicle.drag",
+     "name": "drag",
+     "qualified": "vehicle.drag",
+     "signature": "vehicle.drag(id, target, opts?) -> ok, why",
+     "tip": "Pulls a vehicle's drag point toward where the hands are, on a soft spring (walk a trailer by its drawbar).",
+     "doc": "The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by\na spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the\neye to a tow ball and vehicle.hitch it there.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "target",
+       "type": "Vec|nil",
+       "doc": "Where the hands are (world); nil lets go"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{at (Vec, its own space), strength (Hz, default 3: 1 soft to 6 firm)}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not, when it is nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:580"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 122
+      }
+     ]
+    },
+    {
      "id": "lua:vehicle.drive",
      "name": "drive",
      "qualified": "vehicle.drive",
@@ -47705,7 +47757,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:294"
+      "engine/src/modules/ScriptVehicles.cpp:428"
      ],
      "stability": "stable",
      "errors": [
@@ -47769,7 +47821,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:373"
+      "engine/src/modules/ScriptVehicles.cpp:511"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -47779,7 +47831,55 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 67
+       "line": 93
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.ramp",
+     "name": "ramp",
+     "qualified": "vehicle.ramp",
+     "signature": "vehicle.ramp(id, out?) -> t, why",
+     "tip": "Slides a trailer's ramp out and down, or stows it.",
+     "doc": "For a vehicle spawned with ramp = {...}. out true: the board slides back from under the deck, tips down to the\nground and the tailgate folds onto it (its box leaves the chassis, so a barrow or a car goes up into the bed); down,\nit is a still body. out false stows it and shuts the tailgate. It comes up by itself when the vehicle is pulled\naway. Leave out `out` to only read how far it is. Gives nil and the reason when it has no ramp, or it is moving.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "out",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true out and down, false stowed"
+      }
+     ],
+     "returns": [
+      {
+       "name": "t",
+       "type": "number",
+       "doc": "How far out: 0 stowed .. 1 down, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not, when it is nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:640"
+     ],
+     "stability": "stable",
+     "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 196
       }
      ]
     },
@@ -47800,11 +47900,17 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:439"
+      "engine/src/modules/ScriptVehicles.cpp:659"
      ],
      "stability": "stable",
      "errors": [
       "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 123
+      }
      ]
     },
     {
@@ -47836,7 +47942,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:357"
+      "engine/src/modules/ScriptVehicles.cpp:495"
      ],
      "stability": "stable",
      "errors": [
@@ -47855,7 +47961,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
@@ -47872,7 +47978,7 @@
        "name": "opts",
        "type": "table",
        "optional": true,
-       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, trailer, hide}"
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}"
       }
      ],
      "returns": [
@@ -47889,7 +47995,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:167"
+      "engine/src/modules/ScriptVehicles.cpp:241"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -47904,7 +48010,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 59
+       "line": 85
       }
      ]
     },
@@ -47914,7 +48020,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one)}.",
      "params": [
       {
        "name": "id",
@@ -47926,12 +48032,12 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:306"
+      "engine/src/modules/ScriptVehicles.cpp:440"
      ],
      "stability": "stable",
      "errors": [
@@ -47952,7 +48058,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 17
+       "line": 20
       },
       {
        "path": "games/kreative_destruction/tests/fade_pickup.lua",
@@ -47981,7 +48087,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:429"
+      "engine/src/modules/ScriptVehicles.cpp:567"
      ],
      "stability": "stable",
      "errors": [
@@ -47990,7 +48096,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 119
+       "line": 183
       },
       {
        "path": "games/kreative_destruction/tests/trailer_tow.lua",

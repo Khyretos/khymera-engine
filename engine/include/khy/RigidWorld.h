@@ -838,6 +838,9 @@ public:
     // Damage: a slow leak (`leak` of the air a second) that goes flat,
     // or straight to flat, on the rim or the wheel gone.
     void punctureVehicleTyre(VehicleId id, int wheel, float leak = 0.4f);
+    // Its chassis made of these boxes from now on (body space, as VehicleDesc::boxes): a tailgate that opens, a side
+    // that comes off. Its mass, inertia and centre of mass stay as they were. False: no such vehicle, no boxes.
+    bool setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box>& boxes);
     // Sets a tyre's condition at once (khy/Tyre.h TyreCondition: inflated, flat, ...).
     void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition);
     // Tyre warmers (wheel -1: all of them).
