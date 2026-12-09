@@ -433,6 +433,15 @@ void ScriptModule::init(Application& app) {
     if (breakWorld) {
         m_rigidBreakables = std::make_unique<ScriptBreakables>(*breakWorld);
         m_rigidBreakables->bind(*m_vm);
+        // G472: loose pieces in their own spaces, each drawn with its matrix (no per-frame rebuild and upload while they move) on a phone;
+        // KHY_PIECE_INSTANCES=0/1 overrides. Not with ray tracing (recordRayDraw wants the mesh in place): Reflections khy/classic.
+        {
+            const std::string t = m_app->hardwareTarget().name;
+            bool on = t == "android" || t == "ios";
+            if (const char* env = std::getenv("KHY_PIECE_INSTANCES"); env && *env) on = env[0] == '1';
+            m_rigidBreakables->instancedPieces = on;
+            if (on) log::get("scripts")->info("breakable pieces: drawn as pieces with their own matrices (G472)");
+        }
         // The game's joint types: its joints.json, when it has one, on top of the standard seven.
         m_rigidBreakables->rigid().useJointTypes(&m_jointTypes);
         if (const std::filesystem::path jf = std::filesystem::path(gameFolder()) / "joints.json"; std::filesystem::exists(jf)) {
@@ -2749,7 +2758,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
             b.mesh->setTexture(picture);
             b.indices = idxs.size();
-            b.box = boxOf(list);
+            b.local = c.pieces != nullptr;
+            if (b.local) {
+                b.ranges.clear();
+                for (const ScriptBreakables::PieceRange& r : *c.pieces) b.ranges.push_back({ r.item, r.chunk, r.first, r.count, r.centre, r.radius });
+                b.box = MeshBox{}; // not in place: each piece is tested on its own (pieceDrawsOf)
+            } else {
+                b.ranges.clear();
+                b.box = boxOf(list);
+            }
             b.mesh->upload(list, idxs);
             ++pieceStats.buckets;
             pieceStats.vertices += list.size();
@@ -2828,6 +2845,24 @@ bool ScriptModule::seeThroughPieces(uint32_t breakable) const {
            std::find(lit.seeThroughObjects.begin(), lit.seeThroughObjects.end(), breakable) != lit.seeThroughObjects.end();
 }
 
+void ScriptModule::pieceDrawsOf(const PieceBucket& b, const Frustum* frustum, std::vector<DynamicMeshRenderer::PieceDraw>& out) const {
+    out.clear();
+    if (!m_rigidBreakables) return;
+    for (const PieceBucket::Run& r : b.ranges) {
+        const glm::mat4 m = m_rigidBreakables->pieceTransform(r.item, r.chunk);
+        if (frustum) {
+            const glm::vec3 c = glm::vec3(m * glm::vec4(r.centre, 1.0f));
+            const float rad = r.radius * std::max({ glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2])) });
+            if (!frustum->intersectsAabb(c - glm::vec3(rad), c + glm::vec3(rad))) continue;
+        }
+        DynamicMeshRenderer::PieceDraw d;
+        d.model = m;
+        d.firstIndex = r.first;
+        d.indexCount = r.count;
+        out.push_back(d);
+    }
+}
+
 void ScriptModule::render(const RenderContext& ctx) {
     // The camera's see-through may hide only what is on its layers (Lighting::seeThroughLayers): those draws carry
     // Lighting::kSeeThroughMark in their metallic (cube.frag takes it off). A breakable's pieces: the breakable's layers.
@@ -2848,6 +2883,14 @@ void ScriptModule::render(const RenderContext& ctx) {
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices || !seen(b.box)) continue;
             const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
+            if (b.local) { // G472
+                pieceDrawsOf(b, &view, m_pieceDrawScratch);
+                if (m_pieceDrawScratch.empty()) continue;
+                b.mesh->usePieceDraws(&m_pieceDrawScratch);
+                b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
+                b.mesh->usePieceDraws(nullptr);
+                continue;
+            }
             b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
         }
     });
@@ -2871,8 +2914,16 @@ void ScriptModule::renderTranslucent(const RenderContext& ctx) {
         if (m_batchSeeIndices) m_batchSee->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices) continue;
-            if (seeThroughPieces(uint32_t(key >> 32)))
+            if (!seeThroughPieces(uint32_t(key >> 32))) continue;
+            if (b.local) { // G472
+                pieceDrawsOf(b, nullptr, m_pieceDrawScratch);
+                if (m_pieceDrawScratch.empty()) continue;
+                b.mesh->usePieceDraws(&m_pieceDrawScratch);
                 b.mesh->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+                b.mesh->usePieceDraws(nullptr);
+                continue;
+            }
+            b.mesh->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
         }
     }
     if (m_glassIndices) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
@@ -2922,8 +2973,18 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     } else if (m_batchSeeShadowIndices && seen(m_batchSeeShadowBox)) {
         m_batchSeeShadow->drawShadow(ctx, glm::mat4(1.0f)); // the faded ones that are still less than half faded
     }
-    for (const auto& [key, b] : m_pieces)
-        if (b.list != 2 && b.indices && seen(b.box)) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
+    for (const auto& [key, b] : m_pieces) {
+        if (b.list == 2 || !b.indices || !seen(b.box)) continue;
+        if (b.local) { // G472: each piece the cascade touches, with its matrix
+            pieceDrawsOf(b, &light, m_pieceDrawScratch);
+            if (m_pieceDrawScratch.empty()) continue;
+            b.mesh->usePieceDraws(&m_pieceDrawScratch);
+            b.mesh->drawShadow(ctx, glm::mat4(1.0f));
+            b.mesh->usePieceDraws(nullptr);
+            continue;
+        }
+        b.mesh->drawShadow(ctx, glm::mat4(1.0f));
+    }
     m_terrain->renderShadow(ctx);
     m_voxels->renderShadow(ctx);
 }

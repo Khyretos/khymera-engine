@@ -1387,7 +1387,18 @@ private:
         uint8_t list = 0; // 0 held, 1 loose, 2 glass, 3 resting
         uint8_t texture = 0; // ScriptBreakables::texturePath
         MeshBox box;         // round the bucket's vertices, for the shadow cascades
+        // G472: a loose bucket of pieces in their own spaces (ScriptBreakables::instancedPieces): each run is drawn with its piece's matrix.
+        struct Run { // ScriptBreakables::PieceRange
+            uint32_t item = 0, chunk = 0, first = 0, count = 0;
+            glm::vec3 centre{ 0.0f };
+            float radius = 0.0f;
+        };
+        std::vector<Run> ranges;
+        bool local = false;
     };
+    // The draws of a local bucket's pieces the frustum touches (all when null), the matrices as the pieces are now.
+    void pieceDrawsOf(const PieceBucket& b, const Frustum* frustum, std::vector<DynamicMeshRenderer::PieceDraw>& out) const;
+    std::vector<DynamicMeshRenderer::PieceDraw> m_pieceDrawScratch;
     // The bind group of a material's picture (resolveTexture, Application::textureSet), found once per path.
     std::unordered_map<std::string, rhi::BindGroup> m_pieceTextures;
     ModelMaterialOverrides m_modelMaterials; // model_materials.json (loadMaterialLooks, saveModelMaterials)

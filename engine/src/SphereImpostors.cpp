@@ -227,7 +227,7 @@ void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model,
         });
     }
     bindAndDraw(ctx, m_texture.handle ? *m_texturedPipeline : *m_pipeline, model, metallic, roughness);
-    if (m_app.recordingRays() && ctx.viewIndex == 0) m_app.recordRayDraw(this, model);
+    if (m_app.recordingRays() && ctx.viewIndex == 0 && !m_pieceDraws) m_app.recordRayDraw(this, model);
 }
 
 void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::mat4& model, float roughness, float ior) {
@@ -393,10 +393,18 @@ void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeli
     const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_texture.handle ? m_texture : ctx.defaultMaterialGroup };
     ctx.list->bindGroups(pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
     if (raySet.handle) ctx.list->bindGroups(pipeline, 3, std::span<const rhi::BindGroup>(&raySet, 1));
-    MeshPush pc{ model, metallic, roughness };
-    ctx.list->pushConstants(pipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);
     ctx.list->bindIndexBuffer(fb.indices->ref(), 0, rhi::IndexType::U32);
+    if (m_pieceDraws) { // G472: each piece with its own matrix
+        for (const PieceDraw& p : *m_pieceDraws) {
+            MeshPush pc{ model * p.model, metallic, roughness };
+            ctx.list->pushConstants(pipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+            ctx.list->drawIndexed(p.indexCount, 1, p.firstIndex, 0, 0);
+        }
+        return;
+    }
+    MeshPush pc{ model, metallic, roughness };
+    ctx.list->pushConstants(pipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->drawIndexed(static_cast<uint32_t>(m_indices.size()), 1, 0, 0, 0);
 }
 
@@ -406,10 +414,18 @@ void DynamicMeshRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     m_shadowPipeline->bind(*ctx.list);
-    ShadowPush pc{ ctx.lightViewProj, model };
-    ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);
     ctx.list->bindIndexBuffer(fb.indices->ref(), 0, rhi::IndexType::U32);
+    if (m_pieceDraws) { // G472: each piece with its own matrix
+        for (const PieceDraw& p : *m_pieceDraws) {
+            ShadowPush pc{ ctx.lightViewProj, model * p.model };
+            ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
+            ctx.list->drawIndexed(p.indexCount, 1, p.firstIndex, 0, 0);
+        }
+        return;
+    }
+    ShadowPush pc{ ctx.lightViewProj, model };
+    ctx.list->pushConstants(*m_shadowPipeline, rhi::kVertex, 0, sizeof(pc), &pc);
     ctx.list->drawIndexed(static_cast<uint32_t>(m_indices.size()), 1, 0, 0, 0);
 }
 

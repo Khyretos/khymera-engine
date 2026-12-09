@@ -2018,6 +2018,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 im.at.clear();
                 im.verts.clear();
                 im.open.clear();
+                im.local.clear();
                 im.list.clear();
                 im.tex.clear();
                 im.source.clear();
@@ -2028,6 +2029,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
             im.at.resize(f->chunks.size(), glm::mat4(0.0f));
             im.verts.resize(f->chunks.size());
             im.open.resize(f->chunks.size(), 0);
+            im.local.resize(f->chunks.size(), 0);
             im.list.resize(f->chunks.size(), kNoList);
             im.tex.resize(f->chunks.size());
             im.source.resize(f->chunks.size());
@@ -2097,7 +2099,9 @@ unsigned ScriptBreakables::refreshMeshes() const {
             if (dentedNow) im.dentStamp = item.dentStamp;
             const bool movedNow = moved(m, im.at[c]) || dentedNow;
             uint64_t openHash = im.open[c];
-            if (split || movedNow) {
+            const bool localWanted = buckets && instancedPieces && list == kLooseList && !asModel && !item.glass;
+            const bool localKeep = localWanted && im.local[c] && !dentedNow && !charredNow; // made in its own space already
+            if (split || (movedNow && !localKeep) || (im.local[c] != 0) != localWanted) { // (a piece made again needs its open faces found)
                 // Crack faces only once they're open (between two bodies): inside one body they're hidden anyway.
                 const RigidWorld::BodyId body = bodyNow;
                 openNow.assign(f->chunks[c].crackFaceNeighbour.size(), 0);
@@ -2110,7 +2114,16 @@ unsigned ScriptBreakables::refreshMeshes() const {
                     openHash = (openHash ^ openNow[t]) * 1099511628211ull;
                 }
             }
-            if (!movedNow && openHash == im.open[c]) continue;
+            // G472: a loose piece that only moved keeps its vertices (made in its own space): just its matrix changes, drawn with it.
+            if (localKeep && openHash == im.open[c]) {
+                if (movedNow) {
+                    im.at[c] = m;
+                    dirty |= 1u << list;
+                }
+                continue;
+            }
+            if (!movedNow && openHash == im.open[c] && (im.local[c] != 0) == localWanted) continue;
+            im.local[c] = localWanted ? 1 : 0;
             dirty |= 1u << list;
             mark(item.id, list, c, im.tex[c]);
             std::vector<Vertex>& mine = im.verts[c];
@@ -2131,6 +2144,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
                                                       ms, chunk, item.id, f.chunks.size(), f.chunks[chunk].outerFaces.size(), f.chunks[chunk].crackFaces.size(), item.model ? "yes" : "no");
                 }
             } slowPiece{ item, c, *f };
+            // Made in the piece's own space when it is drawn with its matrix (instancedPieces), else already in place.
+            const glm::mat4 mg = im.local[c] ? glm::mat4(1.0f) : m;
             // A piece cut by a hit has the colour of the piece it was cut from.
             uint32_t from = c;
             while (from >= item.chunkColors.size() && f->chunks[from].parent < from) from = f->chunks[from].parent;
@@ -2176,7 +2191,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 if (source.size() != faces.size() / 3 || !im.ownDone[c]) findPieceLook(item, *f, im, c, modelTree(item.model, item.modelScale), pieceTrees);
                 const bool ownLook = !im.own[c].empty();
                 std::vector<glm::vec3> plain;
-                const glm::mat3 r(m);
+                const glm::mat3 r(mg);
                 for (const BreakableOwnTriangle& o : im.own[c]) {
                     const uint32_t t = o.from;
                     const uint8_t slot = modelSlot(look->triangleTexture[t]);
@@ -2185,7 +2200,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                     const glm::vec3 n = glm::normalize(r * n0);
                     for (int k = 0; k < 3; ++k) {
                         Vertex x{};
-                        x.position = glm::vec3(m * glm::vec4(o.p[k], 1.0f));
+                        x.position = glm::vec3(mg * glm::vec4(o.p[k], 1.0f));
                         x.normal = n;
                         x.color = look->triangleTint[t];
                         x.uv = modelUv(*look, item.modelScale, t, o.p[k]);
@@ -2209,14 +2224,14 @@ unsigned ScriptBreakables::refreshMeshes() const {
                     const glm::vec3 in = ownLook ? -nLocal * 0.003f : glm::vec3(0.0f);
                     for (size_t k = i; k < i + 3; ++k) {
                         Vertex x{};
-                        x.position = glm::vec3(m * glm::vec4(faces[k] + in, 1.0f));
+                        x.position = glm::vec3(mg * glm::vec4(faces[k] + in, 1.0f));
                         x.color = look->triangleTint[t];
                         x.normal = n;
                         x.uv = modelUv(*look, item.modelScale, t, faces[k]);
                         to.push_back(x);
                     }
                 }
-                appendFaces(plain, m, color, mine, scratch);
+                appendFaces(plain, mg, color, mine, scratch);
             }
             const MaterialInfo* painted = nullptr;
             uint8_t paintedSlot = 0;
@@ -2226,8 +2241,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
                     if (paintedSlot) painted = info;
                 }
             }
-            if (painted) appendTextured(f->chunks[c].outerFaces, m, painted->textureTint, painted->textureSize, picturedList(im.tex[c], paintedSlot));
-            else if (!look) appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
+            if (painted) appendTextured(f->chunks[c].outerFaces, mg, painted->textureTint, painted->textureSize, picturedList(im.tex[c], paintedSlot));
+            else if (!look) appendFaces(f->chunks[c].outerFaces, mg, color, mine, scratch);
             mark(item.id, list, c, im.tex[c]);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
             // A part-model piece's sides its model leaves open are wood like its broken faces (ItemMesh::caps).
@@ -2246,8 +2261,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 innerSlot = textureSlot(madeOf->texture);
                 if (innerSlot) inner = madeOf;
             }
-            if (inner) appendTextured(open, m, inner->textureTint * kBrokenFaceShade, inner->textureSize, picturedList(im.tex[c], innerSlot));
-            else appendFaces(open, m, inside, mine, scratch);
+            if (inner) appendTextured(open, mg, inner->textureTint * kBrokenFaceShade, inner->textureSize, picturedList(im.tex[c], innerSlot));
+            else appendFaces(open, mg, inside, mine, scratch);
             if (inner != painted) mark(item.id, list, c, im.tex[c]); // its picture's bucket is new to this piece
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (item.glass)
@@ -2326,13 +2341,16 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
         m_bucketsUsed = true;
         for (auto& [id, im] : m_meshes) std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
         for (auto& [id, im] : m_meshes) std::fill(im.open.begin(), im.open.end(), 0);
+        for (auto& [id, im] : m_meshes) std::fill(im.local.begin(), im.local.end(), 0);
     }
     const bool reset = m_bucketsReset;
     m_bucketsReset = false;
     if (reset) {
         m_buckets.clear();
         m_bucketDirty.clear();
+        m_bucketPieces.clear();
         for (auto& [id, im] : m_meshes) std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f));
+        for (auto& [id, im] : m_meshes) std::fill(im.local.begin(), im.local.end(), 0);
     }
     refreshMeshes();
     for (const uint64_t key : m_bucketDirty) {
@@ -2342,20 +2360,42 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
         const uint32_t first = uint32_t(key & 0xffffu) * kBucketPieces;
         std::vector<Vertex>& to = m_buckets[key];
         to.clear();
+        // G472: a loose bucket of pieces in their own spaces keeps each piece's run (matrix at draw time, see PieceRange).
+        const bool pieceRuns = instancedPieces && list == kLooseList;
+        std::vector<PieceRange>* runs = pieceRuns ? &m_bucketPieces[key] : nullptr;
+        if (runs) runs->clear();
         if (const auto it = m_meshes.find(id); it != m_meshes.end()) {
             const ItemMesh& im = it->second;
             const size_t end = std::min(im.verts.size(), size_t(first) + kBucketPieces);
             for (size_t c = first; c < end; ++c) {
                 if (im.list[c] != list) continue;
+                const size_t before = to.size();
                 if (!texture) {
                     to.insert(to.end(), im.verts[c].begin(), im.verts[c].end());
                 } else {
                     for (const auto& [slot, verts] : im.tex[c])
                         if (slot == texture) to.insert(to.end(), verts.begin(), verts.end());
                 }
+                if (runs && to.size() > before) {
+                    PieceRange r;
+                    r.item = id;
+                    r.chunk = im.local[c] ? uint32_t(c) : kWorldPiece;
+                    r.first = uint32_t(before);
+                    r.count = uint32_t(to.size() - before);
+                    glm::vec3 lo(1e30f), hi(-1e30f);
+                    for (size_t k = before; k < to.size(); ++k) {
+                        lo = glm::min(lo, to[k].position);
+                        hi = glm::max(hi, to[k].position);
+                    }
+                    r.centre = (lo + hi) * 0.5f;
+                    r.radius = glm::length(hi - lo) * 0.5f;
+                    runs->push_back(r);
+                }
             }
         }
-        changed.push_back({ key, list, &to, texture });
+        if (runs && to.empty()) m_bucketPieces.erase(key);
+        BucketChange change{ pieceRuns && runs && !to.empty() ? &m_bucketPieces[key] : nullptr, key, list, &to, texture };
+        changed.push_back(change);
     }
     m_bucketDirty.clear();
     // Plates (breakable.plate): one bucket each, made again when it was dented.
@@ -2379,7 +2419,7 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
                 to.push_back(v);
             }
         }
-        changed.push_back({ key, kHeldList, &to, 0 });
+        changed.push_back({ nullptr, key, kHeldList, &to, 0 });
     }
     // Gone buckets: handed out empty this once, then forgotten after the caller has seen them (next call).
     for (auto it = m_buckets.begin(); it != m_buckets.end();) {
@@ -2389,6 +2429,12 @@ bool ScriptBreakables::meshBuckets(std::vector<BucketChange>& changed) const {
             ++it;
     }
     return reset;
+}
+
+glm::mat4 ScriptBreakables::pieceTransform(uint32_t item, uint32_t chunk) const {
+    if (chunk == kWorldPiece) return glm::mat4(1.0f);
+    const auto it = m_meshes.find(item);
+    return it != m_meshes.end() && chunk < it->second.at.size() ? it->second.at[chunk] : glm::mat4(1.0f);
 }
 
 uint8_t ScriptBreakables::textureSlot(const std::string& path) const {

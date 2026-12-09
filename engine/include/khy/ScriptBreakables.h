@@ -168,7 +168,18 @@ public:
     // call: its key, its list (kHeldBit .. kRestBit as a list number 0 loose 1 glass 2 rest 3) and its triangles
     // (a soup; empty: the bucket is gone, drop its renderer). Returns true when every renderer made from earlier
     // calls must be dropped first (everything was cleared). Use this, meshLists or appendMeshes, not two of them.
+    // G472: one piece's run of a loose bucket's vertices when instancedPieces is on: the vertices are in the piece's own space
+    // (made once), drawn with the piece's matrix (pieceTransform) as a push constant; no per-frame rebuild or upload while it moves.
+    // chunk kWorldPiece: those vertices are already in world space (a whole model body): identity.
+    static constexpr uint32_t kWorldPiece = 0xffffffffu;
+    struct PieceRange {
+        uint32_t item = 0, chunk = 0;
+        uint32_t first = 0, count = 0;       // vertices (the indices count up)
+        glm::vec3 centre{ 0.0f };            // bounds of the vertices as made (the piece's own space; world for kWorldPiece)
+        float radius = 0.0f;
+    };
     struct BucketChange {
+        const std::vector<PieceRange>* pieces = nullptr; // non-null: a loose bucket of pieces in their own spaces (instancedPieces)
         uint64_t key = 0;                        // the bucket, stable while it exists
         uint8_t list = 0;                        // 0 held, 1 loose, 2 glass (drawTranslucent), 3 resting
         const std::vector<Vertex>* verts = nullptr; // its triangles now (valid until the next call); empty: gone
@@ -189,6 +200,11 @@ public:
     // The materials (MaterialLibrary ids) of the pieces on physics body `body`, most pieces first.
     std::vector<std::string> materialsOfBody(RigidWorld::BodyId body) const;
     static constexpr uint32_t kBucketPieces = 128; // pieces in a bucket at most
+    // G472 (a phone, or KHY_PIECE_INSTANCES=1): loose pieces keep their vertices in their own space and are drawn each with its matrix,
+    // instead of being transformed, joined and uploaded again every frame they move. Set before the first meshBuckets; not with meshLists.
+    bool instancedPieces = false;
+    // The matrix of piece `chunk` of breakable `item` as last drawn (identity when unknown).
+    glm::mat4 pieceTransform(uint32_t item, uint32_t chunk) const;
     // What each piece of every modelled breakable wears, found now on worker threads (ScriptModule calls it when the
     // scripts have started, behind the load screen) rather than on the first frame they are drawn (G474: KD's first
     // frame spent 4.9 s here).
@@ -318,6 +334,7 @@ private:
         // round instead of an open shell (KD 2026-12: "when i break pieces they look hollow").
         std::vector<std::vector<glm::vec3>> caps;
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
+        std::vector<uint8_t> local; // per piece: its vertices are in its own space (instancedPieces, loose list)
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
         bool awake = true;          // a body of it was awake last time: look at its pieces again this time
@@ -367,6 +384,7 @@ private:
     mutable bool m_bucketsUsed = false; // meshBuckets asked: note which buckets change
     mutable bool m_bucketsReset = true; // the next meshBuckets says "drop every renderer"
     mutable std::unordered_set<uint64_t> m_bucketDirty;
+    mutable std::unordered_map<uint64_t, std::vector<PieceRange>> m_bucketPieces; // instancedPieces: the pieces' runs of a loose bucket
     mutable std::unordered_map<uint64_t, std::vector<Vertex>> m_buckets;
     struct Plate {
         Dents dents;

@@ -71,6 +71,15 @@ public:
     DynamicMeshRenderer& operator=(const DynamicMeshRenderer&) = delete;
     // Uploads new vertices and indices.
     void upload(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices);
+    // G472: pieces in their own spaces. When set, draw(), drawSeeThroughFade() and drawShadow() draw each run of the mesh's indices with its
+    // own matrix (as the push constant) instead of the whole mesh once: a mesh of pieces made once, moved by matrices. Null: the whole mesh as
+    // before. The list must stay valid while it is set (the caller sets it before each draw). Not for ray tracing (the mesh is not in place).
+    struct PieceDraw {
+        glm::mat4 model{ 1.0f };
+        uint32_t firstIndex = 0, indexCount = 0;
+    };
+    void usePieceDraws(const std::vector<PieceDraw>* pieces) { m_pieceDraws = pieces; }
+    uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
     void setTexture(rhi::BindGroup texture) { m_texture = texture; }
     // Draws the mesh.
@@ -172,6 +181,7 @@ private:
     std::shared_ptr<Pipeline> m_refractRaysPipeline; // drawTranslucent() tracing refracted rays, made on first use
     std::shared_ptr<Pipeline> m_clothPipeline;                   // drawCloth(), made on first use
     // raySet: bound as set 3 (the refracting pass with rays, RenderContext::refractionRays).
+    const std::vector<PieceDraw>* m_pieceDraws = nullptr;
     void bindAndDraw(const RenderContext& ctx, Pipeline& pipeline, const glm::mat4& model, float metallic, float roughness,
                      rhi::BindGroup raySet = {});
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
