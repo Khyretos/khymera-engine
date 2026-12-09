@@ -41,7 +41,6 @@ local function groundTop(p)
 end
 
 local function exempt(now)
-  if input and input.held and input.held("jump") then G.jumpAt = now end
   if now - G.jumpAt < K.JUMP_GRACE_S then return true end
   if player.down and player.down() then return true end -- (the editor's player has no down or grip)
   local grip = player.grip and player.grip()
@@ -52,6 +51,10 @@ end
 hook.Add("Tick", "cb.rubbleGuard", function()
   local p = player.position()
   local now = khy.time()
+  -- (Kees 9 Dec 19:34 "if I release, he doesn't jump"): the jump button is read EVERY tick. It was read only on a
+  -- tick the feet rose, so a jump taken off on the let-go (a tap, a charged squat) rose with the button already up,
+  -- counted as a throw and was taken away; only the 1.8 s hold (button still down at take-off) got through.
+  if input and input.held and input.held("jump") then G.jumpAt = now end
   if not G.lastY then
     G.lastX, G.lastY, G.lastZ = p.x, p.y, p.z
     return

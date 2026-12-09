@@ -3,8 +3,11 @@
 -- after the MVP", TASKS 2.0). Built at the computer like an item; use it
 -- (fire) and it takes off. By itself it flies to the nearest loose crate,
 -- lifts it, carries it over the walls to its team's pad and lets it down,
--- one crate at a time, until something hits it: one slap, shot, hammer or
--- blast brings it down and it drops what it carries. One drone a team.
+-- one crate at a time, until it is brought down: 3 shots, slaps or swings
+-- (tune drone.hits, Kees 9 Dec "die in 3 shots ... not difficult to take
+-- down") or one blast, and it drops what it carries. One drone a team.
+-- It hums as it flies: a looped 3D sound ("cb.drone.fly") that follows it,
+-- so you hear how far away it is (Kees 9 Dec).
 --
 --   shared.cb.launchDrone(team, from, who) -> true when it took off
 --   shared.cb.drones                       team -> the drone record ({pos, state, crate})
@@ -21,6 +24,11 @@ local CRUISE = D.cruise_m or 6.5      -- over the 4.5 m walls
 local LIFT = D.lift_m or 1.1          -- above a crate when it hooks it
 local HIT_R = D.hit_m or 0.9          -- how near a hit must be to count
 local GRAVITY = 9.81
+local T = tune.table("drone", { -- Inspector > Game settings > Drone (Kees 9 Dec)
+  hits = 3,         -- shots, slaps or swings to bring it down (a blast always does)
+  hum_volume = 0.7, -- its flying sound
+  hum_range = 35,   -- m: heard up to this far
+}, "Drone")
 local DEBUG = khy.option and khy.option("proof") == "drone" -- a line a second while filming
 
 shared.cb = shared.cb or {}
@@ -51,14 +59,28 @@ local function look(d)
   d.box = physics.box { pos = d.pos, size = Vec(0.7, 0.2, 0.7), static = true, yaw = d.yaw,
     color = d.team == "red" and Vec(0.95, 0.85, 0.2) or Vec(0.2, 0.85, 0.95) }
 end
+-- the flying hum: one looped voice per drone that moves with it (pitched up a little while it carries)
+local function hum(d, on)
+  if not (audio and audio.event) then return end
+  if not on then
+    if d.voice then pcall(audio.stop, d.voice, 0.3); d.voice = nil end
+    return
+  end
+  if not d.voice then
+    d.voice = audio.event("cb.drone.fly", { pos = d.pos, loop = true, volume = T.hum_volume, fade = 0.3, range = T.hum_range })
+  elseif d.voice then
+    pcall(audio.move, d.voice, d.pos)
+  end
+end
 local function hide(d)
+  hum(d, false)
   if d.inst then models.remove(d.inst); d.inst = nil end
   if d.box then physics.remove(d.box); d.box = nil end
 end
 
 shared.cb.launchDrone = function(team, from, who)
   if drones[team] then return false end
-  drones[team] = { team = team, pos = from, yaw = 0, state = "seek", who = who, wait = 0 }
+  drones[team] = { team = team, pos = from, yaw = 0, state = "seek", who = who, wait = 0, hits = 0 }
   look(drones[team])
   print(string.format("drone: the %s drone takes off", team))
   return true
@@ -87,16 +109,23 @@ local function flyTo(d, to, dt)
   return false
 end
 
+-- where the carried crate hangs under the drone. (Kees 9 Dec 19:42 "the crates that the drone delivers are
+-- disappearing"): it was let go at crate.pos, which is where it was picked up (a carried crate's pos is not moved,
+-- only its model: crates.lua showCarried), so it vanished from under the pad and lay back at its old spot.
+local function hangAt(d)
+  return d.pos - Vec(0, LIFT, 0) + Vec(0, (select(2, shared.cb.crateSize())) / 2, 0)
+end
 local function down(d, why)
   if d.state == "fall" then return end
   print(string.format("drone: the %s drone is down (%s)", d.team, why))
   if d.crate then
     d.crate.claimed = nil
-    shared.cb.release(d.crate, d.crate.pos, nil, Vec(0, -1, 0))
+    shared.cb.release(d.crate, hangAt(d), d.yaw, Vec(0, -1, 0))
     d.crate = nil
   end
   if d.target then d.target.claimed = nil; d.target = nil end
   d.state, d.vel = "fall", Vec(0, 0, 0)
+  hum(d, false)
   if fx then fx.play("sparks", d.pos) end
   shared.cb.sfx("metal_hit", d.pos, 0.7, "Metal")
   hook.Run("CbDroneDown", d.team, d.pos, why)
@@ -154,7 +183,7 @@ hook.Add("Tick", "cb.drone", function(dt)
       local pad = base.pad.centre
       local stackTop = #(shared.cb.padCrates(team)) / 4 * (select(2, shared.cb.crateSize()))
       if flyTo(d, Vec(pad.x, pad.y + stackTop + LIFT + 0.9, pad.z), dt * 0.7) then
-        shared.cb.release(d.crate, d.crate.pos, nil, Vec(0, -0.5, 0))
+        shared.cb.release(d.crate, hangAt(d), d.yaw, Vec(0, -0.5, 0))
         d.crate.claimed = nil
         d.crate = nil
         d.state = "seek"
@@ -169,17 +198,26 @@ hook.Add("Tick", "cb.drone", function(dt)
       print(string.format("drone debug: %s %s at %.1f %.1f %.1f, pad %.1f %.1f", team, d.state, d.pos.x, d.pos.y, d.pos.z, pad.x, pad.z))
     end
     if drones[team] then
-      if d.crate then shared.cb.showCarried(d.crate, d.pos - Vec(0, LIFT, 0) + Vec(0, (select(2, shared.cb.crateSize())) / 2, 0), d.yaw) end
+      hum(d, true)
+      if d.crate then shared.cb.showCarried(d.crate, hangAt(d), d.yaw) end
       look(d)
     end
   end
 end)
 
--- Very fragile (D13): any hit near it brings it down.
+-- Fragile (D13; Kees 9 Dec: "die in 3 shots"): T.hits hits bring it down, a blast at once.
 local function near(d, at, r) return (d.pos - at):length() < (r or 0) + HIT_R end
+local function hit(d, why)
+  if d.state == "fall" then return end
+  d.hits = (d.hits or 0) + 1
+  if d.hits >= math.max(1, math.floor(T.hits + 0.5)) then down(d, why) return end
+  if fx then fx.play("sparks", d.pos, { scale = 0.5 }) end
+  shared.cb.sfx("metal_hit", d.pos, 0.5, "Metal")
+  print(string.format("drone: the %s drone took %s (%d of %d)", d.team, why, d.hits, math.floor(T.hits + 0.5)))
+end
 hook.Add("CbSlap", "cb.drone", function(from, dir, _, _, reach)
   for _, d in pairs(drones) do
-    if near(d, from + dir * (reach * 0.6), reach * 0.6) then down(d, "a slap") end
+    if near(d, from + dir * (reach * 0.6), reach * 0.6) then hit(d, "a slap") end
   end
 end)
 hook.Add("CbShot", "cb.drone", function(at, dir)
@@ -187,12 +225,12 @@ hook.Add("CbShot", "cb.drone", function(at, dir)
   for _, d in pairs(drones) do
     local back = dir and (d.pos - at):dot(dir * -1) or 0
     local closest = (dir and back > 0) and (at - dir * back) or at
-    if near(d, closest, 0.2) then down(d, "a shot") end
+    if near(d, closest, 0.2) then hit(d, "a shot") end
   end
 end)
 hook.Add("CbMelee", "cb.drone", function(from, dir, reach)
   for _, d in pairs(drones) do
-    if near(d, from + dir * (reach * 0.6), reach * 0.6) then down(d, "a swing") end
+    if near(d, from + dir * (reach * 0.6), reach * 0.6) then hit(d, "a swing") end
   end
 end)
 hook.Add("CbBlast", "cb.drone", function(at, radius)

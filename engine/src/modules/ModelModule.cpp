@@ -513,6 +513,29 @@ std::vector<std::string> ModelModule::modelKeys() const {
     return keys;
 }
 
+// model_cuts.json (setFaceCuts): the faces a game moves into a material of their own, before the GPU parts are made;
+// KHY_UV_PROBE=<part of a model's name> logs where that model's faces sit on its atlas (to find a window's rectangle).
+void ModelModule::cutAndProbe(ModelData& data, const std::string& key) {
+    const std::string stored = m_overrideName ? m_overrideName(key) : std::string();
+    std::vector<ModelFaceCut> cuts = m_faceCuts.forModel(stored.empty() ? key : stored);
+    if (cuts.empty() && !stored.empty()) cuts = m_faceCuts.forModel(key);
+    for (const ModelFaceCut& cut : cuts) {
+        const int n = cutFaces(data, cut);
+        if (n > 0) log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json)", key, n, cut.from, cut.name);
+        else log::get(name())->warn("'{}': model_cuts.json cut '{}' took no faces (no material '{}', or none inside uv {:.3f} {:.3f} .. {:.3f} {:.3f})",
+                                    key, cut.name, cut.from, cut.uvMin.x, cut.uvMin.y, cut.uvMax.x, cut.uvMax.y);
+    }
+    static const std::string probe = [] { const char* p = dev::env("KHY_UV_PROBE"); return p ? std::string(p) : std::string(); }();
+    if (probe.empty() || key.find(probe) == std::string::npos) return;
+    auto lg = log::get(name());
+    lg->info("uv probe '{}': {} material(s); cells of 1/32 by faces (material, uv extent, faces, where, facing)", key, data.materials.size());
+    for (size_t i = 0; i < data.materials.size(); ++i) lg->info("uv probe   material {} = '{}'", i, data.materials[i].name);
+    for (const UvCell& c : probeUvCells(data, 32))
+        lg->info("uv probe   m{} uv {:.4f} {:.4f} .. {:.4f} {:.4f}  {} faces  box ({:.2f},{:.2f},{:.2f})..({:.2f},{:.2f},{:.2f})  n ({:.2f},{:.2f},{:.2f})",
+                 c.material, c.uvMin.x, c.uvMin.y, c.uvMax.x, c.uvMax.y, c.faces, c.boxMin.x, c.boxMin.y, c.boxMin.z, c.boxMax.x, c.boxMax.y,
+                 c.boxMax.z, c.normal.x, c.normal.y, c.normal.z);
+}
+
 ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& key, bool transient) {
     if (!m_app) {
         log::get(name())->error("add('{}') called before init()", key);
@@ -523,6 +546,7 @@ ModelModule::ModelId ModelModule::add(ModelData modelData, const std::string& ke
     auto loaded = std::make_unique<LoadedModel>();
     loaded->data = std::move(modelData);
     loaded->key = key;
+    if (!transient) cutAndProbe(loaded->data, key);
     loaded->fileMaterials = loaded->data.materials;
     if (!transient && m_overrideName && !m_materialOverrides.empty())
         if (const int n = m_materialOverrides.apply(m_overrideName(key), loaded->data.materials, m_overrideResolve); n > 0)

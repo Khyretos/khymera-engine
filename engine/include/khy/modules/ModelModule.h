@@ -13,6 +13,7 @@
 #include "khy/JigglePhysics.h"
 #include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
+#include "khy/ModelFaceCut.h"
 #include "khy/ModelMaterialOverrides.h"
 #include "khy/RayMaterial.h"
 #include "khy/Pipeline.h"
@@ -217,6 +218,10 @@ public:
     void setMaterialOverrides(const ModelMaterialOverrides& overrides, std::function<std::string(const std::string&)> storedName,
                               std::function<std::string(const std::string&)> resolve, bool applyToLoaded = true);
     const ModelMaterialOverrides& materialOverrides() const { return m_materialOverrides; }
+    // The game's face cuts (model_cuts.json, khy/ModelFaceCut.h): faces moved out of a material into their own as a
+    // model loads (a car's painted-on windows, then drawn see-through with setMaterialAlpha). Models that load from
+    // now on; one already loaded keeps its faces until the next run.
+    void setFaceCuts(const ModelFaceCuts& cuts) { m_faceCuts = cuts; }
     // The name a model's materials are kept under in the overrides ("" when none was given).
     std::string storedModelName(ModelId model) const;
     // Wind sway (ENG-F79, engine/shaders/wind_sway.glsl): how much an instance
@@ -945,8 +950,10 @@ private:
     uint64_t m_moveEpoch = 0; // one per frameStart
     uint64_t m_materialVersion = 0; // setGlow, setModelMaterial
     ModelMaterialOverrides m_materialOverrides; // setMaterialOverrides
+    ModelFaceCuts m_faceCuts;                   // setFaceCuts
     std::function<std::string(const std::string&)> m_overrideName, m_overrideResolve;
     GpuMaterial gpuMaterial(const ModelMaterial& mat); // the draw values of a material
+    void cutAndProbe(ModelData& data, const std::string& key); // add(): model_cuts.json and KHY_UV_PROBE
     uint64_t m_animEditsSeen = 0;   // watch::animEditsGeneration() last laid over the sets
 
     // The texture set for an image file, shared with every module through Application's texture cache.

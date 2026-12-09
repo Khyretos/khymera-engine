@@ -7,7 +7,12 @@
 --   - interact at its handle end: take hold and push it (it rolls ahead of you, turning after you); interact again lets
 --     go and it stays where it is
 --   - a crate in your arms next to it: interact puts it on the bed; a crate thrown or put down onto its bed stays on it
---   - empty hands next to its side: interact takes the top crate off
+--   - empty hands, looking at its load: interact takes the top crate off, as picking one up off the ground (Kees 9 Dec
+--     19:40: "you can put it on the cart, but you cannot take it off"); this goes before taking hold of the handle
+--   - player 1 sees the prompt for what interact does here ("Push cart", "Take crate", ...), as for a crate (Kees 9 Dec
+--     19:41: "there's no indicator like the box")
+-- The load sits as its "slots" say (items.json, Kees 9 Dec: hand cart 3 = two along the bed and one centred on top;
+-- big cart 4 = two along the bed and two on them).
 -- Pushed, the load rides on it. Knocked out or hit while pushing: you let go; the cart and its load stay.
 -- Loads after items.lua and crates.lua (the name sorts after them): it uses their shared functions.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
@@ -26,6 +31,7 @@ local K = tune.table("carts", {
   GAP = 0.35,         -- m between you and the handle end while pushing
   TURN = 160,         -- degrees a second the cart turns after you
   SETTLE = 0.6,       -- m over the bed a resting crate still counts as on it
+  TAKE_REACH = 1.6,   -- m from a crate on the bed you take it (as a crate on the ground: crates.lua)
 }, "Carts")
 
 local carts = {} -- { key, cfg, inst, pos, yaw, by (pid or nil), load = {crates}, bed (physics id) }
@@ -49,11 +55,18 @@ local function bedOn(c, on)
   end
 end
 
--- where crate i sits on the bed: two across, rows along it, then the next layer
+-- where crate i sits on the bed: the cart's "slots" ({along, across, layer} in crate sizes from the bed's centre),
+-- else two across, rows along it, then the next layer
 local function slotPos(c, i)
   local size, height = shared.cb.crateSize()
   local f = fwdOf(c.yaw)
   local side = Vec(-f.z, 0, f.x)
+  local slot = c.cfg.slots and c.cfg.slots[i]
+  if slot then
+    local gap = size * 1.02
+    return c.pos + f * ((slot[1] or 0) * gap) + side * ((slot[2] or 0) * gap)
+           + Vec(0, (c.cfg.deck_m or 0.3) + height * ((slot[3] or 0) + 0.5), 0)
+  end
   local perLayer = math.min(c.cfg.capacity or 1, 4)
   local layer = (i - 1) // perLayer
   local k = (i - 1) % perLayer
@@ -117,6 +130,20 @@ local function intent(person)
   local mine = pushedBy(pid)
   if mine then return "letgo", mine end
   local here = person.pos()
+  local ahead = flat(person.facing())
+  -- looking at a cart's load with empty hands: take its top crate (before the handle: it is what you look at)
+  if not shared.cb.carriedBy(pid) then
+    local best, bestD = nil, K.TAKE_REACH
+    for _, c in ipairs(carts) do
+      local top = not c.by and c.load[#c.load]
+      if top then
+        local off = flat(top.pos - here)
+        local d = off:length()
+        if d < bestD and (d < 0.8 or off:normalized():dot(ahead) > 0.3) then best, bestD = c, d end
+      end
+    end
+    if best then return "take", best end
+  end
   local carrying = shared.cb.carriedBy(pid)
   local best, bestD, what = nil, 1e9, nil
   for _, c in ipairs(carts) do
@@ -215,6 +242,28 @@ hook.Add("Think", "cb.items.cart", function(dt)
       end
     end
   end
+end)
+
+-- Player 1's prompt (Kees 9 Dec 19:41): what interact does at a cart, shown like the crate's "Pick up crate"
+local LABELS = { grab = "Push cart", letgo = "Let go of cart", put = "Put crate on cart", take = "Take crate" }
+local cartButton = button and button.add { pos = Vec(0, -500, 0), label = LABELS.grab, reach = 1.5, press = function() end }
+if cartButton then button.enabled(cartButton, false) end
+local cartButtonOn, cartButtonLabel = false, LABELS.grab
+hook.Add("Think", "cb.items.cart.prompt", function()
+  if not cartButton then return end
+  local p1 = shared.cb.people and shared.cb.people.p1
+  local label
+  if p1 and p1.playing() and not shared.cb.over and not (shared.cb.isDown and shared.cb.isDown("p1"))
+     and not (shared.cb.inShop and shared.cb.inShop("p1")) then
+    local what = intent(p1)
+    label = what and LABELS[what]
+  end
+  if label then
+    button.move(cartButton, p1.pos())
+    if label ~= cartButtonLabel then button.label(cartButton, label); cartButtonLabel = label end
+  end
+  local want = label ~= nil
+  if want ~= cartButtonOn then button.enabled(cartButton, want); cartButtonOn = want end
 end)
 
 print("items_cart.lua: carts stand in the world, you push them (cart_small, cart_big)")

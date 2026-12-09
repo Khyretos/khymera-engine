@@ -145,6 +145,14 @@ void ScriptModule::loadMaterialLooks() {
             std::string why;
             if (!datafile::loadFile(file, j, &why) || !m_modelMaterials.fromJson(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
         }
+        // model_cuts.json: faces cut out of a model's material into their own as it loads (khy/ModelFaceCut.h)
+        ModelFaceCuts cuts;
+        if (const std::string file = gameDataFile("model_cuts.json"); !file.empty() && std::filesystem::is_regular_file(file, ec)) {
+            nlohmann::json j;
+            std::string why;
+            if (!datafile::loadFile(file, j, &why) || !cuts.fromJson(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
+        }
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->setFaceCuts(cuts);
         if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
             models->setMaterialOverrides(
                 m_modelMaterials, [this](const std::string& key) { return storedTexturePath(key); },

@@ -880,7 +880,24 @@ shared.cb.startBuild = function(team, n, done, direct)
   return true
 end
 
-local function splinters(at)
+-- A broken crate bursts into real wooden pieces, as the shed in Kreative Destruction does (Kees 9 Dec: "it would be nice if
+-- the crates could shatter like wood"): a wooden breakable of the crate's own model, blown apart at once, taken away
+-- after SHATTER_S. Without breakables (or when the world is full): the old flying slats below.
+local SHATTER_S = 3.5
+local function shatter(at, yaw)
+  if not (breakable and breakable.box and breakable.blast and crateModel) then return false end
+  local ok, b = pcall(breakable.box, { pos = at, size = Vec(SIZE, SIZE, SIZE), model = crateModel, material = "wood", pattern = "splinters", arm = 0, yaw = yaw })
+  if not ok or not b then return false end
+  pcall(breakable.blast, at, SIZE * 1.2, 400, 4.5)
+  timer.Simple(SHATTER_S, function() pcall(breakable.remove, b) end)
+  return true
+end
+local function splinters(at, whole)
+  if whole and shatter(at) then
+    if fx then fx.play("dust", at) end
+    shared.cb.sfx("wood_break", at, 1, "Wood")
+    return
+  end
   for _ = 1, 5 do
     local v = Vec(math.random() - 0.5, math.random() * 0.8 + 0.4, math.random() - 0.5) * 6
     local id = physics.box { pos = at + Vec(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * SIZE * 0.6,
@@ -896,7 +913,7 @@ local function breakCrate(c)
   if following() then return splinters(at) end -- the host breaks it; its list takes it away
   unstack(c)
   remove(c)
-  splinters(at)
+  splinters(at, true)
   local b = builds[team]
   if b then
     b.left = b.left - 1
@@ -970,7 +987,7 @@ local function breakLoose(c)
   if following() then return splinters(c.pos) end -- the host breaks it
   local at = c.pos
   remove(c)
-  splinters(at)
+  splinters(at, true)
   dropLoot(c)
 end
 

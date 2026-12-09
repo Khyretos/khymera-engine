@@ -293,7 +293,7 @@
   },
   "cart_small": {
     "label": "Hand cart",
-    "about": "A trolley for one crate. Interact at its handle to push it and again to let go; put or throw a crate onto it.",
+    "about": "A trolley for three crates. Interact at its handle to push it and again to let go; put or throw crates onto it, take them off as off the ground.",
     "class": "TOOL",
     "card_kind": "vehicle",
     "cost": 1,
@@ -305,17 +305,18 @@
     "model": "POLYGON_Casino/SM_Prop_Trolley_01",
     "standin": "models/ghost_box.obj",
     "cart": {
-      "capacity": 1,
+      "capacity": 3,
       "speed": 1.0,
       "deck_m": 0.3,
       "length_m": 1.5,
       "width_m": 1.0,
-      "model_yaw": 0
+      "model_yaw": 0,
+      "slots": [[-0.5, 0, 0], [0.5, 0, 0], [0, 0, 1]]
     }
   },
   "cart_big": {
     "label": "Big cart",
-    "about": "A luggage cart for four crates, a little slower loaded. Interact at its handle to push it and again to let go; put or throw crates onto it.",
+    "about": "A luggage cart for four crates, a little slower loaded. Interact at its handle to push it and again to let go; put or throw crates onto it, take them off as off the ground.",
     "class": "TOOL",
     "card_kind": "vehicle",
     "cost": 2,
@@ -332,7 +333,8 @@
       "deck_m": 0.25,
       "length_m": 1.5,
       "width_m": 0.95,
-      "model_yaw": 0
+      "model_yaw": 0,
+      "slots": [[-0.5, 0, 0], [0.5, 0, 0], [-0.5, 0, 1], [0.5, 0, 1]]
     }
   },
   "pickup_truck": {

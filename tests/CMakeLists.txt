@@ -257,6 +257,7 @@ add_executable(khy_tests
     test_shape_mesh.cpp
     test_interactions.cpp
     test_model_material_overrides.cpp
+    test_model_face_cut.cpp
     test_shader_info.cpp
     test_media_info.cpp
     test_anim_edits.cpp

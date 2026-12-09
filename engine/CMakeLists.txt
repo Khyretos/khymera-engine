@@ -188,6 +188,7 @@ set(ENGINE_SOURCES
     src/MaterialLibrary.cpp
     src/PropMaterials.cpp
     src/ModelMaterialOverrides.cpp
+    src/ModelFaceCut.cpp
     src/ShaderInfo.cpp
     src/MaterialTuning.cpp
     src/MediaInfo.cpp

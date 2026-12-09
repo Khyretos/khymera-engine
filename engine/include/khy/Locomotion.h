@@ -510,6 +510,7 @@ private:
     float m_airEntrySpeed = 0.0f, m_airPeak = 0.0f;
     bool m_jumped = false, m_landed = false;
     bool m_inJump = false;         // airborne from jump() (not a drop, a wall jump or a ledge)
+    bool m_chargedJump = false; // taken off on the let-go after a charge (squat or leap): rises at riseGravity, not shortHop
     bool m_landedFromJump = false; // the last landing ended one (repeat jumps)
     float m_sinceLanded = 0.0f;
     int m_repeatJumps = 0;

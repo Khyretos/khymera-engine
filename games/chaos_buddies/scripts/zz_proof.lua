@@ -881,7 +881,7 @@ if mode == "jump" then
       player.steer(Vec(1, 0, 0))
       if khy.time() >= nextJump then
         if shared.cb and shared.cb.rubbleGuard then shared.cb.rubbleGuard.jumped() end
-        player.jump({ hold = 1.2 }); nextJump = khy.time() + 1.5
+        player.jump({ hold = tonumber(khy.option("jhold") or "") or 1.2 }); nextJump = khy.time() + 1.5
       end
       -- Game feel (2026-12-06): each jump's air time and top over the take-off, to compare old (KHY_OPTION_JUMP_FEEL=0) and new.
       local p = player.position()

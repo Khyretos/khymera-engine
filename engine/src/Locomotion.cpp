@@ -427,6 +427,9 @@ void Locomotion::jump(const Input& in, JumpKind kind, float load) {
     m_jumped = true;
     m_jumpedFromGround = true;
     m_inJump = true;
+    // (Kees 9 Dec 19:34) a charged jump goes off on the let-go, so the button is already up while it rises: it keeps
+    // the full rise (the charge sets the height). Only a skip (a tap) rises as a short hop once let go.
+    m_chargedJump = kind == JumpKind::Standing || (kind == JumpKind::Long && s.longCharge);
     m_buffer = 0.0f;
     enter(State::Air);
 }
@@ -677,7 +680,7 @@ void Locomotion::updateAir(const Input& in, float dt, bool grounded) {
     ci.move = h;
     ci.airSteer = 1e6f;
     // Falling: heavier; still rising from a jump whose button is let go: a lower hop.
-    ci.gravityScale = vel.y < 0.0f ? s.fallGravity : (m_inJump ? (in.upHeld ? s.riseGravity : s.shortHopGravity) : 1.0f);
+    ci.gravityScale = vel.y < 0.0f ? s.fallGravity : (m_inJump ? (in.upHeld || m_chargedJump ? s.riseGravity : s.shortHopGravity) : 1.0f);
     m_world.setCharacterInput(m_id, ci);
 }
 

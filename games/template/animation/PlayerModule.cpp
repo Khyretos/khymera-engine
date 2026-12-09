@@ -513,7 +513,8 @@ void PlayerModule::applyJumpFeel() {
     ls.jumpSpeed = std::sqrt(2.0f * g * g_jumpFeel.rise * g_jumpFeel.height); // v^2 = 2 g h: the same top at any rise
     if (g_jumpFeel.chargeS > 0.0f) {
         ls.squatTime = g_jumpFeel.chargeS;
-        ls.squatHold = std::max(ls.squatHold, g_jumpFeel.chargeS + 1.0f); // a full charge waits for the let-go a moment
+        // A full charge waits for the let-go (Kees 9 Dec 19:34: the jump goes on release, never by itself after a hold).
+        ls.squatHold = std::max(ls.squatHold, 30.0f);
     }
     if (g_jumpFeel.chargeBoost >= 0.0f) ls.squatBoost = g_jumpFeel.chargeBoost;
     if (g_jumpFeel.tapS > 0.0f) ls.holdAfter = g_jumpFeel.tapS;
@@ -523,7 +524,7 @@ void PlayerModule::applyJumpFeel() {
     if (g_jumpFeel.leapChargeS > 0.0f) {
         ls.longCharge = true;
         ls.longChargeTime = g_jumpFeel.leapChargeS;
-        ls.squatHold = std::max(ls.squatHold, g_jumpFeel.leapChargeS + 1.0f);
+        ls.squatHold = std::max(ls.squatHold, 30.0f);
     }
     if (g_jumpFeel.leapChargeFwd >= 0.0f) ls.longChargeForward = g_jumpFeel.leapChargeFwd;
     if (g_jumpFeel.leapChargeUp >= 0.0f) ls.longChargeUp = g_jumpFeel.leapChargeUp;
