@@ -219,6 +219,11 @@ bool Application::startVulkan(const std::string& title) {
         if (!lite) liteBits &= 2048u;
         if (const char* env = dev::env("KHY_LITE_KEEP"); env && *env) liteBits &= ~static_cast<uint32_t>(khy::toInt(env));
         rhi::setLiteShadingBits(liteBits);
+        {
+            float aniso = static_cast<float>(saved.graphics.anisotropy);
+            if (const char* env = dev::env("KHY_ANISOTROPY"); env && *env) aniso = std::max(1.0f, static_cast<float>(khy::toInt(env)));
+            rhi::setMaxAnisotropy(aniso);
+        }
         log::get("Application")->info("Lite shading {} (bits {}; cloud shadows {}, contact shadows {}, ray shadows {})", lite ? "on" : "off", liteBits, saved.graphics.cloudShadows, saved.graphics.contactShadows, saved.graphics.shadowRays);
         // Keep the frame rate (khy/DynamicResolution.h): the player's setting, or KHY_DYNRES=1 / 0.
         m_dynamicResolution = saved.performance.dynamicResolution;

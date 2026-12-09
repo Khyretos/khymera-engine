@@ -1,3 +1,4 @@
+#include "khy/rhi/GraphicsPipeline.h"
 #include "VulkanGpuDevice.h"
 #include "PipelineCache.h"
 #include "QueueWait.h"
@@ -321,7 +322,7 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
     // 8x anisotropy is near free on any GPU with the feature; 16x adds little more.
     if (desc.anisotropic && !desc.nearest && m_device.maxSamplerAnisotropy() > 1.0f) {
         samplerInfo.anisotropyEnable = VK_TRUE;
-        samplerInfo.maxAnisotropy = std::min(8.0f, m_device.maxSamplerAnisotropy());
+        samplerInfo.maxAnisotropy = std::min(rhi::maxAnisotropy(), m_device.maxSamplerAnisotropy());
     }
     samplerInfo.maxLod = desc.nearest ? 0.0f : static_cast<float>(desc.levels - 1);
     VK_CHECK(vkCreateSampler(m_device.device(), &samplerInfo, nullptr, &m_sampler));

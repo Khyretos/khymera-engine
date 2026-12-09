@@ -34,6 +34,8 @@ struct EngineSettings {
         // Read at startup (takes effect on restart); software rasterisers
         // (the min-spec reference) always run at 1.
         int msaa = 4;
+        // Anisotropic filtering of the surface textures (1 = off, 2, 4, 8, 16): sharper ground and walls seen at a slant. A phone starts at 2 (G461); restart.
+        int anisotropy = 8;
         // Screen-space global illumination (Application::setScreenGi): light
         // bounced between nearby surfaces and soft shadow in corners.
         bool globalIllumination = false;

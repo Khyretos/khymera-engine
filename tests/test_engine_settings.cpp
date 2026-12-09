@@ -597,3 +597,19 @@ TEST(EngineSettings, ThePhoneCapsLooseBrokenPiecesTheDesktopDoesNot) {
     s.sanitize();
     EXPECT_FLOAT_EQ(s.performance.maxLivePieces, 50.0f);
 }
+
+// Revision 6 (G461): the phone filters textures at 2x, the desktop at 8x; a saved choice on the new revision stays; sanitize snaps to 1, 2, 4, 8, 16.
+TEST(EngineSettings, ThePhoneStartsTextureFilteringAtTwoTheDesktopAtEight) {
+    for (const char* name : { "android", "ios" })
+        EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget(name)).graphics.anisotropy, 2) << name;
+    EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).graphics.anisotropy, 8);
+    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_GE(phone.profileRevision, 6);
+    EXPECT_EQ(khy::settingsFromJson(R"({"profileRevision": 5, "graphics": {"anisotropy": 8}})", phone).graphics.anisotropy, 2);
+    EXPECT_EQ(khy::settingsFromJson(R"({"profileRevision": 6, "graphics": {"anisotropy": 8}})", phone).graphics.anisotropy, 8);
+    khy::EngineSettings s;
+    s.graphics.anisotropy = 5;
+    s.sanitize();
+    EXPECT_EQ(s.graphics.anisotropy, 4);
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).graphics.anisotropy, 4);
+}

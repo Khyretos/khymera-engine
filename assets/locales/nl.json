@@ -123,6 +123,8 @@
     "Leaves the cloud and contact shadow lookups out of the shaders while those are off: same picture, less GPU time on a phone. Restart.": "Laat de wolken- en contactschaduwopzoekingen uit de shaders weg zolang die uit staan: zelfde beeld, minder GPU-tijd op een telefoon. Herstart.",
     "Surface decals": "Oppervlakte-decals",
     "Lean surfaces": "Slanke oppervlakken",
+    "Texture filtering": "Textuurfiltering",
+    "Sharper ground and walls seen at a slant. Costs a little on a phone, which starts at 2x. Restart.": "Scherpere grond en muren op een schuine hoek. Kost een beetje op een telefoon, die op 2x start. Herstart.",
     "Loose broken pieces": "Losse brokstukken",
     "Leaves normal maps and shine textures out of the surfaces: a few percent less GPU time, flatter detail up close. Restart.": "Laat normal maps en glanstexturen weg uit de oppervlakken: een paar procent minder GPU-tijd, vlakkere details van dichtbij. Herstart.",
     "The most loose broken bits at once; past it the oldest bit lying still turns to dust. Progress is the same. 0 = 600. Phone: 250.": "Het meeste aantal losse brokstukken tegelijk; daarboven wordt het oudste stilliggende stuk stof. Voortgang blijft gelijk. 0 = 600. Telefoon: 250.",

@@ -388,6 +388,27 @@ Smooths the edges of shapes.
 | `4` | 4x | - |
 | `8` | 8x | - |
 
+#### Texture filtering
+
+Sharper ground and walls seen at a slant. Costs a little on a phone, which starts at 2x. Restart.
+
+| | |
+|---|---|
+| Key | `graphics.anisotropy` |
+| Kind | one of the choices below |
+| Default | `"8"` |
+| Needs | any computer the engine runs on |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.anisotropy", "8")` |
+
+| Value | Shown as | Needs |
+|---|---|---|
+| `1` | Off | - |
+| `2` | 2x | - |
+| `4` | 4x | - |
+| `8` | 8x | - |
+| `16` | 16x | - |
+
 #### Edge smoothing (SMAA)
 
 Smooths the edges multisampling misses, such as leaves and fences. Costs little.

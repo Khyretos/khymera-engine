@@ -19,6 +19,9 @@ uint32_t g_liteBits = 0;
 // PF10: hashed alpha testing in the model shaders (bit 8 of constant 254), set before any scene pipeline is made.
 void setHashedAlphaTest(bool on) { g_hashedAlpha = on; }
 void setLiteShadingBits(uint32_t bits) { g_liteBits = bits; }
+static float g_maxAnisotropy = 8.0f;
+void setMaxAnisotropy(float level) { g_maxAnisotropy = level; }
+float maxAnisotropy() { return g_maxAnisotropy; }
 
 namespace {
 // A pipeline a frame in flight may still have bound goes to the device's deferred list (G72: a swapchain resize no longer waits for the

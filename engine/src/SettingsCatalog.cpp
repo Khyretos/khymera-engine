@@ -233,6 +233,9 @@ std::vector<SettingInfo> build() {
     b.choiceInt("graphics.msaa", "Multisampling", "Smooths the edges of shapes.", KHY_FIELD(graphics.msaa), { 1, 2, 4, 8 },
                 { "Off", "2x", "4x", "8x" })
         .restart = true;
+    b.choiceInt("graphics.anisotropy", "Texture filtering", "Sharper ground and walls seen at a slant. Costs a little on a phone, which starts at 2x. Restart.",
+                KHY_FIELD(graphics.anisotropy), { 1, 2, 4, 8, 16 }, { "Off", "2x", "4x", "8x", "16x" })
+        .restart = true;
     b.toggle("graphics.smaa", "Edge smoothing (SMAA)", "Smooths the edges multisampling misses, such as leaves and fences. Costs little.",
              KHY_FIELD(graphics.smaa))
         .vulkanOnly = true;
