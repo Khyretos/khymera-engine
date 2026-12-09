@@ -551,7 +551,7 @@ void keepPart(const PartKey& key, const RigidFracture& f) {
 // by a hash of everything they come from: the parts, the options and every piece's place, size and face count. A
 // file of its own next to the parts: a header (format, version, engine commit) and records (hash, bonds).
 constexpr char kBondsMagic[8] = { 'K', 'H', 'Y', 'B', 'O', 'N', 'D', 'S' };
-constexpr uint32_t kBondsVersion = 1; // bump when the bonds the same pieces make change, or the record does
+constexpr uint32_t kBondsVersion = 2; // bump when the bonds the same pieces make change, or the record does
 constexpr size_t kKeptBondSets = 256;
 std::map<uint64_t, std::vector<RigidFracture::Bond>> g_keptBonds;
 
@@ -861,10 +861,14 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                 b.normal = glm::length(d) > 1e-6f ? glm::normalize(d) : glm::vec3(0.0f, 1.0f, 0.0f);
                 out.bonds.push_back(b);
             }
-        auto isTurned = [&](size_t k) { return std::abs(parts[k].rotation.w) < 0.999999f; };
+        // Two parts turned the same way (a whole house turned on its plot: G499) are bonded like square-on boxes, in
+        // their shared frame (the fast face grid below); only parts turned differently take the any-angle face search.
+        auto sameTurn = [&](size_t a, size_t b) { return std::abs(glm::dot(parts[a].rotation, parts[b].rotation)) > 0.999999f; };
+        auto reach = [&](size_t k) { return 0.5f * glm::length(parts[k].size); };
         for (size_t i = 0; i < parts.size(); ++i)
             for (size_t j = i + 1; j < parts.size(); ++j) {
-                if (!isTurned(i) && !isTurned(j)) continue;
+                if (sameTurn(i, j)) continue;
+                if (glm::length(parts[i].centre - parts[j].centre) > reach(i) + reach(j) + 1e-3f + 0.25f * cellOf) continue; // far apart
                 // A turned part: its pieces' outer faces against the other's, wherever two lie on each other facing
                 // opposite ways (Müller 2013 §3: coplanar faces with opposite normals), bonded by how much they overlap.
                 const float near = 1e-3f + 0.25f * cellOf;
@@ -915,18 +919,38 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                     out.bonds.push_back(b);
                 }
             }
+        // A turned part's pieces' outer faces in its own frame (turned back), made when first asked for.
+        std::vector<std::vector<glm::vec3>> unturnedFaces(out.chunks.size());
+        std::vector<uint8_t> unturnedMade(out.chunks.size(), 0);
         for (size_t i = 0; i < parts.size(); ++i)
             for (size_t j = 0; j < parts.size(); ++j) {
-                if (i == j || isTurned(i) || isTurned(j)) continue;
-                const Contact c = touching(parts[i], parts[j], 1e-3f + 0.01f * cellOf);
+                if (i == j || !sameTurn(i, j)) continue;
+                const glm::quat turn = parts[i].rotation;
+                const bool turnedPair = std::abs(turn.w) < 0.999999f;
+                const glm::quat back = glm::inverse(turn);
+                StructurePart pi = parts[i], pj = parts[j]; // their boxes in the shared frame: square-on there
+                if (turnedPair) {
+                    pi.centre = back * pi.centre;
+                    pj.centre = back * pj.centre;
+                }
+                const Contact c = touching(pi, pj, 1e-3f + 0.01f * cellOf);
                 if (c.axis < 0) continue;
+                auto facesOf = [&](uint32_t chunk) -> const std::vector<glm::vec3>& {
+                    if (!turnedPair) return out.chunks[chunk].outerFaces;
+                    if (!unturnedMade[chunk]) {
+                        unturnedMade[chunk] = 1;
+                        unturnedFaces[chunk] = out.chunks[chunk].outerFaces;
+                        for (glm::vec3& q : unturnedFaces[chunk]) q = back * q;
+                    }
+                    return unturnedFaces[chunk];
+                };
                 const int u = (c.axis + 1) % 3, v = (c.axis + 2) % 3;
                 struct Tri {
                     glm::vec2 p[3];
                     uint32_t chunk;
                 };
                 auto onPlane = [&](uint32_t chunk, float facing, auto&& visit) {
-                    const std::vector<glm::vec3>& f = out.chunks[chunk].outerFaces;
+                    const std::vector<glm::vec3>& f = facesOf(chunk);
                     for (size_t t = 0; t + 2 < f.size(); t += 3) {
                         if (std::fabs(f[t][c.axis] - c.plane) > eps || std::fabs(f[t + 1][c.axis] - c.plane) > eps || std::fabs(f[t + 2][c.axis] - c.plane) > eps)
                             continue;
@@ -1010,12 +1034,14 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                 }
                 glm::vec3 normal(0.0f);
                 normal[c.axis] = 1.0f;
+                if (turnedPair) normal = turn * normal; // back to the world
                 for (const auto& [pair, val] : joined) {
                     RigidFracture::Bond b;
                     b.a = std::min(pair.first, pair.second);
                     b.b = std::max(pair.first, pair.second);
                     b.area = val.first;
                     b.centre = val.second / std::max(val.first, 1e-12f);
+                    if (turnedPair) b.centre = turn * b.centre;
                     b.normal = pair.first < pair.second ? normal : -normal;
                     out.bonds.push_back(b);
                 }

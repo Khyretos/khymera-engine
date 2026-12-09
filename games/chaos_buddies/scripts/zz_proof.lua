@@ -1912,7 +1912,10 @@ if mode == "ring" then
       camera.hold(c + Vec(-14, 12, -20), c + Vec(0, 3, 0), { blend = 0 })
       if now > 4.5 and not blasted then
         blasted = true
-        local n = breakable.blast(c + Vec(-6, 2, -5), 3.5, 900, 8)
+        -- the same corner of the house however town.TURN turned it (G499)
+        local a = math.rad(shared.cb.townTurn or 0)
+        local off = Vec(-6 * math.cos(a) + -5 * math.sin(a), 2, 6 * math.sin(a) + -5 * math.cos(a))
+        local n = breakable.blast(c + off, 3.5, 900, 8)
         print(string.format("proof ring: %.1f s: blast on house 1, %d bonds broke", now, n or 0))
       end
     end

@@ -1855,3 +1855,118 @@ TEST(ScriptBreakables, AThinBoardNailsToThePostItLiesOn) {
                 << thick << " m board, " << opts << ": " << err();
         }
 }
+
+// G499 (CB Ring map, 8 bases: houses turned on their plots): a building whose parts are all turned the same way bonds
+// like the square-on one (the same bonds between its parts, in the turned frame), stands untouched, and a blast at the
+// same spot of it breaks about as many bonds.
+TEST(RigidBreakables, AHouseTurned30DegreesBondsStandsAndBreaksLikeTheSquareOnOne) {
+    struct Result {
+        size_t between = 0;
+        double area = 0.0;
+        size_t brokenStill = 0, brokenBlast = 0;
+    };
+    auto build = [](float degrees) {
+        const glm::quat turn = glm::angleAxis(glm::radians(degrees), glm::vec3(0.0f, 1.0f, 0.0f));
+        std::vector<khy::StructurePart> parts;
+        auto add = [&](glm::vec3 centre, glm::vec3 size, bool anchor, uint32_t seed) {
+            khy::StructurePart p;
+            p.centre = turn * centre;
+            p.size = size;
+            p.rotation = turn;
+            p.anchor = anchor;
+            p.chunk = anchor ? 0.0f : 0.5f;
+            p.seed = seed;
+            parts.push_back(p);
+        };
+        add(glm::vec3(0.0f, 0.15f, 0.0f), glm::vec3(3.0f, 0.3f, 0.3f), true, 1);  // footing, held
+        add(glm::vec3(-0.75f, 1.3f, 0.0f), glm::vec3(1.5f, 2.0f, 0.2f), false, 2); // two wall panels on it, side by side
+        add(glm::vec3(0.75f, 1.3f, 0.0f), glm::vec3(1.5f, 2.0f, 0.2f), false, 3);
+        add(glm::vec3(0.0f, 2.45f, 0.0f), glm::vec3(3.0f, 0.3f, 0.3f), false, 4); // a beam across both
+        std::vector<khy::RigidFracture::Material> mats(1);
+        EXPECT_TRUE(khy::structureMaterial("brick", mats[0]));
+        khy::StructureOptions so;
+        so.exact = true;
+        return khy::makeStructure(parts, mats, so);
+    };
+    auto run30 = [&](float degrees) {
+        Result r;
+        khy::RigidFracture f = build(degrees);
+        for (const khy::RigidFracture::Bond& b : f.bonds)
+            if (f.partOfChunk[b.a] != f.partOfChunk[b.b]) {
+                ++r.between;
+                r.area += b.area;
+            }
+        khy::RigidWorld w(single());
+        ground(w);
+        khy::ScriptBreakables sb(w);
+        khy::RigidBreakables::Options o;
+        o.structural = true;
+        o.armAfterSeconds = 0.5f;
+        o.anchorBottom = -1.0f; // only the footing holds
+        const auto id = sb.makeStructure(std::move(f), glm::vec3(0.0f), o, {}, "test");
+        EXPECT_NE(id, 0u);
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(120);
+        r.brokenStill = sb.rigid().fracture(id)->brokenCount();
+        const glm::quat turn = glm::angleAxis(glm::radians(degrees), glm::vec3(0.0f, 1.0f, 0.0f));
+        sb.rigid().blast({ { turn * glm::vec3(-0.75f, 1.2f, -0.4f), 2e6f, 1.6f, 9.0f } }); // into the left panel
+        step(240);
+        r.brokenBlast = sb.rigid().fracture(id)->brokenCount();
+        return r;
+    };
+    const Result square = run30(0.0f), turned = run30(30.0f);
+    std::printf("[ turned house ] square-on: %zu bonds between parts (%.3f m^2), %zu broken untouched, %zu after the blast; "
+                "turned 30: %zu (%.3f m^2), %zu, %zu\n",
+                square.between, square.area, square.brokenStill, square.brokenBlast, turned.between, turned.area, turned.brokenStill,
+                turned.brokenBlast);
+    ASSERT_GT(square.between, 10u);
+    EXPECT_EQ(turned.between, square.between) << "the same pieces bond across the parts";
+    EXPECT_NEAR(turned.area, square.area, 0.01 * square.area);
+    EXPECT_EQ(square.brokenStill, 0u) << "it stands";
+    EXPECT_EQ(turned.brokenStill, 0u) << "turned, it stands too";
+    EXPECT_GT(square.brokenBlast, 0u);
+    EXPECT_NEAR(double(turned.brokenBlast), double(square.brokenBlast), 0.15 * double(square.brokenBlast) + 3.0) << "and breaks the same";
+}
+
+// G499: a turned building's bonds cost about what the square-on one's do (blocks cut in pieces 12 cm across) (parts turned the same way are bonded in
+// their shared frame; the any-angle face search, all pieces against all, is only for parts turned differently).
+TEST(RigidBreakables, ATurnedWallOfManyBlocksBondsAsFastAsASquareOnOne) {
+    auto build = [](float degrees, double& ms) {
+        const glm::quat turn = glm::angleAxis(glm::radians(degrees), glm::vec3(0.0f, 1.0f, 0.0f));
+        std::vector<khy::StructurePart> parts;
+        for (int y = 0; y < 10; ++y)
+            for (int x = 0; x < 12; ++x) {
+                khy::StructurePart p;
+                p.centre = turn * glm::vec3(-3.0f + 0.5f * (float(x) + 0.5f) + 0.0001f * float(degrees), 0.15f + 0.3f * float(y), 0.0f);
+                p.size = glm::vec3(0.5f, 0.3f, 0.2f);
+                p.rotation = turn;
+                p.anchor = y == 0;
+                p.seed = uint32_t(1 + x + 12 * y);
+                p.chunk = 0.12f;
+                parts.push_back(p);
+            }
+        std::vector<khy::RigidFracture::Material> mats(1);
+        EXPECT_TRUE(khy::structureMaterial("brick", mats[0]));
+        khy::StructureOptions so;
+        so.exact = true;
+        const auto from = std::chrono::steady_clock::now();
+        khy::RigidFracture f = khy::makeStructure(parts, mats, so);
+        ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+        size_t between = 0;
+        for (const khy::RigidFracture::Bond& b : f.bonds) between += f.partOfChunk[b.a] != f.partOfChunk[b.b];
+        return between;
+    };
+    double squareMs = 0.0, turnedMs = 0.0;
+    const size_t square = build(0.0f, squareMs), turned = build(30.0f, turnedMs);
+    std::printf("[ turned wall ] 120 blocks: square-on %zu bonds between blocks in %.1f ms, turned 30 %zu in %.1f ms\n", square,
+                squareMs, turned, turnedMs);
+    EXPECT_GT(square, size_t(12 * 9 + 11 * 10)); // each block to the one above and the one beside, piece by piece
+    EXPECT_NEAR(double(turned), double(square), 0.01 * double(square));
+    // (before G499 the turned one took the any-angle search: 103 ms against 24 ms square-on, cloud)
+    EXPECT_LT(turnedMs, 2.0 * squareMs + 20.0);
+}

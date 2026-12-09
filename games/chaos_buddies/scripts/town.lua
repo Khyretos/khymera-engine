@@ -3,7 +3,7 @@
 -- quarter each time (every base sees the same town). Each house is one breakable structure (arena.lua's kind: bonded
 -- where boxes touch, carried down to the ground), so slaps, guns and C4 take it apart as they do the bases.
 -- What is built of the plan: every layer of the walls, the inner walls and the floors, the lintels, a flat concrete roof
--- (breakable.structure takes boxes square to the world, so the pitched roof and gables are left out) and the stairs as
+-- (the plan's pieces kept are square to the house, so the pitched roof and gables are left out; town.TURN turns a whole house) and the stairs as
 -- steps. Left out: window frames and panes, doors (open doorways), fences, sheds and pools.
 -- Tunables: Inspector > Game settings > Town.
 
@@ -16,7 +16,9 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   ROAD = 6.5, -- m from the middle of a road to the front of a house
   SQUARE = 9, -- m from the middle to a house's near side
   CHUNK = 1.2, -- m: brick and block chip into pieces this big (0: whole boxes)
+  TURN = 0, -- degrees each house is turned on its plot, about its own middle (G499: turned parts bond like square-on ones)
 }, "Town")
+local TURN = tonumber(khy.option("townturn")) or K.TURN -- (developer builds: KHY_OPTION_TOWNTURN for a film)
 local KIND = ({ "row", "semi", "villa" })[math.floor(K.KIND + 0.5)] or "semi"
 
 local KEEP = { wall = true, party = true, inner = true, floor = true, lintel = true }
@@ -108,6 +110,7 @@ local function turn(v, k) -- a quarter turn k times about y (x, z) -> (-z, x)
   return v
 end
 shared.cb.town = {}
+shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
 local count = 0
 for k = 0, 3 do
   local list = {}
@@ -118,6 +121,14 @@ for k = 0, 3 do
   -- the structure's middle: the footprint's
   local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, (f.min.z + f.max.z) / 2) + base, k)
   for _, p in ipairs(list) do p.pos = p.pos - centre end
+  if TURN ~= 0 then -- every part turned the same about the house's middle: bonded in that frame (the engine's square-on path)
+    local a = math.rad(TURN)
+    local c, s = math.cos(a), math.sin(a)
+    for _, p in ipairs(list) do
+      p.pos = Vec(p.pos.x * c + p.pos.z * s, p.pos.y, -p.pos.x * s + p.pos.z * c)
+      p.rotation = Vec(0, TURN, 0)
+    end
+  end
   local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4 }
   if id then
     shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
