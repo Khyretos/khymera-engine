@@ -2717,6 +2717,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
         slowFrame.mark("breakable pieces moved into place");
         static std::vector<uint32_t> count, idxs;
+        struct { uint32_t buckets = 0; uint64_t vertices = 0; } pieceStats; // this frame's uploads (KHY_PIECE_STATS)
         for (const ScriptBreakables::BucketChange& c : changed) {
             if (!c.verts || c.verts->empty()) {
                 if (auto it = m_pieces.find(c.key); it != m_pieces.end()) {
@@ -2743,8 +2744,31 @@ void ScriptModule::update(const UpdateContext& ctx) {
             b.indices = idxs.size();
             b.box = boxOf(list);
             b.mesh->upload(list, idxs);
+            ++pieceStats.buckets;
+            pieceStats.vertices += list.size();
         }
         slowFrame.mark("breakable lists to the GPU");
+        // G472 capture: KHY_PIECE_STATS=1 logs, every 60 frames, how many piece buckets were re-uploaded and how many vertices (bytes = x 48) went to
+        // them a frame, and what is held in buckets now (the cost the instancing idea is about).
+        static const bool wantStats = [] { const char* e = std::getenv("KHY_PIECE_STATS"); return e && e[0] == '1'; }();
+        if (wantStats) {
+            static uint32_t frames = 0;
+            static uint64_t sumBuckets = 0, sumVertices = 0, maxVertices = 0;
+            ++frames;
+            sumBuckets += pieceStats.buckets;
+            sumVertices += pieceStats.vertices;
+            maxVertices = std::max<uint64_t>(maxVertices, pieceStats.vertices);
+            if (frames % 60 == 0) {
+                size_t held = 0, loose = 0, rest = 0, glass = 0, verts = 0;
+                for (const auto& [key, pb] : m_pieces) {
+                    (pb.list == 0 ? held : pb.list == 1 ? loose : pb.list == 2 ? glass : rest) += 1;
+                    verts += pb.indices;
+                }
+                log::get("scripts")->info("piece stats: last 60 frames: {:.1f} buckets and {:.0f} vertices re-uploaded a frame (max {}); now {} buckets (held {}, loose {}, rest {}, glass {}), {} indices",
+                                          double(sumBuckets) / 60.0, double(sumVertices) / 60.0, maxVertices, m_pieces.size(), held, loose, rest, glass, verts);
+                sumBuckets = sumVertices = maxVertices = 0;
+            }
+        }
     }
 #endif
     m_batchIndices = idx.size();
