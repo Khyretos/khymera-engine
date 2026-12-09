@@ -208,11 +208,15 @@ constexpr float kBrokenFaceShade = 0.94f;
 // face by its main axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
 // breakable.char: a piece's colours (plain and pictured) darkened toward charcoal by how burnt it is (0..1). Its picture
 // still shows through a little: burnt boards keep their grain.
+constexpr float kCharFull = 0.45f; // breakable.char at or past this draws fully charred
+
 void burnPiece(float burnt, std::vector<Vertex>& plain, std::vector<std::pair<uint8_t, std::vector<Vertex>>>& pictured) {
     if (burnt <= 0.0f) return;
-    const float k = std::clamp(burnt, 0.0f, 1.0f);
+    // Half burnt or more draws as charcoal: a piece's colour multiplies its picture, and at the old straight mix the
+    // wood's picture still read as brown planks out to the fire's middle (PC n133 kd-n133-wreck-closeup.png).
+    const float k = std::clamp(burnt / kCharFull, 0.0f, 1.0f);
     const glm::vec3 coal(0.035f, 0.03f, 0.027f);
-    auto burn = [&](Vertex& x) { x.color = x.color * (1.0f - 0.9f * k) + coal * k; };
+    auto burn = [&](Vertex& x) { x.color = x.color * (1.0f - 0.94f * k) + coal * k; };
     for (Vertex& x : plain) burn(x);
     for (auto& [slot, list] : pictured)
         for (Vertex& x : list) burn(x);

@@ -694,6 +694,8 @@ if khy.option("meteor") == "off" then return end
 -- The bake run (H.bakeFire): the only time the house burns. The game loads what it saved.
 local baking = khy.option("bake_wreck") == "1"
 shared.meteorHouse.baking = baking
+-- the bake runs about 80 s of fire: the sky stays at the start hour meanwhile (PC n133: day to a starry night in 90 s)
+if baking and clock and clock.pause then clock.pause() end
 local Bl = H.ball
 local w, d = H.cols * H.grid, H.rows * H.grid
 local land = origin + Vec(Bl.x * w, 0, Bl.z * d)
