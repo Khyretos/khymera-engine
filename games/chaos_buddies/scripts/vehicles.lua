@@ -201,7 +201,9 @@ hook.Add("Think", "cb.vehicles", function(dt)
       local name = modelOf(d.key)
       local opts = { yaw = d.yaw }
       for k, v in pairs(items[d.key].vehicle or {}) do opts[k] = v end -- (the pickup's bed: bed, bedFloor, bedWall, mass)
-      opts.alpha = { Glass = 0.3 } -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped)
+      -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
+      -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
+      opts.alpha = { Glass = 0.3, Window = 0.3 }
       local id, why = vehicle.spawn(name, Vec(d.pos.x, d.ground + 0.4, d.pos.z), opts)
       if not id then
         print("vehicles.lua: the " .. d.key .. " could not be made: " .. tostring(why))

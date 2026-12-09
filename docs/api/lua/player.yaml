@@ -644,6 +644,21 @@ functions:
     doc: whether faded bodies cast now
   example: |
     player.cameraFadeShadows(false) -- faded storeys stop casting
+- name: cameraFadeItems
+  tip: How see-through items between the camera and you get under the camera fade.
+  doc: |
+    Items between the camera and you (any model copy that is not a character, not held and not on the camera fade's wall layers, such as a container or a crate) fade whole to `amount` while the camera fade (player.cameraFade) is on, in the cone round you, so you can almost see through them and still see their outline. 0 to start with: items stay solid.
+  params:
+  - name: amount
+    type: number
+    doc: "0 solid .. 1 gone (Kees 9 Dec: 0.75); left out, only reads"
+    optional: true
+  returns:
+  - name: amount
+    type: number
+    doc: the amount now
+  example: |
+    player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows
 - name: cameraFadeGroups
   tip: Fade groups the camera fade fades whether its rays meet them or not.
   doc: |

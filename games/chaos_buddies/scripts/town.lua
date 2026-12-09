@@ -7,6 +7,8 @@
 -- steps. Left out: window frames and panes, doors (open doorways), fences, sheds and pools.
 -- Tunables: Inspector > Game settings > Town.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena"
 if LEVEL ~= "ring" or not (house and house.plan) or not breakable then return end
@@ -132,7 +134,10 @@ for k = 0, 3 do
       p.rotation = Vec(0, TURN, 0)
     end
   end
-  local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4 }
+  -- on the walls' layer, as the bases' walls (arena.lua): the camera's see-through clears a house's walls, floors and
+  -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
+  -- transparent"). Without it they were on the first layer, which the fade leaves solid.
+  local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4, layers = WALLS }
   if id then
     shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
     local st, tot = breakable.standing(id)

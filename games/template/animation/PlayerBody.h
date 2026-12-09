@@ -740,7 +740,10 @@ private:
     // the right arm forward. Procedural, on the crouch idle; m_slideW eases it in and out.
     float m_slideW = 0.0f;
     inline static bool s_clipsOnly = false; // setClipsOnly
-    khy::AnimState* m_slideClip = nullptr;  // a slide clip from the set, if it has one (clips only)
+    khy::AnimState* m_slideClip = nullptr;  // the slide's loop from the set (UAL2 Slide_Loop), if it has one
+    khy::AnimState* m_slideStart = nullptr; // UAL2 Slide_Start: down into the slide, then the loop (Kees 9 Dec)
+    khy::AnimState* m_slideExit = nullptr;  // UAL2 Slide_Exit: back up once the slide ends
+    bool m_wasSliding = false;
     khy::AnimState* m_jumpCharge = nullptr; // Idle_Loop .. Crouch_Idle_Loop by the jump's charge (clips only; Kees 2026-12-09)
     void slidePose(khy::Pose& pose, bool sliding, const glm::vec3& facing, float dt);
     // Turns `bone` so the line to `child` points along `dir` (model space), by `w` of the way.

@@ -346,7 +346,7 @@ local LAYER = 4
 local PAD_MAX = math.max(1, math.floor(data.pad_max or 12))
 local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 2026-12-06 editor-first)
   HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
-  THROW_HOLD = 0.35, -- s E (interact) is held before a let go is a throw
+  THROW_HOLD = 0.35, -- (unused since Kees 9 Dec: E / X only puts down, the use button throws)
   THROW_CHARGE_S = 0.8, -- s use (left mouse / RT) is held past the tap for a full-strength throw
   THROW_MIN = 4, THROW_MAX = 9, -- m/s forward, the throw at no charge and at full
   THROW_UP_MIN = 2.5, THROW_UP_MAX = 4, -- m/s up
@@ -559,6 +559,7 @@ local function throwScale(held)
 end
 -- held: seconds E has been held (nil with k); k: the use button's charge 0..1 (left mouse / RT, THROW_MIN..THROW_MAX)
 local function throwVelocity(person, held, k)
+  if k and shared.cb.throwVel then return shared.cb.throwVel(person, k) end -- the shared arc: 0.5 m at a tap, a full arc at full charge (_throw.lua)
   if k then
     return person.facing() * (K.THROW_MIN + (K.THROW_MAX - K.THROW_MIN) * k) + Vec(0, K.THROW_UP_MIN + (K.THROW_UP_MAX - K.THROW_UP_MIN) * k, 0)
   end
@@ -587,12 +588,15 @@ local function arcPoints(person, held, k)
   end
   return pts, hit
 end
+local arcShown = {} -- (cleared only by who drew it: items.lua's throws use the same line)
 local function showArc(person, held, k)
   if not shared.cb.throwArc then return end
   if not held and not k then
-    if person.n == 1 then shared.cb.throwArc.set(nil) end
+    if person.n == 1 and arcShown[person.id] then shared.cb.throwArc.set(nil) end
+    arcShown[person.id] = nil
     return
   end
+  arcShown[person.id] = true
   local pts, hit = arcPoints(person, held, k)
   shared.cb.throwArc.set(pts, hit)
 end
@@ -738,7 +742,7 @@ local function updateCratePrompt()
   local st = p1 and carry.p1
   local label
   if p1 and p1.playing() and not shared.cb.over and not (shared.cb.isDown and shared.cb.isDown("p1")) then
-    if st and st.c then label = "Put down crate (hold to throw)"
+    if st and st.c then label = "Put down crate"
     elseif nearestCrate(p1) then label = "Pick up crate" end
   end
   if label then
@@ -775,28 +779,30 @@ hook.Add("Think", "cb.crates.carry", function()
         if c then pickUp(person, c); st.held = false end -- this press picked it up
       end
     end
-    if st.held and st.c and not person.held("interact") then
-      local heldFor = khy.time() - st.start
-      local throw = heldFor >= K.THROW_HOLD
-      letGo(person, throw and throwVelocity(person, heldFor) or nil)
-    end
+    -- E / pad X carrying: puts it down (Kees 9 Dec: throwing is the use button's, R2; X is interact)
+    if st.held and st.c and not person.held("interact") then letGo(person, nil) end
     showGhost(person, false) -- no green marker while carrying (Kees 2026-12-09)
     -- Use (left mouse / pad RT, Kees 2026-12-09 "the right trigger ... throw the crate"): a tap puts it down in front of
     -- you, held past the tap (shared.cb.tapS) the arc shows and grows with the charge, let go throws it that hard.
-    if st.c and not st.held and person.pressed("fire") then st.useAt = khy.time() end
+    if st.c and not st.held and person.pressed("fire") then
+      st.useAt = khy.time()
+      print(string.format("crates: %s use pressed with a crate (charge starts after %.2f s)", person.id, shared.cb.tapS and shared.cb.tapS() or 0.1))
+    end
     local useK = nil
     if st.c and st.useAt then
       local t = khy.time() - st.useAt
       local tap = shared.cb.tapS and shared.cb.tapS() or 0.1
       useK = t >= tap and math.min(1, (t - tap) / K.THROW_CHARGE_S) or nil
+      -- let go of the trigger: thrown that hard (a tap puts it down). The log lines say what happened (Kees 9 Dec PC:
+      -- "R2 just keeps charging and never lets go")
       if not person.held("fire") then
         st.useAt = nil
+        print(string.format("crates: %s use let go after %.2f s: %s", person.id, t, useK and string.format("throw k %.2f", useK) or "put down"))
         letGo(person, useK and throwVelocity(person, nil, useK) or nil)
         useK = nil
       end
     elseif not st.c then st.useAt = nil end
-    if useK then showArc(person, nil, useK)
-    else showArc(person, st.c ~= nil and st.held and khy.time() - st.start >= K.THROW_HOLD and (khy.time() - st.start) or nil) end
+    showArc(person, nil, useK)
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()
@@ -819,6 +825,9 @@ local supplies = {} -- {pos, ground, speed, inst, chute, done, seed}
 local function dropSupply(team, done)
   local base = bases[team]
   local spot = base.pad.stand or base.pad.centre
+  -- between the garage and the build pad (Kees 9 Dec: away from the pad's crates, so it never lands on them)
+  local gar = base.garage and base.garage.pos
+  if gar then spot = Vec((gar.x + base.pad.centre.x) / 2, base.pad.centre.y, (gar.z + base.pad.centre.z) / 2) end
   local hit = physics.raycast(Vec(spot.x, spot.y + 30, spot.z), Vec(0, -1, 0), 80)
   local ground = hit and hit.pos.y or spot.y
   local s = { pos = Vec(spot.x, ground + K.SUPPLY_M, spot.z), ground = ground, speed = K.SUPPLY_M / math.max(0.5, K.SUPPLY_S),
@@ -958,12 +967,15 @@ local function takeLoot(l, i, person)
   if l.kind == "health" then ok = shared.cb.heal and (shared.cb.health(person.id) < (shared.cb.healthFull and shared.cb.healthFull() or 100))
     and shared.cb.heal(person.id, l.amount) > 0
   else ok = shared.cb.addAmmo and shared.cb.addAmmo(person.id, l.amount, l.all) end
-  if not ok then return end -- (full health, or no gun short of rounds: it stays for someone else)
+  -- taken the moment you touch it, with a reward sound (Kees 9 Dec: "it's too hollow and it should disappear immediately");
+  -- at full health or with no gun short of rounds it is still used up
   if l.inst then models.remove(l.inst) end
   table.remove(loot, i)
-  shared.cb.sfx("hit_confirm", l.pos, 1)
+  if audio and audio.event then pcall(audio.event, "cb.pickup.reward", { pos = l.pos, volume = 1.0, pitch = l.kind == "health" and 1.15 or 1.0 }) end
+  shared.cb.sfx("hit_confirm", l.pos, 0.6)
   if shared.cb.feed and person.id == "p1" then
-    shared.cb.feed(l.kind == "health" and string.format("+%d health", l.amount) or "Ammo")
+    shared.cb.feed(not ok and (l.kind == "health" and "Already at full health" or "No gun needs ammo")
+      or (l.kind == "health" and string.format("+%d health", l.amount) or "Ammo"))
   end
 end
 hook.Add("Think", "cb.crates.loot", function()

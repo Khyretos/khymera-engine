@@ -764,18 +764,25 @@ local function fadeOutside()
     return try or tune.number("arena.cameraFade.outside", 0.78, 0, 1, "Camera fade outside",
                        "How see-through the rest of the wall in the way is, outside the circle round you: 0 solid .. 1 gone.")
 end
+-- items between the camera and you (a container, crates, props: not walls, characters or what they hold) fade whole
+-- (Kees 9 Dec: "the items in front of the character ... 75% transparent ... you can still see their outlines")
+local function fadeItems()
+    return tune.number("arena.cameraFade.items", 0.75, 0, 1, "Camera fade items",
+                       "How see-through items between the camera and you get (not walls, characters or held things): 0 solid .. 1 gone.")
+end
 local fadeSet = nil
 local function applySeeThrough()
     local on = seeThroughWanted()
-    local key = FADE and string.format("%s %.3f %.3f %.3f %.3f", tostring(on), fadeAmount(), fadeWidth(), fadeEdge(), fadeOutside()) or tostring(on)
+    local key = FADE and string.format("%s %.3f %.3f %.3f %.3f %.3f", tostring(on), fadeAmount(), fadeWidth(), fadeEdge(), fadeOutside(), fadeItems()) or tostring(on)
     if key ~= fadeSet and player and player.seeThrough then
         fadeSet = key
         seeThroughOn = nil
     end
     if on ~= seeThroughOn and player and player.seeThrough then
         if FADE and player.cameraFade then
-            -- only the Walls layer fades; crates, items and the computer stay solid (G117, Kees reconfirmed 2026-12-07)
+            -- the Walls layer clears round you; items in the way fade whole to fadeItems (Kees 9 Dec)
             player.cameraFade(on, fadeAmount(), fadeWidth(), fadeEdge(), WALLS, fadeOutside())
+            if player.cameraFadeItems then player.cameraFadeItems(on and fadeItems() or 0) end
         elseif WALLS then
             player.seeThrough(on, 0.8, WALLS)
         end
@@ -843,4 +850,18 @@ hook.Add("Think", "cb.arena.jumpFeel", applyJumpFeel)
 hook.Add("Think", "cb.arena.signsOffMe", function()
   if not (sign and sign.clearBody and player and player.position) then return end
   sign.clearBody(player.position(), 1.8, 0.35)
+end)
+
+-- Camera check (Kees 9 Dec 19:44: "you cannot manipulate the camera still"). The right stick (look.rate) and the
+-- captured mouse turn the camera in PlayerModule; no script locks it. A line every 2 s while the stick is pushed says
+-- whether the engine saw the turn (player.looking: seconds since it last turned), so the PC log shows where it stops.
+local camLogAt = 0
+hook.Add("Think", "cb.arena.cameraCheck", function()
+    if not (input and input.value and player and player.looking) then return end
+    local stick = input.value("look.rate") or 0
+    if stick < 0.2 or khy.time() < camLogAt then return end
+    camLogAt = khy.time() + 2
+    local captured = player.captureMouse and player.captureMouse() or false
+    print(string.format("camera check: right stick %.2f, camera turned %.2f s ago, mouse captured %s", stick,
+                        player.looking(), tostring(captured)))
 end)

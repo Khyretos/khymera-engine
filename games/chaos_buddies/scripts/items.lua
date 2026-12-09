@@ -570,6 +570,8 @@ local function bought(person, it, ok, why)
   ui.class(menu, "got" .. person.n, "ok", ok and true or false)
   ui.class(menu, "got" .. person.n, "bad", not ok)
   if audio and audio.event then audio.event(ok and "ui.activate" or "ui.error", {}) end
+  -- a bought item rings the till (Kees 9 Dec: "some kind of a ping ... sound to indicate like, hey, you just bought something")
+  if ok and audio and audio.event then pcall(audio.event, "money.tier4", { volume = 0.8 }) end
   drawMenu(person)
 end
 local function order(person, i)
@@ -862,16 +864,68 @@ input.define("cb_stow", "Put your item away / take it out", "G")
 -- ground"): the item in your hand goes down in front of you as a pickup (its rounds left with it), the other one comes
 -- into your hand. Pad Y (interact moved to pad X: Versus.cpp), keyboard X. Next to a vehicle pad Y gets in (vehicles.lua).
 input.define("cb_drop", "Drop the item in your hand", "X", "y")
-shared.cb.dropItem = function(person)
+-- Thrown items (Kees 9 Dec: "you don't just place it; you actually throw it always from the hand ... it always falls
+-- with an arc, and you can hold it to throw it"): the item's model flies the throw's path (_throw.lua), then lies there
+-- as a pickup anyone can take (a buddy too: pass the bazooka).
+local thrown = {} -- {key, left, inst, pts, t, yaw}
+local function flyItem(key, from, vel, left)
+  local pts = shared.cb.throwPath and shared.cb.throwPath(from, vel, 0.12) or { from + vel * 0.1 }
+  local m = model((items[key] or {}).model)
+  thrown[#thrown + 1] = { key = key, left = left, pts = pts, t = 0, spin = math.random() * 360,
+    inst = m and models.spawn(m, { pos = from }) or nil }
+end
+hook.Add("Tick", "cb.items.thrown", function(dt)
+  for i = #thrown, 1, -1 do
+    local f = thrown[i]
+    f.t = f.t + dt * 60 -- (the path has a point every 1/60 s)
+    local n = #f.pts
+    local at = math.min(n, math.floor(f.t) + 1)
+    local p = f.pts[at]
+    if at < n then p = p + (f.pts[at + 1] - p) * (f.t - math.floor(f.t)) end
+    f.spin = f.spin + dt * 420
+    if f.inst then models.move(f.inst, p, Vec(0, f.spin, f.spin * 0.6)) end
+    if f.t >= n - 1 then
+      if f.inst then models.remove(f.inst) end
+      table.remove(thrown, i)
+      if placePickupAt then placePickupAt(f.key, f.pts[n], f.left) end
+      if shared.cb.sfx then shared.cb.sfx("wall_knock", f.pts[n], 0.35, "Metal") end
+    end
+  end
+end)
+
+-- Knocked out at 0 health (health.lua, the lobby's "Drop items on death"): every item you have falls round where you
+-- went down, a little pop each, for anyone to take.
+shared.cb.dropAll = function(pid)
+  local b, person = bag[pid], shared.cb.people[pid]
+  if not b or not person then return 0 end
+  local n = 0
+  for _, slot in ipairs({ "weapon", "tool" }) do
+    local h = b[slot]
+    if h then
+      local a = math.random() * math.pi * 2
+      local out = Vec(math.sin(a), 0, math.cos(a))
+      flyItem(h.key, person.pos() + Vec(0, 1.0, 0), out * (1.2 + math.random()) + Vec(0, 3, 0), h.left)
+      b[slot] = nil
+      n = n + 1
+    end
+  end
+  held[pid] = nil
+  showHand(person)
+  if n > 0 then print(string.format("%s drops %d item(s) on the way down", pid, n)) end
+  return n
+end
+
+-- k: the throw's charge 0..1 (0: the small throw a tap of Y gives, about half a metre ahead)
+shared.cb.dropItem = function(person, k)
   local h, b = held[person.id], bag[person.id]
   if not h or not b or b.stowed or not placePickupAt then return false end
-  local f = person.facing()
-  f = Vec(f.x, 0, f.z)
-  f = f:length() > 0.01 and f:normalized() or Vec(0, 0, 1)
-  placePickupAt(h.key, person.pos() + f * 0.9, h.left)
+  local from = shared.cb.throwFrom and shared.cb.throwFrom(person) or (person.pos() + Vec(0, 1.3, 0))
+  local vel = shared.cb.throwVel and shared.cb.throwVel(person, k or 0) or Vec(0, 2, 0)
+  flyItem(h.key, from, vel, h.left)
   unequip(person)
-  if shared.cb.sfx then shared.cb.sfx("wall_knock", person.pos(), 0.3, "Metal") end
-  print(person.id .. " drops " .. ((items[h.key] or {}).label or h.key))
+  if person.strike and (k or 0) > 0.2 then person.strike({ "OverhandThrow", "Throw", "Punch_Cross" }, { rate = 1.4 }) end
+  if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = from, volume = 0.3 + 0.5 * (k or 0) }) end
+  print(string.format("%s throws %s (charge %.2f)", person.id, (items[h.key] or {}).label or h.key, k or 0))
   return true
 end
 
@@ -1199,12 +1253,15 @@ use.smg = gun
 use.shotgun = gun
 -- The impact grenade (Kees 2026-11-23, D41): it goes off where it first
 -- hits, half as strong as a C4 on walls and half as strong on people.
+local throwCharge = {} -- person id -> the charge 0..1 of the throw being let go (the Think below, Kees 9 Dec: the arc)
 use.grenade = function(person, it)
   local _, dir = person.eye()
-  local at = person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6
+  local at = shared.cb.throwFrom and shared.cb.throwFrom(person) or (person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6)
   person.strike({ "OverhandThrow", "Punch_Cross" }, { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
   if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = at, volume = 0.6 }) end -- the throw's whoosh
-  shared.cb.throwC4(at, (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed, it, person.id, true)
+  local k = throwCharge[person.id]
+  local v = (k and shared.cb.throwVel) and shared.cb.throwVel(person, k) or (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed
+  shared.cb.throwC4(at, v, it, person.id, true)
 end
 -- C4 as in the destruction demo (task 132, Kees 2026-11-23, D39): aimed at
 -- a wall within reach it is stuck on by hand; further away it is thrown and
@@ -1327,113 +1384,236 @@ local function chainGone(rec)
   rec.links = {}
 end
 
--- The meteor hammer (Kees voice notes 2026-11-24, TASKS 1.35): a heavy head
--- on a chain. Hold fire to aim: a ring of dots on the ground shows where the
--- head will land. Thrown with the chain at full length (chain_m, within
--- sweet_m) it hits full strength and the ring turns yellow; shorter, half.
--- Let go of fire to throw: the head flies there and back on its chain.
-local meteor = {} -- person id -> {aiming, ring = {decal ids}, at, ringAt, flight}
-local function ringClear(m)
-  if decal then for _, id in ipairs(m.ring) do decal.remove(id) end end
-  m.ring = {}
-end
--- Where the head lands for this aim: the crosshair's point on the ground,
--- no nearer than 2 m and no further than the chain reaches. full = at the
--- chain's full length (the sweet spot).
-local function meteorSpot(person, it)
-  local me = person.pos()
-  local target = aimPoint(person, (it.chain_m or 7) + 6)
-  local flat = Vec(target.x - me.x, 0, target.z - me.z)
-  local d = flat:length()
-  local dir = d > 0.01 and flat / d or person.facing()
-  d = math.max(2, math.min(it.chain_m or 7, d))
-  local spot = Vec(me.x, me.y, me.z) + dir * d
-  local down = physics.raycast(spot + Vec(0, 3, 0), Vec(0, -1, 0), 8)
-  if down then spot = down.pos end
-  return spot, d >= (it.chain_m or 7) - (it.sweet_m or 0.9), dir
-end
-local function drawRing(m, spot, full, it)
-  ringClear(m)
-  if not decal then return end
-  local r, n = it.sweet_m or 0.9, 10
-  for i = 1, n do
-    local a = i / n * math.pi * 2
-    local id = decal.place("splat", spot + Vec(math.cos(a) * r, 0.05, math.sin(a) * r),
-      { size = 0.4, color = full and Vec(1, 0.85, 0.1) or Vec(1, 1, 1), opacity = 1 })
-    if id then m.ring[#m.ring + 1] = id end
+-- The meteor hammer (Kees voice notes 2026-11-24, TASKS 1.35; reworked Kees 9 Dec 19:37: "it doesn't even hit ... when
+-- you hold shoot, you will spin it around ... when you let go, you will do the last motion to hit the player at
+-- distance, and it should be physical, so it should hit and bounce off ... a very skill based weapon ... nice chain
+-- animations"). A heavy ball on a chain:
+--   - hold fire: it whirls round you at waist height, faster the longer you hold (up to spin_s); the whirling ball
+--     knocks back whoever it touches (a light hit)
+--   - let go: the last lash flings the ball toward the crosshair as a real physics ball (physics.sphere, bounce): it
+--     flies, hits, bounces off walls and bodies, the chain pulls it up short at chain_m; a hit hurts by how fast the
+--     ball was going (it.person at full speed), so timing and aim are the skill
+--   - then the chain reels it back to the hand (or fire again reels it at once)
+-- The chain is a rope of points (verlet) between the hand and the ball, drawn link by link, so it sags and swings.
+-- Tunables: Inspector > Game settings > Meteor hammer.
+local MH = tune.table("meteor_hammer", {
+  SPIN_R = 1.5,       -- m: the whirl's radius round you
+  SPIN_MIN = 7,       -- rad/s at the start of the whirl
+  SPIN_MAX = 15,      -- rad/s at full speed (spin_s held)
+  SPIN_HIT = 0.25,    -- share of it.person a whirling ball deals to whoever it touches
+  LASH_MIN = 9,       -- m/s the lash flings the ball, a short whirl
+  LASH_MAX = 19,      -- m/s at full speed
+  LASH_UP = 0.12,     -- share of the lash going up (a flatter or a higher throw)
+  BOUNCE = 0.45,      -- how much the ball bounces off what it hits
+  HIT_SPEED = 4,      -- m/s: slower than this the ball no longer hurts
+  FULL_SPEED = 16,    -- m/s: this fast or more, a hit does all of it.person
+  OUT_S = 1.3,        -- s out before the chain reels it in by itself
+  REEL_S = 0.35,      -- s the reel back to the hand takes
+  LINKS = 12,         -- rope points of the chain
+}, "Meteor hammer")
+local meteor = {} -- person id -> {spin = {since, angle}, ball = {body, ...}, reel, rope = {points}, head, chains}
+
+local function handOf(person) return person.pos() + Vec(0, 1.15, 0) + person.facing() * 0.25 end
+local function chainLen(it) return it.chain_m or 7 end
+
+-- the rope: points from the hand to the ball; each step they fall, keep their swing, and are pulled back to at most
+-- one segment apart (only stretched, never pushed: a chain goes slack)
+local function ropeStep(m, hand, ball, len, dt)
+  local n = math.max(3, math.floor(MH.LINKS))
+  local r = m.rope
+  if not r or #r ~= n + 1 then
+    r = {}
+    for i = 0, n do local u = i / n; r[i + 1] = { p = hand + (ball - hand) * u, q = hand + (ball - hand) * u } end
+    m.rope = r
+  end
+  local g = Vec(0, -9.81 * dt * dt, 0)
+  for i = 2, n do
+    local pt = r[i]
+    local v = (pt.p - pt.q) * 0.96
+    pt.q = pt.p
+    pt.p = pt.p + v + g
+  end
+  r[1].p, r[1].q = hand, hand
+  r[n + 1].p, r[n + 1].q = ball, ball
+  local seg = math.max(0.02, len / n)
+  for _ = 1, 6 do
+    for i = 1, n do
+      local a, b = r[i], r[i + 1]
+      local d = b.p - a.p
+      local l = d:length()
+      if l > seg and l > 1e-5 then
+        local fix = d * ((l - seg) / l)
+        if i == 1 then b.p = b.p - fix
+        elseif i == n then a.p = a.p + fix
+        else a.p = a.p + fix * 0.5; b.p = b.p - fix * 0.5 end
+      end
+    end
   end
 end
-use.meteor_hammer = function(person, it)
-  local m = meteor[person.id] or { ring = {} }
-  meteor[person.id] = m
-  if m.flight then return false end -- the head is still out
-  m.aiming = true
-  return false -- the throw is on letting go (below)
+local function ropeDraw(m)
+  m.chains = m.chains or {}
+  local r = m.rope
+  if not r then return end
+  for i = 1, #r - 1 do m.chains[i] = chainAt(m.chains[i], r[i].p, r[i + 1].p) end
 end
--- For filmed proofs: aim as if fire were held for `seconds`, then let go.
+local function ropeGone(m)
+  for _, c in ipairs(m.chains or {}) do chainGone(c) end
+  m.chains, m.rope = nil, nil
+end
+local function ballGone(m)
+  if m.ball and m.ball.body then pcall(physics.remove, m.ball.body) end
+  m.ball = nil
+end
+local function allGone(m)
+  ballGone(m)
+  headGone(m.head); m.head = nil
+  ropeGone(m)
+  m.spin, m.reel = nil, nil
+end
+
+-- a hit at `at`: hurts and pushes by the ball's speed (boom: people, buddies, the rival, crates, props, walls)
+local function meteorHit(person, it, at, vel, share)
+  local speed = vel:length()
+  local k = math.min(1, math.max(0, (speed - MH.HIT_SPEED) / math.max(0.1, MH.FULL_SPEED - MH.HIT_SPEED))) * (share or 1)
+  if k <= 0.02 then return end
+  local dir = speed > 0.01 and vel / speed or person.facing()
+  boom(at, { blast_impulse = (it.blast_impulse or 6e5) * k, blast_radius = it.blast_radius or 0.8,
+    blast_push = (it.blast_push or 6) * k, radius_m = 0.75, person = (it.person or 20) * k, body_push = (it.body_push or 8) * k,
+    fx = "dust", melee = true }, person.id, dir)
+  shared.cb.sfx("metal_hit", at, 0.4 + 0.6 * k, "Metal")
+  print(string.format("meteor hammer: %s hits at %.1f m/s (%.0f%%)", person.id, speed, k * 100))
+end
+-- someone other than `pid` within reach of the ball (their body from the feet to 1.8 m up)
+local function bodyNear(pid, at, r)
+  for id, other in pairs(shared.cb.people or {}) do
+    if id ~= pid and other.pos then
+      local f = other.pos()
+      local y = math.max(f.y, math.min(f.y + 1.8, at.y))
+      if (Vec(f.x, y, f.z) - at):length() < r then return other end
+    end
+  end
+end
+
+use.meteor_hammer = function(person, it)
+  local m = meteor[person.id] or {}
+  meteor[person.id] = m
+  if m.ball then m.reel = m.reel or { t = 0, from = physics.position(m.ball.body) or handOf(person) }; return false end -- out: fire reels it in
+  if m.reel then return false end
+  m.spin = { since = khy.time(), angle = math.atan(person.facing().x, person.facing().z) + math.pi }
+  return false -- it flies on letting go (below)
+end
+-- For filmed proofs: whirl as if fire were held for `seconds`, then let go.
 shared.cb.meteorAs = function(pid, seconds)
-  local m = meteor[pid] or { ring = {} }
+  local person = shared.cb.people[pid]
+  local m = meteor[pid] or {}
   meteor[pid] = m
-  if m.flight then return false end
-  m.aiming, m.releaseAt = true, khy.time() + (seconds or 1)
+  if m.ball or m.reel or not person then return false end
+  m.spin = { since = khy.time(), angle = 0, releaseAt = khy.time() + (seconds or 1) }
   return true
 end
-local function meteorThrow(person, it, m)
-  m.aiming = false
-  ringClear(m)
-  local spot, full, dir = meteorSpot(person, it)
-  local hand = person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.4
-  local k = full and 1 or 0.5
-  print(string.format("meteor hammer: %s throws %.1f m%s", person.id, (spot - person.pos()):length(), full and ", full length: full strength" or ", short: half strength"))
-  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1, face = dir }) end
-  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, spin = 0 }
-  m.flight.head = headAt(nil, it, hand)
+
+local function lash(person, it, m, p, spinK)
+  -- the last motion: toward the crosshair, as fast as the whirl was
+  local target, dir = aimPoint(person, chainLen(it) + 6)
+  local hand = handOf(person)
+  local to = target and (target - p) or dir
+  local flat = Vec(to.x, 0, to.z)
+  flat = flat:length() > 0.01 and flat:normalized() or person.facing()
+  local speed = MH.LASH_MIN + (MH.LASH_MAX - MH.LASH_MIN) * spinK
+  local v = (flat * (1 - MH.LASH_UP) + Vec(0, MH.LASH_UP, 0)):normalized() * speed
+  local start = hand + flat * 0.6
+  local body = physics.sphere { pos = start, radius = 0.16, velocity = v, density = math.max(200, (it.kg or 4) / 0.01716),
+    bounce = MH.BOUNCE, friction = 0.4, visible = false }
+  if not body then return end
+  m.ball = { body = body, t = 0, lastVel = v, hitAt = -1, len = 0.8 }
+  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2, face = flat }) end
+  shared.cb.sfx("wall_knock", hand, 0.3, "Metal")
+  print(string.format("meteor hammer: %s lashes at %.1f m/s", person.id, speed))
 end
-local function meteorLand(person, it, f)
-  local k = f.k
-  boom(f.to + Vec(0, 0.25, 0), { blast_impulse = (it.blast_impulse or 6e5) * k, blast_radius = it.blast_radius or 0.8,
-    blast_push = (it.blast_push or 6) * k, radius_m = it.radius_m or 1.4, person = (it.person or 20) * k, body_push = (it.body_push or 8) * k,
-    fx = "dust" }, person.id, f.dir)
-  if fx then fx.play("impact_dirt", f.to, { scale = 1 + k }) end
-end
+
 hook.Add("Tick", "cb.items.meteor", function(dt)
   for pid, m in pairs(meteor) do
     local person = shared.cb.people[pid]
     local h = held[pid]
     local it = items.meteor_hammer
     if not person or not h or h.key ~= "meteor_hammer" then
-      if m.aiming then m.aiming = false; ringClear(m) end
-    elseif m.aiming then
-      local let = m.releaseAt and khy.time() >= m.releaseAt or (not m.releaseAt and not person.held("fire"))
-      if let then
-        m.releaseAt = nil
-        meteorThrow(person, it, m)
-      elseif khy.time() >= (m.ringAt or 0) then
-        m.ringAt = khy.time() + 0.1
-        local spot, full = meteorSpot(person, it)
-        drawRing(m, spot, full, it)
-      end
-    end
-    local f = m.flight
-    if f then
-      f.t = f.t + dt
-      local hand = person and (person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.4) or f.from
-      local u -- 0 at the hand, 1 at the spot: out, a beat on the ground, back
-      if f.t < f.out then u = f.t / f.out
-      elseif f.t < f.out + 0.25 then u = 1
-      else u = math.max(0, 1 - (f.t - f.out - 0.25) / f.out) end
-      if not f.landed and f.t >= f.out then f.landed = true; if person then meteorLand(person, it, f) end end
-      local p = hand + (f.to - hand) * u + Vec(0, math.sin(u * math.pi) * 1.2 * (f.t < f.out and 1 or 0.3), 0)
-      if u <= 0 and f.t > f.out then
-        headGone(f.head)
-        chainGone(f.chain)
-        m.flight = nil
-      else
-        f.spin = (f.spin + 720 * dt) % 360
-        f.head = headAt(f.head, it, p, f.spin)
-        -- the chain: from just past the hand to the head
-        local dir = p - hand
-        f.chain = chainAt(f.chain, hand + dir * (0.25 / math.max(0.25, dir:length())), p)
+      allGone(m)
+    else
+      local hand = handOf(person)
+      local now = khy.time()
+      if m.spin then
+        local s = m.spin
+        local spinK = math.min(1, (now - s.since) / (it.spin_s or 1.0))
+        local w = MH.SPIN_MIN + (MH.SPIN_MAX - MH.SPIN_MIN) * spinK
+        s.angle = s.angle + w * dt
+        local me = person.pos()
+        local r = MH.SPIN_R * (0.5 + 0.5 * math.min(1, (now - s.since) / 0.25)) -- swings out over a quarter second
+        local p = Vec(me.x + math.sin(s.angle) * r, hand.y + 0.1 + math.sin(s.angle * 2) * 0.08, me.z + math.cos(s.angle) * r)
+        m.head = headAt(m.head, it, p, math.deg(s.angle))
+        ropeStep(m, hand, p, r, dt)
+        ropeDraw(m)
+        -- the whirling ball knocks back whoever it touches (once every 0.4 s each)
+        local other = bodyNear(pid, p, 0.55)
+        if other and now >= (s.touchAt or 0) then
+          s.touchAt = now + 0.4
+          local tangent = Vec(math.cos(s.angle), 0, -math.sin(s.angle))
+          meteorHit(person, it, p, tangent * (w * r), MH.SPIN_HIT)
+        end
+        if now >= (s.whoosh or 0) then s.whoosh = now + (2 * math.pi / w); shared.cb.sfx("wall_knock", p, 0.12, "Metal") end
+        local let = s.releaseAt and now >= s.releaseAt or (not s.releaseAt and not person.held("fire"))
+        if let then
+          m.spin = nil
+          lash(person, it, m, p, spinK)
+        end
+      elseif m.ball then
+        local b = m.ball
+        b.t = b.t + dt
+        local p = physics.position(b.body)
+        local v = physics.velocity(b.body)
+        if not p or not v then allGone(m)
+        else
+          -- the chain pays out as it flies and pulls the ball up short at its length
+          local off = p - hand
+          local d = off:length()
+          b.len = math.min(chainLen(it), math.max(b.len, d))
+          if d > chainLen(it) and d > 1e-4 then
+            local n = off / d
+            p = hand + n * chainLen(it)
+            local out = v:dot(n)
+            if out > 0 then v = v - n * (out * 1.2) end
+            physics.setPosition(b.body, p)
+            physics.setVelocity(b.body, v)
+          end
+          -- a hit: a body in reach, or the ball turned or slowed sharply (it struck something)
+          local speedBefore = b.lastVel:length()
+          local turned = speedBefore > MH.HIT_SPEED and (v:length() < speedBefore * 0.6 or v:dot(b.lastVel) < 0.3 * speedBefore * v:length())
+          local other = speedBefore > MH.HIT_SPEED and bodyNear(pid, p, 0.5)
+          if (other or (turned and d < chainLen(it) - 0.05)) and now - b.hitAt > 0.2 then
+            b.hitAt = now
+            meteorHit(person, it, p, b.lastVel, 1)
+            if other then -- bounce off the body
+              local away = p - other.pos(); away = Vec(away.x, 0, away.z)
+              away = away:length() > 0.01 and away:normalized() or (b.lastVel * -1):normalized()
+              v = (b.lastVel - away * (2 * b.lastVel:dot(away))) * MH.BOUNCE
+              physics.setVelocity(b.body, v)
+            end
+          end
+          b.lastVel = v
+          m.head = headAt(m.head, it, p, b.t * 600)
+          ropeStep(m, hand, p, b.len, dt)
+          ropeDraw(m)
+          if b.t >= MH.OUT_S or (b.t > 0.4 and v:length() < 1.0) then m.reel = { t = 0, from = p } end
+          if m.reel then ballGone(m) end
+        end
+      elseif m.reel then
+        local rl = m.reel
+        rl.t = rl.t + dt
+        local u = math.min(1, rl.t / math.max(0.05, MH.REEL_S))
+        local p = rl.from + (hand - rl.from) * (u * u)
+        m.head = headAt(m.head, it, p, rl.t * 900)
+        ropeStep(m, hand, p, math.max(0.1, (p - hand):length()), dt)
+        ropeDraw(m)
+        if u >= 1 then allGone(m) end
       end
     end
   end
@@ -1552,10 +1732,14 @@ use.c4 = function(person, it)
       return true
     end
   end
-  -- further: thrown so it lands where the crosshair is (or a flat lob ahead)
+  -- further: thrown along the arc that was charged (Kees 9 Dec), else so it lands where the crosshair is
   local from = chest + person.facing() * 0.5
   local v
-  if target then
+  local k = throwCharge[person.id]
+  if k and shared.cb.throwVel then
+    from = shared.cb.throwFrom(person)
+    v = shared.cb.throwVel(person, k)
+  elseif target then
     v = lob(from, target, it.throw_speed or 11)
   else
     v = (Vec(dir.x, 0, dir.z):normalized() + Vec(0, 0.35, 0)):normalized() * (it.throw_speed or 11)
@@ -1919,6 +2103,23 @@ shared.cb.useHeld = function(pid)
   return spent ~= false
 end
 
+-- the charged throws' state and their arc (player 1's line: _throw.lua, throw_arc.lua)
+local THROWN = { grenade = true, c4 = true }
+local dropAt, throwHold, arcShown = {}, {}, {}
+local function arcOn(person, k)
+  arcShown[person.id] = true
+  if shared.cb.throwShow then shared.cb.throwShow(person, math.max(0, k)) end
+end
+local function arcOff(person)
+  if arcShown[person.id] and shared.cb.throwShow then shared.cb.throwShow(person, nil) end
+  arcShown[person.id] = nil
+end
+local function c4WallInReach(person, it)
+  local chest = person.pos() + Vec(0, 1.2, 0)
+  local target = aimPoint(person, 40)
+  return target ~= nil and (target - chest):length() <= ((it and it.place_m) or 2.4) + 0.3
+end
+
 hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
@@ -1933,9 +2134,21 @@ hook.Add("Think", "cb.items.use", function()
         and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id)) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
     -- drop: not with a crate or plank in your arms, not by a vehicle (pad Y gets in there: shared.cb.nearVehicle)
+    -- (Kees 9 Dec: a tap throws it a little way from the hand at once; held, the arc grows; let go throws it that far)
     if h and not stowed and person.pressed("cb_drop") and not shared.cb.carriedBy(person.id)
        and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id))
-       and not (shared.cb.nearVehicle and shared.cb.nearVehicle(person)) then shared.cb.dropItem(person) end
+       and not (shared.cb.nearVehicle and shared.cb.nearVehicle(person)) then dropAt[person.id] = khy.time() end
+    local da = dropAt[person.id]
+    if da then
+      local k = shared.cb.throwK and shared.cb.throwK(khy.time() - da) or 0
+      if not h or stowed or shared.cb.carriedBy(person.id) then dropAt[person.id] = nil; arcOff(person)
+      elseif not person.held("cb_drop") then
+        dropAt[person.id] = nil
+        arcOff(person)
+        shared.cb.dropItem(person, k)
+        h = held[person.id]
+      elseif k > 0 then arcOn(person, k) end
+    end
     if b and not shared.cb.carriedBy(person.id) and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id)) then
       if person.pressed("cb_item_next") then shared.cb.cycleItem(person.id, 1)
       elseif person.pressed("cb_item_prev") then shared.cb.cycleItem(person.id, -1) end
@@ -1944,6 +2157,25 @@ hook.Add("Think", "cb.items.use", function()
     -- an automatic gun (items.json auto: the SMG) keeps firing while the button is held
     local auto = h and items[h.key] and items[h.key].auto
     local pull = person.pressed("fire") or (auto and person.held("fire"))
+    -- thrown by hand (grenade, C4 out of reach of a wall): use held charges the throw and shows its arc, let go throws
+    -- (Kees 9 Dec: "any throwable ... should have the charging arc ... so that they can measure their throws")
+    if h and not stowed and THROWN[h.key] and not shared.cb.carriedBy(person.id) then
+      local tc = throwHold[person.id]
+      if pull and not tc and khy.time() >= h.next and not (h.key == "c4" and c4WallInReach(person, items[h.key])) then
+        throwHold[person.id] = { start = khy.time() }
+        pull = false
+      elseif tc then
+        pull = false
+        local k = shared.cb.throwK and shared.cb.throwK(khy.time() - tc.start) or 0
+        if not person.held("fire") then
+          throwHold[person.id] = nil
+          arcOff(person)
+          throwCharge[person.id] = k
+          if not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
+          throwCharge[person.id] = nil
+        else arcOn(person, k) end
+      end
+    elseif throwHold[person.id] then throwHold[person.id] = nil; arcOff(person) end
     -- the sledgehammer charges while use is held (K.HAMMER_*); the swing goes on the let go
     local hc = hammerCharge[person.id]
     if h and h.key == "sledgehammer" and not stowed and not shared.cb.carriedBy(person.id) then

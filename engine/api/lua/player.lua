@@ -46,6 +46,11 @@ function player.cameraFade(on, amount, width, edge, layers, outside, ease) end
 ---@return integer count how many groups are faded this way now
 function player.cameraFadeGroups(groups) end
 
+--- Items between the camera and you (any model copy that is not a character, not held and not on the camera fade's wall layers, such as a container or a crate) fade whole to `amount` while the camera fade (player.cameraFade) is on, in the cone round you, so you can almost see through them and still see their outline. 0 to start with: items stay solid.
+---@param amount? number 0 solid .. 1 gone (Kees 9 Dec: 0.75); left out, only reads
+---@return number amount the amount now
+function player.cameraFadeItems(amount) end
+
 --- Whether a script body that the camera fade (player.cameraFade) has faded more than half way still casts its shadow. true to start with. false suits a house whose storeys above you fade: the rooms under a faded roof are lit instead of dim.
 ---@param on? boolean true keeps the shadows, false drops them; left out, only reads
 ---@return boolean on whether faded bodies cast now

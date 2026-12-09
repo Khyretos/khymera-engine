@@ -88,7 +88,9 @@ int cutFaces(ModelData& data, const ModelFaceCut& cut) {
     const size_t meshCount = data.meshes.size();
     for (size_t mi = 0; mi < meshCount; ++mi) {
         ModelMesh& src = data.meshes[mi];
-        if (src.material != static_cast<uint32_t>(from) || !src.morphs.empty()) continue;
+        // Every material of that name (a Synty pickup has the atlas twice, its painted windows in the second copy:
+        // CB uv probe 9 Dec, material 3), not only the first.
+        if (src.material >= data.materials.size() || data.materials[src.material].name != cut.from || !src.morphs.empty()) continue;
         std::vector<uint32_t> keep, take;
         keep.reserve(src.indices.size());
         for (size_t t = 0; t + 2 < src.indices.size(); t += 3) {
@@ -102,7 +104,7 @@ int cutFaces(ModelData& data, const ModelFaceCut& cut) {
         }
         if (take.empty()) continue;
         if (to < 0) {
-            ModelMaterial m = data.materials[static_cast<size_t>(from)];
+            ModelMaterial m = data.materials[src.material];
             m.name = cut.name;
             data.materials.push_back(m);
             to = static_cast<int>(data.materials.size() - 1);

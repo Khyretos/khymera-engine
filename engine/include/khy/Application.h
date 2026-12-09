@@ -280,6 +280,11 @@ struct Lighting {
     // a house's storeys above the walker and its roof, which fill the top of the view from close by without being
     // between the camera and the walker (PC n134: a dark slab over the top half of the view at the front door).
     std::vector<uint32_t> seeThroughGroups;
+    // Items in the way (player.cameraFadeItems, Kees 2026-12-09: "the items in front of the character ... 75%
+    // see-through, so you can almost see through them, but you can still see their outlines"): a model copy that is
+    // not a character, not held and not on seeThroughLayers, between the camera and the player, fades whole to
+    // seeThroughItemAmount (0 solid .. 1 gone). 0: items stay solid (as before).
+    float seeThroughItemAmount = 0.0f;
 
     // Many lights (ENG-F08, khy/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

@@ -477,6 +477,7 @@ struct SeeThroughSetting {
     float ease = 0.0f;    // s a script body takes to fade in or out (player.cameraFade's 7th; Lighting::seeThroughEase)
     bool shadows = true;  // faded script bodies still cast (player.cameraFadeShadows; Lighting::seeThroughShadows)
     std::vector<uint32_t> groups; // fade groups faded met or not (player.cameraFadeGroups; Lighting::seeThroughGroups)
+    float items = 0.0f;   // items in the way fade whole to this (player.cameraFadeItems; Lighting::seeThroughItemAmount)
 } g_seeThrough;
 // The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
 // calls, so each player applies a change once and the walk's own settings stay as they are until then.
@@ -1536,6 +1537,7 @@ void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& feet) {
     lit.seeThroughEase = g_seeThrough.ease;
     lit.seeThroughShadows = g_seeThrough.shadows;
     if (inputPlayer == 0) lit.seeThroughGroups = g_seeThrough.groups;
+    lit.seeThroughItemAmount = g_seeThrough.items;
     const uint32_t layers = lit.seeThroughLayers;
     if (!g_seeThrough.on || layers == 0u || !m_rigid) return;
     const glm::vec3 head = feet + glm::vec3(0.0f, 1.6f, 0.0f);
@@ -2596,6 +2598,14 @@ void PlayerModule::registerGesturesLua() {
     // its rays meet them or not, eased the same way; a table of numbers, nil or {} for none. Each call replaces the
     // last. For what fills the view from close by without being between the camera and you, such as the storeys above
     // you and the roof of the house you are in (PC n134: a dark slab over the top half of the view at the front door).
+    // player.cameraFadeItems([amount]) -> amount: items between the camera and you (any model copy that is not a
+    // character, not held and not on the fade's wall layers) fade whole to amount, 0 solid .. 1 gone (Kees 2026-12-09:
+    // 0.75, "you can almost see through them, but you can still see their outlines"). 0 to start with: they stay solid.
+    vm.registerFunction("player", "cameraFadeItems", [](lua_State* L) {
+        if (lua_isnumber(L, 1)) g_seeThrough.items = std::clamp(float(lua_tonumber(L, 1)), 0.0f, 1.0f);
+        lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.items));
+        return 1;
+    });
     vm.registerFunction("player", "cameraFadeGroups", [](lua_State* L) {
         if (lua_gettop(L) >= 1) khy::script_body::readFadeGroups(L, 1, g_seeThrough.groups);
         lua_pushinteger(L, lua_Integer(g_seeThrough.groups.size()));

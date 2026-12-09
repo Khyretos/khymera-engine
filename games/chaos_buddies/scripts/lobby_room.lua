@@ -468,7 +468,7 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
     end
     if moved then
       models.move(a.inst, a.pos, a.yaw + FRONT)
-      if a.tag and sign and sign.move then sign.move(a.tag, a.pos + Vec(0, 2.05, 0)) end -- (the P tag goes with it)
+      -- (the P tag goes with it; its bounce is added in cb.lobby.tagBounce)
     end
   end
 end)
@@ -643,6 +643,30 @@ local function goof(a, words, name)
   if clip then models.play(a.inst, clip, true, 0.9 + 0.2 * math.random()) end
   a.playing = clip
 end
+-- The P1..P4 tags (Kees 9 Dec 19:45: "a little bit closer to the [head], and like have like a arrow to the bottom ...
+-- like a bouncing animation"): lower over the head, an arrow under the name, bobbing up and down.
+local TAG = tune.table("lobby_tags", { -- Inspector > Game settings > Lobby P tags
+  STAND_Y = 1.92,  -- m over the feet, standing (was 2.05)
+  SIT_Y = 1.5,     -- m over the feet, sitting (was 1.6)
+  ARROW = "\u{25BC}", -- the arrow under the name
+  BOUNCE_M = 0.06, -- how far it bobs
+  BOUNCE_HZ = 1.6, -- bobs a second
+}, "Lobby P tags")
+local function tagText(a)
+  local doing = a.doing or ""
+  return doing ~= "" and (doing .. "\n" .. TAG.ARROW) or TAG.ARROW
+end
+local function tagY(a) return a.sits and TAG.SIT_Y or TAG.STAND_Y end
+hook.Add("Think", "cb.lobby.tagBounce", function()
+  if not (sign and sign.move) then return end
+  local t = khy.time()
+  for i, a in ipairs(actors) do
+    if a.tag then
+      local bob = math.abs(math.sin((t * TAG.BOUNCE_HZ + i * 0.21) * math.pi)) * TAG.BOUNCE_M
+      sign.move(a.tag, a.pos + Vec(0, tagY(a) + bob, 0))
+    end
+  end
+end)
 tagBuddies = function()
   untag()
   local seats = cblobby and cblobby.seats and cblobby.seats() or { {} }
@@ -655,7 +679,7 @@ tagBuddies = function()
     if not pcall(models.color, a.inst, "M_Main", main) then pcall(models.color, a.inst, nil, main) end
     pcall(models.color, a.inst, "M_Joints", trim)
     if seat and sign and sign.add then
-      tags[i] = sign.add { pos = a.pos + Vec(0, a.tagY or 2.05, 0), title = "P" .. i, text = a.doing or "", reach = 30 }
+      tags[i] = sign.add { pos = a.pos + Vec(0, tagY(a), 0), title = "P" .. i, text = tagText(a), reach = 30 }
       a.tag = tags[i]
     end
   end
@@ -674,7 +698,7 @@ chill = function()
     local inst = models.spawn(body, { pos = spot.pos, yaw = spot.yaw + FRONT })
     if inst then
       local a = { inst = inst, name = "p" .. i, pos = spot.pos, yaw = spot.yaw, doing = spot.name, words = spot.words,
-                  tagY = (spot.words and (spot.words[1] or ""):find("sit")) and 1.6 or 2.05 }
+                  sits = (spot.words and (spot.words[1] or ""):find("sit")) ~= nil }
       goof(a, spot.words, spot.clip)
       actors[#actors + 1] = a
     end

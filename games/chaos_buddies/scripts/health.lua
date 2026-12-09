@@ -28,6 +28,9 @@ shared.cb.hurt = function(who, amount, why)
   local base = person and shared.cb.bases and shared.cb.bases[person.team]
   print(string.format("health: %s knocked out (%s); back at the %s base", who, why or "?", person and person.team or "?"))
   if shared.cb.dropCarried then shared.cb.dropCarried(who) end
+  -- your items fall where you went down (the lobby's "Drop items on death", on to start with)
+  local setup = shared.cb.setup
+  if (not setup or setup.drop_on_death ~= false) and shared.cb.dropAll then shared.cb.dropAll(who) end
   if base then person.teleport(base.spawn, base.gate.out) end
   health[who] = FULL
   if shared.cb.protect then shared.cb.protect(who) end

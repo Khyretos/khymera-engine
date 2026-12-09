@@ -913,9 +913,14 @@ bool PlayerBody::load(khy::ModelModule& models) {
     m_vault = clip("SafetyVault", false);
     m_vaultMirror = clip("Vault_Mirrored", false);
     m_wallRunL = clip("WallRun_L_Loop", true);
-    // a real slide clip, if a pack in the set has one (clips only; else the slide plays the crouch clips)
-    for (const char* n : { "Slide_Loop", "Slide", "Running_Slide", "Slide_Start" })
-        if (!m_slideClip) m_slideClip = clip(n, std::string(n) != "Slide_Start");
+    // The slide from clips (Kees 9 Dec 19:33 "there's no slide animation"; BUILD: UAL2.fbx has Slide_Start 0.83 s,
+    // Slide_Loop 2.00 s, Slide_Exit 0.50 s): Start into the Loop while it slides, Exit as it ends. Without them the
+    // slide poses on the crouch clips (slidePose).
+    for (const char* n : { "Slide_Loop", "Slide", "Running_Slide" })
+        if (!m_slideClip) m_slideClip = clip(n, true);
+    m_slideStart = clip("Slide_Start", false);
+    m_slideExit = clip("Slide_Exit", false);
+    if (!m_slideClip && m_slideStart) { m_slideClip = m_slideStart; m_slideStart = nullptr; }
     m_wallRunR = clip("WallRun_R_Loop", true);
     for (int t = 0; t < khy::kMantleTypes; ++t) {
         const std::string& name = m_mantles->get(static_cast<khy::MantleType>(t)).clip;
@@ -1858,7 +1863,16 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     // the feet and the body stays drawn over them (the gait snapped to the clip and the body to
     // the capsule: legs turned 100-170 degrees in a frame). A real jump or a fall lets go.
     const bool stairCarry = m_stairWalkPrev && m_ik.stairGait().active() && (st == State::Ground || (st == State::Air && m_stairAirTime < 0.35f));
-    if (m_weight.fixes && (st == State::Ground || stairCarry) && (m_lastState == State::Ground || stairCarry) && m_haveDrawnY &&
+    // Rubble (Kees 2026-12-09 CB: "you can see him like shaking ... the character needs to be smoothed out when walking over
+    // rubble"): the capsule hops off each loose piece for a frame or two (State::Air) and drops back; that reset the drawn
+    // body to the capsule every time, so it shook with every stone. A short drop that is no jump keeps the body eased.
+    const glm::vec3 capsuleVel = world.characterVelocity(id);
+    // (only a hop of a few frames: a real fall off a ledge lets go before the body lags more than a few cm)
+    const bool rubbleCarry = st == State::Air && m_haveDrawnY && m_stairAirTime < 0.12f && capsuleVel.y < 0.5f && capsuleVel.y > -1.5f &&
+                             feet.y > m_drawnY - 0.1f &&
+                             (m_lastState == State::Ground || m_lastState == State::Air);
+    if (m_weight.fixes && (st == State::Ground || stairCarry || rubbleCarry) && (m_lastState == State::Ground || stairCarry || rubbleCarry) &&
+        m_haveDrawnY &&
         std::abs(feet.y - m_drawnY) < 0.45f &&
         // Task 241: not just after landing. The capsule lands on its predictive contact up to 8 cm over the floor and comes
         // down to it over the next frame or two; the drawn body followed at kStepFollow and hung 7 cm up for a quarter second
@@ -1888,8 +1902,11 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         // at the walk's speed (RigidWorld constantFloorSpeed) the lead foot's tread is often above it for a few frames,
         // and the hard stop at the capsule below then jerked the pelvis +-90 m/s^2 (the stairs proof, 2026-12-01).
         if (climbing) target = std::min(target, feet.y);
-        if (m_weight.stairBody && dt > 0.0f && (m_ik.onStairs() || std::abs(m_drawnYVel) > 1e-3f)) {
-            constexpr float kRiseHalfLife = 0.09f; // s
+        // Off the stairs too, uneven ground (rubble, debris) rides the same spring, so the body never jerks with each stone:
+        // a critically damped spring keeps its speed smooth where following at kStepFollow turned at every bump.
+        const bool rough = !m_ik.onStairs() && (rubbleCarry || std::abs(target - m_drawnY) > 0.015f);
+        if (m_weight.stairBody && dt > 0.0f && (m_ik.onStairs() || rough || std::abs(m_drawnYVel) > 1e-3f)) {
+            const float kRiseHalfLife = m_ik.onStairs() ? 0.09f : 0.07f; // s (rough ground a little quicker: slopes lag less)
             const float y = 2.0f * 0.69314718f / kRiseHalfLife;
             const float gap = m_drawnY - target;
             const float j1 = m_drawnYVel + gap * y;
@@ -4145,8 +4162,18 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         // Task 122d: under something low, the crouch walk (the crawl is made from it).
         // CB 1.33: a slide poses on the crouch idle (slidePose).
         khy::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : strafing() ? m_strafeMove : m_move;
-        if (clipsOnly() && loco.sliding() && m_slideClip) walk = m_slideClip; // (Kees 2026-12-09: the slide from a clip)
-        if (!landing && !jumping && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
+        // The slide from its clips (Kees 2026-12-09), every mode: Start (once), then the Loop; as it ends, Exit to the end.
+        const bool sliding = loco.sliding() && m_slideClip;
+        if (sliding) {
+            if (!m_wasSliding && m_slideStart) { play(m_slideStart, 0.08f, true); cur = m_slideStart; }
+            walk = (cur == m_slideStart && m_slideStart && !m_slideStart->isFinished()) ? m_slideStart : m_slideClip;
+        } else if (m_wasSliding && m_slideExit && loco.state() == khy::Locomotion::State::Ground) {
+            play(m_slideExit, 0.1f, true);
+            cur = m_slideExit;
+        }
+        m_wasSliding = sliding;
+        const bool exiting = cur == m_slideExit && m_slideExit && !m_slideExit->isFinished();
+        if (!landing && !jumping && !exiting && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
         break;
     }
     }
@@ -4262,7 +4289,7 @@ void PlayerBody::slidePose(khy::Pose& pose, bool sliding, const glm::vec3& facin
     constexpr float kEase = 12.0f; // 1/s: in about 0.2 s
     m_slideW += ((sliding ? 1.0f : 0.0f) - m_slideW) * std::min(1.0f, kEase * dt);
     if (m_slideW < 0.01f || pose.size() != m_rig.bones.size()) return;
-    if (clipsOnly()) return; // (the weight still says "sliding" to the feet below; the pose is the clip's)
+    if (clipsOnly() || m_slideClip) return; // (the weight still says "sliding" to the feet below; the pose is the clip's)
     const float w = m_slideW;
     // The body's forward, up and left in model space (the model's file may face either way).
     const glm::mat3 toModel = glm::inverse(glm::mat3(m_models->transform(m_instance)));

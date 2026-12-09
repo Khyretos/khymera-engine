@@ -12,7 +12,7 @@ local HOW = {
   bazooka       = "hold {aim} aim   {fire} fire a rocket",
   grenade       = "hold {aim} aim   {fire} throw",
   c4            = "{fire} stick it on a wall (close) or throw it (far)   {cb_detonate} detonate (all\u{A0}your\u{A0}C4)", -- no break inside the brackets (phone n109: "(all your / C4)")
-  meteor_hammer = "hold {fire} aim the ring, let go to throw",
+  meteor_hammer = "hold {fire} to whirl it, let go to lash it out",
   morning_star  = "hold {fire} whirl, let go to strike",
   drone         = "{fire} launch the crate drone",
 }

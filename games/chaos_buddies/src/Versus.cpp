@@ -124,6 +124,8 @@ void VersusModule::init(khy::Application& app) {
     l.addOption({ "crates", "Crate drops", { "Few", "Normal", "Lots" }, 1, true, {}, {} });
     l.addOption({ "win", "Win when a base is", { "50% down", "75% down", "90% down", "100% down" }, 2, true, {}, {} });
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
+    // Kees 2026-12-09: "when you die, you should lose your items ... a setting for in game as well" (scripts/health.lua)
+    l.addOption({ "dropdeath", "Drop items on death", { "On", "Off" }, 0, true, {}, {} });
     // the other team's colour when no second player picks it (Kees 2026-12-05): Auto (blue, or the next colour free)
     {
         std::vector<std::string> foes{ "Auto" };

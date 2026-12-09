@@ -13,6 +13,7 @@ shared.cb.setupDefaults = {
   crate_preset = match.crate_preset or "normal",
   win_pct = match.win_demolish_pct or 90,
   time_limit_min = match.time_limit_min or 0,
+  drop_on_death = true, -- knocked out at 0 health: your items fall where you went down (Kees 9 Dec; the lobby's row)
 }
 local DEFAULT = shared.cb.setupDefaults
 local LOBBY = cblobby and cblobby.options and cblobby.isOpen
@@ -40,6 +41,7 @@ local function fromLobby()
   s.time_limit_min = ({ [0] = 0, [1] = 5, [2] = 10, [3] = 15 })[o.time or 0] or 0
   -- the lobby's Game row: Quick game (demolition) or Sandbox (rules.lua: no winner, no clock, a downed base stands again)
   s.mode = (o.mode == 1) and "sandbox" or "demolition"
+  s.drop_on_death = (o.dropdeath or 0) == 0 -- the lobby's "Drop items on death" row: On (0) / Off (1)
   -- the teams' colours (_colours.lua): a new pick shows on the room's people at once; the field takes it after Start (setup.lua)
   s.colours = shared.cb.teamColoursKey and shared.cb.teamColoursKey() or ""
   return s

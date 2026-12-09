@@ -1030,8 +1030,16 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
             if (c->outside > 1e-3f) tanR = 1e3f;
             const float slant = std::sqrt(1.0f + tanR * tanR);
             const float shins = c->point.y - 0.85f;
+            // Items in the way (Lighting::seeThroughItemAmount): every other copy that is not a character or held fades
+            // whole to that amount, in the cone round you only (never the whole view nearer than you).
+            const float items = std::clamp(lit.seeThroughItemAmount, 0.0f, 1.0f);
+            const float tanItems = std::max(std::sqrt(std::clamp(c->screenShare, 0.0f, 1.0f) * 4.0f / (sx * sy) / 3.14159265f), c->radius / len) * 1.15f;
             for (auto& [id, inst] : m_instances) {
-                if (!inst.visible || !mayFade(inst)) continue;
+                if (!inst.visible) continue;
+                const bool wall = mayFade(inst);
+                if (!wall && !(items > 0.0f && inst.seeThrough && inst.skinned.empty())) continue;
+                const float coneR = wall ? tanR : tanItems;
+                const float coneSlant = wall ? slant : std::sqrt(1.0f + tanItems * tanItems);
                 glm::vec3 lo, hi;
                 if (inst.drawSlot.group >= 0) {
                     const auto& g = m_drawGroups.groups()[static_cast<size_t>(inst.drawSlot.group)];
@@ -1046,7 +1054,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
                 const float t = glm::dot(v, axis);
                 if (t + r < 0.0f || t - r > len - 0.2f) continue;
                 const float off = glm::length(v - axis * t);
-                if (off > std::max(t, 0.0f) * tanR + r * slant) continue;
+                if (off > std::max(t, 0.0f) * coneR + r * coneSlant) continue;
                 // A big copy (a pickup beside you, a container) passed by its bounding sphere while its box is clear of
                 // the cone: KD 2026-12-07, the whole pickup faded to its wheels with you standing at its door. Its box
                 // against the cone: the nearest the box comes to the axis, against the cone's radius there (sampled
@@ -1070,13 +1078,19 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
                         const glm::vec3 p = eye + axis * at;
                         const glm::vec3 q = glm::clamp(p, lo, hi);
                         const float d = glm::length(p - q);
-                        const float room = d - std::max(at, 0.0f) * tanR;
+                        const float room = d - std::max(at, 0.0f) * coneR;
                         if (room < best) best = room, gap = d, tAt = std::max(at, 0.1f);
                         inside = room <= 0.0f;
                     }
                     if (!inside) continue;
                 }
                 inst.camStamp = m_camStamp;
+                if (!wall) { // an item: whole, at the items' amount
+                    inst.camCircle = false;
+                    inst.camWant = 1.0f - items;
+                    if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
+                    continue;
+                }
                 inst.camCircle = r > 0.75f;
                 // across the circle (0 its middle, 1 its rim at 0.85 of tanR, as camera_cutout.glsl): middle to rim amount
                 const float across = r > 0.75f ? std::clamp(gap / std::max(tAt * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f)

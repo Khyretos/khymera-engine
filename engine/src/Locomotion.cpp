@@ -399,7 +399,10 @@ void Locomotion::jump(const Input& in, JumpKind kind, float load) {
     glm::vec3 wish = flat(in.move);
     if (glm::length(wish) > 0.1f) m_moveDir = glm::normalize(wish);
     // Straight back up after landing a jump: a smaller hop each time.
-    m_repeatJumps = m_landedFromJump && m_state == State::Ground && m_sinceLanded <= s.repeatJumpWindow ? m_repeatJumps + 1 : 0;
+    // (A charged jump is never a repeat: its height is the charge's. BUILD 9 Dec offscreen: 0.4 s holds gave 1.37 m, then
+    // 0.84, 0.84 as each one counted as a bounce off the last landing.)
+    const bool charged = kind == JumpKind::Standing || (kind == JumpKind::Long && s.longCharge);
+    m_repeatJumps = !charged && m_landedFromJump && m_state == State::Ground && m_sinceLanded <= s.repeatJumpWindow ? m_repeatJumps + 1 : 0;
     const float share = std::max(s.repeatJumpMin, std::pow(s.repeatJumpFactor, static_cast<float>(m_repeatJumps)));
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
@@ -429,7 +432,7 @@ void Locomotion::jump(const Input& in, JumpKind kind, float load) {
     m_inJump = true;
     // (Kees 9 Dec 19:34) a charged jump goes off on the let-go, so the button is already up while it rises: it keeps
     // the full rise (the charge sets the height). Only a skip (a tap) rises as a short hop once let go.
-    m_chargedJump = kind == JumpKind::Standing || (kind == JumpKind::Long && s.longCharge);
+    m_chargedJump = charged;
     m_buffer = 0.0f;
     enter(State::Air);
 }
