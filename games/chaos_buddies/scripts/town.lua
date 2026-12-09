@@ -1,6 +1,7 @@
 -- town.lua: the Ring map's town (Kees 2026-12-08: "a destructible town in the middle", on the engine's house kit, G433).
--- Four houses from house.plan, one in each corner between the roads from the gates to the square, the same plan turned a
--- quarter each time (every base sees the same town). Each house is one breakable structure (arena.lua's kind: bonded
+-- Eight houses from house.plan (9 Dec 20:47 layout): both sides of each of the four streets from the loop round the
+-- park out to a base's gate, the far side mirrored, the same plan turned a quarter each time (every base sees the same
+-- town). Stairs up the outside to the roof, and a flight inside from the top storey through a hatch to it. Each house is one breakable structure (arena.lua's kind: bonded
 -- where boxes touch, carried down to the ground), so slaps, guns and C4 take it apart as they do the bases.
 -- What is built of the plan: every layer of the walls, the inner walls and the floors, the lintels, a flat concrete roof
 -- (the plan's pieces kept are square to the house, so the pitched roof and gables are left out; town.TURN turns a whole house) and the stairs as
@@ -22,8 +23,12 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   TURN = 0, -- degrees each house is turned on its plot, about its own middle (G499: turned parts bond like square-on ones)
   -- (Kees 9 Dec 20:09: "a little bit more dense ... a street that fits at least 8 houses ... almost like a mini town",
   -- roofs you reach by stairs from outside, crates dropping on the roofs)
-  PER_CORNER = 2,  -- houses in each corner between the roads (2: 8 houses; 1: the old 4). Load time grows with it.
-  GAP = 3.5,       -- m between the houses of a corner (an alley; the outside stairs run in it)
+  PER_SIDE = 1,    -- houses on each side of each street (1: 8 houses, both sides of the 4 streets). Load time grows with it.
+  GAP = 3.5,       -- m between the houses along a side (an alley; the outside stairs run in it)
+  SETBACK = 2.0,   -- m from a street's kerb to a house's front (the pavement)
+  FROM = 2.5,      -- m past the loop street round the park where a street's first house starts
+  STAGGER = 3.0,   -- m the houses on the far side of a street start further out (a street, not a mirror)
+  STAIRS_IN = 1,   -- 1: a flight inside each house from the top storey up through a hatch to the roof (Kees 9 Dec 20:09)
   STAIRS_OUT = 1,  -- 1: concrete stairs up the outside of each house to its roof
   STAIR_W = 1.0,   -- m wide
   ROOF_DROPS = 1,  -- 1: crates also come down on the roofs
@@ -89,11 +94,78 @@ for _, key in ipairs(order) do
   top = math.max(top, g.hi.y)
 end
 
--- the flat roof over the footprint, on the top storey's walls
+-- the flat roof over the footprint, on the top storey's walls; with STAIRS_IN a hatch over the inside flight to it
 local f = plan.footprint
 local roofY = top -- on the top storey's walls (their tops: the highest box kept)
-parts[#parts + 1] = { pos = Vec((f.min.x + f.max.x) / 2, roofY + 0.1, (f.min.z + f.max.z) / 2),
-                      size = Vec(f.max.x - f.min.x, 0.2, f.max.z - f.min.z), material = "concrete" }
+local hatch = nil -- {lo, hi}: the hole in the roof over the inside flight (x, z)
+if K.STAIRS_IN ~= 0 then
+  -- the top storey's floor: the highest floor top under the roof
+  local floorTop = lowest
+  for _, p in ipairs(parts) do
+    local h = p.pos.y + p.size.y / 2
+    if p.size.y < 0.6 and h < roofY - 1.5 and h > floorTop then floorTop = h end
+  end
+  local rise = roofY + 0.2 - floorTop
+  local n = math.max(6, math.ceil(rise / 0.2))
+  local tread, wide = 0.27, 0.95
+  local run = tread * n
+  -- along the inside of each outer wall in turn, the first flight whose room is clear of every wall, floor and stair
+  -- kept (the plan's inner walls cross some), from the top storey's floor up to the roof
+  local inset = 0.35 -- (the outer walls' thickness and a little)
+  local tries = {
+    { lo = Vec(f.max.x - inset - wide, 0, f.max.z - inset - run), dir = Vec(0, 0, 1) },
+    { lo = Vec(f.min.x + inset, 0, f.max.z - inset - run), dir = Vec(0, 0, 1) },
+    { lo = Vec(f.max.x - inset - run, 0, f.max.z - inset - wide), dir = Vec(1, 0, 0) },
+    { lo = Vec(f.min.x + inset, 0, f.max.z - inset - wide), dir = Vec(-1, 0, 0) },
+    { lo = Vec(f.max.x - inset - wide, 0, f.min.z + inset), dir = Vec(0, 0, -1) },
+    { lo = Vec(f.min.x + inset, 0, f.min.z + inset), dir = Vec(0, 0, -1) },
+  }
+  for _, t in ipairs(tries) do
+    local along = t.dir.z ~= 0
+    local hi = t.lo + (along and Vec(wide, 0, run) or Vec(run, 0, wide))
+    local clear = true
+    for _, p in ipairs(parts) do
+      local plo, phi = p.pos - p.size * 0.5, p.pos + p.size * 0.5
+      if phi.y > floorTop + 0.05 and plo.y < roofY - 0.05 and phi.x > t.lo.x + 0.02 and plo.x < hi.x - 0.02
+        and phi.z > t.lo.z + 0.02 and plo.z < hi.z - 0.02 then clear = false; break end
+    end
+    for _, st in ipairs(plan.stairs) do -- (not over the stairwell's hole in the floor)
+      if clear and st.rect.max.x > t.lo.x and st.rect.min.x < hi.x and st.rect.max.z > t.lo.z and st.rect.min.z < hi.z then clear = false end
+    end
+    if clear then
+      -- steps from the low end (the far end from where dir points) up toward dir
+      local start = (t.dir.x + t.dir.z) > 0 and 0 or 1
+      for i = 1, n do
+        local hh = rise * i / n
+        local k = start == 0 and (i - 0.5) or (n - i + 0.5)
+        local c = along and Vec(t.lo.x + wide / 2, 0, t.lo.z + tread * k) or Vec(t.lo.x + tread * k, 0, t.lo.z + wide / 2)
+        parts[#parts + 1] = { pos = Vec(c.x, floorTop + hh / 2, c.z), size = along and Vec(wide, hh, tread) or Vec(tread, hh, wide),
+                              material = "concrete" }
+      end
+      -- the hatch: over the flight's upper two thirds (headroom on the way up)
+      local third = run / 3
+      if along then
+        hatch = start == 0 and { lo = Vec(t.lo.x, 0, t.lo.z + third), hi = Vec(hi.x, 0, hi.z) } or { lo = Vec(t.lo.x, 0, t.lo.z), hi = Vec(hi.x, 0, hi.z - third) }
+      else
+        hatch = start == 0 and { lo = Vec(t.lo.x + third, 0, t.lo.z), hi = Vec(hi.x, 0, hi.z) } or { lo = Vec(t.lo.x, 0, t.lo.z), hi = Vec(hi.x - third, 0, hi.z) }
+      end
+      break
+    end
+  end
+  if not hatch then print("town.lua: no clear wall inside the top storey for the flight to the roof; the outside stairs only") end
+end
+local function roofSlab(x0, z0, x1, z1)
+  if x1 - x0 < 0.05 or z1 - z0 < 0.05 then return end
+  parts[#parts + 1] = { pos = Vec((x0 + x1) / 2, roofY + 0.1, (z0 + z1) / 2), size = Vec(x1 - x0, 0.2, z1 - z0), material = "concrete" }
+end
+if hatch then -- four slabs round the hole, touching face to face (they bond)
+  roofSlab(f.min.x, f.min.z, hatch.lo.x, f.max.z)
+  roofSlab(hatch.hi.x, f.min.z, f.max.x, f.max.z)
+  roofSlab(hatch.lo.x, f.min.z, hatch.hi.x, hatch.lo.z)
+  roofSlab(hatch.lo.x, hatch.hi.z, hatch.hi.x, f.max.z)
+else
+  roofSlab(f.min.x, f.min.z, f.max.x, f.max.z)
+end
 -- the stairs: a step per riser, the stairwell's width
 for _, s in ipairs(plan.stairs) do
   local d = s.top - s.bottom
@@ -125,19 +197,30 @@ if K.STAIRS_OUT ~= 0 then
   end
 end
 
--- where the houses go: in each corner between the roads, the first with its footprint's front-left corner at (SQUARE,
--- ROAD), the street side (-z in the plan) to the road along x; the next along the same road past an alley (GAP). The other
--- three corners are the same turned a quarter each about the middle (every team's road and cover the same).
+-- where the houses go (Kees 9 Dec 20:47: "it doesn't really look like a town ... houses inside of the base"): along both
+-- sides of each street from the loop round the park out toward the base's gate (_mapgen.lua ringmap, shared.cb.RING),
+-- fronts to the street behind a pavement; the far side mirrored (its front to the street too) and staggered. Worked out
+-- for the street to the base at +x (it runs along x at z = -gateOff) and turned a quarter for the other three.
+local RING = shared.cb.RING or { radius = 58, park = 16, loop = 6, road = 6, gateOff = 7 }
 local lift = 0.05 - lowest -- the lowest floor on the field's top
 local W = f.max.x - f.min.x + (K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
-local bases = {}
-for j = 0, math.max(1, math.floor(K.PER_CORNER + 0.5)) - 1 do
-  bases[#bases + 1] = Vec(K.SQUARE + j * (W + K.GAP) - f.min.x, lift, K.ROAD - f.min.z)
+local kerbN, kerbS = -RING.gateOff + RING.road / 2, -RING.gateOff - RING.road / 2
+local x0 = RING.park + RING.loop + K.FROM
+local plots = {} -- {base = Vec (the plan's origin), mirror = bool}
+for j = 0, math.max(1, math.floor(K.PER_SIDE + 0.5)) - 1 do
+  local along = j * (W + K.GAP)
+  -- the near side (+z of the street): the plan as made, its street side (min z) at the kerb + setback
+  plots[#plots + 1] = { base = Vec(x0 + along - f.min.x, lift, kerbN + K.SETBACK - f.min.z), mirror = false }
+  -- the far side: mirrored in z (z -> -z), its street side (then -min z) at the far kerb - setback
+  plots[#plots + 1] = { base = Vec(x0 + K.STAGGER + along - f.min.x, lift, kerbS - K.SETBACK + f.min.z), mirror = true }
 end
-do -- the far house must stay clear of the bases (their gates face the middle RING.radius out)
-  local far = K.SQUARE + #bases * W + (#bases - 1) * K.GAP
-  local R = shared.cb.RING and shared.cb.RING.radius or 50
-  if far > R - 14 then print(string.format("town.lua: the corner's houses reach %.1f m out, near the bases (%.0f m): fewer PER_CORNER or a smaller GAP", far, R)) end
+do -- every house must stay clear of the bases (their walls start RING.radius - 10 out) and the next street
+  local reach = x0 + K.STAGGER + (math.max(1, math.floor(K.PER_SIDE + 0.5))) * (W + K.GAP) - K.GAP
+  if reach > RING.radius - 11 then
+    print(string.format("town.lua: the houses reach %.1f m out, into the bases' walls at %.1f m: fewer PER_SIDE or a smaller GAP", reach, RING.radius - 10))
+  end
+  local deep = kerbN + K.SETBACK + (f.max.z - f.min.z)
+  if deep > x0 - 0.5 then print(string.format("town.lua: the near-side houses reach %.1f m across, over the next street at %.1f m", deep, x0)) end
 end
 local function turn(v, k) -- a quarter turn k times about y (x, z) -> (-z, x)
   for _ = 1, k do v = Vec(-v.z, v.y, v.x) end
@@ -145,18 +228,19 @@ local function turn(v, k) -- a quarter turn k times about y (x, z) -> (-z, x)
 end
 shared.cb.town = {}
 -- the houses from above for the lobby's map picture (map_preview.lua): the footprint's corners about the middle
-shared.cb.townLayout = { square = K.SQUARE, road = K.ROAD, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z), houses = {} }
+shared.cb.townLayout = { square = x0, road = kerbN + K.SETBACK, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z), houses = {} }
 shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
 local count, roofs = 0, {}
 for k = 0, 3 do
-  for j, base in ipairs(bases) do
+  for j, plot in ipairs(plots) do
+    local base, m = plot.base, plot.mirror and -1 or 1
     local list = {}
     for _, p in ipairs(parts) do
       local size = (k % 2 == 1) and Vec(p.size.z, p.size.y, p.size.x) or p.size
-      list[#list + 1] = { pos = turn(p.pos + base, k), size = size, material = p.material, chunk = p.chunk }
+      list[#list + 1] = { pos = turn(Vec(p.pos.x, p.pos.y, p.pos.z * m) + base, k), size = size, material = p.material, chunk = p.chunk }
     end
     -- the structure's middle: the footprint's
-    local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, (f.min.z + f.max.z) / 2) + base, k)
+    local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, m * (f.min.z + f.max.z) / 2) + base, k)
     for _, p in ipairs(list) do p.pos = p.pos - centre end
     if TURN ~= 0 then -- every part turned the same about the house's middle: bonded in that frame (the engine's square-on path)
       local a = math.rad(TURN)
@@ -170,7 +254,7 @@ for k = 0, 3 do
     -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
     -- transparent"). Without it they were on the first layer, which the fade leaves solid.
     local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4, layers = WALLS }
-    local name = string.format("house %d.%d", k + 1, j)
+    local name = string.format("house %d.%d%s", k + 1, j, plot.mirror and " (far side)" or "")
     if id then
       shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
       local st, tot = breakable.standing(id)
@@ -179,6 +263,10 @@ for k = 0, 3 do
       roofs[#roofs + 1] = Vec(centre.x, roofY + 0.2 + lift, centre.z)
       local w, d = f.max.x - f.min.x, f.max.z - f.min.z
       shared.cb.townLayout.houses[#shared.cb.townLayout.houses + 1] = { x = centre.x, z = centre.z, w = (k % 2 == 1) and d or w, d = (k % 2 == 1) and w or d }
+      if shared.cb.noGrassRect then -- (the house and its outside stairs: no grass through the floors)
+        local hw, hd = ((k % 2 == 1) and d or w) / 2 + K.STAIR_W + 0.3, ((k % 2 == 1) and w or d) / 2 + K.STAIR_W + 0.3
+        shared.cb.noGrassRect(centre.x - hw, centre.z - hd, centre.x + hw, centre.z + hd)
+      end
     else
       print("town.lua: " .. name .. " not built: " .. tostring(why))
     end

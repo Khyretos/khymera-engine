@@ -135,16 +135,44 @@ n = n + scatter({ ALPINE .. "SM_Env_Pine_01", ALPINE .. "SM_Env_Pine_02" },
     sway = 0.2, seed = 2, clear = clear, max = 700 })
 n = n + scatter({ ALPINE .. "SM_Env_Rock_01", ALPINE .. "SM_Env_Rock_03" },
   { layer = "rock", density = 0.2, align = true, scale = { 0.6, 1.6 }, seed = 3, clear = clear, max = 300 })
--- grass clumps on the field and round it (only where the ground is grass: not on the pavement or the gravel)
-local g = scatter({ MEADOW .. "SM_Env_Grass_Med_Clump_01", MEADOW .. "SM_Env_Grass_Short_Clump_01",
-  MEADOW .. "SM_Env_Grass_Tall_Clump_01" },
-  { layer = "grass", minWeight = 0.9, density = 5, maxSlope = 30, radius = 85, pos = Vec(0, 0, 0), scale = { 0.8, 1.4 },
-    align = true, sway = 1, seed = 4, max = 3600 })
-g = g + scatter({ MEADOW .. "SM_Env_Grass_Bush_01" },
-  { layer = "grass", minWeight = 0.9, density = 0.2, maxSlope = 25, radius = 110, pos = Vec(0, 0, 0), scale = { 0.6, 1.0 },
-    sway = 0.4, seed = 5, max = 160, clear = { { pos = Vec(0, 0, 0), radius = 62 } } })
-print(string.format("scenery: terrain %d m across, mountains up to %d m from %d m out; %d trees by the field, %d trees and rocks beyond, %d grass clumps and bushes",
-  SIZE, HEIGHT, math.floor(SIZE * 0.25), nearTrees, n, g))
+-- grass clumps on the field and round it (only where the ground is grass: not on the pavement or the gravel). Scattered
+-- once every script has loaded (Init), after the ground is painted bare under every base and what the map and the town
+-- keep clear (Kees 9 Dec 21:48: "There's grass in the base ... should be some kind of mask"): each base's walls and
+-- yard and the forecourt at its gate (any map: shared.cb.bases, turned with the base), and shared.cb.noGrass (the Ring's
+-- streets, plaza and paths, _mapgen.lua; the town's houses, town.lua).
+local function bareBases()
+  local rects = 0
+  if shared.cb.bases and shared.cb.baseAt then
+    local red = L.red
+    for team in pairs(shared.cb.bases) do
+      local function rect(x0, z0, x1, z1)
+        local ax, az = shared.cb.baseAt(team, x0, z0)
+        local bx, bz = shared.cb.baseAt(team, x1, z1)
+        if ax and bx then
+          bare(math.min(ax, bx) - 0.4, math.min(az, bz) - 0.4, math.max(ax, bx) + 0.4, math.max(az, bz) + 0.4)
+          rects = rects + 1
+        end
+      end
+      rect(red.wall[1], red.wall[2], red.wall[3], red.wall[4])
+      rect(red.gate.x, red.gate.z - 7, red.gate.x + 8.2, red.gate.z + 3.5)
+    end
+  end
+  for _, r in ipairs(shared.cb.noGrass or {}) do bare(r[1], r[2], r[3], r[4]); rects = rects + 1 end
+  return rects
+end
+hook.Add("Init", "scenery.grass", function()
+  local rects = bareBases()
+  local g = scatter({ MEADOW .. "SM_Env_Grass_Med_Clump_01", MEADOW .. "SM_Env_Grass_Short_Clump_01",
+    MEADOW .. "SM_Env_Grass_Tall_Clump_01" },
+    { layer = "grass", minWeight = 0.9, density = 5, maxSlope = 30, radius = 85, pos = Vec(0, 0, 0), scale = { 0.8, 1.4 },
+      align = true, sway = 1, seed = 4, max = 3600 })
+  g = g + scatter({ MEADOW .. "SM_Env_Grass_Bush_01" },
+    { layer = "grass", minWeight = 0.9, density = 0.2, maxSlope = 25, radius = 110, pos = Vec(0, 0, 0), scale = { 0.6, 1.0 },
+      sway = 0.4, seed = 5, max = 160, clear = { { pos = Vec(0, 0, 0), radius = 62 } } })
+  print(string.format("scenery: %d grass clumps and bushes, kept off %d bare rects (bases, streets, houses)", g, rects))
+end)
+print(string.format("scenery: terrain %d m across, mountains up to %d m from %d m out; %d trees by the field, %d trees and rocks beyond",
+  SIZE, HEIGHT, math.floor(SIZE * 0.25), nearTrees, n))
 
 hook.Add("Init", "scenery.sky", function()
   -- the mountains are 95 to 190 m out: draw that far (the default is 100 m)

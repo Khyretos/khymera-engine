@@ -1,8 +1,13 @@
--- town_park.lua: a little park round the Ring map's square (Kees 9 Dec 20:09: "a park in the middle from Synty
--- assets"): in each corner of the square between the roads a tall tree (its trunk blocks), bushes and a park bench that
--- faces the square. The square itself stays paved and open: the crates drop there (centre.lua, "drop centre").
--- Each model is left out with a line in the log when its pack is not installed. Tunables: Inspector > Game settings > Park.
--- Not yet: the park pieces breaking by material (benches and trees stand; town.lua's houses do break).
+-- town_park.lua: the park in the middle of the Ring map (Kees 9 Dec 20:09: "in the middle, you have a park ... from
+-- Synty assets"; 20:47: "and I don't see the park, so you miss that"). _mapgen.lua ringmap lays the green, the plaza
+-- where the centre crates drop and four paths in from the loop street; this script dresses the four pockets of green
+-- between the paths, the same pocket turned a quarter each time (every base walks the same park):
+--   a large tree (its trunk blocks), a playground piece or the fountain, two benches facing the plaza with a bin,
+--   a hedge along the loop street, bushes and a ring of flowers. POLYGON_Town's, sized from assets/kits/POLYGON_Town.
+-- What blocks has a box (trunks a post). Blasts and swings break what they reach (Kees: "everything needs to be
+-- destroyable, depending on their material"): benches, bins, flowers, bushes and hedges go at once, the playground and
+-- the fountain to a strong blast, a tree only to a blast right at it; each in a puff of its material.
+-- A model whose pack is not installed is left out with a line in the log. Tunables: Inspector > Game settings > Park.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena"
@@ -10,55 +15,102 @@ if LEVEL ~= "ring" then return end
 
 local K = tune.table("park", {
   ON = 1,
-  TREE_AT = 5.9,   -- m from the middle along both axes: the tree in each corner
-  TREE_SCALE = 1.0,
-  BUSHES = 2,      -- bushes per corner
-  BENCH = 1,       -- 1: a bench per corner, facing the square
-  BENCH_AT = 4.6,  -- m out along the road side
+  TREE_SCALE = 0.8,  -- the large tree (12 m across at 1)
+  FLOWERS = 8,       -- flower patches round each pocket's playground piece
+  BREAK_BLAST = 0.6, -- a blast's share of its reach that still breaks the playground and the fountain
+  BREAK_TREE = 0.3,  -- ... that fells a tree
 }, "Park")
 if K.ON == 0 then return end
 
-local TREES = { "POLYGON_Town/SM_Env_Tree_Tall_01", "POLYGON_Town/SM_Env_Tree_Tall_02", "POLYGON_City/SM_Env_Tree_01" }
-local BUSHES = { "POLYGON_Town/SM_Env_Bush_01", "POLYGON_Town/SM_Env_Bush_02", "POLYGON_Town/SM_Env_Bush_03" }
-local BENCHES = { "POLYGON_Town/SM_Prop_ParkBench_01", "POLYGON_City/SM_Prop_ParkBench_01" }
-
+local T = "POLYGON_Town/"
 local loaded = {}
-local function first(names)
-  for _, n in ipairs(names) do
-    if loaded[n] == nil then loaded[n] = models.load(n) or false end
-    if loaded[n] then return loaded[n], n end
+local function load(name)
+  if loaded[name] == nil then
+    loaded[name] = models.load(T .. name) or false
+    if not loaded[name] then print("town_park: " .. T .. name .. " is not installed, left out") end
   end
-  print("town_park: none of " .. table.concat(names, ", ") .. " installed, left out")
-  return nil
+  return loaded[name] or nil
 end
-local tree, bush, bench = first(TREES), first(BUSHES), K.BENCH ~= 0 and first(BENCHES) or nil
 
+local RING = shared.cb.RING or { park = 16, square = 12, gateOff = 7, path = 3 }
+local turn = shared.cb.ringTurn or function(x, z, k) for _ = 1, k % 4 do x, z = -z, x end return x, z end
+local props = {} -- {inst, body, at, kind, hard (0 soft .. 2 tree), material}
 local placed = 0
-for q = 0, 3 do
-  local sx = (q == 0 or q == 3) and 1 or -1
-  local sz = (q < 2) and 1 or -1
-  if tree then
-    local at = Vec(sx * K.TREE_AT, 0, sz * K.TREE_AT)
-    models.spawn(tree, { pos = at, yaw = q * 90 + 20, scale = K.TREE_SCALE, group = "Town/Park" })
-    physics.capsule { pos = at + Vec(0, 2, 0), radius = 0.3 * K.TREE_SCALE, height = 4, static = true, visible = false }
-    placed = placed + 1
+
+-- a prop at (x, z) in the frame of the base at +x, turned k; face: the way it looks in that frame (yaw degrees);
+-- box: {hx, hy, hz} its blocking half-size (nil: none); post: a trunk's radius
+local function put(name, x, z, k, face, scale, hard, box, post, material)
+  local m = load(name)
+  if not m then return end
+  local wx, wz = turn(x, z, k)
+  local yaw = (face or 0) - 90 * k -- (a quarter turn of the map is -90 of the engine's yaw: +x goes to -z for +90)
+  local at = Vec(wx, 0.06, wz)
+  local p = { inst = models.spawn(m, { pos = at, yaw = yaw, scale = scale or 1, group = "Town/Park" }), at = at, kind = name,
+              hard = hard or 0, material = material or "Wood" }
+  if box then
+    p.body = physics.box { pos = at + Vec(0, box[2], 0), size = Vec(box[1] * 2, box[2] * 2, box[3] * 2) * (scale or 1), yaw = yaw,
+                           static = true, visible = false }
+  elseif post then
+    p.body = physics.capsule { pos = at + Vec(0, 2, 0), radius = post, height = 4, static = true, visible = false }
   end
-  if bush then
-    for b = 1, math.floor(K.BUSHES) do
-      -- along the two kerbs of the corner, either side of the tree
-      local along = b % 2 == 1
-      local at = along and Vec(sx * (K.TREE_AT + 0.4), 0, sz * (K.TREE_AT - 1.8)) or Vec(sx * (K.TREE_AT - 1.8), 0, sz * (K.TREE_AT + 0.4))
-      models.spawn(bush, { pos = at, yaw = q * 90 + b * 40, scale = 1, group = "Town/Park" })
-      placed = placed + 1
+  props[#props + 1] = p
+  placed = placed + 1
+end
+
+local FEATURES = { -- one per pocket, round the park
+  { { "SM_Prop_Playground_Swing_01", 0, 0, 90, { 1.57, 1.38, 1.5 } } },
+  { { "SM_Prop_Fountain_Base_01", 0, 0, 0, { 1.21, 0.1, 1.21 } }, { "SM_Prop_Fountain_01", 0, 0, 0, { 0.8, 0.76, 0.8 } } },
+  { { "SM_Prop_Playground_Fort_01", -0.6, -1.1, 90, { 1.02, 0.99, 1.51 } }, { "SM_Prop_Playground_Slide_01", -0.6, 1.4, 90, { 0.47, 0.6, 1.14 } } },
+  { { "SM_Prop_Playground_Roundabout_01", 0, 0, 0, { 1.59, 0.5, 1.59 } } },
+}
+local FLOWERS = { "SM_Env_FlowerPatch_01", "SM_Env_FlowerPatch_02", "SM_Env_FlowerPatch_03" }
+local BUSHES = { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }
+
+local edge = RING.park - 0.6 -- the hedge's line, inside the loop street's kerb
+for k = 0, 3 do
+  -- the pocket: x from the plaza's walk to the loop street, z from past the path to the street's end
+  put("SM_Env_Tree_Large_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.45 * K.TREE_SCALE)
+  local fx0, fz0 = 12.2, 1.6
+  for _, f in ipairs(FEATURES[k + 1]) do
+    put(f[1], fx0 + f[2], fz0 + f[3], k, f[4], 1, 1, f[5], nil, f[1]:find("Fountain") and "Stone" or "Metal")
+  end
+  for i = 1, math.floor(K.FLOWERS) do
+    local a = (i / K.FLOWERS) * 2 * math.pi
+    put(FLOWERS[(i % #FLOWERS) + 1], fx0 + math.cos(a) * 2.7, fz0 + math.sin(a) * 2.7, k, i * 47, 1, 0, nil, nil, "Grass")
+  end
+  -- benches facing the plaza (-x), a bin between them
+  local sx = RING.square / 2 + 3.2
+  put("SM_Prop_ParkBench_01", sx, -2.6, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
+  put("SM_Prop_ParkBench_01", sx, 4.4, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
+  put("SM_Prop_RubbishBin_01", sx, 0.9, k, -90, 1, 0, { 0.29, 0.45, 0.29 }, nil, "Metal")
+  -- the hedge along the loop street with a gap at the tree, a short one past it, bushes on the plaza side
+  put("SM_Env_Hedge_01", edge, -1.4, k, 90, 1, 0, { 3.1, 1.1, 0.6 }, nil, "Grass")
+  put("SM_Env_Hedge_02", edge, 14.2, k, 90, 1, 0, { 1.1, 1.1, 0.6 }, nil, "Grass")
+  for i, z in ipairs({ 9.0, 12.0, 14.8 }) do put(BUSHES[i], RING.square / 2 + 3.4, z, k, i * 60, 1, 0, nil, nil, "Grass") end
+end
+print(string.format("town_park: %d trees, playground pieces, a fountain, benches, hedges, bushes and flowers in the park", placed))
+
+-- Breaking: what a blast or a swing reaches goes in a puff of its material (hard 0: anything; 1: a strong blast near;
+-- 2: a blast right at it)
+local function breakProp(p)
+  if p.gone then return end
+  p.gone = true
+  if p.inst then models.remove(p.inst) end
+  if p.body then physics.remove(p.body) end
+  if fx then fx.play(p.hard >= 2 and "demolition" or "dust", p.at + Vec(0, 0.6, 0), { normal = Vec(0, 1, 0), scale = p.hard >= 1 and 1.2 or 0.7 }) end
+  if shared.cb.sfx then shared.cb.sfx(p.material == "Metal" and "metal_hit" or "wood_break", p.at, p.hard >= 1 and 1 or 0.6, p.material) end
+end
+local function reachOut(at, reach, strength)
+  for _, p in ipairs(props) do
+    if not p.gone then
+      local d = Vec(p.at.x - at.x, 0, p.at.z - at.z):length()
+      local need = p.hard == 0 and 1 or (p.hard == 1 and K.BREAK_BLAST or K.BREAK_TREE)
+      if strength >= p.hard and d <= reach * need + (p.hard >= 2 and 0.6 or 0.4) then breakProp(p) end
     end
   end
-  if bench then
-    -- on the corner's road-side edge, turned to face the middle
-    local at = Vec(sx * K.BENCH_AT, 0, sz * (K.TREE_AT + 0.2))
-    local face = math.deg(math.atan(-at.x, -at.z))
-    models.spawn(bench, { pos = at, yaw = face, scale = 1, group = "Town/Park" })
-    physics.box { pos = at + Vec(0, 0.4, 0), size = Vec(1.6, 0.8, 0.6), yaw = face, static = true, visible = false }
-    placed = placed + 1
-  end
 end
-print(string.format("town_park: %d trees, bushes and benches round the square", placed))
+hook.Add("CbBlast", "cb.park.break", function(at, reach) if at then reachOut(at, reach or 2, 2) end end)
+hook.Add("CbMelee", "cb.park.break", function(from, dir, reach)
+  if from and dir then reachOut(from + dir * ((reach or 2) * 0.6), (reach or 2) * 0.5, 0) end
+end)
+hook.Add("CbWallBurst", "cb.park.break", function(at) if at then reachOut(at, 1.2, 0) end end)

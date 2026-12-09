@@ -104,21 +104,53 @@ shared.cb.mapgen = function(seed, teams)
 end
 
 -- shared.cb.ringmap(teams) -> the Ring map (Kees 2026-12-08: bases on the outer ends, the same way to the middle for every
--- base, a town in the middle that breaks). Four base spots on a circle, every gate facing the middle at the same
--- distance (RING.radius); 2 teams take two opposite spots. The town (town.lua) stands in the four corners between the
--- roads from the gates to the square in the middle, the same house turned a quarter each time, so every team's road and
--- cover is the same. The crate drop is the square.
-shared.cb.RING = { radius = 50, field = 150, square = 14 }
+-- base, a town in the middle that breaks; 9 Dec 20:47: "a town that at each extreme has a building, which is the base
+-- ... a little town ... and in the middle, the park"). Laid out the same for every base, turned a quarter each time:
+--   the park       a green square in the middle (PARK half-size) with a paved plaza where the centre crates drop, four
+--                  paths in from the loop street, and the park's trees, playground and benches (town_park.lua)
+--   the loop       a street round the park (LOOP wide)
+--   the streets    from the loop out to each base's gate (the gate sits GATE_OFF m to the side of the base's middle, so
+--                  each street runs that far off the axis): houses on both sides (town.lua), never inside a base
+--   the bases      levels/base at RADIUS on the four extremes, every gate facing the middle at the same distance
+-- shared.cb.RING keeps the numbers for town.lua, town_park.lua and scenery.lua (no grass on the streets and the plaza:
+-- shared.cb.noGrass rects). Every rect here is given in the frame of the base at +x (k = 0) and turned k quarters.
+shared.cb.RING = { radius = 58, field = 150, square = 12, park = 16, loop = 6, road = 6, gateOff = 7, path = 3 }
+shared.cb.noGrass = shared.cb.noGrass or {}
+-- shared.cb.noGrassRect(x0, z0, x1, z1): keep the grass clumps off that rect (scenery.lua paints it bare before scattering)
+shared.cb.noGrassRect = function(x0, z0, x1, z1)
+  shared.cb.noGrass[#shared.cb.noGrass + 1] = { math.min(x0, x1), math.min(z0, z1), math.max(x0, x1), math.max(z0, z1) }
+end
+-- a quarter turn k times about the middle: (x, z) -> (-z, x), the way the bases go round (+x, +z, -x, -z)
+local function quarter(x, z, k)
+  for _ = 1, k % 4 do x, z = -z, x end
+  return x, z
+end
+shared.cb.ringTurn = quarter
 shared.cb.ringmap = function(teams)
   local R = shared.cb.RING
   teams = math.max(1, math.min(4, math.floor(tonumber(teams) or 2)))
+  shared.cb.noGrass = {} -- (made again with the map: the lobby's preview makes it too)
   local brushes, entities = {}, {}
+  local function slab(name, x0, z0, x1, z1, y, material, k, grassOff)
+    local ax, az = quarter(x0, z0, k)
+    local bx, bz = quarter(x1, z1, k)
+    local lx, lz, hx, hz = math.min(ax, bx), math.min(az, bz), math.max(ax, bx), math.max(az, bz)
+    brushes[#brushes + 1] = { name = name, pos = Vec((lx + hx) / 2, y, (lz + hz) / 2), size = Vec(hx - lx, 0.01, hz - lz), material = material }
+    if grassOff then shared.cb.noGrassRect(lx - 0.3, lz - 0.3, hx + 0.3, hz + 0.3) end
+  end
   brushes[#brushes + 1] = { name = "field", pos = Vec(0, -0.2, 0), size = Vec(R.field, 0.5, R.field), material = "grass" }
-  -- the roads: from each gate to the square, and the square (thin concrete on the grass)
+  -- the plaza in the park's middle (the centre crates drop on it)
+  local sq = R.square / 2
   brushes[#brushes + 1] = { name = "square", pos = Vec(0, 0.06, 0), size = Vec(R.square, 0.02, R.square), material = "concrete" }
-  for _, a in ipairs({ 0, 90 }) do
-    local along = R.radius * 2 - 30
-    brushes[#brushes + 1] = { name = "road " .. a, pos = Vec(0, 0.055, 0), size = Vec(along, 0.01, 6), yaw = a, material = "concrete" }
+  shared.cb.noGrassRect(-sq - 0.3, -sq - 0.3, sq + 0.3, sq + 0.3)
+  local P, L, W, G = R.park, R.loop, R.road / 2, R.gateOff
+  for k = 0, 3 do
+    -- the loop street round the park: four strips laid as a pinwheel (no two overlap, no flicker)
+    slab("loop " .. k, -P, P, P + L, P + L, 0.055, "concrete", k, true)
+    -- the street from the loop out to the gate of the base at +x turned k (its gate GATE_OFF to the side: z = -G)
+    slab("street " .. k, P + L, -G - W, R.radius - 10.2, -G + W, 0.055, "concrete", k, true)
+    -- a path from the plaza out to the loop, in line with the street
+    slab("path " .. k, sq, -G - R.path / 2, P, -G + R.path / 2, 0.058, "concrete", k, true)
   end
   brushes[#brushes + 1] = { name = "drop centre", pos = Vec(0, 0.07, 0), size = Vec(R.square - 4, 0, R.square - 4) }
   local spots = { 1, 2, 3, 4 } -- red and blue face each other
