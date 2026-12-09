@@ -105,6 +105,8 @@ void EngineSettings::sanitize() {
     performance.renderScale = std::clamp(performance.renderScale, 0.4f, 1.0f);
     performance.pixelBudgetMpx = std::clamp(performance.pixelBudgetMpx, 0.0f, 16.0f);
     performance.backgroundFrameRate = std::clamp(performance.backgroundFrameRate, 0.0f, 240.0f);
+    performance.maxLivePieces = std::clamp(performance.maxLivePieces, 0.0f, 5000.0f);
+    if (performance.maxLivePieces > 0.0f && performance.maxLivePieces < 50.0f) performance.maxLivePieces = 50.0f;
     if (performance.backgroundFrameRate > 0.0f && performance.backgroundFrameRate < 5.0f) performance.backgroundFrameRate = 5.0f;
 }
 
@@ -116,7 +118,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
-           graphics.volumetricFog == o.graphics.volumetricFog && graphics.lampHighlights == o.graphics.lampHighlights && graphics.hairShadowDetail == o.graphics.hairShadowDetail && graphics.smaa == o.graphics.smaa && graphics.fxaa == o.graphics.fxaa && graphics.cmaa == o.graphics.cmaa && graphics.hashedAlpha == o.graphics.hashedAlpha && graphics.liteShading == o.graphics.liteShading && graphics.surfaceDecals == o.graphics.surfaceDecals && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodBusyCopies == o.graphics.lodBusyCopies && graphics.lodFade == o.graphics.lodFade && graphics.textureStreaming == o.graphics.textureStreaming && graphics.textureDetail == o.graphics.textureDetail && graphics.textureMemoryMb == o.graphics.textureMemoryMb && graphics.virtualTexturing == o.graphics.virtualTexturing && graphics.virtualTextureMb == o.graphics.virtualTextureMb && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.shadowCacheFrames == o.graphics.shadowCacheFrames && graphics.shadowLodBias == o.graphics.shadowLodBias && graphics.probeVisibility == o.graphics.probeVisibility && graphics.instantBounce == o.graphics.instantBounce && graphics.glowLight == o.graphics.glowLight && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.frameGeneration == o.graphics.frameGeneration && graphics.brightness == o.graphics.brightness &&
+           graphics.volumetricFog == o.graphics.volumetricFog && graphics.lampHighlights == o.graphics.lampHighlights && graphics.leanShading == o.graphics.leanShading && graphics.hairShadowDetail == o.graphics.hairShadowDetail && graphics.smaa == o.graphics.smaa && graphics.fxaa == o.graphics.fxaa && graphics.cmaa == o.graphics.cmaa && graphics.hashedAlpha == o.graphics.hashedAlpha && graphics.liteShading == o.graphics.liteShading && graphics.surfaceDecals == o.graphics.surfaceDecals && graphics.taa == o.graphics.taa && graphics.bloom == o.graphics.bloom && graphics.depthOfField == o.graphics.depthOfField && graphics.motionBlur == o.graphics.motionBlur && graphics.occlusionCulling == o.graphics.occlusionCulling && graphics.autoLod == o.graphics.autoLod && graphics.lodBias == o.graphics.lodBias && graphics.lodBusyCopies == o.graphics.lodBusyCopies && graphics.lodFade == o.graphics.lodFade && graphics.textureStreaming == o.graphics.textureStreaming && graphics.textureDetail == o.graphics.textureDetail && graphics.textureMemoryMb == o.graphics.textureMemoryMb && graphics.virtualTexturing == o.graphics.virtualTexturing && graphics.virtualTextureMb == o.graphics.virtualTextureMb && graphics.impostors == o.graphics.impostors && graphics.shadowRays == o.graphics.shadowRays && graphics.contactShadows == o.graphics.contactShadows && graphics.shadowCacheFrames == o.graphics.shadowCacheFrames && graphics.shadowLodBias == o.graphics.shadowLodBias && graphics.probeVisibility == o.graphics.probeVisibility && graphics.instantBounce == o.graphics.instantBounce && graphics.glowLight == o.graphics.glowLight && graphics.upscaler == o.graphics.upscaler && graphics.upscaleSharpness == o.graphics.upscaleSharpness && graphics.frameGeneration == o.graphics.frameGeneration && graphics.brightness == o.graphics.brightness &&
            graphics.weatherParticles == o.graphics.weatherParticles && graphics.weatherSurfaces == o.graphics.weatherSurfaces &&
            graphics.weatherClouds == o.graphics.weatherClouds && graphics.groundMist == o.graphics.groundMist && graphics.heatHaze == o.graphics.heatHaze && graphics.waterFoam == o.graphics.waterFoam && graphics.waterShore == o.graphics.waterShore && graphics.waterFlow == o.graphics.waterFlow && graphics.waterSpray == o.graphics.waterSpray &&
            graphics.skyTwinkle == o.graphics.skyTwinkle && graphics.cloudDetail == o.graphics.cloudDetail && graphics.cloudShadows == o.graphics.cloudShadows && graphics.cloudVolume == o.graphics.cloudVolume && graphics.cloudGlow == o.graphics.cloudGlow &&
@@ -137,7 +139,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            privacy.sendCrashReports == o.privacy.sendCrashReports &&
            performance.useEverything == o.performance.useEverything && performance.workerThreads == o.performance.workerThreads &&
            performance.renderScale == o.performance.renderScale && performance.dynamicResolution == o.performance.dynamicResolution &&
-           performance.backgroundFrameRate == o.performance.backgroundFrameRate && performance.pixelBudgetMpx == o.performance.pixelBudgetMpx && custom == o.custom;
+           performance.backgroundFrameRate == o.performance.backgroundFrameRate && performance.pixelBudgetMpx == o.performance.pixelBudgetMpx && performance.maxLivePieces == o.performance.maxLivePieces && custom == o.custom;
 }
 
 std::string settingsToJson(const EngineSettings& s) {
@@ -151,7 +153,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"fullscreen", s.graphics.fullscreen}, {"exclusiveFullscreen", s.graphics.exclusiveFullscreen},
         {"windowWidth", s.graphics.windowWidth}, {"windowHeight", s.graphics.windowHeight}, {"display", s.graphics.display}, {"vsync", s.graphics.vsync},
         {"frameRateLimit", s.graphics.frameRateLimit}, {"fieldOfView", s.graphics.fieldOfView},
-        {"hairShadowDetail", s.graphics.hairShadowDetail}, {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodBusyCopies", s.graphics.lodBusyCopies}, {"lodFade", s.graphics.lodFade}, {"textureStreaming", s.graphics.textureStreaming}, {"textureDetail", s.graphics.textureDetail}, {"textureMemoryMb", s.graphics.textureMemoryMb}, {"virtualTexturing", s.graphics.virtualTexturing}, {"virtualTextureMb", s.graphics.virtualTextureMb}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"fxaa", s.graphics.fxaa}, {"cmaa", s.graphics.cmaa}, {"hashedAlpha", s.graphics.hashedAlpha}, {"liteShading", s.graphics.liteShading}, {"surfaceDecals", s.graphics.surfaceDecals}, {"lampHighlights", s.graphics.lampHighlights}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"shadowCacheFrames", s.graphics.shadowCacheFrames}, {"shadowLodBias", s.graphics.shadowLodBias}, {"probeVisibility", s.graphics.probeVisibility}, {"instantBounce", s.graphics.instantBounce}, {"glowLight", s.graphics.glowLight}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
+        {"hairShadowDetail", s.graphics.hairShadowDetail}, {"autoLod", s.graphics.autoLod}, {"lodBias", s.graphics.lodBias}, {"lodBusyCopies", s.graphics.lodBusyCopies}, {"lodFade", s.graphics.lodFade}, {"textureStreaming", s.graphics.textureStreaming}, {"textureDetail", s.graphics.textureDetail}, {"textureMemoryMb", s.graphics.textureMemoryMb}, {"virtualTexturing", s.graphics.virtualTexturing}, {"virtualTextureMb", s.graphics.virtualTextureMb}, {"impostors", s.graphics.impostors}, {"shadows", s.graphics.shadows}, {"shadowResolution", s.graphics.shadowResolution}, {"msaa", s.graphics.msaa}, {"globalIllumination", s.graphics.globalIllumination}, {"reflections", s.graphics.reflections}, {"volumetricFog", s.graphics.volumetricFog}, {"smaa", s.graphics.smaa}, {"fxaa", s.graphics.fxaa}, {"cmaa", s.graphics.cmaa}, {"hashedAlpha", s.graphics.hashedAlpha}, {"liteShading", s.graphics.liteShading}, {"surfaceDecals", s.graphics.surfaceDecals}, {"lampHighlights", s.graphics.lampHighlights}, {"leanShading", s.graphics.leanShading}, {"taa", s.graphics.taa}, {"bloom", s.graphics.bloom}, {"depthOfField", s.graphics.depthOfField}, {"motionBlur", s.graphics.motionBlur}, {"occlusionCulling", s.graphics.occlusionCulling}, {"shadowRays", s.graphics.shadowRays}, {"contactShadows", s.graphics.contactShadows}, {"shadowCacheFrames", s.graphics.shadowCacheFrames}, {"shadowLodBias", s.graphics.shadowLodBias}, {"probeVisibility", s.graphics.probeVisibility}, {"instantBounce", s.graphics.instantBounce}, {"glowLight", s.graphics.glowLight}, {"upscaler", s.graphics.upscaler}, {"upscaleSharpness", s.graphics.upscaleSharpness}, {"frameGeneration", s.graphics.frameGeneration}, {"brightness", s.graphics.brightness},
         {"weatherParticles", s.graphics.weatherParticles}, {"weatherSurfaces", s.graphics.weatherSurfaces}, {"weatherClouds", s.graphics.weatherClouds}, {"groundMist", s.graphics.groundMist}, {"heatHaze", s.graphics.heatHaze},
         {"waterFoam", s.graphics.waterFoam}, {"waterShore", s.graphics.waterShore}, {"waterFlow", s.graphics.waterFlow}, {"waterSpray", s.graphics.waterSpray},
         {"skyTwinkle", s.graphics.skyTwinkle}, {"cloudDetail", s.graphics.cloudDetail}, {"cloudShadows", s.graphics.cloudShadows}, {"cloudVolume", s.graphics.cloudVolume}, {"cloudGlow", s.graphics.cloudGlow},
@@ -185,7 +187,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["privacy"] = { {"sendCrashReports", s.privacy.sendCrashReports} };
     j["performance"] = {
         {"useEverything", s.performance.useEverything}, {"workerThreads", s.performance.workerThreads},
-        {"renderScale", s.performance.renderScale}, {"pixelBudgetMpx", s.performance.pixelBudgetMpx}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate},
+        {"renderScale", s.performance.renderScale}, {"pixelBudgetMpx", s.performance.pixelBudgetMpx}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate}, {"maxLivePieces", s.performance.maxLivePieces},
     };
     j["custom"] = s.custom;
     return j.dump(2);
@@ -206,6 +208,11 @@ const ProfileMove kProfileMoves[] = {
     { "ios", 1, "performance", "renderScale", 0.75 },     { "ios", 1, "graphics", "upscaler", "auto" },
     // Revision 3 (Kees 8 Dec 18:27: 30 fps is the least a phone should reach, not the cap): the phone's frame cap starts at 60.
     { "android", 2, "graphics", "frameRateLimit", 30 },   { "ios", 2, "graphics", "frameRateLimit", 30 },
+    // Revision 4 (G462): lean surfaces start on in the phone profiles, and in the integrated GPU one (its revision 2).
+    { "android", 3, "graphics", "leanShading", false },   { "ios", 3, "graphics", "leanShading", false },
+    { "integrated-gpu", 1, "graphics", "leanShading", false },
+    // Revision 5 (G450): the phone keeps at most 250 loose broken bits.
+    { "android", 4, "performance", "maxLivePieces", 0.0 },   { "ios", 4, "performance", "maxLivePieces", 0.0 },
 };
 
 bool sameValue(const nlohmann::json& a, const nlohmann::json& b) {
@@ -261,6 +268,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(g, "liteShading", s.graphics.liteShading);
     readIfPresent(g, "surfaceDecals", s.graphics.surfaceDecals);
     readIfPresent(g, "lampHighlights", s.graphics.lampHighlights);
+    readIfPresent(g, "leanShading", s.graphics.leanShading);
     readIfPresent(g, "taa", s.graphics.taa);
     readIfPresent(g, "bloom", s.graphics.bloom);
     readIfPresent(g, "depthOfField", s.graphics.depthOfField);
@@ -356,6 +364,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(pf, "pixelBudgetMpx", s.performance.pixelBudgetMpx);
     readIfPresent(pf, "dynamicResolution", s.performance.dynamicResolution);
     readIfPresent(pf, "backgroundFrameRate", s.performance.backgroundFrameRate);
+    readIfPresent(pf, "maxLivePieces", s.performance.maxLivePieces);
     readIfPresent(j, "custom", s.custom);
     s.sanitize();
     return s;
@@ -385,8 +394,8 @@ bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {
 }
 
 uint32_t liteShadingBits(const EngineSettings::Graphics& g) {
-    if (!g.liteShading) return 0u;
-    uint32_t bits = 0u;
+    uint32_t bits = g.leanShading ? 2048u : 0u; // lean surfaces stand on their own
+    if (!g.liteShading) return bits;
     if (g.cloudShadows <= 0.0f) bits |= 2u;
     if (!g.contactShadows && g.shadowRays == "off") bits |= 4u;
     if (!g.surfaceDecals && g.weatherSurfaces <= 0.0f) bits |= 8u;

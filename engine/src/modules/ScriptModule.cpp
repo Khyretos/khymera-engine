@@ -42,6 +42,7 @@
 #include "khy/ScriptBodySpawn.h"
 #include "khy/SphereImpostors.h"
 #include "khy/modules/GameShellModule.h"
+#include "khy/modules/SettingsModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/UiModule.h"
@@ -2480,6 +2481,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     }
     slowFrame.mark("breakables.update");
+    // G450: the settings' cap on loose broken bits (0 = the engine default).
+    if (m_rigidBreakables) {
+        static const size_t defaultDebris = m_rigidBreakables->rigid().maxDebris; // the engine default, read before the first cap
+        const EngineSettings* es = nullptr;
+        if (auto* shell = m_app->getModule<GameShellModule>()) es = &shell->engineSettings();
+        else if (auto* sm = m_app->getModule<SettingsModule>()) es = &sm->settings();
+        const size_t cap = es && es->performance.maxLivePieces > 0.0f ? size_t(es->performance.maxLivePieces) : defaultDebris;
+        m_rigidBreakables->rigid().maxDebris = cap;
+    }
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) updateWalkerLimbs(rbm->world());
     // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with
     // hit.character, hit.pos, hit.velocity, hit.speed, hit.mass, hit.energy (J), hit.breakable; and hook

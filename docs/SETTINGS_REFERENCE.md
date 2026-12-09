@@ -199,6 +199,18 @@ The most pixels the 3D view gets, in millions, whatever the screen (0.93 is 720p
 | Needs | Vulkan only |
 | Lua | `settings.set("performance.pixelBudgetMpx", 0)` |
 
+#### Loose broken pieces
+
+The most loose broken bits at once; past it the oldest bit lying still turns to dust. Progress is the same. 0 = 600. Phone: 250.
+
+| | |
+|---|---|
+| Key | `performance.maxLivePieces` |
+| Kind | number from 0 to 2000, in steps of 50 |
+| Default | `0` |
+| Needs | any computer the engine runs on |
+| Lua | `settings.set("performance.maxLivePieces", 0)` |
+
 #### Keep the frame rate
 
 Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.
@@ -462,6 +474,19 @@ The glossy shine of lamps on surfaces. Off with lite shading leaves it out of th
 | Needs | Vulkan only |
 | Takes effect | the next time the game starts |
 | Lua | `settings.set("graphics.lampHighlights", true)` |
+
+#### Lean surfaces
+
+Leaves normal maps and shine textures out of the surfaces: a few percent less GPU time, flatter detail up close. Restart.
+
+| | |
+|---|---|
+| Key | `graphics.leanShading` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.leanShading", false)` |
 
 #### Temporal smoothing (TAA)
 
