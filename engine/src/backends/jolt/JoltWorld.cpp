@@ -2382,7 +2382,10 @@ void JoltWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
 namespace {
 constexpr float kStillSpeed = 0.03f; // m/s and
 constexpr float kStillSpin = 0.1f;   // rad/s: slower than both is still
-constexpr float kLetGoSpeed = 0.15f; // m/s where it touches a held body: faster lets that one go
+constexpr float kLetGoSpeed = 0.15f; // m/s coming into a held body where it touches it: faster lets that one go
+// (only coming in: a crumb rattling or spinning on a held piece while it moves off it is no blow. Counted by its speed at
+// the touch, the spin of a few loose crumbs let ~20 held pieces a second go in the KD sledge wreck and the heap never
+// slept, G479.)
 constexpr float kFastSpeed = 1.0f;   // m/s: what moves faster lets go what it is about to reach
 constexpr float kPushedFor = 0.5f;   // s something moves into it at more than kStillSpeed: let go
 constexpr float kNear = 1.0f;        // m round it in which nothing may be awake before it becomes an ordinary sleeper
@@ -2465,7 +2468,7 @@ void JoltWorld::Impl::restStillParts(float dt) {
         std::vector<uint32_t> asleep, touchers;
         for (auto& [id, h] : held) {
             touchers.clear();
-            float fastest = 0.0f, pushing = 0.0f;
+            float pushing = 0.0f;
             FastTouch why{};
             bool deep = false;
             for (auto s = std::lower_bound(seen.begin(), seen.end(), id, [](const SeenHeld& a, uint32_t key) { return a.held < key; }); s != seen.end() && s->held == id; ++s) {
@@ -2473,9 +2476,8 @@ void JoltWorld::Impl::restStillParts(float dt) {
                 deep = deep || s->deep;
                 if (const JPH::Body* other = locks.TryGetBody(JPH::BodyID(s->other))) {
                     const JPH::Vec3 speed = other->GetPointVelocity(s->at);
-                    if (restLog && speed.Length() > fastest)
+                    if (restLog && speed.Dot(s->into) > pushing)
                         why = {speed.Length(), other->GetLinearVelocity().Length(), other->GetAngularVelocity().Length(), speed.Dot(s->into)};
-                    fastest = std::max(fastest, speed.Length());
                     pushing = std::max(pushing, speed.Dot(s->into));
                 }
             }
@@ -2498,9 +2500,10 @@ void JoltWorld::Impl::restStillParts(float dt) {
             h.pushed = pushing > kStillSpeed ? h.pushed + dt : 0.0f;
             // Something awake is pressed into it: held, it cannot give way, and the other one is squeezed against it for
             // good (one piece of 600 stayed awake for ever, and more pairs were left deeper than 2 mm).
-            if (left || deep || fastest > kLetGoSpeed || h.pushed >= kPushedFor)
-                awake.emplace_back(id, left ? kWhyLeft : deep ? kWhyDeep : fastest > kLetGoSpeed ? kWhyFast : kWhyPushed);
-            if (restLog && !left && !deep && fastest > kLetGoSpeed) fastTouches.push_back(why);
+            const bool hit = pushing > kLetGoSpeed;
+            if (left || deep || hit || h.pushed >= kPushedFor)
+                awake.emplace_back(id, left ? kWhyLeft : deep ? kWhyDeep : hit ? kWhyFast : kWhyPushed);
+            if (restLog && !left && !deep && hit) fastTouches.push_back(why);
             else if (h.alone >= kAloneFor) {
                 // An ordinary sleeper is woken by the lightest touch and wakes its neighbours in turn: with something
                 // restless near, a heap of them woke in waves (446 of 600 a second after 2 were awake). It stays held

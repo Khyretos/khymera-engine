@@ -307,6 +307,9 @@ TEST(Structure, LuaBuildsAHallThatComesDownWhenItsColumnGoes) {
     ASSERT_TRUE(vm.runString("assert(breakable.broken(hall))", "level.lua")) << err();
     ASSERT_TRUE(vm.runString("local s, t = breakable.standing(hall); assert(s < t, s .. ' of ' .. t)", "level.lua")) << err();
     EXPECT_FALSE(vm.runString("breakable.sturdiness(hall, 0)", "level.lua"));
+    // breakable.slowestHit: reads 0 (every touch counts) until set; settable live (G480).
+    ASSERT_TRUE(vm.runString("assert(breakable.slowestHit(hall) == 0); assert(breakable.slowestHit(hall, 1.5) == 1.5)", "level.lua")) << err();
+    EXPECT_FALSE(vm.runString("breakable.slowestHit(hall, -1)", "level.lua"));
     sb.release("level.lua");
     EXPECT_EQ(sb.count(), 0u);
 }

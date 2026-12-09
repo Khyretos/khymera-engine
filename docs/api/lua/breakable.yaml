@@ -377,6 +377,7 @@ functions:
     - {name: layers, type: integer, optional: true, default: "1", doc: "Collision layers for the camera's see-through: physics.layer(\"Walls\") lets it be hidden between camera and player (breakable.setLayers)"}
     - {name: arm, type: number, optional: true, default: "1", doc: "Seconds before it can break"}
     - {name: sturdiness, type: number, optional: true, default: "1", doc: "x every material's weight limits"}
+    - {name: slowestHit, type: number, optional: true, default: "0", doc: "m/s; slower touches (settling rubble) break nothing"}
     - {name: grip, type: number, optional: true, default: "1.5", doc: "x the strength where two materials meet (stone on steel)"}
     - {name: cell, type: number, optional: true, default: "0.1", doc: "Voxel size the boxes are cut at, metres (0.03..0.5)"}
     - {name: exact, type: boolean, optional: true, default: "false", doc: "Pieces cut along the Voronoi planes (flat crack faces); wood's pieces come out long along its grain"}
@@ -410,6 +411,16 @@ functions:
   - {name: x, type: number, doc: "Above 0"}
   returns: []
   errors: ["not a breakable made by a script", "x not above 0"]
+  stability: experimental
+- name: slowestHit
+  tip: Settling rubble no longer wears a structure down.
+  doc: Touches slower than this many m/s break nothing, however heavy the piece; only real hits do. 0 lets every touch count. Without a speed it only reads the value.
+  params:
+  - {name: id, type: Handle, doc: "From breakable.structure"}
+  - {name: mps, type: number, optional: true, doc: "0 or more (at most 50)"}
+  returns:
+  - {name: mps, type: number, doc: "The value now in effect"}
+  errors: ["not a breakable made by a script", "mps below 0"]
   stability: experimental
 - name: standing
   tip: How much of a structure still stands, in m^3, and how much it was made with.

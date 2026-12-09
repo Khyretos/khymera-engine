@@ -232,6 +232,12 @@ function breakable.setLayers(id, layers) end
 ---@return integer n How many bodies it stopped
 function breakable.sleep(id) end
 
+--- Touches slower than this many m/s break nothing, however heavy the piece; only real hits do. 0 lets every touch count. Without a speed it only reads the value.
+---@param id Handle From breakable.structure
+---@param mps? number 0 or more (at most 50)
+---@return number mps The value now in effect
+function breakable.slowestHit(id, mps) end
+
 --- The volume of its pieces that are still there and held up (in a static body joined to an anchor; loose pieces
 --- lying still don't count), and the volume of the pieces it was made with. standing / total is how much of a base
 --- or a wall still stands (Chaos Buddies: who has the most of their base left).
@@ -252,7 +258,7 @@ function breakable.stress(id) end
 --- falls. Stone next to steel holds on harder (grip), so a wall blown out of its frame leaves stone
 --- stuck to it. The standing part is fixed in the world. Rigid kind only (games without FEMFX), and
 --- local: not sent to other players yet (docs/BREAKABLES.md "Weight and supports").
----@param opts {pos?: Vec, parts: table, model?: ModelId, ground?: boolean, layers?: integer, arm?: number, sturdiness?: number, grip?: number, cell?: number, exact?: boolean, bend?: boolean, fracture?: boolean} The structure
+---@param opts {pos?: Vec, parts: table, model?: ModelId, ground?: boolean, layers?: integer, arm?: number, sturdiness?: number, slowestHit?: number, grip?: number, cell?: number, exact?: boolean, bend?: boolean, fracture?: boolean} The structure
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the physics world is full
 function breakable.structure(opts) end

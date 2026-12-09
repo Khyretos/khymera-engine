@@ -970,7 +970,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         else lua_pushinteger(L, lua_Integer(part) + 1);
         return 1;
     });
-    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed, grain, rotation | right + up, joins, joinArea}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5,
+    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed, grain, rotation | right + up, joins, joinArea}...}, ground = true, arm = 1, sturdiness = 1, slowestHit = 0, grip = 1.5,
     //                    fracture = false, smallest = 0.04, growth = 0.45} -> id
     vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -1117,6 +1117,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         ro.anchorBottom = ScriptVM::fieldBool(L, 1, "ground", true) ? 0.05f : -1.0f;
         ro.armAfterSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 1.0f), 0.0f, 600.0f);
         ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);
+        // slowestHit: m/s; slower touches (settling rubble) break nothing (Options::minHitSpeed)
+        ro.minHitSpeed = std::clamp(ScriptVM::fieldNumber(L, 1, "slowestHit", 0.0f), 0.0f, 50.0f);
         ro.mixedGrip = std::clamp(ScriptVM::fieldNumber(L, 1, "grip", 1.5f), 0.1f, 100.0f);
         std::vector<glm::vec3> colors;
         // A structure made only of glass (shatters, smooth: lookOf) draws see-through like a glass box (KD's double
@@ -1175,6 +1177,17 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         if (!(x > 0.0f)) return luaL_error(L, "breakable.sturdiness: must be above 0");
         m_rigid.setStrengthScale(id, std::min(x, 1000.0f));
         return 0;
+    });
+    // breakable.slowestHit(id [, mps]) -> mps: touches slower than this break nothing (settling rubble); 0 = all count
+    vm.registerFunction("breakable", "slowestHit", [this, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1, "breakable.slowestHit").id;
+        if (!lua_isnoneornil(L, 2)) {
+            const float v = float(luaL_checknumber(L, 2));
+            if (!(v >= 0.0f)) return luaL_error(L, "breakable.slowestHit: must be 0 or more");
+            m_rigid.setMinHitSpeed(id, std::min(v, 50.0f));
+        }
+        lua_pushnumber(L, double(m_rigid.minHitSpeed(id)));
+        return 1;
     });
     // breakable.stress(id) -> how close its worst joint is to giving under weight (1 = gives)
     vm.registerFunction("breakable", "stress", [this, owned](lua_State* L) {

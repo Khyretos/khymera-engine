@@ -219,6 +219,32 @@ TEST(RigidBreakables, AWallStandsUntilABallBreaksIt) {
     (void)shot;
 }
 
+// Options::minHitSpeed (G480, CB "real hits only"): a heavy thing leaning into a wall slowly, as settling rubble does,
+// breaks nothing once the wall asks for a faster hit; without it the same slow push wears the wall; a real hit still breaks.
+TEST(RigidBreakables, ASlowHeavyTouchBreaksNothingWhenTheWallAsksForARealHit) {
+    size_t broken[3] = {0, 0, 0};
+    for (int k = 0; k < 3; ++k) {
+        khy::RigidWorld w(single());
+        ground(w);
+        khy::RigidBreakables br(w);
+        khy::RigidBreakables::Options o;
+        o.density = 2000.0f;
+        o.strength = 60.0f;
+        o.radius = 0.4f;
+        o.minHitSpeed = k == 0 ? 0.0f : 1.5f;
+        const auto wall = br.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
+        run(w, br, 120);
+        if (k < 2) ball(w, glm::vec3(0.1f, 0.9f, 0.45f), glm::vec3(0.0f, 0.0f, -1.0f), 400.0f); // slow and heavy
+        else ball(w, glm::vec3(0.1f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -20.0f), 8.0f);       // a real hit
+        run(w, br, 90);
+        broken[k] = br.fracture(wall)->brokenCount();
+        EXPECT_FLOAT_EQ(br.minHitSpeed(wall), o.minHitSpeed);
+    }
+    EXPECT_GT(broken[0], 0u);
+    EXPECT_EQ(broken[1], 0u);
+    EXPECT_GT(broken[2], 0u);
+}
+
 TEST(RigidBreakables, DebrisKnocksThingsOverAndBreaksAgain) {
     khy::RigidWorld w(single());
     ground(w);

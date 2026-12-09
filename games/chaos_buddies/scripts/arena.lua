@@ -328,6 +328,14 @@ end
 -- at 0.45 m a piece on its side was taller than that, so walking into it was a vault
 -- (it looked like a jump). At 0.3 m you step over a piece instead (2026-11-28).
 local CHUNK = { panel = 0.3, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, footing = 0, wire = 1.0 }
+-- The slowest touch that wears a base down: slower ones (rubble still settling against a wall) break nothing, only real
+-- hits do (Kees 2026-12-09 "real hits only", G480: with every touch over 0.5 m/s counting, settling rubble ground the
+-- walls down and one smash ended anywhere between 7% and 48%). Inspector > Game settings > Arena.
+local function slowestHit()
+  return tune.number("arena.slowestHit", 1.5, 0, 5, "Walls: slowest hit that damages (m/s)",
+                     "Touches slower than this break nothing (rubble settling against a wall); only real hits do. 0 = every touch counts.")
+end
+local built = {} -- the structures build() made, for slowestHit changed in the Inspector
 local function build(centre, parts)
   local list = {}
   for _, p in ipairs(parts) do
@@ -340,8 +348,20 @@ local function build(centre, parts)
   -- sturdiness: x the materials' WEIGHT limits only (hits and blasts break it as before). At 1 the blue
   -- house's frame was over its limit (stress 19) and fell in by itself a few seconds into every match;
   -- the red one sat at 0.98. At 4 both stand with room to spare (2026-12: "bases can't just be destroyed").
-  return assert(breakable.structure { pos = centre, parts = list, ground = false, layers = WALLS, sturdiness = 4 })
+  local id = assert(breakable.structure { pos = centre, parts = list, ground = false, layers = WALLS, sturdiness = 4,
+                                          slowestHit = slowestHit() })
+  built[#built + 1] = id
+  return id
 end
+local shownHit, hitCheck = nil, 0
+hook.Add("Think", "cb.arena.slowestHit", function()
+  if khy.time() < hitCheck then return end
+  hitCheck = khy.time() + 1
+  local v = slowestHit()
+  if v == shownHit then return end
+  shownHit = v
+  for _, id in ipairs(built) do pcall(breakable.slowestHit, id, v) end
+end)
 
 local function middleOf(list)
   local lo, hi

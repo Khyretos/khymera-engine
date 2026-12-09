@@ -901,6 +901,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 (m_owner.at(other) == ownId || (m_objects.count(m_owner.at(other)) && m_objects.at(m_owner.at(other)).from == ownId)) &&
                 std::any_of(m_bursting.begin(), m_bursting.end(), [other](const Bursting& u) { return u.body == other; }))
                 continue;
+            if (c.speed < o.options.minHitSpeed) continue; // settling, not a hit (Options::minHitSpeed)
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
             // The impulse it took: approach speed times the reduced mass (static = immovable;
@@ -2339,6 +2340,16 @@ std::vector<float> RigidBreakables::chunkStress(ObjectId id) const {
 const StressSolver* RigidBreakables::stress(ObjectId id) const {
     auto it = m_objects.find(id);
     return it == m_objects.end() || !it->second.options.structural ? nullptr : &it->second.stress;
+}
+
+void RigidBreakables::setMinHitSpeed(ObjectId object, float metresPerSecond) {
+    auto it = m_objects.find(object);
+    if (it != m_objects.end()) it->second.options.minHitSpeed = std::max(0.0f, metresPerSecond);
+}
+
+float RigidBreakables::minHitSpeed(ObjectId object) const {
+    auto it = m_objects.find(object);
+    return it == m_objects.end() ? 0.0f : it->second.options.minHitSpeed;
 }
 
 void RigidBreakables::setStrengthScale(ObjectId id, float scale) {

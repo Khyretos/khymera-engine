@@ -71,6 +71,9 @@ public:
         float strength = 400.0f;     // N s per m^2 of bond: see RigidFracture::setStrength
         float radius = 0.0f;         // how far a hit reaches through the bonds (full damage in its inner half); 0 = 3 x the average piece size
         float minImpulse = 1.0f;     // N s: lighter hits do nothing
+        // m/s: slower touches do nothing, however heavy (settling rubble grinding a wall is no hit; CB, Kees 2026-12-09
+        // "real hits only", G480). 0 = every reported touch counts.
+        float minHitSpeed = 0.0f;
         float armAfterSeconds = 0.5f;// settle after being placed before it can break
         float kick = 0.6f;           // share of a breaking hit by a moving body given to the pieces it struck (at most its speed)
         // Share of its approach speed a moving body keeps when what it hit
@@ -656,6 +659,9 @@ public:
     // Changes the weight limits of a structural object (a game's knob,
     // a fire weakening a beam): x its own limits. Rechecked next step.
     void setStrengthScale(ObjectId object, float scale);
+    // Options::minHitSpeed of an object made already (a game's live knob); 0 = every reported touch counts.
+    void setMinHitSpeed(ObjectId object, float metresPerSecond);
+    float minHitSpeed(ObjectId object) const; // its Options::minHitSpeed now (m/s)
     size_t stressBreaksLastStep() const { return m_stressBreaks; } // bonds that gave under weight
     // When the rubble is put to sleep, loose bodies that are not ours but lie on it (a plank, a barrel) and are as
     // slow sleep with it; left awake they creep on the spot and wake the whole heap again on the next step.
