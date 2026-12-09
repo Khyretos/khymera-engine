@@ -81,7 +81,9 @@ constexpr const char* kUal2InPlaceClips[] = { "WallRun_L_Loop", "WallRun_R_Loop"
                                               // Task 175: the sword swings (Sword_Regular_A/B/C, Sword_Heavy_*), played by strike().
                                               "Sword_",
                                               // Task 122g: the walk demo's stone, thrown overarm by strike().
-                                              "OverhandThrow" };
+                                              "OverhandThrow",
+                                              // Kees 9 Dec: the slide (Start/Loop/Exit) and the CB weapon pick lists (weapon_clip.*)
+                                              "Slide_", "Melee_", "TreeChopping_Loop", "Mining_Loop" };
 // Task 175: the clips strike() can play from the other side: a mirrored copy of each is made at load.
 constexpr const char* kStrikeClips[] = { "Sword_", "Punch_", "Spell_Simple_Shoot", "Bow_", "OverhandThrow" };
 

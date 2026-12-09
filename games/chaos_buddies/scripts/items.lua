@@ -1190,9 +1190,13 @@ local WEAPON_CLIPS = {
     { "Throw", "OverhandThrow", "Sword_Regular_A", "Sword_Light_B", "Melee_Hook", "Punch_Cross" } },
   { "star", "Melee_Hook", "Punch_Cross", "Morning star hit",
     { "Melee_Hook", "Sword_Regular_A", "Sword_Regular_B", "Sword_Light_A", "Sword_Light_C", "Sword_Heavy_B", "Punch_Cross" } },
-  { "gun", "OverhandThrow", "Punch_Cross", "Gun kick (pistol/smg/shotgun)",
-    { "OverhandThrow", "Pistol_Shoot", "Spell_Simple_Shoot", "Punch_Cross" } },
-  { "throw", "Throw", "Punch_Cross", "Grenade / item throw",
+  { "pistol", "Pistol_Shoot", "Punch_Cross", "Pistol shot (Kees 9 Dec 20:19: Pistol_Shoot)",
+    { "Pistol_Shoot", "OverhandThrow", "Spell_Simple_Shoot", "Punch_Cross" } },
+  { "gun", "none", "none", "SMG / shotgun shot (none: the held aim only)",
+    { "none", "Pistol_Shoot", "Spell_Simple_Shoot" } },
+  { "grenade", "OverhandThrow", "Punch_Cross", "Grenade throw",
+    { "OverhandThrow", "Throw", "Spell_Simple_Shoot", "Punch_Cross" } },
+  { "throw", "Throw", "Punch_Cross", "C4 / item lob",
     { "Throw", "OverhandThrow", "Spell_Simple_Shoot", "Punch_Cross" } },
   { "place", "Interact", "Punch_Jab", "C4 place / detonate",
     { "Interact", "PickUp_Table", "Fixing_Kneeling", "Punch_Jab" } },
@@ -1281,12 +1285,16 @@ local function spread(dir, deg)
   local a = math.random() * 2 * math.pi
   return (dir + side * (math.cos(a) * r) + up * (math.sin(a) * r)):normalized()
 end
-local function gun(person, it)
+local function gun(person, it, clipKey)
   local from, aim = person.eye()
   local start = from + aim * 1.0
   local muzzle = person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0)
   if fx then fx.play("muzzle_flash", muzzle, { normal = aim, scale = it.flash or 1 }) end
   gunSound(it.sound, muzzle, it.pitch, it.volume)
+  local clips = clipsFor(clipKey or "gun")
+  if clips[1] ~= "none" and person.strike then
+    person.strike(clips, { rate = 1.0, face = Vec(aim.x, 0, aim.z) })
+  end
   -- the kick (data/impact.json): a shotgun's pellets shake and streak the view, a handgun only ticks it
   if (it.recoil or 0) > 0 then
     shared.cb.impact((it.pellets or 1) > 1 and "cb_shotgun" or "cb_bullet", muzzle, aim * -1, math.min(1, it.recoil * 5), person.id)
@@ -1305,7 +1313,7 @@ local function gun(person, it)
   end
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
-use.pistol = gun
+use.pistol = function(person, it) return gun(person, it, "pistol") end
 use.smg = gun
 use.shotgun = gun
 -- The impact grenade (Kees 2026-11-23, D41): it goes off where it first
@@ -1314,7 +1322,7 @@ local throwCharge = {} -- person id -> the charge 0..1 of the throw being let go
 use.grenade = function(person, it)
   local _, dir = person.eye()
   local at = shared.cb.throwFrom and shared.cb.throwFrom(person) or (person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6)
-  person.strike(clipsFor("gun"), { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
+  person.strike(clipsFor("grenade"), { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
   if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = at, volume = 0.6 }) end -- the throw's whoosh
   local k = throwCharge[person.id]
   local v = (k and shared.cb.throwVel) and shared.cb.throwVel(person, k) or (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed
