@@ -152,6 +152,18 @@ hook.Add("Init", "scenery.sky", function()
   -- A phone (touch) keeps the device profile's flat clouds and no cloud shadows: the volumetric clouds were 14.9 ms of
   -- the Xiaomi's frame (7 Dec capture). The engine default is already 1 (full 3D clouds) everywhere else.
   local phone = input and input.style and input.style() == "touch"
+  -- G505: with the flat cloud layer (a phone, or Settings > cloud volume 0, the Phone-like preset) the "clear" weather's 5% cloud cover shows
+  -- almost no clouds, so the see-through window in the field wall was a flat pale square. A clear sky with 40% flat clouds instead
+  -- (the volumetric ones read about the same); nothing else of "clear" changes.
+  local flatClouds = phone
+  if not flatClouds and settings and settings.get then
+    local okS, vol = pcall(settings.get, "graphics.cloudVolume")
+    flatClouds = okS and (tonumber(vol) or 1) <= 0.01
+  end
+  if flatClouds and weather and weather.define and weather.set then
+    weather.define({ name = "clear_flat_clouds", clouds = 0.4, wind = 2, gust = 0.2, temperature = 18, sunlight = 1.0, ambient = 1.0, saturation = 1.0 })
+    weather.set("clear_flat_clouds", 0)
+  end
   if not phone then
     if sky and sky.cloudVolume then sky.cloudVolume(1) end
     -- soft cloud shadows: at full strength one cloud over the small arena made the whole field dark
