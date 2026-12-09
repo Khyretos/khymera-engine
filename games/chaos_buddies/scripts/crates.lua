@@ -173,7 +173,9 @@ local function showAt(c, centre, yaw)
 end
 shared.cb.showCarried = showAt
 
+local settleGone -- (settleAbove, below: a crate gone from under others lets them fall)
 local function remove(c)
+  if c.state == "rest" and settleGone then settleGone(c.pos) end
   if c.body then physics.remove(c.body) end
   if c.inst then models.remove(c.inst); c.inst = nil end -- (nil: the highlight must not tint a removed model)
   if c.chute then models.remove(c.chute) end
@@ -312,9 +314,17 @@ local function step(c, dt)
     local probe = math.abs(c.vel.y * dt) + HALF + 0.02
     local hit = physics.raycast(from, Vec(0, -1, 0), probe)
     if hit then
+      local fallSpeed = -c.vel.y
       c.pos = Vec(to.x, hit.pos.y + HALF + 0.001, to.z)
       c.vel = Vec(0, 0, 0)
       c.state = "rest"
+      -- a chunky thunk as it lands (Kees 9 Dec 20:03: "I need a thunk sound when the crates drop")
+      if fallSpeed > 1.5 and audio then
+        local k = math.min(1, (fallSpeed - 1.5) / 6)
+        if not (audio.event and audio.event("cb.crate.land", { pos = c.pos, volume = 0.5 + 0.5 * k, pitch = 0.9 + 0.2 * math.random() })) then
+          audio.impact(c.pos, "Wood", 0.4 + 0.6 * k)
+        end
+      end
       if c.chute then models.remove(c.chute); c.chute = nil end
       place(c)
       return
@@ -357,8 +367,12 @@ local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 202
   -- without being on a pad ... random ... the higher tier crates ... a higher value"): half the time health, half ammo
   LOOSE_HP = 2, -- a loose crate's strength (a tap slap 2, a charged one 8, a hammer 15, a handgun shot 12)
   HEALTH_CHANCE = 0.5, -- the rest is ammo
-  HEAL_REGULAR = 20, HEAL_RARE = 35, HEAL_EPIC = 50, HEAL_LEGENDARY = 100,
-  AMMO_REGULAR = 0.5, AMMO_RARE = 0.75, AMMO_EPIC = 1.0, AMMO_LEGENDARY = 1.0, -- share of a magazine (epic and up: every gun)
+  -- loot luck (Kees 9 Dec 20:03: "the drops can be lucky from normal to lucky"): normal, good, lucky
+  LUCK_GOOD = 0.3, LUCK_LUCKY = 0.1,       -- chances of a regular crate's loot (the rest normal); rare: good at least, epic up: lucky
+  HEAL_NORMAL = 0.10, HEAL_GOOD = 0.25, HEAL_LUCKY = 0.50, -- share of full health
+  AMMO_NORMAL = 3,                          -- bullets
+  AMMO_GOOD = 0.5, AMMO_LUCKY = 1.0,        -- share of a magazine (half a clip, a full clip)
+  PLUS_S = 1.2,                             -- s the "+N" floats over your head
   LOOT_REACH = 1.2, -- m: walk this near to take it
   LOOT_S = 30, -- s it lies there before it goes
 }, "Crates")
@@ -390,6 +404,12 @@ stack = function(team, c)
   c.state, c.team, c.zone = "stack", team, nil
   list[#list + 1] = c
   settle(team)
+  -- a satisfying snap as it goes onto the pad (Kees 9 Dec 20:03: "some kind of a thunky snap effect")
+  if audio and not following() then
+    if not (audio.event and audio.event("cb.crate.snap", { pos = c.pos, volume = 0.9 })) then audio.impact(c.pos, "Wood", 0.9) end
+    shared.cb.sfx("wall_knock", c.pos, 0.5, "Wood")
+  end
+  if fx then fx.play("dust", c.pos - Vec(0, HALF, 0), { scale = 0.5 }) end
   return true
 end
 
@@ -460,7 +480,25 @@ shared.cb.cratesNear = function(pos, r)
   return list
 end
 
+-- Crates resting on `c` fall once it is gone (Kees 9 Dec 20:03: "when I pick a crate from under a crate ... the top
+-- crate keeps floating ... they need to be controlled by gravity"): each one over its footprint, higher up, drops (and
+-- whatever rests on that one in turn, as it lands).
+local function settleAbove(at)
+  for o in pairs(crates) do
+    if o.state == "rest" then
+      local off = o.pos - at
+      if off.y > HEIGHT * 0.5 and off.y < HEIGHT * 2.5 and math.abs(off.x) < SIZE * 0.95 and math.abs(off.z) < SIZE * 0.95 then
+        o.state, o.vel = "fly", Vec(0, 0, 0)
+        place(o)
+      end
+    end
+  end
+end
+shared.cb.settleAbove = settleAbove
+settleGone = settleAbove
+
 shared.cb.grab = function(c, who)
+  if c.state == "rest" then settleAbove(c.pos) end
   if c.state == "stack" then unstack(c) end
   if c.chute then models.remove(c.chute); c.chute = nil end
   c.state, c.carrier, c.zone = "carried", who, nil
@@ -795,7 +833,12 @@ hook.Add("Think", "cb.crates.carry", function()
       useK = t >= tap and math.min(1, (t - tap) / K.THROW_CHARGE_S) or nil
       -- let go of the trigger: thrown that hard (a tap puts it down). The log lines say what happened (Kees 9 Dec PC:
       -- "R2 just keeps charging and never lets go")
-      if not person.held("fire") then
+      -- (Kees 9 Dec 20:03, build 8d13093f9: "it constantly keeps holding ... it never releases"): a charge never waits
+      -- for ever: 2 s past the full charge it throws by itself, and the log says the trigger still read as held
+      local stuck = t > tap + K.THROW_CHARGE_S + 2
+      if stuck then print(string.format("crates: %s use still held after %.1f s: thrown (fire held %s, slap held %s)", person.id, t,
+                                        tostring(person.held("fire")), tostring(person.held("cb_slap")))) end
+      if stuck or not person.held("fire") then
         st.useAt = nil
         print(string.format("crates: %s use let go after %.2f s: %s", person.id, t, useK and string.format("throw k %.2f", useK) or "put down"))
         letGo(person, useK and throwVelocity(person, nil, useK) or nil)
@@ -940,14 +983,23 @@ local loot = {} -- {kind = "health" | "ammo", amount, all, pos, inst, until}
 -- floating pickups like the item ones (Kees 2026-12-09): a heart for health, bullets for ammo (Synty Prototype icons)
 local LOOT_LOOK = { health = { model = "POLYGON_Prototype/SM_Icon_Heart_01", scale = 0.9, glow = Vec(0.9, 0.1, 0.1), colour = Vec(0.9, 0.1, 0.14), lift = 0.6 },
                     ammo = { model = "POLYGON_Prototype/SM_Icon_Ammo_01", scale = 0.9, glow = Vec(0.8, 0.6, 0.1), colour = Vec(0.95, 0.78, 0.2), lift = 0.6 } }
+local function luckOf(tier)
+  if tier == "epic" or tier == "legendary" then return "lucky" end
+  local r = math.random()
+  if r < K.LUCK_LUCKY then return "lucky" end
+  if tier == "rare" or r < K.LUCK_LUCKY + K.LUCK_GOOD then return "good" end
+  return "normal"
+end
 local function dropLoot(c)
   local tier = c.tier or "regular"
   local up = tier:sub(1, 1):upper() .. tier:sub(2):lower()
-  local l = { pos = c.pos, untilAt = khy.time() + K.LOOT_S }
+  local l = { pos = c.pos, untilAt = khy.time() + K.LOOT_S, luck = luckOf(tier) }
   if math.random() < K.HEALTH_CHANCE then
-    l.kind, l.amount = "health", K["HEAL_" .. tier:upper()] or K.HEAL_REGULAR
+    local full = shared.cb.healthFull and shared.cb.healthFull() or 100
+    l.kind, l.amount = "health", math.max(1, math.floor(full * (K["HEAL_" .. l.luck:upper()] or K.HEAL_NORMAL) + 0.5))
   else
-    l.kind, l.amount = "ammo", K["AMMO_" .. tier:upper()] or K.AMMO_REGULAR
+    l.kind = "ammo"
+    if l.luck == "normal" then l.rounds = math.floor(K.AMMO_NORMAL) else l.amount = K["AMMO_" .. l.luck:upper()] or K.AMMO_GOOD end
     l.all = tier == "epic" or tier == "legendary"
   end
   local look = LOOT_LOOK[l.kind]
@@ -960,22 +1012,48 @@ local function dropLoot(c)
     pcall(models.glow, l.inst, "", look.glow)
   end
   loot[#loot + 1] = l
-  print(string.format("crates: a loose %s crate broke: %s %s", up, l.kind, tostring(l.amount)))
+  print(string.format("crates: a loose %s crate broke: %s %s (%s)", up, l.kind, tostring(l.amount or l.rounds), l.luck))
+end
+-- "+N" floating up over the head a moment (Kees 9 Dec 20:03: "a plus sign with the amount of bullets you got ... and the
+-- amount of health you got ... floating above you")
+local function plusOver(person, text, what)
+  if not (sign and sign.add) then return end
+  local id = sign.add { pos = person.pos() + Vec(0, 2.0, 0), title = text, text = what or "", reach = 30 }
+  if not id then return end
+  local t0 = khy.time()
+  local name = "cb.crates.plus." .. id
+  hook.Add("Think", name, function()
+    local u = (khy.time() - t0) / math.max(0.2, K.PLUS_S)
+    if u >= 1 or not person.pos then
+      pcall(sign.remove, id)
+      hook.Remove("Think", name)
+      return
+    end
+    pcall(sign.move, id, person.pos() + Vec(0, 2.0 + 0.6 * u, 0))
+  end)
+end
+-- can this person use it (Kees 9 Dec 20:03: "If you have no weapon, you have no reason to take the ammo ... full health,
+-- there's no reason for you to take the health"): else it stays lying for someone who can
+local function wants(l, person)
+  if l.kind == "health" then
+    return shared.cb.heal ~= nil and shared.cb.health(person.id) < (shared.cb.healthFull and shared.cb.healthFull() or 100)
+  end
+  return shared.cb.needsAmmo ~= nil and shared.cb.needsAmmo(person.id)
 end
 local function takeLoot(l, i, person)
-  local ok
-  if l.kind == "health" then ok = shared.cb.heal and (shared.cb.health(person.id) < (shared.cb.healthFull and shared.cb.healthFull() or 100))
-    and shared.cb.heal(person.id, l.amount) > 0
-  else ok = shared.cb.addAmmo and shared.cb.addAmmo(person.id, l.amount, l.all) end
-  -- taken the moment you touch it, with a reward sound (Kees 9 Dec: "it's too hollow and it should disappear immediately");
-  -- at full health or with no gun short of rounds it is still used up
+  local added = 0
+  if l.kind == "health" then added = shared.cb.heal(person.id, l.amount) or 0
+  else added = select(2, shared.cb.addAmmo(person.id, l.amount or 0, l.all, l.rounds)) or 0 end
+  -- taken the moment you touch it, with a reward sound (Kees 9 Dec: "it's too hollow and it should disappear immediately")
   if l.inst then models.remove(l.inst) end
   table.remove(loot, i)
-  if audio and audio.event then pcall(audio.event, "cb.pickup.reward", { pos = l.pos, volume = 1.0, pitch = l.kind == "health" and 1.15 or 1.0 }) end
+  if audio and audio.event then
+    pcall(audio.event, "cb.pickup.reward", { pos = l.pos, volume = 1.0, pitch = (l.kind == "health" and 1.15 or 1.0) * (l.luck == "lucky" and 1.12 or 1) })
+  end
   shared.cb.sfx("hit_confirm", l.pos, 0.6)
+  plusOver(person, string.format("+%d", math.floor(added + 0.5)), l.kind == "health" and "health" or "ammo")
   if shared.cb.feed and person.id == "p1" then
-    shared.cb.feed(not ok and (l.kind == "health" and "Already at full health" or "No gun needs ammo")
-      or (l.kind == "health" and string.format("+%d health", l.amount) or "Ammo"))
+    shared.cb.feed(l.kind == "health" and string.format("+%d health", added) or string.format("+%d ammo", added))
   end
 end
 hook.Add("Think", "cb.crates.loot", function()
@@ -988,7 +1066,13 @@ hook.Add("Think", "cb.crates.loot", function()
     else
       if l.inst then local sc = l.look.scale; models.move(l.inst, l.pos + Vec(0, l.look.lift + 0.1 * math.sin(now * 3), 0), (now * 90) % 360, Vec(sc, sc, sc)) end
       shared.cb.each(function(person)
-        if loot[i] == l and person.playing() and (person.pos() + Vec(0, 0.5, 0) - l.pos):length() < K.LOOT_REACH then takeLoot(l, i, person) end
+        if loot[i] == l and person.playing() and (person.pos() + Vec(0, 0.5, 0) - l.pos):length() < K.LOOT_REACH then
+          if wants(l, person) then takeLoot(l, i, person)
+          elseif shared.cb.feed and person.id == "p1" and now >= (l.toldAt or 0) then
+            l.toldAt = now + 4
+            shared.cb.feed(l.kind == "health" and "Already at full health" or "No gun needs ammo")
+          end
+        end
       end)
     end
   end

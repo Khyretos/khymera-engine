@@ -11,7 +11,7 @@
     "structure": 0,
     "throw": "charge",
     "charge": {
-      "max_s": 1.2,
+      "max_s": 0.8,
       "wind_back": 0.9,
       "twist_deg": 35,
       "sweet": [

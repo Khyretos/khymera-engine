@@ -10,8 +10,10 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the 
 shared.cb = shared.cb or {}
 local N = 90          -- dots on the ring (40 left gaps between them; 90 at this radius still overlap into one ring)
 local K = tune.table("slap_ring", { -- Inspector > Game settings > Slap ring (Kees 2026-12-06 editor-first)
-  R = 22, -- its radius, dp (was 34: Kees 2026-12-09 "the charging circle is also too big")
-  DOT = 5, -- a dot's size, dp (was 7)
+  -- (Kees 9 Dec 20:05 again "too big ... just around the crosshair ... like creative destruction"): tight round the
+  -- crosshair. New names, so a radius saved in the editor before (R 34/22) no longer wins.
+  RADIUS = 14, -- its radius, dp (was 34, then 22)
+  DOT_DP = 3,  -- a dot's size, dp (was 7, then 5)
 }, "Slap ring")
 
 local parts = {}
@@ -19,7 +21,7 @@ for n = 1, 2 do
   parts[#parts + 1] = string.format('<div class="ring" id="ring%d">', n)
   for i = 0, N - 1 do
     local a = (i + 0.5) / N * 2 * math.pi -- clockwise from the top
-    local x, y = math.sin(a) * K.R - K.DOT / 2, -math.cos(a) * K.R - K.DOT / 2
+    local x, y = math.sin(a) * K.RADIUS - K.DOT_DP / 2, -math.cos(a) * K.RADIUS - K.DOT_DP / 2
     parts[#parts + 1] = string.format('<div class="dot" id="d%d_%d" style="left: %.1fdp; top: %.1fdp;"></div>', n, i, x, y)
   end
   parts[#parts + 1] = "</div>"
@@ -31,7 +33,7 @@ local doc = ui.open([[
   body { width: 100%; height: 100%; }
   div { display: block; }
   .ring { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-  .dot { position: absolute; width: ]] .. K.DOT .. [[dp; height: ]] .. K.DOT .. [[dp; border-radius: ]] .. (K.DOT / 2) .. [[dp;
+  .dot { position: absolute; width: ]] .. K.DOT_DP .. [[dp; height: ]] .. K.DOT_DP .. [[dp; border-radius: ]] .. (K.DOT_DP / 2) .. [[dp;
          background-color: #00000055; }
 </style></head>
 <body>]] .. table.concat(parts) .. [[</body>

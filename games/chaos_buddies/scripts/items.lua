@@ -171,7 +171,7 @@ local menu = ui.open([[
          color: #1b1b1b; background-color: #f4c430; }
   .btn:hover { background-color: #ffe07a; }
   .btn img { height: 30dp; width: auto; vertical-align: middle; margin-right: 6dp; }
-  .pad { clear: both; font-weight: bold; font-size: 19dp; color: #1b1b1b; background-color: #f4c430; padding: 2dp 10dp; display: inline-block; }
+  .pad { clear: both; font-family: Black Ops One; font-size: 19dp; color: #1b1b1b; background-color: #f4c430; padding: 2dp 10dp; display: inline-block; }
   .how { font-size: 15dp; color: #d0d0d0; margin: 6dp 0 10dp 0; }
   .cards { display: block; overflow: hidden; }
   .card { float: left; box-sizing: border-box; width: 49.25%; height: 90dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 7dp 0;
@@ -203,8 +203,10 @@ local menu = ui.open([[
   .card:hover { background-color: #3a3a3a; }
   .card.sel, .card.sel:hover { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; }
   .card.sel .key, .card.sel .cls, .card.sel .about, .card.sel .cost { color: #1b1b1b; }
-  .info { display: none; font-weight: bold; }
-  .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin: 2dp 0 4dp 0; }
+  /* (Kees 9 Dec 20:03 "when I pressed buy ... the font changed": the buy notice asked for a bold Noto Sans, which is not
+     loaded, so another face stood in) the notice and the info line in the shop's own face, no bold */
+  .info { display: none; font-family: Black Ops One; }
+  .got { font-size: 18dp; color: #9be59b; font-family: Black Ops One; min-height: 24dp; margin: 2dp 0 4dp 0; }
   .got.bad { color: #e08a7a; }
   /* a phone held upright: the sheet takes the width, starts under the FPS box and stops above the stick and the buttons;
      the picture shrinks and the words flow round it, so names, what it does and the price all show (n126: cut off). The
@@ -477,7 +479,7 @@ local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-
   -- hitting it with the sweet spot is 2.5 times"): hold use past the tap (shared.cb.tapS) and the ring fills over
   -- HAMMER_CHARGE_S; let go and the swing hits 1x..HAMMER_FULL x as hard. Let go with the ring in its last HAMMER_SWEET
   -- share (before it has been full for HAMMER_OVER_S) for HAMMER_SWEET_X. A tap is the plain 1x swing.
-  HAMMER_CHARGE_S = 1.0,
+  HAMMER_CHARGE_S = 0.7, -- (was 1.0: Kees 9 Dec 20:05 "it takes too long for it to charge")
   HAMMER_FULL = 2.0,
   HAMMER_SWEET = 0.85, -- the sweet spot starts at this share of the charge
   HAMMER_OVER_S = 0.25,
@@ -1138,6 +1140,29 @@ local function sledgeLands(person, it, at, wall, dir, x)
     local strong = setmetatable({ blast_impulse = (it.blast_impulse or 5e5) * x, blast_push = (it.blast_push or 2.5) * x,
       person = (it.person or 15) * x, charged = x }, { __index = it })
     it = strong
+  end
+  -- what the head hits sounds like it (Kees 9 Dec 20:05: "the wall should sound like ... metal hitting concrete ... a
+  -- character ... like hitting plastic or wood"): a layer for the surface over the blow's own thump
+  local k = math.min(1, 0.55 * x)
+  local spot = (wall and wall.pos) or (at and at.pos)
+  if spot and audio then
+    local body = false
+    for id, other in pairs(shared.cb.people or {}) do
+      if id ~= person.id and other.pos then
+        local f = other.pos()
+        if (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
+      end
+    end
+    if body then
+      if not (audio.event and audio.event("cb.hammer.body", { pos = spot, volume = 0.6 + 0.4 * k })) then
+        audio.impact(spot, "Plastic", k); audio.impact(spot, "Wood", 0.6 * k)
+      end
+    elseif wall or hammeredNear(spot) then
+      if not (audio.event and audio.event("cb.hammer.concrete", { pos = spot, volume = 0.6 + 0.4 * k })) then audio.impact(spot, "Stone", k) end
+      audio.impact(spot, "Metal", 0.45 * k) -- the steel head's ring on it
+    else
+      audio.impact(spot, "Dirt", k)
+    end
   end
   if wall then
     hammerWall(wall.pos, wall.normal, it, person.id, dir)
@@ -2058,20 +2083,36 @@ end
 
 -- Ammo (a crate's drop, crates.lua): fills share (0..1) of a magazine into each gun in the bag that is not full.
 -- Returns true if any gun took some.
-shared.cb.addAmmo = function(pid, share, all)
+-- shared.cb.addAmmo(pid, share, all [, rounds]) -> took, added: a share of a magazine (or `rounds` bullets) into the first
+-- gun short of rounds (all: every one). added = the bullets put in (crates.lua's "+N" over the head).
+shared.cb.addAmmo = function(pid, share, all, rounds)
   local b = bag[pid]
-  if not b then return false end
-  local took = false
+  if not b then return false, 0 end
+  local took, added = false, 0
   for _, slot in ipairs({ "weapon", "tool" }) do
     local h = b[slot]
     local it = h and items[h.key]
     if it and it.rounds and (h.left or 0) < it.rounds then
-      h.left = math.min(it.rounds, (h.left or 0) + math.max(1, math.ceil(it.rounds * share)))
+      local before = h.left or 0
+      local give = rounds or math.max(1, math.ceil(it.rounds * share))
+      h.left = math.min(it.rounds, before + give)
+      added = added + (h.left - before)
       took = true
       if not all then break end
     end
   end
-  return took
+  return took, added
+end
+-- does any gun of this person want rounds (crates.lua: ammo is left lying for someone who can use it)
+shared.cb.needsAmmo = function(pid)
+  local b = bag[pid]
+  if not b then return false end
+  for _, slot in ipairs({ "weapon", "tool" }) do
+    local h = b[slot]
+    local it = h and items[h.key]
+    if it and it.rounds and (h.left or 0) < it.rounds then return true end
+  end
+  return false
 end
 -- the magazine of a held record (hud.lua, item_hints.lua): nil for anything that is not a gun
 shared.cb.magOf = function(rec) local it = rec and items[rec.key]; return it and it.rounds or nil end

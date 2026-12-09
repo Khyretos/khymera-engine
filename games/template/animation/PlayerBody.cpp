@@ -3628,7 +3628,11 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     if (st != State::Ground && st != State::Air) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
     if (m_held->stowed) return; // D-44: on the back, the hands free (placeHeld puts it there)
-    if (m_held->support >= 0) {   // D-43: in both hands
+    // D-43: in both hands. A clip swing (strike(): CB's sledgehammer plays UAL's Sword_Heavy_A) is the clip's: both
+    // hands go where the clip puts them and the item rides the top hand (placeHeld: no posed grip this frame). Before,
+    // the two-hand grip held the hammer still in front while the body swung (Kees 9 Dec 20:04: "the character does some
+    // kind of motion, but the sledgehammer doesn't move").
+    if (m_held->support >= 0 && !(m_strike && !m_twoHand.active())) {
         poseTwoHands(loco, pose, toWorld);
         return;
     }
@@ -3651,6 +3655,19 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
         m_ik.hand(m_holdSide == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right, glm::vec3(hand[3]), elbow,
                   glm::normalize(glm::quat_cast(hr)));
         m_ik.holdSteady(m_holdSide == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right, m_heldKg); // the body against its weight
+        if (m_held->support >= 0) { // the other hand on the handle as the clip has it (a two-hand clip keeps them together)
+            const int other = m_handBone[m_holdSide == 0 ? 1 : 0];
+            if (other >= 0 && static_cast<size_t>(other) < m_rig.bones.size()) {
+                const glm::mat4 oh = toWorld * clipWorld[static_cast<size_t>(other)];
+                glm::mat3 orr(oh);
+                for (int k = 0; k < 3; ++k) orr[k] = glm::normalize(orr[k]);
+                std::optional<glm::vec3> oElbow;
+                if (const int lower = m_rig.bones[static_cast<size_t>(other)].parent; lower >= 0)
+                    oElbow = glm::vec3((toWorld * clipWorld[static_cast<size_t>(lower)])[3]);
+                m_ik.hand(m_holdSide == 0 ? khy::CharacterIk::Right : khy::CharacterIk::Left, glm::vec3(oh[3]), oElbow,
+                          glm::normalize(glm::quat_cast(orr)));
+            }
+        }
         return;
     }
     const glm::vec3 feet(toWorld[3]);

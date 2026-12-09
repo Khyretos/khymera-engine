@@ -200,8 +200,8 @@ local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone h
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
 -- layout editor); nothing animates this outer box.
 local function barRml(n)
-  return string.format([[<div class="bar" id="bar%d" data-hud="items%d" data-hud-label="Items"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div></div></div></div>]],
-    n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="bar" id="bar%d" data-hud="items%d" data-hud-label="Items"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div><div class="cat" id="handcat%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div><div class="cat" id="toolcat%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div><div class="cat" id="weapcat%d"></div></div></div></div>]],
+    n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 
 -- The feed, health and toolbar are written in dp at HUD size 1: sdp() multiplies every "N dp" in
@@ -296,6 +296,11 @@ local function hudRmlRaw() return [[
   .pic img { width: 68dp; height: 68dp; }
   .pic .word { display: block; padding-top: 24dp; font-weight: bold; }
   .pic .none { display: none; }
+  /* what kind of slot it is, a small picture in its top right corner (Kees 9 Dec 20:06: "a tool icon, a weapon icon or a
+     gun icon, and a fist icon"; slaps become items of their own later) */
+  .cat { position: absolute; right: -6dp; top: -8dp; width: 26dp; height: 26dp; border-radius: 13dp; background-color: #10141ee0;
+         border-width: 1dp; border-color: #ffcc4480; }
+  .cat img { width: 24dp; height: 24dp; }
   .hd { position: absolute; background-color: #ffffff; border-radius: 4dp; }
   .handpic { opacity: 1; }
   .key { position: absolute; left: 6dp; top: 2dp; font-size: 15dp; font-weight: bold; color: #ffcc44;
@@ -834,6 +839,9 @@ local function picOf(it)
 end
 shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
 local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
+-- the slots' kind pictures (top right): fist, tool, melee weapon, gun
+local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrench_01" },
+              melee = { model = "POLYGON_Construction/SM_Tool_Hammer_Sledge" }, gun = { model = "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01" } }
 local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
@@ -924,10 +932,17 @@ hook.Add("Think", "cb.hud.me", function()
         if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
       end
     end
+    local function catPic(id, kind)
+      local f = picOf(CAT[kind])
+      local inner = f and string.format('<img src="%s"/>', rmlAttr(f)) or ""
+      if last[id] ~= inner then last[id] = inner; ui.rml(hud, id, inner) end
+    end
+    catPic("handcat" .. n, "hand")
     for _, slot in ipairs({ "weap", "tool" }) do
       local name = slot == "weap" and "weapon" or "tool"
       local rec = slots[name]
       local it = rec and items[rec.key] or nil
+      catPic(slot .. "cat" .. n, slot == "tool" and "tool" or ((it and it.rounds) and "gun" or "melee"))
       local file = picOf(it)
       local inner = not it and '<span class="none">empty</span>'
         or file and string.format('<img src="%s"/>', rmlAttr(file))
