@@ -2826,6 +2826,15 @@ void PlayerBody::poseTwoHands(const khy::Locomotion& loco, khy::Pose& pose, cons
     if (tg.raised > 0.6f) handTo(1 - m_holdSide);
 }
 
+// Where the held thing is drawn: its place, scaled by setHeldScale about its grip (model space), so the palm stays put.
+glm::mat4 PlayerBody::drawnHeld() const {
+    if (m_heldScale == 1.0f || m_held->item.grips.empty()) return m_held->world;
+    const glm::mat4& g = m_held->item.grips[0].frame;
+    const glm::vec3 at(g[3]);
+    return m_held->world * glm::translate(glm::mat4(1.0f), at) * glm::scale(glm::mat4(1.0f), glm::vec3(m_heldScale)) *
+           glm::translate(glm::mat4(1.0f), -at);
+}
+
 std::optional<glm::mat4> PlayerBody::heldTransform() const {
     if (!m_held->model || !m_held->placed) return std::nullopt;
     return m_held->world;
@@ -3931,7 +3940,7 @@ void PlayerBody::placeHeld(const khy::Pose& pose) {
         m_heldCapsule.reset();
         m_ik.settings().avoid.held.clear();
         m_held->placed = true;
-        m_models->setTransform(m_held->instance, m_held->world);
+        m_models->setTransform(m_held->instance, drawnHeld());
         m_models->setVisible(m_held->instance, m_visible);
         return;
     }
@@ -3943,7 +3952,7 @@ void PlayerBody::placeHeld(const khy::Pose& pose) {
         m_heldCapsule.reset();
         m_ik.settings().avoid.held.clear();
         m_held->placed = true;
-        m_models->setTransform(m_held->instance, m_held->world);
+        m_models->setTransform(m_held->instance, drawnHeld());
         m_models->setVisible(m_held->instance, m_visible);
         return;
     }
@@ -4028,7 +4037,7 @@ void PlayerBody::placeHeld(const khy::Pose& pose) {
         khy::log::get("Player")->info("pin weight {:.2f}: the tool drawn {:.0f} mm from where it is pinned, its +Z {:.0f} deg off; hand {:.0f} mm off its target, target {:.0f} mm from the shoulder (at {:.2f} {:.2f} {:.2f}), bow {:.0f}, tool turned {:.0f} deg about the pivot",
                                       m_pinWeight, glm::length(d) * 1000.0f, turn, glm::length(handNow - m_pinHandTarget) * 1000.0f, glm::length(m_pinHandTarget - shoulder) * 1000.0f, shoulder.x, shoulder.y, shoulder.z, m_pinBow, glm::degrees(2.0f * std::acos(std::clamp(std::abs(m_pinFix.w), 0.0f, 1.0f))));
     }
-    m_models->setTransform(m_held->instance, m_held->world);
+    m_models->setTransform(m_held->instance, drawnHeld());
     m_models->setVisible(m_held->instance, m_visible);
 }
 

@@ -307,6 +307,7 @@ private:
         bool gripGiven = false, grabFirst = false;
         bool low = false;
         float restTilt = 0.0f, kg = 1.5f;
+        float scale = 1.0f; // player.hold{scale}: the thing drawn this much bigger, about its grip
         bool left = false, twoHands = false;
         float support = 0.06f;
     };

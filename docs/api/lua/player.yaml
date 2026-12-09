@@ -342,7 +342,7 @@ functions:
     doc: A model id (models.load); nil puts it away
   - name: opts
     type: table
-    doc: '{grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = "right", grab = false}'
+    doc: '{grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = "right", grab = false, scale = 1}: scale draws it that much bigger or smaller about its grip (an oversized pack weapon)'
     optional: true
   returns:
   - name: ok
@@ -354,6 +354,7 @@ functions:
   errors_seen:
   - 'player.hold: hand must be \"left\" or \"right\"'
   - 'player.hold: grip and radius must be numbers'
+  - 'player.hold: scale must be a number above 0'
   source: games/template/animation/PlayerModule.cpp:509
   returns_vary: true
   stability: experimental

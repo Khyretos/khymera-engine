@@ -681,6 +681,8 @@ void PlayerModule::registerLua() {
             o.restTilt = khy::ScriptVM::fieldNumber(L, 2, "restTilt", 0.0f);
             if (!std::isfinite(o.restTilt)) return luaL_error(L, "player.hold: restTilt must be a number");
             o.kg = khy::ScriptVM::fieldNumber(L, 2, "kg", 1.5f); // TASKS 1.30
+            o.scale = khy::ScriptVM::fieldNumber(L, 2, "scale", 1.0f); // drawn this much bigger, about the grip
+            if (!std::isfinite(o.scale) || o.scale <= 0.0f) return luaL_error(L, "player.hold: scale must be a number above 0");
             const std::string hand = khy::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             o.left = hand == "left";
@@ -1623,6 +1625,7 @@ bool PlayerModule::holdWith(const HoldOpts& given) {
     if (m_mannequin) {
         m_mannequin->setRestTilt(o.restTilt);
         m_mannequin->setHeldWeight(o.kg);
+        m_mannequin->setHeldScale(o.scale);
         m_mannequin->holdHand(o.left ? 0 : 1);
     }
     // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's

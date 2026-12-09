@@ -88,6 +88,7 @@
     "throw": "tiny",
     "slot": "weapon",
     "model": "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01",
+    "hold_scale": 0.65,
     "rounds": 12,
     "every_s": 0.28,
     "range_m": 60,

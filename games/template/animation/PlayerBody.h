@@ -139,6 +139,10 @@ public:
     // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
     // against it (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // The held thing drawn this much bigger or smaller, about its grip (the palm stays on the grab point): a pack whose
+    // weapons are oversized against the body (Kees 9 Dec 21:20: the Synty pistol is 0.39 m long, a real one ~0.25 m).
+    void setHeldScale(float s) { m_heldScale = std::clamp(s, 0.05f, 20.0f); }
+    float heldScale() const { return m_heldScale; }
     // How the held item's handle leans while carried low, degrees from straight up toward forward: 0 upright (a
     // lantern), about 125 forward and down (a tool at the side, the arm hanging). Lua: player.hold{low, restTilt}.
     void setRestTilt(float degrees) { m_restTilt = std::clamp(degrees, 0.0f, 170.0f); }
@@ -409,6 +413,7 @@ public:
     static bool clipsOnly() { return s_clipsOnly; }
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
+    glm::mat4 drawnHeld() const; // heldTransform as drawn (setHeldScale about the grip)
     // 0 = at the side .. 1 = held up.
     float heldRaise() const;
 
@@ -790,6 +795,7 @@ private:
     float m_contactSince[4] = { 0, 0, 0, 0 };         // seconds a limb has been wanted on something (its contact window), 0: not wanted
     bool m_contactArrived[4] = { false, false, false, false }; // it has reached it once in this window: the approach is not a miss
     float m_restTilt = 0.0f;                 // setRestTilt
+    float m_heldScale = 1.0f;               // setHeldScale
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     bool m_windHold = false;                 // holdWindUp: the swing waits in its wind-up
     SwingClearance m_swingClear;

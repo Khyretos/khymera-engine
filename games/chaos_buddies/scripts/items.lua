@@ -773,11 +773,13 @@ local function showHand(person)
   if person.stow and person.stowed and person.stowed() then person.stow(false) end -- off the back, then held as usual
   -- our own plain stand-in (models/, CC0) when the pack's model is not installed
   local m = model(it.model) or (it.standin and model(it.standin))
-  local opts = { low = it.hold_low or false, kg = it.kg or 1.5 }
+  -- hold_scale (items.json): the pack's model drawn smaller in the hand about its grip (Kees 9 Dec 21:20, PC: the Synty
+  -- heavy pistol is 0.39 m long against a 1.83 m mannequin; a real one is ~0.25 m)
+  local opts = { low = it.hold_low or false, kg = it.kg or 1.5, scale = it.hold_scale }
   if twoHanded(person, it) then
     -- both hands on the handle, the shared hold (Kreative Destruction's: the editor's grips
     -- first, grip/support the fallback); the old one-hand hold is not used for it
-    opts = { grip = it.grip or 0.3, support = it.support or 0.06, grab = true, twoHands = true, kg = it.kg or 5.5 }
+    opts = { grip = it.grip or 0.3, support = it.support or 0.06, grab = true, twoHands = true, kg = it.kg or 5.5, scale = it.hold_scale }
   end
   local ok, why = person.hold(m, opts)
   if m and not ok then print(string.format("items: %s can't hold %s (%s)", person.id, it.label, tostring(why))) end
