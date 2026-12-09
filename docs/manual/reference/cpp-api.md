@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**615 headers, 13067 public declarations, 12914 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**615 headers, 13073 public declarations, 12920 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -62,7 +62,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Callout.h` | The pickup callout's layout (docs/CALLOUT.md): a dot on the middle of a thing in the world, a thin straight line from it to a small label p… | 4 | 4 |
 | `CameraCutout.h` | One call that shows the player through what is in front of the camera (TASKS 1.41: one camera for Chaos Buddies, Kreative Destruction and t… | 1 | 1 |
 | `CameraDirector.h` | Credit: see khy/CameraRig.h. | 19 | 19 |
-| `CameraFadeEase.h` | The camera fade's easing for script bodies (G433c, Kees 2026-12-08: walking through a house "at a normal pace ... | 4 | 4 |
+| `CameraFadeEase.h` | The camera fade's easing for script bodies (G433c, Kees 2026-12-08: walking through a house "at a normal pace ... | 5 | 5 |
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
 | `CarryFit.h` | How well a carried thing sits on the body in one pose: how deep the arms cut into it, on how many spots it rests, and whether those spots a… | 15 | 15 |
@@ -364,8 +364,8 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `SceneLoader.h` | Puts a SceneFile into the world: models through ModelModule (textures from the pack's atlas, via AssetCatalog) and static collision in Rigi… | 10 | 10 |
 | `ScreenGi.h` | Screen-space global illumination (ENG-F01): the light a surface gets from what is around it on screen (a red wall tints the floor beside it… | 9 | 9 |
 | `ScriptBehavior.h` | ScriptBehavior: the behaviour trees Lua scripts run with bt.* (docs/AI.md "Behaviour trees"). | 10 | 10 |
-| `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 12 | 12 |
-| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 52 | 52 |
+| `ScriptBodySpawn.h` | physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their options for the game (Scr… | 13 | 13 |
+| `ScriptBreakables.h` | Credit: see khy/VoronoiFracture.h. | 53 | 53 |
 | `ScriptBullets.h` | bullet.* for scripts: a shot that flies through what it hits by what that is made of (khy::Projectiles with the shared materials, khy/Mater… | 1 | 1 |
 | `ScriptCalls.h` | net.call / net.handle (docs/SCRIPTING.md "Calls"): a player's script asks the server something and gets an answer, the way SpacetimeDB's re… | 23 | 23 |
 | `ScriptClock.h` | ScriptClock: the time of day Lua scripts run with clock.* (docs/MOODS.md "Time of day"). | 12 | 12 |
@@ -440,7 +440,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `TextureCache.h` | The texture cache (docs/OPTIMIZATION.md #49, docs/ASSETS.md "Compressed textures"): every image khy::Texture decodes is cooked to BC7 KTX2… | 5 | 5 |
 | `TextureCompress.h` | BC7 block compression (ENG-F60), with bc7enc (MIT / public domain, third_party/bc7enc): 8 bits a texel instead of RGBA8's 32, sampled by th… | 7 | 7 |
 | `TextureMips.h` | CPU mip generation for khy::Texture, kept free of Vulkan so it can be unit-tested (docs/OPTIMIZATION.md log #14, docs/RENDERING_PRINCIPLES.… | 6 | 6 |
-| `TexturePrefetch.h` | Texture prefetch (CB start time, PC n121: models.load spent 1327 ms of its 1383 ms making the models' textures on the main thread). | 6 | 6 |
+| `TexturePrefetch.h` | Texture prefetch (CB start time, PC n121: models.load spent 1327 ms of its 1383 ms making the models' textures on the main thread). | 9 | 9 |
 | `TextureStreaming.h` | Texture streaming (ENG-F61), after Wicked Engine's (MIT, wiResourceManager.cpp UpdateStreamingResources and shaders/globals.hlsli write_mip… | 23 | 23 |
 | `TextureStyle.h` | Stylised textures (docs/RENDERING_PRINCIPLES.md "Stylised textures"): photo textures (CC0 scans) made flatter and more cartoony so they sit… | 17 | 17 |
 | `Thumbnails.h` | The pure parts of asset thumbnails (khy::ThumbnailModule draws them): where each one is cached on disk, how a model is framed, and which at… | 17 | 17 |
