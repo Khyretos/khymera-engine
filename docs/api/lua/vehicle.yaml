@@ -83,7 +83,7 @@ functions:
   returns: []
   errors: ["there is no such vehicle"]
 - name: drag
-  tip: Pulls a vehicle's drag point toward where the hands are, on a soft spring (walk a trailer by its drawbar).
+  tip: Pulls a vehicle's drag point toward the hands on a soft spring.
   doc: |
     The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by
     a spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the

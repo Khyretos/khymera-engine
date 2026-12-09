@@ -47696,7 +47696,7 @@
      "name": "drag",
      "qualified": "vehicle.drag",
      "signature": "vehicle.drag(id, target, opts?) -> ok, why",
-     "tip": "Pulls a vehicle's drag point toward where the hands are, on a soft spring (walk a trailer by its drawbar).",
+     "tip": "Pulls a vehicle's drag point toward the hands on a soft spring.",
      "doc": "The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by\na spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the\neye to a tow ball and vehicle.hitch it there.\n",
      "params": [
       {
