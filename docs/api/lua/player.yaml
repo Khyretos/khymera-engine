@@ -1008,6 +1008,28 @@ functions:
   params:
   - {name: "on", type: boolean, doc: "true while aiming"}
   returns: []
+- name: viewCycle
+  tip: The camera stops the view button (V, right stick click) steps through, in order.
+  doc: |
+    Each stop is {view = "first" | "third", distance = metres}: distance sets the third person arm at that stop (the
+    mouse wheel still zooms from there). With no list it returns the stop now; an empty list puts back the plain
+    first/third toggle. Aiming (player.aim) still pulls a third person camera in, a close one less.
+  params:
+  - name: stops
+    type: table
+    doc: '{ {view = "first"}, {view = "third", distance = 2.2}, {view = "third", distance = 7} }'
+    optional: true
+  - name: start
+    type: number
+    doc: The stop to begin at (1-based)
+    optional: true
+  returns:
+  - name: index
+    type: number
+    doc: The stop now (1-based); 0 when there is no cycle
+  errors_seen:
+  - 'player.viewCycle: stop %d must be a table'
+  stability: experimental
 - name: windup
   tip: Holds a charged strike's wind-up - the hand drawn back by windBack, the chest turned.
   doc: |

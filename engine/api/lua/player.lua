@@ -426,6 +426,14 @@ function player.verifyMotion(on) end
 ---@return string name The view now
 function player.view(name, pitch, yaw) end
 
+--- Each stop is {view = "first" | "third", distance = metres}: distance sets the third person arm at that stop (the
+--- mouse wheel still zooms from there). With no list it returns the stop now; an empty list puts back the plain
+--- first/third toggle. Aiming (player.aim) still pulls a third person camera in, a close one less.
+---@param stops? table { {view = "first"}, {view = "third", distance = 2.2}, {view = "third", distance = 7} }
+---@param start? number The stop to begin at (1-based)
+---@return number index The stop now (1-based); 0 when there is no cycle
+function player.viewCycle(stops, start) end
+
 --- A charged strike (charge.update's windBack, khy/ChargedStrike.h): the first usable clip is held windBack (0..1)
 --- of the way to its wind-up's end (where the hand is furthest back before the hit), the chest turned twist x windBack degrees with the hand going
 --- back. Call it every frame the button is held; player.strike with the same clips then plays on from there.

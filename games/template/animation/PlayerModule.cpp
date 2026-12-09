@@ -1772,8 +1772,16 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - in.axis("camera.zoom") * 0.4f, 1.5f, 10.0f);
     // The d-pad's "camera.closer" (khy/DemoControls.h; the showcase names its own "zoom.pad").
     if (const float z = in.action("camera.closer") ? in.axis("camera.closer") : 0.0f; z != 0.0f) m_rig.settings.armLength = std::clamp(m_rig.settings.armLength - z * 4.0f * dt, 1.5f, 10.0f);
-    if (in.pressed("camera.toggle"))
-        m_rig.mode = m_rig.mode == khy::CameraRig::Mode::ThirdPerson ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
+    if (in.pressed("camera.toggle")) {
+        if (!m_viewCycle.empty()) {
+            m_viewAt = (m_viewAt + 1) % int(m_viewCycle.size());
+            const ViewStop& v = m_viewCycle[size_t(m_viewAt)];
+            m_rig.mode = v.first ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
+            if (v.distance > 0.0f) m_rig.settings.armLength = v.distance;
+        } else {
+            m_rig.mode = m_rig.mode == khy::CameraRig::Mode::ThirdPerson ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
+        }
+    }
     if (in.pressed("jump")) m_jumpQueued = true;
     // F1: the engine's developer panels (scripts and their console, stats).
     if (inputPlayer == 0 && in.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
@@ -2143,7 +2151,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (aimZoom) m_aimBlend = std::clamp(m_aimBlend + (in.held("aim") && !m_controlsTaken ? 1.0f : -1.0f) * dt * 8.0f, 0.0f, 1.0f);
     const float fov = m_rig.settings.fovDegrees, arm = m_rig.settings.armLength, pivot = m_rig.settings.pivotHeight;
     m_rig.settings.fovDegrees = fov - 22.0f * m_aimBlend;
-    m_rig.settings.armLength = arm - 1.6f * m_aimBlend;
+    m_rig.settings.armLength = arm - std::min(1.6f, arm * 0.45f) * m_aimBlend; // a close camera comes in less, never into you
     // Riding with player.ride{camera = ...}: its chase distance and height, eased in and out (m_rideCam 0..1); the
     // player's zoom still adds to it.
     m_rideCam = std::clamp(m_rideCam + ((m_ride.riding() && !m_ride.rigThing() && (m_rideArm > 0.0f || m_ridePivot > 0.0f)) ? 1.0f : -1.0f) * dt * 2.0f, 0.0f, 1.0f);
@@ -2695,6 +2703,40 @@ void PlayerModule::registerGesturesLua() {
         if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
         if (lua_isnumber(L, 3)) m_rig.yaw = float(lua_tonumber(L, 3));
         lua_pushstring(L, m_rig.mode == khy::CameraRig::Mode::FirstPerson ? "first" : "third");
+        return 1;
+    });
+    // player.viewCycle({ {view = "first"}, {view = "third", distance = 2.2}, ... } [, start]) -> index: the stops the
+    // view button (V, right stick click) steps through, in order (a game's camera modes); distance (m) sets the third
+    // person arm at that stop (the mouse wheel still zooms from there). Called with no list: the stop now (1-based).
+    // An empty list puts back the plain first/third toggle.
+    vm.registerFunction("player", "viewCycle", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            std::vector<ViewStop> stops;
+            const int n = int(lua_rawlen(L, 1));
+            for (int i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 1, i);
+                if (!lua_istable(L, -1)) return luaL_error(L, "player.viewCycle: stop %d must be a table", i);
+                ViewStop v;
+                lua_getfield(L, -1, "view");
+                const std::string name = lua_isstring(L, -1) ? lua_tostring(L, -1) : "third";
+                lua_pop(L, 1);
+                if (name != "first" && name != "third") return luaL_error(L, "player.viewCycle: view \"first\" or \"third\", not '%s'", name.c_str());
+                v.first = name == "first";
+                v.distance = std::clamp(float(khy::ScriptVM::fieldNumber(L, lua_gettop(L), "distance", 0.0f)), 0.0f, 20.0f);
+                lua_pop(L, 1);
+                stops.push_back(v);
+            }
+            m_viewCycle = std::move(stops);
+            m_viewAt = 0;
+            if (lua_isnumber(L, 2) && !m_viewCycle.empty())
+                m_viewAt = std::clamp(int(lua_tointeger(L, 2)) - 1, 0, int(m_viewCycle.size()) - 1);
+            if (!m_viewCycle.empty()) {
+                const ViewStop& v = m_viewCycle[size_t(m_viewAt)];
+                m_rig.mode = v.first ? khy::CameraRig::Mode::FirstPerson : khy::CameraRig::Mode::ThirdPerson;
+                if (v.distance > 0.0f) m_rig.settings.armLength = v.distance;
+            }
+        }
+        lua_pushinteger(L, m_viewCycle.empty() ? 0 : m_viewAt + 1);
         return 1;
     });
     // player.aim(on): aiming over the shoulder (SPEC 3 #12): the camera comes in to 2 m and the view narrows while on.

@@ -28,6 +28,7 @@ if not bases then
   return
 end
 
+local c4Tap = {} -- pid -> when aim went down with C4 in hand (a quick tap detonates)
 local AIMED = { pistol = true, smg = true, shotgun = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
 -- menu order, keys 1 to 9 and 0 (the guns together, 2026-11-27)
 local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade", "c4", "meteor_hammer", "morning_star", "drone", "motorbike" }
@@ -2151,7 +2152,7 @@ hook.Add("Think", "cb.items.c4blink", function()
     end
   end
 end)
-input.define("cb_detonate", "Set off your C4", "Q", "rs") -- (D-pad orders the buddies since Kees 2026-12-09: right stick click) -- (pad: RB / LB pick items since Kees 2026-12-09)
+input.define("cb_detonate", "Set off your C4", "Q") -- pad: tap LT with C4 in hand (the right stick click is the camera, Kees 2026-12-09) -- (D-pad orders the buddies since Kees 2026-12-09: right stick click) -- (pad: RB / LB pick items since Kees 2026-12-09)
 -- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
 -- The sledgehammer's charge (K.HAMMER_*): held seconds -> the blow's force
 hammerCharge = {} -- person id -> {start} while use is held with the hammer
@@ -2409,6 +2410,21 @@ hook.Add("Think", "cb.items.use", function()
       end
     end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
+    -- (Kees 9 Dec 22:01: the right stick click is the camera now) with C4 in your hand a quick tap of aim (LT, right
+    -- mouse) sets your charges off; holding it still aims the next throw. Tune c4.tapSeconds.
+    if h and h.key == "c4" and not stowed then
+      if person.pressed("aim") then c4Tap[person.id] = khy.time() end
+      local at = c4Tap[person.id]
+      if at and not person.held("aim") then
+        c4Tap[person.id] = nil
+        if khy.time() - at <= tune.number("c4.tapSeconds", 0.25, 0.1, 0.6, "C4 tap to detonate",
+            "Aim (LT) let go within this many seconds with C4 in hand sets off your charges; longer is aiming") then
+          shared.cb.detonate(person.id)
+        end
+      end
+    else
+      c4Tap[person.id] = nil
+    end
   end)
 end)
 

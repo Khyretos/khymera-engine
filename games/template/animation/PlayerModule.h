@@ -424,6 +424,11 @@ private:
     // player.looking() tells a script (the walk demo's autoplay hands its
     // camera back on the first turn).
     float m_sinceLook = 1e6f;
+    // player.viewCycle: what the view button (V, right stick click) steps through; empty = first/third toggle.
+    // distance <= 0 keeps the arm as it is.
+    struct ViewStop { bool first = false; float distance = 0.0f; };
+    std::vector<ViewStop> m_viewCycle;
+    int m_viewAt = 0;
     float m_steerCameraWait = 1.5f;
     // G493: riding a vehicle, the camera eases behind it (per second, of the angle left) once it goes faster than this
     // (m/s) and the player has left the camera alone for steerCameraWait.
