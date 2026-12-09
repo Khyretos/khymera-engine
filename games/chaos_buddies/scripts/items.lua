@@ -1202,6 +1202,8 @@ local WEAPON_CLIPS = {
     { "Interact", "PickUp_Table", "Fixing_Kneeling", "Punch_Jab" } },
 }
 local weaponClip = {}
+local gunPosed = {} -- person id -> the arms' gun layer is on (the pistol in hand)
+tune.text("weapon_clip.pistol_idle", "low", "Pistol held (not aiming)", "low: Pistol_Idle_Loop; aim: always the aim pose", { "low", "aim" })
 for _, w in ipairs(WEAPON_CLIPS) do
   local key, default, fallback, label, choices = w[1], w[2], w[3], w[4], w[5]
   local list = { default, fallback }
@@ -1292,7 +1294,9 @@ local function gun(person, it, clipKey)
   if fx then fx.play("muzzle_flash", muzzle, { normal = aim, scale = it.flash or 1 }) end
   gunSound(it.sound, muzzle, it.pitch, it.volume)
   local clips = clipsFor(clipKey or "gun")
-  if clips[1] ~= "none" and person.strike then
+  -- Pistol_Shoot plays on the arms' gun layer (over the aim pose, back to it after); another pick is a strike
+  if clips[1] == "Pistol_Shoot" and person.gunOnce and person.gunOnce("shoot") then -- (the layer took it)
+  elseif clips[1] ~= "none" and person.strike then
     person.strike(clips, { rate = 1.0, face = Vec(aim.x, 0, aim.z) })
   end
   -- the kick (data/impact.json): a shotgun's pellets shake and streak the view, a handgun only ticks it
@@ -2137,6 +2141,11 @@ shared.cb.addAmmo = function(pid, share, all, rounds)
       local give = rounds or math.max(1, math.ceil(it.rounds * share))
       h.left = math.min(it.rounds, before + give)
       added = added + (h.left - before)
+      -- the pistol in the hand plays Pistol_Reload as the rounds go in (Kees 9 Dec 20:21)
+      if h.key == "pistol" and held[pid] == h then
+        local person = shared.cb.people and shared.cb.people[pid]
+        if person and person.gunOnce then person.gunOnce("reload") end
+      end
       took = true
       if not all then break end
     end
@@ -2281,6 +2290,21 @@ hook.Add("Think", "cb.items.use", function()
     -- Aiming over the shoulder (SPEC 3 #12) with what you shoot or throw: held right mouse / left trigger.
     -- The sledgehammer and the chain weapons use that button for their alt fire, so they don't zoom.
     if person.aim then person.aim(not stowed and h ~= nil and AIMED[h.key] == true and person.held("aim")) end
+    -- The pistol's arms (Kees 9 Dec 20:21): aimed = Pistol_Aim_Down/Neutral/Up blended by where you look,
+    -- else weapon_clip.pistol_idle ("low": Pistol_Idle_Loop, "aim": always up). Nothing for other items.
+    if person.gun then
+      local pistol = not stowed and h ~= nil and h.key == "pistol" and not shared.cb.carriedBy(person.id)
+      if pistol then
+        local _, look = person.eye()
+        local pitch = math.deg(math.asin(math.max(-1, math.min(1, look.y))))
+        local idle = tune.get("weapon_clip.pistol_idle") or "low"
+        person.gun((person.held("aim") or idle == "aim") and "aim" or "low", pitch)
+        gunPosed[person.id] = true
+      elseif gunPosed[person.id] then
+        person.gun("none")
+        gunPosed[person.id] = nil
+      end
+    end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)

@@ -970,6 +970,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
     m_shoot = clip("Pistol_Shoot", false);
     m_throw = p.findClip("OverhandThrow") >= 0 ? clip("OverhandThrow", false) : clip("Spell_Simple_Shoot", false);
     m_place = clip("Interact", false);
+    m_reload = clip("Pistol_Reload", false); // Kees 9 Dec 20:21
     if (m_shoot) m_shoot->speed = 1.6f;
     if (m_throw) m_throw->speed = 1.4f;
     if (m_place) m_place->speed = 1.5f;
@@ -1291,7 +1292,7 @@ void PlayerBody::setUpper(Upper upper, float pitchDegrees) {
 }
 
 void PlayerBody::playOnce(Once what) {
-    khy::AnimState* s = what == Once::Shoot ? m_shoot : what == Once::Throw ? m_throw : m_place;
+    khy::AnimState* s = what == Once::Shoot ? m_shoot : what == Once::Throw ? m_throw : what == Once::Reload ? m_reload : m_place;
     if (!m_player || !s) return;
     m_strike = nullptr;
     m_player->layer(1).mask = m_upperMask;
@@ -5070,6 +5071,62 @@ void PlayerBody::setModel(khy::ModelModule::ModelId model) {
     if (std::vector<glm::mat4>* now = m_models->boneLocals(m_instance); now && now->size() == locals.size()) *now = locals;
     m_drawnModel = model;
     m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig);
+}
+
+namespace {
+// Mannequin_F.fbx in a "Universal Animation Library*" folder under any assets/animations (the [Source] pack keeps it in
+// Female Mannequin/Unity/). Looked for once.
+std::string findFemaleMannequin() {
+    static std::string found;
+    static bool looked = false;
+    if (looked) return found;
+    looked = true;
+    const char* base = khy::runtimeBasePath();
+    std::error_code ec;
+    for (const std::string& root : khy::findAssetFolders("assets/animations", { "KHY_ANIMATIONS_DIR" }, base ? base : "")) {
+        if (std::filesystem::exists(std::filesystem::path(root) / "Mannequin_F.fbx", ec)) return found = (std::filesystem::path(root) / "Mannequin_F.fbx").string();
+        for (const auto& top : std::filesystem::directory_iterator(root, ec)) {
+            if (!top.is_directory(ec) || top.path().filename().string().find("Universal Animation Library") == std::string::npos) continue;
+            for (auto it = std::filesystem::recursive_directory_iterator(top.path(), ec); it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+                if (ec) break;
+                if (it.depth() > 4) { it.disable_recursion_pending(); continue; }
+                if (it->path().filename() == "Mannequin_F.fbx") return found = it->path().string();
+            }
+        }
+    }
+    return found;
+}
+} // namespace
+
+bool PlayerBody::setBody(const std::string& kind, std::string* why) {
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        khy::log::get("Player")->warn("body '{}': {}", kind, w);
+        return false;
+    };
+    if (!m_models || !m_instance) return fail("no animated body");
+    if (kind.empty() || kind == "male") {
+        setModel(0);
+        return true;
+    }
+    if (kind != "female") return fail("bodies are male or female");
+    if (!m_femaleModel) {
+        const std::string file = findFemaleMannequin();
+        if (file.empty()) return fail("Mannequin_F.fbx not found (the Universal Animation Library pack under assets/animations)");
+        m_femaleModel = m_models->load(file);
+        const khy::ModelData* f = m_femaleModel ? m_models->model(m_femaleModel) : nullptr;
+        if (!f) return fail(file + " did not load");
+        // the pose is written bone by bone in the mannequin's order: the same names in the same order, or it can't be drawn
+        bool same = f->bones.size() == m_rig.bones.size();
+        for (size_t i = 0; same && i < f->bones.size(); ++i) same = f->bones[i].name == m_rig.bones[i].name;
+        if (!same) {
+            m_femaleModel = 0;
+            return fail(file + ": its bones are not the mannequin's in the same order");
+        }
+        khy::log::get("Player")->info("body: female from {}", file);
+    }
+    setModel(m_femaleModel);
+    return true;
 }
 
 // climbHolds(): the clip (hanging, or crouched over the top) and the limbs on the holds; Locomotion is not asked.

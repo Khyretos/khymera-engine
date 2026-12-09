@@ -827,7 +827,12 @@ hook.Add("Think", "cb.crates.carry", function()
     showGhost(person, false) -- no green marker while carrying (Kees 2026-12-09)
     -- Use (left mouse / pad RT, Kees 2026-12-09 "the right trigger ... throw the crate"): a tap puts it down in front of
     -- you, held past the tap (shared.cb.tapS) the arc shows and grows with the charge, let go throws it that hard.
-    if st.c and not st.held and person.pressed("fire") then
+    -- (Kees 9 Dec 20:03, PC log 21:03: "use pressed" came again and again with no "let go" between: the trigger's
+    -- presses were seen, but "fire" still read as held, so the let-go never came, and each new press started the
+    -- charge again, so the 2 s fail-safe never ran either. "fire" is held while ANY of its bindings is (the mouse's left
+    -- button or the trigger) [theory: the left button read as down]. Now a new press while charging is the let-go.)
+    local again = st.c and not st.held and st.useAt and person.pressed("fire")
+    if st.c and not st.held and person.pressed("fire") and not again then
       st.useAt = khy.time()
       print(string.format("crates: %s use pressed with a crate (charge starts after %.2f s)", person.id, shared.cb.tapS and shared.cb.tapS() or 0.1))
     end
@@ -843,7 +848,8 @@ hook.Add("Think", "cb.crates.carry", function()
       local stuck = t > tap + K.THROW_CHARGE_S + 2
       if stuck then print(string.format("crates: %s use still held after %.1f s: thrown (fire held %s, slap held %s)", person.id, t,
                                         tostring(person.held("fire")), tostring(person.held("cb_slap")))) end
-      if stuck or not person.held("fire") then
+      if again then print(string.format("crates: %s use pressed again while charging (fire still read as held): thrown", person.id)) end
+      if stuck or again or not person.held("fire") then
         st.useAt = nil
         print(string.format("crates: %s use let go after %.2f s: %s", person.id, t, useK and string.format("throw k %.2f", useK) or "put down"))
         letGo(person, useK and throwVelocity(person, nil, useK) or nil)

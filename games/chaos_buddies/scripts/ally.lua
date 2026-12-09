@@ -757,8 +757,11 @@ hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
     if who ~= a.id then
       local chest = a.pos + Vec(0, 1.2, 0)
       local t = (chest - at):dot(dir)
-      if not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45 then
-        hit(a, knock or 3, at - dir * 2, (knock or 0) >= 8, who)
+      local head = a.pos + Vec(0, 1.68, 0) -- (a buddy has no capsules: a ball where the mannequin's head is)
+      local th = (head - at):dot(dir)
+      local onHead = not (th > 0 or (from and th < (from - at):dot(dir))) and (head - (at + dir * th)):length() < 0.13
+      if onHead or (not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45) then
+        hit(a, knock or 3, at - dir * 2, (knock or 0) >= 8 or onHead, who)
         if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, chest, from or (at - dir * 2), who, (knock or 3) / 8) end
       end
     end

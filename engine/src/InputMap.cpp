@@ -163,7 +163,11 @@ void InputMap::update(const InputState& state, double now) {
         modsHeld[i] = mods;
         raw[i] = sourceValue(state, b.source);
         const float mag = std::abs(raw[i]);
-        rawActive[i] = b.source.isRelative() ? mag > 0.0f : b.source.isAnalog() ? mag >= thresholdOf(b) : mag >= 0.5f;
+        // An analog trigger lets go 0.05 below where it pressed, so a finger resting at the press point does not
+        // flicker pressed / let go every frame (CB 9 Dec: R2 throws).
+        const float press = thresholdOf(b);
+        const float point = isPadTrigger(b.source) && m_runtime[i].down ? std::max(0.01f, press - 0.05f) : press;
+        rawActive[i] = b.source.isRelative() ? mag > 0.0f : b.source.isAnalog() ? mag >= point : mag >= 0.5f;
     }
     // Ctrl+E suppresses a plain E binding while Ctrl is down (Tarkov-style:
     // the most specific chord wins).

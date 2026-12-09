@@ -270,6 +270,10 @@ public:
     // Draws the body with another model of the same skeleton (a tinted or dressed copy of the mannequin, the climb
     // race's outfits). The pose carries on. 0 goes back to the body's own model.
     void setModel(khy::ModelModule::ModelId model);
+    // The body to draw (Kees 9 Dec: the female body, picked in the menu): "male" (the mannequin), or "female" (UAL's
+    // Mannequin_F.fbx from the Universal Animation Library pack under assets/animations, the same 66 bones). False
+    // and why when the file is missing or its bones differ; the pose and the clips stay as they are.
+    bool setBody(const std::string& kind, std::string* why = nullptr);
     bool stowed() const;
     // Kees 2026-11-28 ("the claw hammer can be slotted to the hip since it's small ... a toolbelt to hang the hammer
     // in to make it move like keys that are hanging"): where stow() puts the tool, and how it swings there.
@@ -574,7 +578,7 @@ public:
     void setUpper(Upper upper, float pitchDegrees = 0.0f);
     // Plays once on the arms, then back to setUpper's: a shot's kick, a throw (UAL2's OverhandThrow,
     // else a cast), a press (Interact).
-    enum class Once : uint8_t { Shoot, Throw, Place };
+    enum class Once : uint8_t { Shoot, Throw, Place, Reload };
     void playOnce(Once what);
     // Called each frame between the clip and the IK with the posed bones (model space) and the model's
     // transform: where to put held things and the hands on them (hand()).
@@ -705,6 +709,7 @@ private:
     khy::ModelModule* m_models = nullptr;
     khy::ModelModule::ModelId m_model = 0;
     khy::ModelModule::ModelId m_drawnModel = 0; // setModel(): drawn instead of m_model (0 none)
+    khy::ModelModule::ModelId m_femaleModel = 0; // setBody("female"): UAL's Mannequin_F, loaded on first use
     // climbHolds(): the input this frame, the way it faces, the limbs and the pose's state.
     std::optional<khy::HoldClimbInput> m_holdIn;
     khy::HoldClimbInput m_holdLast;
@@ -752,7 +757,7 @@ private:
     khy::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     khy::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
     // Tools in the hands (setUpper, playOnce, hand, bend).
-    khy::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr;
+    khy::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr, *m_reload = nullptr;
     khy::AnimState* m_once = nullptr; // playing once on the arms
     Upper m_upper = Upper::None;
     float m_pitch = 0.0f;       // the arms' last aim pitch (degrees)

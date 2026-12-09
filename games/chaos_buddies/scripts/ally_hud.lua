@@ -7,8 +7,12 @@
 -- bubble on that card (the emote wheel will call it).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match
 
-local LEFT = tune.number("allyHud.left", 190, 0, 1200, "Buddy cards: distance from left edge (dp)", "Where the buddy cards start, right of the crate counter.")
-local BOTTOM = tune.number("allyHud.bottom", 78, 0, 900, "Buddy cards: distance from bottom (dp)", "Height of the buddy cards' bottom edge.")
+local LEFT = tune.number("allyHud.left2", 28, 0, 1200, "Buddy cards: distance from left edge (dp)", "Where the buddy cards start: in line with the crate counter (Kees 9 Dec: above the crate icon, left to right).")
+local BOTTOM = tune.number("allyHud.bottom2", 150, 0, 900, "Buddy cards: distance from bottom (dp)", "Height of the buddy cards' bottom edge: just over health and crates.")
+-- The portrait: a cowboy shot (head to the thighs) cut from the buddy's picture (Kees 9 Dec: "the torso, like a cowboy
+-- shot ... viewed vertically, stacked up horizontally"). The picture is the whole body; these zoom and move it.
+local PIC_W = tune.number("allyHud.picWidth", 150, 60, 400, "Buddy portrait zoom (dp)", "How wide the buddy's whole-body picture is drawn behind the card's window: bigger shows less of the legs.")
+local PIC_TOP = tune.number("allyHud.picTop", -6, -200, 50, "Buddy portrait up/down (dp)", "Moves the picture in the card's window: lower numbers show more of the body, less above the head.")
 local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards on a phone: bottom edge (% of screen)", "Phone portrait: how far up the buddy cards sit (above health and crates).")
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
@@ -22,20 +26,20 @@ local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   #allies { position: absolute; left: %ddp; bottom: %ddp; width: 260dp; height: 150dp; }
-  .card { display: none; position: absolute; bottom: 0; width: 62dp; height: 86dp; border-radius: 8dp; background-color: #0e1220b0; }
-  #card1 { left: 0; } #card2 { left: 70dp; } #card3 { left: 140dp; }
+  .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 108dp; border-radius: 8dp; background-color: #0e1220b0; }
+  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; }
   .card.hit { background-color: #c8282ad0; }
-  .face { position: absolute; left: 4dp; top: 4dp; width: 40dp; height: 40dp; border-radius: 20dp; background-color: #888888; }
-  .pic { position: absolute; left: 0; top: 0; width: 40dp; height: 40dp; }
-  .pic img { width: 40dp; height: 40dp; }
-  .num { position: absolute; left: 0; top: 30dp; width: 16dp; height: 16dp; border-radius: 8dp; background-color: #1c1424;
+  .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden; }
+  .pic { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
+  .pic img { width: %ddp; height: %ddp; }
+  .num { position: absolute; left: 1dp; top: 63dp; width: 16dp; height: 16dp; border-radius: 8dp; background-color: #1c1424;
          color: #ffcc44; font-size: 12dp; font-weight: bold; text-align: center; }
-  .bar { position: absolute; right: 5dp; top: 5dp; width: 9dp; height: 60dp; border-radius: 3dp; background-color: #00000099; }
-  .fill { position: absolute; left: 0; bottom: 0; width: 9dp; height: 60dp; border-radius: 3dp; background-color: #3ad15a; }
-  .ord { position: absolute; left: 2dp; bottom: 3dp; width: 58dp; font-size: 11dp; color: #d8dce8; text-align: center; }
-  .bub { display: none; position: absolute; left: -6dp; bottom: 92dp; width: 120dp; padding: 3dp 6dp; border-radius: 8dp;
+  .bar { position: absolute; right: 5dp; top: 4dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #00000099; }
+  .fill { position: absolute; left: 0; bottom: 0; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #3ad15a; }
+  .ord { position: absolute; left: 2dp; bottom: 4dp; width: 60dp; font-size: 11dp; color: #d8dce8; text-align: center; }
+  .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 8dp;
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; }
-  #prompt { display: none; position: absolute; left: 0; bottom: 96dp; width: 300dp; padding: 5dp 8dp; border-radius: 8dp;
+  #prompt { display: none; position: absolute; left: 0; bottom: 118dp; width: 300dp; padding: 5dp 8dp; border-radius: 8dp;
             background-color: #0e1220d8; color: #f2f4f8; font-size: 14dp; }
   #ptitle { color: #ffcc44; font-weight: bold; }
   @media (orientation: portrait) {
@@ -43,7 +47,7 @@ local doc = ui.open(string.format([[
   }
 </style></head>
 <body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s<div id="prompt"><span id="ptitle"></span><br/><span id="pkeys"></span></div></div></body></rml>]],
-  LEFT, BOTTOM, TOUCH_BOTTOM, table.concat(cards)))
+  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W, TOUCH_BOTTOM, table.concat(cards)))
 
 local function setStyle(s) ui.class(doc, "allybody", "touch", (s or "keyboard") == "touch") end
 setStyle(input.style and input.style() or "keyboard")
@@ -101,7 +105,7 @@ hook.Add("Think", "cb.ally_hud", function()
       set("face" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
       text("pic" .. i, pic and string.format('<img src="%s"/>', pic) or "")
       local f = math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1)))
-      set("fill" .. i, "height", string.format("%ddp", math.floor(60 * f + 0.5)))
+      set("fill" .. i, "height", string.format("%ddp", math.floor(80 * f + 0.5)))
       set("fill" .. i, "background-color", f > 0.5 and "#3ad15a" or f > 0.25 and "#e2c23a" or "#e2483a")
       text("ord" .. i, rmlText(cb.orderWord and a.order and cb.orderWord[a.order] or a.state or ""))
       local em = emotes[a.id]

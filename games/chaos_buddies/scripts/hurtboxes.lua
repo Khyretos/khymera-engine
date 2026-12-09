@@ -8,7 +8,7 @@
 --                                         stops on the cheek instead of going into the head)
 --
 -- The rival is a model this game spawns, so its capsules ride its real bones every frame.
--- The players' bodies are the engine's (their bones can't be read from Lua): their capsules
+-- The players: their real bones (person.bone) when the body gives them, else their capsules
 -- are the same mannequin measured standing (UAL Idle_Loop, 2026-11-28), turned with the body.
 -- They fit a standing or walking player; a crouch or a jump is not followed.
 -- A knocked-out (ragdolled) body has no capsules: knockout.lua owns it then.
@@ -78,8 +78,19 @@ local function build(bones)
   return out
 end
 
+local BONES = { "head", "neck_01", "spine_03", "pelvis", "upperarm_l", "lowerarm_l", "hand_l",
+  "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r" }
 local function playerBoxes(person)
   if shared.cb.isDown and shared.cb.isDown(person.id) then return nil end
+  -- the real bones when the body gives them (player.bone): a crouch, a jump, a slide all count (Kees 9 Dec 20:20)
+  if person.bone then
+    local bones = {}
+    for _, b in ipairs(BONES) do
+      local p = person.bone(b)
+      if p then bones[b] = p end
+    end
+    if bones.head and bones.pelvis and bones.foot_l and bones.foot_r then return build(extend(bones)) end
+  end
   local feet, f = person.pos(), person.facing()
   f = Vec(f.x, 0, f.z)
   if f:length() < 0.01 then return nil end
@@ -90,8 +101,6 @@ local function playerBoxes(person)
   return build(extend(bones))
 end
 
-local BONES = { "head", "neck_01", "spine_03", "pelvis", "upperarm_l", "lowerarm_l", "hand_l",
-  "upperarm_r", "lowerarm_r", "hand_r", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r" }
 local function rivalBoxes()
   local inst = shared.cb.rivalBody
   if not inst or not (models.valid == nil or models.valid(inst)) then return nil end
@@ -146,6 +155,43 @@ shared.cb.touch = function(at, radius, skip)
         local n = d > 1e-4 and off * (1 / d) or Vec(0, 1, 0)
         best = { who = id, zone = box.zone, at = c + n * box.r, normal = n, depth = depth, rank = rank }
       end
+    end
+  end
+  return best
+end
+
+-- The closest points of the segments p0..p1 and q0..q1: returns the point on each.
+local function segSeg(p0, p1, q0, q1)
+  local d1, d2, r = p1 - p0, q1 - q0, p0 - q0
+  local a, e, f = d1:dot(d1), d2:dot(d2), d2:dot(r)
+  local s, t
+  if a < 1e-8 and e < 1e-8 then return p0, q0 end
+  if a < 1e-8 then s, t = 0, math.max(0, math.min(1, f / e))
+  else
+    local c = d1:dot(r)
+    if e < 1e-8 then t, s = 0, math.max(0, math.min(1, -c / a))
+    else
+      local b = d1:dot(d2)
+      local den = a * e - b * b
+      s = den > 1e-8 and math.max(0, math.min(1, (b * f - c * e) / den)) or 0
+      t = (b * s + f) / e
+      if t < 0 then t, s = 0, math.max(0, math.min(1, -c / a))
+      elseif t > 1 then t, s = 1, math.max(0, math.min(1, (b - c) / a)) end
+    end
+  end
+  return p0 + d1 * s, q0 + d2 * t
+end
+-- A shot's line (from, dir, len) against one body's capsules (Kees 9 Dec 20:20: headshots, exact):
+-- {zone, at, along} for the part it passes through nearest the gun, or nil when it misses the skin.
+-- The rival's capsules ride its real bones; a player's are the standing mannequin turned with the body.
+shared.cb.shotHit = function(id, from, dir, len)
+  local best
+  local to = from + dir * len
+  for _, box in ipairs(shared.cb.hurtboxes(id) or {}) do
+    local onRay, onBone = segSeg(from, to, box.a, box.b)
+    if (onRay - onBone):length() <= box.r then
+      local along = (onRay - from):dot(dir)
+      if not best or along < best.along then best = { zone = box.zone, at = onRay, along = along } end
     end
   end
   return best

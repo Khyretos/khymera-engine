@@ -49,6 +49,8 @@ hook.Add("Think", "cb.item_hints", function()
   local cb = shared.cb
   local h = cb and cb.held and cb.held("p1")
   local want = h and not h.stowed and not cb.over and not cb.inSetup and HOW[h.key] ~= nil
+  -- the buttons sit on the item bar's edges instead (hud.lua, tune hud.cornerHints); a phone keeps this line
+  if want and style ~= "touch" and tune.get("hud.cornerHints") ~= false then want = false end
   if want then
     local label = (cb.data and cb.data.items and cb.data.items[h.key] and cb.data.items[h.key].label) or h.key
     local mag = cb.magOf and cb.magOf(h)

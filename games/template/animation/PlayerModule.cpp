@@ -2799,6 +2799,45 @@ void PlayerModule::registerGesturesLua() {
     // combat.started gives the clip, rate and mirror). The first name that is a clip plays; false if none is.
     // hitAt (seconds, task 175b): the clip's rate is set so the weapon hand is fastest then (pass combat's
     // windup + active / 2 and the blade is in the target while combat tests the hit); rate is the fallback.
+    // player.gun(mode [, pitchDegrees]): the arms' gun layer (PlayerBody::setUpper): "none", "low" (Pistol_Idle_Loop) or
+    // "aim" (Pistol_Aim_Down/Neutral/Up blended by pitch, -45..45, up positive). Call it each frame while held.
+    vm.registerFunction("player", "gun", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        const std::string mode = luaL_checkstring(L, 1);
+        const float pitch = static_cast<float>(luaL_optnumber(L, 2, 0.0));
+        if (!std::isfinite(pitch)) return luaL_error(L, "player.gun: pitch must be a number");
+        const PlayerBody::Upper u = mode == "aim" ? PlayerBody::Upper::GunAim : mode == "low" ? PlayerBody::Upper::GunLow : PlayerBody::Upper::None;
+        if (u == PlayerBody::Upper::None && mode != "none") return luaL_error(L, "player.gun: mode is none, low or aim");
+        m_mannequin->setUpper(u, pitch);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // player.setBody("male"|"female") -> true, or false and why: the body drawn (PlayerBody::setBody; Kees 9 Dec).
+    vm.registerFunction("player", "setBody", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        std::string why;
+        if (m_mannequin->setBody(luaL_checkstring(L, 1), &why)) {
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        lua_pushboolean(L, 0);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // player.gunOnce(what): plays once on the arms, then back to player.gun's: "shoot" (Pistol_Shoot), "reload"
+    // (Pistol_Reload), "throw", "place".
+    vm.registerFunction("player", "gunOnce", [this, noBody](lua_State* L) {
+        if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
+        const std::string what = luaL_checkstring(L, 1);
+        const PlayerBody::Once o = what == "reload" ? PlayerBody::Once::Reload
+                                   : what == "throw" ? PlayerBody::Once::Throw
+                                   : what == "place" ? PlayerBody::Once::Place
+                                                     : PlayerBody::Once::Shoot;
+        if (o == PlayerBody::Once::Shoot && what != "shoot") return luaL_error(L, "player.gunOnce: shoot, reload, throw or place");
+        m_mannequin->playOnce(o);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("player", "strike", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
         std::vector<std::string> names;

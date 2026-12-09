@@ -62,6 +62,9 @@ local p1 = {
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   endStrike = function() if player.endStrike then player.endStrike() end end,
   windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
+  -- the arms' gun layer: "none", "low" or "aim" (Pistol_Aim_* by pitch), and once-clips ("shoot", "reload")
+  gun = function(mode, pitch) if player.gun then player.gun(mode, pitch) end end,
+  gunOnce = function(what) if player.gunOnce then player.gunOnce(what); return true end end,
   -- a hand out to a point (call each frame with a new point: it follows the path)
   reach = function(at, o) if player.reach then return player.reach(at, o) end end,
   -- the head keeps the walk's look instead of turning to the reaching hand (slap.lua)

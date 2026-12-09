@@ -2,7 +2,7 @@
 -- health.lua: each person's health (design/05: 100, a goofy party game).
 --
 --   shared.cb.health(who)            -> health left (who: "p1", "p2")
---   shared.cb.hurt(who, amount, why) takes health; at 0 you are knocked out
+--   shared.cb.hurt(who, amount, why [, from]) takes health; at 0 you are knocked out
 --                                    and start again at your base, protected
 -- Hook "CbHurt" (who, amount, why, left) tells the others (the HUD flashes).
 -- The barbed wire hurts (wire.lua), and so do slaps and blasts (slap.lua,
@@ -18,7 +18,7 @@ local health = { p1 = FULL, p2 = FULL }
 
 shared.cb.health = function(who) return health[who] or FULL end
 
-shared.cb.hurt = function(who, amount, why)
+shared.cb.hurt = function(who, amount, why, from)
   if not health[who] or amount <= 0 then return end
   health[who] = math.max(0, health[who] - amount)
   hook.Run("CbHurt", who, amount, why, health[who])
@@ -27,6 +27,8 @@ shared.cb.hurt = function(who, amount, why)
   local person = shared.cb.people and shared.cb.people[who]
   local base = person and shared.cb.bases and shared.cb.bases[person.team]
   print(string.format("health: %s knocked out (%s); back at the %s base", who, why or "?", person and person.team or "?"))
+  -- shot dead: the toy falls apart where it stood (toy_break.lua, Kees 9 Dec)
+  if (why == "a shot" or why == "a headshot") and shared.cb.toyBreak then shared.cb.toyBreak(who, from) end
   if shared.cb.dropCarried then shared.cb.dropCarried(who) end
   -- your items fall where you went down (the lobby's "Drop items on death", on to start with)
   local setup = shared.cb.setup

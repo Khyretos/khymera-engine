@@ -200,8 +200,12 @@ local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone h
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
 -- layout editor); nothing animates this outer box.
 local function barRml(n)
-  return string.format([[<div class="bar" id="bar%d" data-hud="items%d" data-hud-label="Items"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div><div class="cat" id="handcat%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div><div class="cat" id="toolcat%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div><div class="cat" id="weapcat%d"></div></div></div></div>]],
-    n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="bar" id="bar%d" data-hud="items%d" data-hud-label="Items"><div class="barin"><div class="slot" id="hand%d"><div class="pic handpic" id="handpic%d">]] .. HAND .. [[</div><div class="key" id="handkey%d">F</div><div class="count" id="handcount%d"></div><div class="cat" id="handcat%d"></div></div><div class="slot" id="tool%d"><div class="pic" id="toolpic%d"></div><div class="count" id="toolcount%d"></div><div class="cat" id="toolcat%d"></div></div><div class="slot" id="weap%d"><div class="pic" id="weappic%d"></div><div class="count" id="weapcount%d"></div><div class="cat" id="weapcat%d"></div></div>]] ..
+    -- the buttons on the bar's edges (Kees 9 Dec: aim and shoot on the top border of the item in hand, swap on the
+    -- outer corners, put away and drop under them): player 1, keyboard or pad (a phone has its own buttons)
+    [[<div class="kh" id="kact%d"><div class="kb kaim" id="kaim%d"></div><div class="kb kfire" id="kfire%d"></div></div>]] ..
+    [[<div class="kb kprev" id="kprev%d"></div><div class="kb knext" id="knext%d"></div><div class="kb kstow" id="kstow%d"></div><div class="kb kdrop" id="kdrop%d"></div></div></div>]],
+    n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 
 -- The feed, health and toolbar are written in dp at HUD size 1: sdp() multiplies every "N dp" in
@@ -302,6 +306,15 @@ local function hudRmlRaw() return [[
          border-width: 1dp; border-color: #ffcc4480; }
   .cat img { width: 24dp; height: 24dp; }
   .hd { position: absolute; background-color: #ffffff; border-radius: 4dp; }
+  .kh { display: none; position: absolute; top: -26dp; left: 0; width: 80dp; height: 22dp; }
+  .kb { display: none; position: absolute; height: 20dp; padding: 0dp 5dp; border-radius: 5dp; background-color: #10141ee0;
+        color: #f2f4f8; font-size: 12dp; white-space: nowrap; }
+  .kaim { left: 0; top: 0; }
+  .kfire { right: 22dp; top: 0; }
+  .kprev { right: 284dp; top: 6dp; }
+  .knext { left: 284dp; top: 6dp; }
+  .kstow { right: 284dp; top: 44dp; }
+  .kdrop { left: 284dp; top: 44dp; }
   .handpic { opacity: 1; }
   .key { position: absolute; left: 6dp; top: 2dp; font-size: 15dp; font-weight: bold; color: #ffcc44;
          font-effect: outline(2dp #1c1424); }
@@ -845,6 +858,12 @@ local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrenc
 local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
+-- Button hints on the item bar's edges (Kees 9 Dec 17:xx: "aim and shoot on the top border ... swap on the corners"):
+-- on, the hint line in the middle of the screen stays off (item_hints.lua reads the same setting)
+tune.flag("hud.cornerHints", true, "Item buttons on the bar's edges", "Aim / shoot over the item in hand, swap at the corners, put away and drop under them; off: the hint line in the middle")
+local AIMS = { pistol = true, smg = true, shotgun = true, bazooka = true, grenade = true }
+local USE_WORD = { pistol = "shoot", smg = "shoot", shotgun = "shoot", bazooka = "fire", grenade = "throw", c4 = "place",
+  sledgehammer = "swing", meteor_hammer = "whirl", morning_star = "whirl", drone = "launch" }
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
 local PAD = { slapKey = "RT" } -- (Kees 2026-12-09: every use is RT)
 local TOUCH = { slapKey = "" } -- a phone has its own Slap button: no key letter (phone 7 Dec showed "F")
@@ -953,6 +972,28 @@ hook.Add("Think", "cb.hud.me", function()
       set(slot .. "count" .. n, rec and rec.left and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
       ui.class(hud, slot .. n, "on", using == name)
       ui.class(hud, slot .. n, "empty", not it)
+    end
+    -- the buttons round the bar (player 1 on a keyboard or pad; tune hud.cornerHints)
+    if n == 1 then
+      local corners = (tune.get("hud.cornerHints") ~= false) and keys ~= TOUCH and not shopping
+      local held = using and slots[using]
+      local key = held and held.key
+      local function badge(id, on, text)
+        prop(id, "display", on and "block" or "none")
+        if on then
+          local rml = input.promptText and input.promptText(text) or text
+          if last[id .. ".rml"] ~= rml then last[id .. ".rml"] = rml; ui.rml(hud, id, rml) end
+        end
+      end
+      prop("kact1", "display", (corners and key) and "block" or "none")
+      if corners and key then prop("kact1", "left", using == "tool" and "95dp" or "190dp") end
+      badge("kaim1", corners and key and AIMS[key], "{aim} aim")
+      badge("kfire1", corners and key ~= nil, "{fire} " .. (USE_WORD[key] or "use"))
+      local pad = keys == PAD
+      badge("kprev1", corners and pad, "{cb_item_prev}")
+      badge("knext1", corners, pad and "{cb_item_next}" or "{cb_swap} swap")
+      badge("kstow1", corners and not pad and key ~= nil, "{cb_stow} put away")
+      badge("kdrop1", corners and key ~= nil, "{cb_drop} drop")
     end
     -- health: the big number beside the green plus
     if cbs.health then

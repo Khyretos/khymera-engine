@@ -779,10 +779,16 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   local t = (chest - at):dot(dir)
   if t > 0 or (from and t < (from - at):dot(dir)) then return end
   local closest = at + dir * t
+  -- its skin capsules on its real bones (hurtboxes.lua) when it has them: exact, and a head hit counts double
+  -- (Kees 9 Dec 20:20); else the old 0.45 m round the chest
+  local start = from or (at - dir * 2)
+  local bh = shared.cb.shotHit and shared.cb.shotHit("rival", start, dir, (at - start):length() + 0.3)
+  local inBoxes = shared.cb.hurtboxes and shared.cb.hurtboxes("rival")
   -- knock (items.json, per gun): a handgun shoves, a shotgun pellet throws it (8 or more stuns)
-  if (chest - closest):length() < 0.45 then
+  if bh or (not inBoxes and (chest - closest):length() < 0.45) then
+    if bh then closest = bh.at end
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
-    hit(knock or 3, at - dir * 2, (knock or 0) >= 8)
+    hit(knock or 3, at - dir * 2, (knock or 0) >= 8 or (bh ~= nil and bh.zone == "head"))
     if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8) end
   end
 end)

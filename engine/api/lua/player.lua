@@ -144,6 +144,20 @@ function player.gripRolls(n) end
 ---@return string source The source
 function player.grips() end
 
+--- The arms from the spine up (PlayerBody::setUpper): "none" lets go, "low" holds Pistol_Idle_Loop, "aim" blends
+--- Pistol_Aim_Down/Neutral/Up by pitchDegrees (-45..45, up positive). Call it each frame while a gun is in hand.
+--- A strike plays over it.
+---@param mode string "none", "low" or "aim"
+---@param pitchDegrees? number Where the aim points, up positive (0 by default)
+---@return boolean ok true; false and why without an animated body
+function player.gun(mode, pitchDegrees) end
+
+--- "shoot" (Pistol_Shoot), "reload" (Pistol_Reload), "throw" (OverhandThrow, else Spell_Simple_Shoot) or "place"
+--- (Interact), on the arms' layer, then back to the pose player.gun set.
+---@param what string "shoot", "reload", "throw" or "place"
+---@return boolean ok true; false and why without an animated body
+function player.gunOnce(what) end
+
 --- So a thrown stone can sit in the hand and leave from it.
 ---@param side? string "left" or "right" (default "right")
 ---@return Vec pos Hand position; nil without a body
@@ -316,6 +330,13 @@ function player.riding() end
 ---@return integer layers the layers it may hide now
 ---@return number outside how see-through the rest of the wall in the way is now
 function player.seeThrough(on, share, layers, outside) end
+
+--- "male" is the UAL mannequin; "female" is UAL's Mannequin_F.fbx, found in a "Universal Animation Library" folder under
+--- assets/animations (the same 66 bones, so every clip plays on it). Chaos Buddies picks it from its Body setting.
+---@param kind string "male" or "female"
+---@return boolean ok true when that body is drawn
+---@return string why Why not (no file, other bones, no animated body)
+function player.setBody(kind) end
 
 --- Pass models.load("SK_Character_...").
 ---@param model integer A model id; nil goes back

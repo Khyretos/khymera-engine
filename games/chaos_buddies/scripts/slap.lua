@@ -867,7 +867,7 @@ local function hurt(person, from, push, amount, why, who)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
   shared.cb.dropCarried(person.id, dir * push * 0.6 + Vec(0, 2, 0))
   if camera.shake and not shared.cb.impact then camera.shake(math.min(1, push / 12), 0.35) end -- (the hit's own impact shakes)
-  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why) end
+  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why, from) end
 end
 -- The team of whoever did it ("rival" is blue): shots never hurt your own
 -- team. Explosives hurt and throw everyone in reach, you and your own team
@@ -903,6 +903,8 @@ end)
 -- never through spawn protection (hurt()). Friendly fire (data/match.json
 -- friendly_fire, on by default, D49; KHY_OPTION_FRIENDLY_FIRE=0 turns it
 -- off for a run): with it off, the shooter's own team is spared too.
+-- Headshots (Kees 9 Dec 20:20): the head capsule takes DAMAGE_X the gun's damage, and the head snaps back (Hit_Head).
+local HS = tune.table("headshot", { DAMAGE_X = 2, CLIP = 1, RATE = 1.3 }, "Headshots")
 local matchData = shared.cb.file("match") or {}
 local friendlyFire = matchData.friendly_fire ~= false
 if khy.option and khy.option("friendly_fire") then friendlyFire = khy.option("friendly_fire") ~= "0" end
@@ -913,17 +915,26 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from, knock)
   local len = (at - from):length()
   shared.cb.each(function(person)
     if person.id == who or (not friendlyFire and person.team == theirs) then return end
-    -- the body as points from the shins to the head, each 0.4 m round
-    local feet, hitBody = person.pos(), false
-    for y = 0.3, 1.81, 0.3 do
-      local c = feet + Vec(0, y, 0)
-      local t = (c - from):dot(dir)
-      if t >= 0 and t <= len + 0.3 and (c - (from + dir * t)):length() < 0.4 then hitBody = true end
+    -- The body's skin capsules (hurtboxes.lua) against the shot's line (Kees 9 Dec 20:20: exact, headshots
+    -- double); without capsules (a ragdoll), the old points from the shins to the head, each 0.4 m round.
+    local hitBody, zone = false, nil
+    local boxHit = shared.cb.shotHit and shared.cb.shotHit(person.id, from, dir, len + 0.3)
+    if boxHit then hitBody, zone = true, boxHit.zone
+    elseif not (shared.cb.hurtboxes and shared.cb.hurtboxes(person.id)) then
+      local feet = person.pos()
+      for y = 0.3, 1.81, 0.3 do
+        local c = feet + Vec(0, y, 0)
+        local t = (c - from):dot(dir)
+        if t >= 0 and t <= len + 0.3 and (c - (from + dir * t)):length() < 0.4 then hitBody = true end
+      end
     end
     if hitBody then
-      print(string.format("slap: %s shot by %s (%d)", person.id, tostring(who), damage))
+      local head = zone == "head"
+      if head then damage = damage * HS.DAMAGE_X end
+      print(string.format("slap: %s shot by %s (%d)%s", person.id, tostring(who), damage, head and " HEADSHOT" or ""))
       -- each gun's knock (items.json): a shotgun's pellets stagger the body, a handgun only jolts it
-      hurt(person, from, knock or 1.5, damage, "a shot", who)
+      hurt(person, from, knock or 1.5, damage, head and "a headshot" or "a shot", who)
+      if head and person.strike and HS.CLIP ~= 0 then person.strike({ "Hit_Head", "Hit_Chest" }, { rate = HS.RATE }) end
       if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot") end
     end
   end)
