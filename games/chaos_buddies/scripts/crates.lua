@@ -149,8 +149,13 @@ local function place(c)
     return
   end
   local tint = vecOf(tierOf(c).tint, Vec(1, 1, 1))
-  c.body = physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
-    color = c.build and BUILD_COLOR or Vec(COLOR.x * tint.x, COLOR.y * tint.y, COLOR.z * tint.z), visible = crateModel == nil }
+  -- No box while it moves (Kees 9 Dec 21:23 and 21:47: "after throwing ... a little ducking animation"). The thrown
+  -- crate was a STATIC box again every tick, just in front of and over the thrower, and the player's low-roof probe
+  -- (PlayerModule: static and kinematic bodies are the level's ceiling) ducked the head under it. Moving, its own rays
+  -- find what it hits (step); it gets its box back where it lands. (With no crate model the box is what shows: kept.)
+  local moving = crateModel ~= nil and (c.state == "fly" or c.state == "fall")
+  c.body = not moving and physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
+    color = c.build and BUILD_COLOR or Vec(COLOR.x * tint.x, COLOR.y * tint.y, COLOR.z * tint.z), visible = crateModel == nil } or nil
   if crateModel then
     if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
     models.visible(c.inst, true)
