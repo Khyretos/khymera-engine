@@ -39,17 +39,18 @@ float cutoutDither() {
     return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
 }
 
-// How much of a surface the see-through may hide stays at `worldPos`: 1 all of it, 0 none.
-float cameraCutoutCover(vec3 worldPos) {
+// How much of a surface the see-through may hide stays at `worldPos`: 1 all of it, 0 none. `whole`: past the player and
+// under the shins too (a storey above the player that the game fades as a whole: player.cameraFadeGroups).
+float cameraCutoutCoverAt(vec3 worldPos, bool whole) {
     vec4 c = lighting.cutout;
     if (c.w <= 0.0) return 1.0;
-    float shins = smoothstep(c.y - 0.85, c.y - 0.55, worldPos.y); // 0 under the shins (the ground under the camera stays)
+    float shins = whole ? 1.0 : smoothstep(c.y - 0.85, c.y - 0.55, worldPos.y); // 0 under the shins (the ground under the camera stays)
     if (shins <= 0.0) return 1.0;
     vec4 here = lighting.viewProj * vec4(worldPos, 1.0);
     vec4 player = lighting.viewProj * vec4(c.xyz, 1.0);
     // clip w is the depth along the view: only what is between the camera and the player
     if (player.w <= 0.5 || here.w <= 1e-4) return 1.0;
-    float between = 1.0 - smoothstep(player.w - 0.6, player.w - 0.2, here.w); // all of it from 0.6 m in front of you
+    float between = whole ? 1.0 : 1.0 - smoothstep(player.w - 0.6, player.w - 0.2, here.w); // all of it from 0.6 m in front of you
     if (between <= 0.0) return 1.0;
     // The projection's x and y scales (1 / the tangent of half the view each way) are the lengths of viewProj's
     // first two rows (the view is a rotation). In those tangents the screen is 4 / (sx * sy) in area.
@@ -66,10 +67,26 @@ float cameraCutoutCover(vec3 worldPos) {
     float gone = mix(inside, clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
     return 1.0 - gone * between * shins;
 }
+float cameraCutoutCover(vec3 worldPos) { return cameraCutoutCoverAt(worldPos, false); }
 
-// A script body's share of the camera fade (G433c, khy::ScriptModule Body::fade): its vertices carry uv.y = -(1 + share)
-// while it eases in or out (0: drawn solid .. 1: as faded as cameraCutoutCover says); any other uv: all of it.
-float cameraFadeShare(vec2 uv) { return uv.y < -0.5 ? clamp(-uv.y - 1.0, 0.0, 1.0) : 1.0; }
+// A script body's shares of the camera fade (G433c, khy::ScriptModule Body::fade and fadeWhole; khy::camera_fade::shareUv):
+// its vertices carry uv.y = -(1 + share + 2 k) while it eases in or out. share (0: drawn solid .. 1: as faded as
+// cameraCutoutCover says) is what lies between the camera and the player; k / kFadeWholeSteps the same for all of it
+// (cameraCutoutCoverAt whole: PC n134, a storey above the walker stood solid past the walker's depth, a hard dark band
+// across the screen). Any other uv: all of the usual fade, none whole.
+const float kFadeWholeSteps = 64.0;
+float cameraFadeShare(vec2 uv) {
+    if (uv.y >= -0.5) return 1.0;
+    float t = -uv.y - 1.0;
+    return clamp(t - 2.0 * floor(t * 0.5), 0.0, 1.0);
+}
+float cameraFadeWhole(vec2 uv) { return uv.y < -0.5 ? clamp(floor((-uv.y - 1.0) * 0.5) / kFadeWholeSteps, 0.0, 1.0) : 0.0; }
+// A script body's cover with both shares (cube.frag, glow.frag, see_through_fade.frag): the less of the two.
+float cameraFadeCover(vec3 worldPos, vec2 uv) {
+    float cover = mix(1.0, cameraCutoutCover(worldPos), cameraFadeShare(uv));
+    float whole = cameraFadeWhole(uv);
+    return whole > 0.0 ? min(cover, mix(1.0, cameraCutoutCoverAt(worldPos, true), whole)) : cover;
+}
 
 // The samples of this pixel a surface `cover` there keeps (0: none, discard it): `cover` of them, turned by pixel so
 // two such walls one behind the other do not take the same ones. With one sample: the screen-door pattern.

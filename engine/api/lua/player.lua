@@ -41,6 +41,11 @@ function player.bone(name) end
 ---@return number ease the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
 function player.cameraFade(on, amount, width, edge, layers, outside, ease) end
 
+--- The fade groups (physics.box fadeGroup) that the camera fade (player.cameraFade) fades whether its rays meet them or not, eased in and out like the rest. Each call replaces the last; nil or {} for none. For what fills the view from close by without being between the camera and you, such as the storeys above you and the roof of the house you are in.
+---@param groups? table the fade group numbers (1 or more); nil or {} for none; left out, only reads
+---@return integer count how many groups are faded this way now
+function player.cameraFadeGroups(groups) end
+
 --- Whether a script body that the camera fade (player.cameraFade) has faded more than half way still casts its shadow. true to start with. false suits a house whose storeys above you fade: the rooms under a faded roof are lit instead of dim.
 ---@param on? boolean true keeps the shadows, false drops them; left out, only reads
 ---@return boolean on whether faded bodies cast now

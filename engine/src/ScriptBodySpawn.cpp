@@ -257,4 +257,17 @@ void capsuleTriangles(float r, float h, std::vector<glm::vec3>& pos, std::vector
         }
 }
 
+void readFadeGroups(lua_State* L, int index, std::vector<uint32_t>& out) {
+    out.clear();
+    if (!lua_istable(L, index)) return;
+    for (lua_Integer i = 1;; ++i) {
+        lua_rawgeti(L, index, i);
+        const bool num = lua_isnumber(L, -1) != 0;
+        const lua_Number g = num ? lua_tonumber(L, -1) : 0.0;
+        lua_pop(L, 1);
+        if (!num) break;
+        if (g >= 1.0 && g <= 4294967295.0) out.push_back(uint32_t(g));
+    }
+}
+
 } // namespace khy::script_body

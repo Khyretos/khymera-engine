@@ -1228,6 +1228,23 @@ TEST(ScriptVM, AStaticBoxMayBeGroundToTheHorizonAMovingOneStays200m) {
 }
 
 // physics.box{fadeGroup} (G433c): the camera fade's group, a whole number, none below 0.
+TEST(ScriptVM, FadeGroupsAreReadUpToTheFirstNonNumber) {
+    ScriptVM vm;
+    std::vector<std::vector<uint32_t>> got;
+    vm.registerFunction("test", "groups", [&got](lua_State* L) {
+        std::vector<uint32_t> g{ 99 }; // whatever was there goes
+        script_body::readFadeGroups(L, 1, g);
+        got.push_back(g);
+        return 0;
+    });
+    ASSERT_TRUE(vm.runString("test.groups({18, 19, 3.0})\ntest.groups({5, 0, -2, 7, 'x', 9})\ntest.groups({})\ntest.groups(nil)", "house.lua"));
+    ASSERT_EQ(got.size(), 4u);
+    EXPECT_EQ(got[0], (std::vector<uint32_t>{ 18, 19, 3 }));
+    EXPECT_EQ(got[1], (std::vector<uint32_t>{ 5, 7 })); // 0 and negatives left out, stops at 'x'
+    EXPECT_TRUE(got[2].empty());
+    EXPECT_TRUE(got[3].empty());
+}
+
 TEST(ScriptVM, ABoxReadsItsFadeGroup) {
     ScriptVM vm;
     std::vector<script_net::BodySpawn> got;

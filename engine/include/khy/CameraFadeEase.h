@@ -12,6 +12,7 @@
 #include <glm/vec2.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -23,21 +24,44 @@ inline float step(float share, bool met, float dt, float ease) {
     return met ? std::min(1.0f, share + d) : std::max(0.0f, share - d);
 }
 
-// The uv a body's vertices carry for its share (shaders/camera_cutout.glsl cameraFadeShare reads it back): (0, -(1 + share)).
-inline glm::vec2 shareUv(float share) { return glm::vec2(0.0f, -1.0f - std::clamp(share, 0.0f, 1.0f)); }
+// Steps of the whole share in the uv (shaders/camera_cutout.glsl kFadeWholeSteps).
+inline constexpr float kWholeSteps = 64.0f;
+// The uv a body's vertices carry for its shares (shaders/camera_cutout.glsl cameraFadeShare and cameraFadeWhole read them
+// back): uv.y = -(1 + share + 2 k), k = whole in 64ths; uv.x is left to the caller (glow.frag's glow).
+// share: the fade of what of it lies between the camera and you (the usual fade); whole: of all of it, past you and under
+// your shins too (a storey above you: its far walls and floor would stand solid behind the faded near ones, PC n134).
+inline glm::vec2 shareUv(float share, float whole = 0.0f) {
+    const float k = std::floor(std::clamp(whole, 0.0f, 1.0f) * kWholeSteps + 0.5f);
+    return glm::vec2(0.0f, -1.0f - std::clamp(share, 0.0f, 1.0f) - 2.0f * k);
+}
 // What cameraFadeShare gives for a uv (the shader's arithmetic, for tests): an uv.y under -0.5 carries a share, else 1.
-inline float shareOf(const glm::vec2& uv) { return uv.y < -0.5f ? std::clamp(-uv.y - 1.0f, 0.0f, 1.0f) : 1.0f; }
+inline float shareOf(const glm::vec2& uv) {
+    if (uv.y >= -0.5f) return 1.0f;
+    const float t = -uv.y - 1.0f;
+    return std::clamp(t - 2.0f * std::floor(t * 0.5f), 0.0f, 1.0f);
+}
+// What cameraFadeWhole gives for a uv: 0 unless the uv carries a whole share.
+inline float wholeOf(const glm::vec2& uv) {
+    if (uv.y >= -0.5f) return 0.0f;
+    return std::clamp(std::floor((-uv.y - 1.0f) * 0.5f) / kWholeSteps, 0.0f, 1.0f);
+}
 
-// Every body's share one step on. `bodies`: anything with `id`, `fadeGroup` (0: none) and `fade` (float) members.
+// Every body's shares one step on. `bodies`: anything with `id`, `fadeGroup` (0: none), `fade` and `fadeWhole` (float)
+// members; fadeWhole moves toward 1 while the body's group is one of `forced`.
 // `met`: the ids the rays met this frame (Lighting::seeThroughBodies). metOnly false: the game fades by layer alone, so
-// every body counts as met. The two lists are kept between calls (no allocation once grown).
+// every body counts as met. `forced`: groups the game fades met or not (Lighting::seeThroughGroups). The other lists are
+// scratch, kept between calls (no allocation once grown).
 template <class Bodies>
 void ease(Bodies& bodies, const std::vector<uint32_t>& met, bool metOnly, float dt, float seconds,
-          std::vector<uint32_t>& sortedMet, std::vector<uint32_t>& groups) {
+          std::vector<uint32_t>& sortedMet, std::vector<uint32_t>& groups, const std::vector<uint32_t>& forced,
+          std::vector<uint32_t>& sortedForced) {
     sortedMet.assign(met.begin(), met.end());
     std::sort(sortedMet.begin(), sortedMet.end());
     const auto in = [](const std::vector<uint32_t>& v, uint32_t x) { return std::binary_search(v.begin(), v.end(), x); };
     groups.clear();
+    if (metOnly) groups.insert(groups.end(), forced.begin(), forced.end());
+    sortedForced.assign(forced.begin(), forced.end());
+    std::sort(sortedForced.begin(), sortedForced.end());
     if (metOnly)
         for (const auto& b : bodies)
             if (b.fadeGroup != 0u && in(sortedMet, b.id)) groups.push_back(b.fadeGroup);
@@ -45,6 +69,7 @@ void ease(Bodies& bodies, const std::vector<uint32_t>& met, bool metOnly, float 
     for (auto& b : bodies) {
         const bool on = !metOnly || in(sortedMet, b.id) || (b.fadeGroup != 0u && in(groups, b.fadeGroup));
         b.fade = step(b.fade, on, dt, seconds);
+        b.fadeWhole = step(b.fadeWhole, metOnly && b.fadeGroup != 0u && in(sortedForced, b.fadeGroup), dt, seconds);
     }
 }
 

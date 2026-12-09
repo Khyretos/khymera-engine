@@ -2673,7 +2673,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
             const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
-            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && b.fade > 0.0f;
+            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && (b.fade > 0.0f || b.fadeWhole > 0.0f);
             std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
             std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
             const size_t first = vv.size(), firstIndex = ii.size();
@@ -2683,11 +2683,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
             case script_net::BodySpawn::Shape::Hull: appendTriangles(t, b.tris, color, vv, ii); break;
             case script_net::BodySpawn::Shape::Box: appendBox(t, b.half, color, vv, ii); break;
             }
-            // The camera fade's share of this body (camera_cutout.glsl cameraFadeShare): uv.y = -(1 + fade).
+            // The camera fade's shares of this body (camera_cutout.glsl cameraFadeShare, cameraFadeWhole; camera_fade::shareUv).
             if (mayHide)
-                for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade);
+                for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade, b.fadeWhole);
             // Faded bodies stop casting once more than half faded, when the game says so (Lighting::seeThroughShadows).
-            if (mayHide && !fadedCast && b.fade < 0.5f) {
+            if (mayHide && !fadedCast && std::max(b.fade, b.fadeWhole) < 0.5f) {
                 const uint32_t base = uint32_t(shv.size()), from = uint32_t(first);
                 shv.insert(shv.end(), vv.begin() + std::ptrdiff_t(first), vv.end());
                 for (size_t i = firstIndex; i < ii.size(); ++i) shidx.push_back(ii[i] - from + base);
@@ -2815,8 +2815,8 @@ void ScriptModule::queuePiecePictures(bool scriptsDone) {
 // fadeGroup this frame (or when the game fades by layer alone), else 0, reached over Lighting::seeThroughEase seconds.
 void ScriptModule::easeSeeThrough(float dt) {
     const Lighting& lit = m_app->lighting();
-    static std::vector<uint32_t> met, groups;
-    camera_fade::ease(m_bodies, lit.seeThroughBodies, lit.seeThroughMetOnly, dt, lit.seeThroughEase, met, groups);
+    static std::vector<uint32_t> met, groups, forced;
+    camera_fade::ease(m_bodies, lit.seeThroughBodies, lit.seeThroughMetOnly, dt, lit.seeThroughEase, met, groups, lit.seeThroughGroups, forced);
 }
 
 // A breakable's pieces the camera's see-through may hide: on its layers (Lighting::seeThroughLayers) and, when the

@@ -21,7 +21,7 @@ void main() {
     vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
     // the camera's see-through (camera_cutout.glsl): anything not all there is blended in after (see_through_fade.frag)
     // A script body eases in and out of it (cameraFadeShare: its uv.y; uv.x stays the glow).
-    if (mayHide && mix(1.0, cameraCutoutCover(fragPosWorld), cameraFadeShare(fragUV)) < kCutoutOpaque) discard;
+    if (mayHide && cameraFadeCover(fragPosWorld, fragUV) < kCutoutOpaque) discard;
     vec3 lit = shadeSurface(srgbToLinear(fragColor), metallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace);
     outColor = vec4(lit + glowColor(fragUV.x), reflectionMark(metallicRoughness.y));
 }

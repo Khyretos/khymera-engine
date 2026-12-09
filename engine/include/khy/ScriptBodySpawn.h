@@ -30,6 +30,10 @@ enum class Kind : uint8_t { Box, Sphere, Capsule, Wedge, Hull };
 // quaternion of length 0) raises a Lua error naming the function.
 void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& out);
 
+// A list of fade groups (physics.box fadeGroup) at `index` into `out` (player.cameraFadeGroups): a table of numbers
+// read up to its first non-number, each 1 or more kept; anything but a table (nil) gives none.
+void readFadeGroups(lua_State* L, int index, std::vector<uint32_t>& out);
+
 // The turn the options give: `quat`, else `rot`, else `yaw`, else none.
 glm::quat readRotation(lua_State* L, int table);
 

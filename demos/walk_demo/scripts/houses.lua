@@ -42,15 +42,19 @@ local T = {
   -- an upstairs bed never shows solid through a faded roof.
   fadeAmount = 0.8, fadeEdge = 0.78, fadeOutside = 0.75, fadeWidth = 2.4, fadeEase = 0.35, fadeGroups = true,
   fadeShadows = false,       -- faded storeys stop casting their shadow, so the rooms under a faded roof are lit
+  fadeAbove = true,          -- the storeys above the walker and the roof fade while the walker is in the house
+  fadeAboveMargin = 0.6,     -- m: counts as in the house this far out of its footprint too (at the front door)
   fadeLayer = "Walls",       -- game.json collisionLayers: the house's pieces go on it, the ground cover does not
 }
 -- KHY_OPTION_HOUSEFADE=old: the fade before G433c (KD's values, no easing, piece by piece), for a same-build before film.
 if opt("housefade") == "old" then
-  T.fadeAmount, T.fadeEdge, T.fadeOutside, T.fadeEase, T.fadeGroups, T.fadeShadows = 0.99, 0.8, 0.5, 0, false, true
+  T.fadeAmount, T.fadeEdge, T.fadeOutside, T.fadeEase, T.fadeGroups, T.fadeShadows, T.fadeAbove = 0.99, 0.8, 0.5, 0, false, true, false
 elseif opt("housefade") == "nogroups" then -- the new amounts, piece by piece (to tell what the groups change)
   T.fadeGroups = false
 elseif opt("housefade") == "shadows" then -- the new fade, faded storeys still casting (G433c as first delivered)
   T.fadeShadows = true
+elseif opt("housefade") == "n134" then -- the fade as on the PC in n134: casting, and only what the rays meet
+  T.fadeShadows, T.fadeAbove = true, false
 end
 
 local COLOURS = {
@@ -138,12 +142,35 @@ for bi, b in ipairs(built) do
     b.items[#b.items + 1] = { storey = f.storey, unit = f.unit, pos = Vec((mn.x + mx.x) / 2, f.storey * plan.storeyHeight + f.height / 2, (mn.z + mx.z) / 2),
                               size = Vec(mx.x - mn.x, f.height, mx.z - mn.z), colour = FIXTURE_COLOURS[f.kind] or Vec(0.7, 0.7, 0.7) }
   end
+  b.top = 0
   for _, it in ipairs(b.items) do
+    b.top = math.max(b.top, it.storey)
     b.ids[#b.ids + 1] = box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass, true, fadeGroup(bi, it.storey))
   end
 end
 if player.cameraFade then player.cameraFade(true, T.fadeAmount, T.fadeWidth, T.fadeEdge, wallMask, T.fadeOutside, T.fadeEase) end
 if player.cameraFadeShadows then player.cameraFadeShadows(T.fadeShadows) end
+
+-- The fade groups above the walker (T.fadeAbove): in a house (its footprint and fadeAboveMargin round it), every storey
+-- over the one it stands on and the roof. They fill the top of the view from close by without being between the camera
+-- and the walker, so the rays never meet them (PC n134: a dark slab over the top half of the view at the front door).
+local fadingAbove = {}
+local function fadeAbove(pos)
+  if not (T.fadeAbove and T.fadeGroups and player.cameraFadeGroups) then return end
+  local groups = {}
+  for bi, b in ipairs(built) do
+    local q, f, m = pos - b.at - Vec(0, level, 0), b.plan.footprint, T.fadeAboveMargin
+    if q.x > f.min.x - m and q.x < f.max.x + m and q.z > f.min.z - m and q.z < f.max.z + m then
+      for s = math.max(0, math.floor((q.y + 0.2) / b.plan.storeyHeight)) + 1, b.top do groups[#groups + 1] = fadeGroup(bi, s) end
+    end
+  end
+  local same = #groups == #fadingAbove
+  for i = 1, #groups do same = same and groups[i] == fadingAbove[i] end
+  if not same then
+    fadingAbove = groups
+    player.cameraFadeGroups(groups)
+  end
+end
 
 local function homeOf(b, p)
   local q = p - b.at - Vec(0, level, 0)
@@ -221,6 +248,7 @@ hook.Add("Think", "houses.frame", function(dt)
     return
   end
   local pos = player.position()
+  fadeAbove(pos)
   -- Camera: down at the walker; steep from the street side while inside (what is in the way fades), from the street
   -- side in front, from the garden side once out at the back (else it would sit in the roof). It eases between them.
   -- The side changes with a margin each way round the house's back line, so walking along it does not swing it to and fro.

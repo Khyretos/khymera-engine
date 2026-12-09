@@ -276,6 +276,10 @@ struct Lighting {
     // Whether a script body the camera fade has faded (more than half way) still casts its shadow (player.cameraFadeShadows;
     // coordinator 2026-12-09 for the houses: faded storeys stop casting, so the rooms under a faded roof are not dim).
     bool seeThroughShadows = true;
+    // Fade groups (physics.box fadeGroup) the game fades whether the rays meet them or not (player.cameraFadeGroups):
+    // a house's storeys above the walker and its roof, which fill the top of the view from close by without being
+    // between the camera and the walker (PC n134: a dark slab over the top half of the view at the front door).
+    std::vector<uint32_t> seeThroughGroups;
 
     // Many lights (ENG-F08, khy/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

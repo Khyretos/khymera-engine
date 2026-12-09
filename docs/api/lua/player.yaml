@@ -630,6 +630,22 @@ functions:
     doc: whether faded bodies cast now
   example: |
     player.cameraFadeShadows(false) -- faded storeys stop casting
+- name: cameraFadeGroups
+  tip: Fade groups the camera fade fades whether its rays meet them or not.
+  doc: |
+    The fade groups (physics.box fadeGroup) that the camera fade (player.cameraFade) fades whether its rays meet them or not, eased in and out like the rest. Each call replaces the last; nil or {} for none. For what fills the view from close by without being between the camera and you, such as the storeys above you and the roof of the house you are in.
+  params:
+  - name: groups
+    type: table
+    doc: the fade group numbers (1 or more); nil or {} for none; left out, only reads
+    optional: true
+  returns:
+  - name: count
+    type: integer
+    doc: how many groups are faded this way now
+  example: |
+    player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof
+    player.cameraFadeGroups({})        -- back to what the rays meet
 - name: seeThrough
   tip: Turns the camera see-through on or off (walls between camera and you are hidden).
   doc: |

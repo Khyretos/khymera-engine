@@ -2,6 +2,7 @@
 #include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
 #include "khy/Equipment.h"
+#include "khy/ScriptBodySpawn.h"
 
 #include "PlayerBody.h"
 #include "khy/modules/DebugDrawModule.h"
@@ -463,6 +464,7 @@ struct SeeThroughSetting {
     bool fadeLayersGiven = false; // player.cameraFade's 5th was given once: its layers stay (else every layer)
     float ease = 0.0f;    // s a script body takes to fade in or out (player.cameraFade's 7th; Lighting::seeThroughEase)
     bool shadows = true;  // faded script bodies still cast (player.cameraFadeShadows; Lighting::seeThroughShadows)
+    std::vector<uint32_t> groups; // fade groups faded met or not (player.cameraFadeGroups; Lighting::seeThroughGroups)
 } g_seeThrough;
 // The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
 // calls, so each player applies a change once and the walk's own settings stay as they are until then.
@@ -1434,6 +1436,7 @@ void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& head) {
     lit.seeThroughMetOnly = g_seeThrough.on;
     lit.seeThroughEase = g_seeThrough.ease;
     lit.seeThroughShadows = g_seeThrough.shadows;
+    if (inputPlayer == 0) lit.seeThroughGroups = g_seeThrough.groups;
     const uint32_t layers = lit.seeThroughLayers;
     if (!g_seeThrough.on || layers == 0u || !m_rigid) return;
     const glm::vec3 to = head - eye;
@@ -2435,6 +2438,15 @@ void PlayerModule::registerGesturesLua() {
     vm.registerFunction("player", "cameraFadeShadows", [](lua_State* L) {
         if (lua_isboolean(L, 1)) g_seeThrough.shadows = lua_toboolean(L, 1) != 0;
         lua_pushboolean(L, g_seeThrough.shadows ? 1 : 0);
+        return 1;
+    });
+    // player.cameraFadeGroups([groups]) -> count: the fade groups (physics.box fadeGroup) the camera fade fades whether
+    // its rays meet them or not, eased the same way; a table of numbers, nil or {} for none. Each call replaces the
+    // last. For what fills the view from close by without being between the camera and you, such as the storeys above
+    // you and the roof of the house you are in (PC n134: a dark slab over the top half of the view at the front door).
+    vm.registerFunction("player", "cameraFadeGroups", [](lua_State* L) {
+        if (lua_gettop(L) >= 1) khy::script_body::readFadeGroups(L, 1, g_seeThrough.groups);
+        lua_pushinteger(L, lua_Integer(g_seeThrough.groups.size()));
         return 1;
     });
     vm.registerFunction("player", "cameraFade", [](lua_State* L) {
