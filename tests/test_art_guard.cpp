@@ -176,8 +176,10 @@ TEST(ArtGuard, PackageShTakesThePrivateFlag) {
     const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/package.sh";
     if (!fs::exists(script)) GTEST_SKIP() << "no source tree";
     const fs::path log = fs::temp_directory_path() / ("khy_pkg_private_" + std::to_string(getpid()) + ".txt");
+    // Both calls lack the required arguments, so the script must refuse them with exit code 1 (G502: the result is used).
     auto run = [&](const char* args) {
-        std::system(("bash '" + script.string() + "' " + args + " > '" + log.string() + "' 2>&1").c_str());
+        const int st = std::system(("bash '" + script.string() + "' " + args + " > '" + log.string() + "' 2>&1").c_str());
+        EXPECT_EQ(WIFEXITED(st) ? WEXITSTATUS(st) : -1, 1) << "package.sh " << args;
         return slurp(log);
     };
     const std::string known = run("--private");
