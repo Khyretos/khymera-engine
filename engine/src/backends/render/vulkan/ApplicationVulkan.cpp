@@ -211,8 +211,9 @@ bool Application::startVulkan(const std::string& title) {
         // KHY_LITE_KEEP=<bits> keeps those parts in the shaders anyway (768: mist and fog grid), to time one part alone.
         // KHY_LEAN_SHADING=0/1 overrides the lean surfaces setting (G462). Lean surfaces are not part of lite shading: they stay when it is off.
         if (const char* env = dev::env("KHY_LEAN_SHADING"); env && *env) saved.graphics.leanShading = env[0] == '1';
-        // G458: the sky is drawn after the solids on a phone (KHY_SKY_LAST=0/1 overrides), where its fragment cost on the covered pixels is the loss.
-        g_skyAfterSolids = m_target.target && (m_target.target->name == "android" || m_target.target->name == "ios");
+        // G458/G495: the sky is drawn after the solids everywhere (KHY_SKY_LAST=0 draws it first again): the picture is the same (0.0% of pixels differ
+        // on KD, CB, biomes and the crowd town at night, cloud; PC 9070 XT n136 0.00%), the covered pixels no longer pay for the sky.
+        g_skyAfterSolids = true;
         if (const char* env = dev::env("KHY_SKY_LAST"); env && *env) g_skyAfterSolids = env[0] == '1';
         log::get("Application")->info("Sky drawn {} the solids", g_skyAfterSolids ? "after" : "before");
         uint32_t liteBits = liteShadingBits(saved.graphics);
