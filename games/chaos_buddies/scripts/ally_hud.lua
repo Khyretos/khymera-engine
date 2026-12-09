@@ -17,17 +17,21 @@ local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards 
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
 local MAX = 3
+local DPAD_S = tune.number("allyHud.dpadSize", 84, 40, 200, "Buddy orders D-pad size (dp)", "The D-pad drawn over the picked buddy's card, its four orders round it (Kees 9 Dec 21:55).")
 
 local cards = {}
-for i = 1, MAX do
+-- the drone's card (Kees 9 Dec 21:53: "have the drone appear like as an ally ... the drone in a cowboy view"): after the
+-- buddies, while your team's drone flies
+local CARDS = MAX + 1
+for i = 1, CARDS do
   cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i)
 end
 local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
-  #allies { position: absolute; left: %ddp; bottom: %ddp; width: 260dp; height: 150dp; }
+  #allies { position: absolute; left: %ddp; bottom: %ddp; width: 290dp; height: 150dp; }
   .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 108dp; border-radius: 8dp; background-color: #0e1220b0; }
-  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; }
+  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; }
   .card.hit { background-color: #c8282ad0; }
   .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden; }
   .pic { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
@@ -39,20 +43,39 @@ local doc = ui.open(string.format([[
   .ord { position: absolute; left: 2dp; bottom: 4dp; width: 60dp; font-size: 11dp; color: #d8dce8; text-align: center; }
   .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 8dp;
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; }
-  #prompt { display: none; position: absolute; left: 0; bottom: 118dp; width: 300dp; padding: 5dp 8dp; border-radius: 8dp;
-            background-color: #0e1220d8; color: #f2f4f8; font-size: 14dp; }
-  #ptitle { color: #ffcc44; font-weight: bold; }
+  /* the orders: a big D-pad over the picked buddy's card, an order on each side (Kees 9 Dec 21:55: "the d-pad above the
+     portrait of the ally ... with the four words around it"), no text box */
+  #dpad { display: none; position: absolute; bottom: 112dp; width: 240dp; height: %ddp; }
+  .arm { position: absolute; background-color: #1c1f2a; border-width: 3dp; border-color: #f4f4f0; border-radius: 6dp; }
+  #armv { left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
+  #armh { left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
+  #hub { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; background-color: #1c1f2a; }
+  .cmd { position: absolute; font-family: Black Ops One; font-size: 17dp; color: #ffffff; font-effect: outline(3dp #1c1424);
+         white-space: nowrap; }
+  .cmd.on { color: #ffcc44; }
+  #cup { left: 0; width: 240dp; text-align: center; top: 0dp; }
+  #cdown { left: 0; width: 240dp; text-align: center; }
+  #cleft { right: %ddp; text-align: right; }
+  #cright { left: %ddp; }
   @media (orientation: portrait) {
     body.touch #allies { left: 8dp; bottom: %d%%; }
   }
 </style></head>
-<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s<div id="prompt"><span id="ptitle"></span><br/><span id="pkeys"></span></div></div></body></rml>]],
-  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W, TOUCH_BOTTOM, table.concat(cards)))
+<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s<div id="dpad"><div class="arm" id="armh"></div><div class="arm" id="armv"></div><div id="hub"></div><div class="cmd" id="cup"></div><div class="cmd" id="cleft"></div><div class="cmd" id="cright"></div><div class="cmd" id="cdown"></div></div></div></body></rml>]],
+  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
+  -- the D-pad: a cross DPAD_S across, its middle 120dp in from the box's left and below the up word (22dp)
+  DPAD_S + 48,
+  120 - math.floor(DPAD_S / 6), 22, 2 * math.floor(DPAD_S / 6), DPAD_S,
+  120 - math.floor(DPAD_S / 2), 22 + math.floor(DPAD_S / 2) - math.floor(DPAD_S / 6), DPAD_S, 2 * math.floor(DPAD_S / 6),
+  120 - math.floor(DPAD_S / 6) + 3, 22 + math.floor(DPAD_S / 2) - math.floor(DPAD_S / 6) + 3, 2 * math.floor(DPAD_S / 6) - 6, 2 * math.floor(DPAD_S / 6) - 6,
+  240 - (120 - math.floor(DPAD_S / 2)) + 6, 120 + math.floor(DPAD_S / 2) + 6,
+  TOUCH_BOTTOM, table.concat(cards)))
+ui.property(doc, "cdown", "top", string.format("%ddp", 22 + DPAD_S + 2))
 
 local function setStyle(s) ui.class(doc, "allybody", "touch", (s or "keyboard") == "touch") end
 setStyle(input.style and input.style() or "keyboard")
 hook.Add("InputStyle", "cb.ally_hud.style", setStyle)
-local function prompts(text) return input.promptText and input.promptText(text) or text end
+
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 
 local last = {}
@@ -85,6 +108,34 @@ local function mine(team)
   return list
 end
 
+-- Each buddy's own picture, in the pose it stands in (Kees 9 Dec 21:53: "still in T pose ... looking at his back"):
+-- models.portrait draws the copy as it stands, facing the camera, once a second after it appears standing (idle).
+local portraits = {} -- ally id -> { file, firstSeen, asked }
+local function portraitOf(a)
+  if not (a.inst and models.portrait) then return nil end
+  local p = portraits[a.id]
+  if not p then p = { firstSeen = khy.time() }; portraits[a.id] = p end
+  if p.file then return p.file end
+  if khy.time() - p.firstSeen < 1.0 then return nil end -- (stood up and idling first)
+  local file = models.portrait(a.inst, "cb_ally_" .. tostring(a.id))
+  if file then p.file = file end
+  return file
+end
+local DRONE_PIC
+local function dronePicture()
+  if DRONE_PIC == nil then
+    local it = shared.cb.data and shared.cb.data.items and shared.cb.data.items.drone
+    DRONE_PIC = (it and shared.cb.picOf and shared.cb.picOf(it)) or false
+    if DRONE_PIC == false and khy.time() < 20 then DRONE_PIC = nil end
+  end
+  return DRONE_PIC or nil
+end
+
+local function healthFill(i, f)
+  set("fill" .. i, "height", string.format("%ddp", math.floor(80 * f + 0.5)))
+  set("fill" .. i, "background-color", f > 0.5 and "#3ad15a" or f > 0.25 and "#e2c23a" or "#e2483a")
+end
+
 local shown = nil
 hook.Add("Think", "cb.ally_hud", function()
   local cb = shared.cb
@@ -103,10 +154,9 @@ hook.Add("Think", "cb.ally_hud", function()
       class(id, "hit", hit and math.floor(since * 16) % 2 == 0)
       set(id, "margin-left", hit and string.format("%ddp", math.floor(math.sin(since * 60) * 5 * (1 - since / SHAKE_S))) or "0dp")
       set("face" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
-      text("pic" .. i, pic and string.format('<img src="%s"/>', pic) or "")
-      local f = math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1)))
-      set("fill" .. i, "height", string.format("%ddp", math.floor(80 * f + 0.5)))
-      set("fill" .. i, "background-color", f > 0.5 and "#3ad15a" or f > 0.25 and "#e2c23a" or "#e2483a")
+      local face = portraitOf(a) or pic
+      text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
+      healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
       text("ord" .. i, rmlText(cb.orderWord and a.order and cb.orderWord[a.order] or a.state or ""))
       local em = emotes[a.id]
       local words, at = a.said, a.saidAt or -99
@@ -116,10 +166,40 @@ hook.Add("Think", "cb.ally_hud", function()
       if bub then text("bub" .. i, rmlText(words)) end
     end
   end
+  -- the drone's card, right after the buddies' (its bar: the hits it can still take)
+  local d = cb.drones and cb.drones[me.team]
+  local di = CARDS
+  local flying = d ~= nil and d.state ~= "fall"
+  set("card" .. di, "display", flying and "block" or "none")
+  if flying then
+    set("card" .. di, "left", string.format("%ddp", 72 * math.min(#list, MAX)))
+    set("face" .. di, "background-color", cb.teamHex and cb.teamHex(d.team) or "#888888")
+    local dp = dronePicture()
+    text("pic" .. di, dp and string.format('<img src="%s"/>', dp) or "")
+    local most = cb.droneHits and cb.droneHits() or 3
+    healthFill(di, math.max(0, math.min(1, 1 - (d.hits or 0) / most)))
+    text("ord" .. di, rmlText(d.crate and "carrying" or d.state == "seek" and "searching" or "drone"))
+    set("bub" .. di, "display", "none")
+  end
+  -- the orders' D-pad over the picked buddy's card
   local pick = cb.orderPick and cb.orderPick("p1")
-  set("prompt", "display", pick and "block" or "none")
+  local slot
   if pick then
-    text("ptitle", rmlText(string.format("Buddy %d: %s", pick.n, pick.title or "")))
-    text("pkeys", prompts("{cb_cmd_left} get crates   {cb_cmd_up} attack   {cb_cmd_right} defend   {cb_cmd_down} follow"))
+    for i = 1, MAX do if list[i] and list[i] == pick.ally then slot = i end end
+    slot = slot or math.max(1, math.min(MAX, pick.n or 1))
+  end
+  set("dpad", "display", slot and "block" or "none")
+  if slot then
+    -- its middle over the card's middle (a card is 64dp wide, one every 72dp); not off the screen's left edge
+    set("dpad", "left", string.format("%ddp", math.max(4 - LEFT, (slot - 1) * 72 + 32 - 120)))
+    local o = pick.order
+    local function word(id, key, what, order)
+      text(id, rmlText(what))
+      class(id, "on", o == order)
+    end
+    word("cup", "cb_cmd_up", "ATTACK", "attack")
+    word("cleft", "cb_cmd_left", "GET CRATES", "fetch")
+    word("cright", "cb_cmd_right", "DEFEND", "defend")
+    word("cdown", "cb_cmd_down", "FOLLOW", "follow")
   end
 end)

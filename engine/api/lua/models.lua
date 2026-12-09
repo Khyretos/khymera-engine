@@ -258,6 +258,16 @@ function models.parent(inst) end
 ---@param speed? number Default 1; 2 is twice as fast
 function models.play(inst, clip, loop, speed) end
 
+--- For a portrait (a buddy card): the copy skinned on the CPU in its pose this frame, turned so the character faces
+--- the thumbnail camera, drawn once per key and run on a transparent background, 128 px square, in the picture cache.
+--- Call it when the copy stands as you want it (idle); the first call poses it and returns nil, "working": ask again a
+--- little later with the same key. The game needs khy::ThumbnailModule.
+---@param instance InstanceId A copy from models.spawn
+---@param key string Names the picture: one key, one picture a run
+---@return string|nil file The PNG's path
+---@return string|nil why "working" while it is drawn, else why there is none
+function models.portrait(instance, key) end
+
 --- Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).
 ---@param inst InstanceId An instance this script spawned
 ---@return Vec pos World position

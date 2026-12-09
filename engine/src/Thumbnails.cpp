@@ -1,5 +1,6 @@
 #include "khy/Thumbnails.h"
 
+#include "khy/AnimRig.h"
 #include "khy/Platform.h"
 #include "khy/ToneMap.h"
 
@@ -11,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 #include <system_error>
 
 namespace khy {
@@ -84,6 +86,59 @@ glm::vec3 thumbnailCameraPosition() {
     constexpr float kFov = glm::radians(30.0f);
     const float distance = 1.0f / std::sin(kFov * 0.5f) * 1.02f; // the unit sphere just fits
     return glm::normalize(glm::vec3(0.55f, 0.45f, 1.0f)) * distance;
+}
+
+ModelData posedPortraitModel(const ModelData& source, const std::vector<glm::mat4>& boneWorld) {
+    ModelData out;
+    out.sourcePath = source.sourcePath;
+    out.materials = source.materials;
+    const glm::vec3 fwd = modelForward(source);
+    const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), -std::atan2(fwd.x, fwd.z), glm::vec3(0.0f, 1.0f, 0.0f));
+    const bool posed = !boneWorld.empty() && boneWorld.size() == source.bones.size();
+    std::vector<glm::mat4> skin;
+    if (posed) {
+        skin.resize(boneWorld.size());
+        for (size_t b = 0; b < boneWorld.size(); ++b) skin[b] = boneWorld[b] * source.bones[b].inverseBind;
+    }
+    glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+    out.meshes.reserve(source.meshes.size());
+    for (const ModelMesh& m : source.meshes) {
+        ModelMesh copy;
+        copy.name = m.name;
+        copy.foliage = m.foliage;
+        copy.indices = m.indices;
+        copy.material = m.material;
+        copy.vertices.reserve(m.vertices.size());
+        for (const ModelVertex& v : m.vertices) {
+            glm::mat4 at = turn;
+            if (m.skinned && posed) {
+                glm::mat4 blend(0.0f);
+                float total = 0.0f;
+                for (int k = 0; k < 4; ++k) {
+                    const float w = v.weights[k];
+                    if (w <= 0.0f || v.joints[k] >= skin.size()) continue;
+                    blend += skin[v.joints[k]] * w;
+                    total += w;
+                }
+                if (total > 1e-6f) at = turn * (blend / total);
+            }
+            ModelVertex o = v;
+            o.position = glm::vec3(at * glm::vec4(v.position, 1.0f));
+            const glm::vec3 n = glm::mat3(at) * v.normal;
+            o.normal = glm::dot(n, n) > 1e-12f ? glm::normalize(n) : v.normal;
+            o.joints = glm::uvec4(0u);
+            o.weights = glm::vec4(0.0f);
+            lo = glm::min(lo, o.position);
+            hi = glm::max(hi, o.position);
+            copy.vertices.push_back(o);
+        }
+        out.meshes.push_back(std::move(copy));
+    }
+    if (lo.x <= hi.x) {
+        out.boundsMin = lo;
+        out.boundsMax = hi;
+    }
+    return out;
 }
 
 glm::mat4 thumbnailView() { return glm::lookAt(thumbnailCameraPosition(), glm::vec3(0.0f), glm::vec3(0, 1, 0)); }

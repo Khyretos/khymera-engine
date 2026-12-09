@@ -37,6 +37,7 @@ if not bases then return end
 
 local drones = {}
 shared.cb.drones = drones
+shared.cb.droneHits = function() return math.max(1, math.floor(T.hits + 0.5)) end -- (ally_hud.lua: the drone card's bar)
 
 local droneModel, droneScale = nil, 1
 local function look(d)
@@ -79,7 +80,10 @@ local function hide(d)
 end
 
 shared.cb.launchDrone = function(team, from, who)
-  if drones[team] then return false end
+  local had = drones[team]
+  if had and had.state ~= "fall" then return false, "flying" end
+  if had then hide(had); drones[team] = nil end -- (still tumbling down: the new one goes up, the wreck goes)
+  if not bases[team] then return false, "no base for team " .. tostring(team) end
   drones[team] = { team = team, pos = from, yaw = 0, state = "seek", who = who, wait = 0, hits = 0 }
   look(drones[team])
   print(string.format("drone: the %s drone takes off", team))

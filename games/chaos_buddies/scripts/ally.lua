@@ -807,7 +807,7 @@ end
 -- What the order prompt shows (ally_hud.lua): nil, or { title, n, order } while waiting for the second press.
 shared.cb.orderPick = function(pid)
   local p = picking[pid]
-  if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then return { title = p.a.title, n = p.slot, order = p.a.order } end
+  if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then return { title = p.a.title, n = p.slot, order = p.a.order, ally = p.a } end
 end
 shared.cb.orderWord = ORDER_WORD
 

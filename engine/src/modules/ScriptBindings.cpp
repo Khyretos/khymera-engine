@@ -572,6 +572,47 @@ void ScriptModule::bindModels() {
         lua_pushstring(L, file.c_str());
         return 1;
     });
+    // models.portrait(instance, key) -> file or nil, why: a copy's picture AS IT STANDS NOW (its pose this frame), facing
+    // the camera, for a portrait (Kees 2026-12-09: the buddy card showed a T-pose from the back). Drawn once per key and
+    // run: the first call poses it (khy::posedPortraitModel) and asks for it; ask again a little later for the file.
+    vm.registerFunction("models", "portrait", [this](lua_State* L) {
+        const auto inst = static_cast<ModelModule::InstanceId>(luaL_checkinteger(L, 1));
+        const std::string key = std::string("portrait:") + luaL_checkstring(L, 2);
+        auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+        auto* mm = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        if (!thumbs || !mm) {
+            lua_pushnil(L);
+            lua_pushstring(L, "no pictures in this game (add khy::ThumbnailModule)");
+            return 2;
+        }
+        if (!thumbs->unavailable().empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, thumbs->unavailable().c_str());
+            return 2;
+        }
+        static std::unordered_map<const void*, std::unordered_set<std::string>> asked; // per module: posed once per key
+        std::unordered_set<std::string>& mine = asked[thumbs];
+        std::string file;
+        if (mine.count(key)) {
+            file = thumbs->pictureFileOf(key, ModelData{}); // (asked before: the model given then is the one drawn)
+        } else {
+            const ModelData* src = mm->model(mm->instanceModel(inst));
+            if (!src) {
+                lua_pushnil(L);
+                lua_pushstring(L, "no such copy");
+                return 2;
+            }
+            mine.insert(key);
+            file = thumbs->pictureFileOf(key, posedPortraitModel(*src, mm->boneWorld(inst)));
+        }
+        if (file.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "working");
+            return 2;
+        }
+        lua_pushstring(L, file.c_str());
+        return 1;
+    });
     // models.spawn(model, {pos, yaw, scale, tint, group, layers}) -> instance id
     vm.registerFunction("models", "spawn", [this, models](lua_State* L) {
         const auto model = ModelModule::ModelId(checkId(L, 1, "models.spawn"));

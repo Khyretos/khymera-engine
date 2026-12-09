@@ -1,4 +1,7 @@
 #include "khy/Thumbnails.h"
+#include "khy/AnimRig.h"
+
+#include <glm/gtc/matrix_transform.hpp>
 #include "khy/Sky.h"
 #include "khy/ToneMap.h"
 
@@ -169,4 +172,42 @@ TEST(Thumbnails, ClampsAlpha) {
     EXPECT_EQ(out[1], 0);
     EXPECT_EQ(out[2], 255);
     EXPECT_EQ(out[3], 255);
+}
+
+TEST(Thumbnails, PosedPortraitSkinsTurnsAndBounds) {
+    // Two bones a metre apart up the model; a vertex on each, fully weighted; the model faces -Z (UAL's mannequin), with
+    // thighs either side so modelForward can tell.
+    ModelData m;
+    m.bones.resize(2);
+    m.bones[1].parent = 0;
+    ModelMesh mesh;
+    mesh.skinned = true;
+    ModelVertex a, b;
+    a.position = glm::vec3(0.0f, 0.0f, 0.5f);
+    a.joints = glm::uvec4(0u);
+    a.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    b.position = glm::vec3(0.0f, 1.0f, 0.0f);
+    b.joints = glm::uvec4(1u, 0u, 0u, 0u);
+    b.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+    mesh.vertices = { a, b };
+    mesh.indices = { 0, 1, 1 };
+    m.meshes.push_back(mesh);
+    // the pose: bone 1 moved 0.5 m along +x
+    std::vector<glm::mat4> world = { glm::mat4(1.0f), glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) };
+    const ModelData out = posedPortraitModel(m, world);
+    ASSERT_EQ(out.meshes.size(), 1u);
+    EXPECT_FALSE(out.meshes[0].skinned);
+    EXPECT_TRUE(out.bones.empty());
+    const glm::vec3 fwd = modelForward(m);
+    // whatever way it faced, its forward now points at the camera's side (+Z)
+    const float turnBy = -std::atan2(fwd.x, fwd.z);
+    const glm::vec3 movedB = glm::vec3(glm::rotate(glm::mat4(1.0f), turnBy, glm::vec3(0, 1, 0)) * glm::vec4(0.5f, 1.0f, 0.0f, 1.0f));
+    EXPECT_NEAR(glm::length(out.meshes[0].vertices[1].position - movedB), 0.0f, 1e-5f);
+    EXPECT_FLOAT_EQ(out.meshes[0].vertices[1].weights.x, 0.0f);
+    EXPECT_LE(out.boundsMin.y, 0.0f + 1e-5f);
+    EXPECT_NEAR(out.boundsMax.y, 1.0f, 1e-5f);
+    // a bone count that does not match: bind pose, still turned
+    const ModelData bind = posedPortraitModel(m, { glm::mat4(1.0f) });
+    const glm::vec3 restB = glm::vec3(glm::rotate(glm::mat4(1.0f), turnBy, glm::vec3(0, 1, 0)) * glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
+    EXPECT_NEAR(glm::length(bind.meshes[0].vertices[1].position - restB), 0.0f, 1e-5f);
 }

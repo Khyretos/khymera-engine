@@ -1,5 +1,7 @@
 #pragma once
 
+#include "khy/ModelAsset.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -38,6 +40,13 @@ glm::mat4 thumbnailFraming(const glm::vec3& boundsMin, const glm::vec3& boundsMa
 glm::mat4 thumbnailView();
 glm::mat4 thumbnailProj();
 glm::vec3 thumbnailCameraPosition();
+
+// A posed copy of a skinned model, for a portrait (Kees 2026-12-09: the buddy card showed the T-pose from the back):
+// every skinned mesh skinned on the CPU with `boneWorld` (model-space bones, as ModelModule::boneWorld gives a copy
+// in the world), turned about up so the character's own forward (khy::modelForward) faces +Z, the thumbnail
+// camera's side. Static meshes are turned the same; bones, clips and blend shapes are dropped; bounds are the posed
+// vertices'. A bone count that doesn't match leaves the meshes in their bind pose (still turned).
+ModelData posedPortraitModel(const ModelData& source, const std::vector<glm::mat4>& boneWorld);
 
 // Which atlas tile holds which thumbnail. A fixed number of tiles; when
 // they're all taken, the one used longest ago is reused, but never one

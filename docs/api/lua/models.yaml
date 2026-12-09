@@ -51,6 +51,23 @@ functions:
     local file = models.icon("POLYGON_Construction/SM_Tool_Hammer_Sledge")
     if file then ui.rml(doc, "slot1", '<img src="' .. file .. '"/>') end
   stability: experimental
+- name: portrait
+  tip: "A copy's picture in the pose it has now, facing the camera: a PNG file, or nil while it is drawn."
+  doc: |
+    For a portrait (a buddy card): the copy skinned on the CPU in its pose this frame, turned so the character faces
+    the thumbnail camera, drawn once per key and run on a transparent background, 128 px square, in the picture cache.
+    Call it when the copy stands as you want it (idle); the first call poses it and returns nil, "working": ask again a
+    little later with the same key. The game needs khy::ThumbnailModule.
+  params:
+  - {name: instance, type: InstanceId, doc: "A copy from models.spawn"}
+  - {name: key, type: string, doc: "Names the picture: one key, one picture a run"}
+  returns:
+  - {name: file, type: string|nil, doc: "The PNG's path"}
+  - {name: why, type: string|nil, doc: "\"working\" while it is drawn, else why there is none"}
+  example: |
+    local file = models.portrait(buddy.inst, "buddy1")
+    if file then ui.rml(doc, "face1", '<img src="' .. file .. '"/>') end
+  stability: experimental
 - name: spawn
   tip: Places a copy of a loaded model in the world; returns the instance.
   doc: Places an instance of the model. Every field is optional.

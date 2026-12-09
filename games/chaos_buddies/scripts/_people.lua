@@ -36,15 +36,42 @@ shared.cb.tapS = function() return (shared.cb.controls and shared.cb.controls.TA
 
 -- A test aim (shared.cb.testAim) only counts in a test run: never in play, so it can't be used to aim for you.
 local TEST_AIM_ALLOWED = khy.option and (khy.option("slap_test") or khy.option("wall_test") or khy.option("proof")) and true or false
+-- Held, the way it was pressed (Kees 9 Dec 21:51: "when I press R2, it starts holding and never releases", the
+-- sledgehammer; 20:48 the crate): input.held is true while ANY binding of the action is down, and on his pad a second
+-- binding of "fire" kept reading down after the trigger came back. A press made with the trigger now lasts while the
+-- trigger alone is in (input.value(a, "pad")); a press made with a key or the mouse as before. Every charge (slap,
+-- sledgehammer, throws, crates) reads person.held, so all of them let go on the trigger.
+local PAD_DOWN, PAD_UP = 0.25, 0.2
+local byPad = {} -- action -> "pad": the last press came from the trigger; "off": that trigger was let go (until a new press)
+local function padDepth(a)
+  if not input.value then return 0 end
+  local ok, v = pcall(input.value, a, "pad")
+  return ok and type(v) == "number" and v or 0
+end
+local function sawPress(a)
+  if input.pressed(a) then byPad[a] = padDepth(a) >= PAD_DOWN and "pad" or nil; return true end
+  return false
+end
 local p1 = {
   id = "p1", team = "red", n = 1,
   playing = function() return player ~= nil end,
   pos = function() return player.position() end,
   facing = function() return player.facing() end,
-  pressed = function(a) return input.pressed(a) end,
-  held = function(a) return input.held(a) end,
+  pressed = function(a) return sawPress(a) end,
+  held = function(a)
+    sawPress(a)
+    if byPad[a] == "pad" then
+      if padDepth(a) >= PAD_UP then return true end
+      byPad[a] = "off" -- let go: not held, whatever another binding reads, until the next press
+    end
+    if byPad[a] == "off" then
+      if not input.held(a) then byPad[a] = nil end
+      return false
+    end
+    return input.held(a)
+  end,
   -- how far the pad trigger bound to an action is pushed, 0..1, on its own (the mouse button can't keep it "held")
-  depth = function(a) return input.value(a, "pad") end,
+  depth = function(a) return padDepth(a) end,
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,

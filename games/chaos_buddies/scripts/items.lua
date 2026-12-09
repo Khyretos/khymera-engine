@@ -487,9 +487,15 @@ local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-
   -- A wall part that breaks falls out along the swing (Kees 2026-12-09: "make the wall like fall out ... not explode,
   -- but feel the impact"): the broken pieces get this push (m/s), times the hit's force share, not the old burst of 7
   HAMMER_FALL_PUSH = 3.2,
-  -- 1: the sledgehammer swings with an authored clip in front of him (Kees 2026-12-09: "make it a static swing that
-  -- swings in front of him"; player.strike / player.windup); 0: the old made-up two-hand swing (to compare)
-  HAMMER_CLIP = 1,
+  -- 1: the sledgehammer swings with an authored clip in front of him (player.strike / player.windup); 0: the made-up
+  -- two-hand swing, as KD's sledge swings it (Kees 9 Dec 21:51: "the sledgehammer looks worse ... put back the
+  -- procedural animation ... with an actual sledgehammer swing from Creative Destruction ... a little bit force"):
+  -- pressed, the swing starts and waits in its wind-up, further back the longer it charges; let go, it comes through.
+  HAMMER_CLIP = 0,
+  HAMMER_SWING_S = 1.15, -- s, the whole swing (KD's sledge: 1.3)
+  HAMMER_HIT_AT = 0.6,   -- s into it: the head meets the wall (KD: 0.6)
+  HAMMER_WIND_EXTRA = 0.35, -- a full charge winds that share further back
+  HAMMER_TWIST_EXTRA = 0.3, -- and turns the shoulders that share further round
 }, "Items")
 placePickupAt = function(key, pos, left, id)
   local loose = pickups.loose
@@ -1238,9 +1244,10 @@ local function sledgeSwing(person, it, style)
   end
   local target = at and at.pos or nil
   local face = at and at.normal and at.normal * -1 or nil
-  if person.swing { seconds = it.swing_s or 0.9, hitAt = it.hit_at or 0.5, target = target, face = face, style = style } then
+  if person.swing { seconds = K.HAMMER_SWING_S, hitAt = K.HAMMER_HIT_AT, target = target, face = face, style = style or "side",
+                   stay = 0.4, stayTurn = 25 } then
     -- the hit lands when the swing itself reaches hitAt (it may step up first): the Think hook below
-    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0, x = swingX[person.id] or 1 }
+    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0, x = swingX[person.id] or 1, hitAt = K.HAMMER_HIT_AT }
     hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
   end
 end
@@ -1254,7 +1261,8 @@ hook.Add("Think", "cb.items.landing", function(dt)
     local person = shared.cb.people[pid]
     local s = (person and not l.clipAt) and person.swinging() or nil
     local due = l.clipAt and l.waited >= l.clipAt
-    if due or (not l.clipAt and ((type(s) == "number" and s >= (l.it.hit_at or 0.5)) or s == nil)) or l.waited > 6 then
+    if l.charging then l.waited = 0 end -- (waiting in the wind-up: the hit comes after the let go)
+    if not l.charging and (due or (not l.clipAt and ((type(s) == "number" and s >= (l.hitAt or l.it.hit_at or 0.5)) or s == nil)) or l.waited > 6) then
       landing[pid] = nil
       if person then sledgeLands(person, l.it, l.at, l.wall, l.dir, l.x) end
     end
@@ -1778,8 +1786,18 @@ end)
 -- The crate drone (D13, drone.lua): use it and it takes off from above your
 -- head; it is gone from your hands. One a team: a second waits in your hands.
 use.drone = function(person, it)
-  if not shared.cb.launchDrone then return false end
-  return shared.cb.launchDrone(person.team, person.pos() + Vec(0, 2.2, 0) + person.facing() * 0.5, person.id)
+  -- (Kees 9 Dec 21:53: "when I press launch, he doesn't launch"): it says why when it can't, and it rises from the
+  -- hands (it started 2.2 m up, inside a low roof it was out of sight at once)
+  if not shared.cb.launchDrone then
+    print("items: drone: no drone script in this level")
+    return false
+  end
+  local ok, why = shared.cb.launchDrone(person.team, person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.6, person.id)
+  if not ok then
+    print(string.format("items: %s's drone did not launch (%s)", person.id, tostring(why)))
+    if shared.cb.feed and person.id == "p1" then shared.cb.feed(why == "flying" and "Your team's drone is already up" or "The drone can't take off here") end
+  end
+  return ok
 end
 
 -- The velocity that lands a throw from `from` on `to` with this flat speed.
@@ -2283,6 +2301,39 @@ hook.Add("Think", "cb.items.use", function()
     if h and h.key == "sledgehammer" and not stowed and not shared.cb.carriedBy(person.id) then
       if pull and not hc and khy.time() >= h.next then hc = { start = khy.time() }; hammerCharge[person.id] = hc end
       pull = false
+      -- the made-up swing (HAMMER_CLIP 0), player 1: as in KD, the swing starts on the press and waits in its wind-up
+      -- while use is held (player.charge / chargeTick); let go, it comes through and lands at HAMMER_HIT_AT
+      if hc and K.HAMMER_CLIP == 0 and person.id == "p1" and player and player.chargeTick and person.swing then
+        local now = khy.time()
+        local t = now - hc.start
+        if not hc.live then
+          hc.live, hc.last = true, now
+          if player.charge then
+            player.charge({ max_s = K.HAMMER_CHARGE_S, wind_back = 1, sweet = { K.HAMMER_SWEET, 1 }, sweet_over_s = K.HAMMER_OVER_S,
+                            sweet_bonus = 1, force = { 1, 1 }, radius = { 1, 1 }, tap_s = shared.cb.tapS and shared.cb.tapS() or 0.1,
+                            wind_extra = K.HAMMER_WIND_EXTRA, twist_extra = K.HAMMER_TWIST_EXTRA })
+          end
+          swingX[person.id] = 1
+          sledgeSwing(person, items[h.key])
+          swingX[person.id] = nil
+          h.next = now + K.HAMMER_SWING_S
+          player.chargeTick(0, true)
+          if landing[person.id] then landing[person.id].charging = true end
+        end
+        local dt = math.max(0, now - hc.last)
+        hc.last = now
+        local st = player.chargeTick(dt, person.held("fire") and t < K.HAMMER_CHARGE_S + 2)
+        local l = landing[person.id]
+        if not (st and st.charging) then
+          hammerCharge[person.id] = nil
+          if l then
+            l.charging = nil
+            l.x = hammerForce(t)
+            if l.x > 1 then print(string.format("sledgehammer: charged blow x%.2f (held %.2f s)", l.x, t)) end
+          end
+        end
+        hc = nil -- (the clip and old paths below are not this one's)
+      end
       -- the wind-up: the swing's own clip held back further the longer it charges (player.windup; past the tap only)
       if hc and person.held("fire") and K.HAMMER_CLIP ~= 0 and person.windup then
         local t = khy.time() - hc.start
