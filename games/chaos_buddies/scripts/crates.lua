@@ -363,6 +363,7 @@ local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 202
   HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
   THROW_HOLD = 0.35, -- (unused since Kees 9 Dec: E / X only puts down, the use button throws)
   THROW_CHARGE_S = 0.8, -- s use (left mouse / RT) is held past the tap for a full-strength throw
+  THROW_ITEM_BACK_S = 0.6, -- s after a throw before the item in your hands comes back out (Kees 9 Dec 21:23)
   PAD_LET_GO = 0.25, -- RT pushed less than this (after the press) is let go: the throw (Kees 9 Dec 20:48)
   THROW_MIN = 4, THROW_MAX = 9, -- m/s forward, the throw at no charge and at full
   THROW_UP_MIN = 2.5, THROW_UP_MAX = 4, -- m/s up
@@ -667,7 +668,20 @@ local function letGo(person, velocity)
   end
   if following() then c.thrown = true end -- it flies here until the host's list has it
   hook.Run("CbCrateLetGo", c, person.id, velocity)
-  if shared.cb.stow then shared.cb.stow(person.id, false) end -- the item comes back out
+  -- the item comes back out. After a throw it waits K.THROW_ITEM_BACK_S (Kees 9 Dec 21:23: right after the throw the
+  -- buddy "does like an animation down, like he's ducking" [theory: the item being taken out again in the same moment
+  -- as the arms leave the crate]): the arms finish the throw first, then the item comes out.
+  if shared.cb.stow then
+    local pid = person.id
+    if velocity and K.THROW_ITEM_BACK_S > 0 and timer and timer.Simple then
+      timer.Simple(K.THROW_ITEM_BACK_S, function()
+        if not shared.cb.carriedBy(pid) then shared.cb.stow(pid, false) end
+      end)
+    else
+      shared.cb.stow(pid, false)
+    end
+  end
+  print(string.format("crates: %s let go%s", person.id, velocity and string.format(" (thrown %.1f m/s, item back in %.2f s)", velocity:length(), K.THROW_ITEM_BACK_S) or ""))
 end
 
 shared.cb.carriedCrate = function(pid) local st = carry[pid]; return st and st.c or nil end -- (vehicles.lua: into a bed)

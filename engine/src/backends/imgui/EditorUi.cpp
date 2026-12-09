@@ -1364,19 +1364,72 @@ struct IconOnly {
 };
 } // namespace
 
+namespace {
+// What a labelled button does, read from its icon or its first word (Kees 9 Dec 21:22: "saving or closing or canceling
+// should always be buttons that are colored and basically distinct"): Save / Confirm stand out in the brand orange,
+// Delete in red, Cancel / Close as an outline; everything else (Add, Pick, ...) stays the plain button.
+enum class ButtonRole { Plain, Save, Danger, Cancel };
+bool startsWord(const char* label, const char* word) {
+    const size_t n = std::strlen(word);
+    if (std::strncmp(label, word, n) != 0) return false;
+    const char c = label[n];
+    return c == 0 || c == ' ' || c == '#' || c == '.';
+}
+ButtonRole roleOf(Icon ic, const char* label) {
+    const bool tabler = ic.set == IconSet::Tabler, filled = ic.set == IconSet::TablerFilled;
+    if ((tabler && (ic.code == 0xEB62 || ic.code == 0xEA5E || ic.code == 0xEA67)) || (filled && ic.code == 0x101E0)) return ButtonRole::Save;
+    if (tabler && ic.code == 0xEB41) return ButtonRole::Danger;
+    for (const char* w : { "Save", "Confirm", "Apply", "OK" }) if (startsWord(label, w)) return ButtonRole::Save;
+    for (const char* w : { "Delete", "Remove all" }) if (startsWord(label, w)) return ButtonRole::Danger;
+    for (const char* w : { "Cancel", "Close", "Discard" }) if (startsWord(label, w)) return ButtonRole::Cancel;
+    if ((tabler && ic.code == 0xEB55) || (filled && ic.code == 0x101C6)) return ButtonRole::Cancel;
+    return ButtonRole::Plain;
+}
+// The role's colours, pushed for one button and popped by the destructor.
+struct RoleStyle {
+    int colours = 0, vars = 0;
+    explicit RoleStyle(ButtonRole r) {
+        if (r == ButtonRole::Plain) return;
+        if (r == ButtonRole::Cancel) {
+            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+            ImGui::PushStyleColor(ImGuiCol_Border, colour(Colour::Mist, 0.8f));
+            ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
+            colours = 2;
+            vars = 1;
+            return;
+        }
+        const Colour c = r == ButtonRole::Save ? Colour::Orange : Colour::Bad;
+        ImGui::PushStyleColor(ImGuiCol_Button, colour(c, 0.85f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, colour(c, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, colour(c, 0.7f));
+        colours = 3;
+    }
+    ~RoleStyle() {
+        if (vars) ImGui::PopStyleVar(vars);
+        if (colours) ImGui::PopStyleColor(colours);
+    }
+    RoleStyle(const RoleStyle&) = delete;
+    RoleStyle& operator=(const RoleStyle&) = delete;
+};
+} // namespace
+
 bool button(Icon ic, const char* label, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
     const ImVec2 inner = contentSize(ic, label);
+    const bool iconOnly = ImGui::FindRenderedTextEnd(label) == label;
+    const ButtonRole role = iconOnly ? ButtonRole::Plain : roleOf(ic, label);
     ImGui::PushID(label);
     bool pressed = false;
     {
-        const IconOnly plain(ImGui::FindRenderedTextEnd(label) == label);
+        const IconOnly plain(iconOnly);
+        const RoleStyle look(role);
         pressed = ImGui::Button("##button", ImVec2(inner.x + st.FramePadding.x * 2.0f, inner.y + st.FramePadding.y * 2.0f));
     }
     ImGui::PopID();
     tipIcon(ic);
-    overlay(ic, label, st.FramePadding.x, ImGui::GetColorU32(ImGuiCol_Text));
+    const bool filledRole = role == ButtonRole::Save || role == ButtonRole::Danger;
+    overlay(ic, label, st.FramePadding.x, filledRole ? colour(role == ButtonRole::Save ? Colour::Night : Colour::Mist) : ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
     g_tipLabel = label;
     tip(tooltip);

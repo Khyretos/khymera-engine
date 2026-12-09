@@ -694,6 +694,49 @@ HoldHook& holdHook() {
 
 // Every frame, whether the Studio shows or not (it is drawn only in the Animation view): the hook's clock, opening the
 // Studio, and the stow once the player holds the asset.
+bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, GizmoTarget& out) {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.holding || s.holding != instance || !s.instance || s.holdHand < 0) return false;
+    std::string key;
+    const interact::Entry* e = scripts->interactionsOf(instance, &key);
+    if (!e || e->find(shape) < 0) return false;
+    // hung as gun = hand * inverse(grip), so the hand is gun * grip; a gun placed at M needs the grip inverse(M) * hand
+    out.matrix = models->transform(instance);
+    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+    out.fallback = gui::gizmo::Translate;
+    out.label = key + ": move it in the hand";
+    out.set = [this, instance, key, shape](const glm::mat4& world) {
+        StudioState& st = studio();
+        auto* sc = m_app->getModule<ScriptModule>();
+        auto* m = m_app->getModule<ModelModule>();
+        const interact::Entry* cur = sc ? sc->interactions().get(key) : nullptr;
+        const int i = cur ? cur->find(shape) : -1;
+        if (!m || i < 0 || st.holding != instance) return;
+        const glm::mat4 hand = m->transform(instance) * st.holdGrip;
+        glm::mat4 place = world;
+        for (int c = 0; c < 3; ++c) {
+            const float len = glm::length(glm::vec3(place[c]));
+            if (len > 1e-6f) place[c] = glm::vec4(glm::vec3(place[c]) / len, 0.0f);
+        }
+        glm::mat4 grip = glm::inverse(place) * hand;
+        for (int c = 0; c < 3; ++c) {
+            const float len = glm::length(glm::vec3(grip[c]));
+            if (len > 1e-6f) grip[c] = glm::vec4(glm::vec3(grip[c]) / len, 0.0f);
+        }
+        interact::Entry next = *cur;
+        interact::Shape& sh = next.shapes[size_t(i)];
+        sh.position = glm::vec3(grip[3]);
+        // Shape::local turns by yaw, then pitch, then roll (as the Interactions gizmo reads it back)
+        const glm::vec3 fwd(grip[2]);
+        sh.rotationDegrees = glm::degrees(glm::vec3(std::asin(std::clamp(-fwd.y, -1.0f, 1.0f)), std::atan2(fwd.x, fwd.z), std::atan2(grip[0].y, grip[1].y)));
+        sc->interactions().put(key, next);
+        m_interactDirty = true;
+    };
+    return true;
+}
+
 void EditorModule::studioHookFrame() {
     HoldHook& hook = holdHook();
     if (hook.key.empty() && hook.stowAt == 0 && hook.pickAt == 0) return;
@@ -711,6 +754,8 @@ void EditorModule::studioHookFrame() {
         s.playing = false;
         s.time = 0.0f;
         studioIsolate(true);
+        s.showClipping = false; // the red clipping marks and the bone lines off: only the body and the gun (Kees 9 Dec 21:18)
+        s.showBones = false;
         if (s.holding) {
             pickModelItem(s.holding);
             const interact::Entry* e = scripts ? scripts->interactionsOf(s.holding) : nullptr;
@@ -2951,6 +2996,14 @@ void EditorModule::studioPanel() {
     // One editor, four tabs (Kees 2026-11-30, like Unreal's animation editor): the clip on the stage is checked and fixed
     // (Clips), a thing is held (Holding), a thing moves and is sat on (Object), and what it is to the game (Interactions).
     // The library on the left and the copy on the stage serve all four: a run clip plays while the arm is posed.
+    // What is drawn over the copy, in every tab (Kees 9 Dec 21:18/21:20: the red clipping marks and the light-blue bone
+    // lines hide the gun while posing it): off, only the body and what it holds show.
+    {
+        StudioState& st = studio();
+        ui::toggle(tb::Link, "Bones##studioall", &st.showBones, "The light-blue bone lines and their handles over the body.");
+        gui::sameLine();
+        ui::toggle(tb::AlertTriangle, "Clipping##studioall", &st.showClipping, "The red marks where a limb goes into the body.");
+    }
     if (gui::beginTabBar("##studiotabs")) {
         auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
             const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "##st" + std::to_string(i);

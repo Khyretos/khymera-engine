@@ -473,8 +473,43 @@ bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char
     bool changed = ImGui::DragFloat2(l, v, s, a, b, f, clampTyped(a, b, fl));
     return stepFloats(l, v, 2, a, b, f) || changed;
 }
+// Every three-number field in the editor is x, y, z (a place, a turn, a size): each number gets its axis colour, the
+// gizmo's red, green and blue, as a bar on its left and the letter faint on its right (Kees 3 Dec, again 9 Dec 21:17:
+// "Everything that has those types of numbers should be able to have like the red, green, and blue indicators").
+// The same ids as ImGui::DragFloat3 (label, then each component's index), so arrow-key stepping (stepFloats) and every
+// test that finds a field still find it.
 bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) {
-    bool changed = ImGui::DragFloat3(l, v, s, a, b, f, clampTyped(a, b, fl));
+    static constexpr ImU32 kAxis[3] = { IM_COL32(226, 74, 66, 255), IM_COL32(96, 196, 86, 255), IM_COL32(70, 136, 240, 255) };
+    static constexpr const char* kLetter[3] = { "X", "Y", "Z" };
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    if (window->SkipItems) return false;
+    ImGuiContext& g = *GImGui;
+    bool changed = false;
+    ImGui::BeginGroup();
+    ImGui::PushID(l);
+    ImGui::PushMultiItemsWidths(3, ImGui::CalcItemWidth());
+    for (int i = 0; i < 3; ++i) {
+        ImGui::PushID(i);
+        if (i > 0) ImGui::SameLine(0.0f, g.Style.ItemInnerSpacing.x);
+        changed |= ImGui::DragScalar("", ImGuiDataType_Float, v + i, s, &a, &b, f, clampTyped(a, b, fl));
+        const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float bar = std::max(3.0f, std::round(g.FontSize * 0.22f));
+        dl->AddRectFilled(lo, ImVec2(lo.x + bar, hi.y), kAxis[i], g.Style.FrameRounding, (ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft));
+        const ImVec2 ts = ImGui::CalcTextSize(kLetter[i]);
+        if (hi.x - lo.x > ts.x * 6.0f) // room for it beside the number
+            dl->AddText(ImVec2(hi.x - ts.x - g.Style.FramePadding.x * 0.6f, lo.y + (hi.y - lo.y - ts.y) * 0.5f),
+                        (kAxis[i] & 0x00FFFFFFu) | 0xA0000000u, kLetter[i]);
+        ImGui::PopID();
+        ImGui::PopItemWidth();
+    }
+    ImGui::PopID();
+    const char* end = ImGui::FindRenderedTextEnd(l);
+    if (l != end) {
+        ImGui::SameLine(0.0f, g.Style.ItemInnerSpacing.x);
+        ImGui::TextEx(l, end);
+    }
+    ImGui::EndGroup();
     return stepFloats(l, v, 3, a, b, f) || changed;
 }
 bool dragFloat4(const char* l, float v[4], float s, float a, float b, const char* f, int fl) {

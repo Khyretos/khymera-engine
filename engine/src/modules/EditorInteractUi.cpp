@@ -282,6 +282,7 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     }
     const int index = e ? e->find(m_interShape) : -1;
     if (index < 0) return false;
+    if (e->shapes[size_t(index)].kind == interact::ShapeKind::Grab && studioHeldGizmo(instance, m_interShape, out)) return true;
     out.matrix = interact::shapeWorld(models->transform(instance), e->shapes[size_t(index)]);
     out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
     out.fallback = gui::gizmo::Translate;
