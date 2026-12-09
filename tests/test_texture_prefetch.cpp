@@ -1,5 +1,6 @@
 // Texture prefetch (khy/TexturePrefetch.h): the last start's textures decoded on workers, taken by Texture::loadFile.
 #include "khy/TexturePrefetch.h"
+#include "khy/TextureMips.h"
 #include "TestEnv.h"
 
 #include <gtest/gtest.h>
@@ -84,4 +85,44 @@ TEST(TexturePrefetch, QueuedFilesComeBackDecoded) {
 TEST(TexturePrefetch, OffMeansNoList) {
     const khy_test::ScopedEnv off("KHY_TEXTURE_PREFETCH", "0");
     EXPECT_TRUE(khy::texprefetch::listFile("Chaos Buddies").empty());
+}
+
+// queueWithMips (G474c, the phone's load): the worker also makes the mip chain, the same bytes buildMipChainRgba8 makes
+// on the main thread, for the colour space asked; take without a Mips still works; a plain queue makes none.
+TEST(TexturePrefetch, QueuedWithMipsComeBackWithTheirChain) {
+    const fs::path dir = fs::temp_directory_path() / ("khy-texmips-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    std::vector<unsigned char> px(8 * 4 * 4);
+    for (size_t i = 0; i < px.size(); ++i) px[i] = static_cast<unsigned char>((i * 37u) & 255u);
+    const std::string a = (dir / "ma.png").string(), b = (dir / "mb.png").string(), c = (dir / "mc.png").string();
+    ASSERT_NE(stbi_write_png(a.c_str(), 8, 4, 4, px.data(), 32), 0);
+    ASSERT_NE(stbi_write_png(b.c_str(), 8, 4, 4, px.data(), 32), 0);
+    ASSERT_NE(stbi_write_png(c.c_str(), 8, 4, 4, px.data(), 32), 0);
+    const khy_test::ScopedEnv workers("KHY_TEXTURE_PREFETCH", "2");
+    khy::texprefetch::finishStart((dir / "none.textures").string());
+    EXPECT_EQ(khy::texprefetch::queueWithMips({ a }, true), 1);
+    EXPECT_EQ(khy::texprefetch::queueWithMips({ b }, false), 1);
+    EXPECT_EQ(khy::texprefetch::queue({ c }), 1);
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    for (const bool srgb : { true, false }) {
+        std::vector<uint8_t> bytes, rgba, expected;
+        uint32_t w = 0, h = 0;
+        khy::texprefetch::Mips mips;
+        ASSERT_TRUE(khy::texprefetch::take(srgb ? a : b, bytes, rgba, w, h, &mips));
+        const uint32_t levels = khy::buildMipChainRgba8(px.data(), 8, 4, srgb, expected);
+        EXPECT_EQ(mips.levels, levels);
+        EXPECT_GT(levels, 1u);
+        EXPECT_EQ(mips.srgb, srgb);
+        EXPECT_EQ(mips.chain, expected);
+        EXPECT_TRUE(std::equal(rgba.begin(), rgba.end(), px.begin())); // the pixels still come too (the texture cache cooks them)
+    }
+    std::vector<uint8_t> bytes, rgba;
+    uint32_t w = 0, h = 0;
+    khy::texprefetch::Mips mips;
+    mips.levels = 9;
+    ASSERT_TRUE(khy::texprefetch::take(c, bytes, rgba, w, h, &mips));
+    EXPECT_EQ(mips.levels, 0u) << "a plain queue makes no chain";
+    EXPECT_FALSE(khy::texprefetch::take(c, bytes, rgba, w, h, &mips));
+    fs::remove_all(dir);
 }

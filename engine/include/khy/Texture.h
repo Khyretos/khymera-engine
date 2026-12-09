@@ -91,6 +91,8 @@ private:
     void createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb);
     std::string cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const;
     void createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32_t height, bool srgb = true);
+    // A mip chain made already (buildMipChainRgba8, e.g. on a prefetch worker: texprefetch::Mips) sent to the GPU as it is.
+    void createFromChain(const uint8_t* chain, uint32_t mipLevels, uint32_t width, uint32_t height, bool srgb);
 
     rhi::Device& m_device;
     std::unique_ptr<rhi::Texture> m_gpu; // made by the RHI device: the image, its view and its sampler

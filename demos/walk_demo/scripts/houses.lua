@@ -41,13 +41,16 @@ local T = {
   -- of a house (its floors, walls and fixtures) and the roof fade as one (fadeGroups): one piece met, all of it fades, so
   -- an upstairs bed never shows solid through a faded roof.
   fadeAmount = 0.8, fadeEdge = 0.78, fadeOutside = 0.75, fadeWidth = 2.4, fadeEase = 0.35, fadeGroups = true,
+  fadeShadows = false,       -- faded storeys stop casting their shadow, so the rooms under a faded roof are lit
   fadeLayer = "Walls",       -- game.json collisionLayers: the house's pieces go on it, the ground cover does not
 }
 -- KHY_OPTION_HOUSEFADE=old: the fade before G433c (KD's values, no easing, piece by piece), for a same-build before film.
 if opt("housefade") == "old" then
-  T.fadeAmount, T.fadeEdge, T.fadeOutside, T.fadeEase, T.fadeGroups = 0.99, 0.8, 0.5, 0, false
+  T.fadeAmount, T.fadeEdge, T.fadeOutside, T.fadeEase, T.fadeGroups, T.fadeShadows = 0.99, 0.8, 0.5, 0, false, true
 elseif opt("housefade") == "nogroups" then -- the new amounts, piece by piece (to tell what the groups change)
   T.fadeGroups = false
+elseif opt("housefade") == "shadows" then -- the new fade, faded storeys still casting (G433c as first delivered)
+  T.fadeShadows = true
 end
 
 local COLOURS = {
@@ -140,6 +143,7 @@ for bi, b in ipairs(built) do
   end
 end
 if player.cameraFade then player.cameraFade(true, T.fadeAmount, T.fadeWidth, T.fadeEdge, wallMask, T.fadeOutside, T.fadeEase) end
+if player.cameraFadeShadows then player.cameraFadeShadows(T.fadeShadows) end
 
 local function homeOf(b, p)
   local q = p - b.at - Vec(0, level, 0)

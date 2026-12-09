@@ -1937,7 +1937,7 @@ void ScriptBreakables::prepareMeshes() const {
     }
 }
 
-std::vector<std::string> ScriptBreakables::pictures() const {
+std::vector<std::string> ScriptBreakables::pictures(size_t firstItem) const {
     std::vector<std::string> out;
     if (!textured) return out;
     const MaterialLibrary& library = MaterialLibrary::shared();
@@ -1945,7 +1945,8 @@ std::vector<std::string> ScriptBreakables::pictures() const {
     auto ask = [&](const std::string& path) {
         if (!path.empty() && asked.insert(path).second) out.push_back(path);
     };
-    for (const Item& item : m_items) {
+    for (size_t i = firstItem; i < m_items.size(); ++i) {
+        const Item& item = m_items[i];
         const RigidFracture* f = m_rigid.fracture(item.id);
         if (!f) continue;
         const bool pictured = item.model && !item.glass && item.model->pictured();

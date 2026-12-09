@@ -128,7 +128,8 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
     // Read and decoded on a worker since the program started (khy/TexturePrefetch.h)?
     std::vector<uint8_t> prefetched;
     uint32_t prefetchedW = 0, prefetchedH = 0;
-    const bool ahead = !style && texprefetch::take(filePath, bytes, prefetched, prefetchedW, prefetchedH);
+    texprefetch::Mips mips; // made on the worker too (texprefetch::queueWithMips), when it was asked to
+    const bool ahead = !style && texprefetch::take(filePath, bytes, prefetched, prefetchedW, prefetchedH, &mips);
     std::string readError;
     if (!ahead && !cooked::readAssetFile(filePath, bytes, &readError)) throw std::runtime_error("khy::Texture: " + readError);
     // The texture cache (khy/TextureCache.h): this image cooked on an earlier start.
@@ -143,7 +144,8 @@ void Texture::loadFile(const std::string& filePath, bool srgb) {
         }
     }
     if (ahead) {
-        createFromPixels(prefetched.data(), prefetchedW, prefetchedH, srgb);
+        if (mips.levels > 0 && mips.srgb == srgb) createFromChain(mips.chain.data(), mips.levels, prefetchedW, prefetchedH, srgb);
+        else createFromPixels(prefetched.data(), prefetchedW, prefetchedH, srgb);
         if (!cached.empty()) texcache::cookLater(cached, std::move(prefetched), prefetchedW, prefetchedH, srgb);
         return;
     }
@@ -205,6 +207,10 @@ void Texture::createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32
     // The whole mip chain, level after level, for the device to upload.
     std::vector<uint8_t> chain;
     const uint32_t mipLevels = buildMipChainRgba8(rgbaPixels, width, height, srgb, chain);
+    createFromChain(chain.data(), mipLevels, width, height, srgb);
+}
+
+void Texture::createFromChain(const uint8_t* chain, uint32_t mipLevels, uint32_t width, uint32_t height, bool srgb) {
     // LINEAR + REPEAT, trilinear and anisotropic where the GPU has it: floors and walls
     // seen at a glancing angle stay sharp (docs/RENDERING_PRINCIPLES.md).
     rhi::TextureDesc desc;
@@ -213,7 +219,7 @@ void Texture::createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32
     desc.levels = mipLevels;
     desc.format = srgb ? rhi::TextureFormat::RGBA8Srgb : rhi::TextureFormat::RGBA8;
     desc.anisotropic = true;
-    m_gpu = m_device.createTexture(desc, chain.data());
+    m_gpu = m_device.createTexture(desc, chain);
 }
 
 Texture::Texture(rhi::Device& device, const uint16_t* halfRgba, uint32_t width, uint32_t height, HalfFloatSky) : m_device(device) {

@@ -196,7 +196,10 @@ public:
     // Every picture the breakables' pieces will wear (their models' own the triangles use, and their materials'), as
     // textureFound is asked for them: the caller loads them behind the load screen and not on the first frame drawn
     // (PC n128 KD meteor: 2.0 s of the first frame). Slots (BucketChange::texture) are still handed out in drawing order.
-    std::vector<std::string> pictures() const;
+    // firstItem: only the breakables made from that one on (itemCount() before them), so a caller asking after each
+    // script does not go over the earlier ones again (G474c).
+    std::vector<std::string> pictures(size_t firstItem = 0) const;
+    size_t itemCount() const { return m_items.size(); } // breakables made so far (and not removed)
     // The buckets that changed since the last call (see above); true: drop every earlier one first.
     bool meshBuckets(std::vector<BucketChange>& changed) const;
     // Removes everything a script made.

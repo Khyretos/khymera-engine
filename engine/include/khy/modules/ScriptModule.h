@@ -63,6 +63,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace khy {
@@ -1311,6 +1312,9 @@ private:
     std::vector<SurfSpray> m_surfSpray;     // this frame's spray (G370), kept to save allocations
     bool seeThroughPieces(uint32_t breakable) const; // a breakable's pieces the camera's see-through may hide
     void easeSeeThrough(float dt); // each script body's camera-fade share (Body::fade) one step on, groups included
+    void queuePiecePictures(bool scriptsDone); // the breakables' pictures so far, decoded and mip-mapped on workers (G474c)
+    std::unordered_set<std::string> m_piecePicturesQueued; // stored picture names queuePiecePictures sent already
+    size_t m_piecePicturesFrom = 0;                        // the breakables it has looked at (ScriptBreakables::itemCount)
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
@@ -1367,6 +1371,9 @@ private:
     size_t m_batchIndices = 0, m_glassIndices = 0;
     // Solid bodies on a layer the camera's see-through may hide (Lighting::seeThroughLayers): drawn apart, marked.
     std::unique_ptr<DynamicMeshRenderer> m_batchSee;
+    std::unique_ptr<DynamicMeshRenderer> m_batchSeeShadow; // the faded bodies that still cast (Lighting::seeThroughShadows off)
+    size_t m_batchSeeShadowIndices = 0;
+    MeshBox m_batchSeeShadowBox;
     size_t m_batchSeeIndices = 0;
     MeshBox m_batchBox, m_batchSeeBox; // see MeshBox
     // The breakables' pieces, one renderer per bucket (ScriptBreakables::meshBuckets: up to 128 pieces of one

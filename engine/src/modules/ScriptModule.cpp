@@ -399,6 +399,7 @@ void ScriptModule::init(Application& app) {
     };
     m_batch = std::make_unique<DynamicMeshRenderer>(app);
     m_batchSee = std::make_unique<DynamicMeshRenderer>(app);
+    m_batchSeeShadow = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
     RigidWorld* breakWorld = nullptr; // breakable.*'s (below)
@@ -798,11 +799,7 @@ void ScriptModule::afterInit(Application& /*app*/) {
         // of the first frame): decoded on workers (khy/TexturePrefetch.h) while the looks are found, then sent to the
         // GPU here, from the far end of the list while the workers take the near end.
         std::vector<std::string> pictures = m_rigidBreakables->pictures();
-        std::vector<std::string> files;
-        files.reserve(pictures.size());
-        for (const std::string& stored : pictures)
-            if (!m_pieceTextures.count(stored)) files.push_back(resolveTexture(stored));
-        texprefetch::queue(files);
+        queuePiecePictures(true); // most were queued as their scripts ran: only the rest here
         m_rigidBreakables->prepareMeshes(); // the pieces' looks behind the load screen (G474)
         {
             KHY_PROFILE_SCOPE("Breakables.texturesAhead");
@@ -975,6 +972,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             m_files.push_back(f);
             checkScriptPages(path);
             if (reloadChanged) log(path, "loaded");
+            else queuePiecePictures(false); // the breakables this script made: their pictures decode while the next scripts run
         } else if (dev::kEnabled && reloadChanged && mtime != it->mtime) {
             // Hot reload is a developer tool: a shipping build runs the
             // scripts it started with (khy/DevTools.h).
@@ -2653,14 +2651,17 @@ void ScriptModule::update(const UpdateContext& ctx) {
 
     // One mesh for every script body, rebuilt each frame (same approach as
     // khy_demo's crates: one draw instead of hundreds).
-    static std::vector<Vertex> v, gv, sv;
-    static std::vector<uint32_t> idx, gidx, sidx;
+    static std::vector<Vertex> v, gv, sv, shv;
+    static std::vector<uint32_t> idx, gidx, sidx, shidx;
     v.clear();
     idx.clear();
     gv.clear();
     gidx.clear();
     sv.clear();
     sidx.clear();
+    shv.clear();
+    shidx.clear();
+    const bool fadedCast = m_app->lighting().seeThroughShadows;
     const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
     // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly), eased (Body::fade)
     easeSeeThrough(ctx.dt);
@@ -2675,7 +2676,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
             const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && b.fade > 0.0f;
             std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
             std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
-            const size_t first = vv.size();
+            const size_t first = vv.size(), firstIndex = ii.size();
             switch (script_net::BodySpawn::Shape(b.shape)) {
             case script_net::BodySpawn::Shape::Sphere: appendSphere(t, b.half.x, color, vv, ii); break;
             case script_net::BodySpawn::Shape::Capsule: appendCapsule(t, b.half.x, b.halfHeight, color, vv, ii); break;
@@ -2685,6 +2686,12 @@ void ScriptModule::update(const UpdateContext& ctx) {
             // The camera fade's share of this body (camera_cutout.glsl cameraFadeShare): uv.y = -(1 + fade).
             if (mayHide)
                 for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade);
+            // Faded bodies stop casting once more than half faded, when the game says so (Lighting::seeThroughShadows).
+            if (mayHide && !fadedCast && b.fade < 0.5f) {
+                const uint32_t base = uint32_t(shv.size()), from = uint32_t(first);
+                shv.insert(shv.end(), vv.begin() + std::ptrdiff_t(first), vv.end());
+                for (size_t i = firstIndex; i < ii.size(); ++i) shidx.push_back(ii[i] - from + base);
+            }
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (glass)
                 for (size_t i = first; i < vv.size(); ++i)
@@ -2775,10 +2782,33 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (!idx.empty()) { m_batchBox = boxOf(v); m_batch->upload(v, idx); }
     m_batchSeeIndices = sidx.size();
     if (!sidx.empty()) { m_batchSeeBox = boxOf(sv); m_batchSee->upload(sv, sidx); }
+    m_batchSeeShadowIndices = fadedCast ? 0 : shidx.size();
+    if (m_batchSeeShadowIndices) { m_batchSeeShadowBox = boxOf(shv); m_batchSeeShadow->upload(shv, shidx); }
     m_glassIndices = gidx.size();
     if (!gidx.empty()) m_glass->upload(gv, gidx);
     // fx.*: emit for what scripts started this frame, then move every particle.
     if (m_fxLibrary) m_fxLibrary->update(ctx.dt, m_fxWind);
+}
+
+// The pictures of the breakables made so far, queued to be read, decoded and mip-mapped on workers (G474c: on the phone
+// the 7 piece pictures added 4.9 s of load, decoded and mip-mapped on the main thread after the scripts). Called after
+// each script of the first load; files already queued or taken are skipped. KHY_PIECES_AHEAD=0: not at all.
+// KHY_PIECE_PICTURES_EARLY=0 (same-build before): as G474b, queued once the scripts ran and decoded only (the main thread
+// makes the mips).
+void ScriptModule::queuePiecePictures(bool scriptsDone) {
+    if (!m_rigidBreakables || !m_rigidBreakables->textured) return;
+    static const bool ahead = [] { const char* v = std::getenv("KHY_PIECES_AHEAD"); return !(v && std::string(v) == "0"); }();
+    static const bool early = [] { const char* v = std::getenv("KHY_PIECE_PICTURES_EARLY"); return !(v && std::string(v) == "0"); }();
+    if (!ahead || (!early && !scriptsDone)) return;
+    const size_t items = m_rigidBreakables->itemCount();
+    if (items < m_piecePicturesFrom) m_piecePicturesFrom = 0; // some were removed: look at them all again
+    std::vector<std::string> files;
+    for (const std::string& stored : m_rigidBreakables->pictures(m_piecePicturesFrom))
+        if (!m_pieceTextures.count(stored) && m_piecePicturesQueued.insert(stored).second) files.push_back(resolveTexture(stored));
+    m_piecePicturesFrom = items;
+    if (files.empty()) return;
+    if (early) texprefetch::queueWithMips(files, true);
+    else texprefetch::queue(files);
 }
 
 // Each script body's camera-fade share (Body::fade) one step on: 1 when the camera's rays met it or a body of its
@@ -2887,7 +2917,11 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     const Frustum light = Frustum::fromViewProj(ctx.lightViewProj);
     auto seen = [&light](const MeshBox& b) { return !b.valid() || light.intersectsAabb(b.lo, b.hi); };
     if (m_batchIndices && seen(m_batchBox)) m_batch->drawShadow(ctx, glm::mat4(1.0f));
-    if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
+    if (m_app->lighting().seeThroughShadows) {
+        if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
+    } else if (m_batchSeeShadowIndices && seen(m_batchSeeShadowBox)) {
+        m_batchSeeShadow->drawShadow(ctx, glm::mat4(1.0f)); // the faded ones that are still less than half faded
+    }
     for (const auto& [key, b] : m_pieces)
         if (b.list != 2 && b.indices && seen(b.box)) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
@@ -3177,6 +3211,7 @@ void ScriptModule::shutdown() {
     m_twod.reset();
     m_batch.reset();
     m_batchSee.reset();
+    m_batchSeeShadow.reset();
     m_pieces.clear();
     m_glass.reset();
 }

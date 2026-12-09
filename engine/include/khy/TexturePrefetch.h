@@ -31,9 +31,22 @@ int finishStart(const std::string& file);
 // were queued; 0 when prefetch is off (KHY_TEXTURE_PREFETCH=0).
 int queue(const std::vector<std::string>& files);
 
+// The whole mip chain of a texture as khy::Texture uploads it (buildMipChainRgba8), made on the worker too.
+struct Mips {
+    std::vector<uint8_t> chain; // level 0 first, one after another
+    uint32_t levels = 0;        // 0: none made
+    bool srgb = true;           // colour averaged in linear light (a picture); false: data
+};
+// queue, and the workers also make each file's mip chain (`srgb`: as Texture::loadFile will ask for it), so the main
+// thread only sends it to the GPU (G474c, the phone's load: 7 piece pictures added 4.9 s, decode and mips on the main
+// thread). Breakables queue their pictures this way as they are made, while the rest of the scripts still load.
+int queueWithMips(const std::vector<std::string>& files, bool srgb);
+
 // Texture::loadFile's side: notes a decode for the next start's list (only while recording) and takes the prefetched
 // file and pixels (RGBA8) for `path`, waiting while a worker is on it; false when it was not prefetched (or failed).
 bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height);
+// take, with the mip chain when a worker made it (mips->levels 0 when it did not, or when made for the other srgb).
+bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, Mips* mips);
 // Notes a decode that take() did not serve, for the next start's list.
 void note(const std::string& path);
 

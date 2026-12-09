@@ -437,3 +437,21 @@ TEST(BreakableBuckets, PiecesWearTheSameLooksWithAndWithoutTheModelTree) {
     for (size_t i = 0; i < atTree.size(); ++i) EXPECT_EQ(atTree[i], atAll[i]) << "piece " << i;
     EXPECT_TRUE(khy::ScriptBreakables::pieceTreesFromEnvironment()); // the test runs without KHY_PIECE_TREE
 }
+
+// pictures(firstItem) (G474c): only the breakables made from that one on, so ScriptModule can queue each script's
+// pictures as it runs without going over the earlier ones again.
+TEST(BreakableBuckets, PicturesFromAnItemOnHoldOnlyTheLaterOnes) {
+    auto look = denseBox(glm::vec3(2.0f, 2.0f, 0.3f), 4);
+    Scene s;
+    s.sb.textured = true;
+    s.sb.modelLook = [look](long long) { return look; };
+    EXPECT_EQ(s.sb.itemCount(), 0u);
+    ASSERT_TRUE(s.vm.runString("breakable.box { pos = Vec(0, 1, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.5, seed = 1 }", "a.lua"));
+    const size_t first = s.sb.itemCount();
+    EXPECT_EQ(first, 1u);
+    EXPECT_FALSE(s.sb.pictures().empty());
+    EXPECT_TRUE(s.sb.pictures(first).empty()) << "nothing made after it";
+    ASSERT_TRUE(s.vm.runString("breakable.box { pos = Vec(3, 1, 0), size = Vec(2, 2, 0.3), model = 1, material = 'wood', arm = 0, chunk = 0.5, seed = 2 }", "b.lua"));
+    EXPECT_EQ(s.sb.itemCount(), 2u);
+    EXPECT_EQ(s.sb.pictures(first), s.sb.pictures()); // the same pictures, all of them from the second one
+}

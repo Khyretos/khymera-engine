@@ -462,6 +462,7 @@ struct SeeThroughSetting {
     float radius = 0.9f;  // m round your middle
     bool fadeLayersGiven = false; // player.cameraFade's 5th was given once: its layers stay (else every layer)
     float ease = 0.0f;    // s a script body takes to fade in or out (player.cameraFade's 7th; Lighting::seeThroughEase)
+    bool shadows = true;  // faded script bodies still cast (player.cameraFadeShadows; Lighting::seeThroughShadows)
 } g_seeThrough;
 // The jump's feel, one for the game (player.jumpFeel; every PlayerModule, player 2 and friends online too). gen counts the
 // calls, so each player applies a change once and the walk's own settings stay as they are until then.
@@ -1432,6 +1433,7 @@ void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& head) {
     }
     lit.seeThroughMetOnly = g_seeThrough.on;
     lit.seeThroughEase = g_seeThrough.ease;
+    lit.seeThroughShadows = g_seeThrough.shadows;
     const uint32_t layers = lit.seeThroughLayers;
     if (!g_seeThrough.on || layers == 0u || !m_rigid) return;
     const glm::vec3 to = head - eye;
@@ -2427,6 +2429,14 @@ void PlayerModule::registerGesturesLua() {
     // It replaces player.seeThrough's cut while on. `edge` (0..1): how see-through at the circle's rim, `amount` at its
     // middle, eased between (Kees 2026-12-06 n89, G339: 0.95 round the character, 0.8 for the rest); left out, `amount`
     // all across.
+    // player.cameraFadeShadows([on]) -> on: whether a script body the camera fade has faded more than half way still
+    // casts its shadow (true to start with). Coordinator 2026-12-09 for the houses: faded storeys stop casting, so the
+    // rooms under a faded roof are lit, not dim.
+    vm.registerFunction("player", "cameraFadeShadows", [](lua_State* L) {
+        if (lua_isboolean(L, 1)) g_seeThrough.shadows = lua_toboolean(L, 1) != 0;
+        lua_pushboolean(L, g_seeThrough.shadows ? 1 : 0);
+        return 1;
+    });
     vm.registerFunction("player", "cameraFade", [](lua_State* L) {
         g_seeThrough.set = true;
         if (lua_isboolean(L, 1)) g_seeThrough.on = lua_toboolean(L, 1) != 0;

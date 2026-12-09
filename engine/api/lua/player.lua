@@ -41,6 +41,11 @@ function player.bone(name) end
 ---@return number ease the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
 function player.cameraFade(on, amount, width, edge, layers, outside, ease) end
 
+--- Whether a script body that the camera fade (player.cameraFade) has faded more than half way still casts its shadow. true to start with. false suits a house whose storeys above you fade: the rooms under a faded roof are lit instead of dim.
+---@param on? boolean true keeps the shadows, false drops them; left out, only reads
+---@return boolean on whether faded bodies cast now
+function player.cameraFadeShadows(on) end
+
 --- A click in the view takes the mouse back as usual. Leave the value out to only read it.
 ---@param on? boolean Capture (true) or free (false)
 ---@return boolean was Was it captured before

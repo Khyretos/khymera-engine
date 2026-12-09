@@ -273,6 +273,9 @@ struct Lighting {
     // disappear"). 0: at once, as before. A body spawned with a fadeGroup fades with every body of its group: one of them
     // met, all of them fade (a storey above you as a whole, its bed with it, never part of it).
     float seeThroughEase = 0.0f;
+    // Whether a script body the camera fade has faded (more than half way) still casts its shadow (player.cameraFadeShadows;
+    // coordinator 2026-12-09 for the houses: faded storeys stop casting, so the rooms under a faded roof are not dim).
+    bool seeThroughShadows = true;
 
     // Many lights (ENG-F08, khy/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

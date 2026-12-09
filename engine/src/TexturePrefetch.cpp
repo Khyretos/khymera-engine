@@ -5,6 +5,7 @@
 #include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/ModelCache.h"
+#include "khy/TextureMips.h"
 
 // The implementation is in engine/third_party_impl/stb_image.cpp.
 #include <stb_image.h>
@@ -34,6 +35,8 @@ struct Entry {
     std::string path;
     std::vector<uint8_t> bytes, rgba;
     uint32_t width = 0, height = 0;
+    bool wantMips = false, srgb = true; // queueWithMips: the worker makes the chain too
+    Mips mips;
 };
 
 struct Prefetch {
@@ -71,6 +74,10 @@ bool decode(Entry& e) {
     stbi_image_free(pixels);
     e.width = static_cast<uint32_t>(w);
     e.height = static_cast<uint32_t>(h);
+    if (e.wantMips) {
+        e.mips.srgb = e.srgb;
+        e.mips.levels = buildMipChainRgba8(e.rgba.data(), e.width, e.height, e.srgb, e.mips.chain);
+    }
     return true;
 }
 
@@ -117,6 +124,8 @@ void noteLocked(Prefetch& p, const std::string& path) {
 
 } // namespace
 
+int queueWithMips(const std::vector<std::string>& files, bool mips, bool srgb); // queue's and queueWithMips' work
+
 std::string listFile(const std::string& game) {
     if (workerCount() == 0) return {};
     const std::string dir = modelcache::folder();
@@ -158,7 +167,11 @@ int start(const std::string& file) {
     return static_cast<int>(paths.size());
 }
 
-int queue(const std::vector<std::string>& files) {
+int queue(const std::vector<std::string>& files) { return queueWithMips(files, false, true); }
+
+int queueWithMips(const std::vector<std::string>& files, bool srgb) { return queueWithMips(files, true, srgb); }
+
+int queueWithMips(const std::vector<std::string>& files, bool mips, bool srgb) {
     const int most = workerCount();
     if (most == 0 || files.empty()) return 0;
     Prefetch& p = state();
@@ -170,6 +183,8 @@ int queue(const std::vector<std::string>& files) {
             if (path.empty() || p.entries.count(path)) continue;
             auto e = std::make_unique<Entry>();
             e->path = path;
+            e->wantMips = mips;
+            e->srgb = srgb;
             p.entries[path] = std::move(e);
             p.queue.push_back(path);
             ++added;
@@ -182,6 +197,11 @@ int queue(const std::vector<std::string>& files) {
 }
 
 bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height) {
+    return take(path, bytes, rgba, width, height, nullptr);
+}
+
+bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, Mips* mips) {
+    if (mips) *mips = Mips{};
     Prefetch& p = state();
     std::unique_lock<std::mutex> lock(p.mutex);
     noteLocked(p, path);
@@ -202,6 +222,7 @@ bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint
         rgba = std::move(e->rgba);
         width = e->width;
         height = e->height;
+        if (mips && e->mips.levels > 0) *mips = std::move(e->mips);
     }
     p.entries.erase(path);
     return ok;
