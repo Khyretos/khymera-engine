@@ -1437,11 +1437,14 @@ UpdateTiming g_updateTiming;
 
 // What the see-through hides: only what is really between the camera and your head (Kees 2026-11-26 18:57: "do a
 // raycast to the character ... anything that is in between that and is in the layer that you can hide, you hide, and
-// that's it"). Five rays, the middle one to the head and four 0.3 m round it (a thin sweep, so a pillar beside the
-// line counts too), each going on through up to 6 walls. What they meet on a see-through layer goes in
-// Lighting::seeThroughBodies / seeThroughObjects; a wall off to the side, nearer the camera than you but not in the
-// way, now stays solid. Player 1 starts the lists each frame, the others add theirs (split screen).
-void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& head) {
+// that's it"). Rays from the camera to the whole body, not only the head (Kees 2026-12-09, phone film: a low wall in
+// front hid the legs and stayed solid, since the head's rays went over it; the rule: the character always visible):
+// to the head and 0.3 m over it, and to the chest, hips, knees and feet, the head, chest, hips and knees also 0.3 m to
+// each side (a thin sweep, so a pillar beside the line counts too), each going on through up to 6 walls. What they
+// meet on a see-through layer goes in Lighting::seeThroughBodies / seeThroughObjects; a wall off to the side, nearer
+// the camera than you but not in the way, still stays solid. Player 1 starts the lists each frame, the others add
+// theirs (split screen).
+void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& feet) {
     khy::Lighting& lit = m_app->lighting();
     if (inputPlayer == 0) {
         lit.seeThroughBodies.clear();
@@ -1453,20 +1456,35 @@ void PlayerModule::metInTheWay(const glm::vec3& eye, const glm::vec3& head) {
     if (inputPlayer == 0) lit.seeThroughGroups = g_seeThrough.groups;
     const uint32_t layers = lit.seeThroughLayers;
     if (!g_seeThrough.on || layers == 0u || !m_rigid) return;
-    const glm::vec3 to = head - eye;
-    const float dist = glm::length(to);
-    if (dist < 0.05f) return;
-    const glm::vec3 dir = to / dist;
+    const glm::vec3 head = feet + glm::vec3(0.0f, 1.6f, 0.0f);
+    const glm::vec3 toHead = head - eye;
+    if (glm::length(toHead) < 0.05f) return;
+    const glm::vec3 look = glm::normalize(toHead);
     auto* scripts = m_app->getModule<khy::ScriptModule>();
     khy::ScriptBreakables* breaks = scripts ? scripts->rigidBreakables() : nullptr;
     khy::RigidWorld& world = m_rigid->world();
     const auto listed = [](const std::vector<uint32_t>& v, uint32_t id) { return std::find(v.begin(), v.end(), id) != v.end(); };
-    const glm::vec3 side = glm::length(glm::cross(dir, glm::vec3(0, 1, 0))) > 1e-3f ? glm::normalize(glm::cross(dir, glm::vec3(0, 1, 0))) : glm::vec3(1, 0, 0);
-    const glm::vec3 up = glm::cross(side, dir);
-    const glm::vec3 offsets[] = { glm::vec3(0.0f), side * 0.3f, side * -0.3f, up * 0.3f, up * -0.3f };
-    for (const glm::vec3& o : offsets) {
+    const glm::vec3 side = glm::length(glm::cross(look, glm::vec3(0, 1, 0))) > 1e-3f ? glm::normalize(glm::cross(look, glm::vec3(0, 1, 0))) : glm::vec3(1, 0, 0);
+    const glm::vec3 up = glm::cross(side, look);
+    // 1.6 head, 1.1 chest, 0.75 hips, 0.4 knees (with a ray 0.3 m to each side), 1.9 over the head, 0.1 the feet
+    const float heights[] = { 1.6f, 1.1f, 0.75f, 0.4f };
+    glm::vec3 targets[3 * 4 + 2];
+    int count = 0;
+    for (float h : heights) {
+        const glm::vec3 at = feet + glm::vec3(0.0f, h, 0.0f);
+        targets[count++] = at;
+        targets[count++] = at + side * 0.3f;
+        targets[count++] = at - side * 0.3f;
+    }
+    targets[count++] = head + up * 0.3f;
+    targets[count++] = feet + glm::vec3(0.0f, 0.1f, 0.0f);
+    for (int t = 0; t < count; ++t) {
+        const glm::vec3 to = targets[t] - eye;
+        const float dist = glm::length(to);
+        if (dist < 0.2f) continue;
+        const glm::vec3 dir = to / dist;
         for (int n = 0; n < 6; ++n) {
-            const khy::RigidWorld::RayHit hit = world.raycast(eye + o, dir, dist - 0.1f, [&](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) {
+            const khy::RigidWorld::RayHit hit = world.raycast(eye, dir, dist - 0.1f, [&](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) {
                 if (listed(lit.seeThroughBodies, uint32_t(b))) return false;
                 const uint32_t owner = breaks ? uint32_t(breaks->rigid().ownerOf(b)) : 0u;
                 return !(owner && listed(lit.seeThroughObjects, owner));
@@ -2051,7 +2069,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         khy::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
         // From the camera the player sees: a script's held shot (camera.hold) is not the rig's, and rays from the rig's
         // own spot met other walls than the ones in the way (G433 PC n125: a house tour's held camera, nothing faded).
-        metInTheWay(inputPlayer == 0 ? m_app->lastShownCamera().position : m_ownCamera.position, drawFeet + glm::vec3(0.0f, 1.6f, 0.0f));
+        metInTheWay(inputPlayer == 0 ? m_app->lastShownCamera().position : m_ownCamera.position, drawFeet);
     }
     g_updateTiming.mark(2);
     // The carried crate's sides for the hands, where it is drawn this frame.

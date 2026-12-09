@@ -894,7 +894,9 @@ hook.Add("Think", "cb.hud.me", function()
     -- the toolbar (bottom centre of your half): hand / tool / weapon, the one in use outlined
     -- two players: player 1's bar moves to the middle of the left half (a class, so the phone's column rule still wins)
     if n == 1 and last.split ~= (cbs.count() > 1) then last.split = cbs.count() > 1; ui.class(hud, "hudbody", "split", last.split) end
-    if n == 2 then prop("bar2", "display", "block") end
+    -- the item bar hides while your shop is open (Kees 9 Dec, phone film: the left column peeked out beside the sheet)
+    local shopping = shared.cb.inShop and shared.cb.inShop(person.id)
+    if n == 2 or shopping or last["bar" .. n .. ".display"] == "none" then prop("bar" .. n, "display", shopping and "none" or "block") end
     local slots = (proof and proof.slots) or (cbs.slots and cbs.slots(person.id)) or {}
     local crate = cbs.carriedBy and cbs.carriedBy(person.id) -- (none when crates.lua stopped: no arena)
     local using = nil -- the slot in your hand, if any
