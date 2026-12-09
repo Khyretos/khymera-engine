@@ -37,9 +37,16 @@ functions:
   returns: [{name: held, type: boolean, doc: "Down now"}]
 - name: value
   tip: How far the action is pushed now, 0..1 (a trigger, a stick).
-  doc: The action's analogue value for player 1 (a key or button is 0 or 1).
-  params: [{name: id, type: string, doc: "An action"}]
+  doc: |
+    The action's analogue value for player 1 (a key or button is 0 or 1). With "pad" it is how far the deepest
+    controller trigger or stick bound to the action is pushed, on its own, even for a button action: read it to
+    see a trigger let go while another binding (a mouse button) still reads as down.
+  params:
+  - {name: id, type: string, doc: "An action"}
+  - {name: from, type: string, optional: true, doc: "\"pad\": only the controller's triggers and sticks"}
   returns: [{name: value, type: number, doc: "0..1"}]
+  errors: ["not a source"]
+  example: if input.value("fire", "pad") < 0.3 then throw() end
 - name: axis
   tip: A stick's two ways now, x and y, -1..1 ("move", "look").
   doc: |

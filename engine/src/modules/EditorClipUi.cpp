@@ -410,6 +410,9 @@ void EditorModule::watchForClip(const std::string& spec) {
     c.wantClip = colon == std::string::npos ? std::string() : spec.substr(colon + 1);
     if (const char* f = dev::env("KHY_EDITOR_CLIP_FRAME"); f && *f) c.wantFrame = float(khy::toDouble(f));
     if (const char* b = dev::env("KHY_EDITOR_CLIP_BONE"); b && *b) c.wantBone = b;
+    // KHY_EDITOR_CLIP_TIP=1: the picked bone's tip handle (drag where its tip goes: lowerarm_r's tip is the hand), as a
+    // click on the tip does (Kees 9 Dec 20:56: a session moving the hands per clip)
+    if (const char* t = dev::env("KHY_EDITOR_CLIP_TIP"); t && *t == '1') c.wantAim = true;
     if (const char* t = dev::env("KHY_EDITOR_CLIP_TAB"); t && *t) {
         const std::string tab = lower(t);
         c.wantTab = tab == "notes" || tab == "marks" ? 1 : tab == "fixes" ? 2 : tab == "check" ? 3 : tab == "warp" ? 4 : tab == "matching" ? 5 : 0;

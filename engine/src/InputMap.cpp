@@ -255,6 +255,8 @@ void InputMap::update(const InputState& state, double now) {
             if (b.action != def.id) continue;
             anyFired = anyFired || fired[i];
             anyHeld = anyHeld || heldOut[i];
+            if (enabled[i] && modsHeld[i] && b.source.kind == SourceKind::GamepadAxis)
+                s.padDepth = std::max(s.padDepth, std::min(1.0f, std::abs(raw[i])));
             if (def.type == ActionType::Button) continue;
             // Analog contribution: Continuous analog bindings give their
             // shaped value (whenever their modifiers are held); everything

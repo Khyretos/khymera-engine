@@ -115,10 +115,13 @@ function input.stopHaptics(player) end
 ---@return string style The prompt style
 function input.style(player) end
 
---- The action's analogue value for player 1 (a key or button is 0 or 1).
+--- The action's analogue value for player 1 (a key or button is 0 or 1). With "pad" it is how far the deepest
+--- controller trigger or stick bound to the action is pushed, on its own, even for a button action: read it to
+--- see a trigger let go while another binding (a mouse button) still reads as down.
 ---@param id string An action
+---@param from? string "pad": only the controller's triggers and sticks
 ---@return number value 0..1
-function input.value(id) end
+function input.value(id, from) end
 
 --- Scales everything the player's pads do (the setting controls.vibration). Some players can't
 --- use rumble: offer this in your options. Without a number it only reads.

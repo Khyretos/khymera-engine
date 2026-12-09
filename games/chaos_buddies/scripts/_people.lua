@@ -43,6 +43,8 @@ local p1 = {
   facing = function() return player.facing() end,
   pressed = function(a) return input.pressed(a) end,
   held = function(a) return input.held(a) end,
+  -- how far the pad trigger bound to an action is pushed, 0..1, on its own (the mouse button can't keep it "held")
+  depth = function(a) return input.value(a, "pad") end,
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
   speed = function(x) if player.speedScale then player.speedScale(x) end end,

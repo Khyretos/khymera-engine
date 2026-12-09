@@ -127,6 +127,10 @@ struct ActionState {
     bool released = false;    // stopped being active this update
     float value = 0.0f;       // Button: 0/1; Axis1D: summed value
     glm::vec2 value2{0.0f};   // Axis2D
+    // How far the deepest controller trigger / axis bound to it is pushed now, 0..1, whatever the action's type
+    // and its other bindings: a game that wants "let go of the trigger" reads this, not `held`, which stays on
+    // while any binding (a mouse button too) reads as down (CB 9 Dec: R2 hold-to-throw).
+    float padDepth = 0.0f;
     double heldFor = 0.0;     // seconds active
     // pressed / released seen since the last endTick(): what a fixed-rate tick reads (InputMap::pressedInTick), so a press that
     // came and went between two ticks is still there for the next one, and one press is read by one tick only (G63).

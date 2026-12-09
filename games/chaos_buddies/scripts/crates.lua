@@ -363,11 +363,15 @@ local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 202
   HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
   THROW_HOLD = 0.35, -- (unused since Kees 9 Dec: E / X only puts down, the use button throws)
   THROW_CHARGE_S = 0.8, -- s use (left mouse / RT) is held past the tap for a full-strength throw
+  PAD_LET_GO = 0.25, -- RT pushed less than this (after the press) is let go: the throw (Kees 9 Dec 20:48)
   THROW_MIN = 4, THROW_MAX = 9, -- m/s forward, the throw at no charge and at full
   THROW_UP_MIN = 2.5, THROW_UP_MAX = 4, -- m/s up
   PENDING = 1.5, -- s a joiner waits for the host to agree to its pick-up or throw
   SUPPLY_S = 2.5, -- s a bought item's supply box takes to come down in front of the pad (Kees: "within 3 seconds")
   SUPPLY_M = 9,   -- m it starts above the ground
+  SUPPLY_PLANKS_S = 4,  -- s the bought item's box's planks lie where it broke (Kees 9 Dec 20:51)
+  SUPPLY_FADE_S = 0.6,  -- s they take to shrink away after that
+  SUPPLY_ITEM_S = 0.2,  -- s after the crunch the item drops out
   -- A crate broken off a pad (Kees 2026-12-09: "the crates ... should be able to drop life and ammo when you break them
   -- without being on a pad ... random ... the higher tier crates ... a higher value"): half the time health, half ammo
   LOOSE_HP = 2, -- a loose crate's strength (a tap slap 2, a charged one 8, a hammer 15, a handgun shot 12)
@@ -796,8 +800,9 @@ local function updateCratePrompt()
   if label then
     button.move(crateButton, p1.pos())
     if label ~= crateButtonLabel then button.label(crateButton, label); crateButtonLabel = label end
-    -- picking up is said by the pickup callout; "put down" has no box to point at and keeps the line
-    if button.prompt then button.prompt(crateButton, not (callout and label == "Pick up crate")) end
+    -- picking up is said by the pickup callout; "put down" shows no prompt at all (Kees 9 Dec 20:50: "You don't need
+    -- to show put crate down. Just leave that in the ... bottom mapping menu")
+    if button.prompt then button.prompt(crateButton, not ((callout and label == "Pick up crate") or label == "Put down crate")) end
   end
   local want = label ~= nil
   if want ~= crateButtonOn then button.enabled(crateButton, want); crateButtonOn = want end
@@ -827,14 +832,16 @@ hook.Add("Think", "cb.crates.carry", function()
     showGhost(person, false) -- no green marker while carrying (Kees 2026-12-09)
     -- Use (left mouse / pad RT, Kees 2026-12-09 "the right trigger ... throw the crate"): a tap puts it down in front of
     -- you, held past the tap (shared.cb.tapS) the arc shows and grows with the charge, let go throws it that hard.
-    -- (Kees 9 Dec 20:03, PC log 21:03: "use pressed" came again and again with no "let go" between: the trigger's
-    -- presses were seen, but "fire" still read as held, so the let-go never came, and each new press started the
-    -- charge again, so the 2 s fail-safe never ran either. "fire" is held while ANY of its bindings is (the mouse's left
-    -- button or the trigger) [theory: the left button read as down]. Now a new press while charging is the let-go.)
-    local again = st.c and not st.held and st.useAt and person.pressed("fire")
-    if st.c and not st.held and person.pressed("fire") and not again then
+    -- (Kees 9 Dec 20:48: "when you hold to throw, when you release, it will throw, not pressing it the second time".
+    -- PC log 21:03: "use pressed" came again and again with no "let go" between: "fire" is held while ANY of its
+    -- bindings is, so the trigger's let-go was never seen.) A press made with the trigger is now let go when the
+    -- trigger itself comes back under PAD_LET_GO (input.value("fire", "pad"), the trigger alone), whatever the
+    -- other bindings read; a press made with the mouse is let go when "fire" is.
+    if st.c and not st.held and not st.useAt and person.pressed("fire") then
       st.useAt = khy.time()
-      print(string.format("crates: %s use pressed with a crate (charge starts after %.2f s)", person.id, shared.cb.tapS and shared.cb.tapS() or 0.1))
+      st.usePad = person.depth ~= nil and person.depth("fire") >= K.PAD_LET_GO
+      print(string.format("crates: %s use pressed with a crate (%s, charge starts after %.2f s)", person.id,
+                          st.usePad and "trigger" or "button", shared.cb.tapS and shared.cb.tapS() or 0.1))
     end
     local useK = nil
     if st.c and st.useAt then
@@ -848,14 +855,14 @@ hook.Add("Think", "cb.crates.carry", function()
       local stuck = t > tap + K.THROW_CHARGE_S + 2
       if stuck then print(string.format("crates: %s use still held after %.1f s: thrown (fire held %s, slap held %s)", person.id, t,
                                         tostring(person.held("fire")), tostring(person.held("cb_slap")))) end
-      if again then print(string.format("crates: %s use pressed again while charging (fire still read as held): thrown", person.id)) end
-      if stuck or again or not person.held("fire") then
-        st.useAt = nil
+      local letGoNow = st.usePad and person.depth("fire") < K.PAD_LET_GO or (not st.usePad and not person.held("fire"))
+      if stuck or letGoNow then
+        st.useAt, st.usePad = nil, nil
         print(string.format("crates: %s use let go after %.2f s: %s", person.id, t, useK and string.format("throw k %.2f", useK) or "put down"))
         letGo(person, useK and throwVelocity(person, nil, useK) or nil)
         useK = nil
       end
-    elseif not st.c then st.useAt = nil end
+    elseif not st.c then st.useAt, st.usePad = nil, nil end
     showArc(person, nil, useK)
     -- the model between the hands, level, facing the way they face
     if st.c then
@@ -876,6 +883,46 @@ shared.cb.building = function(team) return builds[team] ~= nil end
 -- (pad.stand) in SUPPLY_S; where it lands, done(at) gives the item (items.lua deliver: the pickup, the vehicle's own
 -- drop, the helper).
 local supplies = {} -- {pos, ground, speed, inst, chute, done, seed}
+-- The bought box's planks (Kees 9 Dec 20:51): two to each side and two for the lid, where the box stood, pushed
+-- out a little so the sides fall over and the lid flips off; each lies SUPPLY_PLANKS_S, then shrinks to nothing.
+local planks = {} -- {id, size, born}
+local PLANK_COLOUR = Vec(0.74, 0.55, 0.26)
+local function supplyPlanks(at)
+  local now = khy.time()
+  local t = 0.045
+  local function add(pos, size, yaw, vel)
+    local ok, id = pcall(physics.box, { pos = pos, size = size, yaw = yaw, density = 450, color = PLANK_COLOUR, velocity = vel })
+    if ok and id then planks[#planks + 1] = { id = id, size = size, born = now } end
+  end
+  for side = 0, 3 do
+    local yaw = side * 90
+    local r = math.rad(yaw)
+    local out = Vec(math.sin(r), 0, math.cos(r))
+    for row = 0, 1 do
+      local y = HEIGHT * (0.25 + 0.5 * row)
+      add(at + out * (SIZE / 2 - t / 2) + Vec(0, y, 0), Vec(SIZE * 0.98, HEIGHT * 0.48, t), yaw,
+          out * (0.8 + 0.6 * row + math.random() * 0.4) + Vec(0, 0.6, 0))
+    end
+  end
+  for k = -1, 1, 2 do
+    add(at + Vec(k * SIZE / 4, HEIGHT - t / 2, 0), Vec(SIZE * 0.48, t, SIZE * 0.98), math.random() * 20 - 10,
+        Vec(k * 1.2, 3 + math.random(), math.random() - 0.5))
+  end
+end
+local function updatePlanks()
+  if #planks == 0 then return end
+  local now = khy.time()
+  for i = #planks, 1, -1 do
+    local p = planks[i]
+    local f = (now - p.born - K.SUPPLY_PLANKS_S) / math.max(0.05, K.SUPPLY_FADE_S)
+    if f >= 1 or not physics.valid(p.id) then
+      pcall(physics.remove, p.id)
+      table.remove(planks, i)
+    elseif f > 0 and physics.setSize then
+      pcall(physics.setSize, p.id, p.size * math.max(0.02, 1 - f))
+    end
+  end
+end
 local function dropSupply(team, done)
   local base = bases[team]
   local spot = base.pad.stand or base.pad.centre
@@ -895,6 +942,7 @@ local function dropSupply(team, done)
   supplies[#supplies + 1] = s
 end
 hook.Add("Tick", "cb.crates.supply", function(dt)
+  updatePlanks()
   for i = #supplies, 1, -1 do
     local s = supplies[i]
     s.pos = s.pos - Vec(0, s.speed * dt, 0)
@@ -904,8 +952,15 @@ hook.Add("Tick", "cb.crates.supply", function(dt)
       if s.chute then models.remove(s.chute) end
       local at = Vec(s.pos.x, s.ground, s.pos.z)
       if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.8 }) end
+      -- (Kees 9 Dec 20:51: "a nice crunching crate effect ... the wood of that crate fall down and be there for a bit and
+      -- then disappear, and then you hear the crate break and the item fall"): it lands with a crunch, its sides and lid
+      -- come apart as planks that fall over and lie there SUPPLY_PLANKS_S, then shrink away, and the item drops out
       shared.cb.sfx("wall_knock", at, 0.7, "Wood")
-      s.done(at)
+      shared.cb.sfx("wood_break", at, 1, "Wood")
+      if audio and audio.impact then audio.impact(at, "Wood", 1) end
+      supplyPlanks(at)
+      local done = s.done
+      if timer and timer.Simple and K.SUPPLY_ITEM_S > 0 then timer.Simple(K.SUPPLY_ITEM_S, function() done(at) end) else done(at) end
     else
       if s.inst then models.move(s.inst, s.pos - Vec(0, HALF - LIFT, 0), 0, SCALE) end
       shared.cb.swayChute(s.chute, s.pos + Vec(0, HALF, 0), s.seed, CHUTE_SCALE, 0)

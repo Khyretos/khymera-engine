@@ -502,3 +502,27 @@ TEST(InputMap, ReadingPressedFromATickMissesOrRepeatsAShortPress) {
     EXPECT_EQ(ticksThatSawThePress(1, 240.0, false), 0);
     EXPECT_EQ(ticksThatSawThePress(1, 30.0, false), 2);
 }
+
+namespace {
+// CB 9 Dec (Kees 20:48, R2 hold-to-throw never let go): "fire" stays held while the mouse button reads as down,
+// but padDepth follows the trigger alone, so a game can see the trigger let go.
+TEST(InputMap, PadDepthFollowsTheTriggerAloneWhileAnotherBindingHolds) {
+    Rig r;
+    r.map.defineAction({ "fire", "Fire" });
+    r.map.addBinding(bind("fire", { SourceKind::MouseButton, 0, 1, 0 }, Trigger::Continuous));
+    auto rt = bind("fire", axis(5), Trigger::Continuous);
+    rt.threshold = 0.4f;
+    r.map.addBinding(rt);
+
+    r.state.set(SourceKind::MouseButton, 1, 1.0f); // the mouse button reads as down the whole time
+    r.state.set(SourceKind::GamepadAxis, 5, 0.9f);
+    r.step();
+    EXPECT_TRUE(r.map.held("fire"));
+    EXPECT_NEAR(r.map.state("fire").padDepth, 0.9f, 1e-5f);
+    r.state.set(SourceKind::GamepadAxis, 5, 0.1f); // trigger let go
+    r.step();
+    EXPECT_TRUE(r.map.held("fire")); // still held: the mouse
+    EXPECT_NEAR(r.map.state("fire").padDepth, 0.1f, 1e-5f);
+    EXPECT_FLOAT_EQ(r.map.state("fire").value, 1.0f); // a button action's value stays 0/1
+}
+} // namespace

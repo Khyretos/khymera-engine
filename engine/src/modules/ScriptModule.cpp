@@ -1675,7 +1675,15 @@ void ScriptModule::bindAll() {
             return 1;
         });
         vm.registerFunction("input", "held", [in, askedAbout](lua_State* L) { lua_pushboolean(L, in->map(0).held(askedAbout(L, "held"))); return 1; });
-        vm.registerFunction("input", "value", [in, askedAbout](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(in->map(0).state(askedAbout(L, "value")).value)); return 1; });
+        // input.value(id, "pad"): how far the controller trigger / axis bound to it is pushed, 0..1, on its own (padDepth).
+        vm.registerFunction("input", "value", [in, askedAbout](lua_State* L) {
+            const auto& st = in->map(0).state(askedAbout(L, "value"));
+            const char* from = luaL_optstring(L, 2, "");
+            if (std::string_view(from) == "pad") lua_pushnumber(L, static_cast<lua_Number>(st.padDepth));
+            else if (from[0] != '\0') khy::luaError(L, "input.value: '%s' is not a source (use \"pad\" or nothing)", from);
+            else lua_pushnumber(L, static_cast<lua_Number>(st.value));
+            return 1;
+        });
         // input.axis(id) -> x, y: a two-way action (a stick: "move", "look") for player 1 (task 210: a door
         // held and pushed or pulled with the stick).
         vm.registerFunction("input", "axis", [in, askedAbout](lua_State* L) {

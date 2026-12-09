@@ -285,7 +285,7 @@ once the game has placed its level: pictures of a generated level's plan. `KHY_E
 example's block id (`bat`, `door`) or `new`. `KHY_EDITOR_ANIM` and
 `KHY_EDITOR_MACHINE` show a player or state machine by name,
 `KHY_EDITOR_CLIP=Player:Walk_Loop` the clip viewer with a character and
-clip (`KHY_EDITOR_CLIP_FRAME`, `KHY_EDITOR_CLIP_BONE`,
+clip (`KHY_EDITOR_CLIP_FRAME`, `KHY_EDITOR_CLIP_BONE`, `KHY_EDITOR_CLIP_TIP=1` for that bone's tip handle,
 `KHY_EDITOR_CLIP_TAB=bones|notes|fixes|check|warp` with it),
 `KHY_EDITOR_LOOK=golden_hour:fog` the Lighting panel with that mood and
 tab (`sky`, `fog`, `colour`, `life`; or a view, `weather`, `lights`,

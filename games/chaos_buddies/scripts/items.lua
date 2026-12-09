@@ -1202,6 +1202,7 @@ local WEAPON_CLIPS = {
     { "Interact", "PickUp_Table", "Fixing_Kneeling", "Punch_Jab" } },
 }
 local weaponClip = {}
+local fireLock = {} -- pid -> true: use is the crate's / the cart's until it is let go
 local gunPosed = {} -- person id -> the arms' gun layer is on (the pistol in hand)
 tune.text("weapon_clip.pistol_idle", "low", "Pistol held (not aiming)", "low: Pistol_Idle_Loop; aim: always the aim pose", { "low", "aim" })
 for _, w in ipairs(WEAPON_CLIPS) do
@@ -2247,6 +2248,15 @@ hook.Add("Think", "cb.items.use", function()
     -- an automatic gun (items.json auto: the SMG) keeps firing while the button is held
     local auto = h and items[h.key] and items[h.key].auto
     local pull = person.pressed("fire") or (auto and person.held("fire"))
+    -- (Kees 9 Dec 20:55: "when you hold a crate and you want to throw it, you actually shoot a bullet"): with a crate
+    -- in your arms the use button is the crate's (crates.lua: let go throws), never the item's; after the crate leaves
+    -- your hands the item waits until use is let go, so the throw's own press never fires it
+    if shared.cb.carriedBy(person.id) or (shared.cb.cartPushing and shared.cb.cartPushing(person.id)) then
+      fireLock[person.id] = true
+    elseif fireLock[person.id] and not person.held("fire") then
+      fireLock[person.id] = nil
+    end
+    if fireLock[person.id] then pull = false end
     -- thrown by hand (grenade, C4 out of reach of a wall): use held charges the throw and shows its arc, let go throws
     -- (Kees 9 Dec: "any throwable ... should have the charging arc ... so that they can measure their throws")
     if h and not stowed and THROWN[h.key] and not shared.cb.carriedBy(person.id) then

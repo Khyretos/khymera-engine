@@ -249,18 +249,49 @@ local LABELS = { grab = "Push cart", letgo = "Let go of cart", put = "Put crate 
 local cartButton = button and button.add { pos = Vec(0, -500, 0), label = LABELS.grab, reach = 1.5, press = function() end }
 if cartButton then button.enabled(cartButton, false) end
 local cartButtonOn, cartButtonLabel = false, LABELS.grab
+-- (Kees 9 Dec 20:50: "it should go to the center of the push cart ... sometimes you're just pointing to the cart
+-- instead of the crate"): every cart prompt points at its thing as a loose crate's does (outline.lua callout: the
+-- line to the centre): "Take crate" at the crate it takes, "Push cart" at the handle end, "Put crate on cart" at the
+-- spot on the bed it goes to. Letting go has nothing to point at and keeps its plain prompt.
+local NAMES = { grab = "Cart", put = "Cart", take = "Supply crate" }
+local ACTIONS = { grab = "Push", put = "Put crate on", take = "Take" }
+local aimed = nil -- { what, cart } for player 1 now
+local function aimShape()
+  local what, c = aimed and aimed[1], aimed and aimed[2]
+  if not (what and c) or what == "letgo" then return nil end
+  local size, height = 0.7, 0.7
+  if shared.cb.crateSize then size, height = shared.cb.crateSize() end
+  local deck = c.cfg.deck_m or 0.3
+  if what == "take" then
+    local top = c.load[#c.load]
+    if not top then return nil end
+    return top.pos, Vec(size / 2, height / 2, size / 2), top.yaw or c.yaw, NAMES.take, ACTIONS.take
+  elseif what == "grab" then
+    return handleEnd(c) + Vec(0, deck + 0.35, 0), Vec(0.3, 0.35, 0.12), c.yaw, NAMES.grab, ACTIONS.grab
+  end
+  local at = slotPos(c, #c.load + 1)
+  return at, Vec(size / 2, height / 2, size / 2), c.yaw, NAMES.put, ACTIONS.put
+end
+if cartButton then
+  shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+  shared.cb.outlineShapes[cartButton] = aimShape
+end
 hook.Add("Think", "cb.items.cart.prompt", function()
   if not cartButton then return end
   local p1 = shared.cb.people and shared.cb.people.p1
   local label
+  aimed = nil
   if p1 and p1.playing() and not shared.cb.over and not (shared.cb.isDown and shared.cb.isDown("p1"))
      and not (shared.cb.inShop and shared.cb.inShop("p1")) then
-    local what = intent(p1)
+    local what, c = intent(p1)
     label = what and LABELS[what]
+    if what then aimed = { what, c } end
   end
   if label then
     button.move(cartButton, p1.pos())
     if label ~= cartButtonLabel then button.label(cartButton, label); cartButtonLabel = label end
+    -- the callout says it (line to the thing); letting go keeps the plain prompt
+    if button.prompt then button.prompt(cartButton, not (callout and aimShape() ~= nil)) end
   end
   local want = label ~= nil
   if want ~= cartButtonOn then button.enabled(cartButton, want); cartButtonOn = want end
