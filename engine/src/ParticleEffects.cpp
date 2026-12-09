@@ -777,6 +777,7 @@ void ParticleEffects::drawHaze(const RenderContext& ctx) {
         m_wantBehind = want;
         m_app.wantSceneBehind(this, want);
     }
+    if (m_wantBehind && !m_app.sceneBehindWanted()) return; // the app refused the behind image (a phone, G460): no haze to draw without it
     if (m_hazeScratch.empty() || ctx.viewIndex != 0) return; // one view only, as the behind image
     drawBatch(ctx, Kind::Glow, m_hazeScratch, kHazeSlot, &hazePipeline());
 }

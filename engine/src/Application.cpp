@@ -2163,6 +2163,13 @@ void Application::wantSceneDepth(const void* owner, bool want) {
 }
 
 void Application::wantSceneBehind(const void* owner, bool want) {
+    // G460: on a phone the scene pass is never paused for the behind copy (heat haze, a flame's soft base): on a tile GPU the pause writes the
+    // whole picture and depth out and loads them back. The wish is refused there (sceneBehindWanted() stays false, the flames draw without the
+    // haze); KHY_BEHIND_PAUSE=1 allows it again, to time what it costs.
+    if (want && m_target.target && (m_target.target->name == "android" || m_target.target->name == "ios")) {
+        const char* env = std::getenv("KHY_BEHIND_PAUSE");
+        if (!(env && env[0] == '1')) return;
+    }
     const auto it = std::find(m_behindWanted.begin(), m_behindWanted.end(), owner);
     if (want && it == m_behindWanted.end()) m_behindWanted.push_back(owner);
     if (!want && it != m_behindWanted.end()) m_behindWanted.erase(it);
