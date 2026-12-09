@@ -70,17 +70,19 @@ float cameraCutoutCoverAt(vec3 worldPos, bool whole) {
 float cameraCutoutCover(vec3 worldPos) { return cameraCutoutCoverAt(worldPos, false); }
 
 // A script body's shares of the camera fade (G433c, khy::ScriptModule Body::fade and fadeWhole; khy::camera_fade::shareUv):
-// its vertices carry uv.y = -(1 + share + 2 k) while it eases in or out. share (0: drawn solid .. 1: as faded as
+// its vertices carry uv.y = -(1000 + share + 2 k) while it eases in or out. share (0: drawn solid .. 1: as faded as
 // cameraCutoutCover says) is what lies between the camera and the player; k / kFadeWholeSteps the same for all of it
 // (cameraCutoutCoverAt whole: PC n134, a storey above the walker stood solid past the walker's depth, a hard dark band
 // across the screen). Any other uv: all of the usual fade, none whole.
 const float kFadeWholeSteps = 64.0;
+// Far below any texture's uv (khy/CameraFadeEase.h kShareUvBase): at -1 a textured wall's own uv read as a share.
+const float kFadeUvBase = 1000.0;
 float cameraFadeShare(vec2 uv) {
-    if (uv.y >= -0.5) return 1.0;
-    float t = -uv.y - 1.0;
+    if (uv.y >= 0.5 - kFadeUvBase) return 1.0;
+    float t = -uv.y - kFadeUvBase;
     return clamp(t - 2.0 * floor(t * 0.5), 0.0, 1.0);
 }
-float cameraFadeWhole(vec2 uv) { return uv.y < -0.5 ? clamp(floor((-uv.y - 1.0) * 0.5) / kFadeWholeSteps, 0.0, 1.0) : 0.0; }
+float cameraFadeWhole(vec2 uv) { return uv.y < 0.5 - kFadeUvBase ? clamp(floor((-uv.y - kFadeUvBase) * 0.5) / kFadeWholeSteps, 0.0, 1.0) : 0.0; }
 // A script body's cover with both shares (cube.frag, glow.frag, see_through_fade.frag): the less of the two.
 float cameraFadeCover(vec3 worldPos, vec2 uv) {
     float cover = mix(1.0, cameraCutoutCover(worldPos), cameraFadeShare(uv));

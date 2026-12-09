@@ -26,24 +26,28 @@ inline float step(float share, bool met, float dt, float ease) {
 
 // Steps of the whole share in the uv (shaders/camera_cutout.glsl kFadeWholeSteps).
 inline constexpr float kWholeSteps = 64.0f;
+// Where the shares start in uv.y (camera_cutout.glsl kFadeUvBase): far below any texture's uv. CB n135 phone: at -1 a
+// textured wall's own uv.y (block texture tiled by world position) read as a share, so bands of the outer wall stayed
+// solid in front of the player while the camera's rays met it.
+inline constexpr float kShareUvBase = 1000.0f;
 // The uv a body's vertices carry for its shares (shaders/camera_cutout.glsl cameraFadeShare and cameraFadeWhole read them
-// back): uv.y = -(1 + share + 2 k), k = whole in 64ths; uv.x is left to the caller (glow.frag's glow).
+// back): uv.y = -(1000 + share + 2 k), k = whole in 64ths; uv.x is left to the caller (glow.frag's glow).
 // share: the fade of what of it lies between the camera and you (the usual fade); whole: of all of it, past you and under
 // your shins too (a storey above you: its far walls and floor would stand solid behind the faded near ones, PC n134).
 inline glm::vec2 shareUv(float share, float whole = 0.0f) {
     const float k = std::floor(std::clamp(whole, 0.0f, 1.0f) * kWholeSteps + 0.5f);
-    return glm::vec2(0.0f, -1.0f - std::clamp(share, 0.0f, 1.0f) - 2.0f * k);
+    return glm::vec2(0.0f, -kShareUvBase - std::clamp(share, 0.0f, 1.0f) - 2.0f * k);
 }
-// What cameraFadeShare gives for a uv (the shader's arithmetic, for tests): an uv.y under -0.5 carries a share, else 1.
+// What cameraFadeShare gives for a uv (the shader's arithmetic, for tests): an uv.y under -999.5 carries a share, else 1.
 inline float shareOf(const glm::vec2& uv) {
-    if (uv.y >= -0.5f) return 1.0f;
-    const float t = -uv.y - 1.0f;
+    if (uv.y >= 0.5f - kShareUvBase) return 1.0f;
+    const float t = -uv.y - kShareUvBase;
     return std::clamp(t - 2.0f * std::floor(t * 0.5f), 0.0f, 1.0f);
 }
 // What cameraFadeWhole gives for a uv: 0 unless the uv carries a whole share.
 inline float wholeOf(const glm::vec2& uv) {
-    if (uv.y >= -0.5f) return 0.0f;
-    return std::clamp(std::floor((-uv.y - 1.0f) * 0.5f) / kWholeSteps, 0.0f, 1.0f);
+    if (uv.y >= 0.5f - kShareUvBase) return 0.0f;
+    return std::clamp(std::floor((-uv.y - kShareUvBase) * 0.5f) / kWholeSteps, 0.0f, 1.0f);
 }
 
 // Every body's shares one step on. `bodies`: anything with `id`, `fadeGroup` (0: none), `fade` and `fadeWhole` (float)

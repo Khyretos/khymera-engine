@@ -68,6 +68,11 @@ TEST(CameraFadeEase, TheShareRidesInTheUvAndComesBackOut) {
     EXPECT_FLOAT_EQ(khy::camera_fade::shareOf(khy::camera_fade::shareUv(2.0f)), 1.0f); // clamped
     EXPECT_FLOAT_EQ(khy::camera_fade::shareOf(glm::vec2(0.3f, 0.7f)), 1.0f);         // a plain uv: the whole fade
     EXPECT_FLOAT_EQ(khy::camera_fade::shareOf(glm::vec2(0.0f, 0.0f)), 1.0f);
+    // a textured wall's own uv (block texture tiled by world position) is never a share (CB n135 phone: solid bands)
+    for (const float v : { -0.6f, -0.75f, -1.0f, -1.5f, -2.0f, -25.0f, -300.0f })
+        EXPECT_FLOAT_EQ(khy::camera_fade::shareOf(glm::vec2(0.4f, v)), 1.0f) << v;
+    for (const float v : { -0.6f, -3.0f, -25.0f, -130.0f, -300.0f })
+        EXPECT_FLOAT_EQ(khy::camera_fade::wholeOf(glm::vec2(0.4f, v)), 0.0f) << v; // nor a whole share
 }
 
 TEST(CameraFadeEase, AGroupTheGameNamesFadesWholeUnmetAndEasesBackWhenDropped) {
