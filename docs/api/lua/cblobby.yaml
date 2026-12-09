@@ -5,14 +5,15 @@ doc: 'Chaos Buddies'' lobby (games/chaos_buddies/src/Versus.cpp, scripts/lobby_r
   picked, and the end of the walk out of the lobby room. A game table, not the engine.'
 functions:
 - name: seats
-  tip: Each joined player's lobby colours, in seat order.
+  tip: Each joined player's lobby colours and body, in seat order.
   doc: |
-    A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.
+    A list of {main = Vec, trim = Vec, body = "male"|"female"}: the main and second colour and the body each player
+    picked on their card.
   params: []
   returns:
   - name: seats
     type: table
-    doc: '{{main = Vec, trim = Vec}, ...}'
+    doc: '{{main = Vec, trim = Vec, body = string}, ...}'
   stability: experimental
 - name: teams
   tip: Each team's main and second colour, never two teams the same.

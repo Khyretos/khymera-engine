@@ -1,20 +1,21 @@
 -- body_pick.lua: the player's body, male or female (Kees 9 Dec 19:33: "enable the female body and have like a selection
--- in the main menu for it"). A choice on the Settings menu's Game tab (reached from the main menu), saved with the
--- settings; the body changes at once and on every start. The female body is UAL's Mannequin_F (player.setBody).
-if not (settings and settings.add) then return end
+-- in the main menu for it"; 20:44: in the main menu, where you pick your look). The "Body" row on player 1's lobby card,
+-- under the two colours (src/Versus.cpp look field "body", cblobby.seats()[1].body), saved with the lobby. The body
+-- changes as the row changes, in the menu room and in the match. The female body is UAL's Mannequin_F (player.setBody).
+if not player.setBody then return end
 
-settings.add {
-  key = "cb.body", label = "Body", tab = "Game", kind = "choice", default = "male",
-  options = { "Male", "Female" }, values = { "male", "female" },
-  hint = "Your character's body. Female needs the Universal Animation Library pack's Mannequin_F.",
-}
-
-local function apply()
-  local want = settings.get("cb.body") or "male"
-  if player.setBody then
-    local ok, why = player.setBody(want)
-    if not ok then print("body_pick: " .. tostring(want) .. " body not drawn: " .. tostring(why)) end
-  end
+local shown, nextLook = nil, 0
+local function wanted()
+  local seats = cblobby and cblobby.seats and cblobby.seats()
+  return (seats and seats[1] and seats[1].body) or "male"
 end
-apply()
-hook.Add("Settings", "cb.body_pick", function(key) if key == nil or key == "cb.body" then apply() end end)
+hook.Add("Think", "cb.body_pick", function()
+  local now = khy.time()
+  if now < nextLook then return end
+  nextLook = now + 0.25
+  local want = wanted()
+  if want == shown then return end
+  shown = want
+  local ok, why = player.setBody(want)
+  print("body_pick: " .. want .. (ok and " body" or (" body not drawn: " .. tostring(why))))
+end)

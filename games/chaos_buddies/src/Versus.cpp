@@ -97,6 +97,9 @@ void VersusModule::init(khy::Application& app) {
     // the choice is kept (chaos_lobby.json) and handed to the scripts (hook "CbLobbyStart").
     l.addLookField({ "colour", "Main colour", colourNames(), colourSwatches() });
     l.addLookField({ "trim", "Second colour", colourNames(), colourSwatches() });
+    // Kees 9 Dec 20:44 ("I don't see the option to select ... your base model"): each player's body on their own card,
+    // male or female (scripts/body_pick.lua draws it, player.setBody)
+    l.addLookField({ "body", "Body", { "Male", "Female" }, {} });
     l.addOption({ "room", "Lobby room", { "Site office", "Garage clubhouse", "Treehouse" }, 0, true, {}, {} });
     // Sandbox (Kees 2026-12-06 12:10: "infinitely build stuff and destroy, kill each other... a decision of the players"):
     // nobody wins, there is no clock, and a knocked-down base stands again (scripts/rules.lua); its win and time rows hide.
@@ -279,6 +282,7 @@ void VersusModule::defaultLooks() {
         if (look.size() >= 2 && look[0] == s && look[1] == s) {
             l.setLook(s, 0, s == 0 ? 0 : 1);
             l.setLook(s, 1, 9);
+            l.setLook(s, 2, 0); // male until picked (a new field starts each seat on a different choice)
         }
     }
 }
@@ -432,11 +436,15 @@ void VersusModule::registerLua() {
         lua_createtable(L, static_cast<int>(seats.size()), 0);
         for (size_t i = 0; i < seats.size(); ++i) {
             const std::array<int, 2>& c = teams[std::min<size_t>(i, 1)];
-            lua_createtable(L, 0, 2);
+            lua_createtable(L, 0, 3);
             khy::ScriptVM::pushVec3(L, paintAt(c[0]));
             lua_setfield(L, -2, "main");
             khy::ScriptVM::pushVec3(L, paintAt(c[1]));
             lua_setfield(L, -2, "trim");
+            // the body picked on that player's card (look field 2): "male" or "female"
+            const std::vector<int>& look = l.seat(seats[i]).look;
+            lua_pushstring(L, look.size() >= 3 && look[2] == 1 ? "female" : "male");
+            lua_setfield(L, -2, "body");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;

@@ -50,8 +50,9 @@ function cblobby.roaming(i) end
 ---@return string room the room's name
 function cblobby.room() end
 
---- A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.
----@return table seats {{main = Vec, trim = Vec}, ...}
+--- A list of {main = Vec, trim = Vec, body = "male"|"female"}: the main and second colour and the body each player
+--- picked on their card.
+---@return table seats {{main = Vec, trim = Vec, body = string}, ...}
 function cblobby.seats() end
 
 --- For tests and proofs (KHY_OPTION_PROOF=lobbylive). The row's change runs too (the Game row hides Win and Time in

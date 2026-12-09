@@ -9233,7 +9233,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:537"
+      "games/chaos_buddies/src/Versus.cpp:545"
      ],
      "stability": "experimental",
      "examples": [
@@ -9254,7 +9254,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:542"
+      "games/chaos_buddies/src/Versus.cpp:550"
      ],
      "stability": "experimental",
      "examples": [
@@ -9281,7 +9281,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:496"
+      "games/chaos_buddies/src/Versus.cpp:504"
      ],
      "stability": "experimental",
      "examples": [
@@ -9331,7 +9331,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:530"
+      "games/chaos_buddies/src/Versus.cpp:538"
      ],
      "stability": "experimental",
      "examples": [
@@ -9352,7 +9352,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:508"
+      "games/chaos_buddies/src/Versus.cpp:516"
      ],
      "stability": "experimental",
      "examples": [
@@ -9379,7 +9379,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:468"
+      "games/chaos_buddies/src/Versus.cpp:476"
      ],
      "stability": "experimental",
      "examples": [
@@ -9410,7 +9410,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:491"
+      "games/chaos_buddies/src/Versus.cpp:499"
      ],
      "stability": "experimental",
      "examples": [
@@ -9437,7 +9437,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:515"
+      "games/chaos_buddies/src/Versus.cpp:523"
      ],
      "stability": "experimental",
      "examples": [
@@ -9470,7 +9470,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:525"
+      "games/chaos_buddies/src/Versus.cpp:533"
      ],
      "stability": "experimental",
      "examples": [
@@ -9497,7 +9497,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:501"
+      "games/chaos_buddies/src/Versus.cpp:509"
      ],
      "stability": "experimental",
      "examples": [
@@ -9512,22 +9512,26 @@
      "name": "seats",
      "qualified": "cblobby.seats",
      "signature": "cblobby.seats() -> seats",
-     "tip": "Each joined player's lobby colours, in seat order.",
-     "doc": "A list of {main = Vec, trim = Vec}: the main and second colour each player picked on their card.\n",
+     "tip": "Each joined player's lobby colours and body, in seat order.",
+     "doc": "A list of {main = Vec, trim = Vec, body = \"male\"|\"female\"}: the main and second colour and the body each player\npicked on their card.\n",
      "params": [],
      "returns": [
       {
        "name": "seats",
        "type": "table",
-       "doc": "{{main = Vec, trim = Vec}, ...}"
+       "doc": "{{main = Vec, trim = Vec, body = string}, ...}"
       }
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:428"
+      "games/chaos_buddies/src/Versus.cpp:432"
      ],
      "stability": "experimental",
      "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/body_pick.lua",
+       "line": 9
+      },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
        "line": 165
@@ -9556,7 +9560,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:481"
+      "games/chaos_buddies/src/Versus.cpp:489"
      ],
      "stability": "experimental",
      "errors": [
@@ -9591,7 +9595,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:447"
+      "games/chaos_buddies/src/Versus.cpp:455"
      ],
      "stability": "experimental",
      "examples": [
@@ -28024,7 +28028,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:756"
+      "games/chaos_buddies/src/Versus.cpp:764"
      ],
      "stability": "stable",
      "examples": [
@@ -28051,7 +28055,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:656"
+      "games/chaos_buddies/src/Versus.cpp:664"
      ],
      "stability": "experimental",
      "examples": [
@@ -28083,7 +28087,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:761"
+      "games/chaos_buddies/src/Versus.cpp:769"
      ],
      "stability": "experimental",
      "examples": [
@@ -28131,7 +28135,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:619"
+      "games/chaos_buddies/src/Versus.cpp:627"
      ],
      "stability": "experimental",
      "examples": [
@@ -28165,7 +28169,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:651"
+      "games/chaos_buddies/src/Versus.cpp:659"
      ],
      "stability": "experimental",
      "examples": [
@@ -28192,7 +28196,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:555"
+      "games/chaos_buddies/src/Versus.cpp:563"
      ],
      "stability": "experimental",
      "examples": [
@@ -28224,7 +28228,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:630"
+      "games/chaos_buddies/src/Versus.cpp:638"
      ],
      "stability": "experimental",
      "examples": [
@@ -28257,7 +28261,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:584"
+      "games/chaos_buddies/src/Versus.cpp:592"
      ],
      "stability": "experimental",
      "examples": [
@@ -28297,7 +28301,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:591"
+      "games/chaos_buddies/src/Versus.cpp:599"
      ],
      "stability": "experimental",
      "examples": [
@@ -28325,7 +28329,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:603"
+      "games/chaos_buddies/src/Versus.cpp:611"
      ],
      "stability": "experimental",
      "examples": [
@@ -28352,7 +28356,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:546"
+      "games/chaos_buddies/src/Versus.cpp:554"
      ],
      "stability": "experimental",
      "examples": [
@@ -28379,7 +28383,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:647"
+      "games/chaos_buddies/src/Versus.cpp:655"
      ],
      "stability": "experimental",
      "examples": [
@@ -28406,7 +28410,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:550"
+      "games/chaos_buddies/src/Versus.cpp:558"
      ],
      "stability": "experimental",
      "examples": [
@@ -28439,7 +28443,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:578"
+      "games/chaos_buddies/src/Versus.cpp:586"
      ],
      "stability": "experimental",
      "examples": [
@@ -28470,7 +28474,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:568"
+      "games/chaos_buddies/src/Versus.cpp:576"
      ],
      "stability": "experimental",
      "examples": [
@@ -28509,7 +28513,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:674"
+      "games/chaos_buddies/src/Versus.cpp:682"
      ],
      "stability": "experimental",
      "examples": [
@@ -28536,7 +28540,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:641"
+      "games/chaos_buddies/src/Versus.cpp:649"
      ],
      "stability": "experimental",
      "examples": [
@@ -28570,7 +28574,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:662"
+      "games/chaos_buddies/src/Versus.cpp:670"
      ],
      "stability": "experimental",
      "examples": [
@@ -28604,7 +28608,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:668"
+      "games/chaos_buddies/src/Versus.cpp:676"
      ],
      "stability": "experimental",
      "examples": [
@@ -28647,7 +28651,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:691"
+      "games/chaos_buddies/src/Versus.cpp:699"
      ],
      "stability": "experimental",
      "examples": [
@@ -28680,7 +28684,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:561"
+      "games/chaos_buddies/src/Versus.cpp:569"
      ],
      "stability": "experimental",
      "examples": [
@@ -28732,7 +28736,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:726"
+      "games/chaos_buddies/src/Versus.cpp:734"
      ],
      "stability": "experimental",
      "example": "p2.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -33831,7 +33835,13 @@
      "sources": [
       "games/template/animation/PlayerModule.cpp:2816"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/body_pick.lua",
+       "line": 19
+      }
+     ]
     },
     {
      "id": "lua:player.skin",
