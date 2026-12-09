@@ -849,7 +849,10 @@ void EditorModule::sceneOverlay() {
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
     m_boneHandleShown = false;
-    clipOverlay(dl, viewProj, rect);
+    // Place it in the hand (Kees 9 Dec 21:40, "the gizmo was not working"): the held thing's gizmo is the only handle; the
+    // Clip Viewer's bone rings and the Studio's pose points took the drag (and a shown bone ring hid every gizmo).
+    const bool placing = studioPlacing();
+    if (!placing) clipOverlay(dl, viewProj, rect);
     // The Lighting panel's: a lamp's reach, the light probes and portals.
     lookOverlay(dl, viewProj, rect);
     // Effects (green emitting, amber once, grey fading) and sounds, as markers (EditorWatchUi.cpp).
@@ -864,7 +867,7 @@ void EditorModule::sceneOverlay() {
     objectAnimOverlay(dl, viewProj, rect); // the Animations screen's parts: boxes, pivots, axes (EditorObjectUi.cpp)
     weaponStyleOverlay(dl, viewProj, rect); // the Weapon Styles view's picked hand or bone (EditorWeaponStyleUi.cpp)
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
-    studioHandles(dl, viewProj, rect);   // posing in the Studio: the pose points and the bones, to click (EditorStudioUi.cpp)
+    if (!placing) studioHandles(dl, viewProj, rect); // posing in the Studio: the pose points and the bones, to click (EditorStudioUi.cpp)
     assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)
     generatedOverlay(dl, viewProj, rect); // a generated piece's cell and room (EditorGeneratedUi.cpp)
@@ -882,8 +885,11 @@ void EditorModule::sceneOverlay() {
     bool overHandle = false;
     GizmoTarget target;
     // The Animation Studio's Holding tab with an item picked that the game shows: the gizmo is on that item.
-    const bool handles = !m_gameInput && !m_boneHandleShown && m_tool != Tool::Select;
-    if (handles && (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target))) && target.set) {
+    const bool handles = !m_gameInput && (placing || (!m_boneHandleShown && m_tool != Tool::Select));
+    if (handles &&
+        (placing ? studioPlaceGizmo(target)
+                 : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target)))) &&
+        target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
         // kRotate holds kRotateY's bit, so ask whether all of kRotate is allowed, not any of it.

@@ -11,7 +11,7 @@
   },
   "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01": {
     "shapes": [
-      { "name": "grip", "kind": "grab", "pos": [-0.025, -0.065, -0.09], "rot": [-73, 180, 0], "half": [0.0231, 0.03, 0], "hand": "trigger", "id": "9dc5a016-3c1e-4b6f-a7cc-3db049522a12" }
+      { "name": "grip", "kind": "grab", "pos": [0.0376, -0.0438, -0.0059], "rot": [-4.5, 90, 6], "half": [0.0231, 0.03, 0], "hand": "trigger", "id": "9dc5a016-3c1e-4b6f-a7cc-3db049522a12" }
     ]
   },
   "POLYGON_BattleRoyale/SM_Wep_RPG_01": {

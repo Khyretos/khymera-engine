@@ -1528,6 +1528,8 @@ private:
     // grab point the hand would need for it to sit there (Kees 9 Dec 21:18).
     bool studioHeldGizmo(uint32_t instance, const std::string& shape, GizmoTarget& out);
     bool studioHolds(uint32_t instance) const;   // the Studio's copy holds this (Place it in the hand)
+    bool studioPlacing() const;                  // Place it in the hand: its gizmo is the only one
+    bool studioPlaceGizmo(GizmoTarget& out);
     void studioWriteGrip(const std::string& key, const std::string& shape, const glm::mat4& grip, const char* what);
     void studioPlaceInHandFields();
     void studioSanePlacement();  // a held thing's placement far off the palm starts from its handle in the palm

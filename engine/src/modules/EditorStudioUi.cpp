@@ -215,6 +215,9 @@ struct StudioState {
     glm::mat4 holdPalm{ 1.0f };   // the palm socket in that bone (khy::HandRig::palm, out by the handle's radius), as the game holds it
     float holdRadius = -1.0f;     // the radius it was hung with
     glm::mat4 holdGrip{ 1.0f };   // its grab point when it was put there: moved in the Interactions tab, it is put there again
+    bool placing = false;         // Place it in the hand: the scene's one gizmo is on the held thing (Kees 9 Dec 21:40)
+    glm::mat4 placeDrag{ 1.0f };  // where the drag last put it: the gizmo reads this back while dragging, not the
+    bool placeDragging = false;   // hung copy, which follows a frame later (ImGuizmo adds its step to what it is given)
     std::string toolPick;         // the game's tool picked in the list (its interactions key)
     bool stillPreview = true;     // show the still bones kept still (off: the clip as it is, to compare)
     Pose standPose;               // the idle's first frame (else the rest pose): what still bones keep
@@ -766,6 +769,20 @@ bool EditorModule::studioHolds(uint32_t instance) const {
     return instance != 0 && s.holding == instance && s.instance != 0 && s.holdHand >= 0 && m_showStudio;
 }
 
+// Place it in the hand is on (Move it with the gizmo): the viewport shows this one gizmo and no bone rings or other handles.
+bool EditorModule::studioPlacing() const {
+    const StudioState& s = studio();
+    return s.placing && studioHolds(s.holding);
+}
+
+bool EditorModule::studioPlaceGizmo(GizmoTarget& out) {
+    StudioState& s = studio();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const interact::Entry* e = scripts ? scripts->interactionsOf(s.holding) : nullptr;
+    const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
+    return g && studioHeldGizmo(s.holding, g->name, out);
+}
+
 // Writes grab point `shape` of `key` as `grip` (model space): position and the turn Shape::local reads back.
 void EditorModule::studioWriteGrip(const std::string& key, const std::string& shape, const glm::mat4& grip, const char* what) {
     auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -796,11 +813,16 @@ void EditorModule::studioPlaceInHandFields() {
         return;
     }
     gui::textDisabled("The hand stays as the clip poses it. Move the %s: the gizmo is on it (W move, E turn), or type here.", "thing");
-    if (ui::button(tb::ArrowsMove, "Move it with the gizmo", "Picks it in the scene with the gizmo on it (not the grab point): drag it into the palm.")) {
-        pickModelItem(s.holding);
-        pickInteractShape(g->name);
-        m_tool = Tool::Move;
-        studioFrameHand();
+    if (!s.placing) {
+        if (ui::button(tb::ArrowsMove, "Move it with the gizmo", "Puts the scene's only gizmo on it (bone rings and other handles hide): drag it into the palm.")) {
+            pickModelItem(s.holding);
+            pickInteractShape(g->name);
+            if (m_tool == Tool::Select || m_tool == Tool::Scale) m_tool = Tool::Move;
+            s.placing = true;
+            studioFrameHand();
+        }
+    } else if (ui::button(tb::Check, "Done moving", "Gives the scene its other handles back (bone rings, picked items).")) {
+        s.placing = false;
     }
     gui::sameLine();
     if (ui::button(tb::Refresh, "Start over", "Puts it back to its handle in the palm (not saved until Save placement).")) {
@@ -844,7 +866,9 @@ bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, 
     const interact::Entry* e = scripts->interactionsOf(instance, &key);
     if (!e || e->find(shape) < 0) return false;
     // hung as gun = hand * inverse(grip), so the hand is gun * grip; a gun placed at M needs the grip inverse(M) * hand
-    out.matrix = models->transform(instance);
+    // while dragging: where the drag put it (the hung copy follows a frame later; fed that, ImGuizmo adds each step twice)
+    out.matrix = s.placeDragging && gui::gizmo::isUsing() ? s.placeDrag : models->transform(instance);
+    s.placeDragging = s.placeDragging && gui::gizmo::isUsing();
     out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
     out.fallback = gui::gizmo::Translate;
     out.label = key + ": move it in the hand";
@@ -862,6 +886,16 @@ bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, 
             if (len > 1e-6f) place[c] = glm::vec4(glm::vec3(place[c]) / len, 0.0f);
         }
         studioWriteGrip(key, shape, glm::inverse(place) * hand, "move it in the hand");
+        st.placeDrag = world;
+        st.placeDragging = true;
+        // hang it by the new grip now, not on the next tick
+        if (auto* sc = m_app->getModule<ScriptModule>())
+            if (const interact::Entry* now = sc->interactionsOf(instance))
+                if (const int i = now->find(shape); i >= 0) {
+                    const glm::mat4 grip = now->shapes[size_t(i)].local();
+                    m->attach(instance, st.instance, st.holdHand, palmOut(st.holdPalm, st.holdRadius) * glm::inverse(grip));
+                    st.holdGrip = grip;
+                }
     };
     return true;
 }
@@ -891,6 +925,7 @@ void EditorModule::studioHookFrame() {
             const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
             if (g) pickInteractShape(g->name);
             m_tool = Tool::Move;
+            s.placing = g != nullptr;
             studioSanePlacement(); // a placement far off the palm (an older save) starts from the handle in the palm
             hook.frameAt = hook.frames + 20;
             log::get(name())->info("KHY_EDITOR_HOLD_CLIP: {} at frame 0, holding picked{}", hook.clip,
