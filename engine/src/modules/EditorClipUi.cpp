@@ -416,6 +416,12 @@ void EditorModule::watchForClip(const std::string& spec) {
     }
     c.wantFrames = 0;
     if (c.want.empty()) c.want = "*";
+    // The Clip Viewer in front at once, also while the game has no player yet (a menu first): it fills in when
+    // the player turns up, instead of the scene view (Kees 9 Dec 20:10, the slide clips).
+    openView(Workspace::Animation, editor_windows::kClips);
+    m_showClips = true;
+    m_prefs.showPanel = true;
+    focusWindow(kClips);
 }
 
 // ---------------------------------------------------------------- every frame
@@ -441,8 +447,12 @@ void EditorModule::clipFrame() {
             c.want.clear();
             c.wantSeconds = -1.0f;
             c.wantAim = false;
-        } else if (++c.wantFrames > 600) {
-            log::get(name())->warn("clip viewer: no player or clip like '{}{}{}' turned up", c.want, c.wantClip.empty() ? "" : ":", c.wantClip);
+        } else if (++c.wantFrames > 3600) { // a minute: a game can start on its menu (KHY_MAIN_MENU=0 skips it)
+            std::string seen;
+            for (const AnimSource& s : animSources(m_app))
+                if (s.clips && s.rig) seen += (seen.empty() ? "" : ", ") + s.label;
+            log::get(name())->warn("clip viewer: no player or clip like '{}{}{}' turned up (players: {})", c.want, c.wantClip.empty() ? "" : ":",
+                                   c.wantClip, seen.empty() ? std::string("none") : seen);
             c.want.clear();
         }
     }

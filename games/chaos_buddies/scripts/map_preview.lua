@@ -84,7 +84,8 @@ local function draw(key, teams)
     local t = shared.cb.townLayout or { square = 9, road = 6.5, min = Vec(0, 0, 0), max = Vec(10, 0, 9) }
     town = {}
     local w, d = t.max.x - t.min.x, t.max.z - t.min.z
-    for k = 0, 3 do -- the same house turned a quarter each time about the middle (town.lua)
+    for _, h in ipairs(t.houses or {}) do town[#town + 1] = { x = h.x, z = h.z, w = h.w, d = h.d } end -- (town.lua's own list)
+    for k = 0, (t.houses and #t.houses > 0) and -1 or 3 do -- the same house turned a quarter each time about the middle (town.lua)
       local cx, cz = t.square + w / 2, t.road + d / 2
       for _ = 1, k do cx, cz = -cz, cx end
       town[#town + 1] = { x = cx, z = cz, w = (k % 2 == 1) and d or w, d = (k % 2 == 1) and w or d }

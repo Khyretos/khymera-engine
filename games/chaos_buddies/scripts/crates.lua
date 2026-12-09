@@ -211,6 +211,11 @@ if #zones == 0 then
   end
 end
 
+-- another zone after the level's (town.lua: one on each Ring house's roof, Kees 9 Dec)
+shared.cb.addDropZone = function(d)
+  zones[#zones + 1] = { name = d.name, pos = d.pos, radius = d.radius or 1.5, cap = d.cap or preset.cap[d.kind or "side"] or preset.cap.side,
+                        kind = d.kind or "side", fixedCap = d.cap }
+end
 local function inZone(zone)
   local n = 0
   for c in pairs(crates) do if c.zone == zone.name then n = n + 1 end end
@@ -246,7 +251,7 @@ end
 -- the lobby's Crate drops row changed while the match is loaded (setup.lua): the new rate and caps at once
 hook.Add("CbSetupLive", "cb.crates", function(s)
   preset = data.presets[s.crate_preset or match.crate_preset or "normal"] or data.presets.normal
-  for _, z in ipairs(zones) do z.cap = preset.cap[z.kind or (z.centre and "centre" or "side")] or preset.cap.side end
+  for _, z in ipairs(zones) do z.cap = z.fixedCap or preset.cap[z.kind or (z.centre and "centre" or "side")] or preset.cap.side end
   print(string.format("crates: now a crate every %g s", preset.every_s))
 end)
 local since = preset.every_s * 0.5

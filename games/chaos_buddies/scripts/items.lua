@@ -1180,7 +1180,39 @@ local hammerCharge, hammerForce -- (set with useHeld below)
 -- style: nil = the main swing (horizontal, from the top hand's side), "overhead"
 -- = the alt fire (Kees 2026-11-25: back arched, over the head, down onto the spot)
 -- The swing's clip: the first one the body's clip set has (UAL2's heavy two-hand swing with the pack, else UAL1's)
-local SLEDGE_CLIPS = { "Sword_Heavy_A", "Sword_Attack" }
+-- Each weapon's clip is a pick list in the editor (Inspector, game row: weapon_clip.*), so Kees and Claude can
+-- go through them one by one in the pose session (Kees 9 Dec 20:10). The second name is the fallback when the
+-- body's clip set lacks the pick (UAL1 only: no UAL2 pack).
+local WEAPON_CLIPS = {
+  { "sledge", "Sword_Heavy_A", "Sword_Attack", "Sledgehammer swing",
+    { "Sword_Heavy_A", "Sword_Heavy_B", "Sword_Heavy_C", "Sword_Heavy_D", "Sword_GroundPound", "Sword_Regular_C", "Sword_Attack", "TreeChopping_Loop", "Mining_Loop" } },
+  { "meteor", "Throw", "Punch_Cross", "Meteor hammer lash",
+    { "Throw", "OverhandThrow", "Sword_Regular_A", "Sword_Light_B", "Melee_Hook", "Punch_Cross" } },
+  { "star", "Melee_Hook", "Punch_Cross", "Morning star hit",
+    { "Melee_Hook", "Sword_Regular_A", "Sword_Regular_B", "Sword_Light_A", "Sword_Light_C", "Sword_Heavy_B", "Punch_Cross" } },
+  { "gun", "OverhandThrow", "Punch_Cross", "Gun kick (pistol/smg/shotgun)",
+    { "OverhandThrow", "Pistol_Shoot", "Spell_Simple_Shoot", "Punch_Cross" } },
+  { "throw", "Throw", "Punch_Cross", "Grenade / item throw",
+    { "Throw", "OverhandThrow", "Spell_Simple_Shoot", "Punch_Cross" } },
+  { "place", "Interact", "Punch_Jab", "C4 place / detonate",
+    { "Interact", "PickUp_Table", "Fixing_Kneeling", "Punch_Jab" } },
+}
+local weaponClip = {}
+for _, w in ipairs(WEAPON_CLIPS) do
+  local key, default, fallback, label, choices = w[1], w[2], w[3], w[4], w[5]
+  local list = { default, fallback }
+  weaponClip[key] = list
+  list[1] = tune.text("weapon_clip." .. key, default, label, "The clip this weapon plays (first one the body has; else " .. fallback .. ")", choices)
+end
+-- The clips now: the editor's pick read each time, so a change shows on the next swing.
+local function clipsFor(key)
+  local list = weaponClip[key]
+  local v = tune.get("weapon_clip." .. key)
+  if type(v) == "string" and v ~= "" then list[1] = v end
+  return list
+end
+shared.cb.weaponClips = clipsFor
+local SLEDGE_CLIPS = clipsFor("sledge")
 shared.cb.sledgeClips = SLEDGE_CLIPS
 local function sledgeSwing(person, it, style)
   local from = person.pos() + Vec(0, 1.2, 0)
@@ -1190,7 +1222,7 @@ local function sledgeSwing(person, it, style)
   if K.HAMMER_CLIP ~= 0 and person.strike then
     -- the clip plays on the arms in front of him, timed so the head is fastest at hit_at; the hit lands then
     local hitAt = it.hit_at or 0.5
-    person.strike(SLEDGE_CLIPS, { hitAt = hitAt, face = flat })
+    person.strike(clipsFor("sledge"), { hitAt = hitAt, face = flat })
     landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0, x = swingX[person.id] or 1, clipAt = hitAt }
     hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
     return
@@ -1282,7 +1314,7 @@ local throwCharge = {} -- person id -> the charge 0..1 of the throw being let go
 use.grenade = function(person, it)
   local _, dir = person.eye()
   local at = shared.cb.throwFrom and shared.cb.throwFrom(person) or (person.pos() + Vec(0, 1.5, 0) + person.facing() * 0.6)
-  person.strike({ "OverhandThrow", "Punch_Cross" }, { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
+  person.strike(clipsFor("gun"), { rate = 1.4, face = Vec(dir.x, 0, dir.z) })
   if audio and audio.event then pcall(audio.event, "weapon.swing", { pos = at, volume = 0.6 }) end -- the throw's whoosh
   local k = throwCharge[person.id]
   local v = (k and shared.cb.throwVel) and shared.cb.throwVel(person, k) or (dir + Vec(0, 0.25, 0)):normalized() * it.throw_speed
@@ -1551,7 +1583,7 @@ local function lash(person, it, m, p, spinK)
     bounce = MH.BOUNCE, friction = 0.4, visible = false }
   if not body then return end
   m.ball = { body = body, t = 0, lastVel = v, hitAt = -1, len = 0.8 }
-  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2, face = flat }) end
+  if person.strike then person.strike(clipsFor("meteor"), { rate = 1.2, face = flat }) end
   shared.cb.sfx("wall_knock", hand, 0.3, "Metal")
   print(string.format("meteor hammer: %s lashes at %.1f m/s", person.id, speed))
 end
@@ -1712,7 +1744,7 @@ hook.Add("Tick", "cb.items.star", function(dt)
           if target and (target - hand):length() < (it.reach_m or 2.6) + 1.2 then to = hand + (target - hand):normalized() * (it.reach_m or 2.6) end
           st.swing = { from = p, to = to, t = 0, dir = flat, k = math.max(0.4, math.min(1, held_s / (it.spin_s or 1.2))) }
           st.since, st.releaseAt = nil, nil
-          if person.strike then person.strike({ "Melee_Hook", "Punch_Cross" }, { rate = 1.2, face = flat }) end
+          if person.strike then person.strike(clipsFor("star"), { rate = 1.2, face = flat }) end
         end
       elseif st.swing then
         local sw = st.swing
@@ -1753,7 +1785,7 @@ use.c4 = function(person, it)
       print(string.format("C4: %s sticks one on by hand at %.1f %.1f %.1f", person.id, n.pos.x, n.pos.y, n.pos.z))
       shared.cb.plant(n.pos, n.normal, it, person.id)
       -- the hand presses it on (the demo's Place: UAL's Interact)
-      if person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3, face = n.normal * -1 }) end
+      if person.strike then person.strike(clipsFor("place"), { rate = 1.3, face = n.normal * -1 }) end
       return true
     end
   end
@@ -1772,7 +1804,7 @@ use.c4 = function(person, it)
   print(string.format("C4: %s throws one from %.1f %.1f %.1f at %s", person.id, from.x, from.y, from.z,
     target and string.format("%.1f %.1f %.1f", target.x, target.y, target.z) or "nothing (lob)"))
   shared.cb.throwC4(from, v, it, person.id)
-  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2, face = dir }) end
+  if person.strike then person.strike(clipsFor("throw"), { rate = 1.2, face = dir }) end
   return true
 end
 hook.Add("Tick", "cb.items.c4fly", function(dt)
@@ -2002,7 +2034,7 @@ shared.cb.detonate = function(who)
   print(string.format("C4: %s sets off %d (they go in %.1f s)", who, n, items.c4.arm_s or 0.7))
   -- the thumb on the detonator (the demo's Place on arming)
   local person = shared.cb.people and shared.cb.people[who]
-  if n > 0 and person and person.strike then person.strike({ "Interact", "Punch_Jab" }, { rate = 1.3 }) end
+  if n > 0 and person and person.strike then person.strike(clipsFor("place"), { rate = 1.3 }) end
   return n
 end
 -- The phone's "Set off your C4" button shows only while there is C4 to set off: a charge of yours out
@@ -2226,7 +2258,7 @@ hook.Add("Think", "cb.items.use", function()
       if hc and person.held("fire") and K.HAMMER_CLIP ~= 0 and person.windup then
         local t = khy.time() - hc.start
         local tap = shared.cb.tapS and shared.cb.tapS() or 0.1
-        if t >= tap then person.windup(SLEDGE_CLIPS, 0.9 * math.min(1, (t - tap) / K.HAMMER_CHARGE_S)) end
+        if t >= tap then person.windup(clipsFor("sledge"), 0.9 * math.min(1, (t - tap) / K.HAMMER_CHARGE_S)) end
       end
       if hc and not person.held("fire") then
         hammerCharge[person.id] = nil

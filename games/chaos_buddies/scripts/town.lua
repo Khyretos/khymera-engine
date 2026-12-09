@@ -20,6 +20,13 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   SQUARE = 9, -- m from the middle to a house's near side
   CHUNK = 1.2, -- m: brick and block chip into pieces this big (0: whole boxes)
   TURN = 0, -- degrees each house is turned on its plot, about its own middle (G499: turned parts bond like square-on ones)
+  -- (Kees 9 Dec 20:09: "a little bit more dense ... a street that fits at least 8 houses ... almost like a mini town",
+  -- roofs you reach by stairs from outside, crates dropping on the roofs)
+  PER_CORNER = 2,  -- houses in each corner between the roads (2: 8 houses; 1: the old 4). Load time grows with it.
+  GAP = 3.5,       -- m between the houses of a corner (an alley; the outside stairs run in it)
+  STAIRS_OUT = 1,  -- 1: concrete stairs up the outside of each house to its roof
+  STAIR_W = 1.0,   -- m wide
+  ROOF_DROPS = 1,  -- 1: crates also come down on the roofs
 }, "Town")
 local TURN = tonumber(khy.option("townturn")) or K.TURN -- (developer builds: KHY_OPTION_TOWNTURN for a film)
 local KIND = ({ "row", "semi", "villa" })[math.floor(K.KIND + 0.5)] or "semi"
@@ -104,48 +111,83 @@ for _, s in ipairs(plan.stairs) do
   end
 end
 
--- where the house goes: its footprint's front-left corner at (SQUARE, ROAD) in the +x +z corner, the street side (-z
--- in the plan) to the road along x; the other three turned a quarter each about the middle
+-- the outside stairs (Kees 9 Dec 20:09): a flight up the house's far side (+x of the footprint), from the street end
+-- (-z) to the back, its top step at the roof; part of the house, so it bonds to the wall and breaks with it
+if K.STAIRS_OUT ~= 0 then
+  local depth = f.max.z - f.min.z
+  local h = roofY + 0.2 - lowest
+  local n = math.max(6, math.ceil(h / 0.21))
+  local rise, tread = h / n, math.min(0.3, (depth - 0.4) / n)
+  for i = 1, n do
+    local hh = rise * i
+    parts[#parts + 1] = { pos = Vec(f.max.x + K.STAIR_W / 2, lowest + hh / 2, f.min.z + 0.2 + tread * (i - 0.5)),
+                          size = Vec(K.STAIR_W, hh, tread), material = "concrete" }
+  end
+end
+
+-- where the houses go: in each corner between the roads, the first with its footprint's front-left corner at (SQUARE,
+-- ROAD), the street side (-z in the plan) to the road along x; the next along the same road past an alley (GAP). The other
+-- three corners are the same turned a quarter each about the middle (every team's road and cover the same).
 local lift = 0.05 - lowest -- the lowest floor on the field's top
-local base = Vec(K.SQUARE - f.min.x, lift, K.ROAD - f.min.z)
+local W = f.max.x - f.min.x + (K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
+local bases = {}
+for j = 0, math.max(1, math.floor(K.PER_CORNER + 0.5)) - 1 do
+  bases[#bases + 1] = Vec(K.SQUARE + j * (W + K.GAP) - f.min.x, lift, K.ROAD - f.min.z)
+end
+do -- the far house must stay clear of the bases (their gates face the middle RING.radius out)
+  local far = K.SQUARE + #bases * W + (#bases - 1) * K.GAP
+  local R = shared.cb.RING and shared.cb.RING.radius or 50
+  if far > R - 14 then print(string.format("town.lua: the corner's houses reach %.1f m out, near the bases (%.0f m): fewer PER_CORNER or a smaller GAP", far, R)) end
+end
 local function turn(v, k) -- a quarter turn k times about y (x, z) -> (-z, x)
   for _ = 1, k do v = Vec(-v.z, v.y, v.x) end
   return v
 end
 shared.cb.town = {}
 -- the houses from above for the lobby's map picture (map_preview.lua): the footprint's corners about the middle
-shared.cb.townLayout = { square = K.SQUARE, road = K.ROAD, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z) }
+shared.cb.townLayout = { square = K.SQUARE, road = K.ROAD, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z), houses = {} }
 shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
-local count = 0
+local count, roofs = 0, {}
 for k = 0, 3 do
-  local list = {}
-  for _, p in ipairs(parts) do
-    local size = (k % 2 == 1) and Vec(p.size.z, p.size.y, p.size.x) or p.size
-    list[#list + 1] = { pos = turn(p.pos + base, k), size = size, material = p.material, chunk = p.chunk }
-  end
-  -- the structure's middle: the footprint's
-  local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, (f.min.z + f.max.z) / 2) + base, k)
-  for _, p in ipairs(list) do p.pos = p.pos - centre end
-  if TURN ~= 0 then -- every part turned the same about the house's middle: bonded in that frame (the engine's square-on path)
-    local a = math.rad(TURN)
-    local c, s = math.cos(a), math.sin(a)
-    for _, p in ipairs(list) do
-      p.pos = Vec(p.pos.x * c + p.pos.z * s, p.pos.y, -p.pos.x * s + p.pos.z * c)
-      p.rotation = Vec(0, TURN, 0)
+  for j, base in ipairs(bases) do
+    local list = {}
+    for _, p in ipairs(parts) do
+      local size = (k % 2 == 1) and Vec(p.size.z, p.size.y, p.size.x) or p.size
+      list[#list + 1] = { pos = turn(p.pos + base, k), size = size, material = p.material, chunk = p.chunk }
+    end
+    -- the structure's middle: the footprint's
+    local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, (f.min.z + f.max.z) / 2) + base, k)
+    for _, p in ipairs(list) do p.pos = p.pos - centre end
+    if TURN ~= 0 then -- every part turned the same about the house's middle: bonded in that frame (the engine's square-on path)
+      local a = math.rad(TURN)
+      local c, sn = math.cos(a), math.sin(a)
+      for _, p in ipairs(list) do
+        p.pos = Vec(p.pos.x * c + p.pos.z * sn, p.pos.y, -p.pos.x * sn + p.pos.z * c)
+        p.rotation = Vec(0, TURN, 0)
+      end
+    end
+    -- on the walls' layer, as the bases' walls (arena.lua): the camera's see-through clears a house's walls, floors and
+    -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
+    -- transparent"). Without it they were on the first layer, which the fade leaves solid.
+    local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4, layers = WALLS }
+    local name = string.format("house %d.%d", k + 1, j)
+    if id then
+      shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
+      local st, tot = breakable.standing(id)
+      print(string.format("town.lua: %s: %d boxes, %.0f%% held up", name, #list, tot > 0 and 100 * st / tot or 0))
+      count = count + #list
+      roofs[#roofs + 1] = Vec(centre.x, roofY + 0.2 + lift, centre.z)
+      local w, d = f.max.x - f.min.x, f.max.z - f.min.z
+      shared.cb.townLayout.houses[#shared.cb.townLayout.houses + 1] = { x = centre.x, z = centre.z, w = (k % 2 == 1) and d or w, d = (k % 2 == 1) and w or d }
+    else
+      print("town.lua: " .. name .. " not built: " .. tostring(why))
     end
   end
-  -- on the walls' layer, as the bases' walls (arena.lua): the camera's see-through clears a house's walls, floors and
-  -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
-  -- transparent"). Without it they were on the first layer, which the fade leaves solid.
-  local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4, layers = WALLS }
-  if id then
-    shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
-    local st, tot = breakable.standing(id)
-    print(string.format("town.lua: house %d: %d boxes, %.0f%% held up", k + 1, #list, tot > 0 and 100 * st / tot or 0))
-    count = count + #list
-  else
-    print("town.lua: house " .. (k + 1) .. " not built: " .. tostring(why))
-  end
 end
-print(string.format("town.lua: %d %s houses (%d homes each, %d storeys, %.1f x %.1f m), %d boxes in all, top %.1f m",
-  #shared.cb.town, KIND, 2, plan.storeys, f.max.x - f.min.x, f.max.z - f.min.z, count, roofY + 0.2 + lift))
+-- crates come down on the roofs too (Kees 9 Dec 20:09; crates.lua's zones, a small one on each roof)
+if K.ROOF_DROPS ~= 0 and shared.cb.addDropZone then
+  for i, r in ipairs(roofs) do shared.cb.addDropZone({ name = "roof " .. i, pos = r, radius = 1.5, kind = "side", cap = 1 }) end
+end
+print(string.format("town.lua: %d %s houses (%d homes each, %d storeys, %.1f x %.1f m), %d boxes in all, top %.1f m%s",
+  #shared.cb.town, KIND, 2, plan.storeys, f.max.x - f.min.x, f.max.z - f.min.z, count, roofY + 0.2 + lift,
+  K.STAIRS_OUT ~= 0 and ", stairs up the outside to the roofs" or ""))
