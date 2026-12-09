@@ -261,6 +261,7 @@ void EditorModule::updateFlight(float dt) {
         return;
     }
     if (m_flying) {
+        if (m_lookDelta != glm::vec2(0.0f)) m_flatView = false; // turned by hand: back to the normal lens
         m_fly.look(m_lookDelta.x, m_lookDelta.y);
         auto key = [this](khy::Key s) { return m_app->window().keyHeld(s) || m_heldKeys.held(s) ? 1.0f : 0.0f; };
         const glm::vec3 input(key(khy::Key::D) - key(khy::Key::A), key(khy::Key::E) - key(khy::Key::Q),
@@ -290,6 +291,15 @@ void EditorModule::updateFlight(float dt) {
     m_fly.applyTo(c);
     // Far out, the game's far plane (often 100-500 m) would cut the whole scene away: reach past what is looked at.
     c.farPlane = std::max(c.farPlane, std::min(m_fly.focus * 4.0f + glm::length(m_fly.position) * 0.5f, 40000.0f));
+    if (m_flatView) {
+        // The view cube's flat view: a long lens from as far back as keeps what is looked at the same size, so front,
+        // side and top read nearly orthographic. Pan, zoom and frame work as before (they work at the target).
+        const float back = editor::FlyCamera::flatBack(m_fly.focus, c.fovDegrees, kFlatFov);
+        c.position -= m_fly.forward() * back;
+        c.fovDegrees = kFlatFov;
+        c.nearPlane = std::max(c.nearPlane, back * 0.5f);
+        c.farPlane += back;
+    }
     m_app->setCameraOverride(c);
 }
 
@@ -752,6 +762,89 @@ void EditorModule::sceneToolbar() {
 
 // ---------------------------------------------------------------- drawing
 
+bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, const glm::vec4& rect) {
+    if (m_gameInput) return false; // playing: the view is the game's
+    const float fs = gui::fontSize();
+    const float reach = fs * 2.4f, ball = fs * 0.62f, margin = fs * 0.7f;
+    if (rect.z < (reach + ball) * 6.0f || rect.w < (reach + ball) * 4.0f) return false; // a small view keeps its corner
+    const glm::vec2 centre(rect.x + rect.z - reach - ball - margin, rect.y + reach + ball + margin);
+    struct Side {
+        glm::vec3 axis;
+        const char* label; // the + balls carry their letter
+        const char* side;
+        ui::Colour colour;
+    };
+    // The camera stands on the ball's side and looks back through the middle: +x is the view from the right. Models
+    // face +z (glTF), so +z is their front.
+    static const Side kSides[6] = {
+        { glm::vec3(1.0f, 0.0f, 0.0f), "X", "the right (+X)", ui::Colour::Bad },  { glm::vec3(-1.0f, 0.0f, 0.0f), "", "the left (-X)", ui::Colour::Bad },
+        { glm::vec3(0.0f, 1.0f, 0.0f), "Y", "the top (+Y)", ui::Colour::Good },   { glm::vec3(0.0f, -1.0f, 0.0f), "", "below (-Y)", ui::Colour::Good },
+        { glm::vec3(0.0f, 0.0f, 1.0f), "Z", "the front (+Z)", ui::Colour::Info }, { glm::vec3(0.0f, 0.0f, -1.0f), "", "the back (-Z)", ui::Colour::Info },
+    };
+    struct Ball {
+        const Side* s;
+        glm::vec2 at;
+        float depth;
+    };
+    Ball balls[6];
+    const glm::mat3 turn(view);
+    for (int i = 0; i < 6; ++i) {
+        const glm::vec3 v = turn * kSides[i].axis;
+        balls[i] = Ball{ &kSides[i], centre + glm::vec2(v.x, -v.y) * reach, v.z }; // toward the camera is +z: drawn last
+    }
+    std::sort(balls, balls + 6, [](const Ball& a, const Ball& b) { return a.depth < b.depth; });
+    const glm::vec2 mouse = gui::mousePos();
+    const bool overDisc = glm::length(mouse - centre) <= reach + ball + fs * 0.3f;
+    int hover = -1;
+    for (int i = 0; i < 6; ++i)
+        if (glm::length(mouse - balls[i].at) <= ball) hover = i; // the nearest one under the mouse
+    dl.addCircleFilled(centre, reach + ball + fs * 0.3f, ui::colour(ui::Colour::Night, overDisc ? 0.55f : 0.3f), 48);
+    for (int i = 0; i < 6; ++i) {
+        const Ball& b = balls[i];
+        const bool positive = b.s->label[0] != 0;
+        if (positive) dl.addLine(centre, b.at, ui::colour(b.s->colour), 2.5f);
+        dl.addCircleFilled(b.at, ball, ui::colour(b.s->colour, positive ? 1.0f : 0.35f), 24);
+        if (!positive) dl.addCircle(b.at, ball, ui::colour(b.s->colour), 24, 1.5f);
+        if (i == hover) dl.addCircle(b.at, ball + 1.5f, ui::colour(ui::Colour::Mist), 24, 2.0f);
+        if (positive) {
+            const glm::vec2 sz = gui::calcTextSize(b.s->label);
+            dl.addText(b.at - sz * 0.5f, ui::colour(ui::Colour::Night), b.s->label);
+        }
+    }
+    // Flat (near orthographic) or the normal lens, under the cube.
+    const char* lens = m_flatView ? "Flat" : "Perspective";
+    const glm::vec2 lensSize = gui::calcTextSize(lens) + glm::vec2(fs * 0.8f, fs * 0.3f);
+    const glm::vec2 lensMin(centre.x - lensSize.x * 0.5f, centre.y + reach + ball + fs * 0.5f);
+    const bool overLens = mouse.x >= lensMin.x && mouse.y >= lensMin.y && mouse.x < lensMin.x + lensSize.x && mouse.y < lensMin.y + lensSize.y;
+    dl.addRectFilled(lensMin, lensMin + lensSize, ui::colour(m_flatView ? ui::Colour::Orange : ui::Colour::Night, overLens ? 0.8f : 0.5f), fs * 0.3f);
+    dl.addText(lensMin + glm::vec2(fs * 0.4f, fs * 0.15f), ui::colour(ui::Colour::Mist), lens);
+    if (hover >= 0 && !gui::gizmo::isUsing()) gui::setTooltip("Look from %s", balls[hover].s->side);
+    else if (overLens && !gui::gizmo::isUsing())
+        gui::setTooltip("%s", m_flatView ? "Flat: a long lens from far back, nearly orthographic. Click for the normal lens; turning the view ends it too."
+                                         : "Perspective. Click for a flat, nearly orthographic view (a side ball does it too).");
+    if (!m_click || m_flying) return false;
+    const glm::vec2 at = *m_click;
+    const bool onDisc = glm::length(at - centre) <= reach + ball + fs * 0.3f;
+    const bool onLens = at.x >= lensMin.x && at.y >= lensMin.y && at.x < lensMin.x + lensSize.x && at.y < lensMin.y + lensSize.y;
+    if (!onDisc && !onLens) return false;
+    if (onLens) {
+        if (!m_freeCam) setFreeCamera(true);
+        m_flatView = !m_flatView;
+        return true;
+    }
+    int hit = -1;
+    for (int i = 0; i < 6; ++i)
+        if (glm::length(at - balls[i].at) <= ball) hit = i;
+    if (hit >= 0) {
+        if (!m_freeCam) setFreeCamera(true);
+        m_fly.lookAlong(-balls[hit].s->axis);
+        m_flatView = true;
+        m_status = std::string("Looking from ") + balls[hit].s->side + ", flat (the lens button under the cube gives perspective back)";
+        m_statusUntil = float(gui::time()) + 3.0f;
+    }
+    return true; // the disc keeps its clicks either way
+}
+
 void EditorModule::sceneOverlay() {
     m_overHandle = false;
     if (!m_app || (m_tab != Tab::Scene && !stageView()) || m_sceneUi.z < 8.0f || m_sceneUi.w < 8.0f) return;
@@ -955,6 +1048,7 @@ void EditorModule::sceneOverlay() {
     }
 
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
+    if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     // A click that wasn't on a handle picks.
     if (m_click) {
         const bool picked = !overHandle && pickAt(m_click->x, m_click->y);

@@ -115,6 +115,23 @@ void FlyCamera::lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegr
     position = glm::vec3(centre.x, lo.y, centre.z) - forward() * focus;
 }
 
+void FlyCamera::lookAlong(const glm::vec3& dir) {
+    const float len = glm::length(dir);
+    if (!(len > 1e-6f)) return;
+    const glm::vec3 d = dir / len;
+    const glm::vec3 target = position + forward() * focus;
+    if (std::fabs(d.y) < 0.999f) yaw = std::atan2(d.x, -d.z);
+    else yaw = 0.0f; // top or bottom: north at the top of the picture
+    pitch = std::clamp(std::asin(std::clamp(d.y, -1.0f, 1.0f)), -kMaxPitch, kMaxPitch);
+    position = target - forward() * focus;
+}
+
+float FlyCamera::flatBack(float focus, float fovDegrees, float flatDegrees) {
+    const float wide = glm::radians(std::clamp(fovDegrees, 1.0f, 170.0f)) * 0.5f;
+    const float flat = glm::radians(std::clamp(flatDegrees, 1.0f, 170.0f)) * 0.5f;
+    return std::max(0.0f, focus * (std::tan(wide) / std::tan(flat) - 1.0f));
+}
+
 void FlyCamera::applyTo(Camera& c) const {
     c.position = position;
     c.target = position + forward() * focus;

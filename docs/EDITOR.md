@@ -616,6 +616,13 @@ picture go to the scene (picking, the handles, flying), as before.
 |---|---|
 | Outlines (the box button) | Shows or hides the orange box round the picked thing, the faint box under the mouse and the picked copy's collider lines: off, a body posed on a bike has no bike box across it. Kept in the editor's settings. |
 
+**The view cube** (Kees 2026-12-09, Blender's and Unity's corner gizmo) sits in the scene view's top-right
+corner: the world's axes as balls, X red, Y green, Z blue (the lettered ones are +, the hollow ones -). Click a ball
+to look from that side through what the view looks at: +X right, -X left, +Y top, -Y below, +Z front (models face
++Z), -Z back. A side view is **Flat**: a long lens (6 degrees) from far back, so it reads nearly orthographic, with
+the same size at the target, so pan, zoom and frame work as before. The button under the cube switches Flat and
+Perspective; turning the view with the right mouse button goes back to Perspective.
+
 In the Scene tree every row has an eye and a lock (Godot's and Unity's
 hierarchy toggles): models, lights, physics bodies, meshes, effects,
 sounds and the rest. A row they can't apply to shows them greyed, with

@@ -50,6 +50,12 @@ struct FlyCamera {
     // Looks straight down (as near as the pitch goes; north, -z, at the top of the view) from above
     // the box, high enough that its whole ground plan fits the view (a level's plan: task 162f).
     void lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect);
+    // Turns about what it looks at (focus ahead stays put) until it looks along `dir` (the view cube's faces: -x for
+    // the view from the right). Straight up or down goes as near as the pitch allows, north (-z) at the top.
+    void lookAlong(const glm::vec3& dir);
+    // How much farther back a "flat" view (a long lens: fovDegrees narrowed to flatDegrees) stands so what it looks at
+    // fills the picture as before: focus * (tan(fov/2) / tan(flat/2) - 1). Near orthographic for small flatDegrees.
+    static float flatBack(float focus, float fovDegrees, float flatDegrees);
     // Writes position, target (focus ahead) and up; leaves field of view and planes as they are.
     void applyTo(Camera& c) const;
 };

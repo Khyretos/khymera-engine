@@ -648,6 +648,9 @@ private:
     bool clipInspector(); // the picked bone, fix or note of the clip viewer
     void inspectClip();
     bool clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the bones in the scene view; true: a click picked one
+    // The view cube (Kees 9 Dec 21:43): the world's axes in the scene view's top-right corner; a click on one looks from
+    // that side (front, back, left, right, top, bottom) in a flat, near-orthographic view. True: it took the click.
+    bool viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, const glm::vec4& rect);
     void loadClipEdits();
     // The project's clip edits as the game plays them (read on first use); null when there are none.
     std::shared_ptr<const AnimEdits> liveClipEdits();
@@ -1619,6 +1622,8 @@ private:
     bool m_gameInput = false;
     bool m_freeCam = false, m_flying = false, m_panning = false;
     editor::FlyCamera m_fly;
+    bool m_flatView = false;               // the view cube's flat view: a long lens from far back (turning with the mouse ends it)
+    static constexpr float kFlatFov = 6.0f; // its field of view, degrees
     glm::vec2 m_lookDelta{ 0.0f }, m_panDelta{ 0.0f };
     float m_wheel = 0.0f;
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)

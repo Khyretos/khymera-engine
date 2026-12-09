@@ -146,6 +146,33 @@ TEST(EditorView, LookDownSeesTheWholeGroundPlan) {
     EXPECT_GT(tall.focus, f.focus);
 }
 
+TEST(EditorView, LookAlongTurnsAboutTheTarget) {
+    FlyCamera f;
+    f.position = { 1.0f, 2.0f, 3.0f };
+    f.yaw = 0.7f;
+    f.pitch = -0.3f;
+    f.focus = 4.0f;
+    Camera before;
+    f.applyTo(before);
+    f.lookAlong({ -1.0f, 0.0f, 0.0f }); // the view from the right (+x)
+    Camera c;
+    f.applyTo(c);
+    EXPECT_NEAR(glm::length(c.target - before.target), 0.0f, 1e-4f); // what it looked at stays in the middle
+    EXPECT_NEAR(f.forward().x, -1.0f, 1e-5f);
+    EXPECT_NEAR(c.position.x, before.target.x + 4.0f, 1e-4f);
+    f.lookAlong({ 0.0f, -1.0f, 0.0f }); // top
+    EXPECT_NEAR(f.yaw, 0.0f, 1e-6f);
+    EXPECT_LT(f.forward().y, -0.999f);
+    f.applyTo(c);
+    EXPECT_NEAR(glm::length(c.target - before.target), 0.0f, 1e-4f);
+    f.lookAlong({ 0.0f, 0.0f, 0.0f }); // no direction: nothing changes
+    EXPECT_LT(f.forward().y, -0.999f);
+    // A flat view: the same width at the target with a 6 degree lens.
+    const float back = FlyCamera::flatBack(4.0f, 60.0f, 6.0f);
+    EXPECT_NEAR((4.0f + back) * std::tan(glm::radians(3.0f)), 4.0f * std::tan(glm::radians(30.0f)), 1e-3f);
+    EXPECT_EQ(FlyCamera::flatBack(4.0f, 6.0f, 60.0f), 0.0f); // never nearer
+}
+
 TEST(EditorView, PickTakesTheFirstBoxAndInsideOnesLast) {
     const Ray ray{ { 0.0f, 0.5f, 10.0f }, { 0.0f, 0.0f, -1.0f } };
     std::vector<std::pair<glm::vec3, glm::vec3>> boxes = {

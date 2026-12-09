@@ -79,8 +79,15 @@ for team, base in pairs(bases) do
       local l = models.spawn(lever, { pos = g.leverAt, yaw = yaw })
       if l then models.move(l, g.leverAt, yaw + (gar.alongX and (into.z > 0 and 0 or 180) or (into.x > 0 and 0 or 180)), Vec(5, 5, 5)) end
     end
-    if button then
+    if button and not g.button then
       g.button = button.add { pos = g.leverAt, label = label(g), reach = K.REACH, press = function() set(team, not g.open) end }
+      -- the standard interaction (Kees 9 Dec 21:46: "double interaction ... not the standard white line with the
+      -- square"): the pickup callout (outline.lua) points at the lever and says it; the engine's own prompt stays off
+      if callout and button.prompt then button.prompt(g.button, false) end
+      shared.cb.outlineShapes = shared.cb.outlineShapes or {}
+      shared.cb.outlineShapes[g.button] = function()
+        return g.leverAt, Vec(0.12, 0.18, 0.12), 0, "Garage", g.open and "Close" or "Open"
+      end
     end
   end
 end
