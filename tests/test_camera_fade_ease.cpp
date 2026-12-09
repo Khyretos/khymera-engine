@@ -104,7 +104,8 @@ TEST(CameraFadeEase, BothSharesRideInTheUvAndComeBackOut) {
     for (const float share : { 0.0f, 0.3f, 0.5f, 1.0f })
         for (const float whole : { 0.0f, 0.25f, 0.5f, 1.0f }) {
             const glm::vec2 uv = khy::camera_fade::shareUv(share, whole);
-            EXPECT_NEAR(khy::camera_fade::shareOf(uv), share, 1e-5f) << share << " " << whole;
+            // (at uv.y -1000 a float keeps about 1e-4 of the share: far finer than a fade can show)
+            EXPECT_NEAR(khy::camera_fade::shareOf(uv), share, 2.5e-4f) << share << " " << whole;
             EXPECT_NEAR(khy::camera_fade::wholeOf(uv), whole, 0.5f / khy::camera_fade::kWholeSteps) << share << " " << whole;
         }
     EXPECT_FLOAT_EQ(khy::camera_fade::wholeOf(glm::vec2(0.3f, 0.7f)), 0.0f); // a plain uv: none whole
