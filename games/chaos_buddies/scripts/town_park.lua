@@ -44,13 +44,34 @@ local placed = 0
 
 -- a prop at (x, z) in the frame of the base at +x, turned k; face: the way it looks in that frame (yaw degrees);
 -- box: {hx, hy, hz} its blocking half-size (nil: none); post: a trunk's radius
+-- The size each one has in the pack (assets/kits/POLYGON_Town.kit.json bounds, longest side in m). BUILD 9 Dec 23:51 bisected
+-- the grey slabs over the park to the flower patches alone: some pack models import giantly (_fit.lua, Kees 2026-11-26:
+-- "some of these assets are imported giantly", the same slabs over the bases then). Each one is fitted to its kit size.
+local KIT = {
+  SM_Env_Bush_01 = 1.62, SM_Env_Bush_02 = 1.56, SM_Env_Bush_03 = 1.49,
+  SM_Env_FlowerPatch_01 = 0.58, SM_Env_FlowerPatch_02 = 0.53, SM_Env_FlowerPatch_03 = 0.44,
+  SM_Env_Hedge_01 = 6.21, SM_Env_Hedge_02 = 2.23, SM_Prop_Fountain_01 = 1.60, SM_Prop_Fountain_Base_01 = 2.42,
+  SM_Prop_ParkBench_01 = 2.08, SM_Prop_Playground_Fort_01 = 3.03, SM_Prop_Playground_Roundabout_01 = 3.19,
+  SM_Prop_Playground_Slide_01 = 2.27, SM_Prop_Playground_Swing_01 = 3.14, SM_Prop_RubbishBin_01 = 0.90,
+  SM_Env_Tree_Meadow_01 = 14, -- (a tree: only caught if it comes in many times too big)
+}
 local function put(name, x, z, k, face, scale, hard, box, post, material)
   local m = load(name)
   if not m then return end
   local wx, wz = turn(x, z, k)
   local yaw = (face or 0) - 90 * k -- (a quarter turn of the map is -90 of the engine's yaw: +x goes to -z for +90)
+  local most = KIT[name:match("[^/]+$")]
+  local sc, lo = 1, nil
+  if most and shared.cb.fitScale then
+    local w = most * 1.25 -- (a little room: the kit's bounds are the pack's own measure)
+    sc, lo = shared.cb.fitScale(m, Vec(w, w, w), name)
+  end
+  local s1 = scale or 1
+  local drawn = sc * s1 -- (a number, or a Vec per axis when fitted)
+  -- stood on the ground by its lowest point (a fitted one's pivot may be far off)
+  local lift = (type(sc) ~= "number" and lo) and -lo.y * drawn.y or 0
   local at = Vec(wx, 0.06, wz)
-  local p = { inst = models.spawn(m, { pos = at, yaw = yaw, scale = scale or 1, group = "Town/Park" }), at = at, kind = name,
+  local p = { inst = models.spawn(m, { pos = at + Vec(0, lift, 0), yaw = yaw, scale = drawn, group = "Town/Park" }), at = at, kind = name,
               hard = hard or 0, material = material or "Wood" }
   if box then
     p.body = physics.box { pos = at + Vec(0, box[2], 0), size = Vec(box[1] * 2, box[2] * 2, box[3] * 2) * (scale or 1), yaw = yaw,
