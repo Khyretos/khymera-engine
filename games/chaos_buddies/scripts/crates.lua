@@ -239,19 +239,122 @@ local function drop(zone)
   local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * zone.radius
   local c = newCrate(zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
   c.zone = zone.name
-  -- its tier: colour, worth, a light for the higher ones, a banner for a legendary
+  -- its tier: colour, worth, a light for the higher ones. A legendary never comes with the others: it has its own drop
+  -- at a random spot (below, Kees 9 Dec 21:59), so a roll of it here is an epic
   c.tier = pickTier()
+  if c.tier == "legendary" and not (khy.option and khy.option("crate_tier") == "legendary") then c.tier = "epic" end
   local t = tierOf(c)
   dress(c)
   place(c)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
-  if t.announce and shared.cb.announce then
-    shared.cb.announce(string.upper(t.label or c.tier) .. " CRATE INCOMING!",
-      string.format("Worth %d crates. It lands %s.", valueOf(c), zone.centre and "in the middle" or "by a gate"), vecOf(t.tint, Vec(1, 0.8, 0.2)))
-  end
   -- the parachute's middle on the crate's top (no straps to the corners)
   if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
 end
+
+-- ---------------------------------------------------------------- the legendary crate
+-- (Kees 9 Dec 21:59: "this legendary crate should not drop in a normal zone. It should drop like somewhere around random
+-- in the map, and it takes like a while, so that people try to fight over it ... show a circle of where it can land ...
+-- at the announcement ... show the gold crate in the middle"): every EVERY_S (first after FIRST_S) a spot on open ground
+-- away from every base and drop zone is picked; a gold circle CIRCLE_M across marks it on the ground and on the minimap
+-- (shared.cb.legendary()), a beam stands over it, the gold crate banner plays (announce.lua announceCrate); WARN_S later
+-- the crate comes down somewhere in the circle. The circle goes once someone has it.
+local LK = tune.table("legendary", {
+  FIRST_S = 90,  -- s into a match before the first one is announced
+  EVERY_S = 150, -- s from one to the next (after the last was taken)
+  WARN_S = 20,   -- s between the announcement and the drop
+  CIRCLE_M = 7,  -- m across the circle it lands in
+  AWAY_M = 22,   -- m it keeps from every base's middle
+}, "Legendary crate")
+local legend = nil -- {centre, radius, at (when it drops), crate, marks = {inst}, beam, light}
+local legendNext = nil -- (set on the first tick: FIRST_S from then)
+shared.cb.legendary = function()
+  if not legend then return nil end
+  return { centre = legend.centre, radius = legend.radius, dropsIn = math.max(0, legend.at - khy.time()),
+           pos = legend.crate and legend.crate.pos or nil }
+end
+local markModel = models and models.load("models/ground_paint.obj") or nil
+local beamModel = models and models.load("models/ghost_box.obj") or nil
+local function legendSpot()
+  local far = 20
+  for _, b in pairs(bases) do far = math.max(far, Vec(b.centre.x, 0, b.centre.z):length()) end
+  for _ = 1, 60 do
+    local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * far * 0.9
+    local p = Vec(math.cos(a) * r, 0, math.sin(a) * r)
+    local ok = true
+    for _, b in pairs(bases) do
+      if Vec(p.x - b.centre.x, 0, p.z - b.centre.z):length() < LK.AWAY_M then ok = false end
+    end
+    for _, z in ipairs(zones) do
+      if Vec(p.x - z.pos.x, 0, p.z - z.pos.z):length() < (z.radius or 2) + LK.CIRCLE_M * 0.5 then ok = false end
+    end
+    if ok then -- open ground under it all round (not a roof, a wall or a house)
+      for i = 0, 4 do
+        local q = i == 0 and p or p + Vec(math.cos(i * 1.57), 0, math.sin(i * 1.57)) * (LK.CIRCLE_M * 0.5)
+        local hit = physics.raycast(Vec(q.x, 40, q.z), Vec(0, -1, 0), 60)
+        if not (hit and hit.pos and hit.pos.y < 0.4) then ok = false; break end
+      end
+    end
+    if ok then return p end
+  end
+  return Vec(0, 0, 0)
+end
+local function legendClear()
+  if not legend then return end
+  for _, m in ipairs(legend.marks or {}) do models.remove(m) end
+  if legend.beam then models.remove(legend.beam) end
+  if legend.light and light and light.remove then pcall(light.remove, legend.light) end
+  legend = nil
+  legendNext = khy.time() + LK.EVERY_S
+end
+local function legendStart()
+  local centre = legendSpot()
+  legend = { centre = centre, radius = LK.CIRCLE_M * 0.5, at = khy.time() + LK.WARN_S, marks = {} }
+  if markModel then -- the gold ring on the ground: dashes round the circle
+    local n = 28
+    for i = 1, n do
+      local a = (i / n) * math.pi * 2
+      local at = centre + Vec(math.cos(a), 0, math.sin(a)) * legend.radius + Vec(0, 0.07, 0)
+      local m = models.spawn(markModel, { pos = at, yaw = -math.deg(a), scale = Vec(0.28, 1, 0.55), group = "Crates/Legendary" })
+      if m then models.tint(m, Vec(2.2, 1.6, 0.2)); legend.marks[#legend.marks + 1] = m end
+    end
+  end
+  if beamModel then -- a thin gold beam over it, seen from anywhere
+    legend.beam = models.spawn(beamModel, { pos = centre + Vec(0, 15, 0), scale = Vec(0.35, 30, 0.35), group = "Crates/Legendary" })
+    if legend.beam then
+      models.tint(legend.beam, Vec(2.4, 1.8, 0.3))
+      if models.opacity then pcall(models.opacity, legend.beam, 0.35) end
+      if models.seeThrough then pcall(models.seeThrough, legend.beam, false) end
+    end
+  end
+  if light and light.point then legend.light = light.point { pos = centre + Vec(0, 2, 0), color = Vec(1, 0.75, 0.2), intensity = 6, range = 9 } end
+  local t = TIERS.legendary or {}
+  if shared.cb.announceCrate then shared.cb.announceCrate("LEGENDARY CRATE", string.format("worth %d - lands in the gold circle", t.value or 5))
+  elseif shared.cb.announce then shared.cb.announce("LEGENDARY CRATE INCOMING!", "It lands in the gold circle.", vecOf(t.tint, Vec(2, 1.55, 0.3))) end
+  print(string.format("crates: legendary crate announced at %.1f %.1f, drops in %d s", centre.x, centre.z, LK.WARN_S))
+end
+hook.Add("Tick", "cb.crates.legendary", function()
+  if shared.cb.over or following() or not TIERS.legendary then return end
+  local now = khy.time()
+  legendNext = legendNext or now + LK.FIRST_S
+  if not legend then
+    if now >= legendNext then legendStart() end
+    return
+  end
+  if not legend.crate and now >= legend.at then
+    local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * legend.radius * 0.8
+    local c = newCrate(legend.centre + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
+    c.zone, c.tier = "legendary", "legendary"
+    dress(c)
+    place(c)
+    if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+    legend.crate = c
+    print("crates: the legendary crate is coming down")
+  end
+  local c = legend.crate
+  if c and (not crates[c] or c.state == "carry" or c.state == "stack" or c.state == "fly") then legendClear() return end
+  -- the ring and the beam pulse while it waits
+  if legend.beam and models.opacity then pcall(models.opacity, legend.beam, 0.25 + 0.15 * math.sin(now * 4)) end
+end)
 
 -- the lobby's Crate drops row changed while the match is loaded (setup.lua): the new rate and caps at once
 hook.Add("CbSetupLive", "cb.crates", function(s)

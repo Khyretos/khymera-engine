@@ -18,10 +18,24 @@ local banner = ui.open([[
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; }
   div { display: block; }
-  #box { display: none; position: absolute; top: 210dp; left: 50%; margin-left: -330dp; width: 660dp; padding: 14dp 20dp 16dp 20dp;
-         text-align: center; background-color: #140e1ee6; border-radius: 16dp; border-width: 4dp; border-color: #ffb020; }
-  #title { font-size: 44dp; font-weight: bold; color: #ffc640; font-effect: outline(4dp #1c1424); }
-  #line { font-size: 20dp; color: #f2eee6; margin-top: 4dp; }
+  /* no box (Kees 9 Dec 21:59: "nothing should be like a simple text box"): big outlined words over the game, a gold
+     rule under the title that grows out from the middle */
+  #box { display: none; position: absolute; top: 210dp; left: 50%; margin-left: -330dp; width: 660dp; padding: 6dp 20dp 8dp 20dp;
+         text-align: center; }
+  #title { font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
+  #rule { margin: 2dp auto 0 auto; width: 60%; height: 4dp; background-color: #ffc640; border-radius: 2dp; }
+  #line { font-size: 22dp; font-weight: bold; color: #f2eee6; margin-top: 6dp; font-effect: outline(3dp #1c1424); }
+  /* the gold crate (announceCrate): the crate drops in over turning rays, the title pops under it */
+  #gold { display: none; position: absolute; top: 150dp; left: 50%; margin-left: -300dp; width: 600dp; height: 330dp; text-align: center; }
+  #rays { position: absolute; left: 300dp; top: 95dp; width: 0; height: 0; }
+  .ray { position: absolute; left: -6dp; top: -150dp; width: 12dp; height: 150dp; background-color: #ffd04a;
+         border-radius: 6dp; transform-origin: 6dp 150dp; opacity: 0.55; }
+  #gcrate { position: absolute; left: 230dp; top: 25dp; width: 140dp; height: 140dp; }
+  #gcrate img { width: 140dp; height: 140dp; image-color: #ffd04a; }
+  #gtitle { position: absolute; left: 0; top: 182dp; width: 600dp; font-size: 56dp; font-weight: bold; color: #ffc640;
+            font-effect: outline(6dp #1c1424); }
+  #gline { position: absolute; left: 0; top: 252dp; width: 600dp; font-size: 22dp; font-weight: bold; color: #ffffff;
+           font-effect: outline(3dp #1c1424); }
   /* a phone held upright: the banner fits the screen's width and its title wraps (cut at the right edge before);
      near the top right under the base scores, off the middle of the view (Kees 2026-12-08: "why is it almost in the
      middle of the screen? Why is it not at the top?"; n130 phone: at 9% the scores' houses sat over it). In dp, under
@@ -29,9 +43,11 @@ local banner = ui.open([[
   @media (orientation: portrait) {
     #box { top: 290dp; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
     #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); } /* 44dp: the box reached the player's head */
+    #gold { top: 250dp; transform: scale(0.7); }
   }
 </style></head>
-<body><div id="box"><div id="title"></div><div id="line"></div></div></body>
+<body><div id="box"><div id="title"></div><div id="rule"></div><div id="line"></div></div>
+<div id="gold"><div id="rays"><div class="ray" style="transform: rotate(0deg);"></div><div class="ray" style="transform: rotate(30deg);"></div><div class="ray" style="transform: rotate(60deg);"></div><div class="ray" style="transform: rotate(90deg);"></div><div class="ray" style="transform: rotate(120deg);"></div><div class="ray" style="transform: rotate(150deg);"></div><div class="ray" style="transform: rotate(180deg);"></div><div class="ray" style="transform: rotate(210deg);"></div><div class="ray" style="transform: rotate(240deg);"></div><div class="ray" style="transform: rotate(270deg);"></div><div class="ray" style="transform: rotate(300deg);"></div><div class="ray" style="transform: rotate(330deg);"></div></div><div id="gcrate"></div><div id="gtitle"></div><div id="gline"></div></div></body>
 </rml>]])
 
 local shownAt, shownTitle = nil, nil
@@ -51,7 +67,7 @@ local function show(title, line, colour)
   ui.text(banner, "title", title or "")
   ui.text(banner, "line", line or "")
   ui.property(banner, "title", "color", hex(c))
-  ui.property(banner, "box", "border-color", hex(c))
+  ui.property(banner, "rule", "background-color", hex(c))
   ui.property(banner, "box", "display", "block")
   if ui.front then ui.front(banner) end -- over the HUD (n130 phone: the base scores' houses were drawn over it)
   ui.property(banner, "box", "opacity", "1")
@@ -84,6 +100,7 @@ hook.Add("Think", "cb.announce", function()
   local pop = age < 0.25 and (from + (1 - from) * age / 0.25) or 1
   -- a scale, not a font size: the sheet's size stays (44dp, 32dp on a phone held upright)
   ui.property(banner, "title", "transform", string.format("scale(%.3f)", pop))
+  ui.property(banner, "rule", "width", string.format("%d%%", math.floor(60 * math.min(1, age / 0.4))))
   if age > K.SHOW then
     local a = math.max(0, 1 - (age - K.SHOW) / K.FADE)
     ui.property(banner, "box", "opacity", string.format("%.2f", a))
@@ -95,7 +112,60 @@ hook.Add("Think", "cb.announce", function()
   end
 end)
 
+-- shared.cb.announceCrate(title, line): the legendary crate's announcement (Kees 9 Dec 21:59: "show like the gold crate in
+-- the middle, and then legendary crate appearing, not like in a simple text box"): the crate (the game's crate picture
+-- tinted gold) drops in from above and bounces, gold rays turn behind it, the title pops in under it and the line under
+-- that; after SHOW seconds it all lifts away and fades. Tunables: announce.goldSeconds.
+local goldAt, goldQueued, goldPic = nil, nil, nil
+shared.cb.announceCrate = function(title, line) goldQueued = { title, line } end
+local function easeOutBack(t) local c = 1.7; t = t - 1; return 1 + (c + 1) * t * t * t + c * t * t end
+hook.Add("Think", "cb.announce.gold", function()
+  if goldQueued then
+    local q = goldQueued
+    goldQueued = nil
+    if not goldPic and shared.cb.picOf then
+      goldPic = shared.cb.picOf({ model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" })
+    end
+    ui.rml(banner, "gcrate", goldPic and string.format('<img src="%s"/>', goldPic) or "")
+    ui.text(banner, "gtitle", q[1] or "")
+    ui.text(banner, "gline", q[2] or "")
+    ui.property(banner, "gold", "display", "block")
+    ui.property(banner, "gold", "opacity", "1")
+    if ui.front then ui.front(banner) end
+    goldAt = khy.time()
+    if audio and audio.event then pcall(audio.event, "money.tier4", { volume = 1.0 }) end
+    if audio and audio.impact then
+      local at = camera and camera.position and camera.position() or Vec(0, 2, 0)
+      audio.impact(at, "Metal", 1)
+      timer.Simple(0.35, function() audio.impact(at, "Metal", 0.9) end)
+    end
+    print("announce: gold crate - " .. tostring(q[1]) .. " - " .. tostring(q[2]))
+  end
+  if not goldAt then return end
+  local age = khy.time() - goldAt
+  local show = tune.number("announce.goldSeconds", 3.5, 1.5, 8, "Gold crate banner seconds", "How long the legendary crate's banner stays before it lifts away.")
+  -- the crate: from 180dp above to its place in 0.45 s with a bounce
+  local drop = math.min(1, age / 0.45)
+  ui.property(banner, "gcrate", "transform", string.format("translateY(%.1fdp) scale(%.3f)", -180 * (1 - easeOutBack(drop)), 0.6 + 0.4 * easeOutBack(drop)))
+  -- the rays turn and breathe
+  ui.property(banner, "rays", "transform", string.format("rotate(%.1fdeg) scale(%.3f)", age * 40, math.min(1, age / 0.4) * (1 + 0.06 * math.sin(age * 6))))
+  -- the title pops in after the crate lands
+  local t = math.max(0, math.min(1, (age - 0.35) / 0.3))
+  ui.property(banner, "gtitle", "transform", string.format("scale(%.3f)", t <= 0 and 0.01 or easeOutBack(t)))
+  ui.property(banner, "gline", "opacity", string.format("%.2f", math.max(0, math.min(1, (age - 0.7) / 0.3))))
+  if age > show then
+    local a = math.max(0, 1 - (age - show) / 0.8)
+    ui.property(banner, "gold", "opacity", string.format("%.2f", a))
+    ui.property(banner, "gold", "transform", string.format("translateY(%.1fdp)", -60 * (1 - a)))
+    if a <= 0 then
+      ui.property(banner, "gold", "display", "none")
+      if shared.cb.feed then shared.cb.feed("Legendary crate: get to the gold circle") end
+      goldAt = nil
+    end
+  end
+end)
+
 local announceTest = khy.option and tonumber(khy.option("announce_test") or "") -- 1: 2 s in; more: that many seconds in
 if announceTest then
-  timer.Simple(announceTest == 1 and 2 or announceTest, function() shared.cb.announce("LEGENDARY CRATE INCOMING!", "Worth 5 crates. It lands in the middle.", Vec(2.0, 0.8, 0.15)) end)
+  timer.Simple(announceTest == 1 and 2 or announceTest, function() shared.cb.announceCrate("LEGENDARY CRATE", "worth 5 - lands in the gold circle") end)
 end
