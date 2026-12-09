@@ -248,7 +248,15 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // A player or state machine by (part of) its name: the Animation / State Machine panel shows it once it exists.
         if (const char* a = dev::env("KHY_EDITOR_ANIM"); a && *a) watchFor(true, a);
         if (const char* m = dev::env("KHY_EDITOR_MACHINE"); m && *m) watchFor(false, m);
-        if (const char* c = dev::env("KHY_EDITOR_CLIP"); c && *c) watchForClip(c);
+        if (const char* c = dev::env("KHY_EDITOR_CLIP"); c && *c) {
+            watchForClip(c);
+            // KHY_EDITOR_CLIP_OPEN=1: also opens the Clip Viewer panel on it (without it the panel stays shut until a menu opens it).
+            if (const char* o = dev::env("KHY_EDITOR_CLIP_OPEN"); o && *o == '1') {
+                const std::string spec = c;
+                const size_t colon = spec.find(':');
+                showClipsAt(spec.substr(0, colon), colon == std::string::npos ? std::string() : spec.substr(colon + 1), 0.0f, std::string(), false);
+            }
+        }
         // KHY_EDITOR_LOOK=golden_hour:fog (or 1, or :colour): the Lighting panel, that mood and tab, once the game has set its own.
         if (const char* l = dev::env("KHY_EDITOR_LOOK"); l && *l) watchForLook(l);
         // KHY_EDITOR_WEATHER=storm (or rain:20, or 1): the Lighting panel's Weather view, changing to it.
