@@ -165,6 +165,8 @@ bool VehicleRider::update(ScriptModule& scripts, ModelModule& models, glm::vec3&
     models.setTransform(m_rider, place);
     m_lastSeat = glm::vec3(points.seat[3]);
     m_right = -glm::normalize(glm::vec3(points.seat[0]));
+    const glm::vec3 ahead(points.seat[2].x, 0.0f, points.seat[2].z);
+    if (glm::length(ahead) > 1e-4f) m_ahead = glm::normalize(ahead);
     feet = glm::vec3(place[3]);
     return true;
 }

@@ -56,6 +56,9 @@ public:
     ModelModule::InstanceId body() const { return m_rider; }
     // The vehicle sat on (0 none).
     int vehicle() const { return m_vehicle; }
+    // Where the seat is and the way it faces (flat, world), from the last update: a chase camera eases round behind it.
+    glm::vec3 seatPosition() const { return m_lastSeat; }
+    glm::vec3 seatAhead() const { return m_ahead; }
     bool drives = true; // the player's controls drive it (player.ride{drive = false}: a script drives it)
 
 private:
@@ -65,7 +68,7 @@ private:
     std::map<std::string, float> m_controls;
     ModelModule::InstanceId m_rider = 0;
     std::shared_ptr<Seated> m_seated;
-    glm::vec3 m_lastSeat{0.0f}, m_right{-1.0f, 0.0f, 0.0f};
+    glm::vec3 m_lastSeat{0.0f}, m_right{-1.0f, 0.0f, 0.0f}, m_ahead{0.0f, 0.0f, 1.0f};
 };
 
 } // namespace khy

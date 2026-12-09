@@ -55,6 +55,11 @@ hook.Add("Think", "zz_pickup_drive", function()
     else
       vehicle.drive(id, { throttle = 0, brake = 1 })
     end
+    if f % 20 == 0 and camera.forward then -- G493: where the ride camera looks against where the pickup points
+      local cf = camera.forward()
+      local camYaw = math.deg(math.atan(cf.x, cf.z))
+      print(("TEST cam f%d pickup yaw %.0f, camera yaw %.0f, off %.0f"):format(f, st.yaw, camYaw, ((camYaw - st.yaw + 180) % 360) - 180))
+    end
     if f % 60 == 0 then
       local _, kg = shared.pickup.load()
       print(("TEST f%d at %s yaw %.0f speed %.1f m/s, leg %d, load %.1f kg"):format(f, tostring(st.pos), st.yaw, st.speed or 0, leg, kg))

@@ -1884,7 +1884,25 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         if (m_ride.rigThing()) m_ride.driveRig(*scripts, *models, in, dt); // a rigged model: its sticks, arm and drive
         else m_ride.drive(*scripts, in);
         if (!m_ride.update(*scripts, *models, seatFeet)) stopRiding(); // the vehicle is gone
-        else world.teleportCharacter(m_player, seatFeet);
+        else {
+            world.teleportCharacter(m_player, seatFeet);
+            // G493: a vehicle.spawn vehicle's chase camera eases round behind it while it moves and the player leaves
+            // the camera alone (as steer() does for a walk); it stayed where it was, so a turn left it looking back.
+            // A rigged model has its own cameras (rideCamera).
+            const glm::vec3 seat = m_ride.seatPosition();
+            const glm::vec3 went(seat.x - m_rideLastSeat.x, 0.0f, seat.z - m_rideLastSeat.z);
+            const bool moving = m_rideSeatSeen && dt > 1e-5f && glm::length(went) / dt > m_rideCameraSpeed;
+            m_rideLastSeat = seat;
+            m_rideSeatSeen = true;
+            if (!m_ride.rigThing() && moving && m_sinceLook > m_steerCameraWait) {
+                const glm::vec3 ahead = m_ride.seatAhead();
+                const float want = glm::degrees(std::atan2(ahead.x, -ahead.z));
+                const float diff = std::remainder(want - m_rig.yaw, 360.0f);
+                m_rig.addLook(diff * std::min(1.0f, dt * m_rideCameraEase), 0.0f);
+            }
+        }
+    } else {
+        m_rideSeatSeen = false;
     }
     if (!m_ride.riding()) m_loco->update(li, dt);
     if (m_autoWalk) { // after the update: it would turn to where it walks

@@ -417,6 +417,11 @@ private:
     // camera back on the first turn).
     float m_sinceLook = 1e6f;
     float m_steerCameraWait = 1.5f;
+    // G493: riding a vehicle, the camera eases behind it (per second, of the angle left) once it goes faster than this
+    // (m/s) and the player has left the camera alone for steerCameraWait.
+    float m_rideCameraEase = 1.5f, m_rideCameraSpeed = 1.0f;
+    glm::vec3 m_rideLastSeat{0.0f};
+    bool m_rideSeatSeen = false;
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };
 
