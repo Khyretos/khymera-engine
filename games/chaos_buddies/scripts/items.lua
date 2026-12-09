@@ -191,8 +191,13 @@ local menu = ui.open([[
      hint and the buy notice sit above the cards and the cards share what room is left (n130 phone: a fixed card height
      pushed the notice off the sheet's bottom, so no notice showed) */
   @media (orientation: portrait) {
-    .panel { bottom: 32%; background-color: #0b0b0b90; }
-    .sheet, body.split .sheet { top: 10%; height: 88%; left: 3%; width: 88%; margin-left: 0; padding: 10dp 10dp; }
+    /* the sheet is the one thing on screen: no separate dim box round it (Kees 9 Dec: the grey box and the sheet sat
+       apart, one off centre), centred, a full outline in the room's colour */
+    .panel { bottom: 32%; background-color: transparent; }
+    .sheet, body.split .sheet { top: 10%; height: 88%; left: 3%; width: 94%; margin-left: 0; padding: 10dp 10dp;
+                                box-sizing: border-box; border-width: 3dp; border-color: #f4c430; border-radius: 6dp; }
+    body.garage .sheet { border-width: 3dp; border-color: #6b4a2b; }
+    body.treehouse .sheet { border-width: 3dp; border-color: #ffd23f; }
     .title { font-size: 26dp; line-height: 38dp; }
     .close { font-size: 17dp; padding: 6dp 12dp; margin-top: 2dp; }
     .head { height: 40dp; padding-right: 56dp; } /* (Close clear of the pause button; the sheet starts under the FPS box) */

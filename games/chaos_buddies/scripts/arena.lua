@@ -654,7 +654,8 @@ local function fadeAmount()
                        "How see-through what is between the camera and you gets round you: 0 solid .. 1 gone.")
 end
 local function fadeWidth()
-    return tune.number("arena.cameraFade.width", 2.4, 0.3, 6, "Camera fade width",
+    -- 3.0: the whole body inside the clear circle (n134 phone film: at 2.4 the wall's veil still lay over the player)
+    return tune.number("arena.cameraFade.width", 3.0, 0.3, 6, "Camera fade width",
                        "How wide (m, at you) the area between the camera and you is that fades.")
 end
 local function fadeEdge()
@@ -670,7 +671,8 @@ end
 local function fadeOutside()
     -- developer builds: KHY_OPTION_FADEOUTSIDE tries another value in one run (the wall fade film's A/B)
     local try = khy.option and tonumber(khy.option("fadeoutside"))
-    return try or tune.number("arena.cameraFade.outside", 0.5, 0, 1, "Camera fade outside",
+    -- 0.78 (Kees 9 Dec, the see-through rule: what blocks the view is 75-80% see-through, the character always visible)
+    return try or tune.number("arena.cameraFade.outside", 0.78, 0, 1, "Camera fade outside",
                        "How see-through the rest of the wall in the way is, outside the circle round you: 0 solid .. 1 gone.")
 end
 local fadeSet = nil

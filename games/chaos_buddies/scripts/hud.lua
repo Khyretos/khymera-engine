@@ -188,11 +188,12 @@ local HAND = table.concat({
 })
 -- Upright phone: the toolbar stacks down the left edge (Kees 7 Dec, like KD's tool bar), a tap on a slot takes
 -- that item in hand. Editor Inspector, game row; saved in tuning.json, read when the script loads.
-local COLUMN = tune.flag("hud.itemColumn", true, "Item bar: beside health above the stick on a phone held upright",
-  "On: slap / tool / weapon in a row right of health and crates, just above the stick (Kees 2026-12-08: together, above the stick, the middle free). Off: a row under the base badges. Applies after a script reload.")
+local COLUMN = tune.flag("hud.itemColumn", true, "Item bar: down the left edge on a phone held upright",
+  "On: slap / tool / weapon stacked down the left edge like KD's tool bar (Kees 9 Dec), health and crates above the stick. Off: a row under the base badges. Applies after a script reload.")
 local COL_SLOT = tune.number("hud.itemColumn.slot", 56, 36, 80, "Phone item bar: slot size (dp)", "Width and height of a slot in the phone's item row.")
 local COL_BOTTOM = tune.number("hud.itemColumn.bottom", 21, 10, 70, "Phone health and items: bottom edge (% of screen)", "How far up from the bottom health, crates and the item row sit (above the stick).")
 local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Phone health and items: distance from left edge (dp)", "Gap between the screen edge and health.")
+local COL_TOP = tune.number("hud.itemColumn.top", 30, 0, 80, "Phone item bar: top edge (% of screen)", "How far down the left column of items starts (KD's tool bar: 30%).")
 local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone health: width (dp)", "Room health and crates take; the item row starts right of it.")
 
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
@@ -281,15 +282,19 @@ local function hudRmlRaw() return [[
   #bar2 { left: 75%; display: none; }
   body.split #bar1 { left: 25%; }
   .barin { position: absolute; left: -137dp; top: 0; width: 274dp; height: 84dp; }
-  .slot { position: absolute; top: 0; width: 76dp; height: 76dp; background-color: #6e6e72e0;
-          border-radius: 14dp; border-width: 5dp; border-color: #ffffff; font-size: 13dp; }
+  /* the slots in KD's tool bar look (games/kreative_destruction/scripts/tools_bar.lua; Kees 9 Dec: "the old toolbar"):
+     dark glass, a faint rim, the one in your hand gold */
+  .slot { position: absolute; top: 0; width: 76dp; height: 76dp; background-color: #10141eb0;
+          border-radius: 8dp; border-width: 2dp; border-color: #ffffff30; font-size: 13dp; }
+  .slot.empty { background-color: #10141e60; }
+  .slot.on { background-color: #2a2412e0; border-color: #ffcc44; }
   #hand1, #hand2 { left: 0; }
   #tool1, #tool2 { left: 95dp; }
   #weap1, #weap2 { left: 190dp; }
   .pic { position: absolute; left: 4dp; top: 4dp; width: 68dp; height: 68dp; text-align: center; font-size: 13dp; }
   .pic img { width: 68dp; height: 68dp; }
   .pic .word { display: block; padding-top: 24dp; font-weight: bold; }
-  .pic .none { display: block; padding-top: 26dp; color: #d8d8dc; font-size: 12dp; }
+  .pic .none { display: none; }
   .hd { position: absolute; background-color: #ffffff; border-radius: 4dp; }
   .handpic { opacity: 1; }
   .key { position: absolute; left: 6dp; top: 2dp; font-size: 15dp; font-weight: bold; color: #ffcc44;
@@ -318,12 +323,13 @@ local function hudRmlRaw() return [[
   @media (orientation: portrait) {
     /* health and crates bottom left just above the stick, the item row right beside them: one band, the middle free */
     body.touch.col #me1 { bottom: %COLBOTTOM%; left: %COLLEFT%dp; width: %COLME%dp; }
-    body.touch.col #bar1 { top: auto; bottom: %COLBOTTOM%; left: %COLBARLEFT%dp; width: %COLH%dp; height: %COLW%dp; }
-    body.touch.col #bar1 .barin { left: 0; width: %COLH%dp; height: %COLW%dp; }
-    body.touch.col #bar1 .slot { width: %COLSLOT%dp; height: %COLSLOT%dp; border-radius: 10dp; border-width: 4dp; }
+    /* the item bar: hand, tool, weapon stacked down the left edge, as KD's tool bar (Kees 9 Dec) */
+    body.touch.col #bar1 { top: %COLTOP%; bottom: auto; left: %COLLEFT%dp; width: %COLW%dp; height: %COLH%dp; }
+    body.touch.col #bar1 .barin { left: 0; width: %COLW%dp; height: %COLH%dp; }
+    body.touch.col #bar1 .slot { width: %COLSLOT%dp; height: %COLSLOT%dp; }
     body.touch.col #hand1 { left: 0; top: 0; }
-    body.touch.col #tool1 { left: %COLSTEP%dp; top: 0; }
-    body.touch.col #weap1 { left: %COLSTEP2%dp; top: 0; }
+    body.touch.col #tool1 { left: 0; top: %COLSTEP%dp; }
+    body.touch.col #weap1 { left: 0; top: %COLSTEP2%dp; }
     body.touch.col #bar1 .pic { left: 2dp; top: 2dp; width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .pic img { width: %COLPIC%dp; height: %COLPIC%dp; }
     body.touch.col #bar1 .count { font-size: 17dp; }
@@ -358,10 +364,10 @@ local function hudRmlRaw() return [[
 </rml>]] end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
-  local step = COL_SLOT + 8 + 8 -- slot + its two borders + a gap
+  local step = COL_SLOT + 4 + 6 -- slot + its two borders + a gap
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
     COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
-    COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 8), COLH = tostring(step * 3),
+    COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 4), COLH = tostring(step * 3), COLTOP = COL_TOP .. "%",
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4) }))
 end
 local hud = ui.open(hudRml())
@@ -895,7 +901,7 @@ hook.Add("Think", "cb.hud.me", function()
     if not crate and not slots.stowed and slots.active and slots[slots.active] then using = slots.active end
     set("handkey" .. n, keys.slapKey)
     set("handcount" .. n, crate and "crate" or "")
-    prop("hand" .. n, "border-color", (crate or not using) and "#ffcc44" or "#ffffff")
+    ui.class(hud, "hand" .. n, "on", (crate or not using) and true or false)
     -- the slap's picture: a red boxing glove (drawn hand until the picture is ready)
     local glove = picOf(GLOVE)
     if glove then
@@ -926,7 +932,8 @@ hook.Add("Think", "cb.hud.me", function()
       local k = slot .. "pic" .. n
       if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
       set(slot .. "count" .. n, rec and rec.left and string.format("%d", rec.left) or "")
-      prop(slot .. n, "border-color", using == name and "#ffcc44" or "#ffffff")
+      ui.class(hud, slot .. n, "on", using == name)
+      ui.class(hud, slot .. n, "empty", not it)
     end
     -- health: the big number beside the green plus
     if cbs.health then
