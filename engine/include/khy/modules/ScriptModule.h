@@ -66,6 +66,8 @@
 #include <unordered_set>
 #include <vector>
 
+#include "khy/SphereImpostors.h"
+
 namespace khy {
 
 struct MaterialTuning;
