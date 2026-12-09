@@ -421,6 +421,9 @@ private:
     // (m/s) and the player has left the camera alone for steerCameraWait.
     float m_rideCameraEase = 1.5f, m_rideCameraSpeed = 1.0f;
     glm::vec3 m_rideLastSeat{0.0f};
+    // player.ride{camera = {distance, height}}: the chase arm and boom height while riding (0: the walking camera's),
+    // eased by m_rideCam; the Used copies keep easing out after getting off.
+    float m_rideArm = 0.0f, m_ridePivot = 0.0f, m_rideArmUsed = 0.0f, m_ridePivotUsed = 0.0f, m_rideCam = 0.0f;
     bool m_rideSeatSeen = false;
     float m_stickSpeed = 200.0f;      // degrees per second at full stick
 };

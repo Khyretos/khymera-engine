@@ -582,9 +582,23 @@ void PlayerModule::registerLua() {
             return 2;
         }
         m_ride.drives = true;
+        m_rideArm = 0.0f;
+        m_ridePivot = 0.0f;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "drive");
             if (!lua_isnil(L, -1)) m_ride.drives = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            // camera = {distance = m behind, height = m over the feet (the seat)}: a chase camera far enough back that
+            // the vehicle takes a small share of the view, as driving games do (KD pickup: the cab took a third)
+            lua_getfield(L, 2, "camera");
+            if (lua_istable(L, -1)) {
+                lua_getfield(L, -1, "distance");
+                if (lua_isnumber(L, -1)) m_rideArm = std::clamp(float(lua_tonumber(L, -1)), 1.5f, 30.0f);
+                lua_pop(L, 1);
+                lua_getfield(L, -1, "height");
+                if (lua_isnumber(L, -1)) m_ridePivot = std::clamp(float(lua_tonumber(L, -1)), 0.5f, 10.0f);
+                lua_pop(L, 1);
+            }
             lua_pop(L, 1);
         }
         m_rigid->world().setCharacterKinematic(m_player, true); // carried by the seat
@@ -2008,15 +2022,26 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     }
     // Aiming (aimZoom): the view narrows and the camera comes closer, for this frame's camera only.
     if (aimZoom) m_aimBlend = std::clamp(m_aimBlend + (in.held("aim") && !m_controlsTaken ? 1.0f : -1.0f) * dt * 8.0f, 0.0f, 1.0f);
-    const float fov = m_rig.settings.fovDegrees, arm = m_rig.settings.armLength;
+    const float fov = m_rig.settings.fovDegrees, arm = m_rig.settings.armLength, pivot = m_rig.settings.pivotHeight;
     m_rig.settings.fovDegrees = fov - 22.0f * m_aimBlend;
     m_rig.settings.armLength = arm - 1.6f * m_aimBlend;
+    // Riding with player.ride{camera = ...}: its chase distance and height, eased in and out (m_rideCam 0..1); the
+    // player's zoom still adds to it.
+    m_rideCam = std::clamp(m_rideCam + ((m_ride.riding() && !m_ride.rigThing() && (m_rideArm > 0.0f || m_ridePivot > 0.0f)) ? 1.0f : -1.0f) * dt * 2.0f, 0.0f, 1.0f);
+    if (m_rideCam > 0.0f) {
+        const float e = m_rideCam * m_rideCam * (3.0f - 2.0f * m_rideCam);
+        if (m_rideArm > 0.0f) m_rideArmUsed = m_rideArm;
+        if (m_ridePivot > 0.0f) m_ridePivotUsed = m_ridePivot;
+        if (m_rideArmUsed > 0.0f) m_rig.settings.armLength += e * (m_rideArmUsed - khy::CameraRig::Settings{}.armLength);
+        if (m_ridePivotUsed > 0.0f) m_rig.settings.pivotHeight = pivot + e * (m_ridePivotUsed - pivot);
+    }
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m == khy::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     m_rig.settings.fovDegrees = fov;
     m_rig.settings.armLength = arm;
+    m_rig.settings.pivotHeight = pivot;
     sideAndShake(drawFeet, dt);
     if (m_ride.rigThing()) rideCamera(inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     updateRideHud();

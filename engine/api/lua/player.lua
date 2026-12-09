@@ -266,14 +266,16 @@ function player.rebound(amount, seconds) end
 
 --- player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
 --- handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
---- player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
+--- {camera = {distance = 7, height = 2.4}} puts the chase camera that far behind and that high over the seat while
+--- riding (eased in and out; the player's zoom still adds); while the vehicle moves and the mouse rests it eases round
+--- behind it. player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
 --- a skid loader): on its seat, the hands on the sticks' grips as the sticks move; each axis the rig names is read
 --- from the game's action of that name, else left_x/left_y from move and right_x/right_y from look (player.rideInputs
 --- wins over both); the model drives along its +z and turns with the rig's drive. The camera sits at the rig's
 --- cockpit eye in first person and at its chase place in third person (V switches), and its HUD box shows the
 --- sticks. Gives false and the reason when there is no such vehicle or rig.
 ---@param vehicle? integer A vehicle.spawn id; left out: get off
----@param opts? table {drive = false}
+---@param opts? table {drive = false, camera = {distance, height}}
 ---@return boolean ok Seated, or off
 ---@return string why Why not
 function player.ride(vehicle, opts) end

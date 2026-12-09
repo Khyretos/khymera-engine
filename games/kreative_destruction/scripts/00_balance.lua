@@ -328,7 +328,10 @@ B.yardLevels = {
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
-                      ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 } },
+                      ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 },
+                      -- the chase camera while driving (Kees via coordinator 9 Dec: the cab took a third of the view,
+                      -- driving games show about a fifth): m behind, m over the seat
+                      camera = { distance = 7.0, height = 2.0 } },
            -- The aanhanger (G435, Kees 2026-12-08 11:33/11:42: your first unlock, after the pickup; bought more than once,
            -- each one a debris loader or a vehicle loader). The flat Synty trailer made a debris loader: its ramps stowed
            -- (hide), sides drawn round its deck (bedColor) so a load lies in it. It hitches to the pickup's tow ball (the

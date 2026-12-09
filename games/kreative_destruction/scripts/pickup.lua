@@ -160,7 +160,10 @@ shared.pickup.getIn = function(opts)
   if carry and carry.held and carry.held() then carry.drop() end
   rampDown() -- the planks go back in the bed before you drive off
   vehicle.drive(pk.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })
-  local ok, why = player.ride(pk.id, opts)
+  local o = {}
+  for k, v in pairs(opts or {}) do o[k] = v end
+  o.camera = o.camera or P.camera
+  local ok, why = player.ride(pk.id, o)
   if ok then
     since = khy.time()
     -- the camera fade (G339) would fade the pickup round you while you sit in it: off while you drive
