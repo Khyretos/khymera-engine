@@ -57,7 +57,7 @@ layout(push_constant) uniform PushConstants {
 #define WEATHER_SNOW_SCALE (1.0 - pc.keep.z)
 #include "pbr_common.glsl"
 // Lean surfaces (graphics.leanShading, kLite bit 2048) or the measuring bit 32: see kLean above.
-const bool kLeanShader = kLean || (kLite & 2048) != 0;
+const bool kLeanShader = ((kDebug & 32) | (kLite & 2048)) != 0; // one mask, not a || of two spec constants (lavapipe refused that pipeline)
 #include "camera_cutout.glsl"
 #include "lod_keep.glsl"
 

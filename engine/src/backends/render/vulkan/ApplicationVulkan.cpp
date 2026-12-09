@@ -108,6 +108,7 @@
 #include <vector>
 
 namespace {
+bool g_skyAfterSolids = false; // G458: set at start (phone target or KHY_SKY_LAST)
 std::chrono::steady_clock::time_point g_startCoverSince{}; // when the start cover took over from the load screen
 // The logo's fade after a quick load, done over the game's first frames instead of before them (CB PC load6 2026-12-07:
 // the logo faded to black, then ~1.2 s of black on a software GPU while the first frames built their pipelines).
@@ -210,6 +211,10 @@ bool Application::startVulkan(const std::string& title) {
         // KHY_LITE_KEEP=<bits> keeps those parts in the shaders anyway (768: mist and fog grid), to time one part alone.
         // KHY_LEAN_SHADING=0/1 overrides the lean surfaces setting (G462). Lean surfaces are not part of lite shading: they stay when it is off.
         if (const char* env = dev::env("KHY_LEAN_SHADING"); env && *env) saved.graphics.leanShading = env[0] == '1';
+        // G458: the sky is drawn after the solids on a phone (KHY_SKY_LAST=0/1 overrides), where its fragment cost on the covered pixels is the loss.
+        g_skyAfterSolids = m_target.target && (m_target.target->name == "android" || m_target.target->name == "ios");
+        if (const char* env = dev::env("KHY_SKY_LAST"); env && *env) g_skyAfterSolids = env[0] == '1';
+        log::get("Application")->info("Sky drawn {} the solids", g_skyAfterSolids ? "after" : "before");
         uint32_t liteBits = liteShadingBits(saved.graphics);
         if (!lite) liteBits &= 2048u;
         if (const char* env = dev::env("KHY_LITE_KEEP"); env && *env) liteBits &= ~static_cast<uint32_t>(khy::toInt(env));
@@ -970,13 +975,17 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             // The main scene pass in GPU zones (the phone's ~70 ms was unlabelled): sky, opaque, translucent; KHY_SHADOW_SPLIT=1 adds
             // one per module ("gpu: scene <module>", "gpu: translucent <module>").
             const int opaqueZone = m_renderer->beginGpuZone(gpuZoneId("scene sky and opaque"));
-            if (m_skyRenderer && !m_renderer->seeThrough()) // passthrough: the real sky
+            // G458: the sky after the solids. It is tested at the far plane (LESS_OR_EQUAL, no depth write), so drawn last its fragment shader
+            // only runs where nothing solid is: on the tile GPU the sky cost the whole screen before, and the solids then covered most of it.
+            const bool skyLast = g_skyAfterSolids && m_skyRenderer && !m_renderer->seeThrough();
+            if (m_skyRenderer && !m_renderer->seeThrough() && !skyLast) // passthrough: the real sky
                 m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, renderCtx.lightingGroup);
             for (Module* m : m_initOrder) {
                 const int splitZone = beginSceneSplit("scene ", m);
                 safeInvoke(m, "render", [&] { m->render(renderCtx); });
                 endSceneSplit(splitZone);
             }
+            if (skyLast) m_skyRenderer->draw(*renderCtx.list, d.view, d.proj, renderCtx.lightingGroup);
             m_renderer->endGpuZone(opaqueZone);
             if (behindOn || contactNow) {
                 // What's drawn so far, readable by the see-through surfaces drawn next.
