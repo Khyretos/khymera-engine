@@ -82,7 +82,7 @@ for _, team in ipairs({ "red", "blue" }) do
   block(team, -33.475, FLOOR2 + 0.5, -8.8, Vec(6.6, 0.05, 0.05), YELLOW, true)
 
   -- a lamp under each ceiling
-  if light and light.point then
+  if light and light.point and not shared.cb.perfOff("lamps") then
     for _, y in ipairs({ 3.7, 7.7 }) do
       local X, Z = at(team, -34, -5.5)
       block(team, -34, y + 0.12, -5.5, Vec(0.9, 0.08, 0.25), Vec(0.95, 0.95, 0.9))

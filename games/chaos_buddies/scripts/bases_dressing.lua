@@ -1,3 +1,5 @@
+-- (KHY_OPTION_PERFOFF=dressing leaves it out: _mapgen.lua)
+if shared.cb and shared.cb.perfOff and shared.cb.perfOff("dressing") then shared.cb.parking = {}; return end
 -- bases_dressing.lua: makes each base read as a real base (Kees: roof, decoration, ground inside,
 -- a road from the gate to the house door, a parking spot by the gate for a vehicle later).
 --   * the roof is arena.lua's (a concrete roof on the house's beams, part of the house: it falls with it)

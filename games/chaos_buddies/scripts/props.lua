@@ -1,3 +1,5 @@
+-- (KHY_OPTION_PERFOFF=props leaves them out: _mapgen.lua)
+if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb.breakProp = function() end; return end
 -- props.lua: the things lying around in each base, one real prop each (2026-11-29: "make the props be
 -- their actual individual prop instead of the setpiece ... boxes just floating ... colisionboxes defined
 -- instead of just squares ... the material so players can see them bending or breaking").

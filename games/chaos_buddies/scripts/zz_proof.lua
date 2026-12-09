@@ -1905,7 +1905,7 @@ if mode == "ring" then
     local now = khy.time() - t0
     local town = shared.cb.town or {}
     local h = town[1]
-    if now < 3 or not h then
+    if now < 3 or now > 9 or not h then -- (after 9 s the whole map again: the buddies dropping onto every base)
       camera.hold(Vec(0, 95, 80), Vec(0, 0, 0), { blend = 0 })
     else
       local c = h.centre
@@ -1925,6 +1925,47 @@ if mode == "ring" then
     end
     print(string.format("proof ring: %.1f s: %s", khy.time() - t0, table.concat(parts, ", ")))
   end)
+end
+
+-- KHY_OPTION_PROOF=basefps (phones; with KHY_OPTION_PERFOFF and KHY_OPTION_CAMERA_FADE=0 to take parts out): you stand
+-- in your base's house looking in, and every 5 s the log gives the frame rate (average and worst frame) of those 5 s.
+-- BUILD n133: 22-23 FPS in the base on the phone; one run per switch tells what costs.
+if mode == "basefps" then
+  local t0, placed = khy.time(), false
+  local frames, sum, worst = 0, 0, 0
+  hook.Add("Tick", "cb.proof.basefps", function()
+    local b = shared.cb.bases and shared.cb.bases.red
+    if not placed and b and b.house and khy.time() - t0 > 1 then
+      placed = true
+      player.teleport(b.house + Vec(-2, 0.1, 0))
+    end
+    local dt = khy.dt()
+    frames, sum, worst = frames + 1, sum + dt, math.max(worst, dt)
+  end)
+  timer.Create("cb.proof.basefps.log", 5, 0, function()
+    if frames > 0 then
+      print(string.format("proof basefps: %.0f s: %.1f fps average, worst frame %.1f ms (%d frames; perfoff '%s', camera_fade %s)",
+        khy.time() - t0, frames / sum, worst * 1000, frames, khy.option("perfoff") or "", khy.option("camera_fade") or "on"))
+    end
+    frames, sum, worst = 0, 0, 0
+  end)
+end
+
+-- KHY_OPTION_PROOF=reequip (G503): a bazooka, one rocket fired, a second bazooka given: the log says what the hand holds,
+-- how many rockets, and how many items went down on the ground (the smash film's second bazooka dropped the first).
+if mode == "reequip" then
+  local me = shared.cb.people and shared.cb.people.p1
+  local dropped = 0
+  hook.Add("CbPickupPlaced", "cb.proof.reequip", function(_, team) if team == "loose" then dropped = dropped + 1 end end)
+  local function say(what)
+    local h = shared.cb.held and shared.cb.held("p1")
+    print(string.format("proof reequip: %s: holds %s, %s left, %d dropped on the ground", what, h and h.key or "nothing",
+      tostring(h and h.left), dropped))
+  end
+  timer.Simple(1, function() shared.cb.equip(me, "bazooka"); say("bazooka given") end)
+  timer.Simple(1.5, function() shared.cb.useHeld("p1"); say("one rocket fired") end)
+  timer.Simple(3, function() shared.cb.equip(me, "bazooka"); say("second bazooka given") end)
+  timer.Simple(3.2, function() shared.cb.equip(me, "sledgehammer"); shared.cb.equip(me, "sledgehammer"); say("two sledgehammers given") end)
 end
 
 if mode ~= "chase" then return end

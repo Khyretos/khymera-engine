@@ -207,6 +207,8 @@ local menu = ui.open([[
     .cls { display: none; }
     .about { display: none; }
     .cost { font-size: 17dp; }
+    .tail { display: none; } /* "costs 1 crate" on one line (n133 phone: with a two-line name the rest was cut off;
+                               a card you can't afford is greyed anyway) */
     .info { display: block; font-size: 17dp; min-height: 46dp; margin: 0 0 2dp 0; }
     .got { font-size: 17dp; min-height: 40dp; }
     .hint { font-size: 15dp; padding: 3dp 8dp; }
@@ -256,7 +258,7 @@ local function drawCards(n, have, sel)
     local file = picOf and picOf(it)
     local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
     rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name"><span class="key">%s</span> %s</span>'
-      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div></div>',
+      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s<span class="tail">%s</span></div></div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
       it.cost, it.cost == 1 and "" or "s",
       short > 0 and string.format(', you need %d more', short) or ", you can buy it")
@@ -681,9 +683,11 @@ shared.cb.equip = function(person, key, left)
   bag[person.id] = b
   local old = b[slot]
   local count = left or it.rounds or it.count or nil
-  if old and old.key == key and it.max_count then
-    -- more of the same (C4: one a crate, up to max_count, D40)
-    old.left = math.min(it.max_count, (old.left or 0) + (count or 1))
+  if old and old.key == key then
+    -- more of the same: its rounds add up (C4: one a crate, up to max_count, D40). G503: a second bazooka used to push
+    -- the first out onto the ground (a "TAKE" bazooka at your feet, the hand bar showing something else)
+    if count then old.left = (old.left or 0) + count end
+    if it.max_count then old.left = math.min(it.max_count, old.left or 1) end
     b.active, b.stowed = slot, false
     held[person.id] = old
     showHand(person)

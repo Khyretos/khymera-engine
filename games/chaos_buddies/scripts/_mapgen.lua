@@ -12,6 +12,13 @@
 
 shared.cb = shared.cb or {}
 
+-- KHY_OPTION_PERFOFF=lamps,props,dressing,wire (developer and test builds): leave those parts out, to find what costs the
+-- frame rate inside a base on a phone (BUILD n133: 22-23 FPS in the base, 49-56 in KD's tutorial on the same phone).
+-- The camera's see-through walls have their own switch, KHY_OPTION_CAMERA_FADE=0.
+local PERF_OFF = {}
+for name in tostring(khy.option and khy.option("perfoff") or ""):gmatch("[%w_]+") do PERF_OFF[name] = true end
+shared.cb.perfOff = function(name) return PERF_OFF[name] == true end
+
 local TEAM_ORDER = { "red", "blue", "green", "yellow" }
 -- base spots on the edges: position and the yaw that turns the base's gate (+x in levels/base) to the middle
 local EDGES = {

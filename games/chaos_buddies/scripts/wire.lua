@@ -25,6 +25,7 @@ if not (wires and shared.cb.each) then
   print("wire.lua: no wire (arena.lua or _people.lua failed?)")
   return
 end
+if shared.cb.perfOff and shared.cb.perfOff("wire") then return end -- (KHY_OPTION_PERFOFF=wire: _mapgen.lua)
 local last = {}
 
 -- The hands hold an edge at `edge` (world y): at the wall's top (just under

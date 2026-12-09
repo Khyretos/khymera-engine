@@ -65,7 +65,7 @@ end
 
 local lamps = {}
 local failed = 0
-for _, s in ipairs(spots) do
+for _, s in ipairs(shared.cb.perfOff("lamps") and {} or spots) do
   local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity, range = LAMP.range, shadows = true }
   if id then lamps[#lamps + 1] = id else failed = failed + 1; print("daynight: no light for " .. s.name .. ": " .. tostring(why)) end
 end

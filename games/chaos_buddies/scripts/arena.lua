@@ -55,7 +55,8 @@ end
 -- "ring": the Ring map (_mapgen.lua shared.cb.ringmap: bases round a town, town.lua builds the town)
 if LEVEL == "ring" and shared.cb.ringmap then
   local st = shared.cb.setup or {}
-  blockout.define("ring", shared.cb.ringmap(tonumber(khy.option("bases")) or st.bases or 4))
+  -- four bases unless KHY_OPTION_BASES says otherwise (BUILD n133: KHY_OPTION_LEVEL=ring took the setup's default 2)
+  blockout.define("ring", shared.cb.ringmap(tonumber(khy.option("bases")) or (st.map == "ring" and st.bases) or 4))
 end
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then

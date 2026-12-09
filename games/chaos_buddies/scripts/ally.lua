@@ -135,7 +135,8 @@ end)
 local allies = {}  -- id -> ally record (an ordered ally: ally_<team>; an extra CPU enemy: cpu_<team>_<n>)
 local pending = {} -- team -> true while an ordered one is coming down
 
-local function enemyTeam(team) return team == "red" and "blue" or "red" end
+-- every other team in play is a foe (four bases: green and yellow too)
+local function isFoe(team, other) return other ~= nil and other ~= team end
 
 local function say(a, text)
   if not sign then return end
@@ -207,21 +208,20 @@ local function onPad(team, p)
   return p.x >= b.min.x and p.x <= b.max.x and p.z >= b.min.z and p.z <= b.max.z
 end
 
--- Everyone it may slap: the other team's people, the rival (blue), the other team's ally.
+-- Everyone it may slap: the other teams' people, the rival (blue), the other teams' allies.
 local function enemies(a)
   local list = {}
-  local foe = enemyTeam(a.team)
   if shared.cb.each then
     shared.cb.each(function(person)
-      if person.team == foe then
+      if isFoe(a.team, person.team) then
         list[#list + 1] = { id = person.id, pos = person.pos(), carrying = shared.cb.carriedBy and shared.cb.carriedBy(person.id) and true, kind = "person" }
       end
     end)
   end
-  local r = foe == "blue" and shared.cb.rival and shared.cb.rival()
+  local r = isFoe(a.team, "blue") and shared.cb.rival and shared.cb.rival()
   if r and r.pos and r.pos.y > -50 then list[#list + 1] = { id = "rival", pos = r.pos, carrying = r.carrying, kind = "rival" } end
   for _, other in pairs(allies) do
-    if other.team == foe and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
+    if isFoe(a.team, other.team) and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
   end
   return list
 end
@@ -247,12 +247,13 @@ end
 
 local function pickCrate(a)
   local best, bestD, steal, stealD
-  local foe = enemyTeam(a.team)
   for c in pairs(shared.cb.crates or {}) do
     if (c.state == "rest" or c.state == "stack") and not c.build and shared.cb.isTop(c) and not onPad(a.team, c.pos)
       and not (c.claimedBy and c.claimedBy ~= a.id) and khy.time() >= ((a.unreachable or {})[c] or 0) then
       local d = flatDist(c.pos, a.pos)
-      if onPad(foe, c.pos) then
+      local foePad = false
+      for team in pairs(shared.cb.bases or {}) do foePad = foePad or (isFoe(a.team, team) and onPad(team, c.pos)) end
+      if foePad then
         if not stealD or d < stealD then steal, stealD = c, d end
       elseif not bestD or d < bestD then
         best, bestD = c, d
@@ -405,8 +406,10 @@ end
 local function teamFill(size, people, cpuTeam, teams)
   local want = {}
   for _, team in ipairs(teams) do
+    -- every team in play fills to the size: a base with nobody on it (green and yellow with four bases; BUILD n133:
+    -- they stayed empty) gets a whole team of CPU buddies
     local have = (people[team] or 0) + (team == cpuTeam and 1 or 0)
-    if (people[team] or 0) > 0 or team == cpuTeam then want[team] = { have = have, n = math.max(1, have) } end
+    want[team] = { have = have, n = have }
   end
   local drops = {}
   for _ = 1, size do

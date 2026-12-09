@@ -2,10 +2,9 @@
 -- Four houses from house.plan, one in each corner between the roads from the gates to the square, the same plan turned a
 -- quarter each time (every base sees the same town). Each house is one breakable structure (arena.lua's kind: bonded
 -- where boxes touch, carried down to the ground), so slaps, guns and C4 take it apart as they do the bases.
--- What is built of the plan: the walls' brick and block layers, the inner walls, the concrete floors, the lintels and a
--- flat concrete roof (breakable.structure takes boxes square to the world, so the pitched roof and gables are left out),
--- and the stairs as steps. Left out: plaster, cavity insulation and screed (thin layers: more pieces for nothing a
--- player sees), window frames and panes, doors (open doorways), fences, sheds and pools.
+-- What is built of the plan: every layer of the walls, the inner walls and the floors, the lintels, a flat concrete roof
+-- (breakable.structure takes boxes square to the world, so the pitched roof and gables are left out) and the stairs as
+-- steps. Left out: window frames and panes, doors (open doorways), fences, sheds and pools.
 -- Tunables: Inspector > Game settings > Town.
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena"
@@ -21,7 +20,11 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
 local KIND = ({ "row", "semi", "villa" })[math.floor(K.KIND + 0.5)] or "semi"
 
 local KEEP = { wall = true, party = true, inner = true, floor = true, lintel = true }
-local MATERIAL = { brick = "town_brick", calcium_silicate = "town_block", gypsum_block = "town_block", concrete = "concrete" }
+-- every layer is built (BUILD n133, G500: with plaster, insulation and screed left out, walls stood 1 to 5 cm off what
+-- holds them, so they never bonded: breakable.standing read 16% held up, the rest loose blocks stacked by gravity)
+local MATERIAL = { brick = "town_brick", calcium_silicate = "town_block", gypsum_block = "town_block", plaster = "town_block",
+                   concrete = "concrete", screed = "concrete", insulation = "wood" }
+local CHIPS = { town_brick = true, town_block = true } -- (the thin layers stay whole boxes)
 
 local plan = house.plan { type = KIND, units = 2, seed = math.floor(K.SEED) }
 -- a piece square to the world: its box from above (a wall along z has its run turned a quarter)
@@ -33,21 +36,50 @@ local function square(p)
   return turned and Vec(p.size.z, p.size.y, p.size.x) or p.size
 end
 
-local parts, lowest, top = {}, 1e9, -1e9
+-- Each wall's (and floor's) layers become one box the whole thickness, in its thickest layer's material: the layers
+-- touch face to face, so the box ends exactly where the wall or floor beside it starts and the two bond (BUILD n133,
+-- G500: with the thin layers left out, walls stood 1 to 5 cm off what holds them and never bonded, 16% held up; with
+-- every layer kept, 2660 boxes took 34 s to load in the cloud).
+local groups, order = {}, {}
 for _, p in ipairs(plan.pieces) do
   local mat = MATERIAL[p.material]
   if KEEP[p.role] and mat then
     local size = square(p)
     if size then
-      parts[#parts + 1] = { pos = p.pos, size = size, material = mat, chunk = (mat ~= "concrete" and K.CHUNK > 0) and K.CHUNK or nil }
-      lowest = math.min(lowest, p.pos.y - size.y / 2)
-      top = math.max(top, p.pos.y + size.y / 2)
+      local lo, hi = p.pos - size * 0.5, p.pos + size * 0.5
+      local thin = (size.x <= size.y and size.x <= size.z) and "x" or ((size.z <= size.y) and "z" or "y")
+      local function r(v) return math.floor(v * 100 + 0.5) end
+      local key
+      if thin == "x" then key = string.format("%s|x|%d|%d|%d|%d", p.owner or "", r(lo.y), r(hi.y), r(lo.z), r(hi.z))
+      elseif thin == "z" then key = string.format("%s|z|%d|%d|%d|%d", p.owner or "", r(lo.x), r(hi.x), r(lo.y), r(hi.y))
+      else key = string.format("%s|y|%d|%d|%d|%d", p.owner or "", r(lo.x), r(hi.x), r(lo.z), r(hi.z)) end
+      local g = groups[key]
+      if not g then
+        g = { lo = lo, hi = hi, mat = mat, thick = 0 }
+        groups[key] = g
+        order[#order + 1] = key
+      else
+        g.lo = Vec(math.min(g.lo.x, lo.x), math.min(g.lo.y, lo.y), math.min(g.lo.z, lo.z))
+        g.hi = Vec(math.max(g.hi.x, hi.x), math.max(g.hi.y, hi.y), math.max(g.hi.z, hi.z))
+      end
+      local t = math.min(size.x, size.y, size.z)
+      if t > g.thick and p.material ~= "insulation" then g.thick, g.mat = t, mat end
     end
   end
 end
+local parts, lowest, top = {}, 1e9, -1e9
+for _, key in ipairs(order) do
+  local g = groups[key]
+  local size = g.hi - g.lo
+  parts[#parts + 1] = { pos = (g.lo + g.hi) * 0.5, size = size, material = g.mat,
+                        chunk = (CHIPS[g.mat] and K.CHUNK > 0) and K.CHUNK or nil }
+  lowest = math.min(lowest, g.lo.y)
+  top = math.max(top, g.hi.y)
+end
+
 -- the flat roof over the footprint, on the top storey's walls
 local f = plan.footprint
-local roofY = plan.storeys * plan.storeyHeight
+local roofY = top -- on the top storey's walls (their tops: the highest box kept)
 parts[#parts + 1] = { pos = Vec((f.min.x + f.max.x) / 2, roofY + 0.1, (f.min.z + f.max.z) / 2),
                       size = Vec(f.max.x - f.min.x, 0.2, f.max.z - f.min.z), material = "concrete" }
 -- the stairs: a step per riser, the stairwell's width
@@ -89,6 +121,8 @@ for k = 0, 3 do
   local id, why = breakable.structure { pos = centre, parts = list, ground = true, sturdiness = 4 }
   if id then
     shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
+    local st, tot = breakable.standing(id)
+    print(string.format("town.lua: house %d: %d boxes, %.0f%% held up", k + 1, #list, tot > 0 and 100 * st / tot or 0))
     count = count + #list
   else
     print("town.lua: house " .. (k + 1) .. " not built: " .. tostring(why))
