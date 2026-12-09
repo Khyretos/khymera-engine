@@ -52,7 +52,7 @@ functions:
     if file then ui.rml(doc, "slot1", '<img src="' .. file .. '"/>') end
   stability: experimental
 - name: portrait
-  tip: "A copy's picture in the pose it has now, facing the camera: a PNG file, or nil while it is drawn."
+  tip: "A copy's picture in its pose now, facing the camera: a PNG, or nil while it is drawn."
   doc: |
     For a portrait (a buddy card): the copy skinned on the CPU in its pose this frame, turned so the character faces
     the thumbnail camera, drawn once per key and run on a transparent background, 128 px square, in the picture cache.

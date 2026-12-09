@@ -1998,7 +1998,12 @@ void ScriptModule::bindUi() {
         const std::string name = luaL_checkstring(L, 1);
         if (!safeRelativePath(name)) return luaL_error(L, "ui.font: '%s' must be a relative path inside the game folder", name.c_str());
         auto* ui = m_app->getModule<UiModule>();
-        const std::string file = resolveTexture(name); // the game folder, then the packs
+        std::string file = resolveTexture(name); // the game folder, then the packs
+        // then the engine's own fonts (assets/fonts: the tabler line icons a game's UI may use, Kees 2026-12-09)
+        if (file.empty() && name.rfind("assets/fonts/", 0) == 0) {
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(name, ec)) file = name;
+        }
         if (!ui || file.empty() || !ui->loadFont(file)) {
             lua_pushboolean(L, 0);
             if (file.empty()) lua_pushfstring(L, "'%s' not found in the game folder", name.c_str());

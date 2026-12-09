@@ -72,7 +72,8 @@ functions:
   doc: |
     The path is inside the game folder (or a pack): a .ttf or .otf. From then on RCSS can name its family
     (font-family: Caveat). Bold is its own file (Caveat-Bold.ttf), loaded the same way. Loading the same
-    file again does nothing.
+    file again does nothing. The engine's own fonts load by their path too: "assets/fonts/tabler-icons.ttf" gives
+    the family tabler-icons (line icons; a glyph by its code, &#xEB40; is the wrench).
   params: [{name: path, type: string, doc: "Relative to the game folder, e.g. ui/fonts/Caveat-Regular.ttf"}]
   returns:
   - {name: ok, type: boolean, doc: "Whether the font loaded"}

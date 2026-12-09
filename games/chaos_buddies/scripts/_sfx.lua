@@ -10,7 +10,7 @@
 shared.cb = shared.cb or {}
 local data = shared.cb.file("sfx") or {}
 
-local kinds, loaded, why = {}, 0, nil
+local kinds, full, loaded, why = {}, {}, 0, nil
 local off = khy.option and khy.option("sfx") == "0" -- KHY_OPTION_SFX=0: the old engine impacts (before/after films)
 if not off and audio and audio.sound and audio.play then
   local cache = {}
@@ -25,8 +25,13 @@ if not off and audio and audio.sound and audio.play then
       if cache[l.sound] then list[#list + 1] = { sound = cache[l.sound], volume = l.volume or 1, pitch = l.pitch or { 1, 1 }, delay = l.delay or 0 } end
     end
     if #list > 0 then kinds[name] = list; loaded = loaded + 1 end
+    if #list == #layers then full[name] = true end
   end
 end
+
+-- shared.cb.sfxFull(kind) -> true when every layer of the kind was found (the pistol plays its kind only then,
+-- else its own file: a lone thump is no shot)
+shared.cb.sfxFull = function(kind) return full[kind] == true end
 
 local last = {}
 shared.cb.sfx = function(kind, at, k, material)
@@ -47,6 +52,22 @@ shared.cb.sfx = function(kind, at, k, material)
   end
   return true
 end
+
+-- shared.cb.sfxFile(path, at, volume) -> true: one sound file (a pack's, assets/sounds/...) at `at`, loaded once
+-- (the gun shots, the dry click: tune sound.*); false when it isn't there
+local files = {}
+shared.cb.sfxFile = function(path, at, volume, pitch)
+  if not (audio and audio.sound and audio.play) or not path or path == "" then return false end
+  if files[path] == nil then
+    local ok, id = pcall(audio.sound, path)
+    files[path] = ok and id or false
+    if not files[path] then print("sfx: no sound file " .. tostring(path)) end
+  end
+  if not files[path] then return false end
+  audio.play(files[path], { pos = at, volume = volume or 1, pitch = (pitch or 1) * (0.96 + math.random() * 0.08), range = 70 })
+  return true
+end
+tune.text("sound.gun_empty", "", "Dry click (empty gun)", "A sound file for a gun with no rounds (assets/sounds/...); empty: data/sfx.json gun_dry", nil)
 
 local n = 0
 for _ in pairs(data.kinds or {}) do n = n + 1 end

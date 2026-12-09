@@ -100,6 +100,7 @@
     "knock": 2.5,
     "recoil": 0.06,
     "sound": "GUNPis_Pistol Fire Longer Tail_05.wav",
+    "sfx": "pistol_shot",
     "pitch": 1.05,
     "volume": 0.9
   },

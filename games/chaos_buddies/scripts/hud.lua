@@ -305,14 +305,28 @@ local function hudRmlRaw() return [[
   .cat { position: absolute; right: -6dp; top: -8dp; width: 26dp; height: 26dp; border-radius: 13dp; background-color: #10141ee0;
          border-width: 1dp; border-color: #ffcc4480; }
   .cat img { width: 24dp; height: 24dp; }
+  /* white line icons (Kees 9 Dec 20:47: "a fist, a wrench, a gun"): tabler's lines, and a gun drawn in lines (tabler
+     has no gun) */
+  .ti { display: block; width: 26dp; height: 26dp; line-height: 26dp; text-align: center; font-family: tabler-icons;
+        font-size: 17dp; color: #ffffff; }
+  .gunico { display: block; position: relative; width: 26dp; height: 26dp; }
+  .gunico .gb { position: absolute; left: 4dp; top: 7dp; width: 15dp; height: 4dp; border-width: 2dp; border-color: #ffffff; border-radius: 1dp; }
+  .gunico .gg { position: absolute; left: 5dp; top: 11dp; width: 4dp; height: 7dp; border-width: 2dp; border-color: #ffffff; transform: rotate(14deg); }
+  .gunico .gt { position: absolute; left: 11dp; top: 12dp; width: 3dp; height: 3dp; border-width: 0dp 2dp 2dp 2dp; border-color: #ffffff; }
   .hd { position: absolute; background-color: #ffffff; border-radius: 4dp; }
   .kh { display: none; position: absolute; top: -26dp; left: 0; width: 80dp; height: 22dp; }
   .kb { display: none; position: absolute; height: 20dp; padding: 0dp 5dp; border-radius: 5dp; background-color: #10141ee0;
         color: #f2f4f8; font-size: 12dp; white-space: nowrap; }
   .kaim { left: 0; top: 0; }
   .kfire { right: 22dp; top: 0; }
-  .kprev { right: 284dp; top: 6dp; }
-  .knext { left: 284dp; top: 6dp; }
+  /* LB / RB (Kees 9 Dec 21:47: "instead of having like that giant background, make the LB and RB as big as that,
+     including the background, and just have it have no background"): the button picture alone, big, on the bar's top
+     border at its two ends */
+  .kprev, .knext { background-color: transparent; height: 40dp; padding: 0; font-size: 18dp; font-weight: bold;
+                   font-effect: outline(2dp #1c1424); }
+  .kprev img, .knext img { height: 40dp; width: auto; vertical-align: middle; }
+  .kprev { left: -24dp; top: -24dp; }
+  .knext { left: 250dp; top: -24dp; }
   .kstow { right: 284dp; top: 44dp; }
   .kdrop { left: 284dp; top: 44dp; }
   .handpic { opacity: 1; }
@@ -363,6 +377,16 @@ local function hudRmlRaw() return [[
 ]]) .. [[
   #hurt1 { left: 0; width: 100%; }
   #hurt2 { left: 50%; width: 50%; }
+  /* the middle of the screen, under the crosshair (Kees 9 Dec 20:55: "No ammo" with the ammo icon where the prompts
+     show): a word and its icon, no box */
+  #cnote { display: none; position: absolute; left: 0; top: 57%; width: 100%; text-align: center; }
+  #cnotetext { font-family: Black Ops One; font-size: 26dp; color: #ff6a4a; font-effect: outline(3dp #1c1424); vertical-align: middle; }
+  .ammoico { display: inline-block; position: relative; width: 30dp; height: 30dp; vertical-align: middle; margin-right: 8dp; }
+  .ammoico .bl { position: absolute; top: 3dp; width: 7dp; height: 20dp; border-width: 2dp; border-color: #ffffff;
+                 border-radius: 5dp 5dp 1dp 1dp; }
+  .ammoico .bl1 { left: 4dp; } .ammoico .bl2 { left: 16dp; }
+  .ammoico .slash { position: absolute; left: -2dp; top: 13dp; width: 34dp; height: 3dp; background-color: #ff6a4a;
+                    transform: rotate(-35deg); }
 </style></head>
 <body id="hudbody">
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
@@ -378,6 +402,7 @@ local function hudRmlRaw() return [[
     <div class="row" id="feedrow1"><div class="pill" id="feed1"></div></div>
   </div>
   ]] .. sdp(meRml(1) .. meRml(2) .. barRml(1) .. barRml(2)) .. [[
+  <div id="cnote"><span id="cnoteico"></span><span id="cnotetext"></span></div>
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
 </rml>]] end
@@ -391,6 +416,20 @@ local function hudRml()
 end
 local hud = ui.open(hudRml())
 ui.class(hud, "top", "four", FOUR)
+-- shared.cb.centerNote(text, icon, seconds): a word in the middle under the crosshair for a moment ("No ammo", icon
+-- "ammo"), player 1
+local noteToken = 0
+local NOTE_ICON = { ammo = '<span class="ammoico"><span class="bl bl1"></span><span class="bl bl2"></span><span class="slash"></span></span>' }
+shared.cb.centerNote = function(text, icon, seconds)
+  noteToken = noteToken + 1
+  local mine = noteToken
+  ui.rml(hud, "cnoteico", NOTE_ICON[icon] or "")
+  ui.text(hud, "cnotetext", text or "")
+  ui.property(hud, "cnote", "display", "block")
+  if timer and timer.Simple then
+    timer.Simple(seconds or 1.2, function() if noteToken == mine then ui.property(hud, "cnote", "display", "none") end end)
+  end
+end
 local refit = function() end -- builds the HUD again at a new HUD size (set at the end of this file)
 
 -- The engine's crosshair: its look (cross or dot, pixels wide, thickness) is the player's, in
@@ -855,6 +894,15 @@ local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap
 -- the slots' kind pictures (top right): fist, tool, melee weapon, gun
 local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrench_01" },
               melee = { model = "POLYGON_Construction/SM_Tool_Hammer_Sledge" }, gun = { model = "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01" } }
+-- The slots' and the shop tabs' kind as a white line icon (hand: tabler hand-grab, tool: the wrench, melee: the
+-- hammer, gun: drawn in lines; vehicle: the car). Needs ui.font("assets/fonts/tabler-icons.ttf") and the .ti / .gunico
+-- rules in the document.
+if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
+local LINE = { hand = "&#xF091;", tool = "&#xEB40;", melee = "&#xEF91;", vehicle = "&#xEBBB;" }
+shared.cb.lineIcon = function(kind)
+  if kind == "gun" then return '<span class="gunico"><span class="gb"></span><span class="gg"></span><span class="gt"></span></span>' end
+  return '<span class="ti">' .. (LINE[kind] or LINE.tool) .. '</span>'
+end
 local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
@@ -952,8 +1000,7 @@ hook.Add("Think", "cb.hud.me", function()
       end
     end
     local function catPic(id, kind)
-      local f = picOf(CAT[kind])
-      local inner = f and string.format('<img src="%s"/>', rmlAttr(f)) or ""
+      local inner = shared.cb.lineIcon(kind)
       if last[id] ~= inner then last[id] = inner; ui.rml(hud, id, inner) end
     end
     catPic("handcat" .. n, "hand")

@@ -37,11 +37,14 @@ if items.ally then ORDER[#ORDER + 1] = "ally" end
 for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
 -- The shop's pages (Kees 2026-12-09): weapons, tools (C4, grenades, the drone, the helper) and vehicles (and the carts). Each
 -- panel shows one page; the cards, the picked card and the number keys count within it.
-local TABS = { { name = "Weapons" }, { name = "Tools" }, { name = "Vehicles" } }
+-- (Kees 9 Dec 20:47: a Fists tab first, a white line icon on each tab): the slap's moves are the fist's; items with
+-- slot "hand" (none yet) are listed there
+local TABS = { { name = "Fists", icon = "hand" }, { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Vehicles", icon = "vehicle" } }
 local function tabOf(it)
-  if it.class == "VEHICLE" or it.cart then return 3 end -- (the carts stand in the world and are pushed: items_cart.lua)
-  if it.slot == "weapon" then return 1 end
-  return 2
+  if it.class == "VEHICLE" or it.cart then return 4 end -- (the carts stand in the world and are pushed: items_cart.lua)
+  if it.slot == "hand" then return 1 end
+  if it.slot == "weapon" then return 2 end
+  return 3
 end
 for _, key in ipairs(ORDER) do
   local t = TABS[tabOf(items[key])]
@@ -51,7 +54,7 @@ end
 for _, t in ipairs(TABS) do t.keys = t.keys or {} end
 local MOST = 0
 for _, t in ipairs(TABS) do MOST = math.max(MOST, #t.keys) end
-local tabNow = { 1, 1 } -- per panel
+local tabNow = { 2, 2 } -- per panel (2: Weapons; the Fists tab is first)
 local function listFor(n) return TABS[tabNow[n] or 1].keys end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
 -- Keyboard: arrows pick, Enter or 1 to 9 and 0 order, E closes. Pad: the D-pad or the left stick picks, Y (the use
@@ -190,12 +193,21 @@ local menu = ui.open([[
   .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
   /* the tabs (Kees 2026-12-09: "a page of weapons ... a page of tools ... a page of vehicles"): LB / RB on a pad, Q / R
      on keys, a click or a tap */
-  .tabs { clear: both; height: 40dp; margin: 4dp 0 6dp 0; }
+  .tabs { clear: both; height: 44dp; margin: 4dp 0 6dp 0; }
   .tab { float: left; font-family: Black Ops One; font-size: 19dp; line-height: 34dp; padding: 2dp 18dp; margin-right: 6dp;
          color: #f4c430; background-color: #2a2a2a; }
   .tab.on { color: #1b1b1b; background-color: #f4c430; }
-  .tabkey { float: left; line-height: 38dp; margin-right: 6dp; }
-  .tabkey img { height: 28dp; width: auto; vertical-align: middle; }
+  .tabico { display: inline-block; width: 26dp; height: 26dp; vertical-align: middle; margin-right: 6dp; }
+  .tab .ti { display: block; width: 26dp; height: 26dp; line-height: 26dp; text-align: center; font-family: tabler-icons;
+             font-size: 20dp; color: #ffffff; }
+  .tab.on .ti { color: #1b1b1b; }
+  .gunico { display: block; position: relative; width: 26dp; height: 26dp; }
+  .gunico .gb { position: absolute; left: 4dp; top: 7dp; width: 15dp; height: 4dp; border-width: 2dp; border-color: #ffffff; border-radius: 1dp; }
+  .gunico .gg { position: absolute; left: 5dp; top: 11dp; width: 4dp; height: 7dp; border-width: 2dp; border-color: #ffffff; transform: rotate(14deg); }
+  .gunico .gt { position: absolute; left: 11dp; top: 12dp; width: 3dp; height: 3dp; border-width: 0dp 2dp 2dp 2dp; border-color: #ffffff; }
+  .tab.on .gunico .gb, .tab.on .gunico .gg, .tab.on .gunico .gt { border-color: #1b1b1b; }
+  .tabkey { float: left; line-height: 40dp; margin-right: 6dp; }
+  .tabkey img { height: 40dp; width: auto; vertical-align: middle; } /* (Kees 9 Dec 20:47: bigger LB / RB) */
   .card.off { color: #8a8a8a; background-color: #1d1d1d; border-left-color: #6a5a20; }
   .card.off .ipic { opacity: 0.45; }
   .card.off .about { color: #707070; }
@@ -305,7 +317,8 @@ local function drawTabs(n)
   local okN, nxt = pcall(input.promptText, "{cb_menu_tab_next}", n)
   if okP and prev and prev ~= "" then parts[#parts + 1] = '<div class="tabkey">' .. prev .. '</div>' end
   for k, t in ipairs(TABS) do
-    parts[#parts + 1] = string.format('<div class="tab%s" id="tab%d_%d" data-khy-tap="1">%s</div>', k == tabNow[n] and " on" or "", n, k, t.name)
+    local ico = shared.cb.lineIcon and shared.cb.lineIcon(t.icon) or ""
+    parts[#parts + 1] = string.format('<div class="tab%s" id="tab%d_%d" data-khy-tap="1"><span class="tabico">%s</span>%s</div>', k == tabNow[n] and " on" or "", n, k, ico, t.name)
   end
   if okN and nxt and nxt ~= "" then parts[#parts + 1] = '<div class="tabkey">' .. nxt .. '</div>' end
   local text = table.concat(parts)
@@ -326,6 +339,12 @@ local function drawCards(n, have, sel)
       .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
       it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost))
+  end
+  if #rows == 0 and TABS[tabNow[n] or 1].name == "Fists" then
+    -- nothing to buy for the hands yet: what they do, on a card like the others
+    rows[1] = '<div class="card" id="cardfist' .. n .. '"><div class="ipic">' .. (shared.cb.lineIcon and shared.cb.lineIcon("hand") or "")
+      .. '</div><div class="itext"><span class="name">Slap</span><span class="cls">fists</span><div class="about">Always in your hands: tap to slap, '
+      .. 'hold to charge a big one. Fist upgrades come here.</div></div></div>'
   end
   -- a phone held upright shows only name, picture and price on the cards (big enough to read); what the picked one
   -- does goes in the line above them (Kees 8 Dec: the shop big and workable; n130's 13dp cards read as 9 px)
@@ -1288,6 +1307,13 @@ local function gunSound(file, at, pitch, volume)
   if not (audio.event and audio.event("gun.pistol", { pos = at })) then audio.impact(at, "Metal", 0.7) end
 end
 shared.cb.gunSound = gunSound
+-- each gun's shot kind is a tunable (EDITOR-FIRST): sound.kind_<item>, default its items.json "sfx"
+for key, it in pairs(items) do
+  if type(it) == "table" and it.rounds then
+    it.shotKind = "sound.kind_" .. key
+    tune.text(it.shotKind, it.sfx or "", "Shot sound kind: " .. key, "A data/sfx.json kind for this gun's shot (empty: its own sound file)", nil)
+  end
+end
 -- a direction up to `deg` degrees off `dir`, evenly over the cone
 local function spread(dir, deg)
   if not deg or deg <= 0 then return dir end
@@ -1303,7 +1329,12 @@ local function gun(person, it, clipKey)
   local start = from + aim * 1.0
   local muzzle = person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0)
   if fx then fx.play("muzzle_flash", muzzle, { normal = aim, scale = it.flash or 1 }) end
-  gunSound(it.sound, muzzle, it.pitch, it.volume)
+  -- a gun with an sfx kind (data/sfx.json: the pistol's real handgun + thump, Kees 9 Dec "a 1911") plays it when
+  -- the library has every layer; else its own file
+  local kind = it.shotKind and tune.get(it.shotKind) or ""
+  if not (type(kind) == "string" and kind ~= "" and shared.cb.sfxFull and shared.cb.sfxFull(kind) and shared.cb.sfx(kind, muzzle, it.volume or 1)) then
+    gunSound(it.sound, muzzle, it.pitch, it.volume)
+  end
   local clips = clipsFor(clipKey or "gun")
   -- Pistol_Shoot plays on the arms' gun layer (over the aim pose, back to it after); another pick is a strike
   if clips[1] == "Pistol_Shoot" and person.gunOnce and person.gunOnce("shoot") then -- (the layer took it)
@@ -2194,11 +2225,20 @@ shared.cb.useHeld = function(pid)
   -- a gun keeps its magazine (Kees 2026-12-09: "instead of being unequipped when they have 0 ... 12 of 12 or 0 of 12"):
   -- empty, it clicks and stays in the hand until a crate's ammo fills it (crates.lua, shared.cb.addAmmo)
   if it.rounds and (h.left or 0) <= 0 then
-    h.next = khy.time() + 0.35
-    if audio then audio.impact(person.pos() + Vec(0, 1.3, 0), "Metal", 0.15) end
-    if shared.cb.feed and khy.time() >= (h.toldAt or 0) + 3 then
+    -- (Kees 9 Dec 20:55): every gun clicks dry, and "No ammo" with the ammo icon shows in the middle
+    h.next = khy.time() + 0.3
+    local at = person.pos() + Vec(0, 1.3, 0)
+    local dry = tune.get("sound.gun_empty")
+    if not (type(dry) == "string" and dry ~= "" and shared.cb.sfxFile and shared.cb.sfxFile(dry, at, 0.9))
+      and not (shared.cb.sfxFull and shared.cb.sfxFull("gun_dry") and shared.cb.sfx("gun_dry", at, 1)) then
+      if not (audio and audio.event and audio.event("gun.dry_fire", { pos = at })) and audio then
+        audio.impact(at, "Metal", 0.12)
+      end
+    end
+    if person.id == "p1" and shared.cb.centerNote then shared.cb.centerNote("NO AMMO", "ammo", 1.0) end
+    if shared.cb.feed and khy.time() >= (h.toldAt or 0) + 6 then
       h.toldAt = khy.time()
-      shared.cb.feed(person.id == "p1" and "Out of ammo: break a crate off the pad for more" or "Player 2: out of ammo")
+      shared.cb.feed(person.id == "p1" and "Break a crate off the pad for more ammo" or "Player 2: out of ammo")
     end
     return false
   end
