@@ -32,6 +32,7 @@
 --   doors      opening or shutting a base's door ("cb.door").
 -- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up), an
 -- ally or a vehicle from an order (they come on the host only).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 if not cbnet or not net then return end
 

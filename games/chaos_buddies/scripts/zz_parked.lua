@@ -8,6 +8,7 @@
 --   18 s    player 1 gets on another one and rides it off: the driver wakes it
 --   26 s    done ("proof parked: done")
 -- Every second it logs how many are parked and which woke (vehicle.woke). Fixed timetable on the game clock.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 local mode = khy.option and khy.option("proof")
 if mode ~= "parked" then return end
 

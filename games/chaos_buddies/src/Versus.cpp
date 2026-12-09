@@ -68,6 +68,25 @@ void VersusModule::init(khy::Application& app) {
     // "Play again" (win screen) and "Match setup" (lobby) buttons on the play screen. Ids the scripts define later
     // (input.define) join the layout when they come.
     if (m_input) {
+        // Pad X interacts, pad Y drops the item in your hand (Kees 2026-12-09: "We could use Y to unequip the items ... you
+        // drop the item in front of you on the ground"; scripts/items.lua cb_drop). The engine's default puts interact on
+        // Y (North): moved to X (West) for every player, before and after the saved bindings load (an old file kept Y).
+        auto moveInteract = [this] {
+            const khy::InputSource north = khy::InputModule::pad(khy::PadButton::North), west = khy::InputModule::pad(khy::PadButton::West);
+            for (int p = 0; p < m_input->players(); ++p) {
+                khy::InputMap& m = m_input->map(p);
+                for (size_t i : m.bindingsFor("interact"))
+                    if (m.binding(i).source == north) m.binding(i).source = west;
+                // The right stick click sets off C4 (the D-pad orders the buddies, Kees 2026-12-09): no camera toggle on it.
+                const khy::InputSource rs = khy::InputModule::pad(khy::PadButton::RightStick);
+                std::vector<size_t> cam = m.bindingsFor("camera.toggle");
+                for (auto it = cam.rbegin(); it != cam.rend(); ++it)
+                    if (m.binding(*it).source == rs) m.removeBinding(*it);
+            }
+        };
+        moveInteract();
+        m_input->commitDefaults();
+        moveInteract();
         khy::TouchLayoutOptions touch;
         touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
         m_input->setTouchLayout(touch);
@@ -93,6 +112,10 @@ void VersusModule::init(khy::Application& app) {
                      if (khy::Lobby::Option* r = m_lobby->lobby().option("reroll")) r->visible = v == 2;
                  } });
     l.addOption({ "reroll", "Random map", { "Roll again" }, 0, false, [this] { ++m_rerolls; }, {} });
+    // Teams (Kees 2026-12-09: "the maps should be able to handle from 1 to 4 teams, and it doesn't matter how big or small
+    // the map is ... you don't need to tie them together"): how many bases the map is built with, on every map
+    // (scripts/_mapgen.lua shared.cb.mapForTeams). 1: your base alone (no CPU rival).
+    l.addOption({ "teams", "Teams", { "1", "2", "3", "4" }, 1, true, {}, {} });
     // Team size (Kees 2026-12-08: "the enemy team should always have the same amount of characters as the main team"):
     // No CPUs, or 1 to 4 on every team in play. The CPU team is the rival and more CPUs; your team is you (and player 2)
     // and CPU buddies up to the same size (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's
@@ -107,8 +130,9 @@ void VersusModule::init(khy::Application& app) {
         for (const std::string& n : colourNames()) foes.push_back(n);
         l.addOption({ "foes", "Other team's colour", foes, 0, true, {}, {} });
     }
-    m_lobby->load();
-    defaultLooks();
+    // a saved lobby keeps every pick as made, the same colour twice too (Kees 2026-12-09: "you cannot pick the same
+    // secondary color as the main color which is stupid"); only a fresh install starts on the defaults
+    if (!m_lobby->load()) defaultLooks();
     // KHY_OPTION_TEAM_COLOURS=Green,Orange (pictures and tests): player 1's main colour and the "Other team's colour"
     // row, by name, as if picked in the lobby (a clash is moved on by keepTeamsApart like a pick)
     if (const char* tc = khy::dev::env("KHY_OPTION_TEAM_COLOURS"); tc && *tc) {
@@ -162,6 +186,13 @@ void VersusModule::update(const khy::UpdateContext&) {
         m_firstFrame = false;
         m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
         loadLobbyLook();
+        // Pause > Main menu (Kees 2026-12-09: "you should like just close out the whole map, like unload the map and load in
+        // the scene of the guys again"): the scripts hear CbMainMenu and load the menu scene (setup.lua); the title shows over it.
+        if (auto* shell = m_app->getModule<khy::GameShellModule>(); shell && !shell->onMainMenu)
+            shell->onMainMenu = [this] {
+                if (m_lobby && m_lobby->isOpen()) m_lobby->close();
+                if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbMainMenu");
+            };
         // KHY_OPTION_LOBBY_ROOM=0|1|2: that room picked (pictures of each room's look)
         if (const char* r = khy::dev::env("KHY_OPTION_LOBBY_ROOM"))
             if (khy::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(khy::toInt(r), 0, 2);
@@ -174,13 +205,17 @@ void VersusModule::update(const khy::UpdateContext&) {
             if (std::string_view(lo) == "start") m_lobbyStartIn = 60;
         }
     }
-    // the card's look follows the room picked (data/lobby.rcss: site, garage, treehouse)
+    // One menu look for every room: the yellow Chaos Buddies one (data/lobby.rcss, data/menu.rcss class "site"). Kees
+    // 2026-12-09: "the yellow one of Chaos Buddies ... all the other styles, you can just remove it". The room picked
+    // still moves the lobby's 3D room (CbLobbyRoom, scripts/lobby_room.lua).
+    if (m_lobby->theme() != "site") {
+        m_lobby->setTheme("site");
+        if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->setTheme("site"); // the title and pause menu too
+    }
     if (const khy::Lobby::Option* room = m_lobby->lobby().option("room")) {
-        static const char* const kThemes[] = { "site", "garage", "treehouse" };
         const int r = std::clamp(room->value, 0, 2);
-        if (m_lobby->theme() != kThemes[r]) {
-            m_lobby->setTheme(kThemes[r]);
-            if (auto* shell = m_app->getModule<khy::GameShellModule>()) shell->setTheme(kThemes[r]); // the title and pause menu too
+        if (r != m_roomShown) {
+            m_roomShown = r;
             if (m_lobby->isOpen())
                 if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyRoom", room->choices[static_cast<size_t>(r)]);
         }
@@ -211,7 +246,7 @@ void VersusModule::update(const khy::UpdateContext&) {
     updateViews();
 }
 
-// G153 (Kees 2026-11-29 03:33, "each room brings its own"): the rooms' faces and data/lobby.rcss, the card's look per room.
+// G153: the lobby's face and data/lobby.rcss. One look since Kees 2026-12-09 (the yellow one), whatever the room.
 bool VersusModule::inLobbyView() const { return m_lobby->isOpen() || m_walkingOut > 0; }
 
 void VersusModule::loadLobbyLook() {
@@ -219,8 +254,7 @@ void VersusModule::loadLobbyLook() {
     auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!ui || !scripts) return;
     const std::filesystem::path game = scripts->gameFolder();
-    for (const char* f : { "BlackOpsOne-Regular.ttf", "PermanentMarker-Regular.ttf", "PatrickHand-Regular.ttf", "LilitaOne-Regular.ttf", "Fredoka.ttf" })
-        ui->loadFont((game / "fonts" / f).string());
+    ui->loadFont((game / "fonts" / "BlackOpsOne-Regular.ttf").string()); // (the yellow look's one face; Kees 2026-12-09)
     std::string rcss;
     if (khy::datafile::readText(game / "data" / "lobby.rcss", rcss)) m_lobby->setStyle(std::move(rcss));
     else khy::log::get(name())->warn("lobby: no data/lobby.rcss, the lobby keeps the engine's look");
@@ -231,7 +265,9 @@ void VersusModule::loadLobbyLook() {
 }
 
 // Player 1's and 2's colours when never picked (Lobby starts seat s on choice s of every field): the team colour on grey.
-// Done when the lobby is made, before the scripts read the colours: done only when it opened (the first frame), a
+// Only when no saved lobby was read, once: run again on every open, it took a picked red on red (seat 0) or blue on blue
+// (seat 1) for "never picked" and put the grey back (Kees 2026-12-09). Done when the lobby is made, before the scripts
+// read the colours: done only when it opened (the first frame), a
 // fresh install's first Quick game saw the colours change under it and built the whole field again (CB load time
 // 2026-12-07, PC n93: the field built twice).
 void VersusModule::defaultLooks() {
@@ -249,7 +285,6 @@ void VersusModule::openLobby() {
     if (!m_lobby) return;
     // player 2's default colours are blue on grey (seat 1), player 1's red on grey (seat 0)
     khy::Lobby& l = m_lobby->lobby();
-    defaultLooks();
     m_lobby->open();
     // the match HUD steps aside while the lobby card is up (hud.lua listens)
     if (auto* sm = m_app->getModule<khy::ScriptModule>()) {
@@ -430,8 +465,8 @@ void VersusModule::registerLua() {
     // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua
     vm.registerFunction("cblobby", "options", [this](lua_State* L) {
         khy::Lobby& l = m_lobby->lobby();
-        lua_createtable(L, 0, 8);
-        for (const char* id : { "room", "mode", "map", "rival", "crates", "win", "time", "foes" }) {
+        lua_createtable(L, 0, 9);
+        for (const char* id : { "room", "mode", "map", "teams", "rival", "crates", "win", "time", "foes" }) {
             if (const khy::Lobby::Option* o = l.option(id)) {
                 lua_pushinteger(L, o->value);
                 lua_setfield(L, -2, id);

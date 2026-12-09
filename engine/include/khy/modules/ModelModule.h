@@ -175,6 +175,9 @@ public:
     // and Godot's set_surface_override_material (https://docs.godotengine.org/en/stable/classes/class_meshinstance3d.html);
     // idea only.
     bool setMaterialColor(InstanceId instance, int material, std::optional<glm::vec3> color);
+    // This copy's own opacity for one material (1 solid .. 0 gone; material -1: every material), for glass and the like:
+    // those parts are blended after everything opaque (renderTranslucent), the rest of the copy is drawn as usual.
+    bool setMaterialAlpha(InstanceId instance, int material, float alpha);
     // This copy's own colour for a material (setMaterialColor), or nullopt when it draws the material's.
     std::optional<glm::vec3> materialColor(InstanceId instance, int material) const;
     // The model's material by name (ModelMaterial::name), or -1.
@@ -692,6 +695,8 @@ private:
         glm::mat4 prevTransform{1.0f}; // where it was last frame (frameStart), for motion vectors (ENG-F14)
         glm::vec3 tint{1.0f};
         std::vector<std::optional<glm::vec3>> materialColors; // setMaterialColor, per material; empty: the materials' own
+        std::vector<float> materialAlphas; // setMaterialAlpha, per material; empty: all solid
+        bool hasAlphaParts = false;        // some material under 1: that copy is drawn on its own, those parts blended
         float sway = 0.0f; // setSway
         bool visible = true;
         bool seeThrough = true; // setSeeThrough
@@ -765,6 +770,11 @@ private:
         uint64_t shadowBatched = ~0ull;   // drawn instanced in this shadow pass (m_shadowStamp)
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
+    // How opaque one material of this copy is drawn (setMaterialAlpha)
+    static float partAlphaOf(const Instance& inst, uint32_t material) {
+        return material < inst.materialAlphas.size() ? inst.materialAlphas[material] : 1.0f;
+    }
+    int m_partMode = 0; // drawInstanceParts: 0 every material, 1 only the solid ones, 2 only the blended ones (setMaterialAlpha)
     // The base colour this copy draws a material with: its own (setMaterialColor) or the material's.
     static glm::vec3 baseColorOf(const Instance& inst, uint32_t material, const GpuMaterial& mat) {
         return material < inst.materialColors.size() && inst.materialColors[material] ? *inst.materialColors[material] : mat.color;

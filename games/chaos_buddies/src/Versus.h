@@ -92,6 +92,7 @@ private:
     bool m_stacked = false;
     int m_forcedJoinIn = 0;
     bool m_tinted1 = false;
+    int m_roomShown = -1; // the lobby room last told to the scripts (CbLobbyRoom), Versus.cpp update
     bool m_tinted2 = false;
     int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked

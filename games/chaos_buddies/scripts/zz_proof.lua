@@ -9,6 +9,7 @@
 --                            snapping, and logs what the rival does every 5 s.
 --
 -- Loaded last (zz_) so the rival is there. Normal play never runs it.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 --   KHY_OPTION_PROOF=climb   you (player 1, your own camera) try the red base
 --                            the climbing way (Kees 2026-11-24, D45): first a
@@ -1261,7 +1262,7 @@ if mode == "vehicle" then
       local pad = red.pad.centre
       player.teleport(Vec(pad.x, 0, pad.z) + side * 4.5 - out * 6, out)
       player.view("third", 25, nil)
-      shared.cb.dropVehicle("red", "motorbike", pad)
+      shared.cb.dropVehicle("red", khy.option("vkey") or "motorbike", pad)
     elseif step == 1 then
       v = shared.cb.vehicles[1]
       if v then

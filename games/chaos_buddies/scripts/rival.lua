@@ -16,6 +16,7 @@
 -- script (nav.path + nav.move), not by crowd.*. Walls are nav obstacles that
 -- go when the wall part is gone.
 -- Numbers: the RIVAL table below (speeds, reach, how long things take).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 -- KHY_OPTION_RIVAL=0: no rival (proof runs, a quiet base to test in).
 if khy.option and khy.option("rival") == "0" then
@@ -157,11 +158,13 @@ play("Idle_Loop")
 -- can still be out of reach there (PC 2026-11-28: a crate the mesh doesn't come
 -- within reach of; it stood at the path's end from 20 s to 420 s).
 local path, corner, goal, pathAt, ended = nil, 2, nil, 0, false
+local pathLinks = nil -- nav.path's corner numbers where a jump link starts (it ends at the next corner)
 local function goTo(p)
   goal = p
   pathAt = khy.time()
   local why
-  path, why = nav.path(pos, p)
+  path, why, pathLinks = nav.path(pos, p)
+  if type(pathLinks) ~= "table" then pathLinks = nil end
   corner = 2
   ended = not path or #path < 2
   if DEBUG and not path then
@@ -217,6 +220,20 @@ local function walk(dt)
   -- the corner, the next leg then ran straight into the wall's end and it
   -- stuck at its house door (cloud check 2026-11-24). The body still sweeps
   -- round, as its yaw eases after the walk (below).
+  -- a jump link starts at the corner before this one: when it stands at that corner, it hops to the link's far end
+  if pathLinks and corner >= 2 then
+    for _, startAt in ipairs(pathLinks) do
+      if startAt == corner - 1 and path[corner - 1] then
+        local from = path[corner - 1]
+        if Vec(from.x - pos.x, 0, from.z - pos.z):length() < 0.6 then
+          print(string.format("rival: hops %s the ledge at %.1f %.1f (y %.1f to %.1f)", c.y > from.y and "up" or "down", from.x, from.z, from.y, c.y))
+          pos = Vec(c.x, c.y, c.z)
+          if corner < #path then corner = corner + 1 else ended = true end
+          return
+        end
+      end
+    end
+  end
   local last = corner >= #path
   -- (the last step is cut to the corner, so it lands on it; a few cm off it,
   -- the next leg ran into the gate jamb: 1 s stuck at its gate door)
@@ -735,19 +752,24 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
     -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules);
     -- the body takes it where the hand touched (how.at)
     hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)), how and how.at)
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", (how and how.at) or (pos + Vec(0, 1.2, 0)), from, who, push / 10) end -- (hit_feedback.lua)
   end
 end)
-hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push)
+hook.Add("CbMelee", "cb.rival", function(from, dir, reach, _, push, who)
   local off = pos + Vec(0, 1.1, 0) - from
   local flat = Vec(off.x, 0, off.z)
   if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
     hit(push + 3, from, true)
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", pos + Vec(0, 1.2, 0), from, who, 1) end
   end
 end)
-hook.Add("CbBlast", "cb.rival", function(at, radius, push, _, _, spare)
+hook.Add("CbBlast", "cb.rival", function(at, radius, push, _, who, spare)
   if spare == "rival" then return end -- its own hammer blow
   local d = (pos + Vec(0, 1, 0) - at):length()
-  if d < radius then hit(push * (1 - d / radius), at, true) end
+  if d < radius then
+    hit(push * (1 - d / radius), at, true)
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", pos + Vec(0, 1.2, 0), at, who, 1 - d / radius) end
+  end
 end)
 hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   -- the shot's ray ended at `at`; the rival is hit if it stood on the ray before that
@@ -761,6 +783,7 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   if (chest - closest):length() < 0.45 then
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
     hit(knock or 3, at - dir * 2, (knock or 0) >= 8)
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8) end
   end
 end)
 
@@ -951,6 +974,10 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     -- screen faster than the physics (Kees 2026-12-06 n89: the blue rival's "after image", teleporting)
     local d = (SMOOTH and character.drawPosition) and character.drawPosition(capsule) or c
     drawAt = Vec(d.x, pos.y, d.z)
+    -- while the body keeps up with the walk (within 0.2 m: nothing in the way), draw the walk itself: it moves every frame
+    -- by speed * dt, where the body (physics at 60 a second) varied 45 % a step on a 144 Hz screen (Kees 2026-12-09:
+    -- "the rival jitters in position, frame by frame")
+    if Vec(c.x - pos.x, 0, c.z - pos.z):length() < 0.2 then drawAt = Vec(pos.x, pos.y, pos.z) end
     solidAt = c
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end

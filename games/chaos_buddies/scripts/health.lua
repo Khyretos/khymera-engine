@@ -8,6 +8,7 @@
 -- The barbed wire hurts (wire.lua), and so do slaps and blasts (slap.lua,
 -- design/05 numbers; explosives hurt everyone in reach, the blaster too, D48). Flying wall
 -- stones knock you out without taking health (knockout.lua).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local match = assert(shared.cb.file("match"))
 local FULL = match.health or 100
@@ -31,5 +32,15 @@ shared.cb.hurt = function(who, amount, why)
   health[who] = FULL
   if shared.cb.protect then shared.cb.protect(who) end
 end
+
+-- health back (a crate's health drop, crates.lua): up to full; returns what was given
+shared.cb.heal = function(who, amount)
+  if not health[who] or amount <= 0 then return 0 end
+  local before = health[who]
+  health[who] = math.min(FULL, health[who] + amount)
+  hook.Run("CbHealed", who, health[who] - before, health[who])
+  return health[who] - before
+end
+shared.cb.healthFull = function() return FULL end
 
 print(string.format("health: %d each; at 0 you start again at your base", FULL))

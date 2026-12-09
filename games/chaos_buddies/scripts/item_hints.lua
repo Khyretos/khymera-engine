@@ -2,9 +2,10 @@
 -- "there are no keys to use the C4, why is it so unintuitive"). Player 1. The {action} names become the
 -- device's own prompts (input.promptText: keys on a PC, pad buttons, the touch buttons or gestures on a phone;
 -- phone 7 Dec: the PC words "Left mouse / Q" ran off a portrait screen over the buttons).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local HOW = {
-  sledgehammer  = "{fire} swing   {aim} overhead smash",
+  sledgehammer  = "{fire} swing   hold {fire} charge a slam (let go in the white: 2.5x)",
   pistol        = "hold {aim} aim   {fire} shoot",
   smg           = "hold {aim} aim   hold {fire} shoot",
   shotgun       = "hold {aim} aim   {fire} shoot",
@@ -15,7 +16,8 @@ local HOW = {
   morning_star  = "hold {fire} whirl, let go to strike",
   drone         = "{fire} launch the crate drone",
 }
-local ALWAYS = "{cb_swap} swap (weapon or tool)   {cb_stow} put away"
+local ALWAYS = "{cb_swap} swap (weapon or tool)   {cb_stow} put away   {cb_drop} drop"
+local ALWAYS_PAD = "{cb_item_prev} {cb_item_next} fist, tool, weapon   {cb_drop} drop" -- (pad: LB / RB step through them, Y drops, Kees 2026-12-09)
 
 local doc = ui.open([[
 <rml><head><style>
@@ -49,13 +51,14 @@ hook.Add("Think", "cb.item_hints", function()
   local want = h and not h.stowed and not cb.over and not cb.inSetup and HOW[h.key] ~= nil
   if want then
     local label = (cb.data and cb.data.items and cb.data.items[h.key] and cb.data.items[h.key].label) or h.key
-    local count = h.left and string.format(" x%d", h.left) or ""
+    local mag = cb.magOf and cb.magOf(h)
+    local count = h.left and (mag and string.format(" %d/%d", h.left, mag) or string.format(" x%d", h.left)) or ""
     local text = label .. count .. "|" .. HOW[h.key] .. "|" .. style
     if text ~= lastText then
       lastText = text
       ui.text(doc, "name", label .. count .. ":")
       ui.rml(doc, "keys", prompts(HOW[h.key]))
-      ui.rml(doc, "more", prompts(ALWAYS))
+      ui.rml(doc, "more", prompts(style == "keyboard" and ALWAYS or style == "touch" and "" or ALWAYS_PAD))
     end
   end
   if want ~= shown then

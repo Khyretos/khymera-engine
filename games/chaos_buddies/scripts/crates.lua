@@ -32,6 +32,7 @@
 -- Online, the host's crates are the real ones (shared.cb.hostDecides on a joiner): a joiner drops,
 -- moves, stacks and breaks none itself. It shows the host's list (crateNet.follow), picks up and
 -- lets go at once on its own screen and tells the host (hooks CbCrateTake, CbCrateLetGo).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local data = assert(shared.cb.file("crates"))
 local match = assert(shared.cb.file("match"))
@@ -76,6 +77,34 @@ shared.cb.crateSize = function() return SIZE, HEIGHT end
 local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
 -- no bigger than a canopy over a crate (Kees 2026-11-26 17:01: some pack models import far too big; _fit.lua)
 local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(4, 3.5, 4), "parachute model") or 1
+
+-- Parachutes sway (Kees 2026-12-09: "the parachute could use a little bit of swaying and like a little bit of wind ...
+-- swaying around as an actual parachute"): the canopy leans with the wind and swings about it, its middle drifting a
+-- little round the load; the load itself keeps its line down (where it lands is the same on every PC). Every chute in
+-- the game uses it: crate drops, bought items, vehicles. Inspector > Game settings > Parachutes.
+local SW = tune.table("chutes", {
+  WIND_X = 0.8, WIND_Z = 0.3, -- m/s: the wind the canopies lean into
+  LEAN_DEG = 5,               -- degrees of lean per m/s of wind
+  SWAY_DEG = 11,              -- degrees it swings about that
+  SWAY_HZ = 0.32,             -- swings a second
+  DRIFT_M = 0.35,             -- m its middle wanders round the load
+}, "Parachutes")
+shared.cb.swayChute = function(inst, top, seed, scale, yaw)
+  if not inst then return end
+  local t = khy.time()
+  seed = seed or 0
+  local a = math.sin(t * SW.SWAY_HZ * 2 * math.pi + seed)
+  local b = math.sin(t * SW.SWAY_HZ * 1.37 * 2 * math.pi + seed * 1.7)
+  local wx, wz = SW.WIND_X, SW.WIND_Z
+  local tx = math.rad(wx * SW.LEAN_DEG + a * SW.SWAY_DEG)
+  local tz = math.rad(wz * SW.LEAN_DEG + b * SW.SWAY_DEG * 0.6)
+  local up = Vec(math.sin(tx), 1, math.sin(tz)):normalized()
+  -- the chute's foot stays on the load and only its top swings (it hung to the side of the box with a drift on its foot)
+  local pos = top
+  local r = math.rad(yaw or 0)
+  if models.aim then models.aim(inst, pos, Vec(math.sin(r), 0, math.cos(r)), up, scale or 1)
+  else models.move(inst, pos, yaw or 0, scale or 1) end
+end
 
 local crates = {}
 local dress -- a crate's tier light (below)
@@ -130,7 +159,7 @@ local function place(c)
     models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
   if c.light then light.move(c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
-  if c.chute then models.move(c.chute, c.pos + Vec(0, HALF, 0), c.yaw, CHUTE_SCALE) end
+  if c.chute then shared.cb.swayChute(c.chute, c.pos + Vec(0, HALF, 0), c.id or 0, CHUTE_SCALE, c.yaw) end
 end
 
 -- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
@@ -140,7 +169,7 @@ local function showAt(c, centre, yaw)
   models.visible(c.inst, true)
   if models.seeThrough then models.seeThrough(c.inst, false) end -- in the arms: never faded by the camera
   models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
-  if c.light then light.move(c.light, centre + Vec(0, HALF + 0.3, 0)) end
+  if c.light then pcall(light.move, c.light, centre + Vec(0, HALF + 0.3, 0)) end -- (the rival calls this from its own script: the light is not its)
 end
 shared.cb.showCarried = showAt
 
@@ -317,8 +346,21 @@ local LAYER = 4
 local PAD_MAX = math.max(1, math.floor(data.pad_max or 12))
 local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 2026-12-06 editor-first)
   HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
-  THROW_HOLD = 0.35,
+  THROW_HOLD = 0.35, -- s E (interact) is held before a let go is a throw
+  THROW_CHARGE_S = 0.8, -- s use (left mouse / RT) is held past the tap for a full-strength throw
+  THROW_MIN = 4, THROW_MAX = 9, -- m/s forward, the throw at no charge and at full
+  THROW_UP_MIN = 2.5, THROW_UP_MAX = 4, -- m/s up
   PENDING = 1.5, -- s a joiner waits for the host to agree to its pick-up or throw
+  SUPPLY_S = 2.5, -- s a bought item's supply box takes to come down in front of the pad (Kees: "within 3 seconds")
+  SUPPLY_M = 9,   -- m it starts above the ground
+  -- A crate broken off a pad (Kees 2026-12-09: "the crates ... should be able to drop life and ammo when you break them
+  -- without being on a pad ... random ... the higher tier crates ... a higher value"): half the time health, half ammo
+  LOOSE_HP = 2, -- a loose crate's strength (a tap slap 2, a charged one 8, a hammer 15, a handgun shot 12)
+  HEALTH_CHANCE = 0.5, -- the rest is ammo
+  HEAL_REGULAR = 20, HEAL_RARE = 35, HEAL_EPIC = 50, HEAL_LEGENDARY = 100,
+  AMMO_REGULAR = 0.5, AMMO_RARE = 0.75, AMMO_EPIC = 1.0, AMMO_LEGENDARY = 1.0, -- share of a magazine (epic and up: every gun)
+  LOOT_REACH = 1.2, -- m: walk this near to take it
+  LOOT_S = 30, -- s it lies there before it goes
 }, "Crates")
 local stacks = {} -- team -> list of crate records in slot order
 for team in pairs(bases) do stacks[team] = {} end
@@ -506,6 +548,55 @@ local function showGhost(person, on)
   models.opacity(g, 0.45)
 end
 
+
+-- The throw's arc (Kees 2026-12-09: a continuous line that GROWS while E is held: from a short throw at THROW_HOLD up to
+-- the full throw at THROW_FULL seconds). The flight is simulated with step()'s own rules (gravity, a wall turns it back,
+-- the ground stops it) and handed to throw_arc.lua, which draws it as one connected line. No green marker while carrying.
+local THROW_FULL = 2.0 -- s of holding for the longest throw
+local function throwScale(held)
+  local k = math.max(0, math.min(1, (held - K.THROW_HOLD) / math.max(0.1, THROW_FULL - K.THROW_HOLD)))
+  return 0.35 + 0.65 * k
+end
+-- held: seconds E has been held (nil with k); k: the use button's charge 0..1 (left mouse / RT, THROW_MIN..THROW_MAX)
+local function throwVelocity(person, held, k)
+  if k then
+    return person.facing() * (K.THROW_MIN + (K.THROW_MAX - K.THROW_MIN) * k) + Vec(0, K.THROW_UP_MIN + (K.THROW_UP_MAX - K.THROW_UP_MIN) * k, 0)
+  end
+  local f = throwScale(held)
+  return person.facing() * (7 * f) + Vec(0, 3.5 * f, 0)
+end
+local function arcPoints(person, held, k)
+  local from = person.carry() or (person.pos() + person.facing() * (SIZE * 0.5 + 0.12) + Vec(0, 1.15, 0))
+  local vel = throwVelocity(person, held, k)
+  local pts, last, hit = { from }, from, nil
+  for _ = 1, 240 do
+    vel = vel + Vec(0, -GRAVITY / 60, 0)
+    local flat = Vec(vel.x, 0, vel.z)
+    local d = flat:length() / 60
+    if d > 1e-4 then
+      local w = physics.raycast(last, flat:normalized(), d + SIZE * 0.5)
+      if w then hit = "wall"; pts[#pts + 1] = w.pos; break end
+    end
+    local to = last + vel / 60
+    if vel.y <= 0 then
+      local g = physics.raycast(last, Vec(0, -1, 0), math.abs(vel.y / 60) + HALF + 0.02)
+      if g then pts[#pts + 1] = Vec(to.x, g.pos.y + HALF, to.z); hit = "ground"; break end
+    end
+    last = to
+    pts[#pts + 1] = to
+  end
+  return pts, hit
+end
+local function showArc(person, held, k)
+  if not shared.cb.throwArc then return end
+  if not held and not k then
+    if person.n == 1 then shared.cb.throwArc.set(nil) end
+    return
+  end
+  local pts, hit = arcPoints(person, held, k)
+  shared.cb.throwArc.set(pts, hit)
+end
+
 local function letGo(person, velocity)
   local st = stateOf(person)
   local c = st.c
@@ -517,6 +608,7 @@ local function letGo(person, velocity)
   person.speed(speeds[1])
   st.c, st.held = nil, false
   showGhost(person, false)
+  showArc(person, nil)
   if snapAt and snapOk then
     shared.cb.release(c, snapAt, 0, nil) -- square on its cell; it settles on what is under it
   else
@@ -527,6 +619,7 @@ local function letGo(person, velocity)
   if shared.cb.stow then shared.cb.stow(person.id, false) end -- the item comes back out
 end
 
+shared.cb.carriedCrate = function(pid) local st = carry[pid]; return st and st.c or nil end -- (vehicles.lua: into a bed)
 shared.cb.carriedBy = function(pid)
   local st = carry[pid]
   return st and st.c ~= nil
@@ -559,6 +652,8 @@ local function nearestCrate(person)
   end
   return best
 end
+
+shared.cb.nearestCrate = nearestCrate -- (items_cart.lua loads the cart with it)
 
 -- Player 1's E also presses world buttons (the computer, an item on the
 -- pad): next to one, E is the button's. Player 2's spots are in items.lua.
@@ -668,10 +763,12 @@ hook.Add("Think", "cb.crates.carry", function()
   shared.cb.each(function(person)
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
+    if shared.cb.inVehicle and shared.cb.inVehicle(person.id) then return end -- driving (vehicles.lua)
     if shared.cb.inShop and shared.cb.inShop(person.id) and not st.c then return end -- the shop has Y / E (items.lua)
     local atDoor = st.c and shared.cb.door and shared.cb.door.inReach and shared.cb.door.inReach(person)
     local plank = shared.cb.plankHeld and shared.cb.plankHeld(person.id) -- planks.lua has E while a plank is carried
-    if person.pressed("interact") and not atDoor and not plank then -- at your door this press is the door's: the crate stays in your arms
+    local cart = shared.cb.cartHeld and shared.cb.cartHeld(person.id) -- next to a cart, interact is the cart's (items_cart.lua)
+    if person.pressed("interact") and not atDoor and not plank and not cart then -- at your door this press is the door's: the crate stays in your arms
       st.held, st.start = true, khy.time()
       if not st.c and not nearButton(person) then
         local c = nearestCrate(person)
@@ -679,10 +776,27 @@ hook.Add("Think", "cb.crates.carry", function()
       end
     end
     if st.held and st.c and not person.held("interact") then
-      local throw = khy.time() - st.start >= K.THROW_HOLD
-      letGo(person, throw and (person.facing() * 7 + Vec(0, 3.5, 0)) or nil)
+      local heldFor = khy.time() - st.start
+      local throw = heldFor >= K.THROW_HOLD
+      letGo(person, throw and throwVelocity(person, heldFor) or nil)
     end
-    showGhost(person, st.c ~= nil and buildSnap())
+    showGhost(person, false) -- no green marker while carrying (Kees 2026-12-09)
+    -- Use (left mouse / pad RT, Kees 2026-12-09 "the right trigger ... throw the crate"): a tap puts it down in front of
+    -- you, held past the tap (shared.cb.tapS) the arc shows and grows with the charge, let go throws it that hard.
+    if st.c and not st.held and person.pressed("fire") then st.useAt = khy.time() end
+    local useK = nil
+    if st.c and st.useAt then
+      local t = khy.time() - st.useAt
+      local tap = shared.cb.tapS and shared.cb.tapS() or 0.1
+      useK = t >= tap and math.min(1, (t - tap) / K.THROW_CHARGE_S) or nil
+      if not person.held("fire") then
+        st.useAt = nil
+        letGo(person, useK and throwVelocity(person, nil, useK) or nil)
+        useK = nil
+      end
+    elseif not st.c then st.useAt = nil end
+    if useK then showArc(person, nil, useK)
+    else showArc(person, st.c ~= nil and st.held and khy.time() - st.start >= K.THROW_HOLD and (khy.time() - st.start) or nil) end
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()
@@ -696,8 +810,48 @@ shared.cb.each(function(person) person.speed(speeds[1]); if person.carry() then 
 -- ---------------------------------------------------------------- orders
 local builds = {} -- team -> {left, done}
 shared.cb.building = function(team) return builds[team] ~= nil end
-shared.cb.startBuild = function(team, n, done)
-  if builds[team] then return false end
+-- An order (Kees 2026-12-09: "instead of the crate being yellow and you needing to break it, just make it drop within 3
+-- seconds, like in a parachute, the item that you choose right in front of the build pad"): the price goes off the pad
+-- at once (crates from the top, a puff where each was) and a supply box comes down by parachute in front of the pad
+-- (pad.stand) in SUPPLY_S; where it lands, done(at) gives the item (items.lua deliver: the pickup, the vehicle's own
+-- drop, the helper).
+local supplies = {} -- {pos, ground, speed, inst, chute, done, seed}
+local function dropSupply(team, done)
+  local base = bases[team]
+  local spot = base.pad.stand or base.pad.centre
+  local hit = physics.raycast(Vec(spot.x, spot.y + 30, spot.z), Vec(0, -1, 0), 80)
+  local ground = hit and hit.pos.y or spot.y
+  local s = { pos = Vec(spot.x, ground + K.SUPPLY_M, spot.z), ground = ground, speed = K.SUPPLY_M / math.max(0.5, K.SUPPLY_S),
+    done = done, seed = math.random() * 6 }
+  local m = crateModel or ghostModel
+  if m then
+    s.inst = models.spawn(m, { pos = s.pos, group = "crates/supply" })
+    models.tint(s.inst, Vec(1.6, 1.25, 0.35))
+  end
+  if parachute then s.chute = models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  supplies[#supplies + 1] = s
+end
+hook.Add("Tick", "cb.crates.supply", function(dt)
+  for i = #supplies, 1, -1 do
+    local s = supplies[i]
+    s.pos = s.pos - Vec(0, s.speed * dt, 0)
+    if s.pos.y - HALF <= s.ground then
+      table.remove(supplies, i)
+      if s.inst then models.remove(s.inst) end
+      if s.chute then models.remove(s.chute) end
+      local at = Vec(s.pos.x, s.ground, s.pos.z)
+      if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.8 }) end
+      shared.cb.sfx("wall_knock", at, 0.7, "Wood")
+      s.done(at)
+    else
+      if s.inst then models.move(s.inst, s.pos - Vec(0, HALF - LIFT, 0), 0, SCALE) end
+      shared.cb.swayChute(s.chute, s.pos + Vec(0, HALF, 0), s.seed, CHUTE_SCALE, 0)
+    end
+  end
+end)
+
+-- direct: the item has its own parachute (a vehicle, a helper): done(pad.stand) at once, no supply box
+shared.cb.startBuild = function(team, n, done, direct)
   local list = stacks[team]
   -- n is the price: crates from the top until what they are worth covers it (a rare pays 2, ...)
   local free, paid = {}, 0
@@ -706,11 +860,13 @@ shared.cb.startBuild = function(team, n, done)
     if paid >= n then break end
   end
   if paid < n then return false end
-  builds[team] = { left = #free, done = done }
   for _, c in ipairs(free) do
-    c.build, c.hp, c.dirty = team, K.HP, true -- yellow
-    if c.light then light.remove(c.light); c.light = nil end
+    local at = c.pos
+    unstack(c)
+    remove(c)
+    if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.5 }) end
   end
+  if direct then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done) end
   -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
   local change = paid - n
   for _ = 1, change do
@@ -753,22 +909,92 @@ end
 
 -- A hit on build crates: from `from` along `dir` (flat) within `reach` for
 -- a slap or a swing; dir nil for a shot or a blast (all within reach).
-local function hitCrates(from, dir, reach, damage)
-  for _, c in ipairs(all(function(c) return c.build ~= nil end)) do
+-- ---------------------------------------------------------------- loot from a loose crate
+local loot = {} -- {kind = "health" | "ammo", amount, all, pos, inst, until}
+-- floating pickups like the item ones (Kees 2026-12-09): a heart for health, bullets for ammo (Synty Prototype icons)
+local LOOT_LOOK = { health = { model = "POLYGON_Prototype/SM_Icon_Heart_01", scale = 0.9, glow = Vec(0.9, 0.1, 0.1), colour = Vec(0.9, 0.1, 0.14), lift = 0.6 },
+                    ammo = { model = "POLYGON_Prototype/SM_Icon_Ammo_01", scale = 0.9, glow = Vec(0.8, 0.6, 0.1), colour = Vec(0.95, 0.78, 0.2), lift = 0.6 } }
+local function dropLoot(c)
+  local tier = c.tier or "regular"
+  local up = tier:sub(1, 1):upper() .. tier:sub(2):lower()
+  local l = { pos = c.pos, untilAt = khy.time() + K.LOOT_S }
+  if math.random() < K.HEALTH_CHANCE then
+    l.kind, l.amount = "health", K["HEAL_" .. tier:upper()] or K.HEAL_REGULAR
+  else
+    l.kind, l.amount = "ammo", K["AMMO_" .. tier:upper()] or K.AMMO_REGULAR
+    l.all = tier == "epic" or tier == "legendary"
+  end
+  local look = LOOT_LOOK[l.kind]
+  local lm = models.load(look.model)
+  l.look = look
+  if lm then
+    l.inst = models.spawn(lm, { pos = c.pos + Vec(0, look.lift, 0), group = "crates/loot" })
+    models.move(l.inst, c.pos + Vec(0, look.lift, 0), 0, Vec(look.scale, look.scale, look.scale))
+    pcall(models.color, l.inst, nil, look.colour)
+    pcall(models.glow, l.inst, "", look.glow)
+  end
+  loot[#loot + 1] = l
+  print(string.format("crates: a loose %s crate broke: %s %s", up, l.kind, tostring(l.amount)))
+end
+local function takeLoot(l, i, person)
+  local ok
+  if l.kind == "health" then ok = shared.cb.heal and (shared.cb.health(person.id) < (shared.cb.healthFull and shared.cb.healthFull() or 100))
+    and shared.cb.heal(person.id, l.amount) > 0
+  else ok = shared.cb.addAmmo and shared.cb.addAmmo(person.id, l.amount, l.all) end
+  if not ok then return end -- (full health, or no gun short of rounds: it stays for someone else)
+  if l.inst then models.remove(l.inst) end
+  table.remove(loot, i)
+  shared.cb.sfx("hit_confirm", l.pos, 1)
+  if shared.cb.feed and person.id == "p1" then
+    shared.cb.feed(l.kind == "health" and string.format("+%d health", l.amount) or "Ammo")
+  end
+end
+hook.Add("Think", "cb.crates.loot", function()
+  local now = khy.time()
+  for i = #loot, 1, -1 do
+    local l = loot[i]
+    if now > l.untilAt then
+      if l.inst then models.remove(l.inst) end
+      table.remove(loot, i)
+    else
+      if l.inst then local sc = l.look.scale; models.move(l.inst, l.pos + Vec(0, l.look.lift + 0.1 * math.sin(now * 3), 0), (now * 90) % 360, Vec(sc, sc, sc)) end
+      shared.cb.each(function(person)
+        if loot[i] == l and person.playing() and (person.pos() + Vec(0, 0.5, 0) - l.pos):length() < K.LOOT_REACH then takeLoot(l, i, person) end
+      end)
+    end
+  end
+end)
+
+-- a loose crate (on the ground, off every pad: state "rest") breaks into its loot
+local function breakLoose(c)
+  if following() then return splinters(c.pos) end -- the host breaks it
+  local at = c.pos
+  remove(c)
+  splinters(at)
+  dropLoot(c)
+end
+
+-- loose: true for a slap, a swing or a shot (they break loose crates too); a blast only throws them
+local function hitCrates(from, dir, reach, damage, loose)
+  for _, c in ipairs(all(function(c) return c.build ~= nil or (loose and c.state == "rest") end)) do
     local off = c.pos - from
     local flat = Vec(off.x, 0, off.z)
     local inFront = not dir or (flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3)
     if off:length() < reach + SIZE * 0.6 and inFront then
-      c.hp = c.hp - damage
-      if c.hp <= 0 then breakCrate(c) else splinters(from + off * 0.6) end
+      c.hp = (c.hp or K.LOOSE_HP) - damage
+      if c.hp <= 0 then
+        if c.build then breakCrate(c) else breakLoose(c) end
+      else splinters(from + off * 0.6) end
     end
   end
 end
 shared.cb.hitCrates = hitCrates
+-- will this much damage break the loose crate (slap.lua: it must not push one that is about to break, a pushed crate is no longer at rest)
+shared.cb.wouldBreak = function(c, damage) return ((c.hp or K.LOOSE_HP) - (damage or 0)) <= 0 end
 
-hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage) end)
-hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage) end)
-hook.Add("CbShot", "cb.crates.hit", function(at, _, damage) hitCrates(at, nil, 0.1, damage) end)
+hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage, true) end)
+hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage, true) end)
+hook.Add("CbShot", "cb.crates.hit", function(at, _, damage) hitCrates(at, nil, 0.1, damage, true) end)
 hook.Add("CbBlast", "cb.crates.hit", function(at, radius, push, damage)
   hitCrates(at, nil, radius * 0.6, (damage or 0) + 100)
   -- every other crate in reach flies (stacked ones off their stack)

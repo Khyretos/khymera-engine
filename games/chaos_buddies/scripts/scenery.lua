@@ -6,6 +6,7 @@
 -- The brick pavement is centre.lua's; the base grounds, roads, parking and props are bases_dressing.lua's;
 -- what moves is life.lua's. Terrain pictures must sit next to the scripts (an engine rule), so the
 -- terrain keeps its own drawn patterns and the paved ground is made of textured tiles (models/ground_*.obj).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local GROUND = -0.01                 -- the meadow, just under the field's top (0)
 local FLOOR = -1.0                   -- the terrain's lowest point

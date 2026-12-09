@@ -2,7 +2,7 @@
 -- planks.lua: building with planks (Kees 2026-12-06, the Sandbox decision: "Stack crates and planks").
 --
 -- A pile of planks lies outside each base's gate and fills up again. E (pad Y) picks one up (when no crate is in
--- reach); carrying it, a see-through board shows where it goes and G (pad LB) turns it between
+-- reach); carrying it, a see-through board shows where it goes and G (pad LB or RB) turns it between
 --   wall   standing on its long edge, across the way you face (stack them for a higher wall)
 --   ramp   tilted up away from you, its low end on the ground in front of you (walk up onto crates)
 --   floor  lying flat (a bridge or a roof over crates)
@@ -12,6 +12,7 @@
 --
 -- For the other scripts, in shared.cb: plankHeld(pid) -> true while that person carries a plank (crates.lua and
 -- items.lua leave E and G alone then); planks -> the placed and lying planks (proofs).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
@@ -21,7 +22,7 @@ local function T(key, def, lo, hi, label, tip) return tune.number("planks." .. k
 local function LEN() return T("length", 2.0, 0.6, 4, "Plank length (m)", "How long a plank is.") end
 local function WID() return T("width", 0.5, 0.2, 1.2, "Plank width (m)", "How wide a plank is (a wall plank's height).") end
 local THICK = 0.08
-local function PILE() return math.floor(T("pile", 4, 0, 12, "Planks in a pile", "How many planks lie at each base's gate.")) end
+local function PILE() return math.floor(T("pile", 0, 0, 12, "Planks in a pile", "How many planks lie at each base's gate (0 since 2026-12-09: Kees saw loose boards in front of the base and did not want them; raise it to bring the pile back).")) end
 local function REFILL() return T("refill", 15, 2, 120, "Pile refill (s)", "How long until a taken plank lies in the pile again.") end
 local function REACH() return T("reach", 1.2, 0.5, 3, "Put-down distance (m)", "How far in front of you a plank goes.") end
 local function MAXUP() return T("maxHigh", 1.8, 0.5, 4, "Highest put-down (m)", "How high over your feet a plank's bottom can go.") end
@@ -216,7 +217,7 @@ hook.Add("Think", "cb.planks", function()
       end
       return
     end
-    if person.pressed("cb_stow") then
+    if person.pressed("cb_stow") or person.pressed("cb_item_next") or person.pressed("cb_item_prev") then
       local i = 1
       for k, m in ipairs(MODES) do if m == h.mode then i = k end end
       h.mode = MODES[i % #MODES + 1]

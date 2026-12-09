@@ -12,17 +12,23 @@
 --   * warehouse props: tall racks along the outer front wall, shelves, pallets, boxes, barrels,
 --     planks, a generator; inside on both floors and in the yard
 -- Things on the upper floor fall when the floor under them is blown away (checked twice a second).
--- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+-- Laid out in the arena's red base; every other base is that one moved and turned (shared.cb.baseAt).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
 local FLOOR2 = 4.2 -- the upper floor's top (the level's "red house roof upper floor")
-local GROUP = { red = "Red base", blue = "Blue base" }
+local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 local M = audio and audio.materials() or {}
 local STEEL_SOUND = M.Steel or M.Metal or 0
 local STEEL, YELLOW = Vec(0.34, 0.37, 0.4), Vec(0.95, 0.75, 0.12)
 
-local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
-local function turn(team, yaw) return team == "red" and yaw or yaw + 180 end
+-- a spot given in the arena's red base, in `team`'s base of whatever map (arena.lua shared.cb.baseAt: every base is that
+-- one moved and turned; the Ring's four, Map 1's, the arena's blue turned half round)
+local function at(team, x, z) return shared.cb.baseAt(team, x, z) end
+local function turn(team, yaw) return shared.cb.baseTurn(team, yaw or 0) end
+-- every base the map has (arena.lua: the Ring has four)
+local TEAMS = {}
+for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[id] then TEAMS[#TEAMS + 1] = id end end
 
 local cache = {}
 local function load(name)
@@ -58,11 +64,12 @@ end
 -- A plain steel block (red's coordinates; a half turn keeps its size).
 local function block(team, x, y, z, size, color, up)
   local X, Z = at(team, x, z)
+  size = shared.cb.baseSize(team, size)
   local body = physics.box { pos = Vec(X, y, Z), size = size, color = color, static = true, material = STEEL_SOUND }
   if up then upstairs[#upstairs + 1] = { body = body, size = size, x = X, z = Z, color = color } end
 end
 
-for _, team in ipairs({ "red", "blue" }) do
+for _, team in ipairs(TEAMS) do
   -- the stairs: 16 steps of 26 cm up to the landing, each with a yellow nosing on its front edge
   local STEPS, RUN, LANE_Z = 16, 5.6, -9.35
   local rise, tread = FLOOR2 / STEPS, RUN / STEPS

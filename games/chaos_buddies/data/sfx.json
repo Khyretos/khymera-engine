@@ -1,6 +1,13 @@
 {
   "// what": "Chaos Buddies' own punchy hit sounds (Kees 2026-12-05: 'not pinging and annoying sounds, but like kind of punchy sounds'). Each kind is layers played together: sound (a sound-library event, tools/sounds/sound_rules.json cb.*, so the PC's library and an installed game's cooked copy both have it), volume, pitch (a random pick between the two), delay in seconds. Picked by measurement from the library: low spectral centre, short decay, noisy not tonal (wood_small_hollow / bamboo_drop measure 4.3-4.6 kHz, the ping; these 0.2-2.6 kHz). scripts/_sfx.lua plays them; without the files the old engine impact plays.",
   "kinds": {
+    "body_hit": [
+      { "sound": "event:cb.punch.heavy", "volume": 1.0, "pitch": [0.85, 1.0] },
+      { "sound": "event:cb.cloth.thud", "volume": 0.9, "pitch": [0.9, 1.05] }
+    ],
+    "hit_confirm": [
+      { "sound": "event:cb.punch.clean", "volume": 0.45, "pitch": [1.6, 1.75] }
+    ],
     "wall_hit": [
       { "sound": "event:cb.punch.heavy", "volume": 0.9, "pitch": [0.7, 0.8] },
       { "sound": "event:cb.knock.soft", "volume": 0.8, "pitch": [0.75, 0.9] }

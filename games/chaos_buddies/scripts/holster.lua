@@ -6,10 +6,13 @@
 -- Player 1's two-handed tool (the sledgehammer) put away goes on the back by the engine
 -- (player.stow, TASKS 1.21); this file shows all the rest, for both players.
 --
--- The players' bones can't be read from Lua, so a holstered item follows the body's feet
--- and the way it faces at standing hip and back height (the mannequin's, as in
--- hurtboxes.lua), flush against the skin. It does not sway with the walk's hips; it hides
--- while you are knocked out or sliding.
+-- A long or bulky item on the back rides the body's chest (Kees 2026-12-09: "the bazooka is static, even though you're
+-- moving, and it should be like bolted to your back ... actually moving with the back, aligned with the back"): its frame
+-- is read each frame from the body's bones (models.bonePosition: spine_01, spine_03, neck_01 and the clavicles), so it
+-- leans, twists and bobs with the run as the sledgehammer does. Without a body (no bones read) it falls back to the feet
+-- and facing at standing back height. A hip item follows the feet and facing (the mannequin's hip height, as in
+-- hurtboxes.lua), flush against the skin. Everything hides while you are knocked out or sliding.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
@@ -22,6 +25,29 @@ local PLACE = {
 -- The spots on the mannequin, from its feet: x to its left, y up, z forward (hurtboxes.lua).
 local HIP = { weapon = { x = -0.175, y = 0.96, z = 0.0 }, tool = { x = 0.19, y = 0.96, z = 0.0 } } -- right / left hip
 local BACK_Z = -0.17 -- the back's skin (the chest capsule's back)
+-- On the bones (Inspector > Game settings > Holster): from spine_03, the back's skin behind it and how far down the
+-- item's middle sits; the slant across the back (right hip up to left shoulder).
+local H = tune.table("holster", {
+  BACK_SKIN = 0.13, -- m behind spine_03 to the skin of the back
+  BACK_DOWN = 0.12, -- m below spine_03 the item's middle sits
+  SLANT = 0.55,     -- how far the item leans toward the left shoulder (0 straight up)
+}, "Holster")
+-- The back's frame from the body's bones: the chest point, up the spine, to the body's left, forward; nil without bones.
+local function backFrame(person)
+  local inst = person.body and person.body()
+  if not (inst and models.bonePosition) then return nil end
+  local function bp(n) local ok, v = pcall(models.bonePosition, inst, n); return ok and v or nil end
+  local chest, low, neck, cl, cr = bp("spine_03"), bp("spine_01"), bp("neck_01"), bp("clavicle_l"), bp("clavicle_r")
+  if not (chest and low and neck and cl and cr) then return nil end
+  local up = neck - low
+  if up:length() < 0.05 then return nil end
+  up = up:normalized()
+  local left = cl - cr
+  left = left - up * left:dot(up)
+  if left:length() < 0.02 then return nil end
+  left = left:normalized()
+  return chest, up, left, left:cross(up)
+end
 
 local loaded = {}
 local function modelOf(key)
@@ -51,7 +77,7 @@ local function aimBox(inst, m, at, fwd, up)
 end
 
 -- One item on a body: where and how it sits.
-local function pose(inst, m, key, slot, feet, f, n)
+local function pose(inst, m, key, slot, feet, f, n, person)
   local left = Vec(f.z, 0, -f.x)
   local a, b = models.bounds(m)
   local size = b - a
@@ -69,6 +95,17 @@ local function pose(inst, m, key, slot, feet, f, n)
     else
       aimBox(inst, m, at, Vec(0, -1, 0), f)
     end
+  elseif person and backFrame(person) then
+    -- bolted to the back: on the chest's frame, so it moves with the body
+    local chest, up, bl, fwd = backFrame(person)
+    if key == "drone" then
+      local at = chest - up * H.BACK_DOWN - fwd * (H.BACK_SKIN + size.y * 0.5 + 0.01)
+      aimBox(inst, m, at, up, fwd * -1)
+    else
+      local diag = (up + bl * H.SLANT):normalized()
+      local at = chest - up * H.BACK_DOWN - fwd * (H.BACK_SKIN + size.x * 0.5 + 0.01 + (n - 1) * 0.06)
+      aimBox(inst, m, at, diag, diag:cross(fwd))
+    end
   elseif key == "drone" then
     -- flat on the back, like a backpack
     local at = feet + Vec(0, 1.18, 0) + f * (BACK_Z - size.y * 0.5 - 0.01)
@@ -83,7 +120,7 @@ local function pose(inst, m, key, slot, feet, f, n)
 end
 
 local shown = {} -- "p1.weapon" -> {inst, key}
-local function show(id, key, slot, feet, f, n)
+local function show(id, key, slot, feet, f, n, person)
   local s = shown[id]
   if s and s.key ~= key then models.remove(s.inst); shown[id] = nil; s = nil end
   local m = modelOf(key)
@@ -92,7 +129,7 @@ local function show(id, key, slot, feet, f, n)
     s = { inst = models.spawn(m, { pos = feet }), key = key }
     shown[id] = s
   end
-  pose(s.inst, m, key, slot, feet, f, n)
+  pose(s.inst, m, key, slot, feet, f, n, person)
 end
 local function hide(id)
   if shown[id] then models.remove(shown[id].inst); shown[id] = nil end
@@ -119,7 +156,7 @@ hook.Add("Think", "cb.holster", function()
         if rec and not inHand and not engineHas then
           if placeOf(rec.key) == "back" then backs = backs + 1 end
           local id = person.id .. "." .. slot
-          show(id, rec.key, slot, feet, f, math.max(1, backs))
+          show(id, rec.key, slot, feet, f, math.max(1, backs), person)
           seen[id] = true
         end
       end

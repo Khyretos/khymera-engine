@@ -6,6 +6,7 @@
 --   * now and then an apple drops from a tree in the field's corners, bounces and rolls (a real body)
 --   * a dust devil wandering round the meadow outside the field
 -- None of it touches the game's rules.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9) }
 if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team] = (shared.cb.teamColour(team)) end end

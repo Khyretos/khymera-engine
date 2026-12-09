@@ -416,7 +416,29 @@ void ScriptModule::bindVehicles() {
             if (const ModelModule::ModelId had = models->find(k)) return had;
             return models->add(std::move(m), k);
         };
-        v.body = models->spawn(modelFor(key + "#body", std::move(parts.body)));
+        const ModelModule::ModelId bodyModel = modelFor(key + "#body", std::move(parts.body));
+        v.body = models->spawn(bodyModel);
+        // alpha = {Glass = 0.35, ...}: those materials of the body see-through (models.materialAlpha): windows
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "alpha");
+            if (lua_istable(L, -1)) {
+                lua_pushnil(L);
+                while (lua_next(L, -2)) {
+                    if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1)) {
+                        const int material = models->materialIndex(bodyModel, lua_tostring(L, -2));
+                        if (material >= 0) models->setMaterialAlpha(v.body, material, static_cast<float>(lua_tonumber(L, -1)));
+                        else {
+                            std::string names;
+                            if (const ModelData* bm = models->model(bodyModel))
+                                for (const auto& m : bm->materials) names += (names.empty() ? "" : ", ") + m.name;
+                            log::get("Scripts")->info("vehicle.spawn {}: the body has no material \"{}\" (it has: {})", asset, lua_tostring(L, -2), names);
+                        }
+                    }
+                    lua_pop(L, 1);
+                }
+            }
+            lua_pop(L, 1);
+        }
         for (size_t i = 0; i < parts.wheels.size(); ++i)
             v.wheels.push_back(models->spawn(modelFor(key + "#wheel" + std::to_string(i), std::move(parts.wheels[i]))));
         for (size_t i = 0; i < d.wheels.size(); ++i)

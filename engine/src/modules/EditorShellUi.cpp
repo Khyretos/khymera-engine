@@ -1863,6 +1863,12 @@ void EditorModule::startPlaying() {
 
 void EditorModule::playGame() {
     if (!m_app) return;
+    // Play after an earlier run starts the game over (Kees 2026-12-09: "why does the game start in the middle of the
+    // match? ... from the main menu you should see the guys in the warehouse"): the scripts load again, as at launch.
+    // The first Play of a session has nothing to start over. Off with the Play menu's "Start the game over each time".
+    if (m_playedBefore && m_prefs.playRestarts)
+        if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->reloadAll();
+    m_playedBefore = true;
     // Play from the title menu (the default, as a player starts the game; Unreal's "Play from: Default Player Start",
     // Godot's "Run Project" against "Run Current Scene"): the game's title shows, with its Play, Settings and Quit.
     // A game with no title menu (no GameShellModule) has nothing to show, so it simply runs.
@@ -1921,6 +1927,12 @@ void EditorModule::playControls() {
             if (ui::selectable(tb::PlayerPlay, "In the current scene", !m_prefs.playFromTitle,
                                "Straight into the game as it is now, past the title menu (its Play pressed for you).")) {
                 m_prefs.playFromTitle = false;
+                editor::savePrefs(m_prefs);
+            }
+            gui::separator();
+            if (ui::selectable(tb::Refresh, "Start the game over each time", m_prefs.playRestarts,
+                               "Play after a run loads the game again (scripts reloaded), so you start at its beginning, not in the middle of the last match. Off: Play carries on where the game was paused.")) {
+                m_prefs.playRestarts = !m_prefs.playRestarts;
                 editor::savePrefs(m_prefs);
             }
             gui::endPopup();

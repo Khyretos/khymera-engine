@@ -11,6 +11,7 @@
 -- A case passes when a slap that should land hits the rival's head (the line says palm or fingers: a face past the
 -- palm's reach but in the fingers' takes a weaker fingers slap, by design) and one out of reach whiffs; and the drawn
 -- hand never goes into the head (hand bones inside its hurt box by more than 2 cm).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 local mode = khy.option and khy.option("slap_test")
 if mode ~= "1" and mode ~= "trace" then return end
 

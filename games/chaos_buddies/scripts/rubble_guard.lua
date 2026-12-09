@@ -9,6 +9,7 @@
 -- Also left alone: jumps, vaults and climbs (the jump button held or pressed in the last
 -- JUMP_GRACE_S), hanging or climbing (player.grip), knocked out (player.down) and script
 -- teleports (a big move in one tick).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local K = tune.table("rubble_guard", { -- Inspector > Game settings > Rubble guard (Kees 2026-12-06 editor-first)
   JUMP_GRACE_S = 1.2, -- after a jump press, let the body go up freely this long

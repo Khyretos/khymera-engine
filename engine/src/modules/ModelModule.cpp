@@ -812,7 +812,7 @@ void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
     // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
     // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
-    const bool gpu = inst.visible && !loose && !inst.toon && shownOpacity(inst) >= 1.0f && inst.materialColors.empty() && !m_models.at(inst.model)->impostor;
+    const bool gpu = inst.visible && !loose && !inst.toon && shownOpacity(inst) >= 1.0f && inst.materialColors.empty() && !inst.hasAlphaParts && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -1190,6 +1190,22 @@ bool ModelModule::setMaterialColor(InstanceId id, int material, std::optional<gl
     return true;
 }
 
+bool ModelModule::setMaterialAlpha(InstanceId id, int material, float alpha) {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end()) return false;
+    Instance& inst = it->second;
+    const size_t count = m_models.at(inst.model)->materials.size();
+    if (material < -1 || (material >= 0 && static_cast<size_t>(material) >= count)) return false;
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+    if (inst.materialAlphas.size() != count) inst.materialAlphas.assign(count, 1.0f);
+    if (material < 0) std::fill(inst.materialAlphas.begin(), inst.materialAlphas.end(), alpha);
+    else inst.materialAlphas[static_cast<size_t>(material)] = alpha;
+    inst.hasAlphaParts = std::any_of(inst.materialAlphas.begin(), inst.materialAlphas.end(), [](float a) { return a < 1.0f; });
+    if (!inst.hasAlphaParts) inst.materialAlphas.clear();
+    refreshDrawEntry(inst); // blended parts: the copy leaves the instanced and GPU-culled paths
+    return true;
+}
+
 std::optional<glm::vec3> ModelModule::materialColor(InstanceId id, int material) const {
     const auto it = m_instances.find(id);
     if (it == m_instances.end() || material < 0 || size_t(material) >= it->second.materialColors.size()) return std::nullopt;
@@ -1201,9 +1217,13 @@ bool ModelModule::copyLook(InstanceId from, InstanceId to) {
     if (f == m_instances.end() || m_instances.find(to) == m_instances.end()) return false;
     const glm::vec3 tint = f->second.tint;
     const std::vector<std::optional<glm::vec3>> colors = f->second.materialColors;
+    const std::vector<float> alphas = f->second.materialAlphas;
     const std::string texture = f->second.textureOverridePath;
     setTint(to, tint);
     setMaterialColor(to, -1, std::nullopt);
+    setMaterialAlpha(to, -1, 1.0f);
+    for (size_t i = 0; i < alphas.size(); ++i)
+        if (alphas[i] < 1.0f) setMaterialAlpha(to, static_cast<int>(i), alphas[i]);
     for (size_t i = 0; i < colors.size(); ++i)
         if (colors[i]) setMaterialColor(to, static_cast<int>(i), colors[i]);
     setTextureOverride(to, texture);
@@ -2901,7 +2921,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) { return drawCandidate(f, lo, hi, flags); },
         [&](Instance& inst, const DrawGroupKey&) {
             if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty() ||
-                !inst.materialColors.empty() || (shownOpacity(inst) < 1.0f && m_fadePipeline))
+                !inst.materialColors.empty() || inst.hasAlphaParts || (shownOpacity(inst) < 1.0f && m_fadePipeline))
                 return false; // an own material colour (setMaterialColor) is drawn on its own; a see-through copy blended
             return mightBeVisible(inst, f);
         },
@@ -3255,6 +3275,12 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
     size_t si = 0;
     for (const GpuMesh& gm : lm.meshes) {
         const GpuMaterial& mat = lm.materials[gm.material];
+        // setMaterialAlpha: the solid pass leaves the blended materials out, the blended pass only draws them
+        const float partAlpha = inst.hasAlphaParts ? partAlphaOf(inst, gm.material) : 1.0f;
+        if ((m_partMode == 1 && partAlpha < 1.0f) || (m_partMode == 2 && partAlpha >= 1.0f)) {
+            if (!deformed && gm.skinned) ++si; // (the skin buffers are counted per skinned part)
+            continue;
+        }
         // A texture variant (e.g. Synty's _Texture_02) replaces the
         // atlas of every textured material; untextured ones keep
         // their plain color.
@@ -3271,7 +3297,8 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
         PushConstants pc{ worldSpace ? glm::mat4(1.0f) : inst.transform,
                           glm::vec4(mat.metallic, mat.roughness, outline > 0.0f ? outline : tile, m_overlayStrength),
                           glm::vec4(baseColorOf(inst, gm.material, mat) * inst.tint, worldSpace ? instanceScale(inst.transform) : 0.0f),
-                          glm::vec4(keep, inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
+                          glm::vec4(m_partMode == 2 ? glm::vec2(0.0f, 8.0f + std::min(partAlpha, shownOpacity(inst))) : keep,
+                                    inst.skinned.empty() ? 0.0f : 1.0f, static_cast<float>(tex == mat.textureSet ? mat.feedback : 0u)),
                           glowPush(mat) }; // keep.z: a character (no snow); keep.w: streaming's slot
         ctx.list->pushConstants(pipe, pcStages, 0, sizeof(pc), &pc);
         if (deformed) {
@@ -3308,7 +3335,9 @@ void ModelModule::renderTranslucent(const RenderContext& ctx) {
             pipe->bind(*ctx.list);
             ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
             rhi::BindGroup bound = m_defaultSurface;
+            m_partMode = inst->hasAlphaParts && shownOpacity(*inst) >= 1.0f ? 2 : 0; // only its glass, unless the whole copy fades
             drawInstanceParts(ctx, *inst, *pipe, 0.0f, lod, keepOf(*inst, lodKeepAll()), bound);
+            m_partMode = 0;
         }
     m_seeThroughDraws.clear();
 }
@@ -3489,6 +3518,7 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 if (shownOpacity(inst) > 0.0f) m_seeThroughDraws.push_back({ &inst, inst.lod });
                 continue;
             }
+            if (inst.hasAlphaParts && m_fadePipeline) m_seeThroughDraws.push_back({ &inst, inst.lod }); // its glass, blended later
             m_singles.push_back(&inst);
             singlePos.push_back(glm::vec3(inst.transform[3]));
         }
@@ -3499,7 +3529,9 @@ void ModelModule::renderView(const RenderContext& ctx) {
                 m_cardData.push_back({ inst.transform, glm::vec4(inst.tint, 0.0f), glm::vec4(keep, 0.0f, 0.0f) });
                 return;
             }
+            m_partMode = inst.hasAlphaParts && m_fadePipeline ? 1 : 0; // (the blended materials wait for renderTranslucent)
             drawInstanceParts(ctx, inst, *m_pipeline, 0.0f, lod, keep, boundTexture);
+            m_partMode = 0;
         };
         for (uint32_t idx : frontToBackOrder(singlePos, ctx.cameraPos)) {
             Instance& inst = *m_singles[idx];

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1222,
-  "documented": 1222,
+  "functions": 1224,
+  "documented": 1224,
   "draft": 0,
   "missing": 0
  },
@@ -184,7 +184,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 26
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -243,19 +243,19 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 277
+       "line": 303
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 455
+       "line": 497
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 81
+       "line": 83
       },
       {
        "path": "games/chaos_buddies/scripts/drone.lua",
-       "line": 101
+       "line": 102
       }
      ]
     }
@@ -301,11 +301,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 716
+       "line": 720
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1945
+       "line": 1946
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -603,7 +603,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1730
+       "line": 1731
       },
       {
        "path": "games/kreative_destruction/tests/impact_feel.lua",
@@ -744,11 +744,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 455
+       "line": 486
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 816
+       "line": 839
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -1012,7 +1012,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4112"
+      "engine/src/modules/ScriptBindings.cpp:4132"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1091,7 +1091,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4128"
+      "engine/src/modules/ScriptBindings.cpp:4148"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -2994,7 +2994,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2736"
+      "engine/src/modules/ScriptBindings.cpp:2756"
      ],
      "stability": "stable",
      "example": "audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})",
@@ -3006,7 +3006,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1620
+       "line": 1783
       }
      ]
     },
@@ -3045,7 +3045,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2918"
+      "engine/src/modules/ScriptBindings.cpp:2938"
      ],
      "stability": "stable",
      "errors": [
@@ -3069,7 +3069,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2967"
+      "engine/src/modules/ScriptBindings.cpp:2987"
      ],
      "stability": "stable"
     },
@@ -3096,7 +3096,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2756"
+      "engine/src/modules/ScriptBindings.cpp:2776"
      ],
      "stability": "stable",
      "example": "audio.play(audio.clicks({0, 0.07}), {pos = c4, volume = 0.6, range = 15})",
@@ -3108,7 +3108,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1461
+       "line": 1624
       }
      ]
     },
@@ -3163,7 +3163,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2953"
+      "engine/src/modules/ScriptBindings.cpp:2973"
      ],
      "stability": "stable",
      "example": "audio.duck(\"voice\", \"music\", {volume = 0.3})",
@@ -3276,7 +3276,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2858"
+      "engine/src/modules/ScriptBindings.cpp:2878"
      ],
      "stability": "stable",
      "errors": [
@@ -3358,15 +3358,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 63
+       "line": 64
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 792
+       "line": 925
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 406
+       "line": 438
       }
      ]
     },
@@ -3466,7 +3466,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2878"
+      "engine/src/modules/ScriptBindings.cpp:2898"
      ],
      "stability": "stable",
      "errors": [
@@ -3529,7 +3529,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2893"
+      "engine/src/modules/ScriptBindings.cpp:2913"
      ],
      "stability": "stable",
      "example": "audio.music(\"music/theme.ogg\", {fade = 3})",
@@ -3637,7 +3637,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2843"
+      "engine/src/modules/ScriptBindings.cpp:2863"
      ],
      "stability": "stable",
      "example": "audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})",
@@ -3657,11 +3657,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 993
+       "line": 1156
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 102
+       "line": 105
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -3692,7 +3692,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2888"
+      "engine/src/modules/ScriptBindings.cpp:2908"
      ],
      "stability": "stable",
      "errors": [
@@ -3722,7 +3722,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2998"
+      "engine/src/modules/ScriptBindings.cpp:3018"
      ],
      "stability": "stable",
      "errors": [
@@ -3756,7 +3756,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3008"
+      "engine/src/modules/ScriptBindings.cpp:3028"
      ],
      "stability": "stable"
     },
@@ -3850,7 +3850,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2972"
+      "engine/src/modules/ScriptBindings.cpp:2992"
      ],
      "stability": "stable",
      "example": "audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = \"hall\"}",
@@ -3891,7 +3891,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2926"
+      "engine/src/modules/ScriptBindings.cpp:2946"
      ],
      "stability": "stable",
      "example": "audio.snapshot({music = 0.3, effects = 0.2}, 1)",
@@ -3928,7 +3928,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2713"
+      "engine/src/modules/ScriptBindings.cpp:2733"
      ],
      "stability": "stable",
      "example": "local bonk = audio.sound(\"sounds/bonk.wav\")\nlocal thump = audio.sound(\"event:cb.punch.heavy\")\n",
@@ -3943,11 +3943,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 991
+       "line": 1154
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 95
+       "line": 98
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -3978,7 +3978,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2870"
+      "engine/src/modules/ScriptBindings.cpp:2890"
      ],
      "stability": "stable",
      "errors": [
@@ -4036,7 +4036,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2883"
+      "engine/src/modules/ScriptBindings.cpp:2903"
      ],
      "stability": "stable",
      "errors": [
@@ -4161,7 +4161,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 53
+       "line": 54
+      },
+      {
+       "path": "games/chaos_buddies/scripts/map_preview.lua",
+       "line": 33
       }
      ]
     },
@@ -4371,7 +4375,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:841",
-      "engine/src/modules/ScriptBindings.cpp:1613"
+      "engine/src/modules/ScriptBindings.cpp:1633"
      ],
      "stability": "experimental",
      "examples": [
@@ -4430,7 +4434,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:1223",
-      "engine/src/modules/ScriptBindings.cpp:1763",
+      "engine/src/modules/ScriptBindings.cpp:1783",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:991",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:991"
      ],
@@ -4575,7 +4579,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:759",
-      "engine/src/modules/ScriptBindings.cpp:1571",
+      "engine/src/modules/ScriptBindings.cpp:1591",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:630",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:630"
      ],
@@ -4636,7 +4640,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:889",
-      "engine/src/modules/ScriptBindings.cpp:1652",
+      "engine/src/modules/ScriptBindings.cpp:1672",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:715",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:715"
      ],
@@ -4733,7 +4737,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:942",
-      "engine/src/modules/ScriptBindings.cpp:1660",
+      "engine/src/modules/ScriptBindings.cpp:1680",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:750",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:750"
      ],
@@ -4770,7 +4774,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:1301",
-      "engine/src/modules/ScriptBindings.cpp:1724",
+      "engine/src/modules/ScriptBindings.cpp:1744",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1069",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1069"
      ],
@@ -4783,7 +4787,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 855
+       "line": 993
       }
      ]
     },
@@ -4834,7 +4838,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:835",
-      "engine/src/modules/ScriptBindings.cpp:1806"
+      "engine/src/modules/ScriptBindings.cpp:1826"
      ],
      "stability": "stable",
      "example": "if breakable.femfx() then breakable.box { pos = Vec(0, 1, -4), material = \"iron\", femfx = true } end",
@@ -4878,7 +4882,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:1343",
-      "engine/src/modules/ScriptBindings.cpp:1778",
+      "engine/src/modules/ScriptBindings.cpp:1798",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1111",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1111"
      ],
@@ -4961,7 +4965,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:1269",
-      "engine/src/modules/ScriptBindings.cpp:1674",
+      "engine/src/modules/ScriptBindings.cpp:1694",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:1037",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:1037"
      ],
@@ -5381,7 +5385,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:893",
-      "engine/src/modules/ScriptBindings.cpp:1656",
+      "engine/src/modules/ScriptBindings.cpp:1676",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:719",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:719"
      ],
@@ -5460,7 +5464,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1510
+       "line": 1673
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5517,7 +5521,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1521
+       "line": 1684
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5679,7 +5683,7 @@
      "side": "both",
      "sources": [
       "engine/src/ScriptBreakables.cpp:885",
-      "engine/src/modules/ScriptBindings.cpp:1644",
+      "engine/src/modules/ScriptBindings.cpp:1664",
       "games/kreative_destruction/.khy/assistant/undo/20261204-004147/engine/engine/src/ScriptBreakables.cpp:711",
       "games/kreative_destruction/.khy/assistant/undo/20261204-011626/engine/engine/src/ScriptBreakables.cpp:711"
      ],
@@ -5947,15 +5951,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 160
+       "line": 161
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 135
+       "line": 138
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1838
+       "line": 1839
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -6154,11 +6158,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 351
+       "line": 374
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 132
+       "line": 135
       }
      ]
     },
@@ -6270,7 +6274,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1523
+       "line": 1686
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -6884,27 +6888,27 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 572
+       "line": 667
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 97
+       "line": 99
+      },
+      {
+       "path": "games/chaos_buddies/scripts/garage.lua",
+       "line": 83
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 77
+       "line": 97
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 57
+       "line": 76
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
        "line": 46
-      },
-      {
-       "path": "games/showcase/scripts/targets.lua",
-       "line": 181
       }
      ]
     },
@@ -6967,15 +6971,19 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 575
+       "line": 670
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 130
+       "line": 132
+      },
+      {
+       "path": "games/chaos_buddies/scripts/garage.lua",
+       "line": 103
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 113
+       "line": 133
       }
      ]
     },
@@ -7010,11 +7018,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 656
+       "line": 751
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 121
+       "line": 123
+      },
+      {
+       "path": "games/chaos_buddies/scripts/garage.lua",
+       "line": 100
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -7053,7 +7065,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 655
+       "line": 750
       }
      ]
     },
@@ -7080,15 +7092,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 580
+       "line": 675
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 154
+       "line": 156
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
-       "line": 142
+       "line": 143
       }
      ]
     },
@@ -7131,15 +7143,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 658
+       "line": 753
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 99
+       "line": 101
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 81
+       "line": 101
       }
      ]
     },
@@ -7169,11 +7181,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 107
+       "line": 127
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 54
+       "line": 71
       }
      ]
     }
@@ -7210,7 +7222,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
-       "line": 164
+       "line": 165
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -7366,7 +7378,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
-       "line": 166
+       "line": 167
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -7453,7 +7465,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 213
+       "line": 214
       }
      ]
     },
@@ -7822,7 +7834,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 150
+       "line": 151
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -8012,7 +8024,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
-       "line": 64
+       "line": 65
+      },
+      {
+       "path": "games/chaos_buddies/scripts/throw_arc.lua",
+       "line": 58
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -8021,10 +8037,6 @@
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
        "line": 445
-      },
-      {
-       "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 555
       }
      ]
     },
@@ -9173,11 +9185,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 970
+       "line": 972
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
-       "line": 231
+       "line": 232
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -9185,7 +9197,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1642
+       "line": 1643
       }
      ]
     },
@@ -9255,13 +9267,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:500"
+      "games/chaos_buddies/src/Versus.cpp:535"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 392
+       "line": 424
       }
      ]
     },
@@ -9276,13 +9288,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:505"
+      "games/chaos_buddies/src/Versus.cpp:540"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 293
+       "line": 323
       }
      ]
     },
@@ -9303,7 +9315,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:459"
+      "games/chaos_buddies/src/Versus.cpp:494"
      ],
      "stability": "experimental",
      "examples": [
@@ -9312,8 +9324,16 @@
        "line": 53
       },
       {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 311
+      },
+      {
+       "path": "games/chaos_buddies/scripts/map_preview.lua",
+       "line": 135
+      },
+      {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 296
+       "line": 319
       }
      ]
     },
@@ -9345,13 +9365,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:493"
+      "games/chaos_buddies/src/Versus.cpp:528"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 380
+       "line": 410
       }
      ]
     },
@@ -9366,7 +9386,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:471"
+      "games/chaos_buddies/src/Versus.cpp:506"
      ],
      "stability": "experimental",
      "examples": [
@@ -9393,13 +9413,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:431"
+      "games/chaos_buddies/src/Versus.cpp:466"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_setup_lobby.lua",
        "line": 24
+      },
+      {
+       "path": "games/chaos_buddies/scripts/map_preview.lua",
+       "line": 139
       }
      ]
     },
@@ -9420,13 +9444,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:454"
+      "games/chaos_buddies/src/Versus.cpp:489"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 299
+       "line": 322
       }
      ]
     },
@@ -9447,13 +9471,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:478"
+      "games/chaos_buddies/src/Versus.cpp:513"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 282
+       "line": 312
       }
      ]
     },
@@ -9480,13 +9504,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:488"
+      "games/chaos_buddies/src/Versus.cpp:523"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 379
+       "line": 409
       }
      ]
     },
@@ -9507,13 +9531,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:464"
+      "games/chaos_buddies/src/Versus.cpp:499"
      ],
      "stability": "experimental",
      "examples": [
       {
-       "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 243
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 703
       }
      ]
     },
@@ -9534,13 +9558,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:391"
+      "games/chaos_buddies/src/Versus.cpp:426"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 159
+       "line": 165
       }
      ]
     },
@@ -9566,7 +9590,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:444"
+      "games/chaos_buddies/src/Versus.cpp:479"
      ],
      "stability": "experimental",
      "errors": [
@@ -9580,7 +9604,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 668
+       "line": 669
       }
      ]
     },
@@ -9601,7 +9625,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:410"
+      "games/chaos_buddies/src/Versus.cpp:445"
      ],
      "stability": "experimental",
      "examples": [
@@ -9696,7 +9720,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 347
+       "line": 348
       }
      ]
     },
@@ -9731,11 +9755,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 172
+       "line": 178
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 78
+       "line": 79
       }
      ]
     },
@@ -9762,15 +9786,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 532
+       "line": 567
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 168
+       "line": 169
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1850
+       "line": 1851
       }
      ]
     },
@@ -9803,7 +9827,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 58
+       "line": 59
       }
      ]
     },
@@ -9847,7 +9871,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 336
+       "line": 337
       }
      ]
     },
@@ -9879,15 +9903,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 171
+       "line": 177
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 42
+       "line": 43
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1849
+       "line": 1850
       }
      ]
     },
@@ -9919,7 +9943,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 314
+       "line": 315
       }
      ]
     },
@@ -9986,7 +10010,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 279
+       "line": 280
       }
      ]
     }
@@ -10051,7 +10075,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 952
+       "line": 975
       }
      ]
     },
@@ -10085,7 +10109,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 941
+       "line": 964
       }
      ]
     },
@@ -10155,7 +10179,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 927
+       "line": 950
       }
      ]
     },
@@ -10189,7 +10213,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 892
+       "line": 915
       }
      ]
     },
@@ -10217,11 +10241,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 286
+       "line": 312
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 142
+       "line": 143
       }
      ]
     },
@@ -10299,11 +10323,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 351
+       "line": 382
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 138
+       "line": 139
       }
      ]
     },
@@ -10336,11 +10360,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 632
+       "line": 710
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 887
+       "line": 910
       }
      ]
     },
@@ -10374,11 +10398,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 286
+       "line": 312
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 142
+       "line": 143
       }
      ]
     },
@@ -10412,7 +10436,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 934
+       "line": 957
       }
      ]
     }
@@ -10443,14 +10467,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1287"
+      "engine/src/modules/ScriptBindings.cpp:1307"
      ],
      "stability": "stable",
      "example": "charge.cancel(\"p1:slap\")",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 49
+       "line": 52
       }
      ]
     },
@@ -10477,14 +10501,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1281"
+      "engine/src/modules/ScriptBindings.cpp:1301"
      ],
      "stability": "stable",
      "example": "local cs = charge.state(\"p1:slap\")",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 773
+       "line": 777
       }
      ]
     },
@@ -10592,7 +10616,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1265"
+      "engine/src/modules/ScriptBindings.cpp:1285"
      ],
      "stability": "stable",
      "example": "local cs = charge.update(\"p1:slap\", dt, input.held(\"cb_slap\"), items.slap.charge)\nif cs.released then push = 11 * cs.force end\n",
@@ -10603,7 +10627,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 50
+       "line": 53
       }
      ]
     }
@@ -10778,7 +10802,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 75
+       "line": 81
       }
      ]
     },
@@ -10892,7 +10916,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 25
+       "line": 31
       },
       {
        "path": "games/cookbook/scripts/daynight.lua",
@@ -10947,7 +10971,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 26
+       "line": 32
       },
       {
        "path": "games/cookbook/scripts/daynight.lua",
@@ -11245,7 +11269,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 65
+       "line": 66
       }
      ]
     },
@@ -11277,7 +11301,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 84
+       "line": 90
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -13703,7 +13727,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3285"
+      "engine/src/modules/ScriptBindings.cpp:3305"
      ],
      "stability": "stable",
      "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
@@ -13752,7 +13776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3390"
+      "engine/src/modules/ScriptBindings.cpp:3410"
      ],
      "stability": "stable",
      "examples": [
@@ -13783,7 +13807,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3394"
+      "engine/src/modules/ScriptBindings.cpp:3414"
      ],
      "stability": "stable"
     },
@@ -13815,7 +13839,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3361"
+      "engine/src/modules/ScriptBindings.cpp:3381"
      ],
      "stability": "stable",
      "example": "crowd.go(npc, Vec(20, 0, -4))",
@@ -13853,7 +13877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3366"
+      "engine/src/modules/ScriptBindings.cpp:3386"
      ],
      "stability": "stable"
     },
@@ -13874,7 +13898,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3398"
+      "engine/src/modules/ScriptBindings.cpp:3418"
      ],
      "stability": "stable"
     },
@@ -13901,7 +13925,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3382"
+      "engine/src/modules/ScriptBindings.cpp:3402"
      ],
      "stability": "stable",
      "examples": [
@@ -13928,7 +13952,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3352"
+      "engine/src/modules/ScriptBindings.cpp:3372"
      ],
      "stability": "stable",
      "errors": [
@@ -13963,7 +13987,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3374"
+      "engine/src/modules/ScriptBindings.cpp:3394"
      ],
      "stability": "stable"
     },
@@ -13984,7 +14008,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3378"
+      "engine/src/modules/ScriptBindings.cpp:3398"
      ],
      "stability": "stable"
     },
@@ -14011,7 +14035,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3386"
+      "engine/src/modules/ScriptBindings.cpp:3406"
      ],
      "stability": "stable"
     }
@@ -14192,7 +14216,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 892
+       "line": 1042
       }
      ]
     },
@@ -14259,7 +14283,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 901
+       "line": 1051
       }
      ]
     },
@@ -16245,7 +16269,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1156"
+      "engine/src/modules/ScriptBindings.cpp:1176"
      ],
      "stability": "stable"
     },
@@ -16266,7 +16290,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1151"
+      "engine/src/modules/ScriptBindings.cpp:1171"
      ],
      "stability": "stable"
     },
@@ -16287,7 +16311,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1160"
+      "engine/src/modules/ScriptBindings.cpp:1180"
      ],
      "stability": "stable"
     },
@@ -16325,7 +16349,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1129"
+      "engine/src/modules/ScriptBindings.cpp:1149"
      ],
      "stability": "stable",
      "example": "face.expression(hero, \"happy\", 0.8)",
@@ -16359,7 +16383,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1105"
+      "engine/src/modules/ScriptBindings.cpp:1125"
      ],
      "stability": "stable",
      "examples": [
@@ -16391,7 +16415,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1147"
+      "engine/src/modules/ScriptBindings.cpp:1167"
      ],
      "stability": "stable"
     },
@@ -16428,7 +16452,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1135"
+      "engine/src/modules/ScriptBindings.cpp:1155"
      ],
      "stability": "stable"
     },
@@ -16455,7 +16479,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1117"
+      "engine/src/modules/ScriptBindings.cpp:1137"
      ],
      "stability": "stable"
     },
@@ -16486,7 +16510,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1141"
+      "engine/src/modules/ScriptBindings.cpp:1161"
      ],
      "stability": "stable",
      "example": "face.say(hero, \"Welcome to the village!\", 2.4)",
@@ -16861,7 +16885,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 180
+       "line": 183
       }
      ]
     },
@@ -17228,7 +17252,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 358
+       "line": 375
       }
      ]
     },
@@ -17326,7 +17350,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 352
+       "line": 369
       }
      ]
     },
@@ -17550,7 +17574,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
-       "line": 126
+       "line": 127
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -18939,7 +18963,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 31
+       "line": 32
       }
      ]
     }
@@ -19308,7 +19332,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 606
+       "line": 705
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 279
       }
      ]
     },
@@ -19642,7 +19670,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1647
+       "line": 1810
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -19786,8 +19814,12 @@
        "line": 53
       },
       {
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 51
+      },
+      {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 43
+       "line": 45
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -19957,24 +19989,24 @@
        "line": 39
       },
       {
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 49
+      },
+      {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 313
+       "line": 314
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 37
+       "line": 39
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 101
+       "line": 121
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 154
-      },
-      {
-       "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 134
+       "line": 155
       }
      ]
     },
@@ -20003,7 +20035,13 @@
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1678"
      ],
-     "stability": "stable"
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 280
+      }
+     ]
     },
     {
      "id": "lua:input.vibration",
@@ -21255,7 +21293,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 327
+       "line": 357
       }
      ]
     },
@@ -21458,11 +21496,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 151
+       "line": 180
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 369
+       "line": 427
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -22055,7 +22093,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 414
+       "line": 479
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
@@ -22446,7 +22484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3849"
+      "engine/src/modules/ScriptBindings.cpp:3869"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -22475,7 +22513,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3858"
+      "engine/src/modules/ScriptBindings.cpp:3878"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -22497,7 +22535,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3810"
+      "engine/src/modules/ScriptBindings.cpp:3830"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -22549,7 +22587,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3830"
+      "engine/src/modules/ScriptBindings.cpp:3850"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -22608,7 +22646,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3867"
+      "engine/src/modules/ScriptBindings.cpp:3887"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -22630,7 +22668,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3816"
+      "engine/src/modules/ScriptBindings.cpp:3836"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -22675,7 +22713,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3822"
+      "engine/src/modules/ScriptBindings.cpp:3842"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -22859,7 +22897,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3778"
+      "engine/src/modules/ScriptBindings.cpp:3798"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -22923,7 +22961,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3838"
+      "engine/src/modules/ScriptBindings.cpp:3858"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -22992,28 +23030,28 @@
      ],
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/crates.lua",
+       "line": 105
+      },
+      {
        "path": "games/chaos_buddies/scripts/holster.lua",
-       "line": 50
+       "line": 76
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1155
+       "line": 1318
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 141
+       "line": 142
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 359
+       "line": 362
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
        "line": 101
-      },
-      {
-       "path": "games/kreative_destruction/scripts/loadout.lua",
-       "line": 139
       }
      ]
     },
@@ -23041,7 +23079,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1079"
+      "engine/src/modules/ScriptBindings.cpp:1099"
      ],
      "stability": "stable",
      "examples": [
@@ -23171,7 +23209,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1196"
+      "engine/src/modules/ScriptBindings.cpp:1216"
      ],
      "stability": "stable",
      "errors": [
@@ -23237,7 +23275,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1205"
+      "engine/src/modules/ScriptBindings.cpp:1225"
      ],
      "stability": "stable",
      "example": "local head = models.centreAt(torch, 0.9, 1.0)",
@@ -23339,7 +23377,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1185"
+      "engine/src/modules/ScriptBindings.cpp:1205"
      ],
      "stability": "stable",
      "errors": [
@@ -23443,7 +23481,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1167"
+      "engine/src/modules/ScriptBindings.cpp:1187"
      ],
      "stability": "stable",
      "example": "models.event(fox, \"Run\", 0.31, \"footstep\")",
@@ -23475,7 +23513,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:992"
+      "engine/src/modules/ScriptBindings.cpp:1012"
      ],
      "stability": "stable",
      "example": "local man = models.find(\"UAL1\")[1]"
@@ -23577,7 +23615,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:962"
+      "engine/src/modules/ScriptBindings.cpp:982"
      ],
      "stability": "stable",
      "example": "models.glow(lamp, \"Bulb\", Vec(4, 3, 1.5))",
@@ -23595,15 +23633,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 505
+       "line": 547
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 367
+       "line": 425
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 144
+       "line": 145
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -23640,7 +23678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:974"
+      "engine/src/modules/ScriptBindings.cpp:994"
      ],
      "stability": "stable",
      "example": "models.group(tree, \"Park/Trees\")",
@@ -23755,7 +23793,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 829
+       "line": 830
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -23790,7 +23828,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1010"
+      "engine/src/modules/ScriptBindings.cpp:1030"
      ],
      "stability": "stable"
     },
@@ -23817,7 +23855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1225"
+      "engine/src/modules/ScriptBindings.cpp:1245"
      ],
      "stability": "stable",
      "example": "for _, s in ipairs(models.islands(shed)) do print(s.pos, s.size) end",
@@ -23894,15 +23932,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 14
+       "line": 15
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 24
+       "line": 25
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 26
+       "line": 27
       }
      ]
     },
@@ -23997,7 +24035,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1075"
+      "engine/src/modules/ScriptBindings.cpp:1095"
      ],
      "stability": "stable",
      "errors": [
@@ -24034,7 +24072,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1098"
+      "engine/src/modules/ScriptBindings.cpp:1118"
      ],
      "stability": "stable",
      "examples": [
@@ -24068,7 +24106,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1092"
+      "engine/src/modules/ScriptBindings.cpp:1112"
      ],
      "stability": "stable",
      "examples": [
@@ -24105,7 +24143,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1085"
+      "engine/src/modules/ScriptBindings.cpp:1105"
      ],
      "stability": "stable",
      "examples": [
@@ -24113,6 +24151,44 @@
        "path": "docs/cookbook/recipes/levels_of_detail.lua",
        "line": 28
       }
+     ]
+    },
+    {
+     "id": "lua:models.materialAlpha",
+     "name": "materialAlpha",
+     "qualified": "models.materialAlpha",
+     "signature": "models.materialAlpha(inst, material?, a)",
+     "tip": "Makes one material of an instance see-through, such as a car's windows.",
+     "doc": "Only that material of this copy is blended over what is behind it, after everything solid (1 is solid, 0 is gone);\nthe rest of the copy is drawn as usual. The material is a name or a 0-based number; left out, every material.\nWorks on any model instance, also one the game made. A copy with a see-through material is drawn on its own\n(not instanced); its shadow stays whole.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "Any model instance"
+      },
+      {
+       "name": "material",
+       "type": "string|integer",
+       "optional": true,
+       "doc": "A material's name or 0-based number; left out: every material"
+      },
+      {
+       "name": "a",
+       "type": "number",
+       "doc": "0 to 1"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:933"
+     ],
+     "stability": "stable",
+     "example": "models.materialAlpha(truck, \"Glass\", 0.35)",
+     "errors": [
+      "there is no model or material",
+      "the model has no material",
+      "a number from 0 to 1"
      ]
     },
     {
@@ -24263,7 +24339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:983"
+      "engine/src/modules/ScriptBindings.cpp:1003"
      ],
      "stability": "experimental"
     },
@@ -24289,7 +24365,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:932"
+      "engine/src/modules/ScriptBindings.cpp:952"
      ],
      "stability": "stable",
      "example": "models.opacity(player.body(), 0.5)",
@@ -24304,11 +24380,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 506
+       "line": 548
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 145
+       "line": 146
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -24377,7 +24453,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1045"
+      "engine/src/modules/ScriptBindings.cpp:1065"
      ],
      "stability": "stable",
      "example": "models.play(fox, \"Run\", true, 1.2)",
@@ -24396,15 +24472,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 87
+       "line": 95
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 177
+       "line": 183
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 150
+       "line": 151
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -24461,7 +24537,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
-       "line": 95
+       "line": 96
       }
      ]
     },
@@ -24658,7 +24734,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:941"
+      "engine/src/modules/ScriptBindings.cpp:961"
      ],
      "stability": "experimental",
      "example": "models.seeThrough(inst, false)",
@@ -24668,11 +24744,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 128
+       "line": 157
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 154
+       "line": 155
       }
      ]
     },
@@ -24744,7 +24820,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1067"
+      "engine/src/modules/ScriptBindings.cpp:1087"
      ],
      "stability": "stable",
      "errors": [
@@ -24874,7 +24950,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1055"
+      "engine/src/modules/ScriptBindings.cpp:1075"
      ],
      "stability": "stable"
     },
@@ -24912,7 +24988,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:946"
+      "engine/src/modules/ScriptBindings.cpp:966"
      ],
      "stability": "stable",
      "errors": [
@@ -24921,11 +24997,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 46
+       "line": 52
       },
       {
        "path": "games/chaos_buddies/scripts/centre.lua",
-       "line": 32
+       "line": 33
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
@@ -24969,15 +25045,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 130
+       "line": 159
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1114
+       "line": 1277
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 143
+       "line": 144
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -25019,7 +25095,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hurtboxes.lua",
-       "line": 96
+       "line": 97
       }
      ]
     },
@@ -25045,7 +25121,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1019"
+      "engine/src/modules/ScriptBindings.cpp:1039"
      ],
      "stability": "stable",
      "errors": [
@@ -25058,15 +25134,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 119
+       "line": 148
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1154
+       "line": 1317
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
-       "line": 133
+       "line": 134
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -25097,7 +25173,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1215"
+      "engine/src/modules/ScriptBindings.cpp:1235"
      ],
      "stability": "stable",
      "example": "local top = models.walkTop(tile)",
@@ -25921,7 +25997,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3026"
+      "engine/src/modules/ScriptBindings.cpp:3046"
      ],
      "stability": "stable",
      "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
@@ -25945,11 +26021,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 365
+       "line": 396
       },
       {
        "path": "games/chaos_buddies/scripts/navmesh.lua",
-       "line": 29
+       "line": 44
       }
      ]
     },
@@ -25975,7 +26051,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3147"
+      "engine/src/modules/ScriptBindings.cpp:3167"
      ],
      "stability": "stable",
      "example": "nav.cost(\"mud\", 3)",
@@ -26011,17 +26087,17 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3208"
+      "engine/src/modules/ScriptBindings.cpp:3228"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 563
+       "line": 641
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 203
+       "line": 206
       }
      ]
     },
@@ -26054,21 +26130,21 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3196"
+      "engine/src/modules/ScriptBindings.cpp:3216"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 169
+       "line": 182
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 91
+       "line": 92
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1665
+       "line": 1666
       }
      ]
     },
@@ -26136,7 +26212,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3232"
+      "engine/src/modules/ScriptBindings.cpp:3252"
      ],
      "stability": "stable",
      "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
@@ -26151,11 +26227,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/navmesh.lua",
-       "line": 103
+       "line": 166
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 78
+       "line": 79
       }
      ]
     },
@@ -26197,7 +26273,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3165"
+      "engine/src/modules/ScriptBindings.cpp:3185"
      ],
      "stability": "stable",
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
@@ -26207,15 +26283,19 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 180
+       "line": 193
+      },
+      {
+       "path": "games/chaos_buddies/scripts/navmesh.lua",
+       "line": 47
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 164
+       "line": 166
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1492
+       "line": 1493
       }
      ]
     },
@@ -26247,7 +26327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3213"
+      "engine/src/modules/ScriptBindings.cpp:3233"
      ],
      "stability": "stable",
      "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
@@ -26275,13 +26355,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3160"
+      "engine/src/modules/ScriptBindings.cpp:3180"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 365
+       "line": 396
       }
      ]
     },
@@ -26302,7 +26382,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3261"
+      "engine/src/modules/ScriptBindings.cpp:3281"
      ],
      "stability": "stable",
      "errors": [
@@ -26315,11 +26395,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/navmesh.lua",
-       "line": 132
+       "line": 195
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 80
+       "line": 81
       }
      ]
     },
@@ -26356,7 +26436,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3188"
+      "engine/src/modules/ScriptBindings.cpp:3208"
      ],
      "stability": "stable"
     }
@@ -26426,7 +26506,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2428",
+      "engine/src/modules/ScriptBindings.cpp:2448",
       "engine/src/server/ServerScripts.cpp:449"
      ],
      "stability": "stable",
@@ -26460,7 +26540,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2516",
+      "engine/src/modules/ScriptBindings.cpp:2536",
       "engine/src/server/ServerScripts.cpp:506"
      ],
      "stability": "stable"
@@ -26509,7 +26589,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2427",
+      "engine/src/modules/ScriptBindings.cpp:2447",
       "engine/src/server/ServerScripts.cpp:448"
      ],
      "stability": "stable"
@@ -26531,7 +26611,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2429",
+      "engine/src/modules/ScriptBindings.cpp:2449",
       "engine/src/server/ServerScripts.cpp:450"
      ],
      "stability": "stable",
@@ -26563,7 +26643,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2487",
+      "engine/src/modules/ScriptBindings.cpp:2507",
       "engine/src/server/ServerScripts.cpp:452"
      ],
      "stability": "stable"
@@ -26585,7 +26665,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2423",
+      "engine/src/modules/ScriptBindings.cpp:2443",
       "engine/src/server/ServerScripts.cpp:446"
      ],
      "stability": "stable",
@@ -26596,7 +26676,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 21
+       "line": 27
       }
      ]
     },
@@ -26634,7 +26714,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2541",
+      "engine/src/modules/ScriptBindings.cpp:2561",
       "engine/src/server/ServerScripts.cpp:470"
      ],
      "stability": "stable",
@@ -26658,11 +26738,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 417
+       "line": 449
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 67
+       "line": 68
       }
      ]
     },
@@ -26688,7 +26768,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2512",
+      "engine/src/modules/ScriptBindings.cpp:2532",
       "engine/src/server/ServerScripts.cpp:502"
      ],
      "stability": "stable",
@@ -26771,7 +26851,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2433"
+      "engine/src/modules/ScriptBindings.cpp:2453"
      ],
      "stability": "experimental",
      "example": "net.setState{pos = s.position, velocity = s.velocity, yaw = s.heading, state = 2, speed = s.speed}\n",
@@ -26805,7 +26885,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2520",
+      "engine/src/modules/ScriptBindings.cpp:2540",
       "engine/src/server/ServerScripts.cpp:510"
      ],
      "stability": "stable",
@@ -26836,7 +26916,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2534",
+      "engine/src/modules/ScriptBindings.cpp:2554",
       "engine/src/server/ServerScripts.cpp:524"
      ],
      "stability": "stable",
@@ -26861,7 +26941,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2455"
+      "engine/src/modules/ScriptBindings.cpp:2475"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(net.states()) do drawSurfer(p.id, p.pos, p.yaw, p.state) end\n",
@@ -26920,7 +27000,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2419",
+      "engine/src/modules/ScriptBindings.cpp:2439",
       "engine/src/server/ServerScripts.cpp:447"
      ],
      "stability": "stable",
@@ -28096,13 +28176,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:719"
+      "games/chaos_buddies/src/Versus.cpp:754"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 108
+       "line": 119
       }
      ]
     },
@@ -28123,13 +28203,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:619"
+      "games/chaos_buddies/src/Versus.cpp:654"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 115
+       "line": 126
       }
      ]
     },
@@ -28155,13 +28235,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:724"
+      "games/chaos_buddies/src/Versus.cpp:759"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 107
+       "line": 118
       }
      ]
     },
@@ -28203,13 +28283,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:582"
+      "games/chaos_buddies/src/Versus.cpp:617"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 101
+       "line": 112
       }
      ]
     },
@@ -28237,13 +28317,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:614"
+      "games/chaos_buddies/src/Versus.cpp:649"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 114
+       "line": 125
       }
      ]
     },
@@ -28264,13 +28344,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:518"
+      "games/chaos_buddies/src/Versus.cpp:553"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 94
+       "line": 105
       }
      ]
     },
@@ -28296,13 +28376,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:593"
+      "games/chaos_buddies/src/Versus.cpp:628"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 111
+       "line": 122
       }
      ]
     },
@@ -28329,13 +28409,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:547"
+      "games/chaos_buddies/src/Versus.cpp:582"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 96
+       "line": 107
       }
      ]
     },
@@ -28369,13 +28449,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:554"
+      "games/chaos_buddies/src/Versus.cpp:589"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 97
+       "line": 108
       }
      ]
     },
@@ -28397,13 +28477,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:566"
+      "games/chaos_buddies/src/Versus.cpp:601"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 98
+       "line": 109
       }
      ]
     },
@@ -28424,13 +28504,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:509"
+      "games/chaos_buddies/src/Versus.cpp:544"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 92
+       "line": 103
       }
      ]
     },
@@ -28451,13 +28531,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:610"
+      "games/chaos_buddies/src/Versus.cpp:645"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 113
+       "line": 124
       }
      ]
     },
@@ -28478,13 +28558,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:513"
+      "games/chaos_buddies/src/Versus.cpp:548"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 93
+       "line": 104
       }
      ]
     },
@@ -28511,13 +28591,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:541"
+      "games/chaos_buddies/src/Versus.cpp:576"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 95
+       "line": 106
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 310
       }
      ]
     },
@@ -28538,13 +28622,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:531"
+      "games/chaos_buddies/src/Versus.cpp:566"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 110
+       "line": 121
       }
      ]
     },
@@ -28577,13 +28661,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:637"
+      "games/chaos_buddies/src/Versus.cpp:672"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 104
+       "line": 115
       }
      ]
     },
@@ -28604,13 +28688,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:604"
+      "games/chaos_buddies/src/Versus.cpp:639"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 112
+       "line": 123
       }
      ]
     },
@@ -28638,13 +28722,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:625"
+      "games/chaos_buddies/src/Versus.cpp:660"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 99
+       "line": 110
       }
      ]
     },
@@ -28672,13 +28756,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:631"
+      "games/chaos_buddies/src/Versus.cpp:666"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 100
+       "line": 111
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 312
       }
      ]
     },
@@ -28711,13 +28799,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:654"
+      "games/chaos_buddies/src/Versus.cpp:689"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 102
+       "line": 113
       }
      ]
     },
@@ -28744,17 +28832,21 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:524"
+      "games/chaos_buddies/src/Versus.cpp:559"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 109
+       "line": 120
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 309
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1038
+       "line": 1039
       }
      ]
     },
@@ -28792,14 +28884,14 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:689"
+      "games/chaos_buddies/src/Versus.cpp:724"
      ],
      "stability": "experimental",
      "example": "p2.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 103
+       "line": 114
       }
      ]
     }
@@ -29149,7 +29241,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 68
+       "line": 69
       }
      ]
     },
@@ -29454,7 +29546,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 94
+       "line": 100
       }
      ]
     },
@@ -29630,7 +29722,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 61
+       "line": 63
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -29670,7 +29762,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 43
+       "line": 45
       }
      ]
     },
@@ -29826,7 +29918,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 64
+       "line": 66
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -29975,7 +30067,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 91
+       "line": 99
       }
      ]
     },
@@ -30054,7 +30146,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 46
+       "line": 48
       }
      ]
     },
@@ -30094,11 +30186,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 355
+       "line": 358
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
-       "line": 127
+       "line": 134
       }
      ]
     },
@@ -30291,7 +30383,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
-       "line": 112
+       "line": 113
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -30698,23 +30790,23 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 104
+       "line": 106
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
-       "line": 60
+       "line": 61
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 350
+       "line": 353
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
-       "line": 126
+       "line": 133
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 102
+       "line": 103
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -31722,13 +31814,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2583"
+      "games/template/animation/PlayerModule.cpp:2673"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 79
+       "line": 90
       }
      ]
     },
@@ -31749,7 +31841,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1199"
+      "games/template/animation/PlayerModule.cpp:1280"
      ],
      "stability": "experimental",
      "examples": [
@@ -31776,7 +31868,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:879"
+      "games/template/animation/PlayerModule.cpp:923"
      ],
      "stability": "experimental",
      "examples": [
@@ -31794,11 +31886,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 86
+       "line": 97
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1718
+       "line": 1719
       }
      ]
     },
@@ -31825,25 +31917,25 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:873"
+      "games/template/animation/PlayerModule.cpp:917"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 78
+       "line": 89
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1425
+       "line": 1426
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
-       "line": 54
+       "line": 55
       },
       {
        "path": "games/chaos_buddies/scripts/zz_wall_test.lua",
-       "line": 37
+       "line": 38
       },
       {
        "path": "games/kreative_destruction/scripts/loadout.lua",
@@ -31945,7 +32037,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2513"
+      "games/template/animation/PlayerModule.cpp:2603"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
@@ -31960,7 +32052,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 709
+       "line": 778
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -32000,7 +32092,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2508"
+      "games/template/animation/PlayerModule.cpp:2598"
      ],
      "stability": "stable",
      "example": "player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof\nplayer.cameraFadeGroups({})        -- back to what the rays meet\n",
@@ -32035,7 +32127,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2499"
+      "games/template/animation/PlayerModule.cpp:2589"
      ],
      "stability": "stable",
      "example": "player.cameraFadeShadows(false) -- faded storeys stop casting\n",
@@ -32070,7 +32162,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1036"
+      "games/template/animation/PlayerModule.cpp:1080"
      ],
      "stability": "stable",
      "examples": [
@@ -32134,17 +32226,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1057"
+      "games/template/animation/PlayerModule.cpp:1101"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 49
+       "line": 60
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1412
+       "line": 1413
       }
      ]
     },
@@ -32183,13 +32275,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1070"
+      "games/template/animation/PlayerModule.cpp:1114"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 234
+       "line": 263
       }
      ]
     },
@@ -32217,7 +32309,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:746"
+      "games/template/animation/PlayerModule.cpp:790"
      ],
      "stability": "experimental",
      "examples": [
@@ -32263,7 +32355,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:766"
+      "games/template/animation/PlayerModule.cpp:810"
      ],
      "stability": "experimental",
      "examples": [
@@ -32274,6 +32366,39 @@
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 479
+      }
+     ]
+    },
+    {
+     "id": "lua:player.clipsOnly",
+     "name": "clipsOnly",
+     "qualified": "player.clipsOnly",
+     "signature": "player.clipsOnly(on) -> on",
+     "tip": "Every body plays its jump, fall and slide from authored clips only (no made-up poses).",
+     "doc": "true turns off the slide's made pose, the jump's arm swing, trunk hinge and load crouch for every body in the game;\na slide then plays a slide clip if the clip set has one (Slide_Loop, Slide, Running_Slide, Slide_Start), else the\ncrouch clips. The vault clip (warped onto the fence) and the arms lowered in the air stay. No argument: the setting now.\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Clips only (true) or the made-up layers too (false); optional"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "The setting now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:2930"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/_people.lua",
+       "line": 34
       }
      ]
     },
@@ -32301,7 +32426,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1044"
+      "games/template/animation/PlayerModule.cpp:1088"
      ],
      "stability": "experimental",
      "examples": [
@@ -32311,7 +32436,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 523
+       "line": 524
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -32351,7 +32476,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1187"
+      "games/template/animation/PlayerModule.cpp:1268"
      ],
      "stability": "experimental",
      "examples": [
@@ -32361,11 +32486,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 85
+       "line": 96
       },
       {
        "path": "games/chaos_buddies/scripts/rubble_guard.lua",
-       "line": 45
+       "line": 46
       }
      ]
     },
@@ -32380,7 +32505,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2784"
+      "games/template/animation/PlayerModule.cpp:2874"
      ],
      "stability": "experimental",
      "examples": [
@@ -32390,7 +32515,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 52
+       "line": 63
       }
      ]
     },
@@ -32416,7 +32541,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1095"
+      "games/template/animation/PlayerModule.cpp:1139"
      ],
      "stability": "experimental",
      "examples": [
@@ -32445,7 +32570,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:178",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/animation/PlayerModule.cpp:1213"
+      "games/template/animation/PlayerModule.cpp:1294"
      ],
      "stability": "experimental",
      "examples": [
@@ -32492,17 +32617,21 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1079"
+      "games/template/animation/PlayerModule.cpp:1123"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 395
+       "line": 396
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 308
+       "line": 364
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 701
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -32527,7 +32656,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2839"
+      "games/template/animation/PlayerModule.cpp:2936"
      ],
      "stability": "experimental",
      "examples": [
@@ -32537,7 +32666,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 512
+       "line": 513
       }
      ]
     },
@@ -32558,7 +32687,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2810"
+      "games/template/animation/PlayerModule.cpp:2900"
      ],
      "stability": "experimental",
      "examples": [
@@ -32568,7 +32697,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 47
+       "line": 58
       }
      ]
     },
@@ -32594,21 +32723,21 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1168"
+      "games/template/animation/PlayerModule.cpp:1249"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 82
+       "line": 93
       },
       {
        "path": "games/chaos_buddies/scripts/rubble_guard.lua",
-       "line": 46
+       "line": 47
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1818
+       "line": 1819
       }
      ]
     },
@@ -32636,7 +32765,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:779"
+      "games/template/animation/PlayerModule.cpp:823"
      ],
      "stability": "experimental"
     },
@@ -32657,7 +32786,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:738"
+      "games/template/animation/PlayerModule.cpp:782"
      ],
      "stability": "experimental"
     },
@@ -32686,7 +32815,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2469"
+      "games/template/animation/PlayerModule.cpp:2559"
      ],
      "stability": "experimental",
      "examples": [
@@ -32696,7 +32825,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 76
+       "line": 87
       },
       {
        "path": "games/kreative_destruction/tests/barrow_hands.lua",
@@ -32740,7 +32869,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:787"
+      "games/template/animation/PlayerModule.cpp:831"
      ],
      "stability": "experimental",
      "examples": [
@@ -32793,7 +32922,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:949"
+      "games/template/animation/PlayerModule.cpp:993"
      ],
      "stability": "experimental",
      "examples": [
@@ -32832,7 +32961,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:940"
+      "games/template/animation/PlayerModule.cpp:984"
      ],
      "stability": "experimental",
      "examples": [
@@ -32876,7 +33005,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:619"
+      "games/template/animation/PlayerModule.cpp:663"
      ],
      "stability": "experimental",
      "examples": [
@@ -32894,7 +33023,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 35
+       "line": 46
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -32924,7 +33053,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:886"
+      "games/template/animation/PlayerModule.cpp:930"
      ],
      "stability": "experimental",
      "examples": [
@@ -32934,7 +33063,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 36
+       "line": 47
       }
      ]
     },
@@ -32961,7 +33090,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:834"
+      "games/template/animation/PlayerModule.cpp:878"
      ],
      "stability": "experimental",
      "examples": [
@@ -32993,7 +33122,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1027"
+      "games/template/animation/PlayerModule.cpp:1071"
      ],
      "stability": "experimental",
      "examples": [
@@ -33003,7 +33132,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 519
+       "line": 520
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -33021,12 +33150,12 @@
      "qualified": "player.jumpFeel",
      "signature": "player.jumpFeel(feel?) -> feel",
      "tip": "The jump's height and gravity going up, past the top and on a tap; every player.",
-     "doc": "The height (m, a held jump's top over the ground) stays whatever rise is: a heavier rise only takes off faster, so\nthe jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least\nrise, or a tap goes higher than a hold). Fields left out keep their value. Chaos Buddies sets it from arena.lua's\nInspector (arena.jump.*).\n",
+     "doc": "The height (m, a held jump's top over the ground) stays whatever rise is: a heavier rise only takes off faster, so\nthe jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least\nrise, or a tap goes higher than a hold). chargeS is how long a standing hold takes to the deepest crouch, chargeBoost\nthe share of take-off speed a full charge adds, tapS the press shorter than which it is a tap (a small hop), and moving\nat leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward).\nleapChargeS on makes the running hold a charged leap (further by leapChargeForward, higher by leapChargeUp at the full\ncharge, off on the let-go); skipS is the tap's wind-up; chargeMoving = true winds up every jump on the move too (a\nhold charges), false takes off at once on the move. Fields left out keep their value. Chaos Buddies sets it from\narena.lua's Inspector (arena.jump.*).\n",
      "params": [
       {
        "name": "feel",
        "type": "table",
-       "doc": "{height = m, rise = x, fall = x, shortHop = x}: gravity times x",
+       "doc": "{height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool}: gravity times x; the standing charge, the tap and the running leap",
        "optional": true
       }
      ],
@@ -33039,13 +33168,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1118"
+      "games/template/animation/PlayerModule.cpp:1164"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 738
+       "line": 832
       }
      ]
     },
@@ -33067,7 +33196,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2802"
+      "games/template/animation/PlayerModule.cpp:2892"
      ],
      "stability": "experimental",
      "examples": [
@@ -33094,7 +33223,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2588"
+      "games/template/animation/PlayerModule.cpp:2678"
      ],
      "stability": "experimental",
      "examples": [
@@ -33121,13 +33250,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1193"
+      "games/template/animation/PlayerModule.cpp:1274"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 84
+       "line": 95
       }
      ]
     },
@@ -33156,7 +33285,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:731"
+      "games/template/animation/PlayerModule.cpp:775"
      ],
      "stability": "experimental"
     },
@@ -33177,7 +33306,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:527"
+      "games/template/animation/PlayerModule.cpp:571"
      ],
      "stability": "stable"
     },
@@ -33204,7 +33333,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1102"
+      "games/template/animation/PlayerModule.cpp:1146"
      ],
      "stability": "experimental",
      "examples": [
@@ -33231,7 +33360,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:963"
+      "games/template/animation/PlayerModule.cpp:1007"
      ],
      "stability": "experimental",
      "examples": [
@@ -33274,7 +33403,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2629"
+      "games/template/animation/PlayerModule.cpp:2719"
      ],
      "stability": "experimental",
      "examples": [
@@ -33308,7 +33437,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:906"
+      "games/template/animation/PlayerModule.cpp:950"
      ],
      "stability": "experimental",
      "examples": [
@@ -33339,7 +33468,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:936"
+      "games/template/animation/PlayerModule.cpp:980"
      ],
      "stability": "experimental",
      "examples": [
@@ -33373,7 +33502,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:703"
+      "games/template/animation/PlayerModule.cpp:747"
      ],
      "stability": "experimental"
     },
@@ -33396,7 +33525,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:170",
       "games/showcase/src/Weather.cpp:165",
-      "games/template/animation/PlayerModule.cpp:519"
+      "games/template/animation/PlayerModule.cpp:563"
      ],
      "stability": "experimental",
      "examples": [
@@ -33443,13 +33572,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:997"
+      "games/template/animation/PlayerModule.cpp:1041"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 81
+       "line": 92
       }
      ]
     },
@@ -33482,7 +33611,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2597"
+      "games/template/animation/PlayerModule.cpp:2687"
      ],
      "stability": "experimental",
      "examples": [
@@ -33496,7 +33625,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 55
+       "line": 66
       }
      ]
     },
@@ -33523,7 +33652,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2790"
+      "games/template/animation/PlayerModule.cpp:2880"
      ],
      "stability": "experimental",
      "examples": [
@@ -33572,22 +33701,22 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:554"
+      "games/template/animation/PlayerModule.cpp:598"
      ],
      "stability": "stable",
      "example": "player.ride(bike)",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 109
+       "line": 230
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 80
+       "line": 81
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1280
+       "line": 1281
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -33613,7 +33742,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:542"
+      "games/template/animation/PlayerModule.cpp:586"
      ],
      "stability": "stable",
      "example": "player.rideInputs{ boom = 1, left_y = 0.5 }"
@@ -33635,11 +33764,15 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:534"
+      "games/template/animation/PlayerModule.cpp:578"
      ],
      "stability": "stable",
      "example": "if player.riding() == bike then player.ride() end",
      "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 274
+      },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 21
@@ -33703,13 +33836,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2551"
+      "games/template/animation/PlayerModule.cpp:2641"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 711
+       "line": 780
       }
      ]
     },
@@ -33736,7 +33869,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2871"
+      "games/template/animation/PlayerModule.cpp:2968"
      ],
      "stability": "experimental",
      "examples": [
@@ -33763,17 +33896,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1180"
+      "games/template/animation/PlayerModule.cpp:1261"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 83
+       "line": 94
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1221
+       "line": 1222
       }
      ]
     },
@@ -33801,17 +33934,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1158"
+      "games/template/animation/PlayerModule.cpp:1239"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 37
+       "line": 48
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1188
+       "line": 1189
       },
       {
        "path": "games/kreative_destruction/scripts/carry_load.lua",
@@ -33856,7 +33989,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1005"
+      "games/template/animation/PlayerModule.cpp:1049"
      ],
      "stability": "experimental",
      "examples": [
@@ -33900,7 +34033,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1021"
+      "games/template/animation/PlayerModule.cpp:1065"
      ],
      "stability": "experimental",
      "examples": [
@@ -33946,7 +34079,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:976"
+      "games/template/animation/PlayerModule.cpp:1020"
      ],
      "stability": "experimental",
      "examples": [
@@ -34000,13 +34133,17 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1110"
+      "games/template/animation/PlayerModule.cpp:1154"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 38
+       "line": 49
+      },
+      {
+       "path": "games/chaos_buddies/scripts/lobby_room.lua",
+       "line": 700
       }
      ]
     },
@@ -34027,13 +34164,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:861"
+      "games/template/animation/PlayerModule.cpp:905"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 64
+       "line": 75
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -34074,13 +34211,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:865"
+      "games/template/animation/PlayerModule.cpp:909"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 65
+       "line": 76
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -34133,7 +34270,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2701"
+      "games/template/animation/PlayerModule.cpp:2791"
      ],
      "stability": "experimental",
      "examples": [
@@ -34147,7 +34284,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 51
+       "line": 62
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -34178,7 +34315,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2795"
+      "games/template/animation/PlayerModule.cpp:2885"
      ],
      "stability": "experimental"
     },
@@ -34206,13 +34343,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:658"
+      "games/template/animation/PlayerModule.cpp:702"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 60
+       "line": 71
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -34248,7 +34385,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:808"
+      "games/template/animation/PlayerModule.cpp:852"
      ],
      "stability": "experimental"
     },
@@ -34269,13 +34406,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:688"
+      "games/template/animation/PlayerModule.cpp:732"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 61
+       "line": 72
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-010442/files/scripts/tools.lua",
@@ -34312,7 +34449,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:174",
       "games/showcase/src/Weather.cpp:173",
-      "games/template/animation/PlayerModule.cpp:608"
+      "games/template/animation/PlayerModule.cpp:652"
      ],
      "stability": "experimental",
      "examples": [
@@ -34359,7 +34496,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:727"
+      "games/template/animation/PlayerModule.cpp:771"
      ],
      "stability": "experimental"
     },
@@ -34399,25 +34536,25 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2571"
+      "games/template/animation/PlayerModule.cpp:2661"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 381
+       "line": 382
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 51
+       "line": 52
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 115
+       "line": 116
       },
       {
        "path": "games/chaos_buddies/scripts/zz_smash.lua",
-       "line": 69
+       "line": 70
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -34459,14 +34596,14 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2745"
+      "games/template/animation/PlayerModule.cpp:2835"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 53
+       "line": 64
       }
      ]
     }
@@ -34556,7 +34693,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3930"
+      "engine/src/modules/ScriptBindings.cpp:3950"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -34595,7 +34732,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3974"
+      "engine/src/modules/ScriptBindings.cpp:3994"
      ],
      "stability": "stable",
      "examples": [
@@ -34622,7 +34759,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3965"
+      "engine/src/modules/ScriptBindings.cpp:3985"
      ],
      "stability": "stable",
      "errors": [
@@ -35127,7 +35264,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3649"
+      "engine/src/modules/ScriptBindings.cpp:3669"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -35169,7 +35306,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3891"
+      "engine/src/modules/ScriptBindings.cpp:3911"
      ],
      "stability": "stable",
      "examples": [
@@ -35203,7 +35340,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3886"
+      "engine/src/modules/ScriptBindings.cpp:3906"
      ],
      "stability": "stable"
     },
@@ -35224,7 +35361,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3718"
+      "engine/src/modules/ScriptBindings.cpp:3738"
      ],
      "stability": "stable",
      "examples": [
@@ -35313,7 +35450,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3691"
+      "engine/src/modules/ScriptBindings.cpp:3711"
      ],
      "stability": "stable"
     },
@@ -35345,7 +35482,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3911"
+      "engine/src/modules/ScriptBindings.cpp:3931"
      ],
      "stability": "stable"
     },
@@ -35366,7 +35503,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3712"
+      "engine/src/modules/ScriptBindings.cpp:3732"
      ],
      "stability": "stable"
     },
@@ -35398,7 +35535,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3896"
+      "engine/src/modules/ScriptBindings.cpp:3916"
      ],
      "stability": "stable"
     },
@@ -35426,7 +35563,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3754"
+      "engine/src/modules/ScriptBindings.cpp:3774"
      ],
      "stability": "stable",
      "examples": [
@@ -35460,7 +35597,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3762"
+      "engine/src/modules/ScriptBindings.cpp:3782"
      ],
      "stability": "stable",
      "examples": [
@@ -36386,15 +36523,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 293
+       "line": 319
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
-       "line": 32
+       "line": 33
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 648
+       "line": 665
       }
      ]
     },
@@ -36477,15 +36614,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 297
+       "line": 323
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
-       "line": 61
+       "line": 62
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 655
+       "line": 672
       }
      ]
     },
@@ -36527,11 +36664,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 906
+       "line": 929
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1719
+       "line": 1720
       }
      ]
     },
@@ -36616,11 +36753,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
-       "line": 117
+       "line": 118
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 910
+       "line": 933
       }
      ]
     },
@@ -36683,7 +36820,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3495"
+      "engine/src/modules/ScriptBindings.cpp:3515"
      ],
      "stability": "stable",
      "examples": [
@@ -36729,7 +36866,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3480"
+      "engine/src/modules/ScriptBindings.cpp:3500"
      ],
      "stability": "stable",
      "errors": [
@@ -36793,7 +36930,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4008"
+      "engine/src/modules/ScriptBindings.cpp:4028"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -36821,7 +36958,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4024"
+      "engine/src/modules/ScriptBindings.cpp:4044"
      ],
      "stability": "stable",
      "examples": [
@@ -36848,7 +36985,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3998"
+      "engine/src/modules/ScriptBindings.cpp:4018"
      ],
      "stability": "stable"
     },
@@ -36869,7 +37006,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3994"
+      "engine/src/modules/ScriptBindings.cpp:4014"
      ],
      "stability": "stable",
      "examples": [
@@ -36896,7 +37033,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4037"
+      "engine/src/modules/ScriptBindings.cpp:4057"
      ],
      "stability": "stable",
      "examples": [
@@ -36934,7 +37071,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3981"
+      "engine/src/modules/ScriptBindings.cpp:4001"
      ],
      "stability": "stable",
      "errors": [
@@ -38055,7 +38192,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2288"
+      "engine/src/modules/ScriptBindings.cpp:2308"
      ],
      "stability": "stable"
     },
@@ -38076,7 +38213,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2339"
+      "engine/src/modules/ScriptBindings.cpp:2359"
      ],
      "stability": "stable"
     },
@@ -38130,7 +38267,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2195"
+      "engine/src/modules/ScriptBindings.cpp:2215"
      ],
      "stability": "stable",
      "examples": [
@@ -38175,7 +38312,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2216"
+      "engine/src/modules/ScriptBindings.cpp:2236"
      ],
      "stability": "stable",
      "example": "local id, missing = scene.load(\"town_block\", Vec(0, 0, 0))\nlocal pos, yaw = scene.spawnPoint(id)\n",
@@ -38224,7 +38361,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2247"
+      "engine/src/modules/ScriptBindings.cpp:2267"
      ],
      "stability": "stable",
      "errors": [
@@ -38255,7 +38392,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2302"
+      "engine/src/modules/ScriptBindings.cpp:2322"
      ],
      "stability": "stable",
      "examples": [
@@ -38293,7 +38430,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2345"
+      "engine/src/modules/ScriptBindings.cpp:2365"
      ],
      "stability": "stable",
      "examples": [
@@ -38331,7 +38468,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2326"
+      "engine/src/modules/ScriptBindings.cpp:2346"
      ],
      "stability": "stable",
      "example": "hook.Add(\"SceneChanged\", \"hud\", function(name, spawn, yaw)\n  print(\"now in \" .. name)\nend)\n-- at the exit door:\nscene.switch(\"level_2\")\n"
@@ -38353,7 +38490,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2315"
+      "engine/src/modules/ScriptBindings.cpp:2335"
      ],
      "stability": "stable",
      "examples": [
@@ -38684,7 +38821,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 47
+       "line": 48
       }
      ]
     },
@@ -38737,7 +38874,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 53
+       "line": 54
       }
      ]
     },
@@ -38978,7 +39115,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3543"
+      "engine/src/modules/ScriptBindings.cpp:3563"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -39060,7 +39197,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3508"
+      "engine/src/modules/ScriptBindings.cpp:3528"
      ],
      "stability": "stable",
      "example": "shading.toon({ bands = 3, softness = 0.2, models = false })",
@@ -39227,15 +39364,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 144
+       "line": 157
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 548
+       "line": 617
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 785
+       "line": 1011
       }
      ]
     },
@@ -39276,7 +39413,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 748
+       "line": 845
       }
      ]
     },
@@ -39357,7 +39494,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 544
+       "line": 613
       }
      ]
     },
@@ -39415,15 +39552,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 635
+       "line": 713
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 495
+       "line": 471
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 958
+       "line": 985
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -39462,11 +39599,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 303
+       "line": 329
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 819
+       "line": 842
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -39524,19 +39661,19 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 145
+       "line": 158
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 796
+       "line": 1022
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 553
+       "line": 588
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 343
+       "line": 360
       }
      ]
     }
@@ -39680,7 +39817,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 170
+       "line": 171
       }
      ]
     },
@@ -40535,7 +40672,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 324
+       "line": 354
       }
      ]
     }
@@ -40949,7 +41086,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 87
+       "line": 88
       }
      ]
     },
@@ -41410,7 +41547,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 86
+       "line": 87
       }
      ]
     },
@@ -41953,7 +42090,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 56
+       "line": 57
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -43271,7 +43408,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 307
+       "line": 337
       }
      ]
     },
@@ -43448,7 +43585,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 313
+       "line": 343
       }
      ]
     },
@@ -43701,7 +43838,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 312
+       "line": 342
       }
      ]
     },
@@ -44011,7 +44148,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 305
+       "line": 335
       }
      ]
     }
@@ -44071,15 +44208,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 660
+       "line": 729
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 466
+       "line": 508
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 191
+       "line": 192
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -44200,12 +44337,12 @@
        "line": 19
       },
       {
-       "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 81
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 10
       },
       {
-       "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 335
+       "path": "games/chaos_buddies/scripts/announce.lua",
+       "line": 82
       }
      ]
     },
@@ -44253,24 +44390,24 @@
        "line": 23
       },
       {
+       "path": "games/chaos_buddies/scripts/_people.lua",
+       "line": 29
+      },
+      {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 31
+       "line": 32
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 10
+       "line": 11
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 318
+       "line": 85
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 9
-      },
-      {
-       "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 23
+       "line": 10
       }
      ]
     },
@@ -46704,7 +46841,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2143"
+      "engine/src/modules/ScriptBindings.cpp:2163"
      ],
      "stability": "stable",
      "example": "ui.animate(hud, \"banner\", \"opacity\", \"0\", 1.5, \"sine-in\")",
@@ -46757,7 +46894,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1976"
+      "engine/src/modules/ScriptBindings.cpp:1996"
      ],
      "stability": "stable",
      "example": "ui.class(menu, \"start\", \"selected\", true)",
@@ -46783,12 +46920,12 @@
        "line": 100
       },
       {
-       "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 374
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 48
       },
       {
-       "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 40
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 375
       }
      ]
     },
@@ -46809,7 +46946,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2087"
+      "engine/src/modules/ScriptBindings.cpp:2107"
      ],
      "stability": "stable",
      "errors": [
@@ -46818,7 +46955,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 994
+       "line": 996
+      },
+      {
+       "path": "games/chaos_buddies/scripts/map_preview.lua",
+       "line": 63
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -46850,18 +46991,18 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1897"
+      "engine/src/modules/ScriptBindings.cpp:1917"
      ],
      "stability": "stable",
      "example": "ui.crosshair(true)",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 379
+       "line": 380
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 564
+       "line": 565
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -46897,7 +47038,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2119"
+      "engine/src/modules/ScriptBindings.cpp:2139"
      ],
      "stability": "stable",
      "errors": [
@@ -46923,7 +47064,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1914"
+      "engine/src/modules/ScriptBindings.cpp:1934"
      ],
      "stability": "stable",
      "example": "ui.editHud()"
@@ -46950,7 +47091,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1966"
+      "engine/src/modules/ScriptBindings.cpp:1986"
      ],
      "stability": "stable",
      "example": "ui.focus(card, \"name\")",
@@ -46961,7 +47102,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 615
+       "line": 695
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -46998,7 +47139,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1936"
+      "engine/src/modules/ScriptBindings.cpp:1956"
      ],
      "stability": "stable",
      "example": "ui.font(\"ui/fonts/Caveat-Regular.ttf\")",
@@ -47029,7 +47170,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2076"
+      "engine/src/modules/ScriptBindings.cpp:2096"
      ],
      "stability": "stable",
      "example": "ui.property(hud, \"panel\", \"top\", string.format(\"%.1f%%\", ui.fpsBox() * 100 + 1))",
@@ -47057,7 +47198,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2083"
+      "engine/src/modules/ScriptBindings.cpp:2103"
      ],
      "stability": "stable",
      "example": "ui.onClick(card, \"card\", function() ui.front(card) end)",
@@ -47067,7 +47208,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 55
+       "line": 56
       },
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
@@ -47099,7 +47240,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1906"
+      "engine/src/modules/ScriptBindings.cpp:1926"
      ],
      "stability": "stable",
      "example": "ui.hudEditable(true)"
@@ -47121,7 +47262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1919"
+      "engine/src/modules/ScriptBindings.cpp:1939"
      ],
      "stability": "stable",
      "example": "for _, p in ipairs(ui.hudParts()) do print(p.id, p.label) end\n"
@@ -47154,7 +47295,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1861"
+      "engine/src/modules/ScriptBindings.cpp:1881"
      ],
      "stability": "stable",
      "example": "local menu = assert(ui.load(\"menu.rml\"))",
@@ -47190,7 +47331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2056"
+      "engine/src/modules/ScriptBindings.cpp:2076"
      ],
      "stability": "stable",
      "examples": [
@@ -47215,8 +47356,8 @@
        "line": 151
       },
       {
-       "path": "games/chaos_buddies/scripts/protect_look.lua",
-       "line": 46
+       "path": "games/chaos_buddies/scripts/_setup_lobby.lua",
+       "line": 66
       }
      ]
     },
@@ -47247,7 +47388,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2102"
+      "engine/src/modules/ScriptBindings.cpp:2122"
      ],
      "stability": "stable",
      "example": "ui.onClick(menu, \"start\", function() ui.close(menu) end)",
@@ -47274,11 +47415,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 859
+       "line": 860
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 550
+       "line": 646
       }
      ]
     },
@@ -47309,7 +47450,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2126"
+      "engine/src/modules/ScriptBindings.cpp:2146"
      ],
      "stability": "stable",
      "example": "ui.onDrop(bag, \"slot3\", function(item, slot) ui.rml(bag, slot, item) end)",
@@ -47341,7 +47482,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1857"
+      "engine/src/modules/ScriptBindings.cpp:1877"
      ],
      "stability": "stable",
      "example": "local hud = ui.open([[<rml><body><div id=\"score\">0</div></body></rml>]])\n",
@@ -47394,7 +47535,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1890"
+      "engine/src/modules/ScriptBindings.cpp:1910"
      ],
      "stability": "stable"
     },
@@ -47430,7 +47571,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1981"
+      "engine/src/modules/ScriptBindings.cpp:2001"
      ],
      "stability": "stable",
      "example": "ui.property(hud, \"health\", \"width\", math.floor(hp) .. \"%\")",
@@ -47448,20 +47589,20 @@
        "line": 732
       },
       {
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 55
+      },
+      {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 52
+       "line": 53
+      },
+      {
+       "path": "games/chaos_buddies/scripts/hit_feedback.lua",
+       "line": 91
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 419
-      },
-      {
-       "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 63
-      },
-      {
-       "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 302
+       "line": 420
       }
      ]
     },
@@ -47498,7 +47639,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1989"
+      "engine/src/modules/ScriptBindings.cpp:2009"
      ],
      "stability": "stable",
      "example": "ui.ring(hud, \"charge\", held / 1.2, {mark = {0.7, 0.85}, markFill = \"#5ce05c\"})",
@@ -47535,7 +47676,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1971"
+      "engine/src/modules/ScriptBindings.cpp:1991"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump\"))",
@@ -47565,8 +47706,8 @@
        "line": 458
       },
       {
-       "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 912
+       "path": "games/chaos_buddies/scripts/ally_hud.lua",
+       "line": 56
       }
      ]
     },
@@ -47605,7 +47746,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2037"
+      "engine/src/modules/ScriptBindings.cpp:2057"
      ],
      "stability": "stable",
      "example": "local hud = ui.load(\"hud.rml\")\nui.scale(hud, 0.75)\n",
@@ -47637,7 +47778,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2068"
+      "engine/src/modules/ScriptBindings.cpp:2088"
      ],
      "stability": "stable",
      "errors": [
@@ -47697,7 +47838,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1951"
+      "engine/src/modules/ScriptBindings.cpp:1971"
      ],
      "stability": "stable",
      "example": "ui.text(hud, \"score\", score)",
@@ -47755,10 +47896,16 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2063"
+      "engine/src/modules/ScriptBindings.cpp:2083"
      ],
      "stability": "stable",
-     "example": "if not ui.valid(hud) then hud = ui.open(markup) end"
+     "example": "if not ui.valid(hud) then hud = ui.open(markup) end",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/map_preview.lua",
+       "line": 63
+      }
+     ]
     },
     {
      "id": "lua:ui.value",
@@ -47794,7 +47941,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:1957"
+      "engine/src/modules/ScriptBindings.cpp:1977"
      ],
      "stability": "stable",
      "example": "local name = ui.value(card, \"name\")",
@@ -47857,7 +48004,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:590"
+      "engine/src/modules/ScriptVehicles.cpp:606"
      ],
      "stability": "stable",
      "errors": [
@@ -47896,7 +48043,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:436"
+      "engine/src/modules/ScriptVehicles.cpp:452"
      ],
      "stability": "stable",
      "errors": [
@@ -47904,12 +48051,16 @@
      ],
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 287
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 84
+       "line": 85
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1282
+       "line": 1283
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -47964,7 +48115,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:521"
+      "engine/src/modules/ScriptVehicles.cpp:537"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -48007,7 +48158,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:671"
+      "engine/src/modules/ScriptVehicles.cpp:687"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -48017,7 +48168,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 65
+       "line": 66
       }
      ]
     },
@@ -48055,7 +48206,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:650"
+      "engine/src/modules/ScriptVehicles.cpp:666"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -48090,7 +48241,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:687"
+      "engine/src/modules/ScriptVehicles.cpp:703"
      ],
      "stability": "stable",
      "errors": [
@@ -48132,7 +48283,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:505"
+      "engine/src/modules/ScriptVehicles.cpp:521"
      ],
      "stability": "stable",
      "errors": [
@@ -48151,7 +48302,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or\nfour wheel parts, or there are 32 vehicles already.\n",
      "params": [
       {
        "name": "model",
@@ -48168,7 +48319,7 @@
        "name": "opts",
        "type": "table",
        "optional": true,
-       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}"
+       "doc": "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha}"
       }
      ],
      "returns": [
@@ -48192,11 +48343,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 91
+       "line": 204
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 47
+       "line": 48
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -48231,7 +48382,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:448"
+      "engine/src/modules/ScriptVehicles.cpp:464"
      ],
      "stability": "stable",
      "errors": [
@@ -48240,15 +48391,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 56
+       "line": 73
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 57
+       "line": 58
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1269
+       "line": 1270
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -48281,7 +48432,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:577"
+      "engine/src/modules/ScriptVehicles.cpp:593"
      ],
      "stability": "stable",
      "errors": [
@@ -48315,13 +48466,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:679"
+      "engine/src/modules/ScriptVehicles.cpp:695"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
-       "line": 99
+       "line": 100
       }
      ]
     }
@@ -48388,7 +48539,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3435"
+      "engine/src/modules/ScriptBindings.cpp:3455"
      ],
      "stability": "stable"
     },
@@ -48408,7 +48559,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3472"
+      "engine/src/modules/ScriptBindings.cpp:3492"
      ],
      "stability": "stable"
     },
@@ -48428,7 +48579,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3461"
+      "engine/src/modules/ScriptBindings.cpp:3481"
      ],
      "stability": "stable"
     }
@@ -50651,7 +50802,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 164
+       "line": 165
       }
      ]
     },
@@ -51360,7 +51511,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3633"
+      "engine/src/modules/ScriptBindings.cpp:3653"
      ],
      "stability": "stable",
      "errors": [
@@ -51390,7 +51541,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3610"
+      "engine/src/modules/ScriptBindings.cpp:3630"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -51425,7 +51576,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4041"
+      "engine/src/modules/ScriptBindings.cpp:4061"
      ],
      "stability": "stable",
      "examples": [

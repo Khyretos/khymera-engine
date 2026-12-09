@@ -393,6 +393,16 @@ public:
     glm::vec3 carryFace(int side) const { return m_carryFace[side == 0 ? 0 : 1]; }
     std::optional<glm::vec3> carryHand(int side) const { return m_carryBox ? std::optional<glm::vec3>(m_carryHandAt[side]) : std::nullopt; }
     bool holding() const;
+    // Clips only (Kees 2026-12-09, Chaos Buddies: "let's not use procedural animations for this game ... use static
+    // animations for jumping, sliding and vaulting and such, and we'll just correct it"): every body in the game takes
+    // its jump, fall and slide from authored clips. Off: the slide's made pose (slidePose), the jump's arm swing, trunk
+    // hinge and load crouch (khy::jumpBody); a slide plays a slide clip when the set has one (Slide_Loop, Slide, ...),
+    // else the crouch clips. The vault (SafetyVault, warped onto the fence) and the arms lowered in the air
+    // (khy::lowerArmsInAir: a fixed correction of the jump clip's T-pose arms) stay. Kees 2026-12-09 (AA): the run is the
+    // clip too, with no wall touch, squeeze, balance arms, slope or speed lean over it (a script's reach, the slap, stays),
+    // and a standing jump's charge blends the idle into Crouch_Idle_Loop by its load (m_jumpCharge). player.clipsOnly(on).
+    static void setClipsOnly(bool on) { s_clipsOnly = on; }
+    static bool clipsOnly() { return s_clipsOnly; }
     // The held model's world transform (where it is drawn), nullopt when nothing is held.
     std::optional<glm::mat4> heldTransform() const;
     // 0 = at the side .. 1 = held up.
@@ -729,6 +739,9 @@ private:
     // out straight in front, the left folded under, the left hand trailing near the ground and
     // the right arm forward. Procedural, on the crouch idle; m_slideW eases it in and out.
     float m_slideW = 0.0f;
+    inline static bool s_clipsOnly = false; // setClipsOnly
+    khy::AnimState* m_slideClip = nullptr;  // a slide clip from the set, if it has one (clips only)
+    khy::AnimState* m_jumpCharge = nullptr; // Idle_Loop .. Crouch_Idle_Loop by the jump's charge (clips only; Kees 2026-12-09)
     void slidePose(khy::Pose& pose, bool sliding, const glm::vec3& facing, float dt);
     // Turns `bone` so the line to `child` points along `dir` (model space), by `w` of the way.
     void aimBone(khy::Pose& pose, int bone, int child, const glm::vec3& dir, float w) const;

@@ -1,7 +1,7 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- slap.lua: the slap (docs/SPEC.md section 3 row 10, design/05 "Slaps and ragdolls"),
 -- for every player (scripts/_people.lua).
--- Tap F (pad X) for a shove, hold for a harder slap and let go: the engine's
+-- Tap F (pad RT) for a shove, hold for a harder slap and let go: the engine's
 -- charged strike (khy/ChargedStrike.h, charge.update; items.json slap.charge)
 -- decides how far the charge is, the push, the reach and the damage (they grow with
 -- the charge, Kees 2026-11-28); the hand's path is the open-hand arc below. Whatever is in front of you within reach_m is pushed: a loose
@@ -26,6 +26,7 @@
 --     in the air) is an air slap that pushes slidejump_push times harder.
 -- hook "CbSlap" gets a 7th argument {sweet, air, slide} so the others can react
 -- (slide: "slide" or "slidejump").
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local function slideOf(person) return person.slide and person.slide() or nil end
 
@@ -33,7 +34,9 @@ local items = assert(shared.cb.file("items"))
 local S = items.slap
 shared.cb = shared.cb or {}
 
-input.define("cb_slap", "Slap (hold to charge)", "F", "x")
+-- pad: RT, the one "use" trigger (Kees 2026-12-09: "everything with the weapons is RT"); with an item in hand RT is
+-- the engine's "fire" for that item instead (items.lua), so the slap stays quiet then
+input.define("cb_slap", "Slap (tap, or hold to charge)", "F", "rt")
 
 local state = {} -- person id -> {charging, start, ready}
 local CH = S.charge or {}                     -- the charge block (khy/LuaCharge.h reads it)
@@ -163,7 +166,8 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   for _, c in ipairs(shared.cb.cratesNear(from, reach + 0.8)) do
     local off = c.pos - from
     local flat = Vec(off.x, 0, off.z)
-    if c.state == "rest" and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 then
+    if c.state == "rest" and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4
+       and not (shared.cb.wouldBreak and shared.cb.wouldBreak(c, damage)) then
       shared.cb.push(c, (dir + Vec(0, 0.45, 0)):normalized() * push)
     end
   end
@@ -776,7 +780,9 @@ end
 -- Seconds F has been held, or nil when not charging (slap_ring.lua: held past the sweet spot)
 shared.cb.slapHeld = function(pid)
   local st = state[pid]
-  return st and st.charging and (khy.time() - st.start) or nil
+  if not (st and st.charging) then return nil end
+  local held = khy.time() - st.start
+  return held >= shared.cb.tapS() and held or nil -- a tap shows no ring (Kees 2026-12-09)
 end
 shared.cb.slapOver = function() return MAX_S + OVER end
 
@@ -784,6 +790,7 @@ hook.Add("Think", "cb.slap", function(dt)
   dt = math.min(dt or khy.dt(), 0.1)
   if shared.cb.over then return end
   shared.cb.each(function(person)
+    if shared.cb.inVehicle and shared.cb.inVehicle(person.id) then return end -- driving: RT is the throttle (vehicles.lua)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
     local b = st.bounce
@@ -809,13 +816,15 @@ hook.Add("Think", "cb.slap", function(dt)
       return
     end
     -- the slapping hand must be empty: with a gun (or any item) out, F does nothing. Put it
-    -- away first (G / pad LB: on the hip or back, holster.lua), then slap.
+    -- away first (G, or pad LB / RB to the fist: on the hip or back, holster.lua), then slap.
     local inHand = shared.cb.held and shared.cb.held(person.id)
     local armed = inHand ~= nil and not inHand.stowed
     if person.pressed("cb_slap") and armed then
-      if shared.cb.feed and khy.time() >= (st.toldAt or 0) + 2 then
+      -- (keys only: F is its own key there; on a pad RT is the item's own use, and LB/RB pick the fist)
+      local keys = person.n == 1 and input.style and input.style() == "keyboard"
+      if keys and shared.cb.feed and khy.time() >= (st.toldAt or 0) + 2 then
         st.toldAt = khy.time()
-        shared.cb.feed(person.id == "p1" and "Put your item away (G) to slap" or "Player 2: put your item away (LB) to slap")
+        shared.cb.feed("Put your item away (G) to slap")
       end
     elseif person.pressed("cb_slap") and khy.time() >= st.ready and not shared.cb.carriedBy(person.id) then
       st.charging, st.start = true, khy.time()
@@ -832,8 +841,8 @@ hook.Add("Think", "cb.slap", function(dt)
       if cs.released then
         st.charging = false
         release(person, cs)
-      else
-        windUp(person, st, cs.charge)
+      elseif khy.time() - st.start >= shared.cb.tapS() then
+        windUp(person, st, cs.charge) -- (a tap goes straight to the slap: no wind-up shown, Kees 2026-12-09)
       end
     end
   end)
@@ -848,8 +857,10 @@ shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > khy.time() 
 -- amount: health taken (design/05: a slap 2 to 8, double in the air; a
 -- blast its item's "person"). why: said in the log and to the HUD, which
 -- flashes the red edge (hud.lua, on hook CbHurt).
-local function hurt(person, from, push, amount, why)
+local function hurt(person, from, push, amount, why, who)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
+  -- the hit shows and sounds (hit_feedback.lua: sound, puff, flinch, the hitter's marker, the damage direction)
+  if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10)) end
   gunBlocked[person.id] = khy.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
@@ -880,7 +891,7 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
     if how and how.hits then struck = how.hits[person.id] -- the hand touched them (hurtboxes.lua)
     else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
     if struck then
-      hurt(person, from, push, damage, "a slap")
+      hurt(person, from, push, damage, "a slap", who)
       -- the body takes it (CB 2026-11-26): a stagger, its own steps catching it (knockout.lua)
       if not out and shared.cb.stagger then shared.cb.stagger(person.id, from, push, "a slap") end
     end
@@ -912,19 +923,19 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from, knock)
     if hitBody then
       print(string.format("slap: %s shot by %s (%d)", person.id, tostring(who), damage))
       -- each gun's knock (items.json): a shotgun's pellets stagger the body, a handgun only jolts it
-      hurt(person, from, knock or 1.5, damage, "a shot")
+      hurt(person, from, knock or 1.5, damage, "a shot", who)
       if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot") end
     end
   end)
 end)
-hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, _, spare)
+hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, who, spare)
   shared.cb.each(function(person)
     if spare and person.id == spare then return end -- a hammer blow never hurts the one swinging it
     local d = (person.pos() + Vec(0, 1, 0) - at):length()
     local amount = (damage or 0) * (1 - 0.5 * d / radius) -- everyone, the blaster too (D48)
     if d < radius then
       local strength = push * (1 - d / radius)
-      hurt(person, at, strength, amount, "a blast")
+      hurt(person, at, strength, amount, "a blast", who)
       -- TASKS 1.29: a strong blast close by throws the body as a ragdoll (the engine's powered ragdoll,
       -- knockout.lua), everyone in reach: the blaster and their team too (D48)
       if strength >= (S.blast_launch_push or 2) and shared.cb.knockOut then

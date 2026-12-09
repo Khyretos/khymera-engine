@@ -6,6 +6,7 @@
 -- running up the wall) hurts: data/match.json barbed_wire.damage per touch,
 -- at most one touch a second, and the hurt hand lets go, so you fall back.
 -- Breaching with C4 is the way in; a wire piece is gone when its wall is.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local okWalls, WIRE_LAYER = pcall(physics.layer, "Walls") -- the camera fade fades only this layer (G117)
 if not okWalls or WIRE_LAYER == 0 then WIRE_LAYER = nil end

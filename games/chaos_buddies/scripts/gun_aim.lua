@@ -5,6 +5,7 @@
 -- can see it in first person. Let go and the arm goes back down (the gun at your side).
 -- items.lua still zooms the camera in (person.aim) and fires along the crosshair.
 -- Not while you carry a crate, are knocked out, or have the item put away.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 

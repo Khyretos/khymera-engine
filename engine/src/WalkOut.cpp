@@ -28,12 +28,12 @@ Timeline walkOutTimeline(const WalkOutSpec& spec) {
     for (size_t i = 0; i < spec.actors.size(); ++i) {
         const WalkOutSpec::Actor& a = spec.actors[i];
         float t = spec.stagger * static_cast<float>(i);
-        auto clip = [&](const std::string& name, float seconds, bool loop, float until) {
+        auto clip = [&](const std::string& name, float seconds, bool loop, float until, float from = -1.0f) {
             if (name.empty() || seconds <= 0.0f) return;
             TimelineClip c;
             c.target = a.name;
             c.clip = name;
-            c.start = t;
+            c.start = from >= 0.0f ? from : t;
             c.end = until > 0.0f ? until : t + seconds;
             c.loop = loop;
             tl.addClip(c);
@@ -67,7 +67,9 @@ Timeline walkOutTimeline(const WalkOutSpec& spec) {
             tl.addVec3Key(pos, t, pts[k]);
             if (k == pts.size() - 2 && (firstDoor < 0.0f || t < firstDoor)) firstDoor = t;
         }
-        clip(spec.walk, t - walkFrom, true, t);
+        // the walk loops from where the legs start to the end of the way (it started at the end before, a clip of no
+        // length: the buddies glided out of the room with no walking, Kees 2026-12-09)
+        clip(spec.walk, t - walkFrom, true, t, walkFrom);
         end = std::max(end, t);
     }
     if (!spec.line.empty()) tl.addEvent(std::max(0.0f, firstLine), "line", spec.line);

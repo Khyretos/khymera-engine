@@ -12,6 +12,7 @@
 -- animated body. While it lies there the player takes no move or jump input
 -- (person.down) and their feet follow the body, so they get up where they
 -- fell. Numbers: data/match.json "knockout".
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local match = shared.cb.file("match") or {}
 local K = match.knockout or { stone_mps = 6, max_s = 2, protect_s = 1.5 }

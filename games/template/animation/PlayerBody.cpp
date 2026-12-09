@@ -884,6 +884,10 @@ bool PlayerBody::load(khy::ModelModule& models) {
         m_crouchMove = p.linearMixer("crouch", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", m_crouchAt } });
         khy::log::get("Player")->info("crouch: the crouch walk's stride covers {:.2f} m/s (played at {:.1f})", m_crouchStride, m_crouchAt);
     }
+    // The charged jump from clips (Kees 2026-12-09, CB: "when you hold A, he goes down more and more ... at maximum charge he's
+    // almost at maximum depth, and then he jumps up higher"): a standing hold blends the idle into the crouch idle by its load.
+    if (p.findClip("Idle_Loop") >= 0 && p.findClip("Crouch_Idle_Loop") >= 0)
+        m_jumpCharge = p.linearMixer("jumpcharge", { { "Idle_Loop", 0.0f }, { "Crouch_Idle_Loop", 1.0f } });
     // Task 122c: how high the idle stands (its pelvis, averaged over the loop: what the walk is measured
     // against) and how high straight legs stand (the rest pose: as tall as the walk may go).
     if (const int pelvis = boneNamed(m_rig, "pelvis"); pelvis >= 0) m_restPelvisY = khy::computeRestPose(m_rig)[static_cast<size_t>(pelvis)][3].y;
@@ -909,6 +913,9 @@ bool PlayerBody::load(khy::ModelModule& models) {
     m_vault = clip("SafetyVault", false);
     m_vaultMirror = clip("Vault_Mirrored", false);
     m_wallRunL = clip("WallRun_L_Loop", true);
+    // a real slide clip, if a pack in the set has one (clips only; else the slide plays the crouch clips)
+    for (const char* n : { "Slide_Loop", "Slide", "Running_Slide", "Slide_Start" })
+        if (!m_slideClip) m_slideClip = clip(n, std::string(n) != "Slide_Start");
     m_wallRunR = clip("WallRun_R_Loop", true);
     for (int t = 0; t < khy::kMantleTypes; ++t) {
         const std::string& name = m_mantles->get(static_cast<khy::MantleType>(t)).clip;
@@ -1976,9 +1983,21 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         // fix for the hold lagging a run start) started and stopped the hands' move at full speed, 400-800 m/s^2
         // on the hands at each run start and stop. Settles in about 0.25 s, as the 8/s cap did for 0 -> 2.
         const float w = 18.0f; // 1/s
-        const float a = w * w * (want - m_holdPace) - 2.0f * w * m_holdPaceVel;
-        m_holdPaceVel += a * dt;
-        m_holdPace += m_holdPaceVel * dt;
+        // Explicit Euler on this spring blows up once a frame is longer than about 0.11 s (Kees 2026-12-09, the editor's
+        // 90 ms frames and a hitch: the pace went to -nan for good, the sledgehammer's carry grip with it, and the
+        // character and the weapon vanished): steps of at most 1/60 s, and a pace that is not a number starts over.
+        float left = std::clamp(dt, 0.0f, 0.5f);
+        while (left > 0.0f) {
+            const float h = std::min(left, 1.0f / 60.0f);
+            const float a = w * w * (want - m_holdPace) - 2.0f * w * m_holdPaceVel;
+            m_holdPaceVel += a * h;
+            m_holdPace += m_holdPaceVel * h;
+            left -= h;
+        }
+        if (!std::isfinite(m_holdPace) || !std::isfinite(m_holdPaceVel)) {
+            m_holdPace = std::isfinite(want) ? want : 0.0f;
+            m_holdPaceVel = 0.0f;
+        }
         m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
     }
     carryClearOfWalls(loco, world, feet, dt);
@@ -4091,11 +4110,21 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         else if (cur != m_jump && cur != m_fall && loco.stateTime() > 0.15f) play(m_fall, 0.2f);
         break;
     case State::Ground: {
-        m_ik.setPlantBoth(loco.windup().active() && m_jump); // (the wind-up's crouch with both feet on the ground)
-        if (const khy::Locomotion::Windup& w = loco.windup(); w.active() && m_jump) {
+        // A charged leap (Locomotion longCharge, CB) is charged on the run: the run clip plays on, the feet keep stepping.
+        const bool leapCharging = loco.windup().kind == khy::Locomotion::JumpKind::Long && loco.settings().longCharge;
+        m_ik.setPlantBoth(loco.windup().active() && m_jump && !leapCharging); // (the wind-up's crouch with both feet on the ground)
+        if (const khy::Locomotion::Windup& w = loco.windup(); w.active() && m_jump && !leapCharging) {
             // Task 241: the wind-up is the jump clip's own crouch before its push-off (the part 122e skipped, as the
             // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
             // standing hold's squat held at its depth until let go, the long jump's brace over the last stride.
+            if (clipsOnly() && m_jumpCharge && w.kind == khy::Locomotion::JumpKind::Standing) {
+                // Clips only: down into the crouch idle as the charge grows (eased out: most of the depth early, the last
+                // of it slowly, so a full charge reads as "all the way down"); the take-off plays the jump clip (jumped()).
+                const float l = std::clamp(w.load, 0.0f, 1.0f);
+                if (cur != m_jumpCharge) play(m_jumpCharge, 0.12f);
+                m_jumpCharge->setParameter(1.0f - (1.0f - l) * (1.0f - l));
+                break;
+            }
             if (cur != m_jump) play(m_jump, w.kind == khy::Locomotion::JumpKind::Long ? 0.06f : 0.1f, true, 0.0f, true);
             // Only the clip's crouch, before its feet leave the ground (kWindupTo): posed up to kJumpFrom, the jump proof
             // (2026-11-30) showed both ankles rising 60 cm with the body still on the ground, legs tucked as if in the air,
@@ -4116,6 +4145,7 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         // Task 122d: under something low, the crouch walk (the crawl is made from it).
         // CB 1.33: a slide poses on the crouch idle (slidePose).
         khy::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : strafing() ? m_strafeMove : m_move;
+        if (clipsOnly() && loco.sliding() && m_slideClip) walk = m_slideClip; // (Kees 2026-12-09: the slide from a clip)
         if (!landing && !jumping && cur != walk) play(walk, loco.landed() ? 0.12f : 0.3f);
         break;
     }
@@ -4232,6 +4262,7 @@ void PlayerBody::slidePose(khy::Pose& pose, bool sliding, const glm::vec3& facin
     constexpr float kEase = 12.0f; // 1/s: in about 0.2 s
     m_slideW += ((sliding ? 1.0f : 0.0f) - m_slideW) * std::min(1.0f, kEase * dt);
     if (m_slideW < 0.01f || pose.size() != m_rig.bones.size()) return;
+    if (clipsOnly()) return; // (the weight still says "sliding" to the feet below; the pose is the clip's)
     const float w = m_slideW;
     // The body's forward, up and left in model space (the model's file may face either way).
     const glm::mat3 toModel = glm::inverse(glm::mat3(m_models->transform(m_instance)));
@@ -4284,6 +4315,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         return true;
     };
     m_dt = dt;
+    setLean(!clipsOnly()); // clips only: the run as authored, no lean into speed changes and turns over it (Kees 2026-12-09)
     const bool realMantle = loco.mantling() && m_mantleState[static_cast<int>(loco.mantle().type())] != nullptr;
     // A real clip places the feet itself on a climb, a hang and a vault:
     // the ground pull goes off at once (fading, it drags the rising body
@@ -4371,12 +4403,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         if (m_carryBox && m_carryGrip == CarryGrip::Back && !inAir) wantTrunk += kBackLeanDegrees;
         spring(m_jumpArmSwing, m_jumpArmVel, wantArms);
         spring(m_jumpTrunk, m_jumpTrunkVel, wantTrunk);
-        m_ik.setCrouch(crouch);
+        m_ik.setCrouch(clipsOnly() ? 0.0f : crouch);
         if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
             std::fprintf(stderr, "JT st %d act %d kind %d load %.2f crouch %.3f arms %.1f trunk %.1f sinceJ %.2f sinceL %.2f\n", static_cast<int>(st), w.active() ? 1 : 0,
                          static_cast<int>(w.kind), w.load, crouch, m_jumpArmSwing, m_jumpTrunk, m_sinceJump, m_sinceLand);
         static const bool noJumpBody = std::getenv("KHY_NO_JUMP_BODY") != nullptr;
-        if (!noJumpBody) khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
+        if (!noJumpBody && !clipsOnly()) khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
     }
     // Hands on the top edge while going over it, unless a real clip does it.
     const bool standInVault = st == State::Vault && !m_vault && progress < 0.45f;
@@ -4494,8 +4526,15 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         const bool toolInHands = m_upper != Upper::None || m_once != nullptr; // setUpper: no wall touch takes a hand
         m_gestures.setStriking(m_strike ? m_player->layer(1).weight() : 0.0f);
         m_gestures.setHandsPlaced(m_handsPlaced);
+        // Clips only (Kees 2026-12-09: "the arms flailing around when you're close to the wall, that can be removed"): no
+        // wall touch, squeeze, balance arms or slope lean over the run clip; a script's reach (the slap), a pick-up and the
+        // head's look stay.
+        Gestures::Settings& gs = m_gestures.settings();
+        const Gestures::Settings gsWas = gs;
+        if (clipsOnly()) gs.wallTouch = gs.squeeze = gs.balance = gs.slope = false;
         m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground,
                          (m_held->model != 0 && !m_held->lowering) || toolInHands, m_ik, ray, dt);
+        gs = gsWas;
         // The hand took something just now (the pick-up's grab calls hold()):
         // the hold has the hand from this frame on. Before task 122b it only
         // did from the next frame, and in between nothing held the hand: it
@@ -4524,6 +4563,8 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             const khy::RigidWorld::RayHit h = world.raycast(base + glm::vec3(0.0f, m_idlePelvisY, 0.0f), glm::vec3(0, 1, 0), headroom);
             if (h.hit) w *= std::clamp((m_idlePelvisY + h.distance - headroom * 0.9f) / (headroom * 0.1f), 0.0f, 1.0f);
         }
+        // (clips only: a charging jump's crouch is the crouch clip's, not stood back up by the IK)
+        if (clipsOnly() && m_jumpCharge && loco.windup().kind == khy::Locomotion::JumpKind::Standing) w = 0.0f;
         tall.weight = w * (1.0f - std::clamp(std::max(m_wantCrouch, m_wantCrawl), 0.0f, 1.0f)) * (1.0f - m_twoHand.lowNow()); // M3k: a low blow bends the knees
     }
     // Task 122c: the run's steps as long as the ground it covers (the walk's already are: strideRate).

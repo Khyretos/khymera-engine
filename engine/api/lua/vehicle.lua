@@ -71,11 +71,12 @@ function vehicle.reset(id, pos, yaw) end
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
 --- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
 --- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),
+--- alpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),
 --- trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two or
 --- four wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end

@@ -208,6 +208,15 @@ function models.lodFade(seconds) end
 ---@return integer impostors Impostor cards drawn
 function models.lodStats() end
 
+--- Only that material of this copy is blended over what is behind it, after everything solid (1 is solid, 0 is gone);
+--- the rest of the copy is drawn as usual. The material is a name or a 0-based number; left out, every material.
+--- Works on any model instance, also one the game made. A copy with a see-through material is drawn on its own
+--- (not instanced); its shadow stays whole.
+---@param inst InstanceId Any model instance
+---@param material? string|integer A material's name or 0-based number; left out: every material
+---@param a number 0 to 1
+function models.materialAlpha(inst, material, a) end
+
 --- Makes the clip on the other side and adds it to the model: instances can play it at once, by
 --- number or by name (the clip's name + "_Mirror" unless `name` is given).
 ---@param model ModelId From models.load

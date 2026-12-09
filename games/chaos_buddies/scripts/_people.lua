@@ -22,6 +22,17 @@
 -- shared.cb.people[id], and shared.cb.each(fn) calls fn(person) for everyone in.
 
 shared.cb = shared.cb or {}
+-- Tap or hold (Kees 2026-12-09: "if you hold it for at least 50 milliseconds or 100 milliseconds, then the charge
+-- animation, because otherwise it's very unresponsive"): one threshold for every charge (slap, sledgehammer, crate
+-- throw). A press let go before TAP_S is a tap (a quick slap / swing, a crate put down); held past it, the charge
+-- shows (ring, wind-up, throw arc). Inspector > Game settings > Controls.
+shared.cb.controls = tune.table("controls", {
+  TAP_S = 0.1, -- s: shorter is a tap, longer starts the charge
+}, "Controls")
+-- Q (Kees 2026-12-09: "let's not use procedural animations for this game"): every body's jump, fall and slide come
+-- from authored clips (engine PlayerBody::setClipsOnly). The slap stays the one made-up move (slap.lua).
+if player and player.clipsOnly then player.clipsOnly(true) end
+shared.cb.tapS = function() return (shared.cb.controls and shared.cb.controls.TAP_S) or 0.1 end
 
 -- A test aim (shared.cb.testAim) only counts in a test run: never in play, so it can't be used to aim for you.
 local TEST_AIM_ALLOWED = khy.option and (khy.option("slap_test") or khy.option("wall_test") or khy.option("proof")) and true or false

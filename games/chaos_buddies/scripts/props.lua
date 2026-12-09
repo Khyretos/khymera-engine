@@ -1,4 +1,5 @@
 -- (KHY_OPTION_PERFOFF=props leaves them out: _mapgen.lua)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb.breakProp = function() end; return end
 -- props.lua: the things lying around in each base, one real prop each (2026-11-29: "make the props be
 -- their actual individual prop instead of the setpiece ... boxes just floating ... colisionboxes defined
@@ -14,17 +15,22 @@ if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb
 --   * STATIC shelves and racks are their posts and boards (things lie ON them, you see through them); the
 --            generator, container, barriers and the like get a shape fitted to the mesh (shapes.fit), a plain
 --            box only when the mesh can't be fitted.
--- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+-- Laid out in the arena's red base; every other base is that one moved and turned (shared.cb.baseAt).
 
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
 local FLOOR2 = 4.2 -- the warehouse's upper floor (warehouse.lua)
-local GROUP = { red = "Red base", blue = "Blue base" }
+local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 local M = audio and audio.materials() or {}
 local SND = { metal = M.Metal or M.Steel or 0, wood = M.Wood or 0, plastic = M.Plastic or M.Rubber or M.Wood or 0 }
 models.limit(4000)
 
-local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
-local function turn(team, yaw) return team == "red" and (yaw or 0) or (yaw or 0) + 180 end
+-- a spot given in the arena's red base, in `team`'s base of whatever map (arena.lua shared.cb.baseAt: every base is that
+-- one moved and turned; the Ring's four, Map 1's, the arena's blue turned half round)
+local function at(team, x, z) return shared.cb.baseAt(team, x, z) end
+local function turn(team, yaw) return shared.cb.baseTurn(team, yaw or 0) end
+-- every base the map has (arena.lua: the Ring has four)
+local TEAMS = {}
+for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[id] then TEAMS[#TEAMS + 1] = id end end
 -- a model-space offset turned by yaw degrees (the engine's turn, as items.lua's itemBox)
 local function yawed(v, yaw)
   local r = math.rad(yaw)
@@ -194,12 +200,9 @@ local function solid(team, name, x, z, yaw, y, boards)
 end
 
 -- ------------------------------------------------------------------ the bases
-local SHELF_TOP = 1.32
-for _, team in ipairs({ "red", "blue" }) do
-  -- the warehouse, ground floor: a shelf with two boxes on it, pallets with boxes, a little pile of boxes
+for _, team in ipairs(TEAMS) do
+  -- the warehouse, ground floor: a shelf (no boxes on top of it: Kees 2026-12-09, "floating boxes on top of the rack"), pallets with boxes, a little pile of boxes
   solid(team, C .. "SM_Prop_StorageShelf_01", -36.8, -7.1, 90, 0, { 0.06, 0.5, 1.0 })
-  box(team, "SM_Prop_CardboardBox_02", -36.8, -7.8, SHELF_TOP)
-  box(team, "SM_Prop_CardboardBox_01", -36.8, -6.5, SHELF_TOP)
   local h = pallet(team, -32.5, -3.2, 0)
   pallet(team, -32.5, -3.2, h + 0.01)
   box(team, "SM_Prop_CardboardBox_05", -32.85, -3.2, 2 * h + 0.02)
@@ -210,7 +213,6 @@ for _, team in ipairs({ "red", "blue" }) do
 
   -- upper floor: a shelf (falls with the floor: one heavy loose body), barrels, boxes
   loosen(team, C .. "SM_Prop_StorageShelf_01", -36.8, -5.0, FLOOR2, 90, "box", 400, SND.metal)
-  box(team, "SM_Prop_CardboardBox_02", -36.8, -5.4, FLOOR2 + SHELF_TOP + 0.01)
   barrel(team, "SM_Prop_Barrel_01", -34.4, -2.75, FLOOR2)
   barrel(team, "SM_Prop_Barrel_02", -33.6, -2.75, FLOOR2, 40)
   barrel(team, "SM_Prop_Barrel_Oil_01", -34.0, -3.5, FLOOR2, 70)
@@ -282,7 +284,8 @@ local function onWall(team, name, x, y, z, dx, dz, opts)
   local m = load(name)
   if not m then return end
   local X, Z = at(team, x, z)
-  local DX, DZ = at(team, dx, dz)
+  local X1, Z1 = at(team, x + dx, z + dz) -- the direction turns with the base
+  local DX, DZ = X1 - X, Z1 - Z
   local hit = physics.raycast(Vec(X, y, Z), Vec(DX, 0, DZ), 6)
   if not hit or math.abs(hit.normal.y) > 0.3 then return end -- a window or a gap: nothing to hang it on
   local n = Vec(hit.normal.x, 0, hit.normal.z):normalized()
@@ -323,7 +326,7 @@ do
     if wide > 0.001 then acScale = AC_WIDTH / wide end
   end
 end
-for _, team in ipairs({ "red", "blue" }) do
+for _, team in ipairs(TEAMS) do
   -- the warehouse's yard side (x -29.85; the door is at z -6)
   onWall(team, AC, -27, 0.4, -3.2, -1, 0, { scale = acScale, ground = true })
   onWall(team, SIGN .. "01", -27, 1.3, -8.4, -1, 0, { centred = true })

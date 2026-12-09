@@ -3,6 +3,7 @@
 -- built a coarse mesh of its own (cell 0.25: no lane through the 1.56 m person door) with no walls in it, and paced
 -- at its own gate for ever (BUILD's PC check 2026-11-30: "fetch" and never leaves, no rival, 120 s).
 -- shared.cb.navBlockers: the wall boxes in the mesh now (read only); shared.cb.navWallsInAt(): when the last went in.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
 if not bases then
@@ -26,7 +27,27 @@ local DOOR_PULL = 0.2   -- metres the leaves' obstacles stop short of a person d
 -- 0.6 m here; at 0.25 it was 3 x 0.25 = 0.75 m a side and no lane was left through the 1.56 m person door (2026-11-28:
 -- every path out of its base ended at its own door; 0.2 still shut it). Builds in about 175 ms on the cloud's CPU.
 local NAV_CELL = tonumber(khy.option("nav_cell") or "") or 0.15 -- KHY_OPTION_NAV_CELL: a test switch (Scripts time vs cell size)
-local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL }
+-- Jump links up the sides of the middle slab (Kees 2026-12-09: the CPU rival stood below it struggling against the edge, the
+-- ramps are on some sides only). Three links a side, from the ground 1 m out to the top 1 m in; rival.lua takes the hop.
+local links = {}
+local slab = shared.cb.slab
+if slab then
+  local h = slab.size * 0.5
+  for _, dir in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+    local side = Vec(-dir.z, 0, dir.x)
+    for _, off in ipairs({ -h * 0.5, 0, h * 0.5 }) do
+      local base = side * off
+      links[#links + 1] = { from = base + dir * (h + 1.0), to = base + dir * (h - 1.0) + Vec(0, slab.height, 0), both = true, radius = 0.6, kind = "jump" }
+    end
+  end
+end
+local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true, cell = NAV_CELL, links = links }
+if navOk and slab then
+  local h = slab.size * 0.5
+  local pts, partial, via = nav.path(Vec(h + 4, 0, h * 0.5 + 1), Vec(0, slab.height, 0))
+  print(string.format("navmesh: slab %.0f x %.1f m, %d links built, path from outside to the top: %s, jumps %s", slab.size, slab.height,
+    type(navInfo) == "table" and navInfo.links or 0, pts and (#pts .. " corners") or "none", via and #via or "?"))
+end
 if not navOk then
   print("navmesh.lua: no navmesh (" .. tostring(navInfo) .. "): the rival and allies stay home")
   return
@@ -40,6 +61,7 @@ end
 -- waiting"), so they queue and go in a few at a time until each is taken
 -- (PC batch 26: most were refused and the rival walked through walls).
 local blockers, waiting = {}, {}
+local MAX_OBSTACLES, capNoted = 256, false -- the engine's limit per script (maxNavObstaclesPerScript): past it nav.obstacle is an error
 -- It waits until every wall is in the navmesh (they go in a few a frame):
 -- a path made before that runs through walls that appear under its feet,
 -- and it scraped along its house for the first seconds (Kees 2026-11-24).
@@ -95,11 +117,52 @@ for _, b in pairs(bases) do -- every base (map1 has four)
   if b.wall then block(b, b.wall.parts) end
   if b.parts then block(b, b.parts) end
 end
+-- Boxes in a row are one box: the Ring's four 2-floor bases want 306 and the engine takes 256 a script (nav.obstacle
+-- is an error past it). Two boxes with the same height and the same width side by side (touching or overlapping
+-- along their length) become one longer box; the navmesh gets the same blocked ground with fewer obstacles.
+do
+  local function merged(p, q)
+    local eps = 0.011
+    if math.abs(p.pos.y - q.pos.y) > eps or math.abs(p.size.y - q.size.y) > eps then return nil end
+    for _, ax in ipairs({ { "x", "z" }, { "z", "x" } }) do
+      local along, across = ax[1], ax[2]
+      if math.abs(p.pos[across] - q.pos[across]) < eps and math.abs(p.size[across] - q.size[across]) < eps then
+        local plo, phi = p.pos[along] - p.size[along] / 2, p.pos[along] + p.size[along] / 2
+        local qlo, qhi = q.pos[along] - q.size[along] / 2, q.pos[along] + q.size[along] / 2
+        if qlo <= phi + eps and plo <= qhi + eps then
+          local lo, hi = math.min(plo, qlo), math.max(phi, qhi)
+          local pos = Vec(p.pos.x, p.pos.y, p.pos.z)
+          local size = Vec(p.size.x, p.size.y, p.size.z)
+          pos[along], size[along] = (lo + hi) / 2, hi - lo
+          return { pos = pos, size = size, part = p.part, at = p.at }
+        end
+      end
+    end
+    return nil
+  end
+  -- one pass a box: each box swallows every box it joins (restarting only its own scan), not a restart of everything
+  -- after each merge: that was cubic and over the script's 20 M instruction limit on map 1's four bases
+  local i = 1
+  while i <= #waiting do
+    local p = waiting[i]
+    local j = i + 1
+    while j <= #waiting do
+      local m = merged(p, waiting[j])
+      if m then p = m; waiting[i] = m; table.remove(waiting, j); j = i + 1 else j = j + 1 end
+    end
+    i = i + 1
+  end
+end
 local wanted = #waiting
+print(string.format("navmesh: %d wall boxes want to go in the navmesh (the engine takes %d a script)", wanted, MAX_OBSTACLES))
 hook.Add("Think", "cb.nav.blockers", function()
   for _ = 1, 4 do
     local b = waiting[1]
     if not b then return end
+    if #blockers >= MAX_OBSTACLES then
+      if not capNoted then capNoted = true; print(string.format("navmesh: full at %d boxes, %d walls left out", #blockers, #waiting)) end
+      return
+    end
     local id = nav.obstacle { pos = b.pos, size = b.size }
     if not id then return end -- full this frame: the rest next frame
     b.id = id

@@ -12,6 +12,7 @@
 -- are the same mannequin measured standing (UAL Idle_Loop, 2026-11-28), turned with the body.
 -- They fit a standing or walking player; a crouch or a jump is not followed.
 -- A knocked-out (ragdolled) body has no capsules: knockout.lua owns it then.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 

@@ -30,6 +30,10 @@ local GREY = Vec(0.55, 0.55, 0.55)
 
 local built, shown = {}, nil
 local actors, walking = {}, nil -- the players' bodies in the room; the walk-out timeline
+local chill -- (below) the menu scene's buddies, chilling before anyone plays
+local tagBuddies -- (below) the P1..P4 tags and the joined players' colours on the chilling buddies
+local untagAll -- (below) takes the tags down
+local chilling = false -- the room shows the chilling buddies (the title menu), not the lobby's players
 local here = {} -- the room on show: start (players), exit, out, table
 local CLIPS = data.clips or {}
 local body = models.load(data.body or "assets/animations/UAL1_Standard.fbx")
@@ -51,7 +55,7 @@ if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team]
 
 -- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
 local function board(top, tableSize)
-  local map = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or BOARD.level or "arena"
+  local map = (shared.cb and shared.cb.levelName) or khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or BOARD.level or "arena"
   local okL, lv = pcall(blockout.read, map)
   local okB, boxes = pcall(blockout.boxes, map)
   if not okL or not okB then return 0 end
@@ -111,6 +115,7 @@ local K = tune.table("lobby_room", { -- Inspector > Game settings > Lobby room (
 local lamps = {} -- the room's lights: one inside, one outside the door (light.point handles)
 
 local function clearActors()
+  if untagAll then untagAll() end
   for _, a in ipairs(actors) do pcall(models.remove, a.inst) end
   actors = {}
 end
@@ -152,6 +157,7 @@ local function lineSide()
   return Vec(math.sin(r), 0, math.cos(r))
 end
 local function dress()
+  chilling = false
   local was = {} -- where each stood (walking about): they stay there when dressed again (a join, Start)
   for i, a in ipairs(actors) do was[i] = { pos = a.pos, yaw = a.yaw } end
   clearActors()
@@ -181,7 +187,12 @@ local function dress()
 end
 
 local function show(room)
-  if room == shown then return end
+  if room == shown then
+    -- the lobby opens in the room the menu scene already shows: the buddies keep doing what they do, the joined players'
+    -- tags over them (AC, Kees 2026-12-09); Start lines them up and walks them out (dress, walkOut)
+    if chilling and tagBuddies then tagBuddies() end
+    return
+  end
   clear()
   local name = ROOMS[room or ""]
   if not name then return end
@@ -193,9 +204,14 @@ local function show(room)
     return
   end
   local table_, tableSize, eye, exit, isDoor, ladder
+  local hasTableModel = false -- a Synty table stands on the "table" brush (which the board still uses): the brush is hidden
+  for _, e in ipairs(lv.entities) do
+    if e.class == "prop" and tostring((e.props or {}).model or ""):find("Table_") then hasTableModel = true end
+  end
   for _, b in ipairs(boxes) do
     local src = lv.brushes[b.brush] or {}
     built[#built + 1] = physics.box { pos = ORIGIN + b.pos, size = b.size, yaw = b.yaw or 0, static = true,
+                                      visible = not ((src.name or ""):lower() == "table" and hasTableModel),
                                       color = COLOUR[(src.material or ""):lower()] or GREY }
   end
   local floorLo, floorHi
@@ -219,7 +235,14 @@ local function show(room)
       local at = ORIGIN + e.pos
       local lo = m and models.bounds(m)
       if m and lo then
-        dressing[#dressing + 1] = models.spawn(m, { pos = Vec(at.x, at.y - lo.y, at.z), yaw = e.yaw or 0 })
+        local inst = models.spawn(m, { pos = Vec(at.x, at.y - lo.y, at.z), yaw = e.yaw or 0 })
+        dressing[#dressing + 1] = inst
+        -- props.recolor: "material r g b" parts split by ";": a screen that shows the pack atlas (its screen texture isn't
+        -- in the pack folder) gets a plain screen colour instead (Kees 2026-12-09: "the screens have the wrong texture")
+        for part in tostring(pr.recolor or ""):gmatch("[^;]+") do
+          local mat, r, g, bl = part:match("^%s*(%S+)%s+([%d%.]+)%s+([%d%.]+)%s+([%d%.]+)")
+          if mat then pcall(models.color, inst, mat, Vec(tonumber(r), tonumber(g), tonumber(bl))) end
+        end
       else
         local st = Vec(0.5, 0.5, 0.5) -- Stand: "x y z" metres (the side panel's text) or {x, y, z}
         if type(pr.stand) == "table" then st = Vec(pr.stand[1] or 0.5, pr.stand[2] or 0.5, pr.stand[3] or 0.5)
@@ -233,7 +256,14 @@ local function show(room)
     end
   end
   local yaw, start = 0, nil
+  local acts = {} -- AC: the level's activity spots (Kind activity), placed on the furniture in the editor
   for _, e in ipairs(lv.entities) do
+    if e.class == "activity" then
+      local pr = e.props or {}
+      local words = {}
+      for w in tostring(pr.words or ""):gmatch("%S+") do words[#words + 1] = w:lower() end
+      acts[#acts + 1] = { name = pr.name or ("spot " .. (#acts + 1)), pos = ORIGIN + e.pos, yaw = e.yaw or 0, clip = pr.clip, words = words }
+    end
     if e.class == "camera" then eye, yaw = ORIGIN + e.pos, e.yaw or 0 end
     if e.class == "info_player_start" then start = ORIGIN + e.pos end
   end
@@ -277,8 +307,8 @@ local function show(room)
   local toCam = eye - (start or ORIGIN)
   here = { doorLamp = here.doorLamp, eye = eye, via = via, heights = heights, start = start or (table_ and table_ + Vec(0, -table_.y + ORIGIN.y, 1.5)), exit = exit, out = out,
            table = table_, face = math.deg(math.atan(toCam.x, toCam.z)), line = (data.lines or {})[room] or data.line,
-           look = look, floorLo = floorLo, floorHi = floorHi, tableAt = table_, tableSize = tableSize }
-  dress()
+           look = look, floorLo = floorLo, floorHi = floorHi, tableAt = table_, tableSize = tableSize, acts = acts }
+  if chill and (khy.option("chill") == "1" or (shared.cb.inMenu and shared.cb.inMenu()) or not (cblobby and cblobby.isOpen and cblobby.isOpen())) then chill() else dress() end
   if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(true) end
   print(string.format("lobby_room.lua: %s (%s), %d blocks, the board %d pieces", room, name, #built - pieces, pieces))
 end
@@ -386,7 +416,9 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
         a.yaw = a.yaw + turn * math.min(1, 12 * dt)
         playOnce(a, roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" }), true, 0.6 + 0.6 * math.min(1, dir:length()))
         moved = true
-      elseif a.playing ~= nil and a.playing ~= roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" }) then
+        a.walked = true
+      elseif a.walked or a.playing == nil then -- stopped walking (or a slap played out): the idle (a buddy at its
+        a.walked = nil                         -- activity keeps it until its player walks it away: AC)
         playOnce(a, roamClip("idle", CLIPS.idle or "Idle_Loop", { "idle" }), true, 1)
       end
       if cblobby.act(i) then
@@ -434,7 +466,10 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
         moved = true
       end
     end
-    if moved then models.move(a.inst, a.pos, a.yaw + FRONT) end
+    if moved then
+      models.move(a.inst, a.pos, a.yaw + FRONT)
+      if a.tag and sign and sign.move then sign.move(a.tag, a.pos + Vec(0, 2.05, 0)) end -- (the P tag goes with it)
+    end
   end
 end)
 
@@ -556,9 +591,142 @@ hook.Add("NetMessage", "cb.lobbyroom", function(name, data, from)
   end
 end)
 
+-- ---------------------------------------------------------------- the main menu scene (Kees 2026-12-09: "when you start the
+-- game, you should like see like the buddies, the guys like in the room chilling or something like that, not the game
+-- itself"). While shared.cb.inMenu() (_setup_lobby.lua) the room picked last stands with four buddies in the teams'
+-- colours, each in its own pose (idle, sitting, leaning or talking, a little dance or a wave), one of them now and then
+-- changing what it does; the title menu is over it. Play > Quick game opens the lobby in the same room (they make way
+-- for the players who join), Start walks them out of the door and then the match scene is built (setup.lua).
+-- AC (Kees 2026-12-09: "there should be four people ... because that indicates the four-player game. And then for each
+-- player that there is, you have like a P1, P2, P3, P4 on top of them. And each time you start, your player is doing
+-- something different ... 5 to 7 activities in that little house"): P1's buddy stands in the middle (the room's player
+-- start), the three others each take a random activity spot (the level's Kind activity entities, else data/lobby_rooms.json
+-- "activities"), a new draw every load. Each joined player's tag (P1..P4, sign) hangs over their buddy, which takes the
+-- colours they pick; a buddy no one plays wears its team's colours and no tag.
+local TEAMS = { "red", "blue", "green", "yellow" }
+local MIDDLE_WORDS = { "idle" }
+local function spots()
+  local list = {}
+  if here.acts and #here.acts > 0 then
+    for _, a in ipairs(here.acts) do list[#list + 1] = a end
+    return list
+  end
+  local side = lineSide()
+  local r = math.rad(here.face or 0)
+  local toward = Vec(math.sin(r), 0, math.cos(r))
+  for _, a in ipairs(data.activities or {}) do
+    list[#list + 1] = { name = a.name, pos = here.start + side * (a.side or 0) + toward * (a.toward or 0),
+                        yaw = (here.face or 0) + (a.turn or 0), clip = a.clip, words = a.words or { "idle" } }
+  end
+  return list
+end
+-- a fresh draw each load: the VM's numbers start from the run's seed (new each launch), and shared.cb.menuLoads moves
+-- them on for each menu scene in the same run (a match and back draws again)
+local function shuffle(list)
+  shared.cb.menuLoads = (shared.cb.menuLoads or 0) + 1
+  for _ = 1, shared.cb.menuLoads * 3 do math.random() end
+  for i = #list, 2, -1 do
+    local j = math.random(1, i)
+    list[i], list[j] = list[j], list[i]
+  end
+  return list
+end
+local tags = {}
+local function untag()
+  for _, t in pairs(tags) do if sign and sign.remove then pcall(sign.remove, t) end end
+  tags = {}
+  for _, a in ipairs(actors) do a.tag = nil end
+end
+untagAll = untag
+local function goof(a, words, name)
+  local clip = findClip(name, words) or findClip(CLIPS.idle or "Idle_Loop", { "idle" })
+  if clip then models.play(a.inst, clip, true, 0.9 + 0.2 * math.random()) end
+  a.playing = clip
+end
+tagBuddies = function()
+  untag()
+  local seats = cblobby and cblobby.seats and cblobby.seats() or { {} }
+  local online = cbnet and select(2, cbnet.state())
+  for i, a in ipairs(actors) do
+    local seat = (i <= math.max(1, #seats)) and (seats[i] or {}) or nil
+    local main, trim = Vec(0.6, 0.6, 0.6), Vec(0.22, 0.22, 0.24)
+    if shared.cb.teamColour then main, trim = shared.cb.teamColour(TEAMS[i]) end
+    if seat and not online and seat.main then main, trim = seat.main, seat.trim or trim end
+    if not pcall(models.color, a.inst, "M_Main", main) then pcall(models.color, a.inst, nil, main) end
+    pcall(models.color, a.inst, "M_Joints", trim)
+    if seat and sign and sign.add then
+      tags[i] = sign.add { pos = a.pos + Vec(0, a.tagY or 2.05, 0), title = "P" .. i, text = a.doing or "", reach = 30 }
+      a.tag = tags[i]
+    end
+  end
+end
+chill = function()
+  clearActors()
+  untag()
+  chilling = true
+  if not body or not here.start then return end
+  local free = shuffle(spots())
+  for i = 1, 4 do
+    local spot = i == 1 and { name = "", pos = here.start, yaw = here.face or 0, words = MIDDLE_WORDS } or free[i - 1]
+    if not spot then -- fewer spots than buddies: beside P1
+      spot = { name = "", pos = here.start + lineSide() * ((i % 2 == 0 and 1 or -1) * 1.1 * math.ceil((i - 1) / 2)), yaw = here.face or 0, words = MIDDLE_WORDS }
+    end
+    local inst = models.spawn(body, { pos = spot.pos, yaw = spot.yaw + FRONT })
+    if inst then
+      local a = { inst = inst, name = "p" .. i, pos = spot.pos, yaw = spot.yaw, doing = spot.name, words = spot.words,
+                  tagY = (spot.words and (spot.words[1] or ""):find("sit")) and 1.6 or 2.05 }
+      goof(a, spot.words, spot.clip)
+      actors[#actors + 1] = a
+    end
+  end
+  tagBuddies()
+  local doing = {}
+  for i, a in ipairs(actors) do doing[#doing + 1] = "P" .. i .. " " .. (a.doing ~= "" and a.doing or "middle") end
+  print(string.format("lobby_room.lua: the menu scene in the %s: %s", tostring(shown), table.concat(doing, ", ")))
+end
+-- now and then P1's buddy in the middle shifts its weight, stretches or waves; the others keep at their activity
+local SPARE = { { "idle" }, { "stretch", "yawn" }, { "wave" }, { "look", "talk" } }
+local goofAt = khy.time() + 5
+hook.Add("Think", "cb.lobbyroom.chill", function()
+  if not chilling or walking or #actors == 0 or khy.time() < goofAt then return end
+  goofAt = khy.time() + 4 + 4 * math.random()
+  goof(actors[1], SPARE[math.random(1, #SPARE)])
+end)
+if shared.cb.inMenu and shared.cb.inMenu() then
+  -- the player's own body waits out of sight on a slab of its own (nothing else stands in the menu scene)
+  local park = ORIGIN + Vec(0, -60, -80)
+  physics.box { pos = park - Vec(0, 0.5, 0), size = Vec(6, 1, 6), static = true, visible = false }
+  if player and player.teleport then player.teleport(park + Vec(0, 0.1, 0)) end
+  if player and player.still then player.still(true) end
+  if player and player.freeMouse then player.freeMouse(true) end -- the menu and the lobby card take the mouse
+  shared.cb.menuParked = true
+  show(cblobby and cblobby.room and cblobby.room() or "Site office")
+elseif shared.cb.menuParked then -- the match scene after the menu's: the player walks and looks again (arena.lua placed him)
+  shared.cb.menuParked = nil
+  if player and player.still then player.still(false) end
+  if player and player.freeMouse then player.freeMouse(false) end
+end
+
 hook.Add("CbLobbyOpen", "cb.lobbyroom", function(room) show(room) end)
 hook.Add("CbLobbyRoom", "cb.lobbyroom", function(room) show(room) end)
-hook.Add("CbLobbyJoined", "cb.lobbyroom", function() if shown then dress() end end)
+hook.Add("CbLobbyJoined", "cb.lobbyroom", function()
+  if not shown then return end
+  if chilling then tagBuddies() else dress() end -- (the menu scene: the new player's tag over their buddy)
+end)
+-- a colour picked: the people in the room take it where they stand, as they are (Kees 2026-12-09: "everytime i change
+-- color the character tposes"; the match no longer loads again for a colour: setup.lua)
+hook.Add("CbColoursPicked", "cb.lobbyroom", function()
+  if not shown or (cbnet and select(2, cbnet.state())) then return end
+  if chilling then return tagBuddies() end -- each joined player's buddy takes their pick where it is, doing what it does
+  local seats = cblobby and cblobby.seats() or {}
+  for i, a in ipairs(actors) do
+    local c = seats[i]
+    if c and c.main then
+      if not pcall(models.color, a.inst, "M_Main", c.main) then pcall(models.color, a.inst, nil, c.main) end
+      pcall(models.color, a.inst, "M_Joints", c.trim or Vec(0.22, 0.22, 0.24))
+    end
+  end
+end)
 hook.Add("CbLobbyStart", "cb.lobbyroom", function()
   if not shown then return done() end
   dress() -- the colours as picked at the moment of Start

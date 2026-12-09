@@ -4,7 +4,8 @@
 --   * the floodlights in each base's yard corners (props.lua puts their models there) get a real lamp
 --   * a floodlight at the edge of the centre drop zone, where the crates fall, with its own lamp
 --   * the lamps come on at dusk and go off at dawn (a little before and after, so they're on in the twilight)
--- Laid out for red; blue is red turned 180 degrees about the middle (as the level mirrors).
+-- Laid out in the arena's red base; every other base is that one moved and turned (shared.cb.baseAt).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local K = tune.table("daynight", { -- Inspector > Game settings > Day and night (Kees 2026-12-06 editor-first)
   DAY_SECONDS = 900, -- one whole day in real seconds (15 minutes)
@@ -15,7 +16,12 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
 local LAMP = { color = Vec(1, 0.88, 0.68), intensity = 7, range = 24 }
 
 local BR = "POLYGON_BattleRoyale/"
-local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
+-- a spot given in the arena's red base, in `team`'s base of whatever map (arena.lua shared.cb.baseAt: every base is that
+-- one moved and turned; the Ring's four, Map 1's, the arena's blue turned half round)
+local function at(team, x, z) return shared.cb.baseAt(team, x, z) end
+-- every base the map has (arena.lua: the Ring has four)
+local TEAMS = {}
+for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[id] then TEAMS[#TEAMS + 1] = id end end
 
 -- the clock: the host's is everyone's, so a client leaves it alone
 local client = net and net.role and net.role() == "client"
@@ -36,7 +42,7 @@ if spot then
 end
 -- the yard floodlights (props.lua: red's at -39.2,-12.3 and -21.0,-12.3), the light moved 0.8 m in, toward the yard
 local YARD = { -30, 0 }
-for _, team in ipairs({ "red", "blue" }) do
+for _, team in ipairs(TEAMS) do
   for _, p in ipairs({ { -39.2, -12.3 }, { -21.0, -12.3 } }) do
     local X, Z = at(team, p[1], p[2])
     local CX, CZ = at(team, YARD[1], YARD[2])

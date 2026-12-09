@@ -3,6 +3,7 @@
 -- falls under the ground, is put back at their own base: full of shame, crate dropped, spawn protection on.
 -- The field is 120 x 80 m round the middle (scenery.lua); the limit is LIMIT_X / LIMIT_Z out, with room past
 -- the field's edge so a chase along the side isn't cut short. Numbers: data/match.json "bounds" over these.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local match = shared.cb.file("match") or {}
 local B = match.bounds or {}

@@ -12,6 +12,7 @@
 --
 -- shared.cb.demolished[team] = 0..1, updated twice a second.
 -- Hook "MatchOver" (winner, loser) when a base passes win_demolish_pct.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local match = assert(shared.cb.file("match"))
 local setup = (shared.cb and shared.cb.setup) or {} -- the match setup screen's choices (setup.lua), over match.json
@@ -289,9 +290,10 @@ end
 hook.Add("CbPlayerJoined", "cb.rules.join", function()
   local p = shared.cb.people and shared.cb.people.p2
   if not p then return end
-  p.teleport(bases.blue.spawn, bases.blue.gate.out)
+  local b = bases.blue or bases.red -- (one team: player 2 plays beside player 1)
+  p.teleport(b.spawn, b.gate.out)
   shared.cb.protect("p2")
-  print("rules: player 2 joined the blue team")
+  print("rules: player 2 joined the " .. (bases.blue and "blue" or "red") .. " team")
 end)
 
 -- Developer key (F9): blows the blue house down (every part, the outer
@@ -301,6 +303,7 @@ input.define("cb_debug_demolish", "Debug: blow up the blue house", "F9")
 hook.Add("Think", "cb.rules.debug", function()
   if not input.pressed("cb_debug_demolish") then return end
   local b = bases.blue
+  if not b then return print("debug: no blue base on this map") end
   local blasts = 0
   for _, part in ipairs(b.parts) do
     if part.kind ~= "footing" then

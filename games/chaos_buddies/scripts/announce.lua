@@ -4,6 +4,7 @@
 -- It pops in, stays SHOW seconds, fades out over FADE; a new one replaces the old. A chime plays with it
 -- (the engine's own synthesized metal ring: the game has no fanfare sound yet).
 -- KHY_OPTION_ANNOUNCE_TEST=1 shows one 2 s in (for pictures); =s shows it s seconds in.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 

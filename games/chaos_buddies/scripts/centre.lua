@@ -2,6 +2,7 @@
 -- with a concrete kerb round it. Visual only: the level's patch under it still collides (arena.lua).
 -- The bricks are Synty's (POLYGON_Horror_Carnival Brick_Brown_01) on our own flat tile,
 -- models/ground_paving.obj; the kerb uses models/ground_concrete.obj.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local TILE = 3.5            -- metres the brick picture covers once
 local Y = 0.012             -- just over the patch's top (0.01)

@@ -28,7 +28,7 @@
         0.85,
         1.15
       ],
-      "tap_s": 0.12
+      "tap_s": 0.1
     },
     "recover_s": 0.4,
     "getup_grace_s": 1.5,
@@ -113,7 +113,7 @@
     "throw": "small",
     "slot": "weapon",
     "model": "POLYGON_BattleRoyale/SM_Wep_SubMGun_01",
-    "rounds": 45,
+    "rounds": 30,
     "every_s": 0.075,
     "auto": true,
     "range_m": 45,
@@ -291,6 +291,82 @@
     "lift_m": 1.1,
     "hit_m": 0.9
   },
+  "cart_small": {
+    "label": "Hand cart",
+    "about": "A trolley for one crate. Interact at its handle to push it and again to let go; put or throw a crate onto it.",
+    "class": "TOOL",
+    "card_kind": "vehicle",
+    "cost": 1,
+    "kg": 12,
+    "person": 0,
+    "structure": 0,
+    "throw": "none",
+    "slot": "tool",
+    "model": "POLYGON_Casino/SM_Prop_Trolley_01",
+    "standin": "models/ghost_box.obj",
+    "cart": {
+      "capacity": 1,
+      "speed": 1.0,
+      "deck_m": 0.3,
+      "length_m": 1.5,
+      "width_m": 1.0,
+      "model_yaw": 0
+    }
+  },
+  "cart_big": {
+    "label": "Big cart",
+    "about": "A luggage cart for four crates, a little slower loaded. Interact at its handle to push it and again to let go; put or throw crates onto it.",
+    "class": "TOOL",
+    "card_kind": "vehicle",
+    "cost": 2,
+    "kg": 30,
+    "person": 0,
+    "structure": 0,
+    "throw": "none",
+    "slot": "tool",
+    "model": "POLYGON_Casino/SM_Prop_Luggage_Cart_01",
+    "standin": "models/ghost_box.obj",
+    "cart": {
+      "capacity": 4,
+      "speed": 0.85,
+      "deck_m": 0.25,
+      "length_m": 1.5,
+      "width_m": 0.95,
+      "model_yaw": 0
+    }
+  },
+  "pickup_truck": {
+    "label": "Pickup truck",
+    "about": "Comes down by parachute beside your pad. Drive it; four crates ride in the bed (interact at the tailgate).",
+    "class": "VEHICLE",
+    "cost": 4,
+    "person": 0,
+    "structure": 0,
+    "throw": "none",
+    "model": "POLYGON_Construction/SK_Veh_Pickup_01",
+    "standin": "models/motorbike_standin.obj",
+    "drop_m": 24,
+    "land_beside_m": 6.5,
+    "vehicle": {
+      "bed": 2.2,
+      "bedFloor": 0.95,
+      "bedWall": 0.4,
+      "mass": 1800
+    },
+    "bed_crates": {
+      "capacity": 4,
+      "rear_m": -2.4,
+      "floor_m": 0.95,
+      "reach_m": 2.2
+    },
+    "half_width_m": 1.0,
+    "half_length_m": 2.7,
+    "exit_m": 1.0,
+    "seat2": {
+      "side_m": 0.75,
+      "down_m": 0.45
+    }
+  },
   "motorbike": {
     "label": "Motorbike",
     "about": "Comes down by parachute beside your pad. Use it to get on and off; steer as you walk.",
@@ -302,7 +378,9 @@
     "model": "POLYGON_Street_Racer/SM_Veh_Motorbike_01",
     "standin": "models/motorbike_standin.obj",
     "drop_m": 24,
-    "land_beside_m": 4.5
+    "land_beside_m": 4.5,
+    "seats": 1,
+    "exit_m": 1.0
   },
   "ally": {
     "label": "Ally",

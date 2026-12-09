@@ -285,12 +285,35 @@ if LOBBY then
   local was = shared.cb.setup
   shared.cb.setup = fromLobby()
   if shared.cb.reopenLobby then shared.cb.reopenLobby = nil; cblobby.open() end
+  local menu = shared.cb.inMenu and shared.cb.inMenu()
   if not (was and same(was, shared.cb.setup)) then
     -- (the first load read the lobby's rows already: _setup_lobby.lua set shared.cb.setup before arena.lua ran)
-    print("setup: from the lobby, map " .. shared.cb.setup.map .. (was and "" or "; the match loads again with the lobby's rows"))
-    if not was then cb.restart() end
+    print("setup: from the lobby, map " .. shared.cb.setup.map .. ((was or menu) and "" or "; the match loads again with the lobby's rows"))
+    if not was and not menu then cb.restart() end
   end
-  shared.cb.openSetup = function() shared.cb.reopenLobby = true; cb.restart() end -- the win screen: back to the lobby
+  shared.cb.openSetup = function() shared.cb.reopenLobby = true; cb.restart() end -- the win screen: back to the lobby (the menu scene)
+  -- Pause > Main menu (Kees 2026-12-09: "unload the map and load in the scene of the guys again"): the match is unloaded
+  -- (every script loads again in the menu scene: no field, no bases, no HUD) and the buddies' room stands under the title.
+  hook.Add("CbMainMenu", "cb.setup.scene", function()
+    if menu then return end
+    shared.cb.toMenu, shared.cb.coloursPending, shared.cb.over = true, nil, nil
+    print("setup: Main menu: the match is unloaded, the menu scene loads")
+    cb.restart()
+  end)
+  -- the walk out of the room ended (lobby_room.lua): from the menu scene the match scene is built now, with every row and
+  -- colour as picked (one load); in a match, colours picked since the field was built paint it now
+  hook.Add("CbLobbyWalkedOut", "cb.setup.scene", function()
+    if menu then
+      shared.cb.toMatch, shared.cb.coloursPending = true, nil
+      print("setup: Start: the match scene loads (" .. shared.cb.setup.map .. ", " .. tostring(shared.cb.setup.bases) .. " teams)")
+      cb.restart()
+      return
+    end
+    if not shared.cb.coloursPending then return end
+    shared.cb.coloursPending = nil
+    print("setup: the match loads once with the colours picked in the lobby")
+    cb.restart()
+  end)
   local nextLook = 0
   hook.Add("Think", "cb.setup.lobby", function()
     if not cblobby.isOpen() or khy.time() < nextLook then return end
@@ -307,19 +330,35 @@ if LOBBY then
       -- Rows the running scripts take as they are (Kees 2026-12-06 n89: "changing any value ... reloads the character, a
       -- T pose"): Game, Crate drops, Win when, Time limit change at once (hook CbSetupLive: rules.lua, crates.lua,
       -- hud.lua). Only the map, the enemies, the colours and the Random seed build the field again.
-      local live, changed = true, {}
+      local live, changed, colours = true, {}, false
       for k, v in pairs(s) do
         if shared.cb.setup[k] ~= v then
           changed[#changed + 1] = k .. " " .. tostring(shared.cb.setup[k]) .. " -> " .. tostring(v)
-          if not LIVE_KEYS[k] then live = false end
+          if k == "colours" then colours = true
+          elseif not LIVE_KEYS[k] then live = false end
         end
       end
       table.sort(changed)
       shared.cb.setup = s
-      if live then
+      -- the menu scene builds no match: a row only changes what Start will build (the room's people take colours at once)
+      if menu then
+        print("setup: lobby row changed (" .. table.concat(changed, ", ") .. "); the match is built after Start")
+        if colours then hook.Run("CbColoursPicked") end
+        return
+      end
+      -- A colour pick (Kees 2026-12-09 n143: "everytime i change color the character tposes"): the match loaded again
+      -- on every click to repaint the bases. Now the room's people take the colour at once (lobby_room.lua) and the
+      -- field is painted once, after Start, when the walk out of the room ends (below); nothing loads while picking.
+      if colours and live then
+        shared.cb.coloursPending = true
+        print("setup: colours picked (" .. table.concat(changed, ", ") .. "); the field takes them after Start")
+        hook.Run("CbColoursPicked")
+        if #changed > 1 then hook.Run("CbSetupLive", s) end
+      elseif live then
         print("setup: lobby row changed, applied without a reload (" .. table.concat(changed, ", ") .. ")")
         hook.Run("CbSetupLive", s)
       else
+        shared.cb.coloursPending = nil -- (this load paints them)
         shared.cb.reopenLobby = true -- (it stays open; the room is shown again after the reload)
         print("setup: lobby row changed, the match loads again with it (" .. table.concat(changed, ", ") .. ")")
         cb.restart()

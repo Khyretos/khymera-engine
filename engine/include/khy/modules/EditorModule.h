@@ -523,6 +523,7 @@ private:
     void chrome();     // activity bar and status bar, before the dock space
     void playControls();
     // Play: the editor steps aside and the game has the whole window, mouse and keys; F2 brings the editor back.
+    bool m_playedBefore = false; // Play has run once this session: the next Play starts the game over (EditorPrefs::playRestarts)
     void playGame();
     void startPlaying(); // the game really runs: unpaused, and past its title menu (Ctrl+G and F5; b62 "Ctrl+G play" left it paused)
     void playHint(); // "Playing: F2 for the editor", for a few seconds after playGame()

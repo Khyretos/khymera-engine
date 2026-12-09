@@ -1,15 +1,17 @@
--- slap_ring.lua: the slap's charge, shown only while F (pad X) is held, as a ring
+-- slap_ring.lua: the slap's charge, shown only while F (pad RT) is held past a tap, as a ring
 -- of dots round the crosshair that fills clockwise from the top (2026-11-27).
 -- The sweet spot (data/items.json slap.charge.sweet, slap.lua) is the white stretch
 -- near the end: let go while the fill is in it. Inside it the whole ring flashes;
 -- held on past it (sweet_over_s) the fill turns a dull red: only a strong slap now.
--- No bar anywhere else. Player 2 gets their own ring in their half of the screen.
+-- No bar anywhere else. Player 2 gets their own ring in their half of the screen. The sledgehammer's charge
+-- (shared.cb.hammerRing, items.lua) uses the same ring.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
-local N = 40          -- dots on the ring
+local N = 90          -- dots on the ring (40 left gaps between them; 90 at this radius still overlap into one ring)
 local K = tune.table("slap_ring", { -- Inspector > Game settings > Slap ring (Kees 2026-12-06 editor-first)
-  R = 34, -- its radius, dp
-  DOT = 7, -- a dot's size, dp
+  R = 22, -- its radius, dp (was 34: Kees 2026-12-09 "the charging circle is also too big")
+  DOT = 5, -- a dot's size, dp (was 7)
 }, "Slap ring")
 
 local parts = {}
@@ -72,6 +74,12 @@ hook.Add("Think", "cb.slapring", function()
     if preview and n == 1 then
       k = preview.k
       held = preview.past and over + 1 or (cbs.slapOver and (k * (over - 0.25)) or k)
+    end
+    -- the sledgehammer's charge (items.lua, Kees 2026-12-09) shows on the same ring, with its own sweet spot
+    local lo, over = lo, over
+    if not held and cbs.hammerRing then
+      local hh, hk, hlo, hover = cbs.hammerRing(person.id)
+      if hh then held, k, lo, over = hh, hk, hlo, hover end
     end
     seen[n] = held ~= nil
     if not held then return end

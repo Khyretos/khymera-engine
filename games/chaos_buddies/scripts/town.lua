@@ -6,6 +6,7 @@
 -- (the plan's pieces kept are square to the house, so the pitched roof and gables are left out; town.TURN turns a whole house) and the stairs as
 -- steps. Left out: window frames and panes, doors (open doorways), fences, sheds and pools.
 -- Tunables: Inspector > Game settings > Town.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena"
 if LEVEL ~= "ring" or not (house and house.plan) or not breakable then return end
@@ -110,6 +111,8 @@ local function turn(v, k) -- a quarter turn k times about y (x, z) -> (-z, x)
   return v
 end
 shared.cb.town = {}
+-- the houses from above for the lobby's map picture (map_preview.lua): the footprint's corners about the middle
+shared.cb.townLayout = { square = K.SQUARE, road = K.ROAD, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z) }
 shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
 local count = 0
 for k = 0, 3 do

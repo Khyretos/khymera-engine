@@ -43,7 +43,7 @@ local function pick(r, list) return list[r(1, #list)] end
 
 shared.cb.mapgen = function(seed, teams)
   local r = rng(seed)
-  teams = math.max(2, math.min(4, math.floor(tonumber(teams) or 2)))
+  teams = math.max(1, math.min(4, math.floor(tonumber(teams) or 2)))
   local brushes, entities = {}, {}
   local function brush(b) brushes[#brushes + 1] = b end
 
@@ -111,7 +111,7 @@ end
 shared.cb.RING = { radius = 50, field = 150, square = 14 }
 shared.cb.ringmap = function(teams)
   local R = shared.cb.RING
-  teams = math.max(2, math.min(4, math.floor(tonumber(teams) or 2)))
+  teams = math.max(1, math.min(4, math.floor(tonumber(teams) or 2)))
   local brushes, entities = {}, {}
   brushes[#brushes + 1] = { name = "field", pos = Vec(0, -0.2, 0), size = Vec(R.field, 0.5, R.field), material = "grass" }
   -- the roads: from each gate to the square, and the square (thin concrete on the grass)
@@ -131,4 +131,44 @@ shared.cb.ringmap = function(teams)
     entities[#entities + 1] = { class = "func_instance", pos = e.pos, yaw = e.yaw, props = { file = "base", ["$team"] = TEAM_ORDER[i] } }
   end
   return { grid = 0.5, brushes = brushes, entities = entities }
+end
+
+-- shared.cb.mapForTeams(name, teams) -> a level table (blockout.define's form) of a map made in the editor, with `teams`
+-- bases (1 to 4) whatever the map (Kees 2026-12-09: "the maps should be able to handle from 1 to 4 teams, and it doesn't
+-- matter how big or small the map is ... you don't need to tie them together"). Red, blue, green, yellow in that order:
+-- a base past the count is left out (its walls, house, pad, computer and side drop: every brush whose name says that
+-- team), and a team the map has no base for gets levels/base on the map's spot for it (SPOTS), its gate to the middle.
+-- nil when the level can't be read.
+local SPOTS = {
+  -- the arena: red and blue are its own (x -30 and 30); green and yellow face each other across the middle
+  arena = { green = { pos = Vec(0, 0, 27), yaw = 90 }, yellow = { pos = Vec(0, 0, -27), yaw = -90 } },
+}
+local ANY = { red = true, blue = true, green = true, yellow = true }
+shared.cb.mapForTeams = function(name, teams)
+  teams = math.max(1, math.min(4, math.floor(tonumber(teams) or 2)))
+  local ok, lv = pcall(blockout.read, name)
+  if not ok or not lv then return nil end
+  local keep, has = {}, {}
+  for i = 1, teams do keep[TEAM_ORDER[i]] = true end
+  local brushes, entities = {}, {}
+  for _, b in ipairs(lv.brushes) do
+    local out = false
+    for word in ((b.name or ""):lower()):gmatch("%a+") do
+      if ANY[word] then
+        if keep[word] then has[word] = true else out = true end
+      end
+    end
+    if not out then brushes[#brushes + 1] = b end
+  end
+  for _, e in ipairs(lv.entities) do entities[#entities + 1] = e end
+  for i = 1, teams do
+    local team = TEAM_ORDER[i]
+    local spot = not has[team] and SPOTS[name] and SPOTS[name][team]
+    if spot then
+      entities[#entities + 1] = { class = "func_instance", pos = spot.pos, yaw = spot.yaw, props = { file = "base", ["$team"] = team } }
+    elseif not has[team] then
+      print(string.format("_mapgen.lua: %s has no spot for a %s base (%d teams): left out", name, team, teams))
+    end
+  end
+  return { grid = lv.grid, brushes = brushes, entities = entities }
 end

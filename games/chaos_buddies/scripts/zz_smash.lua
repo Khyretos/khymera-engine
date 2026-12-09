@@ -14,6 +14,7 @@
 -- The timetable is in SMASH below; KHY_OPTION_SMASH_LOOPS=n runs it n times (the house is rebuilt by the
 -- next round only if the game rebuilds it; otherwise later rounds hit what is left). KHY_OPTION_SMASH_FROM=s starts
 -- later (checking only). KHY_OPTION_SMASH_NUDGE=m aims every shot that far along the wall (a second sample).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 local mode = khy.option and khy.option("proof")
 if mode ~= "smash" then return end
 

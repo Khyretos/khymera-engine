@@ -3,7 +3,7 @@
 -- The door is shut at the start. Your team opens and closes it with E (pad
 -- Y) from either side; the other team can't. Left open, anyone walks in;
 -- shut, the only way into a base is a hole blown in its outer wall.
--- It is hinged (Kees: a real hinged door): opening, it swings into the base on
+-- It is hinged (Kees: a real hinged door): opening, it swings out of the base (K.OUTWARD; into it before 2026-12-09) on
 -- its hinge side, driven by the hinge's motor, and stays a real body you can
 -- bump; shut and settled it is a fixed slab again, so it can't be pushed in.
 --
@@ -11,6 +11,7 @@
 --   isOpen(team), set(team, open), pos(team)
 -- (rival.lua opens its own door when it passes and keeps yours in its
 -- navmesh as a wall while it is shut.)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
@@ -25,6 +26,7 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   SWING = 95, -- degrees open
   TORQUE = 4000, -- N·m: enough to swing it, not to fling a person
   GAP = 0.03, -- m kept clear of the frame on each side (touching it, the hinge shook)
+  OUTWARD = 1, -- 1: the door swings out of the base (Kees 2026-12-09: "door should open outwards"), 0: into it
 }, "Door")
 local doors = {} -- team -> {base, open, body, button}
 
@@ -34,7 +36,7 @@ local function label(d) return d.open and "Close door" or "Open door" end
 local function hingeOf(d)
   local door = d.base.door
   local hinge = door.pos - door.slide * (door.width / 2)
-  local s, inward = door.slide, d.base.gate.out * -1
+  local s, inward = door.slide, d.base.gate.out * (K.OUTWARD > 0.5 and 1 or -1) -- the way it swings (named from when it was always in)
   local turned = Vec(s.z, 0, -s.x) -- slide turned +90 degrees about up
   return hinge, (turned.x * inward.x + turned.z * inward.z) > 0 and 1 or -1
 end

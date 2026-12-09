@@ -176,6 +176,20 @@ functions:
   returns: []
   errors: ["there is no model", "a number from 0 to 1"]
   example: models.opacity(player.body(), 0.5)
+- name: materialAlpha
+  tip: Makes one material of an instance see-through, such as a car's windows.
+  doc: |
+    Only that material of this copy is blended over what is behind it, after everything solid (1 is solid, 0 is gone);
+    the rest of the copy is drawn as usual. The material is a name or a 0-based number; left out, every material.
+    Works on any model instance, also one the game made. A copy with a see-through material is drawn on its own
+    (not instanced); its shadow stays whole.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: material, type: "string|integer", optional: true, doc: "A material's name or 0-based number; left out: every material"}
+  - {name: a, type: number, doc: "0 to 1"}
+  returns: []
+  errors: ["there is no model or material", "the model has no material", "a number from 0 to 1"]
+  example: models.materialAlpha(truck, "Glass", 0.35)
 - name: seeThrough
   tip: false keeps an instance solid under the camera fade (what a player holds).
   doc: |

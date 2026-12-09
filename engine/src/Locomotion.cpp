@@ -348,7 +348,7 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
         const bool running = m_speed >= s.longJumpMinSpeed;
         w.kind = running ? JumpKind::Long : JumpKind::Standing;
         w.time = 0.0f;
-        w.length = running ? s.braceTime : s.squatTime;
+        w.length = running ? (s.longCharge ? s.longChargeTime : s.braceTime) : s.squatTime;
     }
     JumpKind takeOff = JumpKind::None;
     switch (w.kind) {
@@ -361,6 +361,11 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
         if (!in.upHeld || w.time >= s.squatHold) takeOff = JumpKind::Standing;
         break;
     case JumpKind::Long:
+        if (s.longCharge) { // the charged leap: loads while held, off on the let-go
+            w.load = std::clamp(w.time / std::max(1e-3f, s.longChargeTime), 0.0f, 1.0f);
+            if (!in.upHeld || w.time >= s.squatHold) takeOff = JumpKind::Long;
+            break;
+        }
         w.load = std::clamp(w.time / std::max(1e-3f, s.braceTime), 0.0f, 1.0f);
         if (w.time >= s.braceTime) takeOff = JumpKind::Long;
         break;
@@ -376,6 +381,7 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
     if (w.kind == JumpKind::Standing) m_speed = std::max(0.0f, m_speed - s.standingSlow * dt);
     const glm::vec3 wish = flat(in.move);
     if (w.kind != JumpKind::Long && glm::length(wish) > 0.1f && m_speed < 0.2f) m_moveDir = glm::normalize(wish);
+    if (w.kind == JumpKind::Long && s.longCharge && glm::length(wish) > 0.1f) m_moveDir = glm::normalize(wish); // (steers while charging)
     RigidWorld::CharacterInput ci;
     ci.move = m_moveDir * m_speed;
     m_world.setCharacterInput(m_id, ci);
@@ -404,6 +410,11 @@ void Locomotion::jump(const Input& in, JumpKind kind, float load) {
     if (kind == JumpKind::Long) {
         ci.jumpSpeed = s.jumpSpeed * s.longJumpUp;
         m_speed = std::min(m_speed * s.longJumpForward, s.sprintSpeed * s.longJumpForward);
+        if (s.longCharge) { // the charged leap: further and a little higher the longer it was held
+            const float k = std::clamp(load, 0.0f, 1.0f);
+            ci.jumpSpeed *= 1.0f + s.longChargeUp * k;
+            m_speed *= 1.0f + s.longChargeForward * k;
+        }
         ci.move = m_moveDir * m_speed;
     }
     // Ours to decide (coyote time, the kerb tier): the controller jumps

@@ -1,4 +1,5 @@
 -- (KHY_OPTION_PERFOFF=dressing leaves it out: _mapgen.lua)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 if shared.cb and shared.cb.perfOff and shared.cb.perfOff("dressing") then shared.cb.parking = {}; return end
 -- bases_dressing.lua: makes each base read as a real base (Kees: roof, decoration, ground inside,
 -- a road from the gate to the house door, a parking spot by the gate for a vehicle later).
@@ -14,8 +15,13 @@ local BR = "POLYGON_BattleRoyale/"
 models.limit(4000)
 
 -- red's coordinates -> the team's (blue is red turned 180 degrees about the middle)
-local function at(team, x, z) if team == "red" then return x, z end return -x, -z end
-local function turn(team, yaw) return team == "red" and yaw or yaw + 180 end
+-- a spot given in the arena's red base, in `team`'s base of whatever map (arena.lua shared.cb.baseAt: every base is that
+-- one moved and turned; the Ring's four, Map 1's, the arena's blue turned half round)
+local function at(team, x, z) return shared.cb.baseAt(team, x, z) end
+local function turn(team, yaw) return shared.cb.baseTurn(team, yaw or 0) end
+-- every base the map has (arena.lua: the Ring has four)
+local TEAMS = {}
+for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[id] then TEAMS[#TEAMS + 1] = id end end
 
 local cache = {}
 local function load(name)
@@ -26,7 +32,7 @@ local function load(name)
   return cache[name] or nil
 end
 
-local GROUP = { red = "Red base", blue = "Blue base" }
+local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 
 -- A rectangle (red's coordinates) filled with tiles of `model`, each about `size` metres.
 local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
@@ -95,7 +101,7 @@ shared.cb = shared.cb or {}
 shared.cb.parking = {}
 
 local count = 0
-for _, team in ipairs({ "red", "blue" }) do
+for _, team in ipairs(TEAMS) do
   -- 4. ground inside: the gravel yard, the house's concrete floor
   count = count + tiles(team, GRAVEL, -39.85, -12.85, -20.15, 12.85, 3, YARD_Y, "Yard")
   count = count + tiles(team, CONCRETE, -37.85, -9.85, -30.15, -2.15, 2.6, FLOOR_Y, "House floor")
@@ -117,8 +123,8 @@ for _, team in ipairs({ "red", "blue" }) do
   -- a yellow box in the bay: "a vehicle goes here"
   paint(team, -17.6, 1.7, -16.9, 2.5, PAINT_Y, Vec(1.0, 0.82, 0.2))
   local px, pz = at(team, -17.25, 2.1)
-  local fx = team == "red" and 1 or -1
-  shared.cb.parking[team] = { pos = Vec(px, 0, pz), facing = Vec(fx, 0, 0), size = Vec(5, 0, 2.6) }
+  local nx, nz = at(team, -16.25, 2.1) -- nose out to the field: +x in the red base, turned with the base
+  shared.cb.parking[team] = { pos = Vec(px, 0, pz), facing = Vec(nx - px, 0, nz - pz), size = shared.cb.baseSize(team, Vec(5, 0, 2.6)) }
 
   -- the decoration (radio tower, floodlights, container, barriers, pallets, barrels) is props.lua's now
 end

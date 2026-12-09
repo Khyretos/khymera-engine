@@ -223,6 +223,15 @@ functions:
   doc: A click in the view takes the mouse back as usual. Leave the value out to only read it.
   params: [{name: on, type: boolean, optional: true, doc: "Capture (true) or free (false)"}]
   returns: [{name: was, type: boolean, doc: "Was it captured before"}]
+- name: clipsOnly
+  tip: Every body plays its jump, fall and slide from authored clips only (no made-up poses).
+  doc: |
+    true turns off the slide's made pose, the jump's arm swing, trunk hinge and load crouch for every body in the game;
+    a slide then plays a slide clip if the clip set has one (Slide_Loop, Slide, Running_Slide, Slide_Start), else the
+    crouch clips. The vault clip (warped onto the fence) and the arms lowered in the air stay. No argument: the setting now.
+  params: [{name: on, type: boolean, doc: "Clips only (true) or the made-up layers too (false); optional"}]
+  returns: [{name: on, type: boolean, doc: "The setting now"}]
+  stability: experimental
 - name: freeMouse
   tip: Shows the mouse pointer for a menu (no mouse look), or gives the mouse back.
   doc: true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.
@@ -379,12 +388,17 @@ functions:
   doc: |
     The height (m, a held jump's top over the ground) stays whatever rise is: a heavier rise only takes off faster, so
     the jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least
-    rise, or a tap goes higher than a hold). Fields left out keep their value. Chaos Buddies sets it from arena.lua's
-    Inspector (arena.jump.*).
+    rise, or a tap goes higher than a hold). chargeS is how long a standing hold takes to the deepest crouch, chargeBoost
+    the share of take-off speed a full charge adds, tapS the press shorter than which it is a tap (a small hop), and moving
+    at leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward).
+    leapChargeS on makes the running hold a charged leap (further by leapChargeForward, higher by leapChargeUp at the full
+    charge, off on the let-go); skipS is the tap's wind-up; chargeMoving = true winds up every jump on the move too (a
+    hold charges), false takes off at once on the move. Fields left out keep their value. Chaos Buddies sets it from
+    arena.lua's Inspector (arena.jump.*).
   params:
   - name: feel
     type: table
-    doc: "{height = m, rise = x, fall = x, shortHop = x}: gravity times x"
+    doc: "{height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool}: gravity times x; the standing charge, the tap and the running leap"
     optional: true
   returns:
   - name: feel

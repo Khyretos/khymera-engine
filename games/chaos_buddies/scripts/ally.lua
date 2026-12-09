@@ -16,6 +16,7 @@
 --   summon(team, kind, at) / canSummon(team, kind)   items.lua, when the yellow crates of an order are broken
 --   allies()          -> list of {id, team, pos} of the allies standing now (the rival slaps them too)
 --   allyHit(id, push, from, big)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
@@ -38,6 +39,9 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FETCH_STUCK_S = 6, -- s without getting 0.5 m closer to the crate it is after: it can't reach it
   FETCH_SKIP_S = 40, -- s it then leaves that crate for others
   TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
+  FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
+  ORDER_PICK_S = 2.5, -- s after picking a buddy on the D-pad the second press gives the order
+  ATTACK_M = 60, -- an attack order goes after foes this close
 }, "Ally")
 local HITS = A.health_hits or 5
 
@@ -69,6 +73,10 @@ local LINES = {
   hit = { "Ow! Rude.", "Hey, I'm on a break!", "That's going in my report.", "Not the face!" },
   idle = { "All quiet. Suspiciously quiet.", "Guarding. Very hard.", "I could use a crate to carry, you know." },
   out = { "I'm out! Tell my crates I loved them.", "Calling it a day...", "Ow. OK. Bye." },
+  fetchOrder = { "Crates. Got it.", "Fetching, boss!", "On the crate run." },
+  attackOrder = { "Charge!", "Going in!", "Time to slap some buddies." },
+  defendOrder = { "Holding the fort.", "Nobody gets past me.", "Guarding the pad." },
+  followOrder = { "Right behind you.", "Lead the way!", "Sticking with you." },
 }
 local function line(kind) local l = LINES[kind]; return l[math.random(#l)] end
 
@@ -121,7 +129,10 @@ hook.Add("Think", "cb.ally.drops", function(dt)
     d.pos = d.pos - Vec(0, d.speed * (dt or 0), 0)
     local sway = math.sin(khy.time() * 1.3 + d.sway) * 6
     if d.inst then models.move(d.inst, d.pos, d.yaw + sway) end
-    if d.chute then models.move(d.chute, d.pos + Vec(0, 2.0, 0), sway) end
+    if d.chute then -- (the shared sway and wind, crates.lua; it also keeps the canopy's fitted size, lost before)
+      if shared.cb.swayChute then shared.cb.swayChute(d.chute, d.pos + Vec(0, 2.0, 0), d.sway, CHUTE_SCALE, d.yaw)
+      else models.move(d.chute, d.pos + Vec(0, 2.0, 0), sway, CHUTE_SCALE) end
+    end
     if d.pos.y <= d.floor then
       table.remove(drops, i)
       if d.chute then models.remove(d.chute) end
@@ -134,11 +145,13 @@ end)
 -- ---------------------------------------------------------------- allies
 local allies = {}  -- id -> ally record (an ordered ally: ally_<team>; an extra CPU enemy: cpu_<team>_<n>)
 local pending = {} -- team -> true while an ordered one is coming down
+local foeToAttack -- (below)
 
 -- every other team in play is a foe (four bases: green and yellow too)
 local function isFoe(team, other) return other ~= nil and other ~= team end
 
 local function say(a, text)
+  a.said, a.saidAt = text, khy.time() -- (also the ally card's bubble: ally_hud.lua)
   if not sign then return end
   local title = a.title
   if not a.sign then a.sign = sign.add { pos = a.pos + Vec(0, 2.3, 0), title = title, text = text, reach = 25 }
@@ -245,6 +258,19 @@ local function threat(a)
   return best
 end
 
+-- an attack order's target: the nearest foe that can be slapped (people, the rival, their allies), within ATTACK_M
+foeToAttack = function(a)
+  local best, bestD
+  for _, e in ipairs(enemies(a)) do
+    local protected = shared.cb.protectedFor and e.kind ~= "ally" and shared.cb.protectedFor(e.id) > 0
+    local d = flatDist(e.pos, a.pos)
+    if not protected and d < K.ATTACK_M and not (shared.cb.outOfBounds and shared.cb.outOfBounds(e.pos)) and (not bestD or d < bestD) then
+      best, bestD = e, d
+    end
+  end
+  return best
+end
+
 local function pickCrate(a)
   local best, bestD, steal, stealD
   for c in pairs(shared.cb.crates or {}) do
@@ -316,6 +342,7 @@ local function hit(a, push, from, big, who)
   if a.out or not from then return end
   if who and who ~= a.id then a.grudge, a.grudgeUntil = who, khy.time() + 5 end
   a.hp = a.hp - (big and 2 or 1)
+  a.hitAt = khy.time() -- (the ally card shakes: ally_hud.lua)
   local dir = Vec(a.pos.x - from.x, 0, a.pos.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing(a) * -1
   dropCrate(a, dir * push * 0.6 + Vec(0, 2, 0))
@@ -333,7 +360,11 @@ end
 shared.cb.allies = function()
   local list = {}
   for _, a in pairs(allies) do
-    if not a.out then list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil } end
+    if not a.out then
+      list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil, hp = math.max(0, a.hp), maxHp = HITS,
+                          title = a.title, n = a.n, hitAt = a.hitAt, said = a.said, saidAt = a.saidAt, order = a.order,
+                          state = a.state, summoned = a.summoned }
+    end
   end
   return list
 end
@@ -479,8 +510,47 @@ local function decide(a)
   if now < a.stunUntil then return end
   local home = bases[a.team].pad
 
-  -- guard first
+  -- an order from its team's player (the D-pad, below): attack, defend, follow, or fetch
+  if a.order == "attack" and not a.held then
+    local e2 = foeToAttack(a)
+    if e2 then
+      if a.state ~= "attack" then a.chaseSince = now; setState(a, "attack") end
+      if flatDist(e2.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
+        a.nextSlap = now + SLAP_EVERY
+        stop(a)
+        return slap(a, e2)
+      end
+      if not a.goal or flatDist(a.goal, e2.pos) > 1 then goTo(a, nav.nearest(e2.pos) or e2.pos) end
+      return
+    end
+    -- no one to slap: raid the nearest enemy pad (pickCrate steals with no wait)
+    a.nextSteal = 0
+  end
+  if a.order == "follow" and not a.held then
+    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    if lead then
+      local e2 = threat(a)
+      if e2 and flatDist(e2.pos, lead.pos()) < K.GUARD_SELF_M + 2 then -- a foe on its leader: slap it
+        if flatDist(e2.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
+          a.nextSlap = now + SLAP_EVERY
+          stop(a)
+          return slap(a, e2)
+        end
+        goTo(a, nav.nearest(e2.pos) or e2.pos)
+        return
+      end
+      if a.state ~= "follow" then setState(a, "follow") end
+      local at = lead.pos()
+      if flatDist(at, a.pos) > K.FOLLOW_M then
+        if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
+      else stop(a) end
+      return
+    end
+  end
+
+  -- guard first (a fetch order only stands up for itself: whoever hit it, a thief right by it)
   local e = threat(a)
+  if e and a.order == "fetch" and flatDist(e.pos, a.pos) > K.GUARD_SELF_M then e = nil end
   if e and not a.held then
     if a.state ~= "guard" then a.chaseSince = now; setState(a, "guard", line("guard")) end
     a.target = e
@@ -507,6 +577,14 @@ local function decide(a)
       return setState(a, "idle")
     end
     if not a.goal then goTo(a, nav.nearest(home.stand) or home.centre) end
+    return
+  end
+
+  -- defend: no crate runs, it waits on the pad's edge for whoever comes (guard above)
+  if a.order == "defend" then
+    if a.crate then a.crate.claimedBy, a.crate = nil, nil end
+    if a.state ~= "defend" then setState(a, "defend") end
+    if flatDist(a.pos, home.centre) > 3.5 and not a.goal then goTo(a, nav.nearest(home.stand) or home.centre) end
     return
   end
 
@@ -650,19 +728,28 @@ hook.Add("CbSlap", "cb.ally", function(from, dir, push, _, reach, who, how)
       local struck
       if aiSlap and how and how.hits then struck = how.hits[a.id] -- an AI slap names its one target
       else struck = (how and how.hits and how.hits[a.id]) or inCone(a, from, dir, reach, 0.4) end
-      if struck then hit(a, push or 4, from, (push or 0) >= 7 or (how and (how.sweet or how.air or how.slide)), who) end
+      if struck then
+        hit(a, push or 4, from, (push or 0) >= 7 or (how and (how.sweet or how.air or how.slide)), who)
+        if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, a.pos + Vec(0, 1.2, 0), from, who, (push or 4) / 10) end -- (hit_feedback.lua)
+      end
     end
   end
 end)
-hook.Add("CbMelee", "cb.ally", function(from, dir, reach, _, push)
+hook.Add("CbMelee", "cb.ally", function(from, dir, reach, _, push, who)
   for _, a in pairs(allies) do
-    if from and dir and reach and inCone(a, from, dir, reach, 0.4) then hit(a, (push or 4) + 3, from, true) end
+    if from and dir and reach and inCone(a, from, dir, reach, 0.4) and who ~= a.id then
+      hit(a, (push or 4) + 3, from, true, who)
+      if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, a.pos + Vec(0, 1.2, 0), from, who, 1) end
+    end
   end
 end)
-hook.Add("CbBlast", "cb.ally", function(at, radius, push)
+hook.Add("CbBlast", "cb.ally", function(at, radius, push, _, who, spare)
   for _, a in pairs(allies) do
     local d = (a.pos + Vec(0, 1, 0) - at):length()
-    if d < radius then hit(a, (push or 6) * (1 - d / radius), at, true) end
+    if d < radius and spare ~= a.id then
+      hit(a, (push or 6) * (1 - d / radius), at, true, who)
+      if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, a.pos + Vec(0, 1.2, 0), at, who, 1 - d / radius) end
+    end
   end
 end)
 hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
@@ -672,6 +759,7 @@ hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
       local t = (chest - at):dot(dir)
       if not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45 then
         hit(a, knock or 3, at - dir * 2, (knock or 0) >= 8, who)
+        if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, chest, from or (at - dir * 2), who, (knock or 3) / 8) end
       end
     end
   end
@@ -679,6 +767,68 @@ end)
 
 hook.Add("MatchOver", "cb.ally", function()
   for _, a in pairs(allies) do dropCrate(a); stop(a) end
+end)
+
+-- ---------------------------------------------------------------- orders (Kees 9 Dec, D-pad)
+-- Two presses: the first picks the buddy (left = 1, up = 2, right = 3), the second the order
+-- (left = get crates, up = attack, right = defend, down = follow you). Keys 1-4 do the same on a PC.
+-- Your buddies: your team's allies, the dropped-in buddies by number, the bought one last.
+input.define("cb_cmd_left", "Buddy 1 / order: get crates", "1", "dpad_left")
+input.define("cb_cmd_up", "Buddy 2 / order: attack", "2", "dpad_up")
+input.define("cb_cmd_right", "Buddy 3 / order: defend", "3", "dpad_right")
+input.define("cb_cmd_down", "Order: follow me", "4", "dpad_down")
+local CMD = { "cb_cmd_left", "cb_cmd_up", "cb_cmd_right", "cb_cmd_down" }
+local ORDER = { "fetch", "attack", "defend", "follow" }
+local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you" }
+local picking = {} -- person id -> { a = ally, at = time } between the two presses
+
+local function buddiesOf(team)
+  local list = {}
+  for _, a in pairs(allies) do if a.team == team and not a.out then list[#list + 1] = a end end
+  table.sort(list, function(x, y)
+    if (x.n ~= nil) ~= (y.n ~= nil) then return x.n ~= nil end
+    return (x.n or 0) < (y.n or 0)
+  end)
+  return list
+end
+
+shared.cb.giveOrder = function(pid, a, order)
+  a.order = order
+  a.leader = order == "follow" and pid or nil
+  if a.crate and order ~= "fetch" then a.crate.claimedBy, a.crate = nil, nil end
+  stop(a)
+  say(a, line(order .. "Order"))
+  print(string.format("ally: %s told %s to %s", pid, a.id, order))
+end
+
+-- What the order prompt shows (ally_hud.lua): nil, or { title, n, order } while waiting for the second press.
+shared.cb.orderPick = function(pid)
+  local p = picking[pid]
+  if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then return { title = p.a.title, n = p.slot, order = p.a.order } end
+end
+shared.cb.orderWord = ORDER_WORD
+
+hook.Add("Think", "cb.ally.orders", function()
+  local cb = shared.cb
+  if cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) then return end
+  cb.each(function(person)
+    local pid = person.id
+    if (cb.inShop and cb.inShop(pid)) or (cb.inVehicle and cb.inVehicle(pid)) then picking[pid] = nil; return end
+    local press
+    for i, act in ipairs(CMD) do if person.pressed(act) then press = i end end
+    if not press then
+      if picking[pid] and khy.time() - picking[pid].at > K.ORDER_PICK_S then picking[pid] = nil end
+      return
+    end
+    local p = picking[pid]
+    if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then
+      picking[pid] = nil
+      return cb.giveOrder(pid, p.a, ORDER[press])
+    end
+    local list = buddiesOf(person.team)
+    if press <= 3 and list[press] then picking[pid] = { a = list[press], slot = press, at = khy.time() }
+    else picking[pid] = nil end
+  end)
 end)
 
 print(string.format("ally: ready (costs %d crates, %d hits to send it home, comes by parachute)", A.cost or 2, HITS))

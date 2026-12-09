@@ -408,6 +408,19 @@ bool Window::pollEvents(const EventCallback& onEvent) {
             case SDL_EVENT_WINDOW_FOCUS_LOST:
                 // A button let go outside the window (or a browser's frame) sends nothing: none stays held.
                 m_mouseState.leftButtonDown = m_mouseState.rightButtonDown = m_mouseState.middleButtonDown = false;
+                // Alt-tab: the mouse goes free at once, for the desktop (Hyprland kept it locked to the game's window); the
+                // game gets it back on a click inside the window, never by itself (Kees 2026-12-09).
+                if (m_window && event.window.windowID == SDL_GetWindowID(m_window)) {
+                    m_unfocused = true;
+                    if (SDL_GetWindowRelativeMouseMode(m_window)) {
+                        m_regrabOnClick = true;
+                        SDL_SetWindowRelativeMouseMode(m_window, false);
+                    }
+                    SDL_SetWindowMouseGrab(m_window, false);
+                }
+                break;
+            case SDL_EVENT_WINDOW_FOCUS_GAINED:
+                if (m_window && event.window.windowID == SDL_GetWindowID(m_window)) m_unfocused = false; // (no grab until a click)
                 break;
             case SDL_EVENT_MOUSE_MOTION:
                 m_mouseState.deltaX += event.motion.xrel;
@@ -421,6 +434,11 @@ bool Window::pollEvents(const EventCallback& onEvent) {
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 bool down = (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
+                // Back in the window after alt-tab: the click takes the mouse back for the game (if it still wants it).
+                if (down && m_regrabOnClick && !m_unfocused && m_window) {
+                    m_regrabOnClick = false;
+                    SDL_SetWindowRelativeMouseMode(m_window, true);
+                }
                 if (event.button.button == SDL_BUTTON_LEFT) m_mouseState.leftButtonDown = down;
                 if (event.button.button == SDL_BUTTON_RIGHT) m_mouseState.rightButtonDown = down;
                 if (event.button.button == SDL_BUTTON_MIDDLE) m_mouseState.middleButtonDown = down;
@@ -682,7 +700,15 @@ void Window::size(int& width, int& height) const {
 }
 
 void Window::setMouseCaptured(bool captured) {
-    if (m_window) SDL_SetWindowRelativeMouseMode(m_window, captured);
+    if (!m_window) return;
+    // Away (alt-tabbed) or back but not clicked in yet: the capture waits for the click (see the event pump); a game that
+    // grabs every frame no longer pulls the mouse back from the desktop.
+    if (captured && (m_unfocused || m_regrabOnClick)) {
+        m_regrabOnClick = true;
+        return;
+    }
+    if (!captured) m_regrabOnClick = false;
+    SDL_SetWindowRelativeMouseMode(m_window, captured);
 }
 
 bool Window::mouseCaptured() const { return m_window && SDL_GetWindowRelativeMouseMode(m_window); }

@@ -16,6 +16,7 @@
 -- while it sways (Kees 2026-11-28: pieces turned on their own looked like their pixels turned).
 -- The win screen opens on the MatchOver hook (rules.lua); "Play again" or
 -- Enter / A starts a new match (cb.restart).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 local match = assert(shared.cb.file("match"))
@@ -837,7 +838,7 @@ local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Const
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
-local PAD = { slapKey = "X" }
+local PAD = { slapKey = "RT" } -- (Kees 2026-12-09: every use is RT)
 local TOUCH = { slapKey = "" } -- a phone has its own Slap button: no key letter (phone 7 Dec showed "F")
 local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
 -- Player 1's words follow the device in hand (hook InputStyle): a pad gets the pad's buttons.
@@ -933,7 +934,8 @@ hook.Add("Think", "cb.hud.me", function()
         or '<span class="word">' .. rmlText(it.label) .. '</span>'
       local k = slot .. "pic" .. n
       if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
-      set(slot .. "count" .. n, rec and rec.left and string.format("%d", rec.left) or "")
+      local mag = cbs.magOf and cbs.magOf(rec) -- a gun: rounds of its magazine, "12/12" (Kees 2026-12-09)
+      set(slot .. "count" .. n, rec and rec.left and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
       ui.class(hud, slot .. n, "on", using == name)
       ui.class(hud, slot .. n, "empty", not it)
     end

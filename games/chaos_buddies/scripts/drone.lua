@@ -12,6 +12,7 @@
 --
 -- Model POLYGON_Spy_Kit SK_Prop_Drone_01 (a dark box stands in without the
 -- pack). Numbers: data/items.json "drone".
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local items = assert(shared.cb.file("items"))
 local D = items.drone or {}

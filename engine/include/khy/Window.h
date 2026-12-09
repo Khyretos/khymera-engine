@@ -189,7 +189,9 @@ public:
     void setTitle(const std::string& title);
     // The window's size in points, the same space the mouse is in (0, 0 when there is none).
     void size(int& width, int& height) const;
-    // Mouse captured: the cursor hides and stays put, and MouseMove keeps giving dx, dy (mouse look).
+    // Mouse captured: the cursor hides and stays put, and MouseMove keeps giving dx, dy (mouse look). Every game: the window
+    // lets the mouse go when it loses focus (alt-tab), and a capture asked for while away or since comes back only with a
+    // click inside the window (mouseCaptured() is false until then).
     void setMouseCaptured(bool captured);
     bool mouseCaptured() const;
     // Which modifier keys are held now (khy::Mod flags).
@@ -334,6 +336,10 @@ private:
     std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;
     bool m_quitOnEscape = true;
+    // Alt-tab (Kees 2026-12-09: "when I alt tab from the game, it should release the mouse"): the window let go of the mouse
+    // when it lost focus; a capture asked for meanwhile waits for a click back in the window (m_regrabOnClick).
+    bool m_unfocused = false;
+    bool m_regrabOnClick = false;
     std::function<bool()> m_closeGuard;
     bool m_resized = false;
     int m_seenWidth = 0, m_seenHeight = 0; // the size in pixels the last pump saw (a resize its event never said)

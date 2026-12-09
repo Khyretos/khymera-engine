@@ -928,6 +928,26 @@ void ScriptModule::bindModels() {
         if (!models->setMaterialColor(id, material, color)) return luaL_error(L, "models.color: there is no model %d or material %d", int(id), material);
         return 0;
     });
+    // models.materialAlpha(inst, [material,] a): one material of this copy see-through (1 solid .. 0 gone): a car's
+    // windows. material is a name or a 0-based number, left out for every material. Any model instance.
+    vm.registerFunction("models", "materialAlpha", [models](lua_State* L) {
+        const auto id = ModelModule::InstanceId(checkId(L, 1, "models.materialAlpha"));
+        int material = -1;
+        int alphaArg = 2;
+        if (lua_gettop(L) >= 3) {
+            alphaArg = 3;
+            if (lua_type(L, 2) == LUA_TSTRING) {
+                material = models->materialIndex(models->instanceModel(id), lua_tostring(L, 2));
+                if (material < 0) return luaL_error(L, "models.materialAlpha: the model has no material \"%s\"", lua_tostring(L, 2));
+            } else if (!lua_isnil(L, 2)) {
+                material = static_cast<int>(luaL_checkinteger(L, 2));
+            }
+        }
+        const lua_Number a = luaL_checknumber(L, alphaArg);
+        if (!std::isfinite(a)) return luaL_error(L, "models.materialAlpha: a number from 0 to 1");
+        if (!models->setMaterialAlpha(id, material, static_cast<float>(a))) return luaL_error(L, "models.materialAlpha: there is no model %d or material %d", int(id), material);
+        return 0;
+    });
     // models.opacity(inst, a): 1 solid .. 0 gone. Any model, also one the game made (player.body()): it only looks.
     vm.registerFunction("models", "opacity", [models](lua_State* L) {
         const auto id = ModelModule::InstanceId(checkId(L, 1, "models.opacity"));

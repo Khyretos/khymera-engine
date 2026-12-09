@@ -3,7 +3,7 @@
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
 -- At your team's computer, E (pad Y, the phone's Interact) opens the menu. A double click, 1 to 9, or the arrows and
--- Enter (pad: D-pad or stick picks, Y buys, B closes; phone: tap picks, Interact buys) order an item when the crates on your pad pay for it
+-- Enter (pad: D-pad or stick picks, A buys, B closes; phone: tap picks, Interact buys) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
 -- pad: walk up and press E to take it (anyone can: steal it!). Left mouse
@@ -12,6 +12,7 @@
 --
 -- Explosions tell the other scripts with hook "CbBlast" (pos, radius,
 -- push m/s, person damage, who), so bodies and crates get thrown.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
@@ -33,6 +34,25 @@ local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade"
 -- helpers that come by parachute instead of lying on the pad (ally.lua, items.json "summon"); after the
 -- 10 numbered cards: picked with up/down or a click, ordered with Enter
 if items.ally then ORDER[#ORDER + 1] = "ally" end
+for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
+-- The shop's pages (Kees 2026-12-09): weapons, tools (C4, grenades, the drone, the helper) and vehicles (and the carts). Each
+-- panel shows one page; the cards, the picked card and the number keys count within it.
+local TABS = { { name = "Weapons" }, { name = "Tools" }, { name = "Vehicles" } }
+local function tabOf(it)
+  if it.class == "VEHICLE" or it.cart then return 3 end -- (the carts stand in the world and are pushed: items_cart.lua)
+  if it.slot == "weapon" then return 1 end
+  return 2
+end
+for _, key in ipairs(ORDER) do
+  local t = TABS[tabOf(items[key])]
+  t.keys = t.keys or {}
+  t.keys[#t.keys + 1] = key
+end
+for _, t in ipairs(TABS) do t.keys = t.keys or {} end
+local MOST = 0
+for _, t in ipairs(TABS) do MOST = math.max(MOST, #t.keys) end
+local tabNow = { 1, 1 } -- per panel
+local function listFor(n) return TABS[tabNow[n] or 1].keys end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
 -- Keyboard: arrows pick, Enter or 1 to 9 and 0 order, E closes. Pad: the D-pad or the left stick picks, Y (the use
 -- button) buys, B closes. Mouse and touch: a click or tap picks a card, a double click or tap buys it. Buying keeps the
@@ -124,8 +144,8 @@ shared.cb.nearSpot = spotNear
 
 -- ---------------------------------------------------------------- menus
 -- The computer's screen (Kees 2026-12-08, phone: "occupy the screen like the main menu", "the styling of the game", text
--- that fits): it covers the view as the title menu does (in split screen each player's own half), in the lobby room's
--- look (data/menu.rcss: site = Demolition Crew, garage = Cardboard & Marker, treehouse = Toy Box). On a phone held upright
+-- that fits): it covers the view as the title menu does (in split screen each player's own half), in the game's one
+-- menu look (the yellow one, data/menu.rcss; Kees 2026-12-09 dropped the other room looks). On a phone held upright
 -- it stops above the stick and the buttons, so Interact (over Jump) buys the picked card.
 local menu = ui.open([[
 <rml>
@@ -142,6 +162,15 @@ local menu = ui.open([[
   .title { float: left; font-family: Black Ops One; font-size: 36dp; line-height: 46dp; color: #f4c430; font-effect: shadow(3dp 3dp #000000); }
   .close { float: right; font-family: Black Ops One; font-size: 20dp; color: #1b1b1b; background-color: #f4c430; padding: 8dp 16dp; margin-top: 4dp; }
   .close:hover { background-color: #ffe07a; }
+  /* the button bar along the sheet's bottom (Kees 2026-12-09: "at the bottom of the interface ... you see the button buy
+     or close ... use glyphs"): each button is the action's own glyph for the device in hand and its word, and a click or
+     a tap on it does it too */
+  .sheet { padding-bottom: 74dp; }
+  .bar { position: absolute; left: 22dp; right: 22dp; bottom: 12dp; height: 50dp; }
+  .btn { float: right; margin-left: 12dp; padding: 6dp 16dp; font-family: Black Ops One; font-size: 20dp; line-height: 36dp;
+         color: #1b1b1b; background-color: #f4c430; }
+  .btn:hover { background-color: #ffe07a; }
+  .btn img { height: 30dp; width: auto; vertical-align: middle; margin-right: 6dp; }
   .pad { clear: both; font-weight: bold; font-size: 19dp; color: #1b1b1b; background-color: #f4c430; padding: 2dp 10dp; display: inline-block; }
   .how { font-size: 15dp; color: #d0d0d0; margin: 6dp 0 10dp 0; }
   .cards { display: block; overflow: hidden; }
@@ -155,37 +184,28 @@ local menu = ui.open([[
   .key { color: #f4c430; }
   .cls { font-size: 13dp; color: #f4c430; margin-left: 6dp; }
   .about { font-size: 14dp; color: #d6d6d6; }
-  .cost { font-size: 14dp; font-weight: bold; color: #f4c430; }
+  /* the price (Kees 2026-12-09: "on the bottom right, you just put like the number and the crate icon"): no words */
+  .cost { position: absolute; right: 8dp; bottom: 6dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
+  .cost img { width: 30dp; height: 30dp; vertical-align: middle; margin-left: 4dp; }
+  .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
+  /* the tabs (Kees 2026-12-09: "a page of weapons ... a page of tools ... a page of vehicles"): LB / RB on a pad, Q / R
+     on keys, a click or a tap */
+  .tabs { clear: both; height: 40dp; margin: 4dp 0 6dp 0; }
+  .tab { float: left; font-family: Black Ops One; font-size: 19dp; line-height: 34dp; padding: 2dp 18dp; margin-right: 6dp;
+         color: #f4c430; background-color: #2a2a2a; }
+  .tab.on { color: #1b1b1b; background-color: #f4c430; }
+  .tabkey { float: left; line-height: 38dp; margin-right: 6dp; }
+  .tabkey img { height: 28dp; width: auto; vertical-align: middle; }
   .card.off { color: #8a8a8a; background-color: #1d1d1d; border-left-color: #6a5a20; }
   .card.off .ipic { opacity: 0.45; }
   .card.off .about { color: #707070; }
-  .card.off .cost { color: #a08a40; }
+  .card.off .cost { color: #8a8a8a; }
   .card:hover { background-color: #3a3a3a; }
   .card.sel, .card.sel:hover { color: #1b1b1b; background-color: #f4c430; border-left-color: #1b1b1b; }
   .card.sel .key, .card.sel .cls, .card.sel .about, .card.sel .cost { color: #1b1b1b; }
   .info { display: none; font-weight: bold; }
   .got { font-size: 18dp; color: #9be59b; font-weight: bold; min-height: 24dp; margin: 2dp 0 4dp 0; }
   .got.bad { color: #e08a7a; }
-  body.garage .got { color: #1d6b1d; }
-  body.garage .got.bad { color: #a3271b; }
-  .hint { clear: both; font-size: 16dp; font-weight: bold; color: #1b1b1b; background-color: #f4c430; padding: 4dp 10dp; margin-top: 6dp; }
-  /* the lobby room's other looks (data/menu.rcss) */
-  body.garage .sheet { background-color: #c99b5f; border-top: 4dp #6b4a2b; color: #2a1d10; }
-  body.garage .title, body.garage .name, body.garage .close { font-family: Permanent Marker; color: #2a1d10; font-effect: none; }
-  body.garage .close, body.garage .pad, body.garage .hint { background-color: #ffe27a; color: #2a1d10; }
-  body.garage .how, body.garage .about { font-family: Patrick Hand; color: #3d2a16; }
-  body.garage .card { background-color: #e7c690; border-left-color: #6b4a2b; color: #2a1d10; }
-  body.garage .key, body.garage .cls, body.garage .cost { color: #c0392b; }
-  body.garage .card.sel { background-color: #fff5dc; }
-  body.treehouse .sheet { background-color: #231a3af2; border-top: 6dp #ffd23f; }
-  body.treehouse .title, body.treehouse .name, body.treehouse .close { font-family: Lilita One; font-effect: none; }
-  body.treehouse .title { color: #ffd23f; }
-  body.treehouse .close, body.treehouse .pad, body.treehouse .hint { background-color: #ffd23f; color: #231a3a; }
-  body.treehouse .how, body.treehouse .about { font-family: Fredoka; }
-  body.treehouse .card { background-color: #fffaf0; color: #231a3a; border-left-color: #e8443a; }
-  body.treehouse .about { color: #4a3f66; }
-  body.treehouse .key, body.treehouse .cls, body.treehouse .cost { color: #e8443a; }
-  body.treehouse .card.sel { background-color: #ffd23f; }
   /* a phone held upright: the sheet takes the width, starts under the FPS box and stops above the stick and the buttons;
      the picture shrinks and the words flow round it, so names, what it does and the price all show (n126: cut off). The
      hint and the buy notice sit above the cards and the cards share what room is left (n130 phone: a fixed card height
@@ -196,14 +216,14 @@ local menu = ui.open([[
     .panel { bottom: 32%; background-color: transparent; }
     .sheet, body.split .sheet { top: 10%; height: 88%; left: 3%; width: 94%; margin-left: 0; padding: 10dp 10dp;
                                 box-sizing: border-box; border-width: 3dp; border-color: #f4c430; border-radius: 6dp; }
-    body.garage .sheet { border-width: 3dp; border-color: #6b4a2b; }
-    body.treehouse .sheet { border-width: 3dp; border-color: #ffd23f; }
-    .title { font-size: 26dp; line-height: 38dp; }
+        .title { font-size: 26dp; line-height: 38dp; }
     .close { font-size: 17dp; padding: 6dp 12dp; margin-top: 2dp; }
     .head { height: 40dp; padding-right: 56dp; } /* (Close clear of the pause button; the sheet starts under the FPS box) */
     .how { display: none; }
     .pad { font-size: 16dp; margin-bottom: 6dp; }
-    .cards { position: absolute; top: 214dp; bottom: 6dp; left: 3%; width: 94%; }
+    .cards { position: absolute; top: 214dp; bottom: 66dp; left: 3%; width: 94%; }
+    .bar { left: 3%; right: 3%; bottom: 8dp; height: 52dp; }
+    .btn { font-size: 19dp; padding: 6dp 22dp; }
     .card { height: 15.6%; padding: 4dp 6dp; margin-bottom: 1.2%; overflow: hidden; }
     .ipic { position: static; float: left; width: 50dp; height: 50dp; margin: 0 6dp 2dp 0; }
     .ipic img { width: 50dp; height: 50dp; }
@@ -211,41 +231,57 @@ local menu = ui.open([[
     .name { font-size: 20dp; }
     .cls { display: none; }
     .about { display: none; }
-    .cost { font-size: 17dp; }
-    .tail { display: none; } /* "costs 1 crate" on one line (n133 phone: with a two-line name the rest was cut off;
-                               a card you can't afford is greyed anyway) */
+    .cost { font-size: 18dp; }
+    .tab { font-size: 16dp; padding: 2dp 10dp; }
     .info { display: block; font-size: 17dp; min-height: 46dp; margin: 0 0 2dp 0; }
     .got { font-size: 17dp; min-height: 40dp; }
-    .hint { font-size: 15dp; padding: 3dp 8dp; }
   }
 </style></head>
 <body id="shopbody" class="site">
-<div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div><div class="close" id="close1" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="hint" id="hint1">Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it.</div><div class="got" id="got1"></div><div class="info" id="info1"></div>
-<div class="cards" id="cards1"></div></div></div>
-<div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div><div class="close" id="close2" data-khy-tap="1">Close</div></div>
-<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="hint">D-pad or stick picks, Y buys, B closes.</div><div class="got" id="got2"></div><div class="info" id="info2"></div>
-<div class="cards" id="cards2"></div></div></div>
+<div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div></div>
+<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="got" id="got1"></div><div class="info" id="info1"></div>
+<div class="tabs" id="tabs1"></div>
+<div class="cards" id="cards1"></div>
+<div class="bar" id="bar1"></div></div></div>
+<div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div></div>
+<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="got" id="got2"></div><div class="info" id="info2"></div>
+<div class="tabs" id="tabs2"></div>
+<div class="cards" id="cards2"></div>
+<div class="bar" id="bar2"></div></div></div>
 </body>
 </rml>]])
 
--- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
-local KEYS_HINT = "Double-click an item to buy it (or press its number; 0 is 10). E or Close shuts it."
-local TOUCH_HINT = "Tap an item, then Interact buys it (or double-tap it). Close shuts it."
-local PAD_HINT = "D-pad or stick picks, Y buys, B closes."
--- the lobby room's look (Versus.cpp's rooms, data/menu.rcss's classes)
-local ROOM_LOOK = { ["Site office"] = "site", ["Garage clubhouse"] = "garage", ["Treehouse"] = "treehouse" }
-local function lookFor(room)
-  local want = ROOM_LOOK[room or ""] or "site"
-  for _, c in pairs(ROOM_LOOK) do ui.class(menu, "shopbody", c, c == want) end
+-- The bar's buttons follow the device in hand (hook InputStyle): the action's glyph and its word (input.promptText), no
+-- written instructions (Kees 2026-12-09: "do not use letters to indicate how to buy something ... use glyphs"). A pad buys
+-- with A and closes with Y (the same button that opened it); keys buy with Enter and close with E; a touch screen gets
+-- plain Buy and Close buttons to tap. Mouse: a click on the button, or a double-click on the card.
+local BAR = {
+  keyboard = { buy = "{cb_menu_buy} Buy", close = "{interact} Close" },
+  pad = { buy = "{cb_menu_buy} Buy", close = "{cb_menu_close} Close" },
+}
+local regBar -- (set where order() and setOpen() are known): the clicks on the freshly made buttons
+local barDrawn = {}
+local function barFor(n, style)
+  local b = BAR[style == "keyboard" and "keyboard" or "pad"]
+  local gb, gc = "", ""
+  if style ~= "touch" and input.promptText then
+    -- (pcall: a game started with one local player has no player 2 yet, and input.* raise on a missing player)
+    local okB, buy = pcall(input.promptText, b.buy:match("^%b{}"), n)
+    local okC, close = pcall(input.promptText, b.close:match("^%b{}"), n)
+    gb, gc = okB and buy or "", okC and close or ""
+  end
+  -- made like the tabs are (ui.rml): words put into a button made in the page itself never showed
+  local text = string.format('<div class="btn" id="close%d" data-khy-tap="1">%s%s</div><div class="btn" id="buy%d" data-khy-tap="1">%s%s</div>',
+    n, gc, "Close", n, gb, "Buy")
+  if barDrawn[n] ~= text then barDrawn[n] = text; ui.rml(menu, "bar" .. n, text); if regBar then regBar(n) end end
 end
-hook.Add("CbLobbyRoom", "cb.items.look", lookFor)
-lookFor(cblobby and cblobby.room and cblobby.room())
 local function hintFor(style)
-  ui.text(menu, "hint1", style == "keyboard" and KEYS_HINT or style == "touch" and TOUCH_HINT or PAD_HINT)
+  barFor(1, style)
+  local ok2, style2 = pcall(input.style, 2)
+  barFor(2, ok2 and style2 or "pad") -- (player 2 is on a pad)
 end
 hook.Add("InputStyle", "cb.items.hint", hintFor)
-if input.style then hintFor(input.style()) end -- (a phone starts on touch: no InputStyle comes, n126 said "Double-click")
+if input.style then hintFor(input.style()) else hintFor("keyboard") end -- (a phone starts on touch: no InputStyle comes)
 local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
 local computerSpot = {} -- team -> its computer's spot
@@ -253,24 +289,45 @@ local computerSpot = {} -- team -> its computer's spot
 local picked = {} -- person id -> the card picked (pad up/down, or a click)
 local drawn = {}  -- panel -> the cards' text last written (rewritten only when it changes: a rewrite
                   -- between mouse down and up lost the click)
+local CRATE_ICON = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" }
+local function priceOf(cost) -- "3 [crate]": the number and the crate's own picture (a brown box until it is drawn)
+  local file = shared.cb.picOf and shared.cb.picOf(CRATE_ICON)
+  local icon = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or '<span class="box"></span>'
+  return string.format("%d%s", cost, icon)
+end
+local tabsDrawn = {}
+local regTabs -- (set where drawMenu is known): a click on a tab, put on its freshly drawn element
+local function drawTabs(n)
+  local parts = {}
+  local okP, prev = pcall(input.promptText, "{cb_menu_tab_prev}", n)
+  local okN, nxt = pcall(input.promptText, "{cb_menu_tab_next}", n)
+  if okP and prev and prev ~= "" then parts[#parts + 1] = '<div class="tabkey">' .. prev .. '</div>' end
+  for k, t in ipairs(TABS) do
+    parts[#parts + 1] = string.format('<div class="tab%s" id="tab%d_%d" data-khy-tap="1">%s</div>', k == tabNow[n] and " on" or "", n, k, t.name)
+  end
+  if okN and nxt and nxt ~= "" then parts[#parts + 1] = '<div class="tabkey">' .. nxt .. '</div>' end
+  local text = table.concat(parts)
+  if tabsDrawn[n] ~= text then tabsDrawn[n] = text; ui.rml(menu, "tabs" .. n, text); if regTabs then regTabs(n) end end
+end
 local function drawCards(n, have, sel)
   local rows = {}
   local picOf = shared.cb.picOf
-  for i, key in ipairs(ORDER) do
+  drawTabs(n)
+  for i, key in ipairs(listFor(n)) do
     local it = items[key]
     local short = it.cost - have
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
     local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
-    rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name"><span class="key">%s</span> %s</span>'
-      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s<span class="tail">%s</span></div></div></div>',
-      short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, orderKey(i), it.label, it.card_kind or (it.slot == "tool" and "tool" or "weapon"), it.about or "",
-      it.cost, it.cost == 1 and "" or "s",
-      short > 0 and string.format(', you need %d more', short) or ", you can buy it")
+    -- (no number on the card, Kees 2026-12-09; the number keys still order within the page)
+    rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
+      .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
+      short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
+      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost))
   end
   -- a phone held upright shows only name, picture and price on the cards (big enough to read); what the picked one
   -- does goes in the line above them (Kees 8 Dec: the shop big and workable; n130's 13dp cards read as 9 px)
-  local it = items[ORDER[sel] or ""]
+  local it = items[listFor(n)[sel] or ""]
   ui.text(menu, "info" .. n, it and string.format("%s: %s", it.label, it.about or "") or "")
   local text = table.concat(rows)
   if drawn[n] ~= text then drawn[n] = text; ui.rml(menu, "cards" .. n, text) end
@@ -280,8 +337,7 @@ local function drawMenu(person)
   local have = shared.cb.padValue and shared.cb.padValue(person.team) or #shared.cb.padCrates(person.team) -- worth, with the tiers
   ui.text(menu, "title" .. n, string.format("%s computer", shared.cb.teamName and shared.cb.teamName(person.team) or person.team or "Your"))
   ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
-  ui.text(menu, "how" .. n, "Crates are money. An item costs 1 to 3 crates: order it and that many crates on your pad turn "
-    .. "yellow. Break them (slap, hit or shoot) and the item is inside.")
+  ui.text(menu, "how" .. n, "Crates are money. Buy an item and it comes down by parachute in front of your pad.")
   drawCards(n, have, picked[person.id] or 1)
 end
 
@@ -315,7 +371,7 @@ local function setOpen(person, on)
     if on then person.still(true)
     else timer.Simple(0.3, function() if not open[person.id] then person.still(false) end end) end
   end
-  if on then ui.text(menu, "got" .. person.n, ""); lookFor(cblobby and cblobby.room and cblobby.room()) end
+  if on then ui.text(menu, "got" .. person.n, "") end
   if on then drawMenu(person) end
 end
 
@@ -325,14 +381,16 @@ shared.cb.inShop = function(pid) return open[pid] ~= nil or khy.time() - (closed
 
 local openAsked = {} -- person -> on: another script's ask, done in this script's Think (its menu is this script's)
 shared.cb.openMenu = function(person, on) openAsked[person] = on and true or false end -- (zz_proof's shopbuy)
-for i = 1, math.min(10, #ORDER) do input.define("cb_order" .. i, "Computer: order item " .. i, orderKey(i)) end
+for i = 1, math.min(10, MOST) do input.define("cb_order" .. i, "Computer: order item " .. i .. " of the page", orderKey(i)) end
+input.define("cb_menu_tab_prev", "Computer: previous page", "Q", "lb")
+input.define("cb_menu_tab_next", "Computer: next page", "R", "rb")
 input.define("cb_menu_up", "Computer: pick the item above", "Up", "dpad_up")
 input.define("cb_menu_down", "Computer: pick the item below", "Down", "dpad_down")
 input.define("cb_menu_left", "Computer: pick the item to the left", "Left", "dpad_left")
 input.define("cb_menu_right", "Computer: pick the item to the right", "Right", "dpad_right")
-input.define("cb_menu_order", "Computer: order the picked item", "Return")
-input.define("cb_menu_close", "Computer: close (pad B)", nil, "b")
-input.define("cb_menu_buy", "Computer: buy the picked item (pad Y)", nil, "y")
+-- (Kees 2026-12-09: "it makes more sense to buy with A and then close with a Y": Y is also the button that opened it)
+input.define("cb_menu_close", "Computer: close", nil, "b")
+input.define("cb_menu_buy", "Computer: buy the picked item", "Return", "a")
 
 -- ---------------------------------------------------------------- pickups
 -- The item where its last crate broke, lying on whatever is under that spot
@@ -415,6 +473,21 @@ local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-
   LOOSE_MAX = 12,
   DOUBLE_CLICK_S = 0.5, -- s between the two clicks (or taps) on a card that buy it
   SPOT_M = 0.7, -- m: a hit this near an earlier one is the same spot
+  -- The sledgehammer's charge (Kees 2026-12-09: "charging the sledgehammer ... at max would be 2 times the force, but
+  -- hitting it with the sweet spot is 2.5 times"): hold use past the tap (shared.cb.tapS) and the ring fills over
+  -- HAMMER_CHARGE_S; let go and the swing hits 1x..HAMMER_FULL x as hard. Let go with the ring in its last HAMMER_SWEET
+  -- share (before it has been full for HAMMER_OVER_S) for HAMMER_SWEET_X. A tap is the plain 1x swing.
+  HAMMER_CHARGE_S = 1.0,
+  HAMMER_FULL = 2.0,
+  HAMMER_SWEET = 0.85, -- the sweet spot starts at this share of the charge
+  HAMMER_OVER_S = 0.25,
+  HAMMER_SWEET_X = 2.5,
+  -- A wall part that breaks falls out along the swing (Kees 2026-12-09: "make the wall like fall out ... not explode,
+  -- but feel the impact"): the broken pieces get this push (m/s), times the hit's force share, not the old burst of 7
+  HAMMER_FALL_PUSH = 3.2,
+  -- 1: the sledgehammer swings with an authored clip in front of him (Kees 2026-12-09: "make it a static swing that
+  -- swings in front of him"; player.strike / player.windup); 0: the old made-up two-hand swing (to compare)
+  HAMMER_CLIP = 1,
 }, "Items")
 placePickupAt = function(key, pos, left, id)
   local loose = pickups.loose
@@ -478,6 +551,8 @@ local function deliver(team, key, at)
   if it.summon and shared.cb.summon then return shared.cb.summon(team, it.summon, at) end
   -- a vehicle is not held: it comes down by parachute (vehicles.lua)
   if it.class == "VEHICLE" and shared.cb.dropVehicle then return shared.cb.dropVehicle(team, key, at) end
+  -- a cart is not held either: it stands where the parachute put it down, to be pushed (items_cart.lua)
+  if it.cart and shared.cb.cartSpawn then return shared.cb.cartSpawn(team, key, at) end
   placePickup(team, key, at)
 end
 -- What a buy says in the menu (it stays open) and as a sound: the item and what comes next (Kees 2026-12-08: "some kind
@@ -486,8 +561,8 @@ local function bought(person, it, ok, why)
   local text
   if ok then
     local kind = it.card_kind or (it.slot == "tool" and "tool" or "weapon")
-    text = string.format("You got %s %s (%s)! Break the %d yellow crate%s on your pad and pick it up.",
-      kind == "helper" and "an" or "the", it.label, kind, it.cost, it.cost == 1 and "" or "s")
+    text = string.format("You got %s %s (%s)! It comes down by parachute in front of your pad.",
+      kind == "helper" and "an" or "the", it.label, kind)
   else
     text = why
   end
@@ -498,7 +573,7 @@ local function bought(person, it, ok, why)
   drawMenu(person)
 end
 local function order(person, i)
-  local key = ORDER[i]
+  local key = listFor(person.n)[i]
   local it = key and items[key]
   if not it then return end
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
@@ -516,16 +591,16 @@ local function order(person, i)
   if not shared.cb.startBuild(person.team, it.cost, function(at)
     deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
-  end) then
-    return bought(person, it, false, "Break the yellow crates of your last order first.")
+  end, it.class == "VEHICLE" or it.summon ~= nil) then
+    return bought(person, it, false, "Not enough crates on your pad.")
   end
-  print(string.format("%s ordered %s: break %d crate%s", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
+  print(string.format("%s ordered %s for %d crate%s: it comes down in front of the pad", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
   bought(person, it, true)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(team, it.summon) then return false end
-  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end)
+  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil)
 end
 
 -- A click on a card picks it; a second click on the same card within 0.45 s (a double click)
@@ -547,11 +622,27 @@ shared.cb.menuClick = function(person, i) -- a click or tap on card i: true when
   return false
 end
 for n = 1, 2 do
-  ui.onClick(menu, "close" .. n, function()
-    shared.cb.each(function(person) if person.n == n and open[person.id] then setOpen(person, false) end end)
-  end)
+  regBar = function(n)
+    pcall(ui.onClick, menu, "close" .. n, function()
+      shared.cb.each(function(person) if person.n == n and open[person.id] then setOpen(person, false) end end)
+    end)
+    pcall(ui.onClick, menu, "buy" .. n, function()
+      shared.cb.each(function(person) if person.n == n and open[person.id] then order(person, picked[person.id] or 1) end end)
+    end)
+  end
+  regTabs = function(n) -- the pages' tabs: a click or a tap (the tab elements are redrawn with the page, so again each time)
+    for k = 1, #TABS do
+      pcall(ui.onClick, menu, string.format("tab%d_%d", n, k), function()
+        shared.cb.each(function(person)
+          if person.n ~= n or not open[person.id] then return end
+          tabNow[n], picked[person.id] = k, 1
+          drawMenu(person)
+        end)
+      end)
+    end
+  end
   drawCards(n, 0, 1) -- the cards exist before their handlers are set
-  for i = 1, #ORDER do
+  for i = 1, MOST do
     ui.onClick(menu, string.format("card%d_%d", n, i), function()
       shared.cb.each(function(person)
         if person.n ~= n or not open[person.id] then return end
@@ -584,16 +675,24 @@ hook.Add("Think", "cb.items.menu", function()
     if (bases[person.team].computer - person.pos()):length() > 3.2 then return setOpen(person, false) end
     local settled = khy.time() - (openedAt[person.id] or 0) > 0.25 -- (the press that opened it is not also a buy)
     local style = input.style and input.style(person.n) or "keyboard"
-    -- E closes it; on a pad Y (the same use button) buys and B closes; on a phone Interact buys, Close shuts (Kees 2026-12-08)
+    -- E closes it; on a pad A buys and B closes (Kees 2026-12-09); on a phone Interact or the bar's Buy buys, Close shuts
     if person.pressed("cb_menu_close") and settled then return setOpen(person, false) end
-    -- (by the button, not the device style: a pad's Y buys even while the last style seen was the keyboard's)
+    -- (by the button, not the device style: a pad's A buys even while the last style seen was the keyboard's)
     if person.pressed("cb_menu_buy") and settled then return order(person, picked[person.id] or 1) end
     if person.pressed("interact") and settled then
       if style == "touch" then return order(person, picked[person.id] or 1) end -- (the phone's Interact, over Jump)
       return setOpen(person, false)
     end
-    for i = 1, math.min(10, #ORDER) do
+    for i = 1, math.min(10, #listFor(person.n)) do
       if person.pressed("cb_order" .. i) then order(person, i) end
+    end
+    -- the pages: LB / RB (Q / R)
+    local turn = (person.pressed("cb_menu_tab_next") and 1 or 0) - (person.pressed("cb_menu_tab_prev") and 1 or 0)
+    if turn ~= 0 then
+      tabNow[person.n] = (tabNow[person.n] - 1 + turn) % #TABS + 1
+      picked[person.id] = 1
+      drawMenu(person)
+      if audio and audio.event then audio.event("ui.focus", {}) end
     end
     -- two columns of cards: up / down a row, left / right a column; player 1's left stick too, one step per push
     local was = picked[person.id] or 1
@@ -608,13 +707,13 @@ hook.Add("Think", "cb.items.menu", function()
       if dir ~= stickWas[person.id] and dir then step = ({ up = -2, down = 2, left = -1, right = 1 })[dir] end
       stickWas[person.id] = dir
     end
-    local now = math.max(1, math.min(#ORDER, was + step))
+    local now = math.max(1, math.min(#listFor(person.n), was + step))
     if now ~= was then
       picked[person.id] = now
       drawMenu(person)
       if audio and audio.event then audio.event("ui.focus", {}) end
     end
-    if open[person.id] and person.pressed("cb_menu_order") then order(person, now) end
+
   end)
 end)
 timer.Create("cb.items.menu.redraw", 0.5, 0, function()
@@ -693,6 +792,7 @@ shared.cb.equip = function(person, key, left)
     -- the first out onto the ground (a "TAKE" bazooka at your feet, the hand bar showing something else)
     if count then old.left = (old.left or 0) + count end
     if it.max_count then old.left = math.min(it.max_count, old.left or 1) end
+    if it.rounds then old.left = math.min(it.rounds, old.left or 0) end -- a gun: a full magazine, no more (Kees 2026-12-09)
     b.active, b.stowed = slot, false
     held[person.id] = old
     showHand(person)
@@ -729,7 +829,7 @@ local function swap(person)
   held[person.id] = b[want]
   showHand(person)
 end
-input.define("cb_swap", "Swap weapon / tool", "R", "dpad_right")
+input.define("cb_swap", "Swap weapon / tool", "R") -- (a pad steps through fist, tool, weapon with LB / RB: cb_item_next)
 
 -- A tap on a toolbar slot (hud.lua, phone): "hand" puts your item away (bare hands slap), "tool" / "weapon" takes
 -- that slot's item in hand (out of the pocket if it was put away).
@@ -757,7 +857,40 @@ shared.cb.stow = function(pid, on)
   b.stowed = on
   showHand(person)
 end
-input.define("cb_stow", "Put your item away / take it out", "G", "lb")
+input.define("cb_stow", "Put your item away / take it out", "G")
+-- Drop (Kees 2026-12-09: "We could use Y to unequip the items. So basically, you drop the item in front of you on the
+-- ground"): the item in your hand goes down in front of you as a pickup (its rounds left with it), the other one comes
+-- into your hand. Pad Y (interact moved to pad X: Versus.cpp), keyboard X. Next to a vehicle pad Y gets in (vehicles.lua).
+input.define("cb_drop", "Drop the item in your hand", "X", "y")
+shared.cb.dropItem = function(person)
+  local h, b = held[person.id], bag[person.id]
+  if not h or not b or b.stowed or not placePickupAt then return false end
+  local f = person.facing()
+  f = Vec(f.x, 0, f.z)
+  f = f:length() > 0.01 and f:normalized() or Vec(0, 0, 1)
+  placePickupAt(h.key, person.pos() + f * 0.9, h.left)
+  unequip(person)
+  if shared.cb.sfx then shared.cb.sfx("wall_knock", person.pos(), 0.3, "Metal") end
+  print(person.id .. " drops " .. ((items[h.key] or {}).label or h.key))
+  return true
+end
+
+-- Pad (Kees 2026-12-09: "changing from the fist to the tool or whatever other weapon is with the right and left
+-- button"): RB / LB step through what you have, in the order fist (bare hands: RT slaps), tool, weapon.
+input.define("cb_item_next", "Next item (fist, tool, weapon)", nil, "rb")
+input.define("cb_item_prev", "Previous item (fist, tool, weapon)", nil, "lb")
+local CYCLE = { "hand", "tool", "weapon" }
+shared.cb.cycleItem = function(pid, step)
+  local b = bag[pid]
+  if not b then return end
+  local have = {}
+  for _, s in ipairs(CYCLE) do if s == "hand" or b[s] then have[#have + 1] = s end end
+  if #have < 2 then return end
+  local now = (b.stowed or not held[pid]) and "hand" or b.active
+  local i = 1
+  for k, s in ipairs(have) do if s == now then i = k end end
+  shared.cb.useSlot(pid, have[(i - 1 + step) % #have + 1])
+end
 
 -- dir (optional): which way the pieces burst out (a hammer's swing; the
 -- engine's rubble bundle takes it, older engines ignore it). Without it (C4,
@@ -810,8 +943,11 @@ local function hammerGround(at, it, who, dir)
     fx.play("stone_chips", at.pos, { normal = normal, scale = 0.8 })
     fx.play("dust", at.pos, { normal = normal, scale = 0.8 })
   end
-  shared.cb.sfx("ground_slam", at.pos, 0.6, "Stone")
-  shared.cb.impact("cb_hammer", at.pos, normal, 0.7, who)
+  local x = it.charged or 1
+  if x > 1 and fx then fx.play("shockwave", at.pos, { normal = normal, scale = 0.5 * x }) end
+  shared.cb.sfx("ground_slam", at.pos, math.min(1, 0.6 * x), "Stone")
+  if x > 1 then shared.cb.sfx("blast_thump", at.pos, math.min(1, 0.35 * x)) end -- the low punch of a charged slam
+  shared.cb.impact(x > 1 and "cb_hammer_charged" or "cb_hammer", at.pos, normal, math.min(1, 0.7 * x / 1.5), who)
   if shared.cb.attack then shared.cb.attack(who) end
   hook.Run("CbBlast", at.pos, it.radius_m or it.blast_radius * 2, it.body_push or it.blast_push, it.person, who, who)
 end
@@ -852,24 +988,38 @@ local function hammerWall(at, normal, it, who, swing)
     -- a sledgehammer breach is about 1.2 m across (engine default 0.6 m, too small to walk through)
     -- spall: the share of the break-out that flies back at the hitter. 0 (Kees 2026-11-27: "it should
     -- go in the direction of where the force is going, not inwards"): every piece goes along the swing.
-    breakable.crack { hits = math.max(1, need - 1), burst = it.burst_push or 7,
+    -- the break-out: pieces pushed along the swing, gently (they tip out and fall with their weight, not fly)
+    local x = it.charged or 1
+    breakable.crack { hits = math.max(1, need - 1), burst = K.HAMMER_FALL_PUSH * math.sqrt(x),
       width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = K.SPOT_M,
       spall = it.crack_spall or 0 }
-    local r = engineHit(at, swing or normal * -1, it.blast_impulse or 500000, 0.4)
+    -- a charged blow counts as x hits on the spot (2x = two hits, 2.5x = two and a half: the half carries to the next)
+    h.carry = (h.carry or 0) + x
+    local count = math.max(1, math.floor(h.carry + 1e-6))
+    h.carry = h.carry - count
+    local r
+    for _ = 1, count do
+      r = engineHit(at, swing or normal * -1, it.blast_impulse or 500000, 0.4) or r
+      if not r or (r.flew or 0) > 0 then break end
+    end
     if r then
       h.hits = r.hits or (h.hits + 1)
       local burst = (r.flew or 0) > 0
       if fx then
-        fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
-        fx.play("dust", at, { normal = normal, scale = burst and 2.2 or (0.5 + 0.1 * h.hits) })
+        fx.play("stone_chips", at, { normal = normal, scale = (0.6 + 0.15 * h.hits) * math.sqrt(x) })
+        fx.play("dust", at, { normal = normal, scale = burst and 2.2 * math.sqrt(x) or (0.5 + 0.1 * h.hits) * math.sqrt(x) })
+        if burst then fx.play("dust", at + (swing or normal * -1) * 0.6, { normal = Vec(0, 1, 0), scale = 1.6 }) end -- (where it falls)
       end
-      shared.cb.sfx(burst and "wall_burst" or "wall_hit", at, burst and 1.0 or 0.35 + 0.1 * h.hits, "Stone")
-      shared.cb.impact(burst and "cb_hammer_burst" or "cb_hammer", at, normal, burst and 1 or math.min(1, 0.45 + 0.1 * h.hits), who)
+      shared.cb.sfx(burst and "wall_burst" or "wall_hit", at, math.min(1, (burst and 1.0 or 0.35 + 0.1 * h.hits) * x), "Stone")
+      if x > 1 then shared.cb.sfx("blast_thump", at, math.min(1, 0.35 * x)) end -- the low punch of a charged blow
+      if burst then timer.Simple(0.45, function() if audio then audio.event("break.stone", { pos = at }) end end) end -- the pieces landing
+      local kind = burst and "cb_hammer_burst" or (x > 1 and "cb_hammer_charged" or "cb_hammer")
+      shared.cb.impact(kind, at, normal, burst and 1 or math.min(1, (0.45 + 0.1 * h.hits) * x), who)
       print(string.format("sledgehammer: hit %d, crack %.0f%% through, %d pieces thrown", h.hits, (r.depth or 0) * 100, r.flew or 0))
       if burst then
         for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
         hook.Run("CbWallBurst", at, who)
-        hook.Run("CbBlast", at, it.reach_m or 2, it.burst_push or 7, it.person, who, who) -- crates and bodies round it, not the wielder
+        hook.Run("CbBlast", at, it.reach_m or 2, (it.burst_push or 7) * math.min(1, 0.5 * x), it.person, who, who) -- crates and bodies round it, not the wielder
       end
       return
     end
@@ -882,7 +1032,7 @@ local function hammerWall(at, normal, it, who, swing)
     end
     fx.play("dust", at, { normal = normal, scale = 0.5 + 0.1 * h.hits })
   end
-  h.hits = h.hits + 1
+  h.hits = h.hits + (it.charged or 1)
   if h.hits < need then
     -- the wall really cracks a little further each hit: bonds break round the
     -- spot, nothing is thrown (crack_* in items.json; from the engine
@@ -906,7 +1056,7 @@ local function hammerWall(at, normal, it, who, swing)
   -- and round the hammer; dust and stone, no fireball
   if fx and not fx.play("wall_crack", at, { normal = swing or normal * -1, scale = 2 }) then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
   boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
-    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust", melee = true }, who, swing or normal * -1)
+    blast_push = K.HAMMER_FALL_PUSH * math.sqrt(it.charged or 1), radius_m = it.reach_m, person = it.person, fx = "dust", melee = true }, who, swing or normal * -1)
 end
 -- What a swing hits (Kees 2026-11-24, TASKS 1.39): the first thing along
 -- the crosshair's ray, if it is within the tool's reach of the chest; nil =
@@ -927,7 +1077,14 @@ local function strikeTarget(person, reach)
 end
 -- Where the head lands: the wall spot being hammered, a cracked stone of
 -- it, or anything else (taken at once).
-local function sledgeLands(person, it, at, wall, dir)
+local function sledgeLands(person, it, at, wall, dir, x)
+  x = x or 1
+  if x > 1.01 then
+    -- a charged blow: the same hammer, x times the force (the charge, K.HAMMER_*)
+    local strong = setmetatable({ blast_impulse = (it.blast_impulse or 5e5) * x, blast_push = (it.blast_push or 2.5) * x,
+      person = (it.person or 15) * x, charged = x }, { __index = it })
+    it = strong
+  end
   if wall then
     hammerWall(wall.pos, wall.normal, it, person.id, dir)
   elseif at and hammeredNear(at.pos) then
@@ -938,42 +1095,48 @@ local function sledgeLands(person, it, at, wall, dir)
     hammerGround(at, it, person.id, dir)
   end
 end
-local landing = {} -- person id -> {it, at, wall, dir, waited}: a shared two-handed swing on its way
+local landing = {} -- person id -> {it, at, wall, dir, waited, x}: a shared two-handed swing on its way
+local swingX = {} -- person id -> the next swing's force (the charge, below); 1 when not set
+local hammerCharge, hammerForce -- (set with useHeld below)
 -- style: nil = the main swing (horizontal, from the top hand's side), "overhead"
 -- = the alt fire (Kees 2026-11-25: back arched, over the head, down onto the spot)
+-- The swing's clip: the first one the body's clip set has (UAL2's heavy two-hand swing with the pack, else UAL1's)
+local SLEDGE_CLIPS = { "Sword_Heavy_A", "Sword_Attack" }
+shared.cb.sledgeClips = SLEDGE_CLIPS
 local function sledgeSwing(person, it, style)
   local from = person.pos() + Vec(0, 1.2, 0)
   local at, wall, dir = strikeTarget(person, it.reach_m)
   local flat = Vec(dir.x, 0, dir.z)
   flat = flat:length() > 0.01 and flat:normalized() or person.facing()
+  if K.HAMMER_CLIP ~= 0 and person.strike then
+    -- the clip plays on the arms in front of him, timed so the head is fastest at hit_at; the hit lands then
+    local hitAt = it.hit_at or 0.5
+    person.strike(SLEDGE_CLIPS, { hitAt = hitAt, face = flat })
+    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0, x = swingX[person.id] or 1, clipAt = hitAt }
+    hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
+    return
+  end
   local target = at and at.pos or nil
   local face = at and at.normal and at.normal * -1 or nil
   if person.swing { seconds = it.swing_s or 0.9, hitAt = it.hit_at or 0.5, target = target, face = face, style = style } then
     -- the hit lands when the swing itself reaches hitAt (it may step up first): the Think hook below
-    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0 }
+    landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0, x = swingX[person.id] or 1 }
     hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
   end
 end
 use.sledgehammer = function(person, it) sledgeSwing(person, it) end
--- Alt fire (right mouse / left trigger, the engine's "aim"): the overhead swing.
-shared.cb.altFire = function(pid)
-  local person, h = shared.cb.people[pid], held[pid]
-  if not person or not h or khy.time() < h.next then return false end
-  local it = items[h.key]
-  if h.key ~= "sledgehammer" or not twoHanded(person, it) then return false end
-  h.next = khy.time() + (it.overhead_s or it.swing_s or 0.9)
-  sledgeSwing(person, it, "overhead")
-  if shared.cb.attack then shared.cb.attack(pid) end
-  return true
-end
+-- Alt fire (right mouse / left trigger, the engine's "aim"): none now. The sledgehammer's overhead swing went
+-- (Kees 2026-12-09: LT is aim, and the charged blow is the big hit). Kept so callers (proofs, online) still work.
+shared.cb.altFire = function(pid) return false end
 hook.Add("Think", "cb.items.landing", function(dt)
   for pid, l in pairs(landing) do
     l.waited = l.waited + dt
     local person = shared.cb.people[pid]
-    local s = person and person.swinging() or nil
-    if (type(s) == "number" and s >= (l.it.hit_at or 0.5)) or s == nil or l.waited > 6 then
+    local s = (person and not l.clipAt) and person.swinging() or nil
+    local due = l.clipAt and l.waited >= l.clipAt
+    if due or (not l.clipAt and ((type(s) == "number" and s >= (l.it.hit_at or 0.5)) or s == nil)) or l.waited > 6 then
       landing[pid] = nil
-      if person then sledgeLands(person, l.it, l.at, l.wall, l.dir) end
+      if person then sledgeLands(person, l.it, l.at, l.wall, l.dir, l.x) end
     end
   end
 end)
@@ -1045,7 +1208,7 @@ use.grenade = function(person, it)
 end
 -- C4 as in the destruction demo (task 132, Kees 2026-11-23, D39): aimed at
 -- a wall within reach it is stuck on by hand; further away it is thrown and
--- sticks where it first lands (a wall, the floor, a crate). Q (pad RB) sets
+-- sticks where it first lands (a wall, the floor, a crate). Q (pad D-pad up) sets
 -- off all of yours (timer_s > 0 in items.json: also by itself after that long).
 -- The nearer of the physics ray and the standing house / wall parts (arena.lua).
 local function firstHit(from, dir, maxDist)
@@ -1683,12 +1846,67 @@ hook.Add("Think", "cb.items.c4blink", function()
     end
   end
 end)
-input.define("cb_detonate", "Set off your C4", "Q", "rb")
+input.define("cb_detonate", "Set off your C4", "Q", "rs") -- (D-pad orders the buddies since Kees 2026-12-09: right stick click) -- (pad: RB / LB pick items since Kees 2026-12-09)
 -- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
+-- The sledgehammer's charge (K.HAMMER_*): held seconds -> the blow's force
+hammerCharge = {} -- person id -> {start} while use is held with the hammer
+local function hammerShare(t) -- 0..1 of the ring, nil for a tap
+  local tap = shared.cb.tapS and shared.cb.tapS() or 0.1
+  if t < tap then return nil end
+  return math.min(1, (t - tap) / K.HAMMER_CHARGE_S)
+end
+local function hammerOverAt() return (shared.cb.tapS and shared.cb.tapS() or 0.1) + K.HAMMER_CHARGE_S + K.HAMMER_OVER_S end
+hammerForce = function(t)
+  local k = hammerShare(t)
+  if not k then return 1 end
+  if k >= K.HAMMER_SWEET and t <= hammerOverAt() then return K.HAMMER_SWEET_X end
+  return 1 + (K.HAMMER_FULL - 1) * k
+end
+-- for slap_ring.lua: held seconds, the share, where the sweet spot starts and when it is past (nil: not charging)
+shared.cb.hammerRing = function(pid)
+  local hc = hammerCharge[pid]
+  if not hc then return nil end
+  local t = khy.time() - hc.start
+  local k = hammerShare(t)
+  if not k then return nil end
+  return t, k, K.HAMMER_SWEET, hammerOverAt()
+end
+
+-- Ammo (a crate's drop, crates.lua): fills share (0..1) of a magazine into each gun in the bag that is not full.
+-- Returns true if any gun took some.
+shared.cb.addAmmo = function(pid, share, all)
+  local b = bag[pid]
+  if not b then return false end
+  local took = false
+  for _, slot in ipairs({ "weapon", "tool" }) do
+    local h = b[slot]
+    local it = h and items[h.key]
+    if it and it.rounds and (h.left or 0) < it.rounds then
+      h.left = math.min(it.rounds, (h.left or 0) + math.max(1, math.ceil(it.rounds * share)))
+      took = true
+      if not all then break end
+    end
+  end
+  return took
+end
+-- the magazine of a held record (hud.lua, item_hints.lua): nil for anything that is not a gun
+shared.cb.magOf = function(rec) local it = rec and items[rec.key]; return it and it.rounds or nil end
+
 shared.cb.useHeld = function(pid)
   local person, h = shared.cb.people[pid], held[pid]
   if not person or not h or khy.time() < h.next then return false end
   local it = items[h.key]
+  -- a gun keeps its magazine (Kees 2026-12-09: "instead of being unequipped when they have 0 ... 12 of 12 or 0 of 12"):
+  -- empty, it clicks and stays in the hand until a crate's ammo fills it (crates.lua, shared.cb.addAmmo)
+  if it.rounds and (h.left or 0) <= 0 then
+    h.next = khy.time() + 0.35
+    if audio then audio.impact(person.pos() + Vec(0, 1.3, 0), "Metal", 0.15) end
+    if shared.cb.feed and khy.time() >= (h.toldAt or 0) + 3 then
+      h.toldAt = khy.time()
+      shared.cb.feed(person.id == "p1" and "Out of ammo: break a crate off the pad for more" or "Player 2: out of ammo")
+    end
+    return false
+  end
   h.next = khy.time() + (it.swing_s or it.every_s or 0.5)
   local spent = use[h.key](person, it)
   -- any weapon used ends your spawn protection (rules.lua; the cloud hammer
@@ -1696,7 +1914,7 @@ shared.cb.useHeld = function(pid)
   if spent ~= false and it.slot == "weapon" and shared.cb.attack then shared.cb.attack(person.id) end
   if h.left and spent ~= false then
     h.left = h.left - 1
-    if h.left <= 0 then unequip(person) end
+    if h.left <= 0 and not it.rounds then unequip(person) end -- (a gun stays, empty: 0/12)
   end
   return spent ~= false
 end
@@ -1704,7 +1922,8 @@ end
 hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
-    if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) then -- the menu, or knocked out (knockout.lua)
+    if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) -- the menu, or knocked out (knockout.lua)
+       or (shared.cb.inVehicle and shared.cb.inVehicle(person.id)) then -- or driving: RT / LT are the pedals (vehicles.lua)
       if person.aim then person.aim(false) end
       return
     end
@@ -1713,10 +1932,37 @@ hook.Add("Think", "cb.items.use", function()
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id)
         and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id)) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
+    -- drop: not with a crate or plank in your arms, not by a vehicle (pad Y gets in there: shared.cb.nearVehicle)
+    if h and not stowed and person.pressed("cb_drop") and not shared.cb.carriedBy(person.id)
+       and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id))
+       and not (shared.cb.nearVehicle and shared.cb.nearVehicle(person)) then shared.cb.dropItem(person) end
+    if b and not shared.cb.carriedBy(person.id) and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id)) then
+      if person.pressed("cb_item_next") then shared.cb.cycleItem(person.id, 1)
+      elseif person.pressed("cb_item_prev") then shared.cb.cycleItem(person.id, -1) end
+    end
     -- a slap beats a gun: just slapped, you can't fire (slap.lua)
     -- an automatic gun (items.json auto: the SMG) keeps firing while the button is held
     local auto = h and items[h.key] and items[h.key].auto
     local pull = person.pressed("fire") or (auto and person.held("fire"))
+    -- the sledgehammer charges while use is held (K.HAMMER_*); the swing goes on the let go
+    local hc = hammerCharge[person.id]
+    if h and h.key == "sledgehammer" and not stowed and not shared.cb.carriedBy(person.id) then
+      if pull and not hc and khy.time() >= h.next then hc = { start = khy.time() }; hammerCharge[person.id] = hc end
+      pull = false
+      -- the wind-up: the swing's own clip held back further the longer it charges (player.windup; past the tap only)
+      if hc and person.held("fire") and K.HAMMER_CLIP ~= 0 and person.windup then
+        local t = khy.time() - hc.start
+        local tap = shared.cb.tapS and shared.cb.tapS() or 0.1
+        if t >= tap then person.windup(SLEDGE_CLIPS, 0.9 * math.min(1, (t - tap) / K.HAMMER_CHARGE_S)) end
+      end
+      if hc and not person.held("fire") then
+        hammerCharge[person.id] = nil
+        swingX[person.id] = hammerForce(khy.time() - hc.start)
+        if not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
+        if swingX[person.id] > 1 then print(string.format("sledgehammer: charged blow x%.2f (held %.2f s)", swingX[person.id], khy.time() - hc.start)) end
+        swingX[person.id] = nil
+      end
+    elseif hc then hammerCharge[person.id] = nil end
     if not stowed and pull and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
     if not stowed and person.pressed("aim") then shared.cb.altFire(person.id) end
     -- Aiming over the shoulder (SPEC 3 #12) with what you shoot or throw: held right mouse / left trigger.

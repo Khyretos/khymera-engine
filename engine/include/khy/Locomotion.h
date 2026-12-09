@@ -177,6 +177,14 @@ public:
         float braceTime = 0.2f;        // s: the brace step before the long jump
         float longJumpUp = 0.8f;       // the long jump goes up at this share of jumpSpeed (lower and flatter)
         float longJumpForward = 1.2f;  // and on at the run's speed times this (at most sprintSpeed times this)
+        // A charged leap (Kees 2026-12-09, CB: "you hold when you're running and holding jump, you're gonna do a leap jump, and
+        // depending on how much you hold it, you're gonna jump a little further"): off (the default), a running hold is the
+        // brace step above (braceTime, then off by itself); on, it loads while held, up to longChargeTime, and takes off on
+        // the let-go (or at squatHold), its forward speed up to longChargeForward and its take-off up to longChargeUp more.
+        bool longCharge = false;
+        float longChargeTime = 0.6f;    // s held running to the full leap
+        float longChargeForward = 0.5f; // share more forward speed at the full charge
+        float longChargeUp = 0.25f;     // share more take-off speed up at the full charge
         float groundSnap = 0.25f;                            // the middle floor tier
         // Traversal.
         float radius = 0.3f, height = 1.8f;                  // the capsule
@@ -403,6 +411,7 @@ public:
 
     // The settings, to change.
     Settings& settings() { return m_settings; }
+    const Settings& settings() const { return m_settings; }
 
     // y = a x^2 + b x through (0,0) and (xl, yl), peaking `overshoot`
     // above yl (PointDown's ledge-leap parabola). Returns (a, b); the peak

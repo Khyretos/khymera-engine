@@ -424,28 +424,40 @@ namespace {
 constexpr float kCarryLeanMax = 0.35f; // m the crate may go forward with the leaning chest
 }
 
-// How far the drawn chest is ahead of the feet along the facing: running leans the body forward (the run clips), and a
-// crate kept where a standing chest is went into the body (Kees, voice note 3 Dec 12:33: "the box goes through the
-// character when running"). The crate goes forward with the chest.
-float PlayerModule::carryLean() const {
-    const std::optional<glm::vec3> chest = bonePosition("spine_03");
-    if (!chest) return 0.0f;
+namespace {
+constexpr float kCarrySwayMax = 0.12f; // m the crate may follow the chest sideways and up or down (a step's sway and bob)
+}
+
+// The drawn chest's place against the feet, as the crate takes it: forward (the lean: running leans the chest, and a crate kept where a standing chest is went into the
+// body, Kees voice note 3 Dec 12:33), sideways and up or down
+// (against its eased height, m_carryChestRest), so the crate moves with the upper body and the hands on its sides stay
+// where they are on the body: the arms hold still while the legs walk (Kees 2026-12-09, like the sledgehammer).
+glm::vec3 PlayerModule::carryBodyOffset(const glm::vec3& feet) const {
     glm::vec3 f = facing();
     f.y = 0.0f;
-    if (glm::dot(f, f) < 1e-6f) return 0.0f;
+    if (glm::dot(f, f) < 1e-6f) return glm::vec3(0.0f);
     f = glm::normalize(f);
-    return std::clamp(glm::dot(*chest - position(), f), 0.0f, kCarryLeanMax);
+    const std::optional<glm::vec3> chest = bonePosition("spine_03");
+    if (!chest) return glm::vec3(0.0f);
+    const glm::vec3 d = *chest - feet;
+    const glm::vec3 side = glm::normalize(glm::cross(f, glm::vec3(0.0f, 1.0f, 0.0f)));
+    const float lean = std::clamp(glm::dot(d, f), 0.0f, kCarryLeanMax);
+    const float sway = std::clamp(glm::dot(d, side), -kCarrySwayMax, kCarrySwayMax);
+    const float bob = m_carryChestRest < 0.0f ? 0.0f : std::clamp(d.y - m_carryChestRest, -kCarrySwayMax, kCarrySwayMax);
+    return f * lean + side * sway + glm::vec3(0.0f, bob, 0.0f);
 }
 
 glm::vec3 PlayerModule::carryCentre() const {
-    return position() + facing() * (m_carrySize * 0.5f + m_carryGap + carryLean()) + glm::vec3(0.0f, m_carryHeight, 0.0f);
+    const glm::vec3 feet = position();
+    return feet + facing() * (m_carrySize * 0.5f + m_carryGap) + glm::vec3(0.0f, m_carryHeight, 0.0f) + carryBodyOffset(feet);
 }
 
 glm::mat4 PlayerModule::carryFrame() const {
     const glm::vec3 feet = m_rigid->world().characterDrawPosition(m_player, m_app->fixedAlpha());
-    const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
+    const glm::vec3 body = carryBodyOffset(feet);
+    const glm::mat4 t = glm::rotate(glm::translate(glm::mat4(1.0f), feet + body), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0));
     // the body's front is -Z in its own frame
-    return glm::translate(t, glm::vec3(0.0f, m_carryHeight, -(m_carrySize * 0.5f + m_carryGap + carryLean())));
+    return glm::translate(t, glm::vec3(0.0f, m_carryHeight, -(m_carrySize * 0.5f + m_carryGap)));
 }
 
 namespace {
@@ -474,6 +486,19 @@ struct JumpFeelSetting {
     float rise = 1.0f;    // gravity times this going up with the button held
     float fall = 1.7f;    // gravity times this past the top
     float shortHop = 1.0f; // gravity times this going up with the button let go
+    // The charged jump (Kees 2026-12-09, CB: "when you hold A, he goes down more and more, just like a charging one"); below 0:
+    // as the game's walk made it. Locomotion::Settings squatTime, squatBoost, holdAfter, longJumpMinSpeed, longJumpUp/Forward.
+    float chargeS = -1.0f;     // s held standing to the deepest crouch (the full charge)
+    float chargeBoost = -1.0f; // share of the take-off speed a full charge adds (0.3: about 1.7x as high)
+    float tapS = -1.0f;        // s: let go sooner it is a tap (a small hop); held longer it charges
+    float leapSpeed = -1.0f;   // m/s: moving this fast, jump is the forward leap
+    float leapUp = -1.0f;      // the leap's take-off up, share of the jump's
+    float leapForward = -1.0f; // the leap's speed on, times the run's
+    float leapChargeS = -1.0f;   // s held running to the full leap (Locomotion longCharge on); below 0: the brace step
+    float leapChargeFwd = -1.0f; // share more forward speed at the full leap charge
+    float leapChargeUp = -1.0f;  // share more take-off speed up at the full leap charge
+    float skipS = -1.0f;         // s: a tap's wind-up before it hops (Locomotion skipWindup)
+    int chargeMoving = -1;       // 1: a jump on the move winds up too (a hold charges); 0: it takes off at once
 } g_jumpFeel;
 } // namespace
 
@@ -486,6 +511,25 @@ void PlayerModule::applyJumpFeel() {
     ls.fallGravity = g_jumpFeel.fall;
     ls.shortHopGravity = g_jumpFeel.shortHop;
     ls.jumpSpeed = std::sqrt(2.0f * g * g_jumpFeel.rise * g_jumpFeel.height); // v^2 = 2 g h: the same top at any rise
+    if (g_jumpFeel.chargeS > 0.0f) {
+        ls.squatTime = g_jumpFeel.chargeS;
+        ls.squatHold = std::max(ls.squatHold, g_jumpFeel.chargeS + 1.0f); // a full charge waits for the let-go a moment
+    }
+    if (g_jumpFeel.chargeBoost >= 0.0f) ls.squatBoost = g_jumpFeel.chargeBoost;
+    if (g_jumpFeel.tapS > 0.0f) ls.holdAfter = g_jumpFeel.tapS;
+    if (g_jumpFeel.leapSpeed > 0.0f) ls.longJumpMinSpeed = g_jumpFeel.leapSpeed;
+    if (g_jumpFeel.leapUp > 0.0f) ls.longJumpUp = g_jumpFeel.leapUp;
+    if (g_jumpFeel.leapForward > 0.0f) ls.longJumpForward = g_jumpFeel.leapForward;
+    if (g_jumpFeel.leapChargeS > 0.0f) {
+        ls.longCharge = true;
+        ls.longChargeTime = g_jumpFeel.leapChargeS;
+        ls.squatHold = std::max(ls.squatHold, g_jumpFeel.leapChargeS + 1.0f);
+    }
+    if (g_jumpFeel.leapChargeFwd >= 0.0f) ls.longChargeForward = g_jumpFeel.leapChargeFwd;
+    if (g_jumpFeel.leapChargeUp >= 0.0f) ls.longChargeUp = g_jumpFeel.leapChargeUp;
+    if (g_jumpFeel.skipS > 0.0f) ls.skipWindup = g_jumpFeel.skipS;
+    if (g_jumpFeel.chargeMoving == 1) ls.quickJumpSpeed = 0.0f; // every jump winds up: a tap skips, a hold charges
+    else if (g_jumpFeel.chargeMoving == 0 && ls.quickJumpSpeed <= 0.0f) ls.quickJumpSpeed = 0.5f;
 }
 
 void PlayerModule::face(const glm::vec3& dir) {
@@ -1112,8 +1156,10 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, m_controlsTaken);
         return 1;
     });
-    // player.jumpFeel([{height, rise, fall, shortHop}]) -> that table now: the jump's height (m, held) and the gravity
-    // going up (button held), past the top, and going up with the button let go. The height stays whatever rise is: a
+    // player.jumpFeel([{height, rise, fall, shortHop, chargeS, chargeBoost, tapS, leapSpeed, leapUp, leapForward, leapChargeS,
+    // leapChargeForward, leapChargeUp, skipS, chargeMoving}]) -> that
+    // table now: the jump's height (m, held) and the gravity going up (button held), past the top, and going up with the
+    // button let go; the charged jump (standing hold), the tap and the running leap. The height stays whatever rise is: a
     // heavier rise only takes off faster, so the jump spends less time in the air (CB game feel 2026-12-06). Every player.
     vm.registerFunction("player", "jumpFeel", [this](lua_State* L) {
         if (lua_istable(L, 1)) {
@@ -1136,11 +1182,24 @@ void PlayerModule::registerLua() {
             num("rise", j.rise, 0.2f, 5.0f);
             num("fall", j.fall, 0.2f, 6.0f);
             num("shortHop", j.shortHop, 0.2f, 6.0f);
+            num("chargeS", j.chargeS, 0.1f, 3.0f);
+            num("chargeBoost", j.chargeBoost, 0.0f, 1.5f);
+            num("tapS", j.tapS, 0.03f, 0.5f);
+            num("leapSpeed", j.leapSpeed, 0.5f, 10.0f);
+            num("leapUp", j.leapUp, 0.2f, 2.0f);
+            num("leapForward", j.leapForward, 0.5f, 3.0f);
+            num("leapChargeS", j.leapChargeS, 0.1f, 3.0f);
+            num("leapChargeForward", j.leapChargeFwd, 0.0f, 2.0f);
+            num("leapChargeUp", j.leapChargeUp, 0.0f, 1.5f);
+            num("skipS", j.skipS, 0.02f, 0.5f);
+            lua_getfield(L, 1, "chargeMoving");
+            if (lua_isboolean(L, -1)) j.chargeMoving = lua_toboolean(L, -1) ? 1 : 0;
+            lua_pop(L, 1);
             j.gen = g_jumpFeel.gen + 1;
             g_jumpFeel = j;
             applyJumpFeel();
         }
-        lua_createtable(L, 0, 4);
+        lua_createtable(L, 0, 15);
         const auto& ls = m_loco ? m_loco->settings() : khy::Locomotion::Settings{};
         const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
         lua_pushnumber(L, ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(ls.riseGravity, 0.1f)));
@@ -1151,6 +1210,28 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "fall");
         lua_pushnumber(L, ls.shortHopGravity);
         lua_setfield(L, -2, "shortHop");
+        lua_pushnumber(L, ls.squatTime);
+        lua_setfield(L, -2, "chargeS");
+        lua_pushnumber(L, ls.squatBoost);
+        lua_setfield(L, -2, "chargeBoost");
+        lua_pushnumber(L, ls.holdAfter);
+        lua_setfield(L, -2, "tapS");
+        lua_pushnumber(L, ls.longJumpMinSpeed);
+        lua_setfield(L, -2, "leapSpeed");
+        lua_pushnumber(L, ls.longJumpUp);
+        lua_setfield(L, -2, "leapUp");
+        lua_pushnumber(L, ls.longJumpForward);
+        lua_setfield(L, -2, "leapForward");
+        lua_pushnumber(L, ls.longCharge ? ls.longChargeTime : 0.0);
+        lua_setfield(L, -2, "leapChargeS");
+        lua_pushnumber(L, ls.longChargeForward);
+        lua_setfield(L, -2, "leapChargeForward");
+        lua_pushnumber(L, ls.longChargeUp);
+        lua_setfield(L, -2, "leapChargeUp");
+        lua_pushnumber(L, ls.skipWindup);
+        lua_setfield(L, -2, "skipS");
+        lua_pushboolean(L, ls.quickJumpSpeed <= 0.0f);
+        lua_setfield(L, -2, "chargeMoving");
         return 1;
     });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
@@ -2072,6 +2153,15 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         metInTheWay(inputPlayer == 0 ? m_app->lastShownCamera().position : m_ownCamera.position, drawFeet);
     }
     g_updateTiming.mark(2);
+    // The chest's height above the feet, eased (about a second): a step's bob rides on it, a crouch settles into it.
+    if (m_carrySize > 0.0f) {
+        if (const std::optional<glm::vec3> chest = bonePosition("spine_03")) {
+            const float h = chest->y - drawFeet.y;
+            m_carryChestRest = m_carryChestRest < 0.0f ? h : m_carryChestRest + (h - m_carryChestRest) * std::min(1.0f, dt * 1.2f);
+        }
+    } else {
+        m_carryChestRest = -1.0f;
+    }
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
@@ -2834,6 +2924,13 @@ void PlayerModule::registerGesturesLua() {
         number("lookWeight", g.lookWeight, 0.0f, 1.0f);
         number("reachOverStrike", g.reachOverStrike, 0.0f, 1.0f);
         return 0;
+    });
+    // player.clipsOnly([on]) -> on: every body in the game takes its jump, fall and slide from authored clips only
+    // (PlayerBody::setClipsOnly; Chaos Buddies, Kees 2026-12-09). No argument: the setting now.
+    vm.registerFunction("player", "clipsOnly", [](lua_State* L) {
+        if (!lua_isnoneornil(L, 1)) PlayerBody::setClipsOnly(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, PlayerBody::clipsOnly() ? 1 : 0);
+        return 1;
     });
     // player.gesture() -> {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight} (0..1, degrees).
     vm.registerFunction("player", "gesture", [this](lua_State* L) {

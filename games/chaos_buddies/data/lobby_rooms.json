@@ -135,6 +135,11 @@
       0.6,
       0.8,
       0.9
+    ],
+    "screenblue": [
+      0.15,
+      0.35,
+      0.75
     ]
   },
   "board": {
@@ -157,5 +162,88 @@
     "Site office": "Hard hats on. Let's go!",
     "Garage clubhouse": "Yeah, let's go!",
     "Treehouse": "Last one down is a rotten egg!"
-  }
+  },
+  "_doc_activities": "AC (Kees 2026-12-09): the menu scene's activity spots. P1 stands at the room's player start (middle); the other three buddies each take a random spot every load. side = m to the camera's right, toward = m toward the camera, turn = degrees the buddy faces off the camera (180: away from it, at the TV), words = clip name words, first found wins. A level entity of Kind activity (props name, words \"a b c\", optional clip) replaces these: BUILD places them on the furniture in the editor.",
+  "activities": [
+    {
+      "name": "couch",
+      "side": -2.4,
+      "toward": -1.6,
+      "turn": 20,
+      "words": [
+        "sitting_idle",
+        "sit",
+        "chair"
+      ]
+    },
+    {
+      "name": "tv",
+      "side": -1.2,
+      "toward": -2.4,
+      "turn": 180,
+      "words": [
+        "sitting_idle",
+        "sit",
+        "crouch_idle"
+      ]
+    },
+    {
+      "name": "arcade",
+      "side": 2.6,
+      "toward": -2.2,
+      "turn": 200,
+      "words": [
+        "interact",
+        "push_button",
+        "punch",
+        "idle"
+      ]
+    },
+    {
+      "name": "board game table",
+      "side": 1.4,
+      "toward": 0.4,
+      "turn": -70,
+      "words": [
+        "lean",
+        "talk",
+        "idle"
+      ]
+    },
+    {
+      "name": "desk",
+      "side": -2.8,
+      "toward": 0.6,
+      "turn": 110,
+      "words": [
+        "typing",
+        "type",
+        "interact",
+        "sit"
+      ]
+    },
+    {
+      "name": "workbench",
+      "side": 3.0,
+      "toward": 0.2,
+      "turn": -100,
+      "words": [
+        "hammer",
+        "repair",
+        "interact",
+        "attack"
+      ]
+    },
+    {
+      "name": "radio",
+      "side": 0.4,
+      "toward": -2.8,
+      "turn": 160,
+      "words": [
+        "dance",
+        "cheer",
+        "celebrat"
+      ]
+    }
+  ]
 }

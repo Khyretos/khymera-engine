@@ -4,6 +4,7 @@
 -- solid again, in its own colours (opacity only: the tint is never touched).
 -- Every player (shared.cb.people) and the rival (shared.cb.rivalBody, rival.lua).
 -- The rules themselves (how long, attacking ends it) stay in rules.lua.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local K = tune.table("protect_look", { -- Inspector > Game settings > Spawn protection look (Kees 2026-12-06 editor-first)
   LOW = 0.5, -- opacity at the pulse's most see-through (0.3 left the body almost gone)

@@ -7,6 +7,7 @@
 --   shared.cb.outline.set(key, centre, half, yawDeg)   outline this box (key: "crate", "item", ...)
 --   shared.cb.outline.set(key, nil)                    no outline for that key
 -- When several keys have a box, the nearest to player 1 wins: one outline at a time.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
 

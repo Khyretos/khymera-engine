@@ -9,6 +9,7 @@
 -- The slap plays its own arc (no stepping in, Kees 2026-12-01). A case passes when nothing goes through the wall
 -- (no foot or hand bone more than 2 cm in) and either the knock comes with a fingertip on the wall (the palm landed),
 -- or the hand never got within reach of the wall and it was a whiff. Needs the animated body (player.bone).
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 local mode = khy.option and khy.option("wall_test")
 if mode ~= "1" and mode ~= "trace" then return end -- (trace: also a line per tick of each slap)
 

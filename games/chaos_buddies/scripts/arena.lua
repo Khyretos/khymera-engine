@@ -41,6 +41,7 @@
 --   spawn      where that team's bodies start
 --   gate       the middle of the gate gap, and `out`: which way is out
 --   door       {pos, size, slide, width}: the person door
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local match = assert(shared.cb.file("match"))
 local frameMat = match.base_material.frame
@@ -58,10 +59,29 @@ if LEVEL == "ring" and shared.cb.ringmap then
   -- four bases unless KHY_OPTION_BASES says otherwise (BUILD n133: KHY_OPTION_LEVEL=ring took the setup's default 2)
   blockout.define("ring", shared.cb.ringmap(tonumber(khy.option("bases")) or (st.map == "ring" and st.bases) or 4))
 end
+-- the arena and Map 1 with the lobby's Teams row, 1 to 4 bases on either (Kees 2026-12-09; _mapgen.lua mapForTeams):
+-- kept in memory as "<map>_<n>teams" (KHY_OPTION_BASES=n for tests; without a count the map as it is made)
+if (LEVEL == "arena" or LEVEL == "map1") and shared.cb.mapForTeams then
+  local n = tonumber(khy.option("bases")) or (shared.cb.setup and shared.cb.setup.map == LEVEL and shared.cb.setup.bases)
+  local made = n and shared.cb.mapForTeams(LEVEL, n)
+  if made then
+    LEVEL = LEVEL .. "_" .. math.floor(n) .. "teams"
+    blockout.define(LEVEL, made)
+  end
+end
+shared.cb.levelName = LEVEL -- the level built (lobby_room.lua's board)
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("arena.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")
   return
+end
+
+-- the middle slab (a brush named "platform", centred): navmesh.lua puts jump links up its sides so the rival can climb it
+shared.cb.slab = nil
+for _, b in ipairs(lv.brushes or {}) do
+  if (b.name or ""):lower() == "platform" and not b.cut and math.abs(b.pos.x) < 0.5 and math.abs(b.pos.z) < 0.5 then
+    shared.cb.slab = { size = math.min(b.size.x, b.size.z), height = b.size.y }
+  end
 end
 
 local M = audio and audio.materials() or {}
@@ -302,9 +322,12 @@ local function gateParts(g, door, parts)
   local dlo, dhi = bounds(door)
   local d0, d1 = alongX and dlo.x or dlo.z, alongX and dhi.x or dhi.z
   local h = ghi.y - glo.y
-  if d0 - a0 > 0.05 then add(at((a0 + d0) / 2, glo.y + h / 2), size(d0 - a0, h)) end
+  -- the leaf on the low side is the garage door (garage.lua: a Synty shutter that rolls up with a lever): no wall part
+  local garage
+  if d0 - a0 > 0.05 then garage = { pos = at((a0 + d0) / 2, glo.y + h / 2), size = size(d0 - a0, h), alongX = alongX } end
   if a1 - d1 > 0.05 then add(at((d1 + a1) / 2, glo.y + h / 2), size(a1 - d1, h)) end
   if ghi.y - dhi.y > 0.05 then add(at((d0 + d1) / 2, (dhi.y + ghi.y) / 2), size(d1 - d0, ghi.y - dhi.y)) end
+  return garage
 end
 
 -- Roof strips about 2 m wide across the house, resting on its beams.
@@ -380,8 +403,49 @@ local function tryModel(name)
   return models.load(name)
 end
 
+-- Where a base stands and how it is turned, for the scripts that dress it (warehouse.lua, props.lua, bases_dressing.lua,
+-- daynight.lua). They are laid out in the arena's red base; every base of every map is that base (levels/base, or the
+-- arena's two) moved and turned: the frame comes from the base's middle and its gate (in levels/base the gate stands at
+-- x +10, z +7 from the middle, as the arena's red one at x -20, z 7 from x -30). Kees 2026-12-09 (Ring, n143): "why is the
+-- base not 2 floors, what is this random stairs and mess in front" -- the stairs and the upstairs things stood at the
+-- arena's red coordinates in every map, outside the Ring's bases, and the things meant for the upper floor fell.
+local RED_MIDDLE, LOCAL_GATE = Vec(-30, 0, 0), Vec(10, 0, 7)
+local function baseFrame(centre, gate)
+  local yaw = 0
+  if gate then
+    local w = gate - centre
+    yaw = math.deg(math.atan(LOCAL_GATE.z, LOCAL_GATE.x) - math.atan(w.z, w.x))
+    yaw = math.floor(yaw / 90 + 0.5) * 90 % 360 -- bases stand square to the map (quarter turns)
+  end
+  return { centre = Vec(centre.x, 0, centre.z), yaw = yaw }
+end
+-- the engine's turn (models.spawn yaw, physics.box yaw): +x goes to -z for +90
+local function yawed(x, z, yaw)
+  local r = math.rad(yaw)
+  local cs, sn = math.cos(r), math.sin(r)
+  return x * cs + z * sn, -x * sn + z * cs
+end
+
 shared.cb = shared.cb or {}
 shared.cb.bases = {}
+-- shared.cb.baseAt(team, x, z) -> X, Z: a spot given in the arena's red base, in that team's base (nil: no such base)
+shared.cb.baseAt = function(team, x, z)
+  local b = shared.cb.bases[team]
+  if not b or not b.frame then return nil end
+  local dx, dz = yawed(x - RED_MIDDLE.x, z - RED_MIDDLE.z, b.frame.yaw)
+  return b.frame.centre.x + dx, b.frame.centre.z + dz
+end
+-- shared.cb.baseTurn(team, yaw) -> the yaw a thing turned `yaw` in the arena's red base has in that team's base
+shared.cb.baseTurn = function(team, yaw)
+  local b = shared.cb.bases[team]
+  return (yaw or 0) + (b and b.frame and b.frame.yaw or 0)
+end
+-- shared.cb.baseSize(team, size) -> a box's size in that team's base (x and z swap on a quarter turn)
+shared.cb.baseSize = function(team, size)
+  local b = shared.cb.bases[team]
+  if b and b.frame and b.frame.yaw % 180 == 90 then return Vec(size.z, size.y, size.x) end
+  return size
+end
 shared.cb.teams = order -- the teams this level has, in level order (hud.lua, rules.lua)
 shared.cb.drops = drops
 local signs = {}
@@ -406,7 +470,8 @@ for _, id in ipairs(order) do
     local cols = {}
     local wall = {}
     for _, b in ipairs(t.walls) do wallParts(b, wall, cols, not (b.name or ""):lower():find("no wire")) end
-    if t.gate then gateParts(t.gate, t.door, wall) end
+    local garage
+    if t.gate then garage = gateParts(t.gate, t.door, wall) end
     local house = {}
     for _, b in ipairs(t.house) do wallParts(b, house, cols, false, true) end
     -- the house's wall panels in the team's colour (_materials.lua: house_red, house_blue; brick's strength)
@@ -536,8 +601,12 @@ for _, id in ipairs(order) do
       computer = compPos,
       spawn = spawn,
       gate = { pos = gatePos, out = out },
+      garage = garage,
       door = door,
+      frame = baseFrame(centre, g and g.pos),
     }
+    print(string.format("arena: %s base frame: centre %.1f %.1f, turned %d, house middle %.1f %.1f, gate %s", id, centre.x, centre.z,
+      shared.cb.bases[id].frame.yaw, houseMid.x, houseMid.z, g and string.format("%.1f %.1f", g.pos.x, g.pos.z) or "none"))
     if sign then
       -- the base badges along the top stay readable: a sign fades out at them (PC 7 Dec: "Red base" over the badges)
       if sign.clearTop then
@@ -732,10 +801,38 @@ local function applyJumpFeel()
                              "Gravity times this past the top. Higher: you drop back down faster.")
     local hop = tune.number("arena.jump.shortHop", 2.6, 0.5, 6, "Short hop gravity",
                             "Gravity times this going up once you let go of jump (a tap hops lower).")
-    local key = string.format("%.3f %.3f %.3f %.3f", h, rise, fall, hop)
+    -- The charged jump (Kees 2026-12-09: "when you hold A, he goes down more and more, just like a charging one ... at
+    -- maximum charge he's almost at maximum depth, and then he jumps up higher. And the tap is also like a small jump, and
+    -- then running and jumping is like a leap jump"). Standing still: a tap hops, a hold crouches deeper until chargeS and
+    -- jumps higher on the let-go. Moving: off at once; at leapSpeed or faster (a run) it is the forward leap.
+    local chargeS = tune.number("arena.jump.chargeS", 0.8, 0.2, 2, "Jump charge time",
+                                "Seconds held standing still to the deepest crouch (the full charge).")
+    local boost = tune.number("arena.jump.chargeBoost", 0.35, 0, 1, "Jump charge boost",
+                              "How much faster a full charge takes off (0.35: about 1.8x as high as a plain jump).")
+    local leapSpeed = tune.number("arena.jump.leapSpeed", 3.0, 1, 7, "Leap speed",
+                                  "Moving at least this fast (m/s; the run is 3.6), jump is the forward leap.")
+    local leapUp = tune.number("arena.jump.leapUp", 0.8, 0.3, 1.5, "Leap height",
+                               "The leap's take-off up, share of a plain jump's (lower and flatter).")
+    local leapFwd = tune.number("arena.jump.leapForward", 1.3, 0.8, 2.5, "Leap length",
+                                "The leap carries on at the run's speed times this.")
+    -- (Kees 2026-12-09 18:06, again: "even though I try to charge it, it immediately releases"): on the move a jump took off
+    -- the frame it was pressed. Now every jump winds up (chargeMoving): a tap skips at once, a hold charges, standing
+    -- or walking a deeper squat, running a leap that goes further the longer it is held (leapChargeS).
+    local leapChargeS = tune.number("arena.jump.leapChargeS", 0.7, 0.2, 2, "Leap charge time",
+                                    "Seconds held while running to the longest leap.")
+    local leapChargeFwd = tune.number("arena.jump.leapChargeForward", 0.6, 0, 1.5, "Leap charge length",
+                                      "How much further a fully charged leap goes (0.6: 60% more speed on).")
+    local leapChargeUp = tune.number("arena.jump.leapChargeUp", 0.25, 0, 1, "Leap charge height",
+                                     "How much higher a fully charged leap takes off.")
+    local tapS = (shared.cb and shared.cb.tapS and shared.cb.tapS()) or 0.1 -- Controls > Tap time (same as the slap's)
+    local key = string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f", h, rise, fall, hop, chargeS, boost,
+                              leapSpeed, leapUp, leapFwd, tapS, leapChargeS, leapChargeFwd, leapChargeUp)
     if key ~= jumpSet then
         jumpSet = key
-        player.jumpFeel({ height = h, rise = rise, fall = fall, shortHop = math.max(hop, rise) })
+        player.jumpFeel({ height = h, rise = rise, fall = fall, shortHop = math.max(hop, rise), chargeS = chargeS,
+                          chargeBoost = boost, tapS = tapS, leapSpeed = leapSpeed, leapUp = leapUp, leapForward = leapFwd,
+                          leapChargeS = leapChargeS, leapChargeForward = leapChargeFwd, leapChargeUp = leapChargeUp,
+                          skipS = tapS, chargeMoving = true })
     end
 end
 applyJumpFeel()

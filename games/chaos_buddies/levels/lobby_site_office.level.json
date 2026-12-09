@@ -86,238 +86,14 @@
       "name": "table",
       "pos": [
         0.0,
-        0.7799999713897705,
+        0.72,
         0.0
       ],
       "shape": "box",
       "size": [
-        2.4000000953674316,
-        0.05999999865889549,
-        1.399999976158142
-      ]
-    },
-    {
-      "id": "118e5a43-a107-4e89-bcc2-594352d0034f",
-      "material": "steel",
-      "name": "table leg left",
-      "pos": [
-        -1.0,
-        0.375,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.10000000149011612,
-        0.75,
-        1.2000000476837158
-      ]
-    },
-    {
-      "id": "0d7b6c48-63a3-4d1d-aacd-a6582ae00e4c",
-      "material": "steel",
-      "name": "table leg right",
-      "pos": [
-        1.0,
-        0.375,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.10000000149011612,
-        0.75,
-        1.2000000476837158
-      ]
-    },
-    {
-      "id": "f7203466-44a4-4e87-99cd-146be4fb915d",
-      "material": "black",
-      "name": "chair seat 1",
-      "pos": [
-        -0.6000000238418579,
-        0.44999998807907104,
-        -1.0499999523162842
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.05999999865889549,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "1c9d4f2b-973b-47c6-b38d-98b8521134b7",
-      "material": "black",
-      "name": "chair back 1",
-      "pos": [
-        -0.6000000238418579,
-        0.7799999713897705,
-        -1.2999999523162842
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.6000000238418579,
-        0.05999999865889549
-      ]
-    },
-    {
-      "id": "d8164883-dae8-453a-b24d-723201178b99",
-      "material": "black",
-      "name": "chair seat 2",
-      "pos": [
-        0.6000000238418579,
-        0.44999998807907104,
-        -1.0499999523162842
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.05999999865889549,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "bcf34ab0-02a9-4837-9339-89cfd536bf2f",
-      "material": "black",
-      "name": "chair back 2",
-      "pos": [
-        0.6000000238418579,
-        0.7799999713897705,
-        -1.2999999523162842
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.6000000238418579,
-        0.05999999865889549
-      ]
-    },
-    {
-      "id": "71a02b53-a0fd-4f52-9fdb-2731c700dcb9",
-      "material": "black",
-      "name": "chair seat 3",
-      "pos": [
-        -1.649999976158142,
-        0.44999998807907104,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.05999999865889549,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "9d95b4ee-59cd-479b-b42e-94b202971fd5",
-      "material": "black",
-      "name": "chair back 3",
-      "pos": [
-        -1.899999976158142,
-        0.7799999713897705,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.05999999865889549,
-        0.6000000238418579,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "bf220b86-9ac4-4b16-ab1c-067de924d9f5",
-      "material": "black",
-      "name": "chair seat 4",
-      "pos": [
-        1.649999976158142,
-        0.44999998807907104,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.44999998807907104,
-        0.05999999865889549,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "00586842-0bad-4d45-af07-054c15a89b44",
-      "material": "black",
-      "name": "chair back 4",
-      "pos": [
-        1.899999976158142,
-        0.7799999713897705,
-        0.0
-      ],
-      "shape": "box",
-      "size": [
-        0.05999999865889549,
-        0.6000000238418579,
-        0.44999998807907104
-      ]
-    },
-    {
-      "id": "0b531369-1769-4308-b467-3244f67ae865",
-      "material": "whiteboard",
-      "name": "whiteboard",
-      "pos": [
-        -1.7999999523162842,
-        1.5499999523162842,
-        -2.9700000286102295
-      ],
-      "shape": "box",
-      "size": [
-        2.0,
-        1.100000023841858,
-        0.05000000074505806
-      ]
-    },
-    {
-      "id": "ff40c83c-26b5-4a84-909e-e11cf3fde410",
-      "material": "steel",
-      "name": "filing cabinet",
-      "pos": [
-        -3.9000000953674316,
-        0.6499999761581421,
-        -2.5999999046325684
-      ],
-      "shape": "box",
-      "size": [
-        0.6000000238418579,
-        1.2999999523162842,
-        0.6000000238418579
-      ]
-    },
-    {
-      "id": "c4cefe72-f6e6-4c6a-ae67-e3fcd8c6f87b",
-      "material": "wood",
-      "name": "hat shelf",
-      "pos": [
-        3.0,
-        1.899999976158142,
-        -2.8499999046325684
-      ],
-      "shape": "box",
-      "size": [
-        1.600000023841858,
-        0.05000000074505806,
-        0.30000001192092896
-      ]
-    },
-    {
-      "id": "549eb494-9b46-4bf0-87ce-065b0f8ac923",
-      "material": "wood",
-      "name": "desk",
-      "pos": [
-        3.5999999046325684,
-        0.4000000059604645,
-        -1.2000000476837158
-      ],
-      "shape": "box",
-      "size": [
-        1.399999976158142,
-        0.800000011920929,
-        0.699999988079071
+        4.04,
+        0.06,
+        1.38
       ]
     },
     {
@@ -334,38 +110,6 @@
         1.399999976158142,
         0.800000011920929,
         0.03999999910593033
-      ]
-    },
-    {
-      "id": "de17fccc-4cb5-4b5f-bbf4-3d1834eb57eb",
-      "material": "yellow",
-      "name": "hard hat 1",
-      "pos": [
-        2.5999999046325684,
-        2.0199999809265137,
-        -2.8499999046325684
-      ],
-      "shape": "cylinder",
-      "size": [
-        0.3199999928474426,
-        0.18000000715255737,
-        0.3199999928474426
-      ]
-    },
-    {
-      "id": "c4b86fe3-f447-4b9f-8f6b-c3484c032811",
-      "material": "orange",
-      "name": "hard hat 2",
-      "pos": [
-        3.299999952316284,
-        2.0199999809265137,
-        -2.8499999046325684
-      ],
-      "shape": "cylinder",
-      "size": [
-        0.3199999928474426,
-        0.18000000715255737,
-        0.3199999928474426
       ]
     },
     {
@@ -591,6 +335,38 @@
         2.0,
         26.0
       ]
+    },
+    {
+      "id": "64525cc2-8874-4e89-8cb3-fd58c95ca829",
+      "material": "screenblue",
+      "name": "tv screen",
+      "pos": [
+        -3.8,
+        1.42,
+        1.6
+      ],
+      "shape": "box",
+      "size": [
+        0.02,
+        0.6,
+        1.0
+      ]
+    },
+    {
+      "id": "71b23796-58dd-4c96-a4aa-f66fef01d009",
+      "material": "screenblue",
+      "name": "arcade screen",
+      "pos": [
+        3.92,
+        1.25,
+        0.5
+      ],
+      "shape": "box",
+      "size": [
+        0.02,
+        0.36,
+        0.5
+      ]
     }
   ],
   "entities": [
@@ -611,6 +387,493 @@
         3.0,
         6.0
       ]
+    },
+    {
+      "class": "prop",
+      "id": "4835721a-c925-4c73-b9e5-7119a413b3c3",
+      "pos": [
+        -2.9,
+        0,
+        1.6
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Rug_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "05003fc2-4d49-48a7-b4a1-f248b7d9c866",
+      "pos": [
+        -2.5,
+        0,
+        1.6
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Couch_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "1820cd9b-e14c-433e-b291-28fca7c0d28d",
+      "pos": [
+        -4.1,
+        0,
+        1.6
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Rolling_TV_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "bf918ea0-ca00-4004-bd0d-d5f1d848577c",
+      "pos": [
+        -3.3,
+        0,
+        1.6
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_CoffeeTable_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "aca8856d-adb4-4563-9f93-e2fe684720f8",
+      "pos": [
+        -3.35,
+        0.42,
+        1.6
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Console_PlayBox_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "d638dfd4-83af-4d34-bb26-6e3b4f5ff924",
+      "pos": [
+        -3.95,
+        0,
+        -1.7
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Fridge_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "e7e9beb8-d2d8-489c-ad74-e5a7d6b3d530",
+      "pos": [
+        4.0,
+        0,
+        0.5
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_ArcadeMachine_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "e2066929-7726-423b-a468-cf00cdb8602f",
+      "pos": [
+        -1.5,
+        0,
+        2.2
+      ],
+      "yaw": 30,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_BeanBag_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "e770fb94-147a-4abf-8c3a-bc05556b5e58",
+      "pos": [
+        -0.6,
+        0,
+        2.4
+      ],
+      "yaw": -20,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_BeanBag_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "6d360063-f92f-473b-95d1-00c3e2be95c3",
+      "pos": [
+        -4.0,
+        0,
+        3.0
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Plant_03"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "cd2f6a61-cea8-4c8b-9fcf-18b7c2c11208",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Table_Conference_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "a1baafff-c836-4b2f-b6b9-12cffa606c78",
+      "pos": [
+        -0.9,
+        0,
+        -1.05
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "ddacc186-3277-4208-968b-e6119c1e9847",
+      "pos": [
+        0.9,
+        0,
+        -1.05
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "b3a68d80-45d3-4ef1-8781-134b71ae2e8f",
+      "pos": [
+        -2.45,
+        0,
+        0
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "1068574e-263b-4097-ad24-57d0b3d345ad",
+      "pos": [
+        2.45,
+        0,
+        0
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "1c5ca09b-8609-4295-b128-9a69cee142b8",
+      "pos": [
+        3.6,
+        0,
+        -2.5
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Desk_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "10ebd472-25e5-4204-98b9-278437f7d980",
+      "pos": [
+        3.6,
+        0,
+        -1.8
+      ],
+      "yaw": 180,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Chair_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "9c0b6b91-8172-4597-b689-dd5e7931fd31",
+      "pos": [
+        3.6,
+        0.75,
+        -2.5
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Computer_Setup_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "4fe7154b-8034-4136-a0ba-8585123466b2",
+      "pos": [
+        -3.9,
+        0,
+        -2.65
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Cabinets_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "1a98a298-5e6e-4a34-a986-aee205f64c71",
+      "pos": [
+        -1.8,
+        1.0,
+        -3.0
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Whiteboard_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "0f2d25c2-4d67-4aa6-b798-6a42b3b53915",
+      "pos": [
+        0.0,
+        2.0,
+        -3.0
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Shelf_Wall_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "cd0eeed5-566c-445a-a988-939421bcc6b8",
+      "pos": [
+        1.0,
+        1.2,
+        -2.97
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Poster_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "b6b277e2-2655-4f3f-b65e-3b5f29335601",
+      "pos": [
+        -3.0,
+        1.25,
+        -2.97
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Poster_04"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "d380c13c-0caf-4425-b4cb-bbe92e71fe57",
+      "pos": [
+        0.0,
+        2.3,
+        -2.97
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Clock_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "789d618d-080b-436a-b5d1-0288c4dde7a7",
+      "pos": [
+        3.6,
+        2.2,
+        -2.97
+      ],
+      "yaw": 0,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Sign_Manager_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "b7a4cc71-4242-4867-ba09-5064bbb2925b",
+      "pos": [
+        -4.5,
+        1.6,
+        -2.4
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Poster_03"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "d2584f85-421d-415c-8e89-b0aa298cb6c1",
+      "pos": [
+        -4.5,
+        2.2,
+        -1.7
+      ],
+      "yaw": 90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Sign_Kitchen_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "90caef0f-bbce-45a4-b5ae-77f99dc64ad8",
+      "pos": [
+        4.5,
+        1.5,
+        -0.9
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Poster_02"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "5bb5eae5-a5e1-4e90-8386-6a7d9433005e",
+      "pos": [
+        4.5,
+        1.2,
+        -2.3
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Blackboard_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "c7fd46c5-2c6b-4670-94a4-4331b6a42fce",
+      "pos": [
+        4.45,
+        1.9,
+        -1.4
+      ],
+      "yaw": -90,
+      "props": {
+        "model": "POLYGON_Office/SM_Prop_Shelf_Wall_01"
+      }
+    },
+    {
+      "class": "prop",
+      "id": "2d59257e-6449-458c-9d15-b09af53c958b",
+      "pos": [
+        4.0,
+        0,
+        -0.9
+      ],
+      "yaw": 20,
+      "props": {
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_03"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "d1aa3c6c-aff9-4d53-8e66-221646d2e769",
+      "pos": [
+        0.9,
+        0,
+        -1.05
+      ],
+      "yaw": 0,
+      "props": {
+        "name": "board game",
+        "words": "sit"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "edd2e626-75b4-4b82-8cc1-fb5288a2b28c",
+      "pos": [
+        3.1,
+        0,
+        0.5
+      ],
+      "yaw": 90,
+      "props": {
+        "name": "arcade",
+        "words": "interact"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "4e6636b5-587e-43c0-91cc-1eec96f70655",
+      "pos": [
+        -2.45,
+        0,
+        1.6
+      ],
+      "yaw": -90,
+      "props": {
+        "name": "tv",
+        "words": "sit"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "24323022-7ace-4b88-bc54-d8d469a02db3",
+      "pos": [
+        3.6,
+        0,
+        -1.8
+      ],
+      "yaw": 180,
+      "props": {
+        "name": "desk",
+        "words": "sit"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "a9a13c19-7181-488b-aec8-cebf81417597",
+      "pos": [
+        1.9,
+        0,
+        1.3
+      ],
+      "yaw": -60,
+      "props": {
+        "name": "chatting",
+        "words": "idle_talking"
+      }
+    },
+    {
+      "class": "activity",
+      "id": "d4d712fc-94fd-4c79-862b-2f38c9ad3a8a",
+      "pos": [
+        -1.8,
+        0,
+        -2.3
+      ],
+      "yaw": 0,
+      "props": {
+        "name": "whiteboard",
+        "words": "idle talk"
+      }
     }
   ],
   "grid": 0.5,
