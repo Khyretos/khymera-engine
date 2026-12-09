@@ -44,7 +44,7 @@ local doc = ui.open(string.format([[
          text-align: center; font-effect: outline(3dp #1c1424); }
   .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
          border: 2dp #ffffff; transform: skewY(-6deg); }
-  .fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
+  .fill { position: absolute; left: 0; bottom: 0; width: 100%%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
   .ord { position: absolute; left: -8dp; bottom: 0; width: 80dp; font-family: Black Ops One; font-size: 13dp; color: #ffffff;
          text-align: center; font-effect: outline(2dp #1c1424); text-transform: uppercase; }
   /* what a buddy says: a speech bubble with its tail on the portrait */
