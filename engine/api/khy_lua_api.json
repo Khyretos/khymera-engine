@@ -8339,7 +8339,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 39
+       "line": 64
       },
       {
        "path": "games/kreative_destruction/scripts/vacuum.lua",
@@ -8825,7 +8825,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:511"
+      "games/kreative_destruction/src/CartModule.cpp:546"
      ],
      "stability": "experimental",
      "examples": [
@@ -8863,7 +8863,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:409"
+      "games/kreative_destruction/src/CartModule.cpp:444"
      ],
      "stability": "experimental",
      "examples": [
@@ -8874,6 +8874,10 @@
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
        "line": 39
+      },
+      {
+       "path": "games/kreative_destruction/tests/trailer_ramp.lua",
+       "line": 50
       }
      ]
     },
@@ -8894,7 +8898,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:500"
+      "games/kreative_destruction/src/CartModule.cpp:535"
      ],
      "stability": "experimental"
     },
@@ -8933,7 +8937,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:353"
+      "games/kreative_destruction/src/CartModule.cpp:388"
      ],
      "stability": "experimental",
      "examples": [
@@ -8944,6 +8948,10 @@
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
        "line": 30
+      },
+      {
+       "path": "games/kreative_destruction/tests/trailer_ramp.lua",
+       "line": 41
       }
      ]
     },
@@ -8970,7 +8978,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:474"
+      "games/kreative_destruction/src/CartModule.cpp:509"
      ],
      "stability": "experimental",
      "examples": [
@@ -8995,8 +9003,8 @@
        "line": 25
       },
       {
-       "path": "games/kreative_destruction/tests/wheelbarrow.lua",
-       "line": 24
+       "path": "games/kreative_destruction/tests/trailer_ramp.lua",
+       "line": 29
       }
      ]
     },
@@ -9022,7 +9030,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:460"
+      "games/kreative_destruction/src/CartModule.cpp:495"
      ],
      "stability": "experimental",
      "examples": [
@@ -9053,7 +9061,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:464"
+      "games/kreative_destruction/src/CartModule.cpp:499"
      ],
      "stability": "experimental",
      "examples": [
@@ -39296,7 +39304,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 112
+       "line": 155
       }
      ]
     },
@@ -47722,7 +47730,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:580"
+      "engine/src/modules/ScriptVehicles.cpp:581"
      ],
      "stability": "stable",
      "errors": [
@@ -47732,6 +47740,10 @@
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
        "line": 122
+      },
+      {
+       "path": "games/kreative_destruction/tests/trailer_sizes.lua",
+       "line": 30
       }
      ]
     },
@@ -47757,7 +47769,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:428"
+      "engine/src/modules/ScriptVehicles.cpp:429"
      ],
      "stability": "stable",
      "errors": [
@@ -47821,7 +47833,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:511"
+      "engine/src/modules/ScriptVehicles.cpp:512"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -47869,7 +47881,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:640"
+      "engine/src/modules/ScriptVehicles.cpp:641"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -47880,6 +47892,10 @@
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
        "line": 196
+      },
+      {
+       "path": "games/kreative_destruction/tests/trailer_sizes.lua",
+       "line": 30
       }
      ]
     },
@@ -47900,7 +47916,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:659"
+      "engine/src/modules/ScriptVehicles.cpp:660"
      ],
      "stability": "stable",
      "errors": [
@@ -47942,7 +47958,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:495"
+      "engine/src/modules/ScriptVehicles.cpp:496"
      ],
      "stability": "stable",
      "errors": [
@@ -47995,7 +48011,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:241"
+      "engine/src/modules/ScriptVehicles.cpp:242"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -48037,7 +48053,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:440"
+      "engine/src/modules/ScriptVehicles.cpp:441"
      ],
      "stability": "stable",
      "errors": [
@@ -48087,7 +48103,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:567"
+      "engine/src/modules/ScriptVehicles.cpp:568"
      ],
      "stability": "stable",
      "errors": [
