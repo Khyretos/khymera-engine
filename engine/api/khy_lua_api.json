@@ -3358,7 +3358,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 62
+       "line": 63
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -46932,7 +46932,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 54
+       "line": 55
       },
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
@@ -47314,7 +47314,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 51
+       "line": 52
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
