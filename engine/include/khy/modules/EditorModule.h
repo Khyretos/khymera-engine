@@ -1530,6 +1530,8 @@ private:
     bool studioHolds(uint32_t instance) const;   // the Studio's copy holds this (Place it in the hand)
     void studioWriteGrip(const std::string& key, const std::string& shape, const glm::mat4& grip, const char* what);
     void studioPlaceInHandFields();
+    void studioSanePlacement();  // a held thing's placement far off the palm starts from its handle in the palm
+    void studioFrameHand();      // the camera on the copy's hand and what it holds
     // Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.
     void studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what);
     // The Studio's "Pose on a thing" section.

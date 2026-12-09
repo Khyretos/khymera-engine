@@ -337,10 +337,15 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
             // Held by the Studio's copy (Place it in the hand): no ghost hand, the real hand is there. The grab point is the
             // palm socket now: a small marker with its axes (x red across the palm, y green along the grip, z blue out of it).
             const glm::vec3 o(frame[3]);
-            const float l = 0.04f;
-            pen.line(o, glm::vec3(frame * glm::vec4(l, 0, 0, 1)), ui::srgb(0.89f, 0.29f, 0.26f, 1.0f), 2.5f);
-            pen.line(o, glm::vec3(frame * glm::vec4(0, l, 0, 1)), ui::srgb(0.38f, 0.77f, 0.34f, 1.0f), 2.5f);
-            pen.line(o, glm::vec3(frame * glm::vec4(0, 0, l, 1)), ui::srgb(0.27f, 0.53f, 0.94f, 1.0f), 2.5f);
+            const float l = 0.09f; // bigger than the hand's width, so it reads at a glance (BUILD 9 Dec 21:37)
+            pen.line(o, glm::vec3(frame * glm::vec4(l, 0, 0, 1)), ui::srgb(0.89f, 0.29f, 0.26f, 1.0f), 4.0f);
+            pen.line(o, glm::vec3(frame * glm::vec4(0, l, 0, 1)), ui::srgb(0.38f, 0.77f, 0.34f, 1.0f), 4.0f);
+            pen.line(o, glm::vec3(frame * glm::vec4(0, 0, l, 1)), ui::srgb(0.27f, 0.53f, 0.94f, 1.0f), 4.0f);
+            glm::vec2 c;
+            if (editor::projectPoint(viewProj, rect, o, c)) {
+                dl.addCircleFilled(glm::vec2(c.x, c.y), fs * 0.45f, ui::srgb(1.0f, 0.62f, 0.15f, 0.95f));
+                dl.addText(glm::vec2(c.x + fs * 0.6f, c.y - fs * 0.5f), ui::srgb(1.0f, 0.62f, 0.15f, 1.0f), "palm");
+            }
             continue;
         }
         if (s.kind == interact::ShapeKind::Grab) {

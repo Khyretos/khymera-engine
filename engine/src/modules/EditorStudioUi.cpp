@@ -684,6 +684,7 @@ struct HoldHook {
     // the gun hold up ... what would be the actual position if the gun is equipped")
     std::string clip;
     int pickAt = 0;
+    int frameAt = 0; // frame the camera on the hand and what it holds (once the copy has posed it)
 };
 HoldHook& holdHook() {
     static HoldHook hook = [] {
@@ -704,6 +705,62 @@ HoldHook& holdHook() {
 
 // Every frame, whether the Studio shows or not (it is drawn only in the Animation view): the hook's clock, opening the
 // Studio, and the stow once the player holds the asset.
+// The palm socket in the world now (the copy's hand bone as posed, the palm, out by the radius).
+static std::optional<glm::mat4> studioPalmWorld(const StudioState& s, const ModelModule& models) {
+    if (!s.instance || s.holdHand < 0 || size_t(s.holdHand) >= s.bones.size()) return std::nullopt;
+    return models.transform(s.instance) * s.bones[size_t(s.holdHand)] * palmOut(s.holdPalm, s.holdRadius);
+}
+
+// A grab point that holds a gun-like thing by its handle: under the barrel at the back, the handle leaning back a little,
+// the palm on its right side. `forward` = where it points (the muzzle), `up` its top; both in model space.
+static glm::mat4 defaultHandleGrip(const ModelData& d, glm::vec3 forward, glm::vec3 up) {
+    const glm::vec3 size = d.boundsMax - d.boundsMin, mid = (d.boundsMax + d.boundsMin) * 0.5f;
+    if (glm::length(forward) < 1e-4f) forward = size.x >= size.z ? glm::vec3(1, 0, 0) : glm::vec3(0, 0, 1);
+    if (glm::length(up) < 1e-4f) up = glm::vec3(0, 1, 0);
+    forward = glm::normalize(forward);
+    up = glm::normalize(up - forward * glm::dot(up, forward));
+    const float len = std::abs(glm::dot(size, forward)), tall = std::abs(glm::dot(size, up));
+    const glm::vec3 at = mid - forward * (len * 0.28f) - up * (tall * 0.22f);
+    const glm::vec3 y = glm::normalize(up - forward * 0.25f); // along the handle, toward the thumb (the barrel)
+    glm::vec3 z = glm::normalize(glm::cross(forward, up));     // the palm's side: the right of the gun
+    const glm::vec3 x = glm::normalize(glm::cross(y, z));
+    z = glm::cross(x, y);
+    return glm::mat4(glm::vec4(x, 0), glm::vec4(y, 0), glm::vec4(z, 0), glm::vec4(at, 1));
+}
+
+void EditorModule::studioSanePlacement() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || !s.holding) return;
+    std::string key;
+    const interact::Entry* e = scripts->interactionsOf(s.holding, &key);
+    const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
+    const ModelData* d = models->model(models->instanceModel(s.holding));
+    if (!g || !d) return;
+    const float off = glm::length(glm::vec3(glm::inverse(g->local())[3]));
+    const glm::vec3 size = d->boundsMax - d->boundsMin;
+    if (off <= std::max(0.2f, 0.75f * glm::length(size))) return;
+    studioWriteGrip(key, g->name, defaultHandleGrip(*d, e->forward, e->up), "a placement near the palm");
+    log::get(name())->info("place in hand: '{}' sat {:.2f} m from the palm; it starts from the handle in the palm (not saved until Save placement)",
+                           key, off);
+}
+
+void EditorModule::studioFrameHand() {
+    StudioState& s = studio();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !s.holding) return;
+    glm::vec3 lo, hi;
+    if (!models->instanceBounds(s.holding, lo, hi)) return;
+    if (const std::optional<glm::mat4> palm = studioPalmWorld(s, *models)) {
+        lo = glm::min(lo, glm::vec3((*palm)[3]) - glm::vec3(0.12f));
+        hi = glm::max(hi, glm::vec3((*palm)[3]) + glm::vec3(0.12f));
+    }
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.8f);
+}
+
 bool EditorModule::studioHolds(uint32_t instance) const {
     const StudioState& s = studio();
     return instance != 0 && s.holding == instance && s.instance != 0 && s.holdHand >= 0 && m_showStudio;
@@ -743,6 +800,13 @@ void EditorModule::studioPlaceInHandFields() {
         pickModelItem(s.holding);
         pickInteractShape(g->name);
         m_tool = Tool::Move;
+        studioFrameHand();
+    }
+    gui::sameLine();
+    if (ui::button(tb::Refresh, "Start over", "Puts it back to its handle in the palm (not saved until Save placement).")) {
+        const ModelData* d = m_app->getModule<ModelModule>()->model(m_app->getModule<ModelModule>()->instanceModel(s.holding));
+        if (d) studioWriteGrip(key, g->name, defaultHandleGrip(*d, e->forward, e->up), "start over");
+        return;
     }
     const glm::mat4 inPalm = glm::inverse(g->local());
     glm::vec3 pos(inPalm[3]);
@@ -788,7 +852,10 @@ bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, 
         StudioState& st = studio();
         auto* m = m_app->getModule<ModelModule>();
         if (!m || st.holding != instance) return;
-        const glm::mat4 hand = m->transform(instance) * st.holdGrip; // the palm socket now (gun * grip)
+        // the palm socket now, from the copy's posed hand bone (not from the thing's own matrix, which may carry its
+        // file's scale: BUILD 9 Dec 21:37, a placement read back ~1 m off)
+        if (st.holdHand < 0 || size_t(st.holdHand) >= st.bones.size()) return;
+        const glm::mat4 hand = m->transform(st.instance) * st.bones[size_t(st.holdHand)] * palmOut(st.holdPalm, st.holdRadius);
         glm::mat4 place = world;
         for (int c = 0; c < 3; ++c) {
             const float len = glm::length(glm::vec3(place[c]));
@@ -801,7 +868,7 @@ bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, 
 
 void EditorModule::studioHookFrame() {
     HoldHook& hook = holdHook();
-    if (hook.key.empty() && hook.stowAt == 0 && hook.pickAt == 0) return;
+    if (hook.key.empty() && hook.stowAt == 0 && hook.pickAt == 0 && hook.frameAt == 0) return;
     ++hook.frames;
     if (!hook.key.empty() && hook.frames > 180 && (!m_showStudio || m_view != Workspace::Animation)) { // shown only there
         log::get(name())->info("KHY_EDITOR_HOLD: opening Animation Studio > Holding for {}", hook.key);
@@ -824,11 +891,16 @@ void EditorModule::studioHookFrame() {
             const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
             if (g) pickInteractShape(g->name);
             m_tool = Tool::Move;
-            frameSelection();
+            studioSanePlacement(); // a placement far off the palm (an older save) starts from the handle in the palm
+            hook.frameAt = hook.frames + 20;
             log::get(name())->info("KHY_EDITOR_HOLD_CLIP: {} at frame 0, holding picked{}", hook.clip,
                                    g ? ", its grab point '" + g->name + "' on the gizmo" : " (it has no grab point: Interactions > Add > Grab point)");
         }
         studioOpenTab(1); // Holding: Place it in the hand (the gun on the gizmo, its numbers)
+    }
+    if (hook.frameAt > 0 && hook.frames >= hook.frameAt) {
+        hook.frameAt = 0;
+        studioFrameHand();
     }
     if (hook.stowAt > 0 && hook.frames >= hook.stowAt) {
         hook.stowAt = 0;
