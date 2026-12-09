@@ -125,10 +125,14 @@ bool ScriptModule::driveVehicle(int id, const VehicleInput& input) {
 }
 
 void ScriptModule::updateVehicles() {
+    m_vehiclesWoke.clear();
     if (m_scriptVehicles.empty()) return;
     auto* rb = m_app->getModule<RigidBodyModule>();
     auto* models = m_app->getModule<ModelModule>();
     if (!rb || !models) return;
+    for (const RigidWorld::VehicleId woke : rb->world().takeWokenVehicles())
+        for (const ScriptVehicle& v : m_scriptVehicles)
+            if (v.vehicle == woke) m_vehiclesWoke.push_back(v.id);
     VehicleState state;
     for (ScriptVehicle& v : m_scriptVehicles) {
         if (v.towedBy && !rb->world().hasJoint(v.hitch)) v.towedBy = 0, v.hitch = 0; // its tow went
@@ -143,6 +147,9 @@ void ScriptModule::updateVehicles() {
                 rb->world().resetVehicle(v.vehicle);
             }
         }
+        // Parked (G451): asleep where it was drawn last; only a ramp still on its way is stepped
+        const bool rampMoving = v.ramp.length > 0.0f && (v.ramp.out ? v.ramp.t < 1.0f : v.ramp.t > 0.0f);
+        if (rb->world().vehicleParked(v.vehicle) && !rampMoving) continue;
         const glm::mat4 drawn = glm::scale(glm::mat4(1.0f), glm::vec3(v.scale)); // vehicle.spawn scale
         models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)) * drawn);
         if (v.ramp.length > 0.0f) stepRamp(v, *rb);
@@ -437,7 +444,7 @@ void ScriptModule::bindVehicles() {
         driveVehicle(v.id, in);
         return 0;
     });
-    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap}
+    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, parked}
     vm.registerFunction("vehicle", "state", [this, vehicle](lua_State* L) {
         const ScriptVehicle& v = vehicle(L, "vehicle.state");
         auto* rb = m_app->getModule<RigidBodyModule>();
@@ -479,6 +486,8 @@ void ScriptModule::bindVehicles() {
             lua_pushnumber(L, static_cast<lua_Number>(v.ramp.t));
             lua_setfield(L, -2, "ramp");
         }
+        lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
+        lua_setfield(L, -2, "parked");
         if (v.towedBy && rb->world().hasJoint(v.hitch)) {
             lua_pushinteger(L, v.towedBy);
             lua_setfield(L, -2, "towedBy");
@@ -657,6 +666,24 @@ void ScriptModule::bindVehicles() {
         return 1;
     });
     // vehicle.remove(id)
+    // vehicle.park(id [, on]) -> parked: asleep and free (no wheels, engine or tyres stepped) until a hit, a push or a
+    // driver wakes it (G451)
+    vm.registerFunction("vehicle", "park", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.park");
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        if (!lua_isnoneornil(L, 2)) rb->world().setVehicleParked(v.vehicle, lua_toboolean(L, 2) != 0);
+        lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
+        return 1;
+    });
+    // vehicle.woke() -> {id, ...}: the parked vehicles that woke by themselves this frame (hit, pushed, driven)
+    vm.registerFunction("vehicle", "woke", [this](lua_State* L) {
+        lua_createtable(L, static_cast<int>(m_vehiclesWoke.size()), 0);
+        for (size_t i = 0; i < m_vehiclesWoke.size(); ++i) {
+            lua_pushinteger(L, m_vehiclesWoke[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        return 1;
+    });
     vm.registerFunction("vehicle", "remove", [this, vehicle](lua_State* L) {
         const int id = vehicle(L, "vehicle.remove").id;
         std::erase_if(m_scriptVehicles, [&](const ScriptVehicle& v) {

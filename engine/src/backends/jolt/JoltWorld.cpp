@@ -352,8 +352,13 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         std::vector<JPH::WheelSettingsWV*> settings;
         float nominalLoad = 0.0f; // N per wheel with the car at rest
         float mass = 1.0f;
+        bool parked = false; // setVehicleParked: asleep, its constraint off and out of the step listeners
     };
     void updateTyres(Vehicle& v, float dt);
+    // G451: park / wake one vehicle (the step listener and the constraint go out / come back).
+    void park(Vehicle& v);
+    void unpark(VehicleId id, Vehicle& v);
+    std::vector<VehicleId> wokenVehicles; // takeWokenVehicles
     std::unordered_map<uint32_t, GroundGrip> groundGrip; // setGroundGrip, by body material
     float ambient = 20.0f;
     std::unordered_map<VehicleId, Vehicle> vehicles;
@@ -563,7 +568,7 @@ bool JoltWorld::supports(Feature) const { return true; }
 
 JoltWorld::~JoltWorld() {
     for (auto& [id, v] : m->vehicles) {
-        m->system.RemoveStepListener(v.constraint);
+        if (!v.parked) m->system.RemoveStepListener(v.constraint);
         m->system.RemoveConstraint(v.constraint);
     }
     m->vehicles.clear();
@@ -2628,7 +2633,14 @@ void JoltWorld::step(float dt) {
     m->lastDt = dt;
     {
         KHY_PROFILE_SCOPE("Jolt.vehicles");
-        for (auto& [id, v] : m->vehicles) m->updateTyres(v, dt);
+        for (auto& [id, v] : m->vehicles) {
+            if (v.parked) {
+                // Something woke the body during the step (a hit, a push, a call that moves it): it drives again.
+                if (!m->bodies().IsActive(JPH::BodyID(v.body))) continue;
+                m->unpark(id, v);
+            }
+            m->updateTyres(v, dt);
+        }
     }
     parts.vehiclesMs = lap.lapMs();
     parts.awakeBodies = m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
@@ -2930,10 +2942,45 @@ void JoltWorld::replaceVehicleTyres(VehicleId id) {
     for (Tyre& t : it->second.tyres) t.replace();
 }
 
+void JoltWorld::Impl::park(Vehicle& v) {
+    const JPH::BodyID body(v.body);
+    bodies().SetLinearAndAngularVelocity(body, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+    bodies().DeactivateBody(body);
+    v.constraint->SetEnabled(false); // inactive: the solver skips it, and it keeps nothing awake
+    system.RemoveStepListener(v.constraint); // no wheel casts, engine or gearbox each step
+    v.parked = true;
+}
+
+void JoltWorld::Impl::unpark(VehicleId id, Vehicle& v) {
+    v.constraint->SetEnabled(true);
+    system.AddStepListener(v.constraint);
+    bodies().ActivateBody(JPH::BodyID(v.body));
+    v.parked = false;
+    wokenVehicles.push_back(id);
+}
+
+void JoltWorld::setVehicleParked(VehicleId id, bool parked) {
+    auto it = m->vehicles.find(id);
+    if (it == m->vehicles.end() || it->second.parked == parked) return;
+    if (parked) {
+        m->park(it->second);
+    } else {
+        m->unpark(id, it->second);
+        m->wokenVehicles.pop_back(); // woken by the caller: nothing to tell it
+    }
+}
+
+bool JoltWorld::vehicleParked(VehicleId id) const {
+    auto it = m->vehicles.find(id);
+    return it != m->vehicles.end() && it->second.parked;
+}
+
+std::vector<RigidWorld::VehicleId> JoltWorld::takeWokenVehicles() { return std::exchange(m->wokenVehicles, {}); }
+
 void JoltWorld::removeVehicle(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
-    m->system.RemoveStepListener(it->second.constraint);
+    if (!it->second.parked) m->system.RemoveStepListener(it->second.constraint);
     m->system.RemoveConstraint(it->second.constraint);
     const BodyId body = it->second.body;
     m->vehicles.erase(it);
@@ -2951,6 +2998,7 @@ void JoltWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     Impl::Vehicle& v = it->second;
+    if (v.parked) m->unpark(id, v); // a driver: it wakes (G451)
     // Jolt steers positive = right on the input (the wheels' angle is positive to the left).
     float forward = glm::clamp(in.throttle, -1.0f, 1.0f);
     if (v.manual) {

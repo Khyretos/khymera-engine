@@ -37,6 +37,15 @@ function vehicle.drive(id, input) end
 ---@return string why Why not, when it is nil
 function vehicle.hitch(towing, trailer, opts) end
 
+--- A parked vehicle sleeps: its wheels, engine and tyres are not stepped, so a yard full of them costs no physics
+--- time, and the engine stops redrawing it. It stops where it is. It wakes by itself (parked false again) when
+--- anything wakes it: a hit, a push, a teleport, or a driver (vehicle.drive, a rider). vehicle.woke() lists the ones
+--- that woke this frame, so a script can sleep its own work for a vehicle too. Without on it only tells.
+---@param id integer The vehicle
+---@param on? boolean true parks it, false wakes it; nil only reads
+---@return boolean parked Whether it is parked now
+function vehicle.park(id, on) end
+
 --- For a vehicle spawned with ramp = {...}. out true: the board slides back from under the deck, tips down to the
 --- ground and the tailgate folds onto it (its box leaves the chassis, so a barrow or a car goes up into the bed); down,
 --- it is a still body. out false stows it and shuts the tailgate. It comes up by itself when the vehicle is pulled
@@ -71,12 +80,16 @@ function vehicle.reset(id, pos, yaw) end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
 ---@param trailer integer The trailer
 function vehicle.unhitch(trailer) end
+
+--- Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.
+---@return table ids The vehicles, a list (empty most frames)
+function vehicle.woke() end
 

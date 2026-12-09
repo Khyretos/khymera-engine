@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1219,
-  "documented": 1219,
+  "functions": 1222,
+  "documented": 1222,
   "draft": 0,
   "missing": 0
  },
@@ -5867,6 +5867,43 @@
      ]
     },
     {
+     "id": "lua:breakable.slowestHit",
+     "name": "slowestHit",
+     "qualified": "breakable.slowestHit",
+     "signature": "breakable.slowestHit(id, mps?) -> mps",
+     "tip": "Settling rubble no longer wears a structure down.",
+     "doc": "Touches slower than this many m/s break nothing, however heavy the piece; only real hits do. 0 lets every touch count. Without a speed it only reads the value.",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "From breakable.structure"
+      },
+      {
+       "name": "mps",
+       "type": "number",
+       "optional": true,
+       "doc": "0 or more (at most 50)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "mps",
+       "type": "number",
+       "doc": "The value now in effect"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:1182"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "not a breakable made by a script",
+      "mps below 0"
+     ]
+    },
+    {
      "id": "lua:breakable.standing",
      "name": "standing",
      "qualified": "breakable.standing",
@@ -6026,6 +6063,13 @@
          "optional": true,
          "default": "1",
          "doc": "x every material's weight limits"
+        },
+        {
+         "name": "slowestHit",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "m/s; slower touches (settling rubble) break nothing"
         },
         {
          "name": "grip",
@@ -47918,6 +47962,49 @@
      ]
     },
     {
+     "id": "lua:vehicle.park",
+     "name": "park",
+     "qualified": "vehicle.park",
+     "signature": "vehicle.park(id, on?) -> parked",
+     "tip": "Parks a vehicle so it costs nothing until it is used.",
+     "doc": "A parked vehicle sleeps: its wheels, engine and tyres are not stepped, so a yard full of them costs no physics\ntime, and the engine stops redrawing it. It stops where it is. It wakes by itself (parked false again) when\nanything wakes it: a hit, a push, a teleport, or a driver (vehicle.drive, a rider). vehicle.woke() lists the ones\nthat woke this frame, so a script can sleep its own work for a vehicle too. Without on it only tells.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true parks it, false wakes it; nil only reads"
+      }
+     ],
+     "returns": [
+      {
+       "name": "parked",
+       "type": "boolean",
+       "doc": "Whether it is parked now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:671"
+     ],
+     "stability": "stable",
+     "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_parked.lua",
+       "line": 64
+      }
+     ]
+    },
+    {
      "id": "lua:vehicle.ramp",
      "name": "ramp",
      "qualified": "vehicle.ramp",
@@ -48106,7 +48193,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.",
      "params": [
       {
        "name": "id",
@@ -48118,7 +48205,7 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}"
       }
      ],
      "side": "client",
@@ -48187,6 +48274,33 @@
       {
        "path": "games/kreative_destruction/tests/trailer_tow.lua",
        "line": 96
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.woke",
+     "name": "woke",
+     "qualified": "vehicle.woke",
+     "signature": "vehicle.woke() -> ids",
+     "tip": "The parked vehicles that woke this frame.",
+     "doc": "Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.",
+     "params": [],
+     "returns": [
+      {
+       "name": "ids",
+       "type": "table",
+       "doc": "The vehicles, a list (empty most frames)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:679"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_parked.lua",
+       "line": 98
       }
      ]
     }

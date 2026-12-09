@@ -400,6 +400,12 @@ public:
     virtual void setVehicleTyreTemperature([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float surface, [[maybe_unused]] float core) {}
     // RigidWorld::replaceVehicleTyres: what it does is written there (khy/RigidWorld.h).
     virtual void replaceVehicleTyres([[maybe_unused]] VehicleId id) {}
+    // RigidWorld::setVehicleParked: what it does is written there (khy/RigidWorld.h).
+    virtual void setVehicleParked([[maybe_unused]] VehicleId id, [[maybe_unused]] bool parked) {}
+    // RigidWorld::vehicleParked: what it does is written there (khy/RigidWorld.h).
+    virtual bool vehicleParked([[maybe_unused]] VehicleId id) const { return {}; }
+    // RigidWorld::takeWokenVehicles: what it does is written there (khy/RigidWorld.h).
+    virtual std::vector<VehicleId> takeWokenVehicles() { return {}; }
     // RigidWorld::step: what it does is written there (khy/RigidWorld.h).
     virtual void step(float dt) = 0;
     // RigidWorld::lastStepMs: what it does is written there (khy/RigidWorld.h).
@@ -590,6 +596,9 @@ inline auto RigidWorld::setVehicleBoxes(VehicleId id, const std::vector<VehicleD
 inline auto RigidWorld::setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) -> void { return m->setVehicleTyre(id, wheel, condition); }
 inline auto RigidWorld::setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) -> void { return m->setVehicleTyreTemperature(id, wheel, surface, core); }
 inline auto RigidWorld::replaceVehicleTyres(VehicleId id) -> void { return m->replaceVehicleTyres(id); }
+inline auto RigidWorld::setVehicleParked(VehicleId id, bool parked) -> void { return m->setVehicleParked(id, parked); }
+inline auto RigidWorld::vehicleParked(VehicleId id) const -> bool { return m->vehicleParked(id); }
+inline auto RigidWorld::takeWokenVehicles() -> std::vector<VehicleId> { return m->takeWokenVehicles(); }
 inline auto RigidWorld::step(float dt) -> void { return m->step(dt); }
 inline auto RigidWorld::lastStepMs() const -> double { return m->lastStepMs(); }
 inline auto RigidWorld::lastStepParts() const -> StepParts { return m->lastStepParts(); }

@@ -178,6 +178,9 @@ public:
     void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) override;
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) override;
     void replaceVehicleTyres(VehicleId id) override;
+    void setVehicleParked(VehicleId id, bool parked) override;
+    bool vehicleParked(VehicleId id) const override;
+    std::vector<VehicleId> takeWokenVehicles() override;
     void step(float dt) override;
     double lastStepMs() const override;
     StepParts lastStepParts() const override;

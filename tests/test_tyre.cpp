@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 using namespace khy;
 
@@ -294,4 +295,113 @@ TEST(VehicleTyres, SpinningTheWheelsHeatsThem) {
     w.vehicleState(v, s);
     EXPECT_GT(s.wheels[2].surfaceTemp, s.wheels[0].surfaceTemp + 30.0f);
     EXPECT_GT(s.wheels[2].wear, 0.0f);
+}
+
+// G451: parked vehicles (RigidWorld::setVehicleParked) cost nothing until a hit or a driver wakes them.
+namespace {
+
+// `n` cars in a row on tarmac, settled.
+std::vector<RigidWorld::VehicleId> carPark(RigidWorld& w, int n) {
+    ground(w, kTarmac);
+    std::vector<RigidWorld::VehicleId> cars;
+    for (int i = 0; i < n; ++i) {
+        VehicleDesc d = car();
+        d.position.x = float(i) * 3.0f;
+        cars.push_back(w.addVehicle(d));
+    }
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    return cars;
+}
+
+// The middle step time over `steps` steps (ms).
+double medianStepMs(RigidWorld& w, int steps) {
+    std::vector<double> ms;
+    for (int i = 0; i < steps; ++i) {
+        w.step(1.0f / 60.0f);
+        ms.push_back(w.lastStepMs());
+    }
+    std::nth_element(ms.begin(), ms.begin() + steps / 2, ms.end());
+    return ms[size_t(steps / 2)];
+}
+
+} // namespace
+
+TEST(VehicleParked, AParkedCarSleepsAndCostsLessThanAnIdleOne) {
+    RigidWorld w(single());
+    const std::vector<RigidWorld::VehicleId> cars = carPark(w, 40);
+    const double idle = medianStepMs(w, 120); // standing, unparked: the wheels are still cast every step
+    std::vector<glm::vec3> at;
+    for (RigidWorld::VehicleId v : cars) {
+        w.setVehicleParked(v, true);
+        EXPECT_TRUE(w.vehicleParked(v));
+        at.push_back(glm::vec3(w.transform(w.vehicleBody(v))[3]));
+    }
+    const double parked = medianStepMs(w, 120);
+    EXPECT_EQ(w.lastStepParts().awakeBodies, 0u);
+    EXPECT_LT(parked, idle * 0.7) << "idle " << idle << " ms, parked " << parked << " ms";
+    for (size_t i = 0; i < cars.size(); ++i) {
+        EXPECT_TRUE(w.vehicleParked(cars[i])); // nothing woke them
+        EXPECT_LT(glm::length(glm::vec3(w.transform(w.vehicleBody(cars[i]))[3]) - at[i]), 1e-4f);
+    }
+    EXPECT_TRUE(w.takeWokenVehicles().empty());
+    EXPECT_FALSE(w.vehicleParked(999)); // an unknown id
+}
+
+TEST(VehicleParked, AHitWakesItAndItStandsOnItsWheels) {
+    RigidWorld w(single());
+    const std::vector<RigidWorld::VehicleId> cars = carPark(w, 3);
+    for (RigidWorld::VehicleId v : cars) w.setVehicleParked(v, true);
+    const float before = w.transform(w.vehicleBody(cars[1]))[3].y;
+    RigidWorld::BodyDesc box; // a crate dropped on the middle one's roof
+    box.halfExtents = { 0.3f, 0.3f, 0.3f };
+    box.mass = 60.0f;
+    box.position = { 3.0f, 3.0f, 0.0f };
+    w.add(box);
+    std::vector<RigidWorld::VehicleId> woke;
+    for (int i = 0; i < 180; ++i) {
+        w.step(1.0f / 60.0f);
+        for (RigidWorld::VehicleId v : w.takeWokenVehicles()) woke.push_back(v);
+    }
+    ASSERT_EQ(woke.size(), 1u);
+    EXPECT_EQ(woke[0], cars[1]);
+    EXPECT_FALSE(w.vehicleParked(cars[1]));
+    EXPECT_TRUE(w.vehicleParked(cars[0]));
+    EXPECT_TRUE(w.vehicleParked(cars[2]));
+    VehicleState s;
+    ASSERT_TRUE(w.vehicleState(cars[1], s));
+    for (const VehicleWheelState& wh : s.wheels) EXPECT_TRUE(wh.contact); // its suspension carries it again
+    EXPECT_NEAR(w.transform(w.vehicleBody(cars[1]))[3].y, before, 0.05f);
+}
+
+TEST(VehicleParked, ADriverWakesItAndItDrivesOff) {
+    RigidWorld w(single());
+    const std::vector<RigidWorld::VehicleId> cars = carPark(w, 1);
+    w.setVehicleParked(cars[0], true);
+    const glm::vec3 from = glm::vec3(w.transform(w.vehicleBody(cars[0]))[3]);
+    const float speed = launch(w, cars[0], 2.0f);
+    EXPECT_FALSE(w.vehicleParked(cars[0]));
+    EXPECT_GT(speed, 3.0f);
+    EXPECT_GT(glm::length(glm::vec3(w.transform(w.vehicleBody(cars[0]))[3]) - from), 2.0f);
+    const std::vector<RigidWorld::VehicleId> woke = w.takeWokenVehicles();
+    ASSERT_EQ(woke.size(), 1u);
+    EXPECT_EQ(woke[0], cars[0]);
+}
+
+TEST(VehicleParked, ParkingAMovingCarStopsItAndUnparkingByHandIsNotAWake) {
+    RigidWorld w(single());
+    const std::vector<RigidWorld::VehicleId> cars = carPark(w, 1);
+    launch(w, cars[0], 2.0f);
+    w.takeWokenVehicles();
+    w.setVehicleParked(cars[0], true);
+    const glm::vec3 at = glm::vec3(w.transform(w.vehicleBody(cars[0]))[3]);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_TRUE(w.vehicleParked(cars[0]));
+    EXPECT_LT(glm::length(glm::vec3(w.transform(w.vehicleBody(cars[0]))[3]) - at), 1e-4f);
+    w.setVehicleParked(cars[0], false);
+    EXPECT_FALSE(w.vehicleParked(cars[0]));
+    for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+    EXPECT_TRUE(w.takeWokenVehicles().empty()); // the caller woke it: nothing to tell
+    VehicleState s;
+    ASSERT_TRUE(w.vehicleState(cars[0], s));
+    for (const VehicleWheelState& wh : s.wheels) EXPECT_TRUE(wh.contact);
 }

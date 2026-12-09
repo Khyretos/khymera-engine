@@ -850,6 +850,7 @@ private:
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
     int m_nextScriptVehicle = 1;
+    std::vector<int> m_vehiclesWoke; // vehicle.woke(): the parked ones that woke this frame (script ids, G451)
     const ScriptVehicle* scriptVehicle(int id) const;
     glm::vec3 vehicleHitchPoint(const ScriptVehicle& v); // its "hitch" shape, else the guess (model space)
     // Gives a page its ui.scale factor (only when it changed).

@@ -847,6 +847,15 @@ public:
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core);
     // A fresh set: cold, full, unworn (a pit stop).
     void replaceVehicleTyres(VehicleId id);
+    // Parked (G451: many vehicles, only the used ones cost): a parked vehicle sleeps and its wheels, engine and
+    // tyres are not stepped, so it costs no physics time. It wakes by itself (parked false again) when anything
+    // wakes its body (a hit, a push, a teleport) or a driver gives it input (setVehicleInput); takeWokenVehicles
+    // says which. Parking a moving vehicle stops it where it is.
+    void setVehicleParked(VehicleId id, bool parked);
+    // Whether it is parked now (false for an unknown id).
+    bool vehicleParked(VehicleId id) const;
+    // Parked vehicles that woke since the last call, oldest first (each once).
+    std::vector<VehicleId> takeWokenVehicles();
 
     // Moves physics forward by dt seconds.
     void step(float dt);

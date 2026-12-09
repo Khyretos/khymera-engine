@@ -41,10 +41,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one)}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}"}]
   errors: ["there is no such vehicle"]
 - name: reset
   tip: Puts a vehicle back upright and still.
@@ -115,6 +115,31 @@ functions:
   errors: ["there is no such vehicle"]
   example: |
     vehicle.ramp(cart, true) -- E at its back: down it comes
+- name: park
+  tip: Parks a vehicle so it costs nothing until it is used.
+  doc: |
+    A parked vehicle sleeps: its wheels, engine and tyres are not stepped, so a yard full of them costs no physics
+    time, and the engine stops redrawing it. It stops where it is. It wakes by itself (parked false again) when
+    anything wakes it: a hit, a push, a teleport, or a driver (vehicle.drive, a rider). vehicle.woke() lists the ones
+    that woke this frame, so a script can sleep its own work for a vehicle too. Without on it only tells.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: "on", type: boolean, optional: true, doc: "true parks it, false wakes it; nil only reads"}
+  returns:
+  - {name: parked, type: boolean, doc: "Whether it is parked now"}
+  errors: ["there is no such vehicle"]
+  example: |
+    for _, id in ipairs(myCars) do vehicle.park(id, true) end
+    hook.Add("Think", "cars.wake", function()
+      for _, id in ipairs(vehicle.woke()) do print("car " .. id .. " woke") end
+    end)
+- name: woke
+  tip: The parked vehicles that woke this frame.
+  doc: Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.
+  params: []
+  returns:
+  - {name: ids, type: table, doc: "The vehicles, a list (empty most frames)"}
+  errors: []
 - name: remove
   tip: Takes a vehicle out of the world.
   doc: A rider on it gets off by itself.

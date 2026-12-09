@@ -176,6 +176,16 @@ Contacts come through `RigidBodyModule::frameContacts()` like any body's
 (the chassis' `VehicleDesc::material` names it); the wheels are casts,
 not bodies, and report their ground in `VehicleWheelState::groundBody`.
 
+## Parked vehicles (G451)
+
+A standing vehicle is not free: even asleep, Jolt casts every wheel at the ground and steps its engine and gearbox
+each physics step, and the engine redraws its body and wheels every frame. `vehicle.park(id, true)` (C++:
+`RigidWorld::setVehicleParked`) puts it to sleep with its vehicle constraint off and out of the step, and the engine
+stops redrawing it. It wakes by itself when anything wakes its body (a hit, a push, a teleport) or a driver gives it
+input (`vehicle.drive`, `player.ride`); `vehicle.woke()` lists the ones that woke this frame (one call covers every
+vehicle), so a game can sleep its own per-vehicle work too and pick it up again there. Park them again when they stand.
+CB cloud run (`KHY_OPTION_PROOF=parked`, 24 bikes): physics 0.79-0.85 ms a frame unparked, 0.35-0.38 ms parked.
+
 ## Sound
 
 `khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns
