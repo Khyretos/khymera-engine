@@ -305,7 +305,7 @@ functions:
   example: |
     breakable.sleep(house)
 - name: char
-  tip: Burns a breakable's pieces round a spot (charred wood), drawn into their colours and kept by breakable.save.
+  tip: Burns a breakable's pieces round a spot, in their colours; breakable.save keeps it.
   doc: |
     The pieces whose middles are within radius of pos (world) go darker toward charcoal, up to amount (0..1) at the
     spot and less toward the edge; a piece keeps the most it ever had, and a piece broken off it later is as burnt.

@@ -4656,7 +4656,7 @@
      "name": "char",
      "qualified": "breakable.char",
      "signature": "breakable.char(id, pos?, radius?, amount?) -> n",
-     "tip": "Burns a breakable's pieces round a spot (charred wood), drawn into their colours and kept by breakable.save.",
+     "tip": "Burns a breakable's pieces round a spot, in their colours; breakable.save keeps it.",
      "doc": "The pieces whose middles are within radius of pos (world) go darker toward charcoal, up to amount (0..1) at the\nspot and less toward the edge; a piece keeps the most it ever had, and a piece broken off it later is as burnt.\nIt is in the pieces' colours, not a decal, so it shows where decals are off (phones). Call it as a fire spreads\n(a little more each time), then breakable.save the wreck: it loads already burnt. With only the id: how many of\nits pieces are burnt (0.3 or more).\n",
      "params": [
       {
