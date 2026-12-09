@@ -22,12 +22,16 @@ local K = tune.table("park", {
 }, "Park")
 if K.ON == 0 then return end
 
-local T = "POLYGON_Town/"
-local loaded = {}
+-- (the names are written out whole, "POLYGON_Town/SM_...", so tools/project/gather_assets.py copies them from this pack
+-- into the game's assets/: a bare SM_Env_Tree_Large_01 is in several packs. BUILD 9 Dec 23:12: the park showed as grass)
+local loaded, missing = {}, 0
 local function load(name)
   if loaded[name] == nil then
-    loaded[name] = models.load(T .. name) or false
-    if not loaded[name] then print("town_park: " .. T .. name .. " is not installed, left out") end
+    loaded[name] = models.load(name) or false
+    if not loaded[name] then
+      missing = missing + 1
+      print("town_park: " .. name .. " is not installed, left out (python3 tools/project/gather_assets.py games/chaos_buddies)")
+    end
   end
   return loaded[name] or nil
 end
@@ -58,18 +62,18 @@ local function put(name, x, z, k, face, scale, hard, box, post, material)
 end
 
 local FEATURES = { -- one per pocket, round the park
-  { { "SM_Prop_Playground_Swing_01", 0, 0, 90, { 1.57, 1.38, 1.5 } } },
-  { { "SM_Prop_Fountain_Base_01", 0, 0, 0, { 1.21, 0.1, 1.21 } }, { "SM_Prop_Fountain_01", 0, 0, 0, { 0.8, 0.76, 0.8 } } },
-  { { "SM_Prop_Playground_Fort_01", -0.6, -1.1, 90, { 1.02, 0.99, 1.51 } }, { "SM_Prop_Playground_Slide_01", -0.6, 1.4, 90, { 0.47, 0.6, 1.14 } } },
-  { { "SM_Prop_Playground_Roundabout_01", 0, 0, 0, { 1.59, 0.5, 1.59 } } },
+  { { "POLYGON_Town/SM_Prop_Playground_Swing_01", 0, 0, 90, { 1.57, 1.38, 1.5 } } },
+  { { "POLYGON_Town/SM_Prop_Fountain_Base_01", 0, 0, 0, { 1.21, 0.1, 1.21 } }, { "POLYGON_Town/SM_Prop_Fountain_01", 0, 0, 0, { 0.8, 0.76, 0.8 } } },
+  { { "POLYGON_Town/SM_Prop_Playground_Fort_01", -0.6, -1.1, 90, { 1.02, 0.99, 1.51 } }, { "POLYGON_Town/SM_Prop_Playground_Slide_01", -0.6, 1.4, 90, { 0.47, 0.6, 1.14 } } },
+  { { "POLYGON_Town/SM_Prop_Playground_Roundabout_01", 0, 0, 0, { 1.59, 0.5, 1.59 } } },
 }
-local FLOWERS = { "SM_Env_FlowerPatch_01", "SM_Env_FlowerPatch_02", "SM_Env_FlowerPatch_03" }
-local BUSHES = { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" }
+local FLOWERS = { "POLYGON_Town/SM_Env_FlowerPatch_01", "POLYGON_Town/SM_Env_FlowerPatch_02", "POLYGON_Town/SM_Env_FlowerPatch_03" }
+local BUSHES = { "POLYGON_Town/SM_Env_Bush_01", "POLYGON_Town/SM_Env_Bush_02", "POLYGON_Town/SM_Env_Bush_03" }
 
 local edge = RING.park - 0.6 -- the hedge's line, inside the loop street's kerb
 for k = 0, 3 do
   -- the pocket: x from the plaza's walk to the loop street, z from past the path to the street's end
-  put("SM_Env_Tree_Large_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.45 * K.TREE_SCALE)
+  put("POLYGON_Town/SM_Env_Tree_Large_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.45 * K.TREE_SCALE)
   local fx0, fz0 = 12.2, 1.6
   for _, f in ipairs(FEATURES[k + 1]) do
     put(f[1], fx0 + f[2], fz0 + f[3], k, f[4], 1, 1, f[5], nil, f[1]:find("Fountain") and "Stone" or "Metal")
@@ -80,15 +84,15 @@ for k = 0, 3 do
   end
   -- benches facing the plaza (-x), a bin between them
   local sx = RING.square / 2 + 3.2
-  put("SM_Prop_ParkBench_01", sx, -2.6, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
-  put("SM_Prop_ParkBench_01", sx, 4.4, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
-  put("SM_Prop_RubbishBin_01", sx, 0.9, k, -90, 1, 0, { 0.29, 0.45, 0.29 }, nil, "Metal")
+  put("POLYGON_Town/SM_Prop_ParkBench_01", sx, -2.6, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
+  put("POLYGON_Town/SM_Prop_ParkBench_01", sx, 4.4, k, -90, 1, 0, { 1.0, 0.45, 0.32 })
+  put("POLYGON_Town/SM_Prop_RubbishBin_01", sx, 0.9, k, -90, 1, 0, { 0.29, 0.45, 0.29 }, nil, "Metal")
   -- the hedge along the loop street with a gap at the tree, a short one past it, bushes on the plaza side
-  put("SM_Env_Hedge_01", edge, -1.4, k, 90, 1, 0, { 3.1, 1.1, 0.6 }, nil, "Grass")
-  put("SM_Env_Hedge_02", edge, 14.2, k, 90, 1, 0, { 1.1, 1.1, 0.6 }, nil, "Grass")
+  put("POLYGON_Town/SM_Env_Hedge_01", edge, -1.4, k, 90, 1, 0, { 3.1, 1.1, 0.6 }, nil, "Grass")
+  put("POLYGON_Town/SM_Env_Hedge_02", edge, 14.2, k, 90, 1, 0, { 1.1, 1.1, 0.6 }, nil, "Grass")
   for i, z in ipairs({ 9.0, 12.0, 14.8 }) do put(BUSHES[i], RING.square / 2 + 3.4, z, k, i * 60, 1, 0, nil, nil, "Grass") end
 end
-print(string.format("town_park: %d trees, playground pieces, a fountain, benches, hedges, bushes and flowers in the park", placed))
+print(string.format("town_park: %d props placed in the park (trees, playground, fountain, benches, hedges, bushes, flowers), %d models missing", placed, missing))
 
 -- Breaking: what a blast or a swing reaches goes in a puff of its material (hard 0: anything; 1: a strong blast near;
 -- 2: a blast right at it)
