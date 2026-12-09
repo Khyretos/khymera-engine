@@ -28,7 +28,9 @@ if not bases then
   return
 end
 
-local c4Tap = {} -- pid -> when aim went down with C4 in hand (a quick tap detonates)
+-- C4 is one button (Kees 9 Dec 22:30): use throws or sticks it; then the hand holds the detonator (h.detonator) and
+-- the same button sets your charges off; held longer than a tap it takes the next C4 out and charges its throw
+local c4Press = {} -- pid -> when use went down with the detonator in hand
 local AIMED = { pistol = true, smg = true, shotgun = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
 -- menu order, keys 1 to 9 and 0 (the guns together, 2026-11-27)
 local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade", "c4", "meteor_hammer", "morning_star", "drone", "motorbike" }
@@ -798,7 +800,7 @@ local function showHand(person)
     person.stow(true)
     return
   end
-  if not h or (b and b.stowed) then
+  if not h or (b and b.stowed) or h.detonator then -- (the detonator: an empty hand, the thumb on the button)
     person.hold(nil)
     return
   end
@@ -832,6 +834,7 @@ shared.cb.equip = function(person, key, left)
     if it.max_count then old.left = math.min(it.max_count, old.left or 1) end
     if it.rounds then old.left = math.min(it.rounds, old.left or 0) end -- a gun: a full magazine, no more (Kees 2026-12-09)
     b.active, b.stowed = slot, false
+    old.detonator = nil
     held[person.id] = old
     showHand(person)
     shared.cb.dropCarried(person.id)
@@ -1912,7 +1915,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
         -- on a wall face right at the ground: up to knee height, in the wall
         if math.abs(normal.y) < 0.3 and pos.y < 0.4 then pos = Vec(pos.x, 0.5, pos.z) end
         print(string.format("C4: planted at %.1f %.1f %.1f", pos.x, pos.y, pos.z)) -- where it really is (the line above is the first touch)
-        shared.cb.plant(pos, normal, f.it, f.who)
+        shared.cb.plant(pos, normal, f.it, f.who, f.armOnStick)
       end
     elseif f.pos.y < -5 then
       table.remove(flying, i)
@@ -1967,7 +1970,7 @@ shared.cb.onWall = onWall
 
 -- A C4 stuck on a wall: the Synty model's back on it, front out (a small box
 -- stands in without the pack). Also used by the rival.
-shared.cb.plant = function(pos, normal, it, who)
+shared.cb.plant = function(pos, normal, it, who, armNow)
   local yaw = math.deg(math.atan(normal.x, normal.z))
   local m = model(it.model)
   local mark, inst, depth
@@ -1986,6 +1989,41 @@ shared.cb.plant = function(pos, normal, it, who)
   charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and khy.time() + t or math.huge, mark = mark, inst = inst, m = m, it = it, who = who, pin = pin,
     depth = depth or 0.1 }
   print(string.format("C4: stuck on %s", pin and "a wall piece (rides it)" or "something that isn't a breakable"))
+  -- Interact in front of it takes it back off (Kees 9 Dec 22:30: "you still have a chance to replace it"): a spot of the
+  -- thrower's team (player 1: the engine button + outline + callout, player 2: E / X here), gone once it is armed
+  local c = charges[#charges]
+  if armNow then
+    -- set off while it flew (one button: thrown, then pressed again at once): it counts down as it sticks
+    c.armed = khy.time() + (it.arm_s or 0.7)
+    if shared.cb.c4ArmBeep then audio.play(shared.cb.c4ArmBeep, { pos = pos, volume = 0.7, range = 20 }) end
+    return
+  end
+  local owner = shared.cb.people and shared.cb.people[who]
+  if owner then
+    c.spot = addSpot { team = owner.team, pos = pos + normal * 0.1, label = "Take C4", reach = 2.0,
+      shape = function() return c.pos + c.normal * 0.05, Vec(0.16, 0.12, 0.16), 0, it.label or "C4", "Take back" end,
+      use = function(person) shared.cb.takeC4(c, person) end }
+  end
+end
+local function chargeGone(c) if c.spot then removeSpot(c.spot); c.spot = nil end end
+-- takes a stuck, not yet armed C4 back into the hand (one more C4 in the bag; the detonator, if out, goes back to C4)
+shared.cb.takeC4 = function(c, person)
+  if c.armed or (shared.cb.carriedBy and shared.cb.carriedBy(person.id)) then return false end
+  for i, x in ipairs(charges) do
+    if x == c then
+      table.remove(charges, i)
+      chargeGone(c)
+      if c.light then light.remove(c.light) end
+      if c.pin then breakable.unpin(c.pin) end
+      if c.mark then physics.remove(c.mark) end
+      if c.inst then models.remove(c.inst) end
+      if CLICK then audio.play(CLICK, { pos = c.pos, volume = 0.6, range = 15 }) end
+      shared.cb.equip(person, "c4", 1)
+      print(string.format("C4: %s takes one back off at %.1f %.1f %.1f", person.id, c.pos.x, c.pos.y, c.pos.z))
+      return true
+    end
+  end
+  return false
 end
 
 -- A pinned C4 goes where its piece goes: falls with a brick, flies with a blown-out chunk.
@@ -2033,6 +2071,7 @@ timer.Create("cb.items.c4hold", 0.5, 0, function()
       end
       if not wall then
         table.remove(charges, i)
+        chargeGone(c)
         if c.light then light.remove(c.light) end
         if c.mark then physics.remove(c.mark) end
         if c.inst then models.remove(c.inst) end
@@ -2049,7 +2088,7 @@ hook.Add("Think", "cb.items.c4ghost", function()
   shared.cb.each(function(person)
     local h, b = held[person.id], bag[person.id]
     local show = false
-    if h and h.key == "c4" and not (b and b.stowed) and not shared.cb.carriedBy(person.id) then
+    if h and h.key == "c4" and not h.detonator and not (b and b.stowed) and not shared.cb.carriedBy(person.id) then
       local it = items.c4
       local m = model(it.model)
       local chest = person.pos() + Vec(0, 1.2, 0)
@@ -2075,6 +2114,7 @@ end)
 
 local function detonate(i)
   local c = table.remove(charges, i)
+  chargeGone(c)
   if c.light then light.remove(c.light) end
   if c.pin then breakable.unpin(c.pin) end
   if c.mark then physics.remove(c.mark) end
@@ -2093,14 +2133,20 @@ end
 -- destruction demo (armCharges, Tools.cpp), a rising arming beep, then they
 -- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
 local ARM_BEEP, BEEP = audio and audio.beep and audio.beep(1500, 0.3), audio and audio.beep and audio.beep(2600, 0.05)
+shared.cb.c4ArmBeep = ARM_BEEP -- (a thrown C4 set off in the air arms as it sticks: cb.items.c4fly above)
 shared.cb.detonate = function(who)
   local n, now = 0, khy.time()
   for _, c in ipairs(charges) do
     if c.who == who and not c.armed then
       n = n + 1
       c.armed = now + (c.it.arm_s or 0.7)
+      chargeGone(c) -- counting down: no taking it back
       if ARM_BEEP then audio.play(ARM_BEEP, { pos = c.pos, volume = 0.7, range = 20 }) end
     end
+  end
+  -- still in the air (thrown a moment ago): it goes off as soon as it sticks
+  for _, f in ipairs(flying) do
+    if f.who == who and not f.rocket and not f.impact then f.armOnStick = true; n = n + 1 end
   end
   print(string.format("C4: %s sets off %d (they go in %.1f s)", who, n, items.c4.arm_s or 0.7))
   -- the thumb on the detonator (the demo's Place on arming)
@@ -2158,7 +2204,7 @@ hook.Add("Think", "cb.items.c4blink", function()
     end
   end
 end)
-input.define("cb_detonate", "Set off your C4", "Q") -- pad: tap LT with C4 in hand (the right stick click is the camera, Kees 2026-12-09) -- (D-pad orders the buddies since Kees 2026-12-09: right stick click) -- (pad: RB / LB pick items since Kees 2026-12-09)
+input.define("cb_detonate", "Set off your C4 (phone button)", nil) -- pad: tap LT with C4 in hand (the right stick click is the camera, Kees 2026-12-09) -- (D-pad orders the buddies since Kees 2026-12-09: right stick click) -- (pad: RB / LB pick items since Kees 2026-12-09)
 -- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
 -- The sledgehammer's charge (K.HAMMER_*): held seconds -> the blow's force
 hammerCharge = {} -- person id -> {start} while use is held with the hammer
@@ -2256,7 +2302,11 @@ shared.cb.useHeld = function(pid)
   if spent ~= false and it.slot == "weapon" and shared.cb.attack then shared.cb.attack(person.id) end
   if h.left and spent ~= false then
     h.left = h.left - 1
-    if h.left <= 0 and not it.rounds then unequip(person) end -- (a gun stays, empty: 0/12)
+    if h.key == "c4" then
+      -- stuck on or thrown: the detonator comes into the hand at once, even with the last one gone (Kees 9 Dec 22:30)
+      h.detonator = true
+      showHand(person)
+    elseif h.left <= 0 and not it.rounds then unequip(person) end -- (a gun stays, empty: 0/12)
   end
   return spent ~= false
 end
@@ -2324,9 +2374,40 @@ hook.Add("Think", "cb.items.use", function()
       fireLock[person.id] = nil
     end
     if fireLock[person.id] then pull = false end
+    -- the detonator in the hand (after a C4 went out): a tap of use sets them off; held past a tap with more C4 in the
+    -- bag, the next one comes out and its throw charges as usual (Kees 9 Dec 22:30: one button for C4)
+    if h and h.key == "c4" and h.detonator and not stowed then
+      local mine = (shared.cb.c4InAir and shared.cb.c4InAir(person.id) or 0) > 0
+      if not mine then for _, c in ipairs(charges) do if c.who == person.id and not c.armed then mine = true; break end end end
+      local at = c4Press[person.id]
+      if person.pressed("fire") and not fireLock[person.id] then c4Press[person.id] = khy.time(); at = c4Press[person.id] end
+      local tap = tune.number("c4.tapSeconds", 0.25, 0.1, 0.6, "C4: tap sets off",
+        "With the detonator in hand a press of use shorter than this sets your C4 off; held longer takes the next C4 out")
+      if at and not person.held("fire") then
+        c4Press[person.id] = nil
+        if mine then shared.cb.detonate(person.id) end
+        h.detonator = nil
+        if (h.left or 0) <= 0 then unequip(person) else showHand(person) end
+        h = held[person.id]
+      elseif at and khy.time() - at > tap and (h.left or 0) > 0 then
+        -- the next C4 out: the throw's charge counts from the press
+        c4Press[person.id] = nil
+        h.detonator = nil
+        showHand(person)
+        throwHold[person.id] = { start = at }
+      elseif not at and not mine and khy.time() >= h.next + 0.5 then
+        -- nothing of yours out any more (blown, or picked back up): the C4 back in the hand, or the hand empty
+        h.detonator = nil
+        if (h.left or 0) <= 0 then unequip(person) else showHand(person) end
+        h = held[person.id]
+      end
+      pull = false
+    else
+      c4Press[person.id] = nil
+    end
     -- thrown by hand (grenade, C4 out of reach of a wall): use held charges the throw and shows its arc, let go throws
     -- (Kees 9 Dec: "any throwable ... should have the charging arc ... so that they can measure their throws")
-    if h and not stowed and THROWN[h.key] and not shared.cb.carriedBy(person.id) then
+    if h and not stowed and THROWN[h.key] and not h.detonator and not shared.cb.carriedBy(person.id) then
       local tc = throwHold[person.id]
       if pull and not tc and khy.time() >= h.next and not (h.key == "c4" and c4WallInReach(person, items[h.key])) then
         throwHold[person.id] = { start = khy.time() }
@@ -2415,22 +2496,7 @@ hook.Add("Think", "cb.items.use", function()
         gunPosed[person.id] = nil
       end
     end
-    if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
-    -- (Kees 9 Dec 22:01: the right stick click is the camera now) with C4 in your hand a quick tap of aim (LT, right
-    -- mouse) sets your charges off; holding it still aims the next throw. Tune c4.tapSeconds.
-    if h and h.key == "c4" and not stowed then
-      if person.pressed("aim") then c4Tap[person.id] = khy.time() end
-      local at = c4Tap[person.id]
-      if at and not person.held("aim") then
-        c4Tap[person.id] = nil
-        if khy.time() - at <= tune.number("c4.tapSeconds", 0.25, 0.1, 0.6, "C4 tap to detonate",
-            "Aim (LT) let go within this many seconds with C4 in hand sets off your charges; longer is aiming") then
-          shared.cb.detonate(person.id)
-        end
-      end
-    else
-      c4Tap[person.id] = nil
-    end
+    if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end -- (the phone's own button)
   end)
 end)
 

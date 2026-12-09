@@ -2,7 +2,7 @@
 -- it, should have like the three types of cameras ... first person, very close third person, and a very far away third
 -- person"; aiming down sights comes closer; the right stick always turns the camera). The engine's player.viewCycle
 -- does the stepping on V / right stick click; aiming still pulls a third person camera in (a close one less).
--- C4's detonate left the right stick for this: tap LT with C4 in hand (items.lua).
+-- C4 left the right stick for this: its detonator is the same use button (R2) once a C4 is out (items.lua).
 
 if not (player and player.viewCycle) then return end
 
