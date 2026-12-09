@@ -433,16 +433,24 @@ ui.class(hud, "top", "four", FOUR)
 -- "ammo"), player 1
 local noteToken = 0
 local NOTE_ICON = { ammo = '<span class="ammoico"><span class="bl bl1"></span><span class="bl bl2"></span><span class="slash"></span></span>' }
+-- (ui.* only works from the script that opened the document, and items.lua calls this: the call just queues the
+-- note and this script's own Tick shows it. Found filming the empty pistol: "ui.rml: 5 is not a document this script opened".)
+local pendingNote = nil
 shared.cb.centerNote = function(text, icon, seconds)
   noteToken = noteToken + 1
-  local mine = noteToken
-  ui.rml(hud, "cnoteico", NOTE_ICON[icon] or "")
-  ui.text(hud, "cnotetext", text or "")
+  pendingNote = { text = text, icon = icon, seconds = seconds, token = noteToken }
+end
+hook.Add("Tick", "cb.hud.centerNote", function()
+  local n = pendingNote
+  if not n then return end
+  pendingNote = nil
+  ui.rml(hud, "cnoteico", NOTE_ICON[n.icon] or "")
+  ui.text(hud, "cnotetext", n.text or "")
   ui.property(hud, "cnote", "display", "block")
   if timer and timer.Simple then
-    timer.Simple(seconds or 1.2, function() if noteToken == mine then ui.property(hud, "cnote", "display", "none") end end)
+    timer.Simple(n.seconds or 1.2, function() if noteToken == n.token then ui.property(hud, "cnote", "display", "none") end end)
   end
-end
+end)
 local refit = function() end -- builds the HUD again at a new HUD size (set at the end of this file)
 
 -- The engine's crosshair: its look (cross or dot, pixels wide, thickness) is the player's, in
