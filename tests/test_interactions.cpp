@@ -442,6 +442,18 @@ TEST(ObjectPose, SuggestedPartsFindWheelsAndHinges) {
     EXPECT_NEAR(steer[0].axis.y, 1.0f, 1e-5f); // handlebars steer about up, not tip like a lever
 }
 
+TEST(ObjectPose, AWheelbarrowsLongHandlesStayFixedADoorHandleTurns) {
+    ModelData barrow; // G157 proof 2026-12-09: Suggest parts marked a barrow's 1.6 m shafts as turning levers
+    barrow.meshes.push_back(boxMesh("wheel", { -0.05f, 0.0f, 0.42f }, { 0.05f, 0.4f, 0.82f }));
+    barrow.meshes.push_back(boxMesh("handle_l", { -0.32f, 0.52f, -1.0f }, { -0.27f, 0.57f, 0.62f }));
+    barrow.meshes.push_back(boxMesh("Door_Handle", { 0.4f, 1.0f, 0.0f }, { 0.52f, 1.03f, 0.03f }));
+    const std::vector<interact::Part> parts = interact::suggestParts(barrow);
+    ASSERT_EQ(parts.size(), 3u);
+    EXPECT_EQ(parts[0].kind, interact::PartKind::Physical);
+    EXPECT_EQ(parts[1].kind, interact::PartKind::Fixed);
+    EXPECT_EQ(parts[2].kind, interact::PartKind::Animated);
+}
+
 TEST(ObjectPose, AKeyTurnsAPartAboutItsPivotAndTheWholeAboutItsOwn) {
     ModelData thing;
     thing.meshes.push_back(boxMesh("Body", { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }));

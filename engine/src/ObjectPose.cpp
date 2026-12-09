@@ -61,6 +61,9 @@ std::vector<std::string> partNames(const ModelData& model) {
     return out;
 }
 
+// Longest side of a handle Suggest parts still marks as turning (metres); a longer one is a carrying shaft.
+constexpr float kTurningHandleLength = 0.5f;
+
 std::vector<Part> suggestParts(const ModelData& model) {
     std::vector<Part> out;
     for (const std::string& name : partNames(model)) {
@@ -92,7 +95,10 @@ std::vector<Part> suggestParts(const ModelData& model) {
             // Steers about the up axis through its middle.
             p.pivot = mid;
             p.axis = glm::vec3(0, 1, 0);
-        } else if (box && has(n, { "lever", "pedal", "kickstand", "stand", "handle", "switch" })) {
+        } else if (box && (has(n, { "lever", "pedal", "kickstand", "stand", "switch" }) ||
+                           // A handle turns when it is small (a door's, a crank's); a long one is a shaft held to carry
+                           // the thing (a wheelbarrow's, a cart's: G157 proof 2026-12-09) and stays fixed.
+                           (has(n, { "handle" }) && std::max({ size.x, size.y, size.z }) < kTurningHandleLength))) {
             p.kind = PartKind::Animated;
             // Turns about its top (where it is fixed to the rest), across its longer side.
             p.pivot = glm::vec3(mid.x, hi.y, mid.z);

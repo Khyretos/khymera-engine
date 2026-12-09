@@ -427,7 +427,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (75)
+### editor (76)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -468,6 +468,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
 | [Every right-click menu has room around its rows, so no letter touches the edge](editor/right-click-menus-have-room.md) | fix | rule | Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows. |
 | [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KHY_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
+| [Suggest parts marked a wheelbarrow's long handles as turning levers](editor/suggest-parts-long-handles-stay-fixed.md) | fix | G157 | On a wheelbarrow, the Animations screen's Suggest parts made handle_l and handle_r Animated (turning about their top like a lever), next to the wheel: the very example the screen was made for came out wrong. |
 | [Systems list themselves so the editor can show every demo](editor/systems-list-themselves.md) | fix | 158 | Every demo opened in the editor (F2), but the scene tree showed only models and lights. Effects, sounds, scripts, events, cloth, water and melting blocks were invisible, and the demo's own panel covered the scene view. |
 | [The asset grid is aligned, the list shows pictures, a search finds the game's models first](editor/the-asset-grid-is-aligned-and-the-list-shows-pictures.md) | fix | rule | Kees, 4 Dec: the Assets pictures were not an aligned grid; the list had no thumbnails; the search should first find the models already in the game; none of the imported Synty textures showed. |
 | [The assistant sends small pictures and saves as it goes; Quit returns to the editor](editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md) | fix | rule | Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything. |

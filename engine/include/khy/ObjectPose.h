@@ -23,7 +23,8 @@ std::vector<std::string> partNames(const ModelData& model);
 
 // What the mesh names suggest, one Part per mesh: a wheel, tyre or tire turns by itself about its thinnest axis
 // through its middle (physical); a door, gate, lid, hatch, lever, pedal or kickstand swings (animated) about the edge
-// a hinge usually is on; the rest stays fixed. Offered on a button, never applied by itself.
+// a hinge usually is on, and so does a small handle (under 0.5 m: a door's, a crank's; a wheelbarrow's long handles stay
+// fixed); the rest stays fixed. Offered on a button, never applied by itself.
 std::vector<Part> suggestParts(const ModelData& model);
 
 // The whole thing's move for `key`: turned (pitch, yaw, roll) about `pivot`, then moved; model space. A body on the
