@@ -30,19 +30,26 @@ local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   #allies { position: absolute; left: %ddp; bottom: %ddp; width: 290dp; height: 150dp; }
-  .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 108dp; border-radius: 8dp; background-color: #0e1220b0; }
+  /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
+     dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
+     health a slanted bar beside it, the order in outlined letters under it; hit, the frame flashes red and shakes */
+  .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 108dp; }
   #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; }
-  .card.hit { background-color: #c8282ad0; }
-  .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden; }
+  .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden;
+          border: 3dp #ffffff; transform: skewX(-6deg); }
+  .card.hit .face { border-color: #ff3a30; }
   .pic { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
   .pic img { width: %ddp; height: %ddp; }
-  .num { position: absolute; left: 1dp; top: 63dp; width: 16dp; height: 16dp; border-radius: 8dp; background-color: #1c1424;
-         color: #ffcc44; font-size: 12dp; font-weight: bold; text-align: center; }
-  .bar { position: absolute; right: 5dp; top: 4dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #00000099; }
-  .fill { position: absolute; left: 0; bottom: 0; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #3ad15a; }
-  .ord { position: absolute; left: 2dp; bottom: 4dp; width: 60dp; font-size: 11dp; color: #d8dce8; text-align: center; }
-  .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 8dp;
-         background-color: #f4f4f0; color: #1c1424; font-size: 12dp; }
+  .num { position: absolute; left: -2dp; top: 52dp; width: 22dp; height: 28dp; color: #ffffff; font-size: 24dp; font-weight: bold;
+         text-align: center; font-effect: outline(3dp #1c1424); }
+  .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
+         border: 2dp #ffffff; transform: skewY(-6deg); }
+  .fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
+  .ord { position: absolute; left: -8dp; bottom: 0; width: 80dp; font-family: Black Ops One; font-size: 13dp; color: #ffffff;
+         text-align: center; font-effect: outline(2dp #1c1424); text-transform: uppercase; }
+  /* what a buddy says: a speech bubble with its tail on the portrait */
+  .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
+         background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
   /* the orders: a big D-pad over the picked buddy's card, an order on each side (Kees 9 Dec 21:55: "the d-pad above the
      portrait of the ally ... with the four words around it"), no text box */
   #dpad { display: none; position: absolute; bottom: 112dp; width: 240dp; height: %ddp; }
@@ -154,6 +161,8 @@ hook.Add("Think", "cb.ally_hud", function()
       class(id, "hit", hit and math.floor(since * 16) % 2 == 0)
       set(id, "margin-left", hit and string.format("%ddp", math.floor(math.sin(since * 60) * 5 * (1 - since / SHAKE_S))) or "0dp")
       set("face" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
+      -- alive: the portrait breathes a little, each card out of step with the next
+      set("face" .. i, "transform", string.format("skewX(-6deg) scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + i * 1.3)))
       local face = portraitOf(a) or pic
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))

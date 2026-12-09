@@ -260,13 +260,16 @@ local function hudRmlRaw() return [[
   #yellowfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("yellow") or "#e6cc33") .. [[; }
   #feed { position: absolute; left: 50%; margin-left: -300dp; bottom: 188dp; width: 600dp; }
   .row { display: none; text-align: center; margin-top: 5dp; }
-  .pill { display: inline-block; padding: 2dp 10dp 4dp 10dp; background-color: #1c1424d0; border-radius: 8dp;
-          font-size: 16dp; font-weight: bold; color: #ffffff; }
+  /* no box (Kees 9 Dec 21:59 "nothing should be like a simple text box"): outlined letters behind a slanted accent stripe;
+     a new line pops in big and settles (drawFeed scales it) */
+  .pill { display: inline-block; padding: 2dp 6dp 4dp 14dp; font-family: Black Ops One; font-size: 17dp; color: #ffffff;
+          font-effect: outline(2dp #1c1424); border-left: 5dp #ffcf3a; transform: skewX(-8deg); }
 ]]) .. [[
-  #win { display: none; position: absolute; top: 30%; left: 50%; margin-left: -260dp; width: 520dp; padding: 26dp;
-         background-color: #141a24ee; border-radius: 16dp; text-align: center; }
-  #wintitle { font-size: 40dp; font-weight: bold; }
-  #winline { font-size: 20dp; color: #c9cbd2; margin: 10dp 0 20dp 0; }
+  /* the result: no panel, big outlined title that pops, a growing rule under it, then the line */
+  #win { display: none; position: absolute; top: 30%; left: 50%; margin-left: -300dp; width: 600dp; padding: 26dp; text-align: center; }
+  #wintitle { font-family: Black Ops One; font-size: 56dp; color: #ffcf3a; font-effect: outline(4dp #1c1424); }
+  #winrule { height: 5dp; width: 0%; margin: 6dp auto 0 auto; background-color: #ffcf3a; border-radius: 3dp; }
+  #winline { font-size: 22dp; font-weight: bold; color: #ffffff; font-effect: outline(2dp #1c1424); margin: 10dp 0 20dp 0; }
   #again { display: inline-block; padding: 10dp 26dp; background-color: #ffcc44; color: #1a1a1a; border-radius: 10dp; font-size: 22dp; }
   #again:hover { background-color: #ffe08a; }
   #setupbtn { display: inline-block; margin-left: 12dp; padding: 10dp 26dp; background-color: #3a4560; color: #f2f4f8; border-radius: 10dp; font-size: 22dp; }
@@ -413,7 +416,7 @@ local function hudRmlRaw() return [[
   </div>
   ]] .. sdp(meRml(1) .. meRml(2) .. barRml(1) .. barRml(2)) .. [[
   <div id="cnote"><span id="cnoteico"></span><span id="cnotetext"></span></div>
-  <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
+  <div id="win"><div id="wintitle"></div><div id="winrule"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
 </rml>]] end
 -- The column's numbers (tune values above) go where %COL...% stands.
@@ -516,6 +519,11 @@ local function drawFeed(now)
       local age = (proof and proof.feedHold) and 0 or now - e.at
       local a = age < HF.FEED_LIFE and 1 or math.max(0, 1 - (age - HF.FEED_LIFE) / HF.FEED_FADE)
       prop("feedrow" .. i, "opacity", string.format("%.2f", a))
+      -- the stripe in the line's colour; a fresh line pops (1.35 -> 1 in a quarter second, a small overshoot)
+      prop("feed" .. i, "border-left-color", i == 1 and "#ff6a4a" or "#ffcf3a")
+      local t = math.min(1, age / 0.25)
+      local pop = 1 + 0.35 * (1 - t) * (1 - t) - 0.06 * math.sin(t * math.pi)
+      prop("feed" .. i, "transform", string.format("skewX(-8deg) scale(%.3f)", pop))
     end
   end
 end
@@ -1079,7 +1087,20 @@ local function showWin()
   ui.text(hud, "wintitle", over[1])
   ui.text(hud, "winline", over[2])
   ui.property(hud, "win", "display", "block")
+  over.at = over.at or khy.time()
 end
+-- the result pops: the title lands big (1.6 -> 1 with an overshoot), the rule grows under it, the line fades in
+hook.Add("Think", "cb.hud.winpop", function()
+  if not (over and over.at) then return end
+  local t = khy.time() - over.at
+  if t > 1.2 then return end
+  local k = math.min(1, t / 0.35)
+  local c, s3 = 1.70158, 2.70158 -- ease out back
+  local e = 1 + s3 * (k - 1) ^ 3 + c * (k - 1) ^ 2
+  ui.property(hud, "wintitle", "transform", string.format("scale(%.3f)", 1.6 - 0.6 * e))
+  ui.property(hud, "winrule", "width", string.format("%d%%", math.floor(70 * math.min(1, math.max(0, (t - 0.2) / 0.4)))))
+  ui.property(hud, "winline", "opacity", string.format("%.2f", math.min(1, math.max(0, (t - 0.4) / 0.4))))
+end)
 hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
   over = { title(winner) .. " wins!",
     string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])) }

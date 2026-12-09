@@ -23,10 +23,11 @@ local doc = ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
   #bar { display: none; position: absolute; bottom: 118dp; left: 50%; margin-left: -380dp; width: 760dp;
-         text-align: center; padding: 8dp 12dp; border-radius: 10dp; background-color: #0e1220c8;
-         color: #f2f4f8; font-size: 17dp; }
-  #name { color: #ffcc44; font-weight: bold; }
-  #more { color: #aeb6c8; font-size: 14dp; }
+         text-align: center; padding: 8dp 12dp; color: #ffffff; font-size: 17dp; font-weight: bold;
+         font-effect: outline(2dp #1c1424); }
+  /* no box (Kees 9 Dec 21:59): outlined letters, the item's name in the game's headline font */
+  #name { color: #ffcc44; font-family: Black Ops One; font-size: 20dp; font-weight: normal; font-effect: outline(3dp #1c1424); }
+  #more { color: #dfe4f0; font-size: 14dp; }
   /* Phone: the stick and the buttons fill the bottom, so the bar goes up right under the base scores (they sit at the
      top since the FPS box went to the corner, Kees 2026-12-08: the middle free), as wide as the screen allows, wraps. */
   body.touch #bar { bottom: auto; top: 15%; left: 4%; margin-left: 0; width: 92%; box-sizing: border-box; font-size: 14dp; padding: 5dp 10dp; }
