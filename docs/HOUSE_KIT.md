@@ -92,6 +92,25 @@ the stairs, and each upper storey from the stairs' top round every room and back
 Fixtures stand against their wall's face (half the wall's thickness in) and never in front of a door: a walker's width
 in front of every doorway stays clear (test `DoorsStayClear`).
 
+## A place for a car: parking spot or garage (G483)
+
+`Params::garage` (`house.plan{garage = ...}`, the panel's Car row; Kees 2026-12-08: "a villa with a driveway, a parking
+spot or a small garage; garages on the end houses of a row"):
+
+- **villa**: the drive ends beside the house in a parking spot (3.2 x 5.6 m paving) or a small garage (3.4 x 6.8 m between
+  its walls' centre lines, against the house; brick on a block leaf, a flat concrete roof). The garage door (2.6 m for
+  the 1.9 m car) faces the street; a door at the back opens to the garden.
+- **row**: each end house gets one beside it (a single home: its left side). The end garden runs on behind it, its fence
+  moved out to the garage's (or spot's) far side; the side path to the brandgang moves out past it. A spot's back is a
+  fence to the garden.
+- **semi**: keeps its drive and shed.
+
+The livable check stands the car (`Params::carLength` x `carWidth`, 4.6 x 1.9 m) where `Bay::car` says, nose to the street,
+as a solid the walker must get to the side of. Each bay's report line says whether the car fits: 0.5 m beside it for its
+doors, the garage door at least the car's width plus 0.2 m each side, and in a garage 0.6 m behind it to walk to the
+garden door. A car that does not fit counts as a target not reached (test `ACarTooBigForTheGarageFailsTheCheck`). Walk
+demo: `KHY_OPTION_HOUSEGARAGE=parking|garage` draws the car; editor pictures `KHY_EDITOR_HOUSE=villa:0:loft:garage`.
+
 ## Not done yet
 
 - Roof windows and dormers in an attic, a knee wall (a short upright wall under the slopes) variant, a ground-floor extension.

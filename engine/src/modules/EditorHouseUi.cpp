@@ -60,7 +60,8 @@ uint32_t roomColour(const std::string& kind) {
 uint32_t areaColour(const std::string& kind) {
     if (kind == "garden" || kind == "front_garden") return ui::colour(ui::Colour::Good, 0.16f);
     if (kind == "pool") return ui::colour(ui::Colour::Cyan, 0.55f);
-    if (kind == "street" || kind == "drive" || kind == "path" || kind == "brandgang" || kind == "terrace") return ui::colour(ui::Colour::Muted, 0.22f);
+    if (kind == "street" || kind == "drive" || kind == "path" || kind == "brandgang" || kind == "terrace" || kind == "parking" || kind == "garage")
+        return ui::colour(ui::Colour::Muted, 0.22f);
     return ui::colour(ui::Colour::Slate, 0.35f);
 }
 
@@ -106,9 +107,12 @@ void drawPlan(const HouseViewState& v) {
         for (const housekit::Rect& u : h.unitRects) R(u, ui::colour(ui::Colour::Mist), false);
     for (const housekit::Fixture& f : h.fixtures)
         if (f.storey == v.storey) R(f.box, ui::colour(ui::Colour::Lilac, 0.85f), true);
+    // The car in each place for one (G483): filled when it fits, outlined red when it does not.
+    if (v.storey == 0)
+        for (const housekit::Bay& b : h.bays) R(b.car, b.fits ? ui::colour(ui::Colour::Info, 0.7f) : ui::colour(ui::Colour::Bad), b.fits);
     // Walls: each as a thick line, broken where it has a doorway (doors cyan across the gap, windows pale blue).
     for (const housekit::Wall& w : h.walls) {
-        const bool plotWall = w.kind == housekit::Wall::Kind::Fence || w.kind == housekit::Wall::Kind::Shed;
+        const bool plotWall = w.kind == housekit::Wall::Kind::Fence || w.kind == housekit::Wall::Kind::Shed || w.kind == housekit::Wall::Kind::Garage;
         if (plotWall ? v.storey != 0 : w.storey != v.storey) continue;
         const float L = w.length();
         if (L < 1e-4f) continue;
@@ -218,13 +222,18 @@ void EditorModule::housePanel() {
         return;
     }
     const float fs = gui::fontSize();
-    // Pictures and tests: KHY_EDITOR_HOUSE=row|semi|villa[:storey[:loft|attic|flat]] opens on that type (and roof).
+    // Pictures and tests: KHY_EDITOR_HOUSE=row|semi|villa[:storey[:loft|attic|flat[:none|parking|garage]]] opens on that type
+    // (and roof, and place for a car).
     static const char* pick = dev::env("KHY_EDITOR_HOUSE");
     if (pick && *pick) {
         const std::string s(pick);
         housekit::typeFromName(s.substr(0, s.find(':')), &v.params.type);
         if (s.find(':') != std::string::npos) v.storey = std::atoi(s.c_str() + s.find(':') + 1);
-        if (const size_t r = s.find(':', s.find(':') + 1); s.find(':') != std::string::npos && r != std::string::npos) housekit::roofFromName(s.substr(r + 1), &v.params.roof);
+        if (const size_t r = s.find(':', s.find(':') + 1); s.find(':') != std::string::npos && r != std::string::npos) {
+            const size_t g = s.find(':', r + 1);
+            housekit::roofFromName(s.substr(r + 1, g == std::string::npos ? std::string::npos : g - r - 1), &v.params.roof);
+            if (g != std::string::npos) housekit::garageFromName(s.substr(g + 1), &v.params.garage);
+        }
         std::snprintf(v.name, sizeof v.name, "town1_%s", housekit::typeName(v.params.type));
         v.built = false;
         pick = nullptr;
@@ -333,6 +342,25 @@ void EditorModule::housePanel() {
         if (p.roof == housekit::Roof::Attic)
             changed |= numberRow("##houseHeadroom", "Headroom (m)", "Where the attic's sloped ceiling is at least this high a person stands upright: the livable check walks only there "
                                                                "(the plan hatches the strips along the eaves that are lower).", &p.headroom, 0.01f, 1.5f, 2.6f, "%.2f");
+    }
+    // A place for a car (G483): a villa's at the end of its drive, a row's beside each end house.
+    if (p.type != housekit::Type::Semi) {
+        static const char* const garages[] = { "None", "Parking spot", "Garage" };
+        int garage = static_cast<int>(p.garage);
+        gui::setNextItemWidth(fs * 15.0f);
+        if (gui::combo("##houseGarage", &garage, garages, 3)) {
+            p.garage = static_cast<housekit::Garage>(garage);
+            changed = true;
+        }
+        gui::sameLine();
+        gui::text("Car");
+        ui::explain("Car", "Villa: the drive ends beside the house in a parking spot or a small garage. Row: each end house gets one beside it, "
+                           "its garden widened behind it. A twee-onder-een-kap keeps its drive and shed. The livable check says whether the car "
+                           "fits (room to open its doors, the garage door, the walk past it to the garden door) and walks to its side.");
+        if (p.garage != housekit::Garage::None) {
+            changed |= numberRow("##houseCarL", "Car length (m)", "The car the spot or garage must hold (4.6: a family estate car).", &p.carLength, 0.05f, 3.0f, 6.0f, "%.2f");
+            changed |= numberRow("##houseCarW", "Car width (m)", "Without its mirrors (1.9 for an estate car).", &p.carWidth, 0.05f, 1.4f, 2.5f, "%.2f");
+        }
     }
     changed |= numberRow("##housePitch", "Roof pitch (deg)", "0: the type's (45 for row and twee-onder-een-kap, 35 for a villa).", &p.roofPitch, 0.5f, 0.0f, 60.0f, "%.1f");
     changed |= numberRow("##houseFront", "Front garden (m)", "0: the type's (row 3.5, twee-onder-een-kap 6, villa 8 m).", &p.frontGarden, 0.1f, 0.0f, 30.0f, "%.1f");

@@ -68,6 +68,19 @@ const char* roofName(Roof roof);
 // The roof called `name` ("loft", "attic", "flat"); false for any other name.
 bool roofFromName(const std::string& name, Roof* roof);
 
+// Where a car stands (G483, Kees 2026-12-08: "a villa with a driveway, a parking spot or a small garage; garages on the end
+// houses of a row"). A villa: at the end of its drive beside the house. A row: beside each end house, its garden widened
+// behind it. A twee-onder-een-kap keeps its drive and shed.
+enum class Garage : uint8_t {
+    None,    // no place for a car (a villa still has its drive)
+    Parking, // a paved spot a car fits on
+    Garage,  // a small brick garage (a car and room to walk round it), a garage door to the drive, a door to the garden
+};
+// The garage's name in files and scripts: "none", "parking", "garage".
+const char* garageName(Garage garage);
+// The garage called `name` ("none", "parking", "garage"); false for any other name.
+bool garageFromName(const std::string& name, Garage* garage);
+
 // What a house is made from: its type, how many homes, sizes (0: from the seed within the type's range) and gardens.
 struct Params {
     Type type = Type::Row;
@@ -84,6 +97,21 @@ struct Params {
     float walkerRadius = 0.3f; // m: half the walker's width for the livable check
     Roof roof = Roof::Loft;    // what is under the roof (row and semi; a villa has Loft or Flat)
     float headroom = 1.9f;     // m: an attic counts as floor where the clear height under the slopes is at least this
+    Garage garage = Garage::None; // a villa's, or a row's end houses' place for a car
+    float carLength = 4.6f;    // m: the car a parking spot or garage must hold (a family estate car)
+    float carWidth = 1.9f;     // m, without its mirrors
+};
+
+// A place for a car (Params::garage): the spot or the garage's floor, where the car stands in it, and whether it fits.
+struct Bay {
+    std::string id;            // "u1.garage", "u3.parking"
+    int unit = 0;
+    bool covered = false;      // a garage (walls and a roof); false: an open parking spot
+    Rect rect;                 // the floor: a spot's paving, a garage's inside (between its walls' faces)
+    Rect car;                  // where the car stands, its nose to the street
+    float doorWidth = 0.0f;    // m: the garage door (0 for a spot)
+    float beside = 0.0f;       // m: the narrower clear width beside the car (to open a door and walk past)
+    bool fits = false;         // the car, its doors' room (0.5 m one side) and, in a garage, its door, all fit
 };
 
 // A doorway or a window in a wall: `at` m along the wall from its start to the opening's middle.
@@ -109,6 +137,7 @@ struct Wall {
         Rail,  // a balustrade round a stairwell (1 m)
         Fence, // a garden fence or hedge
         Shed,  // a shed's wall (timber)
+        Garage, // a garage's wall (brick on blocks)
     };
     Kind kind = Kind::Inner;
     glm::vec2 a{ 0.0f }, b{ 0.0f };
@@ -140,7 +169,7 @@ struct Stair {
 
 // Something on the plot (ground level): gardens, paths, a shed's floor, a pool, a terrace, a drive.
 struct PlotArea {
-    std::string id, kind; // garden, front_garden, path, brandgang, shed, pool, terrace, drive, street
+    std::string id, kind; // garden, front_garden, path, brandgang, shed, pool, terrace, drive, street, parking, garage
     int unit = -1;
     Rect rect;
 };
@@ -158,7 +187,7 @@ struct Fixture {
 
 // One box of the house, one layer of one part: what a game builds.
 struct Piece {
-    std::string id, material, role; // role: wall, party, inner, rail, fence, shed, floor, roof, gable, lintel, frame, pane, door, pool, shed_roof
+    std::string id, material, role; // role: wall, party, inner, rail, fence, shed, floor, roof, gable, lintel, frame, pane, door, pool, shed_roof, garage, garage_roof
     std::string owner;               // the wall's, floor's or roof's id it is cut from
     int unit = -1, storey = 0;
     glm::vec3 pos{ 0.0f };           // the box's middle
@@ -204,6 +233,7 @@ struct House {
     std::vector<Wall> walls;
     std::vector<Stair> stairs;
     std::vector<PlotArea> plotAreas;
+    std::vector<Bay> bays;             // the places for a car (Params::garage)
     std::vector<Fixture> fixtures;
     std::vector<Piece> pieces;
     std::map<std::string, Material> materials;

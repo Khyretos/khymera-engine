@@ -686,3 +686,154 @@ TEST(HouseKit, LoftAndFlatRoofsHaveNoAttic) {
     EXPECT_TRUE(roofFromName("loft", &r));
     EXPECT_FALSE(roofFromName("dome", &r));
 }
+
+// G483 (Kees 2026-12-08: "a villa with a driveway, a parking spot or a small garage; garages on the end houses of a
+// row"): the car fits (its doors' room, the garage door, the walk past it), the walker reaches its side, and every room
+// and garden is still reached, over many seeds and the size range.
+TEST(HouseKit, GaragesAndParkingSpotsHoldTheCarAndStayLivable) {
+    for (const Garage g : { Garage::Garage, Garage::Parking })
+        for (uint32_t seed = 1; seed <= 12; ++seed) {
+            Params p;
+            p.type = Type::Villa;
+            p.seed = seed;
+            p.garage = g;
+            const House v = generate(p);
+            ASSERT_EQ(v.bays.size(), 1u) << why(v);
+            const Bay& b = v.bays[0];
+            EXPECT_TRUE(b.fits) << why(v);
+            EXPECT_EQ(b.covered, g == Garage::Garage);
+            EXPECT_TRUE(v.report.ok()) << why(v);
+            // beside the house on the drive's side, the drive running up to it from the street
+            EXPECT_GT(b.rect.min.x, v.footprint.max.x);
+            const PlotArea* drive = area(v, "drive");
+            ASSERT_NE(drive, nullptr);
+            EXPECT_NEAR(drive->rect.max.y, g == Garage::Garage ? b.rect.min.y - 0.1f : b.rect.min.y, 0.11f);
+            EXPECT_GE(b.car.min.x, b.rect.min.x + 0.5f);
+            EXPECT_LE(b.car.max.y, b.rect.max.y);
+            for (const Fixture& f : v.fixtures) EXPECT_FALSE(f.storey == 0 && overlap(f.box, b.car)) << f.id;
+
+            p.type = Type::Row;
+            p.units = 1 + static_cast<int>(seed % 5);
+            const House r = generate(p);
+            ASSERT_EQ(r.bays.size(), p.units > 1 ? 2u : 1u) << why(r);
+            EXPECT_TRUE(r.report.ok()) << why(r);
+            for (const Bay& rb : r.bays) {
+                EXPECT_TRUE(rb.fits) << why(r);
+                const Rect& ur = r.unitRects[static_cast<size_t>(rb.unit)];
+                // an end house's, against its side
+                EXPECT_TRUE(std::abs(ur.min.x - r.footprint.min.x) < 1e-3f || std::abs(ur.max.x - r.footprint.max.x) < 1e-3f);
+                EXPECT_FALSE(overlap(rb.rect, r.footprint));
+                EXPECT_LT(std::min(std::abs(rb.rect.max.x - r.footprint.min.x), std::abs(rb.rect.min.x - r.footprint.max.x)), 0.6f);
+            }
+            // the end garden runs on behind the garage or spot; the side path moved out past it
+            const PlotArea* path = nullptr;
+            for (const PlotArea& a : r.plotAreas)
+                if (a.id == "path-left") path = &a;
+            ASSERT_NE(path, nullptr);
+            EXPECT_LE(path->rect.max.x, r.bays[0].rect.min.x + 0.2f);
+        }
+    // the semi keeps its drive and shed: no bay
+    Params s;
+    s.type = Type::Semi;
+    s.garage = Garage::Garage;
+    EXPECT_TRUE(generate(s).bays.empty());
+    // a garage's walls, door and roof are built; a spot's only paving
+    Params gp;
+    gp.type = Type::Villa;
+    gp.garage = Garage::Garage;
+    const House gv = generate(gp);
+    int garageWalls = 0, roofs = 0, doors = 0;
+    for (const Wall& w : gv.walls)
+        if (w.kind == Wall::Kind::Garage) {
+            ++garageWalls;
+            for (const Opening& o : w.openings) doors += o.kind == Opening::Kind::OuterDoor ? 1 : 0;
+        }
+    for (const Piece& q : gv.pieces) roofs += q.role == "garage_roof" ? 1 : 0;
+    EXPECT_EQ(garageWalls, 4);
+    EXPECT_EQ(doors, 2); // the garage door and the one to the garden
+    EXPECT_EQ(roofs, 1);
+    EXPECT_GT(gv.bays[0].doorWidth, gp.carWidth + 0.4f);
+    EXPECT_EQ(gv.layers.count("garage"), 1u);
+    bool line = false;
+    for (const std::string& l : gv.report.lines) line = line || l.find("u1.garage: car 4.6 x 1.9 m fits") == 0;
+    EXPECT_TRUE(line) << why(gv);
+}
+
+TEST(HouseKit, ACarTooBigForTheGarageFailsTheCheck) {
+    Params p;
+    p.type = Type::Villa;
+    p.garage = Garage::Garage;
+    p.carWidth = 2.5f; // a van: no room for its doors, nor through the door
+    const House v = generate(p);
+    ASSERT_EQ(v.bays.size(), 1u);
+    EXPECT_FALSE(v.bays[0].fits);
+    EXPECT_FALSE(v.report.ok());
+    bool line = false;
+    for (const std::string& l : v.report.lines) line = line || l.find("does not fit") != std::string::npos;
+    EXPECT_TRUE(line) << why(v);
+    p.carWidth = 1.9f;
+    p.carLength = 6.4f; // longer than the garage less the walk behind it
+    EXPECT_FALSE(generate(p).bays[0].fits);
+    p.garage = Garage::Parking;
+    p.carLength = 5.6f;
+    EXPECT_FALSE(generate(p).bays[0].fits);
+}
+
+TEST(HouseKit, GarageNamesFileAndLua) {
+    Garage g = Garage::Garage;
+    EXPECT_TRUE(garageFromName("parking", &g));
+    EXPECT_EQ(g, Garage::Parking);
+    EXPECT_TRUE(garageFromName("parkeerplaats", &g));
+    EXPECT_TRUE(garageFromName("garage", &g));
+    EXPECT_EQ(g, Garage::Garage);
+    EXPECT_TRUE(garageFromName("none", &g));
+    EXPECT_EQ(g, Garage::None);
+    EXPECT_FALSE(garageFromName("carport", &g));
+    EXPECT_STREQ(garageName(Garage::Parking), "parking");
+    EXPECT_STREQ(garageName(Garage::Garage), "garage");
+    EXPECT_STREQ(garageName(Garage::None), "none");
+    Params p;
+    p.garage = Garage::Garage;
+    p.carLength = 4.2f;
+    p.carWidth = 1.8f;
+    Params back;
+    ASSERT_TRUE(paramsFromJson(paramsToJson(p), &back));
+    EXPECT_EQ(back.garage, Garage::Garage);
+    EXPECT_FLOAT_EQ(back.carLength, 4.2f);
+    EXPECT_FLOAT_EQ(back.carWidth, 1.8f);
+    std::string reason;
+    EXPECT_FALSE(paramsFromJson(R"({"format": "khymera.house", "garage": "carport"})", &back, &reason));
+    EXPECT_NE(reason.find("garage"), std::string::npos);
+
+    khy::ScriptVM vm;
+    bindLua(vm, [] { return std::string(); }, {});
+    ASSERT_TRUE(vm.runString(R"(
+      local v = house.plan { type = "villa", garage = "garage" }
+      local b = v.bays[1]
+      bay = string.format("%s %s %d %s %s %.1f", v.garage, b.id, b.unit, tostring(b.covered), tostring(b.fits), b.car.max.z - b.car.min.z)
+      local r = house.plan { type = "row", units = 3, garage = "parking", carLength = 4.2 }
+      row = string.format("%d %d %d %s", #r.bays, r.bays[1].unit, r.bays[2].unit, tostring(r.report.ok))
+      none = #house.plan { type = "villa" }.bays
+      badGarage = tostring(pcall(house.plan, { type = "villa", garage = "carport" }))
+      badCar = tostring(pcall(house.plan, { type = "villa", garage = "garage", carWidth = -1 }))
+    )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    auto str = [&](const char* name) {
+        vm.pushEnv("console");
+        lua_getfield(vm.state(), -1, name);
+        std::string s = lua_isstring(vm.state(), -1) ? lua_tostring(vm.state(), -1) : "";
+        lua_pop(vm.state(), 2);
+        return s;
+    };
+    EXPECT_EQ(str("bay"), "garage u1.garage 1 true true 4.6");
+    const House r = [] {
+        Params q;
+        q.units = 3;
+        q.garage = Garage::Parking;
+        q.carLength = 4.2f;
+        return generate(q);
+    }();
+    EXPECT_EQ(str("row"), "2 " + std::to_string(r.bays[0].unit + 1) + " " + std::to_string(r.bays[1].unit + 1) + " true");
+    EXPECT_EQ(str("none"), "0");
+    EXPECT_EQ(str("badGarage"), "false");
+    EXPECT_EQ(str("badCar"), "false");
+}

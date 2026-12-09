@@ -58,6 +58,7 @@ const char* wallName(Wall::Kind k) {
     case Wall::Kind::Rail: return "rail";
     case Wall::Kind::Fence: return "fence";
     case Wall::Kind::Shed: return "shed";
+    case Wall::Kind::Garage: return "garage";
     }
     return "inner";
 }
@@ -223,7 +224,12 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         p.headroom = ScriptVM::fieldNumber(L, 1, "headroom", p.headroom);
         const std::string roof = ScriptVM::fieldString(L, 1, "roof", roofName(p.roof));
         if (!roofFromName(roof, &p.roof)) luaError(L, "%s: roof is \"loft\", \"attic\" or \"flat\" (not \"%s\")", what, roof.c_str());
-        const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom };
+        const std::string garage = ScriptVM::fieldString(L, 1, "garage", garageName(p.garage));
+        if (!garageFromName(garage, &p.garage)) luaError(L, "%s: garage is \"none\", \"parking\" or \"garage\" (not \"%s\")", what, garage.c_str());
+        p.carLength = ScriptVM::fieldNumber(L, 1, "carLength", p.carLength);
+        p.carWidth = ScriptVM::fieldNumber(L, 1, "carWidth", p.carWidth);
+        const float nums[] = { p.width, p.depth, p.storeyHeight, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom,
+                               p.carLength, p.carWidth };
         for (float n : nums)
             if (!std::isfinite(n) || n < 0.0f || n > 100.0f) luaError(L, "%s: sizes are numbers from 0 to 100", what);
         if (p.units < 1 || p.units > 12) luaError(L, "%s: units is 1 to 12", what);
@@ -329,6 +335,27 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
         lua_setfield(L, -2, "plotAreas");
+
+        setString(L, "garage", garageName(h.params.garage));
+        lua_createtable(L, static_cast<int>(h.bays.size()), 0);
+        for (size_t i = 0; i < h.bays.size(); ++i) {
+            const Bay& b = h.bays[i];
+            lua_newtable(L);
+            setString(L, "id", b.id);
+            setInt(L, "unit", b.unit + 1);
+            lua_pushboolean(L, b.covered ? 1 : 0);
+            lua_setfield(L, -2, "covered");
+            pushRect(L, b.rect);
+            lua_setfield(L, -2, "rect");
+            pushRect(L, b.car);
+            lua_setfield(L, -2, "car");
+            setNumber(L, "doorWidth", b.doorWidth);
+            setNumber(L, "beside", b.beside);
+            lua_pushboolean(L, b.fits ? 1 : 0);
+            lua_setfield(L, -2, "fits");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "bays");
 
         lua_createtable(L, static_cast<int>(h.fixtures.size()), 0);
         for (size_t i = 0; i < h.fixtures.size(); ++i) {

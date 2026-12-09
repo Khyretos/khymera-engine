@@ -9,6 +9,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -32,6 +33,9 @@ const std::vector<std::pair<std::string, float>> kRail = { { "timber", 0.05f } }
 const std::vector<std::pair<std::string, float>> kFence = { { "timber", 0.04f } };
 const std::vector<std::pair<std::string, float>> kHedge = { { "hedge", 0.6f } };
 const std::vector<std::pair<std::string, float>> kShed = { { "timber", 0.05f } };
+// A garage: brick outside, a block leaf inside, no cavity (not heated).
+const std::vector<std::pair<std::string, float>> kGarage = { { "brick", 0.10f }, { "calcium_silicate", 0.10f } };
+constexpr float kGarageHeight = 2.6f; // m, a garage's walls (a car and a person under its roof)
 const std::vector<std::pair<std::string, float>> kFloor = { { "screed", 0.05f }, { "concrete", 0.20f } };
 const std::vector<std::pair<std::string, float>> kRoof = { { "roof_tile", 0.03f }, { "timber", 0.03f }, { "insulation", 0.10f }, { "timber", 0.03f } };
 // A flat roof, from the top: the bitumen, insulation, the concrete deck (as thick as a floor's build-up: it sits on the walls).
@@ -52,6 +56,7 @@ const std::vector<std::pair<std::string, float>>& layersOf(Wall::Kind kind, Type
     case Wall::Kind::Rail: return kRail;
     case Wall::Kind::Fence: return type == Type::Villa ? kHedge : kFence;
     case Wall::Kind::Shed: return kShed;
+    case Wall::Kind::Garage: return kGarage;
     }
     return kInner;
 }
@@ -64,6 +69,7 @@ const char* wallKindName(Wall::Kind kind) {
     case Wall::Kind::Rail: return "rail";
     case Wall::Kind::Fence: return "fence";
     case Wall::Kind::Shed: return "shed";
+    case Wall::Kind::Garage: return "garage";
     }
     return "inner";
 }
@@ -355,6 +361,23 @@ bool roofFromName(const std::string& name, Roof* roof) {
     return true;
 }
 
+const char* garageName(Garage garage) {
+    switch (garage) {
+    case Garage::None: return "none";
+    case Garage::Parking: return "parking";
+    case Garage::Garage: return "garage";
+    }
+    return "none";
+}
+
+bool garageFromName(const std::string& name, Garage* garage) {
+    if (name == "none" || name.empty()) *garage = Garage::None;
+    else if (name == "parking" || name == "parkeerplaats") *garage = Garage::Parking;
+    else if (name == "garage") *garage = Garage::Garage;
+    else return false;
+    return true;
+}
+
 bool typeFromName(const std::string& name, Type* type) {
     if (name == "row" || name == "rijtjeshuis") *type = Type::Row;
     else if (name == "semi" || name == "twee-onder-een-kap") *type = Type::Semi;
@@ -387,6 +410,9 @@ std::string paramsToJson(const Params& p) {
     j["walkerRadius"] = p.walkerRadius;
     j["roof"] = roofName(p.roof);
     j["headroom"] = p.headroom;
+    j["garage"] = garageName(p.garage);
+    j["carLength"] = p.carLength;
+    j["carWidth"] = p.carWidth;
     return j.dump(2) + "\n";
 }
 
@@ -409,6 +435,10 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
         if (why) *why = "roof should be loft, attic or flat";
         return false;
     }
+    if (!garageFromName(j.value("garage", std::string("none")), &p.garage)) {
+        if (why) *why = "garage should be none, parking or garage";
+        return false;
+    }
     auto num = [&](const char* key, float fallback) {
         const auto it = j.find(key);
         return it != j.end() && it->is_number() ? it->get<float>() : fallback;
@@ -425,7 +455,10 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
     p.brandgang = num("brandgang", p.brandgang);
     p.walkerRadius = num("walkerRadius", p.walkerRadius);
     p.headroom = num("headroom", p.headroom);
-    for (float v : { p.width, p.depth, p.storeyHeight, p.floorThick, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom })
+    p.carLength = num("carLength", p.carLength);
+    p.carWidth = num("carWidth", p.carWidth);
+    for (float v : { p.width, p.depth, p.storeyHeight, p.floorThick, p.roofPitch, p.frontGarden, p.backGarden, p.brandgang, p.walkerRadius, p.headroom,
+                     p.carLength, p.carWidth })
         if (!std::isfinite(v) || v < 0.0f || v > 100.0f) {
             if (why) *why = "sizes should be numbers from 0 to 100";
             return false;
@@ -715,6 +748,45 @@ void shed(House& h, const Rect& r, char doorSide, int unit) {
     h.plotAreas.push_back({ unitTag(unit) + ".shed", "shed", unit, r });
 }
 
+// The room a car's doors need beside it, the walk past its nose to a garage's back door, the garage door's room each side
+// of the car (m). [theory: Dutch practice, a single garage about 3 x 6 m inside, a parking bay 2.5 x 5 m]
+constexpr float kCarDoorRoom = 0.5f, kGarageWalkBehind = 0.6f, kGarageDoorRoom = 0.2f, kGarageInFront = 0.4f;
+constexpr float kGarageWidth = 3.4f, kGarageDepth = 6.8f; // m between its walls' centre lines
+constexpr float kParkingWidth = 3.2f, kParkingDepth = 5.6f;
+
+// A place for a car on `r`: a garage (its walls' centre lines on r; the garage door in the street side, -z, a door to
+// the garden at the back) or a parking spot (r is its paving). The car stands in the middle, its nose to the street.
+void bay(House& h, const Rect& r, bool covered, int unit) {
+    const Params& p = h.params;
+    Bay b;
+    b.unit = unit;
+    b.covered = covered;
+    if (covered) {
+        const float t = total(kGarage);
+        b.id = unitTag(unit) + ".garage";
+        b.rect = inset(r, 0.5f * t);
+        b.doorWidth = std::min(r.size().x - 0.8f, p.carWidth + 2.0f * kGarageDoorRoom + 0.3f);
+        const float W = r.size().x;
+        plotWall(h, Wall::Kind::Garage, { r.min.x, r.min.y }, { r.max.x, r.min.y }, kGarageHeight, unit,
+                 { { Opening::Kind::OuterDoor, 0.5f * W, b.doorWidth, 0.0f, 2.2f } });
+        plotWall(h, Wall::Kind::Garage, { r.min.x, r.max.y }, { r.max.x, r.max.y }, kGarageHeight, unit,
+                 { { Opening::Kind::OuterDoor, 0.5f * W, 0.9f, 0.0f, 2.1f } });
+        plotWall(h, Wall::Kind::Garage, { r.min.x, r.min.y }, { r.min.x, r.max.y }, kGarageHeight, unit);
+        plotWall(h, Wall::Kind::Garage, { r.max.x, r.min.y }, { r.max.x, r.max.y }, kGarageHeight, unit);
+    } else {
+        b.id = unitTag(unit) + ".parking";
+        b.rect = r;
+    }
+    const float cx = 0.5f * (b.rect.min.x + b.rect.max.x), z0 = b.rect.min.y + (covered ? kGarageInFront : 0.1f);
+    b.car = rectOf(cx - 0.5f * p.carWidth, z0, cx + 0.5f * p.carWidth, z0 + p.carLength);
+    b.beside = 0.5f * (b.rect.size().x - p.carWidth);
+    const float behind = b.rect.max.y - b.car.max.y;
+    b.fits = b.beside >= kCarDoorRoom && behind >= (covered ? kGarageWalkBehind : 0.0f) && b.car.min.y >= b.rect.min.y &&
+             (!covered || b.doorWidth >= p.carWidth + 2.0f * kGarageDoorRoom);
+    h.plotAreas.push_back({ b.id, covered ? "garage" : "parking", unit, b.rect });
+    h.bays.push_back(std::move(b));
+}
+
 void plotOf(House& h, const std::vector<Place>& places) {
     const Params& p = h.params;
     const float W = h.width, D = h.depth;
@@ -722,15 +794,40 @@ void plotOf(House& h, const std::vector<Place>& places) {
     const float bg = p.backGarden > 0.0f ? p.backGarden : (p.type == Type::Row ? 10.0f : (p.type == Type::Semi ? 12.0f : 18.0f));
     const Rect& f = h.footprint;
     const float streetD = 4.0f;
+    const float hw = 0.5f * total(kOuter); // half an outer wall: a garage stands against the face
     if (p.type == Type::Row) {
         const float b = std::max(0.0f, p.brandgang);
         const float back = D + bg;
-        h.plot = rectOf(f.min.x - b - 0.5f, -fg - streetD, f.max.x + b + 0.5f, back + b + 0.3f);
+        // The end houses' places for a car (G483): beside each end, the side path moved out past it; the end garden
+        // widened to the garage's (or the spot's) far side behind it. One home: its left side only.
+        const bool cars = p.garage != Garage::None && !places.empty();
+        const bool covered = p.garage == Garage::Garage;
+        const float out = covered ? kGarageWidth + 0.1f : kParkingWidth; // from the house's face to the garden's new edge
+        const float L = cars ? f.min.x - hw - out : f.min.x;
+        const float R = cars && places.size() > 1 ? f.max.x + hw + out : f.max.x;
+        if (cars) {
+            size_t left = 0, right = 0;
+            for (size_t u = 0; u < h.unitRects.size(); ++u) {
+                if (h.unitRects[u].min.x < h.unitRects[left].min.x) left = u;
+                if (h.unitRects[u].max.x > h.unitRects[right].max.x) right = u;
+            }
+            auto place = [&](float x0, float x1, int unit) {
+                const float z0 = D - (covered ? kGarageDepth : kParkingDepth);
+                bay(h, rectOf(x0, z0, x1, D), covered, unit);
+                h.plotAreas.push_back({ unitTag(unit) + ".drive", "drive", unit, rectOf(x0, -fg, x1, z0) });
+                if (!covered) plotWall(h, Wall::Kind::Fence, { x0, D }, { x1, D }, 1.8f, -1); // the spot's back: the garden's fence
+            };
+            const float gin = covered ? hw + 0.1f : hw; // the garage's wall (centre) or the spot, from the house's wall line
+            place(f.min.x - gin - (covered ? kGarageWidth : kParkingWidth), f.min.x - gin, static_cast<int>(left));
+            if (places.size() > 1) place(f.max.x + gin, f.max.x + gin + (covered ? kGarageWidth : kParkingWidth), static_cast<int>(right));
+        }
+        h.plot = rectOf(L - b - 0.5f, -fg - streetD, R + b + 0.5f, back + b + 0.3f);
         for (size_t u = 0; u < places.size(); ++u) {
             const int unit = static_cast<int>(u);
             const Rect ur = h.unitRects[u];
             h.plotAreas.push_back({ unitTag(unit) + ".front_garden", "front_garden", unit, rectOf(ur.min.x, -fg, ur.max.x, 0) });
-            h.plotAreas.push_back({ unitTag(unit) + ".garden", "garden", unit, rectOf(ur.min.x, D, ur.max.x, back) });
+            const float gx0 = std::abs(ur.min.x - f.min.x) < kEps ? L : ur.min.x, gx1 = std::abs(ur.max.x - f.max.x) < kEps ? R : ur.max.x;
+            h.plotAreas.push_back({ unitTag(unit) + ".garden", "garden", unit, rectOf(gx0, D, gx1, back) });
             // The shed at the garden's back on the party-wall side (the side of the home's x = 0), the gate on the other.
             const Place& pl = places[u];
             const glm::vec2 s0 = pl.point({ 0.25f, back - 2.25f }), s1 = pl.point({ 2.65f, back - 0.25f });
@@ -740,22 +837,22 @@ void plotOf(House& h, const std::vector<Place>& places) {
         }
         // Fences: between the gardens, at the row's ends, and at the back with a gate for each garden.
         for (size_t u = 1; u < places.size(); ++u) plotWall(h, Wall::Kind::Fence, { h.unitRects[u].min.x, D }, { h.unitRects[u].min.x, back }, 1.8f, -1);
-        plotWall(h, Wall::Kind::Fence, { f.min.x, D }, { f.min.x, back }, 1.8f, -1);
-        plotWall(h, Wall::Kind::Fence, { f.max.x, D }, { f.max.x, back }, 1.8f, -1);
+        plotWall(h, Wall::Kind::Fence, { L, D }, { L, back }, 1.8f, -1);
+        plotWall(h, Wall::Kind::Fence, { R, D }, { R, back }, 1.8f, -1);
         std::vector<Opening> gates;
         for (size_t u = 0; u < places.size(); ++u) {
             const glm::vec2 g = places[u].point({ W - 0.9f, back });
-            gates.push_back({ Opening::Kind::Gate, g.x - f.min.x, 0.9f, 0.0f, 1.8f });
+            gates.push_back({ Opening::Kind::Gate, g.x - L, 0.9f, 0.0f, 1.8f });
         }
         if (b > 0.0f) {
-            plotWall(h, Wall::Kind::Fence, { f.min.x, back }, { f.max.x, back }, 1.8f, -1, gates);
-            h.plotAreas.push_back({ "brandgang", "brandgang", -1, rectOf(f.min.x - b, back, f.max.x + b, back + b) });
-            h.plotAreas.push_back({ "path-left", "path", -1, rectOf(f.min.x - b, -fg, f.min.x, back) });
-            h.plotAreas.push_back({ "path-right", "path", -1, rectOf(f.max.x, -fg, f.max.x + b, back) });
+            plotWall(h, Wall::Kind::Fence, { L, back }, { R, back }, 1.8f, -1, gates);
+            h.plotAreas.push_back({ "brandgang", "brandgang", -1, rectOf(L - b, back, R + b, back + b) });
+            h.plotAreas.push_back({ "path-left", "path", -1, rectOf(L - b, -fg, L, back) });
+            h.plotAreas.push_back({ "path-right", "path", -1, rectOf(R, -fg, R + b, back) });
             // The brandgang's far side: the next row's fence (a wall of the plot's edge).
-            plotWall(h, Wall::Kind::Fence, { f.min.x - b, back + b }, { f.max.x + b, back + b }, 1.8f, -1);
+            plotWall(h, Wall::Kind::Fence, { L - b, back + b }, { R + b, back + b }, 1.8f, -1);
         } else {
-            plotWall(h, Wall::Kind::Fence, { f.min.x, back }, { f.max.x, back }, 1.8f, -1);
+            plotWall(h, Wall::Kind::Fence, { L, back }, { R, back }, 1.8f, -1);
         }
     } else if (p.type == Type::Semi) {
         const float dw = 3.2f;
@@ -796,8 +893,17 @@ void plotOf(House& h, const std::vector<Place>& places) {
         plotWall(h, Wall::Kind::Fence, { -pw, -fg }, { -pw, back }, 1.6f, -1);
         plotWall(h, Wall::Kind::Fence, { W + pw, -fg }, { W + pw, back }, 1.6f, -1);
         plotWall(h, Wall::Kind::Fence, { -pw, back }, { W + pw, back }, 1.6f, -1);
-        // The drive: from the street to beside the house (the utility door's side is x = 0; the drive on the far side).
-        h.plotAreas.push_back({ "u1.drive", "drive", 0, rectOf(W + 0.5f, -fg, W + 3.7f, D) });
+        // The drive: from the street to beside the house (the utility door's side is x = 0; the drive on the far side),
+        // ending in a parking spot or a garage against the house when there is one (G483).
+        float driveEnd = D;
+        if (p.garage == Garage::Garage) {
+            driveEnd = D - kGarageDepth;
+            bay(h, rectOf(W + hw + 0.1f, driveEnd, W + hw + 0.1f + kGarageWidth, D), true, 0);
+        } else if (p.garage == Garage::Parking) {
+            driveEnd = D - kParkingDepth;
+            bay(h, rectOf(W + 0.5f, driveEnd, W + 0.5f + kParkingWidth, D), false, 0);
+        }
+        h.plotAreas.push_back({ "u1.drive", "drive", 0, rectOf(W + 0.5f, -fg, W + 3.7f, driveEnd) });
     }
     h.plotAreas.push_back({ "street", "street", -1, rectOf(h.plot.min.x, h.plot.min.y, h.plot.max.x, -fg) });
 }
@@ -850,7 +956,7 @@ void placeFixture(House& h, const Place& pl, int unit, const LFix& f) {
 // The walls of one storey (and unit, -1 = all) as solids with their doorways open.
 void wallSolids(const House& h, int storey, bool plot, std::vector<walkreach::Solid>& out) {
     for (const Wall& w : h.walls) {
-        const bool plotWallKind = w.kind == Wall::Kind::Fence || w.kind == Wall::Kind::Shed;
+        const bool plotWallKind = w.kind == Wall::Kind::Fence || w.kind == Wall::Kind::Shed || w.kind == Wall::Kind::Garage;
         if (plotWallKind ? !plot : w.storey != storey) continue;
         const bool wx = std::abs(w.a.y - w.b.y) < kEps;
         const float L = w.length();
@@ -903,6 +1009,8 @@ Report check(House& h) {
             if (f.storey == 0) c.plan.solids.push_back({ f.id, f.box, false });
         for (const PlotArea& a : h.plotAreas)
             if (a.kind == "pool") c.plan.solids.push_back({ a.id, a.rect, true });
+        // A car in each place for one (G483): the walker gets to its side (to get in), round it in a garage.
+        for (const Bay& b : h.bays) c.plan.solids.push_back({ b.id + ".car", b.car, false });
         for (const Room& r : h.rooms) {
             if (r.storey != 0 || r.kind == "stair") continue;
             for (size_t i = 0; i < r.rects.size(); ++i) {
@@ -918,7 +1026,7 @@ Report check(House& h) {
         for (const Fixture& f : h.fixtures)
             if (f.storey == 0) c.targets.push_back(walkreach::useSpot(f.id, f.kind, f.box, f.side, f.front));
         for (const PlotArea& a : h.plotAreas) {
-            if (a.kind == "street" || a.kind == "drive" || a.kind == "path" || a.kind == "front_garden") continue;
+            if (a.kind == "street" || a.kind == "drive" || a.kind == "path" || a.kind == "front_garden" || a.kind == "parking" || a.kind == "garage") continue;
             if (a.kind == "pool") {
                 c.targets.push_back(walkreach::useSpot(a.id, "pool", a.rect, walkreach::Side::Any));
                 continue;
@@ -927,6 +1035,7 @@ Report check(House& h) {
             t.kind = a.kind;
             c.targets.push_back(t);
         }
+        for (const Bay& b : h.bays) c.targets.push_back(walkreach::useSpot(b.id + ".car", "car", b.car, walkreach::Side::Any));
         c.result = walkreach::check(c.plan, c.targets);
         h.checks.push_back(std::move(c));
     }
@@ -993,6 +1102,16 @@ Report check(House& h) {
         rep.lines.push_back(c.name + ": " + std::to_string(n - c.result.unreached) + " of " + std::to_string(n) + " reached");
         for (const walkreach::TargetResult& t : c.result.targets)
             if (!t.covered) rep.lines.push_back("  not reached: " + t.kind + " " + t.id + " (" + t.blockedBy + ")");
+    }
+    // Each place for a car: does the car fit (its doors' room, the garage door, the walk past it)?
+    for (const Bay& b : h.bays) {
+        char line[200], door[40] = "";
+        if (b.covered) std::snprintf(door, sizeof door, ", door %.2f m", b.doorWidth);
+        std::snprintf(line, sizeof line, "%s: car %.1f x %.1f m %s (%.2f m beside it%s)", b.id.c_str(), h.params.carLength, h.params.carWidth,
+                      b.fits ? "fits" : "does not fit", b.beside, door);
+        rep.lines.push_back(line);
+        ++rep.targets;
+        if (!b.fits) ++rep.unreached;
     }
     h.report = rep;
     return rep;
@@ -1293,9 +1412,19 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
             }
         }
     }
-    // Sheds' flat roofs, the pool's rim.
+    // Sheds' and garages' flat roofs, the pool's rim.
     for (const PlotArea& a : h.plotAreas) {
-        if (a.kind == "shed") {
+        if (a.kind == "garage") {
+            const float t = total(kGarage);
+            Piece q;
+            q.material = "concrete";
+            q.role = "garage_roof";
+            q.owner = a.id;
+            q.unit = a.unit;
+            q.pos = { 0.5f * (a.rect.min.x + a.rect.max.x), kGarageHeight + 0.08f, 0.5f * (a.rect.min.y + a.rect.max.y) };
+            q.size = { a.rect.size().x + 2.0f * t + 0.1f, 0.16f, a.rect.size().y + 2.0f * t + 0.1f };
+            addBox(out, &m, h.materials, q);
+        } else if (a.kind == "shed") {
             Piece q;
             q.material = "timber";
             q.role = "shed_roof";
@@ -1494,7 +1623,7 @@ House generate(const Params& params) {
         { "*", { "screw" } },
     };
     h.layers = { { "outer", kOuter }, { "party", kParty }, { "inner", kInner }, { "rail", kRail }, { "fence", type == Type::Villa ? kHedge : kFence },
-                 { "shed", kShed }, { "floor", kFloor }, { "roof", h.params.roof == Roof::Flat ? kFlatRoof : kRoof } };
+                 { "shed", kShed }, { "garage", kGarage }, { "floor", kFloor }, { "roof", h.params.roof == Roof::Flat ? kFlatRoof : kRoof } };
     check(h);
     h.pieces = buildPieces(h, &h.mass);
     return h;

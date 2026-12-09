@@ -18,15 +18,20 @@ house = {}
 --- (degrees; 0 = 45 for row and semi, 35 for a villa), frontGarden, backGarden (m; 0 = the type's), brandgang (2.4 m,
 --- 0 = none), walkerRadius (0.3 m), roof = "loft" (a closed loft, the default) | "attic" (row and semi: a stair over the
 --- main one up to an attic room whose ceiling is the roof's slopes; a villa builds a loft) | "flat" (a flat roof with a
---- parapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high)}. The
---- result's attic is true when the house has an attic storey (its index is storeys). The house stands at the origin: x along the street, z away from it (the street at
+--- parapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high),
+--- garage = "none" (the default) | "parking" | "garage" (a villa: its drive ends beside the house in a parking spot or a
+--- small brick garage; a row: one beside each end house, its garden widened behind it; a semi keeps its drive and shed),
+--- carLength, carWidth (4.6 x 1.9 m: the car it must hold)}. The result's attic is true when the house has an attic
+--- storey (its index is storeys). bays: each place for a car, {id, unit, covered (a garage), rect (its floor), car (where
+--- the car stands, nose to the street), doorWidth, beside (clear width beside the car), fits}; the report says per bay
+--- whether the car fits (its doors' room, the garage door, the walk past it to the garden door) and walks to its side. The house stands at the origin: x along the street, z away from it (the street at
 --- z < 0), y up. Units count from 1 (0 = shared, such as a party wall or a plot fence).
 --- Each piece: {id, material, role, owner, unit, storey, pos (its middle), size (along its run, up, through it), quat =
 --- {x, y, z, w} (as physics.box{quat} takes it)}. joints["a|b"] (material names in order) lists the joint library's
 --- types that tie the two where they touch; joints["*"] any other pair. routes: per storey of each home (and the plot),
 --- {name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area
 --- ids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.
----@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom}
----@return table house {type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}
+---@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom, garage, carLength, carWidth}
+---@return table house {type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, garage, bays, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}
 function house.plan(spec) end
 

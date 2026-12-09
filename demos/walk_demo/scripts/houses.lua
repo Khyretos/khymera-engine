@@ -26,7 +26,8 @@ local T = {
   origin = Vec(70, 0, 30),   -- where the first house's street front starts (x along the street, z away from it)
   gap = 8,                   -- m between two houses' plots when all three are built
   seed = tonumber(opt("houseseed") or "") or 3,
-  camUp = 9.0, camBack = 4.5, camSide = 2.5, -- the camera outside: up, toward the street (or the garden), to the side (m)
+  camUp = 9.0, camBack = 4.5, camSide = tonumber(opt("housecamside") or "") or 2.5, -- the camera outside: up, toward the street
+                             -- (or the garden), to the side (m; KHY_OPTION_HOUSECAMSIDE, negative: from the other side)
   camBackIn = 2.0, camSideIn = 1.0,          -- inside: steeper, so the walls of the walker's storey hide less
   camFov = 55,
   camScale = tonumber(opt("housecamscale") or "") or 1, -- the outside offsets times this (pictures of the whole roof)
@@ -44,6 +45,7 @@ local T = {
   fadeShadows = false,       -- faded storeys stop casting their shadow, so the rooms under a faded roof are lit
   fadeAbove = true,          -- the storeys above the walker and the roof fade while the walker is in the house
   fadeAboveMargin = 0.6,     -- m: counts as in the house this far out of its footprint too (at the front door)
+  carHeight = 1.45, carColour = Vec(0.20, 0.32, 0.62), -- the car in a parking spot or garage (KHY_OPTION_HOUSEGARAGE)
   fadeLayer = "Walls",       -- game.json collisionLayers: the house's pieces go on it, the ground cover does not
 }
 -- KHY_OPTION_HOUSEFADE=old: the fade before G433c (KD's values, no easing, piece by piece), for a same-build before film.
@@ -67,10 +69,11 @@ local AREA_COLOURS = {
   garden = Vec(0.33, 0.55, 0.25), front_garden = Vec(0.38, 0.58, 0.28), street = Vec(0.32, 0.32, 0.34),
   path = Vec(0.62, 0.58, 0.52), brandgang = Vec(0.58, 0.55, 0.50), drive = Vec(0.55, 0.52, 0.48),
   terrace = Vec(0.70, 0.66, 0.58), shed = Vec(0.50, 0.45, 0.40), pool = Vec(0.25, 0.55, 0.85),
+  parking = Vec(0.48, 0.47, 0.46), garage = Vec(0.60, 0.60, 0.58),
 }
 -- Which ground cover lies on which: each layer 1 cm higher, so two that overlap (a terrace on the garden, the pool's
 -- water in the terrace) never share a face. The pool's own water piece lies under the ground here (the demo digs no hole).
-local AREA_LAYER = { street = 0, garden = 0, front_garden = 0, path = 1, brandgang = 1, drive = 1, terrace = 1, shed = 1, pool = 2 }
+local AREA_LAYER = { street = 0, garden = 0, front_garden = 0, path = 1, brandgang = 1, drive = 1, terrace = 1, shed = 1, pool = 2, parking = 2, garage = 2 }
 local FIXTURE_COLOURS = {
   bed = Vec(0.35, 0.45, 0.70), sofa = Vec(0.55, 0.30, 0.30), wc = Vec(0.97, 0.97, 0.97), shower = Vec(0.75, 0.85, 0.90),
   sink = Vec(0.95, 0.95, 0.95), bath = Vec(0.95, 0.95, 0.95), cooker = Vec(0.20, 0.20, 0.22), fridge = Vec(0.85, 0.85, 0.88),
@@ -89,12 +92,21 @@ end
 -- The fade group of a storey of a house, all its homes together: a party wall or a fence is shared (unit 0), and a group
 -- per home left those standing solid in the middle of a faded facade. The roof is the storey `storeys`.
 local function fadeGroup(houseIndex, storey) return houseIndex * 16 + storey + 1 end
+-- What stands on the plot is not part of a storey: met, a shed or a garage fades as one (its own group), a fence piece on
+-- its own (0: none); a storey met no longer fades the garage beside it (G483).
+local PLOT_GROUP = { shed = 14, shed_roof = 14, garage = 15, garage_roof = 15, fence = 0, pool = 0, water = 0 }
+local function plotGroup(houseIndex, role)
+  local g = PLOT_GROUP[role or ""]
+  if g == nil then return nil end
+  return g == 0 and 0 or houseIndex * 16 + g
+end
 
 -- The plans first (their plots set where they go), then one flat ground for all of them over the terrain's highest point.
 local x = T.origin.x
 for _, t in ipairs(types) do
   -- KHY_OPTION_HOUSEBRANDGANG=<m>: the brandgang's width (left out: the kit's 2.4 m), for a same-build before picture.
-  local plan = house.plan { type = t, units = 3, seed = T.seed, roof = opt("houseroof") or "loft", brandgang = tonumber(opt("housebrandgang") or "") }
+  local plan = house.plan { type = t, units = 3, seed = T.seed, roof = opt("houseroof") or "loft", brandgang = tonumber(opt("housebrandgang") or ""),
+                          garage = opt("housegarage") or "none" }
   local at = Vec(x - plan.plot.min.x, 0, T.origin.z - plan.plot.min.z)
   built[#built + 1] = { plan = plan, at = at, ids = {} }
   x = x + (plan.plot.max.x - plan.plot.min.x) + T.gap
@@ -128,12 +140,17 @@ for bi, b in ipairs(built) do
       box(lift(at + Vec((mn.x + mx.x) / 2, (top - 0.25) / 2, (mn.z + mx.z) / 2)), Vec(mx.x - mn.x, top + 0.25, mx.z - mn.z), c)
     end
   end
+  -- A car in each place for one (house.plan garage =): a plain box where the plan stands it, never faded (an item).
+  for _, bay in ipairs(plan.bays or {}) do
+    local mn, mx = bay.car.min, bay.car.max
+    box(lift(at + Vec((mn.x + mx.x) / 2, T.carHeight / 2, (mn.z + mx.z) / 2)), Vec(mx.x - mn.x, T.carHeight, mx.z - mn.z), T.carColour)
+  end
   -- What stands in the house, per storey: every piece (outer doors left out: the doorway stays open so the walker goes
   -- in; a game builds them as it likes) and the fixtures as plain boxes of their height.
   b.items = {}
   for _, p in ipairs(plan.pieces) do
     if p.role ~= "door" and p.role ~= "water" then
-      b.items[#b.items + 1] = { storey = p.storey, unit = p.unit, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
+      b.items[#b.items + 1] = { storey = p.storey, unit = p.unit, role = p.role, pos = p.pos, size = p.size, quat = p.quat, colour = COLOURS[p.material] or Vec(0.8, 0.8, 0.8),
                                 glass = p.material == "glass" or p.material == "water" }
     end
   end
@@ -145,7 +162,7 @@ for bi, b in ipairs(built) do
   b.top = 0
   for _, it in ipairs(b.items) do
     b.top = math.max(b.top, it.storey)
-    b.ids[#b.ids + 1] = box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass, true, fadeGroup(bi, it.storey))
+    b.ids[#b.ids + 1] = box(lift(at + it.pos), it.size, it.colour, it.quat, it.glass, true, plotGroup(bi, it.role) or fadeGroup(bi, it.storey))
   end
 end
 if player.cameraFade then player.cameraFade(true, T.fadeAmount, T.fadeWidth, T.fadeEdge, wallMask, T.fadeOutside, T.fadeEase) end
