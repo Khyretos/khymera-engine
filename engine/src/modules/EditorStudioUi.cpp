@@ -212,6 +212,8 @@ struct StudioState {
     glm::mat4 holdFrom{ 1.0f };   // where the thing stood in the scene: it goes back there
     bool holdingOwn = false;      // the copy in the hand was made for it (a game's tool from the list): let go removes it
     int holdHand = -1;            // the hand bone it hangs on
+    glm::mat4 holdPalm{ 1.0f };   // the palm socket in that bone (khy::HandRig::palm, out by the handle's radius), as the game holds it
+    float holdRadius = -1.0f;     // the radius it was hung with
     glm::mat4 holdGrip{ 1.0f };   // its grab point when it was put there: moved in the Interactions tab, it is put there again
     std::string toolPick;         // the game's tool picked in the list (its interactions key)
     bool stillPreview = true;     // show the still bones kept still (off: the clip as it is, to compare)
@@ -661,6 +663,14 @@ bool EditorModule::studioPlay(const std::string& clip) {
 }
 
 namespace {
+// The radius the game's hand holds a grab point at (PlayerModule gripFromInteractions): half its width and the finger room.
+float holdRadiusOf(const interact::Shape& g) { return g.halfSize.x > 0.0f ? g.halfSize.x + g.fingerRoom : 0.02f; }
+// Where the game puts a held thing on the hand bone (khy::Equipment::inHand): the palm socket, out by the radius, then the
+// grab point's inverse. The Studio's copy holds it the same way, so what is placed here is what the game shows.
+glm::mat4 palmOut(const glm::mat4& palm, float radius) { return palm * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, radius)); }
+} // namespace
+
+namespace {
 // Test hook (pictures of the Holding tab): KHY_EDITOR_HOLD=<asset key> opens the Studio on Holding, stages the scene's
 // first character and puts that asset in the copy's hand once the game has its models (a few seconds in).
 // KHY_EDITOR_HOLD=<asset key>@player: the game's player holds it too, then wears it on its right hip (player.stow),
@@ -694,6 +704,73 @@ HoldHook& holdHook() {
 
 // Every frame, whether the Studio shows or not (it is drawn only in the Animation view): the hook's clock, opening the
 // Studio, and the stow once the player holds the asset.
+bool EditorModule::studioHolds(uint32_t instance) const {
+    const StudioState& s = studio();
+    return instance != 0 && s.holding == instance && s.instance != 0 && s.holdHand >= 0 && m_showStudio;
+}
+
+// Writes grab point `shape` of `key` as `grip` (model space): position and the turn Shape::local reads back.
+void EditorModule::studioWriteGrip(const std::string& key, const std::string& shape, const glm::mat4& grip, const char* what) {
+    auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const interact::Entry* cur = sc ? sc->interactions().get(key) : nullptr;
+    const int i = cur ? cur->find(shape) : -1;
+    if (i < 0) return;
+    interact::Entry next = *cur;
+    interact::Shape& sh = next.shapes[size_t(i)];
+    sh.position = glm::vec3(grip[3]);
+    sh.rotationDegrees = interact::turnOfFrame(grip);
+    (void)what;
+    sc->interactions().put(key, next);
+    m_interactDirty = true;
+}
+
+// "Gun in the palm" (Kees 9 Dec 21:31: "I just want the gun to be at the correct point"): where the held thing sits against
+// the palm socket, as two rows of numbers, the hand left as the clip poses it.
+void EditorModule::studioPlaceInHandFields() {
+    StudioState& s = studio();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !s.holding) return;
+    std::string key;
+    const interact::Entry* e = scripts->interactionsOf(s.holding, &key);
+    const interact::Shape* g = e ? e->firstOf(interact::ShapeKind::Grab) : nullptr;
+    ui::heading(tb::HandGrab, "Place it in the hand");
+    if (!g) {
+        gui::textDisabled("It has no grab point yet: Interactions > Add > Grab point, then place it here.");
+        return;
+    }
+    gui::textDisabled("The hand stays as the clip poses it. Move the %s: the gizmo is on it (W move, E turn), or type here.", "thing");
+    if (ui::button(tb::ArrowsMove, "Move it with the gizmo", "Picks it in the scene with the gizmo on it (not the grab point): drag it into the palm.")) {
+        pickModelItem(s.holding);
+        pickInteractShape(g->name);
+        m_tool = Tool::Move;
+    }
+    const glm::mat4 inPalm = glm::inverse(g->local());
+    glm::vec3 pos(inPalm[3]);
+    glm::vec3 turn = interact::turnOfFrame(inPalm);
+    bool changed = false;
+    gui::text("Position in the palm (m)");
+    gui::setNextItemWidth(-1.0f);
+    changed |= gui::dragFloat3("##placepos", &pos.x, 0.002f, -1.0f, 1.0f, "%.3f m");
+    ui::explain("Position in the palm (m)", "Where its origin is from the palm socket: x across the palm, y along the fingers' grip (toward "
+                                            "the thumb), z out of the palm.");
+    gui::text("Rotation in the palm (deg)");
+    gui::setNextItemWidth(-1.0f);
+    changed |= gui::dragFloat3("##placeturn", &turn.x, 0.5f, -360.0f, 360.0f, "%.1f deg");
+    ui::explain("Rotation in the palm (deg)", "Pitch (x), yaw (y) and roll (z) against the palm socket.");
+    if (changed) {
+        interact::Shape tmp;
+        tmp.position = pos;
+        tmp.rotationDegrees = turn;
+        studioWriteGrip(key, g->name, glm::inverse(tmp.local()), "place in hand");
+    }
+    if (ui::button(tb::DeviceFloppy, "Save placement", "Writes it into interactions.json (Ctrl+S too): the game holds it this way.")) {
+        std::string msg;
+        saveInteractions(&msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+}
+
 bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, GizmoTarget& out) {
     StudioState& s = studio();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -709,30 +786,15 @@ bool EditorModule::studioHeldGizmo(uint32_t instance, const std::string& shape, 
     out.label = key + ": move it in the hand";
     out.set = [this, instance, key, shape](const glm::mat4& world) {
         StudioState& st = studio();
-        auto* sc = m_app->getModule<ScriptModule>();
         auto* m = m_app->getModule<ModelModule>();
-        const interact::Entry* cur = sc ? sc->interactions().get(key) : nullptr;
-        const int i = cur ? cur->find(shape) : -1;
-        if (!m || i < 0 || st.holding != instance) return;
-        const glm::mat4 hand = m->transform(instance) * st.holdGrip;
+        if (!m || st.holding != instance) return;
+        const glm::mat4 hand = m->transform(instance) * st.holdGrip; // the palm socket now (gun * grip)
         glm::mat4 place = world;
         for (int c = 0; c < 3; ++c) {
             const float len = glm::length(glm::vec3(place[c]));
             if (len > 1e-6f) place[c] = glm::vec4(glm::vec3(place[c]) / len, 0.0f);
         }
-        glm::mat4 grip = glm::inverse(place) * hand;
-        for (int c = 0; c < 3; ++c) {
-            const float len = glm::length(glm::vec3(grip[c]));
-            if (len > 1e-6f) grip[c] = glm::vec4(glm::vec3(grip[c]) / len, 0.0f);
-        }
-        interact::Entry next = *cur;
-        interact::Shape& sh = next.shapes[size_t(i)];
-        sh.position = glm::vec3(grip[3]);
-        // Shape::local turns by yaw, then pitch, then roll (as the Interactions gizmo reads it back)
-        const glm::vec3 fwd(grip[2]);
-        sh.rotationDegrees = glm::degrees(glm::vec3(std::asin(std::clamp(-fwd.y, -1.0f, 1.0f)), std::atan2(fwd.x, fwd.z), std::atan2(grip[0].y, grip[1].y)));
-        sc->interactions().put(key, next);
-        m_interactDirty = true;
+        studioWriteGrip(key, shape, glm::inverse(place) * hand, "move it in the hand");
     };
     return true;
 }
@@ -766,7 +828,7 @@ void EditorModule::studioHookFrame() {
             log::get(name())->info("KHY_EDITOR_HOLD_CLIP: {} at frame 0, holding picked{}", hook.clip,
                                    g ? ", its grab point '" + g->name + "' on the gizmo" : " (it has no grab point: Interactions > Add > Grab point)");
         }
-        studioOpenTab(3); // Interactions: the held thing's shapes, the grab point picked
+        studioOpenTab(1); // Holding: Place it in the hand (the gun on the gizmo, its numbers)
     }
     if (hook.stowAt > 0 && hook.frames >= hook.stowAt) {
         hook.stowAt = 0;
@@ -806,11 +868,13 @@ void EditorModule::studioTick() {
             if (const interact::Entry* e = scripts->interactionsOf(s.holding))
                 if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) {
                     const glm::mat4 now = g->local();
-                    bool moved = false;
+                    const float radius = holdRadiusOf(*g);
+                    bool moved = std::abs(radius - s.holdRadius) > 1e-6f;
                     for (int c = 0; c < 4 && !moved; ++c) moved = glm::length(now[c] - s.holdGrip[c]) > 1e-6f;
                     if (moved) {
-                        models->attach(s.holding, s.instance, s.holdHand, glm::inverse(now));
+                        models->attach(s.holding, s.instance, s.holdHand, palmOut(s.holdPalm, radius) * glm::inverse(now));
                         s.holdGrip = now;
+                        s.holdRadius = radius;
                     }
                 }
     // A file asked for the stage has loaded.
@@ -1873,10 +1937,23 @@ bool EditorModule::studioHold(uint32_t thing) {
     }
     // The hand on the thing's grab point (Interactions), else on its origin.
     glm::mat4 grip(1.0f);
+    float radius = 0.02f;
     if (const interact::Entry* e = scripts->interactionsOf(thing))
-        if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) grip = g->local();
+        if (const interact::Shape* g = e->firstOf(interact::ShapeKind::Grab)) {
+            grip = g->local();
+            radius = holdRadiusOf(*g);
+        }
+    // the palm socket as the game measures it (Kees 9 Dec 21:31: the copy held it off the hand bone itself, so what he
+    // placed here was not what the game showed, and the ghost hand did not match the real one)
+    glm::mat4 palm(1.0f);
+    if (const ModelData* full = models->model(models->instanceModel(s.instance))) {
+        const HandRig rig = makeHandRig(*full, s.rig->bones[size_t(hand)].name.find("_l") != std::string::npos);
+        if (rig.valid() && rig.hand == hand) palm = rig.palm;
+    }
     s.holdFrom = models->transform(thing);
-    models->attach(thing, s.instance, hand, glm::inverse(grip));
+    s.holdPalm = palm;
+    s.holdRadius = radius;
+    models->attach(thing, s.instance, hand, palmOut(palm, radius) * glm::inverse(grip));
     s.holdHand = hand;
     s.holdGrip = grip;
     s.holding = thing;
@@ -1942,6 +2019,7 @@ void EditorModule::studioHoldSection() {
     const interact::Entry* had = scripts->interactionsOf(s.holding, &key);
     const std::string thing = fs::path(models->modelPath(models->instanceModel(s.holding))).stem().string();
     gui::text("Holding %s", thing.c_str());
+    studioPlaceInHandFields();
     gui::checkbox("Show still bones kept still", &s.stillPreview);
     ui::explain("Show still bones kept still", "On: the ticked bones keep the standing pose while the clip plays, as in the game. Off: the clip "
                                                "as it is, to compare.");

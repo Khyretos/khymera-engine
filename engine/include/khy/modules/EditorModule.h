@@ -1527,6 +1527,9 @@ private:
     // The gun (any thing the Studio's copy holds) on the gizmo itself while its grab point is picked: moving it writes the
     // grab point the hand would need for it to sit there (Kees 9 Dec 21:18).
     bool studioHeldGizmo(uint32_t instance, const std::string& shape, GizmoTarget& out);
+    bool studioHolds(uint32_t instance) const;   // the Studio's copy holds this (Place it in the hand)
+    void studioWriteGrip(const std::string& key, const std::string& shape, const glm::mat4& grip, const char* what);
+    void studioPlaceInHandFields();
     // Writes the posed-on thing's interactions entry `after` under `key`, with an undo step back to `before`.
     void studioPut(const std::string& key, const interact::Entry& before, const interact::Entry& after, const std::string& what);
     // The Studio's "Pose on a thing" section.

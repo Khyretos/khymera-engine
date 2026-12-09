@@ -333,6 +333,16 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
         const uint32_t col = ui::colour(kindColour(s.kind), picked ? 1.0f : 0.7f);
         const float w = picked ? 2.5f : 1.5f;
+        if (s.kind == interact::ShapeKind::Grab && studioHolds(m_selected.id)) {
+            // Held by the Studio's copy (Place it in the hand): no ghost hand, the real hand is there. The grab point is the
+            // palm socket now: a small marker with its axes (x red across the palm, y green along the grip, z blue out of it).
+            const glm::vec3 o(frame[3]);
+            const float l = 0.04f;
+            pen.line(o, glm::vec3(frame * glm::vec4(l, 0, 0, 1)), ui::srgb(0.89f, 0.29f, 0.26f, 1.0f), 2.5f);
+            pen.line(o, glm::vec3(frame * glm::vec4(0, l, 0, 1)), ui::srgb(0.38f, 0.77f, 0.34f, 1.0f), 2.5f);
+            pen.line(o, glm::vec3(frame * glm::vec4(0, 0, l, 1)), ui::srgb(0.27f, 0.53f, 0.94f, 1.0f), 2.5f);
+            continue;
+        }
         if (s.kind == interact::ShapeKind::Grab) {
             drawHand(pen, frame, s, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 0.95f : 0.65f), w, e->gripBlocks);
             // The handle the hand holds: its axis, as long as the shape.
