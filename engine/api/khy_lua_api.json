@@ -243,7 +243,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 276
+       "line": 277
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -302,6 +302,10 @@
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
        "line": 716
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 1942
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -470,8 +474,8 @@
        "line": 33
       },
       {
-       "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 27
+       "path": "games/chaos_buddies/scripts/_mapgen.lua",
+       "line": 19
       }
      ]
     },
@@ -740,7 +744,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 452
+       "line": 455
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -3002,7 +3006,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1611
+       "line": 1615
       }
      ]
     },
@@ -3104,7 +3108,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1452
+       "line": 1456
       }
      ]
     },
@@ -3358,7 +3362,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 783
+       "line": 787
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -3653,7 +3657,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 984
+       "line": 988
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -3939,7 +3943,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 982
+       "line": 986
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -4779,7 +4783,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 846
+       "line": 850
       }
      ]
     },
@@ -5456,7 +5460,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1501
+       "line": 1505
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5513,7 +5517,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1512
+       "line": 1516
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5909,6 +5913,10 @@
        "line": 160
       },
       {
+       "path": "games/chaos_buddies/scripts/town.lua",
+       "line": 124
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1838
       },
@@ -6102,11 +6110,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 342
+       "line": 343
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 89
+       "line": 121
       }
      ]
     },
@@ -6218,7 +6226,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1514
+       "line": 1518
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -9113,7 +9121,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 956
+       "line": 961
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -9453,7 +9461,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 236
+       "line": 238
       }
      ]
     },
@@ -10157,7 +10165,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 285
+       "line": 286
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -10239,7 +10247,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 350
+       "line": 351
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -10276,7 +10284,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 629
+       "line": 632
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -10314,7 +10322,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 285
+       "line": 286
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -14132,7 +14140,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 883
+       "line": 887
       }
      ]
     },
@@ -14199,7 +14207,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 892
+       "line": 896
       }
      ]
     },
@@ -18878,7 +18886,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 26
+       "line": 29
       }
      ]
     }
@@ -19247,7 +19255,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 599
+       "line": 601
       }
      ]
     },
@@ -19581,7 +19589,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1638
+       "line": 1642
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -19897,7 +19905,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 299
+       "line": 308
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -21401,7 +21409,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 362
+       "line": 364
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -21994,7 +22002,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 393
+       "line": 394
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
@@ -22936,7 +22944,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1146
+       "line": 1150
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -22944,7 +22952,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 357
+       "line": 359
       },
       {
        "path": "games/kreative_destruction/.khy/assistant/undo/20261204-004147/files/scripts/look.lua",
@@ -23538,7 +23546,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 360
+       "line": 362
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -23694,7 +23702,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 812
+       "line": 823
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -23833,11 +23841,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 12
+       "line": 14
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 22
+       "line": 24
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -24860,7 +24868,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/bases_dressing.lua",
-       "line": 44
+       "line": 46
       },
       {
        "path": "games/chaos_buddies/scripts/centre.lua",
@@ -24912,7 +24920,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1105
+       "line": 1109
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -25001,7 +25009,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1145
+       "line": 1149
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -25884,7 +25892,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 364
+       "line": 365
       },
       {
        "path": "games/chaos_buddies/scripts/navmesh.lua",
@@ -25956,7 +25964,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 560
+       "line": 563
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -25999,7 +26007,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 168
+       "line": 169
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -26146,7 +26154,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 179
+       "line": 180
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -26220,7 +26228,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 364
+       "line": 365
       }
      ]
     },
@@ -29393,7 +29401,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 92
+       "line": 94
       }
      ]
     },
@@ -30033,7 +30041,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 353
+       "line": 355
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -30645,7 +30653,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 348
+       "line": 350
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -31895,7 +31903,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 686
+       "line": 687
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -32363,11 +32371,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 378
+       "line": 389
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 301
+       "line": 303
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -32910,7 +32918,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 715
+       "line": 716
       }
      ]
     },
@@ -33570,7 +33578,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 688
+       "line": 689
       }
      ]
     },
@@ -34266,7 +34274,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 364
+       "line": 375
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -36243,7 +36251,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 292
+       "line": 293
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -36334,7 +36342,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 296
+       "line": 297
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -38541,7 +38549,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 40
+       "line": 47
       }
      ]
     },
@@ -38594,7 +38602,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 46
+       "line": 53
       }
      ]
     },
@@ -39084,11 +39092,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 143
+       "line": 144
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 527
+       "line": 528
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -39133,7 +39141,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 725
+       "line": 726
       }
      ]
     },
@@ -39214,7 +39222,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 523
+       "line": 524
       }
      ]
     },
@@ -39272,7 +39280,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 632
+       "line": 635
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -39319,7 +39327,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 302
+       "line": 303
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -39381,7 +39389,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 144
+       "line": 145
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -43928,7 +43936,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 639
+       "line": 640
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -43936,7 +43944,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 183
+       "line": 191
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -44058,7 +44066,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 523
+       "line": 524
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -46641,7 +46649,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 493
+       "line": 368
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -46675,7 +46683,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 980
+       "line": 985
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -46714,7 +46722,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 362
+       "line": 373
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -46818,7 +46826,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 608
+       "line": 610
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -46891,10 +46899,6 @@
      "stability": "stable",
      "example": "ui.property(hud, \"panel\", \"top\", string.format(\"%.1f%%\", ui.fpsBox() * 100 + 1))",
      "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 835
-      },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
        "line": 117
@@ -47135,11 +47139,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 848
+       "line": 853
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 543
+       "line": 545
       }
      ]
     },
@@ -47314,7 +47318,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 402
+       "line": 413
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -47322,7 +47326,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 295
+       "line": 297
       }
      ]
     },
@@ -47427,7 +47431,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 899
+       "line": 904
       }
      ]
     },

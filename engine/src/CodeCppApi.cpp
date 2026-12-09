@@ -9236,6 +9236,7 @@ constexpr ApiEntry kEntries[] = {
     { "phase", "float phase() const { return m_phase; }", "Where in the step cycle it is, 0 to 1.", "khy/ProceduralAnim.h" },
     { "phases", "std::vector<Summary> phases() const", "The summary of each phase.", "khy/FrameStats.h" },
     { "Phone", "khy::UiProfile::Phone", "One of khy::UiProfile: Which kind of screen and hands the game is played with.", "khy/UiProfile.h" },
+    { "PhoneLike", "khy::QualityPreset::PhoneLike", "One of khy::QualityPreset: One press for the look: each preset sets the costly graphics settings together (shadows, anti-aliasing, light, detail, textures, clou", "khy/SettingsCatalog.h" },
     { "physical", "bool physical() const { return m_state != State::Animated; }", "True when physics is moving the body (not the animation).", "khy/PoweredRagdoll.h" },
     { "Physical", "interact::PartKind::Physical", "One of interact::PartKind: One mesh part of a thing as the editor's Animations screen marks it (G157 A, Kees 2026-11-30: \"see the parts that are physical or ani", "khy/Interactions.h" },
     { "PhysicsBackend", "class khy::PhysicsBackend", "The interface every physics backend implements; RigidWorld owns one and forwards to it.", "khy/PhysicsBackend.h" },
