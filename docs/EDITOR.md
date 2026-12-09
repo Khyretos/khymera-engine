@@ -622,6 +622,11 @@ to look from that side through what the view looks at: +X right, -X left, +Y top
 +Z), -Z back. A side view is **Flat**: a long lens (6 degrees) from far back, so it reads nearly orthographic, with
 the same size at the target, so pan, zoom and frame work as before. The button under the cube switches Flat and
 Perspective; turning the view with the right mouse button goes back to Perspective.
+**Views** (the second button under the cube, Kees 2026-12-09 "the multi-view from the top, the side") opens three
+flat panes down the scene view's left edge: the top, the front (+Z) and the side (+X) of what the main view looks
+at, from twice as far back. Clicking a pane turns the main view to look from there. The panes are extra views
+(`Application::views()`, `setCameraOverrideWithViews`), so the scene is drawn four times while they are open;
+picking and the handles stay in the main view. Not while a game's split screen has the views.
 
 In the Scene tree every row has an eye and a lock (Godot's and Unity's
 hierarchy toggles): models, lights, physics bodies, meshes, effects,

@@ -255,6 +255,7 @@ void EditorModule::updateFlight(float dt) {
     if (!m_open || !m_freeCam || (m_tab != Tab::Scene && !stageView())) {
         // Not while the drone camera (F4, task 217) flies the view: it is that module's override.
         if (const auto* drone = m_app->getModule<DroneCameraModule>(); !drone || !drone->flying()) m_app->setCameraOverride(std::nullopt);
+        dropMultiViews();
         if (!m_open) stopFlying();
         m_lookDelta = m_panDelta = glm::vec2(0.0f);
         m_wheel = 0.0f;
@@ -301,6 +302,50 @@ void EditorModule::updateFlight(float dt) {
         c.farPlane += back;
     }
     m_app->setCameraOverride(c);
+    if (m_multiView && !m_gameInput) multiViews(c);
+    else dropMultiViews();
+}
+
+glm::vec4 EditorModule::multiViewPane(int i, const glm::vec4& rect) const {
+    const float fs = gui::fontSize();
+    const float w = std::floor(rect.z * kPaneWidth), h = std::floor(std::min(w * 0.75f, (rect.w - fs * 2.0f) / 3.0f - fs * 0.4f));
+    return glm::vec4(rect.x + fs * 0.5f, rect.y + fs * 0.5f + float(i) * (h + fs * 0.4f), w, h);
+}
+
+// The three panes: the main view's target seen flat from above, the front (+Z) and the right (+X), from twice as far
+// back as the main view so they show what is round it. Each is a view (Application::views()) inside the scene view.
+void EditorModule::multiViews(const Camera& main) {
+    auto& views = m_app->views();
+    if (!views.empty() && !m_ownViews) return; // the game's split screen has the views: leave them
+    if (m_sceneUi.z < 64.0f || m_sceneUi.w < 64.0f) { dropMultiViews(); return; }
+    views.clear();
+    views.push_back(Application::View{ main, ViewRect{} });
+    static const glm::vec3 kLook[3] = { glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(-1.0f, 0.0f, 0.0f) };
+    for (int i = 0; i < 3; ++i) {
+        editor::FlyCamera pane = m_fly;
+        pane.lookAlong(kLook[i]);
+        const glm::vec3 target = pane.position + pane.forward() * pane.focus;
+        pane.focus = std::min(pane.focus * 2.0f, editor::FlyCamera::kMaxFocus);
+        pane.position = target - pane.forward() * pane.focus;
+        Camera c = main;
+        pane.applyTo(c);
+        const float back = editor::FlyCamera::flatBack(pane.focus, m_app->gameCamera().fovDegrees, kFlatFov);
+        c.position -= pane.forward() * back;
+        c.fovDegrees = kFlatFov;
+        c.nearPlane = std::max(c.nearPlane, back * 0.5f);
+        c.farPlane = std::max(c.farPlane, pane.focus * 4.0f) + back;
+        const glm::vec4 r = multiViewPane(i, m_sceneUi);
+        views.push_back(Application::View{ c, ViewRect{ (r.x - m_sceneUi.x) / m_sceneUi.z, (r.y - m_sceneUi.y) / m_sceneUi.w, r.z / m_sceneUi.z, r.w / m_sceneUi.w } });
+    }
+    m_ownViews = true;
+    m_app->setCameraOverrideWithViews(true);
+}
+
+void EditorModule::dropMultiViews() {
+    if (!m_ownViews || !m_app) return;
+    m_app->views().clear();
+    m_app->setCameraOverrideWithViews(false);
+    m_ownViews = false;
 }
 
 // ---------------------------------------------------------------- picking
@@ -818,7 +863,31 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
     const bool overLens = mouse.x >= lensMin.x && mouse.y >= lensMin.y && mouse.x < lensMin.x + lensSize.x && mouse.y < lensMin.y + lensSize.y;
     dl.addRectFilled(lensMin, lensMin + lensSize, ui::colour(m_flatView ? ui::Colour::Orange : ui::Colour::Night, overLens ? 0.8f : 0.5f), fs * 0.3f);
     dl.addText(lensMin + glm::vec2(fs * 0.4f, fs * 0.15f), ui::colour(ui::Colour::Mist), lens);
-    if (hover >= 0 && !gui::gizmo::isUsing()) gui::setTooltip("Look from %s", balls[hover].s->side);
+    // Multi-view: the top / front / side panes down the left edge, under the lens button
+    const char* multi = m_multiView ? "Views: on" : "Views";
+    const glm::vec2 multiSize = gui::calcTextSize(multi) + glm::vec2(fs * 0.8f, fs * 0.3f);
+    const glm::vec2 multiMin(centre.x - multiSize.x * 0.5f, lensMin.y + lensSize.y + fs * 0.3f);
+    const bool overMulti = mouse.x >= multiMin.x && mouse.y >= multiMin.y && mouse.x < multiMin.x + multiSize.x && mouse.y < multiMin.y + multiSize.y;
+    dl.addRectFilled(multiMin, multiMin + multiSize, ui::colour(m_multiView ? ui::Colour::Orange : ui::Colour::Night, overMulti ? 0.8f : 0.5f), fs * 0.3f);
+    dl.addText(multiMin + glm::vec2(fs * 0.4f, fs * 0.15f), ui::colour(ui::Colour::Mist), multi);
+    static const char* kPane[3] = { "Top", "Front", "Side" };
+    int overPane = -1;
+    if (m_ownViews) {
+        for (int i = 0; i < 3; ++i) {
+            const glm::vec4 r = multiViewPane(i, rect);
+            const bool over = mouse.x >= r.x && mouse.y >= r.y && mouse.x < r.x + r.z && mouse.y < r.y + r.w;
+            if (over) overPane = i;
+            dl.addRect(glm::vec2(r.x, r.y), glm::vec2(r.x + r.z, r.y + r.w), ui::colour(over ? ui::Colour::Orange : ui::Colour::Mist, over ? 1.0f : 0.7f), fs * 0.2f, over ? 2.5f : 1.5f);
+            const glm::vec2 sz = gui::calcTextSize(kPane[i]);
+            dl.addRectFilled(glm::vec2(r.x, r.y), glm::vec2(r.x + sz.x + fs * 0.6f, r.y + sz.y + fs * 0.2f), ui::colour(ui::Colour::Night, 0.7f), fs * 0.2f);
+            dl.addText(glm::vec2(r.x + fs * 0.3f, r.y + fs * 0.1f), ui::colour(ui::Colour::Mist), kPane[i]);
+        }
+    }
+    if (overPane >= 0 && !gui::gizmo::isUsing()) gui::setTooltip("%s view. Click: the main view looks from there, flat", kPane[overPane]);
+    else if (overMulti && !gui::gizmo::isUsing())
+        gui::setTooltip("%s", m_multiView ? "Multi-view on: top, front and side panes down the left edge. Click to close them."
+                                          : "Multi-view: top, front and side panes of what you look at, down the left edge (draws the scene three more times).");
+    else if (hover >= 0 && !gui::gizmo::isUsing()) gui::setTooltip("Look from %s", balls[hover].s->side);
     else if (overLens && !gui::gizmo::isUsing())
         gui::setTooltip("%s", m_flatView ? "Flat: a long lens from far back, nearly orthographic. Click for the normal lens; turning the view ends it too."
                                          : "Perspective. Click for a flat, nearly orthographic view (a side ball does it too).");
@@ -826,6 +895,25 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
     const glm::vec2 at = *m_click;
     const bool onDisc = glm::length(at - centre) <= reach + ball + fs * 0.3f;
     const bool onLens = at.x >= lensMin.x && at.y >= lensMin.y && at.x < lensMin.x + lensSize.x && at.y < lensMin.y + lensSize.y;
+    const bool onMulti = at.x >= multiMin.x && at.y >= multiMin.y && at.x < multiMin.x + multiSize.x && at.y < multiMin.y + multiSize.y;
+    if (onMulti) {
+        if (!m_freeCam) setFreeCamera(true);
+        m_multiView = !m_multiView;
+        return true;
+    }
+    if (m_ownViews) {
+        for (int i = 0; i < 3; ++i) {
+            const glm::vec4 r = multiViewPane(i, rect);
+            if (at.x >= r.x && at.y >= r.y && at.x < r.x + r.z && at.y < r.y + r.w) {
+                static const glm::vec3 kLook[3] = { glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(-1.0f, 0.0f, 0.0f) };
+                m_fly.lookAlong(kLook[i]);
+                m_flatView = true;
+                m_status = std::string("Looking from the ") + (i == 0 ? "top" : i == 1 ? "front" : "side") + ", flat";
+                m_statusUntil = float(gui::time()) + 3.0f;
+                return true;
+            }
+        }
+    }
     if (!onDisc && !onLens) return false;
     if (onLens) {
         if (!m_freeCam) setFreeCamera(true);
@@ -848,7 +936,7 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
 void EditorModule::sceneOverlay() {
     m_overHandle = false;
     if (!m_app || (m_tab != Tab::Scene && !stageView()) || m_sceneUi.z < 8.0f || m_sceneUi.w < 8.0f) return;
-    if (!m_app->views().empty()) return; // split screen: which view would a click mean?
+    if (!m_app->views().empty() && !m_ownViews) return; // split screen: which view would a click mean? (the editor's panes: the main one)
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return;
     const glm::mat4 viewProj = proj * view;

@@ -560,6 +560,9 @@ public:
     // the scene matches it), and gameCamera() is gameplay's. One view only:
     // split screen (views()) and a headset ignore it.
     void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = camera; }
+    // The editor's own views (its multi-view panes): while on, the free camera still stands in for camera() with views()
+    // filled, so picking and the handles work in the main view (views()[0]); the editor fills views() itself.
+    void setCameraOverrideWithViews(bool on) { m_overrideWithViews = on; }
     // True while the editor's free camera draws the frame instead of gameplay's.
     bool cameraOverridden() const { return m_cameraSwapped; }
     // Gameplay's camera, even while the editor's free camera draws the frame.
@@ -1380,6 +1383,7 @@ private:
     CameraDirectorFn m_cameraDirector;
     Camera m_gameplayCamera; // m_camera before the director changed it
     std::optional<Camera> m_cameraOverride; // setCameraOverride
+    bool m_overrideWithViews = false;       // setCameraOverrideWithViews
     Camera m_cameraUnderOverride;           // gameplay's camera while the override draws
     bool m_cameraSwapped = false;
     bool m_cameraDirected = false;

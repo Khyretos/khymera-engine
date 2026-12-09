@@ -1624,6 +1624,14 @@ private:
     editor::FlyCamera m_fly;
     bool m_flatView = false;               // the view cube's flat view: a long lens from far back (turning with the mouse ends it)
     static constexpr float kFlatFov = 6.0f; // its field of view, degrees
+    // Multi-view (Kees 2026-12-09 21:43: "the multi-view from the top, the side"): three flat panes down the scene view's
+    // left edge, top / front / side of what the main view looks at, drawn as extra views (Application::views()).
+    bool m_multiView = false;
+    bool m_ownViews = false; // views() is ours (filled by updateFlight), not the game's split screen
+    void multiViews(const Camera& main);
+    void dropMultiViews();
+    glm::vec4 multiViewPane(int i, const glm::vec4& rect) const; // a pane's place in `rect` (x, y, w, h)
+    static constexpr float kPaneWidth = 0.22f; // a pane's width, a share of the scene view's
     glm::vec2 m_lookDelta{ 0.0f }, m_panDelta{ 0.0f };
     float m_wheel = 0.0f;
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)

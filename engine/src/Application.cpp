@@ -1687,7 +1687,7 @@ void Application::run() {
         m_stepRequested = false; // consumed whether or not we were actually paused
         // The editor's free camera draws this frame (paused or not); gameplay's
         // camera is put back before the next frame's updates (setCameraOverride).
-        if (m_cameraOverride && m_views.empty()) {
+        if (m_cameraOverride && (m_views.empty() || m_overrideWithViews)) {
             m_cameraUnderOverride = m_camera;
             m_camera = *m_cameraOverride;
             m_cameraSwapped = true;
