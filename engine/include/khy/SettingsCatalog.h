@@ -112,8 +112,10 @@ bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::stri
 // anti-aliasing, light, detail, textures, clouds, render scale). High is the engine's default;
 // Ultra adds the ray-traced and screen-space extras. Taste settings (depth of field, motion blur,
 // brightness, the weather amounts) are left as the player set them.
-enum class QualityPreset : uint8_t { Low, Medium, High, Ultra };
-inline constexpr int kQualityPresetCount = 4;
+// PhoneLike (G494): the phone profile's costly settings on a desktop (720p cap, no sun or contact shadows, lite and lean surfaces, no clouds or mist,
+// decals and weather surfaces off, 250 loose pieces), for a weak PC or an integrated GPU.
+enum class QualityPreset : uint8_t { Low, Medium, High, Ultra, PhoneLike };
+inline constexpr int kQualityPresetCount = 5;
 // Sets the settings to a quality preset.
 void applyQualityPreset(EngineSettings& s, QualityPreset preset);
 // The preset the settings match, or -1 ("Custom") once one of its settings was changed by hand.

@@ -363,6 +363,7 @@ Sets the costly graphics settings together. High is the default; change any one 
 | `medium` | Medium | - |
 | `high` | High | - |
 | `ultra` | Ultra | - |
+| `phone` | Phone-like | - |
 | `custom` | Custom | - |
 
 ### EDGES

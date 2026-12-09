@@ -1,6 +1,7 @@
 // Credit: see khy/Smaa.h.
 #include "khy/SettingsCatalog.h"
 #include "khy/Parse.h"
+#include "khy/HardwareTarget.h"
 
 #include <algorithm>
 #include <cctype>
@@ -220,7 +221,7 @@ std::vector<SettingInfo> build() {
     b.group("QUALITY");
     b.choiceBy("graphics.quality", "Quality",
                "Sets the costly graphics settings together. High is the default; change any one below and it shows Custom.",
-               { "low", "medium", "high", "ultra", "custom" }, { "Low", "Medium", "High", "Ultra", "Custom" },
+               { "low", "medium", "high", "ultra", "phone", "custom" }, { "Low", "Medium", "High", "Ultra", "Phone-like", "Custom" },
                [](const EngineSettings& s) {
                    const int k = matchingQualityPreset(s);
                    return k < 0 ? kQualityPresetCount : k;
@@ -631,6 +632,16 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.textureDetail = d.textureDetail;
     g.cloudVolume = d.cloudVolume;
     g.cloudDetail = d.cloudDetail;
+    g.instantBounce = d.instantBounce; // the settings the Phone-like preset moves (G494): every preset starts from the defaults
+    g.liteShading = d.liteShading;
+    g.leanShading = d.leanShading;
+    g.groundMist = d.groundMist;
+    g.lampHighlights = d.lampHighlights;
+    g.surfaceDecals = d.surfaceDecals;
+    g.weatherSurfaces = d.weatherSurfaces;
+    g.cloudShadows = d.cloudShadows;
+    s.performance.pixelBudgetMpx = 0.0f;
+    s.performance.maxLivePieces = 0.0f;
     s.performance.renderScale = 1.0f;
     switch (preset) {
     case QualityPreset::Low:
@@ -656,6 +667,32 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         break;
     case QualityPreset::High:
         break;
+    case QualityPreset::PhoneLike: {
+        // The phone profile's costly settings, read from it so the two never drift apart; the window, the frame cap and the taste settings stay.
+        const EngineSettings p = settingsForTarget(*findHardwareTarget("android"));
+        const auto& pg = p.graphics;
+        g.shadows = pg.shadows;
+        g.shadowResolution = pg.shadowResolution;
+        g.msaa = pg.msaa;
+        g.smaa = pg.smaa;
+        g.taa = pg.taa;
+        g.contactShadows = pg.contactShadows;
+        g.instantBounce = pg.instantBounce;
+        g.globalIllumination = pg.globalIllumination;
+        g.volumetricFog = pg.volumetricFog;
+        g.bloom = pg.bloom;
+        g.liteShading = pg.liteShading;
+        g.leanShading = pg.leanShading;
+        g.groundMist = pg.groundMist;
+        g.lampHighlights = pg.lampHighlights;
+        g.surfaceDecals = pg.surfaceDecals;
+        g.weatherSurfaces = pg.weatherSurfaces;
+        g.cloudVolume = pg.cloudVolume;
+        g.cloudShadows = pg.cloudShadows;
+        s.performance.pixelBudgetMpx = p.performance.pixelBudgetMpx;
+        s.performance.maxLivePieces = p.performance.maxLivePieces;
+        break;
+    }
     case QualityPreset::Ultra:
         g.globalIllumination = true;
         g.reflections = "khy";

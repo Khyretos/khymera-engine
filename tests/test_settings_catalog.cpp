@@ -4,6 +4,7 @@
 #include "khy/EngineSettings.h"
 #include "khy/InputMap.h"
 #include "khy/SettingsCatalog.h"
+#include "khy/HardwareTarget.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/GameShellModule.h"
 
@@ -542,4 +543,27 @@ TEST(SettingsCatalog, DesktopOnlyRowsAreTheWindowOnes) {
     }
     for (const char* key : { "graphics.frameRateLimit", "performance.renderScale", "graphics.brightness", "graphics.uiScale" })
         EXPECT_FALSE(khy::desktopOnlySetting(key)) << key;
+}
+
+// G494: the Phone-like preset puts the phone profile's costly settings on a desktop, and the others take them off again.
+TEST(SettingsCatalog, ThePhoneLikePresetIsThePhoneProfilesCostlySettings) {
+    EngineSettings s;
+    s.graphics.motionBlur = true; // taste
+    khy::applyQualityPreset(s, khy::QualityPreset::PhoneLike);
+    const EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    EXPECT_EQ(s.graphics.shadows, phone.graphics.shadows);
+    EXPECT_EQ(s.graphics.liteShading, true);
+    EXPECT_EQ(s.graphics.leanShading, true);
+    EXPECT_FLOAT_EQ(s.performance.pixelBudgetMpx, 0.93f);
+    EXPECT_FLOAT_EQ(s.performance.maxLivePieces, 250.0f);
+    EXPECT_FALSE(s.graphics.contactShadows);
+    EXPECT_TRUE(s.graphics.motionBlur);
+    EXPECT_EQ(khy::matchingQualityPreset(s), static_cast<int>(khy::QualityPreset::PhoneLike));
+    EXPECT_EQ(khy::settingValue(*khy::findSetting("graphics.quality"), s), "phone");
+    // Back to High: everything the preset moved is the default again.
+    ASSERT_TRUE(khy::setSettingValue(*khy::findSetting("graphics.quality"), s, "high"));
+    EXPECT_FALSE(s.graphics.leanShading);
+    EXPECT_FLOAT_EQ(s.performance.pixelBudgetMpx, 0.0f);
+    EXPECT_FLOAT_EQ(s.performance.maxLivePieces, 0.0f);
+    EXPECT_EQ(khy::matchingQualityPreset(s), static_cast<int>(khy::QualityPreset::High));
 }
