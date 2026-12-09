@@ -206,17 +206,19 @@ constexpr float kBrokenFaceShade = 0.94f;
 
 // The pieces' outer faces (and broken faces) with a picture on them: a box mapping in the object's rest frame (each
 // face by its main axis, upright on walls), `size` metres a repeat, so the picture runs on across the pieces and stays on them.
-// breakable.char: a piece's colours (plain and pictured) darkened toward charcoal by how burnt it is (0..1). Its picture
-// still shows through a little: burnt boards keep their grain.
-constexpr float kCharFull = 0.45f; // breakable.char at or past this draws fully charred
+// breakable.char: a piece's colours (plain and pictured) darkened toward charcoal by how burnt it is (0..1). Only
+// multiplied, never mixed with a flat colour: the picture's grain and the lighting's shading stay (a flat charcoal mix
+// drew the PC n135 wreck as a black blob), and char fades to the wood's own brown away from the fire.
+constexpr float kCharStart = 0.05f, kCharFull = 0.7f; // breakable.char: scorched from the first, charred at the second
+constexpr float kCharKeep = 0.2f;                       // how much of its colour a fully charred piece keeps
 
 void burnPiece(float burnt, std::vector<Vertex>& plain, std::vector<std::pair<uint8_t, std::vector<Vertex>>>& pictured) {
     if (burnt <= 0.0f) return;
-    // Half burnt or more draws as charcoal: a piece's colour multiplies its picture, and at the old straight mix the
-    // wood's picture still read as brown planks out to the fire's middle (PC n133 kd-n133-wreck-closeup.png).
-    const float k = std::clamp(burnt / kCharFull, 0.0f, 1.0f);
-    const glm::vec3 coal(0.035f, 0.03f, 0.027f);
-    auto burn = [&](Vertex& x) { x.color = x.color * (1.0f - 0.94f * k) + coal * k; };
+    // (Straight from the stored char the wood stayed brown to the fire's middle, PC n133: it climbs faster, eased.)
+    const float k = glm::smoothstep(kCharStart, kCharFull, burnt);
+    const glm::vec3 soot(0.78f, 0.7f, 0.62f); // charred wood goes a little warm grey-black, not blue-black
+    const glm::vec3 mul = glm::mix(glm::vec3(1.0f), soot * kCharKeep, k);
+    auto burn = [&](Vertex& x) { x.color *= mul; };
     for (Vertex& x : plain) burn(x);
     for (auto& [slot, list] : pictured)
         for (Vertex& x : list) burn(x);
