@@ -337,8 +337,30 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
            -- its origin, the drawbar's tip) for what counts as in it. Sizes from SK_Veh_Trailer_01 (body 6.5 m long with
            -- its drawbar, 0.2..0.89 m high, cloud n118); cost and capacity ESTIMATES (tune after you play).
            trailer = { model = "SK_Veh_Trailer_01", kind = "debris", cost = 600, capacity = 350, mass = 450, bed = 4.4,
-                       bedFloor = 0.86, bedWall = 0.45, bedWidth = 2.1, bedColor = Vec(0.32, 0.36, 0.4), hide = { "Ramp" },
-                       halfWidth = 1.05, rear = -6.4, behind = 1.0 },
+                       bedFloor = 0.86, bedWall = 0.45, bedWidth = 2.1, bedColor = Vec(0.6, 0.62, 0.64), bedRim = Vec(0.78, 0.8, 0.82),
+                       bedSkirt = 0.16, hide = { "Ramp" },
+                       -- its ramp (G490, Kees 8 Dec 19:31 "always give it a ramp", for the barrow and vehicles): a board
+                       -- stowed under the deck that slides out and down while the tailgate folds onto it. length/width/
+                       -- thick m, time s to come down, its colour
+                       ramp = { length = 2.6, width = 1.7, thick = 0.06, time = 1.6, color = Vec(0.42, 0.43, 0.45) },
+                       -- walked by its drawbar (G488): the hands' place (m ahead, m up), the pull's spring (Hz), how near
+                       -- the tow ball E couples (m), how far behind it may fall before you let go (m)
+                       drag = { ahead = 0.9, height = 0.75, strength = 3, couple = 0.8, slip = 2.5 },
+                       halfWidth = 1.05, rear = -6.4, behind = 1.0,
+                       -- The line you buy up (G491, Kees 8 Dec 19:31: "first small with a ramp, then bigger with a ramp,
+                       -- then the automatic topple"): the first buy is line[1], each upgrade at its side the next. Each
+                       -- size changes only what it names (the rest as above, the big one); small is the same model drawn
+                       -- smaller (scale) with every size in it scaled. cost/capacity ESTIMATES (tune after you play).
+                       -- kipper: soon = true until its bed tips (not sold yet).
+                       line = { "small", "big", "kipper" },
+                       sizes = {
+                         small = { name = "small aanhanger", scale = 0.7, cost = 350, capacity = 200, mass = 250, bed = 3.08,
+                                   bedFloor = 0.6, bedWall = 0.36, bedWidth = 1.47, halfWidth = 0.74, rear = -4.48,
+                                   ramp = { length = 1.8, width = 1.2, thick = 0.05, time = 1.4, color = Vec(0.42, 0.43, 0.45) },
+                                   drag = { ahead = 0.9, height = 0.55, strength = 3, couple = 0.8, slip = 2.5 } },
+                         big = { name = "big aanhanger", cost = 600 },
+                         kipper = { name = "kipper", cost = 1400, capacity = 500, tip = true, soon = true },
+                       } },
            road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
            verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 B.vehicles = {

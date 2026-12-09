@@ -121,14 +121,20 @@ void CartModule::placePushed(Cart& c, float dt) {
     const glm::vec3 d = axleLocal(s) - grip; // grip to axle, in its own space (y up, z ahead)
     const float len = glm::length(d);
     const float tiltLocal = std::atan2(d.y, d.z);
-    // The wheel stands on what is under it (the level, a ramp; static bodies only): where it is depends on the tilt, so
-    // three rounds.
+    // The wheel stands on what is under it (the level, a ramp, and a parked trailer's deck: static bodies and heavy
+    // dynamic ones, never its own load, which rides kinematic): where it is depends on the tilt, so three rounds. Static
+    // only, a trailer's deck was "not there": the wheel went down through it and the kinematic barrow threw the trailer
+    // 3.5 m up (G490 trailer_ramp, n130).
     float lh = len;
     float tiltWorld = tiltLocal;
     auto onlyStatic = [](BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; };
+    auto standable = [](BodyId, RigidWorld::Motion m) { return m != RigidWorld::Motion::Kinematic; };
     const float rayFrom = std::max(hands.y, feet.y) + 1.0f;
     auto groundAt = [&](const glm::vec3& at) {
-        const RigidWorld::RayHit hit = m_world->raycast(glm::vec3(at.x, rayFrom, at.z), glm::vec3(0.0f, -1.0f, 0.0f), 4.0f, onlyStatic);
+        const glm::vec3 from(at.x, rayFrom, at.z), down(0.0f, -1.0f, 0.0f);
+        RigidWorld::RayHit hit = m_world->raycast(from, down, 4.0f, standable);
+        // a loose piece under the wheel is pushed aside, not climbed (light dynamic bodies don't hold a barrow up)
+        if (hit.hit && m_world->mass(hit.body) > 0.0f && m_world->mass(hit.body) < kStandMass) hit = m_world->raycast(from, down, 4.0f, onlyStatic);
         return hit.hit ? hit.point.y : feet.y;
     };
     // An edge ahead (the ramp's deck over the skip, a drop off a wall): the wheel stops on it and the barrow with it,
@@ -148,7 +154,7 @@ void CartModule::placePushed(Cart& c, float dt) {
     // reach forward (at most m_tipReach m) to keep the wheel where it stood, and past that he steps up behind it; else it
     // rolled 1.4 m back from the tailgate.
     const float toWheel = c.tip > 0.01f ? glm::dot(c.tipWheel - hands, c.heading) : 0.0f;
-    float back = 0.0f, ahead = 0.0f;
+    float back = 0.0f, ahead = 0.0f, axleY = 0.0f;
     for (int round = 0; round < 3; ++round) {
         ahead = c.tip > 0.01f ? std::clamp(toWheel - lh, 0.0f, m_tipReach) : 0.0f;
         const glm::vec3 wheelAt = hands + c.heading * (lh + ahead - back);
@@ -159,11 +165,40 @@ void CartModule::placePushed(Cart& c, float dt) {
             back += b;
             ground = groundAt(wheelAt - c.heading * b);
         }
-        const float axleY = ground + s.wheelR;
+        axleY = ground + s.wheelR;
         // (Tipped it may stand almost on end over the wheel: a dump goes as far as the hands lift it.)
         const float most = c.tip > kLetSlide ? 0.995f : 0.95f;
         tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -most, 0.95f));
         lh = len * std::cos(tiltWorld);
+    }
+    // Its legs clear what they pass over, as a real one's handles are lifted over a step: rolled up a trailer's ramp the
+    // legs met the deck's back edge below the wheel and the kinematic barrow shoved the trailer 0.6 m along (n133).
+    // (Not while its wheel is stopped at an edge, ready to tip over it: lifted there it spilled a 17.6 kg piece beside
+    // the pickup, pickup_ramp.)
+    if (c.tip <= 0.01f && back <= 0.0f) {
+        for (int pass = 0; pass < 2; ++pass) {
+            const glm::quat q = yawQuat(c.heading) * glm::angleAxis(tiltLocal - tiltWorld, glm::vec3(1.0f, 0.0f, 0.0f));
+            const glm::vec3 at = hands + c.heading * (ahead - back) - q * grip;
+            const glm::vec3 axleNow = at + q * axleLocal(s);
+            float lift = 0.0f, reach = 1.0f;
+            for (int side = -1; side <= 1; side += 2) {
+                const glm::vec3 foot = at + q * glm::vec3(float(side) * s.legsX, -s.floorY, s.legsAt - s.trayAhead);
+                // only a step up to the wheel's level (a deck's edge), not a slope it climbs: lifted on the pickup's
+                // ramp too, the tip at the tailgate went differently and spilled the 17.6 kg piece (pickup_ramp)
+                const float under = groundAt(foot + c.heading * 0.06f); // a little ahead: before the leg reaches the edge
+                if (under < axleY - s.wheelR - 0.03f) continue;
+                const float short_ = under + kLegClear - foot.y;
+                if (short_ > lift) {
+                    lift = short_;
+                    reach = std::max(0.2f, glm::dot(axleNow - foot, c.heading));
+                }
+            }
+            if (lift <= 0.0f) break;
+            // turned about the wheel: the hands go up by the legs' shortfall times how much farther they are from it
+            hands.y += std::min(lift * lh / reach, kLegLiftMax);
+            tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -0.95f, 0.95f));
+            lh = len * std::cos(tiltWorld);
+        }
     }
     hands += c.heading * (ahead - back);
     const bool walk = c.tip > 0.01f && toWheel - lh > m_tipReach + 0.05f;

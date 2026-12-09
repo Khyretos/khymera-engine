@@ -221,8 +221,13 @@ hook.Add("Think", "pickup", function()
     shared.interact.offer("pickup.drive", door, 2.4, extra > 0 and ("Too heavy to drive: take %.0f kg off"):format(extra) or "Drive the pickup")
     if shared.interact.pressed("pickup.drive") then shared.pickup.getIn() end
     -- the ramp at the tailgate, while it stands still
-    if math.abs(st.speed or 0) < 0.5 then
-      local back = st.pos + fwd * ((P.rear or -2.6) - 0.6) + Vec(0, 1, 0)
+    -- (Not with the aanhanger's drawbar there, hitched or just unhitched: its E won over "Pick up the drawbar" at the
+    -- same spot, trailer_drag n135; the ramp can't go down onto a drawbar anyway.)
+    local back = st.pos + fwd * ((P.rear or -2.6) - 0.6) + Vec(0, 1, 0)
+    local tid = shared.trailer and shared.trailer.id and shared.trailer.id()
+    local tst = tid and vehicle.state(tid)
+    local drawbar = tst and tst.pos and (Vec(tst.pos.x - back.x, 0, tst.pos.z - back.z)):length() < 1.6
+    if math.abs(st.speed or 0) < 0.5 and (pk.ramp or not drawbar) then
       shared.interact.offer("pickup.ramp", back, 2.2, pk.ramp and "Take the ramp up" or "Lay the ramp")
       if shared.interact.pressed("pickup.ramp") then if pk.ramp then rampDown() else rampLay() end end
     end

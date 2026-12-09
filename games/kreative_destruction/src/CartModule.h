@@ -99,6 +99,9 @@ private:
     static constexpr float kStepOffMin = 0.3f;    // s his capsule passes through a cart let go, at least
     static constexpr float kStepOffRadius = 0.35f; // m round his feet that must be clear of it then
     static constexpr float kCatch = 1.0f;    // m/s: a piece moving with the tray within this rides along
+    static constexpr float kLegClear = 0.04f;   // m: its legs pass this far over what is under them while pushed
+    static constexpr float kLegLiftMax = 0.5f;  // m: at most this much higher the hands lift it for that
+    static constexpr float kStandMass = 150.0f; // kg: a dynamic body at least this heavy holds the wheel up (a trailer)
     static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
     static constexpr float kTipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
     std::vector<Cart> m_carts;
