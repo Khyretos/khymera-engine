@@ -68,6 +68,11 @@ struct EngineSettings {
         // lite shading on and this off the shaders are built without the GGX highlight for point lights (BUILD n115: 4 ms of 65 at night on
         // KD's phone, the picture the same). Needs a restart. On by default; off in the Android and iOS profiles.
         bool lampHighlights = true;
+        // Lean surfaces (G462): the model shader is built without the normal map, the specular anti-aliasing and the metal and roughness
+        // texture reads (the material's own numbers stand in): BUILD measured 3% of the GPU time in Kreative Destruction, 4% in Chaos Buddies and
+        // 7% in the biomes on the phone, the picture the same at phone size. Stone and cloth lose their fine relief up close. Needs a restart.
+        // Off by default; on in the Android, iOS and integrated GPU profiles.
+        bool leanShading = false;
         // Temporal anti-aliasing (Application::setTaa), an option over the clean
         // image: smoother still when standing still, a little softer in motion.
         bool taa = false;
@@ -223,6 +228,9 @@ struct EngineSettings {
         float pixelBudgetMpx = 0.0f;      // 0 = none; else the 3D view has at most this many megapixels (0.93 = 1280x720) whatever the panel
         bool dynamicResolution = false;   // keep the frame rate: fewer pixels while the GPU runs long, up to renderScale again after (khy/DynamicResolution.h); takes effect on restart
         float backgroundFrameRate = 15.0f; // cap while unfocused (0 = no cap)
+        // G450: the most loose single pieces (broken bits) all breakables may have at once. 0 = the engine default (RigidBreakables
+        // maxDebris, 600). Over it the oldest bit at rest goes (dust); money and house % count chunks, so play is the same. A phone starts at 250.
+        float maxLivePieces = 0.0f;
     } performance;
 
     // Language and captions (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
@@ -290,7 +298,7 @@ EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut =
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
 
 // The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
-// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 0 when liteShading is off.
+// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 2048 = lean surfaces (while leanShading is on; with or without liteShading). The rest are 0 when liteShading is off.
 uint32_t liteShadingBits(const EngineSettings::Graphics& g);
 
 } // namespace khy
