@@ -347,6 +347,8 @@ skipped; `--force` cooks them again.
   loads the `.astc.ktx2` first, everything else the BC7 `.ktx2`. Ship both
   for a game that runs on both; a GPU without ASTC that only finds the
   ASTC copy decodes it to RGBA8 at load. `KHY_TEXTURE_ASTC=0` ignores ASTC.
+  `--astc=auto` picks 6x6 for colour and 4x4 for data and normal maps (names with Normal, Rough, Metal, AO, or `--linear`): what a phone
+  package should use (G461; BC7 is 8 bits a texel, 6x6 is 3.56, and the Adreno phones sample both).
 - BC7, ASTC (4x4, 6x6) and plain RGBA8 KTX2 files load (no Basis
   supercompression yet).
 

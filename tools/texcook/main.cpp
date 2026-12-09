@@ -62,7 +62,7 @@ struct Options {
     Space space = Space::ByName;
     bool force = false;
     unsigned threads = 0;
-    uint32_t astc = 0; // 0 = BC7; 4 or 6 = ASTC with that block
+    uint32_t astc = 0; // 0 = BC7; 4 or 6 = ASTC with that block; 1 = auto (6x6 colour, 4x4 data and normals: G461)
 };
 
 int cookOne(const fs::path& src, const Options& o, size_t& before, size_t& after) {
@@ -84,7 +84,8 @@ int cookOne(const fs::path& src, const Options& o, size_t& before, size_t& after
     }
     const bool srgb = o.space == Space::Colour || (o.space == Space::ByName && !looksLikeData(src));
     const auto start = std::chrono::steady_clock::now();
-    const khy::ktx2::Image image = o.astc ? khy::cookAstc(pixels, uint32_t(w), uint32_t(h), srgb, o.astc, 60.0f, o.threads)
+    const uint32_t block = o.astc == 1 ? (srgb ? 6u : 4u) : o.astc;
+    const khy::ktx2::Image image = o.astc ? khy::cookAstc(pixels, uint32_t(w), uint32_t(h), srgb, block, 60.0f, o.threads)
                                           : khy::cookBc7(pixels, uint32_t(w), uint32_t(h), srgb, o.threads);
     stbi_image_free(pixels);
     const std::vector<uint8_t> file = khy::ktx2::write(image);
@@ -126,8 +127,9 @@ int main(int argc, char** argv) {
         else if (a == "--threads" && i + 1 < argc) o.threads = unsigned(std::max(1, khy::toInt(argv[++i])));
         else if (a == "--astc" || a == "--astc=4x4") o.astc = 4;
         else if (a == "--astc=6x6") o.astc = 6;
+        else if (a == "--astc=auto") o.astc = 1;
         else if (a == "-h" || a == "--help") {
-            std::printf("usage: khy_texcook [--linear|--colour] [--force] [--threads N] [--astc[=4x4|6x6]] PATH...\n"
+            std::printf("usage: khy_texcook [--linear|--colour] [--force] [--threads N] [--astc[=4x4|6x6|auto]] PATH...\n"
                         "Writes a BC7 .ktx2 (or with --astc an ASTC .astc.ktx2) next to each image (khy::Texture loads it instead).\n");
             return 0;
         } else if (!a.empty() && a[0] == '-') {
