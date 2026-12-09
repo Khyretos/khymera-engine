@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**615 headers, 13062 public declarations, 12910 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**615 headers, 13064 public declarations, 12912 documented (98 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -612,7 +612,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `rhi/ComputePipeline.h` | Everything a compute pipeline is made from: one shader, its bind group layouts (set 0, 1, ...), its push constants and its specialization c… | 2 | 2 |
 | `rhi/Device.h` | What a buffer is used for, any combination (docs/plans/rhi.md, R1c). | 54 | 53 |
 | `rhi/GlDevice.h` | The RHI on OpenGL 3.3 core and OpenGL ES 3.0 / WebGL2 (docs/plans/rhi.md, R2): for PCs and phones without a Vulkan driver, and later the br… | 16 | 16 |
-| `rhi/GraphicsPipeline.h` | A shader as the backend takes it: SPIR-V in, made by the Device (R1h). | 7 | 7 |
+| `rhi/GraphicsPipeline.h` | A shader as the backend takes it: SPIR-V in, made by the Device (R1h). | 9 | 9 |
 | `rhi/PipelineState.h` | A graphics pipeline's fixed state in the RHI's own words (docs/plans/rhi.md, R1f): what khy::PipelineConfig says, so a backend other than V… | 10 | 10 |
 
 ## Dedicated server (khy/server/)
