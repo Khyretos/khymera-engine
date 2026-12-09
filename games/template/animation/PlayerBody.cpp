@@ -3654,7 +3654,13 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     // swing exactly, and the solver's body avoidance (BodyAvoid::held, the item's capsule) still
     // keeps the arm and the blade out of the swinger's own body (Kees: the knife arm went through
     // the attacker when settling).
-    if (m_strike) {
+    // The arms' gun layer too (setUpper GunAim / GunLow, playOnce: Pistol_Aim_*, Pistol_Idle_Loop, Pistol_Shoot). Before,
+    // only a strike counted here, so with the pistol up the hand still went to the carry spot below (a torch's, low in
+    // front of the shoulder) while the other arm followed the clip: the free hand held out where the gun should be and
+    // the gun hand low (Kees 9 Dec 21:49: "he's aiming it like it is a rifle"). Now the gun hand is the clip's, with the
+    // clip's fingers and its editor fixes (the trigger finger).
+    const bool armsClip = m_upper == Upper::GunAim || m_upper == Upper::GunLow || m_once != nullptr;
+    if (m_strike || armsClip) {
         const int handBone = m_handBone[m_holdSide == 0 ? 0 : 1];
         if (handBone < 0 || static_cast<size_t>(handBone) >= m_rig.bones.size()) return;
         const std::vector<glm::mat4> clipWorld = khy::poseToModel(m_rig, pose);
