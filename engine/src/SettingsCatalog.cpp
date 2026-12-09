@@ -186,9 +186,6 @@ std::vector<SettingInfo> build() {
              "The most pixels the 3D view gets, in millions, whatever the screen (0.93 is 720p; 0 = no limit). A phone starts at 720p.",
              KHY_FIELD(performance.pixelBudgetMpx), 0.0f, 4.0f, 0.05f, "%.2f Mpx")
         .vulkanOnly = true;
-    b.slider("performance.maxLivePieces", "Loose broken pieces",
-             "The most loose broken bits at once; past it the oldest bit lying still turns to dust. Progress is the same. 0 = 600. Phone: 250.",
-             KHY_FIELD(performance.maxLivePieces), 0.0f, 2000.0f, 50.0f, "%.0f");
     b.toggle("performance.dynamicResolution", "Keep the frame rate",
              "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.",
              KHY_FIELD(performance.dynamicResolution))
@@ -261,11 +258,6 @@ std::vector<SettingInfo> build() {
                              KHY_FIELD(graphics.lampHighlights));
     lampRow.vulkanOnly = true;
     lampRow.restart = true;
-    auto& leanRow = b.toggle("graphics.leanShading", "Lean surfaces",
-                             "Leaves normal maps and shine textures out of the surfaces: a few percent less GPU time, flatter detail up close. Restart.",
-                             KHY_FIELD(graphics.leanShading));
-    leanRow.vulkanOnly = true;
-    leanRow.restart = true;
     b.toggle("graphics.taa", "Temporal smoothing (TAA)", "The smoothest edges when standing still, a little softer while moving.", KHY_FIELD(graphics.taa))
         .vulkanOnly = true;
     b.group("SHADOWS");

@@ -200,31 +200,3 @@ TEST(BreakCost, OnlyPiecesCutByAHitBuildHullsWhilePlaying) {
     s.br.shatter(wall, glm::vec3(0.0f), 0.0f);
     EXPECT_EQ(s.w.hullBuildCount(), afterCut);
 }
-
-// G450: the live-piece cap. A wall shattered into every piece, then left to fall: with the cap at the phone's 250 the
-// loose pieces stay under it and the step is cheaper than with the engine default's room for all of them; the wall's
-// chunks still all broke (money and house % count chunks, not bodies).
-TEST(BreakCost, ThePhonesLivePieceCapKeepsFewerBodiesThanTheDefault) {
-    struct Result { size_t shattered, bodies, debris; double ms; };
-    auto run = [](size_t cap) {
-        Scene s;
-        s.br.maxBodiesPerObject = 0;
-        s.br.maxDebris = cap;
-        khy::RigidBreakables::Options o;
-        o.strength = 50.0f;
-        const auto wall = s.br.add(wallCut(), glm::vec3(0.0f, 1.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
-        const size_t shattered = s.br.shatter(wall, glm::vec3(0.0f, 0.0f, 1.0f), 2.0f);
-        const auto t = Clock::now();
-        for (int i = 0; i < 90; ++i) {
-            s.w.step(1.0f / 60.0f);
-            s.br.step(1.0f / 60.0f, s.w.takeContacts());
-        }
-        return Result{ shattered, s.br.bodyCount(wall), s.br.debrisCount(), msSince(t) };
-    };
-    const Result all = run(100000), phone = run(250);
-    EXPECT_EQ(all.shattered, phone.shattered) << "the same break";
-    EXPECT_LE(phone.debris, 250u);
-    EXPECT_GT(all.debris, 250u) << "the default keeps what the cap drops";
-    EXPECT_LT(phone.bodies, all.bodies);
-    std::printf("live-piece cap: %zu pieces broke; no cap %zu bodies %.1f ms for 90 steps; cap 250 %zu bodies %.1f ms\n", all.shattered, all.bodies, all.ms, phone.bodies, phone.ms);
-}

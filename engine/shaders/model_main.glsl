@@ -56,8 +56,6 @@ layout(push_constant) uniform PushConstants {
 // keep.z = 1: a character (anything with a skeleton), which snow never settles on.
 #define WEATHER_SNOW_SCALE (1.0 - pc.keep.z)
 #include "pbr_common.glsl"
-// Lean surfaces (graphics.leanShading, kLite bit 2048) or the measuring bit 32: see kLean above.
-const bool kLeanShader = kLean || (kLite & 2048) != 0;
 #include "camera_cutout.glsl"
 #include "lod_keep.glsl"
 
@@ -149,12 +147,12 @@ void main() {
 #ifdef KHY_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif
-    float specAA = kLeanShader ? 0.0 : specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
+    float specAA = kLean ? 0.0 : specularAAKernel(fragNormalWorld); // before the discard: it takes derivatives
     vec4 texel = ALBEDO_SAMPLE(fragUV);
     vec3 N = normalize(fragNormalWorld);
     // Derivatives in uniform control flow: perturb always, then choose.
     vec2 metallicRoughness = fragMetallicRoughness;
-    if (!kLeanShader) {
+    if (!kLean) {
         vec4 nTexel = texture(normalTexture, fragUV);
         vec3 mapped = perturbNormal(N, fragPosWorld, fragUV, nTexel.rgb * 2.0 - 1.0);
         if (nTexel.a > 0.5 && (kDebug & 1) == 0) N = mapped;

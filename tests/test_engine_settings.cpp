@@ -109,16 +109,6 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     EXPECT_EQ(khy::liteShadingBits(s.graphics), withHighlights | 1024u);
     EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.lampHighlights);
     s.graphics.lampHighlights = true;
-    // Lean surfaces (G462): bit 2048, on its own (lite shading on or off), off by default, kept by the saved file.
-    EXPECT_FALSE(s.graphics.leanShading);
-    const uint32_t withoutLean = khy::liteShadingBits(s.graphics);
-    s.graphics.leanShading = true;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), withoutLean | 2048u);
-    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.leanShading);
-    s.graphics.liteShading = false;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), 2048u) << "lean surfaces stand without lite shading";
-    s.graphics.leanShading = false;
-    s.graphics.liteShading = true;
     // Fog: the ground mist code is left out only at groundMist 0, the volumetric grid only while volumetricFog is off.
     s.graphics.liteShading = true;
     s.graphics.groundMist = 0.0f;
@@ -562,38 +552,4 @@ TEST(EngineSettings, TheOldPhoneFrameCapOf30MovesTo60ButAChosenCapStays) {
     EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"graphics": {"frameRateLimit": 30}})", phone).graphics.frameRateLimit, 60.0f); // a revision 1 file too
     EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 2, "graphics": {"frameRateLimit": 45}})", phone).graphics.frameRateLimit, 45.0f);
     EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 3, "graphics": {"frameRateLimit": 30}})", phone).graphics.frameRateLimit, 30.0f); // chosen on revision 3
-}
-
-// Revision 4 (G462): lean surfaces start on in the phone profiles and the integrated GPU one, off on the desktop; a file that says off explicitly on an
-// older revision moves, a file saved on the new revision keeps the choice.
-TEST(EngineSettings, LeanSurfacesStartOnForThePhoneAndTheIntegratedGpuNotTheDesktop) {
-    for (const char* name : { "android", "ios", "integrated-gpu" }) {
-        const khy::EngineSettings s = khy::settingsForTarget(*khy::findHardwareTarget(name));
-        EXPECT_TRUE(s.graphics.leanShading) << name;
-        EXPECT_NE(khy::liteShadingBits(s.graphics) & 2048u, 0u) << name;
-    }
-    EXPECT_FALSE(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).graphics.leanShading);
-    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
-    ASSERT_GE(phone.profileRevision, 4);
-    EXPECT_TRUE(khy::settingsFromJson(R"({"profileRevision": 3, "graphics": {"leanShading": false}})", phone).graphics.leanShading);
-    EXPECT_FALSE(khy::settingsFromJson(R"({"profileRevision": 4, "graphics": {"leanShading": false}})", phone).graphics.leanShading);
-    const khy::EngineSettings igpu = khy::settingsForTarget(*khy::findHardwareTarget("integrated-gpu"));
-    EXPECT_TRUE(khy::settingsFromJson(R"({"graphics": {"leanShading": false}})", igpu).graphics.leanShading); // revision 1 file
-}
-
-// Revision 5 (G450): a phone keeps at most 250 loose broken bits; the desktop and the integrated GPU keep the engine default (0).
-TEST(EngineSettings, ThePhoneCapsLooseBrokenPiecesTheDesktopDoesNot) {
-    for (const char* name : { "android", "ios" })
-        EXPECT_FLOAT_EQ(khy::settingsForTarget(*khy::findHardwareTarget(name)).performance.maxLivePieces, 250.0f) << name;
-    EXPECT_FLOAT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).performance.maxLivePieces, 0.0f);
-    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
-    ASSERT_GE(phone.profileRevision, 5);
-    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 4, "performance": {"maxLivePieces": 0}})", phone).performance.maxLivePieces, 250.0f);
-    EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"profileRevision": 5, "performance": {"maxLivePieces": 0}})", phone).performance.maxLivePieces, 0.0f);
-    khy::EngineSettings s;
-    s.performance.maxLivePieces = 320.0f;
-    EXPECT_FLOAT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).performance.maxLivePieces, 320.0f);
-    s.performance.maxLivePieces = 10.0f; // below 50 is clamped up (0 stays 0)
-    s.sanitize();
-    EXPECT_FLOAT_EQ(s.performance.maxLivePieces, 50.0f);
 }
