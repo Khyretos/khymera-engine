@@ -104,6 +104,32 @@ AudioMaterialTable::AudioMaterialTable() {
     AudioMaterial plastic = def;
     plastic.name = "Plastic";
     m_materials[Plastic] = plastic;
+
+    // Ground surfaces: what a step sounds like is mostly the scuff (noise), so these differ there.
+    AudioMaterial grass = dirt; // a soft swish, brighter than dirt, almost no thud
+    grass.name = "Grass";
+    grass.baseFrequency = 90.0f;
+    grass.brightness = 0.15f;
+    grass.noiseDecay = 0.07f;
+    grass.noiseCutoff = 3800.0f;
+    grass.absorption = 0.6f;
+    m_materials[Grass] = grass;
+
+    AudioMaterial sand = dirt; // a long dull crunch
+    sand.name = "Sand";
+    sand.baseFrequency = 55.0f;
+    sand.brightness = 0.1f;
+    sand.noiseDecay = 0.1f;
+    sand.noiseCutoff = 2400.0f;
+    sand.absorption = 0.7f;
+    m_materials[Sand] = sand;
+
+    AudioMaterial concrete = stone; // a hard short tap
+    concrete.name = "Concrete";
+    concrete.baseFrequency = 300.0f;
+    concrete.noiseDecay = 0.012f;
+    concrete.noiseCutoff = 6500.0f;
+    m_materials[Concrete] = concrete;
 }
 
 const AudioMaterial& AudioMaterialTable::get(uint32_t id) const {

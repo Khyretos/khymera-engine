@@ -30,6 +30,7 @@ std::string fromSound(uint32_t id) {
     case AudioMaterialTable::Metal: return "steel";
     case AudioMaterialTable::Glass: return "glass";
     case AudioMaterialTable::Plastic: return "plastic";
+    case AudioMaterialTable::Concrete: return "concrete";
     default: return "concrete";
     }
 }
@@ -106,7 +107,7 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             uint32_t object = 0, chunk = 0;
             const MaterialInfo* own = breakablePieceAt(sb.rigid(), h.body, h.point, object, chunk) ? sb.materialOfObject(object) : nullptr;
             ProjectileMaterial m = own && own->id == last ? Projectiles::fromMaterial(*own) : Projectiles::fromMaterial(last);
-            if (last == "concrete" && !made->count(h.body) && h.material == AudioMaterialTable::Dirt) m.ricochetBelow = 0.0f;
+            if (last == "concrete" && !made->count(h.body) && (h.material == AudioMaterialTable::Dirt || h.material == AudioMaterialTable::Grass || h.material == AudioMaterialTable::Sand)) m.ricochetBelow = 0.0f;
             return m;
         };
         std::vector<Projectiles::Hit> hits;

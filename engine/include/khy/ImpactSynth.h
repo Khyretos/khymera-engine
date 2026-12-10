@@ -41,7 +41,10 @@ struct AudioMaterial {
 // back to id 0. Games register their own on top of the defaults.
 class AudioMaterialTable {
 public:
-    enum Id : uint8_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7 };
+    enum Id : uint8_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7,
+                       // ground surfaces (Kees 10 Dec: steps on concrete, grass, dirt and sand each sound different):
+                       // a body of one of these gets its own footstep (footstep.<name> in the sound library, else the synth)
+                       Grass = 8, Sand = 9, Concrete = 10 };
 
     AudioMaterialTable(); // with the defaults above
     // Sets the sound of a material.
