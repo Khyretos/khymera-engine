@@ -4083,7 +4083,9 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
     // A slide left any way but on the ground (a slide jump) is over: the crouch is dropped at take-off. Without this
     // m_wasSliding stayed set through the air and the landing played Slide_Exit, the stand-up out of a slide (Kees
     // 10 Dec: "drop the crouch state the moment you take off, so there's no stand-up on landing").
-    if (st != State::Ground) m_wasSliding = false;
+    // (The take-off frame itself still reads Ground: the jump is what says it is over. PC check 10 Dec: Slide_Exit then
+    // took over from the jump clip at take-off, the body lay flat through the air and got up again on landing.)
+    if (st != State::Ground || loco.jumped()) m_wasSliding = false;
     switch (st) {
     case State::Vault: {
         if (entered) {
@@ -4167,7 +4169,12 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         break;
     case State::Ground: {
         // A charged leap (Locomotion longCharge, CB) is charged on the run: the run clip plays on, the feet keep stepping.
-        const bool leapCharging = loco.windup().kind == khy::Locomotion::JumpKind::Long && loco.settings().longCharge;
+        // A press on the run is a tap until it is held past tapS: with the charged leap on, those first frames keep running
+        // too (PC check 10 Dec: the jump clip's crouch with both feet planted for 6 frames, then the run again: the jerk
+        // at the start of every charge).
+        const bool leapCharging = loco.settings().longCharge &&
+            (loco.windup().kind == khy::Locomotion::JumpKind::Long ||
+             (loco.windup().kind == khy::Locomotion::JumpKind::Skip && loco.groundSpeed() >= loco.settings().longJumpMinSpeed));
         m_ik.setPlantBoth(loco.windup().active() && m_jump && !leapCharging); // (the wind-up's crouch with both feet on the ground)
         if (const khy::Locomotion::Windup& w = loco.windup(); w.active() && m_jump && !leapCharging) {
             // Task 241: the wind-up is the jump clip's own crouch before its push-off (the part 122e skipped, as the
@@ -4197,7 +4204,9 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         if (loco.landed() && loco.fallHeight() > (m_fromJump ? 2.5f : 1.5f)) play(m_land, 0.06f, true);
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
-        const bool jumping = cur == m_jump && m_jump && m_jump->time() < 0.2f;
+        // (only the take-off: once it has landed the walk takes over at once; PC check 10 Dec: a tap's jump clip played on
+        // for half a second on the ground after landing, bent knees and a leg up)
+        const bool jumping = cur == m_jump && m_jump && !loco.landed() && (loco.jumped() || m_jump->time() < 0.2f);
         // Task 122d: under something low, the crouch walk (the crawl is made from it).
         // CB 1.33: a slide poses on the crouch idle (slidePose).
         khy::AnimState* walk = m_crouchMove && (std::max(m_wantCrouch, m_wantCrawl) > 0.5f || loco.sliding()) ? m_crouchMove : strafing() ? m_strafeMove : m_move;

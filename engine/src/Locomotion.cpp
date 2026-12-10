@@ -355,6 +355,8 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
     case JumpKind::Skip:
         w.load = std::clamp(w.time / std::max(1e-3f, s.skipWindup), 0.0f, 1.0f);
         if (w.time >= s.skipWindup && (!in.upHeld || s.holdAfter <= s.skipWindup)) takeOff = JumpKind::Skip;
+        // (tapOnRelease: let go before it is a hold, off at once; PC check 10 Dec: let go at frame 3, off the ground at 6)
+        if (s.tapOnRelease && !in.upHeld) takeOff = JumpKind::Skip;
         break;
     case JumpKind::Standing:
         w.load = std::clamp(w.time / std::max(1e-3f, s.squatTime), 0.0f, 1.0f);

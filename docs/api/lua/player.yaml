@@ -394,12 +394,12 @@ functions:
     at leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward).
     leapChargeS on makes the running hold a charged leap (further by leapChargeForward, higher by leapChargeUp at the full
     charge, off on the let-go); skipS is the tap's wind-up; chargeMoving = true winds up every jump on the move too (a
-    hold charges), false takes off at once on the move. Fields left out keep their value. Chaos Buddies sets it from
+    hold charges), false takes off at once on the move; tapOnRelease = true makes a tap take off the moment it is let go. Fields left out keep their value. Chaos Buddies sets it from
     arena.lua's Inspector (arena.jump.*).
   params:
   - name: feel
     type: table
-    doc: "{height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool}: gravity times x; the standing charge, the tap and the running leap"
+    doc: "{height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool, tapOnRelease = bool}: gravity times x; the standing charge, the tap and the running leap"
     optional: true
   returns:
   - name: feel

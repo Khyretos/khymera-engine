@@ -165,6 +165,7 @@ public:
         bool windup = false;
         float skipWindup = 0.15f;      // s: a tap: the weight onto the back foot and the push
         float holdAfter = 0.12f;       // s: held this long, the tap becomes a hold jump
+        bool tapOnRelease = false;     // a tap takes off the moment it is let go (no skipWindup wait), as most games' jump
         // Moving at least this fast (m/s), "go up" takes off the same frame instead of winding up (a running skip
         // needs no wait, and the wait read as lag); at longJumpMinSpeed or faster that take-off is the long jump.
         // Standing (slower) it still squats first. 0: every jump winds up (task 241 as it was).

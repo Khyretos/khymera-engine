@@ -1412,6 +1412,18 @@ TEST(LocomotionJump, ATapWindsUpBrieflyThenSkips) {
     EXPECT_TRUE(r.landed);
 }
 
+TEST(LocomotionJump, TapOnReleaseTakesOffTheMomentItIsLetGo) {
+    Course c;
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    loco.settings().windup = true;
+    loco.settings().tapOnRelease = true;
+    const JumpRun r = jumpWith(c, loco, Locomotion::Input{}, 0.0f);
+    EXPECT_EQ(r.kind, Locomotion::JumpKind::Skip);
+    EXPECT_LT(r.windup, 1.5f * kDt) << "no skipWindup wait after the let-go (Kees 10 Dec: tap vs hold as other games)";
+    EXPECT_TRUE(r.landed);
+}
+
 TEST(LocomotionJump, OffItTakesOffTheFrameItIsPressedAsBefore) {
     Course c;
     c.spawn({ 0, 0.01f, 0 });

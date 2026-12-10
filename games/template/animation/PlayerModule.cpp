@@ -500,6 +500,7 @@ struct JumpFeelSetting {
     float leapChargeUp = -1.0f;  // share more take-off speed up at the full leap charge
     float skipS = -1.0f;         // s: a tap's wind-up before it hops (Locomotion skipWindup)
     int chargeMoving = -1;       // 1: a jump on the move winds up too (a hold charges); 0: it takes off at once
+    int tapOnRelease = -1;       // 1: a tap takes off the moment it is let go (Locomotion tapOnRelease)
 } g_jumpFeel;
 } // namespace
 
@@ -530,6 +531,7 @@ void PlayerModule::applyJumpFeel() {
     if (g_jumpFeel.leapChargeFwd >= 0.0f) ls.longChargeForward = g_jumpFeel.leapChargeFwd;
     if (g_jumpFeel.leapChargeUp >= 0.0f) ls.longChargeUp = g_jumpFeel.leapChargeUp;
     if (g_jumpFeel.skipS > 0.0f) ls.skipWindup = g_jumpFeel.skipS;
+    if (g_jumpFeel.tapOnRelease >= 0) ls.tapOnRelease = g_jumpFeel.tapOnRelease == 1;
     if (g_jumpFeel.chargeMoving == 1) ls.quickJumpSpeed = 0.0f; // every jump winds up: a tap skips, a hold charges
     else if (g_jumpFeel.chargeMoving == 0 && ls.quickJumpSpeed <= 0.0f) ls.quickJumpSpeed = 0.5f;
 }
@@ -1171,7 +1173,7 @@ void PlayerModule::registerLua() {
         return 1;
     });
     // player.jumpFeel([{height, rise, fall, shortHop, chargeS, chargeBoost, tapS, leapSpeed, leapUp, leapForward, leapChargeS,
-    // leapChargeForward, leapChargeUp, skipS, chargeMoving}]) -> that
+    // leapChargeForward, leapChargeUp, skipS, chargeMoving, tapOnRelease}]) -> that
     // table now: the jump's height (m, held) and the gravity going up (button held), past the top, and going up with the
     // button let go; the charged jump (standing hold), the tap and the running leap. The height stays whatever rise is: a
     // heavier rise only takes off faster, so the jump spends less time in the air (CB game feel 2026-12-06). Every player.
@@ -1208,6 +1210,9 @@ void PlayerModule::registerLua() {
             num("skipS", j.skipS, 0.02f, 0.5f);
             lua_getfield(L, 1, "chargeMoving");
             if (lua_isboolean(L, -1)) j.chargeMoving = lua_toboolean(L, -1) ? 1 : 0;
+            lua_pop(L, 1);
+            lua_getfield(L, 1, "tapOnRelease");
+            if (lua_isboolean(L, -1)) j.tapOnRelease = lua_toboolean(L, -1) ? 1 : 0;
             lua_pop(L, 1);
             j.gen = g_jumpFeel.gen + 1;
             g_jumpFeel = j;
@@ -1246,6 +1251,8 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "skipS");
         lua_pushboolean(L, ls.quickJumpSpeed <= 0.0f);
         lua_setfield(L, -2, "chargeMoving");
+        lua_pushboolean(L, ls.tapOnRelease);
+        lua_setfield(L, -2, "tapOnRelease");
         return 1;
     });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's

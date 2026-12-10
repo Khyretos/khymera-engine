@@ -832,14 +832,18 @@ local function applyJumpFeel()
     local leapChargeUp = tune.number("arena.jump.leapChargeUp", 0.25, 0, 1, "Leap charge height",
                                      "How much higher a fully charged leap takes off.")
     local tapS = (shared.cb and shared.cb.tapS and shared.cb.tapS()) or 0.1 -- Controls > Tap time (same as the slap's)
-    local key = string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f", h, rise, fall, hop, chargeS, boost,
-                              leapSpeed, leapUp, leapFwd, tapS, leapChargeS, leapChargeFwd, leapChargeUp)
+    -- (Kees 10 Dec: "get tap vs hold right, the way other games do"): a tap takes off the moment it is let go, not after
+    -- the wind-up's wait (PC check: let go at frame 3, off at frame 6)
+    local tapOnRelease = tune.flag("arena.jump.tapOnRelease", true, "Tap jumps on let-go",
+                                   "On: a tap jumps the moment you let go. Off: it waits for the tap time first.")
+    local key = string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %s", h, rise, fall, hop, chargeS, boost,
+                              leapSpeed, leapUp, leapFwd, tapS, leapChargeS, leapChargeFwd, leapChargeUp, tostring(tapOnRelease))
     if key ~= jumpSet then
         jumpSet = key
         player.jumpFeel({ height = h, rise = rise, fall = fall, shortHop = math.max(hop, rise), chargeS = chargeS,
                           chargeBoost = boost, tapS = tapS, leapSpeed = leapSpeed, leapUp = leapUp, leapForward = leapFwd,
                           leapChargeS = leapChargeS, leapChargeForward = leapChargeFwd, leapChargeUp = leapChargeUp,
-                          skipS = tapS, chargeMoving = true })
+                          skipS = tapS, chargeMoving = true, tapOnRelease = tapOnRelease and true or false })
     end
 end
 applyJumpFeel()
