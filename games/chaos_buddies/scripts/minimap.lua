@@ -381,8 +381,6 @@ hook.Add("Think", "cb.minimap", function()
     end
   end
   for i = c + 1, CRATES do show("cr" .. i, false) end
-  for i = rimUsed + 1, 12 do show("ra" .. i, false) end
-
   -- items: your orders on their way (where the parachute comes down, on the rim when out of range), your pad's, and
   -- those you have been near (seen), where you saw them; each as its icon (Kees 10 Dec)
   local now = khy.time()
@@ -407,15 +405,16 @@ hook.Add("Think", "cb.minimap", function()
       local pos = pk.pos
       local key = string.format("%d,%d", math.floor(pos.x * 2), math.floor(pos.z * 2))
       here[key] = true
-      if t == team or (flat(pos) - flat(me)):length() <= K.SEE_M then seen[key] = { pos = pos, item = pk.key } end
+      if t == team or (flat(pos) - flat(me)):length() <= K.SEE_M then seen[key] = { pos = pos, item = pk.key, own = t == team } end
     end
   end
   for key, s in pairs(seen) do
     -- gone from a spot you can see now: off the map
     if not here[key] and (flat(s.pos) - flat(me)):length() <= K.SEE_M then seen[key] = nil
-    else itemMark(s.pos, s.item, "#ffffff", false) end
+    else itemMark(s.pos, s.item, "#ffffff", s.own) end -- your own landed orders stay on the rim when far (PC check 10 Dec)
   end
   for i = k + 1, ITEMS do show("it" .. i, false) end
+  for i = rimUsed + 1, 12 do show("ra" .. i, false) end -- chevrons: after the items, which use them too
 
   -- your team's vehicles
   local v = 0

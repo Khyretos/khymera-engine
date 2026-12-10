@@ -193,16 +193,54 @@ for _, s in ipairs(plan.stairs) do
   local wide = math.abs(dir.x) > 0.5 and (s.rect.max.z - s.rect.min.z) or (s.rect.max.x - s.rect.min.x)
   local n = s.risers or 15
   local rise, tread = (s.top.y - s.bottom.y) / n, len / n
+  -- guardrails (Kees 10 Dec: "both stairs should have the guardrails"; the PC check found no inside flight to the roof
+  -- in the town houses, so the second kind is this one, between the storeys): a side of the flight with no wall along
+  -- it gets a low wall, a PANEL-thick piece per step 0.9 m over it, touching the step face to face (it bonds and breaks
+  -- with the house, as the roof flight's)
+  local alongX = math.abs(dir.x) > 0.5
+  local PANEL = 0.08
+  local open = {}
+  for _, side in ipairs({ -1, 1 }) do
+    local edge = alongX and (side < 0 and s.rect.min.z or s.rect.max.z) or (side < 0 and s.rect.min.x or s.rect.max.x)
+    local a0, a1 = alongX and s.rect.min.x or s.rect.min.z, alongX and s.rect.max.x or s.rect.max.z
+    local walled = false
+    for _, p in ipairs(parts) do
+      local plo, phi = p.pos - p.size * 0.5, p.pos + p.size * 0.5
+      local c0, c1 = alongX and plo.z or plo.x, alongX and phi.z or phi.x -- across the flight
+      local b0, b1 = alongX and plo.x or plo.z, alongX and phi.x or phi.z -- along it
+      if phi.y > s.bottom.y + 0.5 and plo.y < s.top.y - 0.5 and c1 > edge + side * 0.02 - 0.12 and c0 < edge + side * 0.02 + 0.12
+        and math.min(b1, a1) - math.max(b0, a0) > (a1 - a0) * 0.5 then walled = true; break end
+    end
+    if not walled then open[#open + 1] = side end
+  end
+  local stepW = wide - PANEL * #open
+  local across0 = alongX and (s.rect.min.z + s.rect.max.z) / 2 or (s.rect.min.x + s.rect.max.x) / 2
+  local shift = 0
+  for _, side in ipairs(open) do shift = shift - side * PANEL / 2 end
   for i = 1, n - 1 do
     local mid = s.bottom + dir * (tread * (i - 0.5))
     local h = rise * i
-    local size = math.abs(dir.x) > 0.5 and Vec(tread, h, wide) or Vec(wide, h, tread)
-    parts[#parts + 1] = { pos = Vec(mid.x, s.bottom.y + h / 2, mid.z), size = size, material = "concrete" }
+    local size = alongX and Vec(tread, h, stepW) or Vec(stepW, h, tread)
+    local c = alongX and Vec(mid.x, 0, across0 + shift) or Vec(across0 + shift, 0, mid.z)
+    parts[#parts + 1] = { pos = Vec(c.x, s.bottom.y + h / 2, c.z), size = size, material = "concrete" }
+    for _, side in ipairs(open) do
+      local pa = across0 + side * (wide / 2 - PANEL / 2)
+      local ph = h + 0.9
+      local pc = alongX and Vec(mid.x, 0, pa) or Vec(pa, 0, mid.z)
+      parts[#parts + 1] = { pos = Vec(pc.x, s.bottom.y + ph / 2, pc.z), size = alongX and Vec(tread, ph, PANEL) or Vec(PANEL, ph, tread),
+                            material = "concrete" }
+    end
   end
+  print(string.format("town.lua: stairs between storeys, %d riser(s), guardrail wall on %d open side(s)", n, #open))
 end
 
 -- the outside stairs (Kees 9 Dec 20:09): a flight up the house's far side (+x of the footprint), from the street end
 -- (-z) to the back, its top step at the roof; part of the house, so it bonds to the wall and breaks with it
+-- the outer wall's outside face (the footprint runs along the outer walls' centre lines, HouseKit.h): the fire escape
+-- stands against this, not against the centre line (PC check 10 Dec: lane A by the wall had the wall's outer half
+-- and its window heads over it, so the low-room rays read a roof and the body dropped into a crawl 9 times a climb)
+local wallX = f.max.x
+for _, p in ipairs(parts) do wallX = math.max(wallX, p.pos.x + p.size.x / 2) end
 local escape = {} -- the fire escape's steel pieces in the plan's frame: static, not part of the breakable house
 if K.STAIRS_OUT == 2 then
   -- Kees 10 Dec: "the stairs outside of those buildings should be like escape stairs ... fixed to the wall, not like a
@@ -220,7 +258,7 @@ if K.STAIRS_OUT == 2 then
   local zS0 = f.min.z + 0.2 -- the south landing's near edge; the flights run from zS0 + LAND
   local zA = zS0 + LAND
   local zN0 = zA + L -- the north landing's near edge
-  local xA, xB, xOut = f.max.x + WD / 2, f.max.x + WD * 1.5, f.max.x + 2 * WD
+  local xA, xB, xOut = wallX + WD / 2, wallX + WD * 1.5, wallX + 2 * WD
   local function piece(cx, cy, cz, sx, sy, sz) escape[#escape + 1] = { pos = Vec(cx, cy, cz), size = Vec(sx, sy, sz) } end
   -- a sloped bar from a to b (plan frame), 5 cm square: the handrails along the flights (Kees 10 Dec: guardrails)
   local function bar(a, b) escape[#escape + 1] = { from = a, to = b, thick = 0.05 } end
@@ -237,15 +275,15 @@ if K.STAIRS_OUT == 2 then
     -- the landing at its top, across both lanes
     local yl = y0 + h / nf
     local zl = up and (zN0 + LAND / 2) or (zS0 + LAND / 2)
-    piece(f.max.x + WD, yl - 0.04, zl, 2 * WD, 0.08, LAND)
+    piece(wallX + WD, yl - 0.04, zl, 2 * WD, 0.08, LAND)
     -- its rail: the outside and the far end, a top bar 1 m up and a middle bar (PC check 10 Dec: 1 m solid panels
     -- looked like boxes, not railings); the posts below hold them
     local zEnd = up and (zl + LAND / 2 - 0.03) or (zl - LAND / 2 + 0.03)
     for _, ry in ipairs({ 1.0, 0.5 }) do
       piece(xOut - 0.03, yl + ry, zl, 0.05, 0.05, LAND)
-      piece(f.max.x + WD, yl + ry, zEnd, 2 * WD, 0.05, 0.05)
+      piece(wallX + WD, yl + ry, zEnd, 2 * WD, 0.05, 0.05)
     end
-    piece(f.max.x + 0.05, yl + 0.5, zEnd, 0.05, 1.0, 0.05) -- the far end's wall-side post
+    piece(wallX + 0.05, yl + 0.5, zEnd, 0.05, 1.0, 0.05) -- the far end's wall-side post
     piece(xOut - 0.03, yl + 0.5, zEnd, 0.05, 1.0, 0.05)   -- its outer corner post
     -- posts down to the ground under its outer corners
     for _, dz in ipairs({ -LAND / 2 + 0.05, LAND / 2 - 0.05 }) do
@@ -257,7 +295,7 @@ if K.STAIRS_OUT == 2 then
     -- landings only, so the way on and off each landing stays open.
     local zLo, zHi = up and zA or zN0, up and zN0 or zA -- the flight's bottom and top ends (z)
     local yLo, yHi = y0 + rise, yl -- the first step's nose and the landing
-    local sides = up and { f.max.x + WD - 0.04 } or { f.max.x + WD + 0.04, xOut - 0.03 }
+    local sides = up and { wallX + WD - 0.04 } or { wallX + WD + 0.04, xOut - 0.03 }
     for _, x in ipairs(sides) do
       for _, ry in ipairs({ 0.9, 0.45 }) do bar(Vec(x, yLo + ry, zLo), Vec(x, yHi + ry, zHi)) end
       for j = 1, r - 1, 3 do
@@ -274,7 +312,7 @@ elseif K.STAIRS_OUT ~= 0 then
   local rise, tread = h / n, math.min(0.3, (depth - 0.4) / n)
   for i = 1, n do
     local hh = rise * i
-    parts[#parts + 1] = { pos = Vec(f.max.x + K.STAIR_W / 2, lowest + hh / 2, f.min.z + 0.2 + tread * (i - 0.5)),
+    parts[#parts + 1] = { pos = Vec(wallX + K.STAIR_W / 2, lowest + hh / 2, f.min.z + 0.2 + tread * (i - 0.5)),
                           size = Vec(K.STAIR_W, hh, tread), material = "concrete" }
   end
 end
@@ -285,7 +323,7 @@ end
 -- for the street to the base at +x (it runs along x at z = -gateOff) and turned a quarter for the other three.
 local RING = shared.cb.RING or { radius = 58, park = 16, loop = 6, road = 6, gateOff = 7 }
 local lift = 0.05 - lowest -- the lowest floor on the field's top
-local W = f.max.x - f.min.x + (K.STAIRS_OUT == 2 and 2 * K.STAIR_W or K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
+local W = wallX - f.min.x + (K.STAIRS_OUT == 2 and 2 * K.STAIR_W or K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
 local kerbN, kerbS = -RING.gateOff + RING.road / 2, -RING.gateOff - RING.road / 2
 local x0 = RING.park + RING.loop + K.FROM
 local plots = {} -- {base = Vec (the plan's origin), mirror = bool}

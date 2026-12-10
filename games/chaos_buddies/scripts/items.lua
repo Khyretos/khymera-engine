@@ -186,7 +186,7 @@ local menu = ui.open([[
   .pad { clear: both; font-family: Black Ops One; font-size: 19dp; color: #1b1b1b; background-color: #f4c430; padding: 2dp 10dp; display: inline-block; }
   .how { font-size: 15dp; color: #d0d0d0; margin: 6dp 0 10dp 0; }
   .cards { display: block; overflow: hidden; }
-  .card { float: left; box-sizing: border-box; width: 49.25%; height: 90dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 7dp 0;
+  .card { float: left; box-sizing: border-box; width: 49.25%; height: 96dp; padding: 6dp 10dp 6dp 6dp; margin: 0 1.5% 7dp 0;
           background-color: #2a2a2a; border-left: 6dp #f4c430; font-size: 18dp; position: relative; }
   .card.right { margin-right: 0; }
   .ipic { position: absolute; left: 6dp; top: 6dp; width: 76dp; height: 76dp; background-color: #9a9a9a; }
@@ -197,9 +197,11 @@ local menu = ui.open([[
   .name { font-family: Black Ops One; font-size: 19dp; }
   .key { color: #f4c430; }
   .cls { font-size: 13dp; color: #f4c430; margin-left: 6dp; }
-  .about { font-size: 14dp; color: #d6d6d6; }
+  /* at most two lines, so the words end above the price in the bottom right (PC check 10 Dec: the Superpower buddy's
+     and the carts' words ran on under the price); the full words show in the info line */
+  .about { font-size: 14dp; line-height: 16dp; max-height: 32dp; overflow: hidden; color: #d6d6d6; }
   /* the price (Kees 2026-12-09: "on the bottom right, you just put like the number and the crate icon"): no words */
-  .cost { position: absolute; right: 8dp; bottom: 6dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
+  .cost { position: absolute; right: 8dp; bottom: 4dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
   .cost img { width: 30dp; height: 30dp; vertical-align: middle; margin-left: 4dp; }
   .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
   .cost .box.tier { border: 2dp #ffffff; } /* the crate colour the item needs */

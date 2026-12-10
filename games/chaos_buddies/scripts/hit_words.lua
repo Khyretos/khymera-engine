@@ -100,10 +100,10 @@ local function pop(who, at, big)
     if b.who == who then slot = i break end
     if b.born < oldest then slot, oldest = i, b.born end
   end
-  bubbles[slot] = { who = who, at = at, born = now, big = big }
-  ui.rml(doc, "w" .. slot, "<span>" .. mask(phrase):gsub("&", "&amp;"):gsub("<", "&lt;") .. "</span>")
-  ui.class(doc, "w" .. slot, "big", big and true or false)
-  ui.property(doc, "b" .. slot, "transform", string.format("rotate(%ddeg)", math.random(-12, 12)))
+  -- the document is drawn in this script's own Think: pop is called from other scripts (ally, rival, slap through
+  -- shared.cb.hitFeedback), and ui.* only takes documents the calling script opened ("5 is not a document this script opened")
+  local text = mask(phrase):gsub("&", "&amp;"):gsub("<", "&lt;")
+  bubbles[slot] = { who = who, at = at, born = now, big = big, text = text, rot = math.random(-12, 12), dirty = true }
 end
 shared.cb.hitWord = pop
 
@@ -136,6 +136,12 @@ hook.Add("Think", "cb.hit_words", function()
   local now = khy.time()
   for i = 1, POOL do
     local b = bubbles[i]
+    if b and b.dirty then
+      b.dirty = false
+      ui.rml(doc, "w" .. i, "<span>" .. b.text .. "</span>")
+      ui.class(doc, "w" .. i, "big", b.big and true or false)
+      ui.property(doc, "b" .. i, "transform", string.format("rotate(%ddeg)", b.rot))
+    end
     local x, y
     local t = b and (now - b.born) / math.max(0.1, K.SHOW_S) or 2
     if b and t < 1 then

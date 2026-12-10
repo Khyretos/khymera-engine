@@ -50,6 +50,7 @@ local HITS = A.health_hits or 5
 --   flies     straight over everything, crates too   no_jump    never hops up or down a ledge (cyborg)
 --   fists     "super" (x push_x, x damage_x), "laser" (hits from laser_m, cyborg), "none" + gun (shoots, soldier)
 --   vehicles  false: never in one (superpower)       trim       its second colour, the kind at a glance
+--   body      its own body colour (the team colour goes on the joints then): ninja black, soldier olive, cyborg silver
 local KINDS = {}
 for key, it in pairs(items) do
   if type(it) == "table" and it.summon then KINDS[it.summon] = { key = key, item = it, spec = it.buddy or {} } end
@@ -65,6 +66,11 @@ local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not th
 -- the teams' own colours (_colours.lua), lighter than the players' so an ally reads as a helper
 if shared.cb and shared.cb.teamColour then
   for team in pairs(TINT) do local m = shared.cb.teamColour(team); TINT[team] = m * 0.6 + Vec(0.4, 0.4, 0.4) end
+  -- any other team (green, yellow ...) from its colour too: no tint meant an unpainted grey buddy
+  setmetatable(TINT, { __index = function(t, team)
+    local ok, m = pcall(shared.cb.teamColour, team)
+    if ok and m then t[team] = m * 0.6 + Vec(0.4, 0.4, 0.4); return t[team] end
+  end })
 end
 -- The body's own colour replaced, as the rival's and the players' (a tint multiplies the mannequin's orange and read
 -- brown: the blue CPUs came down brown, overview film 2026-12-06); a body without those materials takes it all over.
@@ -73,7 +79,12 @@ local function paint(inst, team, spec)
   local trim = shared.cb.teamColour and select(2, shared.cb.teamColour(team)) or Vec(0.22, 0.22, 0.24)
   local t = spec and spec.trim
   if type(t) == "table" and t[3] then trim = Vec(t[1], t[2], t[3]) end -- the kind's own second colour
-  if pcall(models.color, inst, "M_Main", TINT[team]) then pcall(models.color, inst, "M_Joints", trim)
+  -- a kind with its own body colour (ninja black, soldier olive, cyborg silver; PC check 10 Dec: the portraits looked
+  -- alike) wears the team colour on its joints instead
+  local b = spec and spec.body
+  if type(b) == "table" and b[3] and pcall(models.color, inst, "M_Main", Vec(b[1], b[2], b[3])) then
+    pcall(models.color, inst, "M_Joints", TINT[team])
+  elseif pcall(models.color, inst, "M_Main", TINT[team]) then pcall(models.color, inst, "M_Joints", trim)
   else pcall(models.color, inst, nil, TINT[team]) end
 end
 
@@ -206,6 +217,8 @@ local HOP = tune.table("ally_hop", { -- Inspector > Game settings > Ally hops (K
   HOP_MIN_M = 0.5, -- a ledge it climbs or hops: higher than, at most, how far
   HOP_MAX_M = 2.0,
   HOP_REACH_M = 1.4,
+  CLIMB_MPS = 2.5,    -- m/s a ninja goes up a wall (it stops at the foot and climbs, then walks on over the top)
+  CLIMB_LOOK_M = 1.0, -- m ahead it reads the height (the highest of three looks), so a wall is seen before it is reached
 }, "Buddy hops")
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
@@ -738,13 +751,25 @@ local function overTo(a, goal, dt, hover)
   end
   local dir = to * (1 / d)
   local step = math.min(SPEED * (sp.speed or 1) * (a.held and CARRY or 1) * dt, d)
-  local ahead = a.pos + dir * (step + 0.45)
-  local want = topAt(ahead.x, ahead.z)
+  -- the height ahead: the highest of three looks up to CLIMB_LOOK_M on (PC check 10 Dec: one look 0.45 m ahead saw a
+  -- wall too late, so the ninja rose only part way and went through it at ground height)
+  local want = -math.huge
+  for _, f in ipairs({ 0.25, 0.6, 1 }) do
+    local q = a.pos + dir * (step + HOP.CLIMB_LOOK_M * f)
+    want = math.max(want, topAt(q.x, q.z))
+  end
+  local face = math.deg(math.atan(dir.x, dir.z))
+  a.yaw = a.yaw + (((face - a.yaw + 540) % 360) - 180) * math.min(1, 10 * dt)
+  if not hover and want - a.pos.y > 0.3 then
+    -- a wall in front: up it first, standing at its foot (no step through it)
+    if not a.climbing then a.climbing = true; print(string.format("ally: %s climbs a %.1f m wall", a.id, want - a.pos.y)) end
+    a.pos = Vec(a.pos.x, math.min(want, a.pos.y + HOP.CLIMB_MPS * dt), a.pos.z)
+    return play(a, (clips.Climb_Loop and "Climb_Loop") or (clips.Jump_Loop and "Jump_Loop") or "Idle_Loop")
+  end
+  a.climbing = nil
   if hover and d > 2.0 then want = want + (sp.hover_m or 1.2) end
   local y = a.pos.y + (want - a.pos.y) * math.min(1, (want > a.pos.y and 10 or 5) * dt)
   a.pos = Vec(a.pos.x + dir.x * step, y, a.pos.z + dir.z * step)
-  local face = math.deg(math.atan(dir.x, dir.z))
-  a.yaw = a.yaw + (((face - a.yaw + 540) % 360) - 180) * math.min(1, 10 * dt)
   local up = y - topAt(a.pos.x, a.pos.z) > 0.35
   play(a, (up and clips.Jump_Loop) and "Jump_Loop" or (a.held and "Walk_Loop" or "Jog_Fwd_Loop"))
 end

@@ -39,7 +39,9 @@ local GROUP = setmetatable({}, { __index = function(_, team) return tostring(tea
 -- its own sound material, its top at the tiles' height (a centimetre or two, which the walk steps onto).
 local SOUND = audio and audio.materials and audio.materials() or {}
 local SURFACE = { ["models/ground_concrete.obj"] = SOUND.Concrete, ["models/ground_gravel.obj"] = SOUND.Dirt }
-local FLOOR_T = 0.05 -- m thick (its top is the tile's height)
+local FLOOR_T = 0.05 -- m thick (its top is the tile's height, or just over the ground already there)
+local FLOOR_OVER = 0.004    -- m over the ground found under the tile's middle
+local FLOOR_LIFT_MAX = 0.15 -- m: ground higher than the tile by more than this is something else (a prop), not the field
 
 -- A rectangle (red's coordinates) filled with tiles of `model`, each about `size` metres.
 local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
@@ -50,7 +52,15 @@ local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
   x0, x1 = math.min(ax, bx), math.max(ax, bx)
   z0, z1 = math.min(az, bz), math.max(az, bz)
   if SURFACE[model] then
-    physics.box { pos = Vec((x0 + x1) / 2, y - FLOOR_T / 2, (z0 + z1) / 2), size = Vec(x1 - x0, FLOOR_T, z1 - z0), static = true,
+    -- its top goes just over whatever the walk stands on there now (PC check 10 Dec: the map's grass field top is at
+    -- 5 cm, over the tiles' 1-2 cm, so a floor at the tile height stayed under the grass and every step still read Grass)
+    local top = y
+    if physics.raycast then
+      local hit = physics.raycast(Vec((x0 + x1) / 2, y + 1, (z0 + z1) / 2), Vec(0, -1, 0), 1.5)
+      local hy = hit and hit.pos and hit.pos.y
+      if hy and hy > top and hy < y + FLOOR_LIFT_MAX then top = hy + FLOOR_OVER end
+    end
+    physics.box { pos = Vec((x0 + x1) / 2, top - FLOOR_T / 2, (z0 + z1) / 2), size = Vec(x1 - x0, FLOOR_T, z1 - z0), static = true,
                   visible = false, material = SURFACE[model] }
   end
   local nx = math.max(1, math.floor((x1 - x0) / size + 0.5))

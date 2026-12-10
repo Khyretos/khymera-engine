@@ -45,8 +45,9 @@ local doc = ui.open(string.format([[
   .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
          border: 2dp #ffffff; transform: skewY(-6deg); }
   .fill { position: absolute; left: 0; bottom: 0; width: 100%%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
-  .ord { position: absolute; left: -8dp; bottom: 0; width: 80dp; font-family: Black Ops One; font-size: 13dp; color: #ffffff;
-         text-align: center; font-effect: outline(2dp #1c1424); text-transform: uppercase; }
+  /* the order in up to two lines in the card's own width (PC check 10 Dec: "FOLLOW YOU" was cut off at 80dp in 13dp) */
+  .ord { position: absolute; left: -3dp; bottom: 0; width: 70dp; font-family: Black Ops One; font-size: 11dp; line-height: 12dp;
+         color: #ffffff; text-align: center; font-effect: outline(2dp #1c1424); text-transform: uppercase; }
   /* what a buddy says: a speech bubble with its tail on the portrait */
   .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
@@ -199,6 +200,7 @@ local function healthFill(i, f)
 end
 
 local shown = nil
+local bubShown, bubText = {}, {}
 hook.Add("Think", "cb.ally_hud", function()
   local cb = shared.cb
   local me = cb and cb.people and cb.people.p1
@@ -207,6 +209,7 @@ hook.Add("Think", "cb.ally_hud", function()
   if not on then return end
   local now, list = khy.time(), mine(me.team)
   local pic = picture()
+  local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's
   for i = 1, MAX do
     local a, id = list[i], "card" .. i
     set(id, "display", a and "block" or "none")
@@ -227,10 +230,14 @@ hook.Add("Think", "cb.ally_hud", function()
       local em = emotes[a.id]
       local words, at = a.said, a.saidAt or -99
       if em and em.at >= at then words, at = em.text, em.at end
-      local bub = words and now - at < BUBBLE_S
-      set("bub" .. i, "display", bub and "block" or "none")
-      if bub then text("bub" .. i, rmlText(words)) end
+      if words and now - at < BUBBLE_S and at > newestAt then newest, newestAt, newestWords = i, at, words end
     end
+  end
+  -- (PC check 10 Dec: each card's bubble is wider than the card, so two talking at once overlapped)
+  for i = 1, MAX do
+    local bub = i == newest
+    if bubShown[i] ~= bub then bubShown[i] = bub; set("bub" .. i, "display", bub and "block" or "none") end
+    if bub and bubText[i] ~= newestWords then bubText[i] = newestWords; text("bub" .. i, rmlText(newestWords)) end
   end
   -- the marks over their heads
   for i = 1, MAX do
