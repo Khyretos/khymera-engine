@@ -2,17 +2,17 @@
 -- zz_buddyctl.lua: KHY_OPTION_PROOF=buddyctl, the buddy controls proof run (Kees 10 Dec 14:39 / 14:41), off otherwise.
 -- Player 1's team gets a ninja, a soldier and a cyborg buddy; then, a line in the log for each:
 --   14 s  every buddy (landed by then) told to follow you: they come into view (team colours, badges over heads)
---   24 s  an SMG 7 m ahead of you, the ninja sent for it: a katana only, it can't use it, so it brings it to you
+--   24 s  an SMG 12 m ahead of you, the ninja sent for it: a katana only, it can't use it, so it brings it to you
 --         (its card reads BRINGING IT on the way back)
 --   40 s  a grenade 3 m ahead, the cyborg sent for it: its tool slot is empty, so it keeps it (a tool square, x1)
---   55 s  the wheel held open over buddy 2 for 4 s, "attack" picked (for the picture)
---   60 s  the soldier told to attack: it throws its grenade at a foe 4-18 m away; every 5 s how far its foe is
+--   55 s  the wheel held open over buddy 2 for 4 s, "follow" picked (for the picture)
+--   45 s  the soldier told to attack: it throws its grenade at a foe 4-18 m away; every 5 s how far its foe is
 --   65 s  a drone launched, told to come to you (it hovers 5 m ahead of you, 3.2 m up), then (85 s) to get crates
--- Every 10 s: what each buddy holds. Run it with KHY_OPTION_RIVAL=1 (a foe to throw at), 100 s or more.
+-- Every 10 s: what each buddy holds. Run it with KHY_OPTION_RIVAL=1 (a foe to throw at), 120 s or more.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not (khy.option and khy.option("proof") == "buddyctl") then return end
 
-local t0, step, nextLog, nextFoe = nil, 0, 0, 60
+local t0, step, nextLog, nextFoe = nil, 0, 0, 45
 local function kindOf(team, kind)
   for _, a in ipairs(shared.cb.buddiesOf(team)) do if a.kind == kind then return a end end
 end
@@ -44,19 +44,19 @@ hook.Add("Think", "cb.proof.buddyctl", function()
     for _, a in ipairs(cb.buddiesOf(me.team)) do cb.giveOrder("p1", a, "follow", me) end
     step = 2
   elseif step == 2 and t > 24 then
-    cb.buddyPut("smg", me.pos() + ahead * 7); step = 3
+    cb.buddyPut("smg", me.pos() + ahead * 12); step = 3
   elseif step == 3 and t > 25 then
     send(me, "ninja", "smg"); step = 4
   elseif step == 4 and t > 40 then
     cb.buddyPut("grenade", me.pos() + ahead * 3); step = 5
   elseif step == 5 and t > 41 then
     send(me, "cyborg", "grenade"); step = 6
-  elseif step == 6 and t > 55 then
-    print("buddyctl: wheel open " .. tostring(cb.proofWheel(me, 2, 7, 4)))
-    step = 7
-  elseif step == 7 and t > 60 then
+  elseif step == 6 and t > 45 then
     local a = kindOf(me.team, "soldier")
     if a then cb.giveOrder("p1", a, "attack", me) else print("buddyctl: no soldier") end
+    step = 7
+  elseif step == 7 and t > 55 then
+    print("buddyctl: wheel open " .. tostring(cb.proofWheel(me, 2, 5, 4))) -- (FOLLOW picked: the soldier is not called back)
     step = 8
   elseif step == 8 and t > 65 then
     if cb.launchDrone then print("buddyctl: drone " .. tostring(cb.launchDrone(me.team, me.pos() + Vec(0, 2, 0), "p1"))) end
@@ -72,7 +72,7 @@ hook.Add("Think", "cb.proof.buddyctl", function()
     nextLog = t + 10
     for _, a in ipairs(cb.buddiesOf(me.team)) do print("buddyctl: " .. gearLine(a)) end
   end
-  if step >= 8 and t >= nextFoe then
+  if step >= 7 and t >= nextFoe then
     nextFoe = t + 5
     local s = kindOf(me.team, "soldier")
     if s then

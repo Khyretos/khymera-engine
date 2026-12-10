@@ -41,7 +41,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
   ORDER_PICK_S = 2.5, -- s after picking a buddy on the D-pad the second press gives the order
-  ATTACK_M = 60, -- an attack order goes after foes this close
+  ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   WHEEL_HOLD_S = 0.35, -- s a buddy's D-pad way is held before its order wheel opens (Kees 10 Dec 14:39)
   WHEEL_STICK = 0.6, -- how far the stick is pushed to pick a way on the wheel
   POINT_NEAR_M = 2.2, -- an item or crate this near you is the one you point at (the interaction range)
@@ -731,7 +731,14 @@ local function decide(a)
         return
       end
       if a.state ~= "follow" then setState(a, "follow") end
-      local at = lead.pos()
+      -- its own spot round you (PC check 10 Dec: all in one line behind you, hidden by you): behind left, behind right,
+      -- behind, to the sides, by its place among your buddies
+      local SPOTS = { { -1.7, -1.4 }, { 1.7, -1.4 }, { 0, -2.6 }, { -2.6, 0.2 }, { 2.6, 0.2 } }
+      local sp2 = SPOTS[((a.followSlot or 1) - 1) % #SPOTS + 1]
+      local f = lead.facing and lead.facing() or Vec(0, 0, 1)
+      f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
+      local right = Vec(f.z, 0, -f.x)
+      local at = lead.pos() + right * sp2[1] + f * sp2[2]
       if flatDist(at, a.pos) > K.FOLLOW_M then
         if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
       else stop(a) end
@@ -1156,6 +1163,9 @@ shared.cb.giveOrder = function(pid, a, order, person, pick)
   end
   a.order = order
   a.leader = (order == "follow" or order == "take") and pid or nil
+  if order == "follow" then
+    for k, b in ipairs(buddiesOf(a.team)) do if b == a then a.followSlot = k end end
+  end
   a.stayAt = order == "stay" and a.pos or nil
   if a.crate and order ~= "fetch" then a.crate.claimedBy, a.crate = nil, nil end
   stop(a)
