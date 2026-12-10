@@ -624,6 +624,36 @@ shared.cb.takePickup = function(team)
   return p.key
 end
 
+-- Buddies fetching items (ally.lua, Kees 10 Dec: "point at an item ... assign a buddy to pick it up"): any item lying
+-- anywhere (pads and loose), by id. Taking one and putting one down are queued and done in this script's own Think
+-- (an item's model and button belong to this script); done(key) is called once it is taken, nothing if it was gone.
+shared.cb.allPickups = function()
+  local out = {}
+  for _, list in pairs(pickups) do
+    for _, p in ipairs(list) do if not p.gone then out[#out + 1] = { id = p.id, key = p.key, pos = p.at } end end
+  end
+  return out
+end
+local buddyJobs = {}
+shared.cb.buddyTake = function(id, done) buddyJobs[#buddyJobs + 1] = { id = id, done = done } end
+shared.cb.buddyPut = function(key, pos) buddyJobs[#buddyJobs + 1] = { key = key, pos = pos } end
+hook.Add("Think", "cb.items.buddy", function()
+  if #buddyJobs == 0 then return end
+  local jobs = buddyJobs
+  buddyJobs = {}
+  for _, job in ipairs(jobs) do
+    if job.id then
+      local found
+      for _, list in pairs(pickups) do
+        for _, p in ipairs(list) do if p.id == job.id and not p.gone then found = p end end
+      end
+      if found then takeAway(found); if job.done then job.done(found.key) end end
+    elseif items[job.key] then
+      placePickupAt(job.key, job.pos)
+    end
+  end
+end)
+
 -- An order: the top crates of your stack turn yellow; break them (slap,
 -- hammer, shoot) and the item is inside, on the pad (D28). One order at a
 -- time per pad.

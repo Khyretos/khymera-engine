@@ -24,7 +24,7 @@ local cards = {}
 -- buddies, while your team's drone flies
 local CARDS = MAX + 1
 for i = 1, CARDS do
-  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i)
+  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="dh" id="dh%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i, i)
 end
 local doc = ui.open(string.format([[
 <rml><head><style>
@@ -33,7 +33,7 @@ local doc = ui.open(string.format([[
   /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
      dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
      health a slanted bar beside it, the order in outlined letters under it; hit, the frame flashes red and shakes */
-  .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 108dp; }
+  .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 126dp; }
   #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; }
   .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden;
           border: 3dp #ffffff; transform: skewX(-6deg); }
@@ -42,18 +42,31 @@ local doc = ui.open(string.format([[
   .pic img { width: %ddp; height: %ddp; }
   .num { position: absolute; left: -2dp; top: 52dp; width: 22dp; height: 28dp; color: #ffffff; font-size: 24dp; font-weight: bold;
          text-align: center; font-effect: outline(3dp #1c1424); }
+  /* the buddy's kind (Kees 10 Dec: full team colours, each kind told apart by a badge): a line icon on the frame's corner */
+  .kb { position: absolute; left: 30dp; top: -4dp; width: 22dp; height: 22dp; line-height: 22dp; border-radius: 11dp;
+        background-color: #1c1424; border: 2dp #ffffff; color: #ffffff; font-family: tabler-icons; font-size: 14dp; text-align: center; }
   .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
          border: 2dp #ffffff; transform: skewY(-6deg); }
   .fill { position: absolute; left: 0; bottom: 0; width: 100%%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
   /* the order in up to two lines in the card's own width (PC check 10 Dec: "FOLLOW YOU" was cut off at 80dp in 13dp) */
   .ord { position: absolute; left: -3dp; bottom: 0; width: 70dp; font-family: Black Ops One; font-size: 11dp; line-height: 12dp;
          color: #ffffff; text-align: center; font-effect: outline(2dp #1c1424); text-transform: uppercase; }
+  /* what it holds (Kees 10 Dec 14:39: "equipment squares under the health bar"): its own weapon (fists, katana, laser,
+     super fists), its weapon slots and its tool slot, a line icon in each; an empty slot is a dim square */
+  .eq { position: absolute; left: 2dp; top: 88dp; width: 64dp; height: 15dp; }
+  .sq { display: inline-block; position: relative; width: 13dp; height: 13dp; line-height: 13dp; margin-right: 2dp; border: 1dp #ffffff;
+        border-radius: 2dp; background-color: #1c1424d0; color: #ffffff; font-family: tabler-icons; font-size: 10dp; text-align: center; }
+  .sq.own { border-color: #ffcc44; color: #ffcc44; }
+  .sq.empty { border-color: #ffffff60; }
+  .sq .n { position: absolute; right: -3dp; bottom: -4dp; font-family: Noto Sans; font-size: 8dp; font-weight: bold; font-effect: outline(1dp #1c1424); }
+  /* its D-pad way over the portrait (Kees 10 Dec 14:39: "a D-pad indicator above the portrait") */
+  .dh { position: absolute; left: 0dp; top: -18dp; height: 18dp; font-size: 11dp; color: #ffffff; }
   /* what a buddy says: a speech bubble with its tail on the portrait */
-  .bub { display: none; position: absolute; left: -6dp; bottom: 114dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
+  .bub { display: none; position: absolute; left: -6dp; bottom: 148dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
   /* the orders: a big D-pad over the picked buddy's card, an order on each side (Kees 9 Dec 21:55: "the d-pad above the
      portrait of the ally ... with the four words around it"), no text box */
-  #dpad { display: none; position: absolute; bottom: 112dp; width: 240dp; height: %ddp; }
+  #dpad { display: none; position: absolute; bottom: 146dp; width: 240dp; height: %ddp; }
   .arm { position: absolute; background-color: #1c1f2a; border-width: 3dp; border-color: #f4f4f0; border-radius: 6dp; }
   #armv { left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
   #armh { left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
@@ -65,11 +78,24 @@ local doc = ui.open(string.format([[
   #cdown { left: 0; width: 240dp; text-align: center; }
   #cleft { right: %ddp; text-align: right; }
   #cright { left: %ddp; }
+  /* the order wheel (Kees 10 Dec 14:39: "hold the d-pad ... like a wheel with 8 options"): eight orders round the held
+     buddy's card, the one the stick points at big and yellow, its current order underlined, "soon" ones grey */
+  #wheel { display: none; position: absolute; bottom: 146dp; width: 300dp; height: 190dp; }
+  #whub { position: absolute; left: 128dp; top: 73dp; width: 44dp; height: 44dp; border-radius: 22dp; background-color: #1c1f2ae0;
+          border: 3dp #f4f4f0; }
+  #wdot { position: absolute; left: 16dp; top: 16dp; width: 12dp; height: 12dp; border-radius: 6dp; background-color: #ffcc44; }
+  .wc { position: absolute; width: 120dp; margin-left: -60dp; margin-top: -10dp; text-align: center; font-family: Black Ops One;
+        font-size: 15dp; color: #ffffff; font-effect: outline(3dp #1c1424); white-space: nowrap; }
+  .wc.cur { text-decoration: underline; }
+  .wc.sel { color: #ffcc44; font-size: 19dp; }
+  .wc.soon { color: #9a9aa4; }
+  #wc1 { left: 150dp; top: 14dp; } #wc2 { left: 236dp; top: 42dp; } #wc3 { left: 244dp; top: 95dp; } #wc4 { left: 236dp; top: 148dp; }
+  #wc5 { left: 150dp; top: 176dp; } #wc6 { left: 64dp; top: 148dp; } #wc7 { left: 56dp; top: 95dp; } #wc8 { left: 64dp; top: 42dp; }
   @media (orientation: portrait) {
     body.touch #allies { left: 8dp; bottom: %d%%; }
   }
 </style></head>
-<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s<div id="dpad"><div class="arm" id="armh"></div><div class="arm" id="armv"></div><div id="hub"></div><div class="cmd" id="cup"></div><div class="cmd" id="cleft"></div><div class="cmd" id="cright"></div><div class="cmd" id="cdown"></div></div></div></body></rml>]],
+<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s<div id="dpad"><div class="arm" id="armh"></div><div class="arm" id="armv"></div><div id="hub"></div><div class="cmd" id="cup"></div><div class="cmd" id="cleft"></div><div class="cmd" id="cright"></div><div class="cmd" id="cdown"></div></div><div id="wheel"><div id="whub"><div id="wdot"></div></div><div class="wc" id="wc1"></div><div class="wc" id="wc2"></div><div class="wc" id="wc3"></div><div class="wc" id="wc4"></div><div class="wc" id="wc5"></div><div class="wc" id="wc6"></div><div class="wc" id="wc7"></div><div class="wc" id="wc8"></div></div></div></body></rml>]],
   LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
   -- the D-pad: a cross DPAD_S across, its middle 120dp in from the box's left and below the up word (22dp)
   DPAD_S + 48,
@@ -96,15 +122,19 @@ end
 -- circle"). ally.lua's text signs are off (tune ally.textSigns).
 local MARK = tune.table("ally_marks", { ON = 1, SIZE = 26, ABOVE_M = 2.2 }, "Buddy marks")
 local marks = {}
-for i = 1, MAX do marks[#marks + 1] = string.format('<div class="mk" id="mk%d"><span id="mkn%d">%d</span></div>', i, i, i) end
+for i = 1, MAX do marks[#marks + 1] = string.format('<div class="mk" id="mk%d"><span id="mkn%d">%d</span><div class="mb" id="mb%d"></div></div>', i, i, i, i) end
 local mdoc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Black Ops One; pointer-events: none; }
   .mk { display: none; position: absolute; width: %ddp; height: %ddp; margin-left: -%ddp; margin-top: -%ddp;
         border-radius: %ddp; border: 2dp #ffffff; text-align: center; color: #ffffff; font-size: %ddp; line-height: %ddp;
         font-effect: outline(2dp #1c1424); }
+  .mb { position: absolute; right: -%ddp; top: -%ddp; width: %ddp; height: %ddp; line-height: %ddp; border-radius: %ddp;
+        background-color: #1c1424; border: 1dp #ffffff; font-family: tabler-icons; font-size: %ddp; text-align: center; font-effect: none; }
 </style></head><body>%s</body></rml>]], MARK.SIZE, MARK.SIZE, MARK.SIZE // 2, MARK.SIZE // 2, MARK.SIZE // 2,
-  math.floor(MARK.SIZE * 0.62), MARK.SIZE, table.concat(marks)))
+  math.floor(MARK.SIZE * 0.62), MARK.SIZE,
+  MARK.SIZE // 3, MARK.SIZE // 3, MARK.SIZE * 2 // 3, MARK.SIZE * 2 // 3, MARK.SIZE * 2 // 3, MARK.SIZE // 3, MARK.SIZE // 2,
+  table.concat(marks)))
 local mlast = {}
 local function mset(id, name, value) local k = id .. "." .. name; if mlast[k] ~= value then mlast[k] = value; ui.property(mdoc, id, name, value) end end
 
@@ -112,6 +142,33 @@ local function setStyle(s) ui.class(doc, "allybody", "touch", (s or "keyboard") 
 setStyle(input.style and input.style() or "keyboard")
 hook.Add("InputStyle", "cb.ally_hud.style", setStyle)
 
+-- a buddy kind's badge (items.json buddy.badge) as a tabler glyph: regular user, ninja karate, soldier military rank,
+-- cyborg robot, super bolt
+local BADGE = { regular = "&#xEB4D;", ninja = "&#xED32;", soldier = "&#xEFCF;", cyborg = "&#xF00B;", super = "&#xEA38;" }
+if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
+-- the equipment squares' line icons: its own weapon, a gun, a melee weapon, a tool
+local OWN = { fists = "&#xF091;", katana = "&#xF030;", laser = "&#xEB35;", super = "&#xEA38;" }
+local GUN, MELEE, TOOL = "&#xEB35;", "&#xEF91;", "&#xEB40;"
+local ITEMS = shared.cb.file and shared.cb.file("items") or {}
+local function squares(a)
+  local g = a.gear or {}
+  local out = {}
+  if a.inherent and OWN[a.inherent] then out[#out + 1] = '<span class="sq own">' .. OWN[a.inherent] .. '</span>' end
+  local w = g.weapons or {}
+  for k = 1, math.max(a.weaponSlots or 0, #w) do
+    local it = w[k] and ITEMS[w[k]]
+    out[#out + 1] = it and ('<span class="sq">' .. (it.range_m and GUN or MELEE) .. '</span>') or '<span class="sq empty"></span>'
+  end
+  if g.tool then
+    out[#out + 1] = string.format('<span class="sq">%s<span class="n">%d</span></span>', TOOL, g.toolLeft or 1)
+  else
+    out[#out + 1] = '<span class="sq empty"></span>'
+  end
+  return table.concat(out)
+end
+-- the D-pad way over each card (buddies 1-3: left, up, right; the drone: down), as the device in hand shows it
+local CMD = { "cb_cmd_left", "cb_cmd_up", "cb_cmd_right", "cb_cmd_down" }
+local hintStyle
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 
 local last = {}
@@ -208,6 +265,16 @@ hook.Add("Think", "cb.ally_hud", function()
   if on ~= shown then shown = on; set("allies", "display", on and "block" or "none") end
   if not on then return end
   local now, list = khy.time(), mine(me.team)
+  -- the D-pad hints follow the device (none on a touch screen: no D-pad there)
+  local style = input.style and input.style() or "keyboard"
+  if style ~= hintStyle then
+    hintStyle = style
+    for k = 1, CARDS do
+      local okP, glyph = false, ""
+      if style ~= "touch" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. CMD[math.min(k, 4)] .. "}") end
+      text("dh" .. k, okP and glyph or "")
+    end
+  end
   local pic = picture()
   local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's
   for i = 1, MAX do
@@ -226,7 +293,10 @@ hook.Add("Think", "cb.ally_hud", function()
       local face = portraitOf(a)
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
-      text("ord" .. i, rmlText(cb.orderWord and a.order and cb.orderWord[a.order] or a.state or ""))
+      text("kb" .. i, BADGE[a.badge or "regular"] or BADGE.regular)
+      text("eq" .. i, squares(a))
+      local word = a.item and "bringing it" or (cb.orderWord and a.order and cb.orderWord[a.order]) or a.state or ""
+      text("ord" .. i, rmlText(word))
       local em = emotes[a.id]
       local words, at = a.said, a.saidAt or -99
       if em and em.at >= at then words, at = em.text, em.at end
@@ -249,6 +319,8 @@ hook.Add("Think", "cb.ally_hud", function()
       mset("mk" .. i, "left", string.format("%.2f%%", x * 100))
       mset("mk" .. i, "top", string.format("%.2f%%", y * 100))
       mset("mk" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
+      local b = BADGE[a.badge or "regular"] or BADGE.regular
+      if mlast["mb" .. i] ~= b then mlast["mb" .. i] = b; ui.rml(mdoc, "mb" .. i, b) end
     end
   end
   -- the drone's card, right after the buddies' (its bar: the hits it can still take)
@@ -263,14 +335,18 @@ hook.Add("Think", "cb.ally_hud", function()
     text("pic" .. di, dp and string.format('<img src="%s" style="width: %ddp; height: %ddp;"/>', dp, DRONE_W, DRONE_W) or "")
     local most = cb.droneHits and cb.droneHits() or 3
     healthFill(di, math.max(0, math.min(1, 1 - (d.hits or 0) / most)))
-    text("ord" .. di, rmlText(d.crate and "carrying" or d.state == "seek" and "searching" or "drone"))
+    local dw = d.order and d.order ~= "crates" and cb.droneWord and cb.droneWord[d.order]
+    text("ord" .. di, rmlText(d.crate and "carrying" or dw or (d.state == "seek" and "searching") or "drone"))
+    text("eq" .. di, "")
     set("bub" .. di, "display", "none")
+    text("kb" .. di, "&#xF091;")
   end
   -- the orders' D-pad over the picked buddy's card
   local pick = cb.orderPick and cb.orderPick("p1")
   local slot
   if pick then
-    for i = 1, MAX do if list[i] and list[i] == pick.ally then slot = i end end
+    for i = 1, MAX do if list[i] and pick.ally and list[i].id == pick.ally.id then slot = i end end
+    if pick.drone then slot = math.min(#list, MAX) + 1 end -- (the drone's card comes right after the buddies')
     slot = slot or math.max(1, math.min(MAX, pick.n or 1))
   end
   set("dpad", "display", slot and "block" or "none")
@@ -282,9 +358,37 @@ hook.Add("Think", "cb.ally_hud", function()
       text(id, rmlText(what))
       class(id, "on", o == order)
     end
-    word("cup", "cb_cmd_up", "ATTACK", "attack")
-    word("cleft", "cb_cmd_left", "GET CRATES", "fetch")
-    word("cright", "cb_cmd_right", "DEFEND", "defend")
-    word("cdown", "cb_cmd_down", "FOLLOW", "follow")
+    if pick.drone then
+      word("cup", "cb_cmd_up", "GET CRATES", "crates")
+      word("cleft", "cb_cmd_left", "THAT CRATE", "this")
+      word("cright", "cb_cmd_right", "STAY HOME", "home")
+      word("cdown", "cb_cmd_down", "COME TO ME", "follow")
+    else
+      word("cup", "cb_cmd_up", "GET CRATES", "fetch")
+      word("cleft", "cb_cmd_left", "ATTACK", "attack")
+      word("cright", "cb_cmd_right", "DEFEND", "defend")
+      word("cdown", "cb_cmd_down", "FOLLOW", "follow")
+    end
+  end
+  -- the order wheel over the held buddy's (or drone's) card
+  local wh = cb.orderWheel and cb.orderWheel("p1")
+  set("wheel", "display", wh and "block" or "none")
+  if wh then
+    local ws = wh.n or 1
+    for i = 1, MAX do if list[i] and wh.ally and list[i].id == wh.ally.id then ws = i end end
+    if wh.drone then ws = math.min(#list, MAX) + 1 end
+    set("wheel", "left", string.format("%ddp", math.max(4 - LEFT, (ws - 1) * 72 + 32 - 150)))
+    for k = 1, 8 do
+      local w = wh.ways[k]
+      text("wc" .. k, w and rmlText(w.word) or "")
+      class("wc" .. k, "sel", w and wh.sel == k or false)
+      class("wc" .. k, "cur", w and w.on or false)
+      class("wc" .. k, "soon", w and w.soon or false)
+    end
+    -- the stick's dot: toward the picked way
+    local r = math.rad(((wh.sel or 1) - 1) * 45)
+    local off = wh.sel and 14 or 0
+    set("wdot", "left", string.format("%ddp", 16 + math.floor(math.sin(r) * off + 0.5)))
+    set("wdot", "top", string.format("%ddp", 16 - math.floor(math.cos(r) * off + 0.5)))
   end
 end)

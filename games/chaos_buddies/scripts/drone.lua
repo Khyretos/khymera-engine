@@ -102,6 +102,25 @@ local function nearestCrate(d)
   return best
 end
 
+-- Orders (Kees 10 Dec: "drone commands ... point at it and it goes and recollects the crate"; ally.lua gives them from
+-- the D-pad): "crates" (the default: the nearest loose crate), "this" (the crate you pointed at, then back to crates),
+-- "home" (it waits over its pad), "follow" (it hovers over you).
+--   shared.cb.droneOrder(team, order, who, crate) -> true when that team has a drone to tell
+shared.cb.droneOrder = function(team, order, who, crate)
+  local d = drones[team]
+  if not d or d.state == "fall" then return false end
+  d.order, d.leader = order, who
+  if order == "this" and crate and crate.state == "rest" then
+    if d.target and d.target ~= crate then d.target.claimed = nil end
+    d.target = crate
+    crate.claimed = team
+  elseif order ~= "crates" and order ~= "this" and d.target and d.state == "seek" then
+    d.target.claimed = nil; d.target = nil
+  end
+  print(string.format("drone: the %s drone told to %s", team, order))
+  return true
+end
+
 -- One step toward a point at our speed; true when there.
 local function flyTo(d, to, dt)
   local off = to - d.pos
@@ -150,13 +169,20 @@ hook.Add("Tick", "cb.drone", function(dt)
         print("drone: wrecked on the ground")
       end
     elseif d.state == "seek" then
-      -- up to cruise height, then over the nearest loose crate
-      if not d.target or d.target.state ~= "rest" then
+      -- up to cruise height, then over the nearest loose crate (or the one it was sent for; or none: told to wait)
+      local waits = d.order == "home" or d.order == "follow"
+      if (not d.target or d.target.state ~= "rest") and not waits then
         if d.target then d.target.claimed = nil end
+        if d.order == "this" then d.order = "crates" end -- (that one was taken: back to any)
         d.target = nearestCrate(d)
         if d.target then d.target.claimed = team end
       end
-      local c = d.target
+      if waits then
+        local lead = d.order == "follow" and d.leader and shared.cb.people and shared.cb.people[d.leader]
+        local over = (lead and lead.playing()) and lead.pos() or base.pad.centre
+        flyTo(d, Vec(over.x, CRUISE, over.z), dt)
+      end
+      local c = not waits and d.target or nil
       if c then
         local above = Vec(c.pos.x, CRUISE, c.pos.z)
         if d.pos.y < CRUISE - 0.3 and (Vec(d.pos.x, 0, d.pos.z) - Vec(c.pos.x, 0, c.pos.z)):length() > 1 then
@@ -164,7 +190,7 @@ hook.Add("Tick", "cb.drone", function(dt)
         elseif flyTo(d, above, dt) then
           d.state = "lower"
         end
-      else
+      elseif not waits then
         flyTo(d, Vec(d.pos.x, CRUISE, d.pos.z), dt) -- hover and wait for a drop
       end
     elseif d.state == "lower" then

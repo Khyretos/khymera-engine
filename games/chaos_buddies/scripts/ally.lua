@@ -42,6 +42,19 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
   ORDER_PICK_S = 2.5, -- s after picking a buddy on the D-pad the second press gives the order
   ATTACK_M = 60, -- an attack order goes after foes this close
+  WHEEL_HOLD_S = 0.35, -- s a buddy's D-pad way is held before its order wheel opens (Kees 10 Dec 14:39)
+  WHEEL_STICK = 0.6, -- how far the stick is pushed to pick a way on the wheel
+  POINT_NEAR_M = 2.2, -- an item or crate this near you is the one you point at (the interaction range)
+  POINT_FAR_M = 25, -- or one along your aim up to this far
+  TAKE_GIVE_UP_S = 25, -- s a buddy tries to reach an item it was sent for
+  GUN_M = 12, -- a buddy's gun shoots foes this close
+  KATANA_REACH = 2.0, -- the ninja's katana (Kees 10 Dec 14:41)
+  KATANA_X = 1.5, -- x a slap's damage
+  MELEE_X = 2.0, -- a melee weapon in a buddy's hand: x a slap's damage
+  TOOL_EVERY_S = 6, -- s between a buddy's throws of its tool (grenade, C4)
+  TOOL_MIN_M = 4, -- it throws at foes at least this far
+  TOOL_MAX_M = 14, -- and at most this far
+  C4_FUSE_S = 2.0, -- s after its C4 sticks it sets it off
 }, "Buddies")
 local HITS = A.health_hits or 5
 -- Buddy kinds (Kees 10 Dec: "we're gonna call them buddies"; regular, ninja, superpower, cyborg, soldier, each with a
@@ -49,8 +62,12 @@ local HITS = A.health_hits or 5
 --   speed     x the walk speed (ninja 1.35)          wall_walk  goes straight over walls when the way round is shut (ninja)
 --   flies     straight over everything, crates too   no_jump    never hops up or down a ledge (cyborg)
 --   fists     "super" (x push_x, x damage_x), "laser" (hits from laser_m, cyborg), "none" + gun (shoots, soldier)
---   vehicles  false: never in one (superpower)       trim       its second colour, the kind at a glance
---   body      its own body colour (the team colour goes on the joints then): ninja black, soldier olive, cyborg silver
+--   vehicles  false: never in one (superpower)       badge      its card and head badge (ally_hud.lua BADGE)
+-- Loadouts (Kees 10 Dec 14:41: "if they have an inherent weapon, then they should not be able to carry other weapons
+-- ... only a tool"; everyone carries crates):
+--   inherent      "fists" | "katana" | "laser" | "super" | none (the soldier: no fists, no slap)
+--   weapon_slots  weapons it may hold (regular 1, soldier 2, the rest 0)   weapons  what it comes with
+--   tool          the tool it comes with (one tool slot each; it throws it: grenade, C4)
 local KINDS = {}
 for key, it in pairs(items) do
   if type(it) == "table" and it.summon then KINDS[it.summon] = { key = key, item = it, spec = it.buddy or {} } end
@@ -62,30 +79,23 @@ shared.cb.buddyKinds = function() return KINDS end
 local TEAM_NAME = setmetatable({ red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" },
   { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) end })
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
-local TINT = { red = Vec(1.0, 0.45, 0.3), blue = Vec(0.3, 0.85, 1.0) } -- not the rival's blue (0.35 0.5 1.0)
--- the teams' own colours (_colours.lua), lighter than the players' so an ally reads as a helper
-if shared.cb and shared.cb.teamColour then
-  for team in pairs(TINT) do local m = shared.cb.teamColour(team); TINT[team] = m * 0.6 + Vec(0.4, 0.4, 0.4) end
-  -- any other team (green, yellow ...) from its colour too: no tint meant an unpainted grey buddy
-  setmetatable(TINT, { __index = function(t, team)
-    local ok, m = pcall(shared.cb.teamColour, team)
-    if ok and m then t[team] = m * 0.6 + Vec(0.4, 0.4, 0.4); return t[team] end
-  end })
+-- The team's own two colours, as the players wear them (Kees 10 Dec 14:39: "the whole idea of having a primary and
+-- secondary color is to be able to differentiate your own teammates"; the P1-P4 tags and the buddy mark over the heads
+-- tell people from buddies, so no lighter tint). Every kind wears them: its kind shows as a badge (ally_hud.lua).
+local function teamColours(team)
+  if shared.cb and shared.cb.teamColour then
+    local ok, main, trim = pcall(shared.cb.teamColour, team)
+    if ok and main then return main, trim or Vec(0.22, 0.22, 0.24) end
+  end
+  return Vec(0.8, 0.8, 0.8), Vec(0.22, 0.22, 0.24)
 end
 -- The body's own colour replaced, as the rival's and the players' (a tint multiplies the mannequin's orange and read
 -- brown: the blue CPUs came down brown, overview film 2026-12-06); a body without those materials takes it all over.
-local function paint(inst, team, spec)
-  if not (inst and team and models.color and TINT[team]) then return end
-  local trim = shared.cb.teamColour and select(2, shared.cb.teamColour(team)) or Vec(0.22, 0.22, 0.24)
-  local t = spec and spec.trim
-  if type(t) == "table" and t[3] then trim = Vec(t[1], t[2], t[3]) end -- the kind's own second colour
-  -- a kind with its own body colour (ninja black, soldier olive, cyborg silver; PC check 10 Dec: the portraits looked
-  -- alike) wears the team colour on its joints instead
-  local b = spec and spec.body
-  if type(b) == "table" and b[3] and pcall(models.color, inst, "M_Main", Vec(b[1], b[2], b[3])) then
-    pcall(models.color, inst, "M_Joints", TINT[team])
-  elseif pcall(models.color, inst, "M_Main", TINT[team]) then pcall(models.color, inst, "M_Joints", trim)
-  else pcall(models.color, inst, nil, TINT[team]) end
+local function paint(inst, team, _spec)
+  if not (inst and team and models.color) then return end
+  local main, trim = teamColours(team)
+  if pcall(models.color, inst, "M_Main", main) then pcall(models.color, inst, "M_Joints", trim)
+  else pcall(models.color, inst, nil, main) end
 end
 
 -- ---------------------------------------------------------------- what it says
@@ -103,6 +113,12 @@ local LINES = {
   attackOrder = { "Charge!", "Going in!", "Time to slap some buddies." },
   defendOrder = { "Holding the fort.", "Nobody gets past me.", "Guarding the pad." },
   followOrder = { "Right behind you.", "Lead the way!", "Sticking with you." },
+  stayOrder = { "Not moving an inch.", "Staying put.", "I'll hold right here." },
+  takeOrder = { "Grabbing it!", "That one? On it.", "Mine now. I mean yours." },
+  noItem = { "Grab what? Point at it.", "I don't see anything there.", "Nothing to grab, boss." },
+  gotItem = { "Got it. Feels good.", "Locked and loaded.", "Ooh, shiny." },
+  cantEquip = { "Can't use this. Bringing it to you.", "Not my style. It's yours.", "My hands are spoken for. Here." },
+  dropped = { "Dropped it.", "There you go.", "Down it goes." },
 }
 local function line(kind) local l = LINES[kind]; return l[math.random(#l)] end
 
@@ -341,11 +357,45 @@ local function pickCrate(a)
   return nil
 end
 
--- how near a foe must be for its hit: a fist's reach, a laser eye's or a gun's range
+-- ---------------------------------------------------------------- loadouts (header above)
+local function newGear(sp)
+  local g = { weapons = {}, tool = nil, toolLeft = 0 }
+  for _, w in ipairs(sp.weapons or {}) do if items[w] then g.weapons[#g.weapons + 1] = w end end
+  if sp.tool and items[sp.tool] then g.tool, g.toolLeft = sp.tool, items[sp.tool].count or 1 end
+  return g
+end
+local function gearOf(a) a.gear = a.gear or newGear(specOf(a)); return a.gear end
+-- a tool it can use is one it throws (grenade, C4); a weapon only in a free weapon slot
+local function canEquip(a, key)
+  local it, g = items[key], gearOf(a)
+  if not it then return false end
+  if it.slot == "tool" then return it.throw_speed ~= nil and (not g.tool or g.tool == key) end
+  if it.slot == "weapon" then return #g.weapons < (specOf(a).weapon_slots or 0) end
+  return false
+end
+local function equipBuddy(a, key)
+  local it, g = items[key], gearOf(a)
+  if it.slot == "tool" then
+    if g.tool == key then g.toolLeft = g.toolLeft + (it.count or 1) else g.tool, g.toolLeft = key, it.count or 1 end
+  else
+    g.weapons[#g.weapons + 1] = key
+  end
+  print(string.format("ally: %s now has %s", a.id, key))
+end
+local function gunOf(a)
+  for _, w in ipairs(gearOf(a).weapons) do local it = items[w]; if it and it.range_m then return it end end
+end
+local function meleeOf(a)
+  for _, w in ipairs(gearOf(a).weapons) do local it = items[w]; if it and not it.range_m then return it end end
+end
+
+-- how near a foe must be for its hit: a fist's reach, the katana's, a laser eye's or a gun's range
 local function reachOf(a)
   local sp = specOf(a)
   if sp.fists == "laser" then return sp.laser_m or 9 end
-  if sp.gun then return sp.gun_m or 10 end
+  local gun = gunOf(a)
+  if gun then return math.min(gun.range_m or K.GUN_M, K.GUN_M) end
+  if sp.inherent == "katana" then return K.KATANA_REACH end
   return K.SLAP_REACH
 end
 -- A laser eye or a gun (Kees 10 Dec: the cyborg "has like a laser eye instead of fists", the soldier two weapons): a
@@ -361,7 +411,7 @@ local function shoot(a, e)
   a.yaw = math.deg(math.atan(dir.x, dir.z))
   local hit = physics.raycast(from + dir * 0.4, dir, len)
   local at = hit and hit.pos or to
-  local gun = items[(sp.weapons or {})[1] or "pistol"] or {}
+  local gun = gunOf(a) or items.pistol or {}
   local damage = sp.fists == "laser" and (sp.laser_damage or SLAP_DAMAGE * 2) or (gun.person or 12)
   local knock = sp.fists == "laser" and SLAP_PUSH or (gun.knock or 4)
   if fx then
@@ -372,31 +422,68 @@ local function shoot(a, e)
     end
     fx.play("sparks", at, { scale = 0.5 })
   end
-  if sp.gun and shared.cb.gunSound and gun.sound then pcall(shared.cb.gunSound, gun.sound, from, gun.pitch, gun.volume) end
+  if sp.fists ~= "laser" and shared.cb.gunSound and gun.sound then pcall(shared.cb.gunSound, gun.sound, from, gun.pitch, gun.volume) end
   local c = clips.Pistol_Shoot or clips.Punch_Jab
   if c and a.inst then models.play(a.inst, c, false, 1.2); a.playing = "shoot"; a.busyUntil = khy.time() + 0.35 end
   hook.Run("CbShot", at, dir, damage, a.id, from, knock)
 end
 
 local function slap(a, e)
-  if reachOf(a) > K.SLAP_REACH then return shoot(a, e) end
+  if specOf(a).fists == "laser" or gunOf(a) then return shoot(a, e) end
   local dir = Vec(e.pos.x - a.pos.x, 0, e.pos.z - a.pos.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing(a)
   a.yaw = math.deg(math.atan(dir.x, dir.z))
   local from = a.pos + Vec(0, 1.1, 0)
-  local c = clips.Punch_Jab or clips.Punch_Cross or clips.Melee_Hook
+  local sp = specOf(a)
+  local katana, melee = sp.inherent == "katana", meleeOf(a)
+  local c = (katana or melee) and (clips.Sword_Attack or clips.Melee_Hook or clips.Punch_Cross) or (clips.Punch_Jab or clips.Punch_Cross or clips.Melee_Hook)
   if c then models.play(a.inst, c, false, 1.4); a.playing = "slap"; a.busyUntil = khy.time() + 0.45 end
   -- through the slap hook, naming its one target (hits): each script then reacts in its own hook (a script
   -- may only change its own signs and bodies, so calling the rival's functions from here failed)
-  local sp = specOf(a) -- super fists hit harder
-  hook.Run("CbSlap", from, dir, SLAP_PUSH * (sp.push_x or 1), SLAP_DAMAGE * (sp.damage_x or 1), K.SLAP_REACH, a.id, { hits = { [e.id] = true } })
+  -- super fists hit harder, the katana and a melee weapon too
+  local x = (sp.damage_x or 1) * (katana and K.KATANA_X or 1) * (melee and K.MELEE_X or 1)
+  hook.Run("CbSlap", from, dir, SLAP_PUSH * (sp.push_x or 1), SLAP_DAMAGE * x, math.max(K.SLAP_REACH, reachOf(a)), a.id, { hits = { [e.id] = true } })
   if math.random() < 0.6 then say(a, line("slap")) end
+end
+
+-- Its tool (Kees 10 Dec 14:41: the soldier "does not use its tools yet ... 2 weapons and 1 tool"): at a foe between
+-- TOOL_MIN_M and TOOL_MAX_M, every TOOL_EVERY_S, thrown on an arc like the rival throws; a grenade goes off where it
+-- lands, a C4 sticks and it sets it off C4_FUSE_S later. True when it threw.
+local function useTool(a, e)
+  local g = gearOf(a)
+  local now = khy.time()
+  if not g.tool or g.toolLeft <= 0 or now < (a.nextTool or 0) or not shared.cb.throwC4 then return false end
+  local flat = flatDist(e.pos, a.pos)
+  if flat < K.TOOL_MIN_M or flat > K.TOOL_MAX_M then return false end
+  local it = items[g.tool]
+  local hand = a.pos + Vec(0, 1.5, 0)
+  local to = (e.pos + Vec(0, 0.5, 0)) - hand
+  local speed = it.throw_speed or 11
+  local t = math.max(0.3, flat / speed)
+  local v = Vec(to.x / t, (to.y + 0.5 * 9.81 * t * t) / t, to.z / t)
+  local way = Vec(to.x, 0, to.z):normalized()
+  a.yaw = math.deg(math.atan(way.x, way.z))
+  stop(a)
+  local c = clips.Throw or clips.Punch_Cross or clips.Punch_Jab
+  if c and a.inst then models.play(a.inst, c, false, 1.3); a.playing = "throw"; a.busyUntil = now + 0.5 end
+  local sticks = it.place_m ~= nil -- (C4: it sticks; the grenade goes off where it hits)
+  shared.cb.throwC4(hand + way * 0.4, v, it, a.id, not sticks)
+  if sticks then
+    local who = a.id
+    timer.Simple(K.C4_FUSE_S, function() if shared.cb.detonate then shared.cb.detonate(who) end end)
+  end
+  g.toolLeft = g.toolLeft - 1
+  if g.toolLeft <= 0 then g.tool, g.toolLeft = nil, 0 end
+  a.nextTool = now + K.TOOL_EVERY_S
+  print(string.format("ally: %s throws a %s at %s (%.1f m)", a.id, it.label or "tool", tostring(e.id), flat))
+  return true
 end
 
 local function knockOut(a, from, push)
   if a.out then return end
   a.out = true
   dropCrate(a)
+  if a.item and shared.cb.buddyPut then shared.cb.buddyPut(a.item, a.pos); a.item = nil end
   stop(a)
   if a.capsule and character.valid(a.capsule) then character.remove(a.capsule) end
   a.capsule = nil
@@ -452,7 +539,9 @@ shared.cb.allies = function()
     if not a.out then
       list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil, hp = math.max(0, a.hp), maxHp = HITS,
                           title = a.title, n = a.n, hitAt = a.hitAt, said = a.said, saidAt = a.saidAt, order = a.order,
-                          state = a.state, summoned = a.summoned, inst = a.inst, playing = a.playing, kind = a.kind } -- (inst: the card portrait draws it)
+                          state = a.state, summoned = a.summoned, inst = a.inst, playing = a.playing, kind = a.kind,
+                          badge = specOf(a).badge or "regular", gear = gearOf(a), item = a.item,
+                          inherent = specOf(a).inherent, weaponSlots = specOf(a).weapon_slots or 0 } -- (inst: the card portrait draws it)
     end
   end
   return list
@@ -470,6 +559,7 @@ local function spawnAlly(team, at, extra, kind)
     knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
     kind = extra and "ally" or (kind or "ally"), spec = extra and KINDS.ally.spec or K2.spec,
   }
+  a.gear = newGear(a.spec)
   local out = bases[team].gate and bases[team].gate.out
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
   a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT }) or nil
@@ -494,7 +584,7 @@ shared.cb.summon = function(team, kind, at)
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
   pending[team .. "/" .. kind] = true
   local label = (KINDS[kind].item.label or "Buddy")
-  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team]:upper() .. " " .. label:upper() .. " INCOMING!", "A " .. label:lower() .. " is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", TINT[team]) end
+  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team]:upper() .. " " .. label:upper() .. " INCOMING!", "A " .. label:lower() .. " is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", (teamColours(team))) end
   -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
   -- in this script's own hook, so its models are this script's)
   shared.cb.airDrop {
@@ -612,6 +702,7 @@ local function decide(a)
     local e2 = foeToAttack(a)
     if e2 then
       if a.state ~= "attack" then a.chaseSince = now; setState(a, "attack") end
+      if useTool(a, e2) then return end
       if flatDist(e2.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
         a.nextSlap = now + SLAP_EVERY
         stop(a)
@@ -645,9 +736,54 @@ local function decide(a)
     end
   end
 
-  -- guard first (a fetch order only stands up for itself: whoever hit it, a thief right by it)
+  -- an item it was sent for (Kees 10 Dec: "point at an item ... assign a buddy to pick it up"): there, it takes it; one it
+  -- can use it keeps (a weapon in a free weapon slot, a tool it throws), anything else it brings to whoever sent it
+  -- (Kees 10 Dec 14:41: "they can still order, of course, but they can just not equip it")
+  if a.order == "take" and not a.held then
+    local back = function() a.order, a.want, a.afterTake = a.afterTake, nil, nil; stop(a) end
+    if a.gotItem then
+      local key = a.gotItem
+      a.gotItem, a.want = nil, nil
+      if canEquip(a, key) then equipBuddy(a, key); say(a, line("gotItem")); return back()
+      else a.item = key; say(a, line("cantEquip")) end
+    end
+    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    if a.item then
+      if not (lead and lead.playing()) then shared.cb.buddyPut(a.item, a.pos); a.item = nil; return back() end
+      local at = lead.pos()
+      if flatDist(at, a.pos) < 2.0 then
+        shared.cb.buddyPut(a.item, a.pos + (at - a.pos) * 0.5)
+        print(string.format("ally: %s brought %s to %s", a.id, a.item, a.leader))
+        a.item = nil
+        say(a, line("dropped"))
+        return back()
+      end
+      if a.state ~= "bring" then setState(a, "bring") end
+      if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
+      return
+    end
+    local w = a.want
+    if not w or now - (w.since or now) > K.TAKE_GIVE_UP_S then return back() end
+    if a.state ~= "take" then setState(a, "take") end
+    if flatDist(w.pos, a.pos) < 1.2 then
+      stop(a)
+      if not w.askedAt then
+        w.askedAt = now
+        shared.cb.buddyTake(w.id, function(key) a.gotItem = key end) -- (done in items.lua's Think: it only marks it)
+      elseif now - w.askedAt > 1.5 then
+        say(a, line("noItem")) -- someone took it first
+        return back()
+      end
+      return
+    end
+    if not a.goal or flatDist(a.goal, w.pos) > 1 then goTo(a, nav.nearest(w.pos) or w.pos) end
+    return
+  end
+
+  -- guard first (a fetch or stay order only stands up for itself: whoever hit it, a thief right by it)
   local e = threat(a)
-  if e and a.order == "fetch" and flatDist(e.pos, a.pos) > K.GUARD_SELF_M then e = nil end
+  if e and (a.order == "fetch" or a.order == "stay") and flatDist(e.pos, a.pos) > K.GUARD_SELF_M then e = nil end
+  if e and not a.held and useTool(a, e) then return end
   if e and not a.held then
     if a.state ~= "guard" then a.chaseSince = now; setState(a, "guard", line("guard")) end
     a.target = e
@@ -674,6 +810,15 @@ local function decide(a)
       return setState(a, "idle")
     end
     if not a.goal then goTo(a, nav.nearest(home.stand) or home.centre) end
+    return
+  end
+
+  -- stay: it holds where it was told (guard above), back there when it was pushed off
+  if a.order == "stay" then
+    if a.crate then a.crate.claimedBy, a.crate = nil, nil end
+    if a.state ~= "stay" then setState(a, "stay") end
+    local at = a.stayAt or a.pos
+    if flatDist(a.pos, at) > 1.5 and not a.goal then goTo(a, nav.nearest(at) or at) end
     return
   end
 
@@ -915,18 +1060,35 @@ hook.Add("MatchOver", "cb.ally", function()
   for _, a in pairs(allies) do dropCrate(a); stop(a) end
 end)
 
--- ---------------------------------------------------------------- orders (Kees 9 Dec, D-pad)
--- Two presses: the first picks the buddy (left = 1, up = 2, right = 3), the second the order
--- (left = get crates, up = attack, right = defend, down = follow you). Keys 1-4 do the same on a PC.
--- Your buddies: your team's allies, the dropped-in buddies by number, the bought one last.
-input.define("cb_cmd_left", "Buddy 1 / order: get crates", "1", "dpad_left")
-input.define("cb_cmd_up", "Buddy 2 / order: attack", "2", "dpad_up")
+-- ---------------------------------------------------------------- orders (Kees 9 Dec, D-pad; 10 Dec 14:39 wheel + combos)
+-- Two presses: the first picks who (left = buddy 1, up = 2, right = 3, down = your drone), the second the order:
+--   a buddy: left = attack, up = get crates, right = defend, down = follow you (take control: its own round)
+--   the drone: left = the crate you point at, up = get crates, right = stay home, down = come to you
+-- Hold the first press (WHEEL_HOLD_S) and a wheel of eight orders opens: push the move stick (WASD) toward one and let
+-- go of the button. Keys 1-4 do the same on a PC. Your buddies: your team's allies, the dropped-in buddies by number,
+-- the bought one last. "Get item" takes the item you point at (in reach, or along your aim).
+input.define("cb_cmd_left", "Buddy 1 / order: attack", "1", "dpad_left")
+input.define("cb_cmd_up", "Buddy 2 / order: get crates", "2", "dpad_up")
 input.define("cb_cmd_right", "Buddy 3 / order: defend", "3", "dpad_right")
-input.define("cb_cmd_down", "Order: follow me", "4", "dpad_down")
+input.define("cb_cmd_down", "Drone / order: follow me", "4", "dpad_down")
 local CMD = { "cb_cmd_left", "cb_cmd_up", "cb_cmd_right", "cb_cmd_down" }
-local ORDER = { "fetch", "attack", "defend", "follow" }
-local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you" }
-local picking = {} -- person id -> { a = ally, at = time } between the two presses
+local ORDER = { "attack", "fetch", "defend", "follow" }
+local DRONE_ORDER = { "this", "crates", "home", "follow" }
+local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you", stay = "stay",
+  take = "get item", bring = "bringing it", drop = "drop it", control = "take control" }
+-- the wheel, clockwise from up (the four ways as the second presses; the drone uses those four only)
+local WHEEL = {
+  { order = "fetch", word = "GET CRATES" }, { order = "take", word = "GET ITEM" }, { order = "defend", word = "DEFEND" },
+  { order = "stay", word = "STAY" }, { order = "follow", word = "FOLLOW" }, { order = "drop", word = "DROP IT" },
+  { order = "attack", word = "ATTACK" }, { order = "control", word = "TAKE CONTROL", soon = true },
+}
+local DRONE_WHEEL = {
+  { order = "crates", word = "GET CRATES" }, false, { order = "home", word = "STAY HOME" }, false,
+  { order = "follow", word = "COME TO ME" }, false, { order = "this", word = "THAT CRATE" }, false,
+}
+local DRONE_WORD = { crates = "get crates", this = "that crate", home = "stay home", follow = "come to you" }
+local picking = {} -- person id -> { a = ally or nil, drone = true or nil, slot, press, at } between the two presses
+local wheels = {}  -- person id -> { a, drone, slot, press, sel } while the wheel is open
 
 local function buddiesOf(team)
   local list = {}
@@ -938,41 +1100,162 @@ local function buddiesOf(team)
   return list
 end
 
-shared.cb.giveOrder = function(pid, a, order)
+-- What you point at: the nearest one within POINT_NEAR_M of you, else the one nearest your aim up to POINT_FAR_M.
+local function pointed(person, list)
+  local at = person.pos()
+  local eye, dir = person.eye()
+  local best, bestScore
+  for _, x in ipairs(list) do
+    local d, score = flatDist(x.pos, at), nil
+    if d <= K.POINT_NEAR_M then score = d
+    elseif eye and dir then
+      local v = x.pos - eye
+      local t = v:dot(dir)
+      if t > 0 and t < K.POINT_FAR_M and (v - dir * t):length() < 1.0 + t * 0.04 then score = K.POINT_NEAR_M + t end
+    end
+    if score and (not bestScore or score < bestScore) then best, bestScore = x, score end
+  end
+  return best
+end
+
+shared.cb.giveOrder = function(pid, a, order, person)
+  if order == "control" then -- (taking control of a buddy comes in its own round: until then it follows you)
+    say(a, "Soon you can take over. I'll follow for now.")
+    order = "follow"
+  end
+  if order == "drop" then
+    if a.held then dropCrate(a) end
+    if a.item then shared.cb.buddyPut(a.item, a.pos); a.item = nil end
+    say(a, line("dropped"))
+    print(string.format("ally: %s told %s to drop what it carries", pid, a.id))
+    return
+  end
+  if order == "take" then
+    local it = person and shared.cb.allPickups and pointed(person, shared.cb.allPickups())
+    if not it then say(a, line("noItem")); return end
+    if a.held then dropCrate(a) end
+    a.want = { id = it.id, key = it.key, pos = it.pos, since = khy.time() }
+    if a.order ~= "take" then a.afterTake = a.order end
+    a.gotItem = nil
+  end
   a.order = order
-  a.leader = order == "follow" and pid or nil
+  a.leader = (order == "follow" or order == "take") and pid or nil
+  a.stayAt = order == "stay" and a.pos or nil
   if a.crate and order ~= "fetch" then a.crate.claimedBy, a.crate = nil, nil end
   stop(a)
   say(a, line(order .. "Order"))
-  print(string.format("ally: %s told %s to %s", pid, a.id, order))
+  print(string.format("ally: %s told %s to %s%s", pid, a.id, order, a.want and order == "take" and (" (" .. a.want.key .. ")") or ""))
 end
 
--- What the order prompt shows (ally_hud.lua): nil, or { title, n, order } while waiting for the second press.
+local function droneOf(team)
+  local d = shared.cb.drones and shared.cb.drones[team]
+  return d and d.state ~= "fall" and d or nil
+end
+local function droneCommand(person, order)
+  local crate
+  if order == "this" then
+    local list = {}
+    for c in pairs(shared.cb.crates or {}) do if c.state == "rest" and not c.claimed then list[#list + 1] = c end end
+    crate = pointed(person, list)
+    if not crate then order = "crates" end
+  end
+  if shared.cb.droneOrder then shared.cb.droneOrder(person.team, order, person.id, crate) end
+end
+
+-- What the HUD shows (ally_hud.lua): nil, or { n, order, ally, drone } while waiting for the second press.
 shared.cb.orderPick = function(pid)
   local p = picking[pid]
-  if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then return { title = p.a.title, n = p.slot, order = p.a.order, ally = p.a } end
+  if p and khy.time() - p.at <= K.ORDER_PICK_S and not (p.a and p.a.out) then
+    local d = p.drone and droneOf(p.team)
+    return { title = p.a and p.a.title, n = p.slot, order = p.a and p.a.order or (d and d.order or "crates"), ally = p.a, drone = p.drone }
+  end
+end
+-- and the wheel: nil, or { n, ally, drone, sel, ways = { {word, order, soon, on}... x8 } }
+shared.cb.orderWheel = function(pid)
+  local w = wheels[pid]
+  if not w then return nil end
+  local ways, src = {}, w.drone and DRONE_WHEEL or WHEEL
+  local cur = w.a and w.a.order or (droneOf(w.team) or {}).order or "crates"
+  for i = 1, 8 do
+    local x = src[i]
+    ways[i] = x and { word = x.word, order = x.order, soon = x.soon, on = x.order == cur } or false
+  end
+  return { n = w.slot, ally = w.a, drone = w.drone, sel = w.sel, ways = ways }
 end
 shared.cb.orderWord = ORDER_WORD
+shared.cb.droneWord = DRONE_WORD
+-- (proof runs, zz_buddyctl.lua: your buddies as the D-pad numbers them, and the wheel held open for a picture)
+shared.cb.buddiesOf = buddiesOf
+shared.cb.proofWheel = function(person, slot, sel, seconds)
+  local list = buddiesOf(person.team)
+  if not list[slot] then return false end
+  wheels[person.id] = { a = list[slot], team = person.team, slot = slot, press = slot, sel = sel, proofUntil = khy.time() + (seconds or 3) }
+  return true
+end
+
+local function closeWheel(person)
+  if wheels[person.id] then wheels[person.id] = nil; person.still(false) end
+end
+-- the move stick's way as one of eight, 1 = up, clockwise
+local function wayOf(x, y)
+  if x * x + y * y < K.WHEEL_STICK * K.WHEEL_STICK then return nil end
+  local deg = math.deg(math.atan(x, y)) % 360
+  return math.floor((deg + 22.5) % 360 / 45) + 1
+end
 
 hook.Add("Think", "cb.ally.orders", function()
   local cb = shared.cb
-  if cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) then return end
+  if cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) then
+    if cb.each then cb.each(closeWheel) end
+    return
+  end
   cb.each(function(person)
     local pid = person.id
-    if (cb.inShop and cb.inShop(pid)) or (cb.inVehicle and cb.inVehicle(pid)) then picking[pid] = nil; return end
-    local press
-    for i, act in ipairs(CMD) do if person.pressed(act) then press = i end end
-    if not press then
-      if picking[pid] and khy.time() - picking[pid].at > K.ORDER_PICK_S then picking[pid] = nil end
+    if (cb.inShop and cb.inShop(pid)) or (cb.inVehicle and cb.inVehicle(pid)) then picking[pid] = nil; closeWheel(person); return end
+    local now = khy.time()
+    -- the wheel open: the stick picks, letting go of the button gives it
+    local w = wheels[pid]
+    if w then
+      if (w.a and w.a.out) or (w.drone and not droneOf(person.team)) then return closeWheel(person) end
+      if person.held(CMD[w.press]) or now < (w.proofUntil or 0) then
+        local x, y = input.axis("move")
+        local way = wayOf(x or 0, y or 0)
+        local list = w.drone and DRONE_WHEEL or WHEEL
+        if way and list[way] then w.sel = way end
+        return
+      end
+      closeWheel(person)
+      local pick = w.sel and (w.drone and DRONE_WHEEL or WHEEL)[w.sel]
+      if pick then
+        if w.drone then droneCommand(person, pick.order) else cb.giveOrder(pid, w.a, pick.order, person) end
+      end
       return
     end
+    local press
+    for i, act in ipairs(CMD) do if person.pressed(act) then press = i end end
     local p = picking[pid]
-    if p and khy.time() - p.at <= K.ORDER_PICK_S and not p.a.out then
+    if not press then
+      if p and now - p.at > K.ORDER_PICK_S then picking[pid] = nil; return end
+      -- the first press held: the wheel (player 1: the move stick is read with input.axis)
+      if p and pid == "p1" and now - p.at >= K.WHEEL_HOLD_S and person.held(CMD[p.press]) then
+        wheels[pid] = { a = p.a, drone = p.drone, team = person.team, slot = p.slot, press = p.press }
+        picking[pid] = nil
+        person.still(true)
+        print(string.format("ally: %s opened the order wheel for %s", pid, p.a and p.a.id or "the drone"))
+      end
+      return
+    end
+    if p and now - p.at <= K.ORDER_PICK_S and not (p.a and p.a.out) then
       picking[pid] = nil
-      return cb.giveOrder(pid, p.a, ORDER[press])
+      if p.drone then
+        if droneOf(person.team) then droneCommand(person, DRONE_ORDER[press]) end
+        return
+      end
+      return cb.giveOrder(pid, p.a, ORDER[press], person)
     end
     local list = buddiesOf(person.team)
-    if press <= 3 and list[press] then picking[pid] = { a = list[press], slot = press, at = khy.time() }
+    if press <= 3 and list[press] then picking[pid] = { a = list[press], slot = press, press = press, at = now }
+    elseif press == 4 and droneOf(person.team) then picking[pid] = { drone = true, team = person.team, slot = 4, press = press, at = now }
     else picking[pid] = nil end
   end)
 end)
