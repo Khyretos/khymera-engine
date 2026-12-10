@@ -367,7 +367,9 @@ hook.Add("Tick", "cb.crates.legendary", function()
     print("crates: the legendary crate is coming down")
   end
   local c = legend.crate
-  if c and (not crates[c] or c.state == "carry" or c.state == "stack" or c.state == "fly") then legendClear() return end
+  -- (Kees 10 Dec: "the indicator of the gold crate should be immediately removed when the gold crate is picked up"):
+  -- a held crate's state is "carried" (shared.cb.grab); this read "carry", so the circle stayed until it was let go
+  if c and (not crates[c] or c.state == "carried" or c.carrier or c.state == "stack" or c.state == "fly") then legendClear() return end
   -- the ring and the beam pulse while it waits
   if legend.beam and models.opacity then pcall(models.opacity, legend.beam, 0.25 + 0.15 * math.sin(now * 4)) end
 end)

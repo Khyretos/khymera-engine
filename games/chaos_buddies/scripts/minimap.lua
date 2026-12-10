@@ -39,6 +39,7 @@ local pool = {}
 for i = 1, CRATES do pool[#pool + 1] = string.format('<div class="cr" id="cr%d"></div>', i) end
 for i = 1, ITEMS do pool[#pool + 1] = string.format('<div class="it" id="it%d"></div>', i) end
 for i = 1, VEHICLES do pool[#pool + 1] = string.format('<div class="ve" id="ve%d"><span class="ti">&#xEBBB;</span></div>', i) end
+for i = 1, 12 do pool[#pool + 1] = string.format('<div class="ra" id="ra%d">&#xEA62;</div>', i) end
 for i = 1, HEADS do pool[#pool + 1] = string.format('<div class="hd" id="hd%d"><div class="hn" id="hn%d"></div></div>', i, i) end
 
 local doc = ui.open(string.format([[
@@ -69,6 +70,12 @@ local doc = ui.open(string.format([[
   .hd { position: absolute; display: none; width: 20dp; height: 20dp; margin-left: -10dp; margin-top: -10dp; border-radius: 10dp;
         border: 2dp #ffffff; }
   .hn { width: 100%%; text-align: center; font-size: 12dp; line-height: 16dp; font-weight: bold; color: #ffffff; font-effect: outline(2dp #1c1424); }
+  /* off the map (Kees 10 Dec: "even if they're out of the map ... little indicators pointing with an arrow"): the mark
+     sits on the rim and a chevron outside it points the way */
+  .ra { position: absolute; display: none; width: 16dp; height: 16dp; margin-left: -8dp; margin-top: -8dp; font-family: tabler-icons;
+        font-size: 16dp; line-height: 16dp; text-align: center; font-weight: bold; font-effect: outline(2dp #1c1424); }
+  #base { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
+          font-size: 20dp; line-height: 22dp; text-align: center; font-effect: outline(2dp #1c1424); }
   #lg { position: absolute; display: none; border: 3dp #ffd04a; border-radius: 50dp; }
   #lgarrow { position: absolute; display: none; width: 14dp; height: 14dp; margin-left: -7dp; margin-top: -7dp; background-color: #ffd04a;
              border: 2dp #1c1424; transform: rotate(45deg); }
@@ -82,7 +89,7 @@ local doc = ui.open(string.format([[
     #rim { transform: scale(0.7); transform-origin: 100%% 0; }
   }
 </style></head>
-<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="static"></div>%s<div id="lg"></div></div></div>
+<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
 <div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="north">N</div></div></div></body></rml>]],
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool)))
 
@@ -164,6 +171,25 @@ end
 
 local seen = {} -- key "x,z" -> {pos}: items you came near
 local function flat(v) return Vec(v.x, 0, v.z) end
+-- a mark that has to stay on the map: off it, on the rim (in the map's own coordinates) with a chevron outside it
+local rimUsed = 0
+local function pinned(pos, me, turnDeg, colour)
+  local d = flat(pos) - flat(me)
+  local len = d:length()
+  local edge = K.RANGE - 4
+  if len <= edge then return pos end
+  if rimUsed < 12 then
+    rimUsed = rimUsed + 1
+    local id = "ra" .. rimUsed
+    local ang = math.atan(d.z, d.x) + math.rad(turnDeg) -- the way on the screen (the map is turned)
+    show(id, true)
+    prop(id, "left", string.format("%.1fdp", R + math.cos(ang) * (R - 7)))
+    prop(id, "top", string.format("%.1fdp", R + math.sin(ang) * (R - 7)))
+    prop(id, "color", colour or "#ffffff")
+    prop(id, "transform", string.format("rotate(%.1fdeg)", math.deg(ang) + 90)) -- the chevron's up = outward
+  end
+  return flat(me) + d * (edge / len)
+end
 local nextDraw = 0
 hook.Add("Think", "cb.minimap", function()
   if khy.time() < nextDraw then return end
@@ -188,6 +214,18 @@ hook.Add("Think", "cb.minimap", function()
     prop("me", "transform", string.format("rotate(%.1fdeg)", math.deg(math.atan(face.z, face.x) - math.atan(f.z, f.x))))
   end
   local upright = string.format("rotate(%.1fdeg)", -turnDeg)
+  rimUsed = 0
+  -- your base: always on the map (a house; on the rim when it is out of range)
+  local myBase = shared.cb.bases and shared.cb.bases[team]
+  if myBase and myBase.centre then
+    local bp = pinned(myBase.centre, me, turnDeg, hexOf(team))
+    show("base", true)
+    at("base", bp.x, bp.z)
+    prop("base", "color", hexOf(team))
+    prop("base", "transform", upright)
+  else
+    show("base", false)
+  end
   -- north on the rim
   local a = math.rad(turnDeg - 90)
   prop("north", "left", string.format("%.1fdp", R + math.cos(a) * (R - 12)))
@@ -200,6 +238,7 @@ hook.Add("Think", "cb.minimap", function()
     if n >= HEADS then return end
     n = n + 1
     local id = "hd" .. n
+    pos = pinned(pos, me, turnDeg, colour)
     show(id, true)
     at(id, pos.x, pos.z)
     prop(id, "background-color", colour)
@@ -215,17 +254,19 @@ hook.Add("Think", "cb.minimap", function()
   end
   for i = n + 1, HEADS do show("hd" .. i, false) end
 
-  -- crates near you, the legendary one wherever it is, and your pad's as one count
+  -- crates near you, the legendary one wherever it is (also in someone's hands: Kees 10 Dec, gone once it is on a pad),
+  -- and your pad's as one count
   local c = 0
   local legend = shared.cb.legendary and shared.cb.legendary()
   for cr in pairs(shared.cb.crates or {}) do
     if c >= CRATES - 1 then break end
     local gold = cr.tier == "legendary"
-    if cr.pos and cr.state ~= "stack" and cr.state ~= "carry" and (gold or (flat(cr.pos) - flat(me)):length() <= K.CRATE_M) then
+    if cr.pos and cr.state ~= "stack" and (gold or (flat(cr.pos) - flat(me)):length() <= K.CRATE_M) then
       c = c + 1
       local id = "cr" .. c
+      local cp = gold and pinned(cr.pos, me, turnDeg, "#ffd04a") or cr.pos
       show(id, true)
-      at(id, cr.pos.x, cr.pos.z)
+      at(id, cp.x, cp.z)
       ui.class(doc, id, "gold", gold)
       ui.class(doc, id, "pad", false)
       ui.text(doc, id, "")
@@ -246,6 +287,7 @@ hook.Add("Think", "cb.minimap", function()
     end
   end
   for i = c + 1, CRATES do show("cr" .. i, false) end
+  for i = rimUsed + 1, 12 do show("ra" .. i, false) end
 
   -- items: your pad's, and those you have been near (seen), where you saw them
   local now = khy.time()
