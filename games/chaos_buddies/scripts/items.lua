@@ -328,6 +328,15 @@ local function drawTabs(n)
   local text = table.concat(parts)
   if tabsDrawn[n] ~= text then tabsDrawn[n] = text; ui.rml(menu, "tabs" .. n, text); if regTabs then regTabs(n) end end
 end
+-- The slaps (all free, always in your hands): shown in the Fists tab. A move's picture is its model's (models.icon).
+local GLOVE = "POLYGON_Prototype/SM_Prop_BoxingGlove_01"
+local FIST_MOVES = {
+  { label = "Slap", model = GLOVE, about = "Tap use with empty hands: a quick shove. A slapped carrier drops their crate." },
+  { label = "Charged slap", model = GLOVE, about = "Hold use, let go in the white sweet spot of the ring: knocks them out and they drop what they hold." },
+  { label = "Air slap", model = GLOVE, about = "Slap while in the air: double damage and a knock-out." },
+  { label = "Slide slap", model = GLOVE, about = "Sprint, crouch to slide, slap: knocks out, pushes 1.5x along the slide, reaches further." },
+  { label = "Slide-jump slap", model = GLOVE, about = "Jump out of a slide and slap in the air: an air slap that pushes twice as far." },
+}
 local function drawCards(n, have, sel)
   local rows = {}
   local picOf = shared.cb.picOf
@@ -344,11 +353,18 @@ local function drawCards(n, have, sel)
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
       it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost))
   end
-  if #rows == 0 and TABS[tabNow[n] or 1].name == "Fists" then
-    -- nothing to buy for the hands yet: what they do, on a card like the others
-    rows[1] = '<div class="card" id="cardfist' .. n .. '"><div class="ipic">' .. (shared.cb.lineIcon and shared.cb.lineIcon("hand") or "")
-      .. '</div><div class="itext"><span class="name">Slap</span><span class="cls">fists</span><div class="about">Always in your hands: tap to slap, '
-      .. 'hold to charge a big one. Fist upgrades come here.</div></div></div>'
+  if TABS[tabNow[n] or 1].name == "Fists" then
+    -- Kees's slaps (voice notes 24 Nov, TASKS 1.33; Kees 10 Dec: "add the entries for the fists or the slaps I invented"):
+    -- each its own card after anything for sale, free and always known, with how to do it
+    for j, mv in ipairs(FIST_MOVES) do
+      local file = picOf and picOf(mv)
+      local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;")))
+        or (shared.cb.lineIcon and shared.cb.lineIcon("hand") or "")
+      local i = #rows + 1
+      rows[i] = string.format('<div class="card%s" id="cardfist%d_%d"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
+        .. '<span class="cls">fists</span><div class="about">%s</div></div><div class="cost">known</div></div>',
+        i % 2 == 0 and " right" or "", n, j, pic, mv.label, mv.about)
+    end
   end
   -- a phone held upright shows only name, picture and price on the cards (big enough to read); what the picked one
   -- does goes in the line above them (Kees 8 Dec: the shop big and workable; n130's 13dp cards read as 9 px)
