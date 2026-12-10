@@ -8,6 +8,7 @@
 -- steps. Left out: window frames and panes, doors (open doorways), fences, sheds and pools.
 -- Tunables: Inspector > Game settings > Town.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
+local STEEL_SOUND = (audio and audio.materials() or {}).Metal or 0
 local okWalls, WALLS = pcall(physics.layer, "Walls")
 if not okWalls or WALLS == 0 then WALLS = nil end
 
@@ -29,7 +30,7 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   FROM = 2.5,      -- m past the loop street round the park where a street's first house starts
   STAGGER = 3.0,   -- m the houses on the far side of a street start further out (a street, not a mirror)
   STAIRS_IN = 1,   -- 1: a flight inside each house from the top storey up through a hatch to the roof (Kees 9 Dec 20:09)
-  STAIRS_OUT = 1,  -- 1: concrete stairs up the outside of each house to its roof
+  STAIRS_OUT = 2,  -- 2: a steel fire escape on the outside wall up to the roof (Kees 10 Dec); 1: the old solid concrete flight; 0: none
   STAIR_W = 1.0,   -- m wide
   ROOF_DROPS = 1,  -- 1: crates also come down on the roofs
 }, "Town")
@@ -185,7 +186,52 @@ end
 
 -- the outside stairs (Kees 9 Dec 20:09): a flight up the house's far side (+x of the footprint), from the street end
 -- (-z) to the back, its top step at the roof; part of the house, so it bonds to the wall and breaks with it
-if K.STAIRS_OUT ~= 0 then
+local escape = {} -- the fire escape's steel pieces in the plan's frame: static, not part of the breakable house
+if K.STAIRS_OUT == 2 then
+  -- Kees 10 Dec: "the stairs outside of those buildings should be like escape stairs ... fixed to the wall, not like a
+  -- literal triangle with the jagged edges". Switchback flights of open treads in two lanes along the house's +x wall
+  -- (lane A by the wall goes up toward +z, lane B outside it comes back), a landing across both lanes at each turn,
+  -- the last one at the roof's edge; posts down to the ground at the landings, a rail round each landing's outside.
+  local depth = f.max.z - f.min.z
+  local h = roofY + 0.2 - lowest
+  local LAND, TREAD, WD = 1.1, 0.28, K.STAIR_W
+  local maxRisers = math.max(4, math.floor((depth - 2 * LAND - 0.4) / TREAD) + 1)
+  local nf = math.max(2, math.ceil(h / ((maxRisers) * 0.21)))
+  local r = math.max(3, math.ceil(h / nf / 0.2))
+  local rise = h / nf / r
+  local L = (r - 1) * TREAD -- the treads between two landings (the r-th riser steps onto the landing)
+  local zS0 = f.min.z + 0.2 -- the south landing's near edge; the flights run from zS0 + LAND
+  local zA = zS0 + LAND
+  local zN0 = zA + L -- the north landing's near edge
+  local xA, xB, xOut = f.max.x + WD / 2, f.max.x + WD * 1.5, f.max.x + 2 * WD
+  local function piece(cx, cy, cz, sx, sy, sz) escape[#escape + 1] = { pos = Vec(cx, cy, cz), size = Vec(sx, sy, sz) } end
+  for i = 1, nf do
+    local y0 = lowest + (i - 1) * h / nf
+    local up = (i % 2 == 1) -- odd flights in lane A toward +z, even ones in lane B toward -z
+    for j = 1, r - 1 do
+      local zc = up and (zA + TREAD * (j - 0.5)) or (zN0 - TREAD * (j - 0.5))
+      piece(up and xA or xB, y0 + rise * j - 0.025, zc, WD - 0.04, 0.05, TREAD + 0.004)
+    end
+    -- the landing at its top, across both lanes
+    local yl = y0 + h / nf
+    local zl = up and (zN0 + LAND / 2) or (zS0 + LAND / 2)
+    piece(f.max.x + WD, yl - 0.04, zl, 2 * WD, 0.08, LAND)
+    -- its rail: the outside and the far end, 1 m up
+    piece(xOut - 0.03, yl + 0.5, zl, 0.05, 1.0, LAND)
+    piece(f.max.x + WD, yl + 0.5, up and (zl + LAND / 2 - 0.03) or (zl - LAND / 2 + 0.03), 2 * WD, 1.0, 0.05)
+    -- posts down to the ground under its outer corners
+    for _, dz in ipairs({ -LAND / 2 + 0.05, LAND / 2 - 0.05 }) do
+      piece(xOut - 0.05, lowest + (yl - lowest) / 2, zl + dz, 0.08, yl - lowest, 0.08)
+    end
+    -- the flight's outer posts in lane B (lane A's outside is lane B)
+    if not up then
+      for j = 2, r - 1, 3 do
+        local zc = zN0 - TREAD * (j - 0.5)
+        piece(xOut - 0.03, y0 + rise * j + 0.45, zc, 0.04, 0.9, 0.04)
+      end
+    end
+  end
+elseif K.STAIRS_OUT ~= 0 then
   local depth = f.max.z - f.min.z
   local h = roofY + 0.2 - lowest
   local n = math.max(6, math.ceil(h / 0.21))
@@ -203,7 +249,7 @@ end
 -- for the street to the base at +x (it runs along x at z = -gateOff) and turned a quarter for the other three.
 local RING = shared.cb.RING or { radius = 58, park = 16, loop = 6, road = 6, gateOff = 7 }
 local lift = 0.05 - lowest -- the lowest floor on the field's top
-local W = f.max.x - f.min.x + (K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
+local W = f.max.x - f.min.x + (K.STAIRS_OUT == 2 and 2 * K.STAIR_W or K.STAIRS_OUT ~= 0 and K.STAIR_W or 0)
 local kerbN, kerbS = -RING.gateOff + RING.road / 2, -RING.gateOff - RING.road / 2
 local x0 = RING.park + RING.loop + K.FROM
 local plots = {} -- {base = Vec (the plan's origin), mirror = bool}
@@ -250,6 +296,17 @@ for k = 0, 3 do
         p.rotation = Vec(0, TURN, 0)
       end
     end
+    -- the fire escape: static steel boxes beside the house (axis-aligned with the house: square-on or a quarter turn)
+    for _, e in ipairs(escape) do
+      local size = (k % 2 == 1) and Vec(e.size.z, e.size.y, e.size.x) or e.size
+      local at = turn(Vec(e.pos.x, e.pos.y, e.pos.z * m) + base, k)
+      if TURN ~= 0 then
+        local a = math.rad(TURN)
+        local d = at - centre
+        at = centre + Vec(d.x * math.cos(a) + d.z * math.sin(a), d.y, -d.x * math.sin(a) + d.z * math.cos(a))
+      end
+      physics.box { pos = at, size = size, yaw = TURN, color = Vec(0.3, 0.32, 0.35), static = true, material = STEEL_SOUND }
+    end
     -- on the walls' layer, as the bases' walls (arena.lua): the camera's see-through clears a house's walls, floors and
     -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
     -- transparent"). Without it they were on the first layer, which the fade leaves solid.
@@ -264,7 +321,8 @@ for k = 0, 3 do
       local w, d = f.max.x - f.min.x, f.max.z - f.min.z
       shared.cb.townLayout.houses[#shared.cb.townLayout.houses + 1] = { x = centre.x, z = centre.z, w = (k % 2 == 1) and d or w, d = (k % 2 == 1) and w or d }
       if shared.cb.noGrassRect then -- (the house and its outside stairs: no grass through the floors)
-        local hw, hd = ((k % 2 == 1) and d or w) / 2 + K.STAIR_W + 0.3, ((k % 2 == 1) and w or d) / 2 + K.STAIR_W + 0.3
+        local sw = (K.STAIRS_OUT == 2 and 2 or 1) * K.STAIR_W
+        local hw, hd = ((k % 2 == 1) and d or w) / 2 + sw + 0.3, ((k % 2 == 1) and w or d) / 2 + sw + 0.3
         shared.cb.noGrassRect(centre.x - hw, centre.z - hd, centre.x + hw, centre.z + hd)
       end
     else
