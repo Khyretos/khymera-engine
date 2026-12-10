@@ -61,7 +61,9 @@ local function femaleBody()
   if female ~= nil then return female or nil end
   female = false
   if not body then return nil end
-  local tries = { FEMALE_AT, "Mannequin_F", "assets/animations/Mannequin_F.fbx" }
+  -- the game's own copy first ("Female Mannequin/Unity/Mannequin_F.fbx" is also what makes gather_assets.py copy the Unity
+  -- one into the game's assets: the room's scripts can't reach the engine's shared animations folder, RC 10 Dec)
+  local tries = { "Female Mannequin/Unity/Mannequin_F.fbx", "Mannequin_F", "assets/animations/Mannequin_F.fbx", FEMALE_AT }
   for _, name in ipairs(tries) do
     local ok, m = pcall(models.load, name)
     if ok and m then female = m; break end
@@ -85,8 +87,9 @@ end
 -- one of the room's people as the body its player picked: spawned anew where it stands (yaw kept), painted, playing on
 local function bodyAs(a, want, main, trim)
   if (a.body or "male") == want then return end
-  local m = want == "female" and femaleBody() or body
-  if not m then return end
+  local m = body
+  if want == "female" then m = femaleBody() end
+  if not m then return end -- (no female file: stays male, and says so once in femaleBody)
   local front = (m == body) and FRONT or femaleFront
   local inst = models.spawn(m, { pos = a.pos, yaw = (a.yaw or 0) + front })
   if not inst then return end
