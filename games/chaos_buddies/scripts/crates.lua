@@ -464,9 +464,6 @@ hook.Add("Tick", "cb.crates.move", function(dt)
 end)
 
 -- ---------------------------------------------------------------- the pad stack
-local LAYER = 4
--- how many crates a pad holds (Kees 2026-11-29: "I thought you could put 12 on the pad"); the sign shows n / PAD_MAX
-local PAD_MAX = math.max(1, math.floor(data.pad_max or 12))
 local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 2026-12-06 editor-first)
   HP = 6, -- a build crate's strength: a tap slap does 2, a charged one 8, a hammer 15
   THROW_HOLD = 0.35, -- (unused since Kees 9 Dec: E / X only puts down, the use button throws)
@@ -494,15 +491,23 @@ local K = tune.table("crates", { -- Inspector > Game settings > Crates (Kees 202
   PLUS_S = 1.2,                             -- s the "+N" floats over your head
   LOOT_REACH = 1.2, -- m: walk this near to take it
   LOOT_S = 30, -- s it lies there before it goes
+  -- the pad stack (Kees 10 Dec: "12 is too little ... 4x4 in the width, and then 4 high"): PAD_SIDE x PAD_SIDE a layer,
+  -- PAD_LAYERS high; the sign shows n / (PAD_SIDE * PAD_SIDE * PAD_LAYERS)
+  PAD_SIDE = math.max(1, math.floor(data.pad_side or 4)),
+  PAD_LAYERS = math.max(1, math.floor(data.pad_layers or 4)),
 }, "Crates")
+local function padSide() return math.max(1, math.floor(K.PAD_SIDE)) end
+local function padLayer() local n = padSide() return n * n end
+local function padMax() return padLayer() * math.max(1, math.floor(K.PAD_LAYERS)) end
 local stacks = {} -- team -> list of crate records in slot order
 for team in pairs(bases) do stacks[team] = {} end
 
 local function slotPos(team, i)
-  local layer, k = (i - 1) // LAYER, (i - 1) % LAYER
-  local off = SIZE * 0.5 + 0.01
-  local x = (k % 2 == 0) and -off or off
-  local z = (k < 2) and -off or off
+  local side = padSide()
+  local layer, k = (i - 1) // (side * side), (i - 1) % (side * side)
+  local step = SIZE + 0.02 -- a crate and a hair of gap, centred on the pad
+  local x = ((k % side) - (side - 1) / 2) * step
+  local z = ((k // side) - (side - 1) / 2) * step
   return bases[team].pad.centre + Vec(x, 0.11 + HALF + layer * HEIGHT, z)
 end
 
@@ -519,7 +524,7 @@ end
 
 stack = function(team, c)
   local list = stacks[team]
-  if #list >= PAD_MAX then return false end -- full: it stays where it lies
+  if #list >= padMax() then return false end -- full: it stays where it lies
   c.state, c.team, c.zone = "stack", team, nil
   list[#list + 1] = c
   settle(team)
@@ -549,7 +554,7 @@ shared.cb.padInfo = function(team)
   for _, c in ipairs(stacks[team] or {}) do
     if c.build then ordered = ordered + 1 else free = free + valueOf(c) end -- free: what they are worth (tiers)
   end
-  return free, ordered, PAD_MAX
+  return free, ordered, padMax()
 end
 
 -- What a pad's free crates are worth: a rare counts 2, an epic 3, a legendary 5 (data/crates.json tiers).
@@ -1370,14 +1375,14 @@ end)
 -- ---------------------------------------------------------------- the count over each pad
 local padSigns = {}
 for team, b in pairs(bases) do
-  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 / " .. PAD_MAX .. " crates", reach = 30 } end
+  if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 / " .. padMax() .. " crates", reach = 30 } end
 end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
     local n, worth = #shared.cb.padCrates(team), shared.cb.padValue(team) -- crates on it; worth with the tiers (a rare counts 2)
-    local text = string.format("%d / %d crates", n, PAD_MAX) .. (worth ~= n and string.format(" (worth %d)", worth) or "")
-      .. (n >= PAD_MAX and ", full" or "")
+    local text = string.format("%d / %d crates", n, padMax()) .. (worth ~= n and string.format(" (worth %d)", worth) or "")
+      .. (n >= padMax() and ", full" or "")
     if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
     if text ~= lastText[team] and padSigns[team] then
       lastText[team] = text
