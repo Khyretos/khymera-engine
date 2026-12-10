@@ -95,6 +95,26 @@ local function playOn(inst, name, loop, speed)
   if inst and c then models.play(inst, c, loop ~= false, speed or 1) end
 end
 
+-- A standing copy for the buddy card's portrait, one per team (PC check 10 Dec: the buddies are always out fetching, so the
+-- real one was drawn mid-run and low in the card): painted as the team's buddies, playing the idle, out of sight under
+-- the map; ally_hud.lua draws it with models.portrait and then lets it go (shared.cb.allySitterDone).
+local sitters = {}
+shared.cb.allySitter = function(team)
+  local s = sitters[team]
+  if s then return s.inst, s.at end
+  if not body then return nil end
+  local inst = models.spawn(body, { pos = Vec(0, -80, 0), yaw = FRONT })
+  if not inst then return nil end
+  paint(inst, team)
+  playOn(inst, "Idle_Loop", true)
+  sitters[team] = { inst = inst, at = khy.time() }
+  return inst, sitters[team].at
+end
+shared.cb.allySitterDone = function(team)
+  local s = sitters[team]
+  if s and s.inst then models.remove(s.inst); s.inst = nil end
+end
+
 local function groundUnder(p)
   local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 80)
   return hit and hit.pos.y or 0

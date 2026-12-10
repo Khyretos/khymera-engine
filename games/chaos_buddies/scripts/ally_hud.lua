@@ -152,16 +152,23 @@ shared.cb.allyPortrait = function()
   return nil
 end
 local function portraitOf(a)
-  if not (a.inst and models.portrait) then return nil end
-  local p = portraits[a.id]
-  if not p then p = { firstSeen = khy.time() }; portraits[a.id] = p end
+  if not models.portrait then return nil end
+  -- one portrait per team, from a standing copy painted like its buddies (ally.lua shared.cb.allySitter): the real
+  -- buddies are always on the move (PC check 10 Dec: drawn mid-run, low in the card)
+  local key = "team_" .. tostring(a.team)
+  local p = portraits[key]
+  if not p then p = {}; portraits[key] = p end
   if p.file then return p.file end
-  if khy.time() - p.firstSeen < 1.0 then return nil end -- (stood up and idling first)
-  -- standing still in its idle (PC check 10 Dec: caught mid-run); after 20 s it is drawn as it is
-  if a.playing ~= "Idle_Loop" and khy.time() - p.firstSeen < 20 then return nil end
-  local file, why = models.portrait(a.inst, "cb_ally_" .. tostring(a.id))
-  if file then p.file = file; print("ally_hud: portrait of " .. tostring(a.id) .. " " .. file)
-  elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of " .. tostring(a.id) .. ": " .. tostring(why)) end
+  if not shared.cb.allySitter then return nil end
+  local inst, since = shared.cb.allySitter(a.team)
+  if not inst then return nil end
+  if khy.time() - since < 1.0 then return nil end -- (its idle playing first)
+  local file, why = models.portrait(inst, "cb_ally_" .. key)
+  if file then
+    p.file = file
+    print("ally_hud: portrait of the " .. tostring(a.team) .. " buddies " .. file)
+    if shared.cb.allySitterDone then shared.cb.allySitterDone(a.team) end
+  elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of the " .. tostring(a.team) .. " buddies: " .. tostring(why)) end
   return file
 end
 local DRONE_PIC
