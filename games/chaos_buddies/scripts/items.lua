@@ -42,12 +42,13 @@ for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items
 -- panel shows one page; the cards, the picked card and the number keys count within it.
 -- (Kees 9 Dec 20:47: a Fists tab first, a white line icon on each tab): the slap's moves are the fist's; items with
 -- slot "hand" (none yet) are listed there
-local TABS = { { name = "Fists", icon = "hand" }, { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Vehicles", icon = "vehicle" } }
+-- (Kees 10 Dec: weapons, then tools, then fists, then vehicles)
+local TABS = { { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Fists", icon = "hand" }, { name = "Vehicles", icon = "vehicle" } }
 local function tabOf(it)
   if it.class == "VEHICLE" or it.cart then return 4 end -- (the carts stand in the world and are pushed: items_cart.lua)
-  if it.slot == "hand" then return 1 end
-  if it.slot == "weapon" then return 2 end
-  return 3
+  if it.slot == "hand" then return 3 end
+  if it.slot == "weapon" then return 1 end
+  return 2
 end
 for _, key in ipairs(ORDER) do
   local t = TABS[tabOf(items[key])]
@@ -57,7 +58,7 @@ end
 for _, t in ipairs(TABS) do t.keys = t.keys or {} end
 local MOST = 0
 for _, t in ipairs(TABS) do MOST = math.max(MOST, #t.keys) end
-local tabNow = { 2, 2 } -- per panel (2: Weapons; the Fists tab is first)
+local tabNow = { 1, 1 } -- per panel (1: Weapons, the first tab; Kees 10 Dec order Weapons, Tools, Fists, Vehicles)
 local function listFor(n) return TABS[tabNow[n] or 1].keys end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
 -- Keyboard: arrows pick, Enter or 1 to 9 and 0 order, E closes. Pad: the D-pad or the left stick picks, Y (the use
