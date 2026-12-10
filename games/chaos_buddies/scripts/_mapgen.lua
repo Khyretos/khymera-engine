@@ -150,7 +150,8 @@ shared.cb.ringmap = function(teams)
     -- the street from the loop out to the gate of the base at +x turned k (its gate GATE_OFF to the side: z = -G)
     slab("street " .. k, P + L, -G - W, R.radius - 10.2, -G + W, 0.055, "concrete", k, true)
     -- a path from the plaza out to the loop, in line with the street
-    slab("path " .. k, sq, -G - R.path / 2, P, -G + R.path / 2, 0.058, "concrete", k, true)
+    -- (dirt: a park path, its steps sound of dirt, Kees 10 Dec)
+    slab("path " .. k, sq, -G - R.path / 2, P, -G + R.path / 2, 0.058, "dirt", k, true)
   end
   brushes[#brushes + 1] = { name = "drop centre", pos = Vec(0, 0.07, 0), size = Vec(R.square - 4, 0, R.square - 4) }
   local spots = { 1, 2, 3, 4 } -- red and blue face each other

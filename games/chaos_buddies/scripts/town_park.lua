@@ -17,6 +17,7 @@ local K = tune.table("park", {
   ON = 1,
   TREE = 1,          -- the tree in each pocket (0: none)
   TREE_SCALE = 0.6,  -- the meadow tree (the field's own; about 9 m tall at 1)
+  SAND_PIT = 5.4,    -- m: the sand square under each playground piece (0: none)
   FLOWERS = 8,       -- flower patches round each pocket's playground piece
   BREAK_BLAST = 0.6, -- a blast's share of its reach that still breaks the playground and the fountain
   BREAK_TREE = 0.3,  -- ... that fells a tree
@@ -116,6 +117,17 @@ for k = 0, 3 do
     put("POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Meadow_01", 12.4, 10.6, k, 30 + 70 * k, K.TREE_SCALE, 2, nil, 0.5 * K.TREE_SCALE)
   end
   local fx0, fz0 = 12.2, 1.6
+  -- a sand pit under the playground pieces (Kees 10 Dec: steps on sand sound like sand): flat, its own step sound
+  if k ~= 1 and K.SAND_PIT ~= 0 and physics and physics.box then
+    local wx, wz = turn(fx0, fz0, k)
+    local M = audio and audio.materials() or {}
+    physics.box { pos = Vec(wx, 0.035, wz), size = Vec(K.SAND_PIT, 0.05, K.SAND_PIT), color = Vec(0.86, 0.76, 0.52), static = true,
+                  material = M.Sand or M.Dirt or 0 }
+    if shared.cb.noGrassRect then
+      local h = K.SAND_PIT / 2 + 0.3
+      shared.cb.noGrassRect(wx - h, wz - h, wx + h, wz + h)
+    end
+  end
   for _, f in ipairs(FEATURES[k + 1]) do
     put(f[1], fx0 + f[2], fz0 + f[3], k, f[4], 1, 1, f[5], nil, f[1]:find("Fountain") and "Stone" or "Metal")
   end
