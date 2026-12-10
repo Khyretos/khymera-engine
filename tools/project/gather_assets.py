@@ -124,9 +124,23 @@ class Hints:
         return out
 
 
+def plain_first(cands):
+    """The same candidates, the pack's own ready copy first: a file under FBX/ (or Models/, Meshes/) before one under a
+    Source / SourceFiles / Unity_ / Unreal folder. CB 10 Dec: "POLYGON_Town/SM_Prop_ParkBench_01" came in 100x big and
+    white, the source copy (other units, no material list) picked over the pack's FBX/ one by walk order."""
+    def rank(c):
+        ps = [x.lower() for x in parts(c[1])[:-1]]
+        bad = any(x in ("source", "sourcefiles", "_sourcefiles", "source_files", "[source]") or x.startswith(("unity", "unreal"))
+                  or "source" in x for x in ps)
+        good = any(x in ("fbx", "models", "meshes", "staticmeshes") for x in ps)
+        return (1 if bad else 0, 0 if good else 1)
+    return sorted(cands, key=rank)
+
+
 def pick(cands, wanted, hints=None, warn=None):
     """The best candidate for a wanted name (see the module doc for the order); warn(text) is told when the pick is a guess."""
     w = wanted.replace("\\", "/").lstrip("./").lower()
+    cands = plain_first(cands)
     for r, p in cands:
         if p.replace("\\", "/").lower().endswith(w):
             return r, p

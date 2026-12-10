@@ -55,21 +55,32 @@ local KIT = {
   SM_Prop_Playground_Slide_01 = 2.27, SM_Prop_Playground_Swing_01 = 3.14, SM_Prop_RubbishBin_01 = 0.90,
   SM_Env_Tree_Meadow_01 = 14, -- (a tree: only caught if it comes in many times too big)
 }
+local told = {}
 local function put(name, x, z, k, face, scale, hard, box, post, material)
   local m = load(name)
   if not m then return end
   local wx, wz = turn(x, z, k)
   local yaw = (face or 0) - 90 * k -- (a quarter turn of the map is -90 of the engine's yaw: +x goes to -z for +90)
+  -- one even scale (BUILD 10 Dec 00:00: every POLYGON_Town model here came in 100x, bench 208 m; _fit.lua's per-axis
+  -- fit squashed them): the kit's longest side over the loaded longest side, when it is more than 25% over
   local most = KIT[name:match("[^/]+$")]
-  local sc, lo = 1, nil
-  if most and shared.cb.fitScale then
-    local w = most * 1.25 -- (a little room: the kit's bounds are the pack's own measure)
-    sc, lo = shared.cb.fitScale(m, Vec(w, w, w), name)
+  local fit, lo = 1, nil
+  if most and models.bounds then
+    local l, h = models.bounds(m)
+    if l then
+      local size = h - l
+      local long = math.max(size.x, size.y, size.z)
+      if long > most * 1.25 then
+        fit, lo = most / long, l
+        if not told[name] then
+          told[name] = true
+          print(string.format("town_park: %s loads %.1f m long, the pack says %.2f m: drawn at %.4f", name, long, most, fit))
+        end
+      end
+    end
   end
-  local s1 = scale or 1
-  local drawn = sc * s1 -- (a number, or a Vec per axis when fitted)
-  -- stood on the ground by its lowest point (a fitted one's pivot may be far off)
-  local lift = (type(sc) ~= "number" and lo) and -lo.y * drawn.y or 0
+  local drawn = fit * (scale or 1)
+  local lift = lo and -lo.y * drawn or 0 -- stood on the ground by its lowest point
   local at = Vec(wx, 0.06, wz)
   local p = { inst = models.spawn(m, { pos = at + Vec(0, lift, 0), yaw = yaw, scale = drawn, group = "Town/Park" }), at = at, kind = name,
               hard = hard or 0, material = material or "Wood" }
