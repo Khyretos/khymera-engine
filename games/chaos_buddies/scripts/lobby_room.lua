@@ -102,7 +102,10 @@ local function bodyAs(a, want, main, trim)
   pcall(models.remove, a.inst)
   playing[a.inst], isFemale[a.inst] = nil, nil
   a.inst, a.body = inst, want
-  if was then play(inst, was.clip, was.loop, was.speed) end
+  -- what it did, else the idle at once: never a frame without a clip (PC check 10 Dec: back to male showed a T-pose for
+  -- about half a second, until the room next gave it something to play)
+  local okPlay = was and was.clip and pcall(play, inst, was.clip, was.loop, was.speed)
+  if not okPlay then play(inst, CLIPS.idle or "Idle_Loop", true, 1) end
   print(string.format("lobby_room.lua: %s is %s now", a.name or "?", want))
 end
 local BOARD = data.board or {}

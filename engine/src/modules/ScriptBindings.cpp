@@ -4358,6 +4358,19 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         if (const ModelModule::ModelId id = loadFile(file.string(), {})) return id;
         tried = file;
     }
+    // "assets/animations/...": also the engine's shared animations folders, where the player's own bodies come from
+    // (PlayerBody::setBody's female mannequin). A game's menu scripts asked for the same file and got nothing, so the menu
+    // room stayed male while the match was female (CB, PC check 10 Dec).
+    static const std::string kAnims = "assets/animations/";
+    if (tried.empty() && name.rfind(kAnims, 0) == 0 && name.find("..") == std::string::npos) {
+        std::error_code ec;
+        for (const std::string& root : findAssetFolders("assets/animations", { "KHY_ANIMATIONS_DIR" }, baseDir())) {
+            const std::filesystem::path file = std::filesystem::path(root) / name.substr(kAnims.size());
+            if (!std::filesystem::exists(file, ec)) continue;
+            if (const ModelModule::ModelId id = loadFile(file.string(), {})) return id;
+            tried = file;
+        }
+    }
     if (!tried.empty()) noMesh(tried);
     else if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
     return 0;
