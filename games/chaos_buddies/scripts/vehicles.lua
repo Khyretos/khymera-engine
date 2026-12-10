@@ -140,7 +140,20 @@ shared.cb.dropVehicle = function(team, key, at)
   -- 21:59: "the truck should land inside the base ... go from inside outside of the base"); else beside the pad
   local out = base.gate and base.gate.out or Vec(1, 0, 0)
   local side = Vec(-out.z, 0, out.x)
-  local spot = insideGarage(base, it) or (Vec(at.x, 0, at.z) + side * (it.land_beside_m or 4.5))
+  local spot = nil
+  -- a free parking bay first (base_parking.lua, Kees 10 Dec): none of the team's vehicles or drops on it
+  for _, bay in ipairs(shared.cb.parkingBays and shared.cb.parkingBays(team) or {}) do
+    local taken = false
+    for _, rec in ipairs(landed) do
+      local ok, st = pcall(vehicle.state, rec.id)
+      if ok and st and st.pos and Vec(st.pos.x - bay.pos.x, 0, st.pos.z - bay.pos.z):length() < 1.6 then taken = true break end
+    end
+    for _, dd in ipairs(drops) do
+      if Vec(dd.pos.x - bay.pos.x, 0, dd.pos.z - bay.pos.z):length() < 1.6 then taken = true break end
+    end
+    if not taken then spot = bay.pos break end
+  end
+  spot = spot or insideGarage(base, it) or (Vec(at.x, 0, at.z) + side * (it.land_beside_m or 4.5))
   local ground = groundUnder(Vec(spot.x, 30, spot.z))
   -- (bought, it comes down in about 3 s like any order, Kees 2026-12-09: drop_m at the crates' fall speed)
   local d = { key = key, team = team, pos = Vec(spot.x, ground + math.min(it.drop_m or 24, FALL * 3), spot.z),

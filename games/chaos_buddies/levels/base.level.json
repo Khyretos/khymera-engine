@@ -331,9 +331,9 @@
       "material": "concrete",
       "name": "$team pad",
       "pos": [
-        -5.5,
+        -3.8,
         0.05000000074505806,
-        8.0
+        0.6
       ],
       "shape": "box",
       "size": [
@@ -347,9 +347,9 @@
       "material": "steel",
       "name": "$team computer",
       "pos": [
-        -7.5,
+        -1.0,
         0.44999998807907104,
-        1.5
+        0.6
       ],
       "shape": "box",
       "size": [

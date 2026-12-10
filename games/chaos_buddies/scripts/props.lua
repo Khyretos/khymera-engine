@@ -254,7 +254,8 @@ for _, team in ipairs(TEAMS) do
   barrel(team, "SM_Prop_Barrel_02", -21.0, -9.5)
 
   -- the big things that stand where they are, each with a fitted shape
-  solid(team, BR .. "SM_Prop_RadioTower_01", -38.4, 11.6, 0)
+  -- (out of the parking bays where it stood, base_parking.lua, Kees 10 Dec: the back corner behind the warehouse)
+  solid(team, BR .. "SM_Prop_RadioTower_01", -39.0, -12.0, 0)
   solid(team, BR .. "SM_Prop_Container_Small_01", -23.5, 11.2, 90)
   solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 3.4, 0)
   solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 10.6, 0)

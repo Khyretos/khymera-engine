@@ -216,9 +216,9 @@
       "material": "concrete",
       "name": "red pad",
       "pos": [
-        -35.5,
+        -33.8,
         0.05000000074505806,
-        8.0
+        0.6
       ],
       "shape": "box",
       "size": [
@@ -231,9 +231,9 @@
       "material": "steel",
       "name": "red computer",
       "pos": [
-        -37.5,
+        -31.0,
         0.44999998807907104,
-        1.5
+        0.6
       ],
       "shape": "box",
       "size": [
@@ -429,9 +429,9 @@
       "material": "concrete",
       "name": "blue pad",
       "pos": [
-        35.5,
+        33.8,
         0.05000000074505806,
-        -8.0
+        -0.6
       ],
       "shape": "box",
       "size": [
@@ -444,9 +444,9 @@
       "material": "steel",
       "name": "blue computer",
       "pos": [
-        37.5,
+        31.0,
         0.44999998807907104,
-        -1.5
+        -0.6
       ],
       "shape": "box",
       "size": [
