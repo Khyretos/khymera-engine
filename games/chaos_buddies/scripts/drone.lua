@@ -179,7 +179,8 @@ hook.Add("Tick", "cb.drone", function(dt)
       end
       if waits then
         local lead = d.order == "follow" and d.leader and shared.cb.people and shared.cb.people[d.leader]
-        local over = (lead and lead.playing()) and lead.pos() or base.pad.centre
+        -- (PC check 10 Dec: right over you it was out of view) a few metres ahead of you, where your camera looks
+        local over = (lead and lead.playing()) and (lead.pos() + lead.facing() * 4) or base.pad.centre
         flyTo(d, Vec(over.x, CRUISE, over.z), dt)
       end
       local c = not waits and d.target or nil

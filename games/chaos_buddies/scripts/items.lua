@@ -634,6 +634,16 @@ shared.cb.allPickups = function()
   end
   return out
 end
+-- the item whose "Take" prompt shows for player 1 now (interact.focus / button.near): the one you point at
+shared.cb.focusedPickup = function()
+  local f = (interact and interact.focus and interact.focus()) or (button and button.near and button.near())
+  if not f then return nil end
+  for _, list in pairs(pickups) do
+    for _, p in ipairs(list) do
+      if not p.gone and p.spot and p.spot.button == f then return { id = p.id, key = p.key, pos = p.at } end
+    end
+  end
+end
 local buddyJobs = {}
 shared.cb.buddyTake = function(id, done) buddyJobs[#buddyJobs + 1] = { id = id, done = done } end
 shared.cb.buddyPut = function(key, pos) buddyJobs[#buddyJobs + 1] = { key = key, pos = pos } end

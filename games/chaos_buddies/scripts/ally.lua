@@ -53,7 +53,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   MELEE_X = 2.0, -- a melee weapon in a buddy's hand: x a slap's damage
   TOOL_EVERY_S = 6, -- s between a buddy's throws of its tool (grenade, C4)
   TOOL_MIN_M = 4, -- it throws at foes at least this far
-  TOOL_MAX_M = 14, -- and at most this far
+  TOOL_MAX_M = 18, -- and at most this far
   C4_FUSE_S = 2.0, -- s after its C4 sticks it sets it off
 }, "Buddies")
 local HITS = A.health_hits or 5
@@ -702,6 +702,7 @@ local function decide(a)
     local e2 = foeToAttack(a)
     if e2 then
       if a.state ~= "attack" then a.chaseSince = now; setState(a, "attack") end
+      a.attacking = e2 -- (zz_buddyctl.lua logs how far its foe is)
       if useTool(a, e2) then return end
       if flatDist(e2.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
         a.nextSlap = now + SLAP_EVERY
@@ -719,6 +720,7 @@ local function decide(a)
     if lead then
       local e2 = threat(a)
       if e2 and flatDist(e2.pos, lead.pos()) < K.GUARD_SELF_M + 2 then -- a foe on its leader: slap it
+        if useTool(a, e2) then return end
         if flatDist(e2.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
           a.nextSlap = now + SLAP_EVERY
           stop(a)
@@ -1100,14 +1102,20 @@ local function buddiesOf(team)
   return list
 end
 
--- What you point at: the nearest one within POINT_NEAR_M of you, else the one nearest your aim up to POINT_FAR_M.
+-- What you point at: within POINT_NEAR_M of you the one most in front of you (PC check 10 Dec: the nearest one was the
+-- SMG at your feet, not the grenade you faced), else the one nearest your aim up to POINT_FAR_M.
 local function pointed(person, list)
   local at = person.pos()
   local eye, dir = person.eye()
+  local ahead = person.facing and person.facing() or dir
   local best, bestScore
   for _, x in ipairs(list) do
     local d, score = flatDist(x.pos, at), nil
-    if d <= K.POINT_NEAR_M then score = d
+    if d <= K.POINT_NEAR_M then
+      local to = Vec(x.pos.x - at.x, 0, x.pos.z - at.z)
+      local f = ahead and Vec(ahead.x, 0, ahead.z) or to
+      local cosA = (to:length() > 0.05 and f:length() > 0.05) and to:normalized():dot(f:normalized()) or 1
+      score = (1 - cosA) + d * 0.05 -- (in front first, then nearer)
     elseif eye and dir then
       local v = x.pos - eye
       local t = v:dot(dir)
@@ -1118,7 +1126,9 @@ local function pointed(person, list)
   return best
 end
 
-shared.cb.giveOrder = function(pid, a, order, person)
+-- pick (optional): the item for a "take" order ({id, key, pos}); else the one whose Take prompt shows for player 1, else
+-- the one you point at
+shared.cb.giveOrder = function(pid, a, order, person, pick)
   if order == "control" then -- (taking control of a buddy comes in its own round: until then it follows you)
     say(a, "Soon you can take over. I'll follow for now.")
     order = "follow"
@@ -1131,7 +1141,8 @@ shared.cb.giveOrder = function(pid, a, order, person)
     return
   end
   if order == "take" then
-    local it = person and shared.cb.allPickups and pointed(person, shared.cb.allPickups())
+    local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
+      or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
     if not it then say(a, line("noItem")); return end
     if a.held then dropCrate(a) end
     a.want = { id = it.id, key = it.key, pos = it.pos, since = khy.time() }
@@ -1190,6 +1201,7 @@ shared.cb.proofWheel = function(person, slot, sel, seconds)
   local list = buddiesOf(person.team)
   if not list[slot] then return false end
   wheels[person.id] = { a = list[slot], team = person.team, slot = slot, press = slot, sel = sel, proofUntil = khy.time() + (seconds or 3) }
+  print(string.format("ally: %s opened the order wheel for %s (proof)", person.id, list[slot].id))
   return true
 end
 

@@ -169,6 +169,15 @@ end
 -- the D-pad way over each card (buddies 1-3: left, up, right; the drone: down), as the device in hand shows it
 local CMD = { "cb_cmd_left", "cb_cmd_up", "cb_cmd_right", "cb_cmd_down" }
 local hintStyle
+-- the portrait's window: the team colour, or a light grey when that is too dark (PC check 10 Dec: a black team's buddy,
+-- now in the team's own black, vanished on its black card)
+local DARK_LUMA = tune.number("allyHud.darkLuma", 0.3, 0, 1, "Buddy card: dark team colour", "A team colour darker than this (0..1) gets a light grey window behind its buddies' portraits.")
+local function faceHex(team)
+  local hex = shared.cb.teamHex and shared.cb.teamHex(team) or "#888888"
+  local r, g, b = tostring(hex):match("^#(%x%x)(%x%x)(%x%x)")
+  if r and (0.299 * tonumber(r, 16) + 0.587 * tonumber(g, 16) + 0.114 * tonumber(b, 16)) / 255 < DARK_LUMA then return "#c9cbd2" end
+  return hex
+end
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 
 local last = {}
@@ -285,7 +294,7 @@ hook.Add("Think", "cb.ally_hud", function()
       local hit = since < SHAKE_S
       class(id, "hit", hit and math.floor(since * 16) % 2 == 0)
       set(id, "margin-left", hit and string.format("%ddp", math.floor(math.sin(since * 60) * 5 * (1 - since / SHAKE_S))) or "0dp")
-      set("face" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
+      set("face" .. i, "background-color", faceHex(a.team))
       -- alive: the portrait breathes a little, each card out of step with the next
       set("face" .. i, "transform", string.format("skewX(-6deg) scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + i * 1.3)))
       -- its own posed portrait only (Kees 10 Dec: the card still showed the T-pose from the back: that was the static
@@ -330,7 +339,7 @@ hook.Add("Think", "cb.ally_hud", function()
   set("card" .. di, "display", flying and "block" or "none")
   if flying then
     set("card" .. di, "left", string.format("%ddp", 72 * math.min(#list, MAX)))
-    set("face" .. di, "background-color", cb.teamHex and cb.teamHex(d.team) or "#888888")
+    set("face" .. di, "background-color", faceHex(d.team))
     local dp = dronePicture()
     text("pic" .. di, dp and string.format('<img src="%s" style="width: %ddp; height: %ddp;"/>', dp, DRONE_W, DRONE_W) or "")
     local most = cb.droneHits and cb.droneHits() or 3
