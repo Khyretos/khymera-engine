@@ -9,9 +9,9 @@
   "pad_layers": 4,
   "carry_speed": [1.0, 0.8, 0.6],
   "presets": {
-    "sparse": { "every_s": 12, "cap": { "centre": 4, "side": 1 } },
-    "normal": { "every_s": 7,  "cap": { "centre": 6, "side": 2 } },
-    "plenty": { "every_s": 4,  "cap": { "centre": 10, "side": 3 } }
+    "sparse": { "every_s": 18, "cap": { "centre": 4, "side": 1 } },
+    "normal": { "every_s": 11, "cap": { "centre": 6, "side": 2 } },
+    "plenty": { "every_s": 7,  "cap": { "centre": 10, "side": 3 } }
   },
   "// tiers": "Crate rarities (2026-11-30). chance = % of drops (they need not add up to 100: each is its share of the sum). value = how many crates it counts as on your pad when you pay. tint = the colour on the crate model (1 = its own colour). glow = a light on it (0 = none). announce = a banner for everyone when one drops.",
   "tiers": {

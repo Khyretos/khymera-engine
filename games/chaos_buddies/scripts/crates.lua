@@ -395,18 +395,77 @@ hook.Add("Tick", "cb.crates.hold", function()
   local opt = khy.option or function() end
   player.carryHold(tonumber(opt("carryheight")) or height, tonumber(opt("carrygap")) or gap)
 end)
+-- Spawn spots out in the map (Kees 10 Dec: "each area should have ... preferably 3 to 4 spawn locations ... you need to
+-- actually run to get your crates"): SPOTS per base, on open ground, at least SPOT_AWAY_M from every base's middle and
+-- SPOT_APART_M from each other; each belongs to the base it is nearest (its area). Picked once, on the first drop tick.
+local SK = tune.table("crateSpots", {
+  SPOTS = 3,          -- spawn spots per base
+  SPOT_AWAY_M = 28,   -- m from every base's middle (as far as the map allows: tried shorter when nothing fits)
+  SPOT_APART_M = 10,  -- m between two spots
+  SPOT_RADIUS = 2.5,  -- m a spot's crates land within
+  SPOT_CAP = 1,       -- crates lying at one spot at once
+}, "Crate spawn spots")
+local spotsMade = false
+local function makeSpots()
+  spotsMade = true
+  if SK.SPOTS <= 0 then return end
+  local far = 20
+  for _, b in pairs(bases) do far = math.max(far, Vec(b.centre.x, 0, b.centre.z):length()) end
+  local made, want = {}, {}
+  for team in pairs(bases) do want[team] = math.floor(SK.SPOTS) end
+  local away = SK.SPOT_AWAY_M
+  for _ = 1, 4 do -- shorter each round when the map is too small for all of them
+    for _ = 1, 400 do
+      local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * far * 1.15
+      local p = Vec(math.cos(a) * r, 0, math.sin(a) * r)
+      local near, nd, ok = nil, 1e9, true
+      for team, b in pairs(bases) do
+        local d = Vec(p.x - b.centre.x, 0, p.z - b.centre.z):length()
+        if d < away then ok = false break end
+        if d < nd then near, nd = team, d end
+      end
+      if ok and near and want[near] > 0 then
+        for _, m in ipairs(made) do if (m.pos - p):length() < SK.SPOT_APART_M then ok = false break end end
+      else ok = false end
+      if ok then
+        local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 60)
+        ok = hit and hit.pos and hit.pos.y < 0.4
+      end
+      if ok then
+        want[near] = want[near] - 1
+        made[#made + 1] = { pos = p, team = near }
+      end
+    end
+    local left = 0
+    for _, n in pairs(want) do left = left + n end
+    if left == 0 then break end
+    away = away * 0.8
+  end
+  for i, m in ipairs(made) do
+    local name = string.format("spot %s %d", m.team, i)
+    zones[#zones + 1] = { name = name, pos = m.pos, radius = SK.SPOT_RADIUS, cap = SK.SPOT_CAP, fixedCap = SK.SPOT_CAP, kind = "spot", spot = true }
+    print(string.format("crates: spawn spot %s at %.1f %.1f (%.0f m from its base)", name, m.pos.x, m.pos.z,
+      Vec(m.pos.x - bases[m.team].centre.x, 0, m.pos.z - bases[m.team].centre.z):length()))
+  end
+end
+shared.cb.crateSpots = function()
+  local out = {}
+  for _, z in ipairs(zones) do if z.spot then out[#out + 1] = { pos = z.pos, radius = z.radius, team = z.name:match("^spot (%S+)") } end end
+  return out
+end
+
 hook.Add("Tick", "cb.crates.drops", function(dt)
   if shared.cb.over or following() then return end
+  if not spotsMade then makeSpots() end
   since = since + dt
   if since >= preset.every_s then
     since = 0
-    -- the zone with the most room left gets the next crate (the centre most often)
-    local best, room = nil, 0
+    -- any zone with room, picked at random (Kees 10 Dec: every area's spots get crates, not mostly the centre)
+    local open = {}
     for _, z in ipairs(zones) do
-      local free = farFromBases(z) and (z.cap - inZone(z)) or 0
-      if free > room or (free == room and z.centre and free > 0) then best, room = z, free end
+      if farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
     end
-    if best and room > 0 then drop(best) end
+    if #open > 0 then drop(open[math.random(#open)]) end
   end
 end)
 
