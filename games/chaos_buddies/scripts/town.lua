@@ -136,11 +136,28 @@ if K.STAIRS_IN ~= 0 then
     if clear then
       -- steps from the low end (the far end from where dir points) up toward dir
       local start = (t.dir.x + t.dir.z) > 0 and 0 or 1
+      -- the side open to the room (Kees 10 Dec: guardrails on the stairs): a low wall along it, each step's piece
+      -- PANEL thick and 0.9 m over its step, touching the step and its neighbours face to face so it bonds and breaks
+      -- with the house (a house is square boxes only, so it steps with the flight; under the roof it stops at the roof)
+      local PANEL = 0.08
+      local mid = along and (t.lo.x + wide / 2) or (t.lo.z + wide / 2)
+      local centreSide = along and ((f.min.x + f.max.x) / 2) or ((f.min.z + f.max.z) / 2)
+      local openLo = centreSide < mid -- the room is toward the low side (the wall is on the high side)
+      local stepW = wide - PANEL
+      local stepMid = mid + (openLo and PANEL / 2 or -PANEL / 2)
+      local panelMid = openLo and (mid - wide / 2 + PANEL / 2) or (mid + wide / 2 - PANEL / 2)
       for i = 1, n do
         local hh = rise * i / n
         local k = start == 0 and (i - 0.5) or (n - i + 0.5)
-        local c = along and Vec(t.lo.x + wide / 2, 0, t.lo.z + tread * k) or Vec(t.lo.x + tread * k, 0, t.lo.z + wide / 2)
-        parts[#parts + 1] = { pos = Vec(c.x, floorTop + hh / 2, c.z), size = along and Vec(wide, hh, tread) or Vec(tread, hh, wide),
+        local along1 = along and (t.lo.z + tread * k) or (t.lo.x + tread * k)
+        local c = along and Vec(stepMid, 0, along1) or Vec(along1, 0, stepMid)
+        parts[#parts + 1] = { pos = Vec(c.x, floorTop + hh / 2, c.z), size = along and Vec(stepW, hh, tread) or Vec(tread, hh, stepW),
+                              material = "concrete" }
+        -- (the lower third is under the roof slab: the panel stops at its underside; the rest rises through the hatch)
+        local underRoof = (i - 0.5) < n / 3
+        local ph = math.min(hh + 0.9, underRoof and (roofY - floorTop) or math.huge)
+        local pc = along and Vec(panelMid, 0, along1) or Vec(along1, 0, panelMid)
+        parts[#parts + 1] = { pos = Vec(pc.x, floorTop + ph / 2, pc.z), size = along and Vec(PANEL, ph, tread) or Vec(tread, ph, PANEL),
                               material = "concrete" }
       end
       -- the hatch: over the flight's upper two thirds (headroom on the way up)
@@ -205,6 +222,8 @@ if K.STAIRS_OUT == 2 then
   local zN0 = zA + L -- the north landing's near edge
   local xA, xB, xOut = f.max.x + WD / 2, f.max.x + WD * 1.5, f.max.x + 2 * WD
   local function piece(cx, cy, cz, sx, sy, sz) escape[#escape + 1] = { pos = Vec(cx, cy, cz), size = Vec(sx, sy, sz) } end
+  -- a sloped bar from a to b (plan frame), 5 cm square: the handrails along the flights (Kees 10 Dec: guardrails)
+  local function bar(a, b) escape[#escape + 1] = { from = a, to = b, thick = 0.05 } end
   for i = 1, nf do
     local y0 = lowest + (i - 1) * h / nf
     local up = (i % 2 == 1) -- odd flights in lane A toward +z, even ones in lane B toward -z
@@ -232,11 +251,19 @@ if K.STAIRS_OUT == 2 then
     for _, dz in ipairs({ -LAND / 2 + 0.05, LAND / 2 - 0.05 }) do
       piece(xOut - 0.05, lowest + (yl - lowest) / 2, zl + dz, 0.08, yl - lowest, 0.08)
     end
-    -- the flight's outer posts in lane B (lane A's outside is lane B)
-    if not up then
-      for j = 2, r - 1, 3 do
-        local zc = zN0 - TREAD * (j - 0.5)
-        piece(xOut - 0.03, y0 + rise * j + 0.45, zc, 0.04, 0.9, 0.04)
+    -- the flight's handrails (Kees 10 Dec: "guardrails on the stairs"): along its open sides, a top rail 0.9 m over the
+    -- step noses and a middle one at 0.45, sloped with the flight, on posts every third step. Lane A (by the wall) has
+    -- its open side toward lane B; lane B has both (toward lane A and the outside). The rails run between the two
+    -- landings only, so the way on and off each landing stays open.
+    local zLo, zHi = up and zA or zN0, up and zN0 or zA -- the flight's bottom and top ends (z)
+    local yLo, yHi = y0 + rise, yl -- the first step's nose and the landing
+    local sides = up and { f.max.x + WD - 0.04 } or { f.max.x + WD + 0.04, xOut - 0.03 }
+    for _, x in ipairs(sides) do
+      for _, ry in ipairs({ 0.9, 0.45 }) do bar(Vec(x, yLo + ry, zLo), Vec(x, yHi + ry, zHi)) end
+      for j = 1, r - 1, 3 do
+        local zc = up and (zA + TREAD * (j - 0.5)) or (zN0 - TREAD * (j - 0.5))
+        local hp = 0.9 + rise * 0.5 -- (to the rail over the step's middle)
+        piece(x, y0 + rise * j + hp / 2, zc, 0.04, hp, 0.04)
       end
     end
   end
@@ -306,15 +333,40 @@ for k = 0, 3 do
       end
     end
     -- the fire escape: static steel boxes beside the house (axis-aligned with the house: square-on or a quarter turn)
-    for _, e in ipairs(escape) do
-      local size = (k % 2 == 1) and Vec(e.size.z, e.size.y, e.size.x) or e.size
-      local at = turn(Vec(e.pos.x, e.pos.y, e.pos.z * m) + base, k)
+    local function place(v) -- a point of the plan's frame into the world, as the house's parts
+      local w = turn(Vec(v.x, v.y, v.z * m) + base, k)
       if TURN ~= 0 then
         local a = math.rad(TURN)
-        local d = at - centre
-        at = centre + Vec(d.x * math.cos(a) + d.z * math.sin(a), d.y, -d.x * math.sin(a) + d.z * math.cos(a))
+        local d = w - centre
+        w = centre + Vec(d.x * math.cos(a) + d.z * math.sin(a), d.y, -d.x * math.sin(a) + d.z * math.cos(a))
       end
-      physics.box { pos = at, size = size, yaw = TURN, color = Vec(0.3, 0.32, 0.35), static = true, material = STEEL_SOUND }
+      return w
+    end
+    for _, e in ipairs(escape) do
+      if e.from then
+        -- a sloped bar: a box long in its own z, turned so that z runs from one end to the other (the turn that takes
+        -- +z onto the way, about the axis square to both)
+        local a, b = place(e.from), place(e.to)
+        local d = b - a
+        local len = d:length()
+        if len > 0.01 then
+          local u = d * (1 / len)
+          local ax = Vec(-u.y, u.x, 0) -- (+z) x u
+          local sn = ax:length()
+          local q
+          if sn < 1e-4 then q = { x = 0, y = (u.z < 0) and 1 or 0, z = 0, w = (u.z < 0) and 0 or 1 }
+          else
+            local ang = math.atan(sn, u.z)
+            local h = math.sin(ang / 2) / sn
+            q = { x = ax.x * h, y = ax.y * h, z = 0, w = math.cos(ang / 2) }
+          end
+          physics.box { pos = (a + b) * 0.5, size = Vec(e.thick, e.thick, len), quat = q, color = Vec(0.3, 0.32, 0.35),
+                        static = true, material = STEEL_SOUND }
+        end
+      else
+        local size = (k % 2 == 1) and Vec(e.size.z, e.size.y, e.size.x) or e.size
+        physics.box { pos = place(e.pos), size = size, yaw = TURN, color = Vec(0.3, 0.32, 0.35), static = true, material = STEEL_SOUND }
+      end
     end
     -- on the walls' layer, as the bases' walls (arena.lua): the camera's see-through clears a house's walls, floors and
     -- roof between you and the camera, so hiding inside one is useful (Kees 9 Dec 19:44: "the houses do not become
