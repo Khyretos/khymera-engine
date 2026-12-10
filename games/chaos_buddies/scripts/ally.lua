@@ -152,7 +152,8 @@ local function isFoe(team, other) return other ~= nil and other ~= team end
 
 local function say(a, text)
   a.said, a.saidAt = text, khy.time() -- (also the ally card's bubble: ally_hud.lua)
-  if not sign then return end
+  -- (Kees 10 Dec: no "Blue ally" text over them; ally_hud.lua draws a numbered circle, the card its bubble)
+  if not sign or not tune.flag("ally.textSigns", false, "Buddy text signs", "Name and words over each buddy (off: the numbered circle and the card's bubble)") then return end
   local title = a.title
   if not a.sign then a.sign = sign.add { pos = a.pos + Vec(0, 2.3, 0), title = title, text = text, reach = 25 }
   else sign.text(a.sign, title, text) end

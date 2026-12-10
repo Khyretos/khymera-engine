@@ -78,6 +78,34 @@ local doc = ui.open(string.format([[
   240 - (120 - math.floor(DPAD_S / 2)) + 6, 120 + math.floor(DPAD_S / 2) + 6,
   TOUCH_BOTTOM, table.concat(cards)))
 ui.property(doc, "cdown", "top", string.format("%ddp", 22 + DPAD_S + 2))
+-- the drone's picture: the whole drone in the middle of its window, a little high (Kees 10 Dec: "not centered ... move the
+-- drone a little bit up so you can see the front"); the buddies' pictures are zoomed on the body, the drone's is not
+local DRONE_W = tune.number("allyHud.dronePicWidth", 70, 30, 200, "Drone portrait size (dp)", "How big the drone's picture is in its card's window.")
+local DRONE_TOP = tune.number("allyHud.dronePicTop", 4, -60, 60, "Drone portrait up/down (dp)", "Lower numbers raise the drone in its card's window.")
+do
+  local d = "pic" .. (MAX + 1)
+  ui.property(doc, d, "left", string.format("%ddp", math.floor((44 - DRONE_W) / 2)))
+  ui.property(doc, d, "top", string.format("%ddp", DRONE_TOP))
+  ui.property(doc, d, "width", string.format("%ddp", DRONE_W))
+  ui.property(doc, d, "height", string.format("%ddp", DRONE_W))
+end
+
+-- Over each of your buddies' heads: a small circle in the team colour with its number, the same as its card's (Kees 10 Dec:
+-- "instead of ... blue ally ... and a lot of text above the character, just give them like a number ... a little
+-- circle"). ally.lua's text signs are off (tune ally.textSigns).
+local MARK = tune.table("ally_marks", { ON = 1, SIZE = 26, ABOVE_M = 2.2 }, "Buddy marks")
+local marks = {}
+for i = 1, MAX do marks[#marks + 1] = string.format('<div class="mk" id="mk%d"><span id="mkn%d">%d</span></div>', i, i, i) end
+local mdoc = ui.open(string.format([[
+<rml><head><style>
+  body { width: 100%%; height: 100%%; font-family: Black Ops One; pointer-events: none; }
+  .mk { display: none; position: absolute; width: %ddp; height: %ddp; margin-left: -%ddp; margin-top: -%ddp;
+        border-radius: %ddp; border: 2dp #ffffff; text-align: center; color: #ffffff; font-size: %ddp; line-height: %ddp;
+        font-effect: outline(2dp #1c1424); }
+</style></head><body>%s</body></rml>]], MARK.SIZE, MARK.SIZE, MARK.SIZE // 2, MARK.SIZE // 2, MARK.SIZE // 2,
+  math.floor(MARK.SIZE * 0.62), MARK.SIZE, table.concat(marks)))
+local mlast = {}
+local function mset(id, name, value) local k = id .. "." .. name; if mlast[k] ~= value then mlast[k] = value; ui.property(mdoc, id, name, value) end end
 
 local function setStyle(s) ui.class(doc, "allybody", "touch", (s or "keyboard") == "touch") end
 setStyle(input.style and input.style() or "keyboard")
@@ -124,8 +152,9 @@ local function portraitOf(a)
   if not p then p = { firstSeen = khy.time() }; portraits[a.id] = p end
   if p.file then return p.file end
   if khy.time() - p.firstSeen < 1.0 then return nil end -- (stood up and idling first)
-  local file = models.portrait(a.inst, "cb_ally_" .. tostring(a.id))
-  if file then p.file = file end
+  local file, why = models.portrait(a.inst, "cb_ally_" .. tostring(a.id))
+  if file then p.file = file; print("ally_hud: portrait of " .. tostring(a.id) .. " " .. file)
+  elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of " .. tostring(a.id) .. ": " .. tostring(why)) end
   return file
 end
 local DRONE_PIC
@@ -163,7 +192,9 @@ hook.Add("Think", "cb.ally_hud", function()
       set("face" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
       -- alive: the portrait breathes a little, each card out of step with the next
       set("face" .. i, "transform", string.format("skewX(-6deg) scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + i * 1.3)))
-      local face = portraitOf(a) or pic
+      -- its own posed portrait only (Kees 10 Dec: the card still showed the T-pose from the back: that was the static
+      -- picture of the model file, shown while the portrait wasn't there); until it is drawn, the team colour alone
+      local face = portraitOf(a)
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
       text("ord" .. i, rmlText(cb.orderWord and a.order and cb.orderWord[a.order] or a.state or ""))
@@ -175,6 +206,18 @@ hook.Add("Think", "cb.ally_hud", function()
       if bub then text("bub" .. i, rmlText(words)) end
     end
   end
+  -- the marks over their heads
+  for i = 1, MAX do
+    local a, x, y = list[i], nil, nil
+    if a and MARK.ON ~= 0 and a.pos and camera and camera.toScreen then x, y = camera.toScreen(a.pos + Vec(0, MARK.ABOVE_M, 0)) end
+    local seen = x ~= nil and x > -0.05 and x < 1.05 and y > -0.05 and y < 1.05
+    mset("mk" .. i, "display", seen and "block" or "none")
+    if seen then
+      mset("mk" .. i, "left", string.format("%.2f%%", x * 100))
+      mset("mk" .. i, "top", string.format("%.2f%%", y * 100))
+      mset("mk" .. i, "background-color", cb.teamHex and cb.teamHex(a.team) or "#888888")
+    end
+  end
   -- the drone's card, right after the buddies' (its bar: the hits it can still take)
   local d = cb.drones and cb.drones[me.team]
   local di = CARDS
@@ -184,7 +227,7 @@ hook.Add("Think", "cb.ally_hud", function()
     set("card" .. di, "left", string.format("%ddp", 72 * math.min(#list, MAX)))
     set("face" .. di, "background-color", cb.teamHex and cb.teamHex(d.team) or "#888888")
     local dp = dronePicture()
-    text("pic" .. di, dp and string.format('<img src="%s"/>', dp) or "")
+    text("pic" .. di, dp and string.format('<img src="%s" style="width: %ddp; height: %ddp;"/>', dp, DRONE_W, DRONE_W) or "")
     local most = cb.droneHits and cb.droneHits() or 3
     healthFill(di, math.max(0, math.min(1, 1 - (d.hits or 0) / most)))
     text("ord" .. di, rmlText(d.crate and "carrying" or d.state == "seek" and "searching" or "drone"))
