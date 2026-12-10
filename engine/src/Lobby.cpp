@@ -489,8 +489,11 @@ void Lobby::step(int seat, const Press& press) {
         Option& o = m_options[static_cast<size_t>(row.index)];
         if (!o.choices.empty()) {
             const int before = o.value;
-            if (o.id == kCpus) setCpuCount(o.value + delta);
-            else o.value = std::clamp(o.value + delta, 0, static_cast<int>(o.choices.size()) - 1);
+            // Every numbered row wraps: right on the last choice is the first, left on the first the last (Kees
+            // 2026-12-10: "when you're at the last number and you go to the right, you should go back to the first").
+            const auto wrap = [](int v, int n) { return n > 0 ? ((v % n) + n) % n : 0; };
+            if (o.id == kCpus) setCpuCount(wrap(o.value + delta, m_maxCpus + 1));
+            else o.value = wrap(o.value + delta, static_cast<int>(o.choices.size()));
             if (o.value != before && o.onChange) o.onChange(o.value);
         }
     }

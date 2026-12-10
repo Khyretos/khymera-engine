@@ -114,8 +114,10 @@ TEST(Lobby, PlayerOneSetsCpusAndTheirDifficulty) {
     EXPECT_EQ(l.rows(1).size(), 1u) << "only player 1 has the settings";
     l.handle(with(keys(), &Lobby::Press::confirm));
     l.handle(with(keys(), &Lobby::Press::down));
-    for (int i = 0; i < 9; ++i) l.handle(with(keys(), &Lobby::Press::right));
-    EXPECT_EQ(l.cpuCount(), 5) << "clamped at five";
+    for (int i = 0; i < 6; ++i) l.handle(with(keys(), &Lobby::Press::right));
+    EXPECT_EQ(l.cpuCount(), 0) << "past five wraps to none";
+    l.handle(with(keys(), &Lobby::Press::left));
+    EXPECT_EQ(l.cpuCount(), 5) << "left on none wraps to five";
     EXPECT_EQ(l.rows(0).size(), 8u);
     l.handle(with(keys(), &Lobby::Press::down)); // CPU 1
     l.handle(with(keys(), &Lobby::Press::right));
