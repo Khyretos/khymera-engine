@@ -23,6 +23,9 @@ local K = tune.table("minimap", {
   SEE_M = 26,   -- m: an item this near you is seen (and stays on the map where you saw it)
   TOP = 96,     -- dp from the top of the screen
   RIGHT = 22,   -- dp from the right edge
+  BLOCK_M = 1.5,  -- m: the block-out's cell (a ray straight down per cell, once, after the map has loaded)
+  BLOCK_TALL = 2.2, -- m: higher than this draws as a building, from LOW up as a low wall or fence
+  BLOCK_LOW = 0.6,
   DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
 }, "Minimap")
 if K.ON == 0 then return end
@@ -67,6 +70,9 @@ local doc = ui.open(string.format([[
   #mmw { position: absolute; left: %ddp; top: %ddp; width: 0; height: 0; }
   #mmo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .st { position: absolute; background-color: #5b6066; }
+  /* the block-out (Kees 10 Dec: "the map should be blocked ... like an actual map"): what stands, seen from above */
+  .bk { position: absolute; background-color: #d2cabd; }
+  .lw { position: absolute; background-color: #8a857c; }
   .pk { position: absolute; background-color: #3d6b34; }
   .bw { position: absolute; border: 2dp #ffffff; }
   .bh { position: absolute; background-color: #d8cfc0; border: 1dp #1c1424; }
@@ -76,8 +82,9 @@ local doc = ui.open(string.format([[
   .cr.gold { width: 11dp; height: 11dp; margin-left: -5.5dp; margin-top: -5.5dp; background-color: #ffd04a; border: 2dp #1c1424; }
   .cr.pad { width: 18dp; height: 14dp; margin-left: -9dp; margin-top: -7dp; font-size: 11dp; font-weight: bold; color: #ffffff;
             text-align: center; line-height: 12dp; font-effect: outline(2dp #1c1424); }
-  .it { position: absolute; display: none; width: 9dp; height: 9dp; margin-left: -4.5dp; margin-top: -4.5dp; border-radius: 5dp;
-        background-color: #ffffff; border: 2dp #1c1424; }
+  /* items: what it is as a line icon (hammer weapon, tool, buddy, car), white where it lies, orange while it comes down */
+  .it { position: absolute; display: none; width: 18dp; height: 18dp; margin-left: -9dp; margin-top: -9dp; font-family: tabler-icons;
+        font-size: 16dp; line-height: 18dp; text-align: center; color: #ffffff; font-effect: outline(2dp #1c1424); }
   .ve { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; }
   .ve .ti { font-family: tabler-icons; font-size: 20dp; color: #ffffff; font-effect: outline(2dp #1c1424); }
   .hd { position: absolute; display: none; width: 20dp; height: 20dp; margin-left: -10dp; margin-top: -10dp; border-radius: 10dp;
@@ -96,17 +103,28 @@ local doc = ui.open(string.format([[
   #me { position: absolute; left: %ddp; top: %ddp; width: 28dp; height: 28dp; margin-left: -14dp; margin-top: -14dp;
         font-family: tabler-icons; font-size: 26dp; line-height: 28dp; text-align: center; color: #ffffff;
         font-effect: outline(2dp #1c1424); }
-  #north { position: absolute; width: 16dp; height: 16dp; margin-left: -8dp; margin-top: -8dp; font-size: 13dp; font-weight: bold;
-           color: #ffd04a; text-align: center; font-effect: outline(2dp #1c1424); }
   @media (orientation: portrait) {
     #rim { transform: scale(0.7); transform-origin: 100%% 0; }
   }
 </style></head>
-<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="north">N</div></div></div></body></rml>]],
+<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div></div></div></body></rml>]],
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool)))
 
+-- an order still coming down by parachute: its icon in this colour where it will land
+local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
+  "The minimap colour of an ordered item while its parachute comes down (#rrggbb)", nil) or "#ff9a3c"
 local function prop(id, name, value) ui.property(doc, id, name, value) end
+-- an item's line icon (tabler, raw UTF-8: ui.text shows markup as typed): buddies a person, vehicles a car, tools a tool, the rest (weapons) a hammer
+local ITEM_DATA = shared.cb.file("items") or {}
+local function itemGlyph(key)
+  local it = key and ITEM_DATA[key]
+  if type(it) ~= "table" then return "\238\190\145" end
+  if it.summon then return "\238\173\141" end
+  if it.card_kind == "vehicle" or it.class == "VEHICLE" or it.cart then return "\238\174\187" end
+  if it.slot == "tool" then return "\238\173\128" end
+  return "\238\190\145"
+end
 local shownState = {}
 local function show(id, on)
   if shownState[id] ~= on then shownState[id] = on; prop(id, "display", on and "block" or "none") end
@@ -160,6 +178,66 @@ local function buildStatic()
 end
 hook.Add("Init", "cb.minimap.static", buildStatic)
 
+-- The block-out: one ray straight down per BLOCK_M cell over the whole map, a few rows a frame (no hitch), a short
+-- while after the map has loaded (the town's houses come late). Each cell is ground, low (a wall, a fence, a crate
+-- stack) or tall (a building); runs of the same kind along a row, then the same run on the next rows, are one box,
+-- so a house is one div. Engine-general idea, CB's own drawing.
+local blk = nil
+local function blockExtent()
+  local far = 60
+  for _, b in pairs(shared.cb.bases or {}) do
+    if b.centre then far = math.max(far, math.abs(b.centre.x) + 30, math.abs(b.centre.z) + 30) end
+  end
+  if shared.cb.RING and shared.cb.RING.radius then far = math.max(far, shared.cb.RING.radius + 12) end
+  return far
+end
+local function kindAt(x, z)
+  local hit = physics.raycast(Vec(x, 60, z), Vec(0, -1, 0), 80)
+  local y = hit and hit.pos and hit.pos.y or 0
+  if y > K.BLOCK_TALL then return "bk" elseif y > K.BLOCK_LOW then return "lw" end
+  return nil
+end
+local function blockStep()
+  if not blk then
+    local E = blockExtent()
+    blk = { E = E, C = K.BLOCK_M, z = -E, open = {}, out = {}, startAt = khy.time() + 2.5 }
+  end
+  if blk.done or khy.time() < blk.startAt then return end
+  local C, E = blk.C, blk.E
+  for _ = 1, 3 do -- rows a frame
+    if blk.z > E then
+      for _, r in pairs(blk.open) do blk.out[#blk.out + 1] = rectHtml(r.cls, r.x0, r.z0, r.x1, r.z1) end
+      ui.rml(doc, "blocks", table.concat(blk.out))
+      print(string.format("minimap: block-out %d boxes (%.1f m cells, %.0f m round)", #blk.out, C, E))
+      blk.done = true
+      return
+    end
+    local z = blk.z
+    -- this row's runs
+    local runs, cur = {}, nil
+    for x = -E, E, C do
+      local k = kindAt(x + C / 2, z + C / 2)
+      if cur and cur.cls == k then cur.x1 = x + C
+      else
+        if cur and cur.cls then runs[#runs + 1] = cur end
+        cur = { cls = k, x0 = x, x1 = x + C }
+      end
+    end
+    if cur and cur.cls then runs[#runs + 1] = cur end
+    -- carry on the boxes the row above had in the same place, close the rest
+    local open = {}
+    for _, r in ipairs(runs) do
+      local key = string.format("%s %.2f %.2f", r.cls, r.x0, r.x1)
+      local was = blk.open[key]
+      if was then was.z1 = z + C; open[key] = was; blk.open[key] = nil
+      else open[key] = { cls = r.cls, x0 = r.x0, x1 = r.x1, z0 = z, z1 = z + C } end
+    end
+    for _, r in pairs(blk.open) do blk.out[#blk.out + 1] = rectHtml(r.cls, r.x0, r.z0, r.x1, r.z1) end
+    blk.open = open
+    blk.z = z + C
+  end
+end
+
 -- the destruction: every 1.5 s each building's colour follows how much of it stands
 local nextHurt = 0
 local function destruction()
@@ -205,6 +283,7 @@ local function pinned(pos, me, turnDeg, colour)
 end
 local nextDraw = 0
 hook.Add("Think", "cb.minimap", function()
+  if physics and physics.raycast then blockStep() end
   if khy.time() < nextDraw then return end
   nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
   local p1 = shared.cb.people and shared.cb.people.p1
@@ -231,18 +310,17 @@ hook.Add("Think", "cb.minimap", function()
   -- your base: always on the map (a house; on the rim when it is out of range)
   local myBase = shared.cb.bases and shared.cb.bases[team]
   if myBase and myBase.centre then
+    -- (in range the block-out shows the base itself, Kees 10 Dec; the house mark only on the rim, pointing the way)
     local bp = pinned(myBase.centre, me, turnDeg, markHex(team))
-    show("base", true)
+    local off = (flat(bp) - flat(myBase.centre)):length() > 0.01
+    show("base", off)
     at("base", bp.x, bp.z)
     prop("base", "color", markHex(team))
     prop("base", "transform", upright)
   else
     show("base", false)
   end
-  -- north on the rim
-  local a = math.rad(turnDeg - 90)
-  prop("north", "left", string.format("%.1fdp", R + math.cos(a) * (R - 12)))
-  prop("north", "top", string.format("%.1fdp", R + math.sin(a) * (R - 12)))
+  -- (no north mark: Kees 10 Dec, the map has no compass, "take away the north icon")
   destruction()
 
   -- heads: your team's people and buddies
@@ -305,25 +383,37 @@ hook.Add("Think", "cb.minimap", function()
   for i = c + 1, CRATES do show("cr" .. i, false) end
   for i = rimUsed + 1, 12 do show("ra" .. i, false) end
 
-  -- items: your pad's, and those you have been near (seen), where you saw them
+  -- items: your orders on their way (where the parachute comes down, on the rim when out of range), your pad's, and
+  -- those you have been near (seen), where you saw them; each as its icon (Kees 10 Dec)
   local now = khy.time()
   local here = {}
+  local k = 0
+  local function itemMark(pos, key, colour, pin)
+    if k >= ITEMS then return end
+    k = k + 1
+    local id = "it" .. k
+    local p = pin and pinned(pos, me, turnDeg, colour) or pos
+    show(id, true)
+    at(id, p.x, p.z)
+    ui.text(doc, id, itemGlyph(key))
+    prop(id, "color", colour)
+    prop(id, "transform", upright)
+  end
+  for _, d in ipairs(shared.cb.incoming and shared.cb.incoming(team) or {}) do
+    if d.pos then itemMark(d.pos, d.key, INCOMING_HEX, true) end
+  end
   for t in pairs(shared.cb.bases or {}) do
-    for _, pos in ipairs(shared.cb.pickupsAt and shared.cb.pickupsAt(t) or {}) do
+    for _, pk in ipairs(shared.cb.pickupsInfo and shared.cb.pickupsInfo(t) or {}) do
+      local pos = pk.pos
       local key = string.format("%d,%d", math.floor(pos.x * 2), math.floor(pos.z * 2))
       here[key] = true
-      if t == team or (flat(pos) - flat(me)):length() <= K.SEE_M then seen[key] = { pos = pos } end
+      if t == team or (flat(pos) - flat(me)):length() <= K.SEE_M then seen[key] = { pos = pos, item = pk.key } end
     end
   end
-  local k = 0
   for key, s in pairs(seen) do
     -- gone from a spot you can see now: off the map
     if not here[key] and (flat(s.pos) - flat(me)):length() <= K.SEE_M then seen[key] = nil
-    elseif k < ITEMS then
-      k = k + 1
-      show("it" .. k, true)
-      at("it" .. k, s.pos.x, s.pos.z)
-    end
+    else itemMark(s.pos, s.item, "#ffffff", false) end
   end
   for i = k + 1, ITEMS do show("it" .. i, false) end
 
