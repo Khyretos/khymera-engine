@@ -39,9 +39,7 @@ local GROUP = setmetatable({}, { __index = function(_, team) return tostring(tea
 -- its own sound material, its top at the tiles' height (a centimetre or two, which the walk steps onto).
 local SOUND = audio and audio.materials and audio.materials() or {}
 local SURFACE = { ["models/ground_concrete.obj"] = SOUND.Concrete, ["models/ground_gravel.obj"] = SOUND.Dirt }
-local FLOOR_T = 0.05 -- m thick (its top is the tile's height, or just over the ground already there)
-local FLOOR_OVER = 0.004    -- m over the ground found under the tile's middle
-local FLOOR_LIFT_MAX = 0.15 -- m: ground higher than the tile by more than this is something else (a prop), not the field
+local FLOOR_T = 0.05 -- m thick (its top is the tile's height)
 
 -- A rectangle (red's coordinates) filled with tiles of `model`, each about `size` metres.
 local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
@@ -52,14 +50,8 @@ local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
   x0, x1 = math.min(ax, bx), math.max(ax, bx)
   z0, z1 = math.min(az, bz), math.max(az, bz)
   if SURFACE[model] then
-    -- its top goes just over whatever the walk stands on there now (PC check 10 Dec: the map's grass field top is at
-    -- 5 cm, over the tiles' 1-2 cm, so a floor at the tile height stayed under the grass and every step still read Grass)
+    -- its top at the tiles' height (the whole base's ground is lifted onto the field's top, lift() below)
     local top = y
-    if physics.raycast then
-      local hit = physics.raycast(Vec((x0 + x1) / 2, y + 1, (z0 + z1) / 2), Vec(0, -1, 0), 1.5)
-      local hy = hit and hit.pos and hit.pos.y
-      if hy and hy > top and hy < y + FLOOR_LIFT_MAX then top = hy + FLOOR_OVER end
-    end
     physics.box { pos = Vec((x0 + x1) / 2, top - FLOOR_T / 2, (z0 + z1) / 2), size = Vec(x1 - x0, FLOOR_T, z1 - z0), static = true,
                   visible = false, material = SURFACE[model] }
   end
@@ -115,14 +107,29 @@ local function prop(team, name, x, z, yaw, solid, scale)
   end
 end
 
-local ROAD_Y, FLOOR_Y, YARD_Y, PAINT_Y = 0.017, 0.015, 0.012, 0.021
+local ROAD_Y0, FLOOR_Y0, YARD_Y0, PAINT_Y0 = 0.017, 0.015, 0.012, 0.021 -- (over the field's top: lift())
 local GRAVEL = "models/ground_gravel.obj"
 local CONCRETE = "models/ground_concrete.obj"
 shared.cb = shared.cb or {}
 shared.cb.parking = {}
 
+-- The base's ground drawn on the field's top (PC check 10 Dec: the map's grass field is 5 cm high and the tiles were
+-- drawn at 1-2 cm, so feet stood 4 cm over the tiles): every height below is lifted by where the field's top is, read
+-- once per base in the yard before anything else stands there.
+local function lift(team)
+  if not physics.raycast then return 0 end
+  local x, z = at(team, -23, -10)
+  local hit = physics.raycast(Vec(x, 1, z), Vec(0, -1, 0), 1.5)
+  local hy = hit and hit.pos and hit.pos.y
+  if hy and hy > YARD_Y0 and hy < 0.15 then return hy + 0.002 - YARD_Y0 end
+  return 0
+end
+
 local count = 0
 for _, team in ipairs(TEAMS) do
+  local L = lift(team)
+  local ROAD_Y, FLOOR_Y, YARD_Y, PAINT_Y = ROAD_Y0 + L, FLOOR_Y0 + L, YARD_Y0 + L, PAINT_Y0 + L
+  if L > 0 then print(string.format("bases_dressing: %s base ground drawn %.1f cm up, on the field's top", team, L * 100)) end
   -- 4. ground inside: the gravel yard, the house's concrete floor
   count = count + tiles(team, GRAVEL, -39.85, -12.85, -20.15, 12.85, 3, YARD_Y, "Yard")
   count = count + tiles(team, CONCRETE, -37.85, -9.85, -30.15, -2.15, 2.6, FLOOR_Y, "House floor")

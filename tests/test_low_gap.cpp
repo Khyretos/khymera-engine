@@ -189,3 +189,15 @@ TEST(LowGap, LandUnderTheFloorIsNoRoof) {
     const khy::LowGapProbe roof = khy::probeLowGap(w, glm::vec3(30.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
     EXPECT_NEAR(roof.room, 1.2f, 0.02f) << "a slab over the floor is still a roof";
 }
+
+TEST(LowGap, AStairAboveADropIsNoRoof) {
+    // CB fire escape (PC check 2026-12-10, 7 crouch drops a climb): the floor stops just ahead (+Z) and beyond it is a
+    // drop with the next flight's steps 0.6 m over the feet. Nothing to stand on under them: no way in under a roof.
+    khy::RigidWorld w(single());
+    box(w, glm::vec3(0.0f, -0.25f, -1.0f), glm::vec3(1.0f, 0.25f, 1.2f));   // the floor, its top at 0, to z 0.2
+    box(w, glm::vec3(0.0f, 0.75f, 1.6f), glm::vec3(1.0f, 0.15f, 1.3f));     // a slab 0.6 m up from z 0.3, over the drop
+    box(w, glm::vec3(0.0f, -3.25f, 0.0f), glm::vec3(5.0f, 0.25f, 5.0f));    // the ground, 3 m down
+    w.step(1.0f / 60.0f);
+    const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
+    EXPECT_EQ(khy::choosePosture(p.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand) << "room read " << p.room << " m";
+}

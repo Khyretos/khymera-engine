@@ -91,8 +91,13 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
             if (h.distance < 0.05f) continue;
             // The room is over the floor there, not over the feet: down from just under the roof to what is under
             // it. On a heap 0.47 m high under a lintel at 1.75 m that is 1.28 m (a crouch over the heap), not 1.75.
-            const RigidWorld::RayHit floor = ray(h.point - glm::vec3(0.0f, 0.02f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), h.distance + 0.3f);
-            const float floorY = floor.hit ? std::max(floor.point.y, feet.y) : feet.y;
+            // CB fire escape (PC check 10 Dec, 7 crouch drops a climb): near the top of a flight the point ahead was over
+            // the open side beside it, under the next flight's steps, with nothing to stand on for metres: that is a
+            // drop, not a way in under a roof. Only a point with a floor at most kDrop under the feet counts.
+            constexpr float kDrop = 0.5f;
+            const RigidWorld::RayHit floor = ray(h.point - glm::vec3(0.0f, 0.02f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), h.distance + 0.3f + kDrop);
+            if (!floor.hit) continue;
+            const float floorY = std::max(floor.point.y, feet.y);
             p.room = std::min(p.room, h.point.y - floorY);
             continue;
         }

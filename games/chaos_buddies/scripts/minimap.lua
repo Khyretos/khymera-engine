@@ -27,6 +27,7 @@ local K = tune.table("minimap", {
   BLOCK_TALL = 2.2, -- m: higher than this draws as a building, from LOW up as a low wall or fence
   BLOCK_LOW = 0.6,
   DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
+  ITEM_INSET_M = 9, -- m: an item kept on the map off range sits this far inside the rim (not on the base's rim mark)
 }, "Minimap")
 if K.ON == 0 then return end
 
@@ -264,11 +265,14 @@ local seen = {} -- key "x,z" -> {pos}: items you came near
 local function flat(v) return Vec(v.x, 0, v.z) end
 -- a mark that has to stay on the map: off it, on the rim (in the map's own coordinates) with a chevron outside it
 local rimUsed = 0
-local function pinned(pos, me, turnDeg, colour)
+local function pinned(pos, me, turnDeg, colour, inset)
   local d = flat(pos) - flat(me)
   local len = d:length()
   local edge = K.RANGE - 4
   if len <= edge then return pos end
+  -- an item (inset): inside the rim, no chevron of its own (PC check 10 Dec: your landed order by your base sat on the
+  -- base's house mark and its chevron, and neither read); the base's chevron already points that way
+  if inset then return flat(me) + d * ((edge - inset) / len) end
   if rimUsed < 12 then
     rimUsed = rimUsed + 1
     local id = "ra" .. rimUsed
@@ -390,7 +394,7 @@ hook.Add("Think", "cb.minimap", function()
     if k >= ITEMS then return end
     k = k + 1
     local id = "it" .. k
-    local p = pin and pinned(pos, me, turnDeg, colour) or pos
+    local p = pin and pinned(pos, me, turnDeg, colour, K.ITEM_INSET_M) or pos
     show(id, true)
     at(id, p.x, p.z)
     ui.text(doc, id, itemGlyph(key))

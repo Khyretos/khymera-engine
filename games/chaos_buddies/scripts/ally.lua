@@ -789,7 +789,8 @@ local function walk(a, dt)
     if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end -- there; else (at its door) the next repath goes on
     -- The path stops at a ledge (the arena's middle stage is 1.55 m up and the navmesh has no way onto it, so it stood
     -- at its foot for ever; PC test 2026-11-30): it climbs up or hops down to the ground just past the edge, as you do.
-    if not sp.no_jump and a.goal and math.abs(a.goal.y - a.pos.y) > HOP.HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
+    -- (not a ninja: it climbs, below; PC check 10 Dec: the hop fired mid-climb and dropped it through the wall)
+    if not sp.no_jump and not sp.wall_walk and a.goal and math.abs(a.goal.y - a.pos.y) > HOP.HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
       local dir = Vec(a.goal.x - a.pos.x, 0, a.goal.z - a.pos.z)
       if dir:length() > 0.05 then
         local past = a.pos + dir:normalized() * HOP.HOP_REACH_M
