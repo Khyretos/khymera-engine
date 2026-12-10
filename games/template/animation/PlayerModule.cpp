@@ -2051,6 +2051,9 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_autoWalk = false;
     }
     g_updateTiming.mark(1);
+    // A jump stands you up (Kees 10 Dec: "whenever you jump, you're immediately standing ... not duck again"): the crouch
+    // toggle the slide's press turned on goes off, so landing is standing and the next slide is a new press.
+    if (m_loco->jumped() || m_loco->slideJumped()) m_crouchToggle = false;
     if (m_loco->slideJumped()) m_slideJumpAir = true;
     else if (m_loco->state() != khy::Locomotion::State::Air) m_slideJumpAir = false;
     if (m_strikeFaceLeft > 0.0f && !m_stance) {
