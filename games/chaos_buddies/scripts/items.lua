@@ -299,7 +299,7 @@ local function hintFor(style)
   barFor(2, ok2 and style2 or "pad") -- (player 2 is on a pad)
 end
 hook.Add("InputStyle", "cb.items.hint", hintFor)
-if input.style then hintFor(input.style()) else hintFor("keyboard") end -- (a phone starts on touch: no InputStyle comes)
+-- (first drawn below the input.define lines: drawn here, cb_menu_buy was not an action yet and showed as its name)
 local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
 local computerSpot = {} -- team -> its computer's spot
@@ -432,6 +432,7 @@ input.define("cb_menu_right", "Computer: pick the item to the right", "Right", "
 -- (Kees 2026-12-09: "it makes more sense to buy with A and then close with a Y": Y is also the button that opened it)
 input.define("cb_menu_close", "Computer: close", nil, "b")
 input.define("cb_menu_buy", "Computer: buy the picked item", "Return", "a")
+if input.style then hintFor(input.style()) else hintFor("keyboard") end -- (a phone starts on touch: no InputStyle comes)
 
 -- ---------------------------------------------------------------- pickups
 -- The item where its last crate broke, lying on whatever is under that spot

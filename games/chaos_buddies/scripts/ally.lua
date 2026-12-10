@@ -364,7 +364,7 @@ shared.cb.allies = function()
     if not a.out then
       list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil, hp = math.max(0, a.hp), maxHp = HITS,
                           title = a.title, n = a.n, hitAt = a.hitAt, said = a.said, saidAt = a.saidAt, order = a.order,
-                          state = a.state, summoned = a.summoned }
+                          state = a.state, summoned = a.summoned, inst = a.inst } -- (inst: the card portrait draws it)
     end
   end
   return list

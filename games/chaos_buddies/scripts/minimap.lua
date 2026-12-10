@@ -23,6 +23,7 @@ local K = tune.table("minimap", {
   SEE_M = 26,   -- m: an item this near you is seen (and stays on the map where you saw it)
   TOP = 96,     -- dp from the top of the screen
   RIGHT = 22,   -- dp from the right edge
+  DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
 }, "Minimap")
 if K.ON == 0 then return end
 
@@ -33,6 +34,18 @@ local S = R / K.RANGE -- dp a metre
 
 local function hexOf(team, fallback)
   return (shared.cb.teamHex and shared.cb.teamHex(team)) or fallback or "#cccccc"
+end
+-- how dark a "#rrggbb" is (0 black .. 1 white): marks of a dark team (black) vanish on the dark map (PC check 10 Dec)
+local function lumaOf(hex)
+  local r, g, b = tostring(hex):match("^#(%x%x)(%x%x)(%x%x)")
+  if not r then return 1 end
+  return (0.299 * tonumber(r, 16) + 0.587 * tonumber(g, 16) + 0.114 * tonumber(b, 16)) / 255
+end
+-- a mark's colour: the team's, or white when the team colour is too dark to see on the map (tune minimap.DARK_LUMA)
+local function markHex(team)
+  local hex = hexOf(team)
+  if lumaOf(hex) < K.DARK_LUMA then return "#ffffff" end
+  return hex
 end
 
 local pool = {}
@@ -218,10 +231,10 @@ hook.Add("Think", "cb.minimap", function()
   -- your base: always on the map (a house; on the rim when it is out of range)
   local myBase = shared.cb.bases and shared.cb.bases[team]
   if myBase and myBase.centre then
-    local bp = pinned(myBase.centre, me, turnDeg, hexOf(team))
+    local bp = pinned(myBase.centre, me, turnDeg, markHex(team))
     show("base", true)
     at("base", bp.x, bp.z)
-    prop("base", "color", hexOf(team))
+    prop("base", "color", markHex(team))
     prop("base", "transform", upright)
   else
     show("base", false)
@@ -238,10 +251,11 @@ hook.Add("Think", "cb.minimap", function()
     if n >= HEADS then return end
     n = n + 1
     local id = "hd" .. n
-    pos = pinned(pos, me, turnDeg, colour)
+    pos = pinned(pos, me, turnDeg, lumaOf(colour) < K.DARK_LUMA and "#ffffff" or colour)
     show(id, true)
     at(id, pos.x, pos.z)
     prop(id, "background-color", colour)
+    prop(id, "border-color", lumaOf(colour) < K.DARK_LUMA and "#ffffff" or "#1c1424") -- a dark head gets a white ring
     prop(id, "transform", upright)
     ui.text(doc, "hn" .. n, label)
   end
@@ -261,10 +275,12 @@ hook.Add("Think", "cb.minimap", function()
   for cr in pairs(shared.cb.crates or {}) do
     if c >= CRATES - 1 then break end
     local gold = cr.tier == "legendary"
-    if cr.pos and cr.state ~= "stack" and (gold or (flat(cr.pos) - flat(me)):length() <= K.CRATE_M) then
+    -- (carried: c.pos stays where it was picked up; c.shown is where it is in the carrier's arms)
+    local where = (cr.state == "carried" and cr.shown) or cr.pos
+    if where and cr.state ~= "stack" and (gold or (flat(where) - flat(me)):length() <= K.CRATE_M) then
       c = c + 1
       local id = "cr" .. c
-      local cp = gold and pinned(cr.pos, me, turnDeg, "#ffd04a") or cr.pos
+      local cp = gold and pinned(where, me, turnDeg, "#ffd04a") or where
       show(id, true)
       at(id, cp.x, cp.z)
       ui.class(doc, id, "gold", gold)
