@@ -140,7 +140,7 @@ local function ping(person, kind, at)
       else did = ", nothing to take there" end
     end
   end
-  if audio and audio.event then pcall(audio.event, "ui.click", { volume = 0.5 }) end
+  if audio and audio.event then pcall(audio.event, "ui.activate", { volume = 0.5 }) end
   print(string.format("rings: %s pinged %s at %.1f %.1f %.1f%s", person.id, kind, at.x, at.y, at.z, did))
 end
 shared.cb.ping = ping
