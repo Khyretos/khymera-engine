@@ -910,10 +910,16 @@ local function picOf(it)
   if not name then return nil end
   if pics[name] then return pics[name] end
   if (picTried[name] or 0) > khy.time() then return nil end
-  local file = models.icon(name)
-  if not file and it.standin and it.standin ~= name then file = models.icon(it.standin) end
-  if file then pics[name] = file else picTried[name] = khy.time() + 0.3 end
-  return file
+  local file, why = models.icon(name)
+  if file then pics[name] = file return file end
+  picTried[name] = khy.time() + 0.3
+  -- the stand-in only when the real model can't be drawn at all: while its picture is "working" the stand-in's
+  -- (the green ghost box) came back first and was kept for good (Kees 10 Dec: hand cart and big cart showed a green box)
+  if why ~= "working" then
+    if not picTried["why:" .. name] then picTried["why:" .. name] = 1; print("hud: no picture of " .. name .. ": " .. tostring(why)) end
+    if it.standin and it.standin ~= name then return (models.icon(it.standin)) end
+  end
+  return nil
 end
 shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
 local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
