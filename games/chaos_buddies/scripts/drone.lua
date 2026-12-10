@@ -28,6 +28,7 @@ local T = tune.table("drone", { -- Inspector > Game settings > Drone (Kees 9 Dec
   hits = 3,         -- shots, slaps or swings to bring it down (a blast always does)
   hum_volume = 0.7, -- its flying sound
   hum_range = 35,   -- m: heard up to this far
+  follow_up = 3.2,  -- m over your feet while it follows you (Kees 10 Dec: drone commands, "come to me")
 }, "Drone")
 local DEBUG = khy.option and khy.option("proof") == "drone" -- a line a second while filming
 
@@ -180,8 +181,10 @@ hook.Add("Tick", "cb.drone", function(dt)
       if waits then
         local lead = d.order == "follow" and d.leader and shared.cb.people and shared.cb.people[d.leader]
         -- (PC check 10 Dec: right over you it was out of view) a few metres ahead of you, where your camera looks
-        local over = (lead and lead.playing()) and (lead.pos() + lead.facing() * 4) or base.pad.centre
-        flyTo(d, Vec(over.x, CRUISE, over.z), dt)
+        -- (and low: 6.5 m up it was still over the top of the picture) at FOLLOW_UP over your feet; over the pad at cruise
+        local over = (lead and lead.playing()) and (lead.pos() + lead.facing() * 5) or nil
+        if over then flyTo(d, Vec(over.x, math.max(over.y + T.follow_up, 1.5), over.z), dt)
+        else flyTo(d, Vec(base.pad.centre.x, CRUISE, base.pad.centre.z), dt) end
       end
       local c = not waits and d.target or nil
       if c then

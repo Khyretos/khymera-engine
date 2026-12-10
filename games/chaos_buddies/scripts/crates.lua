@@ -142,6 +142,18 @@ shared.cb.crateValue = valueOf
 
 -- The static box (it blocks bodies and is what raycasts and blasts find),
 -- and the model on it. Made again when the crate moves.
+-- A crate's light belongs to this script: called from another one (the rival's dropCrate, PC check 10 Dec: "11 is not a
+-- light this script placed"), a move or remove is done in this script's own Think instead, in order.
+local lightJobs = {}
+local function lightDo(fn, ...)
+  if not pcall(fn, ...) then lightJobs[#lightJobs + 1] = { fn, ... } end
+end
+hook.Add("Think", "cb.crates.lights", function()
+  if #lightJobs == 0 then return end
+  local jobs = lightJobs
+  lightJobs = {}
+  for _, j in ipairs(jobs) do pcall(j[1], table.unpack(j, 2)) end
+end)
 local function place(c)
   if c.body then physics.remove(c.body); c.body = nil end
   if c.state == "carried" then
@@ -163,7 +175,7 @@ local function place(c)
     models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
     models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
-  if c.light then light.move(c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
+  if c.light then lightDo(light.move, c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
   if c.chute then shared.cb.swayChute(c.chute, c.pos + Vec(0, HALF, 0), c.id or 0, CHUTE_SCALE, c.yaw) end
 end
 
@@ -174,7 +186,7 @@ local function showAt(c, centre, yaw)
   models.visible(c.inst, true)
   if models.seeThrough then models.seeThrough(c.inst, false) end -- in the arms: never faded by the camera
   models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
-  if c.light then pcall(light.move, c.light, centre + Vec(0, HALF + 0.3, 0)) end -- (the rival calls this from its own script: the light is not its)
+  if c.light then lightDo(light.move, c.light, centre + Vec(0, HALF + 0.3, 0)) end -- (the rival calls this from its own script)
 end
 shared.cb.showCarried = showAt
 
@@ -184,7 +196,7 @@ local function remove(c)
   if c.body then physics.remove(c.body) end
   if c.inst then models.remove(c.inst); c.inst = nil end -- (nil: the highlight must not tint a removed model)
   if c.chute then models.remove(c.chute) end
-  if c.light then light.remove(c.light); c.light = nil end
+  if c.light then lightDo(light.remove, c.light); c.light = nil end
   crates[c] = nil
 end
 

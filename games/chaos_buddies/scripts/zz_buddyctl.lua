@@ -1,13 +1,13 @@
 -- luacheck: read globals cb
 -- zz_buddyctl.lua: KHY_OPTION_PROOF=buddyctl, the buddy controls proof run (Kees 10 Dec 14:39 / 14:41), off otherwise.
 -- Player 1's team gets a ninja, a soldier and a cyborg buddy; then, a line in the log for each:
---    8 s  every buddy told to follow you (they come into view: team colours, badges over their heads)
---   20 s  an SMG 7 m ahead of you, the ninja sent for it: a katana only, it can't use it, so it brings it to you
+--   14 s  every buddy (landed by then) told to follow you: they come into view (team colours, badges over heads)
+--   24 s  an SMG 7 m ahead of you, the ninja sent for it: a katana only, it can't use it, so it brings it to you
 --         (its card reads BRINGING IT on the way back)
 --   40 s  a grenade 3 m ahead, the cyborg sent for it: its tool slot is empty, so it keeps it (a tool square, x1)
 --   55 s  the wheel held open over buddy 2 for 4 s, "attack" picked (for the picture)
 --   60 s  the soldier told to attack: it throws its grenade at a foe 4-18 m away; every 5 s how far its foe is
---   65 s  a drone launched, told to come to you (it hovers 4 m ahead of you), then (85 s) to get crates
+--   65 s  a drone launched, told to come to you (it hovers 5 m ahead of you, 3.2 m up), then (85 s) to get crates
 -- Every 10 s: what each buddy holds. Run it with KHY_OPTION_RIVAL=1 (a foe to throw at), 100 s or more.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not (khy.option and khy.option("proof") == "buddyctl") then return end
@@ -38,14 +38,14 @@ hook.Add("Think", "cb.proof.buddyctl", function()
   local t = now - t0
   local ahead = me.facing()
   if step == 0 and t > 3 then
-    for _, k in ipairs({ "ninja", "soldier", "cyborg" }) do print("buddyctl: summon " .. k .. " " .. tostring(cb.summon(me.team, k))) end
+    for _, k in ipairs({ "cyborg", "ninja", "soldier" }) do print("buddyctl: summon " .. k .. " " .. tostring(cb.summon(me.team, k))) end
     step = 1
-  elseif step == 1 and t > 8 then
+  elseif step == 1 and t > 14 then
     for _, a in ipairs(cb.buddiesOf(me.team)) do cb.giveOrder("p1", a, "follow", me) end
     step = 2
-  elseif step == 2 and t > 20 then
+  elseif step == 2 and t > 24 then
     cb.buddyPut("smg", me.pos() + ahead * 7); step = 3
-  elseif step == 3 and t > 21 then
+  elseif step == 3 and t > 25 then
     send(me, "ninja", "smg"); step = 4
   elseif step == 4 and t > 40 then
     cb.buddyPut("grenade", me.pos() + ahead * 3); step = 5

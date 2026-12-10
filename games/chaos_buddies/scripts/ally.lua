@@ -560,6 +560,7 @@ local function spawnAlly(team, at, extra, kind)
     kind = extra and "ally" or (kind or "ally"), spec = extra and KINDS.ally.spec or K2.spec,
   }
   a.gear = newGear(a.spec)
+  a.born = khy.time()
   local out = bases[team].gate and bases[team].gate.out
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
   a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT }) or nil
@@ -767,7 +768,10 @@ local function decide(a)
     local w = a.want
     if not w or now - (w.since or now) > K.TAKE_GIVE_UP_S then return back() end
     if a.state ~= "take" then setState(a, "take") end
-    if flatDist(w.pos, a.pos) < 1.2 then
+    -- in reach as a player's is (1.8 m), or as near as its path gets it (PC check 10 Dec: the cyborg stopped short of
+    -- the grenade and waited there until it gave up)
+    local dw = flatDist(w.pos, a.pos)
+    if dw < 1.8 or (not a.goal and w.tried and dw < 3.5) then
       stop(a)
       if not w.askedAt then
         w.askedAt = now
@@ -778,7 +782,7 @@ local function decide(a)
       end
       return
     end
-    if not a.goal or flatDist(a.goal, w.pos) > 1 then goTo(a, nav.nearest(w.pos) or w.pos) end
+    if not a.goal or flatDist(a.goal, w.pos) > 1 then goTo(a, nav.nearest(w.pos) or w.pos); w.tried = true end
     return
   end
 
@@ -1097,7 +1101,8 @@ local function buddiesOf(team)
   for _, a in pairs(allies) do if a.team == team and not a.out then list[#list + 1] = a end end
   table.sort(list, function(x, y)
     if (x.n ~= nil) ~= (y.n ~= nil) then return x.n ~= nil end
-    return (x.n or 0) < (y.n or 0)
+    if x.n ~= y.n then return (x.n or 0) < (y.n or 0) end
+    return (x.born or 0) < (y.born or 0) -- (bought ones: the first down first)
   end)
   return list
 end
