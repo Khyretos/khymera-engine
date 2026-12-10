@@ -482,7 +482,7 @@ void ScriptModule::bindVehicles() {
         driveVehicle(v.id, in);
         return 0;
     });
-    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, parked}
+    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, parked, body}
     vm.registerFunction("vehicle", "state", [this, vehicle](lua_State* L) {
         const ScriptVehicle& v = vehicle(L, "vehicle.state");
         auto* rb = m_app->getModule<RigidBodyModule>();
@@ -531,6 +531,8 @@ void ScriptModule::bindVehicles() {
         lua_setfield(L, -2, "load");
         lua_pushinteger(L, static_cast<lua_Integer>(load.bodies));
         lua_setfield(L, -2, "loadPieces");
+        lua_pushinteger(L, static_cast<lua_Integer>(v.body)); // its body's model copy (models.visible, models.paint)
+        lua_setfield(L, -2, "body");
         if (v.towedBy && rb->world().hasJoint(v.hitch)) {
             lua_pushinteger(L, v.towedBy);
             lua_setfield(L, -2, "towedBy");

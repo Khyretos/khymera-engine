@@ -43,10 +43,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load) and loadPieces}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body}"}]
   errors: ["there is no such vehicle"]
 - name: reset
   tip: Puts a vehicle back upright and still.

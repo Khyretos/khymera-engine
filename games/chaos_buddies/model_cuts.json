@@ -1,6 +1,7 @@
 {
-  "_doc": "Faces cut out of a material into their own as the model loads (engine ModelFaceCut). The pickup's windows are painted into its atlas: their faces all sit on one dark texel (BUILD uv probe 9 Dec, cb-uv-probe.txt: material 3, uv 0.1767 0.7699, 152 faces round the cab at 1.44-1.94 m). Cut into 'Window' so vehicles.lua draws them see-through.",
+  "_doc": "Faces cut out of a material into their own as the model loads (engine ModelFaceCut). The pickup's windows are painted into its atlas: their faces all sit on one dark texel (BUILD uv probe 9 Dec, cb-uv-probe.txt: material 3, uv 0.1767 0.7699, 152 faces round the cab at 1.44-1.94 m). Cut into 'Window' so vehicles.lua draws them see-through. 'Paint': the body's paint (the probe's biggest cell, m2 uv 0.1116 0.6438 .. 0.1148 0.6521, 1504 faces over the whole body), plain so vehicles.lua paints a team's vehicle in its team colour (Kees 10 Dec 16:49).",
   "POLYGON_Construction/SK_Veh_Pickup_01": [
-    { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.170, 0.763, 0.184, 0.777] }
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.170, 0.763, 0.184, 0.777] },
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Paint", "uv": [0.110, 0.642, 0.117, 0.654], "plain": true }
   ]
 }

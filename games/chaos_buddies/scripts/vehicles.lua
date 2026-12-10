@@ -192,6 +192,12 @@ shared.cb.inVehicle = function(pid)
   if pid == "p1" or pid == nil then if riding then return true end end
   return pid == "p2" and passengerOf ~= nil
 end
+-- the vehicle someone sits in (p1 drives, p2 beside), for its card (ally_hud.lua): {key, team, hp, bed, hurtAt} or nil
+shared.cb.myVehicle = function(pid)
+  if pid == "p1" or pid == nil then return riding end
+  if pid == "p2" then return passengerOf end
+  return nil
+end
 shared.cb.nearVehicle = function(person)
   if shared.cb.inVehicle(person.id) then return true end
   return nearest(person.pos(), 3.0) ~= nil
@@ -385,6 +391,14 @@ hook.Add("Think", "cb.vehicles", function(dt)
       else
         local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health }
         landed[#landed + 1] = v
+        -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
+        -- like the buddies and drones; a model without that cut keeps its own look
+        local okS, st = pcall(vehicle.state, id)
+        local okC, main = false, nil
+        if shared.cb.teamColour then okC, main = pcall(shared.cb.teamColour, d.team) end
+        if okS and st and st.body and models.color and okC and main then
+          if not pcall(models.color, st.body, "Paint", main) then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
+        end
         rideButton(v)
         print(string.format("vehicles.lua: the %s landed for %s (vehicle %d)", d.key, d.team, id))
         hook.Run("CbVehicleLanded", d.team, d.key, id, d.pos)

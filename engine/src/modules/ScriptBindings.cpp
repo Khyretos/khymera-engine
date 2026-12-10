@@ -575,6 +575,7 @@ void ScriptModule::bindModels() {
     // models.portrait(instance, key) -> file or nil, why: a copy's picture AS IT STANDS NOW (its pose this frame), facing
     // the camera, for a portrait (Kees 2026-12-09: the buddy card showed a T-pose from the back). Drawn once per key and
     // run: the first call poses it (khy::posedPortraitModel) and asks for it; ask again a little later for the file.
+    // An optional third argument {from, to} frames only that part of its height (0 feet, 1 top).
     vm.registerFunction("models", "portrait", [this](lua_State* L) {
         const auto inst = static_cast<ModelModule::InstanceId>(luaL_checkinteger(L, 1));
         const std::string key = std::string("portrait:") + luaL_checkstring(L, 2);
@@ -608,6 +609,16 @@ void ScriptModule::bindModels() {
             ModelData posed = posedPortraitModel(*src, mm->boneWorld(inst));
             for (size_t i = 0; i < posed.materials.size(); ++i)
                 if (const std::optional<glm::vec3> c = mm->materialColor(inst, static_cast<int>(i))) posed.materials[i].baseColor = *c;
+            // {from, to}: the part of its height the picture frames (0 the feet, 1 the top), so a head-to-thighs
+            // portrait gets the whole 128 px instead of a third of them (Kees 2026-12-10: "looks low quality").
+            // What lies outside is cut off at the picture's edge.
+            const float from = std::clamp(ScriptVM::fieldNumber(L, 3, "from", 0.0f), 0.0f, 1.0f);
+            const float to = std::clamp(ScriptVM::fieldNumber(L, 3, "to", 1.0f), 0.0f, 1.0f);
+            if (to > from + 0.05f && (from > 0.0f || to < 1.0f)) {
+                const float lo = posed.boundsMin.y, h = posed.boundsMax.y - posed.boundsMin.y;
+                posed.boundsMin.y = lo + h * from;
+                posed.boundsMax.y = lo + h * to;
+            }
             file = thumbs->pictureFileOf(key, posed);
         }
         if (file.empty()) {

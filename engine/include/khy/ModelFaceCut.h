@@ -10,6 +10,8 @@
 //       { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.52, 0.10, 0.56, 0.14] } ] }
 //
 //   "box": [[x0, y0, z0], [x1, y1, z1]] (optional) keeps the cut to that part of the model (metres, model space).
+//   "plain": true (optional) drops the new material's textures, so models.color paints it one flat colour (a team's
+//   vehicle in its team colour: a colour multiplied into the atlas's own paint reads muddy).
 //
 // probeUvCells lists where a material's faces sit on the atlas, to find the window's rectangle without the file
 // (KHY_UV_PROBE=<part of the model's name> logs it as the model loads).
@@ -33,6 +35,7 @@ struct ModelFaceCut {
     glm::vec2 uvMin{ 0.0f }, uvMax{ 0.0f };  // every corner's texture coordinate inside (v as the file has it)
     bool hasBox = false;
     glm::vec3 boxMin{ 0.0f }, boxMax{ 0.0f }; // the face's middle inside (model space; skinned parts: the mesh's space)
+    bool plain = false; // the new material without its texture: a flat colour (white until models.color paints it)
 };
 
 // Every cut of a game: model name (as model_materials.json names it) -> its cuts.

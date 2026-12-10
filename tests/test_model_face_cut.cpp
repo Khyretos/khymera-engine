@@ -66,6 +66,24 @@ TEST(ModelFaceCut, ABoxKeepsTheCutToThatPartOfTheModel) {
     for (const ModelVertex& v : d.meshes[1].vertices) EXPECT_LE(v.position.x, 1.0f);
 }
 
+TEST(ModelFaceCut, APlainCutDropsTheTextures) {
+    ModelData d = twoQuads();
+    d.materials[0].albedoTexture = "atlas.png";
+    d.materials[0].baseColor = glm::vec3(0.5f);
+    const nlohmann::json j = nlohmann::json::parse(R"({ "Car": [ { "from": "Atlas", "name": "Paint", "uv": [0.05, 0.45, 0.15, 0.55], "plain": true } ] })");
+    ModelFaceCuts cuts;
+    std::string error;
+    ASSERT_TRUE(cuts.fromJson(j, &error)) << error;
+    const std::vector<ModelFaceCut> mine = cuts.forModel("Car");
+    ASSERT_EQ(mine.size(), 1u);
+    EXPECT_TRUE(mine[0].plain);
+    EXPECT_EQ(cutFaces(d, mine[0]), 2);
+    ASSERT_EQ(d.materials.size(), 2u);
+    EXPECT_TRUE(d.materials[1].albedoTexture.empty()); // flat: models.color paints it one colour
+    EXPECT_EQ(d.materials[1].baseColor, glm::vec3(1.0f));
+    EXPECT_EQ(d.materials[0].albedoTexture, "atlas.png"); // the rest keeps its atlas
+}
+
 TEST(ModelFaceCut, NothingHappensWithoutTheMaterialOrAMatch) {
     ModelData d = twoQuads();
     ModelFaceCut cut;

@@ -1084,17 +1084,8 @@ hook.Add("Think", "cb.hud.me", function()
       badge("kstow1", corners and not pad and key ~= nil, "{cb_stow} put away")
       badge("kdrop1", corners and key ~= nil, "{cb_drop} drop")
     end
-    -- your team's vehicle: the car, its bar and percent (none: hidden)
-    local vk, vkind, vhurt = nil, nil, nil
-    if cbs.vehicleHealth then vk, vkind, vhurt = cbs.vehicleHealth(person.team) end
-    prop("veh" .. n, "display", vk and "block" or "none")
-    if vk then
-      local pct = math.floor(vk * 100 + 0.5)
-      set("vnum" .. n, string.format("%d%%", pct))
-      prop("vfill" .. n, "width", string.format("%d%%", pct))
-      local hit = vhurt and now - vhurt < 0.5
-      prop("vfill" .. n, "background-color", hit and "#ff5a4a" or pct <= 30 and "#ff9a3a" or "#4fb8ff")
-    end
+    -- (your vehicle's health is its card beside the buddies' now, only while you sit in it: ally_hud.lua; Kees 10 Dec
+    -- 16:49: the bar here ran into the tool bar, and "vehicles can be stolen, so you only see the vehicle if you're inside")
     -- health: the big number beside the green plus
     if cbs.health then
       local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))

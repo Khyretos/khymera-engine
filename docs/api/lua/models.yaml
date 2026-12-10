@@ -61,6 +61,13 @@ functions:
   params:
   - {name: instance, type: InstanceId, doc: "A copy from models.spawn"}
   - {name: key, type: string, doc: "Names the picture: one key, one picture a run"}
+  - name: frame
+    type: table
+    optional: true
+    doc: "Frames only part of its height, so that part fills the 128 px (what lies outside is cut off)"
+    fields:
+    - {name: from, type: number, optional: true, default: "0", doc: "Bottom of the framed part: 0 the feet, 1 the top"}
+    - {name: to, type: number, optional: true, default: "1", doc: "Top of the framed part"}
   returns:
   - {name: file, type: string|nil, doc: "The PNG's path"}
   - {name: why, type: string|nil, doc: "\"working\" while it is drawn, else why there is none"}
