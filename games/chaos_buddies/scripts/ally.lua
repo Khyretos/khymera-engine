@@ -803,9 +803,29 @@ local function decide(a)
     -- it gave up): no metre closer in TAKE_STUCK_S, it says so and goes back to what it did
     if not w.bestD or dw < w.bestD - 1 then w.bestD, w.bestAt = dw, now
     elseif now - (w.bestAt or now) > K.TAKE_STUCK_S then
+      -- first a fresh path straight to it (PC check 0022: the same grenade one buddy fetched, another gave up on 8.5 m
+      -- off), then it hands the job to a buddy that hasn't tried yet
+      if not w.repathed then
+        w.repathed, w.bestAt = true, now
+        stop(a)
+        goTo(a, w.pos)
+        print(string.format("ally: %s finds another way to the %s (%.1f m off)", a.id, tostring(w.key), dw))
+        return
+      end
       print(string.format("ally: %s can't reach the %s (%.1f m off)", a.id, tostring(w.key), dw))
       say(a, line("cantReach"))
-      return back()
+      local skip = w.skip or {}
+      skip[a.id] = true
+      local lead2 = a.leader and shared.cb.people and shared.cb.people[a.leader]
+      back()
+      for _, b in ipairs(shared.cb.buddiesOf and shared.cb.buddiesOf(a.team) or {}) do
+        if not skip[b.id] and not b.item and b.order ~= "take" then
+          print(string.format("ally: %s passes the %s on to %s", a.id, tostring(w.key), b.id))
+          shared.cb.giveOrder(a.leader or "p1", b, "take", lead2, { id = w.id, key = w.key, pos = w.pos, skip = skip })
+          break
+        end
+      end
+      return
     end
     if not a.goal or flatDist(a.goal, w.pos) > 1 then goTo(a, nav.nearest(w.pos) or w.pos); w.tried = true end
     return
@@ -1170,7 +1190,7 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
       or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
     if not it then say(a, line("noItem")); return end
     if a.held then dropCrate(a) end
-    a.want = { id = it.id, key = it.key, pos = it.pos, since = khy.time() }
+    a.want = { id = it.id, key = it.key, pos = it.pos, since = khy.time(), skip = it.skip }
     if a.order ~= "take" then a.afterTake = a.order end
     a.gotItem = nil
   end
