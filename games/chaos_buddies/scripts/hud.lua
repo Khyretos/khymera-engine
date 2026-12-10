@@ -521,7 +521,9 @@ end
 shared.cb.feed = say
 local function drawFeed(now)
   -- a banner over the same place (portrait phone): the list waits under it (announce.lua sets bannerUp)
-  prop("feed", "visibility", (shared.cb.bannerUp and COLUMN and input.style and input.style() == "touch") and "hidden" or "visible")
+  -- (and while a D-pad ring is open, rings.lua: PC check 0021, "ninja buddy has landed!" ran across the ring's entries)
+  local ringUp = shared.cb.ringNow and shared.cb.ringNow() ~= nil
+  prop("feed", "visibility", (ringUp or (shared.cb.bannerUp and COLUMN and input.style and input.style() == "touch")) and "hidden" or "visible")
   for i = #feed, 1, -1 do
     if not (proof and proof.feedHold) and now - feed[i].at > HF.FEED_LIFE + HF.FEED_FADE then table.remove(feed, i) end
   end

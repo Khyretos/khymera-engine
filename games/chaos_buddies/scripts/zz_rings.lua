@@ -109,7 +109,12 @@ hook.Add("Think", "cb.proof.rings", function()
     R.run()
     step = 13
   elseif step == 13 and t > 60 then
-    cb.buddyPut("grenade", me.pos() + ahead * 8)
+    -- on the walkable ground nearest that spot (PC check 0021: 8 m ahead lay off the navmesh by the garage door and no
+    -- buddy could reach it)
+    local p = me.pos() + ahead * 8
+    p = nav and nav.nearest and nav.nearest(p) or p
+    say("grenade put at %.1f %.1f %.1f", p.x, p.y, p.z)
+    cb.buddyPut("grenade", p)
     step = 14
   elseif step == 14 and t > 61 then
     local it = lying("grenade")
