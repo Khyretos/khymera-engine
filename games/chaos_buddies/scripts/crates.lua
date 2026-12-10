@@ -221,6 +221,22 @@ shared.cb.addDropZone = function(d)
   zones[#zones + 1] = { name = d.name, pos = d.pos, radius = d.radius or 1.5, cap = d.cap or preset.cap[d.kind or "side"] or preset.cap.side,
                         kind = d.kind or "side", fixedCap = d.cap }
 end
+-- No drops by a base (Kees 10 Dec: "the crates should never fall like close to the base. They should always fall like in
+-- a spawning location"): a zone whose edge comes nearer than this to a base's middle gets nothing
+local AWAY = tune.number("crates.baseAwayM", 18, 0, 80, "Drops: metres from a base",
+  "A drop zone whose edge is nearer than this to a base's middle gets no crates, so players have to go out for them (the map's centre zone always gets them).")
+local farWarned = {}
+local function farFromBases(zone)
+  if zone.centre then return true end
+  for team, b in pairs(bases) do
+    local c = b.centre or (b.pad and b.pad.centre)
+    if c and Vec(zone.pos.x - c.x, 0, zone.pos.z - c.z):length() - (zone.radius or 0) < AWAY then
+      if not farWarned[zone.name] then farWarned[zone.name] = true; print("crates: no drops in " .. tostring(zone.name) .. " (by the " .. tostring(team) .. " base)") end
+      return false
+    end
+  end
+  return true
+end
 local function inZone(zone)
   local n = 0
   for c in pairs(crates) do if c.zone == zone.name then n = n + 1 end end
@@ -385,7 +401,7 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
     -- the zone with the most room left gets the next crate (the centre most often)
     local best, room = nil, 0
     for _, z in ipairs(zones) do
-      local free = z.cap - inZone(z)
+      local free = farFromBases(z) and (z.cap - inZone(z)) or 0
       if free > room or (free == room and z.centre and free > 0) then best, room = z, free end
     end
     if best and room > 0 then drop(best) end
