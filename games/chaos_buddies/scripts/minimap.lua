@@ -45,9 +45,11 @@ local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   div { display: block; }
-  #mm { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; border-radius: %ddp; overflow: hidden;
-        background-color: #20301ed9; border: 4dp #ffffff; }
+  /* one ring (Kees 10 Dec: "does not look like a continuous circle"): #rim holds #mm, so the dark edge and the white
+     ring share one centre; each radius is its own box's outer half, so both are true circles */
   #rim { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; border-radius: %ddp; border: 3dp #1c1424; }
+  #mm { position: absolute; left: 0; top: 0; width: %ddp; height: %ddp; border-radius: %ddp; overflow: hidden;
+        background-color: #20301ed9; border: 4dp #ffffff; }
   #mmw { position: absolute; left: %ddp; top: %ddp; width: 0; height: 0; }
   #mmo { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .st { position: absolute; background-color: #5b6066; }
@@ -70,19 +72,19 @@ local doc = ui.open(string.format([[
   #lg { position: absolute; display: none; border: 3dp #ffd04a; border-radius: 50dp; }
   #lgarrow { position: absolute; display: none; width: 14dp; height: 14dp; margin-left: -7dp; margin-top: -7dp; background-color: #ffd04a;
              border: 2dp #1c1424; transform: rotate(45deg); }
-  #me { position: absolute; left: %ddp; top: %ddp; width: 14dp; height: 14dp; margin-left: -7dp; margin-top: -7dp; border-radius: 7dp;
-        background-color: #ffffff; border: 2dp #1c1424; }
-  #nose { position: absolute; left: %ddp; top: %ddp; width: 4dp; height: 12dp; margin-left: -2dp; margin-top: -18dp; background-color: #ffffff;
-          border-radius: 2dp; }
+  /* you: an arrow (tabler "navigation") turned the way you face (Kees 10 Dec: "something with an arrow") */
+  #me { position: absolute; left: %ddp; top: %ddp; width: 28dp; height: 28dp; margin-left: -14dp; margin-top: -14dp;
+        font-family: tabler-icons; font-size: 26dp; line-height: 28dp; text-align: center; color: #ffffff;
+        font-effect: outline(2dp #1c1424); }
   #north { position: absolute; width: 16dp; height: 16dp; margin-left: -8dp; margin-top: -8dp; font-size: 13dp; font-weight: bold;
            color: #ffd04a; text-align: center; font-effect: outline(2dp #1c1424); }
   @media (orientation: portrait) {
-    #mm, #rim { transform: scale(0.7); transform-origin: 100%% 0; }
+    #rim { transform: scale(0.7); transform-origin: 100%% 0; }
   }
 </style></head>
-<body><div id="mm"><div id="mmw"><div id="mmo"><div id="static"></div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="nose"></div><div id="me"></div><div id="north">N</div></div><div id="rim"></div></body></rml>]],
-  math.floor(K.TOP), math.floor(K.RIGHT), SIZE, SIZE, R, math.floor(K.TOP), math.floor(K.RIGHT), SIZE, SIZE, R, R, R, R, R, R, R, table.concat(pool)))
+<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="static"></div>%s<div id="lg"></div></div></div>
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="north">N</div></div></div></body></rml>]],
+  math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool)))
 
 local function prop(id, name, value) ui.property(doc, id, name, value) end
 local shownState = {}
@@ -168,10 +170,10 @@ hook.Add("Think", "cb.minimap", function()
   nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
   local p1 = shared.cb.people and shared.cb.people.p1
   if not (p1 and p1.playing and p1.playing()) or shared.cb.over or (shared.cb.inShop and shared.cb.inShop("p1")) then
-    show("mm", false); show("rim", false)
+    show("rim", false)
     return
   end
-  show("mm", true); show("rim", true)
+  show("rim", true)
   local me = p1.pos()
   local team = p1.team
   -- turn: where the camera looks is up
@@ -180,6 +182,11 @@ hook.Add("Think", "cb.minimap", function()
   prop("mmw", "transform", string.format("rotate(%.1fdeg)", turnDeg))
   prop("mmo", "left", string.format("%.1fdp", -me.x * S))
   prop("mmo", "top", string.format("%.1fdp", -me.z * S))
+  -- your arrow: up is where the camera looks, so it turns by how far your body faces off that
+  local face = p1.facing and p1.facing()
+  if face and (face.x ~= 0 or face.z ~= 0) then
+    prop("me", "transform", string.format("rotate(%.1fdeg)", math.deg(math.atan(face.z, face.x) - math.atan(f.z, f.x))))
+  end
   local upright = string.format("rotate(%.1fdeg)", -turnDeg)
   -- north on the rim
   local a = math.rad(turnDeg - 90)
