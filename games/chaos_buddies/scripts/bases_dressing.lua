@@ -34,6 +34,13 @@ end
 
 local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 
+-- What you walk on (Kees 10 Dec: "no concrete footstep heard"; PC check: the tiles are pictures with no collision, so
+-- every step in the base landed on the map's grass field under them): each rectangle also gets a thin invisible floor of
+-- its own sound material, its top at the tiles' height (a centimetre or two, which the walk steps onto).
+local SOUND = audio and audio.materials and audio.materials() or {}
+local SURFACE = { ["models/ground_concrete.obj"] = SOUND.Concrete, ["models/ground_gravel.obj"] = SOUND.Dirt }
+local FLOOR_T = 0.05 -- m thick (its top is the tile's height)
+
 -- A rectangle (red's coordinates) filled with tiles of `model`, each about `size` metres.
 local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
   local m = load(model)
@@ -42,6 +49,10 @@ local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
   local bx, bz = at(team, x1, z1)
   x0, x1 = math.min(ax, bx), math.max(ax, bx)
   z0, z1 = math.min(az, bz), math.max(az, bz)
+  if SURFACE[model] then
+    physics.box { pos = Vec((x0 + x1) / 2, y - FLOOR_T / 2, (z0 + z1) / 2), size = Vec(x1 - x0, FLOOR_T, z1 - z0), static = true,
+                  visible = false, material = SURFACE[model] }
+  end
   local nx = math.max(1, math.floor((x1 - x0) / size + 0.5))
   local nz = math.max(1, math.floor((z1 - z0) / size + 0.5))
   local sx, sz = (x1 - x0) / nx, (z1 - z0) / nz

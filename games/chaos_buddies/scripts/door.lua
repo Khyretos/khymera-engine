@@ -26,6 +26,8 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   SWING = 95, -- degrees open
   TORQUE = 4000, -- N·m: enough to swing it, not to fling a person
   GAP = 0.03, -- m kept clear of the frame on each side (touching it, the hinge shook)
+  BOTTOM = 0.16, -- m clear under the swinging leaf (PC check 10 Dec: at 0.015 it dragged on the raised street slab
+                 -- outside the gate and stuck 13 degrees open; 0.16 swung fully open)
   OUTWARD = 1, -- 1: the door swings out of the base (Kees 2026-12-09: "door should open outwards"), 0: into it
 }, "Door")
 local doors = {} -- team -> {base, open, body, button}
@@ -57,8 +59,10 @@ local function place(d)
       -- from shut: a moving slab on a hinge where the fixed one was
       clear(d)
       local narrower = Vec(math.abs(door.slide.x), 0, math.abs(door.slide.z)) * (2 * K.GAP)
-      local sz = door.size - narrower - Vec(0, K.GAP, 0)
-      d.body = physics.box { pos = door.pos, size = sz, color = STEEL, density = 250 }
+      -- only the bottom comes up (the width stays): the leaf from BOTTOM over the floor to GAP / 2 under the frame's top
+      local sz = door.size - narrower - Vec(0, K.BOTTOM + K.GAP / 2, 0)
+      local at = door.pos + Vec(0, (K.BOTTOM - K.GAP / 2) / 2, 0)
+      d.body = physics.box { pos = at, size = sz, color = STEEL, density = 250 }
       local hinge = hingeOf(d)
       d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -K.SWING - 5, max = K.SWING + 5 }
     end
