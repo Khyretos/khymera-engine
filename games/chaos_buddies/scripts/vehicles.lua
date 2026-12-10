@@ -398,7 +398,8 @@ hook.Add("Think", "cb.vehicles", function(dt)
     end
   end
   -- pad Y (cb_ride) next to a vehicle gets in (its Ride button's press does the same)
-  if not riding and not pending and input.pressed("cb_ride") and not (shared.cb.inShop and shared.cb.inShop("p1")) then
+  if not riding and not pending and input.pressed("cb_ride") and not (shared.cb.inShop and shared.cb.inShop("p1"))
+     and not (shared.cb.ringOpen and shared.cb.ringOpen("p1")) then
     local v = player.position and nearest(player.position(), 3.0)
     if v and passengerOf ~= v then pending = v end
   end
@@ -427,7 +428,8 @@ hook.Add("Think", "cb.vehicles", function(dt)
       local tail = s.pos + fwd * (bc.rear_m or -2.4)
       if not (riding and riding == v) then
         shared.cb.each(function(person)
-          if not person.pressed("interact") or (shared.cb.inShop and shared.cb.inShop(person.id)) then return end
+          if not person.pressed("interact") or (shared.cb.inShop and shared.cb.inShop(person.id))
+             or (shared.cb.ringOpen and shared.cb.ringOpen(person.id)) then return end
           local off = person.pos() - tail
           if Vec(off.x, 0, off.z):length() > (bc.reach_m or 2.2) then return end
           local carried = shared.cb.carriedCrate and shared.cb.carriedCrate(person.id)

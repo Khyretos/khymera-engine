@@ -40,10 +40,8 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FETCH_SKIP_S = 40, -- s it then leaves that crate for others
   TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
-  ORDER_PICK_S = 2.5, -- s after picking a buddy on the D-pad the second press gives the order
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
-  WHEEL_HOLD_S = 0.35, -- s a buddy's D-pad way is held before its order wheel opens (Kees 10 Dec 14:39)
-  WHEEL_STICK = 0.6, -- how far the stick is pushed to pick a way on the wheel
+  PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
   POINT_NEAR_M = 2.2, -- an item or crate this near you is the one you point at (the interaction range)
   POINT_FAR_M = 25, -- or one along your aim up to this far
   TAKE_GIVE_UP_S = 25, -- s a buddy tries to reach an item it was sent for
@@ -114,6 +112,7 @@ local LINES = {
   defendOrder = { "Holding the fort.", "Nobody gets past me.", "Guarding the pad." },
   followOrder = { "Right behind you.", "Lead the way!", "Sticking with you." },
   stayOrder = { "Not moving an inch.", "Staying put.", "I'll hold right here." },
+  goOrder = { "Heading there.", "On my way to the spot.", "Moving up!" },
   takeOrder = { "Grabbing it!", "That one? On it.", "Mine now. I mean yours." },
   noItem = { "Grab what? Point at it.", "I don't see anything there.", "Nothing to grab, boss." },
   gotItem = { "Got it. Feels good.", "Locked and loaded.", "Ooh, shiny." },
@@ -325,12 +324,14 @@ local function threat(a)
 end
 
 -- an attack order's target: the nearest foe that can be slapped (people, the rival, their allies), within ATTACK_M
+-- (an "attack here" ping, a.attackAt: the nearest foe to that spot within PING_ATTACK_M of it)
 foeToAttack = function(a)
   local best, bestD
+  local from, most = a.attackAt or a.pos, a.attackAt and K.PING_ATTACK_M or K.ATTACK_M
   for _, e in ipairs(enemies(a)) do
     local protected = shared.cb.protectedFor and e.kind ~= "ally" and shared.cb.protectedFor(e.id) > 0
-    local d = flatDist(e.pos, a.pos)
-    if not protected and d < K.ATTACK_M and not (shared.cb.outOfBounds and shared.cb.outOfBounds(e.pos)) and (not bestD or d < bestD) then
+    local d = flatDist(e.pos, from)
+    if not protected and d < most and not (shared.cb.outOfBounds and shared.cb.outOfBounds(e.pos)) and (not bestD or d < bestD) then
       best, bestD = e, d
     end
   end
@@ -713,6 +714,13 @@ local function decide(a)
       if not a.goal or flatDist(a.goal, e2.pos) > 1 then goTo(a, nav.nearest(e2.pos) or e2.pos) end
       return
     end
+    -- sent to a spot (a ping) and no one there yet: it goes there and waits for them
+    if a.attackAt then
+      if a.state ~= "attack" then setState(a, "attack") end
+      a.attacking = nil
+      if flatDist(a.pos, a.attackAt) > 2 and not a.goal then goTo(a, nav.nearest(a.attackAt) or a.attackAt) end
+      return
+    end
     -- no one to slap: raid the nearest enemy pad (pickCrate steals with no wait)
     a.nextSteal = 0
   end
@@ -1073,35 +1081,30 @@ hook.Add("MatchOver", "cb.ally", function()
   for _, a in pairs(allies) do dropCrate(a); stop(a) end
 end)
 
--- ---------------------------------------------------------------- orders (Kees 9 Dec, D-pad; 10 Dec 14:39 wheel + combos)
--- Two presses: the first picks who (left = buddy 1, up = 2, right = 3, down = your drone), the second the order:
---   a buddy: left = attack, up = get crates, right = defend, down = follow you (take control: its own round)
---   the drone: left = the crate you point at, up = get crates, right = stay home, down = come to you
--- Hold the first press (WHEEL_HOLD_S) and a wheel of eight orders opens: push the move stick (WASD) toward one and let
--- go of the button. Keys 1-4 do the same on a PC. Your buddies: your team's allies, the dropped-in buddies by number,
--- the bought one last. "Get item" takes the item you point at (in reach, or along your aim).
-input.define("cb_cmd_left", "Buddy 1 / order: attack", "1", "dpad_left")
-input.define("cb_cmd_up", "Buddy 2 / order: get crates", "2", "dpad_up")
-input.define("cb_cmd_right", "Buddy 3 / order: defend", "3", "dpad_right")
-input.define("cb_cmd_down", "Drone / order: follow me", "4", "dpad_down")
-local CMD = { "cb_cmd_left", "cb_cmd_up", "cb_cmd_right", "cb_cmd_down" }
-local ORDER = { "attack", "fetch", "defend", "follow" }
-local DRONE_ORDER = { "this", "crates", "home", "follow" }
+-- ---------------------------------------------------------------- orders (Kees 10 Dec 15:36: the D-pad rings, rings.lua)
+-- D-pad up opens the buddy ring: pick a buddy (or the drone, or everyone) with the right stick, the same ring turns into
+-- its orders. Pings (D-pad down) send them to a spot: attack here, defend here, get this, come to me. This part holds
+-- the orders themselves; rings.lua draws the rings and reads the pad.
 local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you", stay = "stay",
   take = "get item", bring = "bringing it", drop = "drop it", control = "take control" }
--- the wheel, clockwise from up (the four ways as the second presses; the drone uses those four only)
+-- a buddy's orders, clockwise from up (tabler line icons); "soon" ones are greyed out
 local WHEEL = {
-  { order = "fetch", word = "GET CRATES" }, { order = "take", word = "GET ITEM" }, { order = "defend", word = "DEFEND" },
-  { order = "stay", word = "STAY" }, { order = "follow", word = "FOLLOW" }, { order = "drop", word = "DROP IT" },
-  { order = "attack", word = "ATTACK" }, { order = "control", word = "TAKE CONTROL", soon = true },
+  { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "take", word = "GET ITEM", icon = "&#xF091;" },
+  { order = "defend", word = "DEFEND", icon = "&#xEB24;" }, { order = "stay", word = "STAY", icon = "&#xEC2E;" },
+  { order = "follow", word = "FOLLOW", icon = "&#xEC87;" }, { order = "drop", word = "DROP IT", icon = "&#xEC88;" },
+  { order = "attack", word = "ATTACK", icon = "&#xF132;" }, { order = "control", word = "TAKE CONTROL", icon = "&#xEC7B;", soon = true },
+}
+-- every buddy at once (the ring's EVERYONE): no fetching one item, no taking over
+local ALL_WHEEL = {
+  { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "defend", word = "DEFEND", icon = "&#xEB24;" },
+  { order = "stay", word = "STAY", icon = "&#xEC2E;" }, { order = "follow", word = "FOLLOW", icon = "&#xEC87;" },
+  { order = "drop", word = "DROP IT", icon = "&#xEC88;" }, { order = "attack", word = "ATTACK", icon = "&#xF132;" },
 }
 local DRONE_WHEEL = {
-  { order = "crates", word = "GET CRATES" }, false, { order = "home", word = "STAY HOME" }, false,
-  { order = "follow", word = "COME TO ME" }, false, { order = "this", word = "THAT CRATE" }, false,
+  { order = "crates", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "home", word = "STAY HOME", icon = "&#xEAC1;" },
+  { order = "follow", word = "COME TO ME", icon = "&#xEC87;" }, { order = "this", word = "THAT CRATE", icon = "&#xEB35;" },
 }
 local DRONE_WORD = { crates = "get crates", this = "that crate", home = "stay home", follow = "come to you" }
-local picking = {} -- person id -> { a = ally or nil, drone = true or nil, slot, press, at } between the two presses
-local wheels = {}  -- person id -> { a, drone, slot, press, sel } while the wheel is open
 
 local function buddiesOf(team)
   local list = {}
@@ -1139,8 +1142,8 @@ local function pointed(person, list)
 end
 
 -- pick (optional): the item for a "take" order ({id, key, pos}); else the one whose Take prompt shows for player 1, else
--- the one you point at
-shared.cb.giveOrder = function(pid, a, order, person, pick)
+-- the one you point at. at (optional, a ping): "attack" goes for foes near it, "stay" goes there and holds it.
+shared.cb.giveOrder = function(pid, a, order, person, pick, at)
   if order == "control" then -- (taking control of a buddy comes in its own round: until then it follows you)
     say(a, "Soon you can take over. I'll follow for now.")
     order = "follow"
@@ -1166,20 +1169,21 @@ shared.cb.giveOrder = function(pid, a, order, person, pick)
   if order == "follow" then
     for k, b in ipairs(buddiesOf(a.team)) do if b == a then a.followSlot = k end end
   end
-  a.stayAt = order == "stay" and a.pos or nil
+  a.stayAt = order == "stay" and (at or a.pos) or nil
+  a.attackAt = order == "attack" and at or nil
   if a.crate and order ~= "fetch" then a.crate.claimedBy, a.crate = nil, nil end
   stop(a)
-  say(a, line(order .. "Order"))
-  print(string.format("ally: %s told %s to %s%s", pid, a.id, order, a.want and order == "take" and (" (" .. a.want.key .. ")") or ""))
+  say(a, line(at and order == "stay" and "goOrder" or (order .. "Order")))
+  print(string.format("ally: %s told %s to %s%s%s", pid, a.id, order, a.want and order == "take" and (" (" .. a.want.key .. ")") or "",
+    at and string.format(" at %.1f %.1f", at.x, at.z) or ""))
 end
 
 local function droneOf(team)
   local d = shared.cb.drones and shared.cb.drones[team]
   return d and d.state ~= "fall" and d or nil
 end
-local function droneCommand(person, order)
-  local crate
-  if order == "this" then
+local function droneCommand(person, order, crate)
+  if order == "this" and not crate then
     local list = {}
     for c in pairs(shared.cb.crates or {}) do if c.state == "rest" and not c.claimed then list[#list + 1] = c end end
     crate = pointed(person, list)
@@ -1188,103 +1192,12 @@ local function droneCommand(person, order)
   if shared.cb.droneOrder then shared.cb.droneOrder(person.team, order, person.id, crate) end
 end
 
--- What the HUD shows (ally_hud.lua): nil, or { n, order, ally, drone } while waiting for the second press.
-shared.cb.orderPick = function(pid)
-  local p = picking[pid]
-  if p and khy.time() - p.at <= K.ORDER_PICK_S and not (p.a and p.a.out) then
-    local d = p.drone and droneOf(p.team)
-    return { title = p.a and p.a.title, n = p.slot, order = p.a and p.a.order or (d and d.order or "crates"), ally = p.a, drone = p.drone }
-  end
-end
--- and the wheel: nil, or { n, ally, drone, sel, ways = { {word, order, soon, on}... x8 } }
-shared.cb.orderWheel = function(pid)
-  local w = wheels[pid]
-  if not w then return nil end
-  local ways, src = {}, w.drone and DRONE_WHEEL or WHEEL
-  local cur = w.a and w.a.order or (droneOf(w.team) or {}).order or "crates"
-  for i = 1, 8 do
-    local x = src[i]
-    ways[i] = x and { word = x.word, order = x.order, soon = x.soon, on = x.order == cur } or false
-  end
-  return { n = w.slot, ally = w.a, drone = w.drone, sel = w.sel, ways = ways }
-end
 shared.cb.orderWord = ORDER_WORD
 shared.cb.droneWord = DRONE_WORD
--- (proof runs, zz_buddyctl.lua: your buddies as the D-pad numbers them, and the wheel held open for a picture)
 shared.cb.buddiesOf = buddiesOf
-shared.cb.proofWheel = function(person, slot, sel, seconds)
-  local list = buddiesOf(person.team)
-  if not list[slot] then return false end
-  wheels[person.id] = { a = list[slot], team = person.team, slot = slot, press = slot, sel = sel, proofUntil = khy.time() + (seconds or 3) }
-  print(string.format("ally: %s opened the order wheel for %s (proof)", person.id, list[slot].id))
-  return true
-end
-
-local function closeWheel(person)
-  if wheels[person.id] then wheels[person.id] = nil; person.still(false) end
-end
--- the move stick's way as one of eight, 1 = up, clockwise
-local function wayOf(x, y)
-  if x * x + y * y < K.WHEEL_STICK * K.WHEEL_STICK then return nil end
-  local deg = math.deg(math.atan(x, y)) % 360
-  return math.floor((deg + 22.5) % 360 / 45) + 1
-end
-
-hook.Add("Think", "cb.ally.orders", function()
-  local cb = shared.cb
-  if cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) then
-    if cb.each then cb.each(closeWheel) end
-    return
-  end
-  cb.each(function(person)
-    local pid = person.id
-    if (cb.inShop and cb.inShop(pid)) or (cb.inVehicle and cb.inVehicle(pid)) then picking[pid] = nil; closeWheel(person); return end
-    local now = khy.time()
-    -- the wheel open: the stick picks, letting go of the button gives it
-    local w = wheels[pid]
-    if w then
-      if (w.a and w.a.out) or (w.drone and not droneOf(person.team)) then return closeWheel(person) end
-      if person.held(CMD[w.press]) or now < (w.proofUntil or 0) then
-        local x, y = input.axis("move")
-        local way = wayOf(x or 0, y or 0)
-        local list = w.drone and DRONE_WHEEL or WHEEL
-        if way and list[way] then w.sel = way end
-        return
-      end
-      closeWheel(person)
-      local pick = w.sel and (w.drone and DRONE_WHEEL or WHEEL)[w.sel]
-      if pick then
-        if w.drone then droneCommand(person, pick.order) else cb.giveOrder(pid, w.a, pick.order, person) end
-      end
-      return
-    end
-    local press
-    for i, act in ipairs(CMD) do if person.pressed(act) then press = i end end
-    local p = picking[pid]
-    if not press then
-      if p and now - p.at > K.ORDER_PICK_S then picking[pid] = nil; return end
-      -- the first press held: the wheel (player 1: the move stick is read with input.axis)
-      if p and pid == "p1" and now - p.at >= K.WHEEL_HOLD_S and person.held(CMD[p.press]) then
-        wheels[pid] = { a = p.a, drone = p.drone, team = person.team, slot = p.slot, press = p.press }
-        picking[pid] = nil
-        person.still(true)
-        print(string.format("ally: %s opened the order wheel for %s", pid, p.a and p.a.id or "the drone"))
-      end
-      return
-    end
-    if p and now - p.at <= K.ORDER_PICK_S and not (p.a and p.a.out) then
-      picking[pid] = nil
-      if p.drone then
-        if droneOf(person.team) then droneCommand(person, DRONE_ORDER[press]) end
-        return
-      end
-      return cb.giveOrder(pid, p.a, ORDER[press], person)
-    end
-    local list = buddiesOf(person.team)
-    if press <= 3 and list[press] then picking[pid] = { a = list[press], slot = press, press = press, at = now }
-    elseif press == 4 and droneOf(person.team) then picking[pid] = { drone = true, team = person.team, slot = 4, press = press, at = now }
-    else picking[pid] = nil end
-  end)
-end)
+shared.cb.myDrone = droneOf
+-- crate (optional): the crate for "this" (a ping); else the one you point at
+shared.cb.droneCommand = droneCommand
+shared.cb.orderLists = { buddy = WHEEL, all = ALL_WHEEL, drone = DRONE_WHEEL }
 
 print(string.format("ally: ready (costs %d crates, %d hits to send it home, comes by parachute)", A.cost or 2, HITS))

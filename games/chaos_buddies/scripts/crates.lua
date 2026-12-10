@@ -1039,7 +1039,7 @@ hook.Add("Think", "cb.crates.carry", function()
     local st = stateOf(person)
     if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
     if shared.cb.inVehicle and shared.cb.inVehicle(person.id) then return end -- driving (vehicles.lua)
-    if shared.cb.inShop and shared.cb.inShop(person.id) and not st.c then return end -- the shop has Y / E (items.lua)
+    if ((shared.cb.inShop and shared.cb.inShop(person.id)) or (shared.cb.ringOpen and shared.cb.ringOpen(person.id))) and not st.c then return end -- the shop has Y / E (items.lua)
     local atDoor = st.c and shared.cb.door and shared.cb.door.inReach and shared.cb.door.inReach(person)
     local plank = shared.cb.plankHeld and shared.cb.plankHeld(person.id) -- planks.lua has E while a plank is carried
     local cart = shared.cb.cartHeld and shared.cb.cartHeld(person.id) -- next to a cart, interact is the cart's (items_cart.lua)

@@ -5,7 +5,7 @@
 --   24 s  an SMG 12 m ahead of you, the ninja sent for it: a katana only, it can't use it, so it brings it to you
 --         (its card reads BRINGING IT on the way back)
 --   40 s  a grenade 3 m ahead, the cyborg sent for it: its tool slot is empty, so it keeps it (a tool square, x1)
---   55 s  the wheel held open over buddy 2 for 4 s, "follow" picked (for the picture)
+--   55 s  buddy 2's orders ring held open for 4 s, "follow" picked (for the picture)
 --   45 s  the soldier told to attack: it throws its grenade at a foe 4-18 m away; every 5 s how far its foe is
 --   65 s  a drone launched, told to come to you (it hovers 5 m ahead of you, 3.2 m up), then (85 s) to get crates
 -- Every 10 s: what each buddy holds. Run it with KHY_OPTION_RIVAL=1 (a foe to throw at), 120 s or more.
@@ -56,7 +56,14 @@ hook.Add("Think", "cb.proof.buddyctl", function()
     if a then cb.giveOrder("p1", a, "attack", me) else print("buddyctl: no soldier") end
     step = 7
   elseif step == 7 and t > 55 then
-    print("buddyctl: wheel open " .. tostring(cb.proofWheel(me, 2, 5, 4))) -- (FOLLOW picked: the soldier is not called back)
+    -- buddy 2's orders ring held open 4 s, FOLLOW picked (rings.lua; the soldier is not called back)
+    local b2 = cb.buddiesOf(me.team)[2]
+    local okR = b2 and cb.ringProof and cb.ringProof.open("orders", { who = "buddy", a = b2, title = "BUDDY 2" })
+    if okR then cb.ringProof.pick(5) end
+    print("buddyctl: orders ring open " .. tostring(okR))
+    step = 75
+  elseif step == 75 and t > 59 then
+    if cb.ringProof then cb.ringProof.run() end
     step = 8
   elseif step == 8 and t > 65 then
     if cb.launchDrone then print("buddyctl: drone " .. tostring(cb.launchDrone(me.team, me.pos() + Vec(0, 2, 0), "p1"))) end

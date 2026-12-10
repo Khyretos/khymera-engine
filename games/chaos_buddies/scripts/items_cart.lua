@@ -192,7 +192,7 @@ hook.Add("Think", "cb.items.cart", function(dt)
       shared.cb.cartLetGo(pid)
       return
     end
-    local busy = (shared.cb.inShop and shared.cb.inShop(pid)) or (shared.cb.plankHeld and shared.cb.plankHeld(pid))
+    local busy = (shared.cb.inShop and shared.cb.inShop(pid)) or (shared.cb.ringOpen and shared.cb.ringOpen(pid)) or (shared.cb.plankHeld and shared.cb.plankHeld(pid))
     if not busy and person.pressed("interact") then
       local what, c = intent(person)
       if what == "grab" then

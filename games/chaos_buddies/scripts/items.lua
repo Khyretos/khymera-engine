@@ -2421,6 +2421,7 @@ hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
     if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) -- the menu, or knocked out (knockout.lua)
+       or (shared.cb.ringOpen and shared.cb.ringOpen(person.id)) -- or a D-pad ring / the map open (rings.lua)
        or (shared.cb.inVehicle and shared.cb.inVehicle(person.id)) then -- or driving: RT / LT are the pedals (vehicles.lua)
       if person.aim then person.aim(false) end
       return

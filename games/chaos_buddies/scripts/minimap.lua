@@ -28,6 +28,7 @@ local K = tune.table("minimap", {
   BLOCK_LOW = 0.6,
   DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
   ITEM_INSET_M = 9, -- m: an item kept on the map off range sits this far inside the rim (not on the base's rim mark)
+  BIG = 2.3,    -- the big map (D-pad right, rings.lua): this many times the minimap's size, in the middle of the screen
 }, "Minimap")
 if K.ON == 0 then return end
 
@@ -61,6 +62,10 @@ for i = 1, VEHICLES do pool[#pool + 1] = string.format('<div class="ve" id="ve%d
 local chevrons = {}
 for i = 1, 12 do chevrons[#chevrons + 1] = string.format('<div class="ra" id="ra%d">&#xEA62;</div>', i) end
 for i = 1, HEADS do pool[#pool + 1] = string.format('<div class="hd" id="hd%d"><div class="hn" id="hn%d"></div></div>', i, i) end
+-- the pings (rings.lua) and, on the big map, you where you are
+local PINGS = 8
+for i = 1, PINGS do pool[#pool + 1] = string.format('<div class="pg" id="pg%d"></div>', i) end
+pool[#pool + 1] = '<div id="me2">&#xF2C8;</div>'
 
 local doc = ui.open(string.format([[
 <rml><head><style>
@@ -107,13 +112,24 @@ local doc = ui.open(string.format([[
   #me { position: absolute; left: %ddp; top: %ddp; width: 28dp; height: 28dp; margin-left: -14dp; margin-top: -14dp;
         font-family: tabler-icons; font-size: 26dp; line-height: 28dp; text-align: center; color: #ffffff;
         font-effect: outline(2dp #1c1424); }
+  .pg { position: absolute; display: none; width: 20dp; height: 20dp; margin-left: -10dp; margin-top: -10dp; border-radius: 10dp;
+        border: 2dp #ffffff; background-color: #1c1f2ae0; font-family: tabler-icons; font-size: 12dp; line-height: 16dp; text-align: center; }
+  #me2 { position: absolute; display: none; width: 28dp; height: 28dp; margin-left: -14dp; margin-top: -14dp;
+         font-family: tabler-icons; font-size: 26dp; line-height: 28dp; text-align: center; color: #ffffff; font-effect: outline(2dp #1c1424); }
+  /* the big map (Kees 10 Dec 15:36, D-pad right): the same map in the middle of the screen, north up, the whole map in it,
+     a cursor the right stick moves (pings go under it) */
+  #rim.big { top: 50%%; right: 50%%; margin-top: -%ddp; margin-right: -%ddp; transform: scale(%.2f); transform-origin: 50%% 50%%; }
+  #cur { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
+         font-size: 22dp; line-height: 22dp; text-align: center; color: #ffcc44; font-effect: outline(2dp #1c1424); }
   @media (orientation: portrait) {
     #rim { transform: scale(0.7); transform-origin: 100%% 0; }
+    #rim.big { transform: scale(%.2f); transform-origin: 50%% 50%%; }
   }
 </style></head>
 <body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="me">&#xF2C8;</div></div>%s</div></body></rml>]],
-  math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool), table.concat(chevrons)))
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></body></rml>]],
+  math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG,
+  K.BIG * 0.65, table.concat(pool), table.concat(chevrons)))
 
 -- an order still coming down by parachute: its icon in this colour where it will land
 local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
@@ -195,6 +211,7 @@ local function blockExtent()
   if shared.cb.RING and shared.cb.RING.radius then far = math.max(far, shared.cb.RING.radius + 12) end
   return far
 end
+shared.cb.mapExtent = blockExtent -- (the big map's cursor stays inside it: rings.lua)
 local function kindAt(x, z)
   local hit = physics.raycast(Vec(x, 60, z), Vec(0, -1, 0), 80)
   local y = hit and hit.pos and hit.pos.y or 0
@@ -268,10 +285,11 @@ local seen = {} -- key "x,z" -> {pos}: items you came near
 local function flat(v) return Vec(v.x, 0, v.z) end
 -- a mark that has to stay on the map: off it, on the rim (in the map's own coordinates) with a chevron outside it
 local rimUsed = 0
+local viewRange = K.RANGE -- m from the middle to the rim: the minimap's, or the big map's whole map
 local function pinned(pos, me, turnDeg, colour, inset)
   local d = flat(pos) - flat(me)
   local len = d:length()
-  local edge = K.RANGE - 4
+  local edge = viewRange - 4 * viewRange / K.RANGE
   if len <= edge then return pos end
   if rimUsed < 12 then
     rimUsed = rimUsed + 1
@@ -286,9 +304,11 @@ local function pinned(pos, me, turnDeg, colour, inset)
   end
   -- an item (inset) sits inside the rim (PC check 10 Dec: your landed order by your base sat on the base's house mark
   -- and neither read); its chevron on the ring in its own colour, as Kees asked for everything off the map
-  return flat(me) + d * ((edge - (inset or 0)) / len)
+  return flat(me) + d * ((edge - (inset or 0) * viewRange / K.RANGE) / len)
 end
 local nextDraw = 0
+local bigShown = false
+local pgIcon = {}
 hook.Add("Think", "cb.minimap", function()
   if physics and physics.raycast then blockStep() end
   if khy.time() < nextDraw then return end
@@ -301,24 +321,54 @@ hook.Add("Think", "cb.minimap", function()
   show("rim", true)
   local me = p1.pos()
   local team = p1.team
-  -- turn: where the camera looks is up
+  -- the big map (rings.lua, D-pad right): the whole map round its middle, north up, shrunk by zoom into the same circle
+  local big = shared.cb.mapOpen and shared.cb.mapOpen("p1") or false
+  if bigShown ~= big then bigShown = big; ui.class(doc, "rim", "big", big) end
+  local zoom = 1
+  viewRange = K.RANGE
+  local mid = me
   local f = camera and camera.forward and camera.forward() or Vec(0, 0, -1)
-  local turnDeg = -90 - math.deg(math.atan(f.z, f.x))
-  prop("mmw", "transform", string.format("rotate(%.1fdeg)", turnDeg))
-  prop("mmo", "left", string.format("%.1fdp", -me.x * S))
-  prop("mmo", "top", string.format("%.1fdp", -me.z * S))
-  -- your arrow: up is where the camera looks, so it turns by how far your body faces off that
-  local face = p1.facing and p1.facing()
-  if face and (face.x ~= 0 or face.z ~= 0) then
-    prop("me", "transform", string.format("rotate(%.1fdeg)", math.deg(math.atan(face.z, face.x) - math.atan(f.z, f.x))))
+  local turnDeg
+  if big then
+    viewRange = blockExtent()
+    zoom = K.RANGE / viewRange
+    mid = Vec(0, 0, 0)
+    turnDeg = 0
+    prop("mmw", "transform", string.format("scale(%.3f)", zoom))
+  else
+    -- turn: where the camera looks is up
+    turnDeg = -90 - math.deg(math.atan(f.z, f.x))
+    prop("mmw", "transform", string.format("rotate(%.1fdeg)", turnDeg))
   end
-  local upright = string.format("rotate(%.1fdeg)", -turnDeg)
+  prop("mmo", "left", string.format("%.1fdp", -mid.x * S))
+  prop("mmo", "top", string.format("%.1fdp", -mid.z * S))
+  -- your arrow: up is where the camera looks, so it turns by how far your body faces off that; on the big map it is
+  -- where you are, turned the way you face
+  local face = p1.facing and p1.facing()
+  show("me", not big)
+  show("me2", big)
+  if face and (face.x ~= 0 or face.z ~= 0) then
+    if big then
+      at("me2", me.x, me.z)
+      prop("me2", "transform", string.format("rotate(%.1fdeg) scale(%.3f)", math.deg(math.atan(face.z, face.x)) + 90, 1 / zoom))
+    else
+      prop("me", "transform", string.format("rotate(%.1fdeg)", math.deg(math.atan(face.z, face.x) - math.atan(f.z, f.x))))
+    end
+  end
+  -- the cursor (in the circle's own frame: not turned or shrunk)
+  local cur = big and shared.cb.mapCursor and shared.cb.mapCursor()
+  show("cur", cur ~= nil and cur ~= false)
+  if cur then
+    prop("cur", "left", string.format("%.1fdp", R + (cur.x - mid.x) * S * zoom))
+    prop("cur", "top", string.format("%.1fdp", R + (cur.z - mid.z) * S * zoom))
+  end
+  local upright = string.format("rotate(%.1fdeg)%s", -turnDeg, big and string.format(" scale(%.3f)", 1 / zoom) or "")
   rimUsed = 0
   -- your base: always on the map (a house; on the rim when it is out of range)
   local myBase = shared.cb.bases and shared.cb.bases[team]
   if myBase and myBase.centre then
     -- (in range the block-out shows the base itself, Kees 10 Dec; the house mark only on the rim, pointing the way)
-    local bp = pinned(myBase.centre, me, turnDeg, markHex(team))
+    local bp = pinned(myBase.centre, mid, turnDeg, markHex(team))
     local off = (flat(bp) - flat(myBase.centre)):length() > 0.01
     show("base", off)
     at("base", bp.x, bp.z)
@@ -336,7 +386,7 @@ hook.Add("Think", "cb.minimap", function()
     if n >= HEADS then return end
     n = n + 1
     local id = "hd" .. n
-    pos = pinned(pos, me, turnDeg, lumaOf(colour) < K.DARK_LUMA and "#ffffff" or colour)
+    pos = pinned(pos, mid, turnDeg, lumaOf(colour) < K.DARK_LUMA and "#ffffff" or colour)
     show(id, true)
     at(id, pos.x, pos.z)
     prop(id, "background-color", colour)
@@ -365,7 +415,7 @@ hook.Add("Think", "cb.minimap", function()
     if where and cr.state ~= "stack" and (gold or (flat(where) - flat(me)):length() <= K.CRATE_M) then
       c = c + 1
       local id = "cr" .. c
-      local cp = gold and pinned(where, me, turnDeg, "#ffd04a") or where
+      local cp = gold and pinned(where, mid, turnDeg, "#ffd04a") or where
       show(id, true)
       at(id, cp.x, cp.z)
       ui.class(doc, id, "gold", gold)
@@ -397,7 +447,7 @@ hook.Add("Think", "cb.minimap", function()
     if k >= ITEMS then return end
     k = k + 1
     local id = "it" .. k
-    local p = pin and pinned(pos, me, turnDeg, colour, K.ITEM_INSET_M) or pos
+    local p = pin and pinned(pos, mid, turnDeg, colour, K.ITEM_INSET_M) or pos
     show(id, true)
     at(id, p.x, p.z)
     ui.text(doc, id, itemGlyph(key))
@@ -421,7 +471,6 @@ hook.Add("Think", "cb.minimap", function()
     else itemMark(s.pos, s.item, "#ffffff", s.own) end -- your own landed orders stay on the rim when far (PC check 10 Dec)
   end
   for i = k + 1, ITEMS do show("it" .. i, false) end
-  for i = rimUsed + 1, 12 do show("ra" .. i, false) end -- chevrons: after the items, which use them too
 
   -- your team's vehicles
   local v = 0
@@ -438,6 +487,24 @@ hook.Add("Think", "cb.minimap", function()
   end
   for i = v + 1, VEHICLES do show("ve" .. i, false) end
 
+  -- your team's pings (rings.lua), each its icon in its colour
+  local pl = shared.cb.pings and shared.cb.pings(team) or {}
+  local kinds = shared.cb.pingKinds or {}
+  for i = 1, PINGS do
+    local pg = pl[#pl + 1 - i] -- (the newest first)
+    show("pg" .. i, pg ~= nil)
+    if pg then
+      local kk = kinds[pg.kind] or {}
+      local pp = pinned(pg.pos, mid, turnDeg, kk.hex or "#ffffff")
+      at("pg" .. i, pp.x, pp.z)
+      if pgIcon[i] ~= kk.icon then pgIcon[i] = kk.icon; ui.rml(doc, "pg" .. i, kk.icon or "") end
+      prop("pg" .. i, "border-color", kk.hex or "#ffffff")
+      prop("pg" .. i, "color", kk.hex or "#ffffff")
+      prop("pg" .. i, "transform", upright)
+    end
+  end
+  for i = rimUsed + 1, 12 do show("ra" .. i, false) end -- chevrons: after the items and pings, which use them too
+
   -- the legendary crate's circle, pulsing; off the map, an arrow on the rim the way to it
   if legend then
     local rr = legend.radius * S * (1 + 0.08 * math.sin(now * 5))
@@ -448,7 +515,7 @@ hook.Add("Think", "cb.minimap", function()
     prop("lg", "height", string.format("%.1fdp", rr * 2))
     prop("lg", "border-radius", string.format("%.1fdp", rr))
     local d = flat(legend.centre) - flat(me)
-    if d:length() > K.RANGE - 2 then
+    if not big and d:length() > K.RANGE - 2 then
       -- the way to it on the screen: the world direction turned like the map
       local ang = math.atan(d.z, d.x) + math.rad(turnDeg)
       show("lgarrow", true)
