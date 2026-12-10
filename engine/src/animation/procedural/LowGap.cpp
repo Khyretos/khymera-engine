@@ -89,6 +89,17 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
             // starts inside a piece of the heap met that piece from within, "a roof 0.30 m over the floor", and the
             // body crawled into the heap. Met from inside: a block in the way, no roof.
             if (h.distance < 0.05f) continue;
+            // CB fire escape (PC check 10 Dec, round 3b: 6 short crouch drops walking toward a guardrail): a bar is not
+            // a roof. A roof covers ground: the same height is met again kSpan nearer or further along the way. A rail
+            // 5 cm thick, 0.47 m over the landing, is met at one point only.
+            constexpr float kSpan = 0.2f, kSame = 0.15f;
+            bool spans = false;
+            for (const float o : { kSpan, -kSpan }) {
+                if (d + o <= 0.0f) continue;
+                const RigidWorld::RayHit n = ray(low + ahead * (d + o), glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
+                if (n.hit && !n.backFace && n.normal.y < -0.3f && std::abs(n.distance - h.distance) < kSame) { spans = true; break; }
+            }
+            if (!spans) continue;
             // The room is over the floor there, not over the feet: down from just under the roof to what is under
             // it. On a heap 0.47 m high under a lintel at 1.75 m that is 1.28 m (a crouch over the heap), not 1.75.
             // CB fire escape (PC check 10 Dec, 7 crouch drops a climb): near the top of a flight the point ahead was over

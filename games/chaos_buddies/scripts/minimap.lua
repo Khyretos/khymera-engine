@@ -56,7 +56,10 @@ local pool = {}
 for i = 1, CRATES do pool[#pool + 1] = string.format('<div class="cr" id="cr%d"></div>', i) end
 for i = 1, ITEMS do pool[#pool + 1] = string.format('<div class="it" id="it%d"></div>', i) end
 for i = 1, VEHICLES do pool[#pool + 1] = string.format('<div class="ve" id="ve%d"><span class="ti">&#xEBBB;</span></div>', i) end
-for i = 1, 12 do pool[#pool + 1] = string.format('<div class="ra" id="ra%d">&#xEA62;</div>', i) end
+-- the chevrons: outside the turning, clipped map, on the ring itself (PC check 10 Dec: inside the map they were placed
+-- from the wrong origin and cut off by the round clip, so no arrow ever showed)
+local chevrons = {}
+for i = 1, 12 do chevrons[#chevrons + 1] = string.format('<div class="ra" id="ra%d">&#xEA62;</div>', i) end
 for i = 1, HEADS do pool[#pool + 1] = string.format('<div class="hd" id="hd%d"><div class="hn" id="hn%d"></div></div>', i, i) end
 
 local doc = ui.open(string.format([[
@@ -109,8 +112,8 @@ local doc = ui.open(string.format([[
   }
 </style></head>
 <body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="me">&#xF2C8;</div></div></div></body></rml>]],
-  math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool)))
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div></div>%s</div></body></rml>]],
+  math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, table.concat(pool), table.concat(chevrons)))
 
 -- an order still coming down by parachute: its icon in this colour where it will land
 local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
@@ -278,8 +281,9 @@ local function pinned(pos, me, turnDeg, colour, inset)
     local id = "ra" .. rimUsed
     local ang = math.atan(d.z, d.x) + math.rad(turnDeg) -- the way on the screen (the map is turned)
     show(id, true)
-    prop(id, "left", string.format("%.1fdp", R + math.cos(ang) * (R - 7)))
-    prop(id, "top", string.format("%.1fdp", R + math.sin(ang) * (R - 7)))
+    -- (#rim's frame: the map's middle is R + 4 in from its corner, the white ring's outer edge R + 4 out)
+    prop(id, "left", string.format("%.1fdp", R + 4 + math.cos(ang) * (R + 4)))
+    prop(id, "top", string.format("%.1fdp", R + 4 + math.sin(ang) * (R + 4)))
     prop(id, "color", colour or "#ffffff")
     prop(id, "transform", string.format("rotate(%.1fdeg)", math.deg(ang) + 90)) -- the chevron's up = outward
   end

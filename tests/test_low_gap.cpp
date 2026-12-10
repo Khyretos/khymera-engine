@@ -201,3 +201,15 @@ TEST(LowGap, AStairAboveADropIsNoRoof) {
     const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
     EXPECT_EQ(khy::choosePosture(p.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand) << "room read " << p.room << " m";
 }
+
+TEST(LowGap, ARailIsNoRoof) {
+    // CB fire escape (PC check 2026-12-10, round 3b: short crouch drops walking toward a guardrail): a 5 cm rail 0.47 m
+    // over the floor, and its top rail 1 m up, 0.85 m ahead. Bars are met at one point, not over ground: no roof.
+    khy::RigidWorld w(single());
+    box(w, glm::vec3(0.0f, -0.25f, 0.0f), glm::vec3(5.0f, 0.25f, 5.0f));
+    box(w, glm::vec3(0.0f, 0.495f, 0.85f), glm::vec3(1.0f, 0.025f, 0.025f));
+    box(w, glm::vec3(0.0f, 1.0f, 0.85f), glm::vec3(1.0f, 0.025f, 0.025f));
+    w.step(1.0f / 60.0f);
+    const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
+    EXPECT_EQ(khy::choosePosture(p.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand) << "room read " << p.room << " m";
+}
