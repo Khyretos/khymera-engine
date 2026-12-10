@@ -400,7 +400,10 @@ end)
 -- SPOT_APART_M from each other; each belongs to the base it is nearest (its area). Picked once, on the first drop tick.
 local SK = tune.table("crateSpots", {
   SPOTS = 3,          -- spawn spots per base
-  SPOT_AWAY_M = 28,   -- m from every base's middle (as far as the map allows: tried shorter when nothing fits)
+  SPOT_AWAY_M = 35,   -- m from every base's middle at least (as far as the map allows: tried shorter when nothing fits)
+  SPOT_AWAY_SHARE = 0.5, -- bigger maps: at least this share of a base's distance from the map's middle (Kees 10 Dec:
+                         -- map 1 is the small one, 35-45 m is fine there; bigger maps put spots a few hundred metres out)
+  ONLY_SPOTS = 1,     -- 1: crates fall only at the spots (no centre, gate or roof zones) once the spots are made
   SPOT_APART_M = 10,  -- m between two spots
   SPOT_RADIUS = 2.5,  -- m a spot's crates land within
   SPOT_CAP = 1,       -- crates lying at one spot at once
@@ -413,7 +416,7 @@ local function makeSpots()
   for _, b in pairs(bases) do far = math.max(far, Vec(b.centre.x, 0, b.centre.z):length()) end
   local made, want = {}, {}
   for team in pairs(bases) do want[team] = math.floor(SK.SPOTS) end
-  local away = SK.SPOT_AWAY_M
+  local away = math.max(SK.SPOT_AWAY_M, far * SK.SPOT_AWAY_SHARE)
   for _ = 1, 4 do -- shorter each round when the map is too small for all of them
     for _ = 1, 400 do
       local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * far * 1.15
@@ -461,9 +464,12 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
   if since >= preset.every_s then
     since = 0
     -- any zone with room, picked at random (Kees 10 Dec: every area's spots get crates, not mostly the centre)
+    -- (with spots made and ONLY_SPOTS on, only the spots: Kees 10 Dec, crates still fell in the centre and on roofs)
+    local anySpot = false
+    if SK.ONLY_SPOTS == 1 then for _, z in ipairs(zones) do if z.spot then anySpot = true break end end end
     local open = {}
     for _, z in ipairs(zones) do
-      if farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
+      if (z.spot or not anySpot) and farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
     end
     if #open > 0 then drop(open[math.random(#open)]) end
   end

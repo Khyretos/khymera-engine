@@ -210,7 +210,10 @@ if K.STAIRS_OUT == 2 then
     local up = (i % 2 == 1) -- odd flights in lane A toward +z, even ones in lane B toward -z
     for j = 1, r - 1 do
       local zc = up and (zA + TREAD * (j - 0.5)) or (zN0 - TREAD * (j - 0.5))
-      piece(up and xA or xB, y0 + rise * j - 0.025, zc, WD - 0.04, 0.05, TREAD + 0.004)
+      -- each step a closed steel box one riser tall (tread plate + riser), not a thin open tread: the player's low-room
+      -- rays looked up from under the open treads ahead, read the next tread's underside as a roof 0.15 m over the step
+      -- and crawled (PC check 10 Dec: on hands and knees, stuck at 2.7 m). Closed risers block the low ray, so no roof.
+      piece(up and xA or xB, y0 + rise * (j - 0.5), zc, WD - 0.04, rise, TREAD + 0.004)
     end
     -- the landing at its top, across both lanes
     local yl = y0 + h / nf

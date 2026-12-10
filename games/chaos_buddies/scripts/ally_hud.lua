@@ -146,6 +146,11 @@ end
 -- Each buddy's own picture, in the pose it stands in (Kees 9 Dec 21:53: "still in T pose ... looking at his back"):
 -- models.portrait draws the copy as it stands, facing the camera, once a second after it appears standing (idle).
 local portraits = {} -- ally id -> { file, firstSeen, asked }
+-- any buddy's drawn portrait (the shop's buddy card: the model file's own picture is a T-pose, Kees 10 Dec)
+shared.cb.allyPortrait = function()
+  for _, p in pairs(portraits) do if p.file then return p.file end end
+  return nil
+end
 local function portraitOf(a)
   if not (a.inst and models.portrait) then return nil end
   local p = portraits[a.id]

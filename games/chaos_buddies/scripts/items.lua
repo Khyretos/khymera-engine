@@ -186,6 +186,8 @@ local menu = ui.open([[
   .card.right { margin-right: 0; }
   .ipic { position: absolute; left: 6dp; top: 6dp; width: 76dp; height: 76dp; background-color: #9a9a9a; }
   .ipic img { width: 76dp; height: 76dp; }
+  .ipic .ti { display: block; width: 76dp; height: 76dp; line-height: 76dp; text-align: center; font-family: tabler-icons;
+              font-size: 52dp; color: #ffffff; font-effect: outline(2dp #1c1424); } /* a line icon where no picture is (the buddy) */
   .itext { margin-left: 86dp; }
   .name { font-family: Black Ops One; font-size: 19dp; }
   .key { color: #f4c430; }
@@ -245,6 +247,7 @@ local menu = ui.open([[
     .card { height: 15.6%; padding: 4dp 6dp; margin-bottom: 1.2%; overflow: hidden; }
     .ipic { position: static; float: left; width: 50dp; height: 50dp; margin: 0 6dp 2dp 0; }
     .ipic img { width: 50dp; height: 50dp; }
+    .ipic .ti { width: 50dp; height: 50dp; line-height: 50dp; font-size: 34dp; }
     .itext { margin-left: 0; }
     .name { font-size: 20dp; }
     .cls { display: none; }
@@ -346,7 +349,10 @@ local function drawCards(n, have, sel)
     local short = it.cost - have
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
-    local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
+    -- a person (the buddy): a drawn buddy portrait, else a line icon; never the model file's T-pose (Kees 10 Dec)
+    if it.summon or key == "ally" then file = shared.cb.allyPortrait and shared.cb.allyPortrait() or nil end
+    local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;")))
+      or ((it.summon or key == "ally") and '<span class="ti">&#xEB4D;</span>' or "")
     -- (no number on the card, Kees 2026-12-09; the number keys still order within the page)
     rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
       .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
