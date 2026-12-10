@@ -407,6 +407,21 @@ functions:
     doc: "{height, rise, fall, shortHop} now"
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: jumpCharge
+  tip: How far the held jump button has charged the jump, for a charge bar.
+  doc: |
+    While a jump winds up on the ground (the button held), the charge 0..1 and its kind: "tap" (not held long enough
+    to be a hold yet), "squat" (standing or walking: the deeper crouch, higher jump) or "leap" (running: the longer
+    leap). Nothing once it takes off or when no jump is winding up. Chaos Buddies draws its charge bar from it.
+  returns:
+  - name: load
+    type: number|nil
+    doc: 0..1 of the full charge; nil when no jump is winding up
+  - name: kind
+    type: string|nil
+    doc: '"tap", "squat" or "leap"'
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: look
   tip: The head turns to a point; nil stops.
   doc: |

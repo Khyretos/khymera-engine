@@ -4080,6 +4080,10 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
     if (loco.jumped()) play(m_jump, cur == m_jump ? 0.0f : 0.08f, cur != m_jump, kJumpFrom);
     const float progress = loco.traversalProgress();
     m_ik.setPlantBoth(false);
+    // A slide left any way but on the ground (a slide jump) is over: the crouch is dropped at take-off. Without this
+    // m_wasSliding stayed set through the air and the landing played Slide_Exit, the stand-up out of a slide (Kees
+    // 10 Dec: "drop the crouch state the moment you take off, so there's no stand-up on landing").
+    if (st != State::Ground) m_wasSliding = false;
     switch (st) {
     case State::Vault: {
         if (entered) {

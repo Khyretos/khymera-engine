@@ -112,4 +112,37 @@ hook.Add("Think", "cb.slapring", function()
   end
 end)
 
+-- The jump's charge (Kees 10 Dec: "add a charge bar"): a short bar under the crosshair while the jump button is held
+-- past a tap (player.jumpCharge: a standing squat or a running leap), filling as the charge loads, white when full.
+local JB = tune.table("jump_bar", {
+  WIDTH = 64,  -- dp across
+  HEIGHT = 6,  -- dp tall
+  BELOW = 30,  -- dp under the crosshair
+}, "Jump charge bar")
+local jdoc = ui.open(string.format([[
+<rml>
+<head><style>
+  body { width: 100%%; height: 100%%; }
+  div { display: block; }
+  #jb { display: none; position: absolute; left: 50%%; top: 50%%; width: %ddp; height: %ddp; margin-left: %ddp; margin-top: %ddp;
+        background-color: #1a1a2a90; border: 1dp #1c1424; }
+  #jf { position: absolute; left: 0; top: 0; height: 100%%; width: 0%%; background-color: #ffd830; }
+</style></head>
+<body><div id="jb"><div id="jf"></div></div></body>
+</rml>]], math.floor(JB.WIDTH), math.floor(JB.HEIGHT), -math.floor(JB.WIDTH / 2), math.floor(JB.BELOW)))
+local jbOn, jbW, jbC = false, -1, ""
+hook.Add("Think", "cb.jumpbar", function()
+  local k, kind
+  if player and player.jumpCharge then k, kind = player.jumpCharge() end
+  local on = k ~= nil and kind ~= "tap"
+  if on ~= jbOn then jbOn = on; ui.property(jdoc, "jb", "display", on and "block" or "none") end
+  if not on then return end
+  local two = shared.cb.count and shared.cb.count() > 1
+  ui.property(jdoc, "jb", "left", two and "25%" or "50%")
+  local w = math.floor(k * 100 + 0.5)
+  if w ~= jbW then jbW = w; ui.property(jdoc, "jf", "width", w .. "%") end
+  local c = k >= 0.999 and ((math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B) or fillColor(k)
+  if c ~= jbC then jbC = c; ui.property(jdoc, "jf", "background-color", c) end
+end)
+
 print(string.format("slap_ring: a %d-dot charge ring round the crosshair, shown only while charging", N))

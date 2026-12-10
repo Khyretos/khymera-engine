@@ -1079,6 +1079,16 @@ void PlayerModule::registerLua() {
         m_jumpHoldLeft = lua_istable(L, 1) ? std::max(0.0f, khy::ScriptVM::fieldNumber(L, 1, "hold", 0.0f)) : 0.0f;
         return 0;
     });
+    // player.jumpCharge() -> load 0..1, kind ("tap", "squat" or "leap"), or nil when no jump is winding up: the hold of the
+    // jump button as it charges, for a game's charge bar (Kees 10 Dec, CB: "add a charge bar").
+    vm.registerFunction("player", "jumpCharge", [this](lua_State* L) {
+        if (!m_loco || !m_loco->windup().active()) return 0;
+        const auto& w = m_loco->windup();
+        using JK = khy::Locomotion::JumpKind;
+        lua_pushnumber(L, std::clamp(w.load, 0.0f, 1.0f));
+        lua_pushstring(L, w.kind == JK::Standing ? "squat" : w.kind == JK::Long ? "leap" : "tap");
+        return 2;
+    });
     // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
     // off = a free cursor for clicking a panel (the shop, M7). A click in the view takes it back as usual.
     vm.registerFunction("player", "captureMouse", [this](lua_State* L) {

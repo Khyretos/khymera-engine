@@ -33172,6 +33172,33 @@
      ]
     },
     {
+     "id": "lua:player.jumpCharge",
+     "name": "jumpCharge",
+     "qualified": "player.jumpCharge",
+     "signature": "player.jumpCharge() -> load, kind",
+     "tip": "How far the held jump button has charged the jump, for a charge bar.",
+     "doc": "While a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "load",
+       "type": "number|nil",
+       "doc": "0..1"
+      },
+      {
+       "name": "kind",
+       "type": "string|nil",
+       "doc": "tap, squat or leap"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp"
+     ],
+     "stability": "experimental",
+     "examples": []
+    },
+    {
      "id": "lua:player.jumpFeel",
      "name": "jumpFeel",
      "qualified": "player.jumpFeel",
