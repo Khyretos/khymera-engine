@@ -99,6 +99,10 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
                 const RigidWorld::RayHit n = ray(low + ahead * (d + o), glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
                 if (n.hit && !n.backFace && n.normal.y < -0.3f && std::abs(n.distance - h.distance) < kSame) { spans = true; break; }
             }
+            if (!spans) { // something tall over the hole (a thin wall): met going forward just above its underside
+                const RigidWorld::RayHit w = ray(glm::vec3(feet.x, h.point.y + 0.25f, feet.z), ahead, d + 0.02f);
+                spans = w.hit && w.distance > d - 0.4f;
+            }
             if (!spans) continue;
             // The room is over the floor there, not over the feet: down from just under the roof to what is under
             // it. On a heap 0.47 m high under a lintel at 1.75 m that is 1.28 m (a crouch over the heap), not 1.75.

@@ -213,3 +213,17 @@ TEST(LowGap, ARailIsNoRoof) {
     const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
     EXPECT_EQ(khy::choosePosture(p.room, khy::LowGapSettings{}), khy::LowGapPosture::Stand) << "room read " << p.room << " m";
 }
+
+TEST(LowGap, AHoleInAThinWallIsAWayIn) {
+    // CB (PC check 2026-12-10, round 3c: a hole in a 12 or 20 cm wall stopped the walk once a roof had to be met again
+    // 0.2 m along the way): a 1 m hole in a 0.12 m wall, where the roof is met at one point but the wall stands over it.
+    khy::RigidWorld w(single());
+    box(w, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.5f, 20.0f));
+    box(w, glm::vec3(-2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.06f));
+    box(w, glm::vec3(2.0f, 1.5f, 0.7f), glm::vec3(1.5f, 1.5f, 0.06f));
+    box(w, glm::vec3(0.0f, 2.0f, 0.7f), glm::vec3(0.5f, 1.0f, 0.06f));
+    w.step(1.0f / 60.0f);
+    const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
+    const khy::LowGapPosture posture = khy::choosePosture(p.room, khy::LowGapSettings{});
+    EXPECT_TRUE(posture == khy::LowGapPosture::Crouch || posture == khy::LowGapPosture::Crawl) << "room read " << p.room << " m";
+}
