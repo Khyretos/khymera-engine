@@ -603,7 +603,12 @@ void ScriptModule::bindModels() {
                 return 2;
             }
             mine.insert(key);
-            file = thumbs->pictureFileOf(key, posedPortraitModel(*src, mm->boneWorld(inst)));
+            // The copy's own material colours (models.color) too: the CB buddy card showed the mannequin's
+            // orange and purple while the buddy in the match was painted in its team colour (PC check 2026-12-10).
+            ModelData posed = posedPortraitModel(*src, mm->boneWorld(inst));
+            for (size_t i = 0; i < posed.materials.size(); ++i)
+                if (const std::optional<glm::vec3> c = mm->materialColor(inst, static_cast<int>(i))) posed.materials[i].baseColor = *c;
+            file = thumbs->pictureFileOf(key, posed);
         }
         if (file.empty()) {
             lua_pushnil(L);

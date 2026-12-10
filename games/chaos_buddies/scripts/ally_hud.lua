@@ -157,6 +157,8 @@ local function portraitOf(a)
   if not p then p = { firstSeen = khy.time() }; portraits[a.id] = p end
   if p.file then return p.file end
   if khy.time() - p.firstSeen < 1.0 then return nil end -- (stood up and idling first)
+  -- standing still in its idle (PC check 10 Dec: caught mid-run); after 20 s it is drawn as it is
+  if a.playing ~= "Idle_Loop" and khy.time() - p.firstSeen < 20 then return nil end
   local file, why = models.portrait(a.inst, "cb_ally_" .. tostring(a.id))
   if file then p.file = file; print("ally_hud: portrait of " .. tostring(a.id) .. " " .. file)
   elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of " .. tostring(a.id) .. ": " .. tostring(why)) end

@@ -219,9 +219,15 @@ if K.STAIRS_OUT == 2 then
     local yl = y0 + h / nf
     local zl = up and (zN0 + LAND / 2) or (zS0 + LAND / 2)
     piece(f.max.x + WD, yl - 0.04, zl, 2 * WD, 0.08, LAND)
-    -- its rail: the outside and the far end, 1 m up
-    piece(xOut - 0.03, yl + 0.5, zl, 0.05, 1.0, LAND)
-    piece(f.max.x + WD, yl + 0.5, up and (zl + LAND / 2 - 0.03) or (zl - LAND / 2 + 0.03), 2 * WD, 1.0, 0.05)
+    -- its rail: the outside and the far end, a top bar 1 m up and a middle bar (PC check 10 Dec: 1 m solid panels
+    -- looked like boxes, not railings); the posts below hold them
+    local zEnd = up and (zl + LAND / 2 - 0.03) or (zl - LAND / 2 + 0.03)
+    for _, ry in ipairs({ 1.0, 0.5 }) do
+      piece(xOut - 0.03, yl + ry, zl, 0.05, 0.05, LAND)
+      piece(f.max.x + WD, yl + ry, zEnd, 2 * WD, 0.05, 0.05)
+    end
+    piece(f.max.x + 0.05, yl + 0.5, zEnd, 0.05, 1.0, 0.05) -- the far end's wall-side post
+    piece(xOut - 0.03, yl + 0.5, zEnd, 0.05, 1.0, 0.05)   -- its outer corner post
     -- posts down to the ground under its outer corners
     for _, dz in ipairs({ -LAND / 2 + 0.05, LAND / 2 - 0.05 }) do
       piece(xOut - 0.05, lowest + (yl - lowest) / 2, zl + dz, 0.08, yl - lowest, 0.08)
