@@ -48,6 +48,60 @@ local function findClip(name, words)
   end
   return nil
 end
+-- The female body (Kees 10 Dec: "the female ... doesn't change to the body type. It remains the male character"): the
+-- room's people were all spawned from the one male `body`, so the lobby card's Body row (cblobby.seats()[i].body) only
+-- reached the match's player (body_pick.lua, player.setBody). Now each joined player's person in the room is the
+-- female mannequin when their row says so: UAL's Mannequin_F.fbx, the male's clips put on it (models.retarget: the same
+-- 66 bones), swapped where it stands, doing what it did. tune lobby.femaleBody: where the file is (the asset name, or a
+-- path from the engine's folder).
+local FEMALE_AT = tune.text("lobby.femaleBody", data.femaleBody or "assets/animations/Universal Animation Library 2[Source]/Female Mannequin/Unity/Mannequin_F.fbx", "Female body model",
+  "The female mannequin for the menu room's people (asset name or path); the match's player finds its own", nil)
+local female, femaleFront, clipOfF = nil, 0, {}
+local function femaleBody()
+  if female ~= nil then return female or nil end
+  female = false
+  if not body then return nil end
+  local tries = { FEMALE_AT, "Mannequin_F", "assets/animations/Mannequin_F.fbx" }
+  for _, name in ipairs(tries) do
+    local ok, m = pcall(models.load, name)
+    if ok and m then female = m; break end
+  end
+  if not female then print("lobby_room.lua: no female body (" .. tostring(FEMALE_AT) .. " not found): the room shows male"); return nil end
+  if #models.clips(female) == 0 then
+    local ok, first, count, matched = pcall(models.retarget, female, body, { inPlace = true })
+    print(string.format("lobby_room.lua: female body %s, the male's clips on it: %s", tostring(FEMALE_AT),
+      ok and string.format("%s clips, %s bones matched", tostring(count), tostring(matched)) or tostring(first)))
+  end
+  for _, full in ipairs(models.clips(female)) do clipOfF[full:match("[^|]+$")] = full end
+  femaleFront = models.front(female) or FRONT
+  return female
+end
+local isFemale, playing = {}, {} -- inst -> true; inst -> {clip, loop, speed} (what it plays, to carry over a swap)
+local function play(inst, clip, loop, speed)
+  playing[inst] = { clip = clip, loop = loop, speed = speed }
+  if clip and isFemale[inst] then clip = clipOfF[tostring(clip):match("[^|]+$")] or clip end
+  pcall(models.play, inst, clip, loop, speed)
+end
+-- one of the room's people as the body its player picked: spawned anew where it stands (yaw kept), painted, playing on
+local function bodyAs(a, want, main, trim)
+  if (a.body or "male") == want then return end
+  local m = want == "female" and femaleBody() or body
+  if not m then return end
+  local front = (m == body) and FRONT or femaleFront
+  local inst = models.spawn(m, { pos = a.pos, yaw = (a.yaw or 0) + front })
+  if not inst then return end
+  isFemale[inst] = want == "female" or nil
+  if main then
+    if not pcall(models.color, inst, "M_Main", main) then pcall(models.color, inst, nil, main) end
+    pcall(models.color, inst, "M_Joints", trim or Vec(0.22, 0.22, 0.24))
+  end
+  local was = playing[a.inst]
+  pcall(models.remove, a.inst)
+  playing[a.inst], isFemale[a.inst] = nil, nil
+  a.inst, a.body = inst, want
+  if was then play(inst, was.clip, was.loop, was.speed) end
+  print(string.format("lobby_room.lua: %s is %s now", a.name or "?", want))
+end
 local BOARD = data.board or {}
 local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
 -- the board's team pegs in the teams' own colours (_colours.lua)
@@ -180,7 +234,7 @@ local function dress()
         if not pcall(models.color, inst, "M_Main", c.main) then pcall(models.color, inst, nil, c.main) end
         pcall(models.color, inst, "M_Joints", c.trim or Vec(0.22, 0.22, 0.24))
       end
-      if idle then models.play(inst, idle, true, 1) end
+      if idle then play(inst, idle, true, 1) end
       actors[#actors + 1] = { inst = inst, name = "p" .. i, pos = p, yaw = yawHere }
     end
   end
@@ -346,7 +400,7 @@ end
 hook.Add("TimelineClip", "cb.lobbyroom", function(e)
   if e.timeline ~= walking or e.kind == "stop" then return end
   for _, a in ipairs(actors) do
-    if a.name == e.target then models.play(a.inst, e.clip, e.loop, e.speed or 1) end
+    if a.name == e.target then play(a.inst, e.clip, e.loop, e.speed or 1) end
   end
 end)
 hook.Add("TimelineEvent", "cb.lobbyroom", function(e)
@@ -373,7 +427,7 @@ end
 local function playOnce(a, clip, loop, speed)
   if not clip or a.playing == clip then return end
   a.playing = clip
-  models.play(a.inst, clip, loop, speed or 1)
+  play(a.inst, clip, loop, speed or 1)
 end
 local function keepInside(p)
   local lo, hi = here.floorLo, here.floorHi
@@ -640,7 +694,7 @@ end
 untagAll = untag
 local function goof(a, words, name)
   local clip = findClip(name, words) or findClip(CLIPS.idle or "Idle_Loop", { "idle" })
-  if clip then models.play(a.inst, clip, true, 0.9 + 0.2 * math.random()) end
+  if clip then play(a.inst, clip, true, 0.9 + 0.2 * math.random()) end
   a.playing = clip
 end
 -- The P1..P4 tags (Kees 9 Dec 19:45: "a little bit closer to the [head], and like have like a arrow to the bottom ...
@@ -711,6 +765,23 @@ end
 -- now and then P1's buddy in the middle shifts its weight, stretches or waves; the others keep at their activity
 local SPARE = { { "idle" }, { "stretch", "yawn" }, { "wave" }, { "look", "talk" } }
 local goofAt = khy.time() + 5
+-- each joined player's person in the room takes the body on their card (a look at the cards four times a second)
+local bodyLook = 0
+hook.Add("Think", "cb.lobbyroom.body", function()
+  local now = khy.time()
+  if now < bodyLook or #actors == 0 or (cbnet and select(2, cbnet.state())) then return end
+  bodyLook = now + 0.25
+  local seats = cblobby and cblobby.seats and cblobby.seats() or {}
+  for i, a in ipairs(actors) do
+    local seat = seats[i]
+    local want = (seat and seat.body) or "male"
+    if (a.body or "male") ~= want then
+      local main, trim = seat and seat.main, seat and seat.trim
+      if chilling and shared.cb.teamColour and not main then main, trim = shared.cb.teamColour(TEAMS[i]) end
+      bodyAs(a, want, main, trim)
+    end
+  end
+end)
 hook.Add("Think", "cb.lobbyroom.chill", function()
   if not chilling or walking or #actors == 0 or khy.time() < goofAt then return end
   goofAt = khy.time() + 4 + 4 * math.random()
