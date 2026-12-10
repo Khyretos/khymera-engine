@@ -77,11 +77,14 @@ void VersusModule::init(khy::Application& app) {
                 khy::InputMap& m = m_input->map(p);
                 for (size_t i : m.bindingsFor("interact"))
                     if (m.binding(i).source == north) m.binding(i).source = west;
-                // The right stick click sets off C4 (the D-pad orders the buddies, Kees 2026-12-09): no camera toggle on it.
+                // The right stick click steps the cameras (first / close / far, scripts/camera_modes.lua; Kees 2026-12-09
+                // 22:01). It once set off C4 and was taken off camera.toggle here; C4 moved to the use button, and Kees
+                // 10 Dec found the click did nothing. Put back where a saved bindings file from then lacks it.
                 const khy::InputSource rs = khy::InputModule::pad(khy::PadButton::RightStick);
-                std::vector<size_t> cam = m.bindingsFor("camera.toggle");
-                for (auto it = cam.rbegin(); it != cam.rend(); ++it)
-                    if (m.binding(*it).source == rs) m.removeBinding(*it);
+                bool hasRs = false;
+                for (size_t i : m.bindingsFor("camera.toggle"))
+                    if (m.binding(i).source == rs) hasRs = true;
+                if (!hasRs) m.addBinding(khy::InputModule::bind("camera.toggle", rs));
             }
         };
         moveInteract();
