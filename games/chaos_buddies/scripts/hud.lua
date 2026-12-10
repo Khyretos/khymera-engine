@@ -129,13 +129,21 @@ local function badgeRml(team)
     local rw, rh = ROOF + 2.2 * g, ROOF * ROOF_FLAT + 2.2 * g
     out[#out + 1] = string.format('<div class="sq" style="left: %s; top: %s; width: 0; height: 0; border-width: 0 %s %s %s; border-color: transparent transparent %s transparent;"></div>',
       dp(BR - rw), dp(WT + g - rh), dp(rw), dp(rh), dp(rw), col)
-    -- the walls
-    box(BR - HW - g, WT - g, 2 * (HW + g), IH + 2 * WALL + 2 * g, col, " border-radius: " .. dp(4 + g / 2) .. ";")
+    -- the walls: a frame with nothing inside (Kees 10 Dec: a black team's house was all black; "just make it
+    -- transparent, just don't give it a filling color"), its dark outline on both sides of the team colour
+    local ring = WALL + 2 * g
+    local w, h = 2 * (HW + g), IH + 2 * WALL + 2 * g
+    out[#out + 1] = string.format('<div class="sq" style="left: %s; top: %s; width: %s; height: %s; border-width: %s; border-color: %s; border-radius: %s;"></div>',
+      dp(BR - HW - g), dp(WT - g), dp(w - 2 * ring), dp(h - 2 * ring), dp(ring), col, dp(4 + g / 2))
   end
   -- the dark room inside, where the tower crumbles
   out[#out + 1] = string.format('<div class="core" style="left: %s; top: %s;">', dp(BR - IW / 2), dp(WT + WALL))
+  -- each brick edged so it reads over the scene: dark round a light team colour, white round a dark one (black team)
+  local r, gg, bb = tostring(COLOR[team]):match("^#(%x%x)(%x%x)(%x%x)")
+  local luma = r and (0.299 * tonumber(r, 16) + 0.587 * tonumber(gg, 16) + 0.114 * tonumber(bb, 16)) / 255 or 1
+  local edge = luma < 0.3 and "#ffffff" or DARK
   for i, b in ipairs(bricks) do
-    out[#out + 1] = string.format('<div class="brick" id="%s_b%d" style="left: %s; top: %s; background-color: %s;"></div>', team, i, dp(b.x), dp(b.y), COLOR[team])
+    out[#out + 1] = string.format('<div class="brick" id="%s_b%d" style="left: %s; top: %s; background-color: %s; border-color: %s;"></div>', team, i, dp(b.x), dp(b.y), COLOR[team], edge)
   end
   for i, r in ipairs(RUBBLE) do
     out[#out + 1] = string.format('<div class="rub" id="%s_r%d" style="left: %s; top: %s; background-color: %s;"></div>', team, i, dp(r[1]), dp(r[2]), COLOR[team])
@@ -223,8 +231,8 @@ local function hudRmlRaw() return [[
   @media (orientation: portrait) { #top.four { transform: scale(0.7); } } /* four badges across a phone held upright */
   .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
   .sq { position: absolute; }
-  .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; border-radius: ]] .. dp(6) .. [[; background-color: ]] .. DARK .. [[; }
-  .brick { position: absolute; width: ]] .. dp(BW) .. [[; height: ]] .. dp(BH) .. [[; border-radius: ]] .. dp(2) .. [[; }
+  .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; } /* no fill: the scene shows through (Kees 10 Dec) */
+  .brick { position: absolute; width: ]] .. dp(BW - 4) .. [[; height: ]] .. dp(BH - 4) .. [[; border-width: ]] .. dp(2) .. [[; border-radius: ]] .. dp(2) .. [[; }
   .rub { display: none; position: absolute; width: ]] .. dp(16) .. [[; height: ]] .. dp(8) .. [[; border-radius: ]] .. dp(2) .. [[; }
   .pct { position: absolute; top: ]] .. dp(HT.PCT_Y) .. [[; width: ]] .. dp(200) .. [[; text-align: center; font-size: ]] .. dp(50) .. [[; font-weight: bold; color: #ffffff;
          font-effect: outline(]] .. dp(4) .. [[ #1c1424); }
@@ -817,7 +825,7 @@ shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 
 -- ------------------------------------------------------------------ feed events
 local function nameOf(who)
   if who == "rival" then return "Rival" end
-  if type(who) == "string" and who:sub(1, 5) == "ally_" then return (TEAM_NAME[who:sub(6)] or "An") .. "'s ally" end
+  if type(who) == "string" and who:sub(1, 5) == "ally_" then return (TEAM_NAME[who:match("^ally_([^_]+)") or ""] or "A") .. "'s buddy" end
   local cpuTeam, cpuN
   if type(who) == "string" then cpuTeam, cpuN = who:match("^cpu_(%a+)_(%d+)$") end
   if cpuTeam then return (TEAM_NAME[cpuTeam] or "A") .. " CPU " .. cpuN end
@@ -930,7 +938,7 @@ local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrenc
 -- hammer, gun: drawn in lines; vehicle: the car). Needs ui.font("assets/fonts/tabler-icons.ttf") and the .ti / .gunico
 -- rules in the document.
 if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
-local LINE = { hand = "&#xF091;", tool = "&#xEB40;", melee = "&#xEF91;", vehicle = "&#xEBBB;" }
+local LINE = { hand = "&#xF091;", tool = "&#xEB40;", melee = "&#xEF91;", vehicle = "&#xEBBB;", buddy = "&#xEB4D;" }
 shared.cb.lineIcon = function(kind)
   if kind == "gun" then return '<span class="gunico"><span class="gb"></span><span class="gg"></span><span class="gt"></span></span>' end
   return '<span class="ti">' .. (LINE[kind] or LINE.tool) .. '</span>'

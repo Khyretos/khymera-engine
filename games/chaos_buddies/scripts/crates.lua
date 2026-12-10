@@ -1197,13 +1197,14 @@ local function dropSpot(base, team)
 end
 shared.cb.dropSpot = function(team) return bases[team] and dropSpot(bases[team], team) end
 
-local function dropSupply(team, done)
+local function dropSupply(team, done, key)
   local base = bases[team]
   local spot = dropSpot(base, team)
   local hit = physics.raycast(Vec(spot.x, spot.y + 30, spot.z), Vec(0, -1, 0), 80)
   local ground = hit and hit.pos.y or spot.y
   local s = { pos = Vec(spot.x, ground + K.SUPPLY_M, spot.z), ground = ground, speed = K.SUPPLY_M / math.max(0.5, K.SUPPLY_S),
-    done = done, seed = math.random() * 6 }
+    done = done, seed = math.random() * 6, team = team, key = key, spot = Vec(spot.x, ground, spot.z) }
+  print(string.format("crates: %s's %s comes down at %.1f %.1f", team, tostring(key or "item"), spot.x, spot.z))
   local m = crateModel or ghostModel
   if m then
     s.inst = models.spawn(m, { pos = s.pos, group = "crates/supply" })
@@ -1239,23 +1240,68 @@ hook.Add("Tick", "cb.crates.supply", function(dt)
   end
 end)
 
--- direct: the item has its own parachute (a vehicle, a helper): done(pad.stand) at once, no supply box
-shared.cb.startBuild = function(team, n, done, direct)
-  local list = stacks[team]
-  -- n is the price: crates from the top until what they are worth covers it (a rare pays 2, ...)
-  local free, paid = {}, 0
-  for i = #list, 1, -1 do
-    if not list[i].build then free[#free + 1] = list[i]; paid = paid + valueOf(list[i]) end
-    if paid >= n then break end
+-- where bought items are coming down now (the minimap marks them: Kees 10 Dec, "you're gonna see the location where
+-- it's going to be dropped")
+shared.cb.incoming = function(team)
+  local out = {}
+  for _, s in ipairs(supplies) do if s.team == team then out[#out + 1] = { pos = s.spot, key = s.key } end end
+  return out
+end
+
+-- Crate tiers as the shop asks for them (Kees 10 Dec: "a higher tier weapon is gonna need a blue crate or a purple
+-- crate or a gold crate"): an item's "tier" (data/items.json) is the least tier one of the paying crates must have.
+local function tierRank(t)
+  for i, name in ipairs(TIER_ORDER) do if name == t then return i end end
+  return 1
+end
+shared.cb.tierRank = tierRank
+shared.cb.tierInfo = function(t) return TIERS[t or "regular"] or TIERS.regular end
+-- does the pad hold a free crate of at least this tier?
+shared.cb.padHasTier = function(team, need)
+  if not need or need == "regular" then return true end
+  local r = tierRank(need)
+  for _, c in ipairs(stacks[team] or {}) do if not c.build and tierRank(c.tier or "regular") >= r then return true end end
+  return false
+end
+-- The crates that pay `n` with at least one of tier `need`: the lowest crate that has that tier first (the one nearest
+-- the top when several), then from the top until the worth covers the price. nil when the pad can't.
+local function payWith(team, n, need)
+  local list = stacks[team] or {}
+  local chosen, paid, used = {}, 0, {}
+  if need and need ~= "regular" then
+    local r, best, bestRank = tierRank(need), nil, nil
+    for i = #list, 1, -1 do
+      local c = list[i]
+      local cr = tierRank(c.tier or "regular")
+      if not c.build and cr >= r and (not bestRank or cr < bestRank) then best, bestRank = c, cr end
+    end
+    if not best then return nil end
+    chosen[1], paid, used[best] = best, valueOf(best), true
   end
-  if paid < n then return false end
+  for i = #list, 1, -1 do
+    if paid >= n then break end
+    local c = list[i]
+    if not c.build and not used[c] then chosen[#chosen + 1] = c; paid = paid + valueOf(c); used[c] = true end
+  end
+  if paid < n then return nil end
+  return chosen, paid
+end
+shared.cb.canPay = function(team, n, need) return payWith(team, n, need) ~= nil end
+
+-- direct: the item has its own parachute (a vehicle, a helper): done(pad.stand) at once, no supply box
+-- need: the least crate tier (nil: any); key: the item (for the minimap's mark where it comes down)
+shared.cb.startBuild = function(team, n, done, direct, need, key)
+  local free, paid = payWith(team, n, need)
+  if not free then return false end
+  print(string.format("crates: %s pays %d with %d crate%s worth %d (%s), change %d", team, n, #free, #free == 1 and "" or "s", paid,
+    need or "any tier", paid - n))
   for _, c in ipairs(free) do
     local at = c.pos
     unstack(c)
     remove(c)
     if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.5 }) end
   end
-  if direct then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done) end
+  if direct then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done, key) end
   -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
   local change = paid - n
   for _ = 1, change do

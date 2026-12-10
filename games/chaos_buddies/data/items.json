@@ -1,33 +1,21 @@
 {
-  "// what": "Items the computer makes. slot: weapon or tool (you carry one of each, D38). hold_low: carried at the side with the arm down, so it shows from behind. hold_turn: degrees about the item's own x, y, z in the hand (a sledgehammer upright, a C4 flat and face up; tuned from PC pictures). (docs/SPEC.md section 4, design/05). person = of 100 health, structure = of one wall panel = 100. blast_* are the engine numbers a hit turns into (breakable.blast: impulse N s, radius m, push m/s), tuned by playing. slap: charge = the engine's charged strike (khy/ChargedStrike.h, charge.update; Kees 2026-11-28): hold max_s for a full charge, the arm goes wind_back of the way back into the swing and the chest turns twist_deg; force {min,max} x push_max is the push, radius {min,max} x reach_m the reach (a harder slap hits further round); let go inside sweet {from,to} of the charge (until sweet_over_s past full) and the damage is x sweet_bonus and it knocks out; under tap_s it is a shove with no wind-up. miss_slow_s = how long a miss slows you, gun_block_s = how long a slapped person cannot fire (Kees voice notes 2026-11-24). hits_to_break: sledgehammer hits a wall part takes; the last bursts it with burst_* along the swing (Kees 2026-11-24); each hit before cracks crack_m + crack_grow_m x hits round the spot with crack_impulse, throwing nothing (an older engine; with real cracks, breakable.hit, crack_width m is the crack radius round the first hit and crack_widen the share of it each further hit adds). rocket_*: the bazooka rocket (speed m/s, gravity m/s2, model). meteor_hammer: chain_m = how far the head flies at full length, sweet_m = how close to that counts as full strength (else half), throw_s = seconds out (and back). head_model / head_tint / head_scale: a chain weapon's flying head (meteor: a bowling ball tinted iron; morning star: the spiked mace, small). motorbike (class VEHICLE, vehicles.lua): not held; ordered, it falls by parachute from drop_m and lands land_beside_m beside the pad as a vehicle.spawn bike. drone: flies speed_mps at cruise_m over the walls, hangs a crate lift_m under it, falls to any hit within hit_m (D13). two_hands: held and swung with both hands by the engine's shared two-handed tool when the game has it (grip/support along the handle, 0 bottom..1 top, the fallback for the editor's grips; hit_at = seconds into the swing the head lands; overhead_s = the alt fire's overhead swing),. standin: our own plain model (models/, CC0) shown when the pack model is not installed. about: the plain words on its computer card. kg: what the item weighs in the hand; the body leans against it (TASKS 1.30, CharacterIk::holdSteady). morning_star: whirled up to spin_s seconds for full strength (at least 40%), it hits at reach_m. Guns (pistol = the handgun, smg, shotgun; items.lua gun()): pellets = shots a pull, spread_deg = how far each strays from the crosshair, every_s = time between shots, auto = holding fire keeps shooting, knock = how hard a hit person or the rival is shoved (m/s; 8 or more stuns the rival), recoil = camera kick, person = damage a pellet, sound = a file in assets/sounds/.../Sci Fi Weapons Cyberpunk Arsenal Preview/AUDIO/ played at pitch and volume. bazooka launch_sound / launch_pitch: the same folder.",
+  "// what": "Items the computer makes. slot: weapon or tool (you carry one of each, D38). hold_low: carried at the side with the arm down, so it shows from behind. hold_turn: degrees about the item's own x, y, z in the hand (a sledgehammer upright, a C4 flat and face up; tuned from PC pictures). (docs/SPEC.md section 4, design/05). person = of 100 health, structure = of one wall panel = 100. blast_* are the engine numbers a hit turns into (breakable.blast: impulse N s, radius m, push m/s), tuned by playing. slap: charge = the engine's charged strike (khy/ChargedStrike.h, charge.update; Kees 2026-11-28): hold max_s for a full charge, the arm goes wind_back of the way back into the swing and the chest turns twist_deg; force {min,max} x push_max is the push, radius {min,max} x reach_m the reach (a harder slap hits further round); let go inside sweet {from,to} of the charge (until sweet_over_s past full) and the damage is x sweet_bonus and it knocks out; under tap_s it is a shove with no wind-up. miss_slow_s = how long a miss slows you, gun_block_s = how long a slapped person cannot fire (Kees voice notes 2026-11-24). hits_to_break: sledgehammer hits a wall part takes; the last bursts it with burst_* along the swing (Kees 2026-11-24); each hit before cracks crack_m + crack_grow_m x hits round the spot with crack_impulse, throwing nothing (an older engine; with real cracks, breakable.hit, crack_width m is the crack radius round the first hit and crack_widen the share of it each further hit adds). rocket_*: the bazooka rocket (speed m/s, gravity m/s2, model). meteor_hammer: chain_m = how far the head flies at full length, sweet_m = how close to that counts as full strength (else half), throw_s = seconds out (and back). head_model / head_tint / head_scale: a chain weapon's flying head (meteor: a bowling ball tinted iron; morning star: the spiked mace, small). motorbike (class VEHICLE, vehicles.lua): not held; ordered, it falls by parachute from drop_m and lands land_beside_m beside the pad as a vehicle.spawn bike. drone: flies speed_mps at cruise_m over the walls, hangs a crate lift_m under it, falls to any hit within hit_m (D13). two_hands: held and swung with both hands by the engine's shared two-handed tool when the game has it (grip/support along the handle, 0 bottom..1 top, the fallback for the editor's grips; hit_at = seconds into the swing the head lands; overhead_s = the alt fire's overhead swing),. standin: our own plain model (models/, CC0) shown when the pack model is not installed. about: the plain words on its computer card. kg: what the item weighs in the hand; the body leans against it (TASKS 1.30, CharacterIk::holdSteady). morning_star: whirled up to spin_s seconds for full strength (at least 40%), it hits at reach_m. Guns (pistol = the handgun, smg, shotgun; items.lua gun()): pellets = shots a pull, spread_deg = how far each strays from the crosshair, every_s = time between shots, auto = holding fire keeps shooting, knock = how hard a hit person or the rival is shoved (m/s; 8 or more stuns the rival), recoil = camera kick, person = damage a pellet, sound = a file in assets/sounds/.../Sci Fi Weapons Cyberpunk Arsenal Preview/AUDIO/ played at pitch and volume. bazooka launch_sound / launch_pitch: the same folder. tier: the least crate tier the order needs (one paying crate at least that tier: rare = blue, epic = purple, legendary = gold; Kees 10 Dec). Buddies (summon): buddy = what that kind can and can't do (speed x, wall_walk, flies, no_jump, fists super/laser/none, gun, vehicles, trim colour).",
   "slap": {
     "label": "Slap",
     "class": "AP",
     "cost": 0,
-    "person": [
-      2,
-      8
-    ],
+    "person": [2, 8],
     "structure": 0,
     "throw": "charge",
     "charge": {
       "max_s": 0.8,
       "wind_back": 0.9,
       "twist_deg": 35,
-      "sweet": [
-        0.78,
-        1.0
-      ],
+      "sweet": [0.78, 1.0],
       "sweet_over_s": 0.25,
       "sweet_bonus": 1.5,
-      "force": [
-        0.27,
-        1.0
-      ],
-      "radius": [
-        0.85,
-        1.15
-      ],
+      "force": [0.27, 1.0],
+      "radius": [0.85, 1.15],
       "tap_s": 0.1
     },
     "recover_s": 0.4,
@@ -52,11 +40,7 @@
     "slot": "weapon",
     "model": "POLYGON_Construction/SM_Tool_Hammer_Sledge",
     "standin": "models/sledgehammer_standin.obj",
-    "hold_turn": [
-      0,
-      0,
-      0
-    ],
+    "hold_turn": [0, 0, 0],
     "swing_s": 0.9,
     "reach_m": 2.2,
     "blast_impulse": 500000,
@@ -189,11 +173,7 @@
     "slot": "tool",
     "model": "POLYGON_BattleRoyale/SM_Prop_C4_01",
     "hold_scale": 0.5,
-    "hold_turn": [
-      0,
-      0,
-      0
-    ],
+    "hold_turn": [0, 0, 0],
     "hold_low": true,
     "count": 1,
     "max_count": 5,
@@ -231,7 +211,8 @@
     "blast_impulse": 1800000,
     "blast_radius": 1.3,
     "blast_push": 9,
-    "body_push": 16
+    "body_push": 16,
+    "tier": "rare"
   },
   "meteor_hammer": {
     "label": "Meteor hammer",
@@ -240,11 +221,7 @@
     "cost": 2,
     "kg": 4,
     "head_model": "POLYGON_Prototype/SM_Prop_Bowling_Ball_01",
-    "head_tint": [
-      0.3,
-      0.3,
-      0.32
-    ],
+    "head_tint": [0.3, 0.3, 0.32],
     "head_scale": 1.3,
     "person": 20,
     "structure": 30,
@@ -374,7 +351,8 @@
     "seat2": {
       "side_m": 0.75,
       "down_m": 0.45
-    }
+    },
+    "tier": "rare"
   },
   "motorbike": {
     "label": "Motorbike",
@@ -389,20 +367,114 @@
     "drop_m": 24,
     "land_beside_m": 4.5,
     "seats": 1,
-    "exit_m": 1.0
+    "exit_m": 1.0,
+    "tier": "rare"
   },
   "ally": {
-    "label": "Ally",
-    "about": "A buddy parachutes onto your base. Fetches crates and slaps intruders.",
+    "label": "Buddy",
+    "about": "A regular buddy parachutes onto your base: fetches crates and slaps intruders. Does everything, nothing special.",
     "class": "HELPER",
     "cost": 2,
     "summon": "ally",
-    "card_kind": "helper",
+    "card_kind": "buddy",
     "model": "assets/animations/UAL1_Standard.fbx",
     "health_hits": 5,
     "speed": 3.2,
     "slap_every_s": 2.2,
     "slap_push": 6,
-    "slap_damage": 4
+    "slap_damage": 4,
+    "buddy": {
+      "kind": "regular"
+    }
+  },
+  "buddy_ninja": {
+    "class": "HELPER",
+    "summon": "ninja",
+    "card_kind": "buddy",
+    "model": "assets/animations/UAL1_Standard.fbx",
+    "health_hits": 5,
+    "speed": 3.2,
+    "slap_every_s": 2.2,
+    "slap_push": 6,
+    "slap_damage": 4,
+    "label": "Ninja buddy",
+    "about": "Faster than the rest and walks up walls. Does all a buddy does. Needs a blue crate.",
+    "cost": 2,
+    "tier": "rare",
+    "buddy": {
+      "kind": "ninja",
+      "speed": 1.35,
+      "wall_walk": true,
+      "trim": [0.06, 0.06, 0.07]
+    }
+  },
+  "buddy_soldier": {
+    "class": "HELPER",
+    "summon": "soldier",
+    "card_kind": "buddy",
+    "model": "assets/animations/UAL1_Standard.fbx",
+    "health_hits": 5,
+    "speed": 3.2,
+    "slap_every_s": 2.2,
+    "slap_push": 6,
+    "slap_damage": 4,
+    "label": "Soldier buddy",
+    "about": "Two weapons and two tools (shoots from range) but no fists. Needs a blue crate.",
+    "cost": 2,
+    "tier": "rare",
+    "buddy": {
+      "kind": "soldier",
+      "fists": "none",
+      "gun": true,
+      "weapons": ["pistol", "smg"],
+      "tools": ["grenade", "c4"],
+      "trim": [0.32, 0.38, 0.2]
+    }
+  },
+  "buddy_cyborg": {
+    "class": "HELPER",
+    "summon": "cyborg",
+    "card_kind": "buddy",
+    "model": "assets/animations/UAL1_Standard.fbx",
+    "health_hits": 5,
+    "speed": 3.2,
+    "slap_every_s": 2.2,
+    "slap_push": 6,
+    "slap_damage": 4,
+    "label": "Cyborg buddy",
+    "about": "A laser eye instead of fists (hits from range), but it can’t jump. Needs a blue crate.",
+    "cost": 2,
+    "tier": "rare",
+    "buddy": {
+      "kind": "cyborg",
+      "fists": "laser",
+      "no_jump": true,
+      "laser_m": 9,
+      "trim": [0.75, 0.78, 0.82]
+    }
+  },
+  "buddy_super": {
+    "class": "HELPER",
+    "summon": "super",
+    "card_kind": "buddy",
+    "model": "assets/animations/UAL1_Standard.fbx",
+    "health_hits": 5,
+    "speed": 3.2,
+    "slap_every_s": 2.2,
+    "slap_push": 6,
+    "slap_damage": 4,
+    "label": "Superpower buddy",
+    "about": "Flies over everything and carries crates; super fists hit twice as hard. No fists slot, never in vehicles. Needs a purple crate.",
+    "cost": 3,
+    "tier": "epic",
+    "buddy": {
+      "kind": "super",
+      "flies": true,
+      "fists": "super",
+      "vehicles": false,
+      "push_x": 2,
+      "damage_x": 2,
+      "trim": [1.0, 0.82, 0.2]
+    }
   }
 }

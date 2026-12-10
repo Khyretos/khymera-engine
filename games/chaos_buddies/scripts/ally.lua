@@ -42,8 +42,21 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
   ORDER_PICK_S = 2.5, -- s after picking a buddy on the D-pad the second press gives the order
   ATTACK_M = 60, -- an attack order goes after foes this close
-}, "Ally")
+}, "Buddies")
 local HITS = A.health_hits or 5
+-- Buddy kinds (Kees 10 Dec: "we're gonna call them buddies"; regular, ninja, superpower, cyborg, soldier, each with a
+-- good side and a bad side): items.json entries with "summon", their "buddy" table says what that kind can and can't do.
+--   speed     x the walk speed (ninja 1.35)          wall_walk  goes straight over walls when the way round is shut (ninja)
+--   flies     straight over everything, crates too   no_jump    never hops up or down a ledge (cyborg)
+--   fists     "super" (x push_x, x damage_x), "laser" (hits from laser_m, cyborg), "none" + gun (shoots, soldier)
+--   vehicles  false: never in one (superpower)       trim       its second colour, the kind at a glance
+local KINDS = {}
+for key, it in pairs(items) do
+  if type(it) == "table" and it.summon then KINDS[it.summon] = { key = key, item = it, spec = it.buddy or {} } end
+end
+if not KINDS.ally then KINDS.ally = { key = "ally", item = A, spec = { kind = "regular" } } end
+local function specOf(a) return (a and a.spec) or {} end
+shared.cb.buddyKinds = function() return KINDS end
 
 local TEAM_NAME = setmetatable({ red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" },
   { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) end })
@@ -55,9 +68,11 @@ if shared.cb and shared.cb.teamColour then
 end
 -- The body's own colour replaced, as the rival's and the players' (a tint multiplies the mannequin's orange and read
 -- brown: the blue CPUs came down brown, overview film 2026-12-06); a body without those materials takes it all over.
-local function paint(inst, team)
+local function paint(inst, team, spec)
   if not (inst and team and models.color and TINT[team]) then return end
   local trim = shared.cb.teamColour and select(2, shared.cb.teamColour(team)) or Vec(0.22, 0.22, 0.24)
+  local t = spec and spec.trim
+  if type(t) == "table" and t[3] then trim = Vec(t[1], t[2], t[3]) end -- the kind's own second colour
   if pcall(models.color, inst, "M_Main", TINT[team]) then pcall(models.color, inst, "M_Joints", trim)
   else pcall(models.color, inst, nil, TINT[team]) end
 end
@@ -99,19 +114,20 @@ end
 -- real one was drawn mid-run and low in the card): painted as the team's buddies, playing the idle, out of sight under
 -- the map; ally_hud.lua draws it with models.portrait and then lets it go (shared.cb.allySitterDone).
 local sitters = {}
-shared.cb.allySitter = function(team)
-  local s = sitters[team]
+shared.cb.allySitter = function(team, kind)
+  local key = tostring(team) .. "/" .. tostring(kind or "ally")
+  local s = sitters[key]
   if s then return s.inst, s.at end
   if not body then return nil end
   local inst = models.spawn(body, { pos = Vec(0, -80, 0), yaw = FRONT })
   if not inst then return nil end
-  paint(inst, team)
+  paint(inst, team, KINDS[kind or "ally"] and KINDS[kind or "ally"].spec)
   playOn(inst, "Idle_Loop", true)
-  sitters[team] = { inst = inst, at = khy.time() }
-  return inst, sitters[team].at
+  sitters[key] = { inst = inst, at = khy.time() }
+  return inst, sitters[key].at
 end
-shared.cb.allySitterDone = function(team)
-  local s = sitters[team]
+shared.cb.allySitterDone = function(team, kind)
+  local s = sitters[tostring(team) .. "/" .. tostring(kind or "ally")]
   if s and s.inst then models.remove(s.inst); s.inst = nil end
 end
 
@@ -190,7 +206,7 @@ local HOP = tune.table("ally_hop", { -- Inspector > Game settings > Ally hops (K
   HOP_MIN_M = 0.5, -- a ledge it climbs or hops: higher than, at most, how far
   HOP_MAX_M = 2.0,
   HOP_REACH_M = 1.4,
-}, "Ally hops")
+}, "Buddy hops")
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
 -- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
@@ -312,7 +328,45 @@ local function pickCrate(a)
   return nil
 end
 
+-- how near a foe must be for its hit: a fist's reach, a laser eye's or a gun's range
+local function reachOf(a)
+  local sp = specOf(a)
+  if sp.fists == "laser" then return sp.laser_m or 9 end
+  if sp.gun then return sp.gun_m or 10 end
+  return K.SLAP_REACH
+end
+-- A laser eye or a gun (Kees 10 Dec: the cyborg "has like a laser eye instead of fists", the soldier two weapons): a
+-- shot along the line to the foe (CbShot: people, the rival, other buddies and the drone on that line are hit)
+local function shoot(a, e)
+  local sp = specOf(a)
+  local from = a.pos + Vec(0, sp.fists == "laser" and 1.65 or 1.3, 0)
+  local to = e.pos + Vec(0, 1.1, 0)
+  local dir = to - from
+  local len = dir:length()
+  if len < 0.05 then return end
+  dir = dir * (1 / len)
+  a.yaw = math.deg(math.atan(dir.x, dir.z))
+  local hit = physics.raycast(from + dir * 0.4, dir, len)
+  local at = hit and hit.pos or to
+  local gun = items[(sp.weapons or {})[1] or "pistol"] or {}
+  local damage = sp.fists == "laser" and (sp.laser_damage or SLAP_DAMAGE * 2) or (gun.person or 12)
+  local knock = sp.fists == "laser" and SLAP_PUSH or (gun.knock or 4)
+  if fx then
+    if sp.fists == "laser" then -- a red streak: sparks along the beam
+      for k = 1, 6 do fx.play("sparks", from + (at - from) * (k / 6), { scale = 0.25 }) end
+    else
+      fx.play("sparks", from + dir * 0.5, { scale = 0.35 })
+    end
+    fx.play("sparks", at, { scale = 0.5 })
+  end
+  if sp.gun and shared.cb.gunSound and gun.sound then pcall(shared.cb.gunSound, gun.sound, from, gun.pitch, gun.volume) end
+  local c = clips.Pistol_Shoot or clips.Punch_Jab
+  if c and a.inst then models.play(a.inst, c, false, 1.2); a.playing = "shoot"; a.busyUntil = khy.time() + 0.35 end
+  hook.Run("CbShot", at, dir, damage, a.id, from, knock)
+end
+
 local function slap(a, e)
+  if reachOf(a) > K.SLAP_REACH then return shoot(a, e) end
   local dir = Vec(e.pos.x - a.pos.x, 0, e.pos.z - a.pos.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing(a)
   a.yaw = math.deg(math.atan(dir.x, dir.z))
@@ -321,7 +375,8 @@ local function slap(a, e)
   if c then models.play(a.inst, c, false, 1.4); a.playing = "slap"; a.busyUntil = khy.time() + 0.45 end
   -- through the slap hook, naming its one target (hits): each script then reacts in its own hook (a script
   -- may only change its own signs and bodies, so calling the rival's functions from here failed)
-  hook.Run("CbSlap", from, dir, SLAP_PUSH, SLAP_DAMAGE, K.SLAP_REACH, a.id, { hits = { [e.id] = true } })
+  local sp = specOf(a) -- super fists hit harder
+  hook.Run("CbSlap", from, dir, SLAP_PUSH * (sp.push_x or 1), SLAP_DAMAGE * (sp.damage_x or 1), K.SLAP_REACH, a.id, { hits = { [e.id] = true } })
   if math.random() < 0.6 then say(a, line("slap")) end
 end
 
@@ -384,22 +439,28 @@ shared.cb.allies = function()
     if not a.out then
       list[#list + 1] = { id = a.id, team = a.team, pos = a.pos, carrying = a.held ~= nil, hp = math.max(0, a.hp), maxHp = HITS,
                           title = a.title, n = a.n, hitAt = a.hitAt, said = a.said, saidAt = a.saidAt, order = a.order,
-                          state = a.state, summoned = a.summoned, inst = a.inst, playing = a.playing } -- (inst: the card portrait draws it)
+                          state = a.state, summoned = a.summoned, inst = a.inst, playing = a.playing, kind = a.kind } -- (inst: the card portrait draws it)
     end
   end
   return list
 end
 
-local function spawnAlly(team, at, extra)
+local function boughtId(team, kind)
+  if (kind or "ally") == "ally" then return "ally_" .. team end -- (the regular one keeps its old id)
+  return "ally_" .. team .. "_" .. kind
+end
+local function spawnAlly(team, at, extra, kind)
+  local K2 = KINDS[kind or "ally"] or KINDS.ally
   local a = {
-    id = extra and ("cpu_" .. team .. "_" .. extra) or ("ally_" .. team), team = team, summoned = not extra,
-    n = extra, title = TEAM_NAME[team] .. (extra and ((shared.cb.hasPeople and shared.cb.hasPeople(team) and " buddy " or " CPU ") .. extra) or " ally"), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
+    id = extra and ("cpu_" .. team .. "_" .. extra) or boughtId(team, kind), team = team, summoned = not extra,
+    n = extra, title = TEAM_NAME[team] .. (extra and ((shared.cb.hasPeople and shared.cb.hasPeople(team) and " buddy " or " CPU ") .. extra) or (" " .. (K2.item.label or "Buddy"):lower())), pos = nav.nearest(at) or at, yaw = 0, hp = HITS, state = "idle",
     knock = Vec(0, 0, 0), stunUntil = 0, busyUntil = 0, nextSlap = 0, nextSteal = 0, saidAt = 0,
+    kind = extra and "ally" or (kind or "ally"), spec = extra and KINDS.ally.spec or K2.spec,
   }
   local out = bases[team].gate and bases[team].gate.out
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
   a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT }) or nil
-  paint(a.inst, team)
+  paint(a.inst, team, a.spec)
   if character then a.capsule = character.spawn { pos = a.pos, radius = 0.3, height = 1.8, solid = true } end
   allies[a.id] = a
   say(a, line("land"))
@@ -408,28 +469,30 @@ local function spawnAlly(team, at, extra)
   return a
 end
 
+-- one bought buddy of each kind a team
 shared.cb.canSummon = function(team, kind)
-  if kind ~= "ally" then return true end
-  return not allies["ally_" .. team] and not pending[team]
+  if not KINDS[kind] then return true end
+  return not allies[boughtId(team, kind)] and not pending[team .. "/" .. kind]
 end
 shared.cb.summon = function(team, kind, at)
-  if kind ~= "ally" or not shared.cb.canSummon(team, kind) then return false end
+  if not KINDS[kind] or not shared.cb.canSummon(team, kind) then return false end
   if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end -- (navmesh.lua builds it; as there: a door fits)
   local pad = bases[team].pad
   local land = nav.nearest(pad.stand or pad.centre) or (at or pad.centre)
-  pending[team] = true
-  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team] .. " ALLY INCOMING!", "A buddy is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", TINT[team]) end
+  pending[team .. "/" .. kind] = true
+  local label = (KINDS[kind].item.label or "Buddy")
+  if shared.cb.announce then shared.cb.announce(TEAM_NAME[team]:upper() .. " " .. label:upper() .. " INCOMING!", "A " .. label:lower() .. " is parachuting onto the " .. TEAM_NAME[team]:lower() .. " base.", TINT[team]) end
   -- (summon is called from other scripts, crates.lua when the order's crates break: the drop is queued and made
   -- in this script's own hook, so its models are this script's)
   shared.cb.airDrop {
     model = body, team = team, at = land, height = 26, speed = 3.5, yaw = FRONT, clip = clips.Jump_Loop and "Jump_Loop" or "Idle_Loop",
     onLand = function(p, inst)
       if inst then models.remove(inst) end
-      pending[team] = nil
-      if not shared.cb.over then spawnAlly(team, p) end
+      pending[team .. "/" .. kind] = nil
+      if not shared.cb.over then spawnAlly(team, p, nil, kind) end
     end,
   }
-  print(string.format("ally: %s ordered an ally, coming down at %.1f %.1f", team, land.x, land.z))
+  print(string.format("ally: %s ordered a %s buddy, coming down at %.1f %.1f", team, kind, land.x, land.z))
   return true
 end
 
@@ -536,7 +599,7 @@ local function decide(a)
     local e2 = foeToAttack(a)
     if e2 then
       if a.state ~= "attack" then a.chaseSince = now; setState(a, "attack") end
-      if flatDist(e2.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
+      if flatDist(e2.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
         a.nextSlap = now + SLAP_EVERY
         stop(a)
         return slap(a, e2)
@@ -552,7 +615,7 @@ local function decide(a)
     if lead then
       local e2 = threat(a)
       if e2 and flatDist(e2.pos, lead.pos()) < K.GUARD_SELF_M + 2 then -- a foe on its leader: slap it
-        if flatDist(e2.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
+        if flatDist(e2.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
           a.nextSlap = now + SLAP_EVERY
           stop(a)
           return slap(a, e2)
@@ -575,7 +638,7 @@ local function decide(a)
   if e and not a.held then
     if a.state ~= "guard" then a.chaseSince = now; setState(a, "guard", line("guard")) end
     a.target = e
-    if flatDist(e.pos, a.pos) < K.SLAP_REACH and now >= a.nextSlap then
+    if flatDist(e.pos, a.pos) < reachOf(a) and now >= a.nextSlap then
       a.nextSlap = now + SLAP_EVERY
       a.chaseSince = now
       stop(a)
@@ -657,6 +720,35 @@ timer.Create("cb.ally.think", 0.25, 0, function()
 end)
 
 -- ---------------------------------------------------------------- every frame: walk, body, held crate
+-- Straight at the goal, over whatever is in the way: a superpower buddy flies (hover over the highest thing on its way),
+-- a ninja walks up and along walls when the way round is shut (Kees 10 Dec). The height under it is read a little
+-- ahead (its own capsule stands where it is).
+local function overTo(a, goal, dt, hover)
+  local sp = specOf(a)
+  local to = Vec(goal.x - a.pos.x, 0, goal.z - a.pos.z)
+  local d = to:length()
+  local function topAt(x, z)
+    local hit = physics.raycast(Vec(x, a.pos.y + 30, z), Vec(0, -1, 0), 60)
+    return hit and hit.pos and hit.pos.y or 0
+  end
+  if d < 0.3 then
+    a.goal, a.path = nil, nil
+    a.pos = Vec(a.pos.x, a.pos.y + (topAt(a.pos.x, a.pos.z) - a.pos.y) * math.min(1, 8 * dt), a.pos.z)
+    return play(a, "Idle_Loop")
+  end
+  local dir = to * (1 / d)
+  local step = math.min(SPEED * (sp.speed or 1) * (a.held and CARRY or 1) * dt, d)
+  local ahead = a.pos + dir * (step + 0.45)
+  local want = topAt(ahead.x, ahead.z)
+  if hover and d > 2.0 then want = want + (sp.hover_m or 1.2) end
+  local y = a.pos.y + (want - a.pos.y) * math.min(1, (want > a.pos.y and 10 or 5) * dt)
+  a.pos = Vec(a.pos.x + dir.x * step, y, a.pos.z + dir.z * step)
+  local face = math.deg(math.atan(dir.x, dir.z))
+  a.yaw = a.yaw + (((face - a.yaw + 540) % 360) - 180) * math.min(1, 10 * dt)
+  local up = y - topAt(a.pos.x, a.pos.z) > 0.35
+  play(a, (up and clips.Jump_Loop) and "Jump_Loop" or (a.held and "Walk_Loop" or "Jog_Fwd_Loop"))
+end
+
 local function walk(a, dt)
   if a.knock:length() > 0.05 then
     a.pos = nav.move(a.pos, a.pos + a.knock * dt) or a.pos
@@ -664,13 +756,15 @@ local function walk(a, dt)
   end
   local now = khy.time()
   if now < a.stunUntil or now < a.busyUntil then return end
+  local sp = specOf(a)
+  if sp.flies and a.goal then return overTo(a, a.goal, dt, true) end -- (flies: no paths)
   if a.goal and now - a.pathAt > 1.0 then goTo(a, a.goal) end
   local c = a.path and a.path[a.corner]
   if not c then
     if a.goal and flatDist(a.goal, a.pos) < 1 then a.goal = nil end -- there; else (at its door) the next repath goes on
     -- The path stops at a ledge (the arena's middle stage is 1.55 m up and the navmesh has no way onto it, so it stood
     -- at its foot for ever; PC test 2026-11-30): it climbs up or hops down to the ground just past the edge, as you do.
-    if a.goal and math.abs(a.goal.y - a.pos.y) > HOP.HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
+    if not sp.no_jump and a.goal and math.abs(a.goal.y - a.pos.y) > HOP.HOP_MIN_M and now - (a.hopAt or 0) > 0.8 then
       local dir = Vec(a.goal.x - a.pos.x, 0, a.goal.z - a.pos.z)
       if dir:length() > 0.05 then
         local past = a.pos + dir:normalized() * HOP.HOP_REACH_M
@@ -684,6 +778,8 @@ local function walk(a, dt)
         end
       end
     end
+    -- a ninja: the way round is shut (no path on): up the wall and over (Kees 10 Dec: "the ninja one can walk on walls")
+    if sp.wall_walk and a.goal and flatDist(a.goal, a.pos) > 1.2 then return overTo(a, a.goal, dt, false) end
     return play(a, "Idle_Loop")
   end
   local to = Vec(c.x - a.pos.x, 0, c.z - a.pos.z)
@@ -697,7 +793,7 @@ local function walk(a, dt)
     return
   end
   local dir = to:normalized()
-  local speed = SPEED * (a.held and CARRY or 1)
+  local speed = SPEED * (sp.speed or 1) * (a.held and CARRY or 1)
   local was = a.pos
   a.pos = nav.move(a.pos, a.pos + dir * math.min(speed * dt, to:length())) or a.pos
   if not last and to:length() < 0.3 and (a.pos - was):length() < 0.002 then a.corner = a.corner + 1 end

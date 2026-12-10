@@ -37,15 +37,20 @@ local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade"
 -- helpers that come by parachute instead of lying on the pad (ally.lua, items.json "summon"); after the
 -- 10 numbered cards: picked with up/down or a click, ordered with Enter
 if items.ally then ORDER[#ORDER + 1] = "ally" end
+-- the other buddy kinds (Kees 10 Dec): ninja, soldier, cyborg, superpower
+for _, extra in ipairs({ "buddy_ninja", "buddy_soldier", "buddy_cyborg", "buddy_super" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
 for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
 -- The shop's pages (Kees 2026-12-09): weapons, tools (C4, grenades, the drone, the helper) and vehicles (and the carts). Each
 -- panel shows one page; the cards, the picked card and the number keys count within it.
 -- (Kees 9 Dec 20:47: a Fists tab first, a white line icon on each tab): the slap's moves are the fist's; items with
 -- slot "hand" (none yet) are listed there
 -- (Kees 10 Dec: weapons, then tools, then fists, then vehicles)
-local TABS = { { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Fists", icon = "hand" }, { name = "Vehicles", icon = "vehicle" } }
+-- (Kees 10 Dec: "the ally is not a tool. The ally should be another separate tab"): Buddies, before Vehicles
+local TABS = { { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Fists", icon = "hand" }, { name = "Buddies", icon = "buddy" },
+  { name = "Vehicles", icon = "vehicle" } }
 local function tabOf(it)
-  if it.class == "VEHICLE" or it.cart then return 4 end -- (the carts stand in the world and are pushed: items_cart.lua)
+  if it.class == "VEHICLE" or it.cart then return 5 end -- (the carts stand in the world and are pushed: items_cart.lua)
+  if it.summon then return 4 end
   if it.slot == "hand" then return 3 end
   if it.slot == "weapon" then return 1 end
   return 2
@@ -197,6 +202,7 @@ local menu = ui.open([[
   .cost { position: absolute; right: 8dp; bottom: 6dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
   .cost img { width: 30dp; height: 30dp; vertical-align: middle; margin-left: 4dp; }
   .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
+  .cost .box.tier { border: 2dp #ffffff; } /* the crate colour the item needs */
   /* the tabs (Kees 2026-12-09: "a page of weapons ... a page of tools ... a page of vehicles"): LB / RB on a pad, Q / R
      on keys, a click or a tap */
   .tabs { clear: both; height: 44dp; margin: 4dp 0 6dp 0; }
@@ -311,10 +317,15 @@ local picked = {} -- person id -> the card picked (pad up/down, or a click)
 local drawn = {}  -- panel -> the cards' text last written (rewritten only when it changes: a rewrite
                   -- between mouse down and up lost the click)
 local CRATE_ICON = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" }
-local function priceOf(cost) -- "3 [crate]": the number and the crate's own picture (a brown box until it is drawn)
+-- the crate tiers by the colour players see (Kees 10 Dec: "a blue crate or a purple crate or a gold crate")
+local TIER_WORD = { rare = "blue", epic = "purple", legendary = "gold" }
+local TIER_HEX = { rare = "#4f8dff", epic = "#b552ff", legendary = "#ffc93a" }
+local function priceOf(cost, tier) -- "3 [crate]": the number and the crate's own picture (a brown box until it is drawn)
   local file = shared.cb.picOf and shared.cb.picOf(CRATE_ICON)
   local icon = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or '<span class="box"></span>'
-  return string.format("%d%s", cost, icon)
+  -- an item that needs a higher crate: a crate of that colour beside the price (one of the paying crates must be it)
+  local need = TIER_HEX[tier or ""] and string.format('<span class="box tier" style="background-color: %s;"></span>', TIER_HEX[tier]) or ""
+  return string.format("%d%s%s", cost, icon, need)
 end
 local tabsDrawn = {}
 local regTabs -- (set where drawMenu is known): a click on a tab, put on its freshly drawn element
@@ -340,6 +351,8 @@ local FIST_MOVES = {
   { label = "Slide slap", model = GLOVE, about = "Sprint, crouch to slide, slap: knocks out, pushes 1.5x along the slide, reaches further." },
   { label = "Slide-jump slap", model = GLOVE, about = "Jump out of a slide and slap in the air: an air slap that pushes twice as far." },
 }
+-- the player at panel n (their team's buddies and crates)
+local function person0(n) return (shared.cb.people and shared.cb.people["p" .. n]) or { team = "red" } end
 local function drawCards(n, have, sel)
   local rows = {}
   local picOf = shared.cb.picOf
@@ -347,17 +360,18 @@ local function drawCards(n, have, sel)
   for i, key in ipairs(listFor(n)) do
     local it = items[key]
     local short = it.cost - have
+    if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person0(n).team, it.tier) then short = math.max(short, 1) end
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
-    -- a person (the buddy): a drawn buddy portrait, else a line icon; never the model file's T-pose (Kees 10 Dec)
-    if it.summon or key == "ally" then file = shared.cb.allyPortrait and shared.cb.allyPortrait() or nil end
-    local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;")))
-      or ((it.summon or key == "ally") and '<span class="ti">&#xEB4D;</span>' or "")
+    -- a buddy: that kind's portrait in your team's paint (ally_hud.lua), never the model file's T-pose (Kees 10 Dec);
+    -- nothing until it is drawn
+    if it.summon then file = shared.cb.buddyPortrait and shared.cb.buddyPortrait(person0(n).team, it.summon) or nil end
+    local pic = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or ""
     -- (no number on the card, Kees 2026-12-09; the number keys still order within the page)
     rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
       .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
-      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost))
+      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost, it.tier))
   end
   if TABS[tabNow[n] or 1].name == "Fists" then
     -- Kees's slaps (voice notes 24 Nov, TASKS 1.33; Kees 10 Dec: "add the entries for the fists or the slaps I invented"):
@@ -593,6 +607,12 @@ shared.cb.pickupsAt = function(team)
   for _, p in ipairs(pickups[team] or {}) do if not p.gone then out[#out + 1] = p.at end end
   return out
 end
+-- The same with what each one is (the minimap draws its icon: Kees 10 Dec "show where it drops with an icon").
+shared.cb.pickupsInfo = function(team)
+  local out = {}
+  for _, p in ipairs(pickups[team] or {}) do if not p.gone then out[#out + 1] = { pos = p.at, key = p.key } end end
+  return out
+end
 -- For the rival: the first item lying on a pad (its spot) or nil.
 shared.cb.pickupOn = function(team) return pickups[team] and pickups[team][1] end
 shared.cb.takePickup = function(team)
@@ -621,8 +641,8 @@ local function bought(person, it, ok, why)
   local text
   if ok then
     local kind = it.card_kind or (it.slot == "tool" and "tool" or "weapon")
-    text = string.format("You got %s %s (%s)! It comes down by parachute in front of your pad.",
-      kind == "helper" and "an" or "the", it.label, kind)
+    if kind == "buddy" then text = string.format("Your %s is on its way: it parachutes onto your pad!", it.label:lower())
+    else text = string.format("You got the %s (%s)! Watch the map: it comes down by parachute near your pad.", it.label, kind) end
   else
     text = why
   end
@@ -645,6 +665,9 @@ local function order(person, i)
   if have < it.cost then
     return bought(person, it, false, string.format("%s costs %d crate%s: you have %d.", it.label, it.cost, it.cost == 1 and "" or "s", have))
   end
+  if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person.team, it.tier) then
+    return bought(person, it, false, string.format("%s needs a %s crate on your pad.", it.label, TIER_WORD[it.tier] or it.tier))
+  end
   -- online, a joiner's order is the host's to build (its crates are the host's)
   if shared.cb.hostDecides and shared.cb.sendOrder then
     shared.cb.sendOrder(person.team, key)
@@ -653,7 +676,7 @@ local function order(person, i)
   if not shared.cb.startBuild(person.team, it.cost, function(at)
     deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
-  end, it.class == "VEHICLE" or it.summon ~= nil) then
+  end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key) then
     return bought(person, it, false, "Not enough crates on your pad.")
   end
   print(string.format("%s ordered %s for %d crate%s: it comes down in front of the pad", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
@@ -662,7 +685,7 @@ end
 shared.cb.order = function(team, key)
   local it = items[key]
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(team, it.summon) then return false end
-  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil)
+  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key)
 end
 
 -- A click on a card picks it; a second click on the same card within 0.45 s (a double click)

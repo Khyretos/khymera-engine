@@ -146,31 +146,43 @@ end
 -- Each buddy's own picture, in the pose it stands in (Kees 9 Dec 21:53: "still in T pose ... looking at his back"):
 -- models.portrait draws the copy as it stands, facing the camera, once a second after it appears standing (idle).
 local portraits = {} -- ally id -> { file, firstSeen, asked }
--- any buddy's drawn portrait (the shop's buddy card: the model file's own picture is a T-pose, Kees 10 Dec)
-shared.cb.allyPortrait = function()
-  for _, p in pairs(portraits) do if p.file then return p.file end end
-  return nil
-end
-local function portraitOf(a)
-  if not models.portrait then return nil end
-  -- one portrait per team, from a standing copy painted like its buddies (ally.lua shared.cb.allySitter): the real
-  -- buddies are always on the move (PC check 10 Dec: drawn mid-run, low in the card)
-  local key = "team_" .. tostring(a.team)
+-- One portrait per team and buddy kind, from a standing copy painted like those buddies (ally.lua shared.cb.allySitter):
+-- the real buddies are always on the move (PC check 10 Dec: drawn mid-run, low in the card). The shop's buddy cards
+-- use the same pictures (Kees 10 Dec: not the general person icon).
+local function portraitFor(team, kind)
+  if not (models.portrait and shared.cb.allySitter) then return nil end
+  kind = kind or "ally"
+  local key = "team_" .. tostring(team) .. "_" .. kind
   local p = portraits[key]
   if not p then p = {}; portraits[key] = p end
   if p.file then return p.file end
-  if not shared.cb.allySitter then return nil end
-  local inst, since = shared.cb.allySitter(a.team)
+  local inst, since = shared.cb.allySitter(team, kind)
   if not inst then return nil end
   if khy.time() - since < 1.0 then return nil end -- (its idle playing first)
   local file, why = models.portrait(inst, "cb_ally_" .. key)
   if file then
     p.file = file
-    print("ally_hud: portrait of the " .. tostring(a.team) .. " buddies " .. file)
-    if shared.cb.allySitterDone then shared.cb.allySitterDone(a.team) end
-  elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of the " .. tostring(a.team) .. " buddies: " .. tostring(why)) end
+    print("ally_hud: portrait of the " .. tostring(team) .. " " .. kind .. " buddies " .. file)
+    if shared.cb.allySitterDone then shared.cb.allySitterDone(team, kind) end
+  elseif why ~= "working" and p.told ~= why then p.told = why; print("ally_hud: no portrait of the " .. tostring(team) .. " " .. kind .. " buddies: " .. tostring(why)) end
   return file
 end
+shared.cb.buddyPortrait = portraitFor
+local function portraitOf(a) return portraitFor(a.team, a.kind) end
+-- the shop's cards: every kind's picture for the players' teams made early, a few at a time (a buy menu opened later
+-- finds them drawn)
+local warmAt = 0
+hook.Add("Think", "cb.allyhud.warm", function()
+  if khy.time() < warmAt or not shared.cb.buddyKinds then return end
+  warmAt = khy.time() + 0.5
+  local people = shared.cb.people or {}
+  for _, pid in ipairs({ "p1", "p2" }) do
+    local pp = people[pid]
+    if pp and pp.team then
+      for kind in pairs(shared.cb.buddyKinds()) do portraitFor(pp.team, kind) end
+    end
+  end
+end)
 local DRONE_PIC
 local function dronePicture()
   if DRONE_PIC == nil then
