@@ -126,9 +126,10 @@ local function ping(person, kind, at)
     local it = nearestPickup(at)
     if it then
       -- the free buddy nearest to it (not carrying one already)
+      -- a free buddy (not carrying one already) that can use it first, then the nearest free one
       local best, bestD
       for _, a in ipairs(buddies) do
-        local d = flatDist(a.pos, it.pos)
+        local d = flatDist(a.pos, it.pos) - ((cb.buddyCanEquip and cb.buddyCanEquip(a, it.key)) and 1000 or 0)
         if not a.item and a.order ~= "take" and (not bestD or d < bestD) then best, bestD = a, d end
       end
       best = best or buddies[1]
@@ -163,7 +164,9 @@ local function buddyEntries(team)
   for i, a in ipairs(list) do
     if #out >= MAX - 2 then break end
     local word = shared.cb.orderWord and shared.cb.orderWord[a.item and "bring" or a.order or ""] or ""
-    out[#out + 1] = { word = (KIND_WORD[a.badge or "regular"] or "BUDDY") .. " " .. i, sub = word, icon = BADGE[a.badge or "regular"] or BADGE.regular,
+    -- (PC check 0019: a.badge is only on shared.cb.allies()' copies; the kind comes from ally.lua)
+    local badge = shared.cb.buddyBadge and shared.cb.buddyBadge(a) or "regular"
+    out[#out + 1] = { word = (KIND_WORD[badge] or "BUDDY") .. " " .. i, sub = word, icon = BADGE[badge] or BADGE.regular,
       who = "buddy", a = a }
   end
   local d = shared.cb.myDrone and shared.cb.myDrone(team)
@@ -432,7 +435,7 @@ local doc = ui.open(string.format([[
   div { display: block; }
   /* the ring: entries round a hub in the middle of the screen, the game's outlined letters, the picked one big and yellow */
   #ring { display: none; position: absolute; left: 50%%; top: 50%%; width: 0; height: 0; }
-  #rbg { position: absolute; left: -%ddp; top: -%ddp; width: %ddp; height: %ddp; border-radius: %ddp; background-color: #10121a70; }
+  #rbg { position: absolute; left: -%ddp; top: -%ddp; width: %ddp; height: %ddp; border-radius: %ddp; background-color: #10121ab8; }
   #rhub { position: absolute; left: -48dp; top: -48dp; width: 96dp; height: 96dp; border-radius: 48dp; background-color: #1c1f2ae0;
           border: 3dp #f4f4f0; }
   #rtitle { position: absolute; left: -90dp; top: -10dp; width: 180dp; text-align: center; font-family: Black Ops One; font-size: 14dp;
@@ -491,6 +494,7 @@ do
   set("hpd", "left", (c + H + 3) .. "dp"); set("hpd", "top", (2 * c + 6) .. "dp")
 end
 local hintStyle
+local fronted = false
 local HINT_ACT = { hpu = "cb_ring_buddies", hpl = "cb_ring_items", hpr = "cb_map", hpd = "cb_ping" }
 
 -- where a ping is on the screen: on it, or at the edge the way to it
@@ -528,8 +532,10 @@ hook.Add("Think", "cb.rings.draw", function()
   class("hkr", "on", map.open)
   class("hkd", "on", rk == "pings" or (downAt ~= nil and me.held("cb_ping")))
 
-  -- the ring
+  -- the ring, over the rest of the HUD (PC check 0019: the kill feed ran over its lower entries)
   set("ring", "display", ring and "block" or "none")
+  if ring and not fronted and ui.front then ui.front(doc) end
+  fronted = ring ~= nil
   if ring then
     local n = #ring.entries
     rml("rtitle", esc(ring.title))

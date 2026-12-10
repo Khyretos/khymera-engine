@@ -269,8 +269,10 @@ hook.Add("Think", "cb.ally_hud", function()
   -- the marks over their heads
   for i = 1, MAX do
     local a, x, y = list[i], nil, nil
-    if a and MARK.ON ~= 0 and a.pos and camera and camera.toScreen then x, y = camera.toScreen(a.pos + Vec(0, MARK.ABOVE_M, 0)) end
-    local seen = x ~= nil and x > -0.05 and x < 1.05 and y > -0.05 and y < 1.05
+    -- (on screen only, and none while the big map is open: PC check 0019, marks half off the edge sat over the minimap)
+    local bigMap = cb.mapOpen and cb.mapOpen("p1")
+    if a and MARK.ON ~= 0 and a.pos and camera and camera.toScreen and not bigMap then x, y = camera.toScreen(a.pos + Vec(0, MARK.ABOVE_M, 0)) end
+    local seen = x ~= nil and x > 0.02 and x < 0.98 and y > 0.04 and y < 0.96
     mset("mk" .. i, "display", seen and "block" or "none")
     if seen then
       mset("mk" .. i, "left", string.format("%.2f%%", x * 100))

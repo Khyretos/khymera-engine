@@ -41,6 +41,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
+  TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
   POINT_NEAR_M = 2.2, -- an item or crate this near you is the one you point at (the interaction range)
   POINT_FAR_M = 25, -- or one along your aim up to this far
@@ -112,6 +113,7 @@ local LINES = {
   defendOrder = { "Holding the fort.", "Nobody gets past me.", "Guarding the pad." },
   followOrder = { "Right behind you.", "Lead the way!", "Sticking with you." },
   stayOrder = { "Not moving an inch.", "Staying put.", "I'll hold right here." },
+  cantReach = { "Can't get to that one.", "No way through to it.", "I can't reach it, boss." },
   goOrder = { "Heading there.", "On my way to the spot.", "Moving up!" },
   takeOrder = { "Grabbing it!", "That one? On it.", "Mine now. I mean yours." },
   noItem = { "Grab what? Point at it.", "I don't see anything there.", "Nothing to grab, boss." },
@@ -797,6 +799,14 @@ local function decide(a)
       end
       return
     end
+    -- stuck short of it (PC check 10 Dec, 0019: the soldier's path ended 8.6 m off the grenade and it stood there until
+    -- it gave up): no metre closer in TAKE_STUCK_S, it says so and goes back to what it did
+    if not w.bestD or dw < w.bestD - 1 then w.bestD, w.bestAt = dw, now
+    elseif now - (w.bestAt or now) > K.TAKE_STUCK_S then
+      print(string.format("ally: %s can't reach the %s (%.1f m off)", a.id, tostring(w.key), dw))
+      say(a, line("cantReach"))
+      return back()
+    end
     if not a.goal or flatDist(a.goal, w.pos) > 1 then goTo(a, nav.nearest(w.pos) or w.pos); w.tried = true end
     return
   end
@@ -1196,6 +1206,8 @@ shared.cb.orderWord = ORDER_WORD
 shared.cb.droneWord = DRONE_WORD
 shared.cb.buddiesOf = buddiesOf
 shared.cb.myDrone = droneOf
+shared.cb.buddyBadge = function(a) return specOf(a).badge or "regular" end
+shared.cb.buddyCanEquip = function(a, key) return canEquip(a, key) end
 -- crate (optional): the crate for "this" (a ping); else the one you point at
 shared.cb.droneCommand = droneCommand
 shared.cb.orderLists = { buddy = WHEEL, all = ALL_WHEEL, drone = DRONE_WHEEL }
