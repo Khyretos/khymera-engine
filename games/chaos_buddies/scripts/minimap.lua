@@ -273,9 +273,6 @@ local function pinned(pos, me, turnDeg, colour, inset)
   local len = d:length()
   local edge = K.RANGE - 4
   if len <= edge then return pos end
-  -- an item (inset): inside the rim, no chevron of its own (PC check 10 Dec: your landed order by your base sat on the
-  -- base's house mark and its chevron, and neither read); the base's chevron already points that way
-  if inset then return flat(me) + d * ((edge - inset) / len) end
   if rimUsed < 12 then
     rimUsed = rimUsed + 1
     local id = "ra" .. rimUsed
@@ -287,7 +284,9 @@ local function pinned(pos, me, turnDeg, colour, inset)
     prop(id, "color", colour or "#ffffff")
     prop(id, "transform", string.format("rotate(%.1fdeg)", math.deg(ang) + 90)) -- the chevron's up = outward
   end
-  return flat(me) + d * (edge / len)
+  -- an item (inset) sits inside the rim (PC check 10 Dec: your landed order by your base sat on the base's house mark
+  -- and neither read); its chevron on the ring in its own colour, as Kees asked for everything off the map
+  return flat(me) + d * ((edge - (inset or 0)) / len)
 end
 local nextDraw = 0
 hook.Add("Think", "cb.minimap", function()
