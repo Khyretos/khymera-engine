@@ -74,8 +74,9 @@ public:
         bool ual1Full = false;
     };
     void setExtraClips(ExtraClips extra) { m_extraClips = std::move(extra); }
-    // Loads the mannequin. False: it isn't there (draw something else).
-    bool load(khy::ModelModule& models);
+    // Loads the mannequin. False: it isn't there (draw something else). `speeds`: the walk, run and sprint the controller
+    // moves at (the game's own, PlayerModule::tuneLocomotion), where the mixer puts the walk, jog and sprint clips.
+    bool load(khy::ModelModule& models, const khy::Locomotion::Settings& speeds = khy::Locomotion::Settings{});
     bool loaded() const { return m_instance != 0; }
     // A look at the feet (PlayerModule::showSoles draws it): the sole casts of the last frame. Each standing foot's
     // sole is cast down in two halves, heel and ball; a half says where its points ended up, whether it found something

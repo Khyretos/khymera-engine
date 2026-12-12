@@ -643,7 +643,7 @@ float PlayerBody::handsInsideLedge(const khy::Locomotion& loco, const khy::Pose&
     return worst;
 }
 
-bool PlayerBody::load(khy::ModelModule& models) {
+bool PlayerBody::load(khy::ModelModule& models, const khy::Locomotion::Settings& speeds) {
     m_models = &models;
     const auto started = std::chrono::steady_clock::now();
     const char* base = khy::runtimeBasePath();
@@ -826,8 +826,8 @@ bool PlayerBody::load(khy::ModelModule& models) {
 
     // One number, the speed, blends standing, walking, jogging and
     // sprinting (Locomotion's speeds, so the feet never slide); the mixer
-    // keeps its phase when the weights move (no catching-up feet).
-    const khy::Locomotion::Settings speeds;
+    // keeps its phase when the weights move (no catching-up feet). `speeds`: the game's own (load's argument; Chaos
+    // Buddies runs 5 and sprints 8, Kees 12 Dec, so the jog and sprint clips' strides fit the ground they cover).
     // Task 122b: how fast each clip's own stride carries the body (measured,
     // khy::clipStrideSpeed). UAL's walk covers 0.98 m/s and its jog 5.9: the
     // controller's 1.6 and 3.6 dragged the standing foot 60 % of the way

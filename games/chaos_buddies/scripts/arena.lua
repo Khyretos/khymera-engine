@@ -900,7 +900,7 @@ local function applyJumpFeel()
     local boost = tune.number("arena.jump.chargeBoost", 0.35, 0, 1, "Jump charge boost",
                               "How much faster a full charge takes off (0.35: about 1.8x as high as a plain jump).")
     local leapSpeed = tune.number("arena.jump.leapSpeed", 3.0, 1, 7, "Leap speed",
-                                  "Moving at least this fast (m/s; the run is 3.6), jump is the forward leap.")
+                                  "Moving at least this fast (m/s; the run is 5, the walk 1.6), jump is the forward leap.")
     local leapUp = tune.number("arena.jump.leapUp", 0.8, 0.3, 1.5, "Leap height",
                                "The leap's take-off up, share of a plain jump's (lower and flatter).")
     local leapFwd = tune.number("arena.jump.leapForward", 1.3, 0.8, 2.5, "Leap length",

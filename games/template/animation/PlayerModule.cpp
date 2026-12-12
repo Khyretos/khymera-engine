@@ -287,7 +287,10 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (!ownAnimations.empty()) PlayerBody::setOwnAnimations(std::filesystem::path(ownAnimations));
     m_mannequin = std::make_unique<PlayerBody>();
     auto* models = app.getModule<khy::ModelModule>();
-    if (!models || !m_mannequin->load(*models)) {
+    // the body's mixer puts its clips at the game's own walk, run and sprint (tuneLocomotion, as the walk gets below)
+    khy::Locomotion::Settings walkSpeeds = m_loco->settings();
+    if (tuneLocomotion) tuneLocomotion(walkSpeeds);
+    if (!models || !m_mannequin->load(*models, walkSpeeds)) {
         m_mannequin.reset();
         std::vector<khy::Vertex> v;
         std::vector<uint32_t> idx;

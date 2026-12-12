@@ -107,7 +107,9 @@
 --   KHY_OPTION_STRIDE_CAM=feet: the side view close at foot height (2.2 m off, 0.35 m up) for a film of the feet
 --   KHY_OPTION_RUN_RATE=0.62: the jog played slow enough that its full strides cover the 3.6 m/s run (no steps shortened):
 --         the legs at the body's pace, for a look next to the shipped 1.0 (the clip's cadence, steps shortened)
---    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
+--   Kees 12 Dec "Faster run and sprint": CB runs 5 and sprints 8 m/s now (ChaosPlayer.h); the before is
+--         KHY_OPTION_RUN_SPEED=3.6 KHY_OPTION_SPRINT_SPEED=6.2 (same command, KHY_OPTION_STRIDE_CAM=feet for both films)
+--    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/5.0/8.0, run rate at least r"
 --    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
 --         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over
 --         k plants (m/s y)" from player.footSlide; a buddy summoned at 2 s jogs about (its rate in the "stride:" lines)

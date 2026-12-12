@@ -10,7 +10,7 @@ local S = tune.table("stamina", {
   REGEN = 18,         -- points a second back while not sprinting
   REGEN_DELAY = 0.8,  -- s after the last sprint before it comes back
   RESTART = 30,       -- points it must be back to before you can sprint again once empty
-  SPRINT_MPS = 4.4,   -- m/s on the ground that counts as a sprint (the run is 3.6)
+  SPRINT_MPS = 6.4,   -- m/s on the ground that counts as a sprint (run 5, sprint 8: Kees 12 Dec; was 4.4 over a 3.6 run)
 }, "Stamina")
 
 local left, tired, lastPos, lastSprint, speed = {}, {}, {}, {}, {}
