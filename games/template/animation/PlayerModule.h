@@ -74,6 +74,12 @@ public:
     // Task 181b: this body is solid to the other players' bodies that are too
     // (RigidWorld::CharacterDesc::solidToCharacters): players, friends and enemies bump, never pass through.
     bool solidToCharacters = true;
+    // G540 (RigidWorld::CharacterDesc::smoothEdges): the capsule glides over rubble and slab seams instead of
+    // catching on their inner edges. KHY_SMOOTH_EDGES=0/1 overrides it for A/B runs.
+    bool smoothEdges = false;
+    // G540 (PlayerBody::Weight::rubbleGlide): the drawn body glides over rubble at the capsule's smoothed speed.
+    // KHY_RUBBLE_GLIDE=0/1 overrides it.
+    bool rubbleGlide = false;
     void start(const glm::vec3& at, float yaw = 0.0f);
     // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
     // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().

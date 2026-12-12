@@ -264,6 +264,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     khy::RigidWorld::CharacterDesc cd;
     cd.position = at;
     cd.solidToCharacters = solidToCharacters;
+    cd.smoothEdges = smoothEdges;
+    if (const char* e = std::getenv("KHY_SMOOTH_EDGES"); e && *e) cd.smoothEdges = *e != '0';
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
     // The shared interaction system (task 208): what is in reach is measured
@@ -313,6 +315,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     ls.jumpSpeed = 4.6f; // the top 1.08 m over the ground (was 1.38 at 5.2): still up to the hang walls' edges (0.95 m)
     if (tuneLocomotion) tuneLocomotion(ls); // a game's own walk (Chaos Buddies: no wall runs, knee-high vaults)
     if (m_mannequin) {
+        if (const char* e = std::getenv("KHY_RUBBLE_GLIDE"); rubbleGlide && !(e && *e)) m_mannequin->setRubbleGlide(true);
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
         m_warpEditsSeen = khy::watch::animEditsGeneration();

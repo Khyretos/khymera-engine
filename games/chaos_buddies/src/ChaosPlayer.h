@@ -9,6 +9,8 @@
 namespace chaos {
 
 inline void tuneChaosPlayer(starter::PlayerModule& p) {
+    p.smoothEdges = true; // G540: walking over debris and concrete stuttered on the inner edges of the pieces
+    p.rubbleGlide = true; // G540: and the drawn body glides over what catch is left
     p.tuneLocomotion = [](khy::Locomotion::Settings& ls) {
         // No running up walls (Kees: the 4.5 m outer walls can't be mantled; the engine's wall climb reaches 4.3 m, so from
         // rubble at the wall's foot it ran up and over the wire). A top no higher than the feet is never one.

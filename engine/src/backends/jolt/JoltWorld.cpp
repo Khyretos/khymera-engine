@@ -1835,6 +1835,7 @@ RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     s.mMaxStrength = d.pushStrength;
     s.mMass = d.mass;
     s.mSupportingVolume = JPH::Plane(JPH::Vec3::sAxisY(), -d.radius); // only the bottom sphere counts as feet
+    s.mEnhancedInternalEdgeRemoval = d.smoothEdges; // G540: no catches on the inner edges of rubble and slab seams
     // An inner body only cloth collides with: walking into a curtain
     // pushes it aside (nothing else sees it, see Layers).
     if (d.clothFeelsIt) {

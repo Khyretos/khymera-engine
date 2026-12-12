@@ -491,9 +491,22 @@ public:
         bool groundSettle = true; // task 122h: a held foot settles onto the ground under it (KHY_GROUND_SETTLE)
         bool stairGait = true;    // task 122i: on stairs the legs step tread by tread, the hips over them (KHY_STAIR_GAIT)
         bool stairBody = true;    // task 122i: up stairs the body rises after the foot lands, not with the capsule (KHY_STAIR_BODY)
+        // G540 (Kees 10 Dec: "a lot of stuttering when the character walks over debris ... smooth that out, just like I asked
+        // for the stairs"): on rough ground off the stairs the capsule catches on each loose piece (its speed drops to a third
+        // for a frame) and then shoots on to make up for it; the body is drawn gliding at the capsule's smoothed speed
+        // instead (a critically damped spring, half-life rubbleGlideHalfLife), never more than rubbleGlideMax off the capsule,
+        // and back on it once the ground is even again (KHY_RUBBLE_GLIDE). HARD's WIP, taken over by CB. Off by default (the
+        // engine's motion tests keep their numbers); a game turns it on (PlayerModule::rubbleGlide).
+        bool rubbleGlide = false;
+        float rubbleGlideHalfLife = 0.08f; // s
+        float rubbleGlideMax = 0.15f;      // m
         float feetFlushWithin = 0.03f; // m
     };
     void setWeight(const Weight& w);
+    // G540: only Weight::rubbleGlide (setWeight would put the IK settings a game loaded back to the Weight's own).
+    void setRubbleGlide(bool on) { m_weight.rubbleGlide = on; }
+    // G540: how far the drawn body is off the capsule now (m, x and z; Weight::rubbleGlide).
+    glm::vec2 rubbleGlideOffset() const { return m_glideOff; }
     // Task 122i: the stair gait has the legs (stairs here): PlayerModule walks at a stair's pace.
     bool onStairs() const { return m_weight.stairGait && (m_ik.stairGait().active() || (m_ik.stairGait().jogging() && m_ik.stairGait().goingDown())); }
     bool stairsDown() const { return m_ik.stairGait().goingDown(); }
@@ -668,6 +681,7 @@ public:
 private:
     void arms(); // setUpper's and playOnce's clips on the arms' layer
     void bendSpine(khy::Pose& pose, const glm::mat4& toWorld);
+    void glideOverRubble(const glm::vec3& capsuleMoved, bool grounded, float dt); // G540, Weight::rubbleGlide
     void poseHeld(const khy::Locomotion& loco, khy::Pose& pose);
     void placeHeld(const khy::Pose& pose);
     void loadHangClips(const std::string& exeDir);
@@ -1117,6 +1131,11 @@ private:
     float m_restPelvisY = 0.0f; // the rest pose's (straight legs): the most standTall raises it to
     float m_drawnY = 0.0f; // the body's height as drawn: follows the capsule over steps (update)
     float m_drawnYVel = 0.0f; // m/s of m_drawnY (Weight::stairBody's spring)
+    // G540, Weight::rubbleGlide: the drawn body's place off the capsule (x, z), its smoothed speed, and the time since the
+    // ground was last rough (a capsule step up or down, a hop off a piece).
+    glm::vec2 m_glideOff{ 0.0f };
+    glm::vec2 m_glideVel{ 0.0f };
+    float m_sinceRough = 10.0f;
     bool m_stairWalkPrev = false; // task 122i: the stair gait walked last frame
     float m_stairAirTime = 0.0f;  // s off the ground (a step off a riser's edge running down)
     bool m_haveDrawnY = false;

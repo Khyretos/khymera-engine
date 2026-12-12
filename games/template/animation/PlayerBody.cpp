@@ -1016,6 +1016,7 @@ bool PlayerBody::load(khy::ModelModule& models, const khy::Locomotion::Settings&
         envSwitch("KHY_STEP_PLAN", w.stepPlan);
         w.riserEase = w.groundSettle = w.stairBody = all;
         envSwitch("KHY_STAIR_BODY", w.stairBody);
+        envSwitch("KHY_RUBBLE_GLIDE", w.rubbleGlide); // off unless asked (Weight::rubbleGlide)
         w.stairGait = all;
         envSwitch("KHY_STAIR_GAIT", w.stairGait);
         envSwitch("KHY_RISER_EASE", w.riserEase);
@@ -1340,6 +1341,32 @@ void PlayerBody::arms() {
 void PlayerBody::hand(int side, const glm::vec3& point, const std::optional<glm::vec3>& elbow, const std::optional<glm::quat>& rotation) {
     m_ik.hand(side == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right, point, elbow, rotation);
     m_handsPlaced = true;
+}
+
+// G540 (Weight::rubbleGlide): over loose rubble the capsule catches on a piece's edge (a third of its speed for a frame), is
+// stepped up onto it and shoots on to make up the distance; drawn with it, the body stuttered with every stone. The body
+// glides at the capsule's speed smoothed by a critically damped spring instead, a few cm off it at most, and eases back
+// onto it once the ground has been even for a while. Flat ground and stairs (their own spring): the capsule, as before.
+void PlayerBody::glideOverRubble(const glm::vec3& capsuleMoved, bool grounded, float dt) {
+    const glm::vec2 vel = dt > 0.0f ? glm::vec2(capsuleMoved.x, capsuleMoved.z) / dt : glm::vec2(0.0f);
+    const bool jumped = glm::length(capsuleMoved) > 1.0f; // a teleport or a reset: no glide across it
+    const bool rough = grounded && !m_ik.onStairs() && (std::abs(capsuleMoved.y) > 0.015f || m_stairAirTime > 0.0f);
+    m_sinceRough = rough ? 0.0f : m_sinceRough + dt;
+    constexpr float kRoughFor = 0.6f, kBack = 8.0f; // s it stays on after the last rough frame; 1/s back onto the capsule
+    if (!m_weight.rubbleGlide || jumped || dt <= 0.0f || !grounded || m_ik.onStairs() || m_sinceRough > kRoughFor) {
+        m_glideOff *= dt > 0.0f && !jumped ? std::exp(-kBack * dt) : 0.0f;
+        if (glm::length(m_glideOff) < 1e-4f) m_glideOff = glm::vec2(0.0f);
+        m_glideVel = vel;
+        return;
+    }
+    const float y = 2.0f * 0.69314718f / std::max(m_weight.rubbleGlideHalfLife, 1e-3f);
+    const glm::vec2 gap = m_glideVel - vel;
+    const glm::vec2 j1 = gap * y;
+    const float e = std::exp(-y * dt);
+    m_glideVel = vel + e * (gap + j1 * dt);
+    m_glideOff += (m_glideVel - vel) * dt; // the body moves at the smoothed speed, the capsule at its own
+    const float most = std::max(m_weight.rubbleGlideMax, 0.0f), off = glm::length(m_glideOff);
+    if (off > most) m_glideOff *= most / off;
 }
 
 // Bent over from the waist: spread over the spine, each bone turned round the body's right, forward.
@@ -1942,6 +1969,9 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
         m_drawnYVel = 0.0f;
     }
     m_haveDrawnY = true;
+    glideOverRubble(capsuleMoved, st == State::Ground || rubbleCarry, dt);
+    drawnFeet.x += m_glideOff.x;
+    drawnFeet.z += m_glideOff.y;
     const auto t0 = std::chrono::steady_clock::now();
     g_bodyTiming.start();
     // The clip first (task 122b): where its standing foot pushes the body
