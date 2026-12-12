@@ -165,6 +165,13 @@ end
 -- ground (`aim` m out along the lens's look, `drop` down), fading as real light does, so the bright pool is under the
 -- lamps and the lamps are the brightest thing in the dark. Off by day.
 local P = L.post or {}
+-- G420 (OFF by default): KHY_OPTION_LAMP_HEADS=0 makes a post ONE light (its 4 heads sit within 0.6 m of each other: 16 lights for
+-- 4 posts, the night's lamp loop on the Xiaomi), but only a post farther than KHY_OPTION_LAMP_NEAR m (default 7) from the camera;
+-- nearer ones keep a light a head. NOT the default: the pool under a post differs (cloud 22:00 picture: 17.8% of pixels over 16/255
+-- at near 7, 5.4% at near 20, 0.0% at near 40), so it is only a phone A/B switch for the fps the merge would buy.
+local MERGE = khy.option("lamp_heads") == "0"
+local mergeNear = tonumber(khy.option("lamp_near")) or tonumber(P.mergeNear) or 7
+look.groups = {}
 local function num(v, d) return tonumber(v) or d end
 local lensModel = models and models.load and models.load(P.lens or "models/lamp_lens.obj") or nil
 local function turn(v, yaw) -- model space to world, about up
@@ -181,6 +188,7 @@ for _, e in ipairs((shared.level or {}).entities or {}) do
     local color = shared.vecOf and shared.vecOf(pr.color, P.color) or P.color
     local heads = (P.heads or {})[model] or { { pos = Vec(0, num(pr.light_height, P.height or 4), 0), pitch = 30 } }
     local each = num(pr.intensity, P.intensity or 10) / #heads
+    local group = { posts = {}, pos = Vec(0, 0, 0), intensity = each * #heads, range = num(pr.range, P.range or 20), color = color, near = nil }
     for _, h in ipairs(heads) do
       local at = e.pos + turn(h.pos, yaw)
       local pitch = math.rad(h.pitch or 30)
@@ -193,6 +201,13 @@ for _, e in ipairs((shared.level or {}).entities or {}) do
         models.aim(post.lens, lensAt, dir)
       end
       look.posts[#look.posts + 1] = post
+      group.posts[#group.posts + 1] = post
+      group.pos = group.pos + post.pos
+    end
+    group.pos = group.pos / math.max(#group.posts, 1)
+    if MERGE and #group.posts > 1 then
+      look.groups[#look.groups + 1] = group
+      for _, post in ipairs(group.posts) do post.group = group end
     end
   end
 end
@@ -200,12 +215,23 @@ end
 -- level: how far on the lamps are, 0..1 (they fade over B.lampFade.seconds from the Dusk or Dawn event, so the ground's
 -- light never jumps in one frame).
 local function showLights(level)
+  local eye = camera and camera.position and camera.position()
+  for _, g in ipairs(look.groups) do -- (a merged post: heads near the camera, else one light for all)
+    g.near = eye ~= nil and (eye - g.pos):length() < mergeNear
+    if level > 0 and not g.id and not g.near and light and light.point then
+      g.id = light.point { pos = g.pos, color = g.color, intensity = g.intensity * level, range = g.range, shadows = P.shadows,
+                           inverseSquare = P.inverseSquare }
+    elseif g.id then
+      light.set(g.id, { on = level > 0 and not g.near, intensity = g.intensity * level })
+    end
+  end
   for _, p in ipairs(look.posts) do
-    if level > 0 and not p.id and light and light.point then
+    local headsOn = not p.group or p.group.near
+    if headsOn and level > 0 and not p.id and light and light.point then
       p.id = light.point { pos = p.pos, color = p.color, intensity = p.intensity * level, range = p.range, shadows = P.shadows,
                            inverseSquare = P.inverseSquare }
     elseif p.id then
-      light.set(p.id, { on = level > 0, intensity = p.intensity * level })
+      light.set(p.id, { on = level > 0 and headsOn, intensity = p.intensity * level })
     end
     if p.lens then
       models.glow(p.lens, "", p.color * ((P.glow or 6) * level))
@@ -224,7 +250,12 @@ local function setLights(on, atOnce)
   if atOnce or fade <= 0 then look.level = look.target end
   showLights(look.level)
 end
+local nearClock = 0
 hook.Add("Think", "look.lampfade", function(dt)
+  if #look.groups > 0 and look.level > 0 then -- which merged posts are near the camera, 4 times a second
+    nearClock = nearClock + (dt or 0)
+    if nearClock >= 0.25 then nearClock = 0; showLights(look.level) end
+  end
   if look.level == look.target then return end
   local fade = math.max(lampSeconds(), 0.01)
   local step = (dt or 0) / fade
