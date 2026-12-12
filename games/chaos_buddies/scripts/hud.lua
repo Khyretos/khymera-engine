@@ -74,6 +74,10 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   -- across the top two views (BUILD 12 Dec: cut by the split line, the maps over them). How big there (8 bases: CROSS8).
   CROSS = 0.45,
   CROSS8 = 0.3,
+  -- Split screen (Kees 12 Dec 18:55: "the UI should be the same on all, and it should just be scaled"): every view has
+  -- the one-player layout (health and stamina bottom left, the item bar bottom middle, the map top right), scaled by
+  -- the square root of the view's share of the window (2 views 0.71, 4 views 0.5), never below VIEW_SCALE_MIN.
+  VIEW_SCALE_MIN = 0.45,
 }, "HUD")
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
@@ -192,7 +196,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -299,14 +303,19 @@ local function hudRmlRaw() return [[
   .me { position: absolute; bottom: 22dp; width: 320dp; font-size: 18dp; }
   #me1 { left: 28dp; }
   #me2, #me3, #me4 { display: none; } /* players 2 to 4: placed in their own view (G517, layoutFor below) */
-  .hp { position: relative; margin-top: 6dp; height: 72dp; }
-  .plus { position: absolute; left: 6dp; top: 16dp; width: 44dp; height: 44dp; }
-  .pv { position: absolute; left: 15dp; top: 0; width: 14dp; height: 44dp; background-color: #4fd34a; border-radius: 2dp; }
-  .ph { position: absolute; left: 0; top: 15dp; width: 44dp; height: 14dp; background-color: #4fd34a; border-radius: 2dp; }
-  .pv.rim { left: 12dp; top: -3dp; width: 20dp; height: 50dp; background-color: #102a12; border-radius: 4dp; }
-  .ph.rim { left: -3dp; top: 12dp; width: 50dp; height: 20dp; background-color: #102a12; border-radius: 4dp; }
-  .hpnum { position: absolute; left: 70dp; top: -4dp; font-size: 62dp; font-weight: bold; color: #ffffff;
-           font-effect: outline(4dp #1c1424); }
+  /* health: a green bar with the green plus on its left, the stamina bar (yellow, the bolt) right under it, the same
+     length (Kees 12 Dec 18:55: "make the health bar above the stamina bar ... That reduces the clutter") */
+  .hp { position: relative; margin-top: 6dp; height: 30dp; }
+  .plus { position: absolute; left: 13dp; top: 3dp; width: 24dp; height: 24dp; }
+  .pv { position: absolute; left: 8dp; top: 0; width: 8dp; height: 24dp; background-color: #4fd34a; border-radius: 1dp; }
+  .ph { position: absolute; left: 0; top: 8dp; width: 24dp; height: 8dp; background-color: #4fd34a; border-radius: 1dp; }
+  .pv.rim { left: 6dp; top: -2dp; width: 12dp; height: 28dp; background-color: #102a12; border-radius: 3dp; }
+  .ph.rim { left: -2dp; top: 6dp; width: 28dp; height: 12dp; background-color: #102a12; border-radius: 3dp; }
+  .hbar { position: absolute; left: 46dp; top: 7dp; width: 190dp; height: 14dp; background-color: #1c1424;
+          border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
+  .hfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fd34a; border-radius: 1dp; }
+  .hpnum { position: absolute; left: 246dp; top: 0; font-size: 24dp; font-weight: bold; color: #ffffff;
+           font-effect: outline(3dp #1c1424); }
   /* your team's vehicle beside your health (Kees 9 Dec 21:59: "next to your health, like maybe with a car icon"):
      the white line car, a slanted bar and the percent, the game's outlined look; the bar flashes red when hit */
   .veh { position: absolute; left: 188dp; top: 14dp; width: 150dp; height: 48dp; display: none; }
@@ -322,7 +331,7 @@ local function hudRmlRaw() return [[
   .stam { position: relative; height: 22dp; margin-top: 2dp; }
   .sico { position: absolute; left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp;
           color: #ffd23a; font-effect: outline(2dp #1c1424); }
-  .sbar { position: absolute; left: 46dp; top: 5dp; width: 150dp; height: 10dp; background-color: #1c1424;
+  .sbar { position: absolute; left: 46dp; top: 5dp; width: 190dp; height: 10dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
@@ -400,6 +409,8 @@ local function hudRmlRaw() return [[
   @media (orientation: portrait) {
     /* health and crates bottom left just above the stick, the item row right beside them: one band, the middle free */
     body.touch.col #me1 { bottom: %COLBOTTOM%; left: %COLLEFT%dp; width: %COLME%dp; }
+    body.touch.col #me1 .hbar, body.touch.col #me1 .sbar { width: 110dp; } /* (the bars fit the column's 200dp) */
+    body.touch.col #me1 .hpnum { left: 164dp; }
     /* the item bar: hand, tool, weapon stacked down the left edge, as KD's tool bar (Kees 9 Dec) */
     body.touch.col #bar1 { top: %COLTOP%; bottom: auto; left: %COLLEFT%dp; width: %COLW%dp; height: %COLH%dp; }
     body.touch.col #bar1 .barin { left: 0; width: %COLW%dp; height: %COLH%dp; }
@@ -856,6 +867,7 @@ shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 
 -- rays reached into the houses)
 local crossNow = false
 shared.cb.scoresBottomDp = function() return crossNow and 0 or (BY + BR) * K end
+shared.cb.hudCross = function() return crossNow end -- (minimap.lua: a map whose corner is the middle steps under it)
 
 -- ------------------------------------------------------------------ feed events
 local function nameOf(who)
@@ -1018,25 +1030,36 @@ hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
 -- What changes at a person's pace (the hand line, the slots, health) is redrawn 10 times a
 -- second; the hurt flash every frame (it fades).
 local nextSlow = 0
--- Split screen (G517, up to 4 on one screen): player n's health bottom left of their own view, their item bar bottom
--- middle, the hurt edge round it (players.view through shared.cb.view). One player: the page's own places (the phone's
--- touch layout too), set back once if the screen was split before.
+-- Split screen (G517, up to 4 on one screen; Kees 12 Dec 18:55): every view has the one-player layout, scaled to it:
+-- health and stamina bottom left, the item bar bottom middle, the hurt edge round it (players.view through
+-- shared.cb.view; the map, minimap.lua, top right). One player: the page's own places (the phone's touch layout too),
+-- set back once if the screen was split before.
 local wasSplit = false
 local function pct(x) return string.format("%.2f%%", x * 100) end
-local function layoutFor(n, split, stacked)
+-- how big player n's HUD is: 1 for the whole window, the square root of the view's share of it otherwise
+shared.cb.viewScale = function(n)
+  local _, _, w, h = shared.cb.view(n)
+  if (w or 1) >= 0.999 and (h or 1) >= 0.999 then return 1 end
+  return math.max(HT.VIEW_SCALE_MIN or 0.45, math.sqrt((w or 1) * (h or 1)))
+end
+local function layoutFor(n, split)
   if n == 1 and not split and not wasSplit then return end
   local x, y, w, h = 0, 0, 1, 1
   if split then x, y, w, h = shared.cb.view(n) end
+  local k = split and shared.cb.viewScale(n) or 1
   local up = pct(1 - y - h)
-  -- views above and below: a right-half view's health goes to its bottom RIGHT, clear of the badges on the cross
-  local outer = stacked and x + w / 2 > 0.5
-  prop("me" .. n, "left", outer and pct(x + w) or split and pct(x) or "0%")
-  prop("me" .. n, "margin-left", sdp(outer and "-348dp" or "28dp"))
+  local scale = k < 0.999 and string.format("scale(%.3f)", k) or "none"
+  prop("me" .. n, "left", pct(x))
+  prop("me" .. n, "margin-left", sdp(string.format("%.1fdp", 28 * k)))
   prop("me" .. n, "bottom", up)
-  prop("me" .. n, "margin-bottom", sdp("22dp"))
+  prop("me" .. n, "margin-bottom", sdp(string.format("%.1fdp", 22 * k)))
+  prop("me" .. n, "transform", scale)
+  prop("me" .. n, "transform-origin", "0% 100%")
   prop("bar" .. n, "left", pct(x + w / 2))
   prop("bar" .. n, "bottom", up)
-  prop("bar" .. n, "margin-bottom", sdp("22dp"))
+  prop("bar" .. n, "margin-bottom", sdp(string.format("%.1fdp", 22 * k)))
+  prop("bar" .. n, "transform", scale)
+  prop("bar" .. n, "transform-origin", "50% 100%")
   prop("hurt" .. n, "left", pct(x))
   prop("hurt" .. n, "top", pct(y))
   prop("hurt" .. n, "width", pct(w))
@@ -1079,7 +1102,7 @@ hook.Add("Think", "cb.hud.me", function()
     prop("health" .. n, "color", since < 0.6 and "#ff5a4a" or hp <= 30 and "#ffa090" or "#ffffff")
     if not slow then return end
     -- the toolbar (bottom centre of your view): hand / tool / weapon, the one in use outlined
-    layoutFor(n, split, stacked)
+    layoutFor(n, split)
     if n == 1 then wasSplit = split end
     -- the item bar hides while your shop is open (Kees 9 Dec, phone film: the left column peeked out beside the sheet)
     local shopping = shared.cb.inShop and shared.cb.inShop(person.id)
@@ -1158,11 +1181,14 @@ hook.Add("Think", "cb.hud.me", function()
     end
     -- (your vehicle's health is its card beside the buddies' now, only while you sit in it: ally_hud.lua; Kees 10 Dec
     -- 16:49: the bar here ran into the tool bar, and "vehicles can be stolen, so you only see the vehicle if you're inside")
-    -- health: the big number beside the green plus
+    -- health: the green bar (the number at its end)
     if cbs.health then
       local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))
       last["hp" .. n] = h
       set("health" .. n, string.format("%d", h))
+      local full = (cbs.healthFull and cbs.healthFull()) or 100
+      prop("hfill" .. n, "width", string.format("%d%%", math.floor(math.max(0, math.min(1, h / math.max(1, full))) * 100 + 0.5)))
+      prop("hfill" .. n, "background-color", h <= 0.3 * full and "#e8763a" or "#4fd34a")
     end
     -- stamina (stamina.lua): the yellow bar's width, red-tinted while it is too low to sprint
     if cbs.stamina then

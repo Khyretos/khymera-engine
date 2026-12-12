@@ -47,6 +47,7 @@ local function chuteBack(who, person, base)
 end
 
 shared.cb.health = function(who) return health[who] or FULL end
+shared.cb.healthFull = function() return FULL end -- (hud.lua's health bar)
 
 shared.cb.hurt = function(who, amount, why, from, by)
   if not health[who] or amount <= 0 then return end

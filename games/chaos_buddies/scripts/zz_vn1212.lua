@@ -192,8 +192,8 @@ if proofMode == "g517" then
         if q and q.playing() then
           local x, y, w, h = s.view(i)
           local at = q.pos()
-          say("g517   p%d %s team, view %.2f %.2f %.2f %.2f, at %.1f %.1f, same team as p1 %s", i, tostring(q.team), x, y, w, h,
-            at.x, at.z, tostring(cbplayers and cbplayers.sameTeam and cbplayers.sameTeam(i)))
+          say("g517   p%d %s team, view %.2f %.2f %.2f %.2f, HUD scale %.2f, at %.1f %.1f, same team as p1 %s", i, tostring(q.team),
+            x, y, w, h, s.viewScale and s.viewScale(i) or -1, at.x, at.z, tostring(cbplayers and cbplayers.sameTeam and cbplayers.sameTeam(i)))
         end
       end
     end
@@ -232,6 +232,8 @@ if proofMode == "g517" then
       step = 4
     end
   end)
+  -- (Kees 12 Dec 18:55, one HUD scaled per view) the same run with KHY_OPTION_HUDPROOF=1 (74 health) and COOP unset, =2
+  -- and =4: one shot each at 8 s side by side: health over stamina bottom left, items bottom middle, map top right
   print("zz_vn1212.lua: G517 4 players on one screen proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 KHY_OPTION_COOP=4)")
   return
 end
