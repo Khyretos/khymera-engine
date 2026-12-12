@@ -84,8 +84,26 @@ local function show(title, line, colour)
 end
 shared.cb.announce = function(title, line, colour) queued = { title, line, colour } end
 
+-- G416 (phone n109: "LEGENDARY CRATE INCOMING!" over the base scores and the wrecking ball): the banner and the gold
+-- crate start under the scores as hud.lua has them now (shared.cb.scoresBottomDp, the HUD size counts), a gap of
+-- announce.gapUnderScores dp; their own places (210dp, the gold's rays from 95dp) stand when they are lower already
+local lastPush = nil
+local function clearOfScores()
+  local bottom = shared.cb.scoresBottomDp and shared.cb.scoresBottomDp() or 0
+  local gap = tune.number("announce.gapUnderScores", 12, 0, 80, "Banner gap under the scores (dp)",
+                          "How far under the base scores the banner and the gold crate's rays start (G416).")
+  local boxPush = math.max(0, bottom + gap - 210)   -- #box's top
+  local goldPush = math.max(0, bottom + gap - 95)   -- the gold's ray tips (#gold top 150dp, rays reach 55dp above it)
+  local key = string.format("%.0f %.0f", boxPush, goldPush)
+  if key == lastPush then return end
+  lastPush = key
+  ui.property(banner, "box", "margin-top", string.format("%.0fdp", boxPush))
+  ui.property(banner, "gold", "margin-top", string.format("%.0fdp", goldPush))
+end
+
 hook.Add("Think", "cb.announce", function()
   shared.cb.bannerUp = shownAt ~= nil or queued ~= nil -- hud.lua: the portrait event list waits under it
+  if queued then clearOfScores() end
   if queued then
     local q = queued
     queued = nil
@@ -121,6 +139,7 @@ shared.cb.announceCrate = function(title, line) goldQueued = { title, line } end
 local function easeOutBack(t) local c = 1.7; t = t - 1; return 1 + (c + 1) * t * t * t + c * t * t end
 hook.Add("Think", "cb.announce.gold", function()
   if goldQueued then
+    clearOfScores()
     local q = goldQueued
     goldQueued = nil
     if not goldPic and shared.cb.picOf then

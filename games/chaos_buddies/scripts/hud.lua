@@ -851,6 +851,11 @@ end
 -- (queued: the UI only takes changes from this script's own hooks, not from the console's call)
 shared.cb.hudHit = function(team, gain, hold) queued = { team, gain or 10, hold } end
 shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 1) * 10) } end -- (older proofs)
+-- How far down the base scores reach (dp from the top: the badges' lowest edge at the HUD size now; 0 while they sit on
+-- the split screen's middle cross), so a banner starts under them (G416, announce.lua: at HUD size 1.5 the gold crate's
+-- rays reached into the houses)
+local crossNow = false
+shared.cb.scoresBottomDp = function() return crossNow and 0 or (BY + BR) * K end
 
 -- ------------------------------------------------------------------ feed events
 local function nameOf(who)
@@ -1049,6 +1054,7 @@ hook.Add("Think", "cb.hud.me", function()
   if split then for i = 1, 4 do local _, y = cbs.view(i); if y and y > 0.01 then stacked = true end end end
   if slow then
     ui.class(hud, "top", "cross", stacked)
+    crossNow = stacked
     local people = cbs.people or {}
     for i = 2, 4 do
       local q = people["p" .. i]
