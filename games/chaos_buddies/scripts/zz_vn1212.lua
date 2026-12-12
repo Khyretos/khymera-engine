@@ -104,6 +104,9 @@
 --   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after, round 8: a landing
 --         foot's hold starts at the weight its glide needs, footLock.lockInGlide 0.1 in scripts/editor_procedural.json)
 --   KHY_LOCKIN_GLIDE=0 KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
+--   KHY_OPTION_STRIDE_CAM=feet: the side view close at foot height (2.2 m off, 0.35 m up) for a film of the feet
+--   KHY_OPTION_RUN_RATE=0.62: the jog played slow enough that its full strides cover the 3.6 m/s run (no steps shortened):
+--         the legs at the body's pace, for a look next to the shipped 1.0 (the clip's cadence, steps shortened)
 --    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
 --    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
 --         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over
@@ -117,6 +120,8 @@ if proofMode == "stride" then
   local worstSeen, lastPos = nil, nil
   local GAITS = { { "walk", { slow = true } }, { "run", nil }, { "sprint", { fast = true } } }
   -- before: KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_STRIDE_NATURAL=0 (as the game was); after: neither (tune stride)
+  local feetCam = khy.option("stride_cam") == "feet"
+  if feetCam then say("stride: close side view at foot height (KHY_OPTION_STRIDE_CAM=feet)") end
   local rr = tonumber(khy.option("run_rate") or "")
   if rr and player.strideFeel then player.strideFeel({ runRateMin = rr }) end
   hook.Add("Think", "cb.proof.stride", function()
@@ -177,7 +182,10 @@ if proofMode == "stride" then
       end
       -- the side view, following
       local at = me.pos()
-      if camera and camera.hold then pcall(camera.hold, at + side * 5 + Vec(0, 1.2, 0), at + Vec(0, 0.9, 0), { blend = 0 }) end
+      -- KHY_OPTION_STRIDE_CAM=feet: a close side view at foot height (2.2 m off, the lens 0.35 m up, on the feet)
+      if feetCam then
+        if camera and camera.hold then pcall(camera.hold, at + side * 2.2 + Vec(0, 0.35, 0), at + Vec(0, 0.25, 0), { blend = 0 }) end
+      elseif camera and camera.hold then pcall(camera.hold, at + side * 5 + Vec(0, 1.2, 0), at + Vec(0, 0.9, 0), { blend = 0 }) end
     elseif leg > 6 and not finished then
       finished = true
       player.steer(nil)
