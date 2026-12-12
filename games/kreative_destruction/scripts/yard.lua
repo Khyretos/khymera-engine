@@ -34,7 +34,7 @@ if not (okLv and lv and lv.entities) then
   return
 end
 
-local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil
+local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garages[#garages + 1] = e
@@ -46,7 +46,6 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "sortmap" then sortmap = p
   elseif e.class == "sortboard" then board = e
   elseif e.class == "arrive" then arrive = e
-  elseif e.class == "paintshop" then paintshop = e
   elseif e.class == "ground" then ground = e end
 end
 
@@ -396,38 +395,6 @@ local function buildComputer()
                  end }
 end
 
--- ---- the paint stand (G448): E paints your pickup and aanhanger in the next company colours (company.lua, B.company)
-local function buildPaintStand()
-  if not (paintshop and shared.company and shared.company.next) then return end
-  local p = W(paintshop.pos)
-  local name = (paintshop.props or {}).name or "Paint stand"
-  physics.box { pos = p + Vec(0, 0.45, 0), size = Vec(1.2, 0.9, 0.6), color = Vec(0.35, 0.36, 0.38), static = true }
-  -- three tins on it: the scheme's colours (B.company), set again when it changes
-  local tins = {}
-  local function tinColours()
-    local s = shared.company.scheme() or {}
-    return { s.main or Vec(0.55, 0.56, 0.5), s.secondary or Vec(0.3, 0.3, 0.32), s.tertiary or Vec(0.85, 0.85, 0.82) }
-  end
-  for i, c in ipairs(tinColours()) do
-    tins[i] = physics.box { pos = p + Vec(-0.4 + (i - 1) * 0.4, 1.02, 0), size = Vec(0.24, 0.24, 0.24), color = c, static = true }
-  end
-  local function signText() local s = shared.company.scheme() or {}; return s.name or "" end
-  local ps = sign and sign.add and sign.add { pos = p + Vec(0, 2.0, 0), title = name, text = signText(), reach = 20 }
-  hook.Add("CompanyPaint", "yard.paintstand", function()
-    if ps and sign.text then sign.text(ps, name, signText()) end
-    for i, c in ipairs(tinColours()) do
-      if tins[i] and physics.setColor then physics.setColor(tins[i], c) end
-    end
-  end)
-  useSpot { pos = p + Vec(0, 1.0, 0.7), size = Vec(1.2, 1, 0.6), name = name, reach = 2.5,
-            actions = { { id = "paint", label = "Paint your vehicles" } },
-            on = function()
-              local ok, s = shared.company.next()
-              local msg = ok and ("your vehicles are %s now"):format(s.name or s.key) or tostring(s)
-              if callout and callout.show then callout.show("yard.paint", { pos = p + Vec(0, 2.3, 0), name = name, detail = msg, label = "paint" }) end
-            end }
-end
-
 -- ---- the crusher (G328): a press over a bin; E presses, at the bottom: dust, a crunch, and the bin is paid out
 local crushers = {}
 yard.crushers = crushers
@@ -503,7 +470,6 @@ local function build()
   else for _, e in ipairs(errors) do print("yard.lua: parking check FAILED: " .. e) end end
   buildDesk()
   buildComputer()
-  buildPaintStand()
   buildCrushers()
   buildBoard()
   for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)

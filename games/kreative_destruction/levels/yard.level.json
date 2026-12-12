@@ -28,18 +28,6 @@
    }
   },
   {
-   "class": "paintshop",
-   "pos": [
-    16.0,
-    0,
-    -66.0
-   ],
-   "yaw": 0.0,
-   "props": {
-    "name": "Paint stand"
-   }
-  },
-  {
    "class": "vehicle",
    "pos": [
     0,
