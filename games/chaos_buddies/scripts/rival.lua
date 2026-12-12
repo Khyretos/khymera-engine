@@ -1014,6 +1014,14 @@ hook.Add("Think", "cb.rival.walk", function(dt)
           v = Vec(0, 0, 0)
         end
         character.move(capsule, v, stuckFor > 0.6 and character.grounded(capsule))
+        -- stuck (G543: under 1 m in 1 s while it has a path, nav.stuck): its walk back to where its body is, and a new
+        -- path (the heap it ran into is in the navmesh by now, nav.debris), not 3 s of pushing and then put through it
+        if shared.cb.navDebrisOn and shared.cb.navDebrisOn() and goal and nav.stuck("rival", c, path ~= nil and not ended) then
+          print(string.format("rival: stuck at %.1f %.1f, a new path", c.x, c.z))
+          pos = Vec(c.x, pos.y, c.z)
+          stuckFor = 0
+          goTo(goal)
+        end
       end
     end
   end

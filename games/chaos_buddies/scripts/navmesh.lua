@@ -204,5 +204,26 @@ hook.Add("Think", "cb.nav.scan", function()
   end
 end)
 shared.cb.navBlockers = blockers
+
+-- Rubble at rest in the navmesh (G543): a slab that fell across a door or a path was not in it (the mesh is built from
+-- static bodies, the wall boxes above are this script's), so the rival walked into the heap and pushed until it was
+-- put through it, and an ally walked through it. The engine puts resting pieces in (nav.debris) and takes them out when
+-- they wake, move or go. Inspector > Game settings > Navmesh. KHY_OPTION_NAV_DEBRIS=0: off.
+local ND = tune.table("navDebris", {
+  on = true,     -- rubble at rest goes into the navmesh
+  size = 0.6,    -- m: pieces narrower than this (their wider side) are walked over or pushed
+  step = 0.35,   -- m: pieces lower than this are stepped over
+  count = 96,    -- at most this many at once (the wall boxes above take the rest of the engine's 256)
+  every = 0.5,   -- s between looks
+}, "Navmesh")
+shared.cb.navDebrisOn = function() return ND.on and khy.option("nav_debris") ~= "0" end
+local ndKey = nil
+hook.Add("Think", "cb.nav.debris", function()
+  local on = shared.cb.navDebrisOn()
+  local key = on and string.format("%.2f %.2f %d %.2f", ND.size, ND.step, ND.count, ND.every) or "off"
+  if key == ndKey then return end
+  ndKey = key
+  if on then nav.debris { size = ND.size, step = ND.step, count = ND.count, every = ND.every } else nav.debris(false) end
+end)
 shared.cb.navWallsInAt = function() return wallsInAt end
 shared.cb.navInfo = navInfo

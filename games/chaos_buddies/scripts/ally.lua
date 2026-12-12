@@ -1317,6 +1317,15 @@ local function walk(a, dt)
   local was = a.pos
   a.pos = nav.move(a.pos, a.pos + dir * math.min(speed * dt, to:length())) or a.pos
   if not last and to:length() < 0.3 and (a.pos - was):length() < 0.002 then a.corner = a.corner + 1 end
+  -- stuck (G543: under 1 m in 1 s on a path, nav.stuck): a new path; the third time in a row it gives this goal up
+  if shared.cb.navDebrisOn and shared.cb.navDebrisOn() then
+    local stuck, times = nav.stuck(a.id, a.pos, true)
+    if stuck then
+      print(string.format("ally: %s stuck at %.1f %.1f (%d), %s", a.id, a.pos.x, a.pos.z, times, times >= 3 and "gives up" or "a new path"))
+      if times >= 3 then nav.stuck(a.id, false); stop(a) else goTo(a, a.goal) end
+      return
+    end
+  end
   local want = math.deg(math.atan(dir.x, dir.z))
   local turn = ((want - a.yaw + 540) % 360) - 180
   a.yaw = a.yaw + turn * math.min(1, 10 * dt)
