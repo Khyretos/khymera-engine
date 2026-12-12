@@ -222,7 +222,9 @@ if mode == "slaprange" then
       nextAt = math.huge
       return
     end
-    local f = me.facing()
+    -- (BUILD 12 Dec: misses at every range, the hand 14-63 cm off the chest. The slap goes the camera's way (slap.lua
+    -- aimDir), not the body's: the rival now parks along that, where the slap is sent)
+    local f = cb.slapAim and cb.slapAim("p1") or me.facing()
     f = Vec(f.x, 0, f.z):normalized()
     cb.rivalPark(me.pos() + f * GAPS[n], f * -1, 4)
     -- (the rival walks into its park spot; the slap goes 1 s later so it stands there)
@@ -235,6 +237,14 @@ if mode == "slaprange" then
       say("slap range %.2f m: rival %.2f m away, slapping; rival capsules %s, its head %s", GAPS[n],
         (r and r.pos) and (r.pos - me.pos()):length() or -1, boxes and tostring(#boxes) or "none",
         head and string.format("%.2f %.2f %.2f (%.2f m from you)", head.x, head.y, head.z, (head - me.pos()):length()) or "none")
+      -- where it aims: the slap's way vs where the rival stands, and what the crosshair is on (a body: the arm goes for
+      -- that point; none: the blind arc)
+      local aim, on = nil, nil
+      if cb.slapAim then aim, on = cb.slapAim("p1") end
+      local to = (r and r.pos) and Vec(r.pos.x - me.pos().x, 0, r.pos.z - me.pos().z) or nil
+      local off = (aim and to and to:length() > 0.01) and math.deg(math.acos(math.max(-1, math.min(1, Vec(aim.x, 0, aim.z):normalized():dot(to:normalized()))))) or -1
+      say("slap range %.2f m: aim %.0f deg off the rival; the crosshair is on %s", GAPS[n], off,
+        on and string.format("%s's %s at height %.2f", tostring(on.who), tostring(on.zone), on.pos.y) or "no body (blind arc)")
       cb.slapAs("p1", 0.5)
     end)
     nextAt = now + 4

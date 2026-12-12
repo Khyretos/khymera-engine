@@ -837,6 +837,17 @@ end
 shared.cb.slapAs = function(pid, held_s)
   shared.cb.holdSlapAs(pid, held_s)
 end
+-- For proofs (G569 slaprange): the way a slap from `pid` would go now (the crosshair's flat look), and what the
+-- crosshair ray is on within reach ({who, zone, pos}, or nil: on no body, so the arm takes the blind arc).
+shared.cb.slapAim = function(pid)
+  local person = shared.cb.people[pid]
+  if not person then return nil end
+  local dir = aimDir(person)
+  local sh = frame(person, flatDir(dir) or Vec(0, 0, 1))
+  local hit = crosshairBody(person, sh)
+  local c = hit and shared.cb.touch and shared.cb.touch(hit.pos, 0.01, person.id)
+  return dir, hit and { who = c and c.who, zone = c and c.zone, pos = hit.pos } or nil
+end
 -- For proofs: the wind-up pose as if F had been held `held_s` (it holds a quarter second).
 shared.cb.windUpAs = function(pid, held_s)
   local person = shared.cb.people[pid]

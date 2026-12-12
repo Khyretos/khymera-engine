@@ -120,7 +120,7 @@ local proofMode = khy.option and khy.option("proof")
 --   KHY_OPTION_PROOF=g581 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 [KHY_OPTION_ARM_SWING=0]
 if proofMode == "g581" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
-  local t0, gave, leg, dir, side = nil, false, 0, nil, nil
+  local t0, gave, leg, dir, side, camHeld = nil, false, 0, nil, nil, false
   hook.Add("Think", "cb.proof.g581", function()
     local s = shared.cb
     local me = s and s.people and s.people.p1
@@ -145,9 +145,17 @@ if proofMode == "g581" then
       elseif n == 3 then player.steer(dir * -1); say("g581: run back")
       elseif n == 4 then player.steer(nil); say("g581 done") end
     end
-    if n <= 3 and camera and camera.hold then
+    -- the side view, close on the hand (BUILD 12 Dec: the film had the default camera, the fingers and the swing not
+    -- seen): 2.4 m off your right, the lens at hand height on the C4 hand, from the C4 on to the end of the legs; the
+    -- first hold logs whether the engine took it
+    if n <= 3 then
       local at = me.pos()
-      pcall(camera.hold, at + side * 3.2 + Vec(0, 1.3, 0), at + Vec(0, 1.0, 0), { blend = 0 })
+      local ok, err = false, "no camera.hold"
+      if camera and camera.hold then ok, err = pcall(camera.hold, at + side * 2.4 + Vec(0, 1.15, 0), at + Vec(0, 1.0, 0), { blend = 0 }) end
+      if not camHeld then
+        camHeld = true
+        say("g581: side camera %s", ok and "held (2.4 m off the side, hand height)" or ("NOT held: " .. tostring(err)))
+      end
     elseif n == 4 and camera and camera.release then
       pcall(camera.release)
     end
