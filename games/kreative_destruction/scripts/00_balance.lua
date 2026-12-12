@@ -329,6 +329,11 @@ B.yardLevels = {
 -- sleep (vehicle.park): no wheels, engine or tyres stepped and not redrawn, so it costs nothing (phone). A hit, a push,
 -- the barrow running up its ramp, a driver or the drawbar picked up wakes it by itself.
 B.park = { seconds = 1.5, speed = 0.05 }
+-- G449 a load in the bed: while you drive, what lies in the pickup's bed and the hitched aanhanger's rides as one load
+-- (vehicle.load: no contacts, so a full bed costs what one body does, phone). It goes loose again when the bed leans
+-- past `tip` degrees or a crash changes its speed faster than `jolt` m/s^2 (it spills), and when you get out (so you
+-- can pick it up or tip it at the skip). on = false: the pieces ride loose, as before.
+B.load = { on = true, tip = 25, jolt = 12 }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
