@@ -243,9 +243,11 @@ end
 look.level, look.target = 0, 0
 -- KHY_OPTION_LAMP_FADE=<s> overrides the fade for a test run (0 = the old one-frame switch).
 local function lampSeconds() return tonumber(khy.option("lamp_fade")) or tonumber((B.lampFade or {}).seconds) or 0 end
+-- KHY_OPTION_LAMPS=off: the posts stay dark at night (a test run that looks at the moonlight alone, G611).
+local lampsOff = khy.option("lamps") == "off"
 local function setLights(on, atOnce)
   look.on = on
-  look.target = on and 1 or 0
+  look.target = (on and not lampsOff) and 1 or 0
   local fade = lampSeconds()
   if atOnce or fade <= 0 then look.level = look.target end
   showLights(look.level)

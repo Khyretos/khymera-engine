@@ -34,7 +34,7 @@ if not (okLv and lv and lv.entities) then
   return
 end
 
-local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop, shopPc = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil, nil
+local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop, shopPc, repairBay = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil, nil, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garages[#garages + 1] = e
@@ -48,6 +48,7 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "arrive" then arrive = e
   elseif e.class == "paintshop" then paintshop = e
   elseif e.class == "shop_computer" then shopPc = e
+  elseif e.class == "repair" then repairBay = e
   elseif e.class == "ground" then ground = e end
 end
 
@@ -450,6 +451,23 @@ local function buildPaintStand()
             end }
 end
 
+-- ---- the repair bay (G438): a pad with a sign; E mends your pickup (care.lua), towing it in when it is not on the pad
+local function buildRepairBay()
+  if not (repairBay and shared.care and shared.care.repair) then return end
+  local p = W(repairBay.pos)
+  local name = (repairBay.props or {}).name or "Repair bay"
+  physics.box { pos = p + Vec(0, 0.01, 0), size = Vec(4.5, 0.02, 7.5), color = Vec(0.3, 0.42, 0.55), static = true }
+  physics.box { pos = p + Vec(-3.0, 0.6, -2.2), size = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15), static = true } -- the tool chest
+  if sign and sign.add then sign.add { pos = p + Vec(-3.0, 2.2, -2.2), title = name, text = "E: repair your pickup", reach = 25 } end
+  yard.repairAt = function() return p, repairBay.yaw or 90 end
+  useSpot { pos = p + Vec(-3.0, 1.0, -1.5), size = Vec(1.0, 1.2, 0.6), name = name, reach = 2.5,
+            actions = { { id = "repair", label = "Repair your pickup" } },
+            on = function()
+              local ok, msg = shared.care.repair(p, repairBay.yaw or 90)
+              if callout and callout.show then callout.show("yard.repair", { pos = p + Vec(-3.0, 2.4, -2.2), name = name, detail = tostring(msg), label = "repair" }) end
+            end }
+end
+
 -- ---- the crusher (G328): a press over a bin; E presses, at the bottom: dust, a crunch, and the bin is paid out
 local crushers = {}
 yard.crushers = crushers
@@ -526,6 +544,7 @@ local function build()
   buildDesk()
   buildComputer()
   buildPaintStand()
+  buildRepairBay()
   buildCrushers()
   buildBoard()
   for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)
