@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 85
+   "count": 88
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 554,
+ "count": 557,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1197,6 +1197,15 @@
   ],
   "G598": [
    "lighting/a-dented-body-vanished-with-shadows-off"
+  ],
+  "G600": [
+   "editor/engine-made-pages-show-their-cpp-source"
+  ],
+  "G601": [
+   "editor/axis-letter-only-where-it-clears-the-number"
+  ],
+  "G602": [
+   "editor/opening-a-level-is-no-unsaved-change"
   ],
   "M2": [
    "feel/game-vision"
@@ -8355,6 +8364,28 @@
    "words": 32
   },
   {
+   "id": "editor/axis-letter-only-where-it-clears-the-number",
+   "title": "Narrow X/Y/Z fields drew the axis letter over the number's unit",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G601"
+   ],
+   "tags": [
+    "editor",
+    "fields",
+    "layout"
+   ],
+   "what": "In a narrow X/Y/Z field (the Object tab docked narrow) the faint X, Y or Z sat on top of the m of '-0.295 m'.",
+   "why": "The letter was drawn whenever the field was six letters wide, without looking at how wide the number was.",
+   "how": "gui::dragFloat3 measures the number as shown (centred) and draws the letter only where it clears it by 2 px; the coloured bar on the left always shows.",
+   "purpose": "Every three-number field keeps its axis colour and never hides part of its own value.",
+   "path": "editor/axis-letter-only-where-it-clears-the-number.md",
+   "words": 48
+  },
+  {
    "id": "editor/code-outside-the-code-view-is-coloured",
    "title": "Code shown outside the Code view has its colours and says its language",
    "area": "editor",
@@ -8516,6 +8547,29 @@
    "purpose": "Anything the editor calls every frame must not touch the disk or parse files: keep the answer and work it out again only when what it depends on changes.",
    "path": "editor/editor-read-every-project-file-each-frame.md",
    "words": 31
+  },
+  {
+   "id": "editor/engine-made-pages-show-their-cpp-source",
+   "title": "The UI view said an engine page had no source file",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G600"
+   ],
+   "tags": [
+    "editor",
+    "ui",
+    "rmlui",
+    "source"
+   ],
+   "what": "Picking the lobby page (khy_lobby.rml) in the UI view said 'Made in code with no file', and a hidden element said its box was 0dp x 0dp.",
+   "why": "Pages the engine's C++ makes from a string (ui::Page::loadText) kept no trace of where that string lives; and a hidden element has no box, so its size read as zero.",
+   "how": "Page::loadText records its caller's C++ file (std::source_location) on the page; the UI view shows that file at the element's line and opens it read only in the Code view (the install's engine source when the build path moved). A hidden element says 'hidden (not shown)'.",
+   "purpose": "Every page in the UI view leads to the text it is made from.",
+   "path": "editor/engine-made-pages-show-their-cpp-source.md",
+   "words": 38
   },
   {
    "id": "editor/events-graph-who-runs-who-listens",
@@ -9315,6 +9369,29 @@
    ],
    "path": "editor/one-building-model.md",
    "words": 228
+  },
+  {
+   "id": "editor/opening-a-level-is-no-unsaved-change",
+   "title": "Opening a level marked the editor as having an unsaved change",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G602"
+   ],
+   "tags": [
+    "editor",
+    "levels",
+    "undo",
+    "save"
+   ],
+   "what": "Opening a level (Open in Level, the levels list) put a 1 on the Save button with nothing changed.",
+   "why": "The open went on the undo list as an ordinary edit, and the badge counts undo steps since the last save.",
+   "how": "UndoStack::pushOpened: the open stays undoable (undo brings back the level open before) but a saved editor stays saved; unsaved edits made before the open still count.",
+   "purpose": "The Save badge only says something when there is something to save, as in other editors where opening a file is no change.",
+   "path": "editor/opening-a-level-is-no-unsaved-change.md",
+   "words": 26
   },
   {
    "id": "editor/panel-menu-on-a-bottom-group-ran-off-screen",

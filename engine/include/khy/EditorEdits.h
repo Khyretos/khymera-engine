@@ -36,6 +36,13 @@ public:
     explicit UndoStack(size_t limit = 256) : m_limit(limit) {}
     // Adds a step.
     void push(Step step);
+    // Adds a step that opens something (a level) rather than changes it: undo still brings back what was open, but a
+    // saved scene stays saved, as in other editors where opening a file is no unsaved change (G602).
+    void pushOpened(Step step) {
+        const bool saved = !dirty();
+        push(std::move(step));
+        if (saved) markSaved();
+    }
     // Undoes the last step; false when there is none.
     bool undo();
     // Redoes a step; false when there is none.

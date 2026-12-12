@@ -21,6 +21,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <source_location>
 #include <string>
 #include <utility>
 #include <vector>
@@ -130,7 +131,8 @@ public:
     // Reads the .rml (a path under the game's folder, or an absolute path). False, with a warning in the log, when it can't.
     [[nodiscard]] bool load(const std::string& path);
     // The same with markup made in code; `name` is what the log calls it and where its relative paths (images, style sheets) start.
-    [[nodiscard]] bool loadText(const std::string& markup, const std::string& name);
+    // `where` (left as it is) is the C++ file that holds the markup: the editor's UI view shows it as the page's source (G600).
+    [[nodiscard]] bool loadText(const std::string& markup, const std::string& name, std::source_location where = std::source_location::current());
     // True when the page's markup loaded.
     [[nodiscard]] bool loaded() const;
     // The loaded page's elements (khy/ui/Element.h), for what values and handlers don't cover. Empty before load().

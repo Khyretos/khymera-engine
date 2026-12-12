@@ -215,6 +215,8 @@ public:
     // what a panel draws; these three are how they reach the Code tab. showCodeAt opens the file and puts the view on
     // line:col; codeText reads an open file's text (unsaved edits included); setCodeText replaces it (left unsaved).
     bool showCodeAt(const std::string& path, int line, int col, std::string* error = nullptr);
+    // The same, read only (the engine's own C++, e.g. the markup of a page the engine makes: G600).
+    bool showCodeReadOnlyAt(const std::string& path, int line, std::string* error = nullptr);
     // An open file's text, unsaved edits included; false when it is not open.
     bool codeText(const std::string& path, std::string* text) const;
     // Replaces an open file's text (left unsaved); false when it is not open.

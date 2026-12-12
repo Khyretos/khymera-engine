@@ -581,7 +581,12 @@ void EditorModule::levelPanel() {
         Level read;
         if (read.load(levelFile(gameFolderOf(*this, m_app), n), &why)) {
             v.name = n;
-            edit("Open level", [&] { level = std::move(read); });
+            const Level before = level; // as edit(), but opening is no unsaved change (G602)
+            level = std::move(read);
+            const Level after = level;
+            m_undo.pushOpened({ "Open level " + n, [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
+                                [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
+            v.problemsStale = true;
             v.dirty = false;
             v.sel = v.selEntity = -1;
             v.note = "Opened " + n;

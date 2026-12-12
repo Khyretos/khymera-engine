@@ -49,6 +49,7 @@
 namespace khy {
 
 namespace tb = ui::icons::tb;
+std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a repository file this install has, or ""
 namespace nf = ui::icons::nf;
 
 struct UiTabState {
@@ -80,6 +81,7 @@ struct UiTabState {
     std::string text;
     // The source view.
     std::string sourceFile;
+    bool sourceEngine = false; // sourceFile is the engine's C++ (a page made in code): opened read only
     std::vector<std::string> sourceLines;
     int sourceLine = 0;
     ui::Element sourceFor = nullptr;
@@ -280,6 +282,18 @@ std::string fileOf(ui::Document doc) {
 }
 
 std::string scriptOf(ui::Document doc) { return doc.attribute("data-khy-script", ""); }
+
+// A page the engine's C++ makes (ui::Page::loadText: the lobby, the loading screen): the C++ file that holds its markup,
+// where it was built or, moved, this install's copy of the engine source. Empty without the source (G600).
+std::string engineSourceOf(ui::Document doc) {
+    const std::string cpp = doc.attribute("data-khy-cpp", "");
+    if (cpp.empty()) return {};
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(cpp, ec)) return cpp;
+    const std::string g = std::filesystem::path(cpp).generic_string();
+    const size_t at = g.rfind("engine/");
+    return at == std::string::npos ? std::string() : docsRepoFile(g.substr(at));
+}
 
 std::string docLabel(ui::Document doc) {
     const std::string url = doc.source();
@@ -1140,7 +1154,10 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             }
             {
                 const glm::vec2 size = e.box(ui::Area::Border).size();
-                gui::textDisabled("Box now: %s x %s", dp(size.x, dpRatio).c_str(), dp(size.y, dpRatio).c_str());
+                if (!e.visible()) // hidden (it or a parent): no box to measure, not a 0 x 0 one (G600)
+                    gui::textDisabled("Box now: hidden (not shown)");
+                else
+                    gui::textDisabled("Box now: %s x %s", dp(size.x, dpRatio).c_str(), dp(size.y, dpRatio).c_str());
                 ui::explain("Box now", "Its size on this screen, in dp (1 dp is a pixel on a 1080-high screen; the UI scales with the screen).");
             }
             // Palette.
@@ -1197,9 +1214,12 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             ui::heading(tb::FileCode, "Source");
             std::string src = file;
             if (src.empty() && doc) src = scriptOf(doc);
+            const bool engineMade = src.empty() && doc;
+            if (engineMade) src = engineSourceOf(doc);
             if (s.sourceFor != e) {
                 s.sourceFor = e;
                 s.sourceFile = src;
+                s.sourceEngine = engineMade && !src.empty();
                 s.sourceLines.clear();
                 s.sourceLine = 0;
                 if (!src.empty()) {
@@ -1213,12 +1233,17 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             }
             if (s.sourceFile.empty()) {
                 gui::pushTextWrapPos(0.0f);
-                gui::textDisabled("Made in code with no file: a module builds this page (engine/ui/ holds the engine's own pages).");
+                gui::textDisabled("Made in the engine's C++ (ui::Page::loadText), and this install has no engine source to show it from.");
                 gui::popTextWrapPos();
             } else {
                 // G545 (Kees 10 Dec: "I cannot edit it"): the Code view edits it, with colours, problems and undo.
-                if (ui::button(tb::FilePencil, "Edit##uisrc", "Opens the file in the Code view at the element's line: type there and Save (Ctrl+S); "
-                                                          "the page here reloads with it."))
+                if (s.sourceEngine) {
+                    // The engine's own page: its markup is a string in C++, read here, changed in the engine (G600).
+                    if (ui::button(tb::Code, "Open##uisrc", "Opens the engine's C++ that holds this page's markup in the Code view at the element's line, "
+                                                         "read only: the page is the engine's, built with it."))
+                        showCodeReadOnlyAt(s.sourceFile, std::max(1, s.sourceLine));
+                } else if (ui::button(tb::FilePencil, "Edit##uisrc", "Opens the file in the Code view at the element's line: type there and Save (Ctrl+S); "
+                                                                 "the page here reloads with it."))
                     showCodeAt(s.sourceFile, std::max(1, s.sourceLine), 0);
                 gui::sameLine();
                 gui::alignTextToFramePadding();

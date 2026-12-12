@@ -516,3 +516,44 @@ TEST(EditorUi, AGreyedButtonsRightClickMenuStillOpens) {
     ImGui_ImplNullRender_Shutdown();
     ImGui::DestroyContext();
 }
+
+// G601: an X/Y/Z field draws its faint axis letter on its right only where that clears the (centred) number; a narrow
+// "-0.295 m" field drew the X over the m. The letter is the only thing drawn in its faint axis colour.
+TEST(EditorUi, TheAxisLetterStaysOffTheNumber) {
+    const std::filesystem::path before = std::filesystem::current_path();
+    std::filesystem::current_path(KHY_SOURCE_DIR);
+    ImGui::CreateContext();
+    ImGui_ImplNullRender_Init();
+    ui::setup(1.0f, false);
+    std::filesystem::current_path(before);
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(1200, 400);
+    io.DeltaTime = 1.0f / 60.0f;
+    const ImU32 faintX = (IM_COL32(226, 74, 66, 255) & 0x00FFFFFFu) | 0xA0000000u;
+    auto lettersAt = [&](float width, float* v, const char* format = "%.3f m") {
+        int count = 0;
+        for (int frame = 0; frame < 2; ++frame) {
+            ImGui::NewFrame();
+            ImGui::SetNextWindowPos(ImVec2(0, 0));
+            ImGui::SetNextWindowSize(ImVec2(1200, 400));
+            ImGui::Begin("Fields");
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            const int from = dl->VtxBuffer.Size;
+            ImGui::SetNextItemWidth(width);
+            khy::gui::dragFloat3("##at", v, 0.01f, 0.0f, 0.0f, format);
+            count = 0;
+            for (int i = from; i < dl->VtxBuffer.Size; ++i) count += dl->VtxBuffer[i].col == faintX ? 1 : 0;
+            ImGui::End();
+            ImGui::Render();
+        }
+        return count;
+    };
+    float at[3] = { -0.295f, 0.545f, -0.950f };
+    EXPECT_EQ(lettersAt(240.0f, at), 0) << "80 px a number: '-0.295 m' fills it, no X over the m";
+    EXPECT_GT(lettersAt(600.0f, at), 0) << "a wide field keeps its letter";
+    float size[3] = { 2.0f, 2.0f, 2.0f };
+    EXPECT_GT(lettersAt(232.0f, size, "%.2f"), 0) << "a 72 px '2.00' field (the Level panel's Size) keeps its X";
+    EXPECT_EQ(lettersAt(90.0f, size, "%.2f"), 0) << "30 px: no room";
+    ImGui_ImplNullRender_Shutdown();
+    ImGui::DestroyContext();
+}
