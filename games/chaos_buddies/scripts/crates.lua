@@ -760,6 +760,7 @@ local function pickUp(person, c)
   if shared.cb.stow then shared.cb.stow(person.id, true) end -- hands free for the crate
   person.carry(SIZE, COLOR, crateModel == nil)
   person.speed(speeds[2])
+  if person.noSprint then person.noSprint("crate", true) end -- (no running with a crate: G564, Kees 10 Dec 22:08 "like a debuff")
 end
 
 -- Building with crates (Kees 2026-12-06 12:10, "infinitely build stuff"; the Sandbox): carrying, a see-through box
@@ -871,7 +872,7 @@ local function letGo(person, velocity)
   local snapAt, snapOk = nil, false
   if not velocity and buildSnap() then snapAt, snapOk = buildSpot(person) end
   person.carry(nil)
-  person.speed(speeds[1])
+  person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end
   st.c, st.held = nil, false
   showGhost(person, false)
   showArc(person, nil)
@@ -1100,7 +1101,7 @@ hook.Add("Think", "cb.crates.carry", function()
   end)
 end)
 -- (also after a reload of this script: the crates start again, so nobody is left holding an empty carry)
-shared.cb.each(function(person) person.speed(speeds[1]); if person.carry() then person.carry(nil) end end)
+shared.cb.each(function(person) person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end; if person.carry() then person.carry(nil) end end)
 
 -- ---------------------------------------------------------------- orders
 local builds = {} -- team -> {left, done}
@@ -1365,12 +1366,17 @@ end
 -- the crates could shatter like wood"): a wooden breakable of the crate's own model, blown apart at once, taken away
 -- after SHATTER_S. Without breakables (or when the world is full): the old flying slats below.
 local SHATTER_S = 3.5
+-- the shattered crates' breakables: their pieces never knock anyone down (G567, Kees 10 Dec 22:17: "hitting the crates with
+-- your slap should not ragdoll you"; knockout.lua's flying stones skip them)
+local shards = {}
+shared.cb.isCrateShard = function(id) return id ~= nil and shards[id] == true end
 local function shatter(at, yaw)
   if not (breakable and breakable.box and breakable.blast and crateModel) then return false end
   local ok, b = pcall(breakable.box, { pos = at, size = Vec(SIZE, SIZE, SIZE), model = crateModel, material = "wood", pattern = "splinters", arm = 0, yaw = yaw })
   if not ok or not b then return false end
+  shards[b] = true
   pcall(breakable.blast, at, SIZE * 1.2, 400, 4.5)
-  timer.Simple(SHATTER_S, function() pcall(breakable.remove, b) end)
+  timer.Simple(SHATTER_S, function() pcall(breakable.remove, b); shards[b] = nil end)
   return true
 end
 local function splinters(at, whole)
@@ -1517,8 +1523,11 @@ local function breakLoose(c)
 end
 
 -- loose: true for a slap, a swing or a shot (they break loose crates too); a blast only throws them
+-- (a loose gold crate takes no hits: G568, Kees 10 Dec 22:17 "gold boxes should not be able to be slapped ... that makes
+-- no sense"; it is carried home whole)
+local function unbreakable(c) return c.build == nil and c.tier == "legendary" end
 local function hitCrates(from, dir, reach, damage, loose)
-  for _, c in ipairs(all(function(c) return c.build ~= nil or (loose and c.state == "rest") end)) do
+  for _, c in ipairs(all(function(c) return c.build ~= nil or (loose and c.state == "rest" and not unbreakable(c)) end)) do
     local off = c.pos - from
     local flat = Vec(off.x, 0, off.z)
     local inFront = not dir or (flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3)
@@ -1532,7 +1541,7 @@ local function hitCrates(from, dir, reach, damage, loose)
 end
 shared.cb.hitCrates = hitCrates
 -- will this much damage break the loose crate (slap.lua: it must not push one that is about to break, a pushed crate is no longer at rest)
-shared.cb.wouldBreak = function(c, damage) return ((c.hp or K.LOOSE_HP) - (damage or 0)) <= 0 end
+shared.cb.wouldBreak = function(c, damage) return not unbreakable(c) and ((c.hp or K.LOOSE_HP) - (damage or 0)) <= 0 end
 
 hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage, true) end)
 hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage, true) end)
@@ -1598,7 +1607,7 @@ local function lose(pid, c)
   local person, st = shared.cb.people[pid], carry[pid]
   if st and st.c == c then
     st.c, st.held = nil, false
-    if person then person.carry(nil); person.speed(speeds[1]) end
+    if person then person.carry(nil); person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end end
     if shared.cb.stow then shared.cb.stow(pid, false) end
   end
 end

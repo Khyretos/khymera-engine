@@ -1256,12 +1256,18 @@ void PlayerModule::registerLua() {
         return 1;
     });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
-    // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now.
+    // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now. {sprint = false} as well: the
+    // sprint button runs at the run's pace (CB G564: no running with a crate in your arms); {sprint = true} gives it back.
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) {
             const float k = static_cast<float>(luaL_checknumber(L, 1));
             if (!std::isfinite(k) || k <= 0.0f) return luaL_error(L, "player.speedScale: needs a number above 0");
             setSpeedScale(k);
+        }
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "sprint");
+            if (lua_isboolean(L, -1)) setSprintAllowed(lua_toboolean(L, -1) != 0);
+            lua_pop(L, 1);
         }
         lua_pushnumber(L, lua_Number(m_speedScale));
         return 1;
@@ -1821,7 +1827,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
-    li.fast = in.held("sprint");
+    li.fast = in.held("sprint") && m_sprintAllowed;
     li.slow = in.held("walk");
     // A script's walk (steer()) while the stick is idle; the camera eases round behind him,
     // unless the player is turning it (task 122g: the autoplay's camera stays the player's).

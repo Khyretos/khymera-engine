@@ -231,6 +231,10 @@ functions:
     type: number
     doc: 0.1 to 1
     optional: true
+  - name: opts
+    type: table
+    doc: "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back"
+    optional: true
   returns:
   - name: scale
     type: number

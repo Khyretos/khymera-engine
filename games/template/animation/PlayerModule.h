@@ -209,6 +209,9 @@ public:
     // Chaos Buddies: carrying slows you (player.speedScale, and p2.speedScale for player 2).
     void setSpeedScale(float s) { m_speedScale = s < 0.1f ? 0.1f : (s > 4.0f ? 4.0f : s); }
     float speedScale() const { return m_speedScale; }
+    // Chaos Buddies: no sprint while carrying a crate (G564): the sprint button runs at the run's pace.
+    void setSprintAllowed(bool on) { m_sprintAllowed = on; }
+    bool sprintAllowed() const { return m_sprintAllowed; }
     // Chaos Buddies' barbed wire: what the hands hold ("hang", "climb",
     // "vault", "leap", "wallrun"; nullptr on the ground or in the air) and
     // letting go of it (khy::Locomotion::loseGrip).
@@ -271,6 +274,7 @@ private:
     uint32_t m_jumpFeelGen = 0; // the player.jumpFeel change this player applied last
     void applyJumpFeel();
     float m_speedScale = 1.0f, m_appliedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates; KD: the speed stat)
+    bool m_sprintAllowed = true; // player.speedScale(x, {sprint = false}): sprint held runs at the run's pace
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
     bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)
     khy::RigidBodyModule* m_rigid = nullptr;

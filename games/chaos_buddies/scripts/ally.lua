@@ -450,7 +450,9 @@ local function slap(a, e)
   local from = a.pos + Vec(0, 1.1, 0)
   local sp = specOf(a)
   local katana, melee = sp.inherent == "katana", meleeOf(a)
-  local c = (katana or melee) and (clips.Sword_Attack or clips.Melee_Hook or clips.Punch_Cross) or (clips.Punch_Jab or clips.Punch_Cross or clips.Melee_Hook)
+  -- a slap's swing, not a punch (G564; the clip is the rival's tune cpu.slapClip)
+  local slapClip = clips[tune.text("cpu.slapClip", "Melee_Hook", "CPU slap clip", "The clip the rival and the buddies swing a slap with (an open-hand sweep; a jab reads as a punch)", nil)]
+  local c = (katana or melee) and (clips.Sword_Attack or clips.Melee_Hook or clips.Punch_Cross) or (slapClip or clips.Melee_Hook or clips.Punch_Cross or clips.Punch_Jab)
   if c then models.play(a.inst, c, false, 1.4); a.playing = "slap"; a.busyUntil = khy.time() + 0.45 end
   -- through the slap hook, naming its one target (hits): each script then reacts in its own hook (a script
   -- may only change its own signs and bodies, so calling the rival's functions from here failed)
@@ -493,6 +495,34 @@ local function useTool(a, e)
   return true
 end
 
+local dying = {} -- ally -> {at, ragdoll}: knocked out for good, poofs once its body is down (G570)
+local DEATH = tune.table("allyDeath", { MIN_S = 0.6, MAX_S = 3.0 }, "Buddy death")
+local function poof(a)
+  dying[a] = nil
+  local at = a.inst and ragdoll and select(2, pcall(ragdoll.info, a.inst))
+  local where = (type(at) == "table" and at.pelvis) or a.pos + Vec(0, 0.8, 0)
+  if fx and fx.play then fx.play("confetti", where) end
+  if a.inst then models.remove(a.inst); a.inst = nil end
+  if a.sign then sign.remove(a.sign); a.sign = nil end
+  if allies[a.id] == a then allies[a.id] = nil end
+  print(string.format("ally: %s poofs", a.id))
+end
+hook.Add("Think", "cb.ally.dying", function()
+  local now = khy.time()
+  for a, d in pairs(dying) do
+    local t = now - d.at
+    local state
+    if d.ragdoll and a.inst then
+      local okInfo, info = pcall(ragdoll.info, a.inst)
+      state = okInfo and info and info.state or nil
+    end
+    -- down and still (no longer flying), or starting to get up: gone; never later than MAX_S
+    if t >= DEATH.MAX_S or (t >= DEATH.MIN_S and (not d.ragdoll or state == "rising" or state == "settling" or state == "animated")) then
+      poof(a)
+    end
+  end
+end)
+
 local function knockOut(a, from, push)
   if a.out then return end
   a.out = true
@@ -513,12 +543,9 @@ local function knockOut(a, from, push)
       ragdoll.hit(a.inst, a.pos + Vec(0, 1.5, 0), dir * math.max(push, 5) + Vec(0, 3, 0), { fall = true, from = from })
     end
   end
-  timer.Simple(ok and 4 or 1, function()
-    if fx and fx.play then fx.play("confetti", a.pos + Vec(0, 0.8, 0)) end
-    if a.inst then models.remove(a.inst); a.inst = nil end
-    if a.sign then sign.remove(a.sign); a.sign = nil end
-    if allies[a.id] == a then allies[a.id] = nil end
-  end)
+  -- it poofs the moment the body has come down, never getting up first (G570, Kees 10 Dec 22:19: "they stand still for a
+  -- solid second before they disappear"): the knockout tuning stands a body up about a second after it lands
+  dying[a] = { at = khy.time(), ragdoll = ok }
   -- a team's CPU or buddy (lobby "Team size") parachutes back in a while later, so the teams stay the same size
   -- (PC n130 4v4: knocked-out ones were gone for good, 4 v 4 fell to 2 v 2); a bought ally stays gone
   if not a.summoned and a.n then
@@ -1211,7 +1238,10 @@ hook.Add("CbSlap", "cb.ally", function(from, dir, push, _, reach, who, how)
       if aiSlap and how and how.hits then struck = how.hits[a.id] -- an AI slap names its one target
       else struck = (how and how.hits and how.hits[a.id]) or inCone(a, from, dir, reach, 0.4) end
       if struck then
-        hit(a, push or 4, from, (push or 0) >= 7 or (how and (how.sweet or how.air or how.slide)), who)
+        -- down by the slap rules (G567, knockout.lua slapVerdict)
+        local down = shared.cb.slapVerdict and shared.cb.slapVerdict(a.id, how) ~= nil
+          or (not shared.cb.slapVerdict and ((push or 0) >= 7 or (how and (how.sweet or how.air or how.slide))))
+        hit(a, push or 4, from, down, who)
         if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, a.pos + Vec(0, 1.2, 0), from, who, (push or 4) / 10) end -- (hit_feedback.lua)
       end
     end
@@ -1243,7 +1273,7 @@ hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
       local th = (head - at):dot(dir)
       local onHead = not (th > 0 or (from and th < (from - at):dot(dir))) and (head - (at + dir * th)):length() < 0.13
       if onHead or (not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45) then
-        hit(a, knock or 3, at - dir * 2, (knock or 0) >= 8 or onHead, who)
+        hit(a, knock or 3, at - dir * 2, false, who) -- (shots never drop it: G567)
         if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, chest, from or (at - dir * 2), who, (knock or 3) / 8) end
       end
     end

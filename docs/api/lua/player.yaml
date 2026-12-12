@@ -761,6 +761,10 @@ functions:
     type: number
     doc: The factor
     optional: true
+  - name: opts
+    type: table
+    doc: "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back"
+    optional: true
   returns:
   - name: scale
     type: number

@@ -179,7 +179,7 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   end
   -- hits: who the hand touched (only them are hurt; nil = the listeners' old cone); at: where
   if shared.cb.onSlapHit then shared.cb.onSlapHit(person.id, contact, wall, energy, sweet, k) end -- (zz_slap_test.lua)
-  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide,
+  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide, charge = k,
     hits = shared.cb.touch and { [contact and contact.who or "-"] = contact and true or nil } or nil,
     at = contact and contact.at, zone = contact and contact.zone })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
@@ -246,7 +246,9 @@ local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings
     { e = 1.0, deg = 135, r = 0.60, up = 0.20 },    -- the apex: back behind the shoulder, the arm long
   },
   hitDeg    = -15,                -- the hit: just left of straight on from the right shoulder (in front of the face)
-  hitR      = { 0.52, 0.66 },     -- m: a tap cut short, a full charge as long as the arm goes (Kees 2026-12-01)
+  -- m: as long as the arm goes, a tap too (G566, Kees 10 Dec 22:12: "the slap should always try to reach its maximum length";
+  -- only a target nearer than that holds it back, below); a tap was cut short at 0.52 (Kees 2026-12-01)
+  hitR      = { 0.66, 0.66 },
   hitUp     = 0.18,               -- m above the shoulder (face height) when the crosshair isn't known
   followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
   followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
@@ -945,6 +947,7 @@ shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > khy.time() 
 -- flashes the red edge (hud.lua, on hook CbHurt).
 local function hurt(person, from, push, amount, why, who)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
+  if shared.cb.upGuard and shared.cb.upGuard(person.id) > 0 then return end -- just got up (G567)
   -- the hit shows and sounds (hit_feedback.lua: sound, puff, flinch, the hitter's marker, the damage direction)
   if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10)) end
   gunBlocked[person.id] = khy.time() + (S.gun_block_s or 0.6)
@@ -967,8 +970,28 @@ local function teamOf(who)
   local p = shared.cb.people and shared.cb.people[who]
   return p and p.team
 end
+-- The counter (G573, Kees 10 Dec 22:25: "with the counter light slap you should be able to disable the charge to slap"):
+-- COUNTER.SLAPS quick slaps (a charge under COUNTER.MAX_CHARGE) within COUNTER.WINDOW_S on someone winding up a slap
+-- cancel their charge; they must start it again.
+local REACT = tune.table("slapReact", { HEAD_PUSH = 4.0, BODY_SHARE = 0.6 }, "Slap: hit reactions") -- m/s back on the face; share of the push on the body
+local COUNTER = tune.table("slapCounter", { SLAPS = 2, WINDOW_S = 1.5, MAX_CHARGE = 0.35 }, "Slap: counter")
+local counters = {} -- pid -> {times}
+local function counterSlap(pid, how)
+  local st = state[pid]
+  if not (st and st.charging) or (how and (how.charge or 0) > COUNTER.MAX_CHARGE) then return end
+  local now = khy.time()
+  local list = counters[pid] or {}
+  counters[pid] = list
+  list[#list + 1] = now
+  while #list > 0 and now - list[1] > COUNTER.WINDOW_S do table.remove(list, 1) end
+  if #list >= COUNTER.SLAPS then
+    counters[pid] = nil
+    st.charging = false
+    charge.cancel(key(pid))
+    print(string.format("slap: %s's charge broken by %d quick slaps", pid, COUNTER.SLAPS))
+  end
+end
 hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, who, how)
-  local out = how and (how.sweet or how.air or how.slide) -- knockout.lua drops them instead
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
@@ -978,8 +1001,21 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
     else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
     if struck then
       hurt(person, from, push, damage, "a slap", who)
-      -- the body takes it (CB 2026-11-26): a stagger, its own steps catching it (knockout.lua)
-      if not out and shared.cb.stagger then shared.cb.stagger(person.id, from, push, "a slap") end
+      -- down only by the rules (G567: on the face, charged or the 5th quick one; knockout.lua slapVerdict), else the body
+      -- takes it as a stagger, its own steps catching it (CB 2026-11-26)
+      counterSlap(person.id, how)
+      local out = shared.cb.slapVerdict and shared.cb.slapVerdict(person.id, how)
+      if out and shared.cb.knockOut then shared.cb.knockOut(person.id, from, push, out)
+      else
+        -- the reaction (G574, Kees 10 Dec 22:24): on the face it knocks you back a step or two, on the body a small stagger
+        local head = how and how.zone == "head"
+        if head and person.push then
+          local away = person.pos() - from
+          away = Vec(away.x, 0, away.z)
+          if away:length() > 0.01 then person.push(away:normalized() * REACT.HEAD_PUSH * math.min(1, (push or 4) / 6)) end
+        end
+        if shared.cb.stagger then shared.cb.stagger(person.id, from, (push or 4) * (head and 1 or REACT.BODY_SHARE), head and "a slap in the face" or "a slap") end
+      end
     end
   end)
 end)
@@ -1021,7 +1057,7 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from, knock)
       -- each gun's knock (items.json): a shotgun's pellets stagger the body, a handgun only jolts it
       hurt(person, from, knock or 1.5, damage, head and "a headshot" or "a shot", who)
       if head and person.strike and HS.CLIP ~= 0 then person.strike({ "Hit_Head", "Hit_Chest" }, { rate = HS.RATE }) end
-      if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot") end
+      if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot", true) end -- (never down: G567)
     end
   end)
 end)

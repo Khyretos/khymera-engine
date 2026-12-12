@@ -19,6 +19,7 @@
 --   grip(), loseGrip()   what the hands hold (barbed wire)
 --   slide()              "slide" | "slidejump" | nil (slide slaps)
 --   down(on), body()     knocked out (no input) and the body's model instance (knockout.lua)
+--   noSprint(why, on), sprintBlocked()   no sprint while any reason holds (a crate, no stamina)
 -- shared.cb.people[id], and shared.cb.each(fn) calls fn(person) for everyone in.
 
 shared.cb = shared.cb or {}
@@ -74,7 +75,7 @@ local p1 = {
   depth = function(a) return padDepth(a) end,
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
-  speed = function(x) if player.speedScale then player.speedScale(x) end end,
+  speed = function(x, opts) if player.speedScale then player.speedScale(x, opts) end end,
   still = function(on) if player.still then player.still(on) end end, -- (a menu has the sticks: no walk, jump or vault)
   -- Carrying a crate keeps the arms still round it, as with the sledgehammer (Kees 2026-11-27: the arms still
   -- flailed while walking with a box). The balance arm-waving, the free hand reaching out and the hand touching
@@ -139,7 +140,7 @@ local q = {
   held = function(a) return p2.held(a) end,
   hold = function(m, o) return p2.hold(m, o and o.low) end,
   holdAdjust = function(m) if p2.holdAdjust then p2.holdAdjust(m) end end,
-  speed = function(x) p2.speedScale(x) end,
+  speed = function(x, opts) p2.speedScale(x, opts) end,
   still = function(on) if p2.still then p2.still(on) end end,
   carry = function(...) if p2.carry then return p2.carry(...) end end,
   strike = function(c, o) p2.strike(c, o) end,
@@ -160,6 +161,20 @@ local q = {
 
 shared.cb.people = { p1 = p1, p2 = q }
 local order = { p1, q }
+-- person.noSprint(why, on): no sprinting while any reason holds (G564 a crate in your arms, G575 out of stamina); the sprint
+-- button then runs at the run's pace. person.sprintBlocked() -> true while one does.
+for _, person in ipairs(order) do
+  local blocks = {}
+  local scale = person.id == "p1" and function(...) if player.speedScale then return player.speedScale(...) end end
+    or function(...) if p2 and p2.speedScale then return p2.speedScale(...) end end
+  person.noSprint = function(why, on)
+    if (blocks[why] == true) == (on == true) then return end
+    blocks[why] = on and true or nil
+    scale(scale() or 1, { sprint = next(blocks) == nil })
+  end
+  person.sprintBlocked = function() return next(blocks) ~= nil end
+  pcall(scale, scale() or 1, { sprint = true }) -- (a new match: the sprint back, whatever the last one left)
+end
 shared.cb.each = function(fn)
   for _, person in ipairs(order) do
     if person.playing() then fn(person) end

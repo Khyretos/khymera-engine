@@ -357,7 +357,8 @@ function player.slide() end
 --- Chaos Buddies slows a player down while carrying a crate; no argument only reads it.
 ---@param scale? number The factor
 ---@return number scale The factor now
-function player.speedScale(scale) end
+---@param opts? table {sprint}: false, the sprint button runs at the run's pace; true gives the sprint back
+function player.speedScale(scale, opts) end
 
 --- For a job the hands do at a place (Kreative Destruction: pulling a nail). The turn eases like the swing
 --- stance's (at most 240 degrees a second). player.standing() says how far it got; player.stand(nil) lets go.

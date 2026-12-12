@@ -751,9 +751,11 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
   else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 end
   if struck then
     if who and who ~= "rival" and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end -- it remembers
-    -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules);
+    -- down by the slap rules (G567: on the face, charged or the 5th quick one; knockout.lua slapVerdict);
     -- the body takes it where the hand touched (how.at)
-    hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)), how and how.at)
+    local down = shared.cb.slapVerdict and shared.cb.slapVerdict("rival", how) ~= nil
+      or (not shared.cb.slapVerdict and (push >= 7 or (how and (how.sweet or how.air or how.slide))))
+    hit(push, from, down, how and how.at)
     if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", (how and how.at) or (pos + Vec(0, 1.2, 0)), from, who, push / 10) end -- (hit_feedback.lua)
   end
 end)
@@ -790,7 +792,7 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   if bh or (not inBoxes and (chest - closest):length() < 0.45) then
     if bh then closest = bh.at end
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
-    hit(knock or 3, at - dir * 2, (knock or 0) >= 8 or (bh ~= nil and bh.zone == "head"))
+    hit(knock or 3, at - dir * 2, false) -- (shots never drop it: G567, Kees 10 Dec 22:15)
     if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8) end
   end
 end)
@@ -814,7 +816,9 @@ hook.Add("Think", "cb.rival.slap", function()
       local dir = Vec(at.x - pos.x, 0, at.z - pos.z)
       dir = dir:length() > 0.01 and dir:normalized() or facing()
       yaw = math.deg(math.atan(dir.x, dir.z))
-      local c = clips.Punch_Jab or clips.Punch_Cross
+      -- a slap's swing, not a punch (G564, Kees 10 Dec 22:08: "enemies should not be able to punch, they should also slap")
+      local c = clips[tune.text("cpu.slapClip", "Melee_Hook", "CPU slap clip", "The clip the rival and the buddies swing a slap with (an open-hand sweep; a jab reads as a punch)", nil)]
+        or clips.Melee_Hook or clips.Punch_Cross or clips.Punch_Jab
       if inst and c then models.play(inst, c, false, 1.4); playing = "slap"; reactUntil = khy.time() + 0.45 end
       -- (through the hook, naming its target: a person or an ally reacts in its own script)
       hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival", { hits = { [foeTarget.id] = true } })

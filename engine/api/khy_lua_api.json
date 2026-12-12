@@ -28832,7 +28832,7 @@
      "id": "lua:p2.speedScale",
      "name": "speedScale",
      "qualified": "p2.speedScale",
-     "signature": "p2.speedScale(scale?) -> scale",
+     "signature": "p2.speedScale(scale?, opts?) -> scale",
      "tip": "How fast the second player moves (0.1 to 1 of normal); no argument just reads it.",
      "doc": "Chaos Buddies slows a player down while carrying a crate.\n",
      "params": [
@@ -28840,6 +28840,12 @@
        "name": "scale",
        "type": "number",
        "doc": "0.1 to 1",
+       "optional": true
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back",
        "optional": true
       }
      ],
@@ -34241,7 +34247,7 @@
      "id": "lua:player.speedScale",
      "name": "speedScale",
      "qualified": "player.speedScale",
-     "signature": "player.speedScale(scale?) -> scale",
+     "signature": "player.speedScale(scale?, opts?) -> scale",
      "tip": "How fast the player moves, as a factor of normal.",
      "doc": "Chaos Buddies slows a player down while carrying a crate; no argument only reads it.\n",
      "params": [
@@ -34249,6 +34255,12 @@
        "name": "scale",
        "type": "number",
        "doc": "The factor",
+       "optional": true
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back",
        "optional": true
       }
      ],

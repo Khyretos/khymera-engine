@@ -696,6 +696,11 @@ void VersusModule::registerLua() {
     });
     vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
+        if (lua_istable(L, 2)) { // {sprint = false}: as player.speedScale (G564)
+            lua_getfield(L, 2, "sprint");
+            if (lua_isboolean(L, -1)) m_p2->setSprintAllowed(lua_toboolean(L, -1) != 0);
+            lua_pop(L, 1);
+        }
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));
         return 1;
     });

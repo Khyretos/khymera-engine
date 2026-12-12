@@ -14,8 +14,96 @@
 --   48 s  the buddy card's portrait: the team's white, not black (G586)                                 [48-50]
 --   52 s  a pistol in hand, then a new match (cb.restart): "items: new match 1: slots and hands empty", the hands
 --         empty in the new match (G585)                                                                 [55-58]
+-- KHY_OPTION_PROOF=vnfight (G567, G570, G573, G574, G568, G564, G575), 50 s, Ring with the rival:
+--   KHY_OPTION_PROOF=vnfight KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1
+--    3 s  the rival parked 2 m ahead; a full charged slap on its body: "rival: stagger" (not knocked down)   [4-6]
+--    8 s  five quick slaps on its face 0.3 s apart: the 5th drops it ("rival: knocked down")                [8-12]
+--   16 s  a shotgun's shot (knock 9) on it: no knock-down                                                   [16-18]
+--   20 s  player 2's charge (proof: p1's own charge held 2 s) broken by two quick slaps ("charge broken")
+--   22 s  an enemy buddy dropped in by parachute; 33 s slapped out: "ally: ... is out", then "poofs" well under 3 s,
+--         never standing first                                                                          [33-37]
+--   38 s  a gold crate in front slapped at 40 s: still there ("gold crate whole")
+--   42 s  you pick a crate up: "sprint blocked true"; 46 s put down: false. Stamina: hold sprint by hand to see the bar
+--         empty in about 4.5 s (the yellow bar under health turns orange) [any time]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
-if not (khy.option and khy.option("proof") == "vnbugs") then return end
+local proofMode = khy.option and khy.option("proof")
+if proofMode == "vnfight" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step, gold, crate = nil, 0, nil, nil
+  hook.Add("Think", "cb.proof.vnfight", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.rivalPark and s.rival) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    local ahead = me.facing()
+    ahead = Vec(ahead.x, 0, ahead.z):normalized()
+    local r = s.rival()
+    local function slapRival(charge, zone)
+      local from = me.pos() + Vec(0, 1.1, 0)
+      local dir = r and (r.pos - me.pos()) or ahead
+      dir = Vec(dir.x, 0, dir.z):normalized()
+      hook.Run("CbSlap", from, dir, charge > 0.5 and 9 or 3, charge > 0.5 and 8 or 2, 1.4, "p1",
+        { sweet = charge > 0.9, charge = charge, hits = { rival = true }, zone = zone, at = r and r.pos + Vec(0, zone == "head" and 1.65 or 1.2, 0) })
+    end
+    if step == 0 and t > 3 then
+      s.rivalPark(me.pos() + ahead * 2, ahead * -1, 30)
+      step = 1
+    elseif step == 1 and t > 4 then
+      slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
+      step = 2
+    elseif step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
+      slapRival(0.1, "head"); say("quick slap on the face %d", step - 1)
+      step = step + 1
+    elseif step == 7 and t > 16 then
+      local from = me.pos() + Vec(0, 1.5, 0)
+      local at = r and r.pos + Vec(0, 1.2, 0) or from + ahead * 3
+      hook.Run("CbShot", at + (at - from):normalized() * 0.3, (at - from):normalized(), 6, "p1", from, 9)
+      say("a shotgun shot (knock 9) on the rival")
+      step = 8
+    elseif step == 8 and t > 20 then
+      if s.holdSlapAs then s.holdSlapAs("p1", 2) end
+      local dir = ahead
+      for k = 1, 2 do
+        timer.Simple(0.2 * k, function()
+          hook.Run("CbSlap", me.pos() + ahead * 1.2 + Vec(0, 1.1, 0), dir * -1, 3, 2, 1.4, "rival", { charge = 0.1, hits = { p1 = true }, zone = "chest" })
+        end)
+      end
+      say("p1 charging, two quick slaps on it")
+      step = 9
+    elseif step == 9 and t > 22 then
+      local foe = me.team == "red" and "blue" or "red"
+      say("enemy buddy dropped in: %s", tostring(s.allyBack and s.allyBack(foe, 9)))
+      step = 10
+    elseif step == 10 and t > 33 then
+      for _, a in ipairs(s.allies and s.allies() or {}) do
+        if a.team ~= me.team and s.allyHit then for _ = 1, 8 do s.allyHit(a.id, 8, a.pos + Vec(1, 1, 0), true) end end
+      end
+      say("enemy buddies slapped out")
+      step = 11
+    elseif step == 11 and t > 38 then
+      gold = s.spawnCrate and s.spawnCrate(me.pos() + ahead * 1.6 + Vec(0, 0.5, 0))
+      if gold then gold.tier = "legendary" end
+      step = 12
+    elseif step == 12 and t > 40 then
+      if gold and s.hitCrates then s.hitCrates(me.pos() + Vec(0, 0.8, 0), ahead, 2.0, 50, true) end
+      say("gold crate whole after a slap: %s", tostring(gold ~= nil and s.crates and s.crates[gold] ~= nil and gold.state ~= "gone"))
+      crate = s.spawnCrate and s.spawnCrate(me.pos() + ahead * -1.4 + Vec(0, 0.5, 0))
+      step = 13
+    elseif step == 13 and t > 42 then
+      say("picked up: %s, sprint blocked %s", tostring(crate and s.pickUpAs and s.pickUpAs("p1", crate)), tostring(me.sprintBlocked and me.sprintBlocked()))
+      step = 14
+    elseif step == 14 and t > 46 then
+      if s.dropCarried then s.dropCarried("p1") end
+      say("put down: sprint blocked %s", tostring(me.sprintBlocked and me.sprintBlocked()))
+      step = 15
+    end
+  end)
+  print("zz_vn1212.lua: fight rules proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1)")
+  return
+end
+if proofMode ~= "vnbugs" then return end
 
 local function say(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
 local items = shared.cb.file and shared.cb.file("items") or {}

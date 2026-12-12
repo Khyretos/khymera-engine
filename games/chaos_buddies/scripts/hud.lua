@@ -183,7 +183,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div></div>]], n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -304,6 +304,14 @@ local function hudRmlRaw() return [[
   .vfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fb8ff; border-radius: 1dp; }
   .vnum { position: absolute; left: 48dp; top: 24dp; font-size: 20dp; font-weight: bold; color: #ffffff;
           font-effect: outline(3dp #1c1424); }
+  /* stamina under health (G575, Kees 10 Dec 22:24: "a stamina bar below the health, a little thunder icon and a yellow
+     bar"): the sprint drains it (stamina.lua) */
+  .stam { position: relative; height: 22dp; margin-top: 2dp; }
+  .sico { position: absolute; left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp;
+          color: #ffd23a; font-effect: outline(2dp #1c1424); }
+  .sbar { position: absolute; left: 46dp; top: 5dp; width: 150dp; height: 10dp; background-color: #1c1424;
+          border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
+  .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2 { left: 75%; display: none; }
   body.split #bar1 { left: 25%; }
@@ -1097,6 +1105,12 @@ hook.Add("Think", "cb.hud.me", function()
       local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))
       last["hp" .. n] = h
       set("health" .. n, string.format("%d", h))
+    end
+    -- stamina (stamina.lua): the yellow bar's width, red-tinted while it is too low to sprint
+    if cbs.stamina then
+      local st, tired = cbs.stamina(person.id)
+      prop("sfill" .. n, "width", string.format("%d%%", math.floor(math.max(0, math.min(1, st)) * 100 + 0.5)))
+      prop("sfill" .. n, "background-color", tired and "#e8763a" or "#ffd23a")
     end
     -- spawn protection has no countdown: protect_look.lua shows it on the character
   end)
