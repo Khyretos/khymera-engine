@@ -34,7 +34,7 @@ if not (okLv and lv and lv.entities) then
   return
 end
 
-local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil
+local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop, shopPc = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garages[#garages + 1] = e
@@ -47,6 +47,7 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "sortboard" then board = e
   elseif e.class == "arrive" then arrive = e
   elseif e.class == "paintshop" then paintshop = e
+  elseif e.class == "shop_computer" then shopPc = e
   elseif e.class == "ground" then ground = e end
 end
 
@@ -248,6 +249,20 @@ end
 yard.tip = function(kind) local v = spawned[kind]; if v then v.tipped = not v.tipped end end
 yard.catalogue, yard.priceOf, yard.at = catalogue, priceOf, W
 yard.computerAt = function() return computer and W(computer.pos) or nil end
+-- G303 (Kees 2026-12-12 19:53 "Computer stands in the yard close to the hut"): the tools computer (shop.lua) has its
+-- place at the yard, beside the yard office (the level's "shop_computer"), once you have the yard (S.yardAccess): the
+-- yard is built and it is put there when you come to town (town.lua) and when the yard is built. Before that (the
+-- tutorial) it stands in the base hut. It stays yours to move (yard_kit.lua, 9): once you have put it somewhere it stays.
+yard.shopAt = function() return shopPc and W(shopPc.pos) or nil end
+yard.placeShop = function()
+  local at = yard.shopAt()
+  if not (at and S.yardAccess and shared.shop and shared.shop.moveTo) then return false end
+  if shared.kit and shared.kit.placed and shared.kit.placed() then return false end -- you put it down yourself
+  yard.build()
+  shared.shop.moveTo(at)
+  print(("yard.lua: the tools computer stands at the yard, by the office (%.0f, %.0f)"):format(at.x, at.z))
+  return true
+end
 yard.bringOut = function(kind)
   for _, e in ipairs(catalogue) do
     if e.kind == kind then
@@ -532,6 +547,7 @@ yard.enter = function(byPickup)
     return false, "sign the contractor's waiver first"
   end
   build()
+  yard.placeShop()
   local at, facing = arriveAt()
   local v = byPickup and spawned.Pickup
   if v then at, facing = v.rear + Vec(-1.8, 0, 0), Vec(1, 0, 0) end
@@ -616,6 +632,7 @@ hook.Add("ForemanBye", "yard.pickupGift", function(step)
   end
 end)
 hook.Add("TownEntered", "yard.pickupHere", function() if hasPickup() then buildTownPickup() end end)
+hook.Add("TownEntered", "yard.shop", function() yard.placeShop() end) -- after town.lua took it along (G303)
 -- KHY_OPTION_YARD=1 starts at the yard (to try it without the trip)
 hook.Add("Init", "yard.option", function()
   if khy.option("yard") == "1" then timer.Simple(0.1, function() S.yardAccess = true; yard.enter() end) end
