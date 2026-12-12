@@ -405,6 +405,8 @@ local function engine_checks(chstate, report, assigned_elsewhere)
             local ev = n[2]
             if (m == "Add" or m == "Remove") and ev and ev.tag == "String" and not API.hooks[ev[1]] then
                local guess = closest(ev[1], API.hooks)
+               -- "CbPlayerJoined": a game's own event named after an engine hook with its prefix put in front, not a slip.
+               if guess and #ev[1] > #guess and ev[1]:sub(-#guess) == guess and ev[1]:match("^%u%l+") then guess = nil end
                if guess then
                   local w = at("K104", ev, {msg = ("'%s' is not an engine hook; did you mean '%s'?"):format(ev[1], guess)})
                   w.fix = {text = '"' .. guess .. '"', title = "Change to " .. guess}

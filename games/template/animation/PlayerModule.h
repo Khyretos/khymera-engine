@@ -75,6 +75,11 @@ public:
     // (RigidWorld::CharacterDesc::solidToCharacters): players, friends and enemies bump, never pass through.
     bool solidToCharacters = true;
     void start(const glm::vec3& at, float yaw = 0.0f);
+    // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
+    // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().
+    void bindLua(const std::string& table);
+    // The Lua table this player's API is under ("player" for player 1).
+    const std::string& luaTable() const { return m_luaTable; }
     bool started() const { return m_loco != nullptr; }
     // Where this player's camera looks: the window's for player 1, its own for the others.
     const khy::Camera& camera() const;
@@ -262,6 +267,8 @@ public:
 
 private:
     void registerLua();
+    std::string m_luaTable = "player";
+    bool m_luaBound = false;
     // The model a hand carries for `model`: a copy without its wall plate or bracket when it has
     // them (khy::modelHeldTrim), else `model` itself. Made once per model (task 133k).
     khy::ModelModule::ModelId carriedModel(khy::ModelModule::ModelId model);

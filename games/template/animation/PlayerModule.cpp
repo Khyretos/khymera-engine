@@ -561,10 +561,37 @@ void PlayerModule::teleport(const glm::vec3& at) {
 
 // Your own Lua bindings: a table name, a function name and a C++ lambda.
 // Arguments come off the Lua stack; push the results and return how many.
+void PlayerModule::bindLua(const std::string& table) {
+    if (m_luaBound || !m_app) return;
+    m_luaTable = table;
+    registerLua();
+}
+
 void PlayerModule::registerLua() {
+    m_luaBound = true;
     auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!scripts) return;
     khy::ScriptVM& vm = scripts->vm();
+    // The table: `player` for player 1; for the others on this screen (G517, LocalPlayersModule) the same functions go
+    // to their own table (players[i]): ScriptVM::TableRedirect while they are registered.
+    const khy::ScriptVM::TableRedirect into(vm, "player", m_luaTable);
+    // player.joined() -> true while this player is in (player 1: always once started; the others after joining).
+    vm.registerFunction("player", "joined", [this](lua_State* L) {
+        lua_pushboolean(L, started() && !parked());
+        return 1;
+    });
+    // player.actionPressed(action) / player.actionHeld(action) -> this player's own devices only (InputModule player
+    // inputPlayer): pressed this frame, held down now. input.pressed/held read player 1's.
+    vm.registerFunction("player", "actionPressed", [this](lua_State* L) {
+        const char* action = luaL_checkstring(L, 1);
+        lua_pushboolean(L, started() && inputPlayer >= 0 && inputPlayer < m_input->players() && m_input->map(inputPlayer).pressed(action));
+        return 1;
+    });
+    vm.registerFunction("player", "actionHeld", [this](lua_State* L) {
+        const char* action = luaL_checkstring(L, 1);
+        lua_pushboolean(L, started() && inputPlayer >= 0 && inputPlayer < m_input->players() && m_input->map(inputPlayer).held(action));
+        return 1;
+    });
     vm.registerFunction("player", "position", [this](lua_State* L) {
         khy::ScriptVM::pushVec3(L, m_rigid->world().characterPosition(m_player));
         return 1;

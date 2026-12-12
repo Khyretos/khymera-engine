@@ -160,6 +160,21 @@ public:
     using Fn = std::function<int(lua_State*)>;
     // Adds a function to a Lua table for scripts to call.
     void registerFunction(const std::string& table, const std::string& name, Fn fn);
+    // While one lives, functions registered into the table `from` go to the table `to` instead (G517: players 2-4 on
+    // one screen get the whole player.* API in their own tables from the code that makes player 1's).
+    class TableRedirect {
+    public:
+        // Starts sending `from`'s registrations to `to` (the same name: nothing changes).
+        TableRedirect(ScriptVM& vm, std::string from, std::string to);
+        // Ends it.
+        ~TableRedirect();
+        TableRedirect(const TableRedirect&) = delete;
+        TableRedirect& operator=(const TableRedirect&) = delete;
+
+    private:
+        ScriptVM& m_vm;
+        std::string m_from;
+    };
     // The same, documented (khy/LuaApi.h): what it takes and gives back,
     // for the node graph's library and other tools.
     void registerFunction(const ApiFunction& api, Fn fn);
@@ -324,6 +339,7 @@ private:
         uint64_t calls = 0;
     };
     std::deque<Function> m_functions; // stable addresses: Lua holds pointers to these
+    std::map<std::string, std::string> m_redirect; // TableRedirect: table -> the table it goes to
     std::vector<ApiFunction> m_apiFunctions;
     std::vector<ApiEvent> m_apiEvents;
     int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1, m_runOfRef = -1;

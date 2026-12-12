@@ -276,6 +276,29 @@ TEST(ScriptVM, BoundFunctionsAndVec) {
     EXPECT_NE(globalString(vm, "msg").find("bad argument"), std::string::npos);
 }
 
+// G517: players 2-4 get the player.* API in their own tables from the same code (TableRedirect while registering).
+TEST(ScriptVM, ATableRedirectSendsRegistrationsToAnotherTable) {
+    ScriptVM vm;
+    auto make = [&](int who) { vm.registerFunction("player", "who", [who](lua_State* L) { lua_pushinteger(L, who); return 1; }); };
+    make(1);
+    {
+        const ScriptVM::TableRedirect into(vm, "player", "player2");
+        make(2);
+        vm.registerFunction("other", "same", [](lua_State* L) { lua_pushinteger(L, 7); return 1; }); // other tables as asked
+    }
+    {
+        const ScriptVM::TableRedirect same(vm, "player", "player"); // to itself: nothing changes
+        vm.registerFunction("player", "also", [](lua_State* L) { lua_pushinteger(L, 3); return 1; });
+    }
+    make(1); // the redirect ended with its scope
+    ASSERT_TRUE(vm.runString("a = player.who() b = player2.who() c = other.same() d = player.also() e = player2.also == nil"));
+    EXPECT_EQ(globalNumber(vm, "a"), 1.0);
+    EXPECT_EQ(globalNumber(vm, "b"), 2.0);
+    EXPECT_EQ(globalNumber(vm, "c"), 7.0);
+    EXPECT_EQ(globalNumber(vm, "d"), 3.0);
+    EXPECT_TRUE(globalBool(vm, "e"));
+}
+
 // Lua is built as C++ and catches every exception with catch (...): an engine call that threw used to come back as an error with no
 // message (water.river on a phone, G401). Now the exception's text is the Lua error.
 TEST(ScriptVM, ACppExceptionInAnEngineCallBecomesALuaErrorWithItsText) {

@@ -1135,8 +1135,16 @@ void ScriptVM::describeEvent(const ApiEvent& event) {
     m_apiEvents.push_back(event);
 }
 
-void ScriptVM::registerFunction(const std::string& table, const std::string& name, Fn fn) {
+ScriptVM::TableRedirect::TableRedirect(ScriptVM& vm, std::string from, std::string to) : m_vm(vm), m_from(std::move(from)) {
+    if (to != m_from) m_vm.m_redirect[m_from] = std::move(to);
+}
+
+ScriptVM::TableRedirect::~TableRedirect() { m_vm.m_redirect.erase(m_from); }
+
+void ScriptVM::registerFunction(const std::string& tableAsked, const std::string& name, Fn fn) {
     if (!m_L) return;
+    const auto to = m_redirect.find(tableAsked);
+    const std::string& table = to == m_redirect.end() ? tableAsked : to->second;
     m_functions.push_back({std::move(fn), table + "." + name});
     lua_getglobal(m_L, table.c_str());
     if (!lua_istable(m_L, -1)) {

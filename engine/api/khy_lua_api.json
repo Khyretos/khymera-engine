@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1245,
-  "documented": 1241,
+  "functions": 1254,
+  "documented": 1250,
   "draft": 0,
   "missing": 4
  },
@@ -32051,6 +32051,60 @@
    "doc": "The player's body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings. Game table, not the engine.",
    "functions": [
     {
+     "id": "lua:player.actionHeld",
+     "name": "actionHeld",
+     "qualified": "player.actionHeld",
+     "signature": "player.actionHeld(action) -> down",
+     "tip": "Whether this player holds an action's button down now (their own devices only).",
+     "doc": "G517: input.held reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionHeld). false before they joined.\n",
+     "params": [
+      {
+       "name": "action",
+       "type": "string",
+       "doc": "An action name (input.json), such as \"jump\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "down",
+       "type": "boolean",
+       "doc": "true while held"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:589"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:player.actionPressed",
+     "name": "actionPressed",
+     "qualified": "player.actionPressed",
+     "signature": "player.actionPressed(action) -> pressed",
+     "tip": "Whether this player pressed an action's button this frame (their own devices only).",
+     "doc": "G517: input.pressed reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionPressed). false before they joined.\n",
+     "params": [
+      {
+       "name": "action",
+       "type": "string",
+       "doc": "An action name (input.json), such as \"jump\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "pressed",
+       "type": "boolean",
+       "doc": "true on the frame it was pressed"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:584"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:player.aim",
      "name": "aim",
      "qualified": "player.aim",
@@ -33501,6 +33555,27 @@
        "line": 185
       }
      ]
+    },
+    {
+     "id": "lua:player.joined",
+     "name": "joined",
+     "qualified": "player.joined",
+     "signature": "player.joined() -> in",
+     "tip": "Whether this player is in the game now.",
+     "doc": "G517: player 1 once started; players 2 to 4 (players[i]) from joining until they leave.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "in",
+       "type": "boolean",
+       "doc": "true while in"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:578"
+     ],
+     "stability": "experimental"
     },
     {
      "id": "lua:player.jump",
@@ -35116,6 +35191,162 @@
        "line": 94
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:players",
+   "name": "players",
+   "module": "",
+   "tip": "The players on one screen (split screen)",
+   "doc": "G517: players 1 to 4 on one screen, each on their own devices with their own camera and part of the window\n(games/template/animation/LocalPlayers.h, a game adds them with starter::addLocalPlayers). players[i] is player i's\ntable with the whole player.* API (players[1] has the same functions as player; scripts see engine tables\nthrough read-only views, so compare functions, not tables); nil until they join. With a lobby in the game a\ncontroller pressing A joins; hooks PlayerJoined (i) and PlayerLeft (i). KHY_OPTION_PLAYERS=<n> brings n-1 standing\nplayers in at the start. Game table, not the engine.\n",
+   "functions": [
+    {
+     "id": "lua:players.count",
+     "name": "count",
+     "qualified": "players.count",
+     "signature": "players.count() -> n",
+     "tip": "How many play now (1 to 4).",
+     "doc": "Player 1 and the others who joined and have not left.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "Players in"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:231"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.join",
+     "name": "join",
+     "qualified": "players.join",
+     "signature": "players.join() -> i",
+     "tip": "Brings the next player in standing still (on no device); nil when all are in.",
+     "doc": "For pictures, tests and a game's own join screen. They come in beside player 1 and get players[i].\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "The new player's index, or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:247"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.leave",
+     "name": "leave",
+     "qualified": "players.leave",
+     "signature": "players.leave(i)",
+     "tip": "Takes player i (2 to 4) out; the window splits again.",
+     "doc": "Their body leaves the world (it can join again); players[i] becomes nil and hook PlayerLeft (i) runs.\n",
+     "params": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "The player (2 to 4)"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:254"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.max",
+     "name": "max",
+     "qualified": "players.max",
+     "signature": "players.max() -> n",
+     "tip": "How many may play (the game's addLocalPlayers).",
+     "doc": "1 to 4.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "The most players"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:236"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.split",
+     "name": "split",
+     "qualified": "players.split",
+     "signature": "players.split(on)",
+     "tip": "Off shows one view, player 1's (a lobby, a cut scene); on splits again.",
+     "doc": "The default is on: one view per player in.\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "true splits, false one view"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:259"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.view",
+     "name": "view",
+     "qualified": "players.view",
+     "signature": "players.view(i) -> x, y, w, h",
+     "tip": "Player i's part of the window (0..1 from the top left), for a HUD or a minimap.",
+     "doc": "The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in.\n",
+     "params": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "The player (1 to 4)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "Left"
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "Top"
+      },
+      {
+       "name": "w",
+       "type": "number",
+       "doc": "Width"
+      },
+      {
+       "name": "h",
+       "type": "number",
+       "doc": "Height"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:241"
+     ],
+     "stability": "experimental"
     }
    ]
   },
@@ -55295,6 +55526,34 @@
      "name": "weapon",
      "type": "string",
      "doc": "The weapon that style is for"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:PlayerJoined",
+   "name": "PlayerJoined",
+   "side": "client",
+   "tip": "A player joined on this screen (split screen, players 2 to 4).",
+   "doc": "G517 (LocalPlayers.h): runs as player i comes in, beside player 1; players[i] is ready. Put them where they start here.",
+   "args": [
+    {
+     "name": "i",
+     "type": "integer",
+     "doc": "The player's index (2 to 4)"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:PlayerLeft",
+   "name": "PlayerLeft",
+   "side": "client",
+   "tip": "A player on this screen left (players.leave).",
+   "doc": "G517: runs after player i left the world; players[i] is nil.",
+   "args": [
+    {
+     "name": "i",
+     "type": "integer",
+     "doc": "The player's index (2 to 4)"
     }
    ]
   }

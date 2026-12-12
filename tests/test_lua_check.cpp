@@ -151,6 +151,8 @@ hook.Run("MyGameScored")
 hook.Add("RainStart", "d", function() end)
 physics.boks{}
 x = ball
+hook.Add("CbPlayerJoined", "e", function() end)
+hook.Add("PPlayerJoined", "f", function() end)
 )");
     const Diagnostic* typo = find(ds, "K104", 2);
     ASSERT_NE(typo, nullptr) << dump(ds);
@@ -168,6 +170,10 @@ x = ball
     const Diagnostic* boks = find(ds, "K101", 7);
     ASSERT_NE(boks, nullptr) << dump(ds);
     EXPECT_NE(boks->message.find("physics.box"), std::string::npos) << boks->message;
+    // A game's own event named after an engine hook with its prefix in front (G517: CB's CbPlayerJoined) is fine;
+    // a doubled letter still reads as a slip.
+    EXPECT_EQ(find(ds, "K104", 9), nullptr) << dump(ds);
+    EXPECT_NE(find(ds, "K104", 10), nullptr) << dump(ds);
     const Diagnostic* ball = find(ds, "L113", 8);
     ASSERT_NE(ball, nullptr) << dump(ds);
     EXPECT_EQ(ball->message.find("pcall"), std::string::npos) << ball->message;

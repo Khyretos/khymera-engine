@@ -62,3 +62,36 @@ TEST(Viewports, PictureInPictureSitsInItsCorner) {
     // Same shape as the window.
     EXPECT_NEAR(khy::viewAspect(khy::pictureInPicture(1), e), 2.0f, 0.02f);
 }
+
+TEST(Viewports, PlayerViewsSplitForThePlayersIn) {
+    // One in: the whole window for player 1, nothing for the others.
+    const std::vector<khy::ViewRect> one = khy::playerViews({ true, false, false, false });
+    EXPECT_FLOAT_EQ(one[0].w, 1.0f);
+    EXPECT_FLOAT_EQ(one[0].h, 1.0f);
+    for (size_t i = 1; i < one.size(); ++i) {
+        EXPECT_FLOAT_EQ(one[i].w, 0.0f) << i;
+        EXPECT_FLOAT_EQ(one[i].h, 0.0f) << i;
+    }
+    // Players 1, 3 and 4 in (2 left): three views in their order, player 2 none.
+    const std::vector<khy::ViewRect> v = khy::playerViews({ true, false, true, true });
+    const std::vector<khy::ViewRect> three = khy::splitScreen(3);
+    ASSERT_EQ(v.size(), 4u);
+    for (auto [i, k] : { std::pair<int, int>{ 0, 0 }, { 2, 1 }, { 3, 2 } }) {
+        EXPECT_FLOAT_EQ(v[static_cast<size_t>(i)].x, three[static_cast<size_t>(k)].x) << i;
+        EXPECT_FLOAT_EQ(v[static_cast<size_t>(i)].y, three[static_cast<size_t>(k)].y) << i;
+        EXPECT_FLOAT_EQ(v[static_cast<size_t>(i)].w, three[static_cast<size_t>(k)].w) << i;
+    }
+    EXPECT_FLOAT_EQ(v[1].w, 0.0f);
+    EXPECT_FLOAT_EQ(khy::playerViews({ true, false }, false)[1].w, 0.0f); // split off: still none for one not in
+    // Four in: quarters; split off: the whole window each.
+    const std::vector<khy::ViewRect> four = khy::playerViews({ true, true, true, true });
+    EXPECT_FLOAT_EQ(four[3].x, 0.5f);
+    EXPECT_FLOAT_EQ(four[3].y, 0.5f);
+    EXPECT_FLOAT_EQ(four[3].w, 0.5f);
+    for (const khy::ViewRect& r : khy::playerViews({ true, true, true, true }, false)) EXPECT_FLOAT_EQ(r.w, 1.0f);
+    // Two stacked: one above the other.
+    const std::vector<khy::ViewRect> two = khy::playerViews({ true, true }, true, false);
+    EXPECT_FLOAT_EQ(two[1].y, 0.5f);
+    EXPECT_FLOAT_EQ(two[1].w, 1.0f);
+    EXPECT_TRUE(khy::playerViews({}).empty());
+}

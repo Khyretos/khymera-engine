@@ -20,6 +20,11 @@ struct ViewRect {
 // Out-of-range counts are clamped to 1..4.
 std::vector<ViewRect> splitScreen(int count, bool sideBySide = true);
 
+// The views of the players on one screen (G517, the shared player's LocalPlayersModule): `in` says which of them play
+// now (player 1 first); each one in gets its part of splitScreen(how many are in), in their order, or the whole window
+// while `split` is off or only one plays. A player not in gets no part (w = h = 0). Same size as `in`.
+std::vector<ViewRect> playerViews(const std::vector<bool>& in, bool split = true, bool sideBySide = true);
+
 // A small view in a corner over the others (a rear-view mirror, a map, a
 // security camera): `size` is its width as a fraction of the window's,
 // `margin` the gap to the edges (same units); the height keeps the

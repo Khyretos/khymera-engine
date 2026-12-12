@@ -4,6 +4,34 @@ tip: The player character
 doc: 'The player''s body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings.
   Game table, not the engine.'
 functions:
+- name: actionHeld
+  tip: Whether this player holds an action's button down now (their own devices only).
+  doc: |
+    G517: input.held reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionHeld). false before they joined.
+  params:
+  - name: action
+    type: string
+    doc: An action name (input.json), such as "jump"
+  returns:
+  - name: down
+    type: boolean
+    doc: true while held
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: actionPressed
+  tip: Whether this player pressed an action's button this frame (their own devices only).
+  doc: |
+    G517: input.pressed reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionPressed). false before they joined.
+  params:
+  - name: action
+    type: string
+    doc: An action name (input.json), such as "jump"
+  returns:
+  - name: pressed
+    type: boolean
+    doc: true on the frame it was pressed
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: aim
   tip: Aims over the shoulder while on, the camera comes in to 2 m and the view narrows.
   doc: |
@@ -15,6 +43,13 @@ functions:
   returns: []
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: aim
+  tip: Aims over the shoulder while on; the camera comes in to 2 m and the view narrows.
+  doc: |
+    Chaos Buddies' third-person aim (SPEC 3 #12): while on, shots and thrown items go to the crosshair. Off puts the camera back.
+  params:
+  - {name: "on", type: boolean, doc: "true while aiming"}
+  returns: []
 - name: balance
   tip: The body's balance as drawn, every frame on the ground.
   doc: |
@@ -25,6 +60,17 @@ functions:
     type: table
     doc: '{sep, off, bad, crossed}'
   source: games/template/animation/PlayerModule.cpp:1062
+  stability: experimental
+- name: body
+  tip: The player's character model instance (for models.* and combat.body), or nil.
+  doc: |
+    Use it to play effects on the body or to get its hurt boxes.
+  params: []
+  returns:
+  - name: inst
+    type: integer
+    doc: Model instance id; nil without a body
+  source: games/template/animation/PlayerModule.cpp:815
   stability: experimental
 - name: bone
   tip: Where a bone of the player's body is drawn, in the world, or nil.
@@ -41,17 +87,118 @@ functions:
     doc: its world position, nil for no such bone or no body
   source: games/template/animation/PlayerModule.cpp:809
   stability: experimental
-- name: body
-  tip: The player's character model instance (for models.* and combat.body), or nil.
+- name: cameraFade
+  tip: Turns the camera fade on or off (what is between camera and you turns see-through).
   doc: |
-    Use it to play effects on the body or to get its hurt boxes.
-  params: []
-  returns:
-  - name: inst
+    The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
+  params:
+  - name: "on"
+    type: boolean
+    doc: true turns it on, false off
+    optional: true
+  - name: amount
+    type: number
+    doc: how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
+    optional: true
+  - name: width
+    type: number
+    doc: "how wide the cone is at you, in metres (2.4 to start with, your whole body)"
+    optional: true
+  - name: edge
+    type: number
+    doc: "how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across"
+    optional: true
+  - name: layers
     type: integer
-    doc: Model instance id; nil without a body
-  source: games/template/animation/PlayerModule.cpp:815
-  stability: experimental
+    doc: "which layers fade (a mask: physics.layer(\"Walls\")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer"
+    optional: true
+  - name: outside
+    type: number
+    doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)"
+    optional: true
+  - name: ease
+    type: number
+    doc: "seconds a script body takes to fade in once met and back out after (0 to start with: at once). A body spawned with physics.box{fadeGroup} fades with every body of its group: one met, all of them fade (a storey of a house as a whole). Left out: what an earlier call gave"
+    optional: true
+  returns:
+  - name: "on"
+    type: boolean
+    doc: whether it is on now
+  - name: amount
+    type: number
+    doc: the amount now
+  - name: width
+    type: number
+    doc: the width now, in metres
+  - name: edge
+    type: number
+    doc: the rim's amount now (the amount when none was given)
+  - name: layers
+    type: integer
+    doc: the layers that fade now
+  - name: outside
+    type: number
+    doc: how see-through the rest of the wall is now, outside the circle
+  - name: ease
+    type: number
+    doc: the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
+  example: |
+    player.cameraFade(true)          -- 75% see-through, 2.4 m wide
+    player.cameraFade(true, 0.95, 2.4, 0.8, physics.layer("Walls")) -- only walls fade
+    player.cameraFade(true, 0.6, 1.5)
+    player.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim
+    player.cameraFade(true, 0.8, 2.4, 0.78, physics.layer("Walls"), 0.75, 0.35) -- never gone, eased over 0.35 s
+- name: cameraFadeGroups
+  tip: Fade groups the camera fade fades whether its rays meet them or not.
+  doc: |
+    The fade groups (physics.box fadeGroup) that the camera fade (player.cameraFade) fades whether its rays meet them or not, eased in and out like the rest. Each call replaces the last; nil or {} for none. For what fills the view from close by without being between the camera and you, such as the storeys above you and the roof of the house you are in.
+  params:
+  - name: groups
+    type: table
+    doc: the fade group numbers (1 or more); nil or {} for none; left out, only reads
+    optional: true
+  returns:
+  - name: count
+    type: integer
+    doc: how many groups are faded this way now
+  example: |
+    player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof
+    player.cameraFadeGroups({})        -- back to what the rays meet
+- name: cameraFadeItems
+  tip: How see-through items between the camera and you get under the camera fade.
+  doc: |
+    Items between the camera and you (any model copy that is not a character, not held and not on the camera fade's wall layers, such as a container or a crate) fade whole to `amount` while the camera fade (player.cameraFade) is on, in the cone round you, so you can almost see through them and still see their outline. 0 to start with: items stay solid.
+  params:
+  - name: amount
+    type: number
+    doc: "0 solid .. 1 gone (Kees 9 Dec: 0.75); left out, only reads"
+    optional: true
+  returns:
+  - name: amount
+    type: number
+    doc: the amount now
+  example: |
+    player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows
+- name: cameraFadeShadows
+  tip: Whether what the camera fade has faded still casts its shadow.
+  doc: |
+    Whether a script body that the camera fade (player.cameraFade) has faded more than half way still casts its shadow. true to start with. false suits a house whose storeys above you fade: the rooms under a faded roof are lit instead of dim.
+  params:
+  - name: "on"
+    type: boolean
+    doc: true keeps the shadows, false drops them; left out, only reads
+    optional: true
+  returns:
+  - name: "on"
+    type: boolean
+    doc: whether faded bodies cast now
+  example: |
+    player.cameraFadeShadows(false) -- faded storeys stop casting
+- name: captureMouse
+  tip: Lets the mouse turn the camera (true) or frees the cursor for a panel.
+  doc: A click in the view takes the mouse back as usual. Leave the value out to only read it.
+  params: [{name: on, type: boolean, optional: true, doc: "Capture (true) or free (false)"}]
+  returns: [{name: was, type: boolean, doc: "Was it captured before"}]
 - name: carry
   tip: Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.
   doc: |
@@ -131,6 +278,15 @@ functions:
     doc: '{charging, held, charge, sweet, windBack, released, tap, force, radius, damage}; nil without a charge block'
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: clipsOnly
+  tip: Every body plays its jump, fall and slide from authored clips only (no made-up poses).
+  doc: |
+    true turns off the slide's made pose, the jump's arm swing, trunk hinge and load crouch for every body in the game;
+    a slide then plays a slide clip if the clip set has one (Slide_Loop, Slide, Running_Slide, Slide_Start), else the
+    crouch clips. The vault clip (warped onto the fence) and the arms lowered in the air stay. No argument: the setting now.
+  params: [{name: on, type: boolean, doc: "Clips only (true) or the made-up layers too (false); optional"}]
+  returns: [{name: on, type: boolean, doc: "The setting now"}]
+  stability: experimental
 - name: crouch
   tip: Crouches (true) or stands where there is room (false), as the crouch button toggles it.
   doc: |
@@ -162,23 +318,6 @@ functions:
     doc: Knocked out now
   source: games/template/animation/PlayerModule.cpp:1049
   stability: experimental
-- name: rebound
-  tip: A hard hit bounces the swing or strike back a share of its wind-up, then to rest.
-  doc: |
-    Call it at the hit (or a little before: it waits for the swing to reach its hit). amount 0..1 is the share of the
-    wind-up's arc it goes back (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0), over seconds (0.12 by default),
-    easing out.
-  params:
-  - name: amount
-    type: number
-    doc: How far back it bounces, as a share (0..1) of the wind-up's arc
-  - name: seconds
-    type: number
-    optional: true
-    doc: How long the bounce takes, in seconds (0.12 when left out)
-  returns: []
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
 - name: endStrike
   tip: Stops the swing; the arms go back to the walk (a feint, a hit taken).
   doc: |
@@ -186,6 +325,21 @@ functions:
   params: []
   returns: []
   source: games/template/animation/PlayerModule.cpp:2226
+  stability: experimental
+- name: faceWay
+  tip: 'This frame the body keeps facing dir while it walks any way.'
+  doc: |
+    Backward and sideways steps instead of turning round; call it every frame. With the second argument true,
+    only while the stick points back from dir within 45 degrees.
+  params:
+  - name: dir
+    type: Vec
+    doc: 'flat direction to face; nil for none'
+  - name: onlyBackward
+    type: boolean
+    doc: 'only while walking backward'
+  returns: []
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: facing
   tip: The way the player faces.
@@ -197,40 +351,6 @@ functions:
     type: Vec
     doc: Facing direction
   source: games/template/animation/PlayerModule.cpp:1059
-  stability: experimental
-- name: holster
-  tip: Says where a stowed tool goes (hip or back) and how it swings there.
-  doc: |
-    Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
-    The held thing's "worn" in interactions.json (Animation Studio > Holding) wins over these fields.
-  params:
-  - name: holster
-    type: table
-    doc: The holster's settings
-  returns:
-  - name: ok
-    type: boolean
-    doc: 'true'
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: motionResets
-  tip: How many times the body forgot its motion state (each teleport counts).
-  doc: For tests of player.teleport; every teleport resets the body's motion, however short the jump.
-  params: []
-  returns: [{name: n, type: integer, doc: "Resets so far"}]
-- name: captureMouse
-  tip: Lets the mouse turn the camera (true) or frees the cursor for a panel.
-  doc: A click in the view takes the mouse back as usual. Leave the value out to only read it.
-  params: [{name: on, type: boolean, optional: true, doc: "Capture (true) or free (false)"}]
-  returns: [{name: was, type: boolean, doc: "Was it captured before"}]
-- name: clipsOnly
-  tip: Every body plays its jump, fall and slide from authored clips only (no made-up poses).
-  doc: |
-    true turns off the slide's made pose, the jump's arm swing, trunk hinge and load crouch for every body in the game;
-    a slide then plays a slide clip if the clip set has one (Slide_Loop, Slide, Running_Slide, Slide_Start), else the
-    crouch clips. The vault clip (warped onto the fence) and the arms lowered in the air stay. No argument: the setting now.
-  params: [{name: on, type: boolean, doc: "Clips only (true) or the made-up layers too (false); optional"}]
-  returns: [{name: on, type: boolean, doc: "The setting now"}]
   stability: experimental
 - name: freeMouse
   tip: Shows the mouse pointer for a menu (no mouse look), or gives the mouse back.
@@ -274,6 +394,23 @@ functions:
   source: games/template/animation/PlayerModule.cpp:1030
   returns_vary: true
   stability: experimental
+- name: gripRolls
+  tip: How many rolls round a two-handed handle each palm tries for its best fit.
+  doc: |
+    After the tool is fitted to both hands, each hand turns onto the handle: a round handle can be held at any roll, so this
+    many rolls are tried (every 360/n degrees), each cut back to the wrist's natural range, and the one whose palm ends
+    nearest the handle wins. With a number, sets it; always returns the value now.
+  params:
+  - name: n
+    type: number
+    optional: true
+    doc: Tries round the handle (1..360, default 24)
+  returns:
+  - name: n
+    type: number
+    doc: The value now
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: grips
   tip: Where the two-handed tool's grips came from, for tests.
   doc: |
@@ -285,6 +422,37 @@ functions:
     doc: The source
   source: games/template/animation/PlayerModule.cpp:678
   stability: experimental
+- name: gun
+  tip: The arms' gun layer - held low, or aimed up/down by pitch.
+  doc: |
+    The arms from the spine up (PlayerBody::setUpper): "none" lets go, "low" holds Pistol_Idle_Loop, "aim" blends
+    Pistol_Aim_Down/Neutral/Up by pitchDegrees (-45..45, up positive). Call it each frame while a gun is in hand.
+    A strike plays over it.
+  params:
+  - name: mode
+    type: string
+    doc: '"none", "low" or "aim"'
+  - name: pitchDegrees
+    type: number
+    optional: true
+    doc: Where the aim points, up positive (0 by default)
+  returns:
+  - name: ok
+    type: boolean
+    doc: true; false and why without an animated body
+- name: gunOnce
+  tip: Plays a gun clip once on the arms (shoot, reload), then back to player.gun's pose.
+  doc: |
+    "shoot" (Pistol_Shoot), "reload" (Pistol_Reload), "throw" (OverhandThrow, else Spell_Simple_Shoot) or "place"
+    (Interact), on the arms' layer, then back to the pose player.gun set.
+  params:
+  - name: what
+    type: string
+    doc: '"shoot", "reload", "throw" or "place"'
+  returns:
+  - name: ok
+    type: boolean
+    doc: true; false and why without an animated body
 - name: hand
   tip: Where a hand was drawn last frame (world), or nil.
   doc: |
@@ -300,6 +468,22 @@ functions:
     type: Vec
     doc: Hand position; nil without a body
   source: games/template/animation/PlayerModule.cpp:1982
+  stability: experimental
+- name: handsInPiece
+  tip: How deep the hands went into the carried piece, and what the finger wrap cost.
+  doc: |
+    Every carry frame each finger's segments, the thumb's and the palm are measured against the piece's own chunks as
+    drawn (khy::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
+  params:
+  - name: reset
+    type: boolean
+    optional: true
+    doc: true clears the numbers after reading them
+  returns:
+  - name: r
+    type: table
+    doc: '{worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}'
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: held
   tip: The held item's top, head and how far it is raised; nil when nothing is held.
@@ -372,6 +556,32 @@ functions:
   - 'player.holdAdjust: 16 numbers'
   source: games/template/animation/PlayerModule.cpp:822
   stability: experimental
+- name: holster
+  tip: Says where a stowed tool goes (hip or back) and how it swings there.
+  doc: |
+    Fields: slot ("hip", "hip_left" or "back"), swing, spring, damping, maxAngle, loopBelowTop, out, tiltOut. Fields left out keep what they were. player.stow(true) puts the tool there.
+    The held thing's "worn" in interactions.json (Animation Studio > Holding) wins over these fields.
+  params:
+  - name: holster
+    type: table
+    doc: The holster's settings
+  returns:
+  - name: ok
+    type: boolean
+    doc: 'true'
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: joined
+  tip: Whether this player is in the game now.
+  doc: |
+    G517: player 1 once started; players 2 to 4 (players[i]) from joining until they leave.
+  params: []
+  returns:
+  - name: in
+    type: boolean
+    doc: true while in
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: jump
   tip: Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.
   doc: |
@@ -383,6 +593,21 @@ functions:
     optional: true
   returns: []
   source: games/template/animation/PlayerModule.cpp:963
+  stability: experimental
+- name: jumpCharge
+  tip: How far the held jump button has charged the jump, for a charge bar.
+  doc: |
+    While a jump winds up on the ground (the button held), the charge 0..1 and its kind: "tap" (not held long enough
+    to be a hold yet), "squat" (standing or walking: the deeper crouch, higher jump) or "leap" (running: the longer
+    leap). Nothing once it takes off or when no jump is winding up. Chaos Buddies draws its charge bar from it.
+  returns:
+  - name: load
+    type: number|nil
+    doc: 0..1 of the full charge; nil when no jump is winding up
+  - name: kind
+    type: string|nil
+    doc: '"tap", "squat" or "leap"'
+  source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: jumpFeel
   tip: The jump's height and gravity going up, past the top and on a tap; every player.
@@ -405,21 +630,6 @@ functions:
   - name: feel
     type: table
     doc: "{height, rise, fall, shortHop} now"
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: jumpCharge
-  tip: How far the held jump button has charged the jump, for a charge bar.
-  doc: |
-    While a jump winds up on the ground (the button held), the charge 0..1 and its kind: "tap" (not held long enough
-    to be a hold yet), "squat" (standing or walking: the deeper crouch, higher jump) or "leap" (running: the longer
-    leap). Nothing once it takes off or when no jump is winding up. Chaos Buddies draws its charge bar from it.
-  returns:
-  - name: load
-    type: number|nil
-    doc: 0..1 of the full charge; nil when no jump is winding up
-  - name: kind
-    type: string|nil
-    doc: '"tap", "squat" or "leap"'
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
 - name: look
@@ -472,6 +682,11 @@ functions:
     doc: The report
   source: games/template/animation/PlayerModule.cpp:671
   stability: experimental
+- name: motionResets
+  tip: How many times the body forgot its motion state (each teleport counts).
+  doc: For tests of player.teleport; every teleport resets the body's motion, however short the jump.
+  params: []
+  returns: [{name: n, type: integer, doc: "Resets so far"}]
 - name: noJump
   tip: With on, Jump does nothing (a game gives it another job); returns the setting.
   doc: |
@@ -487,23 +702,6 @@ functions:
     type: boolean
     doc: no jumping now
   source: games/template/animation/PlayerModule.cpp:1032
-  stability: experimental
-- name: still
-  tip: With on, he stands still (no walk, jump or vault) while a menu has the sticks.
-  doc: |
-    player.still(true) stands him still: the move stick, jump and crouch do nothing (no walk, jump, vault, climb or crouch) until
-    player.still(false); the camera still turns. Chaos Buddies' shop menu uses it while the pad picks cards. Without an
-    argument it only returns the setting.
-  params:
-  - name: on
-    type: boolean
-    doc: 'true: standing still; false: moving as usual; omit to read the setting'
-    optional: true
-  returns:
-  - name: on
-    type: boolean
-    doc: standing still now
-  source: games/template/animation/PlayerModule.cpp:1092
   stability: experimental
 - name: onHeld
   tip: Calls fn(top, head, raise) every frame something is held, after the body placed it.
@@ -537,6 +735,38 @@ functions:
   - 'player.pickUp: pos must be a Vec'
   source: games/template/animation/PlayerModule.cpp:2071
   stability: experimental
+- name: pin
+  tip: Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.
+  doc: |
+    Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, "socketed grips so the hands stay
+    stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
+    toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
+    (khy::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
+    it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
+    the shoulder the body bows in to it (and the knees bend), at most `bow` degrees; `reverse` turns the hand 180 degrees
+    round the handle (the back of a hammer on a nail).
+  params:
+  - name: opts
+    type: table|nil
+    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25, reach = 0.5, bow = 40, reverse = false}; nil lets go"
+  - name: seconds
+    type: number
+    optional: true
+    default: "0.25"
+    doc: "With nil: how long it eases back to the hold"
+  returns: []
+  errors_seen:
+  - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: pinned
+  tip: Is the tool held still by player.pin, all the way in.
+  doc: |
+    True once player.pin has eased the tool all the way to its place; false while easing or let go.
+  params: []
+  returns: [{name: pinned, type: boolean, doc: "Held still"}]
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: poseCheck
   tip: Starts or reads the pose check on the two-handed hold and swing.
   doc: |
@@ -563,6 +793,17 @@ functions:
     doc: Feet position
   source: games/template/animation/PlayerModule.cpp:453
   stability: experimental
+- name: push
+  tip: A shove on top of the walk that fades in about a quarter second.
+  doc: |
+    Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
+    and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
+  params:
+  - name: velocity
+    type: Vec
+    doc: The shove, m/s (y ignored)
+  returns: []
+  stability: experimental
 - name: reach
   tip: A hand goes out to a point and back.
   doc: |
@@ -584,113 +825,61 @@ functions:
   - 'player.reach: palm and fingers must be Vecs, not zero'
   source: games/template/animation/PlayerModule.cpp:2039
   stability: experimental
-- name: cameraFade
-  tip: Turns the camera fade on or off (what is between camera and you turns see-through).
+- name: rebound
+  tip: A hard hit bounces the swing or strike back a share of its wind-up, then to rest.
   doc: |
-    The camera fade for every player. What is between the camera and you, in a cone `width` m wide round your middle and a circle a third of the screen wide, on `layers` (every layer until a call names them), turns `amount` see-through, eased in and out over about 0.15 s. Walls and breakables fade in a soft circle; other objects fade whole. It is a real blend, never a dither pattern. Characters and what they hold never fade. The camera only stops at the ground, never at a wall. While on, it replaces player.seeThrough's clear circle. Without arguments it turns it on with the last amount and width.
-  params:
-  - name: "on"
-    type: boolean
-    doc: true turns it on, false off
-    optional: true
-  - name: amount
-    type: number
-    doc: how see-through what is in the way gets, 0 solid .. 1 gone (0.75 to start with, so a quarter of it still shows)
-    optional: true
-  - name: width
-    type: number
-    doc: "how wide the cone is at you, in metres (2.4 to start with, your whole body)"
-    optional: true
-  - name: edge
-    type: number
-    doc: "how see-through at the circle's rim, 0..1, with amount at its middle and eased between (Kees: 0.95 round the character, 0.8 for the rest); left out, amount all across"
-    optional: true
-  - name: layers
-    type: integer
-    doc: "which layers fade (a mask: physics.layer(\"Walls\")); anything not on them stays solid (boxes, items, vehicles). Left out: what an earlier call gave, else every layer"
-    optional: true
-  - name: outside
-    type: number
-    doc: "how see-through the rest of the wall in the way is, outside the circle, 0..1 (Kees: 0.5, the whole area still seen); left out, solid (a call with no arguments keeps it)"
-    optional: true
-  - name: ease
-    type: number
-    doc: "seconds a script body takes to fade in once met and back out after (0 to start with: at once). A body spawned with physics.box{fadeGroup} fades with every body of its group: one met, all of them fade (a storey of a house as a whole). Left out: what an earlier call gave"
-    optional: true
-  returns:
-  - name: "on"
-    type: boolean
-    doc: whether it is on now
-  - name: amount
-    type: number
-    doc: the amount now
-  - name: width
-    type: number
-    doc: the width now, in metres
-  - name: edge
-    type: number
-    doc: the rim's amount now (the amount when none was given)
-  - name: layers
-    type: integer
-    doc: the layers that fade now
-  - name: outside
-    type: number
-    doc: how see-through the rest of the wall is now, outside the circle
-  - name: ease
-    type: number
-    doc: the ease now, in seconds (so local f = { player.cameraFade() } and player.cameraFade(table.unpack(f)) restores it all)
-  example: |
-    player.cameraFade(true)          -- 75% see-through, 2.4 m wide
-    player.cameraFade(true, 0.95, 2.4, 0.8, physics.layer("Walls")) -- only walls fade
-    player.cameraFade(true, 0.6, 1.5)
-    player.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim
-    player.cameraFade(true, 0.8, 2.4, 0.78, physics.layer("Walls"), 0.75, 0.35) -- never gone, eased over 0.35 s
-- name: cameraFadeShadows
-  tip: Whether what the camera fade has faded still casts its shadow.
-  doc: |
-    Whether a script body that the camera fade (player.cameraFade) has faded more than half way still casts its shadow. true to start with. false suits a house whose storeys above you fade: the rooms under a faded roof are lit instead of dim.
-  params:
-  - name: "on"
-    type: boolean
-    doc: true keeps the shadows, false drops them; left out, only reads
-    optional: true
-  returns:
-  - name: "on"
-    type: boolean
-    doc: whether faded bodies cast now
-  example: |
-    player.cameraFadeShadows(false) -- faded storeys stop casting
-- name: cameraFadeItems
-  tip: How see-through items between the camera and you get under the camera fade.
-  doc: |
-    Items between the camera and you (any model copy that is not a character, not held and not on the camera fade's wall layers, such as a container or a crate) fade whole to `amount` while the camera fade (player.cameraFade) is on, in the cone round you, so you can almost see through them and still see their outline. 0 to start with: items stay solid.
+    Call it at the hit (or a little before: it waits for the swing to reach its hit). amount 0..1 is the share of the
+    wind-up's arc it goes back (KD: concrete 0.35, steel 0.45, wood 0.1, cardboard 0), over seconds (0.12 by default),
+    easing out.
   params:
   - name: amount
     type: number
-    doc: "0 solid .. 1 gone (Kees 9 Dec: 0.75); left out, only reads"
-    optional: true
-  returns:
-  - name: amount
+    doc: How far back it bounces, as a share (0..1) of the wind-up's arc
+  - name: seconds
     type: number
-    doc: the amount now
-  example: |
-    player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows
-- name: cameraFadeGroups
-  tip: Fade groups the camera fade fades whether its rays meet them or not.
-  doc: |
-    The fade groups (physics.box fadeGroup) that the camera fade (player.cameraFade) fades whether its rays meet them or not, eased in and out like the rest. Each call replaces the last; nil or {} for none. For what fills the view from close by without being between the camera and you, such as the storeys above you and the roof of the house you are in.
-  params:
-  - name: groups
-    type: table
-    doc: the fade group numbers (1 or more); nil or {} for none; left out, only reads
     optional: true
+    doc: How long the bounce takes, in seconds (0.12 when left out)
+  returns: []
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: ride
+  tip: Sits the player on a vehicle or in a model with a vehicle rig, or gets off.
+  doc: |
+    player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
+    handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
+    {camera = {distance = 7, height = 2.4}} puts the chase camera that far behind and that high over the seat while
+    riding (eased in and out; the player's zoom still adds); while the vehicle moves and the mouse rests it eases round
+    behind it. player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
+    a skid loader): on its seat, the hands on the sticks' grips as the sticks move; each axis the rig names is read
+    from the game's action of that name, else left_x/left_y from move and right_x/right_y from look (player.rideInputs
+    wins over both); the model drives along its +z and turns with the rig's drive. The camera sits at the rig's
+    cockpit eye in first person and at its chase place in third person (V switches), and its HUD box shows the
+    sticks. Gives false and the reason when there is no such vehicle or rig.
+  returns_vary: true
+  params:
+  - {name: vehicle, type: integer, optional: true, doc: "A vehicle.spawn id; left out: get off"}
+  - {name: opts, type: table, optional: true, doc: "{drive = false, camera = {distance, height}}"}
   returns:
-  - name: count
-    type: integer
-    doc: how many groups are faded this way now
-  example: |
-    player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof
-    player.cameraFadeGroups({})        -- back to what the rays meet
+  - {name: ok, type: boolean, doc: "Seated, or off"}
+  - {name: why, type: string, doc: "Why not"}
+  errors: []
+  example: player.ride(bike)
+- name: rideInputs
+  tip: The axes a ridden rig reads, over the player's own controls (a script driving it).
+  doc: |
+    Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
+    the next call or until the player gets off.
+  params:
+  - {name: axes, type: table, optional: true, doc: "name = -1..1; left out: the player's own controls again"}
+  returns: []
+  example: "player.rideInputs{ boom = 1, left_y = 0.5 }"
+- name: riding
+  tip: The vehicle or rigged model the player sits in, or nil.
+  doc: Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
+  params: []
+  returns:
+  - {name: vehicle, type: "integer|nil", doc: "A vehicle.spawn id, or the rigged model"}
+  example: "if player.riding() == bike then player.ride() end"
 - name: seeThrough
   tip: Turns the camera see-through on or off (walls between camera and you are hidden).
   doc: |
@@ -727,6 +916,22 @@ functions:
     doc: how see-through the rest of the wall in the way is now
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: setBody
+  tip: Draws the player as the male or the female mannequin; the pose and clips stay.
+  doc: |
+    "male" is the UAL mannequin; "female" is UAL's Mannequin_F.fbx, found in a "Universal Animation Library" folder under
+    assets/animations (the same 66 bones, so every clip plays on it). Chaos Buddies picks it from its Body setting.
+  params:
+  - name: kind
+    type: string
+    doc: '"male" or "female"'
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when that body is drawn
+  - name: why
+    type: string
+    doc: Why not (no file, other bones, no animated body)
 - name: skin
   tip: Uses a character model instead of the mannequin; nil goes back.
   doc: |
@@ -786,56 +991,6 @@ functions:
   source: games/template/animation/PlayerModule.cpp:1020
   returns_vary: true
   stability: experimental
-- name: steer
-  tip: Walks the player that way while the stick is idle; nil stops.
-  doc: |
-    For scripted walks and bots. dir must be finite.
-  params:
-  - name: dir
-    type: Vec
-    doc: The way to walk (flat); nil stops
-    optional: true
-  - name: opts
-    type: table
-    doc: '{slow = true} to walk slowly, {fast = true} to sprint'
-    optional: true
-  returns: []
-  errors_seen:
-  - 'player.steer: dir must be a Vec'
-  source: games/template/animation/PlayerModule.cpp:912
-  stability: experimental
-- name: pin
-  tip: Holds the two-handed tool still at a place (a crowbar wedged in a joint); nil lets it go.
-  doc: |
-    Kreative Destruction (Kees 2026-11-29: the crowbar wedged between two pieces, "socketed grips so the hands stay
-    stuck to it"): the tool's own point `point` (item space, metres) goes to `pos`, its +Z along `forward`, its +Y
-    toward `up` (as models.aim), eased in over `seconds`. Both hands stay on its grips as far as the arms reach
-    (khy::TwoHandFrame::itemPin). player.pin(nil [, seconds]) eases it back to the hold; player.pinned() is true once
-    it is all the way in. One-handed (the claw on a nail): the hand on its grip; when the grip is over `reach` m from
-    the shoulder the body bows in to it (and the knees bend), at most `bow` degrees; `reverse` turns the hand 180 degrees
-    round the handle (the back of a hammer on a nail).
-  params:
-  - name: opts
-    type: table|nil
-    doc: "{pos, point = Vec(0, 0, 0), forward = Vec(0, 0, 1), up = Vec(0, 1, 0), seconds = 0.25, reach = 0.5, bow = 40, reverse = false}; nil lets go"
-  - name: seconds
-    type: number
-    optional: true
-    default: "0.25"
-    doc: "With nil: how long it eases back to the hold"
-  returns: []
-  errors_seen:
-  - 'player.pin: pos (Vec), forward (not zero), point and seconds must be numbers'
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: pinned
-  tip: Is the tool held still by player.pin, all the way in.
-  doc: |
-    True once player.pin has eased the tool all the way to its place; false while easing or let go.
-  params: []
-  returns: [{name: pinned, type: boolean, doc: "Held still"}]
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
 - name: stand
   tip: Walks the player to a spot in a few slow steps, then turns him on the spot to face a way.
   doc: |
@@ -857,6 +1012,41 @@ functions:
   params: []
   returns: [{name: state, type: string, optional: true, doc: "nil, walking, turning or there"}]
   source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: steer
+  tip: Walks the player that way while the stick is idle; nil stops.
+  doc: |
+    For scripted walks and bots. dir must be finite.
+  params:
+  - name: dir
+    type: Vec
+    doc: The way to walk (flat); nil stops
+    optional: true
+  - name: opts
+    type: table
+    doc: '{slow = true} to walk slowly, {fast = true} to sprint'
+    optional: true
+  returns: []
+  errors_seen:
+  - 'player.steer: dir must be a Vec'
+  source: games/template/animation/PlayerModule.cpp:912
+  stability: experimental
+- name: still
+  tip: With on, he stands still (no walk, jump or vault) while a menu has the sticks.
+  doc: |
+    player.still(true) stands him still: the move stick, jump and crouch do nothing (no walk, jump, vault, climb or crouch) until
+    player.still(false); the camera still turns. Chaos Buddies' shop menu uses it while the pad picks cards. Without an
+    argument it only returns the setting.
+  params:
+  - name: on
+    type: boolean
+    doc: 'true: standing still; false: moving as usual; omit to read the setting'
+    optional: true
+  returns:
+  - name: on
+    type: boolean
+    doc: standing still now
+  source: games/template/animation/PlayerModule.cpp:1092
   stability: experimental
 - name: stow
   tip: Puts the held tool on the back (true) or back into the hands (false).
@@ -933,6 +1123,22 @@ functions:
   - 'player.swing: seconds and hitAt must be above 0'
   source: games/template/animation/PlayerModule.cpp:598
   stability: experimental
+- name: swingClearance
+  tip: How deep the two-handed tool went into the body in a swing, and the palms off the handle.
+  doc: |
+    The whole tool (a capsule along its longest side) against the body's parts but the arms, every swing frame, after the
+    tool is fitted to the drawn hands. Returns the worst since the last reset.
+  params:
+  - name: reset
+    type: boolean
+    optional: true
+    doc: true clears the numbers after reading them
+  returns:
+  - name: r
+    type: table
+    doc: '{worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}'
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: swinging
   tip: Seconds into the swing, "walking" on the way to its stance, nil when none.
   doc: |
@@ -945,44 +1151,6 @@ functions:
   source: games/template/animation/PlayerModule.cpp:628
   returns_vary: true
   stability: experimental
-- name: ride
-  tip: Sits the player on a vehicle or in a model with a vehicle rig, or gets off.
-  doc: |
-    player.ride(id) sits on a vehicle.spawn vehicle; the move keys throttle, reverse and steer it and jump is the
-    handbrake. player.ride() gets off beside it. {drive = false} sits without the keys driving (a script drives).
-    {camera = {distance = 7, height = 2.4}} puts the chase camera that far behind and that high over the seat while
-    riding (eased in and out; the player's zoom still adds); while the vehicle moves and the mouse rests it eases round
-    behind it. player.ride(model) sits in a placed model with a vehicle rig (Animation Studio > Object > Vehicle: an excavator,
-    a skid loader): on its seat, the hands on the sticks' grips as the sticks move; each axis the rig names is read
-    from the game's action of that name, else left_x/left_y from move and right_x/right_y from look (player.rideInputs
-    wins over both); the model drives along its +z and turns with the rig's drive. The camera sits at the rig's
-    cockpit eye in first person and at its chase place in third person (V switches), and its HUD box shows the
-    sticks. Gives false and the reason when there is no such vehicle or rig.
-  returns_vary: true
-  params:
-  - {name: vehicle, type: integer, optional: true, doc: "A vehicle.spawn id; left out: get off"}
-  - {name: opts, type: table, optional: true, doc: "{drive = false, camera = {distance, height}}"}
-  returns:
-  - {name: ok, type: boolean, doc: "Seated, or off"}
-  - {name: why, type: string, doc: "Why not"}
-  errors: []
-  example: player.ride(bike)
-- name: riding
-  tip: The vehicle or rigged model the player sits in, or nil.
-  doc: Ask this rather than remembering player.ride calls - the player also gets off when the vehicle goes.
-  params: []
-  returns:
-  - {name: vehicle, type: "integer|nil", doc: "A vehicle.spawn id, or the rigged model"}
-  example: "if player.riding() == bike then player.ride() end"
-- name: rideInputs
-  tip: The axes a ridden rig reads, over the player's own controls (a script driving it).
-  doc: |
-    Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
-    the next call or until the player gets off.
-  params:
-  - {name: axes, type: table, optional: true, doc: "name = -1..1; left out: the player's own controls again"}
-  returns: []
-  example: "player.rideInputs{ boom = 1, left_y = 0.5 }"
 - name: teleport
   tip: Puts the player somewhere, optionally turned.
   doc: |
@@ -1034,13 +1202,6 @@ functions:
   - 'player.view: \"first\" or \"third\", not ''%s'''
   source: games/template/animation/PlayerModule.cpp:2013
   stability: experimental
-- name: aim
-  tip: Aims over the shoulder while on; the camera comes in to 2 m and the view narrows.
-  doc: |
-    Chaos Buddies' third-person aim (SPEC 3 #12): while on, shots and thrown items go to the crosshair. Off puts the camera back.
-  params:
-  - {name: "on", type: boolean, doc: "true while aiming"}
-  returns: []
 - name: viewCycle
   tip: The camera stops the view button (V, right stick click) steps through, in order.
   doc: |
@@ -1087,125 +1248,3 @@ functions:
   example: player.windup({"Melee_Hook"}, cs.windBack, {twist = 35})
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
-- name: gripRolls
-  tip: How many rolls round a two-handed handle each palm tries for its best fit.
-  doc: |
-    After the tool is fitted to both hands, each hand turns onto the handle: a round handle can be held at any roll, so this
-    many rolls are tried (every 360/n degrees), each cut back to the wrist's natural range, and the one whose palm ends
-    nearest the handle wins. With a number, sets it; always returns the value now.
-  params:
-  - name: n
-    type: number
-    optional: true
-    doc: Tries round the handle (1..360, default 24)
-  returns:
-  - name: n
-    type: number
-    doc: The value now
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: handsInPiece
-  tip: How deep the hands went into the carried piece, and what the finger wrap cost.
-  doc: |
-    Every carry frame each finger's segments, the thumb's and the palm are measured against the piece's own chunks as
-    drawn (khy::surfaceDepth). Returns the worst since the last reset; a test fails above 0 mm.
-  params:
-  - name: reset
-    type: boolean
-    optional: true
-    doc: true clears the numbers after reading them
-  returns:
-  - name: r
-    type: table
-    doc: '{worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}'
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: swingClearance
-  tip: How deep the two-handed tool went into the body in a swing, and the palms off the handle.
-  doc: |
-    The whole tool (a capsule along its longest side) against the body's parts but the arms, every swing frame, after the
-    tool is fitted to the drawn hands. Returns the worst since the last reset.
-  params:
-  - name: reset
-    type: boolean
-    optional: true
-    doc: true clears the numbers after reading them
-  returns:
-  - name: r
-    type: table
-    doc: '{worst = mm, at = s into the swing, frames, inFrames (over 5 mm), gripOff, topOff, lowOff = mm palm skin to the handle axis}'
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: push
-  tip: A shove on top of the walk that fades in about a quarter second.
-  doc: |
-    Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground
-    and sliding only. Chaos Buddies bounces you back off a wall you slapped with it.
-  params:
-  - name: velocity
-    type: Vec
-    doc: The shove, m/s (y ignored)
-  returns: []
-  stability: experimental
-- name: faceWay
-  tip: 'This frame the body keeps facing dir while it walks any way.'
-  doc: |
-    Backward and sideways steps instead of turning round; call it every frame. With the second argument true,
-    only while the stick points back from dir within 45 degrees.
-  params:
-  - name: dir
-    type: Vec
-    doc: 'flat direction to face; nil for none'
-  - name: onlyBackward
-    type: boolean
-    doc: 'only while walking backward'
-  returns: []
-  source: games/template/animation/PlayerModule.cpp
-  stability: experimental
-- name: gun
-  tip: The arms' gun layer - held low, or aimed up/down by pitch.
-  doc: |
-    The arms from the spine up (PlayerBody::setUpper): "none" lets go, "low" holds Pistol_Idle_Loop, "aim" blends
-    Pistol_Aim_Down/Neutral/Up by pitchDegrees (-45..45, up positive). Call it each frame while a gun is in hand.
-    A strike plays over it.
-  params:
-  - name: mode
-    type: string
-    doc: '"none", "low" or "aim"'
-  - name: pitchDegrees
-    type: number
-    optional: true
-    doc: Where the aim points, up positive (0 by default)
-  returns:
-  - name: ok
-    type: boolean
-    doc: true; false and why without an animated body
-- name: gunOnce
-  tip: Plays a gun clip once on the arms (shoot, reload), then back to player.gun's pose.
-  doc: |
-    "shoot" (Pistol_Shoot), "reload" (Pistol_Reload), "throw" (OverhandThrow, else Spell_Simple_Shoot) or "place"
-    (Interact), on the arms' layer, then back to the pose player.gun set.
-  params:
-  - name: what
-    type: string
-    doc: '"shoot", "reload", "throw" or "place"'
-  returns:
-  - name: ok
-    type: boolean
-    doc: true; false and why without an animated body
-- name: setBody
-  tip: Draws the player as the male or the female mannequin; the pose and clips stay.
-  doc: |
-    "male" is the UAL mannequin; "female" is UAL's Mannequin_F.fbx, found in a "Universal Animation Library" folder under
-    assets/animations (the same 66 bones, so every clip plays on it). Chaos Buddies picks it from its Body setting.
-  params:
-  - name: kind
-    type: string
-    doc: '"male" or "female"'
-  returns:
-  - name: ok
-    type: boolean
-    doc: true when that body is drawn
-  - name: why
-    type: string
-    doc: Why not (no file, other bones, no animated body)

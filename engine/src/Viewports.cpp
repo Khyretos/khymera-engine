@@ -17,6 +17,22 @@ std::vector<ViewRect> splitScreen(int count, bool sideBySide) {
     }
 }
 
+std::vector<ViewRect> playerViews(const std::vector<bool>& in, bool split, bool sideBySide) {
+    // A player who is not in has no part of the window (w = h = 0); one player in, or no split: the whole window.
+    std::vector<ViewRect> out(in.size(), ViewRect{ 0.0f, 0.0f, 0.0f, 0.0f });
+    const int n = static_cast<int>(std::count(in.begin(), in.end(), true));
+    if (!split || n <= 1) {
+        for (size_t i = 0; i < in.size(); ++i)
+            if (in[i]) out[i] = ViewRect{};
+        return out;
+    }
+    const std::vector<ViewRect> rects = splitScreen(n, sideBySide);
+    size_t k = 0;
+    for (size_t i = 0; i < in.size(); ++i)
+        if (in[i]) out[i] = rects[std::min(k++, rects.size() - 1)];
+    return out;
+}
+
 ViewRect pictureInPicture(int corner, float size, float margin) {
     size = std::clamp(size, 0.05f, 1.0f);
     margin = std::clamp(margin, 0.0f, (1.0f - size) * 0.5f);

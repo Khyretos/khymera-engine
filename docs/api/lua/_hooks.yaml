@@ -524,3 +524,13 @@
     - {name: id, type: integer, doc: "The fighter's style id"}
     - {name: style, type: string, doc: "The style picked"}
     - {name: weapon, type: string, doc: "The weapon that style is for"}
+- name: PlayerJoined
+  side: client
+  tip: A player joined on this screen (split screen, players 2 to 4).
+  doc: "G517 (LocalPlayers.h): runs as player i comes in, beside player 1; players[i] is ready. Put them where they start here."
+  args: [{name: i, type: integer, doc: "The player's index (2 to 4)"}]
+- name: PlayerLeft
+  side: client
+  tip: A player on this screen left (players.leave).
+  doc: "G517: runs after player i left the world; players[i] is nil."
+  args: [{name: i, type: integer, doc: "The player's index (2 to 4)"}]

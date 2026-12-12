@@ -6,6 +6,16 @@
 --- The player's body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings. Game table, not the engine.
 player = {}
 
+--- G517: input.held reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionHeld). false before they joined.
+---@param action string An action name (input.json), such as "jump"
+---@return boolean down true while held
+function player.actionHeld(action) end
+
+--- G517: input.pressed reads player 1's devices; this reads the devices of the player whose table it is (players[i].actionPressed). false before they joined.
+---@param action string An action name (input.json), such as "jump"
+---@return boolean pressed true on the frame it was pressed
+function player.actionPressed(action) end
+
 --- Chaos Buddies' third-person aim (SPEC 3 #12): while on, shots and thrown items go to the crosshair. Off puts the camera back.
 ---@param on boolean true while aiming
 function player.aim(on) end
@@ -202,6 +212,10 @@ function player.holster(holster) end
 ---@param metres? number The weight
 ---@return number metres The weight now
 function player.interactLook(metres) end
+
+--- G517: player 1 once started; players 2 to 4 (players[i]) from joining until they leave.
+---@return boolean in true while in
+function player.joined() end
 
 --- For scripted tours and tests.
 ---@param options? table {hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise
