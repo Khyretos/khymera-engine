@@ -291,6 +291,8 @@ local function grab(c)
   shared.cb.grab(c, "rival")
   held, carrying = c, true
 end
+-- For filmed proofs only (zz_sightproof.lua G620): it holds this crate (as when it picks one up).
+shared.cb.rivalGive = function(c) if c and not held then grab(c) end end
 
 local function onPad(team, p)
   local b = bases[team].pad
@@ -1041,8 +1043,9 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     solidAt = c
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end
-  -- out of your character's sight: not drawn through a see-through wall, nor its sign (los.lua, G507)
-  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME, inst) or false
+  -- out of your character's sight: not drawn through a see-through wall, nor its sign (los.lua, G507), nor the crate it
+  -- carries (G620)
+  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME, shared.cb.losCopies and shared.cb.losCopies(inst, held and held.inst) or inst) or false
   if shared.cb.losFades then -- the engine fades its body (sight.*, G597)
     if hide ~= losHidden then losHidden = hide; signAt = nil end
   elseif inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end

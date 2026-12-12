@@ -942,11 +942,18 @@ hook.Add("CbDroneDown", "cb.hud.feed", function(team)
   say(string.format("%s's crate drone got swatted!", TEAM_NAME[team] or "A"))
 end)
 -- crates picked up (at most one line per person every 8 s)
+-- (G625: not a foe's fetch out of your character's sight (los.lua): the line gave away a rival the sight check hid;
+-- KHY_OPTION_FEED_HIDDEN=1 tells it anyway, the before)
 local carrying, fetchedAt = {}, {}
+local feedHidden = khy.option and khy.option("feed_hidden") == "1"
 timer.Create("cb.hud.fetch", 0.2, 0, function()
   local now = khy.time()
   local function check(who, has)
-    if has and not carrying[who] and now - (fetchedAt[who] or -10) > 8 then
+    local unseen = not feedHidden and shared.cb.losHidden and shared.cb.losHidden(who)
+    if has and not carrying[who] and unseen and khy.option and khy.option("proof") then
+      print("hud: " .. nameOf(who) .. " fetched a crate out of your sight: not in the event line (G625)")
+    end
+    if has and not carrying[who] and not unseen and now - (fetchedAt[who] or -10) > 8 then
       fetchedAt[who] = now
       say(nameOf(who) .. " fetched a crate")
     end

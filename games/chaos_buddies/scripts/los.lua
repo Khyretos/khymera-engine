@@ -4,7 +4,8 @@
 -- inside the buddy's facing cone; take the camera's angle into account too". A foe (the rival, a foe's buddy) is drawn
 -- when it is inside the cone round where you face or where the camera looks (CONE degrees each side) and a ray from your
 -- character's eyes reaches its head, chest or knees; otherwise it fades out until it is seen again.
---   shared.cb.hiddenFromView(key, pos, team [, inst]) -> true while that foe at `pos` (its feet) is out of your sight
+--   shared.cb.hiddenFromView(key, pos, team [, inst | {insts}]) -> true while that foe at `pos` (its feet) is out of your
+--   sight; insts: its body and what it carries, faded together by the engine (G620)
 -- ally.lua and rival.lua ask it where they draw their bodies. Your own team is always drawn. Split screen: one picture
 -- serves two players, so nothing is hidden (each sees what the other's view shows anyway).
 -- G597: the engine does it (sight.*, khy/ai/Sightlines.h): one ray budget for every foe (RAYS a second) and the body
@@ -31,6 +32,8 @@ if sight and sight.setup and khy.option("los_engine") ~= "0" then
   shared.cb.losFades = true
   local applied = nil
   local said = {}
+  local last = {} -- key -> hidden, the latest answer (shared.cb.losHidden)
+  shared.cb.losHidden = function(key) return last[key] == true end
   hook.Add("Think", "cb.los.sight", function()
     local now = string.format("%g %g %g %g %g %g %g %g %g", K.ON, K.RAYS, K.EVERY, K.MARGIN, K.EYE, K.RANGE, K.CONE, K.NEAR, K.FADE)
     if now ~= applied then -- (the Inspector changed a tunable)
@@ -42,11 +45,18 @@ if sight and sight.setup and khy.option("los_engine") ~= "0" then
     if (shared.cb.count and shared.cb.count() > 1) or not (me and me.playing and me.playing()) then sight.viewer(false); return end
     sight.viewer(me.pos(), me.facing and me.facing() or false, camera and camera.forward and camera.forward() or false)
   end)
+  -- what hides with a foe: its body and the crate or weapon it carries (G620); KHY_OPTION_SIGHT_CARRIED=0: the body only
+  local carried = khy.option("sight_carried") ~= "0"
+  shared.cb.losCopies = function(body, held)
+    if carried and body and held then return { body, held } end
+    return body
+  end
   shared.cb.hiddenFromView = function(key, pos, team, inst)
     if not pos then return false end
     local me = shared.cb.people and shared.cb.people.p1
-    if team and me and team == me.team then sight.forget(key); return false end
+    if team and me and team == me.team then sight.forget(key); last[key] = nil; return false end
     local hidden = sight.watch(key, pos, inst)
+    last[key] = hidden
     if said[key] ~= hidden and khy.option and khy.option("proof") then
       said[key] = hidden
       local st = sight.stats()
@@ -60,6 +70,12 @@ if sight and sight.setup and khy.option("los_engine") ~= "0" then
 end
 
 local cache = {} -- key -> {at, hidden}
+-- whether the foe `key` is out of your character's sight now (its latest answer): the HUD's event line keeps quiet
+-- about what you can't see (G625)
+shared.cb.losHidden = function(key)
+  local c = cache[key]
+  return c ~= nil and c.hidden == true
+end
 local function reaches(from, to)
   local d = to - from
   local len = d:length()
