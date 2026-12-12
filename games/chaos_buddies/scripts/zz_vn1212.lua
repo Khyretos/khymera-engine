@@ -38,7 +38,8 @@
 -- KHY_OPTION_PROOF=vnfight (G567, G570, G573, G574, G568, G564, G575), 50 s, Ring with the rival:
 --   KHY_OPTION_PROOF=vnfight KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1
 --    3 s  the rival parked 2 m ahead; a full charged slap on its body: "rival: stagger" (not knocked down)   [4-6]
---    8 s  five quick slaps on its face 0.3 s apart: the 5th drops it ("rival: knocked down")                [8-12]
+--    8 s  five quick slaps on its face 0.3 s apart, a side view on the rival: the 5th drops it ("rival: knocked
+--         down")                                                                                            [8-13]
 --   16 s  a shotgun's shot (knock 9) on it: no knock-down                                                   [16-18]
 --   20 s  player 2's charge (proof: p1's own charge held 2 s) broken by two quick slaps ("charge broken")
 --   22 s  an enemy buddy dropped in by parachute; 33 s slapped out: "ally: ... is out", then "poofs" well under 3 s,
@@ -66,7 +67,9 @@
 --    1 s  overview from high over the middle: 8 bases round the town, every gate to the middle, 4 diagonal streets [2-7]
 --   10 s  you at the orange base's gate (45 degrees off square), facing in; its door opens (12 s), its garage (14 s)
 --                                                                                                         [10-16]
---   16 s  you walk in through the door to the pad and the warehouse: walls, stairs, racks turned with the base [16-30]
+--   16 s  you walk (player.stand, a real walk) from outside the gate in through the door to the pad [16-24]; a line
+--         each second; "rival path gate -> pad: N corners" (nav.path in the turned base). 24 s at the pad facing the
+--         warehouse [24-30]; with KHY_OPTION_RIVAL=1 the rival is let loose at the orange gate then (film it walk)
 --   32 s  the HUD: 8 base badges across the top, each 0%                                                  [32-36]
 -- KHY_OPTION_PROOF=g603 (G603 night darker than day), 20 s, Ring, no rival:
 --   KHY_OPTION_PROOF=g603 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
@@ -318,18 +321,43 @@ if proofMode == "bases8" then
       say("orange garage open: %s", tostring(s.garage and s.garage.isOpen and s.garage.isOpen("orange")))
       step = 4
     elseif step == 4 and t > 16 then
+      -- (PC round 2: the walk-in was unchecked) a real walk from outside the gate in through the door to the pad
+      -- (player.stand walks him there step by step); a line each second says where he is and how far is left
       if b and b.door then
-        me.teleport(b.door.pos - b.gate.out * 1.5, b.gate.out * -1)
-        say("p1 through the orange door, walking to the pad %.1f %.1f", b.pad.centre.x, b.pad.centre.z)
+        local from = b.gate.pos + b.gate.out * 2
+        me.teleport(from, b.gate.out * -1)
+        local to = b.pad.stand or b.pad.centre
+        if player.stand then player.stand(to, (b.house - to), { seconds = 7 }) end
+        say("p1 walks from the orange gate %.1f %.1f through the door %.1f %.1f to the pad %.1f %.1f", from.x, from.z,
+          b.door.pos.x, b.door.pos.z, to.x, to.z)
+        -- the way the rival takes (nav.path, rival.lua walks it): from outside the gate to the pad, in the turned frame
+        if nav and nav.path then
+          local path, why = nav.path(from, to)
+          local last = path and path[#path]
+          say("rival path gate -> pad: %s corners%s, ends %.1f m from the pad", path and tostring(#path) or "no",
+            path and "" or (" (" .. tostring(why) .. ")"), last and (Vec(last.x, 0, last.z) - Vec(to.x, 0, to.z)):length() or -1)
+        end
       end
       step = 5
     elseif step == 5 and t > 24 then
+      local to = b and (b.pad.stand or b.pad.centre)
+      local at = me.pos()
+      say("p1 walk %s: at %.1f %.1f, %.1f m from the pad", tostring(player.standing and player.standing()), at.x, at.z,
+        to and (Vec(at.x, 0, at.z) - Vec(to.x, 0, to.z)):length() or -1)
+      if player.stand then player.stand(nil) end
       if b then me.teleport(b.pad.stand, (b.house - b.pad.stand)) end
       say("p1 at the orange pad, facing the warehouse")
+      -- the rival let loose at the orange gate: it finds its own way (KHY_OPTION_RIVAL=1 for this part)
+      if s.rivalPark and b then s.rivalPark(b.gate.pos + b.gate.out * 3, b.gate.out * -1, 0.1) end
       step = 6
     elseif step == 6 and t > 32 then
       say("HUD: %d base badges", #(s.teams or {}))
       step = 7
+    end
+    -- the walk, once a second (16 to 24 s)
+    if step == 5 and t > 16 and math.floor(t) ~= math.floor(t - 1 / 60) then
+      local at = me.pos()
+      say("walk-in %.0f s: %s at %.1f %.1f", t, tostring(player.standing and player.standing()), at.x, at.z)
     end
   end)
   print("zz_vn1212.lua: 8 bases proof (KHY_OPTION_LEVEL=ring KHY_OPTION_BASES=8 KHY_OPTION_RIVAL=0)")
@@ -530,6 +558,7 @@ end
 if proofMode == "vnfight" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, gold, crate = nil, 0, nil, nil
+  local filmed567 = false
   hook.Add("Think", "cb.proof.vnfight", function()
     local s = shared.cb
     local me = s and s.people and s.people.p1
@@ -554,8 +583,19 @@ if proofMode == "vnfight" then
       slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
       step = 2
     elseif step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
+      -- (PC round 2: the knock-down was only in the log) a side view on the rival from the 1st face slap till 13 s,
+      -- so the 5th slap's drop is in the film [8-13]
+      if step == 2 and camera and camera.hold and r then
+        local side = Vec(-ahead.z, 0, ahead.x)
+        pcall(camera.hold, r.pos + side * 4.5 + ahead * -1 + Vec(0, 1.6, 0), r.pos + Vec(0, 0.8, 0), { blend = 0.3 })
+      end
       slapRival(0.1, "head"); say("quick slap on the face %d", step - 1)
       step = step + 1
+    elseif step == 7 and t > 13 and not filmed567 then
+      filmed567 = true
+      local rr = s.rival()
+      say("13 s: the rival after the 5th face slap: at %s", rr and string.format("%.1f %.1f %.1f", rr.pos.x, rr.pos.y, rr.pos.z) or "?")
+      if camera and camera.release then pcall(camera.release) end
     elseif step == 7 and t > 16 then
       local from = me.pos() + Vec(0, 1.5, 0)
       local at = r and r.pos + Vec(0, 1.2, 0) or from + ahead * 3
@@ -641,7 +681,15 @@ hook.Add("Think", "cb.proof.vn1212", function()
     local stand = (b.gate and b.gate.pos or me.pos()) + out * 14
     -- facing the base (PC 12 Dec: the facing was given as a point, `stand - out`, so the sign was out of view)
     me.teleport(stand + Vec(0, 0.1, 0), out * -1)
-    say("in front of the %s base (sign: icon + team name)", s.teamName and s.teamName(me.team) or me.team)
+    -- (PC round 2: the sign's facing not confirmed) a held camera over your shoulder on the gate for 3 s: the sign is in
+    -- the middle of the frame whatever the player camera does
+    if camera and camera.hold and b.gate then
+      -- (the sign stands over the house's middle, arena.lua: the house's top + 1.6 m)
+      local look = b.house and (b.house + Vec(0, 6, 0)) or (b.gate.pos + Vec(0, 2.5, 0))
+      pcall(camera.hold, stand + out * 3 + Vec(0, 3, 0), look, { blend = 0 })
+      timer.Simple(3.5, function() if camera.release then pcall(camera.release) end end)
+    end
+    say("in front of the %s base (sign: icon + team name), the camera held on the house for 3 s", s.teamName and s.teamName(me.team) or me.team)
     say("buddy summoned: %s (it comes down by parachute on the pad)", tostring(s.summon(me.team, "ally")))
     step = 1
   elseif step == 1 and t > 6 then

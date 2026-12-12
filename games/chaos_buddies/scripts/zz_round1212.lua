@@ -25,6 +25,7 @@ if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" and mode ~
 
 local function say(fmt, ...) print("zzround: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
+local nextProbe, lifted = 0, false -- (the dunk proof's leap probe)
 local truck
 local watched = {} -- keys of thrown items whose height is logged
 
@@ -114,11 +115,27 @@ if mode == "slaps" then
       say("charged leap")
       step = 2
     elseif step == 2 and t > 9.1 then
-      -- (PC 12 Dec: at 9.5 s the charged leap was still winding up on the ground, so the dunk said false): the dunk
-      -- slap goes the first frame he is off the ground (slap.lua's airborne: 0.45 m clear), until 12 s
+      -- (PC 12 Dec: at 9.5 s the charged leap was still winding up on the ground, so the dunk said false; round 2: still
+      -- false at 12 s, the leap never left the ground in the harness): the dunk slap goes the first frame he is off the
+      -- ground (slap.lua's airborne: 0.45 m clear). Each 0.25 s a line says how high the feet are and what the jump
+      -- charge reads, so the log shows why a leap stays down; still down at 10.5 s, a push straight up (6 m/s, about
+      -- 1.8 m) puts him in the air, so the dunk slap itself is filmed either way ("lifted" in its line)
       local up = cb.slapAirborne and cb.slapAirborne("p1")
+      if now >= (nextProbe or 0) then
+        nextProbe = now + 0.25
+        local g = physics.raycast(me.pos() + Vec(0, 0.1, 0), Vec(0, -1, 0), 3.0)
+        local k, kind
+        if player.jumpCharge then k, kind = player.jumpCharge() end
+        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s", t, g and (g.distance - 0.1) or -1,
+          tostring(k), tostring(kind))
+      end
+      if not up and not lifted and t > 10.5 then
+        lifted = me.push and me.push(Vec(0, 6, 0)) or false
+        say("the leap stayed on the ground: pushed up (%s)", tostring(lifted))
+      end
       if up or t > 12 then
-        say("dunk slap: %s (in the air %s at %.2f s)", tostring(up and cb.slapMoveAs("p1", "dunk")), tostring(up), t)
+        say("dunk slap: %s (in the air %s at %.2f s%s)", tostring(up and cb.slapMoveAs("p1", "dunk")), tostring(up), t,
+          lifted and ", lifted" or "")
         step = 3
       end
     elseif step == 3 and t > 14 then

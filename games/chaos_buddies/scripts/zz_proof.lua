@@ -1063,8 +1063,8 @@ end
 --   KHY_OPTION_PROOF=seefilm  (Kees 2026-11-26 13:01: show the see-through moving, not stills) you stand with
 --                            an outer wall 0.9 m behind you while the camera swings round you through it and out
 --                            again, twice, with the rival parked in front; a parachute (if its pack is installed)
---                            falls far in front, and one hangs 1.8 m behind you, 2-3 m up, over the wall (G117: the camera swings through
---                            it; it must stay whole, never faded). Record it with KHY_SHOTS=@<folder>.
+--                            falls far in front, and a small one hangs between the camera and you, following the camera
+--                            as it swings (G117, PC round 2: it was out of frame): it must stay whole, never faded. Record it with KHY_SHOTS=@<folder>.
 if mode == "seefilm" then
   if not (shared.cb and shared.cb.rivalPark and player.seeThrough) then
     print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
@@ -1120,7 +1120,18 @@ if mode == "seefilm" then
         player.view("third", -12, yaw0 + 110 * math.sin(s * math.pi / 4))
       end
       if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0, chuteScale) end
-      if inst2 then models.move(inst2, at - face * 1.8 + Vec(0, math.max(2.2, 3.2 - 0.06 * s), 0), 0, chuteScale * 0.6) end
+      -- (PC round 2: with the camera behind you nothing showed 2-3 m up, it was out of the frame) on the line from the
+      -- camera to your head, 45% of the way out, small: in the middle of the frame, right where the wall fades
+      if inst2 then
+        local head = at + Vec(0, 1.6, 0)
+        local cam = camera and camera.position and camera.position()
+        local spot = cam and (head + (cam - head) * 0.45) or (at - face * 1.8 + Vec(0, 2.2, 0))
+        models.move(inst2, spot - Vec(0, 0.6, 0), 0, chuteScale * 0.3)
+        if s > 0 and math.floor(s * 2) ~= math.floor((s - 1 / 60) * 2) then
+          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s)", spot.x, spot.y, spot.z,
+            cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown"))
+        end
+      end
       -- then from low down looking up (pitch +35): the camera rides over the ground, never under it (G117)
       if s >= 16 then player.view("third", 35, yaw0 + 90) end
       if s >= 16 and s < 16.05 then print("proof seefilm: looking up from low down") end
