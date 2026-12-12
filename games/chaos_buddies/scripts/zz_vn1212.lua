@@ -101,10 +101,9 @@
 -- Hands-free: KHY_LOBBY_JOIN=1 with a pad plugged in runs the same Lobby::join as the press.
 -- KHY_OPTION_PROOF=stride (Kees 12 Dec: "the animation does not match the motion ... the running and sprinting"), 40 s,
 -- Ring, no rival, KHY_ANIM_STATS=1 (the body measures foot slide only then):
---   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after: the clips' strides
---         measured on their stance only, round 5)
---   KHY_STRIDE_CONTACT=0 KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
---         (before: as the game was)
+--   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after, round 6: the run's
+--         shortened steps scaled about the clip's origin, not the swaying pelvis)
+--   KHY_WARP_PIVOT=pelvis KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
 --    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
 --    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
 --         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over
@@ -115,6 +114,7 @@ if proofMode == "stride" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, from, out, side, legStart, legAt, legPos = nil, nil, nil, nil, nil, nil, nil
   local told, finished = false, false
+  local worstSeen, lastPos = nil, nil
   local GAITS = { { "walk", { slow = true } }, { "run", nil }, { "sprint", { fast = true } } }
   -- before: KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_STRIDE_NATURAL=0 (as the game was); after: neither (tune stride)
   local rr = tonumber(khy.option("run_rate") or "")
@@ -134,6 +134,21 @@ if proofMode == "stride" then
       if s.summon then s.summon(me.team, "ally") end
     end
     local t = now - t0
+    -- (BUILD round 5: the worst plant, 39 cm, the same in every run) when the worst plant so far grows: when, which leg
+    -- and gait, how far into the leg (under 0.8 s: the start or the turn back), and how fast the body went
+    if player.footSlide then
+      local _, _, worst = player.footSlide()
+      if worst and worst > (worstSeen or 0) + 0.5 then
+        worstSeen = worst
+        local lg = t >= 4 and math.floor((t - 4) / 4) + 1 or 0
+        local into = t >= 4 and (t - 4) - (lg - 1) * 4 or t
+        local v = (me.pos() - (lastPos or me.pos())):length() / math.max(1e-3, khy.dt and khy.dt() or 1 / 60)
+        say("stride worst plant now %.1f cm at %.2f s: leg %d (%s), %.2f s into it%s, %.1f m/s", worst, t, lg,
+          lg >= 1 and lg <= 6 and GAITS[math.floor((lg - 1) / 2) + 1][1] or "standing", into,
+          lg >= 1 and into < 0.8 and (lg % 2 == 0 and ": the turn back" or ": the start") or "", v)
+      end
+    end
+    lastPos = me.pos()
     if t > 2 and not told then
       told = true
       local f = player.strideFeel and player.strideFeel() or {}

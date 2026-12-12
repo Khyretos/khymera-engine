@@ -493,7 +493,7 @@ private:
     void standTall(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float clipPelvisY, float dt);
     void steadyShift(const ModelData& rig, Pose& pose, float dt); // HeldArm.cpp: the pelvis against the held weight
     void steadyArms(const ModelData& rig, Pose& pose, float dt);  // HeldArm.cpp: the holding arms steady
-    // Scales the feet's place along the walk about the pelvis (strideScale), each leg solved to it.
+    // Scales the feet's place along the walk about the clip's origin (strideScale), each leg solved to it.
     void warpStride(const ModelData& rig, Pose& pose);
     // The legs on the stair gait's feet: hips lowered until both reach, each leg solved, a standing sole flat.
     void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);

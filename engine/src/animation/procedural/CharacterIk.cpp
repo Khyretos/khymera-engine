@@ -1518,7 +1518,7 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
 }
 
 // Stride warping (task 122c): the feet's place along the walk scaled about
-// the pelvis, each leg solved to it, the sole keeping its turn.
+// the clip's origin (the pelvis before CB 12 Dec), each leg solved to it, the sole keeping its turn.
 void CharacterIk::warpStride(const ModelData& rig, Pose& pose) {
     const float k = m_s.strideScale;
     if (std::abs(k - 1.0f) < 1e-3f || m_pelvis < 0 || !m_leg[0].valid() || !m_leg[1].valid()) return;
@@ -1527,7 +1527,15 @@ void CharacterIk::warpStride(const ModelData& rig, Pose& pose) {
     if (glm::length(axis) < 1e-3f) return;
     axis = glm::normalize(axis);
     std::vector<glm::mat4> world = poseToModel(rig, pose);
-    const glm::vec3 pelvis = positionOf(world[static_cast<size_t>(m_pelvis)]);
+    // The pivot along the walk (CB 12 Dec, run slide 6 cm a plant with the steps scaled): the clip's own origin, where an
+    // in-place loop's body stays on average, not the pelvis as it is this frame. Scaled about the pelvis, a standing
+    // foot moves with (1 - strideScale) of the pelvis's own sway back and forth in the cycle: at a run's 0.61 that is
+    // 40% of the sway, which slides the planted foot [theory]. KHY_WARP_PIVOT=pelvis: about the pelvis, as before.
+    static const bool aboutPelvis = [] {
+        const char* v = std::getenv("KHY_WARP_PIVOT");
+        return v && std::strcmp(v, "pelvis") == 0;
+    }();
+    const glm::vec3 pelvis = aboutPelvis ? positionOf(world[static_cast<size_t>(m_pelvis)]) : glm::vec3(0.0f);
     for (int i = 0; i < 2; ++i) {
         const TwoBoneChain& leg = m_leg[i];
         const size_t end = static_cast<size_t>(leg.end);
