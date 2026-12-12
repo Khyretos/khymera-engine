@@ -1385,7 +1385,7 @@ local function sledgeLands(person, it, at, wall, dir, x)
     for id, other in pairs(shared.cb.people or {}) do
       if id ~= person.id and other.pos then
         local f = other.pos()
-        if (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
+        if f and (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
       end
     end
     if body then
