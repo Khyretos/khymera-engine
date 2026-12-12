@@ -101,9 +101,9 @@
 -- Hands-free: KHY_LOBBY_JOIN=1 with a pad plugged in runs the same Lobby::join as the press.
 -- KHY_OPTION_PROOF=stride (Kees 12 Dec: "the animation does not match the motion ... the running and sprinting"), 40 s,
 -- Ring, no rival, KHY_ANIM_STATS=1 (the body measures foot slide only then):
---   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after, round 6: the run's
---         shortened steps scaled about the clip's origin, not the swaying pelvis)
---   KHY_WARP_PIVOT=pelvis KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
+--   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after, round 8: a landing
+--         foot's hold starts at the weight its glide needs, footLock.lockInGlide 0.1 in scripts/editor_procedural.json)
+--   KHY_LOCKIN_GLIDE=0 KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
 --    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
 --    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
 --         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over

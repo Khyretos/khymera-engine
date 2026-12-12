@@ -13,7 +13,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 namespace khy {
 
@@ -432,12 +431,7 @@ float clipStrideSpeed(const ModelData& rig, const AnimationSet& set, int clip) {
         const std::vector<glm::mat4> m = poseToModel(rig, pose);
         for (int i = 0; i < 2; ++i) path[i].push_back(glm::vec3(m[static_cast<size_t>(feet[i])][3]));
     }
-    static const bool contactOnly = [] {
-        const char* v = std::getenv("KHY_STRIDE_CONTACT");
-        return !(v && v[0] == '0');
-    }();
-    constexpr float kStanceVerticalSpeed = 0.25f; // m/s: a foot moving up or down faster than this is not standing
-    std::vector<float> speeds, all;
+    std::vector<float> speeds;
     for (int i = 0; i < 2; ++i) {
         float low = 1e9f;
         for (const glm::vec3& p : path[i]) low = std::min(low, p.y);
@@ -446,16 +440,9 @@ float clipStrideSpeed(const ModelData& rig, const AnimationSet& set, int clip) {
             // Over the wrap a loop's foot jumps back to its start: skip it.
             const glm::vec3 d = path[i][k] - path[i][k - 1];
             if (glm::length(d) > 0.2f) continue;
-            // Only the stance itself (CB 12 Dec, floaty run: UAL's jog read 5.89 m/s against a 3.6 m/s run): a run's foot
-            // is within 2 cm of its lowest point only briefly, and those frames include the landing and the push-off,
-            // where the foot still moves fast up or down (and fast back); the planted foot hardly moves up or down.
-            // KHY_STRIDE_CONTACT=0: every low frame, as before (for the A/B).
-            all.push_back(-glm::dot(d, fwd) / h);
-            if (contactOnly && std::abs(d.y) / h > kStanceVerticalSpeed) continue;
             speeds.push_back(-glm::dot(d, fwd) / h);
         }
     }
-    if (speeds.size() < 6) speeds = all; // (too few still frames: every low one, as before)
     if (speeds.size() < 6) return 0.0f;
     const float median = percentile(speeds, 0.5f);
     return median > 0.1f ? median : 0.0f;

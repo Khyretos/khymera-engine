@@ -85,8 +85,9 @@ public:
             // m/s (CB 12 Dec, PC r7: running, 4.4 cm a plant slid while the hold faded in at lockIn, 6.0 sprinting, 1.3 and
             // 1.1 once held): a hold starts at the weight that lets the foot glide no faster than this with the clip's foot
             // over the ground (1 - lockInGlide / that speed), then fades in at lockIn as before. It starts where the foot is
-            // drawn, so a higher start weight is no jump. 0 = off (fade in from 0 as before; KHY_LOCKIN_GLIDE=0 for an A/B).
-            float lockInGlide = 0.1f;
+            // drawn, so a higher start weight is no jump. 0 = off (the default: fade in from 0 as before). A game turns it on
+            // in its saved procedural settings (CB: scripts/editor_procedural.json, 0.1); KHY_LOCKIN_GLIDE=0 for an A/B.
+            float lockInGlide = 0.0f;
             // s: letting go, the foot gliding back to the clip along a
             // minimum-jerk ease (Flash & Hogan 1985): it starts and ends at
             // rest. Before task 122b an exponential fade (10/s) moved most in
@@ -498,7 +499,7 @@ private:
     void standTall(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float clipPelvisY, float dt);
     void steadyShift(const ModelData& rig, Pose& pose, float dt); // HeldArm.cpp: the pelvis against the held weight
     void steadyArms(const ModelData& rig, Pose& pose, float dt);  // HeldArm.cpp: the holding arms steady
-    // Scales the feet's place along the walk about the clip's origin (strideScale), each leg solved to it.
+    // Scales the feet's place along the walk about the pelvis (strideScale), each leg solved to it.
     void warpStride(const ModelData& rig, Pose& pose);
     // The legs on the stair gait's feet: hips lowered until both reach, each leg solved, a standing sole flat.
     void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
