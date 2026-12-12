@@ -39816,7 +39816,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSight.cpp:88"
+      "engine/src/ScriptSight.cpp:103"
      ],
      "stability": "stable",
      "example": "sight.forget(rival.id)\n"
@@ -39849,7 +39849,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSight.cpp:95"
+      "engine/src/ScriptSight.cpp:110"
      ],
      "stability": "stable",
      "example": "if sight.hidden(rival.id) then sign.move(rival.sign, Vec(0, -100, 0)) end\n"
@@ -39972,7 +39972,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSight.cpp:100"
+      "engine/src/ScriptSight.cpp:115"
      ],
      "stability": "stable",
      "example": "local s = sight.stats(); print(s.watched, s.raysPerSecond, s.ms)\n"
@@ -40018,9 +40018,9 @@
      "id": "lua:sight.watch",
      "name": "watch",
      "qualified": "sight.watch",
-     "signature": "sight.watch(key, feet, instance?) -> hidden, opacity",
+     "signature": "sight.watch(key, feet, instances?) -> hidden, opacity",
      "tip": "Hide this thing while the viewer can't see it; call it each frame.",
-     "doc": "Give where its feet are and its model copy; the engine fades that copy out while the viewer\ncan't see it and in when it can. Without a copy only sight.hidden tells. Not watched for a\nsecond (it died, the round ended): shown and forgotten. One key per script.\n",
+     "doc": "Give where its feet are and its model copies: its body and what it carries (a crate, a\nweapon). The engine fades them together while the viewer can't see it. A copy left out of\nthe list since the last call (put down, thrown) shows again; a new one (picked up) takes the\nfade at once. Without copies only sight.hidden tells. Not watched for a second (it died, the\nround ended): shown and forgotten. One key per script.\n",
      "params": [
       {
        "name": "key",
@@ -40033,10 +40033,10 @@
        "doc": "Where its feet are now"
       },
       {
-       "name": "instance",
-       "type": "integer",
+       "name": "instances",
+       "type": "integer|table",
        "optional": true,
-       "doc": "Its model copy (models.spawn) to fade"
+       "doc": "Its model copy to fade, or a list: its body and what it carries (up to 16)"
       }
      ],
      "returns": [
@@ -40056,9 +40056,11 @@
       "engine/src/ScriptSight.cpp:77"
      ],
      "stability": "stable",
-     "example": "sight.watch(rival.id, rival.pos, rival.inst)\n",
+     "example": "sight.watch(rival.id, rival.pos, {rival.inst, rival.crate})\n",
      "errors": [
-      "4096 things watched; forget some (sight.forget)"
+      "4096 things watched; forget some (sight.forget)",
+      "at most 16 copies a thing",
+      "the copies are a model id or a list of them"
      ]
     }
    ]

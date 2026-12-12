@@ -52,7 +52,7 @@ public:
     // One watched thing.
     struct Watched {
         glm::vec3 feet{ 0.0f };
-        uint32_t instance = 0;   // the model copy to fade (0: none; the caller only asks hidden())
+        std::vector<uint32_t> instances; // the model copies to fade: its body and what it carries (none: only hidden())
         double seenAt = 0.0;     // the last watch() (things not watched for `kDropAfter` s are dropped)
         double checkedAt = -1e9; // the last check
         bool hidden = false;     // the last check's answer
@@ -73,7 +73,12 @@ public:
     bool hasViewer() const { return m_hasViewer; }
 
     // Watches `key` this frame at `feet` (call each frame it should be hidden when out of sight); `instance`: its copy.
-    void watch(const std::string& key, const glm::vec3& feet, uint32_t instance, double now);
+    void watch(const std::string& key, const glm::vec3& feet, uint32_t instance, double now) {
+        watch(key, feet, &instance, instance ? 1u : 0u, now);
+    }
+    // The same with every copy that goes with it (G620): its body and what it carries fade together. A copy left out
+    // since the last call (put down, thrown) is shown again.
+    void watch(const std::string& key, const glm::vec3& feet, const uint32_t* instances, size_t count, double now);
     // Stops watching `key`; its copy goes in the list of changes, shown.
     void forget(const std::string& key);
     // Stops watching every key that starts with `prefix` (a script's keys when it stops).
@@ -118,6 +123,8 @@ private:
     std::vector<Change> m_changes;
     std::vector<std::pair<double, Watched*>> m_due; // scratch: things due, oldest check first
     float m_credit = 0.0f; // rays the budget allows now
+    // Puts every copy of `w` back to solid (it is forgotten or dropped).
+    void showAll(const Watched& w);
     uint64_t m_rays = 0, m_checks = 0;
 };
 

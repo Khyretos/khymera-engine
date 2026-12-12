@@ -52,19 +52,21 @@ functions:
 - name: watch
   tip: Hide this thing while the viewer can't see it; call it each frame.
   doc: |
-    Give where its feet are and its model copy; the engine fades that copy out while the viewer
-    can't see it and in when it can. Without a copy only sight.hidden tells. Not watched for a
-    second (it died, the round ended): shown and forgotten. One key per script.
+    Give where its feet are and its model copies: its body and what it carries (a crate, a
+    weapon). The engine fades them together while the viewer can't see it. A copy left out of
+    the list since the last call (put down, thrown) shows again; a new one (picked up) takes the
+    fade at once. Without copies only sight.hidden tells. Not watched for a second (it died, the
+    round ended): shown and forgotten. One key per script.
   params:
   - {name: key, type: any, doc: "The thing: a number or a string"}
   - {name: feet, type: Vec, doc: "Where its feet are now"}
-  - {name: instance, type: integer, optional: true, doc: "Its model copy (models.spawn) to fade"}
+  - {name: instances, type: integer|table, optional: true, doc: "Its model copy to fade, or a list: its body and what it carries (up to 16)"}
   returns:
   - {name: hidden, type: boolean, doc: "Out of the viewer's sight at the last check"}
   - {name: opacity, type: number, doc: "How much of it shows now (1 solid .. 0 gone)"}
-  errors: ["4096 things watched; forget some (sight.forget)"]
+  errors: ["4096 things watched; forget some (sight.forget)", "at most 16 copies a thing", "the copies are a model id or a list of them"]
   example: |
-    sight.watch(rival.id, rival.pos, rival.inst)
+    sight.watch(rival.id, rival.pos, {rival.inst, rival.crate})
 - name: forget
   tip: Stops watching a thing; its copy shows again.
   doc: |

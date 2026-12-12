@@ -43,13 +43,15 @@ function sight.stats() end
 ---@param look? Vec Where the camera looks
 function sight.viewer(feet, facing, look) end
 
---- Give where its feet are and its model copy; the engine fades that copy out while the viewer
---- can't see it and in when it can. Without a copy only sight.hidden tells. Not watched for a
---- second (it died, the round ended): shown and forgotten. One key per script.
+--- Give where its feet are and its model copies: its body and what it carries (a crate, a
+--- weapon). The engine fades them together while the viewer can't see it. A copy left out of
+--- the list since the last call (put down, thrown) shows again; a new one (picked up) takes the
+--- fade at once. Without copies only sight.hidden tells. Not watched for a second (it died, the
+--- round ended): shown and forgotten. One key per script.
 ---@param key any The thing: a number or a string
 ---@param feet Vec Where its feet are now
----@param instance? integer Its model copy (models.spawn) to fade
+---@param instances? integer|table Its model copy to fade, or a list: its body and what it carries (up to 16)
 ---@return boolean hidden Out of the viewer's sight at the last check
 ---@return number opacity How much of it shows now (1 solid .. 0 gone)
-function sight.watch(key, feet, instance) end
+function sight.watch(key, feet, instances) end
 

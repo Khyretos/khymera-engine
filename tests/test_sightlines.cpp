@@ -259,10 +259,52 @@ TEST(Sightlines, ANewCopyForAKeyShowsTheOldOne) {
     s.update(0.1f, 0.0, wall.ray());
     s.clearChanges();
     s.watch("foe", glm::vec3(10, 0, 0), 2, 0.05); // respawned as another copy
-    ASSERT_EQ(s.changes().size(), 1u);
+    ASSERT_EQ(s.changes().size(), 2u);
     EXPECT_EQ(s.changes()[0].instance, 1u);
-    EXPECT_FLOAT_EQ(s.changes()[0].opacity, 1.0f);
-    EXPECT_FLOAT_EQ(s.opacity("foe"), 1.0f) << "the new copy starts shown until checked";
+    EXPECT_FLOAT_EQ(s.changes()[0].opacity, 1.0f) << "the old copy shown again";
+    EXPECT_EQ(s.changes()[1].instance, 2u);
+    EXPECT_FLOAT_EQ(s.changes()[1].opacity, 0.0f) << "the new one hidden at once: no flash";
+    EXPECT_FLOAT_EQ(s.opacity("foe"), 0.0f) << "the key is still out of sight";
+    s.clearChanges();
+    s.update(0.1f, 0.06, wall.ray());
+    EXPECT_TRUE(s.changes().empty()) << "no fade left to draw: the new copy was given the key's at once";
+}
+
+// G620: what a hidden foe carries goes with it; put down, it shows again; picked up, it hides at once.
+TEST(Sightlines, WhatAHiddenFoeCarriesFadesWithIt) {
+    Wall wall;
+    Sightlines s;
+    s.setSettings(onSettings(0.2f));
+    s.setViewer(facingX());
+    const uint32_t bodyAndCrate[] = { 1, 2 };
+    s.watch("foe", glm::vec3(10, 0, 0), bodyAndCrate, 2, 0.0);
+    s.update(0.1f, 0.0, wall.ray());
+    std::map<uint32_t, float> drawn;
+    for (const auto& c : s.changes()) drawn[c.instance] = c.opacity;
+    EXPECT_NEAR(drawn[1], 0.5f, 1e-5f);
+    EXPECT_NEAR(drawn[2], 0.5f, 1e-5f) << "the crate fades with the body";
+    s.clearChanges();
+    s.update(0.1f, 0.1, wall.ray());
+    // it puts the crate down: the crate is drawn again, the body stays hidden
+    s.watch("foe", glm::vec3(10, 0, 0), bodyAndCrate, 1, 0.15);
+    drawn.clear();
+    for (const auto& c : s.changes()) drawn[c.instance] = c.opacity;
+    EXPECT_FLOAT_EQ(drawn[2], 1.0f);
+    s.clearChanges();
+    // it picks up another (copy 3): hidden at once, no flash
+    const uint32_t bodyAndOther[] = { 1, 3, 0, 3 }; // (0 and a copy twice are left out)
+    s.watch("foe", glm::vec3(10, 0, 0), bodyAndOther, 4, 0.2);
+    ASSERT_EQ(s.changes().size(), 1u);
+    EXPECT_EQ(s.changes()[0].instance, 3u);
+    EXPECT_FLOAT_EQ(s.changes()[0].opacity, 0.0f);
+    s.clearChanges();
+    // forgotten: both shown
+    s.forget("foe");
+    drawn.clear();
+    for (const auto& c : s.changes()) drawn[c.instance] = c.opacity;
+    EXPECT_EQ(drawn.size(), 2u);
+    EXPECT_FLOAT_EQ(drawn[1], 1.0f);
+    EXPECT_FLOAT_EQ(drawn[3], 1.0f);
 }
 
 TEST(Sightlines, BadSettingsAreKeptSane) {
@@ -357,6 +399,19 @@ TEST(ScriptSight, AGameSwitchesItOnWatchesAFoeAndTheEngineFadesItsCopy) {
     EXPECT_EQ(globalNumber(f.vm, "n"), 0.0);
 }
 
+TEST(ScriptSight, ABodyAndWhatItCarriesAreWatchedAsOne) {
+    LuaFixture f;
+    ASSERT_TRUE(f.run("sight.setup{on = true, fade = 0}\nsight.viewer(Vec(0, 0, 0), Vec(1, 0, 0))\n"
+                      "sight.watch('rival', Vec(10, 0, 0), {11, 12})"));
+    f.step(0.0);
+    EXPECT_FLOAT_EQ(f.drawn[11], 0.0f);
+    EXPECT_FLOAT_EQ(f.drawn[12], 0.0f) << "the crate it carries goes too";
+    ASSERT_TRUE(f.run("sight.watch('rival', Vec(10, 0, 0), {11})")); // put down
+    EXPECT_FLOAT_EQ(f.drawn[12], 0.0f) << "drawn at the next update";
+    f.step(0.05);
+    EXPECT_FLOAT_EQ(f.drawn[12], 1.0f);
+}
+
 TEST(ScriptSight, KeysBelongToTheirScriptAndAStoppedScriptShowsWhatItHid) {
     LuaFixture f;
     ASSERT_TRUE(f.run("sight.setup{on = true, fade = 0}\nsight.viewer(Vec(0, 0, 0), Vec(1, 0, 0))", "game/los.lua"));
@@ -391,6 +446,8 @@ TEST(ScriptSight, ViewerFalseShowsEverythingAndBadArgumentsAreErrors) {
     EXPECT_FALSE(f.run("sight.setup(5)"));
     EXPECT_FALSE(f.run("sight.watch()"));
     EXPECT_FALSE(f.run("sight.viewer(Vec(0/0, 0, 0))"));
+    EXPECT_FALSE(f.run("sight.watch('a', Vec(10, 0, 0), 'body')"));
+    EXPECT_FALSE(f.run("sight.watch('a', Vec(10, 0, 0), {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17})"));
     // the cost over a whole second is kept for the HUD / proof logs
     for (int i = 0; i < 12; ++i) {
         ASSERT_TRUE(f.run("sight.viewer(Vec(0, 0, 0), Vec(1, 0, 0))\nsight.watch('a', Vec(10, 0, 0), 9)"));

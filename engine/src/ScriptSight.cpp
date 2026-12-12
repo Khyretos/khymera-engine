@@ -2,7 +2,7 @@
 
 #include "khy/ScriptVM.h"
 
-#include <lauxlib.h>
+#include "khy/LuaAux.h"
 #include <lua.h>
 
 #include <chrono>
@@ -12,6 +12,7 @@ namespace khy {
 
 namespace {
 constexpr size_t kMaxWatched = 4096;
+constexpr size_t kMaxCopies = 16; // a body and what it carries
 // The script's own key: its name, then the key it gave (a number or a string).
 std::string keyOf(ScriptVM& vm, lua_State* L, int index) {
     std::string key = vm.currentSource() + '\n' + luaL_tolstring(L, index, nullptr);
@@ -70,17 +71,32 @@ void ScriptSight::bind(ScriptVM& vm) {
         m_owner = vm.currentSource();
         return 0;
     });
-    // sight.watch(key, feet [, instance]) -> hidden, opacity: hide `key` (a foe) while the viewer can't see it. Call it each
-    // frame with where its feet are; with its model copy the engine fades that copy. Not watched for a second: shown and
-    // forgotten. One key per script (a number or a string).
+    // sight.watch(key, feet [, instance | {instances}]) -> hidden, opacity: hide `key` (a foe) while the viewer can't see
+    // it. Call it each frame with where its feet are; with its model copies (its body and what it carries, G620) the
+    // engine fades them together. Not watched for a second: shown and forgotten. One key per script (a number or a string).
     vm.registerFunction("sight", "watch", [this, &vm](lua_State* L) {
         luaL_checkany(L, 1);
         const std::string key = keyOf(vm, L, 1);
         const glm::vec3 feet = ScriptVM::toVec3(L, 2);
-        const uint32_t inst = lua_isinteger(L, 3) ? uint32_t(lua_tointeger(L, 3)) : 0u;
+        // its copies: one id, or a list (its body and what it carries, G620)
+        uint32_t insts[kMaxCopies];
+        size_t count = 0;
+        if (lua_isinteger(L, 3)) {
+            insts[count++] = uint32_t(lua_tointeger(L, 3));
+        } else if (lua_istable(L, 3)) {
+            const lua_Integer n = luaL_len(L, 3);
+            if (n > lua_Integer(kMaxCopies)) return luaL_error(L, "sight.watch: at most %d copies a thing", int(kMaxCopies));
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 3, i);
+                if (lua_isinteger(L, -1)) insts[count++] = uint32_t(lua_tointeger(L, -1));
+                lua_pop(L, 1);
+            }
+        } else if (!lua_isnoneornil(L, 3)) {
+            return luaL_error(L, "sight.watch: the copies are a model id or a list of them");
+        }
         if (m_lines.watched() >= kMaxWatched && !m_lines.contains(key))
             return luaL_error(L, "sight.watch: %d things watched; forget some (sight.forget)", int(kMaxWatched));
-        m_lines.watch(key, feet, inst, vm.now());
+        m_lines.watch(key, feet, insts, count, vm.now());
         return pushState(L, m_lines, key);
     });
     // sight.forget(key): stop watching it; its copy is shown again.

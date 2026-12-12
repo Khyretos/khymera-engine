@@ -64,27 +64,36 @@ bool Sightlines::sees(const Settings& s, const Viewer& v, const glm::vec3& targe
     return false;
 }
 
-void Sightlines::watch(const std::string& key, const glm::vec3& feet, uint32_t instance, double now) {
+void Sightlines::watch(const std::string& key, const glm::vec3& feet, const uint32_t* instances, size_t count, double now) {
     auto [it, made] = m_watched.try_emplace(key);
     Watched& w = it->second;
-    if (!made && w.instance && w.instance != instance && w.opacity < 1.0f) m_changes.push_back({ w.instance, 1.0f }); // a new copy: the old one shown
-    if (!made && w.instance != instance) w.opacity = 1.0f;
+    // a copy no longer with it (put down, thrown, a new body): shown again
+    for (const uint32_t old : w.instances)
+        if (w.opacity < 1.0f && std::find(instances, instances + count, old) == instances + count) m_changes.push_back({ old, 1.0f });
+    // a copy new to it (picked up) takes its fade at once
+    for (size_t i = 0; i < count; ++i)
+        if (instances[i] && w.opacity < 1.0f && std::find(w.instances.begin(), w.instances.end(), instances[i]) == w.instances.end() &&
+            std::find(instances, instances + i, instances[i]) == instances + i) // (once, if listed twice)
+            m_changes.push_back({ instances[i], w.opacity });
+    w.instances.clear();
+    for (size_t i = 0; i < count; ++i)
+        if (instances[i] && std::find(w.instances.begin(), w.instances.end(), instances[i]) == w.instances.end()) w.instances.push_back(instances[i]);
+    (void)made;
     w.feet = feet;
-    w.instance = instance;
     w.seenAt = now;
 }
 
 void Sightlines::forget(const std::string& key) {
     const auto it = m_watched.find(key);
     if (it == m_watched.end()) return;
-    if (it->second.instance && it->second.opacity < 1.0f) m_changes.push_back({ it->second.instance, 1.0f });
+    showAll(it->second);
     m_watched.erase(it);
 }
 
 void Sightlines::forgetPrefix(const std::string& prefix) {
     for (auto it = m_watched.begin(); it != m_watched.end();) {
         if (it->first.compare(0, prefix.size(), prefix) == 0) {
-            if (it->second.instance && it->second.opacity < 1.0f) m_changes.push_back({ it->second.instance, 1.0f });
+            showAll(it->second);
             it = m_watched.erase(it);
         } else {
             ++it;
@@ -97,7 +106,7 @@ void Sightlines::update(float dt, double now, const Ray& ray) {
     // not watched for a while (it died, the round ended, the script stopped asking): shown and dropped
     for (auto it = m_watched.begin(); it != m_watched.end();) {
         if (now - it->second.seenAt > kDropAfter) {
-            if (it->second.instance && it->second.opacity < 1.0f) m_changes.push_back({ it->second.instance, 1.0f });
+            showAll(it->second);
             it = m_watched.erase(it);
         } else {
             ++it;
@@ -138,8 +147,14 @@ void Sightlines::update(float dt, double now, const Ray& ray) {
         const float want = w.hidden ? s.hiddenOpacity : 1.0f;
         const float was = w.opacity;
         w.opacity = was < want ? std::min(want, was + step) : std::max(want, was - step);
-        if (w.instance && w.opacity != was) m_changes.push_back({ w.instance, w.opacity });
+        if (w.opacity != was)
+            for (const uint32_t inst : w.instances) m_changes.push_back({ inst, w.opacity });
     }
+}
+
+void Sightlines::showAll(const Watched& w) {
+    if (w.opacity < 1.0f)
+        for (const uint32_t inst : w.instances) m_changes.push_back({ inst, 1.0f });
 }
 
 bool Sightlines::hidden(const std::string& key) const {
