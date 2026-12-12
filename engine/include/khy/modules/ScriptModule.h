@@ -49,7 +49,9 @@
 #include "khy/ai/AiWorld.h"
 #include "khy/ai/Crowd.h"
 #include "khy/Mods.h"
+#include "khy/ai/NavDebris.h"
 #include "khy/ai/NavMesh.h"
+#include "khy/ai/StuckWatch.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/net/Protocol.h"
 
@@ -1277,6 +1279,18 @@ private:
     struct NavObstacle { ai::NavMesh::ObstacleId id; std::string source; };
     std::vector<NavObstacle> m_navObstacles;
     uint32_t m_navRandom = 0x9E3779B9u;         // nav.random's sequence
+    // nav.debris (G543): resting rubble as navmesh obstacles, rescanned every `every` s while on.
+    struct NavDebrisScan {
+        bool on = false;
+        std::string source;           // the script that turned it on
+        glm::vec3 from{0.0f}, to{0.0f}; // the box scanned
+        float every = 0.5f, wait = 0.0f;
+        ai::NavDebris::Settings settings;
+        ai::NavDebris kept;
+    } m_navDebris;
+    void scanNavDebris(float dt); // nav.debris's look every `every` s: the loose bodies in the box into NavDebris::sync
+    // nav.stuck (G543): one watch per script and key.
+    std::unordered_map<std::string, ai::StuckWatch> m_stuckWatches;
     std::unordered_map<std::string, uint8_t> m_navAreas; // nav area names -> Recast area ids 1..62 (ENG-F70)
     std::unordered_map<uint8_t, float> m_navCosts;       // nav.cost's, kept across rebuilds
     std::unique_ptr<ai::AiWorld> m_ai = std::make_unique<ai::AiWorld>(1);

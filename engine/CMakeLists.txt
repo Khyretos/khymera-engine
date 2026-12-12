@@ -288,6 +288,7 @@ set(ENGINE_SOURCES
     src/ai/BehaviorTree.cpp
     src/StateMachine.cpp
     src/ai/NavMesh.cpp
+    src/ai/NavDebris.cpp
     src/ai/Crowd.cpp
     src/ai/Species.cpp
     src/ai/Emotion.cpp
@@ -854,6 +855,7 @@ if(KHY_UNITY_BUILD)
         src/ai/Clips.cpp
         src/ai/Emotion.cpp
         src/ai/NavMesh.cpp
+        src/ai/NavDebris.cpp
         src/ai/Perception.cpp
         src/ai/Species.cpp
         src/ai/Utility.cpp

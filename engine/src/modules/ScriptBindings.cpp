@@ -24,6 +24,7 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/RigidBreakables.h"
 #include "khy/Parse.h"
+#include "khy/Profiler.h"
 #include "khy/ProjectHistory.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/ScriptModule.h"
@@ -3191,6 +3192,7 @@ void ScriptModule::bindNav() {
         const auto gathered = std::chrono::steady_clock::now();
         // The old mesh's obstacles go with it.
         m_navObstacles.clear();
+        m_navDebris.kept.clear(nullptr); // (nav.debris stays on: its pieces go into the new mesh at the next scan)
         auto mesh = std::make_unique<ai::NavMesh>();
         std::string error;
         const bool ok = tris > 0 && (dynamic ? mesh->buildDynamic(v, idx, s, d, &error) : mesh->build(v, idx, s, &error));
@@ -3358,6 +3360,96 @@ void ScriptModule::bindNav() {
         m_navObstacles.erase(it);
         return 0;
     });
+    // nav.debris{from, to, size = 0.6, step = 0.35, moved = 0.25, count = 96, every = 0.5}: rubble at rest inside the
+    // box from..to goes into the navmesh as obstacles (pieces whose wider side is at least `size` and that stand at
+    // least `step` high), and comes out when it wakes, moves or goes (G543: a buddy walked into the heap across its
+    // door and pushed there). nav.debris(false) stops and takes them out. nav.debris() -> in, waiting.
+    vm.registerFunction("nav", "debris", [this, need](lua_State* L) {
+        if (lua_isnoneornil(L, 1)) {
+            lua_pushinteger(L, lua_Integer(m_navDebris.kept.count()));
+            lua_pushinteger(L, lua_Integer(m_navDebris.kept.left()));
+            return 2;
+        }
+        if (lua_isboolean(L, 1) && !lua_toboolean(L, 1)) {
+            m_navDebris.kept.clear(m_nav.get());
+            m_navDebris.on = false;
+            m_navDebris.source.clear();
+            return 0;
+        }
+        luaL_checktype(L, 1, LUA_TTABLE);
+        if (!need(L, "nav.debris").dynamic()) return luaL_error(L, "nav.debris: this navmesh was built with dynamic = false");
+        auto field = [L](const char* k, float fallback, float lo, float hi) {
+            const float v = ScriptVM::fieldNumber(L, 1, k, fallback);
+            return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
+        };
+        NavDebrisScan& d = m_navDebris;
+        const glm::vec3 a = ScriptVM::fieldVec3(L, 1, "from", glm::vec3(-500.0f, -50.0f, -500.0f));
+        const glm::vec3 b = ScriptVM::fieldVec3(L, 1, "to", glm::vec3(500.0f, 100.0f, 500.0f));
+        d.from = glm::min(a, b);
+        d.to = glm::max(a, b);
+        d.settings.size = field("size", d.settings.size, 0.05f, 50.0f);
+        d.settings.step = field("step", d.settings.step, 0.0f, 5.0f);
+        d.settings.moved = field("moved", d.settings.moved, 0.01f, 10.0f);
+        d.settings.count = int(field("count", float(d.settings.count), 0.0f, 1024.0f));
+        d.every = field("every", d.every, 0.05f, 10.0f);
+        d.wait = 0.0f; // the first scan on the next frame
+        d.on = true;
+        d.source = m_vm->currentSource();
+        return 0;
+    });
+    // nav.stuck(key, pos, trying [, {metres = 1, seconds = 1}]) -> stuck, times: true on the frame something that is
+    // trying to move (it has a path) has got less than `metres` in the last `seconds` (G543). Then the watch starts over,
+    // so it is told again `seconds` later if it stays stuck. A game asks for a new path, hops or gives up.
+    // nav.stuck(key, false) forgets the key. One watch per script and key (a number or a string).
+    vm.registerFunction("nav", "stuck", [this](lua_State* L) {
+        luaL_checkany(L, 1);
+        const std::string key = m_vm->currentSource() + '\n' + luaL_tolstring(L, 1, nullptr);
+        lua_pop(L, 1);
+        if (lua_isboolean(L, 2) && !lua_toboolean(L, 2)) {
+            m_stuckWatches.erase(key);
+            return 0;
+        }
+        const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+        const bool trying = lua_toboolean(L, 3) != 0;
+        ai::StuckWatch::Settings s;
+        if (lua_istable(L, 4)) {
+            const float m = ScriptVM::fieldNumber(L, 4, "metres", s.metres), t = ScriptVM::fieldNumber(L, 4, "seconds", s.seconds);
+            s.metres = std::isfinite(m) ? std::clamp(m, 0.01f, 100.0f) : s.metres;
+            s.seconds = std::isfinite(t) ? std::clamp(t, 0.05f, 60.0f) : s.seconds;
+        }
+        if (m_stuckWatches.size() >= 4096 && !m_stuckWatches.count(key)) return luaL_error(L, "nav.stuck: 4096 keys watched; forget some (nav.stuck(key, false))");
+        ai::StuckWatch& w = m_stuckWatches[key];
+        lua_pushboolean(L, w.update(pos, trying, m_time, s));
+        lua_pushinteger(L, w.times());
+        return 2;
+    });
+}
+
+void ScriptModule::scanNavDebris(float dt) {
+    NavDebrisScan& d = m_navDebris;
+    if (!d.on || !m_nav || !m_nav->dynamic()) return;
+    d.wait -= dt;
+    if (d.wait > 0.0f) return;
+    d.wait = d.every;
+#if KHY_ENABLE_JOLT
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!rbm) return;
+    KHY_PROFILE_SCOPE("Scripts.navDebris");
+    RigidWorld& world = rbm->world();
+    static thread_local std::vector<RigidWorld::BodyBox> boxes;
+    static thread_local std::vector<ai::NavDebris::Piece> pieces;
+    boxes.clear();
+    pieces.clear();
+    world.bodiesInBox(d.from, d.to, boxes, true);
+    for (const RigidWorld::BodyBox& b : boxes) {
+        // loose: static bodies are in the navmesh already, kinematic ones are moved by something
+        if (b.motion != RigidWorld::Motion::Dynamic) continue;
+        const glm::mat3 r = glm::mat3_cast(b.rotation);
+        const glm::vec3 half = glm::abs(r[0]) * b.halfExtents.x + glm::abs(r[1]) * b.halfExtents.y + glm::abs(r[2]) * b.halfExtents.z;
+        pieces.push_back({ uint64_t(b.id), b.center - half, b.center + half, !world.isActive(b.id) });
+    }
+    d.kept.sync(*m_nav, pieces, d.settings);
+#endif
 }
 
 // ---------------------------------------------------------------- crowd.* (ENG-F73, khy/ai/Crowd.h)
@@ -4648,7 +4740,14 @@ void ScriptModule::releaseScript(const std::string& source) {
             if (mine(o.source)) m_nav->removeObstacle(o.id);
     m_navObstacles.erase(std::remove_if(m_navObstacles.begin(), m_navObstacles.end(), [&](const NavObstacle& o) { return mine(o.source); }),
                          m_navObstacles.end());
+    if (m_navDebris.on && mine(m_navDebris.source)) {
+        m_navDebris.kept.clear(m_nav.get());
+        m_navDebris.on = false;
+        m_navDebris.source.clear();
+    }
+    std::erase_if(m_stuckWatches, [&](const auto& w) { return mine(w.first.substr(0, w.first.find('\n'))); });
     if (m_nav && mine(m_navSource)) {
+        m_navDebris.kept.clear(nullptr);
         m_nav.reset();
         m_ai->setNavMesh(nullptr);
         m_navObstacles.clear();

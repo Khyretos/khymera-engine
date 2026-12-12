@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1245,
-  "documented": 1241,
+  "functions": 1247,
+  "documented": 1243,
   "draft": 0,
   "missing": 4
  },
@@ -26591,6 +26591,175 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 81
+      }
+     ]
+    },
+    {
+     "id": "lua:nav.debris",
+     "name": "debris",
+     "qualified": "nav.debris",
+     "signature": "nav.debris(opts?) -> in, waiting",
+     "tip": "Resting rubble goes into the navmesh as obstacles; out again when it moves or goes.",
+     "doc": "The navmesh is built from static bodies, so loose pieces (a wall's slabs after a blast) are not in it and\npaths run into them. With a table it turns on: every `every` seconds the moving bodies at rest inside from..to\nwhose wider side is at least `size` and that stand at least `step` high go in as box obstacles (biggest first,\nup to `count`); a piece that moves more than `moved` or goes comes out (one only bumped awake stays in).\nfalse turns it off and takes them out. With nothing it returns how many are in and how many wait (count\nreached or the navmesh's queue full).\nNeeds a dynamic navmesh; the obstacles count towards its 256. Kept across nav.build (they go into the new mesh).\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table|boolean",
+       "optional": true,
+       "doc": "The look (on), false (off), or nothing (the counts)",
+       "fields": [
+        {
+         "name": "from",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(-500, -50, -500)",
+         "doc": "One corner of the box looked in"
+        },
+        {
+         "name": "to",
+         "type": "Vec",
+         "optional": true,
+         "default": "Vec(500, 100, 500)",
+         "doc": "The other corner"
+        },
+        {
+         "name": "size",
+         "type": "number",
+         "optional": true,
+         "default": "0.6",
+         "doc": "Narrower pieces (their wider side) are left out, m"
+        },
+        {
+         "name": "step",
+         "type": "number",
+         "optional": true,
+         "default": "0.35",
+         "doc": "Lower pieces are left out (stepped over), m"
+        },
+        {
+         "name": "moved",
+         "type": "number",
+         "optional": true,
+         "default": "0.25",
+         "doc": "A kept piece that moved this far goes in again, m"
+        },
+        {
+         "name": "count",
+         "type": "integer",
+         "optional": true,
+         "default": "96",
+         "doc": "At most this many at once"
+        },
+        {
+         "name": "every",
+         "type": "number",
+         "optional": true,
+         "default": "0.5",
+         "doc": "Seconds between looks"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "in",
+       "type": "integer|nil",
+       "doc": "Pieces in the navmesh now (only with no argument)"
+      },
+      {
+       "name": "waiting",
+       "type": "integer|nil",
+       "doc": "Pieces that pass but are not in (only with no argument)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:3356"
+     ],
+     "stability": "stable",
+     "example": "nav.debris{size = 0.6, step = 0.35, count = 96}\nlocal inMesh, waiting = nav.debris()\n",
+     "errors": [
+      "this navmesh was built with dynamic = false"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_stuck.lua",
+       "line": 20
+      }
+     ]
+    },
+    {
+     "id": "lua:nav.stuck",
+     "name": "stuck",
+     "qualified": "nav.stuck",
+     "signature": "nav.stuck(key, pos, trying?, opts?) -> stuck, times",
+     "tip": "True on the frame a walker trying to move got under 1 m in the last second (it is stuck).",
+     "doc": "One watch per key and script. Call it every frame with where the walker's body is and whether it is trying to\nmove (it has a path). After it says true it starts over, so a walker that stays stuck is told again a window\nlater, not every frame. Then ask for a new path (nav.debris may have put the heap in by now), hop or give up.\nnav.stuck(key, false) forgets the key.\n",
+     "params": [
+      {
+       "name": "key",
+       "type": "any",
+       "doc": "The walker: a number or a string"
+      },
+      {
+       "name": "pos",
+       "type": "Vec|boolean",
+       "doc": "Where its body is now; false forgets the key"
+      },
+      {
+       "name": "trying",
+       "type": "boolean",
+       "optional": true,
+       "doc": "It wants to move (it has a path or a goal)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "The window",
+       "fields": [
+        {
+         "name": "metres",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "Less than this far (flat) ..."
+        },
+        {
+         "name": "seconds",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "... in this long is stuck"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "stuck",
+       "type": "boolean",
+       "doc": "True on the frame it counts as stuck"
+      },
+      {
+       "name": "times",
+       "type": "integer",
+       "doc": "How often it was stuck since the key was new"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:3393"
+     ],
+     "stability": "stable",
+     "example": "if nav.stuck(npc.id, npc.pos, npc.path ~= nil) then npc.path = nav.path(npc.pos, npc.goal) end\n",
+     "errors": [
+      "4096 keys watched; forget some"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_stuck.lua",
+       "line": 75
       }
      ]
     },
