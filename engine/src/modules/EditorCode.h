@@ -46,7 +46,8 @@ void codeBadge(const std::string& path);
 void codeLines(const std::string& path, const std::vector<std::string>& lines, bool diff = false);
 
 // The Markdown reader of the Code view's preview, with the pictures `page` (the page's file) shows read beside it (G454).
-void drawMarkdownPage(const std::string& text, const std::string& page);
+// Gives back the target of a page link clicked (as written; web links open in the browser themselves), else empty.
+std::string drawMarkdownPage(const std::string& text, const std::string& page);
 
 // Test and screenshot steps for KHY_EDITOR_RUN ("code.type=phys", see docs/EDITOR.md "Code tab"): open=<file>,
 // type=<text> (\n newline, \t tab, \c comma), goto=<line>[:<col>], edit=0|1, hover=<line>:<col> (holds the tooltip

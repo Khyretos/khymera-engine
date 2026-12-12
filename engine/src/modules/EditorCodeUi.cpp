@@ -288,6 +288,7 @@ int editCallback(gui::TextEdit& data) {
 
 // Bold and code marks are dropped for the preview (the text beside it still has them).
 std::string plain(std::string s) {
+    s = designdocs::unlinked(s); // [text](page.md): the text
     for (const char* mark : { "**", "__", "`" })
         for (size_t at; (at = s.find(mark)) != std::string::npos;) s.erase(at, std::strlen(mark));
     return s;
@@ -499,37 +500,47 @@ void drawTable(const std::vector<std::string>& rows) {
     gui::endTable();
 }
 
-// A paragraph with **bold** and `code` in it, word by word, wrapped to the panel: bold in the heavier face, code in the
-// code face on a dark band (the assistant's answers: Kees's b60 download test showed the raw ** marks).
-void flowText(const std::string& s) {
-    struct Word { std::string text; int style; }; // 0 plain, 1 bold, 2 code
+// A paragraph with **bold**, `code` and [links](page.md) in it, word by word, wrapped to the panel: bold in the heavier
+// face, code in the code face on a dark band (the assistant's answers: Kees's b60 download test showed the raw ** marks),
+// a link's words underlined with its target in a tip (Docs > Game showed "[docs/SPEC.md](docs/SPEC.md)" raw). Gives the
+// target of a link clicked this frame, else empty.
+std::string flowText(const std::string& s) {
+    struct Word { std::string text; int style; const std::string* target; }; // style 0 plain, 1 bold, 2 code
     std::vector<Word> words;
+    const std::vector<designdocs::Span> parts = designdocs::spans(s);
     int style = 0;
     std::string cur;
+    const std::string* target = nullptr;
     auto push = [&] {
-        if (!cur.empty()) words.push_back({ cur, style });
+        if (!cur.empty()) words.push_back({ cur, style, target });
         cur.clear();
     };
-    for (size_t i = 0; i < s.size(); ++i) {
-        if (style != 2 && (s.compare(i, 2, "**") == 0 || s.compare(i, 2, "__") == 0)) {
-            push();
-            style = style == 1 ? 0 : 1;
-            ++i;
-        } else if (s[i] == '`') {
-            push();
-            style = style == 2 ? 0 : 2;
-        } else {
-            cur += s[i];
-            if (s[i] == ' ') push(); // a word keeps its space: it wraps before the next one
+    for (const designdocs::Span& part : parts) {
+        target = part.target.empty() ? nullptr : &part.target;
+        const std::string& t = part.text;
+        for (size_t i = 0; i < t.size(); ++i) {
+            if (style != 2 && (t.compare(i, 2, "**") == 0 || t.compare(i, 2, "__") == 0)) {
+                push();
+                style = style == 1 ? 0 : 1;
+                ++i;
+            } else if (t[i] == '`') {
+                push();
+                style = style == 2 ? 0 : 2;
+            } else {
+                cur += t[i];
+                if (t[i] == ' ') push(); // a word keeps its space: it wraps before the next one
+            }
         }
+        push(); // a link's words end with it
     }
-    push();
     const float fs = gui::fontSize(), lineH = gui::textLineHeightWithSpacing();
     const glm::vec2 origin = gui::cursorScreenPos();
     const float width = std::max(fs * 4.0f, gui::contentRegionAvail().x);
     gui::DrawList dl = gui::windowDrawList();
     gui::Font* faces[3] = { ui::font(ui::Font::Ui), ui::font(ui::Font::Heading), ui::font(ui::Font::Code) };
     const uint32_t text = gui::colorU32(gui::StyleColor::Text);
+    const bool here = gui::isWindowHovered();
+    const std::string* hovered = nullptr;
     float x = 0.0f, y = 0.0f;
     for (const Word& w : words) {
         gui::Font* face = faces[w.style];
@@ -543,11 +554,23 @@ void flowText(const std::string& s) {
             if (end == std::string::npos) continue; // no space at the start of a line
         }
         const glm::vec2 at = origin + glm::vec2(x, y);
-        if (w.style == 2) dl.addRectFilled(at - glm::vec2(1.0f, 0.0f), at + glm::vec2(inked + 1.0f, gui::textLineHeight()), ui::colour(ui::Colour::Night), 3.0f);
-        dl.addText(face, fs, at, w.style == 2 ? ui::colour(ui::Colour::Lime) : text, shown.c_str());
+        const float textH = gui::textLineHeight();
+        if (w.style == 2) dl.addRectFilled(at - glm::vec2(1.0f, 0.0f), at + glm::vec2(inked + 1.0f, textH), ui::colour(ui::Colour::Night), 3.0f);
+        uint32_t ink = w.style == 2 ? ui::colour(ui::Colour::Lime) : text;
+        if (w.target) {
+            const bool over = here && gui::isMouseHoveringRect(at, at + glm::vec2(wide, textH));
+            if (over) hovered = w.target;
+            ink = over ? text : ui::colour(ui::Colour::Cyan);
+            if (inked > 0.0f) dl.addLine(at + glm::vec2(0.0f, textH - 1.0f), at + glm::vec2(inked, textH - 1.0f), ink, 1.0f);
+        }
+        dl.addText(face, fs, at, ink, shown.c_str());
         x += wide;
     }
     gui::dummy(glm::vec2(width, y + lineH));
+    if (!hovered) return {};
+    gui::setMouseCursor(gui::Cursor::Hand);
+    gui::setTooltip("%s\n%s", hovered->c_str(), designdocs::webTarget(*hovered) ? "Click to open it in the browser." : "Click to open it.");
+    return gui::isMouseClicked(khy::MouseButton::Left) ? *hovered : std::string();
 }
 
 // A picture a page shows on a line of its own (G454: a game's design pages with their pictures): as wide as it is, or as
@@ -580,9 +603,10 @@ void drawMarkdownPicture(const designdocs::Picture& pic, const std::string& page
 }
 
 // A small Markdown reader for the preview: headings, bullets, numbered lines, quotes, code fences,
-// rules, tables (shown as text) and pictures on a line of their own, read beside `page` (the page's file; empty: the
-// path as written). Lines of one paragraph are joined, as Markdown does.
-void drawMarkdown(const std::string& text, const std::string& page = {}) {
+// rules, tables (shown as text), links and pictures on a line of their own, read beside `page` (the page's file; empty:
+// the path as written). Lines of one paragraph are joined, as Markdown does. A web link clicked opens in the browser;
+// any other link clicked is given back (its target as written), for the caller to open.
+std::string drawMarkdown(const std::string& text, const std::string& page = {}) {
     const float fs = gui::fontSize();
     std::istringstream in(text);
     std::string line, para;
@@ -590,13 +614,18 @@ void drawMarkdown(const std::string& text, const std::string& page = {}) {
     bool fence = false;
     // What `para` is: a bullet or sub-bullet keeps taking the lines wrapped under it, as Markdown does.
     enum class Block { Para, Bullet, Sub } block = Block::Para;
+    std::string clicked;
     gui::pushTextWrapPos(0.0f);
     auto flush = [&] {
         if (!para.empty()) {
             if (block == Block::Sub) gui::indent(fs * 1.2f);
             if (block != Block::Para) gui::bullet();
-            if (para.find("**") != std::string::npos || para.find('`') != std::string::npos || para.find("__") != std::string::npos) flowText(para);
-            else gui::textUnformatted(para.c_str());
+            if (para.find("**") != std::string::npos || para.find('`') != std::string::npos || para.find("__") != std::string::npos ||
+                para.find("](") != std::string::npos || para.find("<http") != std::string::npos) {
+                if (std::string t = flowText(para); !t.empty()) clicked = t;
+            } else {
+                gui::textUnformatted(para.c_str());
+            }
             if (block == Block::Sub) gui::unindent(fs * 1.2f);
         }
         para.clear();
@@ -695,13 +724,31 @@ void drawMarkdown(const std::string& text, const std::string& page = {}) {
     if (fence) drawCode(); // a block still being written (the answer is coming in)
     if (!table.empty()) drawTable(table);
     gui::popTextWrapPos();
+    if (!clicked.empty() && designdocs::webTarget(clicked)) {
+        std::string why;
+        if (!platform::openUrl(clicked, &why)) log::get("Editor")->warn("Could not open {}: {}", clicked, why);
+        clicked.clear();
+    }
+    return clicked;
 }
 
 } // namespace
 
 void EditorModule::markdownView(const std::string& text) { drawMarkdown(text); }
 
-void drawMarkdownPage(const std::string& text, const std::string& page) { drawMarkdown(text, page); }
+// A page link clicked in the Code view's preview (G617): the page or file it names opens beside the others.
+void EditorModule::followPageLink(const std::string& page, const std::string& target) {
+    if (target.empty()) return;
+    const fs::path file = designdocs::linkFile(fs::path(page), target);
+    std::string why;
+    std::error_code ec;
+    if (file.empty()) return; // a #part of the same page: nothing to open
+    if (!fs::is_regular_file(file, ec)) why = "no file " + file.generic_string();
+    else if (openCode(file.string(), &why)) return;
+    code().status = "The link " + target + " goes nowhere: " + why;
+}
+
+std::string drawMarkdownPage(const std::string& text, const std::string& page) { return drawMarkdown(text, page); }
 
 namespace {
 
@@ -1480,7 +1527,7 @@ void EditorModule::codePage() {
         // The page as read (the Read button in the tab bar): the whole width, no text box.
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 1.5f, fs));
         gui::beginChild("##codeReadPane", glm::vec2(0.0f, 0.0f), gui::ChildFlags::AlwaysUseWindowPadding);
-        drawMarkdown(f.text, f.path);
+        followPageLink(f.path, drawMarkdown(f.text, f.path));
         gui::endChild();
         gui::popStyleVar();
     } else {
@@ -1654,7 +1701,7 @@ void EditorModule::codePage() {
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs, fs * 0.6f));
         gui::beginChild("##codePreviewPane", glm::vec2(avail.x - editW, avail.y), gui::ChildFlags::AlwaysUseWindowPadding);
         if (f.markdown) {
-            drawMarkdown(f.text, f.path);
+            followPageLink(f.path, drawMarkdown(f.text, f.path));
         } else {
             jf::Node root;
             std::string why;

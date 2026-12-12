@@ -1857,6 +1857,8 @@ private:
     void manualPage();
     // A small Markdown reader (EditorCodeUi.cpp): headings, bullets, code, tables. The Code view's preview and the manual.
     static void markdownView(const std::string& text);
+    // A page link clicked in the Code view's Markdown preview (G617): opens the page or file it names, read beside `page`.
+    void followPageLink(const std::string& page, const std::string& target);
     // Idle: the editor is open, nothing was typed or clicked for a while, so frames are capped low (an input lifts the cap at once).
     // A window left open for hours then keeps no core or GPU busy. KHY_EDITOR_IDLE_FPS (default 10, 0 = off) and KHY_EDITOR_IDLE_AFTER (seconds, 120).
     double m_lastInputAt = 0.0; // steady-clock seconds of the last input event
