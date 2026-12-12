@@ -95,6 +95,14 @@ function audio.play(sound, opts) end
 ---@return boolean playing Still playing
 function audio.playing(voice) end
 
+--- Starts decoding the file on the audio worker, so a later audio.sound or audio.music of it finds it ready and the frame
+--- that asks doesn't wait (G376: Chaos Buddies names its music at the start and the start no longer decodes it). Without
+--- the worker (a capture run, no audio device) it returns false and audio.sound decodes it when first used, as before.
+---@param file string Path inside the game's folder, or "event:<library event>" (as audio.sound)
+---@return boolean started True: decoding, or decoded already
+---@return string|nil reason Not found, or no worker now
+function audio.preload(file) end
+
 --- The place sounds as the probed room alone again.
 ---@param zone Handle From audio.reverbZone
 function audio.removeReverbZone(zone) end
@@ -127,14 +135,6 @@ function audio.snapshot(volumes, seconds) end
 ---@return integer|nil sound For play and music
 ---@return string|nil reason Not found, or not a file this engine reads
 function audio.sound(file) end
-
---- Starts decoding the file on the audio worker, so a later audio.sound or audio.music of it finds it ready and the frame
---- that asks doesn't wait (G376: Chaos Buddies names its music at the start and the start no longer decodes it). Without
---- the worker (a capture run, no audio device) it returns false and audio.sound decodes it when first used, as before.
----@param file string Path inside the game's folder, or "event:<library event>" (as audio.sound)
----@return boolean started True: decoding, or decoded already
----@return string|nil reason Not found, or no worker now
-function audio.preload(file) end
 
 --- Stops the voice. A sound that already ended is fine.
 ---@param voice Handle From audio.play

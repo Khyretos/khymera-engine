@@ -9863,7 +9863,7 @@ constexpr ApiEntry kEntries[] = {
     { "prefs", "const editor::Prefs& prefs() const { return m_prefs; }", "The editor's saved preferences (layout, side bar, view).", "khy/modules/EditorModule.h" },
     { "Prefs", "struct khy::editor::Prefs", "The editor's own settings, kept in the user's settings folder (KreativeKompas/editor/prefs.json), so every game shares them.", "khy/EditorShell.h" },
     { "prefsPath", "std::filesystem::path prefsPath()", "The file the preferences live in (\"\" when SDL has no settings folder).", "khy/EditorShell.h" },
-    { "preloadSound", "bool preloadSound(const std::string& path)", "Starts decoding `path` on the worker (when decodes go there, loadsOnWorker) so a later cachedSound finds it in the cache; true when started, decoded or decoding already, false when not (cachedSound decodes it then, as before).", "khy/modules/AudioModule.h" },
+    { "preloadSound", "bool preloadSound(const std::string& path)", "Starts decoding `path` on the worker (when decodes go there, loadsOnWorker) so a later cachedSound finds it in the cache; true when started, decoded or decod...", "khy/modules/AudioModule.h" },
     { "prepare", "static Prepared prepare(CrowdWalkMap map, std::vector<CrowdSpot> spots)", "Safe on any thread: touches no town.", "khy/BigCrowd.h" },
     { "prepare", "void prepare()", "After nodes or bonds changed (added, moved, broken, re-massed): works out each bond's blocks. Keeps the bonds' force and torque.", "khy/StressSolver.h" },
     { "prepare", "void prepare(uint32_t frame)", "", "khy/HairRenderer.h" },

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1246,
-  "documented": 1242,
+  "functions": 1247,
+  "documented": 1243,
   "draft": 0,
   "missing": 4
  },
@@ -1016,7 +1016,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4329"
+      "engine/src/modules/ScriptBindings.cpp:4369"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1095,7 +1095,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4345"
+      "engine/src/modules/ScriptBindings.cpp:4385"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -2994,7 +2994,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2862"
+      "engine/src/modules/ScriptBindings.cpp:2902"
      ],
      "stability": "stable",
      "example": "audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})",
@@ -3045,7 +3045,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3044"
+      "engine/src/modules/ScriptBindings.cpp:3084"
      ],
      "stability": "stable",
      "errors": [
@@ -3054,7 +3054,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 45
+       "line": 70
       }
      ]
     },
@@ -3069,7 +3069,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3093"
+      "engine/src/modules/ScriptBindings.cpp:3133"
      ],
      "stability": "stable"
     },
@@ -3096,7 +3096,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2882"
+      "engine/src/modules/ScriptBindings.cpp:2922"
      ],
      "stability": "stable",
      "example": "audio.play(audio.clicks({0, 0.07}), {pos = c4, volume = 0.6, range = 15})",
@@ -3163,7 +3163,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3079"
+      "engine/src/modules/ScriptBindings.cpp:3119"
      ],
      "stability": "stable",
      "example": "audio.duck(\"voice\", \"music\", {volume = 0.3})",
@@ -3276,7 +3276,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2984"
+      "engine/src/modules/ScriptBindings.cpp:3024"
      ],
      "stability": "stable",
      "errors": [
@@ -3466,7 +3466,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3004"
+      "engine/src/modules/ScriptBindings.cpp:3044"
      ],
      "stability": "stable",
      "errors": [
@@ -3529,14 +3529,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3019"
+      "engine/src/modules/ScriptBindings.cpp:3059"
      ],
      "stability": "stable",
      "example": "audio.music(\"music/theme.ogg\", {fade = 3})",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 69
+       "line": 94
       }
      ]
     },
@@ -3637,7 +3637,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2969"
+      "engine/src/modules/ScriptBindings.cpp:3009"
      ],
      "stability": "stable",
      "example": "audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})",
@@ -3692,7 +3692,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3014"
+      "engine/src/modules/ScriptBindings.cpp:3054"
      ],
      "stability": "stable",
      "errors": [
@@ -3739,12 +3739,6 @@
      "example": "audio.preload(\"event:music.cb_tense\")\n",
      "errors": [
       "must be a relative path inside the game's folder"
-     ],
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 22
-      }
      ]
     },
     {
@@ -3764,7 +3758,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3124"
+      "engine/src/modules/ScriptBindings.cpp:3164"
      ],
      "stability": "stable",
      "errors": [
@@ -3798,7 +3792,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3134"
+      "engine/src/modules/ScriptBindings.cpp:3174"
      ],
      "stability": "stable"
     },
@@ -3892,7 +3886,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3098"
+      "engine/src/modules/ScriptBindings.cpp:3138"
      ],
      "stability": "stable",
      "example": "audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = \"hall\"}",
@@ -3933,7 +3927,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3052"
+      "engine/src/modules/ScriptBindings.cpp:3092"
      ],
      "stability": "stable",
      "example": "audio.snapshot({music = 0.3, effects = 0.2}, 1)",
@@ -3970,7 +3964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2839"
+      "engine/src/modules/ScriptBindings.cpp:2879"
      ],
      "stability": "stable",
      "example": "local bonk = audio.sound(\"sounds/bonk.wav\")\nlocal thump = audio.sound(\"event:cb.punch.heavy\")\n",
@@ -4020,7 +4014,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2996"
+      "engine/src/modules/ScriptBindings.cpp:3036"
      ],
      "stability": "stable",
      "errors": [
@@ -4078,7 +4072,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3009"
+      "engine/src/modules/ScriptBindings.cpp:3049"
      ],
      "stability": "stable",
      "errors": [
@@ -9402,7 +9396,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 53
+       "line": 78
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -13859,7 +13853,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3502"
+      "engine/src/modules/ScriptBindings.cpp:3542"
      ],
      "stability": "stable",
      "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
@@ -13908,7 +13902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3607"
+      "engine/src/modules/ScriptBindings.cpp:3647"
      ],
      "stability": "stable",
      "examples": [
@@ -13939,7 +13933,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3611"
+      "engine/src/modules/ScriptBindings.cpp:3651"
      ],
      "stability": "stable"
     },
@@ -13971,7 +13965,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3578"
+      "engine/src/modules/ScriptBindings.cpp:3618"
      ],
      "stability": "stable",
      "example": "crowd.go(npc, Vec(20, 0, -4))",
@@ -14009,7 +14003,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3583"
+      "engine/src/modules/ScriptBindings.cpp:3623"
      ],
      "stability": "stable"
     },
@@ -14030,7 +14024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3615"
+      "engine/src/modules/ScriptBindings.cpp:3655"
      ],
      "stability": "stable"
     },
@@ -14057,7 +14051,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3599"
+      "engine/src/modules/ScriptBindings.cpp:3639"
      ],
      "stability": "stable",
      "examples": [
@@ -14084,7 +14078,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3569"
+      "engine/src/modules/ScriptBindings.cpp:3609"
      ],
      "stability": "stable",
      "errors": [
@@ -14119,7 +14113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3591"
+      "engine/src/modules/ScriptBindings.cpp:3631"
      ],
      "stability": "stable"
     },
@@ -14140,7 +14134,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3595"
+      "engine/src/modules/ScriptBindings.cpp:3635"
      ],
      "stability": "stable"
     },
@@ -14167,7 +14161,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3603"
+      "engine/src/modules/ScriptBindings.cpp:3643"
      ],
      "stability": "stable"
     }
@@ -22690,7 +22684,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4066"
+      "engine/src/modules/ScriptBindings.cpp:4106"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -22719,7 +22713,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4075"
+      "engine/src/modules/ScriptBindings.cpp:4115"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -22741,7 +22735,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4027"
+      "engine/src/modules/ScriptBindings.cpp:4067"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -22793,7 +22787,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4047"
+      "engine/src/modules/ScriptBindings.cpp:4087"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -22852,7 +22846,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4084"
+      "engine/src/modules/ScriptBindings.cpp:4124"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -22874,7 +22868,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4033"
+      "engine/src/modules/ScriptBindings.cpp:4073"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -22919,7 +22913,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4039"
+      "engine/src/modules/ScriptBindings.cpp:4079"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -23103,7 +23097,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3995"
+      "engine/src/modules/ScriptBindings.cpp:4035"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -23167,7 +23161,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4055"
+      "engine/src/modules/ScriptBindings.cpp:4095"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -26410,7 +26404,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3152"
+      "engine/src/modules/ScriptBindings.cpp:3192"
      ],
      "stability": "stable",
      "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
@@ -26464,7 +26458,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3274"
+      "engine/src/modules/ScriptBindings.cpp:3314"
      ],
      "stability": "stable",
      "example": "nav.cost(\"mud\", 3)",
@@ -26552,7 +26546,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3402"
+      "engine/src/modules/ScriptBindings.cpp:3442"
      ],
      "stability": "stable",
      "example": "nav.debris{size = 0.6, step = 0.35, count = 96}\nlocal inMesh, waiting = nav.debris()\n",
@@ -26598,7 +26592,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3335"
+      "engine/src/modules/ScriptBindings.cpp:3375"
      ],
      "stability": "stable",
      "examples": [
@@ -26641,7 +26635,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3323"
+      "engine/src/modules/ScriptBindings.cpp:3363"
      ],
      "stability": "stable",
      "examples": [
@@ -26735,7 +26729,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3359"
+      "engine/src/modules/ScriptBindings.cpp:3399"
      ],
      "stability": "stable",
      "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
@@ -26796,7 +26790,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3292"
+      "engine/src/modules/ScriptBindings.cpp:3332"
      ],
      "stability": "stable",
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
@@ -26854,7 +26848,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3340"
+      "engine/src/modules/ScriptBindings.cpp:3380"
      ],
      "stability": "stable",
      "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
@@ -26882,7 +26876,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3287"
+      "engine/src/modules/ScriptBindings.cpp:3327"
      ],
      "stability": "stable",
      "examples": [
@@ -26917,7 +26911,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3388"
+      "engine/src/modules/ScriptBindings.cpp:3428"
      ],
      "stability": "stable",
      "errors": [
@@ -26999,7 +26993,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3439"
+      "engine/src/modules/ScriptBindings.cpp:3479"
      ],
      "stability": "stable",
      "example": "if nav.stuck(npc.id, npc.pos, npc.path ~= nil) then npc.path = nav.path(npc.pos, npc.goal) end\n",
@@ -27054,7 +27048,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3315"
+      "engine/src/modules/ScriptBindings.cpp:3355"
      ],
      "stability": "stable"
     }
@@ -31723,7 +31717,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:597"
+      "games/template/animation/PlayerModule.cpp:600"
      ],
      "stability": "experimental"
     },
@@ -31750,7 +31744,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:592"
+      "games/template/animation/PlayerModule.cpp:595"
      ],
      "stability": "experimental"
     },
@@ -31771,7 +31765,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2884"
+      "games/template/animation/PlayerModule.cpp:2887"
      ],
      "stability": "stable",
      "examples": [
@@ -31798,7 +31792,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1401"
+      "games/template/animation/PlayerModule.cpp:1404"
      ],
      "stability": "experimental",
      "examples": [
@@ -31825,7 +31819,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:965"
+      "games/template/animation/PlayerModule.cpp:968"
      ],
      "stability": "experimental",
      "examples": [
@@ -31874,7 +31868,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:959"
+      "games/template/animation/PlayerModule.cpp:962"
      ],
      "stability": "experimental",
      "examples": [
@@ -31994,7 +31988,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2780"
+      "games/template/animation/PlayerModule.cpp:2783"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
@@ -32049,7 +32043,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2775"
+      "games/template/animation/PlayerModule.cpp:2778"
      ],
      "stability": "stable",
      "example": "player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof\nplayer.cameraFadeGroups({})        -- back to what the rays meet\n",
@@ -32084,7 +32078,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2770"
+      "games/template/animation/PlayerModule.cpp:2773"
      ],
      "stability": "stable",
      "example": "player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows\n",
@@ -32119,7 +32113,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2758"
+      "games/template/animation/PlayerModule.cpp:2761"
      ],
      "stability": "stable",
      "example": "player.cameraFadeShadows(false) -- faded storeys stop casting\n",
@@ -32154,7 +32148,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1132"
+      "games/template/animation/PlayerModule.cpp:1135"
      ],
      "stability": "stable",
      "examples": [
@@ -32222,7 +32216,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1153"
+      "games/template/animation/PlayerModule.cpp:1156"
      ],
      "stability": "experimental",
      "examples": [
@@ -32271,7 +32265,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1166"
+      "games/template/animation/PlayerModule.cpp:1169"
      ],
      "stability": "experimental",
      "examples": [
@@ -32305,7 +32299,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:832"
+      "games/template/animation/PlayerModule.cpp:835"
      ],
      "stability": "experimental",
      "examples": [
@@ -32351,7 +32345,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:852"
+      "games/template/animation/PlayerModule.cpp:855"
      ],
      "stability": "experimental",
      "examples": [
@@ -32388,7 +32382,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3180"
+      "games/template/animation/PlayerModule.cpp:3183"
      ],
      "stability": "experimental",
      "examples": [
@@ -32422,7 +32416,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1140"
+      "games/template/animation/PlayerModule.cpp:1143"
      ],
      "stability": "experimental",
      "examples": [
@@ -32472,7 +32466,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1389"
+      "games/template/animation/PlayerModule.cpp:1392"
      ],
      "stability": "experimental",
      "examples": [
@@ -32505,7 +32499,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3124"
+      "games/template/animation/PlayerModule.cpp:3127"
      ],
      "stability": "experimental",
      "examples": [
@@ -32541,7 +32535,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1191"
+      "games/template/animation/PlayerModule.cpp:1194"
      ],
      "stability": "experimental",
      "examples": [
@@ -32574,7 +32568,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:178",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/animation/PlayerModule.cpp:1415"
+      "games/template/animation/PlayerModule.cpp:1418"
      ],
      "stability": "experimental",
      "examples": [
@@ -32636,7 +32630,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1329"
+      "games/template/animation/PlayerModule.cpp:1332"
      ],
      "stability": "experimental",
      "examples": [
@@ -32663,7 +32657,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1175"
+      "games/template/animation/PlayerModule.cpp:1178"
      ],
      "stability": "stable",
      "examples": [
@@ -32702,7 +32696,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3186"
+      "games/template/animation/PlayerModule.cpp:3189"
      ],
      "stability": "experimental",
      "examples": [
@@ -32733,7 +32727,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3150"
+      "games/template/animation/PlayerModule.cpp:3153"
      ],
      "stability": "experimental",
      "examples": [
@@ -32769,7 +32763,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1370"
+      "games/template/animation/PlayerModule.cpp:1373"
      ],
      "stability": "experimental",
      "examples": [
@@ -32811,7 +32805,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:865"
+      "games/template/animation/PlayerModule.cpp:868"
      ],
      "stability": "experimental"
     },
@@ -32832,7 +32826,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:824"
+      "games/template/animation/PlayerModule.cpp:827"
      ],
      "stability": "experimental"
     },
@@ -32865,7 +32859,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3004"
+      "games/template/animation/PlayerModule.cpp:3007"
      ],
      "stability": "stable",
      "examples": [
@@ -32898,7 +32892,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3029"
+      "games/template/animation/PlayerModule.cpp:3032"
      ],
      "stability": "stable",
      "examples": [
@@ -32933,7 +32927,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2728"
+      "games/template/animation/PlayerModule.cpp:2731"
      ],
      "stability": "experimental",
      "examples": [
@@ -32987,7 +32981,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:873"
+      "games/template/animation/PlayerModule.cpp:876"
      ],
      "stability": "experimental",
      "examples": [
@@ -33040,7 +33034,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1035"
+      "games/template/animation/PlayerModule.cpp:1038"
      ],
      "stability": "experimental",
      "examples": [
@@ -33079,7 +33073,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1026"
+      "games/template/animation/PlayerModule.cpp:1029"
      ],
      "stability": "experimental",
      "examples": [
@@ -33123,7 +33117,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:702"
+      "games/template/animation/PlayerModule.cpp:705"
      ],
      "stability": "experimental",
      "examples": [
@@ -33171,7 +33165,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:972"
+      "games/template/animation/PlayerModule.cpp:975"
      ],
      "stability": "experimental",
      "examples": [
@@ -33208,7 +33202,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:920"
+      "games/template/animation/PlayerModule.cpp:923"
      ],
      "stability": "experimental",
      "examples": [
@@ -33242,7 +33236,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1341"
+      "games/template/animation/PlayerModule.cpp:1344"
      ],
      "stability": "experimental",
      "examples": [
@@ -33269,7 +33263,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:586"
+      "games/template/animation/PlayerModule.cpp:589"
      ],
      "stability": "experimental"
     },
@@ -33291,7 +33285,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1113"
+      "games/template/animation/PlayerModule.cpp:1116"
      ],
      "stability": "experimental",
      "examples": [
@@ -33339,7 +33333,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1122"
+      "games/template/animation/PlayerModule.cpp:1125"
      ],
      "stability": "experimental",
      "examples": [
@@ -33381,7 +33375,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1216"
+      "games/template/animation/PlayerModule.cpp:1219"
      ],
      "stability": "experimental",
      "examples": [
@@ -33409,7 +33403,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3142"
+      "games/template/animation/PlayerModule.cpp:3145"
      ],
      "stability": "experimental",
      "examples": [
@@ -33440,7 +33434,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2889"
+      "games/template/animation/PlayerModule.cpp:2892"
      ],
      "stability": "experimental",
      "examples": [
@@ -33471,7 +33465,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1395"
+      "games/template/animation/PlayerModule.cpp:1398"
      ],
      "stability": "experimental",
      "examples": [
@@ -33506,7 +33500,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:817"
+      "games/template/animation/PlayerModule.cpp:820"
      ],
      "stability": "experimental"
     },
@@ -33527,7 +33521,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:610"
+      "games/template/animation/PlayerModule.cpp:613"
      ],
      "stability": "stable"
     },
@@ -33555,7 +33549,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1198"
+      "games/template/animation/PlayerModule.cpp:1201"
      ],
      "stability": "experimental",
      "examples": [
@@ -33586,7 +33580,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1049"
+      "games/template/animation/PlayerModule.cpp:1052"
      ],
      "stability": "experimental",
      "examples": [
@@ -33629,7 +33623,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2930"
+      "games/template/animation/PlayerModule.cpp:2933"
      ],
      "stability": "experimental",
      "examples": [
@@ -33663,7 +33657,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:992"
+      "games/template/animation/PlayerModule.cpp:995"
      ],
      "stability": "experimental",
      "examples": [
@@ -33694,7 +33688,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1022"
+      "games/template/animation/PlayerModule.cpp:1025"
      ],
      "stability": "experimental",
      "examples": [
@@ -33728,7 +33722,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:789"
+      "games/template/animation/PlayerModule.cpp:792"
      ],
      "stability": "experimental"
     },
@@ -33751,7 +33745,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:170",
       "games/showcase/src/Weather.cpp:165",
-      "games/template/animation/PlayerModule.cpp:602"
+      "games/template/animation/PlayerModule.cpp:605"
      ],
      "stability": "experimental",
      "examples": [
@@ -33798,7 +33792,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1083"
+      "games/template/animation/PlayerModule.cpp:1086"
      ],
      "stability": "experimental",
      "examples": [
@@ -33837,7 +33831,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2898"
+      "games/template/animation/PlayerModule.cpp:2901"
      ],
      "stability": "experimental",
      "examples": [
@@ -33878,7 +33872,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3130"
+      "games/template/animation/PlayerModule.cpp:3133"
      ],
      "stability": "experimental",
      "examples": [
@@ -33923,7 +33917,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:637"
+      "games/template/animation/PlayerModule.cpp:640"
      ],
      "stability": "stable",
      "example": "player.ride(bike)",
@@ -33972,7 +33966,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:625"
+      "games/template/animation/PlayerModule.cpp:628"
      ],
      "stability": "stable",
      "example": "player.rideInputs{ boom = 1, left_y = 0.5 }"
@@ -33994,7 +33988,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:617"
+      "games/template/animation/PlayerModule.cpp:620"
      ],
      "stability": "stable",
      "example": "if player.riding() == bike then player.ride() end",
@@ -34074,7 +34068,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2818"
+      "games/template/animation/PlayerModule.cpp:2821"
      ],
      "stability": "experimental",
      "examples": [
@@ -34112,7 +34106,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3016"
+      "games/template/animation/PlayerModule.cpp:3019"
      ],
      "stability": "stable",
      "examples": [
@@ -34145,7 +34139,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3218"
+      "games/template/animation/PlayerModule.cpp:3221"
      ],
      "stability": "experimental",
      "examples": [
@@ -34172,7 +34166,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1382"
+      "games/template/animation/PlayerModule.cpp:1385"
      ],
      "stability": "experimental",
      "examples": [
@@ -34220,7 +34214,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1355"
+      "games/template/animation/PlayerModule.cpp:1358"
      ],
      "stability": "experimental",
      "examples": [
@@ -34275,7 +34269,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1091"
+      "games/template/animation/PlayerModule.cpp:1094"
      ],
      "stability": "experimental",
      "examples": [
@@ -34319,7 +34313,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1107"
+      "games/template/animation/PlayerModule.cpp:1110"
      ],
      "stability": "experimental",
      "examples": [
@@ -34369,7 +34363,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1062"
+      "games/template/animation/PlayerModule.cpp:1065"
      ],
      "stability": "experimental",
      "examples": [
@@ -34423,7 +34417,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1206"
+      "games/template/animation/PlayerModule.cpp:1209"
      ],
      "stability": "experimental",
      "examples": [
@@ -34458,7 +34452,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:947"
+      "games/template/animation/PlayerModule.cpp:950"
      ],
      "stability": "experimental",
      "examples": [
@@ -34505,7 +34499,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:951"
+      "games/template/animation/PlayerModule.cpp:954"
      ],
      "stability": "experimental",
      "examples": [
@@ -34559,7 +34553,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1298"
+      "games/template/animation/PlayerModule.cpp:1301"
      ],
      "stability": "experimental",
      "examples": [
@@ -34598,7 +34592,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3041"
+      "games/template/animation/PlayerModule.cpp:3044"
      ],
      "stability": "experimental",
      "examples": [
@@ -34639,7 +34633,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3135"
+      "games/template/animation/PlayerModule.cpp:3138"
      ],
      "stability": "experimental"
     },
@@ -34667,7 +34661,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:744"
+      "games/template/animation/PlayerModule.cpp:747"
      ],
      "stability": "experimental",
      "examples": [
@@ -34705,7 +34699,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:894"
+      "games/template/animation/PlayerModule.cpp:897"
      ],
      "stability": "experimental"
     },
@@ -34726,7 +34720,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:774"
+      "games/template/animation/PlayerModule.cpp:777"
      ],
      "stability": "experimental",
      "examples": [
@@ -34769,7 +34763,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:174",
       "games/showcase/src/Weather.cpp:173",
-      "games/template/animation/PlayerModule.cpp:691"
+      "games/template/animation/PlayerModule.cpp:694"
      ],
      "stability": "experimental",
      "examples": [
@@ -34816,7 +34810,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:813"
+      "games/template/animation/PlayerModule.cpp:816"
      ],
      "stability": "experimental"
     },
@@ -34856,7 +34850,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2838"
+      "games/template/animation/PlayerModule.cpp:2841"
      ],
      "stability": "experimental",
      "examples": [
@@ -34916,7 +34910,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2853"
+      "games/template/animation/PlayerModule.cpp:2856"
      ],
      "stability": "experimental",
      "examples": [
@@ -34960,7 +34954,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3085"
+      "games/template/animation/PlayerModule.cpp:3088"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -35233,7 +35227,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4147"
+      "engine/src/modules/ScriptBindings.cpp:4187"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -35272,7 +35266,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4191"
+      "engine/src/modules/ScriptBindings.cpp:4231"
      ],
      "stability": "stable",
      "examples": [
@@ -35299,7 +35293,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4182"
+      "engine/src/modules/ScriptBindings.cpp:4222"
      ],
      "stability": "stable",
      "errors": [
@@ -35804,7 +35798,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3866"
+      "engine/src/modules/ScriptBindings.cpp:3906"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -35846,7 +35840,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4108"
+      "engine/src/modules/ScriptBindings.cpp:4148"
      ],
      "stability": "stable",
      "examples": [
@@ -35880,7 +35874,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4103"
+      "engine/src/modules/ScriptBindings.cpp:4143"
      ],
      "stability": "stable"
     },
@@ -35901,7 +35895,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3935"
+      "engine/src/modules/ScriptBindings.cpp:3975"
      ],
      "stability": "stable",
      "examples": [
@@ -35990,7 +35984,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3908"
+      "engine/src/modules/ScriptBindings.cpp:3948"
      ],
      "stability": "stable"
     },
@@ -36022,7 +36016,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4128"
+      "engine/src/modules/ScriptBindings.cpp:4168"
      ],
      "stability": "stable"
     },
@@ -36043,7 +36037,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3929"
+      "engine/src/modules/ScriptBindings.cpp:3969"
      ],
      "stability": "stable"
     },
@@ -36075,7 +36069,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4113"
+      "engine/src/modules/ScriptBindings.cpp:4153"
      ],
      "stability": "stable"
     },
@@ -36103,7 +36097,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3971"
+      "engine/src/modules/ScriptBindings.cpp:4011"
      ],
      "stability": "stable",
      "examples": [
@@ -36137,7 +36131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3979"
+      "engine/src/modules/ScriptBindings.cpp:4019"
      ],
      "stability": "stable",
      "examples": [
@@ -37380,7 +37374,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3712"
+      "engine/src/modules/ScriptBindings.cpp:3752"
      ],
      "stability": "stable",
      "examples": [
@@ -37426,7 +37420,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3697"
+      "engine/src/modules/ScriptBindings.cpp:3737"
      ],
      "stability": "stable",
      "errors": [
@@ -37490,7 +37484,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4225"
+      "engine/src/modules/ScriptBindings.cpp:4265"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -37518,7 +37512,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4241"
+      "engine/src/modules/ScriptBindings.cpp:4281"
      ],
      "stability": "stable",
      "examples": [
@@ -37545,7 +37539,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4215"
+      "engine/src/modules/ScriptBindings.cpp:4255"
      ],
      "stability": "stable"
     },
@@ -37566,7 +37560,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4211"
+      "engine/src/modules/ScriptBindings.cpp:4251"
      ],
      "stability": "stable",
      "examples": [
@@ -37593,7 +37587,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4254"
+      "engine/src/modules/ScriptBindings.cpp:4294"
      ],
      "stability": "stable",
      "examples": [
@@ -37631,7 +37625,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4198"
+      "engine/src/modules/ScriptBindings.cpp:4238"
      ],
      "stability": "stable",
      "errors": [
@@ -39679,7 +39673,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3760"
+      "engine/src/modules/ScriptBindings.cpp:3800"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -39761,7 +39755,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3725"
+      "engine/src/modules/ScriptBindings.cpp:3765"
      ],
      "stability": "stable",
      "example": "shading.toon({ bands = 3, softness = 0.2, models = false })",
@@ -49881,7 +49875,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3652"
+      "engine/src/modules/ScriptBindings.cpp:3692"
      ],
      "stability": "stable"
     },
@@ -49901,7 +49895,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3689"
+      "engine/src/modules/ScriptBindings.cpp:3729"
      ],
      "stability": "stable"
     },
@@ -49921,7 +49915,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3678"
+      "engine/src/modules/ScriptBindings.cpp:3718"
      ],
      "stability": "stable"
     }
@@ -52861,7 +52855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3850"
+      "engine/src/modules/ScriptBindings.cpp:3890"
      ],
      "stability": "stable",
      "errors": [
@@ -52891,7 +52885,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3827"
+      "engine/src/modules/ScriptBindings.cpp:3867"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -52926,7 +52920,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4258"
+      "engine/src/modules/ScriptBindings.cpp:4298"
      ],
      "stability": "stable",
      "examples": [
