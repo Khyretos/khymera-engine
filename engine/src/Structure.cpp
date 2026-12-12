@@ -384,12 +384,25 @@ bool keepingParts() {
 // ---- kept parts on disk (CB load time 2026-12-07): the next start reuses them instead of cutting again (1.7 s of
 // the 4-base field's 3 s build in the cloud). An append-only file next to the model cache: a header (the format's
 // version and the engine commit, so a changed cutter never reuses old pieces), then one record per part. A file that
-// does not match, or has grown past 160 MB, starts over (one 4-base CB field is about 35 MB); a torn last record (two games writing) ends the read there.
+// does not match starts over; a torn last record (two games writing) ends the read there. The file stops growing at
+// keptPartsBytes() (256 MB; KHY_STRUCTURE_KEEP_MB): parts past it are cut again at each start, the rest stay kept.
+// (It used to be deleted at the next start once over 160 MB: CB's ring writes ~173 MB in one run, so every second
+// start was cold again, 965 parts cut, arena.lua 3.7 s against 2.6 s; G-row from the Windows helper's G610 run.)
 constexpr char kPartsMagic[8] = { 'K', 'H', 'Y', 'P', 'A', 'R', 'T', 'S' };
 constexpr uint32_t kPartsVersion = 1; // bump when the pieces a PartKey makes change, or the record below does
 #ifndef KHY_GIT_COMMIT
 #define KHY_GIT_COMMIT "unknown"
 #endif
+
+// How big the kept-parts file may grow (bytes): 256 MB, or KHY_STRUCTURE_KEEP_MB (at least 16).
+size_t keptPartsBytes() {
+    static const size_t bytes = [] {
+        const char* v = dev::env("KHY_STRUCTURE_KEEP_MB");
+        const long mb = v && *v ? std::max(16L, std::atol(v)) : 256L;
+        return size_t(mb) << 20;
+    }();
+    return bytes;
+}
 
 std::string partsFile() {
     const std::string models = modelcache::folder();
@@ -492,12 +505,10 @@ void loadKeptFromDisk() {
     std::error_code ec;
     const auto size = std::filesystem::file_size(file, ec);
     if (ec || size == 0) return;
-    if (size > (160u << 20)) {
-        std::filesystem::remove(file, ec);
-        return;
-    }
+    // (over the cap, from an older engine or a smaller KHY_STRUCTURE_KEEP_MB: the parts up to it are read, the rest
+    // ends like a torn record)
     std::ifstream in(file, std::ios::binary);
-    std::string bytes(size_t(size), '\0');
+    std::string bytes(std::min(size_t(size), keptPartsBytes()), '\0');
     if (!in.read(bytes.data(), std::streamsize(bytes.size()))) return;
     const std::string header = partsHeader();
     if (bytes.compare(0, header.size(), header) != 0) {
@@ -524,9 +535,19 @@ void keepOnDisk(const std::vector<std::pair<PartKey, const RigidFracture*>>& cut
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(file).parent_path(), ec);
     const bool fresh = !std::filesystem::exists(file, ec) || std::filesystem::file_size(file, ec) == 0;
+    const size_t have = fresh ? 0 : size_t(std::filesystem::file_size(file, ec));
     PartWriter w;
     if (fresh) w.b = partsHeader();
-    for (const auto& [key, f] : cut) writePart(w, key, *f);
+    // up to the cap, whole records only: what doesn't fit is cut again next time, the file is never thrown away for it
+    for (const auto& [key, f] : cut) {
+        const size_t before = w.b.size();
+        writePart(w, key, *f);
+        if (have + w.b.size() > keptPartsBytes()) {
+            w.b.resize(before);
+            break;
+        }
+    }
+    if (w.b.size() <= (fresh ? partsHeader().size() : 0)) return; // nothing fits
     std::ofstream out(file, std::ios::binary | std::ios::app);
     out.write(w.b.data(), std::streamsize(w.b.size()));
 }
