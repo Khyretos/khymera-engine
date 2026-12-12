@@ -220,6 +220,39 @@ Without a navmesh everything still works on open ground (steering only),
 with `addObstacle` circles for trees and posts and `groundHeight` for
 hills.
 
+## Line of sight reveal (what your character can see)
+
+A third-person camera sees more than the character does: over its shoulder, and
+through walls the camera fade (`player.cameraFade`) made see-through. A foe the
+character itself can't see is then free information. `khy::ai::Sightlines`
+(`khy/ai/Sightlines.h`, Lua `sight.*`, G597) hides it until it is seen, the way
+line-of-sight reveal works in top-down and third-person games:
+
+- Seen = inside the cone round where the character faces or where the camera
+  looks (`cone` degrees each side), and a ray from the character's eyes reaches
+  the foe's head, chest or knees (the first ray that reaches ends the check).
+  Closer than `near` it always shows (you hear it), past `range` too.
+- The rays are one budget for every watched thing (`raysPerSecond`, 70 by
+  default), spent on the things checked longest ago, and one thing is checked
+  at most every `every` seconds. Ten foes cost what three do; they are only
+  checked less often.
+- The engine fades each watched copy out and in over `fade` seconds
+  (`ModelModule::setSightOpacity`, an opacity of its own under the game's
+  `models.opacity`); at 0 the copy and its shadow are not drawn.
+
+```lua
+sight.setup{on = true, raysPerSecond = 70, cone = 100, fade = 0.2}
+hook.Add("Think", "mygame.sight", function()
+  sight.viewer(player.position(), player.facing(), camera.forward()) -- sight.viewer(false): nobody, all shown
+  for _, foe in ipairs(foes) do sight.watch(foe.id, foe.pos, foe.inst) end
+end)
+```
+
+Off until a game turns it on. Chaos Buddies uses it (`scripts/los.lua`,
+Inspector > Game settings > Line of sight). Not covered: what a hidden foe
+holds (a separate copy: watch it too), its name sign (ask `sight.hidden`), and
+ray-traced reflections.
+
 ## Crowds
 
 For thousands to millions of background people (a town's passers-by, a

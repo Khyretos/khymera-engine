@@ -206,6 +206,12 @@ public:
     // farthest first, its nearest surface only), e.g. a character just respawned.
     // False when there is no such instance.
     bool setOpacity(InstanceId instance, float opacity);
+    // A second opacity, the line-of-sight reveal's (sight.*, khy/ai/Sightlines.h, G597): a foe the player's character
+    // can't see fades to this. Drawn at the lower of the two, so a game's own fade (setOpacity) is left alone; at 0 the
+    // copy isn't drawn at all, nor its shadow (setVisible is kept as the game set it). False when there is no such copy.
+    bool setSightOpacity(InstanceId instance, float opacity);
+    // The opacity setSightOpacity gave (1 when none, or no such copy).
+    float sightOpacity(InstanceId instance) const;
     // The layers a copy is on, as setLayers gave them (khy/Layers.h bits; 0: none, also for one that isn't there). For
     // everything that picks by layer with one AND besides physics (which keeps its own copy on the body): forces, triggers.
     uint32_t layers(InstanceId instance) const;
@@ -738,7 +744,8 @@ private:
         Paint paint;                                     // setPaint
         bool hasAlphaParts = false;        // some material under 1: that copy is drawn on its own, those parts blended
         float sway = 0.0f; // setSway
-        bool visible = true;
+        bool visible = true;    // drawn: the game wants it (wanted) and sight hasn't faded it to nothing (sightAlpha)
+        bool wanted = true;     // setVisible
         bool seeThrough = true; // setSeeThrough
         uint32_t layers = 0;    // setLayers: its collision layers (0: none)
         bool overlay = true;
@@ -746,6 +753,7 @@ private:
         std::string textureOverridePath;
         bool toon = false;  // setToon
         float opacity = 1.0f; // setOpacity
+        float sightAlpha = 1.0f; // setSightOpacity
         // The camera fade (updateCameraFade): eased to Lighting::CameraCutout::inner's opacity while in the way.
         float camAlpha = 1.0f;
         bool camListed = false;  // in m_camFaded
@@ -830,7 +838,7 @@ private:
     // True when the camera fade may fade this instance (it is in a fading layer).
     bool mayFade(const Instance& inst) const;
     // How opaque the instance is drawn: its own opacity and the camera fade's.
-    float shownOpacity(const Instance& inst) const { return std::min(inst.opacity, inst.camAlpha); }
+    float shownOpacity(const Instance& inst) const { return std::min({ inst.opacity, inst.camAlpha, inst.sightAlpha }); }
     std::vector<InstanceId> m_camFaded;
     uint32_t m_camStamp = 0;
     float m_camFadeDt = 0.0f; // the last update's dt
