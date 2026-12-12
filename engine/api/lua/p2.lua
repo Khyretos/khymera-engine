@@ -94,8 +94,8 @@ function p2.slide() end
 
 --- Chaos Buddies slows a player down while carrying a crate.
 ---@param scale? number 0.1 to 1
----@return number scale The scale now
 ---@param opts? table {sprint}: false, the sprint button runs at the run's pace; true gives the sprint back
+---@return number scale The scale now
 function p2.speedScale(scale, opts) end
 
 --- As player.still: true stands them still (no walking, jumping or vaulting) while a menu has their pad.

@@ -44,11 +44,11 @@ struct VehicleDamage {
     static constexpr float kMinSpeed = 2.5f; // m/s: softer touches cost nothing
     static constexpr float kDrownTime = 1.2f;
 
-    bool totalled() const { return health <= 0.0f; }
+    bool totalled() const { return health <= 0.0f; } // out of health
     // Half the engine at zero health (like the racing demo), none once drowned or totalled.
     float powerScale() const { return (drowned || health <= 0.0f) ? 0.0f : 0.5f + 0.5f * health; }
-    float wheelGrip(int wheel) const { return (wheel >= 0 && wheel < kMaxWheels) ? 1.0f - 0.5f * bent[wheel] : 1.0f; }
-    bool damaged() const { return health < 1.0f || drowned || !dents.empty(); }
+    float wheelGrip(int wheel) const { return (wheel >= 0 && wheel < kMaxWheels) ? 1.0f - 0.5f * bent[wheel] : 1.0f; } // 1 = full grip, down to 0.5 for a bent wheel
+    bool damaged() const { return health < 1.0f || drowned || !dents.empty(); } // anything wrong with it
 
     // A hit at `speed` (m/s along the contact normal) on body-space `local`, pushing the body along `into`.
     // `wheels` are the wheels' centres (body space) to bend the one the hit landed at. Returns the health lost.
@@ -81,7 +81,7 @@ struct VehicleDamage {
     // The window is emptied on a hit, so one crash is read once.
     float impactFromVelocity(const glm::vec3& velocity, float dt, glm::vec3& pushed) {
         clock += dt;
-        const glm::vec3 now(velocity.x, 0.0f, velocity.z);
+        const glm::vec3 now(velocity.x, 0.0f, velocity.z); // its flat velocity
         int kept = 0;
         for (int i = 0; i < historyCount; ++i)
             if (clock - history[i].t <= kWindow) history[kept++] = history[i];

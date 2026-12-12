@@ -198,6 +198,11 @@ function player.holdAdjust(m) end
 ---@return boolean ok true
 function player.holster(holster) end
 
+--- Metres of distance a thing straight where the camera looks is worth (the shared interaction system's lookWeight); 0, the default, counts only the distance and the body's facing. Chaos Buddies sets it so the item you look at wins over the nearest one. No argument only reads it.
+---@param metres? number The weight
+---@return number metres The weight now
+function player.interactLook(metres) end
+
 --- For scripted tours and tests.
 ---@param options? table {hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise
 function player.jump(options) end
@@ -354,15 +359,10 @@ function player.skin(model) end
 ---@return string state "slide", "slidejump" or nil
 function player.slide() end
 
---- Metres of distance a thing straight where the camera looks is worth (the shared interaction system's lookWeight); 0, the default, counts only the distance and the body's facing. Chaos Buddies sets it so the item you look at wins over the nearest one. No argument only reads it.
----@param metres? number The weight
----@return number metres The weight now
-function player.interactLook(metres) end
-
 --- Chaos Buddies slows a player down while carrying a crate; no argument only reads it.
 ---@param scale? number The factor
----@return number scale The factor now
 ---@param opts? table {sprint}: false, the sprint button runs at the run's pace; true gives the sprint back
+---@return number scale The factor now
 function player.speedScale(scale, opts) end
 
 --- For a job the hands do at a place (Kreative Destruction: pulling a nail). The turn eases like the swing

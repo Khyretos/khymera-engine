@@ -46,14 +46,14 @@ function sign.count() end
 ---@param pos Vec Where it hangs now
 function sign.move(id, pos) end
 
+--- The id is no use after this.
+---@param id integer From sign.add
+function sign.remove(id) end
+
 --- Only the fields given change; the others stay. Same fields as sign.add, without pos (sign.move moves it).
 ---@param id integer From sign.add
 ---@param fields {title?: string, text?: string, icon?: string, iconFont?: string, style?: string, reach?: number} {title, text, icon, iconFont, style, reach}
 function sign.set(id, fields) end
-
---- The id is no use after this.
----@param id integer From sign.add
-function sign.remove(id) end
 
 --- Leave out the text to show the title alone.
 ---@param id integer From sign.add

@@ -862,6 +862,7 @@ private:
         int dentsApplied = 0;                       // of damage.hits, how many are in `dented`
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
+    /// One hit that cost a vehicle health (vehicle.hits).
     struct VehicleHit { int id; float speed, hurt; glm::vec3 point; };
     std::vector<VehicleHit> m_vehicleHits; // vehicle.hits(): the hits that cost health this frame (G438)
     int m_nextScriptVehicle = 1;

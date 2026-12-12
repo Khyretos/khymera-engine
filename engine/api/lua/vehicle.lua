@@ -9,6 +9,9 @@
 --- it reloads.
 vehicle = {}
 
+---
+function vehicle.damage() end
+
 --- The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by
 --- a spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the
 --- eye to a tow ball and vehicle.hitch it there.
@@ -25,6 +28,9 @@ function vehicle.drag(id, target, opts) end
 ---@param input table {throttle, brake, steer, handBrake}
 function vehicle.drive(id, input) end
 
+---
+function vehicle.hit() end
+
 --- A ball joint from the towing vehicle's hitch point to the trailer's, so the trailer turns and tilts behind it and its
 --- load rides along. Each point is in its vehicle's own space: its "hitch" shape in interactions.json (drag it onto the
 --- tow ball or the drawbar's eye in the editor's Interactions), else a guess (the middle of the back for a car, the tip
@@ -36,6 +42,9 @@ function vehicle.drive(id, input) end
 ---@return boolean ok true, or nil
 ---@return string why Why not, when it is nil
 function vehicle.hitch(towing, trailer, opts) end
+
+---
+function vehicle.hits() end
 
 --- The pieces (as carry.inside lists them, or body ids) leave the physics: no contacts, nothing to solve, so a full bed
 --- of rubble costs what one body does while it drives. Their weight goes onto the vehicle and they are drawn riding
@@ -78,6 +87,9 @@ function vehicle.ramp(id, out) end
 --- A rider on it gets off by itself.
 ---@param id integer The vehicle
 function vehicle.remove(id) end
+
+---
+function vehicle.repair() end
 
 --- Where it is (a little higher), or at pos with that yaw.
 ---@param id integer The vehicle

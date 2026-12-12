@@ -23,6 +23,11 @@ function clock.hour() end
 ---@return boolean day The sun is up
 function clock.isDay() end
 
+--- A game offers it as its own setting (settings.add, a choice) and calls clock.mode(settings.get(key)). Day and night stand the clock still at the middle of the day or the night of its sunrise and sunset; clock.start, set and resume then leave the hour alone until the mode is "cycle" again. Lights the scene even when no script started the clock. With no argument it only returns the mode.
+---@param mode? string "cycle", "day" or "night".
+---@return string
+function clock.mode(mode) end
+
 --- A game moves it day by day; numbers wrap round (1.25 is 0.25).
 ---@param phase? number 0..1; omit to read
 ---@return number phase The phase now

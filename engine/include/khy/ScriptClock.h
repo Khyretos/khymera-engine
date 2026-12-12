@@ -31,9 +31,16 @@ public:
 
     // How the day goes (G539, clock.mode in Lua): Cycle = time passes; Day = always midday, Night = always midnight, the clock
     // stands still there and clock.start / set / resume leave the hour alone. Meant for a game's own setting.
-    enum class Mode : uint8_t { Cycle, Day, Night };
+    enum class Mode : uint8_t {
+        Cycle, ///< time passes
+        Day,   ///< always midday
+        Night  ///< always midnight
+    };
+    /// The day's mode now.
     Mode mode() const { return m_mode; }
+    /// Sets the mode (Day and Night stand the clock still at midday or midnight).
     void setMode(Mode mode);
+    /// "cycle", "day" or "night".
     static const char* modeName(Mode mode);
 
     // Multiplayer (ENG-F82): the host sends its clock (on a join and every
