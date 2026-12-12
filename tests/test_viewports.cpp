@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <utility>
+#include <vector>
+
 namespace {
 
 uint64_t area(const khy::PixelRect& r) { return static_cast<uint64_t>(r.width) * r.height; }
