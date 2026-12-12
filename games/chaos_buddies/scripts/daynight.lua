@@ -34,6 +34,22 @@ if clock and clock.start and not client then
   if clock.moonSky then clock.moonSky(0.6) end
 end
 
+-- Day and night as a player setting (G539, Settings > Game): the cycle, or always day, or always night
+local MODE_KEY = "cb.dayNight"
+if settings and settings.add then
+  settings.add {
+    key = MODE_KEY, kind = "choice", default = "cycle", values = { "cycle", "day", "night" },
+    options = { "Day and night", "Always day", "Always night" }, label = "Time of day",
+    hint = "Whether the day turns into night (the lamps come on), or it stays day or night all match.",
+  }
+end
+local function applyMode()
+  if client or not (clock and clock.mode and settings and settings.get) then return end
+  clock.mode(settings.get(MODE_KEY) or "cycle")
+end
+applyMode()
+if hook and hook.Add then hook.Add("Settings", "cb.dayNight", function(key) if key == MODE_KEY then applyMode() end end) end
+
 -- the lamps: {pos} where the light sits (just in front of the lamp head)
 local spots = {}
 local spot = models.load(BR .. "SM_Prop_Spotlight_01")

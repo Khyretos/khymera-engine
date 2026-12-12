@@ -240,6 +240,22 @@ if clock and clock.start and L.clock then
   hook.Add("Dusk", "look.posts", function() setLights(true) end)
   hook.Add("Dawn", "look.posts", function() setLights(false) end)
   setLights(not clock.isDay(), true) -- a game that starts at night has them on at once
+  -- Day and night as a player setting (G539, Settings > Game): the cycle, always day or always night; the lamps follow at once
+  local MODE_KEY = "kd.dayNight"
+  if settings and settings.add then
+    settings.add {
+      key = MODE_KEY, kind = "choice", default = "cycle", values = { "cycle", "day", "night" },
+      options = { "Day and night", "Always day", "Always night" }, label = "Time of day",
+      hint = "Whether the day turns into night (the light posts come on), or it stays day or night on every job.",
+    }
+  end
+  local function applyMode()
+    if not (clock.mode and settings and settings.get) then return end
+    clock.mode(settings.get(MODE_KEY) or "cycle")
+    setLights(not clock.isDay(), true)
+  end
+  applyMode()
+  if hook.Add then hook.Add("Settings", "look.dayNight", function(key) if key == MODE_KEY then applyMode() end end) end
   look.setHour = function(h)
     clock.set(h)
     clock.resume()

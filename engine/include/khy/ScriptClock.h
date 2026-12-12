@@ -29,6 +29,13 @@ public:
     // True when scripts are using it.
     bool active() const { return m_active; }
 
+    // How the day goes (G539, clock.mode in Lua): Cycle = time passes; Day = always midday, Night = always midnight, the clock
+    // stands still there and clock.start / set / resume leave the hour alone. Meant for a game's own setting.
+    enum class Mode : uint8_t { Cycle, Day, Night };
+    Mode mode() const { return m_mode; }
+    void setMode(Mode mode);
+    static const char* modeName(Mode mode);
+
     // Multiplayer (ENG-F82): the host sends its clock (on a join and every
     // few seconds while it runs); clients take it, so everyone has the same
     // time of day. kClockSyncEvent is the NetModule event kind.
@@ -55,6 +62,7 @@ private:
     Application* m_app;
     DayNight m_clock;
     bool m_active = false;      // lighting the scene (running or frozen at an hour)
+    Mode m_mode = Mode::Cycle;
     std::string m_owner;        // the script that started it
     std::string m_mood;         // the mood when it started: a new mood stops the clock
     Sky m_lastSky;
