@@ -111,6 +111,9 @@ if mode == "slaps" then
       step = 1
     elseif step == 1 and t > 9 then
       cb.rivalPark(me.pos() + f * 2, f * -1, 5)
+      -- (the cause of rounds 1-6: rubble_guard.lua took the scripted leap's rise for a throw and stopped it; a script's jump
+      -- tells the guard first, as zz_proof does)
+      if cb.rubbleGuard then cb.rubbleGuard.jumped() end
       if player.jump then player.jump({ hold = 0.8 }) end
       say("charged leap")
       step = 2
@@ -143,13 +146,15 @@ if mode == "slaps" then
         local downNow = player.down and player.down() or nil
         local rise = lastProbeY and (at.y - lastProbeY) or 0
         lastProbeY = at.y
-        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s, riding %s, slide %s, at %.2f %.2f %.2f, up %.3f m, walk-up %s, swinging %s, down %s",
+        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s, riding %s, slide %s, at %.2f %.2f %.2f, up %.3f m, walk-up %s, swinging %s, down %s, rise stops by the rubble guard %s",
           t, g and (g.distance - 0.1) or -1, tostring(k), tostring(kind), tostring(still), tostring(noJump), tostring(riding),
-          tostring(slid), at.x, at.y, at.z, rise, tostring(standing), tostring(swinging), tostring(downNow))
+          tostring(slid), at.x, at.y, at.z, rise, tostring(standing), tostring(swinging), tostring(downNow),
+          tostring(cb.rubbleGuard and cb.rubbleGuard.held))
       end
       -- still down at 10.5 s: a plain tap jump (player.push is flat only, round 2's push up did nothing), once
       if not up and not lifted and t > 10.5 then
         lifted = player.jump ~= nil
+        if cb.rubbleGuard then cb.rubbleGuard.jumped() end
         if lifted then player.jump() end
         say("the leap stayed on the ground: a plain jump now (%s)", tostring(lifted))
       end
@@ -181,11 +186,21 @@ if mode == "slaprange" then
   local GAPS = { 0.55, 0.70, 0.85, 1.00, 1.15 }
   local n, nextAt, watching = 0, nil, nil
   local hits = {} -- gap index -> who the palm touched ("-" a miss)
+  -- (PC round 6: every range a miss and no "palm came" line, so the slap saw nobody near) each slap also logs what the
+  -- touch test had: the rival's capsules (how many, its head), and the closest the drawn hand came to anyone's skin
+  local near = nil -- {gap, who, zone} the closest the hand came this slap
   hook.Add("CbSlap", "cb.proof.slaprange", function(_, _, _, _, _, who, info)
     if watching and who == "p1" and info and info.hits then
       hits[watching] = "-" -- (a miss leaves the table empty)
       for k in pairs(info.hits) do hits[watching] = k end
     end
+  end)
+  hook.Add("Think", "cb.proof.slaprange.hand", function()
+    local cb = shared.cb
+    if not (watching and cb and cb.nearestBody and player.bone) then return end
+    local hand = player.bone("hand_r")
+    local b = hand and cb.nearestBody(hand, "p1")
+    if b and (not near or b.gap < near.gap) then near = b end
   end)
   hook.Add("Think", "cb.proof.slaprange", function()
     local cb = shared.cb
@@ -197,7 +212,8 @@ if mode == "slaprange" then
     if now < nextAt then return end
     if watching then
       local h = hits[watching]
-      say("slap range %.2f m: %s", GAPS[watching], h == nil and "no slap seen" or h == "-" and "miss" or ("hit " .. tostring(h)))
+      say("slap range %.2f m: %s; the hand came %s", GAPS[watching], h == nil and "no slap seen" or h == "-" and "miss" or ("hit " .. tostring(h)),
+        near and string.format("%.1f cm from %s's %s", near.gap * 100, tostring(near.who), tostring(near.zone)) or "near nobody (no capsules?)")
       watching = nil
     end
     n = n + 1
@@ -212,8 +228,13 @@ if mode == "slaprange" then
     -- (the rival walks into its park spot; the slap goes 1 s later so it stands there)
     timer.Simple(1.0, function()
       watching = n
+      near = nil
       local r = cb.rival and cb.rival()
-      say("slap range %.2f m: rival %.2f m away, slapping", GAPS[n], (r and r.pos) and (r.pos - me.pos()):length() or -1)
+      local boxes = cb.hurtboxes and cb.hurtboxes("rival")
+      local head = cb.rivalBody and models.bonePosition and models.bonePosition(cb.rivalBody, "head")
+      say("slap range %.2f m: rival %.2f m away, slapping; rival capsules %s, its head %s", GAPS[n],
+        (r and r.pos) and (r.pos - me.pos()):length() or -1, boxes and tostring(#boxes) or "none",
+        head and string.format("%.2f %.2f %.2f (%.2f m from you)", head.x, head.y, head.z, (head - me.pos()):length()) or "none")
       cb.slapAs("p1", 0.5)
     end)
     nextAt = now + 4

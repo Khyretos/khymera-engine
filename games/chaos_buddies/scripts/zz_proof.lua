@@ -1158,8 +1158,10 @@ if mode == "seefilm" then
         if s > 0 and math.floor(s * 2) ~= math.floor((s - 1 / 60) * 2) then
           local sx, sy
           if camera and camera.toScreen then sx, sy = camera.toScreen(spot) end
-          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s, %s m from you), on screen %s, first thing ahead past you %s",
-            spot.x, spot.y, spot.z, cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown",
+          -- (PC round 6: the frame checked, chute-6s.png, was 6 s into the run: before the proof starts at 10.5 s, no rival
+          -- parked yet) the line says how long into the run, so the frame to check is the one at that time
+          print(string.format("proof seefilm: t=%.1f s into the run: chute between camera and you at %.1f %.1f %.1f (camera %s, %s m from you), on screen %s, first thing ahead past you %s",
+            now, spot.x, spot.y, spot.z, cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown",
             youAt and string.format("%.2f", youAt) or "?",
             sx and string.format("%.2f %.2f", sx, sy) or "no (behind the camera)",
             wallAt and string.format("%.2f m", wallAt) or "none in 1.6 m"))

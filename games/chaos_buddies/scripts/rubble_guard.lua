@@ -55,6 +55,9 @@ hook.Add("Tick", "cb.rubbleGuard", function()
   -- tick the feet rose, so a jump taken off on the let-go (a tap, a charged squat) rose with the button already up,
   -- counted as a throw and was taken away; only the 1.8 s hold (button still down at take-off) got through.
   if input and input.held and input.held("jump") then G.jumpAt = now end
+  -- (CB 12 Dec, the dunk proof's leap "never left the ground" in 4 PC rounds: a script's player.jump{hold} presses no
+  -- button, so its take-off was taken for a throw and stopped) a jump winding up counts as the press, whoever holds it
+  if player.jumpCharge and player.jumpCharge() then G.jumpAt = now end
   if not G.lastY then
     G.lastX, G.lastY, G.lastZ = p.x, p.y, p.z
     return
