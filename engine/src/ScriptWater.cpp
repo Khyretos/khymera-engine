@@ -48,6 +48,14 @@ void ScriptWater::shape(Lake& l) {
                 w.wavelength = longest;
             }
         }
+        // G629 (KD's pond, wind 1, BUILD B9 frames): OceanWaves::setWind keeps its waves at least 2 m long (shorter ones
+        // can't be drawn on a lake's half-metre cells) and their height at a thirtieth of that, so under 2 m/s every lake
+        // got the same 13 cm crest-to-trough swell: a 14 m pond drew sea waves. A lake in a light wind gets the height
+        // the wind would give (0.5 wind^2 m long / 30), the same 2 m length. 2 m/s and over: as before.
+        if (!l.river() && !l.sea) {
+            const float calm = std::min(1.0f, 0.5f * l.wind * l.wind / 2.0f);
+            for (GerstnerWave& w : l.waves.waves()) w.amplitude *= calm;
+        }
     }
     l.waves.seaLevel = level;
 }

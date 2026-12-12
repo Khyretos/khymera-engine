@@ -52,7 +52,11 @@ local function buildRoad()
     local mid = (r.from + r.to) * 0.5
     local w = r.width or 8
     local size = alongX and Vec(len + w, 0.5, w) or Vec(w, 0.5, len + w)
-    physics.box { pos = Vec(mid.x, -0.25, mid.z), size = size, color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0, static = true }
+    -- G628 (BUILD B9 frames: green stripes along the road's edge): its top was at 0, the same height as the town's
+    -- grass box (town.lua, top 0, z -33..17), which the first two strips lie on from z 10 to 17: the two tops fought
+    -- in stripes. 2 cm up (a tyre or a foot doesn't notice), over the town road's floor box too (top 0.4 cm).
+    local lift = Y.roadLift or 0.02
+    physics.box { pos = Vec(mid.x, -0.25 + lift, mid.z), size = size, color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0, static = true }
     -- no grass blades through it where it lies on the land (look.lua)
     shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
     table.insert(shared.bladesKeepOutExtra, { lo = Vec(mid.x - size.x / 2, -1, mid.z - size.z / 2), hi = Vec(mid.x + size.x / 2, 1, mid.z + size.z / 2) })
