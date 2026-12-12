@@ -215,8 +215,9 @@ local STRIDE = tune.table("stride", {
   -- 12 Dec: long slow strides; 1: the clip's own cadence, the steps shortened to the ground) [theory: PC proof "stride"]
   RUN_RATE_MIN = 1.0,
   -- 1: the player's speed picks the walk/jog/sprint blend whose own strides cover it, each clip at its own cadence, no
-  -- steps shortened (BUILD round 3: the rate alone left ~6 cm a plant); 0: the engine's controller-speed blend + rate
-  NATURAL = 1,
+  -- steps shortened; 0: the engine's controller-speed blend + rate. Off: BUILD round 4 measured more slide with it
+  -- (walk 9-12 vs 2 cm a plant, run 11 vs 6.5, sprint 7 vs 4.2) [proven: proof-pc-1212-cb-r4.txt]
+  NATURAL = 0,
 }, "Stride")
 local strideOf = {}
 shared.cb.stepRate = function(model, clip, speed)
