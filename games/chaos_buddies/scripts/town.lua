@@ -18,6 +18,14 @@ if LEVEL ~= "ring" or not (house and house.plan) or not breakable then return en
 local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first)
   KIND = 2, -- 1 row, 2 semi (twee-onder-een-kap), 3 villa
   SEED = 3, -- the plan's seed (sizes, which way the first home faces)
+  -- lights at night (Kees 10 Dec 17:01: "lamp posts with actual lighting in them, and also lamps inside of the houses"):
+  POSTS = 1,           -- 1: a lamp post at each end of every street, on the pavement
+  POST_LIGHT = 9,      -- its light's brightness
+  POST_RANGE = 16,     -- m
+  ROOM_LIGHTS = 1,     -- 1: a ceiling light in every room of every house
+  ROOM_LIGHT = 2.6,    -- its brightness
+  ROOM_RANGE = 6.5,    -- m
+  ROOM_MIN_M2 = 4,     -- rooms smaller than this get none
   ROAD = 6.5, -- m from the middle of a road to the front of a house
   SQUARE = 9, -- m from the middle to a house's near side
   CHUNK = 1.2, -- m: brick and block chip into pieces this big (0: whole boxes)
@@ -351,6 +359,8 @@ shared.cb.town = {}
 shared.cb.townLayout = { square = x0, road = kerbN + K.SETBACK, min = Vec(f.min.x, 0, f.min.z), max = Vec(f.max.x, 0, f.max.z), houses = {} }
 shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
 local count, roofs = 0, {}
+local posts, roomLights = 0, 0
+local OUTDOOR = { garden = true, terrace = true, pool = true, shed = true, brandgang = true, stair = true, drive = true, parking = true }
 for k = 0, 3 do
   for j, plot in ipairs(plots) do
     local base, m = plot.base, plot.mirror and -1 or 1
@@ -424,11 +434,51 @@ for k = 0, 3 do
         local hw, hd = ((k % 2 == 1) and d or w) / 2 + sw + 0.3, ((k % 2 == 1) and w or d) / 2 + sw + 0.3
         shared.cb.noGrassRect(centre.x - hw, centre.z - hd, centre.x + hw, centre.z + hd)
       end
+      -- a ceiling light in each room (the plan's rooms: x along the street, z away from it, per storey)
+      if K.ROOM_LIGHTS ~= 0 and shared.cb.addLamp then
+        local SH = plan.storeyHeight or 2.9
+        for _, room in ipairs(plan.rooms or {}) do
+          if not OUTDOOR[room.kind or ""] and (room.area or 0) >= K.ROOM_MIN_M2 and room.rects and room.rects[1] then
+            local big, bigA = nil, -1
+            for _, r in ipairs(room.rects) do
+              local a = (r.max.x - r.min.x) * (r.max.z - r.min.z)
+              if a > bigA then big, bigA = r, a end
+            end
+            local y = (room.storey or 0) * SH + SH - 0.5
+            if y < roofY - 0.1 then
+              shared.cb.addLamp(place(Vec((big.min.x + big.max.x) / 2, y, (big.min.z + big.max.z) / 2)),
+                { intensity = K.ROOM_LIGHT, range = K.ROOM_RANGE, color = Vec(1, 0.86, 0.62) })
+              roomLights = roomLights + 1
+            end
+          end
+        end
+      end
     else
       print("town.lua: " .. name .. " not built: " .. tostring(why))
     end
   end
 end
+-- the street lamps: one at the near end of each street on its near pavement, one at the far end on the other side
+if K.POSTS ~= 0 and shared.cb.addLamp then
+  local POST = "POLYGON_Office/SM_Prop_LampPost_01"
+  local pm = models.load(POST)
+  local lo, hi = Vec(0, 0, 0), Vec(0, 4.5, 0)
+  if pm then lo, hi = models.bounds(pm) end
+  local far = x0 + K.STAGGER + (math.max(1, math.floor(K.PER_SIDE + 0.5))) * (W + K.GAP) - K.GAP - 1.0
+  local midZ = (kerbN + kerbS) / 2
+  for k = 0, 3 do
+    for _, p in ipairs({ { x0 + 1.0, kerbN + 0.6 }, { far, kerbS - 0.6 } }) do
+      local foot = turn(Vec(p[1], 0.05, p[2]), k)
+      local toStreet = turn(Vec(0, 0, midZ - p[2]), k):normalized()
+      if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
+      physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7,
+        { intensity = K.POST_LIGHT, range = K.POST_RANGE })
+      posts = posts + 1
+    end
+  end
+end
+print(string.format("town.lua: %d street lamps, %d room lights", posts, roomLights))
 -- crates come down on the roofs too (Kees 9 Dec 20:09; crates.lua's zones, a small one on each roof)
 if K.ROOF_DROPS ~= 0 and shared.cb.addDropZone then
   for i, r in ipairs(roofs) do shared.cb.addDropZone({ name = "roof " .. i, pos = r, radius = 1.5, kind = "side", cap = 1 }) end

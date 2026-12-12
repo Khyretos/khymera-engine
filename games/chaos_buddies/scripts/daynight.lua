@@ -81,7 +81,19 @@ local function lampsShouldBeOn()
   local h = clock.hour()
   return h >= K.LAMP_ON_FROM or h < K.LAMP_OFF_AT
 end
+-- More lamps from other scripts (town.lua's street lamps and the rooms' ceiling lights, Kees 10 Dec 17:01: "the houses
+-- ... have no lighting when it's dark"): on and off with these. No shadows (the GPU's clustered lights: cheap, many).
 local on = nil
+shared.cb.addLamp = function(pos, opts)
+  if shared.cb.perfOff("lamps") then return nil end
+  opts = opts or {}
+  local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = opts.intensity or 3, range = opts.range or 8,
+    shadows = false, inverseSquare = opts.inverseSquare }
+  if not id then print("daynight: no light at " .. tostring(pos) .. ": " .. tostring(why)); return nil end
+  lamps[#lamps + 1] = id
+  light.set(id, { on = on == true })
+  return id
+end
 local function update()
   local want = lampsShouldBeOn()
   if want == on then return end
