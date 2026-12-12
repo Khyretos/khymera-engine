@@ -18,11 +18,12 @@ local K = tune.table("hit_words", {
   RISE = 0.5,        -- m it rises over that time
   BUBBLE_GAP = 0.7,  -- s before the same person gets a new bubble
   MASK = 0.6,        -- share of the letters (after each word's first) that become symbols and numbers
-  HEAD = 2.0,        -- m over the feet the bubble starts (hits give the point hit; it goes up to here)
+  HEAD = 1.65,       -- m over the feet the bubble's tail points at (the face of a 1.8 m body)
   ON = true,         -- bubbles at all
   TAUNT = 0.6,       -- chance the one who hit says something back
   TAUNT_AFTER = 0.35, -- s after the hit the taunt comes (the swear first)
-  ABOVE = 0.1,       -- m over HEAD the bubble's tail points from
+  ABOVE = 0,         -- m over HEAD the tail's point goes
+  MIN_Y = 0.22,      -- the highest the bubble goes (0 top .. 1 bottom of the screen): under the top HUD (base badges)
 }, "Hit words")
 
 local data = cb and cb.data and cb.data("cuss") or nil
@@ -93,15 +94,16 @@ local doc = ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; }
   div { display: block; }
-  /* a speech bubble: .b sits on the speaker's head (its tail's tip), the words above and to the right of it */
+  /* a speech bubble: .b sits on the speaker's face (the tail's point), the words beside it to the right, level with it
+     (PC check 12 Dec: above the head it sat too high, over the top HUD, and the tail missed the head) */
   .b { display: none; position: absolute; left: 0px; top: 0px; width: 0px; height: 0px; }
-  .w { position: absolute; left: -22dp; bottom: 14dp; width: 320dp; text-align: left; }
+  .w { position: absolute; left: 14dp; bottom: -14dp; width: 320dp; text-align: left; }
   .w span { display: inline-block; padding: 7dp 14dp; border-radius: 18dp; border-width: 3dp; border-color: #1c1424;
             background-color: #ffffff; color: #1c1424; font-size: 22dp; font-weight: bold; }
   .w.big span { background-color: #e8423a; color: #ffe14a; font-size: 30dp; padding: 9dp 18dp; }
   .w.taunt span { background-color: #fff2a6; }
-  /* the tail: a turned square under the bubble's left end, its point on the head */
-  .t { position: absolute; left: -2dp; top: -22dp; width: 16dp; height: 16dp; background-color: #ffffff; border-width: 3dp;
+  /* the tail: a turned square half under the bubble's left end, its left corner on the face */
+  .t { position: absolute; left: 4dp; top: -13dp; width: 14dp; height: 14dp; background-color: #ffffff; border-width: 3dp;
        border-color: #1c1424; transform: rotate(45deg); }
   .t.big { background-color: #e8423a; }
   .t.taunt { background-color: #fff2a6; }
@@ -201,6 +203,7 @@ hook.Add("Think", "cb.hit_words", function()
       if feet then b.at = feet + Vec(0, K.HEAD, 0) end
       x, y = camera.toScreen(b.at + Vec(0, K.ABOVE + K.RISE * 0.3 * t, 0))
     end
+    if y then y = math.max(K.MIN_Y, y) end
     local on = x ~= nil
     if not on and b and t >= 1 then bubbles[i] = nil end
     if b and b.dirty then on = false end -- (a taunt waiting for its moment)

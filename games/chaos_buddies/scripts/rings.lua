@@ -24,6 +24,7 @@ local K = tune.table("rings", {
   PING_MAX_M = 150, -- m: how far a ping reaches along your look
   CURSOR_MPS = 45,  -- m/s the map cursor moves with the stick at full push
   MAP_MOUSE_M = 0.12, -- m the cursor moves per pixel of mouse
+  LABEL_ONE_LINE = 11, -- letters: a longer entry name goes on two lines (its first word over the rest)
   HINT_GAP = 10,    -- dp between the minimap's bottom and the D-pad hint (centred under the map, minimap.lua minimapBox)
   HINT_SIZE = 30,   -- dp: one arm's box
   AFTER_S = 0.3,    -- s after a ring closes its buttons still do nothing (the press that closed it)
@@ -480,7 +481,7 @@ local doc = ui.open(string.format([[
   .re { display: none; position: absolute; width: 130dp; margin-left: -65dp; margin-top: -26dp; text-align: center; }
   .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
         border: 3dp #f4f4f0; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
-  .rl { font-family: Black Ops One; font-size: 14dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
+  .rl { font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
   /* the picked one lighter than the rest (Kees 10 Dec 16:49: "a lighter color of the original menu"): its circle and a
@@ -591,7 +592,11 @@ hook.Add("Think", "cb.rings.draw", function()
         set(id, "left", string.format("%ddp", math.floor(math.sin(a) * K.RADIUS + 0.5)))
         set(id, "top", string.format("%ddp", math.floor(-math.cos(a) * K.RADIUS + 0.5)))
         rml("ri" .. i, e.icon or "")
-        rml("rl" .. i, esc(e.word or ""))
+        -- a long word goes on two lines (PC check 12 Dec: "BRING HAND CART" ran into TAKE CONTROL beside it): the
+        -- first word over the rest
+        local word = esc(e.word or "")
+        if #word > K.LABEL_ONE_LINE then word = word:gsub(" ", "<br/>", 1) end
+        rml("rl" .. i, word)
         rml("rs" .. i, esc(e.sub or ""))
         class(id, "sel", ring.sel == i)
         class(id, "cur", e.cur or false)
