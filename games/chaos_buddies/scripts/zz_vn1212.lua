@@ -68,8 +68,95 @@
 --                                                                                                         [10-16]
 --   16 s  you walk in through the door to the pad and the warehouse: walls, stairs, racks turned with the base [16-30]
 --   32 s  the HUD: 8 base badges across the top, each 0%                                                  [32-36]
+-- KHY_OPTION_PROOF=g538 (G538 aim with LT), 40 s, Ring, no rival:
+--   KHY_OPTION_PROOF=g538 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
+--    2 s  side view; a pistol, LT held, the aim 90 degrees to your right: the body turns to the aim, the head on it,
+--         the gun raised on it (G538 face + head + gun)                                                    [3-8]
+--   10 s  LT let go: the head comes back to the walk ("aim off")                                         [10-12]
+--   13 s  a grenade, no LT: one throw lands about 4.5 m ahead (the blast line gives where; no charge)          [13-18]
+--   20 s  a grenade, LT held at a spot 10 m to the right: the aimed arc shows [20-23], the throw lands on it [23-28]
+--   30 s  a crate in your arms, LT held at a spot 8 m ahead: the arc shows [30-33], thrown on it [33-38]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "g538" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step, base, ahead, right, crate = nil, 0, nil, nil, nil, nil
+  local function aimAt(spot)
+    local eye = base + Vec(0, 1.6, 0)
+    shared.cb.testAim = function() return eye, (spot - eye):normalized() end
+  end
+  hook.Add("Think", "cb.proof.g538", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.equip and s.throwNow) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    s.proofAim = s.proofAim or {}
+    if step == 0 and t > 2 then
+      base = me.pos()
+      local f = me.facing()
+      ahead = Vec(f.x, 0, f.z):normalized()
+      right = Vec(-ahead.z, 0, ahead.x)
+      if camera and camera.hold then pcall(camera.hold, base + ahead * 3 + right * -7 + Vec(0, 2.5, 0), base + Vec(0, 1, 0), { blend = 0.5 }) end
+      s.equip(me, "pistol")
+      aimAt(base + right * 12 + Vec(0, 1.4, 0))
+      s.proofAim.p1 = true
+      say("pistol, LT held, aim 90 deg right: aiming %s", tostring(s.aimingNow and s.aimingNow(me)))
+      step = 1
+    elseif step == 1 and t > 8 then
+      local f = me.facing()
+      say("facing now %.2f %.2f (the aim %.2f %.2f)", f.x, f.z, right.x, right.z)
+      step = 2
+    elseif step == 2 and t > 10 then
+      s.proofAim.p1 = nil
+      shared.cb.testAim = nil
+      say("aim off")
+      step = 3
+    elseif step == 3 and t > 13 then
+      me.teleport(base, ahead)
+      s.equip(me, "grenade")
+      say("grenade, no LT, from %.1f %.1f facing %.2f %.2f: standard throw %s (lands where the blast line says)",
+          base.x, base.z, ahead.x, ahead.z, tostring(s.throwNow("p1")))
+      step = 4
+    elseif step == 4 and t > 20 then
+      me.teleport(base, ahead)
+      s.equip(me, "grenade")
+      aimAt(base + right * 10)
+      s.proofAim.p1 = true
+      say("grenade, LT held at 10 m right: the aimed arc shows")
+      step = 5
+    elseif step == 5 and t > 23 then
+      local spot = base + right * 10
+      say("aimed throw %s, the spot %.1f %.1f", tostring(s.throwNow("p1")), spot.x, spot.z)
+      step = 6
+    elseif step == 6 and t > 26 then
+      s.proofAim.p1 = nil
+      shared.cb.testAim = nil
+      crate = s.spawnCrate and s.spawnCrate(base + ahead * 0.9 + Vec(0, 0.6, 0))
+      step = 7
+    elseif step == 7 and t > 30 then
+      me.teleport(base, ahead)
+      local c = crate and s.pickUpAs and s.pickUpAs("p1", crate)
+      aimAt(base + ahead * 8)
+      s.proofAim.p1 = true
+      say("crate in arms %s, LT held at 8 m ahead: the arc shows", tostring(c))
+      step = 8
+    elseif step == 8 and t > 33 then
+      local spot = base + ahead * 8
+      say("crate thrown %s, the spot %.1f %.1f", tostring(s.throwCarried and s.throwCarried("p1")), spot.x, spot.z)
+      step = 9
+    elseif step == 9 and t > 38 then
+      s.proofAim.p1 = nil
+      shared.cb.testAim = nil
+      if camera and camera.release then pcall(camera.release) end
+      say("done")
+      step = 10
+    end
+  end)
+  print("zz_vn1212.lua: G538 aim proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0)")
+  return
+end
 if proofMode == "bases8" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step = nil, 0

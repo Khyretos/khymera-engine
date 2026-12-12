@@ -948,6 +948,14 @@ shared.cb.dropCarried = function(pid, push)
   local person = shared.cb.people[pid]
   if person and carry[pid] then letGo(person, push) end
 end
+-- the crate in the arms thrown now, as a full let go of use (the standard throw, or the aimed one while aiming): the proof
+-- runs (zz_vn1212.lua KHY_OPTION_PROOF=g538)
+shared.cb.throwCarried = function(pid)
+  local person = shared.cb.people[pid]
+  if not (person and carry[pid] and carry[pid].c) then return false end
+  letGo(person, throwVelocity(person, nil, 1))
+  return true
+end
 
 local function nearestCrate(person)
   local here, ahead = person.pos(), person.facing()
@@ -1122,7 +1130,10 @@ hook.Add("Think", "cb.crates.carry", function()
         useK = nil
       end
     elseif not st.c then st.useAt, st.usePad = nil, nil end
-    showArc(person, nil, useK)
+    -- aiming (LT) with a crate in your arms: the aimed arc shows before the throw (G538)
+    local aimK = st.c and shared.cb.throwAiming and shared.cb.throwAiming(person) and not (shared.cb.throwCharges and shared.cb.throwCharges())
+      and 1 or nil
+    showArc(person, nil, useK or aimK)
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()

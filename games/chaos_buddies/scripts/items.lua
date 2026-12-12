@@ -46,6 +46,14 @@ end
 -- the same button sets your charges off; held longer than a tap it takes the next C4 out and charges its throw
 local c4Press = {} -- pid -> when use went down with the detonator in hand
 local AIMED = { pistol = true, smg = true, shotgun = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
+-- (G538, Kees 10 Dec 21:51: "like with every weapon, you should be in a position of aiming"): every weapon and tool you
+-- hold aims with LT too (the sledgehammer and the chain weapons lost their alt fire on 9 Dec); not the vehicles
+for key, it in pairs(items) do
+  if type(it) == "table" and (it.slot == "weapon" or it.slot == "tool") and it.class ~= "VEHICLE" and not it.summon and not it.cart then
+    AIMED[key] = true
+  end
+end
+shared.cb.aimable = function(key) return AIMED[key] == true end
 -- menu order, keys 1 to 9 and 0 (the guns together, 2026-11-27)
 local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade", "c4", "meteor_hammer", "morning_star", "drone", "motorbike" }
 -- helpers that come by parachute instead of lying on the pad (ally.lua, items.json "summon"); after the
@@ -2607,6 +2615,14 @@ shared.cb.useHeld = function(pid)
   end
   return spent ~= false
 end
+-- a throw let go now, as the use button's let go does (the standard throw, or the aimed one while aiming): the proof
+-- runs (zz_vn1212.lua KHY_OPTION_PROOF=g538)
+shared.cb.throwNow = function(pid)
+  throwCharge[pid] = 1
+  local ok = shared.cb.useHeld(pid)
+  throwCharge[pid] = nil
+  return ok
+end
 
 -- the charged throws' state and their arc (player 1's line: _throw.lua, throw_arc.lua)
 local THROWN = { grenade = true, c4 = true }
@@ -2725,6 +2741,8 @@ hook.Add("Think", "cb.items.use", function()
       elseif tc then
         pull = false
         local k = shared.cb.throwK and shared.cb.throwK(khy.time() - tc.start) or 0
+        -- (G538: no charge any more, a press throws: the standard arc, or the aimed one while LT is held)
+        if shared.cb.throwCharges and not shared.cb.throwCharges() then k = 1 end
         if not person.held("fire") then
           throwHold[person.id] = nil
           arcOff(person)
@@ -2733,7 +2751,15 @@ hook.Add("Think", "cb.items.use", function()
           throwCharge[person.id] = nil
         else arcOn(person, k) end
       end
-    elseif throwHold[person.id] then throwHold[person.id] = nil; arcOff(person) end
+      -- aiming (LT) with it in hand: the aimed arc shows before you throw (G538, Kees: "when you're aiming with LT, you
+      -- should see the aiming arc"); a C4 by a wall is planted, no arc
+      if not throwHold[person.id] and not dropAt[person.id] then
+        if shared.cb.throwAiming and shared.cb.throwAiming(person) and not (shared.cb.throwCharges and shared.cb.throwCharges())
+           and not (h.key == "c4" and c4WallInReach(person, items[h.key])) then arcOn(person, 1)
+        elseif arcShown[person.id] then arcOff(person) end
+      end
+    elseif throwHold[person.id] then throwHold[person.id] = nil; arcOff(person)
+    elseif arcShown[person.id] and not dropAt[person.id] then arcOff(person) end
     -- the sledgehammer charges while use is held (K.HAMMER_*); the swing goes on the let go
     local hc = hammerCharge[person.id]
     if h and h.key == "sledgehammer" and not stowed and not shared.cb.carriedBy(person.id) then
