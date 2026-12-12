@@ -41,12 +41,30 @@ local FRONT = body and models.front(body) or 0
 local clipOf = {}
 if body then for _, full in ipairs(models.clips(body)) do clipOf[full:match("[^|]+$")] = full end end
 -- a clip by its name, or the first whose name has one of the words in it (packs name them differently); nil if none
+-- G561 (Kees 12 Dec: "the main menu ... sometimes have the character start through the ground"): a word matched the first
+-- clip pairs() handed over, a different one each run, so "idle" was now and then Swim_Idle_Loop or a crouch, prone or
+-- hanging idle: the body low in the floor. Now never one of those, and of the rest the shortest name (Idle_Loop before
+-- Idle_Talking_Loop), the same every run.
+local NOT_ON_FEET = { "swim", "crouch", "prone", "crawl", "hang", "ledge", "fall", "death", "dead", "lying", "ladder",
+                      "climb", "ragdoll", "getup", "get_up", "knock", "drive", "ride", "zipline" }
+local function onFeet(short)
+  local l = short:lower()
+  for _, w in ipairs(NOT_ON_FEET) do if l:find(w, 1, true) then return false end end
+  return true
+end
 local function findClip(name, words)
   if name and clipOf[name] then return clipOf[name] end
+  local best, bestShort
   for short, full in pairs(clipOf) do
-    for _, w in ipairs(words or {}) do if short:lower():find(w) then return full end end
+    local l = short:lower()
+    for _, w in ipairs(words or {}) do
+      -- (a "sit" word may pick a sitting clip: those stay; only a word that is not itself about the ground skips them)
+      if l:find(w, 1, true) and (onFeet(short) or not onFeet(w)) then
+        if not bestShort or #short < #bestShort or (#short == #bestShort and short < bestShort) then best, bestShort = full, short end
+      end
+    end
   end
-  return nil
+  return best
 end
 -- The female body (Kees 10 Dec: "the female ... doesn't change to the body type. It remains the male character"): the
 -- room's people were all spawned from the one male `body`, so the lobby card's Body row (cblobby.seats()[i].body) only
@@ -783,6 +801,7 @@ local function goof(a, words, name)
   local clip = findClip(name, words) or findClip(CLIPS.idle or "Idle_Loop", { "idle" })
   if clip then play(a.inst, clip, true, 0.9 + 0.2 * math.random()) end
   a.playing = clip
+  print(string.format("lobby_room.lua: %s %s: %s", tostring(a.name), (a.doing or "") ~= "" and a.doing or "in the middle", tostring(clip and clip:match("[^|]+$")))) -- (G561: which clip)
 end
 -- The P1..P4 tags (Kees 9 Dec 19:45: "a little bit closer to the [head], and like have like a arrow to the bottom ...
 -- like a bouncing animation"): lower over the head, an arrow under the name, bobbing up and down.
