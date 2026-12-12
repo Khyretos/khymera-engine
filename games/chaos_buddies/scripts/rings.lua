@@ -24,8 +24,7 @@ local K = tune.table("rings", {
   PING_MAX_M = 150, -- m: how far a ping reaches along your look
   CURSOR_MPS = 45,  -- m/s the map cursor moves with the stick at full push
   MAP_MOUSE_M = 0.12, -- m the cursor moves per pixel of mouse
-  HINT_TOP = 330,   -- dp from the top: the D-pad hint (under the minimap)
-  HINT_RIGHT = 96,  -- dp from the right edge
+  HINT_GAP = 10,    -- dp between the minimap's bottom and the D-pad hint (centred under the map, minimap.lua minimapBox)
   HINT_SIZE = 30,   -- dp: one arm's box
   AFTER_S = 0.3,    -- s after a ring closes its buttons still do nothing (the press that closed it)
 }, "Rings")
@@ -386,8 +385,10 @@ hook.Add("Think", "cb.rings", function(dt)
   -- the stick (or mouse) in a ring
   local sx, sy = 0, 0
   if input.axis then
-    local rx, ry = input.axis("look.rate")
-    local mx, my = input.axis("look")
+    -- raw: without the player's look speed and invert (PC playtest 10 Dec 16:49: the pick did not follow the stick; with
+    -- the look inverted it ran upside down)
+    local rx, ry = input.axis("look.rate", "raw")
+    local mx, my = input.axis("look", "raw")
     sx, sy = rx or 0, ry or 0
     mx, my = mx or 0, my or 0
     if ring then
@@ -409,6 +410,10 @@ hook.Add("Think", "cb.rings", function(dt)
   if ring then
     local n = #ring.entries
     local push = math.sqrt(sx * sx + sy * sy)
+    -- where the stick (or the mouse) points now, for the dot
+    if push > 0.15 then ring.px, ring.py = sx / math.max(1, push), sy / math.max(1, push)
+    elseif ring.mouse then ring.px, ring.py = ring.ax, ring.ay
+    else ring.px, ring.py = nil, nil end
     if push >= K.PICK then
       ring.sel, ring.armed, ring.mouse = sectorOf(sx, sy, n), true, false
     elseif ring.armed and push < K.LET_GO then
@@ -429,6 +434,12 @@ end
 local pingHtml = {}
 for i = 1, 12 do pingHtml[#pingHtml + 1] = string.format('<div class="pm" id="pm%d"><div class="pi" id="pi%d"></div><div class="pd" id="pd%d"></div></div>', i, i, i) end
 local H = K.HINT_SIZE
+-- the hint centred under the round map (Kees 10 Dec 16:49: "that ticks off my OCD"); the phone's map is drawn smaller
+local HINT_W = 3 * H + 4
+local mTop, mRight, mW, mPhone = 96, 22, 224, 0.7
+if shared.cb.minimapBox then mTop, mRight, mW, mPhone = shared.cb.minimapBox() end
+local hintTop, hintRight = mTop + mW + K.HINT_GAP, mRight + mW / 2 - HINT_W / 2
+local phoneTop, phoneRight = mTop + mW * mPhone + K.HINT_GAP, mRight + mW * mPhone / 2 - HINT_W / 2
 local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
@@ -440,14 +451,18 @@ local doc = ui.open(string.format([[
           border: 3dp #f4f4f0; }
   #rtitle { position: absolute; left: -90dp; top: -10dp; width: 180dp; text-align: center; font-family: Black Ops One; font-size: 14dp;
             color: #ffffff; font-effect: outline(2dp #1c1424); }
+  /* the dot is on the ring's middle itself (PC playtest 10 Dec: inside the hub it sat off by the hub's own corner) */
   #rdot { position: absolute; left: -7dp; top: -7dp; width: 14dp; height: 14dp; border-radius: 7dp; background-color: #ffcc44; }
   .re { display: none; position: absolute; width: 130dp; margin-left: -65dp; margin-top: -26dp; text-align: center; }
-  .ri { position: relative; left: 41dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
+  .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
         border: 3dp #f4f4f0; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
   .rl { font-family: Black Ops One; font-size: 14dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
-  .re.sel .ri { border-color: #ffcc44; color: #ffcc44; background-color: #3a2f10f0; transform: scale(1.18); }
+  /* the picked one lighter than the rest (Kees 10 Dec 16:49: "a lighter color of the original menu"): its circle and a
+     light plate behind its words */
+  .re.sel { background-color: #ffffff38; border-radius: 14dp; }
+  .re.sel .ri { border-color: #ffcc44; color: #ffcc44; background-color: #5a6286f8; transform: scale(1.18); }
   .re.sel .rl { color: #ffcc44; font-size: 16dp; }
   .re.soon { opacity: 0.45; }
   /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap */
@@ -457,23 +472,24 @@ local doc = ui.open(string.format([[
   .hk.on { border-color: #ffcc44; color: #ffcc44; }
   #hkm { background-color: #1c1f2ad0; border-width: 0; }
   .hp { position: absolute; font-size: 10dp; white-space: nowrap; color: #ffffff; }
+  .hp img { width: 18dp; height: 18dp; vertical-align: middle; }
   /* the pings: an icon in its colour over the spot and how far it is */
   .pm { display: none; position: absolute; width: 34dp; height: 52dp; margin-left: -17dp; margin-top: -40dp; text-align: center; }
   .pi { width: 30dp; height: 30dp; line-height: 30dp; border-radius: 15dp; border: 3dp #ffffff; background-color: #1c1f2ae0;
         font-family: tabler-icons; font-size: 18dp; color: #ffffff; text-align: center; }
   .pd { font-size: 11dp; font-weight: bold; color: #ffffff; font-effect: outline(2dp #1c1424); }
   @media (orientation: portrait) {
-    #hint { top: 250dp; right: 64dp; }
+    #hint { top: %ddp; right: %ddp; }
   }
 </style></head>
 <body><div id="rw">%s
-<div id="ring"><div id="rbg"></div><div id="rhub"><div id="rdot"></div></div><div id="rtitle"></div>%s</div>
+<div id="ring"><div id="rbg"></div><div id="rhub"></div><div id="rdot"></div><div id="rtitle"></div>%s</div>
 <div id="hint"><div class="hk" id="hku">&#xEBF2;</div><div class="hk" id="hkl">&#xEF47;</div><div class="hk" id="hkr">&#xEAE9;</div><div class="hk" id="hkd">&#xEAE8;</div><div class="hk" id="hkm"></div>
 <div class="hp" id="hpu"></div><div class="hp" id="hpl"></div><div class="hp" id="hpr"></div><div class="hp" id="hpd"></div></div>
 </div></body></rml>]],
   K.RADIUS + 70, K.RADIUS + 70, 2 * (K.RADIUS + 70), 2 * (K.RADIUS + 70), K.RADIUS + 70,
-  math.floor(K.HINT_TOP), math.floor(K.HINT_RIGHT), 3 * H + 4, 3 * H + 4,
-  H, H, H - 4, math.floor(H * 0.6),
+  math.floor(hintTop), math.floor(hintRight), HINT_W, HINT_W,
+  H, H, H - 4, math.floor(H * 0.6), math.floor(phoneTop), math.floor(phoneRight),
   table.concat(pingHtml), table.concat(entriesHtml)))
 
 local last = {}
@@ -487,7 +503,8 @@ do
   local c = H + 2
   local spots = { hku = { c, 0 }, hkl = { 0, c }, hkr = { 2 * c, c }, hkd = { c, 2 * c }, hkm = { c, c } }
   for id, xy in pairs(spots) do set(id, "left", xy[1] .. "dp"); set(id, "top", xy[2] .. "dp") end
-  -- the PC keys beside the arms (keyboard only)
+  -- the button beside each arm: the key on a keyboard, the D-pad way's glyph on a pad (Kees 10 Dec 16:49: shown on the
+  -- controller too)
   set("hpu", "left", (c + H + 3) .. "dp"); set("hpu", "top", "4dp")
   set("hpl", "right", (3 * H + 8) .. "dp"); set("hpl", "top", (c + 6) .. "dp")
   set("hpr", "left", (3 * H + 10) .. "dp"); set("hpr", "top", (c + 6) .. "dp")
@@ -522,7 +539,7 @@ hook.Add("Think", "cb.rings.draw", function()
     hintStyle = style
     for id, act in pairs(HINT_ACT) do
       local okP, glyph = false, ""
-      if style == "keyboard" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. act .. "}") end
+      if style ~= "touch" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. act .. "}") end
       rml(id, okP and glyph or "")
     end
   end
@@ -556,10 +573,16 @@ hook.Add("Think", "cb.rings.draw", function()
         set("ri" .. i, "color", ring.sel ~= i and e.hex or (ring.sel == i and "#ffcc44" or "#ffffff"))
       end
     end
-    -- the stick's dot toward the picked entry
-    local a = ring.sel and math.rad((ring.sel - 1) * 360 / n)
-    set("rdot", "left", string.format("%ddp", -7 + (a and math.floor(math.sin(a) * 30 + 0.5) or 0)))
-    set("rdot", "top", string.format("%ddp", -7 - (a and math.floor(math.cos(a) * 30 + 0.5) or 0)))
+    -- the dot: where the stick or the mouse points now, else toward the picked entry (on the same circle the entries
+    -- sit on: x right, y up, clockwise from up as sectorOf counts)
+    local dx, dy = ring.px, ring.py
+    if not dx and ring.sel then
+      local a = math.rad((ring.sel - 1) * 360 / n)
+      dx, dy = math.sin(a), math.cos(a)
+    end
+    local DOT_R = 34
+    set("rdot", "left", string.format("%ddp", -7 + (dx and math.floor(dx * DOT_R + 0.5) or 0)))
+    set("rdot", "top", string.format("%ddp", -7 - (dy and math.floor(dy * DOT_R + 0.5) or 0)))
   end
 
   -- the pings of your team

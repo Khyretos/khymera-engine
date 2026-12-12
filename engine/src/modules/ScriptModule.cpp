@@ -1689,7 +1689,10 @@ void ScriptModule::bindAll() {
         // input.axis(id) -> x, y: a two-way action (a stick: "move", "look") for player 1 (task 210: a door
         // held and pushed or pulled with the stick).
         vm.registerFunction("input", "axis", [in, askedAbout](lua_State* L) {
-            const glm::vec2 v = in->map(0).axis2(askedAbout(L, "axis"));
+            // "raw": without the player's look speed and invert (a direction to point with, a ring menu's pick)
+            const bool raw = lua_type(L, 2) == LUA_TSTRING && std::string_view(lua_tostring(L, 2)) == "raw";
+            const std::string id = askedAbout(L, "axis");
+            const glm::vec2 v = raw ? in->map(0).axis2Raw(id) : in->map(0).axis2(id);
             lua_pushnumber(L, static_cast<lua_Number>(v.x));
             lua_pushnumber(L, static_cast<lua_Number>(v.y));
             return 2;

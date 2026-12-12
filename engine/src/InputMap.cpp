@@ -300,6 +300,7 @@ void InputMap::update(const InputState& state, double now) {
                 if (glm::length(c) > 1e-5f) anyHeld = true;
             }
         if (def.type == ActionType::Button) s.value = anyHeld ? 1.0f : 0.0f;
+        s.raw2 = glm::length(s.value2) > 1.0f ? glm::normalize(s.value2) : s.value2;
         // The player's look speed and invert (Settings > Controls), for every game that reads these two.
         if (def.type == ActionType::Axis2D && (def.id == "look" || def.id == "look.rate")) {
             const float speed = def.id == "look" ? m_feel.mouseLook : m_feel.padLook;

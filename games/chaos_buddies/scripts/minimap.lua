@@ -131,6 +131,10 @@ local doc = ui.open(string.format([[
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG,
   K.BIG * 0.65, table.concat(pool), table.concat(chevrons)))
 
+-- where the round map sits, for what goes under it (rings.lua's D-pad hint, Kees 10 Dec 16:49: "align it in the center
+-- below the map"): dp from the top and the right edge and its outer width (3dp border each side); the phone's is 0.7x
+shared.cb.minimapBox = function() return math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8 + 6, 0.7 end
+
 -- an order still coming down by parachute: its icon in this colour where it will land
 local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
   "The minimap colour of an ordered item while its parachute comes down (#rrggbb)", nil) or "#ff9a3c"
