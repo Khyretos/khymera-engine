@@ -352,7 +352,7 @@ void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const
     trim = paintAt(c[1]);
 }
 
-std::array<std::array<int, 2>, kMaxTeams> VersusModule::teamPaints() const {
+std::array<std::array<int, 2>, VersusModule::kMaxTeams> VersusModule::teamPaints() const {
     std::array<std::array<int, 2>, kMaxTeams> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey },
                                                    { kOrange, kGrey }, { kPurple, kGrey }, { kPink, kGrey }, { kTeal, kGrey } } };
     khy::Lobby& l = m_lobby->lobby();
