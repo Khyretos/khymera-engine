@@ -124,25 +124,30 @@ local jdoc = ui.open(string.format([[
 <head><style>
   body { width: 100%%; height: 100%%; }
   div { display: block; }
-  #jb { display: none; position: absolute; left: 50%%; top: 50%%; width: %ddp; height: %ddp; margin-left: %ddp; margin-top: %ddp;
+  .jb { display: none; position: absolute; left: 50%%; top: 50%%; width: %ddp; height: %ddp; margin-left: %ddp; margin-top: %ddp;
         background-color: #1a1a2a90; border: 1dp #1c1424; }
-  #jf { position: absolute; left: 0; top: 0; height: 100%%; width: 0%%; background-color: #ffd830; }
+  .jf { position: absolute; left: 0; top: 0; height: 100%%; width: 0%%; background-color: #ffd830; }
 </style></head>
-<body><div id="jb"><div id="jf"></div></div></body>
+<body><div class="jb" id="jb1"><div class="jf" id="jf1"></div></div><div class="jb" id="jb2"><div class="jf" id="jf2"></div></div></body>
 </rml>]], math.floor(JB.WIDTH), math.floor(JB.HEIGHT), -math.floor(JB.WIDTH / 2), math.floor(JB.BELOW)))
-local jbOn, jbW, jbC = false, -1, ""
+-- one bar a player, under their own crosshair (Kees 10 Dec 17:01: player 2 had none); split screen: left and right halves
+local jbOn, jbW, jbC = {}, {}, {}
 hook.Add("Think", "cb.jumpbar", function()
-  local k, kind
-  if player and player.jumpCharge then k, kind = player.jumpCharge() end
-  local on = k ~= nil and kind ~= "tap"
-  if on ~= jbOn then jbOn = on; ui.property(jdoc, "jb", "display", on and "block" or "none") end
-  if not on then return end
   local two = shared.cb.count and shared.cb.count() > 1
-  ui.property(jdoc, "jb", "left", two and "25%" or "50%")
-  local w = math.floor(k * 100 + 0.5)
-  if w ~= jbW then jbW = w; ui.property(jdoc, "jf", "width", w .. "%") end
-  local c = k >= 0.999 and ((math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B) or fillColor(k)
-  if c ~= jbC then jbC = c; ui.property(jdoc, "jf", "background-color", c) end
+  for n = 1, 2 do
+    local k, kind
+    if n == 1 and player and player.jumpCharge then k, kind = player.jumpCharge()
+    elseif n == 2 and two and p2 and p2.jumpCharge then k, kind = p2.jumpCharge() end
+    local on = k ~= nil and kind ~= "tap"
+    if on ~= jbOn[n] then jbOn[n] = on; ui.property(jdoc, "jb" .. n, "display", on and "block" or "none") end
+    if on then
+      ui.property(jdoc, "jb" .. n, "left", two and (n == 1 and "25%" or "75%") or "50%")
+      local w = math.floor(k * 100 + 0.5)
+      if w ~= jbW[n] then jbW[n] = w; ui.property(jdoc, "jf" .. n, "width", w .. "%") end
+      local c = k >= 0.999 and ((math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B) or fillColor(k)
+      if c ~= jbC[n] then jbC[n] = c; ui.property(jdoc, "jf" .. n, "background-color", c) end
+    end
+  end
 end)
 
 print(string.format("slap_ring: a %d-dot charge ring round the crosshair, shown only while charging", N))

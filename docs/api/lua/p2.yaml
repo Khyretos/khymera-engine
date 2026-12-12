@@ -201,6 +201,16 @@ functions:
     doc: true on the frame it went down
   source: games/chaos_buddies/src/Versus.cpp:150
   stability: experimental
+- name: jumpCharge
+  tip: How far player 2's held jump has charged, for their charge bar.
+  doc: |
+    As player.jumpCharge, for player 2: while a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.
+  params: []
+  returns:
+  - {name: load, type: number|nil, doc: "0..1"}
+  - {name: kind, type: string|nil, doc: "tap, squat or leap"}
+  source: games/chaos_buddies/src/Versus.cpp
+  stability: experimental
 - name: slide
   tip: '"slide" while sliding, "slidejump" in the air after jumping out of a slide, else nil.'
   doc: |

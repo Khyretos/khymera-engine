@@ -648,6 +648,16 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->gripEdge()));
         return 2;
     });
+    // p2.jumpCharge() -> load, kind (as player.jumpCharge): player 2's own charge bar (Kees 10 Dec 17:01: "the second
+    // player did not have the loading bar for the jump")
+    vm.registerFunction("p2", "jumpCharge", [this](lua_State* L) {
+        float load = 0.0f;
+        const char* kind = nullptr;
+        if (!m_p2->jumpCharge(load, kind)) return 0;
+        lua_pushnumber(L, load);
+        lua_pushstring(L, kind);
+        return 2;
+    });
     // p2.slide() -> "slide" | "slidejump" | nil (as player.slide)
     vm.registerFunction("p2", "slide", [this](lua_State* L) {
         const char* s = m_p2->slideState();

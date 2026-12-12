@@ -225,6 +225,9 @@ public:
     // CB 1.33, slide slaps: "slide" while sliding (khy::Locomotion::sliding), "slidejump" in
     // the air after jumping out of a slide (until the feet are down again), else nullptr.
     const char* slideState() const;
+    // The held jump winding up: its load 0..1 and kind ("tap", "squat", "leap"); false when no jump winds up
+    // (player.jumpCharge, p2.jumpCharge: each player's charge bar)
+    bool jumpCharge(float& load, const char*& kind) const;
     // How high (world y) the edge the hands hold is; 0 when gripState() is nullptr.
     float gripEdge() const;
     glm::vec3 position() const;

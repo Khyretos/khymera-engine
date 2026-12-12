@@ -1084,11 +1084,11 @@ void PlayerModule::registerLua() {
     // player.jumpCharge() -> load 0..1, kind ("tap", "squat" or "leap"), or nil when no jump is winding up: the hold of the
     // jump button as it charges, for a game's charge bar (Kees 10 Dec, CB: "add a charge bar").
     vm.registerFunction("player", "jumpCharge", [this](lua_State* L) {
-        if (!m_loco || !m_loco->windup().active()) return 0;
-        const auto& w = m_loco->windup();
-        using JK = khy::Locomotion::JumpKind;
-        lua_pushnumber(L, std::clamp(w.load, 0.0f, 1.0f));
-        lua_pushstring(L, w.kind == JK::Standing ? "squat" : w.kind == JK::Long ? "leap" : "tap");
+        float load = 0.0f;
+        const char* kind = nullptr;
+        if (!jumpCharge(load, kind)) return 0;
+        lua_pushnumber(L, load);
+        lua_pushstring(L, kind);
         return 2;
     });
     // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
@@ -1358,6 +1358,15 @@ float PlayerModule::gripEdge() const {
     case khy::Locomotion::State::WallRun: return position().y + m_loco->settings().hangReach;
     default: return 0.0f;
     }
+}
+
+bool PlayerModule::jumpCharge(float& load, const char*& kind) const {
+    if (!m_loco || !m_loco->windup().active()) return false;
+    const auto& w = m_loco->windup();
+    using JK = khy::Locomotion::JumpKind;
+    load = std::clamp(w.load, 0.0f, 1.0f);
+    kind = w.kind == JK::Standing ? "squat" : w.kind == JK::Long ? "leap" : "tap";
+    return true;
 }
 
 const char* PlayerModule::slideState() const {

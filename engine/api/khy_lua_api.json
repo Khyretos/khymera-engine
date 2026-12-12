@@ -28690,6 +28690,33 @@
      ]
     },
     {
+     "id": "lua:p2.jumpCharge",
+     "name": "jumpCharge",
+     "qualified": "p2.jumpCharge",
+     "signature": "p2.jumpCharge() -> load, kind",
+     "tip": "How far player 2's held jump has charged, for their charge bar.",
+     "doc": "As player.jumpCharge, for player 2: while a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "load",
+       "type": "number|nil",
+       "doc": "0..1"
+      },
+      {
+       "name": "kind",
+       "type": "string|nil",
+       "doc": "tap, squat or leap"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp"
+     ],
+     "stability": "experimental",
+     "examples": []
+    },
+    {
      "id": "lua:p2.slide",
      "name": "slide",
      "qualified": "p2.slide",
