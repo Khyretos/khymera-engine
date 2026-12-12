@@ -10,6 +10,7 @@
 #include "khy/LuaAux.h"
 #include "khy/RiderPose.h"
 #include "khy/ScriptVM.h"
+#include "khy/ScriptWater.h"
 #include "khy/VehicleModel.h"
 #include "khy/modules/ModelModule.h"
 #if KHY_ENABLE_JOLT
@@ -22,6 +23,8 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <cctype>
 #include <cmath>
 #include <string>
@@ -124,7 +127,74 @@ bool ScriptModule::driveVehicle(int id, const VehicleInput& input) {
     return true;
 }
 
-void ScriptModule::updateVehicles() {
+// G438: what the frame's contacts and the water did to each vehicle that has damage on. Cost with it on: a scan of the
+// frame's contacts (only when something is on) and one water height per damaged vehicle; nothing for the rest.
+void ScriptModule::updateVehicleDamage(RigidBodyModule& rb, float dt) {
+    bool any = false;
+    for (const ScriptVehicle& v : m_scriptVehicles) any = any || v.damage.on;
+    if (!any) return;
+    RigidWorld& w = rb.world();
+    for (ScriptVehicle& v : m_scriptVehicles) {
+        v.damage.lastHit = 0.0f;
+        v.damage.cooldown = std::max(0.0f, v.damage.cooldown - dt);
+    }
+    for (const RigidWorld::Contact& ct : rb.frameContacts()) {
+        if (ct.speed < VehicleDamage::kMinSpeed) continue;
+        for (ScriptVehicle& v : m_scriptVehicles) {
+            if (!v.damage.on) continue;
+            const RigidWorld::BodyId body = w.vehicleBody(v.vehicle);
+            const bool isA = ct.a == body, isB = ct.b == body;
+            if (!isA && !isB) continue;
+            const RigidWorld::BodyId other = isA ? ct.b : ct.a;
+            // Jolt's normal points from a to b: the hit pushes this body along -normal if it is a.
+            const glm::vec3 into = isA ? -ct.normal : ct.normal;
+            // Light debris does not hurt; the ground only when it lands hard (a roof, a nose-dive).
+            if (w.mass(other) > 0.0f && w.mass(other) < 150.0f) continue;
+            if (into.y > 0.7f && ct.speed < 6.0f) continue;
+            // A wheel touching the ground is not a hit: only the chassis' own contacts are reported for the body, and a
+            // landing on the wheels is softened by the springs, so nothing more to filter here.
+            const glm::mat4 inv = glm::inverse(w.transform(body));
+            const glm::vec3 local = glm::vec3(inv * glm::vec4(ct.point, 1.0f)), localInto = glm::vec3(inv * glm::vec4(into, 0.0f));
+            std::vector<glm::vec3> wheels;
+            VehicleState st;
+            if (w.vehicleState(v.vehicle, st))
+                for (const VehicleWheelState& ws : st.wheels) wheels.push_back(glm::vec3(inv * ws.transform[3]));
+            const float hurt = v.damage.hit(ct.speed, local, localInto, wheels);
+            if (hurt > 0.0f) m_vehicleHits.push_back({ v.id, ct.speed, hurt, ct.point });
+        }
+    }
+    // The crashes no contact told of (a wheel cast meeting a wall): a sudden change of the horizontal velocity.
+    for (ScriptVehicle& v : m_scriptVehicles) {
+        if (!v.damage.on) continue;
+        const RigidWorld::BodyId body = w.vehicleBody(v.vehicle);
+        glm::vec3 pushed(0.0f);
+        const float drop = v.damage.impactFromVelocity(w.velocity(body), dt, pushed);
+        if (drop <= 0.0f || v.damage.lastHit > 0.0f || glm::length(pushed) < 1e-3f) continue; // none, or a contact told already
+        const glm::mat4 t = w.transform(body), inv = glm::inverse(t);
+        const glm::vec3 into = glm::normalize(pushed);
+        const glm::vec3 local = glm::vec3(inv * glm::vec4(glm::vec3(t[3]) - into * 0.8f, 1.0f)), localInto = glm::vec3(inv * glm::vec4(into, 0.0f));
+        std::vector<glm::vec3> wheels;
+        VehicleState st;
+        if (w.vehicleState(v.vehicle, st))
+            for (const VehicleWheelState& ws : st.wheels) wheels.push_back(glm::vec3(inv * ws.transform[3]));
+        const float hurt = v.damage.hit(drop, local, localInto, wheels);
+        if (hurt > 0.0f) m_vehicleHits.push_back({ v.id, drop, hurt, glm::vec3(t[3]) - into * 0.8f });
+    }
+    for (ScriptVehicle& v : m_scriptVehicles) {
+        if (!v.damage.on) continue;
+        float h = 0.0f;
+        const glm::vec3 at = glm::vec3(w.transform(w.vehicleBody(v.vehicle))[3]);
+        if (m_water && m_water->height(glm::vec2(at.x, at.z), h)) v.damage.soak(h - at.y, dt);
+        else v.damage.soak(-1.0f, dt);
+        if (v.damage.dirty) {
+            v.damage.dirty = false;
+            w.setVehiclePower(v.vehicle, v.damage.powerScale());
+            for (int i = 0; i < VehicleDamage::kMaxWheels; ++i) w.setVehicleWheelGrip(v.vehicle, i, v.damage.wheelGrip(i));
+        }
+    }
+}
+
+void ScriptModule::updateVehicles(float dt) {
     m_vehiclesWoke.clear();
     if (m_scriptVehicles.empty()) return;
     auto* rb = m_app->getModule<RigidBodyModule>();
@@ -133,6 +203,27 @@ void ScriptModule::updateVehicles() {
     for (const RigidWorld::VehicleId woke : rb->world().takeWokenVehicles())
         for (const ScriptVehicle& v : m_scriptVehicles)
             if (v.vehicle == woke) m_vehiclesWoke.push_back(v.id);
+    if (dt > 0.0f) {
+        m_vehicleHits.clear();
+        static const bool stats = std::getenv("KHY_VEHICLE_STATS") != nullptr; // G438: what the damage step costs
+        if (stats) {
+            static double total = 0.0;
+            static int frames = 0;
+            const auto t0 = std::chrono::steady_clock::now();
+            updateVehicleDamage(*rb, dt);
+            total += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+            size_t on = 0;
+            for (const ScriptVehicle& v : m_scriptVehicles) on += v.damage.on ? 1 : 0;
+            if (on > 0 && ++frames == 300) {
+                log::get("Scripts")->info("vehicle stats: damage step {:.1f} us a frame over 300 frames, {} vehicles ({} with damage on), {} contacts a frame now", total / 300.0,
+                                          m_scriptVehicles.size(), on, rb->frameContacts().size());
+                total = 0.0;
+                frames = 0;
+            }
+        } else {
+            updateVehicleDamage(*rb, dt);
+        }
+    }
     VehicleState state;
     for (ScriptVehicle& v : m_scriptVehicles) {
         if (v.towedBy && !rb->world().hasJoint(v.hitch)) v.towedBy = 0, v.hitch = 0; // its tow went
@@ -150,11 +241,51 @@ void ScriptModule::updateVehicles() {
         // Parked (G451): asleep where it was drawn last; only a ramp still on its way is stepped
         const bool rampMoving = v.ramp.length > 0.0f && (v.ramp.out ? v.ramp.t < 1.0f : v.ramp.t > 0.0f);
         if (rb->world().vehicleParked(v.vehicle) && !rampMoving) continue;
+        // G438 dents: pressed into the drawn body when a hit lands (not every frame): the vertices near the hit move in along
+        // the push, the most at the point itself, fading out over a radius that grows with the depth.
+        // OFF unless KHY_VEHICLE_DENTS=1: with it the drawn body disappears in the cloud (the deformed draw is not reached), under study.
+        static const bool kDents = std::getenv("KHY_VEHICLE_DENTS") != nullptr;
+        if (kDents && (v.damage.on || !v.dented.empty())) {
+            const ModelData* md = models->model(models->instanceModel(v.body));
+            if (md && v.damage.dents.empty() && !v.dented.empty()) {
+                models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again
+                v.dented.clear();
+                v.dentsApplied = 0;
+            } else if (md && v.damage.hits > v.dentsApplied) {
+                if (v.dented.empty())
+                    for (const ModelMesh& m : md->meshes) {
+                        v.dented.emplace_back();
+                        for (const ModelVertex& vx : m.vertices) v.dented.back().push_back(vx.position);
+                    }
+                const size_t fresh = std::min(size_t(v.damage.hits - v.dentsApplied), v.damage.dents.size());
+                for (size_t k = v.damage.dents.size() - fresh; k < v.damage.dents.size(); ++k) {
+                    const VehicleDamage::Dent& d = v.damage.dents[k];
+                    const float radius = 0.35f + d.depth * 2.5f;
+                    for (std::vector<glm::vec3>& part : v.dented)
+                        for (glm::vec3& p : part) {
+                            const float t = 1.0f - glm::length(p * v.scale - d.at) / radius;
+                            if (t > 0.0f) p += d.dir * (d.depth * t * t * (3.0f - 2.0f * t) / std::max(v.scale, 1e-3f));
+                        }
+                }
+                v.dentsApplied = v.damage.hits;
+                std::vector<std::vector<glm::vec3>> normals;
+                for (const ModelMesh& m : md->meshes) {
+                    normals.emplace_back();
+                    for (const ModelVertex& vx : m.vertices) normals.back().push_back(vx.normal);
+                }
+                models->setDeformedVertices(v.body, v.dented, normals, true);
+            }
+        }
         const glm::mat4 drawn = glm::scale(glm::mat4(1.0f), glm::vec3(v.scale)); // vehicle.spawn scale
         models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)) * drawn);
         if (v.ramp.length > 0.0f) stepRamp(v, *rb);
         if (!rb->world().vehicleState(v.vehicle, state)) continue;
-        for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) models->setTransform(v.wheels[i], state.wheels[i].transform * drawn);
+        for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) {
+            // A bent wheel (G438) toes out as far as it is bent (about 20 degrees at most).
+            const float bend = i < size_t(VehicleDamage::kMaxWheels) ? v.damage.bent[i] : 0.0f;
+            const glm::mat4 bent = bend > 0.0f ? glm::rotate(glm::mat4(1.0f), bend * 0.35f, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::mat4(1.0f);
+            models->setTransform(v.wheels[i], state.wheels[i].transform * bent * drawn);
+        }
     }
 }
 
@@ -771,6 +902,107 @@ void ScriptModule::bindVehicles() {
         }
         return 1;
     });
+    // vehicle.damage(id [, {on, toughness, wade}]) -> {on, health (1..0), drowned, totalled, hits, bent = {per wheel 0..1},
+    // dents (count), power (engine scale)}. Damage is off until on = true (G438): a hit costs health and dents the body
+    // where it landed, a hit at a corner bends that wheel (less grip, the car pulls), health below 1 weakens the
+    // engine (half at 0), and 0.6 m of water over the body for 1.2 s drowns it (no power until vehicle.repair).
+    vm.registerFunction("vehicle", "damage", [this, vehicle](lua_State* L) {
+        const int id = vehicle(L, "vehicle.damage").id;
+        ScriptVehicle* v = nullptr;
+        for (ScriptVehicle& s : m_scriptVehicles)
+            if (s.id == id) v = &s;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "on");
+            if (!lua_isnil(L, -1)) v->damage.on = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            v->damage.toughness = optNumber(L, 2, "toughness", v->damage.toughness, 0.1f, 20.0f);
+            v->damage.wadeDepth = optNumber(L, 2, "wade", v->damage.wadeDepth, 0.0f, 5.0f);
+            v->damage.dirty = true;
+        }
+        const VehicleDamage& d = v->damage;
+        lua_createtable(L, 0, 8);
+        lua_pushboolean(L, d.on);
+        lua_setfield(L, -2, "on");
+        lua_pushnumber(L, static_cast<lua_Number>(d.health));
+        lua_setfield(L, -2, "health");
+        lua_pushboolean(L, d.drowned);
+        lua_setfield(L, -2, "drowned");
+        lua_pushboolean(L, d.totalled());
+        lua_setfield(L, -2, "totalled");
+        lua_pushinteger(L, d.hits);
+        lua_setfield(L, -2, "hits");
+        lua_pushinteger(L, static_cast<lua_Integer>(d.dents.size()));
+        lua_setfield(L, -2, "dents");
+        lua_pushnumber(L, static_cast<lua_Number>(d.powerScale()));
+        lua_setfield(L, -2, "power");
+        lua_createtable(L, VehicleDamage::kMaxWheels, 0);
+        for (int i = 0; i < VehicleDamage::kMaxWheels; ++i) {
+            lua_pushnumber(L, static_cast<lua_Number>(d.bent[i]));
+            lua_rawseti(L, -2, i + 1);
+        }
+        lua_setfield(L, -2, "bent");
+        return 1;
+    });
+    // vehicle.hit(id, speed [, pos [, push]]) -> health lost (0..1): a hit from a script (a falling load, a meteor) at world
+    // pos (default: its nose), pushing it along push (default: back along its way). Needs damage on.
+    vm.registerFunction("vehicle", "hit", [this, vehicle](lua_State* L) {
+        const int id = vehicle(L, "vehicle.hit").id;
+        const float speed = static_cast<float>(luaL_checknumber(L, 2));
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        for (ScriptVehicle& s : m_scriptVehicles) {
+            if (s.id != id) continue;
+            RigidWorld& w = rb->world();
+            const glm::mat4 t = w.transform(w.vehicleBody(s.vehicle)), inv = glm::inverse(t);
+            const glm::vec3 pos = lua_isnoneornil(L, 3) ? glm::vec3(t[3]) + glm::normalize(glm::vec3(t[2])) : ScriptVM::toVec3(L, 3);
+            glm::vec3 push = lua_isnoneornil(L, 4) ? -glm::vec3(t[2]) : ScriptVM::toVec3(L, 4);
+            if (glm::length(push) < 1e-4f) push = -glm::vec3(t[2]);
+            std::vector<glm::vec3> wheels;
+            VehicleState st;
+            if (w.vehicleState(s.vehicle, st))
+                for (const VehicleWheelState& ws : st.wheels) wheels.push_back(glm::vec3(inv * ws.transform[3]));
+            s.damage.cooldown = 0.0f;
+            const float hurt = s.damage.hit(speed, glm::vec3(inv * glm::vec4(pos, 1.0f)), glm::vec3(inv * glm::vec4(glm::normalize(push), 0.0f)), wheels);
+            if (hurt > 0.0f) m_vehicleHits.push_back({ s.id, speed, hurt, pos });
+            lua_pushnumber(L, static_cast<lua_Number>(hurt));
+            return 1;
+        }
+        return 0;
+    });
+    // vehicle.repair(id [, amount]) -> health: mends amount (0..1, default all). Wheels straighten twice as fast;
+    // full health clears the dents and the flooded engine (the yard's repair).
+    vm.registerFunction("vehicle", "repair", [this, vehicle](lua_State* L) {
+        const int id = vehicle(L, "vehicle.repair").id;
+        const float amount = lua_isnoneornil(L, 2) ? 1.0f : static_cast<float>(luaL_checknumber(L, 2));
+        for (ScriptVehicle& s : m_scriptVehicles)
+            if (s.id == id) {
+                s.damage.repair(amount);
+                if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+                    rb->world().setVehiclePower(s.vehicle, s.damage.powerScale());
+                    for (int i = 0; i < VehicleDamage::kMaxWheels; ++i) rb->world().setVehicleWheelGrip(s.vehicle, i, s.damage.wheelGrip(i));
+                    s.damage.dirty = false;
+                }
+                lua_pushnumber(L, static_cast<lua_Number>(s.damage.health));
+                return 1;
+            }
+        return 0;
+    });
+    // vehicle.hits() -> {{id, speed, hurt, pos}, ...}: the hits that cost health this frame (sparks, sounds, a HUD flash)
+    vm.registerFunction("vehicle", "hits", [this](lua_State* L) {
+        lua_createtable(L, static_cast<int>(m_vehicleHits.size()), 0);
+        for (size_t i = 0; i < m_vehicleHits.size(); ++i) {
+            lua_createtable(L, 0, 4);
+            lua_pushinteger(L, m_vehicleHits[i].id);
+            lua_setfield(L, -2, "id");
+            lua_pushnumber(L, static_cast<lua_Number>(m_vehicleHits[i].speed));
+            lua_setfield(L, -2, "speed");
+            lua_pushnumber(L, static_cast<lua_Number>(m_vehicleHits[i].hurt));
+            lua_setfield(L, -2, "hurt");
+            ScriptVM::pushVec3(L, m_vehicleHits[i].point);
+            lua_setfield(L, -2, "pos");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        return 1;
+    });
     vm.registerFunction("vehicle", "remove", [this, vehicle](lua_State* L) {
         const int id = vehicle(L, "vehicle.remove").id;
         std::erase_if(m_scriptVehicles, [&](const ScriptVehicle& v) {
@@ -786,7 +1018,7 @@ void ScriptModule::bindVehicles() {
 
 bool ScriptModule::vehicleRiderPoints(int, VehicleRiderPoints&) { return false; }
 bool ScriptModule::driveVehicle(int, const VehicleInput&) { return false; }
-void ScriptModule::updateVehicles() {}
+void ScriptModule::updateVehicles(float) {}
 void ScriptModule::dropVehicle(const ScriptVehicle&) {}
 void ScriptModule::releaseVehicles(const std::string*) {}
 void ScriptModule::bindVehicles() {}

@@ -176,6 +176,26 @@ Contacts come through `RigidBodyModule::frameContacts()` like any body's
 (the chassis' `VehicleDesc::material` names it); the wheels are casts,
 not bodies, and report their ground in `VehicleWheelState::groundBody`.
 
+## Vehicle damage (G438)
+
+Scripted vehicles (`vehicle.spawn`) can take damage; it is off until a script turns it on, so nothing changes for a game that
+does not ask. Cost with it on: one scan of the frame's contacts and one water height per damaged vehicle (cloud: 4 to 6 us a
+frame for one vehicle, `KHY_VEHICLE_STATS=1` logs it); a few floats and at most 24 dents per vehicle, no meshes.
+
+- `vehicle.damage(id, {on = true, toughness = 1, wade = 0.6})` -> `{on, health, drowned, totalled, hits, dents, power, bent}`
+  (call it without a table to read). `khy::VehicleDamage` (khy/VehicleDamage.h) is the pure state.
+- A hit costs health `0.0085 * (speed - 3)^1.35 / toughness` (speed in m/s, soft touches under 2.5 m/s and light debris
+  cost nothing), adds a dent where it landed, and a hit at a wheel's corner above 6 m/s bends that wheel (less grip, the car
+  pulls). Health scales the engine from full down to half at 0 (`setVehicleWheelGrip` / `setVehiclePower`); 0 is totalled.
+- Hits come from the chassis' contacts and, for crashes the chassis reports no contact for (a bike's wheel cast meeting a wall),
+  from a sudden change of velocity (4 m/s inside 0.12 s; hard braking tops out near 1.5).
+- Water: the body's origin more than `wade` m under a lake for 1.2 s drowns the engine: no power until repaired.
+- `vehicle.repair(id [, amount])` mends (1 = all); wheels straighten twice as fast; full health clears dents and drowning.
+- `vehicle.hit(id, speed [, pos [, push]])` is a hit from a script (a falling load, a meteor). `vehicle.hits()` lists the
+  frame's hits `{id, speed, hurt, pos}` for sparks and sounds.
+- A bent wheel is drawn toed out. `KHY_VEHICLE_DENTS=1` presses the dents into the drawn body (experimental: the body
+  disappears in the cloud renderer, not fixed yet).
+
 ## Parked vehicles (G451)
 
 A standing vehicle is not free: even asleep, Jolt casts every wheel at the ground and steps its engine and gearbox
