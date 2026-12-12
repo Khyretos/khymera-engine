@@ -2117,7 +2117,13 @@ glm::mat4 RigidBreakables::chunkTransform(ObjectId id, uint32_t chunk) const {
 bool RigidBreakables::anyAwake(ObjectId id) const {
     const auto it = m_objects.find(id);
     if (it == m_objects.end()) return false;
-    return std::any_of(it->second.bodies.begin(), it->second.bodies.end(), [&](const Piece& p) { return m_world.isActive(p.body); });
+    // A piece riding in a load (RigidWorld::loadBodies) is asleep in the physics but moves with its carrier (G449).
+    const auto moving = [&](RigidWorld::BodyId b) {
+        if (m_world.isActive(b)) return true;
+        const RigidWorld::BodyId carrier = m_world.loadedIn(b);
+        return carrier != RigidWorld::kNoBody && m_world.isActive(carrier);
+    };
+    return std::any_of(it->second.bodies.begin(), it->second.bodies.end(), [&](const Piece& p) { return moving(p.body); });
 }
 
 bool RigidBreakables::chunkPresent(ObjectId id, uint32_t chunk) const { return bodyOf(id, chunk) != RigidWorld::kNoBody; }

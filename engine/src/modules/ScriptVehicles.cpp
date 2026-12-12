@@ -523,6 +523,11 @@ void ScriptModule::bindVehicles() {
         }
         lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
         lua_setfield(L, -2, "parked");
+        const RigidWorld::CarrierLoad load = rb->world().loadOf(body);
+        lua_pushnumber(L, static_cast<lua_Number>(load.kg));
+        lua_setfield(L, -2, "load");
+        lua_pushinteger(L, static_cast<lua_Integer>(load.bodies));
+        lua_setfield(L, -2, "loadPieces");
         if (v.towedBy && rb->world().hasJoint(v.hitch)) {
             lua_pushinteger(L, v.towedBy);
             lua_setfield(L, -2, "towedBy");
@@ -708,6 +713,41 @@ void ScriptModule::bindVehicles() {
         auto* rb = m_app->getModule<RigidBodyModule>();
         if (!lua_isnoneornil(L, 2)) rb->world().setVehicleParked(v.vehicle, lua_toboolean(L, 2) != 0);
         lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
+        return 1;
+    });
+    // vehicle.load(id, pieces [, {tip, jolt}]) -> taken, kg: loose pieces lying in it carried as one load (G449)
+    vm.registerFunction("vehicle", "load", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.load");
+        luaL_checktype(L, 2, LUA_TTABLE);
+        std::vector<RigidWorld::BodyId> bodies;
+        const lua_Integer n = static_cast<lua_Integer>(lua_rawlen(L, 2));
+        for (lua_Integer i = 1; i <= n; ++i) {
+            lua_rawgeti(L, 2, i);
+            if (lua_istable(L, -1)) { // a piece as carry.inside lists it
+                lua_getfield(L, -1, "body");
+                if (lua_isinteger(L, -1)) bodies.push_back(static_cast<RigidWorld::BodyId>(lua_tointeger(L, -1)));
+                lua_pop(L, 1);
+            } else if (lua_isinteger(L, -1)) {
+                bodies.push_back(static_cast<RigidWorld::BodyId>(lua_tointeger(L, -1)));
+            }
+            lua_pop(L, 1);
+        }
+        RigidWorld::LoadOptions o;
+        o.tipDegrees = optNumber(L, 3, "tip", o.tipDegrees, 1.0f, 180.0f);
+        o.joltMps2 = optNumber(L, 3, "jolt", o.joltMps2, 0.0f, 1000.0f);
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        const RigidWorld::BodyId body = rb->world().vehicleBody(v.vehicle);
+        const size_t taken = rb->world().loadBodies(body, bodies, o);
+        lua_pushinteger(L, static_cast<lua_Integer>(taken));
+        lua_pushnumber(L, static_cast<lua_Number>(rb->world().loadOf(body).kg));
+        return 2;
+    });
+    // vehicle.unload(id [, push]) -> n: the load goes loose again, moving as the vehicle did (+ push, m/s)
+    vm.registerFunction("vehicle", "unload", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.unload");
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        const glm::vec3 push = lua_istable(L, 2) ? ScriptVM::toVec3(L, 2) : glm::vec3(0.0f);
+        lua_pushinteger(L, static_cast<lua_Integer>(rb->world().unloadBodies(rb->world().vehicleBody(v.vehicle), push).size()));
         return 1;
     });
     // vehicle.woke() -> {id, ...}: the parked vehicles that woke by themselves this frame (hit, pushed, driven)

@@ -847,6 +847,34 @@ public:
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core);
     // A fresh set: cold, full, unworn (a pit stop).
     void replaceVehicleTyres(VehicleId id);
+    // Loads (G449): loose bodies lying in a carrier (a load bed, a trailer, a skip on a hook) carried as one. They leave the
+    // simulation (no contacts, nothing to solve: a full bed of rubble costs what one body does), their mass goes onto the
+    // carrier, and after each step they are put where they lie in it, so they are drawn riding along. They go loose
+    // again, where they are and as fast as the carrier, by unloadBodies (dumped) or by themselves when the carrier tilts
+    // past tipDegrees (tipped), in a crash (joltMps2), or when the carrier is removed. A body in a load can't be in a
+    // second one or carry one.
+    struct LoadOptions {
+        float tipDegrees = 25.0f; // the carrier leaning this far off upright lets it all go loose (rubble slides out
+                                  // of a bed from about there)
+        // A crash: the carrier's speed changing faster than this (m/s^2) lets it all go loose at the speed it had (rubble
+        // slides on as the bed stops). 12 is harder than full braking on tarmac (about 9); 0 never.
+        float joltMps2 = 12.0f;
+    };
+    // What a carrier carries (loadOf).
+    struct CarrierLoad {
+        size_t bodies = 0; // bodies in the load
+        float kg = 0.0f;   // their mass together
+    };
+    // Adds bodies to the carrier's load (static, jointed and carrier bodies are left out); returns how many it took.
+    size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options);
+    // The same with the default LoadOptions (tips at 25 degrees).
+    size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies) { return loadBodies(carrier, bodies, LoadOptions{}); }
+    // Lets the whole load go loose, each body moving as the carrier did plus `push` (m/s); returns them.
+    std::vector<BodyId> unloadBodies(BodyId carrier, const glm::vec3& push = glm::vec3(0.0f));
+    // What the carrier carries now (0 and 0 when nothing).
+    CarrierLoad loadOf(BodyId carrier) const;
+    // The carrier a body is loaded in, or kNoBody.
+    BodyId loadedIn(BodyId body) const;
     // Parked (G451: many vehicles, only the used ones cost): a parked vehicle sleeps and its wheels, engine and
     // tyres are not stepped, so it costs no physics time. It wakes by itself (parked false again) when anything
     // wakes its body (a hit, a push, a teleport) or a driver gives it input (setVehicleInput); takeWokenVehicles

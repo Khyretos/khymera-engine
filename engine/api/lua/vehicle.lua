@@ -37,6 +37,19 @@ function vehicle.drive(id, input) end
 ---@return string why Why not, when it is nil
 function vehicle.hitch(towing, trailer, opts) end
 
+--- The pieces (as carry.inside lists them, or body ids) leave the physics: no contacts, nothing to solve, so a full bed
+--- of rubble costs what one body does while it drives. Their weight goes onto the vehicle and they are drawn riding
+--- where they lay. They go loose again, where they are and as fast as the vehicle, when it leans past tip degrees
+--- (tipped), in a crash (its speed changing faster than jolt m/s^2: they go on at the speed it had), on
+--- vehicle.unload (dumped), or when the vehicle is removed. Pieces already in a load, fixed or jointed
+--- ones are left out; call it again to add more.
+---@param id integer The vehicle
+---@param pieces table The pieces: a list of carry.inside pieces ({body = ...}) or body ids
+---@param opts? table {tip, jolt}: tip, degrees off upright that let it all go (default 25: rubble slides out of a bed from about there); jolt, m/s^2 of speed change that shakes it loose (default 12, harder than full braking; 0 never)
+---@return integer taken How many it took now
+---@return number kg The whole load now
+function vehicle.load(id, pieces, opts) end
+
 --- A parked vehicle sleeps: its wheels, engine and tyres are not stepped, so a yard full of them costs no physics
 --- time, and the engine stops redrawing it. It stops where it is. It wakes by itself (parked false again) when
 --- anything wakes it: a hit, a push, a teleport, or a driver (vehicle.drive, a rider). vehicle.woke() lists the ones
@@ -82,14 +95,20 @@ function vehicle.reset(id, pos, yaw) end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load) and loadPieces}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
 ---@param trailer integer The trailer
 function vehicle.unhitch(trailer) end
+
+--- Each piece moves on as the vehicle did, plus push (a dump out of the back). Nothing loaded is 0.
+---@param id integer The vehicle
+---@param push? Vec m/s added to every piece
+---@return integer n How many went loose
+function vehicle.unload(id, push) end
 
 --- Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.
 ---@return table ids The vehicles, a list (empty most frames)

@@ -178,6 +178,10 @@ public:
     void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) override;
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) override;
     void replaceVehicleTyres(VehicleId id) override;
+    size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options) override;
+    std::vector<BodyId> unloadBodies(BodyId carrier, const glm::vec3& push) override;
+    CarrierLoad loadOf(BodyId carrier) const override;
+    BodyId loadedIn(BodyId body) const override;
     void setVehicleParked(VehicleId id, bool parked) override;
     bool vehicleParked(VehicleId id) const override;
     std::vector<VehicleId> takeWokenVehicles() override;

@@ -186,6 +186,17 @@ input (`vehicle.drive`, `player.ride`); `vehicle.woke()` lists the ones that wok
 vehicle), so a game can sleep its own per-vehicle work too and pick it up again there. Park them again when they stand.
 CB cloud run (`KHY_OPTION_PROOF=parked`, 24 bikes): physics 0.79-0.85 ms a frame unparked, 0.35-0.38 ms parked.
 
+## A load in the bed (G449)
+
+Loose pieces lying in a bed, a trailer or a skip cost a body each while they ride: contacts with the bed and each
+other, every step, as long as the vehicle moves. `vehicle.load(id, pieces [, {tip}])` (C++: `RigidWorld::loadBodies`)
+takes them out of the simulation as one load: no contacts and nothing to solve, their mass goes onto the vehicle, and
+after each step they are put back where they lay in the bed, so they are drawn riding along. `vehicle.state` gives
+`load` (kg) and `loadPieces`. The load goes loose again, where it is and moving as the vehicle did, when the vehicle
+leans past `tip` degrees (25 by default: loose rubble slides out of a bed from about there), on `vehicle.unload(id [, push])` (a dump, push in m/s), or
+when the vehicle is removed. The game decides when to load (once the bed is full, once driving starts); KD's own
+bed checks (`shared.pickup.load`, `shared.trailer.load`) list the pieces to pass.
+
 ## Sound
 
 `khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns

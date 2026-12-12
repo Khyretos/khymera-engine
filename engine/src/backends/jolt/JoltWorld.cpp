@@ -108,6 +108,7 @@ constexpr JPH::ObjectLayer kClothCollider = 3;
 constexpr JPH::ObjectLayer kQuery = 4;
 constexpr JPH::ObjectLayer kDebris = 5;
 constexpr JPH::ObjectLayer kQueryDebris = 6; // what kQuery sees and the debris too (raycastWithDebris: a bullet or a tool on loose rubble)
+constexpr JPH::ObjectLayer kLoaded = 7; // in a load (loadBodies, G449): carried along, touches nothing
 } // namespace Layers
 namespace BroadLayers {
 constexpr JPH::BroadPhaseLayer kStatic(0);
@@ -131,6 +132,7 @@ public:
 class ObjectVsBroadPhase final : public JPH::ObjectVsBroadPhaseLayerFilter {
 public:
     bool ShouldCollide(JPH::ObjectLayer layer, JPH::BroadPhaseLayer broad) const override {
+        if (layer == Layers::kLoaded) return false;
         if (layer == Layers::kStatic || layer == Layers::kClothCollider) return broad == BroadLayers::kMoving;
         return true;
     }
@@ -359,6 +361,28 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     void park(Vehicle& v);
     void unpark(VehicleId id, Vehicle& v);
     std::vector<VehicleId> wokenVehicles; // takeWokenVehicles
+    // Loads (G449, loadBodies): bodies carried by a carrier as one, out of the simulation, set where they lie in it after
+    // each step. By carrier.
+    struct Loaded {
+        JPH::BodyID id;
+        JPH::Mat44 rel;           // in the carrier's space
+        JPH::ObjectLayer layer;   // given back by unloadBodies
+        JPH::EMotionType motion;
+        float kg = 0.0f;
+    };
+    struct Load {
+        std::vector<Loaded> bodies;
+        float kg = 0.0f;
+        float tipCos = 0.0f; // the carrier tilted past this (cos of LoadOptions::tipDegrees): it all goes loose
+        float jolt = 0.0f;   // LoadOptions::joltMps2: the carrier's speed changing faster than this shakes it loose (0 never)
+        JPH::Vec3 lastVelocity = JPH::Vec3::sZero(); // the carrier's, after the step before
+    };
+    std::unordered_map<BodyId, Load> loads;
+    std::unordered_map<uint32_t, BodyId> loadedIn; // body (index and sequence) -> its carrier
+    void carryLoads(float dt);                      // after each step
+    void scaleMass(const JPH::BodyID& id, float addKg);
+    std::vector<BodyId> unload(BodyId carrier, const glm::vec3& push);
+    void forgetLoaded(const JPH::BodyID& id);       // a body removed: out of its load (or its load let go: a carrier)
     std::unordered_map<uint32_t, GroundGrip> groundGrip; // setGroundGrip, by body material
     float ambient = 20.0f;
     std::unordered_map<VehicleId, Vehicle> vehicles;
@@ -983,6 +1007,7 @@ void JoltWorld::remove(BodyId body) {
 void JoltWorld::removeWithoutWaking(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    if (!m->loadedIn.empty() || !m->loads.empty()) m->forgetLoaded(id);
     if (!m->joints.empty()) m->removeJointsOf(body);
     m->kinematic.forget(body);
     if (!m->rollers.balls.empty()) m->rollers.forget(id);
@@ -1005,6 +1030,8 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
     std::sort(ids.begin(), ids.end());
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
     if (ids.empty()) return;
+    if (!m->loadedIn.empty() || !m->loads.empty())
+        for (const JPH::BodyID& id : ids) m->forgetLoaded(id);
     if (!m->joints.empty())
         for (const JPH::BodyID& id : ids) m->removeJointsOf(id.GetIndexAndSequenceNumber());
     if (!m->rollers.balls.empty()) // ids is sorted
@@ -2642,6 +2669,7 @@ void JoltWorld::step(float dt) {
             m->updateTyres(v, dt);
         }
     }
+    if (!m->loads.empty()) m->carryLoads(dt);
     parts.vehiclesMs = lap.lapMs();
     parts.awakeBodies = m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody);
     parts.heldBodies = m->held.size();
@@ -2940,6 +2968,169 @@ void JoltWorld::replaceVehicleTyres(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
     for (Tyre& t : it->second.tyres) t.replace();
+}
+
+// ---- loads (G449): loose bodies in a bed or a skip carried as one until it tips or they are let go
+
+void JoltWorld::Impl::scaleMass(const JPH::BodyID& id, float addKg) {
+    JPH::BodyLockWrite lock(system.GetBodyLockInterface(), id);
+    if (!lock.Succeeded() || !lock.GetBody().IsDynamic()) return;
+    JPH::MotionProperties* mp = lock.GetBody().GetMotionProperties();
+    const float inv = mp->GetInverseMassUnchecked();
+    if (inv <= 0.0f) return;
+    const float was = 1.0f / inv, now = std::max(0.1f * was, was + addKg);
+    // The same shape of mass, heavier: inertia grows with the mass (the load lies about where the body is)
+    mp->SetInverseMass(1.0f / now);
+    mp->SetInverseInertia(mp->GetInverseInertiaDiagonal() * (was / now), mp->GetInertiaRotation());
+}
+
+void JoltWorld::Impl::carryLoads(float dt) {
+    JPH::BodyInterface& bi = bodies();
+    for (auto it = loads.begin(); it != loads.end();) {
+        const JPH::BodyID carrier(it->first);
+        Load& load = it->second;
+        const JPH::RMat44 at = bi.GetWorldTransform(carrier);
+        if (at.GetAxisY().GetY() < load.tipCos) { // tipped: the load goes loose and slides out
+            const BodyId c = it->first;
+            ++it;
+            unload(c, glm::vec3(0.0f));
+            continue;
+        }
+        // A crash (or a hard jerk): the carrier's speed changed faster than the load could hold on. Loose, it would
+        // have gone on at the speed it had: it goes loose at that speed.
+        const JPH::Vec3 velocity = bi.GetLinearVelocity(carrier);
+        const JPH::Vec3 change = load.lastVelocity - velocity;
+        load.lastVelocity = velocity;
+        if (load.jolt > 0.0f && dt > 0.0f && change.Length() > load.jolt * dt) {
+            const BodyId c = it->first;
+            ++it;
+            unload(c, glm::vec3(change.GetX(), change.GetY(), change.GetZ()));
+            continue;
+        }
+        const bool moving = bi.IsActive(carrier);
+        for (const Loaded& l : load.bodies) {
+            const bool nudged = bi.IsActive(l.id); // something woke it (a call): it is put back as it lies in the load
+            if (!moving && !nudged) continue;
+            const JPH::RMat44 t = at * l.rel;
+            bi.SetPositionAndRotation(l.id, t.GetTranslation(), t.GetRotation().GetQuaternion().Normalized(), JPH::EActivation::DontActivate);
+            if (nudged) {
+                bi.SetMotionType(l.id, JPH::EMotionType::Kinematic, JPH::EActivation::DontActivate);
+                bi.DeactivateBody(l.id);
+            }
+        }
+        ++it;
+    }
+}
+
+std::vector<RigidWorld::BodyId> JoltWorld::Impl::unload(BodyId carrierId, const glm::vec3& push) {
+    std::vector<BodyId> out;
+    auto it = loads.find(carrierId);
+    if (it == loads.end()) return out;
+    Load load = std::move(it->second);
+    loads.erase(it);
+    JPH::BodyInterface& bi = bodies();
+    const JPH::BodyID carrier(carrierId);
+    const JPH::RMat44 at = bi.GetWorldTransform(carrier);
+    const JPH::RVec3 com = bi.GetCenterOfMassPosition(carrier);
+    const JPH::Vec3 lin = bi.GetLinearVelocity(carrier), ang = bi.GetAngularVelocity(carrier);
+    for (const Loaded& l : load.bodies) {
+        loadedIn.erase(l.id.GetIndexAndSequenceNumber());
+        if (!bi.IsAdded(l.id)) continue;
+        const JPH::RMat44 t = at * l.rel;
+        bi.SetPositionAndRotation(l.id, t.GetTranslation(), t.GetRotation().GetQuaternion().Normalized(), JPH::EActivation::DontActivate);
+        bi.SetObjectLayer(l.id, l.layer);
+        // A piece put to rest (kinematic, still) falls out as an ordinary loose piece
+        bi.SetMotionType(l.id, JPH::EMotionType::Dynamic, JPH::EActivation::Activate);
+        const JPH::Vec3 r = JPH::Vec3(t.GetTranslation() - com);
+        bi.SetLinearAndAngularVelocity(l.id, lin + ang.Cross(r) + toJ(push), ang);
+        out.push_back(l.id.GetIndexAndSequenceNumber());
+    }
+    if (bi.IsAdded(carrier)) {
+        scaleMass(carrier, -load.kg);
+        bi.ActivateBody(carrier);
+    }
+    return out;
+}
+
+void JoltWorld::Impl::forgetLoaded(const JPH::BodyID& id) {
+    const BodyId key = id.GetIndexAndSequenceNumber();
+    if (loads.count(key)) unload(key, glm::vec3(0.0f)); // the carrier goes: what it carried is loose where it is
+    auto in = loadedIn.find(key);
+    if (in == loadedIn.end()) return;
+    auto l = loads.find(in->second);
+    loadedIn.erase(in);
+    if (l == loads.end()) return;
+    auto& list = l->second.bodies;
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].id == id) {
+            l->second.kg -= list[i].kg;
+            scaleMass(JPH::BodyID(l->first), -list[i].kg);
+            list.erase(list.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    if (list.empty()) loads.erase(l);
+}
+
+size_t JoltWorld::loadBodies(BodyId carrierId, std::span<const BodyId> bodies, const LoadOptions& options) {
+    const JPH::BodyID carrier(carrierId);
+    JPH::BodyInterface& bi = m->bodies();
+    if (carrierId == kNoBody || !bi.IsAdded(carrier) || bi.GetMotionType(carrier) == JPH::EMotionType::Static) return 0;
+    if (m->loadedIn.count(carrierId)) return 0; // a carrier can't itself be carried
+    Impl::Load& load = m->loads[carrierId];
+    load.tipCos = std::cos(glm::radians(glm::clamp(options.tipDegrees, 1.0f, 180.0f)));
+    load.jolt = std::max(0.0f, options.joltMps2);
+    load.lastVelocity = bi.GetLinearVelocity(carrier);
+    const JPH::RMat44 inv = bi.GetWorldTransform(carrier).InversedRotationTranslation();
+    size_t taken = 0;
+    float kg = 0.0f;
+    for (BodyId body : bodies) {
+        const JPH::BodyID id(body);
+        if (body == kNoBody || body == carrierId || !bi.IsAdded(id) || m->loadedIn.count(body) || m->loads.count(body)) continue;
+        if (bi.GetMotionType(id) == JPH::EMotionType::Static || m->jointed(body)) continue; // fixed, or held by a joint
+        if (m->settings.stillPartsRest) m->unhold(body);
+        Impl::Loaded l;
+        l.id = id;
+        l.rel = JPH::Mat44(inv * bi.GetWorldTransform(id));
+        l.layer = bi.GetObjectLayer(id);
+        l.motion = bi.GetMotionType(id);
+        {
+            JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), id); // a piece put to rest is kinematic: it still weighs
+            const JPH::MotionProperties* mp = lock.Succeeded() ? lock.GetBody().GetMotionPropertiesUnchecked() : nullptr;
+            l.kg = mp && mp->GetInverseMassUnchecked() > 0.0f ? 1.0f / mp->GetInverseMassUnchecked() : 0.0f;
+        }
+        bi.SetObjectLayer(id, Layers::kLoaded);
+        bi.SetMotionType(id, JPH::EMotionType::Kinematic, JPH::EActivation::DontActivate);
+        bi.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+        bi.DeactivateBody(id);
+        m->loadedIn[body] = carrierId;
+        load.bodies.push_back(l);
+        load.kg += l.kg;
+        kg += l.kg;
+        ++taken;
+    }
+    if (load.bodies.empty()) {
+        m->loads.erase(carrierId);
+        return 0;
+    }
+    m->scaleMass(carrier, kg);
+    return taken;
+}
+
+std::vector<RigidWorld::BodyId> JoltWorld::unloadBodies(BodyId carrier, const glm::vec3& push) { return m->unload(carrier, push); }
+
+RigidWorld::CarrierLoad JoltWorld::loadOf(BodyId carrier) const {
+    CarrierLoad info;
+    auto it = m->loads.find(carrier);
+    if (it == m->loads.end()) return info;
+    info.bodies = it->second.bodies.size();
+    info.kg = it->second.kg;
+    return info;
+}
+
+RigidWorld::BodyId JoltWorld::loadedIn(BodyId body) const {
+    if (m->loadedIn.empty()) return kNoBody; // the usual case: asked for every piece of an awake breakable each frame
+    auto it = m->loadedIn.find(body);
+    return it == m->loadedIn.end() ? kNoBody : it->second;
 }
 
 void JoltWorld::Impl::park(Vehicle& v) {

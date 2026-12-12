@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1230,
-  "documented": 1230,
+  "functions": 1232,
+  "documented": 1232,
   "draft": 0,
   "missing": 0
  },
@@ -48503,7 +48503,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load) and loadPieces}.",
      "params": [
       {
        "name": "id",
@@ -48515,7 +48515,7 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces}"
       }
      ],
      "side": "client",
@@ -48585,6 +48585,95 @@
        "path": "games/kreative_destruction/tests/trailer_tow.lua",
        "line": 96
       }
+     ]
+    },
+    {
+     "id": "lua:vehicle.load",
+     "name": "load",
+     "qualified": "vehicle.load",
+     "signature": "vehicle.load(id, pieces, opts?) -> taken, kg",
+     "tip": "Carries loose pieces lying in it as one load until it tips or is dumped.",
+     "doc": "The pieces (as carry.inside lists them, or body ids) leave the physics: no contacts, nothing to solve, so a full bed\nof rubble costs what one body does while it drives. Their weight goes onto the vehicle and they are drawn riding\nwhere they lay. They go loose again, where they are and as fast as the vehicle, when it leans past tip degrees\n(tipped), in a crash (its speed changing faster than jolt m/s^2: they go on at the speed it had), on\nvehicle.unload (dumped), or when the vehicle is removed. Pieces already in a load, fixed or jointed\nones are left out; call it again to add more.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "pieces",
+       "type": "table",
+       "doc": "The pieces: a list of carry.inside pieces ({body = ...}) or body ids"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{tip, jolt}: tip, degrees off upright that let it all go (default 25: rubble slides out of a bed from about there); jolt, m/s^2 of speed change that shakes it loose (default 12, harder than full braking; 0 never)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "taken",
+       "type": "integer",
+       "doc": "How many it took now"
+      },
+      {
+       "name": "kg",
+       "type": "number",
+       "doc": "The whole load now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:684"
+     ],
+     "stability": "stable",
+     "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_load.lua",
+       "line": 126
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.unload",
+     "name": "unload",
+     "qualified": "vehicle.unload",
+     "signature": "vehicle.unload(id, push?) -> n",
+     "tip": "Lets a vehicle's load go loose again.",
+     "doc": "Each piece moves on as the vehicle did, plus push (a dump out of the back). Nothing loaded is 0.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "optional": true,
+       "doc": "m/s added to every piece"
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "How many went loose"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:711"
+     ],
+     "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
      ]
     },
     {
