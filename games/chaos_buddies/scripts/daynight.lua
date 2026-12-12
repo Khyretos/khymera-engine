@@ -112,18 +112,31 @@ end
 -- More lamps from other scripts (town.lua's street lamps and the rooms' ceiling lights, Kees 10 Dec 17:01: "the houses
 -- ... have no lighting when it's dark"): on and off with these. No shadows (the GPU's clustered lights: cheap, many).
 local on = nil
+-- light.point and light.set only work on the lights the calling script placed, and addLamp runs in the CALLER's script
+-- (town.lua): so it only queues, and daynight's own update (below) places and switches them (g603 PC run: "light.set:
+-- 11 is not a light this script placed" on every scale change and every dusk).
+local pendingLamps = {}
 shared.cb.addLamp = function(pos, opts)
   if shared.cb.perfOff("lamps") then return nil end
-  opts = opts or {}
-  local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = (opts.intensity or 3) * scaleNow,
-    range = opts.range or 8, shadows = false, inverseSquare = opts.inverseSquare }
-  if not id then print("daynight: no light at " .. tostring(pos) .. ": " .. tostring(why)); return nil end
-  lamps[#lamps + 1] = id
-  own[id] = opts.intensity or 3
-  light.set(id, { on = on == true })
-  return id
+  pendingLamps[#pendingLamps + 1] = { pos = pos, opts = opts or {} }
+  return nil
+end
+local function placePending()
+  for i = 1, #pendingLamps do
+    local pos, opts = pendingLamps[i].pos, pendingLamps[i].opts
+    local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = (opts.intensity or 3) * scaleNow,
+      range = opts.range or 8, shadows = false, inverseSquare = opts.inverseSquare }
+    if not id then print("daynight: no light at " .. tostring(pos) .. ": " .. tostring(why))
+    else
+      lamps[#lamps + 1] = id
+      own[id] = opts.intensity or 3
+      light.set(id, { on = on == true })
+    end
+  end
+  pendingLamps = {}
 end
 local function update()
+  placePending()
   -- the Inspector's LAMP_SCALE (or the floodlights' own) changed: every lamp again
   if K.LAMP_SCALE ~= scaleNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range then
     scaleNow = K.LAMP_SCALE
@@ -150,7 +163,8 @@ timer.Create("daynight.lamps", 1, 0, update)
 local tuned = K.LAMP_SCALE
 shared.cb.lampScaleAs = function(x)
   if x == nil then K.LAMP_SCALE = tuned else tuned = tuned or K.LAMP_SCALE; K.LAMP_SCALE = x end
-  update()
+  -- not update() here: light.set only takes the lights this script placed, and this runs in the caller's script.
+  -- The 1 s timer above (daynight's own) sees the new scale.
 end
 
 print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", math.floor(START), K.DAY_SECONDS,
