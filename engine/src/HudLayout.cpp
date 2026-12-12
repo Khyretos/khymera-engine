@@ -129,6 +129,45 @@ glm::vec2 HudLayout::keepApart(const Box& box, const std::vector<Box>& others, c
     return bestLength < 0.0f ? glm::vec2(0.0f) : best;
 }
 
+std::vector<glm::vec2> HudLayout::placeChips(const std::vector<Box>& boxes, const std::vector<glm::vec2>& sizes, const glm::vec2& screen,
+                                             float gap) {
+    std::vector<glm::vec2> out;
+    std::vector<Box> placed;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const Box& b = boxes[i];
+        const glm::vec2 size = i < sizes.size() ? sizes[i] : glm::vec2(0.0f);
+        const glm::vec2 spots[] = { { b.lo.x, b.lo.y - size.y - gap },         { b.lo.x, b.hi.y + gap },
+                                    { b.hi.x - size.x, b.lo.y - size.y - gap }, { b.hi.x - size.x, b.hi.y + gap },
+                                    { b.lo.x + gap, b.lo.y + gap } };
+        const auto onScreen = [&](const glm::vec2& at) {
+            return at.x >= -0.5f && at.y >= -0.5f && at.x + size.x <= screen.x + 0.5f && at.y + size.y <= screen.y + 0.5f;
+        };
+        const auto clear = [&](const glm::vec2& at) {
+            const Box chip{ at - glm::vec2(gap), at + size + glm::vec2(gap) };
+            for (const Box& c : placed)
+                if (overlaps(chip, c)) return false;
+            for (size_t j = 0; j < boxes.size(); ++j)
+                if (j != i && overlaps(chip, boxes[j])) return false;
+            return true;
+        };
+        glm::vec2 pick = spots[0];
+        bool found = false, any = false;
+        for (const glm::vec2& at : spots) {
+            if (!onScreen(at)) continue;
+            if (!any) pick = at, any = true;
+            if (clear(at)) {
+                pick = at;
+                found = true;
+                break;
+            }
+        }
+        if (!found && !any) pick = glm::clamp(spots[0], glm::vec2(0.0f), glm::max(screen - size, glm::vec2(0.0f)));
+        out.push_back(pick);
+        placed.push_back(Box{ pick, pick + size });
+    }
+    return out;
+}
+
 nlohmann::json HudLayout::save() const {
     nlohmann::json j = nlohmann::json::object();
     for (HudShape shape : { HudShape::Landscape, HudShape::Portrait }) {

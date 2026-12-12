@@ -108,6 +108,29 @@ TEST(HudLayout, APartLetGoOnAnotherSlidesToTheNearestClearSpot) {
     EXPECT_FALSE(HudLayout::overlaps(Box{ { 0.0f, 0.0f }, { 10.0f, 10.0f } }, Box{ { 10.0f, 0.0f }, { 20.0f, 10.0f } }));
 }
 
+TEST(HudLayout, NameChipsOfPartsSideBySideDoNotTouch) {
+    using Box = HudLayout::Box;
+    const glm::vec2 screen(400.0f, 880.0f);
+    // G504 (KD at 400x880, n130): "Money and level" and "Skill points" stacked 4 px apart; both chips went above their
+    // boxes, so the second chip lay over the first part's bottom edge.
+    const std::vector<Box> boxes{ Box{ { 20.0f, 100.0f }, { 220.0f, 160.0f } }, Box{ { 20.0f, 164.0f }, { 220.0f, 200.0f } } };
+    const std::vector<glm::vec2> sizes{ { 120.0f, 18.0f }, { 90.0f, 18.0f } };
+    const std::vector<glm::vec2> at = HudLayout::placeChips(boxes, sizes, screen);
+    ASSERT_EQ(at.size(), 2u);
+    EXPECT_EQ(at[0], glm::vec2(20.0f, 80.0f)); // the first: above its box, as before
+    const Box c0{ at[0], at[0] + sizes[0] }, c1{ at[1], at[1] + sizes[1] };
+    EXPECT_FALSE(HudLayout::overlaps(c0, c1));
+    EXPECT_FALSE(HudLayout::overlaps(c1, boxes[0])); // the second is not on the first part
+    EXPECT_GE(at[1].y, boxes[1].lo.y);               // it goes under its own box (or inside it), not up over the first
+    // A part at the screen's top: its chip goes under it, never off the screen.
+    const std::vector<glm::vec2> top = HudLayout::placeChips({ Box{ { 10.0f, 0.0f }, { 200.0f, 40.0f } } }, { { 80.0f, 18.0f } }, screen);
+    EXPECT_EQ(top[0], glm::vec2(10.0f, 42.0f));
+    // A part at the right edge with a chip wider than it: the chip stays whole on the screen.
+    const std::vector<glm::vec2> right = HudLayout::placeChips({ Box{ { 360.0f, 300.0f }, { 400.0f, 340.0f } } }, { { 100.0f, 18.0f } }, screen);
+    EXPECT_LE(right[0].x + 100.0f, screen.x);
+    EXPECT_GE(right[0].x, 0.0f);
+}
+
 TEST(HudLayout, SavesOnlyWhatChangedAndReadsItBack) {
     HudLayout layout;
     layout.moveBy(HudShape::Landscape, "board", { 0.2f, 0.1f });
