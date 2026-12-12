@@ -476,7 +476,7 @@ void EditorModule::surfaceAssets() {
         auto under = [&](const std::string& root, std::string* rest) {
             if (root.empty()) return false;
             const std::filesystem::path r = f.lexically_relative(root);
-            if (r.empty() || r.native().rfind("..", 0) == 0) return false;
+            if (r.empty() || r.generic_string().rfind("..", 0) == 0) return false;
             *rest = r.generic_string();
             return true;
         };
