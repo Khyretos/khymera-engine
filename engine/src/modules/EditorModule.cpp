@@ -517,6 +517,26 @@ void EditorModule::bindLua() {
         lua_pushstring(L, why.c_str());
         return 2;
     });
+    // editor.paint({main, secondary, tertiary, decal} [, everyCopy]) -> true, or false + why: the selected model's paint
+    // (Surfaces > Paint, kept by Save); colours {r, g, b} 0..1, decal a picture file; {} takes it off.
+    vm.registerFunction("editor", "paint", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        Paint paint;
+        for (const auto& [field, colour] : { std::pair<const char*, std::optional<glm::vec3>*>{ "main", &paint.main }, { "secondary", &paint.secondary }, { "tertiary", &paint.tertiary } }) {
+            lua_getfield(L, 1, field);
+            if (lua_istable(L, -1)) colour->emplace(glm::clamp(ScriptVM::toVec3(L, -1, glm::vec3(1.0f)), glm::vec3(0.0f), glm::vec3(1.0f)));
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 1, "decal");
+        if (lua_type(L, -1) == LUA_TSTRING) paint.decal = lua_tostring(L, -1);
+        lua_pop(L, 1);
+        std::string why;
+        const bool ok = setSelectedPaint(paint, lua_toboolean(L, 2) != 0, &why);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
     // editor.faces(on): marks the selected model's faces, front and back, as Surfaces > Show faces.
     vm.registerFunction("editor", "faces", [this](lua_State* L) {
         showFaces(lua_toboolean(L, 1) != 0);

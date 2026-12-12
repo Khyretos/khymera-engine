@@ -23,6 +23,10 @@
 #include "khy/RuntimeFolder.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/Paint.h"
+
+#include <lauxlib.h>
+#include <lua.h>
 
 #include <nlohmann/json.hpp>
 
@@ -265,9 +269,23 @@ std::string ScriptModule::decalTexturePath(const std::string& name) {
     return found.empty() ? name : found;
 }
 
+Paint ScriptModule::resolvedPaint(Paint paint) {
+    if (!paint.decal.empty()) {
+        const std::string file = resolveTexture(paint.decal);
+        if (file.empty()) log::get(name())->warn("paint decal {} not found: the decal part keeps its own picture", paint.decal);
+        paint.decal = file;
+    }
+    return paint;
+}
+
 void ScriptModule::applySurface(ModelModule::InstanceId instance, const std::string& key) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models || !instance) return;
+    // Paint (G448): the copy's own, else its asset's
+    if (auto p = key.empty() ? m_placed.paints.end() : m_placed.paints.find(key); p != m_placed.paints.end()) models->setPaint(instance, resolvedPaint(p->second));
+    else if (!m_placed.assetPaints.empty())
+        if (auto a = m_placed.assetPaints.find(assetOfModel(models->instanceModel(instance))); a != m_placed.assetPaints.end())
+            models->setPaint(instance, resolvedPaint(a->second));
     std::string stored;
     if (auto t = key.empty() ? m_placed.textures.end() : m_placed.textures.find(key); t != m_placed.textures.end()) stored = t->second;
     else if (!m_placed.assetTextures.empty())
@@ -283,9 +301,9 @@ void ScriptModule::applySurface(ModelModule::InstanceId instance, const std::str
 
 void ScriptModule::applyAssetSurfaces() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    if (!models || m_placed.assetTextures.empty()) return;
+    if (!models || (m_placed.assetTextures.empty() && m_placed.assetPaints.empty())) return;
     for (ModelModule::InstanceId id : models->instanceIds())
-        if (models->textureOverride(id).empty()) applySurface(id, placedKey(id));
+        if (models->textureOverride(id).empty() && models->paint(id).empty()) applySurface(id, placedKey(id));
 }
 
 bool ScriptModule::setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why) {
@@ -338,6 +356,116 @@ std::string ScriptModule::surfaceTexture(ModelModule::InstanceId instance, bool*
         return a->second;
     }
     return {};
+}
+
+bool ScriptModule::setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        return false;
+    };
+    if (!models || !models->instanceModel(instance)) return fail("not a model");
+    const ModelModule::ModelId model = models->instanceModel(instance);
+    if (!models->paintSlots(model)) return fail("this model has no paint slots (materials named Paint, Paint2, Paint3, Decal)");
+    Paint stored = paint;
+    stored.decal = storedTexturePath(paint.decal);
+    const Paint drawn = resolvedPaint(stored);
+    if (!paint.decal.empty() && drawn.decal.empty()) return fail("no such decal picture: " + paint.decal);
+    if (everyCopy) {
+        const std::string asset = assetOfModel(model);
+        if (asset.empty()) return fail("this model's file is in neither a pack nor the game's folder: a paint for every copy could not be kept");
+        if (stored.empty()) m_placed.assetPaints.erase(asset);
+        else m_placed.assetPaints[asset] = stored;
+        // Every copy without a paint of its own follows.
+        for (ModelModule::InstanceId id : models->instanceIds()) {
+            if (models->instanceModel(id) != model) continue;
+            const std::string key = placedKey(id);
+            if (!key.empty() && m_placed.paints.count(key)) continue;
+            models->setPaint(id, drawn);
+        }
+        return true;
+    }
+    const std::string key = placedKey(instance);
+    if (key.empty()) return fail("this model is made by the game's code, so one copy's paint can't be kept: use every copy, or paint it from Lua");
+    if (stored.empty()) {
+        m_placed.paints.erase(key);
+        models->setPaint(instance, {});
+        applySurface(instance, key); // back to its asset's paint, if it has one
+    } else {
+        m_placed.paints[key] = stored;
+        models->setPaint(instance, drawn);
+    }
+    return true;
+}
+
+Paint ScriptModule::surfacePaint(ModelModule::InstanceId instance, bool* everyCopy) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (everyCopy) *everyCopy = false;
+    if (!models) return {};
+    if (const std::string key = placedKey(instance); !key.empty())
+        if (auto p = m_placed.paints.find(key); p != m_placed.paints.end()) return p->second;
+    if (auto a = m_placed.assetPaints.find(assetOfModel(models->instanceModel(instance))); a != m_placed.assetPaints.end()) {
+        if (everyCopy) *everyCopy = true;
+        return a->second;
+    }
+    return {};
+}
+
+namespace {
+void pushPaint(lua_State* L, const Paint& paint, uint32_t slots) {
+    lua_createtable(L, 0, 5);
+    const std::pair<const char*, const std::optional<glm::vec3>*> colours[] = { { "main", &paint.main }, { "secondary", &paint.secondary }, { "tertiary", &paint.tertiary } };
+    for (const auto& [field, colour] : colours)
+        if (*colour) {
+            ScriptVM::pushVec3(L, **colour);
+            lua_setfield(L, -2, field);
+        }
+    if (!paint.decal.empty()) {
+        lua_pushstring(L, paint.decal.c_str());
+        lua_setfield(L, -2, "decal");
+    }
+    lua_createtable(L, 4, 0); // the model's slots, by name
+    int n = 0;
+    for (const auto& [bit, slot] : { std::pair{ PaintSlot::Main, "main" }, { PaintSlot::Secondary, "secondary" }, { PaintSlot::Tertiary, "tertiary" }, { PaintSlot::Decal, "decal" } })
+        if (slots & (1u << static_cast<unsigned>(bit))) {
+            lua_pushstring(L, slot);
+            lua_rawseti(L, -2, ++n);
+        }
+    lua_setfield(L, -2, "slots");
+}
+} // namespace
+
+int ScriptModule::luaPaint(lua_State* L, ModelModule::InstanceId instance, int arg, const char* fn) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !models->instanceModel(instance)) return luaL_error(L, "%s: there is no model %d", fn, int(instance));
+    Paint paint = models->paint(instance);
+    if (lua_istable(L, arg)) {
+        // a part left out keeps what it has; false takes it off (the material's own)
+        const std::pair<const char*, std::optional<glm::vec3>*> colours[] = { { "main", &paint.main }, { "secondary", &paint.secondary }, { "tertiary", &paint.tertiary } };
+        for (const auto& [field, colour] : colours) {
+            lua_getfield(L, arg, field);
+            if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) colour->reset();
+            else if (lua_istable(L, -1)) colour->emplace(glm::clamp(ScriptVM::toVec3(L, -1, glm::vec3(1.0f)), glm::vec3(0.0f), glm::vec3(1.0f)));
+            else if (!lua_isnil(L, -1)) return luaL_error(L, "%s: %s is a colour {r, g, b} (0..1) or false", fn, field);
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, arg, "decal");
+        if ((lua_isboolean(L, -1) && !lua_toboolean(L, -1)) || (lua_type(L, -1) == LUA_TSTRING && !*lua_tostring(L, -1))) paint.decal.clear();
+        else if (lua_type(L, -1) == LUA_TSTRING) {
+            const std::string file = resolveTexture(lua_tostring(L, -1));
+            if (file.empty()) return luaL_error(L, "%s: no decal picture '%s' in the game's folder or the packs", fn, lua_tostring(L, -1));
+            paint.decal = file;
+        } else if (!lua_isnil(L, -1)) return luaL_error(L, "%s: decal is a picture file or false", fn);
+        lua_pop(L, 1);
+        models->setPaint(instance, paint);
+    } else if (lua_isboolean(L, arg) && !lua_toboolean(L, arg)) {
+        paint = {};
+        models->setPaint(instance, paint); // false: all of it off
+    } else if (!lua_isnoneornil(L, arg)) {
+        return luaL_error(L, "%s: the paint is a table {main, secondary, tertiary, decal} or false", fn);
+    }
+    pushPaint(L, models->paint(instance), models->paintSlots(models->instanceModel(instance)));
+    return 1;
 }
 
 } // namespace khy

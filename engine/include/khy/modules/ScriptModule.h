@@ -304,6 +304,13 @@ public:
     // editor_placed.json and applied whenever such a model is placed. "" = its own.
     bool setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why = nullptr);
     std::string surfaceTexture(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored ("" = none)
+    // Paint (G448, khy/Paint.h): the copy's own colours and decal, kept like its texture above (decal stored by
+    // storedTexturePath). An empty paint takes it off. False with `why` when the model has no paint slots.
+    bool setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why = nullptr);
+    Paint surfacePaint(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored (empty = none)
+    Paint resolvedPaint(Paint paint);                                                 // the decal as a file on this machine
+    // models.paint / vehicle.paint: sets from the table at `arg` (when one), returns the paint table (ScriptSurfaces.cpp)
+    int luaPaint(lua_State* L, ModelModule::InstanceId instance, int arg, const char* fn);
     std::string resolveTexture(const std::string& stored);     // the file on this machine ("" = not found)
     // A decal's texture name as the renderer takes it: a built-in as it is, else assets/decals/<name>.png found in
     // the game's folder, then the packs (resolveTexture); not found: the name, for the run folder's assets/decals.

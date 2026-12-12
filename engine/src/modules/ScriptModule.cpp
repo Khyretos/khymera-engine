@@ -893,6 +893,8 @@ void ScriptModule::reloadChangedData() {
                                      { &m_placed.textures, &fresh.textures } })
                 for (const auto& [key, v] : *from)
                     if (isEditorKey(key)) (*to)[key] = v;
+            for (const auto& [key, v] : m_placed.paints)
+                if (isEditorKey(key)) fresh.paints[key] = v;
             for (const std::string& key : m_placed.locked)
                 if (isEditorKey(key)) fresh.locked.insert(key);
         }

@@ -97,6 +97,13 @@ function editor.move(inst, by, turnDegrees) end
 ---@return boolean open Open now
 function editor.open(on) end
 
+--- As Surfaces > Paint in the inspector (one undo step), the same paint as models.paint but kept in editor_placed.json; {} takes it off. A model the game's C++ made can only take one for every copy.
+---@param paint table {main, secondary, tertiary (Vec, sRGB 0..1), decal (a picture file)}
+---@param everyCopy? boolean Every copy of its asset (default false)
+---@return boolean ok Done
+---@return string why Why not (only with false)
+function editor.paint(paint, everyCopy) end
+
 --- The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.
 ---@param name string The part's name ("glow", "grip")
 ---@return boolean ok The selected model is a prefab copy with that part

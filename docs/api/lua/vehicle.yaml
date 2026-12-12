@@ -165,6 +165,15 @@ functions:
   returns:
   - {name: n, type: integer, doc: "How many went loose"}
   errors: ["there is no such vehicle"]
+- name: paint
+  tip: Paints a vehicle's body in its own colours and decal (models.paint on its body).
+  doc: As models.paint on the vehicle's body model; its wheels keep their own look.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: paint, type: table, optional: true, doc: "{main, secondary, tertiary, decal} as models.paint; left out: only read it"}
+  returns: [{name: paint, type: table, doc: "{main, secondary, tertiary, decal, slots} as models.paint"}]
+  errors: ["there is no such vehicle"]
+  example: vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})
 - name: woke
   tip: The parked vehicles that woke this frame.
   doc: Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.

@@ -418,6 +418,9 @@ void ScriptModule::bindVehicles() {
         };
         const ModelModule::ModelId bodyModel = modelFor(key + "#body", std::move(parts.body));
         v.body = models->spawn(bodyModel);
+        // Paint (G448): the placed model's (the editor's Surfaces > Paint), else the one kept for its asset, onto the body
+        if (Paint p = from ? models->paint(from) : Paint{}; !p.empty()) models->setPaint(v.body, p);
+        else if (auto kept = m_placed.assetPaints.find(asset); kept != m_placed.assetPaints.end()) models->setPaint(v.body, resolvedPaint(kept->second));
         // alpha = {Glass = 0.35, ...}: those materials of the body see-through (models.materialAlpha): windows
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "alpha");
@@ -749,6 +752,11 @@ void ScriptModule::bindVehicles() {
         const glm::vec3 push = lua_istable(L, 2) ? ScriptVM::toVec3(L, 2) : glm::vec3(0.0f);
         lua_pushinteger(L, static_cast<lua_Integer>(rb->world().unloadBodies(rb->world().vehicleBody(v.vehicle), push).size()));
         return 1;
+    });
+    // vehicle.paint(id[, {main, secondary, tertiary, decal}]) -> the paint table: models.paint on the vehicle's body
+    vm.registerFunction("vehicle", "paint", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.paint");
+        return luaPaint(L, v.body, 2, "vehicle.paint");
     });
     // vehicle.woke() -> {id, ...}: the parked vehicles that woke by themselves this frame (hit, pushed, driven)
     vm.registerFunction("vehicle", "woke", [this](lua_State* L) {

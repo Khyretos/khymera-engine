@@ -3,6 +3,7 @@
 // (https://docs.godotengine.org/en/stable/classes/class_node3d.html,
 // https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
 
+#include "khy/Paint.h"
 #include "khy/Wires.h"
 
 #include <glm/glm.hpp>
@@ -99,6 +100,10 @@ struct EditorOverrides {
     // game's folder or the packs' folder when it is in one.
     std::map<std::string, std::string> textures;      // "level.lua#3" -> "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"
     std::map<std::string, std::string> assetTextures; // "POLYGON_Dungeon/SM_Env_Wall_01" -> the same
+    // Paint (G448, khy/Paint.h): a copy's own colours and decal (Inspector > Surfaces > Paint), by the same keys, or
+    // for every copy of an asset by its asset name. The decal's path is kept as textures' paths are.
+    std::map<std::string, Paint> paints;
+    std::map<std::string, Paint> assetPaints;
     // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
     // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
     std::set<std::string> locked;

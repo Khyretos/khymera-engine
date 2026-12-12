@@ -974,6 +974,14 @@ void ScriptModule::bindModels() {
         if (!models->setMaterialColor(id, material, color)) return luaL_error(L, "models.color: there is no model %d or material %d", int(id), material);
         return 0;
     });
+    // models.paint(inst[, {main, secondary, tertiary, decal}]) -> {main, secondary, tertiary, decal, slots}: the copy's
+    // own paint (khy/Paint.h, G448): colours {r, g, b} 0..1 for the materials named Paint, Paint2, Paint3, a picture
+    // file for the one named Decal. A part left out keeps what it has, false takes it off; false for the whole table
+    // takes all of it off. slots lists the parts the model has ({} = nothing to paint). For this run only: the
+    // editor's Surfaces > Paint keeps one. Any model, also one the game made.
+    vm.registerFunction("models", "paint", [this](lua_State* L) {
+        return luaPaint(L, ModelModule::InstanceId(checkId(L, 1, "models.paint")), 2, "models.paint");
+    });
     // models.materialAlpha(inst, [material,] a): one material of this copy see-through (1 solid .. 0 gone): a car's
     // windows. material is a name or a 0-based number, left out for every material. Any model instance.
     vm.registerFunction("models", "materialAlpha", [models](lua_State* L) {
@@ -4502,7 +4510,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && m_placed.paints.empty() && m_placed.assetPaints.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (khy history).
     const std::filesystem::path game = projectFolder();

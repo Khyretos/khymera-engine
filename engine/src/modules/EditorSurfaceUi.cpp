@@ -147,6 +147,38 @@ bool EditorModule::setSelectedTexture(const std::string& file, bool everyCopy, s
     return true;
 }
 
+bool EditorModule::setSelectedPaint(const Paint& paint, bool everyCopy, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !m_hasSelection || m_selected.kind != Kind::Model) {
+        if (why) *why = "pick a model first";
+        return false;
+    }
+    const uint32_t inst = m_selected.id;
+    const Paint before = m_paintDragging ? m_paintEditing : scripts->surfacePaint(inst);
+    m_paintDragging = false;
+    if (!scripts->setSurfacePaint(inst, paint, everyCopy, why)) return false;
+    Paint after = paint;
+    after.decal = scripts->storedTexturePath(paint.decal);
+    if (after == before) return true;
+    // One undo step: the paint as it was and as it is (decals kept as stored, found again on undo).
+    m_undo.push({ "paint",
+                  [this, inst, before, everyCopy] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          Paint p = before;
+                          p.decal = s->resolveTexture(before.decal);
+                          s->setSurfacePaint(inst, p, everyCopy);
+                      }
+                  },
+                  [this, inst, after, everyCopy] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          Paint p = after;
+                          p.decal = s->resolveTexture(after.decal);
+                          s->setSurfacePaint(inst, p, everyCopy);
+                      }
+                  } });
+    return true;
+}
+
 // ---------------------------------------------------------------- faces in the scene view
 
 void EditorModule::surfaceOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
@@ -238,8 +270,9 @@ void EditorModule::surfaceInspector(const Item& item) {
         gui::popId();
     }
 
-    // Another texture: for this copy or every copy of its asset.
     if (!scripts) return;
+    paintInspector(item);
+    // Another texture: for this copy or every copy of its asset.
     gui::spacing();
     gui::textDisabled("Texture");
     ui::explain("Texture", "Draw this model with another image in place of its albedo textures: Synty packs ship recoloured versions of one atlas "
@@ -293,6 +326,85 @@ void EditorModule::surfaceInspector(const Item& item) {
             }
         gui::treePop();
     }
+}
+
+// ---------------------------------------------------------------- Surfaces > Paint (G448)
+
+void EditorModule::paintInspector(const Item& item) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    const uint32_t slots = models->paintSlots(models->instanceModel(item.id));
+    if (!slots) return; // nothing to paint: no material named Paint, Paint2, Paint3 or Decal
+    const float fs = gui::fontSize();
+    gui::spacing();
+    gui::textDisabled("Paint");
+    ui::explain("Paint", "This model's own colours: the parts made of the materials named Paint, Paint2 and Paint3 take the main, secondary and "
+                         "tertiary colour, the one named Decal a picture (a logo, a number). Kept by Save, for this copy or every copy (Every copy "
+                         "below); scripts set the same with models.paint and vehicle.paint.");
+    bool every = false;
+    const Paint stored = scripts->surfacePaint(item.id, &every);
+    Paint shown = models->paint(item.id); // what it draws (a script's paint too)
+    std::string why;
+    auto commit = [&](const Paint& p) {
+        if (!setSelectedPaint(p, m_textureEveryCopy, &why)) {
+            m_status = "Paint not set: " + why;
+            m_statusUntil = float(gui::time()) + 5.0f;
+        }
+    };
+    gui::pushId("paint");
+    const std::pair<PaintSlot, const char*> rows[] = { { PaintSlot::Main, "Main" }, { PaintSlot::Secondary, "Secondary" }, { PaintSlot::Tertiary, "Tertiary" } };
+    for (const auto& [slot, label] : rows) {
+        if (!(slots & (1u << static_cast<unsigned>(slot)))) continue;
+        std::optional<glm::vec3>& colour = slot == PaintSlot::Main ? shown.main : slot == PaintSlot::Secondary ? shown.secondary : shown.tertiary;
+        float rgb[3] = { 1.0f, 1.0f, 1.0f };
+        if (colour) { rgb[0] = colour->r; rgb[1] = colour->g; rgb[2] = colour->b; }
+        // room for the label and the arrow beside it (the arrow ran off the panel's edge in a 355 px Inspector)
+        gui::setNextItemWidth(std::max(fs * 6.0f, gui::contentRegionAvail().x - fs * 8.0f));
+        const bool changed = gui::colorEdit3(label, rgb);
+        const bool started = gui::isItemActive() && !m_paintDragging;
+        if (started) {
+            m_paintEditing = stored;
+            m_paintDragging = true;
+        }
+        if (changed) {
+            colour = glm::vec3(rgb[0], rgb[1], rgb[2]);
+            models->setPaint(item.id, scripts->resolvedPaint(shown)); // live while dragging; kept when let go
+        }
+        if (gui::isItemDeactivatedAfterEdit()) commit(shown);
+        if (colour) {
+            gui::sameLine();
+            gui::pushId(label);
+            if (ui::button(tb::ArrowBackUp, "##own", "This part's own colour again.")) {
+                colour.reset();
+                commit(shown);
+            }
+            gui::popId();
+        }
+    }
+    if (slots & (1u << static_cast<unsigned>(PaintSlot::Decal))) {
+        gui::textUnformatted("Decal");
+        gui::sameLine();
+        if (shown.decal.empty()) gui::textDisabled("its own (drop a picture here)");
+        else gui::textColored(gui::toVec4(ui::colour(ui::Colour::Neon)), "%s", fileName(shown.decal).c_str());
+        ui::tip("The picture on the part made of the material named Decal: drop one from Assets > Textures here.");
+        if (gui::beginDragDropTarget()) {
+            if (gui::Payload p; gui::acceptDragDropPayload(kTexturePayload, p)) {
+                shown.decal = std::string(static_cast<const char*>(p.data), size_t(p.size));
+                commit(shown);
+            }
+            gui::endDragDropTarget();
+        }
+        if (!shown.decal.empty()) {
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "##decal", "The decal part's own picture again.")) {
+                shown.decal.clear();
+                commit(shown);
+            }
+        }
+    }
+    if (!stored.empty()) gui::textDisabled("Kept for %s", every ? "every copy" : "this copy");
+    else if (!shown.empty()) gui::textDisabled("Set by a script: not kept (change it here to keep it)");
+    gui::popId();
 }
 
 // ---------------------------------------------------------------- Assets: textures

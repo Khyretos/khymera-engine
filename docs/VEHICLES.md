@@ -197,6 +197,12 @@ leans past `tip` degrees (25 by default: loose rubble slides out of a bed from a
 when the vehicle is removed. The game decides when to load (once the bed is full, once driving starts); KD's own
 bed checks (`shared.pickup.load`, `shared.trailer.load`) list the pieces to pass.
 
+## Paint (G448)
+
+`vehicle.paint(id, {main, secondary, tertiary, decal})` paints the body model's paint slots (materials named Paint,
+Paint2, Paint3, Decal): see docs/MATERIALS.md "Paint". The editor's Surfaces > Paint sets the same on a placed
+vehicle model and Save keeps it; a vehicle spawned from that model is drawn with the model's paint copied over.
+
 ## Sound
 
 `khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1232,
-  "documented": 1232,
+  "functions": 1235,
+  "documented": 1235,
   "draft": 0,
   "missing": 0
  },
@@ -15504,6 +15504,45 @@
      "stability": "stable"
     },
     {
+     "id": "lua:editor.paint",
+     "name": "paint",
+     "qualified": "editor.paint",
+     "signature": "editor.paint(paint, everyCopy?) -> ok, why",
+     "tip": "Paints the selected model's paint slots, for this copy or every copy; kept by Save.",
+     "doc": "As Surfaces > Paint in the inspector (one undo step), the same paint as models.paint but kept in editor_placed.json; {} takes it off. A model the game's C++ made can only take one for every copy.",
+     "params": [
+      {
+       "name": "paint",
+       "type": "table",
+       "doc": "{main, secondary, tertiary (Vec, sRGB 0..1), decal (a picture file)}"
+      },
+      {
+       "name": "everyCopy",
+       "type": "boolean",
+       "optional": true,
+       "default": "false",
+       "doc": "Every copy of its asset"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Done"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (only with false)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/EditorModule.cpp:522"
+     ],
+     "stability": "stable"
+    },
+    {
      "id": "lua:editor.part",
      "name": "part",
      "qualified": "editor.part",
@@ -24258,6 +24297,45 @@
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 536
       }
+     ]
+    },
+    {
+     "id": "lua:models.paint",
+     "name": "paint",
+     "qualified": "models.paint",
+     "signature": "models.paint(inst, paint?) -> paint",
+     "tip": "Paints one copy in its own three colours and a decal (a company's or team's colours).",
+     "doc": "The parts of the model made of the materials named Paint (or Paint1), Paint2 and Paint3 take the main, secondary\nand tertiary colour, the one named Decal takes the decal picture in place of its own; a \".suffix\" keeps several\nparts in one slot (Paint.doors). A model gets those materials from its file or from the game's model_cuts.json\n(a pack atlas's paint swatch cut into a material of its own). A part left out keeps what it has, false takes it\noff (the material's own again); false for the whole table takes all of it off. Only this copy changes: like\nmodels.color it is one colour per draw, no new pass, but a painted copy is drawn on its own (not instanced).\nFor this run only; the editor's Surfaces > Paint keeps one for a copy or every copy. docs/MATERIALS.md \"Paint\".\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "InstanceId",
+       "doc": "Any model instance"
+      },
+      {
+       "name": "paint",
+       "type": "table",
+       "optional": true,
+       "doc": "{main, secondary, tertiary (Vec or {r, g, b}, sRGB 0..1, or false), decal (a picture in the game's or the packs' folder, or false)}; left out: only read it"
+      }
+     ],
+     "returns": [
+      {
+       "name": "paint",
+       "type": "table",
+       "doc": "{main, secondary, tertiary, decal: what it has now; slots: the parts its model has, such as {\"main\", \"decal\"} ({} nothing to paint)}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:982"
+     ],
+     "stability": "stable",
+     "example": "local p = models.paint(truck, {main = Vec(0.9, 0.35, 0.05), secondary = Vec(0.1, 0.1, 0.12), decal = \"textures/kompas_logo.png\"})\nprint(#p.slots .. \" paint slots\")\n",
+     "errors": [
+      "there is no model",
+      "a colour is not {r, g, b} or false",
+      "no decal picture in the game's folder or the packs"
      ]
     },
     {
@@ -48637,6 +48715,49 @@
       {
        "path": "games/chaos_buddies/scripts/zz_load.lua",
        "line": 126
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.paint",
+     "name": "paint",
+     "qualified": "vehicle.paint",
+     "signature": "vehicle.paint(id, paint?) -> paint",
+     "tip": "Paints a vehicle's body in its own colours and decal (models.paint on its body).",
+     "doc": "As models.paint on the vehicle's body model; its wheels keep their own look.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "paint",
+       "type": "table",
+       "optional": true,
+       "doc": "{main, secondary, tertiary, decal} as models.paint; left out: only read it"
+      }
+     ],
+     "returns": [
+      {
+       "name": "paint",
+       "type": "table",
+       "doc": "{main, secondary, tertiary, decal, slots} as models.paint"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:757"
+     ],
+     "stability": "stable",
+     "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_paint.lua",
+       "line": 72
       }
      ]
     },

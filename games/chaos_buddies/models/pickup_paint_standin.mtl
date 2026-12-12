@@ -1,0 +1,12 @@
+newmtl Paint
+Kd 0.55 0.55 0.55
+newmtl Paint.bed
+Kd 0.55 0.55 0.55
+newmtl Paint2
+Kd 0.4 0.4 0.42
+newmtl Paint3
+Kd 0.3 0.3 0.3
+newmtl Decal
+Kd 1 1 1
+newmtl tyre
+Kd 0.08 0.08 0.08

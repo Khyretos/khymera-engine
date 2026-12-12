@@ -235,6 +235,24 @@ functions:
   returns: []
   errors: ["there is no model or material", "the model has no material"]
   example: models.color(player.body(), "M_Main", Vec(0.2, 0.4, 1))
+- name: paint
+  tip: Paints one copy in its own three colours and a decal (a company's or team's colours).
+  doc: |
+    The parts of the model made of the materials named Paint (or Paint1), Paint2 and Paint3 take the main, secondary
+    and tertiary colour, the one named Decal takes the decal picture in place of its own; a ".suffix" keeps several
+    parts in one slot (Paint.doors). A model gets those materials from its file or from the game's model_cuts.json
+    (a pack atlas's paint swatch cut into a material of its own). A part left out keeps what it has, false takes it
+    off (the material's own again); false for the whole table takes all of it off. Only this copy changes: like
+    models.color it is one colour per draw, no new pass, but a painted copy is drawn on its own (not instanced).
+    For this run only; the editor's Surfaces > Paint keeps one for a copy or every copy. docs/MATERIALS.md "Paint".
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: paint, type: table, optional: true, doc: "{main, secondary, tertiary (Vec or {r, g, b}, sRGB 0..1, or false), decal (a picture in the game's or the packs' folder, or false)}; left out: only read it"}
+  returns: [{name: paint, type: table, doc: "{main, secondary, tertiary, decal: what it has now; slots: the parts its model has, such as {\"main\", \"decal\"} ({} nothing to paint)}"}]
+  errors: ["there is no model", "a colour is not {r, g, b} or false", "no decal picture in the game's folder or the packs"]
+  example: |
+    local p = models.paint(truck, {main = Vec(0.9, 0.35, 0.05), secondary = Vec(0.1, 0.1, 0.12), decal = "textures/kompas_logo.png"})
+    print(#p.slots .. " paint slots")
 - name: texture
   tip: Draws an instance with another texture (a recoloured atlas); nil puts its own back.
   doc: |

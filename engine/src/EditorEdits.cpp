@@ -130,6 +130,17 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!t.get<std::string>().empty()) (*dst)[key] = t.get<std::string>();
         }
     }
+    for (auto [name, dst] : { std::pair<const char*, std::map<std::string, Paint>*>{ "paints", &paints }, { "assetPaints", &assetPaints } }) {
+        dst->clear();
+        if (!j.contains(name)) continue;
+        if (!j[name].is_object()) return fail(std::string("\"") + name + "\" is not an object");
+        for (const auto& [key, one] : j[name].items()) {
+            Paint paint;
+            std::string why;
+            if (!paintFromJson(one, paint, &why)) return fail(std::string(name) + "." + key + ": " + why);
+            if (!paint.empty()) (*dst)[key] = paint;
+        }
+    }
     groups.clear();
     if (j.contains("groups")) {
         if (!j["groups"].is_object()) return fail("\"groups\" is not an object");
@@ -274,6 +285,12 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!added.empty()) j["added"] = added;
     if (!textures.empty()) j["textures"] = textures;
     if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
+    for (auto [name, src] : { std::pair<const char*, const std::map<std::string, Paint>*>{ "paints", &paints }, { "assetPaints", &assetPaints } }) {
+        if (src->empty()) continue;
+        nlohmann::json ps = nlohmann::json::object();
+        for (const auto& [key, paint] : *src) ps[key] = paintToJson(paint);
+        j[name] = ps;
+    }
     if (!locked.empty()) j["locked"] = locked;
     if (!names.empty()) j["names"] = names;
     if (!icons.empty()) {

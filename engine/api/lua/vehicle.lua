@@ -50,6 +50,12 @@ function vehicle.hitch(towing, trailer, opts) end
 ---@return number kg The whole load now
 function vehicle.load(id, pieces, opts) end
 
+--- As models.paint on the vehicle's body model; its wheels keep their own look.
+---@param id integer The vehicle
+---@param paint? table {main, secondary, tertiary, decal} as models.paint; left out: only read it
+---@return table paint {main, secondary, tertiary, decal, slots} as models.paint
+function vehicle.paint(id, paint) end
+
 --- A parked vehicle sleeps: its wheels, engine and tyres are not stepped, so a yard full of them costs no physics
 --- time, and the engine stops redrawing it. It stops where it is. It wakes by itself (parked false again) when
 --- anything wakes it: a hit, a push, a teleport, or a driver (vehicle.drive, a rider). vehicle.woke() lists the ones
