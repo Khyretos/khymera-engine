@@ -18,11 +18,36 @@ local function load(entry)
   return nil, tostring(ok and why or id)
 end
 
-local tracks, missing = {}, nil
+-- (G376: decoding both tracks here was ~180 ms of every start, PC n109) the tracks decode on the audio worker
+-- (audio.preload) while the match starts; each is fetched (audio.sound, decoded by then) the first time its mood
+-- plays. No worker (a capture run): decoded here as before. KHY_OPTION_MUSIC_PRELOAD=0: decoded here (the before).
+local tracks, missing, later = {}, nil, {}
+local background = audio.preload and khy.option("music_preload") ~= "0"
 for mood, t in pairs(data.tracks or {}) do
-  local id, why = load(t)
-  if id then tracks[mood] = { id = id, volume = t.volume or 0.35 }
-  else missing = missing or (mood .. ": " .. tostring(t.sound) .. " (" .. why .. ")") end
+  local started = false
+  if background and t.sound then
+    local ok, yes = pcall(audio.preload, t.sound)
+    started = ok and yes == true
+  end
+  if started then
+    later[mood] = t
+    tracks[mood] = { volume = t.volume or 0.35 } -- (its id comes on first use: trackId)
+  else
+    local id, why = load(t)
+    if id then tracks[mood] = { id = id, volume = t.volume or 0.35 }
+    else missing = missing or (mood .. ": " .. tostring(t.sound) .. " (" .. why .. ")") end
+  end
+end
+-- the track's sound id, fetched once (decoded on the worker by now; if not, audio.sound decodes it now)
+local function trackId(mood)
+  local t = tracks[mood]
+  if t and not t.id and later[mood] then
+    local id, why = load(later[mood])
+    later[mood] = nil
+    if id then t.id = id
+    else tracks[mood] = nil; print("music: " .. mood .. " missing: " .. tostring(why)) end
+  end
+  return tracks[mood] and tracks[mood].id
 end
 local off = khy.option("music") == "0"
 local found, wanted = 0, 0
@@ -70,8 +95,10 @@ timer.Create("cb.music", 0.5, 0, function()
   elseif m == "over" then
     if playing and audio.bus then audio.bus("music", (data.over_volume or 0.12) / playing.volume, FADE) end
   else
-    local t = tracks[m] or tracks.match
-    if t and t ~= playing then
+    local key = (tracks[m] and trackId(m)) and m or "match"
+    trackId(key)
+    local t = tracks[key]
+    if t and t.id and t ~= playing then
       audio.music(t.id, { fade = FADE, volume = t.volume }); playing = t
       print("music: " .. m)
     end

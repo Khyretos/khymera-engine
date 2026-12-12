@@ -249,6 +249,9 @@ public:
     // sound (failures are not kept). At most kMaxCachedSounds; past that
     // the cache is emptied (sounds that play keep their buffer).
     SoundHandle cachedSound(const std::string& path);
+    // Starts decoding `path` on the worker (when decodes go there, loadsOnWorker) so a later cachedSound finds it in the
+    // cache; true when started, decoded or decoding already, false when not (cachedSound decodes it then, as before).
+    bool preloadSound(const std::string& path);
     static constexpr size_t kMaxCachedSounds = 256;
     // Decodes `path` like loadSound, from any thread, without logging (why
     // it failed into `why`).

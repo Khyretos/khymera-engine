@@ -3706,6 +3706,48 @@
      ]
     },
     {
+     "id": "lua:audio.preload",
+     "name": "preload",
+     "qualified": "audio.preload",
+     "signature": "audio.preload(file) -> started, reason",
+     "tip": "Starts decoding a sound file in the background; audio.sound of it later finds it ready.",
+     "doc": "Starts decoding the file on the audio worker, so a later audio.sound or audio.music of it finds it ready and the frame\nthat asks doesn't wait (G376: Chaos Buddies names its music at the start and the start no longer decodes it). Without\nthe worker (a capture run, no audio device) it returns false and audio.sound decodes it when first used, as before.\n",
+     "params": [
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "Path inside the game's folder, or \"event:<library event>\" (as audio.sound)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "started",
+       "type": "boolean",
+       "doc": "True: decoding, or decoded already"
+      },
+      {
+       "name": "reason",
+       "type": "string|nil",
+       "doc": "Not found, or no worker now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2862"
+     ],
+     "stability": "stable",
+     "example": "audio.preload(\"event:music.cb_tense\")\n",
+     "errors": [
+      "must be a relative path inside the game's folder"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/_music.lua",
+       "line": 22
+      }
+     ]
+    },
+    {
      "id": "lua:audio.removeReverbZone",
      "name": "removeReverbZone",
      "qualified": "audio.removeReverbZone",

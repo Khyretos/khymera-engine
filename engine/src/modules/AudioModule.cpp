@@ -926,6 +926,13 @@ void AudioModule::pickUpLoads() {
     }
 }
 
+bool AudioModule::preloadSound(const std::string& path) {
+    if (m_soundCache.count(path) || m_loading.count(path)) return true;
+    if (m_badFiles.count(path) || !loadsOnWorker()) return false;
+    loadOnWorker(path);
+    return true;
+}
+
 SoundHandle AudioModule::cachedSound(const std::string& path) {
     if (auto it = m_soundCache.find(path); it != m_soundCache.end()) return it->second;
     SoundHandle s = loadSound(path);

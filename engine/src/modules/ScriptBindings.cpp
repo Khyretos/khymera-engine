@@ -2775,6 +2775,27 @@ void ScriptModule::bindAudio() {
     if (!audio) return;
     ScriptVM& vm = *m_vm;
 
+    // The file a sound's name stands for ("" + why when there is none): see soundArg.
+    auto soundPath = [this, audio](lua_State* L, int index, const char* fn, std::string* why) -> std::string {
+        const std::string name = luaL_checkstring(L, index);
+        if (name.rfind("event:", 0) == 0) {
+            const std::string event = name.substr(6);
+            const auto& events = audio->library().events();
+            const auto it = events.find(event);
+            if (it == events.end() || it->second.files.empty()) {
+                *why = "no event '" + event + "' with a recording in the sound library" + (audio->library().empty() ? " (there is none)" : "");
+                return {};
+            }
+            return (audio->library().root() / it->second.files.front()).string();
+        }
+        if (!safeRelativePath(name)) khy::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
+        const std::vector<std::filesystem::path> files = assetFiles(name);
+        if (files.empty()) {
+            *why = "'" + name + "' not found in the game's folder";
+            return {};
+        }
+        return files.front().string();
+    };
     // A sound by id (audio.sound) or by its file name, loaded on first use.
     auto soundArg = [this, audio](lua_State* L, int index, const char* fn, std::string* why) -> SoundHandle {
         if (lua_isinteger(L, index)) {
@@ -2835,6 +2856,25 @@ void ScriptModule::bindAudio() {
         return 0;
     };
 
+    // audio.preload(file) -> true when its decode started on the audio worker (or it is decoded or decoding already);
+    // false + reason when not (no worker now: audio.sound decodes it in the frame that asks, as before). G376: a
+    // script names what it plays later (Chaos Buddies' music) at its start, and the start doesn't wait for the decode.
+    vm.registerFunction("audio", "preload", [audio, soundPath](lua_State* L) {
+        std::string why;
+        const std::string path = soundPath(L, 1, "audio.preload", &why);
+        if (path.empty()) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        if (!audio->preloadSound(path)) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, "decoded when first used (no audio worker now)");
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     // audio.sound(file) -> sound id, or nil + reason. The same file is the same id.
     vm.registerFunction("audio", "sound", [this, soundArg](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);

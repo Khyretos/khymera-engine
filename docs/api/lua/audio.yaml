@@ -25,6 +25,19 @@ functions:
   example: |
     local bonk = audio.sound("sounds/bonk.wav")
     local thump = audio.sound("event:cb.punch.heavy")
+- name: preload
+  tip: Starts decoding a sound file in the background; audio.sound of it later finds it ready.
+  doc: |
+    Starts decoding the file on the audio worker, so a later audio.sound or audio.music of it finds it ready and the frame
+    that asks doesn't wait (G376: Chaos Buddies names its music at the start and the start no longer decodes it). Without
+    the worker (a capture run, no audio device) it returns false and audio.sound decodes it when first used, as before.
+  params: [{name: file, type: string, doc: "Path inside the game's folder, or \"event:<library event>\" (as audio.sound)"}]
+  returns:
+  - {name: started, type: boolean, doc: "True: decoding, or decoded already"}
+  - {name: reason, type: string|nil, doc: "Not found, or no worker now"}
+  errors: ["must be a relative path inside the game's folder"]
+  example: |
+    audio.preload("event:music.cb_tense")
 - name: beep
   tip: A short made-up electronic beep (a timer, a detonator); returns a sound id for audio.play.
   doc: Made once for each pitch and length (khy/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
