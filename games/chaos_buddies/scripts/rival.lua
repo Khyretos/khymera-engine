@@ -187,6 +187,7 @@ local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
 local ragdolled = false -- ragdoll.add done on its body
 local downAt = nil      -- khy.time() it went down as a ragdoll, nil while up
+local staggering = false -- downAt is a stagger, not a knock-down: a knock-down may still come (G567: the 5th face slap)
 local nextSlap = 0
 local hint = nil       -- a speech bubble over its head: what it says (only now and then, G591)
 local marker = nil     -- the skull over its head while you look at it (G591)
@@ -680,7 +681,9 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
     -- knocked out like a person (TASKS 1.45/1.48): its body goes down as the
     -- engine's powered ragdoll (ragdoll/knockout.ragdoll.json, as knockout.lua)
     -- and gets up by itself; else the hit clip
-    if inst and ragdoll and not downAt then
+    -- (PC 12 Dec, G567: the 4 quick face slaps before it each staggered it, so the 5th found it "down" and only played
+    -- the hit clip: no knock-down) a stagger can still become a knock-down
+    if inst and ragdoll and (not downAt or staggering) then
       if not ragdolled then
         local ok, why = ragdoll.add(inst, { mass = 75, tuning = "knockout" })
         ragdolled = ok and true or false
@@ -692,6 +695,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
         ragdoll.hit(inst, at or pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
         downAt = khy.time()
+        staggering = false
         if shared.cb.impact then shared.cb.impact("cb_knockout", pos + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + push / 16)) end
         print("rival: knocked down")
         return
@@ -712,6 +716,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
         downAt = khy.time()
+        staggering = true
         until_ = khy.time() + 0.3
         stop()
         happen("hit", "Hey!")
@@ -965,10 +970,11 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     if info and info.physical then
       pos = Vec(info.feet.x, pos.y, info.feet.z)
       until_ = khy.time() + 0.3
-      if khy.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil end -- never stuck down
+      if khy.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil; staggering = false end -- never stuck down
     elseif khy.time() - downAt > 0.2 then
       print(string.format("rival: got up after %.1f s", khy.time() - downAt))
       downAt = nil
+      staggering = false
       pos = nav.nearest(pos) or pos
       playing = nil
     end
