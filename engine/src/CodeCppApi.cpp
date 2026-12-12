@@ -4909,6 +4909,8 @@ constexpr ApiEntry kEntries[] = {
     { "frame", "void frame(size_t f, Pose& out) const", "The pose at a whole frame, as the curves give it.", "khy/AnimCompress.h" },
     { "frameAllocations", "AllocationStat frameAllocations() const", "What was allocated in the last frame.", "khy/Profiler.h" },
     { "frameAt", "int frameAt(float time) const", "The atlas cell at `time` seconds since it started.", "khy/TwoD.h" },
+    { "frameAtShadows", "static void frameAtShadows(uint64_t& frame, bool& moved)", "The draw frame (G598): one step a frame, whether or not the shadow pass ran.", "khy/modules/ModelModule.h" },
+    { "frameAtView", "static void frameAtView(uint64_t& frame, bool& moved)", "The first view's half of frameAtShadows.", "khy/modules/ModelModule.h" },
     { "frameBegun", "bool frameBegun() const", "", "khy/XrSession.h" },
     { "frameBreaks", "const std::vector<BreakEvent>& frameBreaks() const { return m_frameBreaks; }", "The things that broke this frame.", "khy/modules/PhysicsModule.h" },
     { "FrameBuffers", "struct khy::FrameBuffers", "", "khy/SphereImpostors.h" },

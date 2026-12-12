@@ -335,9 +335,20 @@ function models.share(inst, on) end
 ---@return InstanceId inst For move, play, remove...
 function models.spawn(model, opts) end
 
+--- No restart (models.play starts the clip over): a walk kept matched to how fast the body moves (models.strideSpeed). 1 is the clip's own pace.
+---@param inst integer An instance this script spawned
+---@param speed number 1 normal, 2 twice as fast
+function models.speed(inst, speed) end
+
 --- How the models were drawn last frame, for performance checks.
 ---@return table stats {draws, instanced, shared, copies}: draw calls, instances drawn instanced, instances from shared poses, shared-pose copies alive
 function models.stats() end
+
+--- Measured once a clip (khy::clipStrideSpeed: the standing foot going back under the hips). A script that moves a body plays the clip at move speed / this, so the feet don't slide; nil for a clip with no stride (an idle) or a model without feet.
+---@param model integer A loaded model
+---@param clip string|integer Clip name or number
+---@return number mps m/s, or nil
+function models.strideSpeed(model, clip) end
 
 --- The file replaces every albedo texture of the instance's materials that had one (Synty packs ship recoloured
 --- versions of one atlas: Texture_01_A, _B, _C). A path in the game's folder or the packs' folder, or a full path.

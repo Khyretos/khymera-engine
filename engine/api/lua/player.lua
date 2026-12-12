@@ -126,6 +126,13 @@ function player.faceWay(dir, onlyBackward) end
 ---@return Vec dir Facing direction
 function player.facing() end
 
+--- Measured only with KHY_ANIM_STATS=1 (0 steps otherwise); nil without the body. The difference of two readings is one stretch's slide: (total2 - total1) / (steps2 - steps1).
+---@return integer steps plants that ended
+---@return number meanCm cm a plant, on average
+---@return number worstCm the worst plant
+---@return number totalCm cm in all
+function player.footSlide() end
+
 --- true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.
 ---@param on boolean Free the pointer (true) or give it back (false)
 function player.freeMouse(on) end
@@ -265,7 +272,7 @@ function player.motionResets() end
 --- player.noJump(true) makes the jump button and player.jump do nothing until player.noJump(false). Kreative
 --- Destruction's wheelbarrow uses it so Jump lets go of the handles without also jumping over them. Without an
 --- argument it only returns the setting.
----@param on boolean true: no jumping; false: jumping as usual; omit to read the setting
+---@param on? boolean true: no jumping; false: jumping as usual; omit to read the setting
 ---@return boolean on no jumping now
 function player.noJump(on) end
 
@@ -409,6 +416,11 @@ function player.stow(on) end
 --- See player.stow.
 ---@return boolean stowed true while stowed
 function player.stowed() end
+
+--- opts.runRateMin (0.5..1.5): running, the jog and sprint clips play no slower than this share of their own pace; what is still too long comes out of the steps (stride warp). 0.8 by default: a slower, longer stride; 1: the clip's own cadence. opts.natural = true: the speed picks the walk/jog/sprint blend whose own strides cover it, each clip at its own cadence (no rate or warp; KHY_STRIDE_NATURAL=1). Every player. Returns {runRateMin, natural, walk, jog, sprint, walkAt, jogAt, sprintAt}: m/s each clip's stride covers (0 before the body loads) and the speed each is blended in at.
+---@param opts? table {runRateMin = number, natural = boolean}; omit to read
+---@return table feel {runRateMin, natural, walk, jog, sprint, walkAt, jogAt, sprintAt}
+function player.strideFeel(opts) end
 
 --- The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback. mask lists the bones the clip moves, with everything under them: {"clavicle_r"} swings the right arm only and the head stays where the walk has it; without it the whole upper body takes the clip.
 ---@param clips string A clip name or a list of names (table)
