@@ -92,7 +92,7 @@ end
 
 -- KHY_OPTION_PROOF=slaps (G508c/d, with the rival): 3 s the rival parked 4.5 m ahead, a rocket slap: you dash to it and
 -- slap ("slap: p1 rocket slap", then "slap: p1, charge ... sweet spot") [3-5]. 9 s the rival 2 m ahead, a charged leap
--- and at 9.5 s a charged slap in the air: the dunk lands round you ("slap: p1 dunk slap lands") [9-12]. Shop's Fists tab
+-- and a charged slap the moment he leaves the ground: the dunk lands round you ("slap: p1 dunk slap lands") [9-12]. Shop's Fists tab
 -- shows both cards: open it at 14 s [14-17].
 if mode == "slaps" then
   hook.Add("Think", "cb.proof.round1212", function()
@@ -113,9 +113,14 @@ if mode == "slaps" then
       if player.jump then player.jump({ hold = 0.8 }) end
       say("charged leap")
       step = 2
-    elseif step == 2 and t > 9.5 then
-      say("dunk slap: %s", tostring(cb.slapMoveAs("p1", "dunk")))
-      step = 3
+    elseif step == 2 and t > 9.1 then
+      -- (PC 12 Dec: at 9.5 s the charged leap was still winding up on the ground, so the dunk said false): the dunk
+      -- slap goes the first frame he is off the ground (slap.lua's airborne: 0.45 m clear), until 12 s
+      local up = cb.slapAirborne and cb.slapAirborne("p1")
+      if up or t > 12 then
+        say("dunk slap: %s (in the air %s at %.2f s)", tostring(up and cb.slapMoveAs("p1", "dunk")), tostring(up), t)
+        step = 3
+      end
     elseif step == 3 and t > 14 then
       if cb.openMenu then cb.openMenu(me, true) end
       say("shop open: Fists tab has the Rocket and Dunk cards")

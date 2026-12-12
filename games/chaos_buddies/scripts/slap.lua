@@ -437,6 +437,7 @@ local function dunkLands(person, cs)
   if shared.cb.attack then shared.cb.attack(person.id) end
   state[person.id].ready = khy.time() + S.recover_s
 end
+shared.cb.slapAirborne = function(pid) local p = shared.cb.people and shared.cb.people[pid]; return p ~= nil and airborne(p) end
 shared.cb.slapSpecial = function(pid) local st = state[pid]; return st and (st.rocket and "rocket" or st.dunk and "dunk") or nil end
 -- For proofs (zz_round1212.lua "slaps"): a rocket slap now as if you ran (a stood-still proof body has no run), or a
 -- dunk slap now (call it while in the air: after player.jump{hold = ...})
