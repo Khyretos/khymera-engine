@@ -90,6 +90,7 @@ private:
     bool m_firstFrame = true;
     bool m_joinPending = false;
     bool m_joinAtStart = false; // the pending join came with Start (or KHY_OPTION_COOP): the other team
+    bool m_forcedMidMatch = false; // KHY_OPTION_COOP_AT: the forced join counts as one while the match runs
     bool m_p2SameTeam = false;  // player 2 joined while a match ran: player 1's team (Kees 2026-12-10)
     bool m_stacked = false;
     int m_forcedJoinIn = 0;

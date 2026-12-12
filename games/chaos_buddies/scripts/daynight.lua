@@ -25,8 +25,10 @@ for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[
 
 -- the clock: the host's is everyone's, so a client leaves it alone
 local client = net and net.role and net.role() == "client"
+-- KHY_OPTION_HOUR=21: the match starts at that hour (pictures of the night lamps without waiting six minutes)
+local START = tonumber(khy.option("hour") or "") or K.START_HOUR
 if clock and clock.start and not client then
-  clock.start { hour = K.START_HOUR, dayLength = K.DAY_SECONDS, moon = 0.5 }
+  clock.start { hour = START, dayLength = K.DAY_SECONDS, moon = 0.5 }
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
   if clock.moonLight then clock.moonLight(0.45) end
   if clock.moonSky then clock.moonSky(0.6) end
@@ -104,5 +106,5 @@ end
 update()
 timer.Create("daynight.lamps", 1, 0, update)
 
-print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", K.START_HOUR, K.DAY_SECONDS,
+print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", math.floor(START), K.DAY_SECONDS,
   #lamps, #spots - 1, failed > 0 and (", " .. failed .. " without a free light slot") or ""))

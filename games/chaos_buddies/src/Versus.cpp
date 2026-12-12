@@ -207,6 +207,12 @@ void VersusModule::update(const khy::UpdateContext&) {
         if (const char* r = khy::dev::env("KHY_OPTION_LOBBY_ROOM"))
             if (khy::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(khy::toInt(r), 0, 2);
         if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) m_forcedJoinIn = 30;
+        // KHY_OPTION_COOP_AT=<s>: that player 2 comes in s seconds into the match instead, as a join while it runs (player
+        // 1's team: the proof of Kees 2026-12-10 "if you join mid-game, you will join in the same team")
+        if (const char* at = khy::dev::env("KHY_OPTION_COOP_AT"); at && m_forcedJoinIn > 0) {
+            m_forcedJoinIn = std::max(30, khy::toInt(at) * 60);
+            m_forcedMidMatch = true;
+        }
         // KHY_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
         if (const char* lo = khy::dev::env("KHY_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
             // as Play > Quick game does: the title menu goes (it stood under the lobby's big title, BUILD 1280x720 film 2026-12-07)
@@ -232,7 +238,7 @@ void VersusModule::update(const khy::UpdateContext&) {
     }
     if (m_lobby->isOpen()) keepTeamsApart();
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
-    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) { m_joinPending = true; m_joinAtStart = true; }
+    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) { m_joinPending = true; m_joinAtStart = !m_forcedMidMatch; }
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
     if (m_walkingOut > 0 && --m_walkingOut == 0) khy::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
     if (m_joinPending && !in() && !inLobbyView()) {
