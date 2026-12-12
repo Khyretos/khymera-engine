@@ -100,6 +100,8 @@ function vehicle.reset(id, pos, yaw) end
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),
+--- arcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;
+--- fallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),
 --- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
 --- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),
 --- alpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),
@@ -113,9 +115,9 @@ function vehicle.reset(id, pos, yaw) end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
@@ -127,6 +129,11 @@ function vehicle.unhitch(trailer) end
 ---@param push? Vec m/s added to every piece
 ---@return integer n How many went loose
 function vehicle.unload(id, push) end
+
+--- G541. Turned upright about its heading over seconds (eased, lifted a little, still); an arcade bike rides again. A game's "pick the bike up" button.
+---@param id integer The vehicle
+---@param seconds? number How long it takes (0.5)
+function vehicle.upright(id, seconds) end
 
 --- Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.
 ---@return table ids The vehicles, a list (empty most frames)

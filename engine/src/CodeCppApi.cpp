@@ -15282,6 +15282,8 @@ constexpr ApiEntry kEntries[] = {
     { "uploadMorphBind", "void uploadMorphBind(Instance& inst, uint32_t slot)", "GPU skinning: writes frame slot `slot`'s bind buffer of each part whose blend shape weights changed.", "khy/modules/ModelModule.h" },
     { "uploadNow", "void uploadNow(Buffer& to, const void* data, uint64_t bytes)", "Copies `bytes` into `to` through a staging buffer, waiting for it.", "khy/modules/BigCrowdModule.h" },
     { "uploadSkinned", "void uploadSkinned(Instance& inst, uint32_t frameIndex)", "Uploads an instance's skinned vertices for that frame.", "khy/modules/ModelModule.h" },
+    { "uprightVehicle", "bool uprightVehicle(VehicleId id, float seconds = 0.5f)", "G541: stands a fallen motorcycle (or any tipped vehicle) back on its wheels where it lies, turned upright about its heading over `seconds` (eased, a little l...", "khy/RigidWorld.h" },
+    { "uprightVehicle", "virtual bool uprightVehicle([[maybe_unused]] VehicleId id, [[maybe_unused]] float seconds) { return false; }", "RigidWorld::uprightVehicle: what it does is written there (khy/RigidWorld.h).", "khy/PhysicsBackend.h" },
     { "upscaledWith", "Upscaler upscaledWith() const { return m_upscaledWith; }", "What actually upscaled the last frame (FSR 2 can fall back): for logs and the debug panel.", "khy/Renderer.h" },
     { "upscaler", "Upscaler upscaler() const { return m_upscaler; }", "Which upscaler is in use.", "khy/Renderer.h" },
     { "Upscaler", "enum class khy::Upscaler", "How a scene drawn below render scale 1 is brought up to the screen (ENG-F14): Auto (the default: FSR 3.1 where it runs, else FSR 2, else FSR 1), FSR 3.1 or F...", "khy/Renderer.h" },

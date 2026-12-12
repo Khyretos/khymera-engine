@@ -880,6 +880,10 @@ public:
     // wakes its body (a hit, a push, a teleport) or a driver gives it input (setVehicleInput); takeWokenVehicles
     // says which. Parking a moving vehicle stops it where it is.
     void setVehicleParked(VehicleId id, bool parked);
+    // G541: stands a fallen motorcycle (or any tipped vehicle) back on its wheels where it lies, turned upright about its
+    // heading over `seconds` (eased, a little lifted, still), then it rides again (an arcade bike holds its lean again).
+    // False: no such vehicle.
+    bool uprightVehicle(VehicleId id, float seconds = 0.5f);
     // Whether it is parked now (false for an unknown id).
     bool vehicleParked(VehicleId id) const;
     // Parked vehicles that woke since the last call, oldest first (each once).
