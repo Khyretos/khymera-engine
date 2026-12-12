@@ -10,22 +10,19 @@
 // A second controller pressing A joins as player 2 (blue); the rival AI then
 // steps aside (scripts/rival.lua). So does Enter when player 1 took a pad.
 //
-// Lua gets a `p2` table, the same shape as `player` where the scripts need it:
-//   p2.joined()                 -> true once player 2 is in
-//   p2.position(), p2.facing()  -> their feet and flat facing (nil before)
-//   p2.teleport(pos [, facing])
-//   p2.pressed(action), p2.held(action) -> their own controller only
-//   p2.hold(model) / p2.hold(nil)        -> an item in their hands
-//   p2.speedScale([x])          -> 0.1..1, how fast they walk (carrying)
-//   p2.still([on])              -> on: no walking or jumping (a menu has their pad)
-//   p2.strike({clips...})       -> a swing on their arms
-//   p2.camera()                 -> their camera's position and forward
-//   hook "CbPlayerJoined" (2, sameTeam) when player 2 comes in (sameTeam: joined mid-match, player 1's team)
+// Players 2 to 4 are the engine's local players (G517, games/template/animation/LocalPlayers.h): players[i] in Lua has
+// the whole player.* API on that player's own devices (scripts/_people.lua makes people p2 .. p4 of them). This module
+// decides when they come in and on which team:
+//   * a controller joining in the lobby comes in when the match starts (one shared view until then); players 2 and 4
+//     play the other team, player 3 player 1's [theory: 1+3 against 2+4]
+//   * a controller joining while a match runs plays on player 1's team (Kees 2026-12-10)
+//   hook "CbPlayerJoined" (i, sameTeam) as player i comes in (after the engine's "PlayerJoined" (i))
+// Lua: cbplayers.sameTeam(i) -> true when player i plays on player 1's team; cbplayers.camera(i) -> position, forward.
 //
-// Developer switch: KHY_OPTION_COOP=2 brings player 2 in at the start (on the
-// first free controller, or standing still: screenshots). KHY_OPTION_SPLIT=
-// stacked puts the views one above the other.
+// Developer switch: KHY_OPTION_COOP=<n> brings players 2 .. n in at the start (on no device: they stand still, for
+// pictures). KHY_OPTION_SPLIT=stacked puts two views one above the other (LocalPlayers).
 #include "ChaosPlayer.h"
+#include "LocalPlayers.h"
 #include "PlayerModule.h"
 
 #include "khy/Module.h"
@@ -37,17 +34,8 @@ class LobbyModule;
 
 namespace chaos {
 
-// Player 2: the same player module as a type of its own (one module per type).
-class BlueModule : public starter::PlayerModule {
-public:
-    BlueModule() {
-        inputPlayer = 1;
-        deferStart = true;
-        solidToCharacters = true; // the two bump into each other
-        tuneChaosPlayer(*this);
-    }
-    const char* name() const override { return "Player2"; }
-};
+// Player 2: the engine's local player 2 (G517), tuned as every Chaos Buddies body (main.cpp); Online.cpp sends it too.
+using BlueModule = starter::LocalPlayer<2>;
 
 class VersusModule : public khy::Module {
 public:
@@ -80,25 +68,26 @@ private:
     // While the lobby is up: player 2 and the "Other team" row skip player 1's main colour (and player 1 skips theirs)
     void keepTeamsApart();
     void registerLua();
-    void bringIn();
+    // Brings the next player in (fromSeat: the next joined lobby seat's devices; else on no device, standing still);
+    // false when nobody came
+    bool bringIn(bool fromSeat);
     void updateViews();
-    bool in() const { return m_p2 && m_p2->started(); }
+    static constexpr int kLocal = starter::LocalPlayersModule::kMax; // players on this screen
 
     khy::Application* m_app = nullptr;
     khy::InputModule* m_input = nullptr;
     khy::LobbyModule* m_lobby = nullptr;
     starter::PlayerModule* m_p1 = nullptr;
-    BlueModule* m_p2 = nullptr;
+    starter::LocalPlayersModule* m_local = nullptr;
     bool m_firstFrame = true;
-    bool m_joinPending = false;
-    bool m_joinAtStart = false; // the pending join came with Start (or KHY_OPTION_COOP): the other team
+    bool m_joinPending = false; // a lobby seat joined: its player comes in once the lobby's view is gone
+    bool m_joinAtStart = false; // the pending joins came with Start (or KHY_OPTION_COOP): players 2 and 4 the other team
     bool m_forcedMidMatch = false; // KHY_OPTION_COOP_AT: the forced join counts as one while the match runs
-    bool m_p2SameTeam = false;  // player 2 joined while a match ran: player 1's team (Kees 2026-12-10)
-    bool m_stacked = false;
+    std::array<bool, kLocal> m_sameTeam{}; // player i (from 0) plays on player 1's team
     int m_forcedJoinIn = 0;
-    bool m_tinted1 = false;
+    int m_forcedJoins = 0; // KHY_OPTION_COOP: players still to bring in on no device
+    std::array<bool, kLocal> m_tinted{}; // player i's body wears its team's colours
     int m_roomShown = -1; // the lobby room last told to the scripts (CbLobbyRoom), Versus.cpp update
-    bool m_tinted2 = false;
     int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
     int m_rerolls = 0;    // presses of the lobby's "Roll again" (the Random map's new seed; cblobby.rerolls)

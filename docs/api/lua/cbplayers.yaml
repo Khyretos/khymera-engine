@@ -1,0 +1,38 @@
+table: cbplayers
+module: ''
+tip: 'Chaos Buddies'' players on this screen: teams and cameras'
+doc: 'Chaos Buddies'' local players (games/chaos_buddies/src/Versus.cpp, G517): which team each joined player plays on
+  and where their camera looks. players[i] (the engine''s local players) has the rest. A game table, not the engine.'
+functions:
+- name: camera
+  tip: Where player i's camera is and where it looks (their aim).
+  doc: |
+    scripts/_people.lua gives it to players 2 to 4 as person.eye(); minimap.lua turns each player's map with it.
+  params:
+  - name: i
+    type: integer
+    doc: the player on this screen, from 1
+  returns:
+  - name: pos
+    type: Vec
+    doc: the camera's position; nil while player i is not in
+  - name: forward
+    type: Vec
+    doc: the way it looks, length 1
+  source: games/chaos_buddies/src/Versus.cpp
+  stability: experimental
+- name: sameTeam
+  tip: True when player i plays on player 1's team.
+  doc: |
+    Joined in the lobby (press A on another pad): players 2 and 4 play the other team, player 3 player 1's. Joined
+    while a match runs: player 1's team. Player 1 is always true.
+  params:
+  - name: i
+    type: integer
+    doc: the player on this screen, from 1
+  returns:
+  - name: same
+    type: boolean
+    doc: true on player 1's team
+  source: games/chaos_buddies/src/Versus.cpp
+  stability: experimental

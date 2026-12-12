@@ -87,7 +87,7 @@ end
 for _, t in ipairs(TABS) do t.keys = t.keys or {} end
 local MOST = 0
 for _, t in ipairs(TABS) do MOST = math.max(MOST, #t.keys) end
-local tabNow = { 1, 1 } -- per panel (1: Weapons, the first tab; Kees 10 Dec order Weapons, Tools, Fists, Vehicles)
+local tabNow = { 1, 1, 1, 1 } -- per panel (1: Weapons, the first tab; Kees 10 Dec order Weapons, Tools, Fists, Vehicles)
 local function listFor(n) return TABS[tabNow[n] or 1].keys end
 local function orderKey(i) return i == 10 and "0" or i > 10 and "" or tostring(i) end
 -- Keyboard: arrows pick, Enter or 1 to 9 and 0 order, E closes. Pad: the D-pad or the left stick picks, Y (the use
@@ -212,8 +212,7 @@ local menu = ui.open([[
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f4f4; }
   div { display: block; }
   .panel { display: none; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: #0b0b0bd0; }
-  body.split #panel1 { right: 50%; }
-  body.split #panel2 { left: 50%; }
+  /* split screen (G517, up to 4): each panel covers its player's own view (placePanels sets left/top/right/bottom) */
   .sheet { position: absolute; top: 4%; height: 84%; left: 50%; width: 1000dp; margin-left: -500dp; padding: 14dp 22dp;
            background-color: #141414f2; border-top: 8dp #f4c430; overflow: hidden; }
   body.split .sheet { left: 3%; width: 88%; margin-left: 0; }
@@ -314,16 +313,17 @@ local menu = ui.open([[
   }
 </style></head>
 <body id="shopbody" class="site">
-<div class="panel" id="panel1"><div class="sheet"><div class="head"><div class="title" id="title1">Computer</div></div>
-<div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="got" id="got1"></div><div class="info" id="info1"></div>
-<div class="tabs" id="tabs1"></div>
-<div class="cards" id="cards1"></div>
-<div class="bar" id="bar1"></div></div></div>
-<div class="panel" id="panel2"><div class="sheet"><div class="head"><div class="title" id="title2">Computer</div></div>
-<div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="got" id="got2"></div><div class="info" id="info2"></div>
-<div class="tabs" id="tabs2"></div>
-<div class="cards" id="cards2"></div>
-<div class="bar" id="bar2"></div></div></div>
+]] .. (function()
+  local out = {}
+  for n = 1, 4 do
+    out[#out + 1] = string.format([[<div class="panel" id="panel%d"><div class="sheet"><div class="head"><div class="title" id="title%d">Computer</div></div>
+<div class="pad" id="pad%d"></div><div class="how" id="how%d"></div><div class="got" id="got%d"></div><div class="info" id="info%d"></div>
+<div class="tabs" id="tabs%d"></div>
+<div class="cards" id="cards%d"></div>
+<div class="bar" id="bar%d"></div></div></div>]], n, n, n, n, n, n, n, n, n)
+  end
+  return table.concat(out, "\n")
+end)() .. [[
 </body>
 </rml>]])
 
@@ -470,14 +470,28 @@ local function drawMenu(person)
   drawCards(n, have, picked[person.id] or 1)
 end
 
--- Player 1's panel: the right of the whole window alone, the right of the
--- left half in split screen. Player 2's is always at the far right.
-local lastSplit
+-- Each player's panel covers their own view (G517 split screen, players.view through shared.cb.view): the whole window
+-- with one player.
+local lastSplit, lastBox = nil, {}
 local function placePanels()
   local split = shared.cb.count() > 1
-  if split == lastSplit then return end
-  lastSplit = split
-  ui.class(menu, "shopbody", "split", split) -- (two columns of cards; in split screen each panel fits its own half)
+  if split ~= lastSplit then
+    lastSplit = split
+    ui.class(menu, "shopbody", "split", split) -- (two columns of cards; in split screen each panel fits its own view)
+  end
+  for n = 1, 4 do
+    local x, y, w, h = 0, 0, 1, 1
+    if split then x, y, w, h = shared.cb.view(n) end
+    local box = string.format("%.4f %.4f %.4f %.4f", x, y, w, h)
+    if lastBox[n] ~= box then
+      lastBox[n] = box
+      local id = "panel" .. n
+      ui.property(menu, id, "left", string.format("%.2f%%", x * 100))
+      ui.property(menu, id, "top", string.format("%.2f%%", y * 100))
+      ui.property(menu, id, "right", string.format("%.2f%%", (1 - x - w) * 100))
+      ui.property(menu, id, "bottom", string.format("%.2f%%", (1 - y - h) * 100))
+    end
+  end
 end
 
 local closedAt = {} -- person id -> when their menu last shut (shared.cb.inShop below)
@@ -836,7 +850,7 @@ shared.cb.menuClick = function(person, i) -- a click or tap on card i: true when
   if picked[person.id] ~= i then picked[person.id] = i; drawMenu(person) end
   return false
 end
-for n = 1, 2 do
+for n = 1, 4 do
   regBar = function(n)
     pcall(ui.onClick, menu, "close" .. n, function()
       shared.cb.each(function(person) if person.n == n and open[person.id] then setOpen(person, false) end end)

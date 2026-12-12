@@ -3,7 +3,7 @@
 -- The sweet spot (data/items.json slap.charge.sweet, slap.lua) is the white stretch
 -- near the end: let go while the fill is in it. Inside it the whole ring flashes;
 -- held on past it (sweet_over_s) the fill turns a dull red: only a strong slap now.
--- No bar anywhere else. Player 2 gets their own ring in their half of the screen. The sledgehammer's charge
+-- No bar anywhere else. Players 2 to 4 get their own ring in their own view (G517 split screen). The sledgehammer's charge
 -- (shared.cb.hammerRing, items.lua) uses the same ring.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -17,7 +17,7 @@ local K = tune.table("slap_ring", { -- Inspector > Game settings > Slap ring (Ke
 }, "Slap ring")
 
 local parts = {}
-for n = 1, 2 do
+for n = 1, 4 do
   parts[#parts + 1] = string.format('<div class="ring" id="ring%d">', n)
   for i = 0, N - 1 do
     local a = (i + 0.5) / N * 2 * math.pi -- clockwise from the top
@@ -47,9 +47,9 @@ local function fillColor(k) -- warm yellow to orange as it charges
 end
 local FLASH_A, FLASH_B, OVER = "#ffffff", "#fff3a0", "#b8493cd0"
 
-local shown = { {}, {} }      -- per ring: the colour each dot has now
-local visible = { false, false }
-local where = { "", "" }
+local shown = { {}, {}, {}, {} } -- per ring: the colour each dot has now
+local visible = { false, false, false, false }
+local where = { "", "", "", "" }
 local function set(n, i, color)
   if shown[n][i] ~= color then
     shown[n][i] = color
@@ -66,11 +66,10 @@ hook.Add("Think", "cb.slapring", function()
   if not (cbs.each and cbs.slapHeld and cbs.slapSweet) then return end
   local lo = cbs.slapSweet()
   local over = cbs.slapOver and cbs.slapOver() or 1.45
-  local two = cbs.count and cbs.count() > 1
   local seen = {}
   cbs.each(function(person)
     local n = person.n
-    if n ~= 1 and n ~= 2 then return end
+    if not n or n < 1 or n > 4 then return end
     local held = cbs.slapHeld(person.id)
     local k = held and cbs.slapCharge(person.id) or 0
     if preview and n == 1 then
@@ -86,9 +85,13 @@ hook.Add("Think", "cb.slapring", function()
     seen[n] = held ~= nil
     if not held then return end
     if not visible[n] then visible[n] = true; ui.property(doc, "ring" .. n, "display", "block") end
-    -- split screen side by side (hud.lua): each player's crosshair is in the middle of their half
-    local left = two and (n == 1 and "25%" or "75%") or "50%"
-    if where[n] ~= left then where[n] = left; ui.property(doc, "ring" .. n, "left", left) end
+    -- split screen (G517): each player's crosshair is in the middle of their own view
+    local left, top = cbs.viewMiddle(n)
+    if where[n] ~= left .. top then
+      where[n] = left .. top
+      ui.property(doc, "ring" .. n, "left", left)
+      ui.property(doc, "ring" .. n, "top", top)
+    end
     local inSweet = k >= lo and held <= over
     local past = held > over
     local flash = inSweet and (math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B
@@ -104,7 +107,7 @@ hook.Add("Think", "cb.slapring", function()
       set(n, i, c)
     end
   end)
-  for n = 1, 2 do
+  for n = 1, 4 do
     if visible[n] and not seen[n] then
       visible[n] = false
       ui.property(doc, "ring" .. n, "display", "none")
@@ -119,6 +122,8 @@ local JB = tune.table("jump_bar", {
   HEIGHT = 6,  -- dp tall
   BELOW = 30,  -- dp under the crosshair
 }, "Jump charge bar")
+local jbHtml = {}
+for n = 1, 4 do jbHtml[n] = string.format('<div class="jb" id="jb%d"><div class="jf" id="jf%d"></div></div>', n, n) end
 local jdoc = ui.open(string.format([[
 <rml>
 <head><style>
@@ -128,26 +133,31 @@ local jdoc = ui.open(string.format([[
         background-color: #1a1a2a90; border: 1dp #1c1424; }
   .jf { position: absolute; left: 0; top: 0; height: 100%%; width: 0%%; background-color: #ffd830; }
 </style></head>
-<body><div class="jb" id="jb1"><div class="jf" id="jf1"></div></div><div class="jb" id="jb2"><div class="jf" id="jf2"></div></div></body>
-</rml>]], math.floor(JB.WIDTH), math.floor(JB.HEIGHT), -math.floor(JB.WIDTH / 2), math.floor(JB.BELOW)))
--- one bar a player, under their own crosshair (Kees 10 Dec 17:01: player 2 had none); split screen: left and right halves
+<body>%s</body>
+</rml>]], math.floor(JB.WIDTH), math.floor(JB.HEIGHT), -math.floor(JB.WIDTH / 2), math.floor(JB.BELOW),
+  table.concat(jbHtml)))
+-- one bar a player, under their own crosshair (Kees 10 Dec 17:01: player 2 had none); split screen: in their own view
 local jbOn, jbW, jbC = {}, {}, {}
 -- proof runs only (zz_round1212.lua): player n's bar drawn at charge k for `seconds` (a stood-in player 2 has no pad to
 -- hold jump with); the bar's look and place, not the jump itself
 local faked = {}
 shared.cb.jumpBarProof = function(n, k, kind, seconds) faked[n] = { k = k, kind = kind or "squat", till = khy.time() + (seconds or 5) } end
 hook.Add("Think", "cb.jumpbar", function()
-  local two = shared.cb.count and shared.cb.count() > 1
-  for n = 1, 2 do
+  local people = shared.cb.people or {}
+  for n = 1, 4 do
     local k, kind
+    local person = people["p" .. n]
+    local here = n == 1 or (person and person.playing and person.playing())
     if n == 1 and player and player.jumpCharge then k, kind = player.jumpCharge()
-    elseif n == 2 and two and p2 and p2.jumpCharge then k, kind = p2.jumpCharge() end
+    elseif here and person and person.jumpCharge then k, kind = person.jumpCharge() end
     local fk = faked[n]
-    if fk and khy.time() < fk.till and (n == 1 or two) then k, kind = fk.k, fk.kind end
+    if fk and khy.time() < fk.till and here then k, kind = fk.k, fk.kind end
     local on = k ~= nil and kind ~= "tap"
     if on ~= jbOn[n] then jbOn[n] = on; ui.property(jdoc, "jb" .. n, "display", on and "block" or "none") end
     if on then
-      ui.property(jdoc, "jb" .. n, "left", two and (n == 1 and "25%" or "75%") or "50%")
+      local left, top = shared.cb.viewMiddle(n)
+      ui.property(jdoc, "jb" .. n, "left", left)
+      ui.property(jdoc, "jb" .. n, "top", top)
       local w = math.floor(k * 100 + 0.5)
       if w ~= jbW[n] then jbW[n] = w; ui.property(jdoc, "jf" .. n, "width", w .. "%") end
       local c = k >= 0.999 and ((math.floor(khy.time() * 12) % 2 == 0) and FLASH_A or FLASH_B) or fillColor(k)

@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1254,
-  "documented": 1250,
+  "functions": 1233,
+  "documented": 1229,
   "draft": 0,
   "missing": 4
  },
@@ -9673,6 +9673,80 @@
        "line": 24
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:cbplayers",
+   "name": "cbplayers",
+   "module": "",
+   "tip": "Chaos Buddies' players on this screen: teams and cameras",
+   "doc": "Chaos Buddies' local players (games/chaos_buddies/src/Versus.cpp, G517): which team each joined player plays on and where their camera looks. players[i] (the engine's local players) has the rest. A game table, not the engine.",
+   "functions": [
+    {
+     "id": "lua:cbplayers.camera",
+     "name": "camera",
+     "qualified": "cbplayers.camera",
+     "signature": "cbplayers.camera(i) -> pos, forward",
+     "tip": "Where player i's camera is and where it looks (their aim).",
+     "doc": "scripts/_people.lua gives it to players 2 to 4 as person.eye(); minimap.lua turns each player's map with it.\n",
+     "params": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "the player on this screen, from 1"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "the camera's position; nil while player i is not in"
+      },
+      {
+       "name": "forward",
+       "type": "Vec",
+       "doc": "the way it looks, length 1"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp:594"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/_people.lua",
+       "line": 134
+      }
+     ]
+    },
+    {
+     "id": "lua:cbplayers.sameTeam",
+     "name": "sameTeam",
+     "qualified": "cbplayers.sameTeam",
+     "signature": "cbplayers.sameTeam(i) -> same",
+     "tip": "True when player i plays on player 1's team.",
+     "doc": "Joined in the lobby (press A on another pad): players 2 and 4 play the other team, player 3 player 1's. Joined while a match runs: player 1's team. Player 1 is always true.\n",
+     "params": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "the player on this screen, from 1"
+      }
+     ],
+     "returns": [
+      {
+       "name": "same",
+       "type": "boolean",
+       "doc": "true on player 1's team"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp:588"
+     ],
+     "stability": "experimental"
     }
    ]
   },
@@ -28340,793 +28414,6 @@
      ],
      "stability": "stable",
      "node": "Order target"
-    }
-   ]
-  },
-  {
-   "id": "lua-table:p2",
-   "name": "p2",
-   "module": "",
-   "tip": "The second player of Chaos Buddies",
-   "doc": "Split-screen second player of Chaos Buddies: position, hands, buttons, camera. Mirrors player.* for the second seat. A game table, not the engine.",
-   "functions": [
-    {
-     "id": "lua:p2.aim",
-     "name": "aim",
-     "qualified": "p2.aim",
-     "signature": "p2.aim(on)",
-     "tip": "Player 2 aims over the shoulder while on, like player.aim.",
-     "doc": "Split-screen player 2's over-the-shoulder aim; nothing happens while player 2 is not in the game.\n",
-     "params": [
-      {
-       "name": "on",
-       "type": "boolean",
-       "doc": "true while aiming"
-      }
-     ],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:805"
-     ],
-     "stability": "stable",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 152
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.body",
-     "name": "body",
-     "qualified": "p2.body",
-     "signature": "p2.body() -> inst",
-     "tip": "The second player's character model instance (for models.* and hurt boxes), or nil.",
-     "doc": "Same as player.body for the second player.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "inst",
-       "type": "integer",
-       "doc": "Model instance id; nil before they join"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:700"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 159
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.camera",
-     "name": "camera",
-     "qualified": "p2.camera",
-     "signature": "p2.camera() -> pos, forward",
-     "tip": "Where the second player's camera is and where it looks.",
-     "doc": "For aiming and HUD marks in split screen. Gives nothing before they join.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "pos",
-       "type": "Vec",
-       "doc": "Camera position"
-      },
-      {
-       "name": "forward",
-       "type": "Vec",
-       "doc": "Unit forward vector"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:810"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 151
-      },
-      {
-       "path": "games/chaos_buddies/scripts/minimap.lua",
-       "line": 359
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.carry",
-     "name": "carry",
-     "qualified": "p2.carry",
-     "signature": "p2.carry(size?, color?, draw?) -> centre",
-     "tip": "Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.",
-     "doc": "As player.carry for the second player: a cube of `size` metres drawn in front of the chest, hands on its sides.\n",
-     "params": [
-      {
-       "name": "size",
-       "type": "number",
-       "doc": "Cube size (m); nil lets go",
-       "optional": true
-      },
-      {
-       "name": "color",
-       "type": "Vec",
-       "doc": "RGB 0 to 1",
-       "optional": true,
-       "default": "(0.78, 0.3, 0.22)"
-      },
-      {
-       "name": "draw",
-       "type": "boolean",
-       "doc": "Draw the crate",
-       "optional": true,
-       "default": "true"
-      }
-     ],
-     "returns": [
-      {
-       "name": "centre",
-       "type": "Vec",
-       "doc": "The crate centre (world), only when called with no argument and carrying"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:653"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 145
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.down",
-     "name": "down",
-     "qualified": "p2.down",
-     "signature": "p2.down(on?) -> down",
-     "tip": "Knocks the second player out (no move, jump or climb) or wakes them; gives the state.",
-     "doc": "With an argument it sets the state; always returns it.\n",
-     "params": [
-      {
-       "name": "on",
-       "type": "boolean",
-       "doc": "true knocks out",
-       "optional": true
-      }
-     ],
-     "returns": [
-      {
-       "name": "down",
-       "type": "boolean",
-       "doc": "Knocked out now"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:695"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 158
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.facing",
-     "name": "facing",
-     "qualified": "p2.facing",
-     "signature": "p2.facing() -> dir",
-     "tip": "The way the second player faces, or nil before they join.",
-     "doc": "A direction vector.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "dir",
-       "type": "Vec",
-       "doc": "Facing direction"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:589"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 138
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.grip",
-     "name": "grip",
-     "qualified": "p2.grip",
-     "signature": "p2.grip() -> state, edge",
-     "tip": "What the hands hold (hang, climb, vault, leap, wallrun) and the edge height.",
-     "doc": "As player.grip.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "state",
-       "type": "string",
-       "doc": "The grip state"
-      },
-      {
-       "name": "edge",
-       "type": "number",
-       "doc": "Edge height, m"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:664"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 155
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.held",
-     "name": "held",
-     "qualified": "p2.held",
-     "signature": "p2.held(action) -> held",
-     "tip": "Is a second-player action held down right now.",
-     "doc": "Reads the second player's own controller. False before they join.\n",
-     "params": [
-      {
-       "name": "action",
-       "type": "string",
-       "doc": "An input action name"
-      }
-     ],
-     "returns": [
-      {
-       "name": "held",
-       "type": "boolean",
-       "doc": "true while held"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:618"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 140
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.hold",
-     "name": "hold",
-     "qualified": "p2.hold",
-     "signature": "p2.hold(model, low?) -> ok",
-     "tip": "Puts a model in the second player's hands; nil puts it away.",
-     "doc": "As player.hold, with a fixed grip. False before they join.\n",
-     "params": [
-      {
-       "name": "model",
-       "type": "integer",
-       "doc": "A model id; nil puts it away"
-      },
-      {
-       "name": "low",
-       "type": "boolean",
-       "doc": "Held at the side, arm hanging",
-       "optional": true,
-       "default": "false"
-      }
-     ],
-     "returns": [
-      {
-       "name": "ok",
-       "type": "boolean",
-       "doc": "true when done"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:625"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 141
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.holdAdjust",
-     "name": "holdAdjust",
-     "qualified": "p2.holdAdjust",
-     "signature": "p2.holdAdjust(m?)",
-     "tip": "Turns the held item about its handle (16 numbers); nil resets it.",
-     "doc": "As player.holdAdjust: a column-major 4x4 matrix in the item's own space.\n",
-     "params": [
-      {
-       "name": "m",
-       "type": "table",
-       "doc": "16 numbers; nil resets",
-       "optional": true
-      }
-     ],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:637"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 142
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.joined",
-     "name": "joined",
-     "qualified": "p2.joined",
-     "signature": "p2.joined() -> joined",
-     "tip": "Has the second player joined.",
-     "doc": "The other p2 functions give nothing or false before that.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "joined",
-       "type": "boolean",
-       "doc": "true once joined"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:580"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 136
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.jumpCharge",
-     "name": "jumpCharge",
-     "qualified": "p2.jumpCharge",
-     "signature": "p2.jumpCharge() -> load, kind",
-     "tip": "How far player 2's held jump has charged, for their charge bar.",
-     "doc": "As player.jumpCharge, for player 2: while a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "load",
-       "type": "number|nil",
-       "doc": "0..1"
-      },
-      {
-       "name": "kind",
-       "type": "string|nil",
-       "doc": "tap, squat or leap"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:676"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/slap_ring.lua",
-       "line": 144
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.loseGrip",
-     "name": "loseGrip",
-     "qualified": "p2.loseGrip",
-     "signature": "p2.loseGrip() -> ok",
-     "tip": "The second player's hands let go and the body falls.",
-     "doc": "As player.loseGrip.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "ok",
-       "type": "boolean",
-       "doc": "true when they let go"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:691"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 157
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.position",
-     "name": "position",
-     "qualified": "p2.position",
-     "signature": "p2.position() -> pos",
-     "tip": "The second player's feet, or nil before they join.",
-     "doc": "Where their character stands.\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "pos",
-       "type": "Vec",
-       "doc": "Feet position"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:584"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 137
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.pressed",
-     "name": "pressed",
-     "qualified": "p2.pressed",
-     "signature": "p2.pressed(action) -> pressed",
-     "tip": "Did the second player press an action this frame (their own controller).",
-     "doc": "False before they join.\n",
-     "params": [
-      {
-       "name": "action",
-       "type": "string",
-       "doc": "An input action name"
-      }
-     ],
-     "returns": [
-      {
-       "name": "pressed",
-       "type": "boolean",
-       "doc": "true on the frame it went down"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:612"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 139
-      },
-      {
-       "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 512
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.push",
-     "name": "push",
-     "qualified": "p2.push",
-     "signature": "p2.push(velocity)",
-     "tip": "A shove on top of the walk that fades in about a quarter second.",
-     "doc": "Horizontal m/s added to the walk; the body keeps facing where it faced (it is moved, not walked). On the ground\nand sliding only. Chaos Buddies bounces you back off a wall you slapped with it.\n",
-     "params": [
-      {
-       "name": "velocity",
-       "type": "Vec",
-       "doc": "The shove, m/s (y ignored)"
-      }
-     ],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:602"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 154
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.reach",
-     "name": "reach",
-     "qualified": "p2.reach",
-     "signature": "p2.reach(pos, opts?) -> ok",
-     "tip": "The second player's hand goes out to a point and back.",
-     "doc": "As player.reach; the hand holds out for `hold` seconds. Call it again with a new point to move the hand along a path.\n",
-     "params": [
-      {
-       "name": "pos",
-       "type": "Vec",
-       "doc": "World point"
-      },
-      {
-       "name": "opts",
-       "type": "table",
-       "doc": "{hand = \"left\" or \"right\", hold = 0.6, weight}, as player.reach",
-       "optional": true
-      }
-     ],
-     "returns": [
-      {
-       "name": "ok",
-       "type": "boolean",
-       "doc": "true when started"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:723"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 148
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.slide",
-     "name": "slide",
-     "qualified": "p2.slide",
-     "signature": "p2.slide() -> state",
-     "tip": "\"slide\" while sliding, \"slidejump\" in the air after jumping out of a slide, else nil.",
-     "doc": "For player 2. A slide is a crouch pressed at sprint speed (the engine's Locomotion slide). Chaos Buddies' slide slaps read it (slap.lua).\n",
-     "params": [],
-     "returns": [
-      {
-       "name": "state",
-       "type": "string",
-       "doc": "\"slide\", \"slidejump\" or nil"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:685"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 156
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.speedScale",
-     "name": "speedScale",
-     "qualified": "p2.speedScale",
-     "signature": "p2.speedScale(scale?, opts?) -> scale",
-     "tip": "How fast the second player moves (0.1 to 1 of normal); no argument just reads it.",
-     "doc": "Chaos Buddies slows a player down while carrying a crate.\n",
-     "params": [
-      {
-       "name": "scale",
-       "type": "number",
-       "doc": "0.1 to 1",
-       "optional": true
-      },
-      {
-       "name": "opts",
-       "type": "table",
-       "doc": "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back",
-       "optional": true
-      }
-     ],
-     "returns": [
-      {
-       "name": "scale",
-       "type": "number",
-       "doc": "The scale now"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:706"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 143
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.still",
-     "name": "still",
-     "qualified": "p2.still",
-     "signature": "p2.still(on?) -> on",
-     "tip": "As player.still; with on, player 2 stands still while a menu has their pad.",
-     "doc": "As player.still: true stands them still (no walking, jumping or vaulting) while a menu has their pad.\n",
-     "params": [
-      {
-       "name": "on",
-       "type": "boolean",
-       "doc": "true: standing still; false: moving as usual; omit to read the setting",
-       "optional": true
-      }
-     ],
-     "returns": [
-      {
-       "name": "on",
-       "type": "boolean",
-       "doc": "standing still now"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:717"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 144
-      },
-      {
-       "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 298
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.strike",
-     "name": "strike",
-     "qualified": "p2.strike",
-     "signature": "p2.strike(clips, opts?) -> ok",
-     "tip": "Plays a swing clip on the second player's arms; true when one played.",
-     "doc": "Takes the first usable clip name from the list (up to 16).\n",
-     "params": [
-      {
-       "name": "clips",
-       "type": "table",
-       "doc": "A list of clip names (or one name)"
-      },
-      {
-       "name": "opts",
-       "type": "table",
-       "doc": "{rate = 1, mirror = false, hitAt = 0, mask = {\"clavicle_r\"}, face = Vec}, as player.strike",
-       "optional": true
-      }
-     ],
-     "returns": [
-      {
-       "name": "ok",
-       "type": "boolean",
-       "doc": "true when a clip played"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:740"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 146
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.teleport",
-     "name": "teleport",
-     "qualified": "p2.teleport",
-     "signature": "p2.teleport(pos, facing?)",
-     "tip": "Puts the second player somewhere, optionally turned.",
-     "doc": "Does nothing before they join.\n",
-     "params": [
-      {
-       "name": "pos",
-       "type": "Vec",
-       "doc": "Where their feet go"
-      },
-      {
-       "name": "facing",
-       "type": "Vec",
-       "doc": "The way they face",
-       "optional": true
-      }
-     ],
-     "returns": [],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:595"
-     ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 153
-      },
-      {
-       "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 300
-      },
-      {
-       "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 1039
-      }
-     ]
-    },
-    {
-     "id": "lua:p2.windup",
-     "name": "windup",
-     "qualified": "p2.windup",
-     "signature": "p2.windup(clips, windBack, opts?) -> ok",
-     "tip": "Holds a charged strike's wind-up - the hand drawn back by windBack, the chest turned.",
-     "doc": "A charged strike (charge.update's windBack, khy/ChargedStrike.h): the first usable clip is held windBack (0..1)\nof the way to its wind-up's end (where the hand is furthest back before the hit), the chest turned twist x windBack degrees with the hand going\nback. Call it every frame the button is held; p2.strike with the same clips then plays on from there.\n",
-     "params": [
-      {
-       "name": "clips",
-       "type": "table",
-       "doc": "A list of clip names (or one name)"
-      },
-      {
-       "name": "windBack",
-       "type": "number",
-       "doc": "0..1, charge.update's windBack"
-      },
-      {
-       "name": "opts",
-       "type": "table",
-       "optional": true,
-       "doc": "{twist = degrees, mirror = false, mask = {\"clavicle_r\"}, face = Vec}"
-      }
-     ],
-     "returns": [
-      {
-       "name": "ok",
-       "type": "boolean",
-       "doc": "true when a clip is held"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "games/chaos_buddies/src/Versus.cpp:775"
-     ],
-     "stability": "experimental",
-     "example": "p2.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_people.lua",
-       "line": 147
-      }
-     ]
     }
    ]
   },

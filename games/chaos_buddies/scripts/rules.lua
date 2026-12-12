@@ -276,9 +276,10 @@ end
 -- Spawn protection (design/02): spawn_protect_s seconds after each spawn
 -- nothing can slap, shoot or throw you; it ends early when you attack
 -- (items.lua and slap.lua call shared.cb.attack(who)). Bodies still push.
--- who: "p1", "p2" (scripts/_people.lua) or "rival".
+-- who: "p1" .. "p4" (scripts/_people.lua) or "rival".
 local PROTECT = tonumber(khy.option("protect") or "") or match.spawn_protect_s or 10
-local protectedUntil = { p1 = khy.time() + PROTECT, p2 = khy.time() + PROTECT, rival = khy.time() + PROTECT }
+local protectedUntil = { rival = khy.time() + PROTECT }
+for i = 1, 4 do protectedUntil["p" .. i] = khy.time() + PROTECT end
 shared.cb.protect = function(who) protectedUntil[who] = khy.time() + PROTECT end
 shared.cb.attack = function(who) if who then protectedUntil[who] = 0 end end
 shared.cb.protectedFor = function(who)
@@ -286,18 +287,22 @@ shared.cb.protectedFor = function(who)
   if not t then return 0 end
   return math.max(0, t - khy.time())
 end
--- Player 2 joins (split screen), protected. Joined with Start in the lobby: the blue team, at its spawn. Joined while a
--- match runs (Versus.cpp sends sameTeam, Kees 2026-12-10): player 1's team, at player 1's spawn.
-hook.Add("CbPlayerJoined", "cb.rules.join", function(_, sameTeam)
+-- Players 2 to 4 join (split screen, G517), protected. Joined in the lobby (pad: press A, Versus.cpp): every other one
+-- on the other team (2 and 4 the other team, 3 with player 1), at its spawn. Joined while a match runs (Versus.cpp sends
+-- sameTeam, Kees 2026-12-10): player 1's team, at player 1's spawn. Side by side, so two never stand in one spot.
+hook.Add("CbPlayerJoined", "cb.rules.join", function(i, sameTeam)
   local people = shared.cb.people
-  local p = people and people.p2
+  local id = "p" .. tostring(i)
+  local p = people and people[id]
   if not p then return end
   local team = sameTeam and (people.p1 and people.p1.team or "red") or (bases.blue and "blue" or "red")
   p.team = team
-  local b = bases[team] or bases.red -- (one team: player 2 plays beside player 1)
-  p.teleport(b.spawn, b.gate.out)
-  shared.cb.protect("p2")
-  print("rules: player 2 joined the " .. team .. " team" .. (sameTeam and " (mid-match: player 1's team)" or ""))
+  local b = bases[team] or bases.red -- (one team: they play beside player 1)
+  local out = b.gate.out
+  local side = Vec(out.z, 0, -out.x) * (((i or 2) - 1) * 1.2)
+  p.teleport(b.spawn + side, out)
+  shared.cb.protect(id)
+  print(string.format("rules: player %s joined the %s team%s", tostring(i), team, sameTeam and " (player 1's team)" or ""))
 end)
 
 -- Developer key (F9): blows the blue house down (every part, the outer

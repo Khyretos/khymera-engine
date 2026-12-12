@@ -61,9 +61,13 @@ int main() {
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
         chaos::tuneChaosPlayer(app.addModule<starter::PlayerModule>());
-        // Player 2 (blue) and split screen: a second controller presses A to join (Versus.h).
+        // Players 2 to 4 and split screen (G517, the engine's local players): a controller presses A to join; Versus.h decides
+        // when and on which team. Each body walks as Chaos Buddies' do (tuned before it starts).
         app.addModule<khy::LobbyModule>("chaos_lobby.json");
-        app.addModule<chaos::BlueModule>();
+        chaos::tuneChaosPlayer(app.addModule<starter::LocalPlayer<2>>());
+        chaos::tuneChaosPlayer(app.addModule<starter::LocalPlayer<3>>());
+        chaos::tuneChaosPlayer(app.addModule<starter::LocalPlayer<4>>());
+        app.addModule<starter::LocalPlayersModule>(4);
         app.addModule<chaos::VersusModule>();
         // Online: Play > Host online on the title menu (friends see "Join <name>" and play blue),
         // or KHY_NET=host / KHY_NET=join:ADDRESS (Online.h, scripts/online.lua).

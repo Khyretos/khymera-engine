@@ -292,7 +292,7 @@ local function hudRmlRaw() return [[
 ]] .. sdp([[
   .me { position: absolute; bottom: 22dp; width: 320dp; font-size: 18dp; }
   #me1 { left: 28dp; }
-  #me2 { left: 51%; display: none; }
+  #me2, #me3, #me4 { display: none; } /* players 2 to 4: placed in their own view (G517, layoutFor below) */
   .hp { position: relative; margin-top: 6dp; height: 72dp; }
   .plus { position: absolute; left: 6dp; top: 16dp; width: 44dp; height: 44dp; }
   .pv { position: absolute; left: 15dp; top: 0; width: 14dp; height: 44dp; background-color: #4fd34a; border-radius: 2dp; }
@@ -320,8 +320,7 @@ local function hudRmlRaw() return [[
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
-  #bar2 { left: 75%; display: none; }
-  body.split #bar1 { left: 25%; }
+  #bar2, #bar3, #bar4 { display: none; }
   .barin { position: absolute; left: -137dp; top: 0; width: 274dp; height: 84dp; }
   /* the slots in KD's tool bar look (games/kreative_destruction/scripts/tools_bar.lua; Kees 9 Dec: "the old toolbar"):
      dark glass, a faint rim, the one in your hand gold */
@@ -329,9 +328,9 @@ local function hudRmlRaw() return [[
           border-radius: 8dp; border-width: 2dp; border-color: #ffffff30; font-size: 13dp; }
   .slot.empty { background-color: #10141e60; }
   .slot.on { background-color: #2a2412e0; border-color: #ffcc44; }
-  #hand1, #hand2 { left: 0; }
-  #tool1, #tool2 { left: 95dp; }
-  #weap1, #weap2 { left: 190dp; }
+  #hand1, #hand2, #hand3, #hand4 { left: 0; }
+  #tool1, #tool2, #tool3, #tool4 { left: 95dp; }
+  #weap1, #weap2, #weap3, #weap4 { left: 190dp; }
   .pic { position: absolute; left: 4dp; top: 4dp; width: 68dp; height: 68dp; text-align: center; font-size: 13dp; }
   .pic img { width: 68dp; height: 68dp; }
   .pic .word { display: block; padding-top: 24dp; font-weight: bold; }
@@ -414,8 +413,7 @@ local function hudRmlRaw() return [[
     body.touch #me1 { bottom: auto; top: 10dp; }
   }
 ]]) .. [[
-  #hurt1 { left: 0; width: 100%; }
-  #hurt2 { left: 50%; width: 50%; }
+  #hurt1, #hurt2, #hurt3, #hurt4 { left: 0; width: 100%; } /* split screen: their own view (layoutFor) */
   /* the middle of the screen, under the crosshair (Kees 9 Dec 20:55: "No ammo" with the ammo icon where the prompts
      show): a word and its icon, no box */
   #cnote { display: none; position: absolute; left: 0; top: 57%; width: 100%; text-align: center; }
@@ -428,7 +426,7 @@ local function hudRmlRaw() return [[
                     transform: rotate(-35deg); }
 </style></head>
 <body id="hudbody">
-  <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
+  <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div><div class="hurt" id="hurt3"></div><div class="hurt" id="hurt4"></div>
   <div id="top" data-hud="scores" data-hud-label="Base scores">]] .. badgeRml("red") .. badgeRml("blue")
     .. (function() local o = {}; for i = 3, #TEAMS do o[#o + 1] = badgeRml(TEAMS[i]) end; return table.concat(o) end)() .. ballRml() .. [[</div>
   <div id="extra">
@@ -440,7 +438,7 @@ local function hudRmlRaw() return [[
     <div class="row" id="feedrow2"><div class="pill" id="feed2"></div></div>
     <div class="row" id="feedrow1"><div class="pill" id="feed1"></div></div>
   </div>
-  ]] .. sdp(meRml(1) .. meRml(2) .. barRml(1) .. barRml(2)) .. [[
+  ]] .. sdp(meRml(1) .. meRml(2) .. meRml(3) .. meRml(4) .. barRml(1) .. barRml(2) .. barRml(3) .. barRml(4)) .. [[
   <div id="cnote"><span id="cnoteico"></span><span id="cnotetext"></span></div>
   <div id="win"><div id="wintitle"></div><div id="winrule"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
@@ -981,7 +979,7 @@ local USE_WORD = { pistol = "shoot", smg = "shoot", shotgun = "shoot", bazooka =
 local KEYBOARD = { slapKey = "F" } -- the slap's key, in the corner of the toolbar's hand slot
 local PAD = { slapKey = "RT" } -- (Kees 2026-12-09: every use is RT)
 local TOUCH = { slapKey = "" } -- a phone has its own Slap button: no key letter (phone 7 Dec showed "F")
-local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
+local KEYS = { p1 = KEYBOARD, p2 = PAD, p3 = PAD, p4 = PAD } -- players 2 to 4 always play on a pad
 -- Player 1's words follow the device in hand (hook InputStyle): a pad gets the pad's buttons.
 local function keysFor(style) KEYS.p1 = style == "keyboard" and KEYBOARD or style == "touch" and TOUCH or PAD end
 hook.Add("InputStyle", "cb.hud.keys", keysFor)
@@ -1009,6 +1007,28 @@ hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
 -- What changes at a person's pace (the hand line, the slots, health) is redrawn 10 times a
 -- second; the hurt flash every frame (it fades).
 local nextSlow = 0
+-- Split screen (G517, up to 4 on one screen): player n's health bottom left of their own view, their item bar bottom
+-- middle, the hurt edge round it (players.view through shared.cb.view). One player: the page's own places (the phone's
+-- touch layout too), set back once if the screen was split before.
+local wasSplit = false
+local function pct(x) return string.format("%.2f%%", x * 100) end
+local function layoutFor(n, split)
+  if n == 1 and not split and not wasSplit then return end
+  local x, y, w, h = 0, 0, 1, 1
+  if split then x, y, w, h = shared.cb.view(n) end
+  local up = pct(1 - y - h)
+  prop("me" .. n, "left", split and pct(x) or "0%")
+  prop("me" .. n, "margin-left", sdp("28dp"))
+  prop("me" .. n, "bottom", up)
+  prop("me" .. n, "margin-bottom", sdp("22dp"))
+  prop("bar" .. n, "left", pct(x + w / 2))
+  prop("bar" .. n, "bottom", up)
+  prop("bar" .. n, "margin-bottom", sdp("22dp"))
+  prop("hurt" .. n, "left", pct(x))
+  prop("hurt" .. n, "top", pct(y))
+  prop("hurt" .. n, "width", pct(w))
+  prop("hurt" .. n, "height", pct(h))
+end
 hook.Add("Think", "cb.hud.me", function()
   refit()
   local cbs = shared.cb
@@ -1016,7 +1036,16 @@ hook.Add("Think", "cb.hud.me", function()
   local now = khy.time()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1; underFps() end
-  if slow then prop("me2", "display", cbs.count() > 1 and "block" or "none") end
+  local split = cbs.count() > 1
+  if slow then
+    local people = cbs.people or {}
+    for i = 2, 4 do
+      local q = people["p" .. i]
+      local on = q and q.playing and q.playing() or false
+      prop("me" .. i, "display", on and "block" or "none")
+      if not on then prop("bar" .. i, "display", "none") end
+    end
+  end
   cbs.each(function(person)
     local n, keys = person.n, KEYS[person.id] or KEYS.p1
     -- every frame: the hurt edge, and the number flashes red
@@ -1027,18 +1056,17 @@ hook.Add("Think", "cb.hud.me", function()
       prop("hurt" .. n, "display", a > 0 and "block" or "none")
       if a > 0 then
         prop("hurt" .. n, "border-color", string.format("#ff2a2a%02x", a))
-        prop("hurt" .. n, "width", cbs.count() > 1 and "50%" or "100%")
       end
     end
     local hp = last["hp" .. n] or 100
     prop("health" .. n, "color", since < 0.6 and "#ff5a4a" or hp <= 30 and "#ffa090" or "#ffffff")
     if not slow then return end
-    -- the toolbar (bottom centre of your half): hand / tool / weapon, the one in use outlined
-    -- two players: player 1's bar moves to the middle of the left half (a class, so the phone's column rule still wins)
-    if n == 1 and last.split ~= (cbs.count() > 1) then last.split = cbs.count() > 1; ui.class(hud, "hudbody", "split", last.split) end
+    -- the toolbar (bottom centre of your view): hand / tool / weapon, the one in use outlined
+    layoutFor(n, split)
+    if n == 1 then wasSplit = split end
     -- the item bar hides while your shop is open (Kees 9 Dec, phone film: the left column peeked out beside the sheet)
     local shopping = shared.cb.inShop and shared.cb.inShop(person.id)
-    if n == 2 or shopping or last["bar" .. n .. ".display"] == "none" then prop("bar" .. n, "display", shopping and "none" or "block") end
+    if n >= 2 or shopping or last["bar" .. n .. ".display"] == "none" then prop("bar" .. n, "display", shopping and "none" or "block") end
     local slots = (proof and proof.slots) or (cbs.slots and cbs.slots(person.id)) or {}
     local crate = cbs.carriedBy and cbs.carriedBy(person.id) -- (none when crates.lua stopped: no arena)
     local using = nil -- the slot in your hand, if any

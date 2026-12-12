@@ -539,7 +539,6 @@ local doc = ui.open(string.format([[
      G592 (Kees 10 Dec 22:54): on a pad one big D-pad glyph (the pad's own) with the four icons at its ends, no box, no
      border; on a keyboard a column of the four icons, each with its key. */
   #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; }
-  #hint.sl { margin-right: 50%%; } /* split screen: under player 1's map, in the left half (minimap.lua #rim.sl) */
   .hk { position: absolute; width: 24dp; height: 24dp; line-height: 24dp; font-family: tabler-icons; font-size: %ddp; color: #ffffff;
         text-align: center; font-effect: outline(2dp #1c1424); }
   .hk.on { color: #ffcc44; }
@@ -606,8 +605,11 @@ hook.Add("Think", "cb.rings.draw", function()
   local style = input.style and input.style() or "keyboard"
   -- the hint (no D-pad on a touch screen)
   set("hint", "display", style ~= "touch" and "block" or "none")
-  local q = shared.cb.people and shared.cb.people.p2
-  class("hint", "sl", (q and q.playing and q.playing()) and true or false)
+  -- split screen (G517): under player 1's map, in the top right corner of player 1's view (minimap.lua #vw)
+  local x, y, w = 0, 0, 1
+  if players and players.view then x, y, w = players.view(1) end
+  set("hint", "margin-right", string.format("%.2f%%", (1 - x - w) * 100))
+  set("hint", "margin-top", string.format("%.2f%%", y * 100))
   if style ~= hintStyle then
     hintStyle = style
     local padImg

@@ -53,8 +53,8 @@ std::vector<khy::ModuleDependency> VersusModule::dependencies() const {
     return { { std::type_index(typeid(khy::InputModule)), true, "one input player per player" },
              { std::type_index(typeid(khy::LobbyModule)), true, "press A to join" },
              { std::type_index(typeid(starter::PlayerModule)), true, "player 1" },
-             { std::type_index(typeid(BlueModule)), true, "player 2" },
-             { std::type_index(typeid(khy::ScriptModule)), false, "the p2.* Lua calls" } };
+             { std::type_index(typeid(starter::LocalPlayersModule)), true, "players 2 to 4 and their views (its lobby join is ours)" },
+             { std::type_index(typeid(khy::ScriptModule)), false, "the cbplayers.* Lua calls" } };
 }
 
 void VersusModule::init(khy::Application& app) {
@@ -62,8 +62,7 @@ void VersusModule::init(khy::Application& app) {
     m_input = app.getModule<khy::InputModule>();
     m_lobby = app.getModule<khy::LobbyModule>();
     m_p1 = app.getModule<starter::PlayerModule>();
-    m_p2 = app.getModule<BlueModule>();
-    if (const char* s = khy::dev::env("KHY_OPTION_SPLIT")) m_stacked = std::string_view(s) == "stacked";
+    m_local = app.getModule<starter::LocalPlayersModule>();
     // Touch (phone check 2026-12-01): the match's own moves, not the guess, which took every action on pad A and put
     // "Play again" (win screen) and "Match setup" (lobby) buttons on the play screen. Ids the scripts define later
     // (input.define) join the layout when they come.
@@ -170,6 +169,8 @@ void VersusModule::init(khy::Application& app) {
     }
     if (khy::Lobby::Option* r = l.option("reroll")) r->visible = l.option("map") && l.option("map")->value == 2; // a kept Random
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
+    // (this replaces LocalPlayers' own handler, which brings a player in on the next frame: here a join in the lobby waits
+    // for the match, and the team depends on when they joined; bringIn hands the player to LocalPlayers then)
     l.onJoin = [this](int) {
         m_joinPending = true;
         // Kees 2026-12-10: a player who joins while a match runs plays on player 1's team; joins in the lobby play the other team
@@ -210,7 +211,10 @@ void VersusModule::update(const khy::UpdateContext&) {
         // KHY_OPTION_LOBBY_ROOM=0|1|2: that room picked (pictures of each room's look)
         if (const char* r = khy::dev::env("KHY_OPTION_LOBBY_ROOM"))
             if (khy::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(khy::toInt(r), 0, 2);
-        if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) m_forcedJoinIn = 30;
+        if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) {
+            m_forcedJoinIn = 30;
+            m_forcedJoins = std::clamp(khy::toInt(c), 2, kLocal) - 1; // players 2 .. n
+        }
         // KHY_OPTION_COOP_AT=<s>: that player 2 comes in s seconds into the match instead, as a join while it runs (player
         // 1's team: the proof of Kees 2026-12-10 "if you join mid-game, you will join in the same team")
         if (const char* at = khy::dev::env("KHY_OPTION_COOP_AT"); at && m_forcedJoinIn > 0) {
@@ -242,25 +246,32 @@ void VersusModule::update(const khy::UpdateContext&) {
     }
     if (m_lobby->isOpen()) keepTeamsApart();
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
-    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) { m_joinPending = true; m_joinAtStart = !m_forcedMidMatch; }
+    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinAtStart = !m_forcedMidMatch;
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
     if (m_walkingOut > 0 && --m_walkingOut == 0) khy::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
-    if (m_joinPending && !in() && !inLobbyView()) {
-        m_joinPending = false;
-        bringIn();
-    }
-    // Team colours on the mannequins (DECISIONS D15, TeamColor.h): player 1 red, player 2 blue.
-    if (auto* models = m_app->getModule<khy::ModelModule>()) {
-        if (!m_tinted1 && m_p1->bodyInstance()) {
-            const auto t = teamPaints();
-            chaos::paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
-            m_tinted1 = true;
+    // every joined lobby seat gets its player once the lobby's view is gone; then the KHY_OPTION_COOP ones on no device
+    if (!inLobbyView()) {
+        if (m_joinPending) {
+            while (bringIn(true)) {}
+            m_joinPending = false;
         }
-        if (!m_tinted2 && in() && m_p2->bodyInstance()) {
-            const auto t = teamPaints();
-            const size_t k = m_p2SameTeam ? 0 : 1;
-            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
-            m_tinted2 = true;
+        if (m_forcedJoinIn == 0)
+            while (m_forcedJoins > 0) {
+                --m_forcedJoins;
+                if (!bringIn(false)) m_forcedJoins = 0;
+            }
+        if (!m_joinPending && m_forcedJoins == 0) m_joinAtStart = false;
+    }
+    // Team colours on the mannequins (DECISIONS D15, TeamColor.h): each player in their team's (0: player 1's, 1: the other).
+    if (auto* models = m_app->getModule<khy::ModelModule>()) {
+        const auto t = teamPaints();
+        for (int i = 0; i < kLocal; ++i) {
+            starter::PlayerModule* p = i == 0 ? m_p1 : (m_local ? m_local->player(i) : nullptr);
+            const bool here = i == 0 ? true : (m_local && m_local->in(i));
+            if (m_tinted[static_cast<size_t>(i)] || !here || !p || !p->bodyInstance()) continue;
+            const size_t k = (i == 0 || m_sameTeam[static_cast<size_t>(i)]) ? 0 : 1;
+            chaos::paintColours(*models, p->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
+            m_tinted[static_cast<size_t>(i)] = true;
         }
         if (m_fromLobby) paintPlayers();
     }
@@ -325,7 +336,7 @@ void VersusModule::startFromLobby() {
     m_lobby->save();
     m_fromLobby = true;
     m_walkingOut = 20 * 60; // the room's walk-out (scripts/lobby_room.lua) ends it with cblobby.done(); 20 s at most
-    if (l.joinedSeats().size() >= 2 && !in()) { m_joinPending = true; m_joinAtStart = true; }
+    if (m_local && static_cast<int>(l.joinedSeats().size()) > m_local->count()) { m_joinPending = true; m_joinAtStart = true; }
     const khy::Lobby::Option* room = l.option("room");
     const khy::Lobby::Option* mode = l.option("mode");
     const std::string roomName = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : "";
@@ -341,8 +352,12 @@ void VersusModule::paintPlayers() {
     if (!models) return;
     const auto t = teamPaints();
     if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
-    const size_t k = m_p2SameTeam ? 0 : 1;
-    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
+    for (int i = 1; i < kLocal && m_local; ++i) {
+        starter::PlayerModule* p = m_local->player(i);
+        if (!m_local->in(i) || !p || !p->bodyInstance()) continue;
+        const size_t k = m_sameTeam[static_cast<size_t>(i)] ? 0 : 1;
+        paintColours(*models, p->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
+    }
 }
 
 void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const {
@@ -411,41 +426,33 @@ void VersusModule::keepTeamsApart() {
     if (const khy::Lobby::Option* foes = l.option("foes")) m_lastFoes = foes->value;
 }
 
-void VersusModule::bringIn() {
-    khy::Lobby& l = m_lobby->lobby();
-    const std::vector<int> seats = l.joinedSeats();
-    if (seats.size() >= 2) {
+bool VersusModule::bringIn(bool fromSeat) {
+    if (!m_local || m_local->count() >= m_local->maxPlayers()) return false;
+    int inputPlayer = -1; // KHY_OPTION_COOP with no controller: a player who stands still (pictures)
+    if (fromSeat) {
+        const std::vector<int> seats = m_lobby->lobby().joinedSeats();
+        const size_t next = static_cast<size_t>(m_local->count()); // (seat 0 is player 1's)
+        if (next >= seats.size()) return false;
         m_lobby->applyInput();
-        m_p2->inputPlayer = std::max(1, m_lobby->playerOf(seats[1]));
-    } else {
-        // KHY_OPTION_COOP=2 with no second controller: a player 2 that stands still (pictures).
-        m_input->setPlayers(2);
-        m_input->assignDevices(1, { khy::Lobby::kNoDevice });
-        m_p2->inputPlayer = 1;
+        inputPlayer = std::max(1, m_lobby->playerOf(seats[next]));
     }
-    // Next to player 1 for one frame: the scripts put them at the blue spawn
-    // (hook "CbPlayerJoined", scripts/arena.lua).
-    m_p2SameTeam = !m_joinAtStart;
-    m_joinAtStart = false;
-    m_tinted2 = false;
-    m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
-    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, {}", m_p2->inputPlayer,
-        m_p2SameTeam ? "player 1's team (joined mid-match)" : "the other team");
-    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2, m_p2SameTeam);
+    // LocalPlayers puts them beside player 1 and runs "PlayerJoined"; the scripts then put them at their team's spawn
+    // (hook "CbPlayerJoined", scripts/rules.lua)
+    const int index = m_local->join(inputPlayer);
+    if (index < 1) return false;
+    // joined in the lobby: players 2 and 4 the other team, 3 player 1's; joined while a match runs: player 1's team
+    const bool sameTeam = !m_joinAtStart || index % 2 == 0;
+    m_sameTeam[static_cast<size_t>(index)] = sameTeam;
+    m_tinted[static_cast<size_t>(index)] = false;
+    khy::log::get(name())->info("versus: player {} joined (input player {}): split screen, {}", index + 1, inputPlayer,
+        sameTeam ? (m_joinAtStart ? "player 1's team" : "player 1's team (joined mid-match)") : "the other team");
+    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", index + 1, sameTeam);
+    return true;
 }
 
+// The views are LocalPlayers' (one per player in); while the lobby is up, or its walk-out plays, one shared view.
 void VersusModule::updateViews() {
-    std::vector<khy::Application::View>& views = m_app->views();
-    if (!in() || inLobbyView()) {
-        if (!views.empty()) views.clear();
-        return;
-    }
-    const std::vector<khy::ViewRect> rects = khy::splitScreen(2, !m_stacked);
-    views.resize(2);
-    views[0].camera = m_p1->camera();
-    views[0].rect = rects[0];
-    views[1].camera = m_p2->camera();
-    views[1].rect = rects[1];
+    if (m_local) m_local->setSplit(!inLobbyView());
 }
 
 void VersusModule::registerLua() {
@@ -577,239 +584,20 @@ void VersusModule::registerLua() {
         m_walkingOut = 0;
         return 0;
     });
-    vm.registerFunction("p2", "joined", [this](lua_State* L) {
-        lua_pushboolean(L, in());
+    // cbplayers.sameTeam(i) -> true when player i (1 ..) plays on player 1's team (player 1 too)
+    vm.registerFunction("cbplayers", "sameTeam", [this](lua_State* L) {
+        const lua_Integer i = luaL_checkinteger(L, 1);
+        lua_pushboolean(L, i == 1 || (i >= 2 && i <= kLocal && m_sameTeam[static_cast<size_t>(i - 1)]));
         return 1;
     });
-    vm.registerFunction("p2", "position", [this](lua_State* L) {
-        if (!in()) return 0;
-        khy::ScriptVM::pushVec3(L, m_p2->position());
-        return 1;
-    });
-    vm.registerFunction("p2", "facing", [this](lua_State* L) {
-        if (!in()) return 0;
-        khy::ScriptVM::pushVec3(L, m_p2->facing());
-        return 1;
-    });
-    // p2.teleport(pos [, facing])
-    vm.registerFunction("p2", "teleport", [this](lua_State* L) {
-        if (!in()) return 0;
-        m_p2->teleport(khy::ScriptVM::toVec3(L, 1, m_p2->position()));
-        m_p2->face(khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
-        return 0;
-    });
-    // p2.push(velocity): as player.push, for player 2
-    vm.registerFunction("p2", "push", [this](lua_State* L) {
-        if (!in() || !m_p2->locomotion()) return 0;
-        m_p2->locomotion()->push(khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f)));
-        return 0;
-    });
-    auto map = [this]() -> const khy::InputMap* {
-        const int p = m_p2->inputPlayer;
-        if (!in() || p >= m_input->players()) return nullptr;
-        return &m_input->map(p);
-    };
-    vm.registerFunction("p2", "pressed", [map](lua_State* L) {
-        const char* action = luaL_checkstring(L, 1);
-        const khy::InputMap* m = map();
-        lua_pushboolean(L, m && m->pressed(action));
-        return 1;
-    });
-    vm.registerFunction("p2", "held", [map](lua_State* L) {
-        const char* action = luaL_checkstring(L, 1);
-        const khy::InputMap* m = map();
-        lua_pushboolean(L, m && m->held(action));
-        return 1;
-    });
-    // p2.hold(model [, low]) / p2.hold(nil)
-    vm.registerFunction("p2", "hold", [this](lua_State* L) {
-        if (!in()) {
-            lua_pushboolean(L, false);
-            return 1;
-        }
-        const auto model = lua_isnoneornil(L, 1) ? khy::ModelModule::ModelId(0)
-                                                 : static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1));
-        const bool low = lua_toboolean(L, 2) != 0; // held at the side, arm hanging (player.hold {low})
-        lua_pushboolean(L, m_p2->hold(model, 0.25f, 0.02f, std::nullopt, low));
-        return 1;
-    });
-    // p2.holdAdjust(16 numbers | nil): as player.holdAdjust
-    vm.registerFunction("p2", "holdAdjust", [this](lua_State* L) {
-        if (!in()) return 0;
-        glm::mat4 m(1.0f);
-        if (lua_istable(L, 1)) {
-            for (int i = 0; i < 16; ++i) {
-                lua_rawgeti(L, 1, i + 1);
-                const lua_Number v = lua_tonumber(L, -1);
-                lua_pop(L, 1);
-                if (!std::isfinite(v)) return luaL_error(L, "p2.holdAdjust: 16 numbers");
-                m[i / 4][i % 4] = static_cast<float>(v);
-            }
-        }
-        m_p2->holdAdjust(m);
-        return 0;
-    });
-    // p2.carry(size [, color]) / p2.carry(nil) / p2.carry() -> centre: as player.carry
-    vm.registerFunction("p2", "carry", [this](lua_State* L) {
-        if (!in()) return 0;
-        if (lua_gettop(L) == 0) {
-            if (m_p2->carrying() <= 0.0f) return 0;
-            khy::ScriptVM::pushVec3(L, m_p2->carryCentre());
-            return 1;
-        }
-        if (lua_isnil(L, 1)) m_p2->carry(0.0f);
-        else m_p2->carry(float(luaL_checknumber(L, 1)), khy::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
-        return 0;
-    });
-    vm.registerFunction("p2", "grip", [this](lua_State* L) {
-        const char* g = m_p2->gripState();
-        if (!g) {
-            lua_pushnil(L);
-            return 1;
-        }
-        lua_pushstring(L, g);
-        lua_pushnumber(L, lua_Number(m_p2->gripEdge()));
-        return 2;
-    });
-    // p2.jumpCharge() -> load, kind (as player.jumpCharge): player 2's own charge bar (Kees 10 Dec 17:01: "the second
-    // player did not have the loading bar for the jump")
-    vm.registerFunction("p2", "jumpCharge", [this](lua_State* L) {
-        float load = 0.0f;
-        const char* kind = nullptr;
-        if (!m_p2->jumpCharge(load, kind)) return 0;
-        lua_pushnumber(L, load);
-        lua_pushstring(L, kind);
-        return 2;
-    });
-    // p2.slide() -> "slide" | "slidejump" | nil (as player.slide)
-    vm.registerFunction("p2", "slide", [this](lua_State* L) {
-        const char* s = m_p2->slideState();
-        if (s) lua_pushstring(L, s);
-        else lua_pushnil(L);
-        return 1;
-    });
-    vm.registerFunction("p2", "loseGrip", [this](lua_State* L) {
-        lua_pushboolean(L, m_p2->loseGrip());
-        return 1;
-    });
-    vm.registerFunction("p2", "down", [this](lua_State* L) {
-        if (lua_gettop(L) >= 1) m_p2->setDown(lua_toboolean(L, 1));
-        lua_pushboolean(L, m_p2->down());
-        return 1;
-    });
-    vm.registerFunction("p2", "body", [this](lua_State* L) {
-        const auto id = m_p2->bodyInstance();
-        if (id) lua_pushinteger(L, static_cast<lua_Integer>(id));
-        else lua_pushnil(L);
-        return 1;
-    });
-    vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
-        if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
-        if (lua_istable(L, 2)) { // {sprint = false}: as player.speedScale (G564)
-            lua_getfield(L, 2, "sprint");
-            if (lua_isboolean(L, -1)) m_p2->setSprintAllowed(lua_toboolean(L, -1) != 0);
-            lua_pop(L, 1);
-        }
-        lua_pushnumber(L, lua_Number(m_p2->speedScale()));
-        return 1;
-    });
-    // p2.still([on]) -> on: as player.still (the shop menu has their pad)
-    vm.registerFunction("p2", "still", [this](lua_State* L) {
-        if (lua_gettop(L) >= 1) m_p2->setControlsTaken(lua_toboolean(L, 1) != 0);
-        lua_pushboolean(L, m_p2->controlsTaken());
-        return 1;
-    });
-    // p2.reach(pos, {hand = "left"|"right", hold = 0.6}) -> true: as player.reach
-    vm.registerFunction("p2", "reach", [this](lua_State* L) {
-        const glm::vec3 at = khy::ScriptVM::toVec3(L, 1, glm::vec3(NAN));
-        if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return luaL_error(L, "p2.reach: pos must be a Vec");
-        int hand = -1;
-        float holdFor = 0.6f, weight = -1.0f;
-        if (lua_istable(L, 2)) {
-            lua_getfield(L, 2, "hand");
-            if (const char* h = lua_tostring(L, -1)) hand = std::string(h) == "left" ? 0 : (std::string(h) == "right" ? 1 : -1);
-            lua_pop(L, 1);
-            holdFor = khy::ScriptVM::fieldNumber(L, 2, "hold", holdFor);
-            weight = khy::ScriptVM::fieldNumber(L, 2, "weight", weight);
-        }
-        if (!std::isfinite(weight)) return luaL_error(L, "p2.reach: weight must be 0..1");
-        lua_pushboolean(L, in() && m_p2->reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight));
-        return 1;
-    });
-    // p2.strike({clips...} [, {rate, mirror, hitAt, mask, face}]) -> true when a clip played
-    vm.registerFunction("p2", "strike", [this](lua_State* L) {
-        std::vector<std::string> clips;
-        if (lua_istable(L, 1)) {
-            for (lua_Integer i = 1; i <= 16; ++i) {
-                lua_rawgeti(L, 1, i);
-                if (lua_type(L, -1) == LUA_TSTRING) clips.emplace_back(lua_tostring(L, -1));
-                lua_pop(L, 1);
-            }
-        } else if (lua_type(L, 1) == LUA_TSTRING) {
-            clips.emplace_back(lua_tostring(L, 1));
-        }
-        const float rate = lua_istable(L, 2) ? khy::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
-        const float hitAt = lua_istable(L, 2) ? std::max(0.0f, khy::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f)) : 0.0f;
-        const bool mirror = lua_istable(L, 2) && khy::ScriptVM::fieldBool(L, 2, "mirror", false);
-        std::vector<std::string> mask;
-        if (lua_istable(L, 2)) {
-            lua_getfield(L, 2, "mask");
-            if (lua_istable(L, -1))
-                for (lua_Integer i = 1; i <= 16; ++i) {
-                    lua_rawgeti(L, -1, i);
-                    if (lua_type(L, -1) == LUA_TSTRING) mask.emplace_back(lua_tostring(L, -1));
-                    lua_pop(L, 1);
-                }
-            lua_pop(L, 1);
-        }
-        if (in() && lua_istable(L, 2)) { // face = a direction: the body turns to it (a strike at the crosshair)
-            lua_getfield(L, 2, "face");
-            const bool hasFace = !lua_isnil(L, -1);
-            lua_pop(L, 1);
-            if (hasFace) m_p2->faceFor(khy::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
-        }
-        lua_pushboolean(L, in() && m_p2->strike(clips, rate, mirror, hitAt, mask));
-        return 1;
-    });
-    // p2.windup({clips...}, windBack [, {twist, mirror, mask}]) -> true: player 2's charged wind-up (as player.windup)
-    vm.registerFunction("p2", "windup", [this](lua_State* L) {
-        std::vector<std::string> clips;
-        if (lua_istable(L, 1)) {
-            for (lua_Integer i = 1; i <= 16; ++i) {
-                lua_rawgeti(L, 1, i);
-                if (lua_type(L, -1) == LUA_TSTRING) clips.emplace_back(lua_tostring(L, -1));
-                lua_pop(L, 1);
-            }
-        } else if (lua_type(L, 1) == LUA_TSTRING) {
-            clips.emplace_back(lua_tostring(L, 1));
-        }
-        const float w = static_cast<float>(luaL_checknumber(L, 2));
-        const float twist = lua_istable(L, 3) ? khy::ScriptVM::fieldNumber(L, 3, "twist", 0.0f) : 0.0f;
-        const bool mirror = lua_istable(L, 3) && khy::ScriptVM::fieldBool(L, 3, "mirror", false);
-        std::vector<std::string> mask;
-        if (lua_istable(L, 3)) {
-            lua_getfield(L, 3, "mask");
-            if (lua_istable(L, -1))
-                for (lua_Integer i = 1; i <= 16; ++i) {
-                    lua_rawgeti(L, -1, i);
-                    if (lua_type(L, -1) == LUA_TSTRING) mask.emplace_back(lua_tostring(L, -1));
-                    lua_pop(L, 1);
-                }
-            lua_pop(L, 1);
-        }
-        if (!std::isfinite(w) || !std::isfinite(twist)) return luaL_error(L, "p2.windup: windBack 0..1 and twist in degrees");
-        lua_pushboolean(L, in() && m_p2->windup(clips, w, twist, mirror, mask));
-        return 1;
-    });
-    // p2.aim(on): player 2 aims over the shoulder (as player.aim)
-    vm.registerFunction("p2", "aim", [this](lua_State* L) {
-        if (in()) m_p2->setAim(lua_toboolean(L, 1) != 0);
-        return 0;
-    });
-    // p2.camera() -> position, forward
-    vm.registerFunction("p2", "camera", [this](lua_State* L) {
-        if (!in()) return 0;
-        const khy::Camera& c = m_p2->camera();
+    // cbplayers.camera(i) -> position, forward of player i's camera (their aim); nil while they are not in
+    vm.registerFunction("cbplayers", "camera", [this](lua_State* L) {
+        const lua_Integer i = luaL_checkinteger(L, 1);
+        if (i < 1 || i > kLocal) return 0;
+        const int index = static_cast<int>(i - 1);
+        starter::PlayerModule* p = index == 0 ? m_p1 : (m_local ? m_local->player(index) : nullptr);
+        if (!p || !p->started() || (index > 0 && !m_local->in(index))) return 0;
+        const khy::Camera& c = p->camera();
         khy::ScriptVM::pushVec3(L, c.position);
         const glm::vec3 d = c.target - c.position;
         const float len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
@@ -818,8 +606,6 @@ void VersusModule::registerLua() {
     });
 }
 
-void VersusModule::shutdown() {
-    if (m_app) m_app->views().clear();
-}
+void VersusModule::shutdown() {}
 
 } // namespace chaos

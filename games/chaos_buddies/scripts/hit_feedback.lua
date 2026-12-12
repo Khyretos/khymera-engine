@@ -50,21 +50,28 @@ local doc = ui.open([[
               background-color: #e01818; }
 </style></head>
 <body>
-<div class="mark" id="mark1">]] .. strokes(1) .. [[</div><div class="mark" id="mark2">]] .. strokes(2) .. [[</div>
-<div class="skull" id="skull1">&#xF292;</div><div class="skull" id="skull2">&#xF292;</div>
-<div class="dmg" id="dmg1"><div class="bar"></div></div><div class="dmg" id="dmg2"><div class="bar"></div></div>
+]] .. (function()
+  local out = {}
+  for n = 1, 4 do
+    out[#out + 1] = '<div class="mark" id="mark' .. n .. '">' .. strokes(n) .. '</div>'
+      .. '<div class="skull" id="skull' .. n .. '">&#xF292;</div>'
+      .. '<div class="dmg" id="dmg' .. n .. '"><div class="bar"></div></div>'
+  end
+  return table.concat(out, "\n")
+end)() .. [[
 </body>
 </rml>]])
 
-local markUntil, dmg = { 0, 0 }, { {}, {} } -- per player half: marker end; damage {from, at}
-local shownMark, shownDmg = { false, false }, { false, false }
-local headUntil, shownHead = { 0, 0 }, { false, false } -- the headshot skull (G595)
-local markHead, shownClass = { false, false }, { false, false } -- the marker's gold: wanted, set (ui.class only works from this script's own hook, not from whoever calls hitFeedback)
+local markUntil, dmg = { 0, 0, 0, 0 }, { {}, {}, {}, {} } -- per player view: marker end; damage {from, at}
+local shownMark, shownDmg = { false, false, false, false }, { false, false, false, false }
+local headUntil, shownHead = { 0, 0, 0, 0 }, { false, false, false, false } -- the headshot skull (G595)
+local markHead, shownClass = { false, false, false, false }, { false, false, false, false } -- the marker's gold: wanted, set (ui.class only works from this script's own hook, not from whoever calls hitFeedback)
 
--- where a player's crosshair is: split screen side by side gives each their half (hud.lua, slap_ring.lua)
-local function centreX(n)
-  local two = shared.cb.count and shared.cb.count() > 1
-  return two and (n == 1 and "25%" or "75%") or "50%"
+-- where a player's crosshair is: the middle of their own view (G517 split screen, shared.cb.viewMiddle in _people.lua)
+local function place(id, n)
+  local left, top = shared.cb.viewMiddle(n)
+  ui.property(doc, id, "left", left)
+  ui.property(doc, id, "top", top)
 end
 
 shared.cb.hitFeedback = function(victim, at, from, who, strength, head)
@@ -79,11 +86,11 @@ shared.cb.hitFeedback = function(victim, at, from, who, strength, head)
   if hurt and from then
     local away = Vec(at.x - from.x, 0, at.z - from.z)
     if away:length() > 0.01 and hurt.push then hurt.push(away:normalized() * K.FLINCH * strength) end
-    if hurt.n == 1 or hurt.n == 2 then dmg[hurt.n] = { from = from, at = khy.time() } end
+    if hurt.n and hurt.n >= 1 and hurt.n <= 4 then dmg[hurt.n] = { from = from, at = khy.time() } end
   end
   -- the one who hit: the marker and the tick
   local hitter = who and people[who]
-  if hitter and (hitter.n == 1 or hitter.n == 2) and who ~= victim then
+  if hitter and hitter.n and hitter.n >= 1 and hitter.n <= 4 and who ~= victim then
     markUntil[hitter.n] = khy.time() + K.MARKER_S
     if head then headUntil[hitter.n] = khy.time() + K.HEAD_S end
     markHead[hitter.n] = head and true or false
@@ -94,13 +101,13 @@ end
 hook.Add("Think", "cb.hit_feedback", function()
   local now = khy.time()
   local people = shared.cb.people or {}
-  for n = 1, 2 do
+  for n = 1, 4 do
     local want = now < markUntil[n]
     if want ~= shownMark[n] then
       shownMark[n] = want
       ui.property(doc, "mark" .. n, "display", want and "block" or "none")
     end
-    if want then ui.property(doc, "mark" .. n, "left", centreX(n)) end
+    if want then place("mark" .. n, n) end
     if markHead[n] ~= shownClass[n] then
       shownClass[n] = markHead[n]
       ui.class(doc, "mark" .. n, "head", markHead[n])
@@ -111,7 +118,7 @@ hook.Add("Think", "cb.hit_feedback", function()
       ui.property(doc, "skull" .. n, "display", skull and "block" or "none")
     end
     if skull then
-      ui.property(doc, "skull" .. n, "left", centreX(n))
+      place("skull" .. n, n)
       ui.property(doc, "skull" .. n, "opacity", string.format("%.2f", math.min(1, (headUntil[n] - now) / K.HEAD_S * 2)))
     end
     local d = dmg[n]
@@ -130,7 +137,7 @@ hook.Add("Think", "cb.hit_feedback", function()
       local lookYaw = math.atan(look.x, look.z)
       local toYaw = math.atan(to.x, to.z)
       local deg = math.deg(lookYaw - toYaw) -- (screen clockwise is to the right; yaw grows to the left)
-      ui.property(doc, "dmg" .. n, "left", centreX(n))
+      place("dmg" .. n, n)
       ui.property(doc, "dmg" .. n, "transform", string.format("rotate(%.1fdeg)", deg))
       ui.property(doc, "dmg" .. n, "opacity", string.format("%.2f", math.min(1, left / K.ARROW_S * 1.5)))
     end

@@ -15,7 +15,7 @@ local match = assert(shared.cb.file("match"))
 local FULL = match.health or 100
 
 shared.cb = shared.cb or {}
-local health = { p1 = FULL, p2 = FULL }
+local health = { p1 = FULL, p2 = FULL, p3 = FULL, p4 = FULL } -- (players 2 to 4: G517 local players)
 -- G577 (Kees 10 Dec 22:27: Mia "respawns by parachute, not inside the base"): knocked out, you come back down by
 -- parachute in front of your base's gate (ally.lua's drops), no input until you land, protected the whole way.
 -- Inspector > Game settings > Respawn

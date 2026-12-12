@@ -67,14 +67,15 @@ local PINGS = 8
 for i = 1, PINGS do pool[#pool + 1] = string.format('<div class="pg" id="pg%d"></div>', i) end
 pool[#pool + 1] = '<div id="me2">&#xF2C8;</div>'
 
--- one map a player (Kees 10 Dec 17:01: "each player should have their own HUD ... the map ... was shared"): split screen
--- side by side puts player 1's in the right corner of the left half (#rim.sl), player 2's in the right corner of theirs
+-- one map a player (Kees 10 Dec 17:01: "each player should have their own HUD ... the map ... was shared"): in split
+-- screen (G517, up to 4) each map sits in the top right corner of its player's view (#vw, placed by players.view(n))
 local HTML = string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   div { display: block; }
   /* one ring (Kees 10 Dec: "does not look like a continuous circle"): #rim holds #mm, so the dark edge and the white
      ring share one centre; each radius is its own box's outer half, so both are true circles */
+  #vw { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; }
   #rim { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; border-radius: %ddp; border: 3dp #1c1424; }
   #mm { position: absolute; left: 0; top: 0; width: %ddp; height: %ddp; border-radius: %ddp; overflow: hidden;
         background-color: #20301ed9; border: 4dp #ffffff; }
@@ -123,18 +124,15 @@ local HTML = string.format([[
   #rim.big { top: 50%%; right: 50%%; margin-top: -%ddp; margin-right: -%ddp; transform: scale(%.2f); transform-origin: 50%% 50%%; }
   #cur { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
          font-size: 22dp; line-height: 22dp; text-align: center; color: #ffcc44; font-effect: outline(2dp #1c1424); }
-  #rim.sl { margin-right: 50%%; }
-  #rim.big.sl { right: 75%%; margin-right: -%ddp; }
-  #rim.big.sr { right: 25%%; margin-right: -%ddp; }
   @media (orientation: portrait) {
     #rim { transform: scale(0.7); transform-origin: 100%% 0; }
     #rim.big { transform: scale(%.2f); transform-origin: 50%% 50%%; }
   }
 </style></head>
-<body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></body></rml>]],
+<body><div id="vw"><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></div></body></rml>]],
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG,
-  (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG * 0.65, table.concat(pool), table.concat(chevrons))
+  K.BIG * 0.65, table.concat(pool), table.concat(chevrons))
 local doc, shownState, pgIcon, seen -- the view being drawn (viewOf)
 
 -- where the round map sits, for what goes under it (rings.lua's D-pad hint, Kees 10 Dec 16:49: "align it in the center
@@ -162,7 +160,7 @@ local function at(id, x, z) prop(id, "left", string.format("%.1fdp", x * S)); pr
 
 -- the map that stays: streets, park, bases and houses (made once everything has loaded; the town's houses come late)
 local houses = {} -- {id (structure), el, kind, team}
-local views = {} -- pid -> {doc, shown, pg, big, seen, split}
+local views = {} -- pid -> {doc, shown, pg, big, seen, box}
 local staticHtml, blocksHtml -- what every map holds (a map opened later gets them too)
 local function viewOf(pid)
   local v = views[pid]
@@ -334,13 +332,19 @@ local function pinned(pos, me, turnDeg, colour, inset)
   return flat(me) + d * ((edge - (inset or 0) * viewRange / K.RANGE) / len)
 end
 local nextDraw = 0
--- one player's map: pid "p1" or "p2", person (_people.lua), split "sl" / "sr" / nil, mate the other player
-local function drawFor(pid, person, split, mate)
+-- one player's map: pid "p1" .. "p4", person (_people.lua), mates the others on this screen
+local function drawFor(pid, person, mates)
   local v = viewOf(pid)
-  if v.split ~= split then
-    v.split = split
-    ui.class(doc, "rim", "sl", split == "sl")
-    ui.class(doc, "rim", "sr", split == "sr")
+  -- its corner of the window: player n's view (players.view, G517: the whole window with one player)
+  local x, y, w, h = 0, 0, 1, 1
+  if players and players.view and person and person.n then x, y, w, h = players.view(person.n) end
+  local box = string.format("%.4f %.4f %.4f %.4f", x, y, w, h)
+  if v.box ~= box then
+    v.box = box
+    prop("vw", "left", string.format("%.2f%%", x * 100))
+    prop("vw", "top", string.format("%.2f%%", y * 100))
+    prop("vw", "width", string.format("%.2f%%", w * 100))
+    prop("vw", "height", string.format("%.2f%%", h * 100))
   end
   if not (person and person.playing and person.playing()) or shared.cb.over or (shared.cb.inShop and shared.cb.inShop(pid)) then
     show("rim", false)
@@ -356,8 +360,7 @@ local function drawFor(pid, person, split, mate)
   viewRange = K.RANGE
   local mid = me
   local f
-  if pid == "p2" then f = p2 and p2.camera and select(2, p2.camera()) end
-  if pid ~= "p2" then f = camera and camera.forward and camera.forward() end
+  if person.eye then f = select(2, person.eye()) end
   f = f or Vec(0, 0, -1)
   local turnDeg
   if big then
@@ -424,7 +427,9 @@ local function drawFor(pid, person, split, mate)
     prop(id, "transform", upright)
     ui.text(doc, "hn" .. n, label)
   end
-  if mate and mate.playing and mate.playing() and mate.team == team then head(mate.pos(), hexOf(team), tostring(mate.n or "")) end
+  for _, mate in ipairs(mates or {}) do
+    if mate.playing and mate.playing() and mate.team == team then head(mate.pos(), hexOf(team), tostring(mate.n or "")) end
+  end
   if shared.cb.allies then
     for i, al in ipairs(shared.cb.allies()) do
       if al.team == team and al.pos then head(al.pos, hexOf(team), tostring(al.n or i)) end
@@ -564,9 +569,16 @@ hook.Add("Think", "cb.minimap", function()
   nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
   destruction()
   local people = shared.cb.people or {}
-  local q = people.p2
-  local two = q and q.playing and q.playing() or false
-  drawFor("p1", people.p1, two and "sl" or nil, q)
-  if two or views.p2 then drawFor("p2", q, "sr", people.p1) end
+  for i = 1, 4 do
+    local pid = "p" .. i
+    local person = people[pid]
+    if i == 1 or views[pid] or (person and person.playing and person.playing()) then
+      local mates = {}
+      for j = 1, 4 do
+        if j ~= i and people["p" .. j] then mates[#mates + 1] = people["p" .. j] end
+      end
+      drawFor(pid, person, mates)
+    end
+  end
 end)
 print(string.format("minimap: %d dp round, %d m to the rim, top right", SIZE, math.floor(K.RANGE)))

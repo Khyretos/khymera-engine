@@ -1,14 +1,14 @@
--- luacheck: read globals p2 (player 2's table, src/Versus.cpp)
+-- luacheck: read globals cbplayers (src/Versus.cpp)
 -- _people.lua: the players, one shape for each (loads first: "_" sorts
 -- before the letters). Every other script talks to a person through this,
 -- never to `player` or `p2` directly, so player 2 plays the same game and a
 -- 3rd or 4th player is one more entry (DECISIONS D24).
 --
 -- A person:
---   id          "p1", "p2"
+--   id          "p1" .. "p4"
 --   team        "red", "blue"
---   n           1, 2 (which half of a split screen)
---   playing()   true while they play (player 2 only after joining)
+--   n           1 .. 4 (which view of a split screen: players.view(n))
+--   playing()   true while they play (players 2 to 4 only after joining)
 --   pos(), facing()
 --   pressed(action), held(action)   their own devices only
 --   hold(model or nil), holdAdjust(16 numbers or nil), speed(x), strike(clips, opts)
@@ -130,43 +130,67 @@ local p1 = {
   body = function() if player.body then return player.body() end end,
 }
 
-local has2 = p2 ~= nil
-local q = {
-  id = "p2", team = "blue", n = 2,
-  playing = function() return has2 and p2.joined() end,
-  pos = function() return p2.position() end,
-  facing = function() return p2.facing() end,
-  pressed = function(a) return p2.pressed(a) end,
-  held = function(a) return p2.held(a) end,
-  hold = function(m, o) return p2.hold(m, o and o.low) end,
-  holdAdjust = function(m) if p2.holdAdjust then p2.holdAdjust(m) end end,
-  speed = function(x, opts) p2.speedScale(x, opts) end,
-  still = function(on) if p2.still then p2.still(on) end end,
-  carry = function(...) if p2.carry then return p2.carry(...) end end,
-  strike = function(c, o) p2.strike(c, o) end,
-  windup = function(c, w, o) if p2.windup then p2.windup(c, w, o) end end,
-  reach = function(at, o) if p2.reach then return p2.reach(at, o) end end,
-  -- player 2 has no gestures switch in the engine yet: only when it does
-  headStill = function(on) if p2.gestures then p2.gestures({ look = not on }) end end,
-  eye = function() return p2.camera() end,
-  aim = function(on) if p2.aim then p2.aim(on) end end,
-  teleport = function(at, face) p2.teleport(at, face) end,
-  push = function(v) if p2.push then p2.push(v); return true end end,
-  grip = function() if p2.grip then return p2.grip() end end,
-  slide = function() if p2.slide then return p2.slide() end end,
-  loseGrip = function() return p2.loseGrip and p2.loseGrip() end,
-  down = function(on) if p2.down then return p2.down(on) end end,
-  body = function() if p2.body then return p2.body() end end,
-}
-
-shared.cb.people = { p1 = p1, p2 = q }
-local order = { p1, q }
+-- Players 2 to 4 (G517): the engine's local players, players[i] with the whole player.* API on their own devices
+-- (src/Versus.cpp decides when they come in and on which team; cbplayers.camera(i) is their aim).
+local function other(i)
+  local function P() return players and players[i] end
+  local function call(name, ...)
+    local t = P()
+    local f = t and t[name]
+    if f then return f(...) end
+  end
+  return {
+    id = "p" .. i, team = "blue", n = i,
+    playing = function() return call("joined") == true end,
+    pos = function() return call("position") end,
+    facing = function() return call("facing") end,
+    pressed = function(a) return call("actionPressed", a) == true end,
+    held = function(a) return call("actionHeld", a) == true end,
+    depth = function(a) return call("actionHeld", a) and 1 or 0 end, -- (no trigger depth of their own: held or not)
+    hold = function(m, o) return call("hold", m, o) end,
+    holdAdjust = function(m) call("holdAdjust", m) end,
+    speed = function(x, opts) call("speedScale", x, opts) end,
+    still = function(on) call("still", on) end,
+    carry = function(...)
+      if select("#", ...) > 0 then
+        local holding = (...) ~= nil
+        call("gestures", { balance = not holding, reach = not holding, wallTouch = not holding })
+      end
+      return call("carry", ...)
+    end,
+    strike = function(c, o) call("strike", c, o) end,
+    endStrike = function() call("endStrike") end,
+    windup = function(c, w, o) call("windup", c, w, o) end,
+    gun = function(mode, pitch) call("gun", mode, pitch) end,
+    gunOnce = function(what) call("gunOnce", what); return true end,
+    reach = function(at, o) return call("reach", at, o) end,
+    headStill = function(on) call("gestures", { look = not on }) end,
+    swinging = function() return call("swinging") end,
+    eye = function() if cbplayers and cbplayers.camera then return cbplayers.camera(i) end end,
+    hand = function(side) return call("hand", side or "right") end,
+    bone = function(name) return call("bone", name) end,
+    aim = function(on) call("aim", on) end,
+    teleport = function(at, face) call("teleport", at, face) end,
+    push = function(v) if P() and P().push then P().push(v); return true end end,
+    grip = function() return call("grip") end,
+    slide = function() return call("slide") end,
+    loseGrip = function() return call("loseGrip") end,
+    down = function(on) return call("down", on) end,
+    body = function() return call("body") end,
+    -- (as player 1's: the speed arbiter below and the jump bar, slap_ring.lua)
+    speedScale = function(...) return call("speedScale", ...) end,
+    jumpCharge = function() return call("jumpCharge") end,
+  }
+end
+local q, q3, q4 = other(2), other(3), other(4)
+shared.cb.people = { p1 = p1, p2 = q, p3 = q3, p4 = q4 }
+local order = { p1, q, q3, q4 }
 -- person.noSprint(why, on): no sprinting while any reason holds (G564 a crate in your arms, G575 out of stamina); the sprint
 -- button then runs at the run's pace. person.sprintBlocked() -> true while one does.
 for _, person in ipairs(order) do
   local blocks = {}
   local scale = person.id == "p1" and function(...) if player.speedScale then return player.speedScale(...) end end
-    or function(...) if p2 and p2.speedScale then return p2.speedScale(...) end end
+    or person.speedScale
   person.noSprint = function(why, on)
     if (blocks[why] == true) == (on == true) then return end
     blocks[why] = on and true or nil
@@ -180,7 +204,17 @@ shared.cb.each = function(fn)
     if person.playing() then fn(person) end
   end
 end
--- How many play now: 1, or 2 in split screen.
+-- Player n's part of the window (G517 players.view: 0..1 from the top left; the whole window with one player), and its
+-- middle as RmlUi lengths ("25.00%", "50.00%"): where that player's crosshair is (hud.lua, slap_ring.lua, hit_feedback.lua).
+shared.cb.view = function(n)
+  if players and players.view then return players.view(n or 1) end
+  return 0, 0, 1, 1
+end
+shared.cb.viewMiddle = function(n)
+  local x, y, w, h = shared.cb.view(n)
+  return string.format("%.2f%%", (x + w / 2) * 100), string.format("%.2f%%", (y + h / 2) * 100)
+end
+-- How many play now: 1 to 4 on this screen.
 shared.cb.count = function()
   local n = 0
   shared.cb.each(function() n = n + 1 end)

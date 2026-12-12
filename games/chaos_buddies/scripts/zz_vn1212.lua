@@ -82,8 +82,84 @@
 --   13 s  a grenade, no LT: one throw lands about 4.5 m ahead (the blast line gives where; no charge)          [13-18]
 --   20 s  a grenade, LT held at a spot 10 m to the right: the aimed arc shows [20-23], the throw lands on it [23-28]
 --   30 s  a crate in your arms, LT held at a spot 8 m ahead: the arc shows [30-33], thrown on it [33-38]
+-- KHY_OPTION_PROOF=g517 (row 22: up to 4 players on one screen, G517 local players), 20 s, Ring, no rival:
+--   KHY_OPTION_PROOF=g517 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 KHY_OPTION_COOP=4
+--    0 s  log: "versus: player 2/3/4 joined (input player -1): split screen, ..." and "rules: player N joined the ..."
+--         (players 2 and 4 the other team, 3 player 1's); 4 views, a quarter each
+--    3 s  the four stand round one spot facing it: each view shows the other three; every view has its own minimap
+--         (top right of the view), health bottom left, item bar bottom middle                                 [3-6]
+--    6 s  a jump charge bar under each view's crosshair (60%)                                                 [6-9]
+--   10 s  each player hits the next: a hit marker in the hitter's view, the damage arc and red edge in the one hit's
+--         view (2 and 4 a headshot skull)                                                                     [10-13]
+--   every 2 s  "zzvn: g517 ..." one line a player: team, view x y w h, where they are
+-- The lobby join (pad: press A, Kees asked for it in the proof): no KHY_OPTION_COOP, a second pad plugged in, the game
+-- started without KHY_OPTION_LEVEL so the lobby opens; press A on the second pad: toast "Player 2 joined", the room shows
+-- them; Start: 2 views side by side, "versus: player 2 joined (input player 1): split screen, the other team".
+-- Hands-free: KHY_LOBBY_JOIN=1 with a pad plugged in runs the same Lobby::join as the press.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "g517" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step, nextLine, hits = nil, 0, 0, 0
+  hook.Add("Think", "cb.proof.g517", function()
+    local s = shared.cb
+    local P = s and s.people
+    local me = P and P.p1
+    if not (me and me.playing() and s.view and s.count) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if now >= nextLine then
+      nextLine = now + 2
+      say("g517 t=%.0f s: %d on this screen (players.count %s)", t, s.count(), tostring(players and players.count and players.count()))
+      for i = 1, 4 do
+        local q = P["p" .. i]
+        if q and q.playing() then
+          local x, y, w, h = s.view(i)
+          local at = q.pos()
+          say("g517   p%d %s team, view %.2f %.2f %.2f %.2f, at %.1f %.1f, same team as p1 %s", i, tostring(q.team), x, y, w, h,
+            at.x, at.z, tostring(cbplayers and cbplayers.sameTeam and cbplayers.sameTeam(i)))
+        end
+      end
+    end
+    if step == 0 and t > 3 then
+      local mid = me.pos()
+      local f = me.facing() or Vec(0, 0, -1)
+      mid = mid + Vec(f.x, 0, f.z):normalized() * 3
+      for i = 1, 4 do
+        local q = P["p" .. i]
+        if q and q.playing() then
+          local a = (i - 1) * math.pi / 2
+          local spot = mid + Vec(math.cos(a), 0, math.sin(a)) * 3
+          q.teleport(spot, Vec(-math.cos(a), 0, -math.sin(a)))
+        end
+      end
+      say("g517: the players round one spot, facing it")
+      step = 1
+    elseif step == 1 and t > 6 then
+      for n = 1, 4 do if s.jumpBarProof then s.jumpBarProof(n, 0.6, "squat", 3) end end
+      say("g517: a jump bar in each view at 60%%")
+      step = 2
+    elseif step == 2 and t > 10 and now >= hits then
+      hits = now + 0.5
+      local n = s.count()
+      for i = 1, n do
+        local v, h = P["p" .. i], P["p" .. (i % n + 1)]
+        if v and h and v.playing() and h.playing() and s.hitFeedback then
+          s.hitFeedback(v.id, v.pos() + Vec(0, 1.4, 0), h.pos() + Vec(0, 1.4, 0), h.id, 0.8, h.n % 2 == 0)
+          hook.Run("CbHurt", v.id, 0, "proof", s.health and s.health(v.id) or 100)
+        end
+      end
+      say("g517: each player hits the next (marker in the hitter's view, arc and red edge in the one hit's)")
+      if t > 13 then step = 3 end
+    elseif step == 3 and t > 16 then
+      say("done")
+      step = 4
+    end
+  end)
+  print("zz_vn1212.lua: G517 4 players on one screen proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 KHY_OPTION_COOP=4)")
+  return
+end
 if proofMode == "g603" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step = nil, 0

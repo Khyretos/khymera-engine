@@ -879,9 +879,9 @@ local function retire(why)
   pos = Vec(0, -100, 0) -- out of every hit test
   print("rival: " .. why .. ", the rival steps aside")
 end
-hook.Add("CbPlayerJoined", "cb.rival.retire", function(_, sameTeam)
-  if sameTeam then return print("rival: player 2 joined player 1's team, the rival stays") end
-  retire("player 2 took the blue team")
+hook.Add("CbPlayerJoined", "cb.rival.retire", function(i, sameTeam)
+  if sameTeam then return print("rival: player " .. tostring(i) .. " joined player 1's team, the rival stays") end
+  retire("player " .. tostring(i) .. " took the other team")
 end)
 hook.Add("CbOnlineJoined", "cb.rival.retire", function() retire("a friend joined online") end)
 

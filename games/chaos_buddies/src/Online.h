@@ -33,6 +33,7 @@
 // Developer switches: KHY_NET_NAME=<name>; KHY_OPTION_NETLOG=1 logs every friend's body error
 // against the network once a second.
 #include "ChaosPlayer.h"
+#include "LocalPlayers.h"
 #include "PlayerModule.h"
 
 #include "khy/Module.h"
@@ -52,7 +53,7 @@ class ScriptModule;
 
 namespace chaos {
 
-class BlueModule;
+using BlueModule = starter::LocalPlayer<2>; // player 2 on this screen (the same alias as Versus.h)
 
 // A friend's player on another PC, drawn here (one module type per slot: Application keeps one
 // module per type).
