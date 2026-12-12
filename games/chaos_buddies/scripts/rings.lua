@@ -491,6 +491,7 @@ local doc = ui.open(string.format([[
   .re.soon { opacity: 0.45; }
   /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap */
   #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; }
+  #hint.sl { margin-right: 50%%; } /* split screen: under player 1's map, in the left half (minimap.lua #rim.sl) */
   .hk { position: absolute; width: %ddp; height: %ddp; line-height: %ddp; border-radius: 6dp; background-color: #1c1f2ad0;
         border: 2dp #f4f4f0; font-family: tabler-icons; font-size: %ddp; color: #ffffff; text-align: center; }
   .hk.on { border-color: #ffcc44; color: #ffcc44; }
@@ -559,6 +560,8 @@ hook.Add("Think", "cb.rings.draw", function()
   local style = input.style and input.style() or "keyboard"
   -- the hint (no D-pad on a touch screen)
   set("hint", "display", style ~= "touch" and "block" or "none")
+  local q = shared.cb.people and shared.cb.people.p2
+  class("hint", "sl", (q and q.playing and q.playing()) and true or false)
   if style ~= hintStyle then
     hintStyle = style
     for id, act in pairs(HINT_ACT) do

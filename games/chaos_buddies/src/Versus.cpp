@@ -168,6 +168,8 @@ void VersusModule::init(khy::Application& app) {
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
         m_joinPending = true;
+        // Kees 2026-12-10: a player who joins while a match runs plays on player 1's team; joins in the lobby play the other team
+        m_joinAtStart = m_lobby->isOpen();
         if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyJoined"); // the room shows them
     };
     registerLua();
@@ -230,7 +232,7 @@ void VersusModule::update(const khy::UpdateContext&) {
     }
     if (m_lobby->isOpen()) keepTeamsApart();
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
-    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
+    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) { m_joinPending = true; m_joinAtStart = true; }
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
     if (m_walkingOut > 0 && --m_walkingOut == 0) khy::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
     if (m_joinPending && !in() && !inLobbyView()) {
@@ -246,7 +248,8 @@ void VersusModule::update(const khy::UpdateContext&) {
         }
         if (!m_tinted2 && in() && m_p2->bodyInstance()) {
             const auto t = teamPaints();
-            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
+            const size_t k = m_p2SameTeam ? 0 : 1;
+            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
             m_tinted2 = true;
         }
         if (m_fromLobby) paintPlayers();
@@ -309,7 +312,7 @@ void VersusModule::startFromLobby() {
     m_lobby->save();
     m_fromLobby = true;
     m_walkingOut = 20 * 60; // the room's walk-out (scripts/lobby_room.lua) ends it with cblobby.done(); 20 s at most
-    if (l.joinedSeats().size() >= 2 && !in()) m_joinPending = true;
+    if (l.joinedSeats().size() >= 2 && !in()) { m_joinPending = true; m_joinAtStart = true; }
     const khy::Lobby::Option* room = l.option("room");
     const khy::Lobby::Option* mode = l.option("mode");
     const std::string roomName = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : "";
@@ -325,7 +328,8 @@ void VersusModule::paintPlayers() {
     if (!models) return;
     const auto t = teamPaints();
     if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
-    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
+    const size_t k = m_p2SameTeam ? 0 : 1;
+    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
 }
 
 void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const {
@@ -407,9 +411,13 @@ void VersusModule::bringIn() {
     }
     // Next to player 1 for one frame: the scripts put them at the blue spawn
     // (hook "CbPlayerJoined", scripts/arena.lua).
+    m_p2SameTeam = !m_joinAtStart;
+    m_joinAtStart = false;
+    m_tinted2 = false;
     m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
-    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
-    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2);
+    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, {}", m_p2->inputPlayer,
+        m_p2SameTeam ? "player 1's team (joined mid-match)" : "the other team");
+    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2, m_p2SameTeam);
 }
 
 void VersusModule::updateViews() {

@@ -20,7 +20,7 @@
 //   p2.still([on])              -> on: no walking or jumping (a menu has their pad)
 //   p2.strike({clips...})       -> a swing on their arms
 //   p2.camera()                 -> their camera's position and forward
-//   hook "CbPlayerJoined" (2)     when player 2 comes in
+//   hook "CbPlayerJoined" (2, sameTeam) when player 2 comes in (sameTeam: joined mid-match, player 1's team)
 //
 // Developer switch: KHY_OPTION_COOP=2 brings player 2 in at the start (on the
 // first free controller, or standing still: screenshots). KHY_OPTION_SPLIT=
@@ -89,6 +89,8 @@ private:
     BlueModule* m_p2 = nullptr;
     bool m_firstFrame = true;
     bool m_joinPending = false;
+    bool m_joinAtStart = false; // the pending join came with Start (or KHY_OPTION_COOP): the other team
+    bool m_p2SameTeam = false;  // player 2 joined while a match ran: player 1's team (Kees 2026-12-10)
     bool m_stacked = false;
     int m_forcedJoinIn = 0;
     bool m_tinted1 = false;
