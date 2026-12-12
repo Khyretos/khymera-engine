@@ -1007,6 +1007,10 @@ bool PlayerBody::load(khy::ModelModule& models) {
         envSwitch("KHY_FEET_FLUSH", w.feetFlush);
         w.strideWarp = all;
         envSwitch("KHY_STRIDE_WARP", w.strideWarp);
+        if (const char* e = std::getenv("KHY_RUN_RATE_MIN")) { // the run's least play rate (Weight::runRateMin), A/B on the PC
+            const float x = std::strtof(e, nullptr);
+            if (std::isfinite(x) && x > 0.0f) w.runRateMin = x;
+        }
         w.stepPlan = all;
         envSwitch("KHY_STEP_PLAN", w.stepPlan);
         w.riserEase = w.groundSettle = w.stairBody = all;
@@ -4301,13 +4305,14 @@ float PlayerBody::strideRate(float speed, float* warp) const {
         // Running: never much slower than the clip was made (UAL's jog
         // covers 5.9 m/s: slowed to 3.6 it floats, and its knee's big key
         // steps turn into pops the IK makes worse). Task 122c: down to
-        // kRunRateMin, and what is still too long is taken out of the steps
+        // runRateMin, and what is still too long is taken out of the steps
         // (stride warping, CharacterIk::Settings::strideScale), so the
         // feet cover the ground the body does. Faster when it falls short.
-        constexpr float kRunRateMin = 0.8f;
+        // (the least rate: Weight::runRateMin, 0.8 by default; CB 12 Dec)
+        const float runRateMin = std::clamp(m_weight.runRateMin, 0.5f, 1.5f);
         const float stride = m_stride[k - 1] + (m_stride[k] - m_stride[k - 1]) * t;
         const float ratio = speed / std::max(0.1f, stride);
-        rate = std::max(m_weight.strideWarp ? kRunRateMin : 1.0f, ratio);
+        rate = std::max(m_weight.strideWarp ? runRateMin : 1.0f, ratio);
         if (warp && m_weight.strideWarp) *warp = std::clamp(ratio / rate, 0.6f, 1.0f);
     }
     return std::clamp(rate, 0.5f, 2.0f);

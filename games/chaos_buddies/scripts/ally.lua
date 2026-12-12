@@ -148,6 +148,10 @@ local body = models.load(A.model or "assets/animations/UAL1_Standard.fbx")
 local clips = {}
 if body then
   for _, full in ipairs(models.clips(body)) do clips[full:match("[^|]+$")] = full end
+  -- (the walk and jog strides measured now, at load, not on the first step: shared.cb.stepRate)
+  if shared.cb and shared.cb.stepRate then
+    for _, n in ipairs({ "Walk_Loop", "Jog_Fwd_Loop" }) do if clips[n] then shared.cb.stepRate(body, clips[n], 1) end end
+  end
 end
 local FRONT = body and models.front(body) or 0
 local chute = models.load((shared.cb.file("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
@@ -262,9 +266,18 @@ local function say(a, text)
 end
 
 local function play(a, name, speed)
-  if a.playing == name then return end
-  a.playing = name
+  speed = speed or 1
+  if a.playing == name then
+    -- (a walk or run's rate kept to its move, shared.cb.stepRate: changed in place, no restart)
+    if a.inst and a.rate and math.abs(speed - a.rate) > 0.04 and models.speed then models.speed(a.inst, speed); a.rate = speed end
+    return
+  end
+  a.playing, a.rate = name, speed
   playOn(a.inst, name, true, speed)
+end
+-- the rate for a walk or run clip moving at `speed` (shared.cb.stepRate, _people.lua)
+local function rateFor(name, speed)
+  return shared.cb.stepRate and shared.cb.stepRate(body, clips[name], speed) or 1
 end
 
 local HOP = tune.table("ally_hop", { -- Inspector > Game settings > Ally hops (Kees 2026-12-06 editor-first)
@@ -1260,7 +1273,7 @@ local function walk(a, dt)
       a.pos = nav.move(a.pos, a.pos + dir * math.min(SPEED * (sp.speed or 1) * dt, to:length())) or a.pos
       local want = math.deg(math.atan(dir.x, dir.z))
       a.yaw = a.yaw + (((want - a.yaw + 540) % 360) - 180) * math.min(1, 10 * dt)
-      if (a.pos - was):length() > 0.001 then return play(a, "Jog_Fwd_Loop") end
+      if (a.pos - was):length() > 0.001 then return play(a, "Jog_Fwd_Loop", rateFor("Jog_Fwd_Loop", SPEED * (sp.speed or 1))) end
     end
     a.approach = nil
   end
@@ -1307,7 +1320,8 @@ local function walk(a, dt)
   local want = math.deg(math.atan(dir.x, dir.z))
   local turn = ((want - a.yaw + 540) % 360) - 180
   a.yaw = a.yaw + turn * math.min(1, 10 * dt)
-  play(a, a.held and "Walk_Loop" or "Jog_Fwd_Loop")
+  local name = a.held and "Walk_Loop" or "Jog_Fwd_Loop"
+  play(a, name, rateFor(name, speed)) -- (feet at the move's pace)
 end
 
 local function doors(a)

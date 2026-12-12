@@ -1248,3 +1248,38 @@ functions:
   example: player.windup({"Melee_Hook"}, cs.windBack, {twist = 35})
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: strideFeel
+  tip: The run's least play rate, and the walk, jog and sprint clips' measured strides.
+  doc: |
+    opts.runRateMin (0.5..1.5): running, the jog and sprint clips play no slower than this share of their own pace; what is still too long comes out of the steps (stride warp). 0.8 by default: a slower, longer stride; 1: the clip's own cadence. Every player. Returns {runRateMin, walk, jog, sprint, walkAt, jogAt, sprintAt}: m/s each clip's stride covers (0 before the body loads) and the speed each is blended in at.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: '{runRateMin = number}; omit to read'
+  returns:
+  - name: feel
+    type: table
+    doc: '{runRateMin, walk, jog, sprint, walkAt, jogAt, sprintAt}'
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: footSlide
+  tip: How far a planted foot travelled over the ground per plant, since the start.
+  doc: |
+    Measured only with KHY_ANIM_STATS=1 (0 steps otherwise); nil without the body. The difference of two readings is one stretch's slide: (total2 - total1) / (steps2 - steps1).
+  params: []
+  returns:
+  - name: steps
+    type: integer
+    doc: plants that ended
+  - name: meanCm
+    type: number
+    doc: cm a plant, on average
+  - name: worstCm
+    type: number
+    doc: the worst plant
+  - name: totalCm
+    type: number
+    doc: cm in all
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental

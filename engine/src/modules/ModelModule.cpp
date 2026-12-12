@@ -1477,6 +1477,12 @@ void ModelModule::playAnimation(InstanceId id, int clip, bool loop, float speed)
     reassignPose(id, inst);
 }
 
+void ModelModule::setAnimationSpeed(InstanceId id, float speed) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || !std::isfinite(speed)) return;
+    it->second.clipSpeed = speed;
+}
+
 void ModelModule::setSkinJiggle(InstanceId id, std::vector<SkinJiggleOffset> zones) {
     if (auto it = m_instances.find(id); it != m_instances.end()) {
         it->second.skinJiggle = std::move(zones);

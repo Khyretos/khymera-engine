@@ -88,6 +88,10 @@ local model = models.load("assets/animations/UAL1_Standard.fbx")
 local clips = {}
 if model then
   for _, full in ipairs(models.clips(model)) do clips[full:match("[^|]+$")] = full end
+  -- (the walk and jog strides measured now, at load, not on its first step: shared.cb.stepRate)
+  if shared.cb and shared.cb.stepRate then
+    for _, n in ipairs({ "Walk_Loop", "Jog_Fwd_Loop" }) do if clips[n] then shared.cb.stepRate(model, clips[n], 1) end end
+  end
 end
 local pos = nav.nearest(home.spawn) or home.spawn
 -- `yaw` is its heading (0 = +Z). UAL's mannequin faces -Z in its file, so it
@@ -144,12 +148,18 @@ local function bodyOff()
   capsule = nil
 end
 bodyOn()
-local playing
+local playing, playingRate
+-- (a walk or run's rate kept to its move, shared.cb.stepRate: changed in place, models.speed, no restart)
 local function play(name, speed)
-  if not inst or playing == name then return end
+  if not inst then return end
+  speed = speed or 1
+  if playing == name then
+    if playingRate and math.abs(speed - playingRate) > 0.04 and models.speed then models.speed(inst, speed); playingRate = speed end
+    return
+  end
   local clip = clips[name] or clips.Idle_Loop
-  if clip then models.play(inst, clip, true, speed or 1) end
-  playing = name
+  if clip then models.play(inst, clip, true, speed) end
+  playing, playingRate = name, speed
 end
 play("Idle_Loop")
 
@@ -252,7 +262,8 @@ local function walk(dt)
   local want = math.deg(math.atan(dir.x, dir.z))
   local turn = ((want - yaw + 540) % 360) - 180
   yaw = yaw + turn * math.min(1, 10 * dt)
-  play(carrying and "Walk_Loop" or "Jog_Fwd_Loop", 1)
+  local name = carrying and "Walk_Loop" or "Jog_Fwd_Loop"
+  play(name, shared.cb.stepRate and shared.cb.stepRate(model, clips[name], speed) or 1) -- (feet at the move's pace)
 end
 
 local function facing()

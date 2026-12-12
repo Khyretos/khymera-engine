@@ -11841,6 +11841,7 @@ constexpr ApiEntry kEntries[] = {
     { "setAnim", "std::string setAnim(const std::string& state, const std::string& anim, float fade = 0.2f, float speed = 1.0f, bool loop = true)", "The clip a state plays on entering (\"\" for none).", "khy/MachineDoc.h" },
     { "setAnim", "void setAnim(StateId s, const std::string& anim, float fade = 0.2f, bool loop = true, float speed = 1.0f)", "The animation the state plays while active: crossfade seconds, looping and speed.", "khy/StateMachine.h" },
     { "setAnimation", "void setAnimation(uint16_t tile, Animation animation)", "no frames: stops it", "khy/TwoD.h" },
+    { "setAnimationSpeed", "void setAnimationSpeed(InstanceId instance, float speed)", "The clip playAnimation plays goes on at this speed, from where it is (no restart): a walk matched to the move.", "khy/modules/ModelModule.h" },
     { "setAnimEdits", "void setAnimEdits(std::shared_ptr<const AnimEdits> edits)", "The project's clip edits: laid over the clips of every player added with its set and rig, now and as more are added (AnimPlayer::refreshClipLengths too).", "khy/LiveWatch.h" },
     { "setAnnouncer", "void setAnnouncer(Announcer announcer)", "Sets what speaks announcements.", "khy/Accessibility.h" },
     { "setAreaCost", "void setAreaCost(uint8_t area, float cost)", "Area costs, as NavMesh::setAreaCost (the crowd starts with the mesh's).", "khy/ai/Crowd.h" },

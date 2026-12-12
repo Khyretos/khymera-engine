@@ -470,6 +470,11 @@ public:
         bool standTall = true;
         bool feetFlush = true;
         bool strideWarp = true; // the run's steps shortened to the ground it covers (KHY_STRIDE_WARP)
+        // Running, the jog and sprint clips play no slower than this share of their own pace; the rest of a stride too long
+        // for the ground is taken out of the steps (strideWarp, down to 0.6). Lower: a slower, longer, floatier stride;
+        // 1: the clip's own cadence, shorter steps (CB 12 Dec, Kees: "the speed of the motion is different from the speed
+        // of the character"). player.strideFeel{runRateMin}, KHY_RUN_RATE_MIN.
+        float runRateMin = 0.8f;
         bool stepPlan = true; // task 122g: each step planned onto one stair tread as the foot lifts (KHY_STEP_PLAN)
         bool riserEase = true;   // task 122h: a floor coming up a riser at once is climbed eased (KHY_RISER_EASE)
         bool groundSettle = true; // task 122h: a held foot settles onto the ground under it (KHY_GROUND_SETTLE)
@@ -505,6 +510,10 @@ public:
     // The body's IK (its BodyShape: hitboxes fitted to the mesh).
     const khy::CharacterIk& ik() const { return m_ik; }
     const Weight& weight() const { return m_weight; }
+    // m/s the walk (1), jog (2) and sprint (3) clips' own strides cover (khy::clipStrideSpeed; 0: not measured), and the
+    // controller speed each is blended in at.
+    float strideSpeed(int k) const { return k >= 0 && k < 4 ? m_stride[k] : 0.0f; }
+    float strideBlendAt(int k) const { return k >= 0 && k < 4 ? m_strideAt[k] : 0.0f; }
     // Numbers for the weight work (KHY_ANIM_STATS=1 logs them every 10 s
     // and at the end): foot slide per plant, pose pops per minute, and the
     // time the pose layers take. KHY_POSE_POPS=1 also logs each pop.

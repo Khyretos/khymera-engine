@@ -568,3 +568,34 @@ functions:
   returns: [{name: child, type: "InstanceId|nil", doc: "The child, nil when none has that name"}]
   example: |
     local knob = models.child(door, "Knob")
+- name: strideSpeed
+  tip: How fast a walk or run clip's own stride carries the body (m/s), or nil.
+  doc: |
+    Measured once a clip (khy::clipStrideSpeed: the standing foot going back under the hips). A script that moves a body plays the clip at move speed / this, so the feet don't slide; nil for a clip with no stride (an idle) or a model without feet.
+  params:
+  - name: model
+    type: integer
+    doc: A loaded model
+  - name: clip
+    type: string|integer
+    doc: Clip name or number
+  returns:
+  - name: mps
+    type: number
+    doc: m/s, or nil
+  source: engine/src/modules/ScriptBindings.cpp
+  stability: experimental
+- name: speed
+  tip: The clip models.play plays goes on at this speed, from where it is.
+  doc: |
+    No restart (models.play starts the clip over): a walk kept matched to how fast the body moves (models.strideSpeed). 1 is the clip's own pace.
+  params:
+  - name: inst
+    type: integer
+    doc: An instance this script spawned
+  - name: speed
+    type: number
+    doc: 1 normal, 2 twice as fast
+  returns: []
+  source: engine/src/modules/ScriptBindings.cpp
+  stability: experimental

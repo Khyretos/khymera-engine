@@ -99,8 +99,76 @@
 -- started without KHY_OPTION_LEVEL so the lobby opens; press A on the second pad: toast "Player 2 joined", the room shows
 -- them; Start: 2 views side by side, "versus: player 2 joined (input player 1): split screen, the other team".
 -- Hands-free: KHY_LOBBY_JOIN=1 with a pad plugged in runs the same Lobby::join as the press.
+-- KHY_OPTION_PROOF=stride (Kees 12 Dec: "the animation does not match the motion ... the running and sprinting"), 40 s,
+-- Ring, no rival, KHY_ANIM_STATS=1 (the body measures foot slide only then):
+--   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after: run rate 1.0)
+--   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
+--    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
+--    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
+--         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over
+--         k plants (m/s y)" from player.footSlide; a buddy summoned at 2 s jogs about (its rate in the "stride:" lines)
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "stride" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, from, out, side, legStart, legAt, legPos = nil, nil, nil, nil, nil, nil, nil
+  local told, finished = false, false
+  local GAITS = { { "walk", { slow = true } }, { "run", nil }, { "sprint", { fast = true } } }
+  local rr = tonumber(khy.option("run_rate") or "")
+  if rr and player.strideFeel then player.strideFeel({ runRateMin = rr }) end
+  hook.Add("Think", "cb.proof.stride", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    local b = s and s.bases and me and s.bases[me.team]
+    if not (me and me.playing() and b and b.gate and player.steer) or s.inSetup then return end
+    local now = khy.time()
+    if not t0 then
+      t0 = now
+      out = Vec(b.gate.out.x, 0, b.gate.out.z):normalized()
+      side = Vec(-out.z, 0, out.x)
+      from = b.gate.pos + out * 3
+      me.teleport(from, out)
+      if s.summon then s.summon(me.team, "ally") end
+    end
+    local t = now - t0
+    if t > 2 and not told then
+      told = true
+      local f = player.strideFeel and player.strideFeel() or {}
+      say("stride: walk/jog/sprint clips cover %.2f/%.2f/%.2f m/s, blended at %.1f/%.1f/%.1f, run rate at least %.2f",
+        f.walk or -1, f.jog or -1, f.sprint or -1, f.walkAt or -1, f.jogAt or -1, f.sprintAt or -1, f.runRateMin or -1)
+      if not player.footSlide or select(1, player.footSlide()) == nil then say("stride: no player.footSlide (old build)") end
+    end
+    -- the legs: 3 gaits x (out 4 s, back 4 s) from 4 s
+    local leg = t >= 4 and math.floor((t - 4) / 4) + 1 or 0
+    if leg >= 1 and leg <= 6 then
+      local g = GAITS[math.floor((leg - 1) / 2) + 1]
+      local dir = (leg % 2 == 1) and out or out * -1
+      player.steer(dir, g[2])
+      local into = (t - 4) - (leg - 1) * 4
+      if into >= 0.8 and legStart ~= leg and player.footSlide then
+        local steps, _, _, total = player.footSlide()
+        legStart, legAt, legPos = leg, { steps = steps or 0, total = total or 0, t = now }, me.pos()
+      elseif into >= 3.8 and legStart == leg and legAt and player.footSlide then
+        local steps, _, worst, total = player.footSlide()
+        local n = (steps or 0) - legAt.steps
+        local moved = (Vec(me.pos().x, 0, me.pos().z) - Vec(legPos.x, 0, legPos.z)):length() / math.max(0.01, now - legAt.t)
+        say("stride %s leg %d: %.2f cm a plant over %d plants (%.2f m/s; worst so far %.1f cm)", g[1], leg,
+          n > 0 and ((total or 0) - legAt.total) / n or -1, n, moved, worst or -1)
+        legStart = -leg
+      end
+      -- the side view, following
+      local at = me.pos()
+      if camera and camera.hold then pcall(camera.hold, at + side * 5 + Vec(0, 1.2, 0), at + Vec(0, 0.9, 0), { blend = 0 }) end
+    elseif leg > 6 and not finished then
+      finished = true
+      player.steer(nil)
+      if camera and camera.release then pcall(camera.release) end
+      say("stride done")
+    end
+  end)
+  print("zz_vn1212.lua: stride proof (KHY_ANIM_STATS=1 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 [KHY_OPTION_RUN_RATE=0.8])")
+  return
+end
 if proofMode == "g517" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, nextLine, hits = nil, 0, 0, 0

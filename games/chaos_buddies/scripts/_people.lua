@@ -204,6 +204,39 @@ shared.cb.each = function(fn)
     if person.playing() then fn(person) end
   end
 end
+-- Feet that keep up with the body (Kees 12 Dec: "the speed of the motion is different from the speed of the
+-- character"): the play rate for a walk or run clip on a script-moved body (the rival, the buddies) moving at `speed` m/s,
+-- from the clip's own stride (models.strideSpeed, measured once), within tune stride RATE_MIN..RATE_MAX, in steps of 0.05
+-- (bodies at one rate still share a pose). 1 when the engine can't measure it. Inspector > Game settings > Stride.
+local STRIDE = tune.table("stride", {
+  RATE_MIN = 0.6, -- the slowest a walk or run clip plays (a slow move shortens nothing: below this the feet slide)
+  RATE_MAX = 1.8, -- the fastest
+  -- the player's run and sprint: the least share of the clip's own pace (the engine's default 0.8 looked floaty, Kees
+  -- 12 Dec: long slow strides; 1: the clip's own cadence, the steps shortened to the ground) [theory: PC proof "stride"]
+  RUN_RATE_MIN = 1.0,
+}, "Stride")
+local strideOf = {}
+shared.cb.stepRate = function(model, clip, speed)
+  if not (model and clip and speed and speed > 0.05) then return 1 end
+  local key = tostring(model) .. "|" .. tostring(clip)
+  local s = strideOf[key]
+  if s == nil then
+    s = false
+    if models.strideSpeed then
+      local ok, v = pcall(models.strideSpeed, model, clip)
+      if ok and v and v > 0.1 then s = v end
+    end
+    strideOf[key] = s
+    print(string.format("stride: %s covers %s m/s at its own pace", tostring(clip):match("[^|]+$") or tostring(clip), s and string.format("%.2f", s) or "?"))
+  end
+  if not s then return 1 end
+  local r = math.max(STRIDE.RATE_MIN, math.min(STRIDE.RATE_MAX, speed / s))
+  return math.floor(r * 20 + 0.5) / 20
+end
+if player and player.strideFeel then
+  local ok, f = pcall(player.strideFeel, { runRateMin = STRIDE.RUN_RATE_MIN })
+  if ok and f then print(string.format("stride: player run rate at least %.2f", f.runRateMin or -1)) end
+end
 -- Player n's part of the window (G517 players.view: 0..1 from the top left; the whole window with one player), and its
 -- middle as RmlUi lengths ("25.00%", "50.00%"): where that player's crosshair is (hud.lua, slap_ring.lua, hit_feedback.lua).
 shared.cb.view = function(n)

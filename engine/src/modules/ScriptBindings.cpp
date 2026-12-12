@@ -30,6 +30,8 @@
 #include "khy/UserData.h"
 
 #include "khy/AnimRig.h"
+#include "khy/Animator.h"
+#include "khy/MotionLimits.h"
 #include "khy/Mocap.h"
 #include "khy/Application.h"
 #include "khy/GroundMist.h"
@@ -1133,6 +1135,15 @@ void ScriptModule::bindModels() {
         models->playAnimation(inst, clip, lua_isnoneornil(L, 3) ? true : bool(lua_toboolean(L, 3)), float(luaL_optnumber(L, 4, 1.0)));
         return 0;
     });
+    // models.speed(instance, speed): the clip models.play plays goes on at this speed from where it is (no restart; 1 its
+    // own pace): a walk kept matched to how fast the body moves (models.strideSpeed).
+    vm.registerFunction("models", "speed", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.speed");
+        const double speed = luaL_checknumber(L, 2);
+        if (!std::isfinite(speed)) return luaL_error(L, "models.speed: speed must be a number");
+        models->setAnimationSpeed(inst, float(speed));
+        return 0;
+    });
     // models.share(instance [, on = true]) -> whether it is drawn from a shared pose now (ENG-F73: a crowd's
     // looping clips skinned once per copy and drawn instanced; docs/AI.md "Crowds").
     // models.stats() -> {draws, instanced, shared, copies}: last frame's draw calls, instances drawn instanced,
@@ -1275,6 +1286,30 @@ void ScriptModule::bindModels() {
             lua_pushstring(L, d->animations[k].name.c_str());
             lua_rawseti(L, -2, lua_Integer(k) + 1);
         }
+        return 1;
+    });
+    // models.strideSpeed(model, clip) -> m/s, or nil: how fast a walk or run clip's own stride carries the body (its standing
+    // foot going back under the hips; khy::clipStrideSpeed, measured once a clip). A script that moves a body plays the
+    // clip at its move speed / this, so the feet don't slide (Chaos Buddies' rival and buddies, CB 12 Dec). nil for a clip
+    // with no stride (an idle) or a model without feet.
+    vm.registerFunction("models", "strideSpeed", [models, clipArg](lua_State* L) {
+        const auto model = ModelModule::ModelId(checkId(L, 1, "models.strideSpeed"));
+        const ModelData* d = models->model(model);
+        if (!d) return luaL_error(L, "models.strideSpeed: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        const int clip = clipArg(L, 2, d, "models.strideSpeed", false);
+        if (clip < 0) return 0;
+        static std::unordered_map<uint64_t, float> measured; // (model, clip) -> m/s: a model's clips never change once loaded
+        const uint64_t key = (uint64_t(model) << 24) | uint64_t(uint32_t(clip));
+        auto it = measured.find(key);
+        if (it == measured.end()) {
+            // (one AnimationSet a model, kept: making it turns every clip into frames, too slow to do for each clip)
+            static std::unordered_map<ModelModule::ModelId, std::unique_ptr<const AnimationSet>> sets;
+            std::unique_ptr<const AnimationSet>& set = sets[model];
+            if (!set) set = std::make_unique<const AnimationSet>(*d);
+            it = measured.emplace(key, clipStrideSpeed(*d, *set, clip)).first;
+        }
+        if (!(it->second > 0.0f)) return 0;
+        lua_pushnumber(L, lua_Number(it->second));
         return 1;
     });
     // models.bounds(model) -> min, max (model space)

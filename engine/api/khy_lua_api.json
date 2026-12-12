@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1233,
-  "documented": 1229,
+  "functions": 1237,
+  "documented": 1233,
   "draft": 0,
   "missing": 4
  },
@@ -25185,6 +25185,32 @@
      ]
     },
     {
+     "id": "lua:models.speed",
+     "name": "speed",
+     "qualified": "models.speed",
+     "signature": "models.speed(inst, speed)",
+     "tip": "The clip models.play plays goes on at this speed, from where it is.",
+     "doc": "No restart (models.play starts the clip over): a walk kept matched to how fast the body moves (models.strideSpeed). 1 is the clip's own pace.\n",
+     "params": [
+      {
+       "name": "inst",
+       "type": "integer",
+       "doc": "An instance this script spawned"
+      },
+      {
+       "name": "speed",
+       "type": "number",
+       "doc": "1 normal, 2 twice as fast"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:1140"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:models.stats",
      "name": "stats",
      "qualified": "models.stats",
@@ -25204,6 +25230,38 @@
       "engine/src/modules/ScriptBindings.cpp:1140"
      ],
      "stability": "stable"
+    },
+    {
+     "id": "lua:models.strideSpeed",
+     "name": "strideSpeed",
+     "qualified": "models.strideSpeed",
+     "signature": "models.strideSpeed(model, clip) -> mps",
+     "tip": "How fast a walk or run clip's own stride carries the body (m/s), or nil.",
+     "doc": "Measured once a clip (khy::clipStrideSpeed: the standing foot going back under the hips). A script that moves a body plays the clip at move speed / this, so the feet don't slide; nil for a clip with no stride (an idle) or a model without feet.\n",
+     "params": [
+      {
+       "name": "model",
+       "type": "integer",
+       "doc": "A loaded model"
+      },
+      {
+       "name": "clip",
+       "type": "string|integer",
+       "doc": "Clip name or number"
+      }
+     ],
+     "returns": [
+      {
+       "name": "mps",
+       "type": "number",
+       "doc": "m/s, or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:1295"
+     ],
+     "stability": "experimental"
     },
     {
      "id": "lua:models.texture",
@@ -32248,6 +32306,42 @@
      ]
     },
     {
+     "id": "lua:player.footSlide",
+     "name": "footSlide",
+     "qualified": "player.footSlide",
+     "signature": "player.footSlide() -> steps, meanCm, worstCm, totalCm",
+     "tip": "How far a planted foot travelled over the ground per plant, since the start.",
+     "doc": "Measured only with KHY_ANIM_STATS=1 (0 steps otherwise); nil without the body. The difference of two readings is one stretch's slide: (total2 - total1) / (steps2 - steps1).\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "steps",
+       "type": "integer",
+       "doc": "plants that ended"
+      },
+      {
+       "name": "meanCm",
+       "type": "number",
+       "doc": "cm a plant, on average"
+      },
+      {
+       "name": "worstCm",
+       "type": "number",
+       "doc": "the worst plant"
+      },
+      {
+       "name": "totalCm",
+       "type": "number",
+       "doc": "cm in all"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:1319"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:player.freeMouse",
      "name": "freeMouse",
      "qualified": "player.freeMouse",
@@ -34102,6 +34196,34 @@
        "line": 26
       }
      ]
+    },
+    {
+     "id": "lua:player.strideFeel",
+     "name": "strideFeel",
+     "qualified": "player.strideFeel",
+     "signature": "player.strideFeel(opts?) -> feel",
+     "tip": "The run's least play rate, and the walk, jog and sprint clips' measured strides.",
+     "doc": "opts.runRateMin (0.5..1.5): running, the jog and sprint clips play no slower than this share of their own pace; what is still too long comes out of the steps (stride warp). 0.8 by default: a slower, longer stride; 1: the clip's own cadence. Every player. Returns {runRateMin, walk, jog, sprint, walkAt, jogAt, sprintAt}: m/s each clip's stride covers (0 before the body loads) and the speed each is blended in at.\n",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "{runRateMin = number}; omit to read",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "feel",
+       "type": "table",
+       "doc": "{runRateMin, walk, jog, sprint, walkAt, jogAt, sprintAt}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:1293"
+     ],
+     "stability": "experimental"
     },
     {
      "id": "lua:player.strike",

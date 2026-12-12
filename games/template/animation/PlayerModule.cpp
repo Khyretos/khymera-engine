@@ -503,6 +503,9 @@ struct JumpFeelSetting {
     int chargeMoving = -1;       // 1: a jump on the move winds up too (a hold charges); 0: it takes off at once
     int tapOnRelease = -1;       // 1: a tap takes off the moment it is let go (Locomotion tapOnRelease)
 } g_jumpFeel;
+// player.strideFeel{runRateMin}: the run's least play rate for every player's body (PlayerBody::Weight::runRateMin); below
+// 0: the body's own (0.8, or KHY_RUN_RATE_MIN).
+float g_runRateMin = -1.0f;
 } // namespace
 
 void PlayerModule::applyJumpFeel() {
@@ -1283,6 +1286,45 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "tapOnRelease");
         return 1;
     });
+    // player.strideFeel([{runRateMin}]) -> {runRateMin, walk, jog, sprint, walkAt, jogAt, sprintAt}: the run's least play
+    // rate (PlayerBody::Weight::runRateMin: running, the jog and sprint clips play no slower than this share of their own
+    // pace; what is still too long comes out of the steps), and what the body measured: m/s each clip's own stride covers
+    // (walk, jog, sprint; 0 before the body loads) and the controller speed each is blended in at. Every player.
+    vm.registerFunction("player", "strideFeel", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            lua_getfield(L, 1, "runRateMin");
+            if (lua_isnumber(L, -1)) {
+                const float x = static_cast<float>(lua_tonumber(L, -1));
+                if (std::isfinite(x)) g_runRateMin = std::clamp(x, 0.5f, 1.5f);
+            }
+            lua_pop(L, 1);
+        }
+        lua_createtable(L, 0, 7);
+        const PlayerBody* b = m_mannequin.get();
+        lua_pushnumber(L, g_runRateMin > 0.0f ? g_runRateMin : (b ? b->weight().runRateMin : PlayerBody::Weight{}.runRateMin));
+        lua_setfield(L, -2, "runRateMin");
+        const char* names[] = { "walk", "jog", "sprint" };
+        const char* ats[] = { "walkAt", "jogAt", "sprintAt" };
+        for (int k = 1; k <= 3; ++k) {
+            lua_pushnumber(L, b ? b->strideSpeed(k) : 0.0f);
+            lua_setfield(L, -2, names[k - 1]);
+            lua_pushnumber(L, b ? b->strideBlendAt(k) : 0.0f);
+            lua_setfield(L, -2, ats[k - 1]);
+        }
+        return 1;
+    });
+    // player.footSlide() -> steps, meanCm, worstCm, totalCm: how far a planted foot travelled over the ground per plant, since
+    // the start (the body measures it only with KHY_ANIM_STATS=1: 0 steps otherwise; nil without the body). For proofs: the
+    // difference of two readings is one stretch's slide (totalCm / steps).
+    vm.registerFunction("player", "footSlide", [this](lua_State* L) {
+        if (!m_mannequin) return 0; // (measured only with KHY_ANIM_STATS=1: 0 steps otherwise)
+        const khy::CharacterIk::SlideStats& st = m_mannequin->ik().footSlide();
+        lua_pushinteger(L, st.steps);
+        lua_pushnumber(L, st.meanCm);
+        lua_pushnumber(L, st.worstCm);
+        lua_pushnumber(L, st.totalCm);
+        return 4;
+    });
     // player.interactLook([metres]) -> metres: how much the camera looking at a thing counts when choosing what you would use
     // (the shared interaction system's Tuning::lookWeight; 0, the default, only the distance and the body's facing). Chaos
     // Buddies: the item you look at wins over the nearest one (G582).
@@ -1915,6 +1957,11 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // when the scale changes, so the walk's own settings changed meanwhile are not undone. (Scaling the stick instead read
     // as a slow walk: 1 m/s on the PC, CB batch 25.)
     if (m_jumpFeelGen != g_jumpFeel.gen) applyJumpFeel();
+    if (m_mannequin && g_runRateMin > 0.0f && m_mannequin->weight().runRateMin != g_runRateMin) {
+        PlayerBody::Weight w = m_mannequin->weight();
+        w.runRateMin = g_runRateMin;
+        m_mannequin->setWeight(w);
+    }
     if (m_speedScale != m_appliedScale) {
         khy::Locomotion::Settings& ls = m_loco->settings();
         if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed, ls.crouchSpeed);

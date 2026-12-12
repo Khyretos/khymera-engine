@@ -278,6 +278,8 @@ public:
     // Plays one of the model's clips (ModelData::animations); -1 stops and
     // returns to the rest pose.
     void playAnimation(InstanceId instance, int clip, bool loop = true, float speed = 1.0f);
+    // The clip playAnimation plays goes on at this speed, from where it is (no restart): a walk matched to the move.
+    void setAnimationSpeed(InstanceId instance, float speed);
     // The instance's AnimPlayer (khy/AnimPlayer.h, docs/ANIMATION_PLAYER.md):
     // clips played from code with fades, layers, masks, mixers and events.
     // Made on first use; from then on it poses the instance every update

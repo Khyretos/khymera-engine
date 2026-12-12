@@ -573,7 +573,13 @@ hook.Add("Think", "cb.lobbyroom.roam", function(dt)
         local want = math.deg(math.atan(dir.x, dir.z))
         local turn = ((want - a.yaw + 540) % 360) - 180
         a.yaw = a.yaw + turn * math.min(1, 12 * dt)
-        playOnce(a, roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" }), true, 0.6 + 0.6 * math.min(1, dir:length()))
+        -- (the feet at the walk's pace, Kees 12 Dec: shared.cb.stepRate from the clip's own stride; changed in place)
+        local clip = roamClip("walk", "Jog_Fwd_Loop", { "jog", "walk" })
+        local rate = shared.cb.stepRate and shared.cb.stepRate(body, clip, WALK_MPS * math.min(1, dir:length()))
+          or (0.6 + 0.6 * math.min(1, dir:length()))
+        if a.playing == clip and a.rate and math.abs(rate - a.rate) > 0.04 and models.speed then models.speed(a.inst, rate) end
+        if a.playing ~= clip or (a.rate and math.abs(rate - a.rate) > 0.04) then a.rate = rate end
+        playOnce(a, clip, true, rate)
         moved = true
         a.walked = true
       elseif a.walked or a.playing == nil then -- stopped walking (or a slap played out): the idle (a buddy at its
