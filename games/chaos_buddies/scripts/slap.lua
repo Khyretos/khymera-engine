@@ -325,6 +325,11 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- m added to the palm's touch on a body (G569, Kees 10 Dec 22:17 "slap hits feel unreliable"): a palm this close to
   -- the skin lands. 0: the touch exactly as drawn. [theory] 0.02; each miss logs how close the palm came (PC look)
   HIT_SLOP = 0.02,
+  -- (G569 round 2, BUILD 12 Dec: a rival straight ahead at 0.55-1.15 m, the crosshair ray on no body, every slap
+  -- whiffed: the blind arc swept on past and the drawn hand, frames behind its path, never got to the chest) 1: a
+  -- body already in the blind arc's way, shoulder to the arc's hit point and on to the fingertips, is where the palm
+  -- goes and waits, as a crosshair on it does. Nothing is aimed for you: only what the swing passes through. 0: before.
+  PATH_TOUCH = 1,
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 
@@ -337,6 +342,7 @@ local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 -- open-hand clip; the cloud has no clip), to prove a slap still lands by pressing in (PC slap test 2026-12-02)
 K.HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or K.HAND_R
 K.HIT_SLOP = tonumber(khy.option and khy.option("slap_slop") or "") or K.HIT_SLOP -- (KHY_OPTION_SLAP_SLOP=0: the before)
+K.PATH_TOUCH = tonumber(khy.option and khy.option("slap_path") or "") or K.PATH_TOUCH -- (KHY_OPTION_SLAP_PATH=0: the before)
 -- degrees the body turns past the aim into the slap, a tap to a full charge: the slapping shoulder comes forward
 -- (Kees 2026-12-01: "the body turns to extend the range"; the reference films: the chest turns into the slap)
 local TURN_INTO = tune.table("slap_turn_into", { 10, 35 }, "Slap: body turn into it (tap, full)")
@@ -563,6 +569,32 @@ local function aimSweep(person, sw)
           sw.hitR = math.max(0.3, d)
           sw.hitUp = math.max(-0.35, math.min(0.35, off.y))
           sw.pointed = hit.pos
+        end
+      end
+    end
+  end
+  -- the crosshair on no body: a body in the blind arc's own way (K.PATH_TOUCH) is where the palm goes, from the shoulder
+  -- straight through the arc's hit point as far as the fingertips reach (G569 round 2)
+  if not sw.pointed and (K.PATH_TOUCH or 0) ~= 0 and shared.cb.touch then
+    local ua, arm = armOf(person, sh)
+    local to = arcPoint(sh, f, r, sw.hitDeg, sw.hitR, sw.hitUp) - ua
+    local len = to:length()
+    if len > 0.05 then
+      local dir = to * (1 / len)
+      for t = 0.2, arm + K.FINGERS * 0.95, 0.02 do
+        local c = shared.cb.touch(ua + dir * t, 0.03, person.id)
+        if c then
+          local p = ua + dir * t
+          local off = (ua + dir * math.min(arm, t - K.PALM_C + 0.03)) - sh
+          sw.hitDeg = math.max(-32, math.min(30, math.deg(math.atan(off:dot(r), off:dot(f)))))
+          sw.hitR = math.max(0.3, Vec(off.x, 0, off.z):length())
+          sw.hitUp = math.max(-0.35, math.min(0.35, off.y))
+          sw.pointed, sw.pathTouch = p, true
+          if khy.option and khy.option("proof") then
+            print(string.format("slap: %s blind arc meets %s's %s %.2f m from the shoulder: the palm goes there", person.id,
+              tostring(c.who), tostring(c.zone), t))
+          end
+          break
         end
       end
     end

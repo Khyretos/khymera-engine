@@ -207,7 +207,17 @@ if mode == "slaprange" then
     local me = cb and cb.people and cb.people.p1
     if not (me and me.playing() and cb.slapAs and cb.rivalPark) or cb.inSetup then return end
     local now = khy.time()
-    t0 = t0 or now
+    if not t0 then
+      t0 = now
+      -- open ground (BUILD 12 Dec: at 0.85 m the rival stood 36 deg off the aim; nav.nearest moved its spot off a wall
+      -- by the spawn): 4 m out of your base's gate, facing out into the arena
+      local b = cb.bases and cb.bases[me.team]
+      if b and b.gate and b.gate.pos and b.gate.out then
+        local out = Vec(b.gate.out.x, 0, b.gate.out.z):normalized()
+        me.teleport(b.gate.pos + out * 4, out)
+        say("slap range: out of the gate on open ground, facing %.2f %.2f", out.x, out.z)
+      end
+    end
     nextAt = nextAt or now + 4
     if now < nextAt then return end
     if watching then
@@ -226,7 +236,8 @@ if mode == "slaprange" then
     -- aimDir), not the body's: the rival now parks along that, where the slap is sent)
     local f = cb.slapAim and cb.slapAim("p1") or me.facing()
     f = Vec(f.x, 0, f.z):normalized()
-    cb.rivalPark(me.pos() + f * GAPS[n], f * -1, 4)
+    local asked = me.pos() + f * GAPS[n]
+    cb.rivalPark(asked, f * -1, 4)
     -- (the rival walks into its park spot; the slap goes 1 s later so it stands there)
     timer.Simple(1.0, function()
       watching = n
@@ -243,7 +254,8 @@ if mode == "slaprange" then
       if cb.slapAim then aim, on = cb.slapAim("p1") end
       local to = (r and r.pos) and Vec(r.pos.x - me.pos().x, 0, r.pos.z - me.pos().z) or nil
       local off = (aim and to and to:length() > 0.01) and math.deg(math.acos(math.max(-1, math.min(1, Vec(aim.x, 0, aim.z):normalized():dot(to:normalized()))))) or -1
-      say("slap range %.2f m: aim %.0f deg off the rival; the crosshair is on %s", GAPS[n], off,
+      local missBy = (r and r.pos) and Vec(r.pos.x - asked.x, 0, r.pos.z - asked.z):length() or -1
+      say("slap range %.2f m: the rival stands %.0f cm off its asked spot; aim %.0f deg off the rival; the crosshair is on %s", GAPS[n], missBy * 100, off,
         on and string.format("%s's %s at height %.2f", tostring(on.who), tostring(on.zone), on.pos.y) or "no body (blind arc)")
       cb.slapAs("p1", 0.5)
     end)

@@ -133,6 +133,16 @@ if proofMode == "g581" then
       s.equip(me, "c4")
       local f = me.facing()
       dir = Vec(f.x, 0, f.z):normalized()
+      -- open ground (BUILD 12 Dec: the spawn spot faced a wall, the run never showed): 3 m out of your base's gate,
+      -- running on out into the arena, as the stride proof does
+      local b = s.bases and s.bases[me.team]
+      if b and b.gate and b.gate.pos and b.gate.out then
+        dir = Vec(b.gate.out.x, 0, b.gate.out.z):normalized()
+        me.teleport(b.gate.pos + dir * 3, dir)
+        say("g581: out of the gate on open ground, running out %.2f %.2f", dir.x, dir.z)
+      else
+        say("g581: no base gate found: runs from the spawn spot")
+      end
       side = Vec(dir.z, 0, -dir.x)
       say("g581: C4 in hand (arm swing %s)", khy.option("arm_swing") == "0" and "off: held up still" or "on: the run's own")
     end
