@@ -238,8 +238,20 @@ local foeToAttack -- (below)
 -- every other team in play is a foe (four bases: green and yellow too)
 local function isFoe(team, other) return other ~= nil and other ~= team end
 
+-- G558 (Kees 10 Dec 22:01: "allies speak in speech bubbles with a pointer to the speaker"): what it says hangs over its
+-- head as a speech bubble (the engine sign's "bubble" style, its tail down to it) for SAY_S, a foe's only while you see it
+local SAY = tune.table("allySay", {
+  BUBBLES = 1, -- 1: speech bubbles over the buddies' heads
+  SAY_S = 2.6, -- s a line stays up
+  HEIGHT = 2.55, -- m over its feet the bubble's tail points at
+}, "Buddy speech")
 local function say(a, text)
   a.said, a.saidAt = text, khy.time() -- (also the ally card's bubble: ally_hud.lua)
+  if sign and SAY.BUBBLES == 1 and not a.out then
+    if not a.bubble then a.bubble = sign.add { pos = a.pos + Vec(0, SAY.HEIGHT, 0), title = text, style = "bubble", reach = 25 }
+    else sign.text(a.bubble, text) end
+    a.bubbleUntil = khy.time() + SAY.SAY_S
+  end
   -- (Kees 10 Dec: no "Blue ally" text over them; ally_hud.lua draws a numbered circle, the card its bubble)
   if not sign or not tune.flag("ally.textSigns", false, "Buddy text signs", "Name and words over each buddy (off: the numbered circle and the card's bubble)") then return end
   local title = a.title
@@ -517,6 +529,7 @@ local function poof(a)
   if fx and fx.play then fx.play("confetti", where) end
   if a.inst then models.remove(a.inst); a.inst = nil end
   if a.sign then sign.remove(a.sign); a.sign = nil end
+  if a.bubble then sign.remove(a.bubble); a.bubble = nil end
   if allies[a.id] == a then allies[a.id] = nil end
   print(string.format("ally: %s poofs", a.id))
 end
@@ -536,7 +549,7 @@ hook.Add("Think", "cb.ally.dying", function()
   end
 end)
 
-local function knockOut(a, from, push)
+local function knockOut(a, from, push, by)
   if a.out then return end
   a.out = true
   dropCrate(a)
@@ -547,6 +560,7 @@ local function knockOut(a, from, push)
   say(a, line("out"))
   if shared.cb.feed then shared.cb.feed(a.title .. " got sent packing!") end
   print(string.format("ally: %s is out", a.id))
+  hook.Run("CbBuddyOut", a.id, a.team, by) -- (the scoreboard: scoreboard.lua, G589)
   local ok = false
   if ragdoll and a.inst then
     ok = ragdoll.add(a.inst, { mass = 75, tuning = "knockout" })
@@ -592,7 +606,7 @@ local function hit(a, push, from, big, who)
   local dir = Vec(a.pos.x - from.x, 0, a.pos.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing(a) * -1
   dropCrate(a, dir * push * 0.6 + Vec(0, 2, 0))
-  if a.hp <= 0 then return knockOut(a, from, push) end
+  if a.hp <= 0 then return knockOut(a, from, push, who) end
   a.knock = dir * math.min(push, 8)
   a.stunUntil = khy.time() + (big and 1.4 or 0.6)
   stop(a)
@@ -1333,6 +1347,10 @@ hook.Add("Think", "cb.ally.walk", function(dt)
     end
     if a.out and a.haul then haulLetGo(a) end -- (knocked out at the wheel: it stops there)
     if a.sign and sign.move then sign.move(a.sign, a.pos + Vec(0, 2.3, 0)) end
+    if a.bubble then
+      if a.out or khy.time() > (a.bubbleUntil or 0) then sign.remove(a.bubble); a.bubble = nil
+      else sign.move(a.bubble, a.losHidden and Vec(0, -100, 0) or (a.pos + Vec(0, SAY.HEIGHT, 0))) end
+    end
   end
 end)
 
@@ -1387,15 +1405,33 @@ hook.Add("CbShot", "cb.ally", function(at, dir, _, who, from, knock)
       local onHead = not (th > 0 or (from and th < (from - at):dot(dir))) and (head - (at + dir * th)):length() < 0.13
       if onHead or (not (t > 0 or (from and t < (from - at):dot(dir))) and (chest - (at + dir * t)):length() < 0.45) then
         hit(a, knock or 3, at - dir * 2, false, who) -- (shots never drop it: G567)
-        if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, chest, from or (at - dir * 2), who, (knock or 3) / 8) end
+        if shared.cb.hitFeedback then shared.cb.hitFeedback(a.id, chest, from or (at - dir * 2), who, (knock or 3) / 8, onHead) end
       end
     end
   end
 end)
 
-hook.Add("MatchOver", "cb.ally", function()
-  for _, a in pairs(allies) do dropCrate(a); stop(a) end
+hook.Add("MatchOver", "cb.ally", function(winner)
+  for _, a in pairs(allies) do
+    dropCrate(a); stop(a)
+    -- the other teams' buddies hang their heads (G584; the winners' cheer: shared.cb.allyCelebrate, celebrate.lua)
+    if a.team ~= winner and not a.out then
+      local clips2 = shared.cb.celebrateClips and shared.cb.celebrateClips.lose or { "Idle_Loop" }
+      for _, name in ipairs(clips2) do if clips[name] then play(a, name); break end end
+      a.busyUntil = math.huge
+    end
+  end
 end)
+-- G584: a winning buddy goes to its spot in the ring round the centre and cheers there (celebrate.lua)
+shared.cb.allyCelebrate = function(a, at, face)
+  if not (a and at) or a.out then return end
+  a.pos = at
+  if face and face:length() > 0.01 then a.yaw = math.deg(math.atan(face.x, face.z)) end
+  if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos) end
+  local clips2 = shared.cb.celebrateClips and shared.cb.celebrateClips.win or { "Idle_Loop" }
+  for _, name in ipairs(clips2) do if clips[name] then a.playing = nil; play(a, name); break end end
+  a.busyUntil = math.huge
+end
 
 -- ---------------------------------------------------------------- orders (Kees 10 Dec 15:36: the D-pad rings, rings.lua)
 -- D-pad up opens the buddy ring: pick a buddy (or the drone, or everyone) with the right stick, the same ring turns into

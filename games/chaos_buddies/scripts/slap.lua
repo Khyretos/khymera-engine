@@ -949,14 +949,14 @@ local function hurt(person, from, push, amount, why, who)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
   if shared.cb.upGuard and shared.cb.upGuard(person.id) > 0 then return end -- just got up (G567)
   -- the hit shows and sounds (hit_feedback.lua: sound, puff, flinch, the hitter's marker, the damage direction)
-  if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10)) end
+  if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10), why == "a headshot") end
   gunBlocked[person.id] = khy.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
   shared.cb.dropCarried(person.id, dir * push * 0.6 + Vec(0, 2, 0))
   if camera.shake and not shared.cb.impact then camera.shake(math.min(1, push / 12), 0.35) end -- (the hit's own impact shakes)
-  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why, from) end
+  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why, from, who) end
 end
 -- The team of whoever did it ("rival" is blue): shots never hurt your own
 -- team. Explosives hurt and throw everyone in reach, you and your own team

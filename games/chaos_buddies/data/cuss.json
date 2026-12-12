@@ -1,5 +1,5 @@
 {
- "_doc": "Comic hit bubbles (hit_words.lua, Kees 9 Dec 20:52): colloquial cuss words and phrases per language and dialect. Shown masked (grawlix: symbols, letters and numbers mixed in), never in full. Add words to any list; add a list with its name in 'names'. 'taunts': what the one who hit says (Kees 10 Dec 17:01: 'haha gotcha b*tch'), same masking. A language with no list of its own uses a list of the same language (en -> en-GB, en-US, en-AU).",
+ "_doc": "Comic hit bubbles (hit_words.lua, Kees 9 Dec 20:52): colloquial cuss words and phrases per language and dialect. Shown masked (grawlix: symbols, letters and numbers mixed in), never in full. Add words to any list; add a list with its name in 'names'. 'taunts': what the one who hit says (Kees 10 Dec 17:01: 'haha gotcha b*tch'), same masking. A language with no list of its own uses a list of the same language (en -> en-GB, en-US, en-AU). 'self': what you say when you hurt yourself (your own C4, a fall; Kees 10 Dec 22:36: other lines than a foe's hit); a language with no 'self' list uses its 'words'.",
  "names": {
   "en-GB": "English (UK)",
   "en-US": "English (US)",
@@ -434,6 +434,32 @@
    "¡Jaja, pinche pendejo!",
    "¡Ahí te va, huevón!",
    "¡Te chingué, cabrón!"
+  ]
+ },
+ "self": {
+  "en-GB": [
+   "Oh, I'm such an idiot!",
+   "Bloody hell, my own fault!",
+   "Well, that was stupid.",
+   "Nice one, genius.",
+   "Ow, I did that myself!",
+   "Bollocks, not again!"
+  ],
+  "en-US": [
+   "Oh, I'm such an idiot!",
+   "Dang it, my own fault!",
+   "Well, that was dumb.",
+   "Nice one, genius.",
+   "Ow, I did that to myself!",
+   "Crap, not again!"
+  ],
+  "nl": [
+   "Wat ben ik een sukkel!",
+   "Verdorie, eigen schuld!",
+   "Nou, dat was dom.",
+   "Lekker bezig, slimmerik.",
+   "Au, dat deed ik zelf!",
+   "Shit, niet weer!"
   ]
  }
 }

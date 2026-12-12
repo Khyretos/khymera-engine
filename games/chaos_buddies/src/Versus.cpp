@@ -281,6 +281,9 @@ void VersusModule::loadLobbyLook() {
     if (auto* shell = m_app->getModule<khy::GameShellModule>()) {
         std::string menu;
         if (khy::datafile::readText(game / "data" / "menu.rcss", menu)) shell->setStyle(std::move(menu));
+        // G589 (Kees 2026-12-10 22:50): in a match Select holds the scoreboard (scripts/scoreboard.lua); Start pauses.
+        // In the lobby Select still opens the menu (the lobby's Start starts the game).
+        shell->selectIsTheGames = [this] { return !(m_lobby && m_lobby->isOpen()); };
     }
 }
 

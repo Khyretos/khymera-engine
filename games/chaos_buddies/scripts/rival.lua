@@ -100,7 +100,6 @@ local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT }) or 
 -- (the blue team's own colours, _colours.lua: the lobby's "Other team's colour")
 local MAIN, TRIM = Vec(0.12, 0.34, 0.92), Vec(0.22, 0.22, 0.24)
 if shared.cb and shared.cb.teamColour then MAIN, TRIM = shared.cb.teamColour("blue") end
-local SIGN = (shared.cb and shared.cb.teamName and shared.cb.teamName("blue") or "Blue") .. " rival"
 if inst and models.color then
   local okMain = pcall(models.color, inst, "M_Main", MAIN)
   if okMain then pcall(models.color, inst, "M_Joints", TRIM) else pcall(models.color, inst, nil, MAIN) end
@@ -189,7 +188,8 @@ local knock = Vec(0, 0, 0)
 local ragdolled = false -- ragdoll.add done on its body
 local downAt = nil      -- khy.time() it went down as a ragdoll, nil while up
 local nextSlap = 0
-local hint = nil       -- a sign over its head saying what it is doing
+local hint = nil       -- a speech bubble over its head: what it says (only now and then, G591)
+local marker = nil     -- the skull over its head while you look at it (G591)
 
 -- For filmed proofs only (zz_proof.lua): stand here, facing `face`, for `seconds`.
 local parkedUntil = 0
@@ -352,13 +352,31 @@ local function flavour(text)
   local l = TALK[text]
   return l and l[math.random(#l)] or text
 end
+-- G591 (Kees 10 Dec 22:52: "a skull icon above an enemy you look at instead of the Blue rival text box ... a CPU you
+-- look at sometimes throws an insult"): no box with its name and plan any more. While a player of the other team looks
+-- at it, a skull (its mood) hangs over its head; what it says is a speech bubble, only while looked at and only now and
+-- then. Inspector > Game settings > Rival marker
+local TALK = tune.table("rivalMarker", {
+  LOOK_DEG = 10, -- you look at it within this many degrees of its middle
+  REACH_M = 40, -- and from no further than this
+  TALK_CHANCE = 0.35, -- a thing it would say is said this often (while looked at)
+  TALK_GAP_S = 4, -- s at least between two of its lines
+  TALK_S = 2.6, -- s a line stays up
+}, "Rival marker")
+-- its mood (the skull's glyph, tabler-icons): neutral collecting, angry attacking, scared running from its C4, dizzy down.
+-- (tabler has one skull: the moods are its mood faces and a spiral until Kees gives skull art for each)
+local MOOD_GLYPH = { neutral = "\239\138\146", angry = "\239\139\158", scared = "\238\190\150", dizzy = "\239\138\148" }
+local lookedAt, saidAt, sayUntil = false, -100, 0
 local function say(text)
   if not sign then return end
+  local now = khy.time()
+  if not lookedAt or now - saidAt < TALK.TALK_GAP_S or math.random() > TALK.TALK_CHANCE then return end
+  saidAt, sayUntil = now, now + TALK.TALK_S
   text = flavour(text)
   if not hint then
-    hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = SIGN, text = text, reach = 25 }
+    hint = sign.add { pos = pos + Vec(0, 2.55, 0), title = text, style = "bubble", reach = 25 }
   else
-    sign.text(hint, SIGN, text)
+    sign.text(hint, text)
   end
 end
 
@@ -793,7 +811,7 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
     if bh then closest = bh.at end
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
     hit(knock or 3, at - dir * 2, false) -- (shots never drop it: G567, Kees 10 Dec 22:15)
-    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8) end
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8, bh ~= nil and bh.zone == "head") end
   end
 end)
 
@@ -852,6 +870,7 @@ local function retire(why)
   if inst then models.remove(inst); inst = nil end
   bodyOff()
   if hint then sign.remove(hint); hint = nil end
+  if marker then sign.remove(marker); marker = nil end
   pos = Vec(0, -100, 0) -- out of every hit test
   print("rival: " .. why .. ", the rival steps aside")
 end
@@ -864,7 +883,8 @@ hook.Add("CbOnlineJoined", "cb.rival.retire", function() retire("a friend joined
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false
 local started, nextDebug, nextDoor = false, 0, 0
-local signAt -- where its name sign was last put
+local signAt -- where its signs were last put
+local markerMood -- the mood its skull shows now
 hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
   if not started then
@@ -1000,7 +1020,38 @@ hook.Add("Think", "cb.rival.walk", function(dt)
   local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME) or false
   if inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end
   drawnAt = drawAt
-  if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, losHidden and Vec(0, -100, 0) or (pos + Vec(0, 2.3, 0))) end
+  -- G591: is a player of the other team looking at it (and can see it)?
+  local look = false
+  if not losHidden and shared.cb.each then
+    local mid = pos + Vec(0, 1.1, 0)
+    local cosMax = math.cos(math.rad(TALK.LOOK_DEG))
+    shared.cb.each(function(person)
+      if look or person.team == ME or not person.playing() then return end
+      local eye, fwd = person.eye()
+      if not (eye and fwd) then return end
+      local to = mid - eye
+      local d = to:length()
+      if d > 0.5 and d < TALK.REACH_M and to:dot(fwd) / (d * math.max(fwd:length(), 1e-3)) >= cosMax then look = true end
+    end)
+  end
+  lookedAt = look
+  local mood = (downAt or state == "stunned") and "dizzy" or state == "wait" and "scared"
+    or (state == "defend" or state == "plant" or foeTarget) and "angry" or "neutral"
+  if sign and look and not marker then
+    marker = sign.add { pos = pos + Vec(0, 2.2, 0), title = "", icon = MOOD_GLYPH[mood], iconFont = "tabler-icons", style = "bare", reach = TALK.REACH_M }
+    markerMood, signAt = mood, nil
+  elseif marker and not look then
+    sign.remove(marker); marker = nil
+  elseif marker and mood ~= markerMood then
+    markerMood = mood
+    sign.set(marker, { icon = MOOD_GLYPH[mood] })
+  end
+  if hint and (not look or khy.time() > sayUntil) then sign.remove(hint); hint = nil end
+  if (hint or marker) and (not signAt or (pos - signAt):length() > 0.02) then
+    signAt = pos
+    if marker then sign.move(marker, pos + Vec(0, 2.2, 0)) end
+    if hint then sign.move(hint, pos + Vec(0, 2.65, 0)) end
+  end
 end)
 
 -- what its walk is doing, for checks from the console

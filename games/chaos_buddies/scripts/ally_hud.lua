@@ -49,8 +49,11 @@ local doc = ui.open(string.format([[
   /* the buddy's kind (Kees 10 Dec: full team colours, each kind told apart by a badge): a line icon on the frame's corner */
   /* centred over the portrait (Kees 10 Dec 16:49: "align it with the center of the portrait image"): the frame's centre is
      4 + (44 + 2 x 3) / 2 = 29dp from the card's left, the badge 22 + 2 x 2 = 26dp wide */
-  .kb { position: absolute; left: 16dp; top: -10dp; width: 22dp; height: 22dp; line-height: 22dp; border-radius: 11dp;
+  /* G559 (Kees 10 Dec 22:02): the circle shows what the buddy is doing, an icon and no words; over the frame and the
+     bar (z-index), clear of the bar itself */
+  .kb { position: absolute; left: 16dp; top: -10dp; width: 22dp; height: 22dp; line-height: 22dp; border-radius: 11dp; z-index: 2;
         background-color: #1c1424; border: 2dp #ffffff; color: #ffffff; font-family: tabler-icons; font-size: 14dp; text-align: center; }
+  .ord .ti { font-family: tabler-icons; font-size: 15dp; text-transform: none; }
   .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
          border: 2dp #ffffff; transform: skewY(-6deg); }
   .fill { position: absolute; left: 0; bottom: 0; width: 100%%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
@@ -115,6 +118,15 @@ hook.Add("InputStyle", "cb.ally_hud.style", setStyle)
 -- a buddy kind's badge (items.json buddy.badge) as a tabler glyph: regular user, ninja karate, soldier military rank,
 -- cyborg robot, super bolt
 local BADGE = { regular = "&#xEB4D;", ninja = "&#xED32;", soldier = "&#xEFCF;", cyborg = "&#xF00B;", super = "&#xEA38;" }
+-- what a buddy is doing (G559), by its state (ally.lua setState), else its order: a crate run, carrying, attacking,
+-- defending, following, holding a spot, taking an item, bringing it, hauling a cart or car, getting a weapon (G578), idle
+local DOING = { fetch = "&#xEAFF;", carry = "&#xEA45;", attack = "&#xF132;", guard = "&#xF132;", defend = "&#xEB24;",
+  follow = "&#xEC87;", stay = "&#xEC2E;", take = "&#xF091;", bring = "&#xEB68;", haul = "&#xEBC4;", arm = "&#xEF91;", idle = "&#xF228;" }
+local function doing(a)
+  if a.item then return DOING.bring end
+  if a.carrying then return DOING.carry end
+  return DOING[a.state] or DOING[a.order] or DOING.idle
+end
 if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
 -- the equipment squares' line icons: its own weapon, a gun, a melee weapon, a tool
 local OWN = { fists = "&#xF091;", katana = "&#xF030;", laser = "&#xEB35;", super = "&#xEA38;" }
@@ -284,10 +296,10 @@ hook.Add("Think", "cb.ally_hud", function()
       local face = portraitOf(a)
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
-      text("kb" .. i, BADGE[a.badge or "regular"] or BADGE.regular)
+      text("kb" .. i, doing(a))
       text("eq" .. i, squares(a))
-      local word = a.item and "bringing it" or (cb.orderWord and a.order and cb.orderWord[a.order]) or a.state or ""
-      text("ord" .. i, rmlText(word))
+      -- its kind under the card, where its order's words were (G559: the circle says what it does, no words)
+      text("ord" .. i, '<span class="ti">' .. (BADGE[a.badge or "regular"] or BADGE.regular) .. "</span>")
       local em = emotes[a.id]
       local words, at = a.said, a.saidAt or -99
       if em and em.at >= at then words, at = em.text, em.at end

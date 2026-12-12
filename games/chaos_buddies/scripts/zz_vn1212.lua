@@ -14,6 +14,18 @@
 --   48 s  the buddy card's portrait: the team's white, not black (G586)                                 [48-50]
 --   52 s  a pistol in hand, then a new match (cb.restart): "items: new match 1: slots and hands empty", the hands
 --         empty in the new match (G585)                                                                 [55-58]
+-- KHY_OPTION_PROOF=vnui (G591, G557, G558, G595, G559, G589, G584, G592, G571), 55 s, Ring with the rival:
+--   KHY_OPTION_PROOF=vnui KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1
+--    2 s  the rival parked 6 m ahead: a skull over its head (you look at it), no "Blue rival" box (G591)     [3-7]
+--         the D-pad hint under the minimap: a column of four icons with their keys (keyboard, G592)    [any time]
+--    8 s  the emote ring (DANCE, TAUNT, HELP!, GO GO GO, WAIT, THANKS); 9.5 s DANCE: "Watch this!" in a bubble
+--         over you (G557)                                                                                [8-12]
+--   13 s  a headshot on the rival: the X turns gold with a small skull over it (G595); its cuss bubble, if one
+--         comes (one hit in three), small and over its head (G571)                                       [13-15]
+--   24 s  the buddy (landed ~20 s) told to follow: its card's circle shows a walk icon, no words (G559); what it
+--         says is a bubble with a tail over it (G558)                                                    [20-28]
+--   34 s  an enemy buddy slapped out by you; 38 s the scoreboard: you 1 kill (G589)                      [38-42]
+--   43 s  match over: your team in a ring in the centre cheering, the camera on them (G584)             [44-52]
 -- KHY_OPTION_PROOF=vnitems (G580, G582, G583, G578, G556, G577, G572), 65 s, Ring, no rival:
 --   KHY_OPTION_PROOF=vnitems KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
 --    2 s  "explosion power x2.00"; a buddy summoned
@@ -36,6 +48,76 @@
 --         empty in about 4.5 s (the yellow bar under health turns orange) [any time]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "vnui" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step, foeBuddy = nil, 0, nil
+  hook.Add("Think", "cb.proof.vnui", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.rivalPark and s.rival and s.ringProof) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    local ahead = me.facing()
+    ahead = Vec(ahead.x, 0, ahead.z):normalized()
+    local foe = me.team == "red" and "blue" or "red"
+    local R = s.ringProof
+    if step == 0 and t > 2 then
+      s.rivalPark(me.pos() + ahead * 6, ahead * -1, 40)
+      say("the rival parked 6 m ahead: a skull over it while you look at it, no name box")
+      step = 1
+    elseif step == 1 and t > 8 then
+      say("emote ring %s", tostring(R.open("emotes")))
+      local r = s.ringNow and s.ringNow()
+      local names = {}
+      for i, e in ipairs(r and r.entries or {}) do names[#names + 1] = i .. "=" .. e.word end
+      say("emote ring entries: %s", table.concat(names, ", "))
+      R.pick(1)
+      step = 2
+    elseif step == 2 and t > 9.5 then
+      R.run()
+      say("DANCE picked: a bubble over you")
+      step = 3
+    elseif step == 3 and t > 13 then
+      say("buddy summoned: %s", tostring(s.summon(me.team, "ally")))
+      local r = s.rival()
+      local from = me.pos() + Vec(0, 1.5, 0)
+      local at = r and r.pos + Vec(0, 1.68, 0) or from + ahead * 6
+      local dir = (at - from):normalized()
+      hook.Run("CbShot", at + dir * 0.3, dir, 6, "p1", from, 2)
+      say("a headshot on the rival: gold X and a small skull at the crosshair")
+      step = 4
+    elseif step == 4 and t > 24 then
+      local b = s.buddiesOf and s.buddiesOf(me.team)[1]
+      if b then s.giveOrder("p1", b, "follow", me) end
+      say("buddy %s told to follow: its card's circle shows the walk icon, its words a bubble over it", b and b.id or "none")
+      foeBuddy = s.allyBack and s.allyBack(foe, 9)
+      step = 5
+    elseif step == 5 and t > 34 then
+      for _, a in ipairs(s.allies and s.allies() or {}) do
+        if a.team == foe then
+          for _ = 1, 8 do hook.Run("CbSlap", a.pos + Vec(1, 1.1, 0), Vec(-1, 0, 0), 6, 8, 2.0, "p1", { charge = 1, hits = { [a.id] = true } }) end
+        end
+      end
+      say("the enemy buddy slapped out by p1 (a kill)")
+      step = 6
+    elseif step == 6 and t > 38 then
+      s.scoreboardForce = true
+      local sc = s.scores and s.scores() or {}
+      local p = sc.p1 or {}
+      say("scoreboard up: p1 kills %d deaths %d destruction %.0f%%", p.kills or 0, p.deaths or 0, p.destroyed or 0)
+      step = 7
+    elseif step == 7 and t > 43 then
+      s.scoreboardForce = false
+      s.over = true
+      hook.Run("MatchOver", me.team, foe)
+      say("match over, %s wins: the celebration in the centre", me.team)
+      step = 8
+    end
+  end)
+  print("zz_vn1212.lua: UI proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1)")
+  return
+end
 if proofMode == "vnitems" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, buddy = nil, 0, nil

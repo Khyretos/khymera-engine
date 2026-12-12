@@ -39691,7 +39691,7 @@
       {
        "name": "sign",
        "type": "table",
-       "doc": "{pos, title, text, reach, icon, iconFont}",
+       "doc": "{pos, title, text, reach, icon, iconFont, style}",
        "fields": [
         {
          "name": "pos",
@@ -39728,6 +39728,12 @@
          "type": "string",
          "optional": true,
          "doc": "The glyph's font family (left out, the title's)"
+        },
+        {
+         "name": "style",
+         "type": "string",
+         "optional": true,
+         "doc": "\"\" a box, \"bare\" no box (a big shadowed glyph), \"bubble\" a speech bubble with a pointer down"
         }
        ]
       }
@@ -39918,6 +39924,75 @@
      ],
      "stability": "stable",
      "example": "print(sign.count())"
+    },
+    {
+     "id": "lua:sign.set",
+     "name": "set",
+     "qualified": "sign.set",
+     "signature": "sign.set(id, fields)",
+     "tip": "Changes some of a sign's fields.",
+     "doc": "Only the fields given change; the others stay. Same fields as sign.add, without pos (sign.move moves it).",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "From sign.add"
+      },
+      {
+       "name": "fields",
+       "type": "table",
+       "doc": "{title, text, icon, iconFont, style, reach}",
+       "fields": [
+        {
+         "name": "title",
+         "type": "string",
+         "optional": true,
+         "doc": "The big line"
+        },
+        {
+         "name": "text",
+         "type": "string",
+         "optional": true,
+         "doc": "The line under it"
+        },
+        {
+         "name": "icon",
+         "type": "string",
+         "optional": true,
+         "doc": "A glyph before the title"
+        },
+        {
+         "name": "iconFont",
+         "type": "string",
+         "optional": true,
+         "doc": "The glyph's font family"
+        },
+        {
+         "name": "style",
+         "type": "string",
+         "optional": true,
+         "doc": "\"\", \"bare\" or \"bubble\""
+        },
+        {
+         "name": "reach",
+         "type": "number",
+         "optional": true,
+         "doc": "Metres it can be read from"
+        }
+       ]
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1357"
+     ],
+     "stability": "stable",
+     "example": "sign.set(id, { icon = \"\\239\\138\\146\", style = \"bare\" })",
+     "errors": [
+      "is not a sign a script placed"
+     ],
+     "examples": []
     },
     {
      "id": "lua:sign.move",

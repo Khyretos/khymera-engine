@@ -9,6 +9,9 @@
 -- to the head, following them), not a burst in the middle of the screen.
 -- Language: tune "hit_words.LANGUAGE" ("game" = the game's language, loc.language(); "all" = any list; or one list's
 -- code: en-GB, nl, es-CO ...).
+-- G571 (Kees 10 Dec 22:21, 22:36: "the insults ... are too big and they should appear above ... the head"; "only now
+-- and then"; other lines when you hurt yourself): smaller, centred over the head with the tail pointing down to it, a
+-- hit gets one CHANCE of the time (a knock-down always), and your own blast or fall says a "self" line (data/cuss.json).
 -- Tunables: Inspector > Game settings > Hit words.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -22,13 +25,15 @@ local K = tune.table("hit_words", {
   ON = true,         -- bubbles at all
   TAUNT = 0.6,       -- chance the one who hit says something back
   TAUNT_AFTER = 0.35, -- s after the hit the taunt comes (the swear first)
-  ABOVE = 0,         -- m over HEAD the tail's point goes
+  ABOVE = 0.35,      -- m over HEAD the tail's point goes (over the head: G571)
+  CHANCE = 0.35,     -- share of the hits that get a bubble (a knock-down always does)
   MIN_Y = 0.22,      -- the highest the bubble goes (0 top .. 1 bottom of the screen): under the top HUD (base badges)
 }, "Hit words")
 
 local data = cb and cb.data and cb.data("cuss") or nil
 local words = data and data.words or {}
 local taunts = data and data.taunts or {}
+local selfLines = data and data.self or {}
 local codes = {}
 for code in pairs(words) do codes[#codes + 1] = code end
 table.sort(codes)
@@ -60,6 +65,13 @@ local function pickFrom(from)
   return list[math.random(#list)]
 end
 local function pickPhrase() return pickFrom(words) end
+-- a "self" line in the game's language; a language with none says one of its own words
+local function pickSelf()
+  local lang = tune.get and tune.get("hit_words.LANGUAGE") or "game"
+  if lang == "game" then lang = (loc and loc.language and loc.language()) or "en" end
+  if lang ~= "all" and #listsFor(selfLines, lang) == 0 then return pickPhrase() end
+  return pickFrom(selfLines) or pickPhrase()
+end
 
 -- the grawlix: letters past each word's first become symbols or look-alike numbers, MASK of them
 local LOOK = { a = "4", e = "3", i = "1", o = "0", s = "5", t = "7", b = "8", g = "9", z = "2", l = "1" }
@@ -97,13 +109,14 @@ local doc = ui.open([[
   /* a speech bubble: .b sits on the speaker's face (the tail's point), the words beside it to the right, level with it
      (PC check 12 Dec: above the head it sat too high, over the top HUD, and the tail missed the head) */
   .b { display: none; position: absolute; left: 0px; top: 0px; width: 0px; height: 0px; }
-  .w { position: absolute; left: 14dp; bottom: -14dp; width: 320dp; text-align: left; }
-  .w span { display: inline-block; padding: 7dp 14dp; border-radius: 18dp; border-width: 3dp; border-color: #1c1424;
-            background-color: #ffffff; color: #1c1424; font-size: 22dp; font-weight: bold; }
-  .w.big span { background-color: #e8423a; color: #ffe14a; font-size: 30dp; padding: 9dp 18dp; }
+  /* G571: centred over the head (the .b point), smaller */
+  .w { position: absolute; left: -130dp; bottom: 9dp; width: 260dp; text-align: center; }
+  .w span { display: inline-block; padding: 4dp 10dp; border-radius: 14dp; border-width: 2dp; border-color: #1c1424;
+            background-color: #ffffff; color: #1c1424; font-size: 15dp; font-weight: bold; }
+  .w.big span { background-color: #e8423a; color: #ffe14a; font-size: 19dp; padding: 5dp 12dp; }
   .w.taunt span { background-color: #fff2a6; }
-  /* the tail: a turned square half under the bubble's left end, its left corner on the face */
-  .t { position: absolute; left: 4dp; top: -13dp; width: 14dp; height: 14dp; background-color: #ffffff; border-width: 3dp;
+  /* the tail: a turned square under the bubble's middle, its bottom corner on the head */
+  .t { position: absolute; left: -5dp; top: -14dp; width: 10dp; height: 10dp; background-color: #ffffff; border-width: 2dp;
        border-color: #1c1424; transform: rotate(45deg); }
   .t.big { background-color: #e8423a; }
   .t.taunt { background-color: #fff2a6; }
@@ -114,11 +127,11 @@ local bubbles = {} -- slot -> { who, at (Vec), born, big }
 local lastFor = {}
 local shownSlot = {}
 
-local function pop(who, at, big, taunt, delay)
+local function pop(who, at, big, taunt, delay, own)
   if not K.ON or not at then return end
   local now = khy.time()
   if lastFor[who] and now - lastFor[who] < K.BUBBLE_GAP and not big then return end
-  local phrase = taunt and pickFrom(taunts) or pickPhrase()
+  local phrase = taunt and pickFrom(taunts) or own and pickSelf() or pickPhrase()
   if not phrase then return end
   lastFor[who] = now
   -- the free slot, or the oldest one
@@ -162,8 +175,10 @@ end
 local before = shared.cb.hitFeedback
 if before then
   shared.cb.hitFeedback = function(victim, at, from, who, strength, ...)
+    -- only now and then (G571); your own doing says a "self" line
+    if math.random() >= K.CHANCE then return before(victim, at, from, who, strength, ...) end
     local feet = feetOf(victim)
-    pop(victim, feet and feet + Vec(0, K.HEAD, 0) or (at and at + Vec(0, 0.5, 0)), false)
+    pop(victim, feet and feet + Vec(0, K.HEAD, 0) or (at and at + Vec(0, 0.5, 0)), false, false, nil, who == victim)
     -- the one who hit taunts back (a moment later, not every time)
     if who and who ~= victim and math.random() < K.TAUNT then
       local hf = feetOf(who)

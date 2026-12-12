@@ -13,7 +13,7 @@ functions:
   params:
   - name: sign
     type: table
-    doc: "{pos, title, text, reach, icon, iconFont}"
+    doc: "{pos, title, text, reach, icon, iconFont, style}"
     fields:
     - {name: pos, type: Vec, doc: "Where it hangs"}
     - {name: title, type: string, optional: true, doc: "The big line"}
@@ -21,6 +21,7 @@ functions:
     - {name: reach, type: number, optional: true, default: "18", doc: "Metres it can be read from"}
     - {name: icon, type: string, optional: true, doc: "A glyph (UTF-8 text) before the title"}
     - {name: iconFont, type: string, optional: true, doc: "The glyph's font family (left out, the title's)"}
+    - {name: style, type: string, optional: true, doc: "\"\" a box, \"bare\" no box (a big shadowed glyph), \"bubble\" a speech bubble with a pointer down"}
   returns: [{name: id, type: integer, doc: "For the other sign functions"}]
   errors: ["this script already has 64 signs"]
   example: |
@@ -36,6 +37,24 @@ functions:
   returns: []
   errors: ["is not a sign a script placed"]
   example: sign.text(id, "Brick", "Cracked")
+- name: set
+  tip: Changes some of a sign's fields.
+  doc: Only the fields given change; the others stay. Same fields as sign.add, without pos (sign.move moves it).
+  params:
+  - {name: id, type: integer, doc: "From sign.add"}
+  - name: fields
+    type: table
+    doc: "{title, text, icon, iconFont, style, reach}"
+    fields:
+    - {name: title, type: string, optional: true, doc: "The big line"}
+    - {name: text, type: string, optional: true, doc: "The line under it"}
+    - {name: icon, type: string, optional: true, doc: "A glyph before the title"}
+    - {name: iconFont, type: string, optional: true, doc: "The glyph's font family"}
+    - {name: style, type: string, optional: true, doc: "\"\", \"bare\" or \"bubble\""}
+    - {name: reach, type: number, optional: true, doc: "Metres it can be read from"}
+  returns: []
+  errors: ["is not a sign a script placed"]
+  example: sign.set(id, { icon = "\239\138\146", style = "bare" })
 - name: move
   tip: Moves a sign to another point.
   doc: It keeps what it says and its reach.
