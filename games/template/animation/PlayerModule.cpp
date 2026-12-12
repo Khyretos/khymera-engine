@@ -273,6 +273,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         inter->setPlayerSource([this](khy::Interactables::Player& p) {
             p.feet = m_rigid->world().characterPosition(m_player);
             p.facing = m_loco->facing();
+            p.look = m_rig.forward(); // (counts only with the tuning's lookWeight: player.interactLook)
             return true;
         });
     m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
@@ -1253,6 +1254,20 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "chargeMoving");
         lua_pushboolean(L, ls.tapOnRelease);
         lua_setfield(L, -2, "tapOnRelease");
+        return 1;
+    });
+    // player.interactLook([metres]) -> metres: how much the camera looking at a thing counts when choosing what you would use
+    // (the shared interaction system's Tuning::lookWeight; 0, the default, only the distance and the body's facing). Chaos
+    // Buddies: the item you look at wins over the nearest one (G582).
+    vm.registerFunction("player", "interactLook", [this](lua_State* L) {
+        auto* inter = m_app ? m_app->getModule<khy::InteractionModule>() : nullptr;
+        if (!inter) return 0;
+        khy::Interactables::Tuning t = inter->things().tuning();
+        if (lua_gettop(L) >= 1) {
+            t.lookWeight = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 1)));
+            inter->things().setTuning(t);
+        }
+        lua_pushnumber(L, lua_Number(t.lookWeight));
         return 1;
     });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's

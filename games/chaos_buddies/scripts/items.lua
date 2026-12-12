@@ -17,6 +17,20 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the 
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
+-- Explosion power (G580, Kees 10 Dec 22:33: matches of 5 to 10 minutes; "at least double ... that would be like 100%",
+-- lowerable in the lobby's "Explosion power" row, "solely for the base"): an explosion (a charge, a grenade, a rocket:
+-- boom() with no it.fx and blast_impulse >= 1e6, as boomFx tells them) breaks walls with its blast_impulse x BASE_X x
+-- the row's percent. Hammer blows, shots and bodies and crates thrown about (CbBlast) stay as they are.
+-- Inspector > Game settings > Explosion power
+local POWER = tune.table("blastPower", {
+  BASE_X = 2.0, -- x blast_impulse at 100% (today's numbers were half of what Kees wants)
+  PCT = 0, -- 0: the lobby's row; else this percent (tests, the editor)
+}, "Explosion power")
+local function powerX()
+  local pct = POWER.PCT > 0 and POWER.PCT or (shared.cb.setup and shared.cb.setup.blast_pct) or 100
+  return POWER.BASE_X * pct / 100
+end
+shared.cb.blastPowerX = powerX -- (zz_vn1212's check)
 -- Online (online.lua): a joiner's walls follow the host's, so its blasts are the host's to do.
 local function blast(...)
   local to = shared.cb.wallBlast
@@ -154,11 +168,26 @@ local function updateButtons()
   end
 end
 hook.Add("Think", "cb.items.buttons", updateButtons)
+-- What you would use: the item you look at wins over the nearest one (G582, Kees 10 Dec 22:37). Player 1's engine prompt
+-- weighs the camera's look by LOOK_M metres (player.interactLook); player 2's spot here the same way, from their eye.
+local LOOK_M = tune.number("items.lookWeight", 2.5, 0, 6, "Pick-up: looking at it counts (m)",
+  "Choosing what you would pick up: an item straight where you look counts as this many metres nearer than one beside you")
+if player and player.interactLook then player.interactLook(LOOK_M) end
 local function spotNear(person)
   local here = person.pos()
+  local _, look = person.eye()
+  look = look and Vec(look.x, 0, look.z)
+  local best, bestScore
   for _, s in ipairs(spots) do
-    if (s.pos - here):length() <= s.reach and (not s.team or s.team == person.team) then return s end
+    local d = (s.pos - here):length()
+    if d <= s.reach and (not s.team or s.team == person.team) then
+      local to = Vec(s.pos.x - here.x, 0, s.pos.z - here.z)
+      local looked = (look and look:length() > 1e-3 and to:length() > 1e-3) and (1 - to:normalized():dot(look:normalized())) or 0
+      local score = d + LOOK_M * looked
+      if not bestScore or score < bestScore then best, bestScore = s, score end
+    end
   end
+  return best
 end
 shared.cb.nearSpot = spotNear
 
@@ -543,7 +572,7 @@ local function placePickup(team, key, where, left, id)
   local scale = it.show_scale or 1
   local at, floor = restOn(where or bases[team].pad.centre, m, scale)
   if not id then pickupCount = pickupCount + 1; id = (shared.cb.netTag or "") .. pickupCount end
-  local p = { key = key, team = team, at = at, spin = 0, left = left, id = id }
+  local p = { key = key, team = team, at = at, spin = 0, left = left, id = id, bornAt = khy.time() }
   if m then
     p.inst = models.spawn(m, { pos = at, scale = scale })
   else
@@ -565,6 +594,8 @@ end
 -- oldest one goes first.
 local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-12-06 editor-first)
   LOOSE_MAX = 12,
+  LOOSE_LIFE_S = 10, -- s a dropped item lies before it goes (G583, Kees 10 Dec 22:41); it blinks its last LOOSE_BLINK_S
+  LOOSE_BLINK_S = 2,
   DOUBLE_CLICK_S = 0.5, -- s between the two clicks (or taps) on a card that buy it
   SPOT_M = 0.7, -- m: a hit this near an earlier one is the same spot
   -- The sledgehammer's charge (Kees 2026-12-09: "charging the sledgehammer ... at max would be 2 times the force, but
@@ -619,6 +650,27 @@ hook.Add("Think", "cb.items.net", function()
   shared.cb.netItemsMirroring = true -- (online.lua: these are a friend's, not sent back)
   for _, job in ipairs(jobs) do netApply(job) end
   shared.cb.netItemsMirroring = nil
+end)
+
+-- Dropped items nobody takes go after LOOSE_LIFE_S, blinking first (G583); the ones on a pad (bought) stay.
+hook.Add("Think", "cb.items.expire", function()
+  local now = khy.time()
+  local loose = pickups.loose
+  if not loose then return end
+  for i = #loose, 1, -1 do
+    local p = loose[i]
+    local age = now - (p.bornAt or now)
+    if not p.gone and K.LOOSE_LIFE_S > 0 then
+      if age >= K.LOOSE_LIFE_S then
+        if fx and fx.play then fx.play("dust", p.at, { scale = 0.5 }) end
+        print(string.format("items: a dropped %s went after %.0f s", p.key, age))
+        takeAway(p)
+      elseif p.inst and models.visible and age >= K.LOOSE_LIFE_S - K.LOOSE_BLINK_S then
+        local on = math.floor(age * 8) % 2 == 0
+        if p.blinkOn ~= on then p.blinkOn = on; models.visible(p.inst, on) end
+      end
+    end
+  end
 end)
 
 -- (the item you can take gets its white outline from its button's shape, placePickup / outline.lua)
@@ -1117,7 +1169,8 @@ end
 -- grenade) they blow out from the blast.
 local function boom(pos, it, who, dir)
   -- (unpacked: until the base has the rubble bundle, the API index knows 4 arguments)
-  local args = { pos, it.blast_radius, it.blast_impulse, it.blast_push, dir }
+  local explosive = not it.fx and (it.blast_impulse or 0) >= 1e6 -- (as boomFx below)
+  local args = { pos, it.blast_radius, it.blast_impulse * (explosive and powerX() or 1), it.blast_push, dir }
   blast(table.unpack(args, 1, dir and 5 or 4))
   shared.cb.boomFx(pos, it)
   -- friends on other PCs see and hear it too (online.lua)

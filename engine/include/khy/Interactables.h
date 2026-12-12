@@ -85,6 +85,7 @@ public:
     struct Player {
         glm::vec3 feet{ 0.0f };
         glm::vec3 facing{ 0.0f, 0.0f, -1.0f }; // flat; zero = no preference
+        glm::vec3 look{ 0.0f };                 // where the camera looks (flat); zero = none (Tuning::lookWeight)
     };
     // How the choice is weighed: distance, facing and more.
     struct Tuning {
@@ -92,6 +93,9 @@ public:
         float minFacing = -0.2f;    // dot(facing, to thing) below this is behind you: skipped (when further than `close`)
         float close = 0.45f;        // m: this near, any direction counts
         float keep = 0.25f;         // m: the thing in focus keeps it until another is this much better (no flicker between two)
+        // m of distance the camera looking straight at a thing is worth (0: the look doesn't count). Chaos Buddies 3: the item
+        // you look at wins over the nearest one (Kees 2026-12-10, G582).
+        float lookWeight = 0.0f;
     };
 
     // Kept things (a script's, a game's fixed ones). Returns the id (never 0).

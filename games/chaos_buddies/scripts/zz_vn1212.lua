@@ -14,6 +14,15 @@
 --   48 s  the buddy card's portrait: the team's white, not black (G586)                                 [48-50]
 --   52 s  a pistol in hand, then a new match (cb.restart): "items: new match 1: slots and hands empty", the hands
 --         empty in the new match (G585)                                                                 [55-58]
+-- KHY_OPTION_PROOF=vnitems (G580, G582, G583, G578, G556, G577, G572), 65 s, Ring, no rival:
+--   KHY_OPTION_PROOF=vnitems KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
+--    2 s  "explosion power x2.00"; a buddy summoned
+--    4 s  a pistol 1 m to your right, an smg 1.8 m ahead: the Take prompt on the smg (G582)                  [5-6]
+--   12 s  both blink, at 14 s they go: "items: a dropped ... went after 10 s" (G583)                      [12-15]
+--   16 s  the buddy sent to attack bare-handed walks to a sledgehammer 3 m off and takes it (G578)        [16-23]
+--   24 s  a follow order, you 8 m ahead: at 31 s it stands about 2 m behind you (G556)                    [27-31]
+--   32 s  you knocked out: you come down by parachute in front of your gate (G577)                         [32-37]
+--   40 s  an enemy buddy; 50 s every buddy out; 62 s yours 0, theirs 1 (one parachuted back) (G572)       [58-62]
 -- KHY_OPTION_PROOF=vnfight (G567, G570, G573, G574, G568, G564, G575), 50 s, Ring with the rival:
 --   KHY_OPTION_PROOF=vnfight KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1
 --    3 s  the rival parked 2 m ahead; a full charged slap on its body: "rival: stagger" (not knocked down)   [4-6]
@@ -27,6 +36,81 @@
 --         empty in about 4.5 s (the yellow bar under health turns orange) [any time]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "vnitems" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step, buddy = nil, 0, nil
+  local function flat(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
+  hook.Add("Think", "cb.proof.vnitems", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.summon and s.buddyPut) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    local ahead = me.facing()
+    ahead = Vec(ahead.x, 0, ahead.z):normalized()
+    local right = Vec(ahead.z, 0, -ahead.x)
+    local b = s.bases and s.bases[me.team]
+    local foe = me.team == "red" and "blue" or "red"
+    if step == 0 and t > 2 and b then
+      local out = b.gate and b.gate.out or Vec(1, 0, 0)
+      local stand = (b.gate and b.gate.pos or me.pos()) + out * 10
+      me.teleport(stand + Vec(0, 0.1, 0), out)
+      say("buddy summoned: %s; explosion power x%.2f (want 2.00 at the lobby's 100%%)", tostring(s.summon(me.team, "ally")),
+        s.blastPowerX and s.blastPowerX() or -1)
+      step = 1
+    elseif step == 1 and t > 4 then
+      s.buddyPut("pistol", me.pos() + right * 1.0)
+      s.buddyPut("smg", me.pos() + ahead * 1.8)
+      say("a pistol 1.0 m to the right, an smg 1.8 m ahead")
+      step = 2
+    elseif step == 2 and t > 5 then
+      local f = s.focusedPickup and s.focusedPickup()
+      say("the Take prompt is on: %s (want smg, the one you look at)", f and f.key or "none")
+      step = 3
+    elseif step == 3 and t > 16 then
+      buddy = s.buddiesOf and s.buddiesOf(me.team)[1]
+      if buddy then
+        s.buddyPut("sledgehammer", buddy.pos + Vec(3, 0, 0))
+        s.giveOrder("p1", buddy, "attack", me)
+        say("buddy %s sent to attack bare-handed, a sledgehammer 3 m off it", buddy.id)
+      else say("no buddy landed") end
+      step = 4
+    elseif step == 4 and t > 24 then
+      if buddy then
+        say("buddy weapons now: %s", buddy.gear and table.concat(buddy.gear.weapons, ",") or "?")
+        s.giveOrder("p1", buddy, "follow", me)
+      end
+      me.teleport(me.pos() + ahead * 8 + Vec(0, 0.1, 0), ahead)
+      step = 5
+    elseif step == 5 and t > 31 then
+      say("following buddy %.1f m from you (want about 2)", buddy and flat(buddy.pos, me.pos()) or -1)
+      step = 6
+    elseif step == 6 and t > 32 then
+      if s.hurt then s.hurt("p1", 999, "proof") end
+      say("p1 knocked out: back by parachute in front of the gate")
+      step = 7
+    elseif step == 7 and t > 40 then
+      say("enemy buddy dropped in: %s", tostring(s.allyBack and s.allyBack(foe, 9)))
+      step = 8
+    elseif step == 8 and t > 50 then
+      for _, a in ipairs(s.allies and s.allies() or {}) do
+        if s.allyHit then for _ = 1, 8 do s.allyHit(a.id, 8, a.pos + Vec(1, 1, 0), true) end end
+      end
+      say("every buddy slapped out (yours and theirs)")
+      step = 9
+    elseif step == 9 and t > 62 then
+      local mine, theirs = 0, 0
+      for _, a in ipairs(s.allies and s.allies() or {}) do
+        if a.team == me.team then mine = mine + 1 elseif a.team == foe then theirs = theirs + 1 end
+      end
+      say("buddies after 12 s: yours %d (want 0, lost for good), the CPU team's %d (want 1, one came back)", mine, theirs)
+      step = 10
+    end
+  end)
+  print("zz_vn1212.lua: items/AI proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0)")
+  return
+end
 if proofMode == "vnfight" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, gold, crate = nil, 0, nil, nil

@@ -132,6 +132,9 @@ void VersusModule::init(khy::Application& app) {
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
     // Kees 2026-12-09: "when you die, you should lose your items ... a setting for in game as well" (scripts/health.lua)
     l.addOption({ "dropdeath", "Drop items on death", { "On", "Off" }, 0, true, {}, {} });
+    // G580 (Kees 2026-12-10 22:33: "explosion power ... at least double ... that would be like 100% and then you should be
+    // able to lower the percentage ... solely for the base"): how hard blasts break the bases (scripts/items.lua)
+    l.addOption({ "blastpower", "Explosion power", { "25%", "50%", "75%", "100%", "125%", "150%" }, 3, true, {}, {} });
     // the other team's colour when no second player picks it (Kees 2026-12-05): Auto (blue, or the next colour free)
     {
         std::vector<std::string> foes{ "Auto" };

@@ -49,6 +49,22 @@ local function backFrame(person)
   return chest, up, left, left:cross(up)
 end
 
+-- The hips' frame from the body's bones (G576, Kees 10 Dec 22:23: "the tools are not really attached to the hips ... so that
+-- they sway along with the hips"): where the feet would be under the pelvis as it bobs and sways (the pelvis at its rest
+-- height PELVIS_Y over them), and the way the hips face (from the thighs); nil without bones.
+local PELVIS_Y = 0.96
+local function hipFrame(person)
+  local inst = person.body and person.body()
+  if not (inst and models.bonePosition) then return nil end
+  local function bp(n) local ok, v = pcall(models.bonePosition, inst, n); return ok and v or nil end
+  local pelvis, tl, tr = bp("pelvis"), bp("thigh_l"), bp("thigh_r")
+  if not (pelvis and tl and tr) then return nil end
+  local left = Vec(tl.x - tr.x, 0, tl.z - tr.z)
+  if left:length() < 0.02 then return nil end
+  left = left:normalized()
+  return pelvis - Vec(0, PELVIS_Y, 0), Vec(-left.z, 0, left.x)
+end
+
 local loaded = {}
 local function modelOf(key)
   if loaded[key] == nil then
@@ -83,7 +99,11 @@ local function pose(inst, m, key, slot, feet, f, n, person)
   local size = b - a
   local where = placeOf(key)
   if where == "hip" then
-    -- hanging down the outside of the thigh, barrel down, its flat side on the hip
+    -- hanging down the outside of the thigh, barrel down, its flat side on the hip; on the hips' own frame when the body
+    -- has bones, so it bobs and sways with them
+    local hf, hfwd = nil, nil
+    if person then hf, hfwd = hipFrame(person) end
+    if hf then feet, f, left = hf, hfwd, Vec(hfwd.z, 0, -hfwd.x) end
     local s = HIP[slot] or HIP.weapon
     local side = s.x < 0 and -1 or 1
     local out = size.x * 0.5 + 0.005 -- half its thickness: flush
@@ -127,6 +147,9 @@ local function show(id, key, slot, feet, f, n, person)
   if not m then return end
   if not s then
     s = { inst = models.spawn(m, { pos = feet }), key = key }
+    -- part of the character's kit: the camera's see-through never fades it (G576, Kees 10 Dec 22:23: "the SMG on the back is
+    -- semi-transparent ... it's part of the character's equipment")
+    if s.inst and models.seeThrough then models.seeThrough(s.inst, false) end
     shown[id] = s
   end
   pose(s.inst, m, key, slot, feet, f, n, person)

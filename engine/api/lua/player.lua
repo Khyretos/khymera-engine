@@ -354,6 +354,11 @@ function player.skin(model) end
 ---@return string state "slide", "slidejump" or nil
 function player.slide() end
 
+--- Metres of distance a thing straight where the camera looks is worth (the shared interaction system's lookWeight); 0, the default, counts only the distance and the body's facing. Chaos Buddies sets it so the item you look at wins over the nearest one. No argument only reads it.
+---@param metres? number The weight
+---@return number metres The weight now
+function player.interactLook(metres) end
+
 --- Chaos Buddies slows a player down while carrying a crate; no argument only reads it.
 ---@param scale? number The factor
 ---@return number scale The factor now

@@ -34244,6 +34244,34 @@
      ]
     },
     {
+     "id": "lua:player.interactLook",
+     "name": "interactLook",
+     "qualified": "player.interactLook",
+     "signature": "player.interactLook(metres?) -> metres",
+     "tip": "How much the camera looking at a thing counts when choosing what you would use.",
+     "doc": "Metres of distance a thing straight where the camera looks is worth (the shared interaction system's lookWeight); 0, the default, counts only the distance and the body's facing. Chaos Buddies sets it so the item you look at wins over the nearest one. No argument only reads it.\n",
+     "params": [
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "The weight",
+       "optional": true
+      }
+     ],
+     "returns": [
+      {
+       "name": "metres",
+       "type": "number",
+       "doc": "The weight now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:1262"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:player.speedScale",
      "name": "speedScale",
      "qualified": "player.speedScale",
