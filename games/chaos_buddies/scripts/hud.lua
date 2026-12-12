@@ -338,8 +338,11 @@ local function hudRmlRaw() return [[
   .kh { display: none; position: absolute; top: -26dp; left: 0; width: 80dp; height: 22dp; }
   .kb { display: none; position: absolute; height: 20dp; padding: 0dp 5dp; border-radius: 5dp; background-color: #10141ee0;
         color: #f2f4f8; font-size: 12dp; white-space: nowrap; }
-  .kaim { left: 0; top: 0; }
-  .kfire { right: 22dp; top: 0; }
+  /* shoot on the item's top border, aim one row above it (G590, Kees 10 Dec 22:50: a button hid behind the fire one: both
+     sat in one 80dp row, aim at its left and shoot 22dp from its right, so a wider "shoot" lay over "aim"; side by side
+     they reach LB/RB's picture at the bar's end) */
+  .kaim { left: 0; top: -23dp; }
+  .kfire { left: 0; top: 0; }
   /* LB / RB (Kees 9 Dec 21:47: "instead of having like that giant background, make the LB and RB as big as that,
      including the background, and just have it have no background"): the button picture alone, big, on the bar's top
      border at its two ends */
@@ -1058,7 +1061,9 @@ hook.Add("Think", "cb.hud.me", function()
       local k = slot .. "pic" .. n
       if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
       local mag = cbs.magOf and cbs.magOf(rec) -- a gun: rounds of its magazine, "12/12" (Kees 2026-12-09)
-      set(slot .. "count" .. n, rec and rec.left and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
+      -- (the last C4 out, the detonator in hand: no "0" left in the bag, G579)
+      set(slot .. "count" .. n, rec and rec.left and not (rec.detonator and rec.left <= 0)
+        and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
       ui.class(hud, slot .. n, "on", using == name)
       ui.class(hud, slot .. n, "empty", not it)
     end
@@ -1077,7 +1082,8 @@ hook.Add("Think", "cb.hud.me", function()
       prop("kact1", "display", (corners and key) and "block" or "none")
       if corners and key then prop("kact1", "left", using == "tool" and "95dp" or "190dp") end
       badge("kaim1", corners and key and AIMS[key], "{aim} aim")
-      badge("kfire1", corners and key ~= nil, "{fire} " .. (USE_WORD[key] or "use"))
+      -- the detonator in hand: "detonate" (G579, Kees 10 Dec 22:32: "there should be an indicator for you to detonate")
+      badge("kfire1", corners and key ~= nil, "{fire} " .. (held and held.detonator and "detonate" or USE_WORD[key] or "use"))
       local pad = keys == PAD
       badge("kprev1", corners and pad, "{cb_item_prev}")
       badge("knext1", corners, pad and "{cb_item_next}" or "{cb_swap} swap")

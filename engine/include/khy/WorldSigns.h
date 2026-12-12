@@ -34,6 +34,8 @@ public:
         std::string title;   ///< big, on the first line: "Steel"
         std::string text;    ///< smaller, under it, wrapped: "7850 kg/m3. Bends and dents."
         float reach = 18.0f; ///< metres: fully readable to 70% of this, gone past it
+        std::string icon;     ///< a glyph (UTF-8) before the title, in iconFont: "" none (CB G588: a base's sign = icon + name)
+        std::string iconFont; ///< the glyph's font family ("" = the title's own font)
     };
     // A sign placed on the screen this frame.
     struct Placed {

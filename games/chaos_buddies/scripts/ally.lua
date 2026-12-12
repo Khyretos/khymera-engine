@@ -38,6 +38,8 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   STEAL_EVERY = 30,
   FETCH_STUCK_S = 6, -- s without getting 0.5 m closer to the crate it is after: it can't reach it
   FETCH_SKIP_S = 40, -- s it then leaves that crate for others
+  GRAB_M = 1.1, -- it lifts a crate this near (flat, to the crate's middle)
+  CLOSE_IN_M = 2.6, -- where its path ends this near a crate it walks the last steps straight at it (G560)
   TEAM_BACK_S = 8, -- s after a team's CPU or buddy is sent packing until it parachutes back in (bought allies don't)
   FOLLOW_M = 3.0, -- a follow order: it keeps within this of you
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
@@ -278,7 +280,7 @@ local function goTo(a, p)
   end
   a.path, a.corner = path, 2
 end
-local function stop(a) a.path, a.goal = nil, nil end
+local function stop(a) a.path, a.goal, a.approach = nil, nil, nil end
 local function facing(a) local r = math.rad(a.yaw); return Vec(math.sin(r), 0, math.cos(r)) end
 
 local function holdAt(a)
@@ -1010,7 +1012,15 @@ local function decide(a)
       stop(a)
       return
     end
-    if d < 1.1 and math.abs(c.pos.y - a.pos.y) < 2.2 then
+    -- the path's end can stop short of the crate (G560, Kees 10 Dec 22:05: "I assigned a body to pick up a crate, but he
+    -- cannot pick it up"): the navmesh point nearest the spot beside a crate by the pad, the computer or a wall lay over a
+    -- metre off, the walk counts 1 m as there, and it stood out of reach until it gave the crate up. Close in on it straight.
+    if d >= K.GRAB_M and d < K.CLOSE_IN_M and not a.path and math.abs(c.pos.y - a.pos.y) < 2.2 then
+      a.goal, a.approach = nil, Vec(c.pos.x, a.pos.y, c.pos.z)
+      return
+    end
+    if d < K.GRAB_M and math.abs(c.pos.y - a.pos.y) < 2.2 then
+      a.approach = nil
       if a.stealing then a.nextSteal = now + K.STEAL_EVERY end
       c.claimedBy = nil
       a.crate = nil
@@ -1087,6 +1097,18 @@ local function walk(a, dt)
   if now < a.stunUntil or now < a.busyUntil then return end
   local sp = specOf(a)
   if sp.flies and a.goal then return overTo(a, a.goal, dt, true) end -- (flies: no paths)
+  if a.approach and not a.path and not a.goal then -- the last steps to a crate, straight (G560)
+    local to = Vec(a.approach.x - a.pos.x, 0, a.approach.z - a.pos.z)
+    if to:length() > K.GRAB_M * 0.8 then
+      local dir = to:normalized()
+      local was = a.pos
+      a.pos = nav.move(a.pos, a.pos + dir * math.min(SPEED * (sp.speed or 1) * dt, to:length())) or a.pos
+      local want = math.deg(math.atan(dir.x, dir.z))
+      a.yaw = a.yaw + (((want - a.yaw + 540) % 360) - 180) * math.min(1, 10 * dt)
+      if (a.pos - was):length() > 0.001 then return play(a, "Jog_Fwd_Loop") end
+    end
+    a.approach = nil
+  end
   if a.goal and now - a.pathAt > 1.0 then goTo(a, a.goal) end
   local c = a.path and a.path[a.corner]
   if not c then
@@ -1339,7 +1361,28 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
   if order == "take" then
     local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
       or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
-    if not it then say(a, line("noItem")); return end
+    -- no item there but a crate (G560, Kees 10 Dec 22:05: "I assigned a body to pick up a crate"): it fetches that crate
+    local crate = not it and person and pointed(person, (function()
+      local list = {}
+      for c in pairs(shared.cb.crates or {}) do
+        if (c.state == "rest" or c.state == "stack") and not c.build and not onPad(a.team, c.pos)
+          and not (c.claimedBy and c.claimedBy ~= a.id) then list[#list + 1] = c end
+      end
+      return list
+    end)())
+    if crate then
+      if a.held then dropCrate(a) end
+      if a.crate and a.crate ~= crate then a.crate.claimedBy = nil end
+      a.crate, a.stealing, a.fetchOf = crate, false, nil
+      crate.claimedBy = a.id
+      if a.unreachable then a.unreachable[crate] = nil end
+      order = "fetch"
+      print(string.format("ally: %s sent %s for the crate at %.1f %.1f", pid, a.id, crate.pos.x, crate.pos.z))
+    elseif not it then say(a, line("noItem")); return end
+  end
+  if order == "take" then
+    local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
+      or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
     if a.held then dropCrate(a) end
     a.want = { id = it.id, key = it.key, pos = it.pos, since = khy.time(), skip = it.skip }
     if a.order ~= "take" then a.afterTake = a.order end

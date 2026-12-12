@@ -193,7 +193,12 @@ local function portraitFor(team, kind)
   local inst, since = shared.cb.allySitter(team, kind)
   if not inst then return nil end
   if khy.time() - since < 1.0 then return nil end -- (its idle playing first)
-  local file, why = models.portrait(inst, "cb_ally_" .. key .. "_" .. math.floor(PIC_FROM * 100), { from = PIC_FROM, to = 1 })
+  -- the team's colours in the picture's key (G586, Kees 10 Dec 22:46: a white/purple team's buddy showed black): models.portrait
+  -- draws a key once per run, so a later match with new colours for the same team id got the old picture
+  local _, trim = shared.cb.teamColour(team)
+  local paintKey = shared.cb.teamHex(team) .. (trim and string.format("%02x%02x%02x", math.floor(trim.x * 255 + 0.5),
+    math.floor(trim.y * 255 + 0.5), math.floor(trim.z * 255 + 0.5)) or "")
+  local file, why = models.portrait(inst, "cb_ally_" .. key .. "_" .. paintKey:gsub("#", "") .. "_" .. math.floor(PIC_FROM * 100), { from = PIC_FROM, to = 1 })
   if file then
     p.file = file
     print("ally_hud: portrait of the " .. tostring(team) .. " " .. kind .. " buddies " .. file)

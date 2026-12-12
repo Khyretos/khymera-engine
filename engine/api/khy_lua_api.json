@@ -9161,6 +9161,27 @@
      ]
     },
     {
+     "id": "lua:cb.match",
+     "name": "match",
+     "qualified": "cb.match",
+     "signature": "cb.match() -> n",
+     "tip": "Which match this is (0 the first, one more each cb.restart).",
+     "doc": "A script that keeps something in shared across its own reload (the item slots) starts it empty when the number changed: a new match starts clean.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "The match's number"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/ChaosData.cpp:103"
+     ],
+     "stability": "experimental"
+    },
+    {
      "id": "lua:cb.restart",
      "name": "restart",
      "qualified": "cb.restart",
@@ -39630,7 +39651,7 @@
       {
        "name": "sign",
        "type": "table",
-       "doc": "{pos, title, text, reach}",
+       "doc": "{pos, title, text, reach, icon, iconFont}",
        "fields": [
         {
          "name": "pos",
@@ -39655,6 +39676,18 @@
          "optional": true,
          "default": "18",
          "doc": "Metres it can be read from"
+        },
+        {
+         "name": "icon",
+         "type": "string",
+         "optional": true,
+         "doc": "A glyph (UTF-8 text) before the title"
+        },
+        {
+         "name": "iconFont",
+         "type": "string",
+         "optional": true,
+         "doc": "The glyph's font family (left out, the title's)"
         }
        ]
       }

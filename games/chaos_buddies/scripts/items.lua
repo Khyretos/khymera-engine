@@ -89,6 +89,14 @@ end
 -- What each person has (the slots, D38, below) and the pickups on the ground.
 -- Kept in shared, so saving this script while the game runs (it reloads) does not empty everyone's
 -- slots while the body still holds the item (Kees 2026-11-27: the hammer on the back, not in the bar).
+-- A new match (cb.restart) starts clean (G585, Kees 10 Dec 22:46: "I spawned in with the last weapon I had from last match"):
+-- the slots are kept only across this script's own reload, and the hands let go at the first tick (clearHands).
+local MATCH = cb and cb.match and cb.match() or 0
+local clearHands = false
+if shared.cb.itemMatch ~= MATCH then
+  clearHands = shared.cb.itemMatch ~= nil
+  shared.cb.itemBag, shared.cb.itemHeld, shared.cb.itemMatch = {}, {}, MATCH
+end
 shared.cb.itemBag = shared.cb.itemBag or {}
 shared.cb.itemHeld = shared.cb.itemHeld or {}
 local bag = shared.cb.itemBag   -- person id -> {weapon = rec, tool = rec, active = "weapon" | "tool", stowed}
@@ -544,6 +552,7 @@ local function placePickup(team, key, where, left, id)
   p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8,
     shape = function() local c, h, y = itemBox(p); return c, h, y, it.label, "Take" end, use = function(person)
     if p.gone then return end
+    if shared.cb.equipBlocked and shared.cb.equipBlocked(person, key) then return end
     takeAway(p)
     shared.cb.equip(person, key, p.left)
   end }
@@ -926,6 +935,17 @@ local function showHand(person)
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
 
+-- shared.cb.equipBlocked(person, key) -> true when taking `key` would push out the C4 whose charges are still out (G579,
+-- Kees 10 Dec 22:36: "C4s were placed but I cannot detonate them anymore": another tool took the C4's slot, and with it the
+-- detonator). Says so in the middle of player 1's screen.
+shared.cb.equipBlocked = function(person, key)
+  local it = items[key]
+  local b = it and bag[person.id]
+  local old = b and b[it.slot or "weapon"]
+  if not (old and old.key == "c4" and key ~= "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) then return false end
+  if person.id == "p1" and shared.cb.centerNote then shared.cb.centerNote("SET OFF YOUR C4 FIRST", nil, 1.2) end
+  return true
+end
 shared.cb.equip = function(person, key, left)
   local it = items[key]
   local slot = it.slot or "weapon"
@@ -940,7 +960,8 @@ shared.cb.equip = function(person, key, left)
     if it.max_count then old.left = math.min(it.max_count, old.left or 1) end
     if it.rounds then old.left = math.min(it.rounds, old.left or 0) end -- a gun: a full magazine, no more (Kees 2026-12-09)
     b.active, b.stowed = slot, false
-    old.detonator = nil
+    -- (more C4 while one of yours is out: the detonator stays in the hand, G579; Kees 10 Dec 22:32: no new C4 before it went)
+    if not (key == "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) then old.detonator = nil end
     held[person.id] = old
     showHand(person)
     shared.cb.dropCarried(person.id)
@@ -2265,6 +2286,46 @@ shared.cb.c4InAir = function(who)
   return n
 end
 
+-- shared.cb.c4Out(who) -> true while a C4 of `who`'s is out and not yet counting down (stuck on, or in the air)
+shared.cb.c4Out = function(who)
+  for _, c in ipairs(charges) do if c.who == who and not c.armed then return true end end
+  for _, f in ipairs(flying) do if f.who == who and not f.rocket and not f.armOnStick then return true end end
+  return false
+end
+
+-- Chains (G579, Kees 10 Dec 22:36: "throw a grenade on it and they both explode and they will both do their combined
+-- damage"): a blast (not a hammer blow: those spare their swinger) sets off every C4 in its reach a moment later, and a
+-- shot that passes within c4.shotReach of a C4 sets it off at once.
+local CHAIN_S = tune.number("c4.chainSeconds", 0.15, 0, 1, "C4: chain delay (s)", "A C4 in a blast's reach goes off this long after it")
+local SHOT_REACH = tune.number("c4.shotReach", 0.3, 0.05, 1, "C4: shot reach (m)", "A shot passing this close to a C4 sets it off")
+hook.Add("CbBlast", "cb.items.c4chain", function(at, reach, _, _, who, spare)
+  if spare ~= nil or not at then return end
+  local now = khy.time()
+  for _, c in ipairs(charges) do
+    if (not c.armed or c.armed > now + CHAIN_S) and (c.pos - at):length() <= (reach or 0) then
+      c.armed = now + CHAIN_S
+      chargeGone(c)
+      print(string.format("C4: %s's charge set off by a blast of %s", tostring(c.who), tostring(who)))
+    end
+  end
+end)
+hook.Add("CbShot", "cb.items.c4shot", function(at, _, _, who, from)
+  if not (at and from) then return end
+  local d = at - from
+  local len = d:length()
+  if len < 1e-3 then return end
+  local dir = d * (1 / len)
+  local now = khy.time()
+  for _, c in ipairs(charges) do
+    local t = math.max(0, math.min(len, (c.pos - from):dot(dir)))
+    if (not c.armed or c.armed > now) and (from + dir * t - c.pos):length() <= SHOT_REACH then
+      c.armed = now
+      chargeGone(c)
+      print(string.format("C4: %s shot %s's charge", tostring(who), tostring(c.who)))
+    end
+  end
+end)
+
 -- Sets off every C4 `who` has stuck on (a person id or "rival"), and says how many: as in the
 -- destruction demo (armCharges, Tools.cpp), a rising arming beep, then they
 -- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
@@ -2468,6 +2529,15 @@ local function c4WallInReach(person, it)
 end
 
 hook.Add("Think", "cb.items.use", function()
+  if clearHands then -- a new match: what the bodies still held from the last one goes (G585)
+    clearHands = false
+    shared.cb.each(function(person)
+      if person.stow then person.stow(false) end
+      person.hold(nil)
+      if person.aim then person.aim(false) end
+    end)
+    print("items: new match " .. tostring(MATCH) .. ": slots and hands empty")
+  end
   if shared.cb.over then return end
   shared.cb.each(function(person)
     if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) -- the menu, or knocked out (knockout.lua)
@@ -2484,6 +2554,7 @@ hook.Add("Think", "cb.items.use", function()
     -- drop: not with a crate or plank in your arms, not by a vehicle (pad Y gets in there: shared.cb.nearVehicle)
     -- (Kees 9 Dec: a tap throws it a little way from the hand at once; held, the arc grows; let go throws it that far)
     if h and not stowed and person.pressed("cb_drop") and not shared.cb.carriedBy(person.id)
+       and not (h.key == "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) -- (the detonator stays while yours are out: G579)
        and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id))
        and not (shared.cb.nearVehicle and shared.cb.nearVehicle(person)) then dropAt[person.id] = khy.time() end
     local da = dropAt[person.id]
@@ -2529,8 +2600,10 @@ hook.Add("Think", "cb.items.use", function()
         h.detonator = nil
         if (h.left or 0) <= 0 then unequip(person) else showHand(person) end
         h = held[person.id]
-      elseif at and khy.time() - at > tap and (h.left or 0) > 0 then
-        -- the next C4 out: the throw's charge counts from the press
+      elseif at and not mine and khy.time() - at > tap and (h.left or 0) > 0 then
+        -- the next C4 out: the throw's charge counts from the press (only with none of yours out any more: G579, Kees 10 Dec
+        -- 22:32 "you should not be able to throw C4 before the C4 you already thrown is detonated"; held, it waits for the
+        -- let-go and sets them off)
         c4Press[person.id] = nil
         h.detonator = nil
         showHand(person)

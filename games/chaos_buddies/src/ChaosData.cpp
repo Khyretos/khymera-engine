@@ -97,6 +97,13 @@ void ChaosDataModule::init(khy::Application& app) {
         m_restart = true;
         return 0;
     });
+    // cb.match() -> n: which match this is (0 the first, one more each cb.restart). What a script keeps in shared across
+    // its own reload (the item slots) starts empty when the number changed (G585, Kees 10 Dec 22:46: "I spawned in with the
+    // last weapon I had from last match").
+    scripts->vm().registerFunction("cb", "match", [this](lua_State* L) {
+        lua_pushinteger(L, m_match);
+        return 1;
+    });
     // cb.setup(table) keeps the match setup (the lobby's map seed, team count) across cb.restart; cb.setup() reads it
     // back (an empty table before any). Plain values only: numbers, text, true/false and tables of them.
     scripts->vm().registerFunction("cb", "setup", [this](lua_State* L) {
@@ -112,6 +119,7 @@ void ChaosDataModule::init(khy::Application& app) {
 void ChaosDataModule::update(const khy::UpdateContext&) {
     if (!m_restart || !m_app) return;
     m_restart = false;
+    ++m_match;
     if (auto* scripts = m_app->getModule<khy::ScriptModule>()) scripts->reloadAll();
 }
 

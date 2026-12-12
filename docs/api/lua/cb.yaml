@@ -34,6 +34,14 @@ functions:
   returns:
   - {name: setup, type: table|nil, doc: "The kept setup, when called with none"}
   stability: experimental
+- name: match
+  tip: Which match this is (0 the first, one more each cb.restart).
+  doc: |
+    A script that keeps something in shared across its own reload (the item slots) starts it empty when the number changed: a new match starts clean.
+  params: []
+  returns:
+  - {name: n, type: integer, doc: "The match's number"}
+  stability: experimental
 - name: restart
   tip: 'Starts a new match: every script reloads at the start of the next frame.'
   doc: |

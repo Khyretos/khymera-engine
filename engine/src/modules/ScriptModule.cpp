@@ -1321,7 +1321,7 @@ void ScriptModule::bindAll() {
     });
 
     // sign.*: signs in the world (khy/WorldSigns.h): a title and a line of text hanging at a point, facing the
-    // camera, fading out with distance. sign.add{pos, title, text, reach = 18} -> id
+    // camera, fading out with distance. sign.add{pos, title, text, reach = 18, icon, iconFont} -> id
     vm.registerFunction("sign", "add", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         size_t mine = 0;
@@ -1332,6 +1332,8 @@ void ScriptModule::bindAll() {
         sign.title = ScriptVM::fieldString(L, 1, "title", "");
         sign.text = ScriptVM::fieldString(L, 1, "text", "");
         sign.reach = ScriptVM::fieldNumber(L, 1, "reach", 18.0f);
+        sign.icon = ScriptVM::fieldString(L, 1, "icon", "");
+        sign.iconFont = ScriptVM::fieldString(L, 1, "iconFont", "");
         const uint32_t id = m_signs.add(std::move(sign));
         m_signOwner[id] = m_vm->currentSource();
         lua_pushinteger(L, lua_Integer(id));

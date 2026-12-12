@@ -27,6 +27,7 @@ private:
     std::string m_folder;
     khy::Application* m_app = nullptr;
     bool m_restart = false;
+    int m_match = 0; // cb.match: how many restarts so far (a new match is a new number)
     nlohmann::json m_setup; // cb.setup: the match setup kept across restarts
 };
 

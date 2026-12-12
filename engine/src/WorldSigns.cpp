@@ -85,6 +85,7 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
      background-color: #10131ee0; border-radius: 8dp; border: 1dp #ffffff40; color: #ffffff; text-align: center; }
 .s .t { display: block; font-size: 22dp; font-weight: bold; }
 .s .x { display: block; font-size: 15dp; color: #d2d9e6; }
+.s .i { font-weight: normal; }
 </style></head><body>
 @SLOTS@</body></rml>)";
 
@@ -170,7 +171,11 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         }
         const Placed& p = placed[size_t(i)];
         const Sign& s = *find(p.id);
-        const std::string want = "<span class=\"t\">" + escape(s.title) + "</span>" + (s.text.empty() ? "" : "<span class=\"x\">" + escape(s.text) + "</span>");
+        std::string icon;
+        if (!s.icon.empty())
+            icon = (s.iconFont.empty() ? std::string("<span class=\"i\">") : "<span class=\"i\" style=\"font-family: " + escape(s.iconFont) + ";\">") +
+                   escape(s.icon) + "</span> ";
+        const std::string want = "<span class=\"t\">" + icon + escape(s.title) + "</span>" + (s.text.empty() ? "" : "<span class=\"x\">" + escape(s.text) + "</span>");
         if (want != was) {
             e.setMarkup(want);
             if (was.empty()) e.setProperty("display", "block");

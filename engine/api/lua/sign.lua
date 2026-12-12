@@ -9,7 +9,7 @@
 sign = {}
 
 --- Only the script that placed a sign can change or remove it.
----@param sign {pos: Vec, title?: string, text?: string, reach?: number} {pos, title, text, reach}
+---@param sign {pos: Vec, title?: string, text?: string, reach?: number, icon?: string, iconFont?: string} {pos, title, text, reach, icon, iconFont}
 ---@return integer id For the other sign functions
 function sign.add(sign) end
 

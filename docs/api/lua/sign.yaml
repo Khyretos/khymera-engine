@@ -13,12 +13,14 @@ functions:
   params:
   - name: sign
     type: table
-    doc: "{pos, title, text, reach}"
+    doc: "{pos, title, text, reach, icon, iconFont}"
     fields:
     - {name: pos, type: Vec, doc: "Where it hangs"}
     - {name: title, type: string, optional: true, doc: "The big line"}
     - {name: text, type: string, optional: true, doc: "The line under it"}
     - {name: reach, type: number, optional: true, default: "18", doc: "Metres it can be read from"}
+    - {name: icon, type: string, optional: true, doc: "A glyph (UTF-8 text) before the title"}
+    - {name: iconFont, type: string, optional: true, doc: "The glyph's font family (left out, the title's)"}
   returns: [{name: id, type: integer, doc: "For the other sign functions"}]
   errors: ["this script already has 64 signs"]
   example: |

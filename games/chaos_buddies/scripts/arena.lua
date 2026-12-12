@@ -614,8 +614,12 @@ for _, id in ipairs(order) do
           "Share of the screen's height at the top where the base signs fade out (the badges stay readable)."))
       end
       local _, hhi = bounds(t.house[1] or t.walls[1])
-      signs[#signs + 1] = sign.add { pos = houseMid + Vec(0, hhi.y + 1.6, 0), title = id:gsub("^%l", string.upper) .. " base",
-        text = string.format("%d wall and %d house parts", #wall, #house), reach = 60 }
+      -- (G588, Kees 10 Dec 22:50: "Red base 230 walls and 70 house parts" makes no sense, and said red for a white team): a base
+      -- icon and the team's name (its colour's name now: _colours.lua) + "base", nothing else
+      if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
+      local teamName = shared.cb.teamName and shared.cb.teamName(id) or id:gsub("^%l", string.upper)
+      signs[#signs + 1] = sign.add { pos = houseMid + Vec(0, hhi.y + 1.6, 0), title = teamName .. " base",
+        icon = "\238\175\163", iconFont = "tabler-icons", reach = 60 } -- (tabler building-warehouse, U+EBE3)
     end
   end
 end
