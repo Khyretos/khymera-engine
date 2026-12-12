@@ -1,6 +1,8 @@
 #pragma once
 // Credit: see khy/EditorShell.h.
 
+#include "khy/Parts.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -69,5 +71,17 @@ PropValue clampValue(const Prop& prop, PropValue value);
 std::vector<std::pair<std::string, std::vector<size_t>>> sections(const std::vector<Prop>& props);
 // Sets a prop through its setter after clampValue; false when it is read only.
 bool apply(const Prop& prop, const PropValue& value);
+
+// A part field's value as the inspector holds it (task 99): numbers as float, Int as int, an Enum word as its number in
+// `field.options`.
+PropValue propValue(const parts::FieldDesc& field, const parts::Value& value);
+// The inspector's value as a part value for `field` (an Enum's number as its word); not yet fitted to the field.
+parts::Value partValue(const parts::FieldDesc& field, const PropValue& value);
+// A property made from a field's description (task 99, docs/PARTS.md): its name (the label), tip, kind, unit, range,
+// drag step and reset arrow (the field's default; none for a place) all come from the field; `section` is used when the
+// field names no group. A Float in "deg" is an Angle, a Vec3 in "dir" a Direction, a Colour past 1 a ColourHdr.
+// `get` and `set` reach the real value (set empty: read only).
+Prop fieldProp(const parts::FieldDesc& field, const std::string& section, std::function<PropValue()> get,
+               std::function<void(const PropValue&)> set, const std::string& kept);
 
 } // namespace khy::editor

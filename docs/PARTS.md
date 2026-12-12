@@ -55,7 +55,16 @@ about 100 bytes the first time (30 of them the model's asset name) and 14 bytes 
 multiplayer from its description. Not synced: fields with `sync = 0` (they keep the default on the other side), removal
 of an open field (set it to a value instead).
 
+## The engine's objects
+The engine's own lights and placed models are described the same way (`khy/EngineKinds.h`: `parts::lightKind()`,
+`parts::placedModelKind()`), and the editor's Inspector makes their rows from that description (`editor::fieldProp`):
+the label, tip, kind (a Float in `deg` is an angle, a Vec3 in `dir` a direction, a Colour past 1 a bright light
+colour), range, unit, drag step and reset arrow (the field's default) all come from it. A field may name its `group`
+(the section it goes under) and a `label` (the name shown). The values stay where the engine keeps them:
+`parts::lightValue` / `setLightValue` read and write a light by field name, kept to the field's range.
+
 ## Not yet
 The existing Zones, Wires and
-prefab panels still have their own editors (their data is described by the same kinds where they overlap, they are not
+prefab panels still have their own editors, and the Inspector's other sections (bodies, cameras, the mood, materials)
+are still written by hand (their data is described by the same kinds where they overlap, they are not
 rebuilt on them). The Things panel is generic and draws every kind from its description.
