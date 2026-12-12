@@ -126,12 +126,18 @@ if mode == "slaps" then
         local g = physics.raycast(me.pos() + Vec(0, 0.1, 0), Vec(0, -1, 0), 3.0)
         local k, kind
         if player.jumpCharge then k, kind = player.jumpCharge() end
-        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s", t, g and (g.distance - 0.1) or -1,
-          tostring(k), tostring(kind))
+        -- (PC round 3: still on the ground) what could hold the jump back, read each probe: player.still (a menu has
+        -- the sticks), player.noJump, and whether a jump is winding up at all
+        local still = player.still and player.still() or false
+        local noJump = player.noJump and player.noJump() or false
+        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s", t,
+          g and (g.distance - 0.1) or -1, tostring(k), tostring(kind), tostring(still), tostring(noJump))
       end
+      -- still down at 10.5 s: a plain tap jump (player.push is flat only, round 2's push up did nothing), once
       if not up and not lifted and t > 10.5 then
-        lifted = me.push and me.push(Vec(0, 6, 0)) or false
-        say("the leap stayed on the ground: pushed up (%s)", tostring(lifted))
+        lifted = player.jump ~= nil
+        if lifted then player.jump() end
+        say("the leap stayed on the ground: a plain jump now (%s)", tostring(lifted))
       end
       if up or t > 12 then
         say("dunk slap: %s (in the air %s at %.2f s%s)", tostring(up and cb.slapMoveAs("p1", "dunk")), tostring(up), t,

@@ -1123,13 +1123,27 @@ if mode == "seefilm" then
       -- (PC round 2: with the camera behind you nothing showed 2-3 m up, it was out of the frame) on the line from the
       -- camera to your head, 45% of the way out, small: in the middle of the frame, right where the wall fades
       if inst2 then
+        -- (PC round 3: logged on that line but not in the frame) now 1.6 m straight out along the camera's own look
+        -- (camera.forward), a little up and to the side so your head shows beside it, and the log says where it lands
+        -- on screen (camera.toScreen: 0..1 across and down, nil = behind the camera) so a missing chute reads in the log
         local head = at + Vec(0, 1.6, 0)
         local cam = camera and camera.position and camera.position()
-        local spot = cam and (head + (cam - head) * 0.45) or (at - face * 1.8 + Vec(0, 2.2, 0))
-        models.move(inst2, spot - Vec(0, 0.6, 0), 0, chuteScale * 0.3)
+        local fwd = camera and camera.forward and camera.forward()
+        local spot
+        if cam and fwd then
+          local right = Vec(-fwd.z, 0, fwd.x)
+          if right:length() > 0.01 then right = right:normalized() end
+          spot = cam + fwd * 1.6 + right * 0.35 + Vec(0, 0.15, 0)
+        else
+          spot = cam and (head + (cam - head) * 0.45) or (at - face * 1.8 + Vec(0, 2.2, 0))
+        end
+        models.move(inst2, spot, 0, chuteScale * 0.3)
         if s > 0 and math.floor(s * 2) ~= math.floor((s - 1 / 60) * 2) then
-          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s)", spot.x, spot.y, spot.z,
-            cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown"))
+          local sx, sy
+          if camera and camera.toScreen then sx, sy = camera.toScreen(spot) end
+          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s), on screen %s",
+            spot.x, spot.y, spot.z, cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown",
+            sx and string.format("%.2f %.2f", sx, sy) or "no (behind the camera)"))
         end
       end
       -- then from low down looking up (pitch +35): the camera rides over the ground, never under it (G117)

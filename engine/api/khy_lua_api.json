@@ -33226,14 +33226,15 @@
      "id": "lua:player.noJump",
      "name": "noJump",
      "qualified": "player.noJump",
-     "signature": "player.noJump(on) -> on",
+     "signature": "player.noJump(on?) -> on",
      "tip": "With on, Jump does nothing (a game gives it another job); returns the setting.",
      "doc": "player.noJump(true) makes the jump button and player.jump do nothing until player.noJump(false). Kreative\nDestruction's wheelbarrow uses it so Jump lets go of the handles without also jumping over them. Without an\nargument it only returns the setting.\n",
      "params": [
       {
        "name": "on",
        "type": "boolean",
-       "doc": "true: no jumping; false: jumping as usual; omit to read the setting"
+       "doc": "true: no jumping; false: jumping as usual; omit to read the setting",
+       "optional": true
       }
      ],
      "returns": [

@@ -70,6 +70,10 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   PCT_Y = 200, -- the % under the house (top of its line, from the top middle)
   CLOCK_Y = 170, -- the timer's top, under the ball (dp from the top middle)
   BACK_S = 5,
+  -- Split screen with views above and below (3 or 4 players, G517): the base badges sit small on the middle cross, not
+  -- across the top two views (BUILD 12 Dec: cut by the split line, the maps over them). How big there (8 bases: CROSS8).
+  CROSS = 0.45,
+  CROSS8 = 0.3,
 }, "HUD")
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
@@ -236,6 +240,8 @@ local function hudRmlRaw() return [[
   @media (orientation: portrait) { #top.four { transform: scale(0.7); } } /* four badges across a phone held upright */
   #top.eight { transform: scale(0.6); } /* eight badges across (G506) */
   @media (orientation: portrait) { #top.eight { transform: scale(0.4); } }
+  #top.cross { top: 50%; margin-top: ]] .. dp(-BY * HT.CROSS) .. [[; transform: scale(]] .. HT.CROSS .. [[); }
+  #top.cross.eight { margin-top: ]] .. dp(-BY * HT.CROSS8) .. [[; transform: scale(]] .. HT.CROSS8 .. [[); }
   .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
   .sq { position: absolute; }
   .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; } /* no fill: the scene shows through (Kees 10 Dec) */
@@ -1012,13 +1018,15 @@ local nextSlow = 0
 -- touch layout too), set back once if the screen was split before.
 local wasSplit = false
 local function pct(x) return string.format("%.2f%%", x * 100) end
-local function layoutFor(n, split)
+local function layoutFor(n, split, stacked)
   if n == 1 and not split and not wasSplit then return end
   local x, y, w, h = 0, 0, 1, 1
   if split then x, y, w, h = shared.cb.view(n) end
   local up = pct(1 - y - h)
-  prop("me" .. n, "left", split and pct(x) or "0%")
-  prop("me" .. n, "margin-left", sdp("28dp"))
+  -- views above and below: a right-half view's health goes to its bottom RIGHT, clear of the badges on the cross
+  local outer = stacked and x + w / 2 > 0.5
+  prop("me" .. n, "left", outer and pct(x + w) or split and pct(x) or "0%")
+  prop("me" .. n, "margin-left", sdp(outer and "-348dp" or "28dp"))
   prop("me" .. n, "bottom", up)
   prop("me" .. n, "margin-bottom", sdp("22dp"))
   prop("bar" .. n, "left", pct(x + w / 2))
@@ -1037,7 +1045,10 @@ hook.Add("Think", "cb.hud.me", function()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1; underFps() end
   local split = cbs.count() > 1
+  local stacked = false
+  if split then for i = 1, 4 do local _, y = cbs.view(i); if y and y > 0.01 then stacked = true end end end
   if slow then
+    ui.class(hud, "top", "cross", stacked)
     local people = cbs.people or {}
     for i = 2, 4 do
       local q = people["p" .. i]
@@ -1062,7 +1073,7 @@ hook.Add("Think", "cb.hud.me", function()
     prop("health" .. n, "color", since < 0.6 and "#ff5a4a" or hp <= 30 and "#ffa090" or "#ffffff")
     if not slow then return end
     -- the toolbar (bottom centre of your view): hand / tool / weapon, the one in use outlined
-    layoutFor(n, split)
+    layoutFor(n, split, stacked)
     if n == 1 then wasSplit = split end
     -- the item bar hides while your shop is open (Kees 9 Dec, phone film: the left column peeked out beside the sheet)
     local shopping = shared.cb.inShop and shared.cb.inShop(person.id)

@@ -29,6 +29,8 @@ local K = tune.table("minimap", {
   DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
   ITEM_INSET_M = 9, -- m: an item kept on the map off range sits this far inside the rim (not on the base's rim mark)
   BIG = 2.3,    -- the big map (D-pad right, rings.lua): this many times the minimap's size, in the middle of the screen
+  OUTER = 1,    -- split screen: a view on the left half puts its map in its top LEFT corner (the screen's edge), so the
+                -- middle stays clear for the base badges (BUILD G517 4 views: the maps sat over the badge bar)
 }, "Minimap")
 if K.ON == 0 then return end
 
@@ -356,6 +358,14 @@ local function drawFor(pid, person, mates)
   -- the big map (rings.lua, D-pad right): the whole map round its middle, north up, shrunk by zoom into the same circle
   local big = shared.cb.mapOpen and shared.cb.mapOpen(pid) or false
   if v.big ~= big then v.big = big; ui.class(doc, "rim", "big", big) end
+  -- which corner: the big map in the middle (its class), a left-half view's map at the screen's left edge, else right
+  local side = big and "big" or ((K.OUTER or 0) > 0 and w < 1 and x + w / 2 < 0.5) and "left" or "right"
+  if v.side ~= side then
+    v.side = side
+    local edge = string.format("%ddp", math.floor(K.RIGHT))
+    prop("rim", "left", side == "left" and edge or "auto")
+    prop("rim", "right", side == "big" and "50%" or side == "right" and edge or "auto")
+  end
   local zoom = 1
   viewRange = K.RANGE
   local mid = me

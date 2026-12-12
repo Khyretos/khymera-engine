@@ -697,6 +697,7 @@ functions:
   - name: on
     type: boolean
     doc: 'true: no jumping; false: jumping as usual; omit to read the setting'
+    optional: true
   returns:
   - name: on
     type: boolean
