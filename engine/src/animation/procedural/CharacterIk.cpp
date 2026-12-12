@@ -8,6 +8,7 @@
 #include "Balance.h"
 #include "khy/AnimEdits.h"
 #include "khy/AnimRig.h"
+#include "khy/Log.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/gtc/quaternion.hpp>
@@ -1517,6 +1518,17 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     }
 }
 
+namespace {
+// KHY_WARP_PIVOT=pelvis: the stride warp scales about the pelvis as before CB 12 Dec (else about the clip's origin)
+bool warpAboutPelvis() {
+    static const bool pelvis = [] {
+        const char* v = std::getenv("KHY_WARP_PIVOT");
+        return v && std::strcmp(v, "pelvis") == 0;
+    }();
+    return pelvis;
+}
+} // namespace
+
 // Stride warping (task 122c): the feet's place along the walk scaled about
 // the clip's origin (the pelvis before CB 12 Dec), each leg solved to it, the sole keeping its turn.
 void CharacterIk::warpStride(const ModelData& rig, Pose& pose) {
@@ -1531,11 +1543,7 @@ void CharacterIk::warpStride(const ModelData& rig, Pose& pose) {
     // in-place loop's body stays on average, not the pelvis as it is this frame. Scaled about the pelvis, a standing
     // foot moves with (1 - strideScale) of the pelvis's own sway back and forth in the cycle: at a run's 0.61 that is
     // 40% of the sway, which slides the planted foot [theory]. KHY_WARP_PIVOT=pelvis: about the pelvis, as before.
-    static const bool aboutPelvis = [] {
-        const char* v = std::getenv("KHY_WARP_PIVOT");
-        return v && std::strcmp(v, "pelvis") == 0;
-    }();
-    const glm::vec3 pelvis = aboutPelvis ? positionOf(world[static_cast<size_t>(m_pelvis)]) : glm::vec3(0.0f);
+    const glm::vec3 pelvis = warpAboutPelvis() ? positionOf(world[static_cast<size_t>(m_pelvis)]) : glm::vec3(0.0f);
     for (int i = 0; i < 2; ++i) {
         const TwoBoneChain& leg = m_leg[i];
         const size_t end = static_cast<size_t>(leg.end);
@@ -1566,7 +1574,12 @@ void CharacterIk::measureSlide(const ModelData& rig, const Pose& pose, const glm
                 m_slidePath[i] = 0.0;
                 m_slideFrom[i] = p;
             } else {
-                m_slidePath[i] += double(glm::length(glm::vec2(p.x - m_slideLast[i].x, p.z - m_slideLast[i].z)));
+                const double d = double(glm::length(glm::vec2(p.x - m_slideLast[i].x, p.z - m_slideLast[i].z)));
+                m_slidePath[i] += d;
+                // which part of the hold the foot slid in: letting go, no hold, taking hold (lockIn) or held
+                const Lock& L = m_lock[i];
+                const int part = L.out >= 0.0f ? 2 : L.weight <= 0.0f ? 3 : L.weight < 0.95f ? 0 : 1;
+                m_slidePart[part] += d;
             }
             m_slideLast[i] = p;
         } else if (m_sliding[i]) {
@@ -1576,8 +1589,24 @@ void CharacterIk::measureSlide(const ModelData& rig, const Pose& pose, const glm
             m_slide.totalCm += cm;
             m_slide.worstCm = std::max(m_slide.worstCm, cm);
             m_slide.meanCm = m_slide.totalCm / m_slide.steps;
+            // (CB 12 Dec: two stride switches changed nothing measured) every 20 plants: where the slide was, and the
+            // stride warp's scale and pivot that ran meanwhile, so a log shows the code ran and what it did
+            if (++m_slidePartSteps >= 20) {
+                const double n = double(m_slidePartSteps);
+                log::get("Player")->info("foot slide parts, last {} plants (cm a plant): taking hold {:.2f}, held {:.2f}, letting go {:.2f}, "
+                                         "no hold {:.2f}; stride scale {:.2f} on average about the {}, lockIn {:.0f}/s",
+                                         m_slidePartSteps, m_slidePart[0] * 100.0 / n, m_slidePart[1] * 100.0 / n, m_slidePart[2] * 100.0 / n,
+                                         m_slidePart[3] * 100.0 / n, m_slideScaleN > 0 ? m_slideScaleSum / float(m_slideScaleN) : 1.0f,
+                                         warpAboutPelvis() ? "pelvis" : "clip's origin", m_s.footLock.lockIn);
+                m_slidePart[0] = m_slidePart[1] = m_slidePart[2] = m_slidePart[3] = 0.0;
+                m_slidePartSteps = 0;
+                m_slideScaleSum = 0.0f;
+                m_slideScaleN = 0;
+            }
         }
     }
+    m_slideScaleSum += m_s.strideScale;
+    ++m_slideScaleN;
 }
 
 void CharacterIk::plantFeet(const ModelData& rig, Pose& pose, const glm::mat4& toModel) {

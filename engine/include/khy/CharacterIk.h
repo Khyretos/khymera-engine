@@ -645,6 +645,12 @@ private:
     SlideStats m_slide;
     glm::vec3 m_slideFrom[2]{}, m_slideLast[2]{};
     double m_slidePath[2] = { 0.0, 0.0 };
+    // Where the slide happens (CB 12 Dec, measure only): m per lock phase (taking hold, held, letting go, no hold), since
+    // the last report, and the plants in it
+    double m_slidePart[4] = { 0.0, 0.0, 0.0, 0.0 };
+    int m_slidePartSteps = 0;
+    float m_slideScaleSum = 0.0f;
+    int m_slideScaleN = 0;
     bool m_sliding[2] = { false, false };
 
     // The lean: smoothed velocity and lean (model-space degrees).
