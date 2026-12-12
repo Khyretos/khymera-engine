@@ -155,8 +155,14 @@ do
 end
 local wanted = #waiting
 print(string.format("navmesh: %d wall boxes want to go in the navmesh (the engine takes %d a script)", wanted, MAX_OBSTACLES))
+-- G610 (Windows HD 4600, 8 bases: "nav.update" 27-29 ms a frame for the first 60 s): 4 boxes a frame kept the navmesh
+-- dirty, and each dirty frame rebuilds tiles and lays the ground areas over the whole mesh again; many a frame (the
+-- tile cache takes 64 requests an update) makes it a few dirty frames instead [theory]. Inspector > Game settings > Navmesh.
+local NB = tune.table("navBlockers", {
+  perFrame = 48, -- wall boxes into the navmesh a frame at the start (was 4)
+}, "Navmesh")
 hook.Add("Think", "cb.nav.blockers", function()
-  for _ = 1, 4 do
+  for _ = 1, math.max(1, math.floor(NB.perFrame)) do
     local b = waiting[1]
     if not b then return end
     if #blockers >= MAX_OBSTACLES then

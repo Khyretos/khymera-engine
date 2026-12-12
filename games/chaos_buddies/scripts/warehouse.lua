@@ -123,11 +123,16 @@ local function fall(u)
 end
 
 local nextCheck = khy.time() + 2 -- the house's pieces settled in the world first
+-- (G610: all of them every 0.5 s, 5 rays each, was a spike that doubled with 8 bases) a slice each frame, every one
+-- about twice a second at 60 fps
+local cursor = 0
 hook.Add("Think", "cb.warehouse", function()
   local now = khy.time()
-  if now >= nextCheck then
-    nextCheck = now + 0.5
-    for _, u in ipairs(upstairs) do
+  local n = #upstairs
+  if now >= nextCheck and n > 0 then
+    for _ = 1, math.ceil(n / 30) do
+      cursor = cursor % n + 1
+      local u = upstairs[cursor]
       if not u.falling and not supported(u) then fall(u) end
     end
   end
