@@ -7,6 +7,7 @@
 
 #include <stb_image_write.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>

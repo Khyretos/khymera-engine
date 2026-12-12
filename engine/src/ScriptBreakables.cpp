@@ -39,6 +39,7 @@
 #include <cmath>
 #include <cstdint>
 #include <array>
+#include <cstdlib>
 #include <iterator>
 #include <limits>
 #include <map>

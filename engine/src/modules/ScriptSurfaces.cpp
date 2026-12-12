@@ -25,7 +25,6 @@
 #include "khy/modules/ModelModule.h"
 #include "khy/Paint.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 
 #include <nlohmann/json.hpp>

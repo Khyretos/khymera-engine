@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 #include <lua.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>

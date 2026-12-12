@@ -4,7 +4,9 @@
 #include "khy/Log.h"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
+#include <system_error>
 
 #if defined(_WIN32)
 #include <windows.h>

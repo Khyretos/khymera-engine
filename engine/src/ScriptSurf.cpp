@@ -1,15 +1,16 @@
 // surf.* for Lua (G369): see khy/ScriptSurf.h.
 #include "khy/ScriptSurf.h"
 
+#include "khy/LuaAux.h"
 #include "khy/OceanRenderer.h"
 #include "khy/Module.h"
 #include "khy/ScriptVM.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <filesystem>
+#include <system_error>
 
 namespace khy {
 

@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <system_error>
 
 // Task 129: the drop-in loader finds a vendor shim in the game's upscalers/ folder, says clearly why it skips one,
 // and with no folder or no file nothing changes. The shims here are stand-ins (tests/fake_upscaler.cpp).

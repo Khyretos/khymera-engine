@@ -4,12 +4,12 @@
 #include "khy/ScriptVM.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <set>
+#include <system_error>
 
 // house.plan (G433): khy/HouseKit.h to Lua.
 

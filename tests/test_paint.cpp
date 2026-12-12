@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 using khy::Paint;
 using khy::PaintSlot;
@@ -95,8 +96,11 @@ TEST(Paint, EditorSaveKeepsOneCopysPaintAndAnAssetsPaint) {
     // nothing painted: no "paints" in the file at all (older files stay as they were)
     khy::EditorOverrides none;
     ASSERT_TRUE(none.save(file, &error)) << error;
-    std::ifstream f(file);
-    const std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    std::string text;
+    {
+        std::ifstream f(file); // closed before the folder goes (Windows refuses to delete an open file: G522)
+        text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    }
     EXPECT_EQ(text.find("aint"), std::string::npos);
     // a damaged paint is refused with where it is
     std::ofstream(file) << R"({"paints": {"a.lua#1": {"main": [1, 1]}}})";
