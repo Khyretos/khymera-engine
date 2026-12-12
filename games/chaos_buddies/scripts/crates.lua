@@ -25,7 +25,7 @@
 --   grab(c, who) / release(c, pos, yaw, velocity)   for carriers (the rival)
 --   isTop(c)               the top of its stack (the only one you can lift)
 --   carriedBy(pid), dropCarried(pid [, push])
---   padCrates(team), startBuild(team, n, done), building(team), hitCrates(...)
+--   padCrates(team), startBuild(team, price, done), canPay(team, price), recipeOf(item), building(team), hitCrates(...)
 --   crateSize()            -> width, height of a crate (m)
 --   crateNet               online (online.lua): the host's crates as a list, a joiner following that list
 --
@@ -135,7 +135,10 @@ local function pickTier()
   return "regular"
 end
 local function tierOf(c) return TIERS[c.tier or "regular"] or TIERS.regular end
-local function valueOf(c) return math.max(1, math.floor(tierOf(c).value or 1)) end
+-- Every crate counts one (Kees 10 Dec 16:49: "the legendary crate is not worth 5 crates anymore, nor the purple nor the
+-- blue"): the colours are kinds of money. An item's price is a recipe (items.json "recipe", e.g. 1 blue + 2 crates); a
+-- gold crate alone buys any item at once.
+local function valueOf(_c) return 1 end
 shared.cb.crateTiers = TIERS
 shared.cb.crateTier = function(c) return c.tier or "regular", tierOf(c) end
 shared.cb.crateValue = valueOf
@@ -356,7 +359,7 @@ local function legendStart()
   end
   if light and light.point then legend.light = light.point { pos = centre + Vec(0, 2, 0), color = Vec(1, 0.75, 0.2), intensity = 6, range = 9 } end
   local t = TIERS.legendary or {}
-  if shared.cb.announceCrate then shared.cb.announceCrate("LEGENDARY CRATE", string.format("worth %d - lands in the gold circle", t.value or 5))
+  if shared.cb.announceCrate then shared.cb.announceCrate("LEGENDARY CRATE", "buys any item at once - lands in the gold circle")
   elseif shared.cb.announce then shared.cb.announce("LEGENDARY CRATE INCOMING!", "It lands in the gold circle.", vecOf(t.tint, Vec(2, 1.55, 0.3))) end
   print(string.format("crates: legendary crate announced at %.1f %.1f, drops in %d s", centre.x, centre.z, LK.WARN_S))
 end
@@ -652,7 +655,7 @@ shared.cb.padInfo = function(team)
   return free, ordered, padMax()
 end
 
--- What a pad's free crates are worth: a rare counts 2, an epic 3, a legendary 5 (data/crates.json tiers).
+-- How many free crates a pad holds (each counts one, whatever its colour).
 shared.cb.padValue = function(team)
   local v = 0
   for _, c in ipairs(stacks[team] or {}) do if not c.build then v = v + valueOf(c) end end
@@ -1261,70 +1264,98 @@ shared.cb.incoming = function(team)
 end
 
 -- Crate tiers as the shop asks for them (Kees 10 Dec: "a higher tier weapon is gonna need a blue crate or a purple
--- crate or a gold crate"): an item's "tier" (data/items.json) is the least tier one of the paying crates must have.
+-- crate or a gold crate"; 16:49: a recipe of crates by colour, e.g. 1 blue + 1 crate).
 local function tierRank(t)
   for i, name in ipairs(TIER_ORDER) do if name == t then return i end end
   return 1
 end
 shared.cb.tierRank = tierRank
 shared.cb.tierInfo = function(t) return TIERS[t or "regular"] or TIERS.regular end
--- does the pad hold a free crate of at least this tier?
+-- An item's price as a recipe: a list of {tier, n}, the highest tier first. items.json "recipe" ({"rare": 1, "regular": 2})
+-- when the item has one, else its cost in plain crates.
+local function recipeOf(it)
+  local out = {}
+  if type(it) == "number" then it = { cost = it } end
+  if type(it.recipe) == "table" then
+    for tier, n in pairs(it.recipe) do
+      if TIERS[tier] and tonumber(n) and n > 0 then out[#out + 1] = { tier = tier, n = math.floor(n) } end
+    end
+  elseif (it.cost or 0) > 0 then
+    out[1] = { tier = "regular", n = math.floor(it.cost) }
+  end
+  table.sort(out, function(a, b) return tierRank(a.tier) > tierRank(b.tier) end)
+  return out
+end
+shared.cb.recipeOf = recipeOf
+-- The crates that pay a recipe: each part from the crates of its tier or a higher one (never gold: gold buys the whole
+-- item alone), the lowest that will do first, from the top of the stack. nil when the pad can't.
+local GOLD = "legendary"
+local function payWith(team, recipe)
+  local list = stacks[team] or {}
+  local chosen, used = {}, {}
+  for _, part in ipairs(recipe) do
+    local r = tierRank(part.tier)
+    for _ = 1, part.n do
+      local best, bestRank = nil, nil
+      for i = #list, 1, -1 do
+        local c = list[i]
+        local cr = tierRank(c.tier or "regular")
+        if not c.build and not used[c] and c.tier ~= GOLD and cr >= r and (not bestRank or cr < bestRank) then best, bestRank = c, cr end
+      end
+      if not best then return nil end
+      used[best] = true
+      chosen[#chosen + 1] = best
+    end
+  end
+  return chosen
+end
+-- a free gold crate on the pad (the top one), or nil
+local function goldOn(team)
+  local list = stacks[team] or {}
+  for i = #list, 1, -1 do if not list[i].build and list[i].tier == GOLD then return list[i] end end
+  return nil
+end
+-- price: an item (its recipe), a recipe list, or a number of plain crates. true, "gold" when only a gold crate pays it.
+shared.cb.canPay = function(team, price)
+  local recipe = (type(price) == "table" and price[1] ~= nil) and price or recipeOf(price)
+  if #recipe == 0 or payWith(team, recipe) then return true end
+  if goldOn(team) then return true, "gold" end
+  return false
+end
+-- does the pad hold a free crate of at least this tier? (gold counts: it buys anything)
 shared.cb.padHasTier = function(team, need)
   if not need or need == "regular" then return true end
   local r = tierRank(need)
   for _, c in ipairs(stacks[team] or {}) do if not c.build and tierRank(c.tier or "regular") >= r then return true end end
   return false
 end
--- The crates that pay `n` with at least one of tier `need`: the lowest crate that has that tier first (the one nearest
--- the top when several), then from the top until the worth covers the price. nil when the pad can't.
-local function payWith(team, n, need)
-  local list = stacks[team] or {}
-  local chosen, paid, used = {}, 0, {}
-  if need and need ~= "regular" then
-    local r, best, bestRank = tierRank(need), nil, nil
-    for i = #list, 1, -1 do
-      local c = list[i]
-      local cr = tierRank(c.tier or "regular")
-      if not c.build and cr >= r and (not bestRank or cr < bestRank) then best, bestRank = c, cr end
-    end
-    if not best then return nil end
-    chosen[1], paid, used[best] = best, valueOf(best), true
-  end
-  for i = #list, 1, -1 do
-    if paid >= n then break end
-    local c = list[i]
-    if not c.build and not used[c] then chosen[#chosen + 1] = c; paid = paid + valueOf(c); used[c] = true end
-  end
-  if paid < n then return nil end
-  return chosen, paid
-end
-shared.cb.canPay = function(team, n, need) return payWith(team, n, need) ~= nil end
 
 -- direct: the item has its own parachute (a vehicle, a helper): done(pad.stand) at once, no supply box
--- need: the least crate tier (nil: any); key: the item (for the minimap's mark where it comes down)
-shared.cb.startBuild = function(team, n, done, direct, need, key)
-  local free, paid = payWith(team, n, need)
-  if not free then return false end
-  print(string.format("crates: %s pays %d with %d crate%s worth %d (%s), change %d", team, n, #free, #free == 1 and "" or "s", paid,
-    need or "any tier", paid - n))
+-- price: the item (its recipe), a recipe list or a number of plain crates; key: the item (for the minimap's mark).
+-- The recipe's crates pay when the pad has them; else one gold crate pays and the item comes at once (no supply box).
+shared.cb.startBuild = function(team, price, done, direct, _need, key)
+  local recipe = (type(price) == "table" and price[1] ~= nil) and price or recipeOf(price)
+  local free = payWith(team, recipe)
+  local gold = false
+  if not free and #recipe > 0 then
+    local g = goldOn(team)
+    if not g then return false end
+    free, gold = { g }, true
+  end
+  free = free or {}
+  local parts = {}
+  for _, part in ipairs(recipe) do parts[#parts + 1] = part.n .. " " .. part.tier end
+  print(string.format("crates: %s pays %s with %s", team, #parts > 0 and table.concat(parts, " + ") or "nothing",
+    gold and "one gold crate (at once)" or (#free .. " crate" .. (#free == 1 and "" or "s"))))
   for _, c in ipairs(free) do
     local at = c.pos
     unstack(c)
     remove(c)
     if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.5 }) end
   end
-  if direct then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done, key) end
-  -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
-  local change = paid - n
-  for _ = 1, change do
-    local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
-    if not stack(team, c) then
-      c.state, c.vel = "fly", Vec(math.random() - 0.5, 2, math.random() - 0.5) -- the stack is full: beside it
-      c.pos = bases[team].pad.centre + Vec(SIZE * 1.6, 1.5, 0)
-    end
-  end
+  if direct or gold then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done, key) end
   settle(team)
-  return true
+  return true, gold
 end
 
 -- A broken crate bursts into real wooden pieces, as the shed in Kreative Destruction does (Kees 9 Dec: "it would be nice if
@@ -1521,9 +1552,8 @@ end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
-    local n, worth = #shared.cb.padCrates(team), shared.cb.padValue(team) -- crates on it; worth with the tiers (a rare counts 2)
-    local text = string.format("%d / %d crates", n, padMax()) .. (worth ~= n and string.format(" (worth %d)", worth) or "")
-      .. (n >= padMax() and ", full" or "")
+    local n = #shared.cb.padCrates(team)
+    local text = string.format("%d / %d crates", n, padMax()) .. (n >= padMax() and ", full" or "")
     if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
     if text ~= lastText[team] and padSigns[team] then
       lastText[team] = text

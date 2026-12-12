@@ -204,7 +204,7 @@ local menu = ui.open([[
   .cost { position: absolute; right: 8dp; bottom: 4dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
   .cost img { width: 30dp; height: 30dp; vertical-align: middle; margin-left: 4dp; }
   .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
-  .cost .box.tier { border: 2dp #ffffff; } /* the crate colour the item needs */
+  .cost .part { margin-left: 8dp; }
   /* the tabs (Kees 2026-12-09: "a page of weapons ... a page of tools ... a page of vehicles"): LB / RB on a pad, Q / R
      on keys, a click or a tap */
   .tabs { clear: both; height: 44dp; margin: 4dp 0 6dp 0; }
@@ -322,12 +322,30 @@ local CRATE_ICON = { model = (shared.cb.file("crates") or {}).model or "POLYGON_
 -- the crate tiers by the colour players see (Kees 10 Dec: "a blue crate or a purple crate or a gold crate")
 local TIER_WORD = { rare = "blue", epic = "purple", legendary = "gold" }
 local TIER_HEX = { rare = "#4f8dff", epic = "#b552ff", legendary = "#ffc93a" }
-local function priceOf(cost, tier) -- "3 [crate]": the number and the crate's own picture (a brown box until it is drawn)
+-- The price as its recipe (Kees 10 Dec 16:49: "you need one blue, one normal ... with the icons, not with colour
+-- thingies"): per crate colour the count and the crate's own picture in that colour, e.g. "1 [blue crate] 2 [crate]"
+-- (a box in that colour until the picture is drawn).
+local function priceOf(it)
   local file = shared.cb.picOf and shared.cb.picOf(CRATE_ICON)
-  local icon = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or '<span class="box"></span>'
-  -- an item that needs a higher crate: a crate of that colour beside the price (one of the paying crates must be it)
-  local need = TIER_HEX[tier or ""] and string.format('<span class="box tier" style="background-color: %s;"></span>', TIER_HEX[tier]) or ""
-  return string.format("%d%s%s", cost, icon, need)
+  local src = file and (file:gsub("&", "&amp;"):gsub('"', "&quot;"))
+  local out = {}
+  for _, part in ipairs(shared.cb.recipeOf and shared.cb.recipeOf(it) or { { tier = "regular", n = it.cost or 0 } }) do
+    local hex = TIER_HEX[part.tier]
+    local icon
+    if src then icon = string.format('<img src="%s"%s/>', src, hex and string.format(' style="image-color: %s;"', hex) or "")
+    else icon = string.format('<span class="box"%s></span>', hex and string.format(' style="background-color: %s;"', hex) or "") end
+    out[#out + 1] = string.format('<span class="part">%d%s</span>', part.n, icon)
+  end
+  return #out > 0 and table.concat(out) or "free"
+end
+-- "1 blue + 2 crates" for the messages
+local function recipeWords(it)
+  local out = {}
+  for _, part in ipairs(shared.cb.recipeOf and shared.cb.recipeOf(it) or { { tier = "regular", n = it.cost or 0 } }) do
+    local w = TIER_WORD[part.tier]
+    out[#out + 1] = w and string.format("%d %s", part.n, w) or string.format("%d crate%s", part.n, part.n == 1 and "" or "s")
+  end
+  return table.concat(out, " + ")
 end
 local tabsDrawn = {}
 local regTabs -- (set where drawMenu is known): a click on a tab, put on its freshly drawn element
@@ -361,8 +379,7 @@ local function drawCards(n, have, sel)
   drawTabs(n)
   for i, key in ipairs(listFor(n)) do
     local it = items[key]
-    local short = it.cost - have
-    if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person0(n).team, it.tier) then short = math.max(short, 1) end
+    local short = (shared.cb.canPay and not shared.cb.canPay(person0(n).team, it)) and 1 or (shared.cb.canPay and 0 or it.cost - have)
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
     -- a buddy: that kind's portrait in your team's paint (ally_hud.lua), never the model file's T-pose (Kees 10 Dec);
@@ -373,7 +390,7 @@ local function drawCards(n, have, sel)
     rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
       .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
-      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost, it.tier))
+      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it))
   end
   if TABS[tabNow[n] or 1].name == "Fists" then
     -- Kees's slaps (voice notes 24 Nov, TASKS 1.33; Kees 10 Dec: "add the entries for the fists or the slaps I invented"):
@@ -397,10 +414,10 @@ local function drawCards(n, have, sel)
 end
 local function drawMenu(person)
   local n = person.n
-  local have = shared.cb.padValue and shared.cb.padValue(person.team) or #shared.cb.padCrates(person.team) -- worth, with the tiers
+  local have = #shared.cb.padCrates(person.team) -- (each crate counts one; the colours are kinds of money)
   ui.text(menu, "title" .. n, string.format("%s computer", shared.cb.teamName and shared.cb.teamName(person.team) or person.team or "Your"))
   ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
-  ui.text(menu, "how" .. n, "Crates are money. Buy an item and it comes down by parachute in front of your pad.")
+  ui.text(menu, "how" .. n, "Crates are money; blue and purple ones buy the better items. A gold crate alone buys anything at once.")
   drawCards(n, have, picked[person.id] or 1)
 end
 
@@ -703,31 +720,27 @@ local function order(person, i)
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
     return bought(person, it, false, it.label .. ": your team already has one.")
   end
-  local have = shared.cb.padValue and shared.cb.padValue(person.team) or 0
-  if have < it.cost then
-    return bought(person, it, false, string.format("%s costs %d crate%s: you have %d.", it.label, it.cost, it.cost == 1 and "" or "s", have))
-  end
-  if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person.team, it.tier) then
-    return bought(person, it, false, string.format("%s needs a %s crate on your pad.", it.label, TIER_WORD[it.tier] or it.tier))
+  if shared.cb.canPay and not shared.cb.canPay(person.team, it) then
+    return bought(person, it, false, string.format("%s costs %s (or one gold crate).", it.label, recipeWords(it)))
   end
   -- online, a joiner's order is the host's to build (its crates are the host's)
   if shared.cb.hostDecides and shared.cb.sendOrder then
     shared.cb.sendOrder(person.team, key)
     return bought(person, it, true)
   end
-  if not shared.cb.startBuild(person.team, it.cost, function(at)
+  if not shared.cb.startBuild(person.team, it, function(at)
     deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
   end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key) then
     return bought(person, it, false, "Not enough crates on your pad.")
   end
-  print(string.format("%s ordered %s for %d crate%s: it comes down in front of the pad", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
+  print(string.format("%s ordered %s for %s: it comes down in front of the pad", person.id, it.label, recipeWords(it)))
   bought(person, it, true)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(team, it.summon) then return false end
-  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key)
+  return shared.cb.startBuild(team, it, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil, nil, key)
 end
 
 -- A click on a card picks it; a second click on the same card within 0.45 s (a double click)

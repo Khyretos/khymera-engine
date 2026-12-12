@@ -191,7 +191,7 @@
     "label": "Bazooka",
     "about": "Fires 2 rockets that blow up what they hit, far away.",
     "class": "AS",
-    "cost": 3,
+    "cost": 2,
     "kg": 6.5,
     "person": 5,
     "structure": 70,
@@ -212,6 +212,7 @@
     "blast_radius": 1.3,
     "blast_push": 9,
     "body_push": 16,
+    "recipe": { "rare": 1, "regular": 1 },
     "tier": "rare"
   },
   "meteor_hammer": {
@@ -324,7 +325,7 @@
     "label": "Pickup truck",
     "about": "Parachutes in beside your pad. Drive it; four crates ride in the bed.",
     "class": "VEHICLE",
-    "cost": 4,
+    "cost": 3,
     "person": 0,
     "structure": 0,
     "throw": "none",
@@ -352,13 +353,14 @@
       "side_m": 0.75,
       "down_m": 0.45
     },
+    "recipe": { "rare": 1, "regular": 2 },
     "tier": "rare"
   },
   "motorbike": {
     "label": "Motorbike",
     "about": "Comes down by parachute beside your pad. Use it to get on and off; steer as you walk.",
     "class": "VEHICLE",
-    "cost": 3,
+    "cost": 2,
     "person": 0,
     "structure": 0,
     "throw": "none",
@@ -368,6 +370,7 @@
     "land_beside_m": 4.5,
     "seats": 1,
     "exit_m": 1.0,
+    "recipe": { "rare": 1, "regular": 1 },
     "tier": "rare"
   },
   "ally": {
@@ -402,6 +405,7 @@
     "label": "Ninja buddy",
     "about": "Faster, walks up walls and fights with a katana.",
     "cost": 2,
+    "recipe": { "rare": 1, "regular": 1 },
     "tier": "rare",
     "buddy": {
       "kind": "ninja",
@@ -425,6 +429,7 @@
     "label": "Soldier buddy",
     "about": "Two guns and a grenade it throws, but no fists.",
     "cost": 2,
+    "recipe": { "rare": 1, "regular": 1 },
     "tier": "rare",
     "buddy": {
       "kind": "soldier",
@@ -448,6 +453,7 @@
     "label": "Cyborg buddy",
     "about": "A laser eye instead of fists (hits from range), but it can’t jump.",
     "cost": 2,
+    "recipe": { "rare": 1, "regular": 1 },
     "tier": "rare",
     "buddy": {
       "kind": "cyborg",
@@ -472,6 +478,7 @@
     "label": "Superpower buddy",
     "about": "Flies, carries crates and punches twice as hard. Can’t use vehicles.",
     "cost": 3,
+    "recipe": { "epic": 1, "regular": 2 },
     "tier": "epic",
     "buddy": {
       "kind": "super",

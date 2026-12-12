@@ -514,11 +514,12 @@ local function decide()
     end
     local value = shared.cb.padValue and shared.cb.padValue(ME) or #shared.cb.padCrates(ME)
     local wantAlly = saveForAlly and items.ally and shared.cb.canSummon and shared.cb.canSummon(ME, "ally")
-    if wantAlly and value >= items.ally.cost then
+    local function affords(it) if shared.cb.canPay then return shared.cb.canPay(ME, it) end return value >= it.cost end
+    if wantAlly and affords(items.ally) then
       buying = "ally"
       happen("can_buy", "Ordering backup")
       return goTo(nav.nearest(home.computer) or home.computer)
-    elseif not wantAlly and value >= items[RIVAL.buy].cost then
+    elseif not wantAlly and affords(items[RIVAL.buy]) then
       buying = RIVAL.buy
       happen("can_buy")
       return goTo(nav.nearest(home.computer) or home.computer)
