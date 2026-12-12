@@ -911,7 +911,7 @@ constexpr ApiEntry kEntries[] = {
     { "Axis1D", "khy::ActionType::Axis1D", "One of khy::ActionType: The kind of an action: a switch, an axis, a stick.", "khy/InputMap.h" },
     { "axis2", "glm::vec2 axis2(std::string_view a) const { return state(a).value2; }", "Its 2D value now (a stick).", "khy/InputMap.h" },
     { "Axis2D", "khy::ActionType::Axis2D", "One of khy::ActionType: The kind of an action: a switch, an axis, a stick.", "khy/InputMap.h" },
-    { "axis2Raw", "glm::vec2 axis2Raw(std::string_view a) const { return state(a).raw2; }", "", "khy/InputMap.h" },
+    { "axis2Raw", "glm::vec2 axis2Raw(std::string_view a) const { return state(a).raw2; }", "Its 2D value now before the look speed and invert (a direction to point with, such as a ring menu pick).", "khy/InputMap.h" },
     { "AxisRange", "struct khy::editor::AxisRange", "A 1D mixer's axis: every threshold and the parameter fit, with a little room each end.", "khy/EditorAnim.h" },
     { "AxisView", "struct khy::AxisView", "An axis bar.", "khy/modules/InputScreenModule.h" },
     { "azimuthOf", "float azimuthOf(const glm::vec3& towardsSun)", "", "khy/Mood.h" },

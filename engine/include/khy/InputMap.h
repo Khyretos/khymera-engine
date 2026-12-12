@@ -196,6 +196,7 @@ public:
     float axis(std::string_view a) const { return state(a).value; }
     // Its 2D value now (a stick).
     glm::vec2 axis2(std::string_view a) const { return state(a).value2; }
+    // Its 2D value now before the look speed and invert (a direction to point with, such as a ring menu pick).
     glm::vec2 axis2Raw(std::string_view a) const { return state(a).raw2; }
     // Forget edges and toggles (after a rebind, a context switch, focus loss).
     void resetStates();
