@@ -295,6 +295,15 @@ B.handMinKg = 0.1
 B.vacuum = { reach = 2.6, cone = 0.6, size = 0.45, mass = 3.0, pull = 7.0, swirl = 2.5, mouth = 0.45, bag = 10, emptyNear = 1.6, every = 0.05 } -- bag kg: 10, upgrades 20, 30 (Kees 2026-12-06 12:41)
 -- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.
 B.jobDoneAt = 0.9
+-- G431 (Kees 8 Dec 10:34 / 11:33): every house shows how much of it is down; medals at bronze 50%, silver 75%, gold 90%,
+-- and gold counts as done (debris and lost pieces make 100% unreliable). Each house: its shared.structures key, its
+-- name on the sign over it, the sign's height (m over its origin). Medals are saved per house (S.medals).
+B.houses = {
+  bannerSeconds = 3.5, -- how long the medal banner stays up top
+  medals = { { at = 0.5, name = "Bronze", color = "#d08a4a" }, { at = 0.75, name = "Silver", color = "#d8dce4" },
+             { at = 0.9, name = "Gold", color = "#ffd84a" } },
+  list = { { key = "hut", name = "The shed", signUp = 4.2 }, { key = "meteorHouse", name = "The house", signUp = 7.0 } },
+}
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
 -- pick-up for a piece that would pay $0.00 (a crumb or a 0.01 kg splinter).
 B.payFor = function(mass, material, longest)
@@ -762,7 +771,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.

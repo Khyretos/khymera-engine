@@ -48,8 +48,13 @@ local doc = ui.open([[
   #town { margin-top: 12dp; height: 32dp; line-height: 32dp; text-align: center; font-size: 17dp; font-weight: bold;
           border-radius: 6dp; background-color: #3f9b4f; color: #ffffff; cursor: pointer; }
   #town:hover { background-color: #52c266; }
+  #medal { position: absolute; left: 35%; top: 9%; width: 30%; padding: 8dp 12dp; border-radius: 8dp; text-align: center;
+           background-color: #141a26e0; border-width: 2dp; border-color: #ffd84a; display: none; }
+  #medal .m { display: block; font-size: 24dp; font-weight: bold; }
+  #medal .d { display: block; font-size: 15dp; color: #d8d4cc; }
 </style></head>
 <body>
+  <div id="medal"></div>
   <div id="panel">
     <h1>Congratulations: job done!</h1>
     <div id="close">Close</div>
@@ -78,12 +83,22 @@ local function line(label, value)
   return ('<div class="line">%s<div class="v">%s</div></div>'):format(label, value)
 end
 
+local H = B.houses or {}
+local MEDALS = H.medals or {}
+S.medals = S.medals or {}
+local function medalOf(gone)
+  local m, n = nil, 0
+  for i, md in ipairs(MEDALS) do if gone >= md.at - 1e-4 then m, n = md, i end end
+  return m, n
+end
+
 local function finish()
   job.done = true
   local xp = math.floor((S.xp or 0) - job.xpStart + 0.5)
   local best = job.best and ("%s, %.1f kg ($%.2f)"):format(job.best.material, job.best.mass, job.best.dollars) or "none delivered"
   ui.rml(doc, "lines", table.concat({
-    line("The hut is down", ("%d%% gone"):format(math.floor(job.gone * 100 + 0.5))),
+    line("The shed is down", ("%d%% gone%s"):format(math.floor(job.gone * 100 + 0.5),
+      medalOf(job.gone) and (": " .. medalOf(job.gone).name .. " medal") or "")),
     line("Paid for this job", ("$%.2f"):format(job.pay)),
     line("XP earned", tostring(xp)),
     line("Best piece", best),
@@ -94,9 +109,10 @@ local function finish()
   hook.Run("JobDone", { pay = job.pay, xp = xp, best = job.best, gone = job.gone })
 end
 
--- How much of the hut is gone (0..1).
-local function measure()
-  local standing, total = breakable.standing(hutId)
+-- How much of a house is gone (0..1); the hut when no id is given.
+local function measure(id)
+  id = id or hutId
+  local standing, total = breakable.standing(id)
   if not total or total <= 0 then return 0 end
   local left = standing
   -- A piece in the skip is delivered (Kees 2026-11-28: the pile waits there for "Pay out", skip.lua).
@@ -106,19 +122,81 @@ local function measure()
     return lo and hi and p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and p.z >= lo.z and p.z <= hi.z
   end
   for _, pc in ipairs(carry.inside(SITE_LO, SITE_HI)) do
-    if pc.object == hutId and not inSkip(pc.pos) and (not shared.carryWorth or shared.carryWorth(pc)) then left = left + (pc.volume or 0) end
+    if pc.object == id and not inSkip(pc.pos) and (not shared.carryWorth or shared.carryWorth(pc)) then left = left + (pc.volume or 0) end
   end
   return math.max(0, math.min(1, 1 - left / total))
 end
 job.measure = measure
 
+-- G431: every house's % down on a sign over it, and its medal (B.houses: bronze 50%, silver 75%, gold 90% = done),
+-- kept per house in S.medals. shared.houses.lines() is the notebook's list (skills.lua).
+local houses, seen = {}, {}
+local bannerLeft = 0 -- seconds the medal banner stays up
+local function findHouses() -- a house's script may load after this one (meteor_house.lua): looked for until found
+  for _, h in ipairs(H.list or {}) do
+    local st = not seen[h.key] and shared.structures and shared.structures[h.key]
+    if st and st.id then
+      seen[h.key] = true
+      local at = (st.origin or Vec(0, 0, 0)) + Vec(0, h.signUp or 4, 0)
+      houses[#houses + 1] = { key = h.key, name = h.name or h.key, id = st.id, gone = 0, at = at,
+                              sign = sign and sign.add and sign.add { pos = at, title = h.name or h.key, text = "", reach = 30 } }
+    end
+  end
+end
+local function houseText(h)
+  local m = medalOf(h.gone)
+  local nextM
+  for _, md in ipairs(MEDALS) do if h.gone < md.at - 1e-4 then nextM = md; break end end
+  return ("%d%% down%s%s"):format(math.floor(h.gone * 100 + 0.5), m and (": " .. m.name) or "",
+    nextM and (" (%s at %d%%)"):format(nextM.name, math.floor(nextM.at * 100 + 0.5)) or ": done")
+end
+local function measureHouses()
+  if #houses < #(H.list or {}) then findHouses() end
+  for _, h in ipairs(houses) do
+    h.gone = measure(h.id)
+    local _, n = medalOf(h.gone)
+    local had = S.medals[h.key] or 0
+    if n > had then
+      S.medals[h.key] = n
+      local md = MEDALS[n]
+      print(("job.lua: %s is %d%% down: %s medal"):format(h.name, math.floor(h.gone * 100 + 0.5), md.name))
+      -- a banner up top for a few seconds (H.bannerSeconds), in the medal's colour
+      ui.rml(doc, "medal", ('<span class="m" style="color: %s;">%s medal!</span><span class="d">%s is %d%% down%s</span>')
+        :format(md.color or "#ffd84a", md.name, h.name, math.floor(h.gone * 100 + 0.5), n == #MEDALS and ": done" or ""))
+      ui.property(doc, "medal", "border-color", md.color or "#ffd84a")
+      ui.property(doc, "medal", "display", "block")
+      bannerLeft = H.bannerSeconds or 3.5
+      hook.Run("HouseMedal", h.key, md.name, h.gone)
+    end
+    if h.sign then sign.text(h.sign, h.name, houseText(h)) end
+  end
+end
+shared.houses = {
+  list = houses,
+  medalOf = medalOf,
+  lines = function() -- for the notebook: one line per house, its % and medal
+    local out = {}
+    for _, h in ipairs(houses) do
+      local _, best = medalOf(h.gone)
+      local md = MEDALS[math.max(best, S.medals[h.key] or 0)]
+      out[#out + 1] = { name = h.name, text = houseText(h), color = md and md.color or "#a8a49c" }
+    end
+    return out
+  end,
+}
+
 local clock = 0
 hook.Add("Think", "job", function(dt)
+  if bannerLeft > 0 then
+    bannerLeft = bannerLeft - (dt or 0.016)
+    if bannerLeft <= 0 then ui.property(doc, "medal", "display", "none") end
+  end
   if open and input.pressed("interact") then setOpen(false) return end
-  if job.done then return end
   clock = clock + (dt or 0.016)
   if clock < 0.5 then return end
   clock = 0
+  measureHouses()
+  if job.done then return end
   job.gone = measure()
   if job.gone >= doneAt then finish() end
 end)

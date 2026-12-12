@@ -1,0 +1,64 @@
+-- house_medals.lua (test, G431 KD): the shed's % down on its sign, its medals (bronze 50%, silver 75%, gold 90% = done)
+-- and the notebook's house line. Blasts break the shed apart, then its loose pieces go into the skip a batch at a time
+-- and the skip pays out (a paid piece is gone), until the job is done. The camera watches the shed and its sign.
+-- --frames 1220 (the run starts at f520). The notebook is open f990-1030. TEST lines: the % every second, each medal, the job done, the notebook line.
+local f, O = 0, 520
+local S = shared.state
+local hut = shared.structures and shared.structures.hut
+local medals, done = {}, nil
+hook.Add("HouseMedal", "zz_house_medals", function(key, name, gone) medals[#medals + 1] = ("%s %s %.0f%%"):format(key, name, gone * 100) end)
+hook.Add("JobDone", "zz_house_medals", function(t) done = t end)
+local function loose()
+  local out = {}
+  local lo, hi = shared.economy.bounds()
+  for _, pc in ipairs(carry.inside(Vec(-60, -5, -60), Vec(60, 20, 60)) or {}) do
+    local inSkip = pc.pos.x >= lo.x and pc.pos.x <= hi.x and pc.pos.z >= lo.z and pc.pos.z <= hi.z and pc.pos.y <= hi.y
+    if pc.object == hut.id and not inSkip and (pc.mass or 0) > 0.05 then out[#out + 1] = pc end
+  end
+  table.sort(out, function(a, b) return (a.volume or 0) > (b.volume or 0) end)
+  return out
+end
+local function sh() for _, h in ipairs(shared.houses and shared.houses.list or {}) do if h.key == "hut" then return h end end return { gone = shared.job and shared.job.gone or 0 } end
+hook.Add("Think", "zz_house_medals", function()
+  f = f + 1
+  if not hut then if f == 5 then print("TEST no hut") end return end
+  local o = hut.origin
+  if f >= 30 then
+    local at = done and (shared.economy.bounds()) or o
+    camera.hold(o + Vec(5.5, 4.5, 7.5), o + Vec(-0.5, 2.6, 0), { blend = 0.05 })
+  end
+  if f == O then print(("TEST start: %s"):format(sh() and ("%.1f%% down"):format(sh().gone * 100) or "no house entry")) end
+  -- three blasts through the shed
+  if f == O + 30 or f == O + 60 or f == O + 90 then
+    local k = (f - O) / 30
+    print(("TEST blast %d: %d bonds"):format(k, breakable.blast(o + Vec(-1.2 + k * 0.8, 1.2, 0), 2.5, 200000, 4)))
+  end
+  -- from O+180: a loose piece picked up and put down over the skip every 4 frames (carry.pickUp / carry.place, as
+  -- tests/salvage.lua), the skip paid out every 120 frames (a paid piece is gone)
+  if f == O + 170 then
+    local lo, hi = shared.economy.bounds()
+    player.teleport((lo + hi) * 0.5 + Vec(0, 0, -2.6), Vec(0, 0, 1))
+  end
+  if f >= O + 180 and not done then
+    if (f - O) % 4 == 0 then
+      local lo, hi = shared.economy.bounds()
+      local mid = (lo + hi) * 0.5
+      local list = loose()
+      local i = ((f - O) / 4) % 9
+      local pc = list[1]
+      if pc and carry.pickUp(pc.body) then carry.place(mid + Vec((i % 3 - 1) * 0.5, 0.9, (math.floor(i / 3) - 1) * 1.0)) end
+    end
+    if (f - O) % 120 == 0 then shared.skipPayOut() end
+  end
+  if f % 60 == 0 and f >= O then
+    local h = sh()
+    print(("TEST f%d shed %.1f%% down, medal %s, job %s"):format(f, (shared.job and shared.job.measure and shared.job.measure() or h.gone) * 100, (S.medals or {}).hut or 0, done and "done" or "open"))
+  end
+  if f == 990 and shared.skills.open then shared.skills.open(true) end -- the notebook: its house line (silver by then)
+  if f == 1030 then shared.skills.open(false) end
+  if f == 1200 then
+    print("TEST medals: " .. table.concat(medals, ", "))
+    print(("TEST job done: %s"):format(done and ("%.0f%% gone, $%.2f"):format(done.gone * 100, done.pay) or "no"))
+    for _, l in ipairs(shared.houses and shared.houses.lines() or {}) do print(("TEST notebook: %s: %s"):format(l.name, l.text)) end
+  end
+end)

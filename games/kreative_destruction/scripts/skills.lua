@@ -113,6 +113,8 @@ local doc = ui.open([[
            background-color: #141a26f0; border-width: 2dp; border-color: #ffd84a80; }
   h1 { display: block; font-size: 22dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
   #points { font-size: 15dp; margin-bottom: 10dp; }
+  #houses { font-size: 14dp; margin-bottom: 10dp; color: #d8d4cc; }
+  #houses .h { display: inline-block; margin-right: 18dp; }
   .branch { display: inline-block; width: 31%; margin-right: 2%; vertical-align: top; }
   .branch h2 { display: block; font-size: 17dp; font-weight: bold; color: #ffe9a8; margin-bottom: 6dp; }
   .skill { position: relative; padding: 6dp 8dp 8dp 8dp; margin-bottom: 6dp; border-radius: 6dp; background-color: #ffffff12; }
@@ -141,6 +143,7 @@ local doc = ui.open([[
     <h1>Skills</h1>
     <div id="close">Close</div>
     <div id="points"></div>
+    <div id="houses"></div>
     <div id="tree"></div>
   </div>
 </body></rml>]])
@@ -171,6 +174,11 @@ end
 local refresh
 refresh = function()
   ui.text(doc, "points", ("%d skill point%s to spend"):format(S.skillPoints, S.skillPoints == 1 and "" or "s"))
+  -- G431: each house's % down and medal (job.lua)
+  local hs = shared.houses and shared.houses.lines and shared.houses.lines() or {}
+  local hl = {}
+  for _, h in ipairs(hs) do hl[#hl + 1] = ('<span class="h" style="color: %s;">%s: %s</span>'):format(h.color, h.name, h.text) end
+  ui.rml(doc, "houses", #hl > 0 and ("Houses: " .. table.concat(hl)) or "")
   ui.rml(doc, "tree", treeRml())
   for _, sk in ipairs(B.skills or {}) do
     if not why(sk) then ui.onClick(doc, "learn_" .. sk.id, function() if learn(sk.id) then refresh() end end) end
