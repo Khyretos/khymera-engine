@@ -157,20 +157,30 @@ void EditorModule::assetPanel() {
     }
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    if (scripts && models && (!m_hasSelection || m_selected.kind != Kind::Model) && !m_assetPicked.empty()) {
+    if (scripts && models && (!m_hasSelection || m_selected.kind != Kind::Model) && (!m_assetPicked.empty() || !m_assetPickedPath.empty())) {
         // An asset picked in the list that is not in the scene (E10): its picture, and one click puts a copy down and picks
-        // it, so its axes, grips and use are set here on the model itself.
-        ui::heading(tb::Package, m_assetPicked.c_str());
+        // it, so its axes, grips and use are set here on the model itself. A model file picked in Project is shown too,
+        // turning with the mouse (G547).
+        ui::heading(tb::Package, m_assetPicked.empty() ? std::filesystem::path(m_assetPickedPath).filename().string().c_str() : m_assetPicked.c_str());
         if (auto* thumbs = m_app->getModule<ThumbnailModule>()) {
             const AssetCatalog* cat = scripts->catalogIfReady();
             const CatalogAsset* a = nullptr;
             if (cat)
                 for (const CatalogAsset& c : cat->assets)
                     if (c.pack == m_assetPickedPack && std::filesystem::path(c.path).lexically_normal().generic_string() == m_assetPickedPath) a = &c;
-            const ThumbnailModule::View v = a ? thumbs->get(a->path, a->pack, [cat, a] { return packLoadOptions(*cat, *a); }) : ThumbnailModule::View{};
-            const float side = std::min(gui::contentRegionAvail().x, gui::fontSize() * 16.0f);
-            if (v.state == ThumbnailModule::State::Ready && v.texture)
-                gui::image(gui::TextureId(v.texture), glm::vec2(side, side), glm::vec2(v.uv0.x, v.uv0.y), glm::vec2(v.uv1.x, v.uv1.y));
+            if (a) {
+                const ThumbnailModule::View v = thumbs->get(a->path, a->pack, [cat, a] { return packLoadOptions(*cat, *a); });
+                const float side = std::min(gui::contentRegionAvail().x, gui::fontSize() * 16.0f);
+                if (v.state == ThumbnailModule::State::Ready && v.texture)
+                    gui::image(gui::TextureId(v.texture), glm::vec2(side, side), glm::vec2(v.uv0.x, v.uv0.y), glm::vec2(v.uv1.x, v.uv1.y));
+            } else if (!m_assetPickedPath.empty()) {
+                turnPreview(m_assetPickedPath, [] { return ModelLoadOptions{}; }, 16.0f);
+            }
+        }
+        if (m_assetPicked.empty()) {
+            ui::hint("An animation file: give its clips to a character in the Animation view. Its body is shown here, it is not placed as a prop.");
+            gui::end();
+            return;
         }
         if (ui::button(tb::Plus, "Put one in the scene to set it up",
                        "Places a copy in the middle of the view and picks it: then its forward and up, the grips where a hand holds it "

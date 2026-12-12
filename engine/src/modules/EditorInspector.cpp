@@ -25,6 +25,9 @@
 #include "khy/Picking.h"
 #include "khy/ShadowMap.h"
 #include "khy/ToneMap.h"
+#include "khy/CodeCheck.h"
+#include "khy/InputMap.h"
+#include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
@@ -38,6 +41,11 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <typeinfo>
+#if defined(__GNUG__) || defined(__clang__)
+#include <cxxabi.h>
+#endif
 #include <string>
 #include <utility>
 #include <variant>
@@ -90,6 +98,25 @@ Prop readOnly(const char* section, const char* name, const char* tip, PropKind k
     Prop p = prop(section, name, tip, kind, std::move(get), {}, "", unit);
     p.readOnly = why;
     return p;
+}
+
+// What a module (a system) is for: the comment on its class in the engine's C++ list, found by its type (G551, Kees
+// 10 Dec: "what does Input do? I've selected it but I'm not seeing anything").
+std::string moduleAbout(const Module& m) {
+    std::string type = typeid(m).name();
+#if defined(__GNUG__) || defined(__clang__)
+    int status = 0;
+    if (char* d = abi::__cxa_demangle(type.c_str(), nullptr, nullptr, &status)) {
+        if (status == 0) type = d;
+        std::free(d);
+    }
+#endif
+    for (const char* lead : { "class ", "struct " })
+        if (type.rfind(lead, 0) == 0) type = type.substr(std::char_traits<char>::length(lead));
+    const std::string want = "class " + type;
+    for (const code::ApiEntry& e : code::cppApi())
+        if (want == e.signature) return e.doc;
+    return {};
 }
 
 // Height of the sun above the horizon from the way its light travels.
@@ -1147,6 +1174,9 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         Module* m = app->modules()[item.id];
         out.push_back(readOnly("Module", "Name", "The module's name, as in the log's [brackets].", PropKind::Text,
                                [m] { return PropValue(std::string(m->name())); }, "Modules are named in their code."));
+        if (std::string about = moduleAbout(*m); !about.empty())
+            out.push_back(readOnly("Module", "What it does", "What this system is for, from its code's own description.", PropKind::Text,
+                                   [about] { return PropValue(about); }, "The comment on its class in the engine's code."));
         out.push_back(prop("Module", "Panel shown", "Whether its developer panel is on screen.", PropKind::Bool, [m] { return PropValue(m->uiVisible()); },
                            [m](const PropValue& v) { m->setUiVisible(asBool(v)); }, "Live only: the editor's layout keeps where panels are."));
         out.push_back(readOnly("Module", "Starts", "Its place in the start order: modules start after the ones they need.", PropKind::Int,
@@ -1158,6 +1188,36 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         out.push_back(readOnly("Module", "Needs", "The modules it uses, started before it.", PropKind::Text,
                                [needs] { return PropValue(needs.empty() ? std::string("nothing") : needs); }, "Set in its code (dependencies())."));
+        // What it holds, for the systems people pick most (G551): Input's actions and what presses them, physics' bodies.
+        if (auto* input = dynamic_cast<InputModule*>(m); input && input->players() > 0) {
+            const InputMap& map = input->map(0);
+            size_t shown = 0;
+            for (const ActionDef& a : map.actions()) {
+                if (++shown > 80) break; // a long list stays readable; the game's Controls settings has them all
+                std::string keys;
+                for (const Binding& b : map.bindings())
+                    if (b.action == a.id) {
+                        const std::string k = input->devices().describe(b.source);
+                        if (keys.find(k) == std::string::npos) keys += (keys.empty() ? "" : ", ") + k;
+                    }
+                Prop p = readOnly("Actions (player 1)", "", "An action the game reads (input.held, input.pressed) and what presses it.", PropKind::Text,
+                                  [keys, input, id = a.id] {
+                                      const bool held = input->players() > 0 && input->map(0).state(id).held;
+                                      return PropValue((keys.empty() ? std::string("nothing bound") : keys) + (held ? "  (held now)" : ""));
+                                  },
+                                  "Bound in the game's input file; a player changes them in Settings > Controls.");
+                p.name = a.label.empty() ? a.id : a.label + " (" + a.id + ")";
+                out.push_back(std::move(p));
+            }
+        }
+        if (auto* rigid = dynamic_cast<RigidBodyModule*>(m)) {
+            out.push_back(readOnly("Physics now", "Bodies", "Things physics moves or collides with (crates, walls, rubble).", PropKind::Int,
+                                   [rigid] { return PropValue(int(rigid->world().bodyCount())); }, "Live: counted each frame."));
+            out.push_back(readOnly("Physics now", "Awake", "Bodies moving now: each costs time every step; resting ones sleep.", PropKind::Int,
+                                   [rigid] { return PropValue(int(rigid->world().activeBodyCount())); }, "Live: counted each frame."));
+            out.push_back(readOnly("Physics now", "Step", "How long the last physics step took.", PropKind::Float,
+                                   [rigid] { return PropValue(float(rigid->world().lastStepMs())); }, "Live: measured each step.", "ms"));
+        }
         break;
     }
     }

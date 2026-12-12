@@ -78,6 +78,7 @@ std::string EditorModule::fileKind(const std::string& path) const {
     const std::string name = fs::path(path).filename().string();
     if (endsWith(name, ".scene.json") || endsWith(name, ".scene.yml") || endsWith(name, ".scene.yaml")) return "scene";
     if (endsWith(name, ".prefab.json")) return "prefab";
+    if (endsWith(name, ".level.json")) return "level";
     const std::string k = projects::kindOf(path);
     const std::string ext = lowerExt(path);
     if (k == "textures") return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga" ? "picture" : "texture";
@@ -88,6 +89,17 @@ std::string EditorModule::fileKind(const std::string& path) const {
     if (k == "scripts") return "script";
     if (k == "data" || k == "docs" || k == "code" || k == "ui" || k == "shaders" || k == "build") return "text";
     return "file";
+}
+
+// A file with a body to look at: a model, or an animation file that carries its character's mesh too (UAL's FBX: the
+// mannequin and its clips). Kees 10 Dec (G547): a UAL FBX picked in Project showed nothing, because a file in an
+// animations/ folder counts as an animation.
+static bool hasBody(const std::string& kind, const std::string& path) {
+    if (kind == "model") return true;
+    if (kind != "animation") return false;
+    std::string e = fs::path(path).extension().string();
+    for (char& c : e) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return e == ".fbx" || e == ".glb" || e == ".gltf";
 }
 
 // The first lines of a text file, for its preview (kept per file until the files are read again).
@@ -149,7 +161,7 @@ bool EditorModule::filePicture(const std::string& path, glm::vec2 lo, glm::vec2 
             dl.addImage(tex, a, b);
             return true;
         }
-    } else if (kind == "model") {
+    } else if (hasBody(kind, path)) {
         if (auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr) {
             const ThumbnailModule::View v = thumbs->get(path, "game", [] { return ModelLoadOptions{}; });
             if (v.state == ThumbnailModule::State::Ready && v.texture) {
@@ -177,7 +189,7 @@ void EditorModule::fileHoverPreview(const std::string& path) {
     if (!gui::beginTooltip()) return;
     const float fs = gui::fontSize();
     gui::separator(); // under the name and what a click does (ui::explain's part of the same tooltip)
-    if (kind == "picture" || kind == "model") {
+    if (kind == "picture" || hasBody(kind, path)) {
         const glm::vec2 at = gui::cursorScreenPos();
         const float side = fs * 12.0f;
         gui::dummy(glm::vec2(side, side));
@@ -188,7 +200,7 @@ void EditorModule::fileHoverPreview(const std::string& path) {
         }
     } else if (lowerExt(path) == ".mtl") {
         gui::textDisabled("Materials for .obj models. Click it to see each one on a ball, with its values, in the Inspector.");
-    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
+    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab" || kind == "level") {
         codeBadge(path);
         ui::pushFont(ui::font(ui::Font::Code));
         codeLines(path, fileHead(path));
@@ -233,7 +245,7 @@ void EditorModule::fileMenuItems(const std::string& path) {
         inspectFile(path);
     if (kind == "script" && ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens it in the Code view to read and change; it runs again when you save."))
         openCode(path);
-    if ((kind == "text" || kind == "scene" || kind == "prefab" || kind == "file") &&
+    if ((kind == "text" || kind == "scene" || kind == "prefab" || kind == "level" || kind == "file") &&
         ui::menuItem(tb::FileArrowRight, "Open in Code Editor", nullptr, false, "Opens the file's text in the Code tab: edit it and save."))
         openCode(path);
     if (editor::mayHoldGraphs(path) &&
@@ -391,6 +403,12 @@ void EditorModule::inspectFile(const std::string& path) {
     m_inspectorFor = InspectorFor::Scene; // a bone, state or fix picked in a panel before gives way to the file (pass 2026-11-29)
     if (!m_showInspector) m_showInspector = true;
     focusWindow(editor_windows::kInspector);
+    // A model picked here is the Asset panel's model too (G547: it said "No model picked" beside a picked FBX).
+    if (hasBody(fileKind(path), path)) {
+        m_assetPicked = filePlaceable(path); // "" for an animation file: shown, but not placed as a prop
+        m_assetPickedPath = fs::path(path).lexically_normal().generic_string();
+        m_assetPickedPack.clear();
+    }
 }
 
 // The Inspector on a file picked in the Project panel: a big preview, what it is, and its buttons.
@@ -458,6 +476,8 @@ bool EditorModule::fileInspector() {
                                                                         : "A video. The game plays AV1 WebM; Encode to AV1 below makes a copy that it plays.")
                        : kind == "script"  ? "A Lua script: it runs when the game starts, and again each time you save it."
                        : kind == "scene"   ? "A scene: a level's placed models, lights and spawn point."
+                       : kind == "level"   ? "A level: its rooms, walls and spots drawn as shapes in the Level panel. The game's scripts build the world "
+                                             "from it (a script names it, as arena.lua reads levels/arena.level.json). Open in Level shows and changes it."
                        : kind == "prefab"  ? "A prefab: a model with its parts (collider, sound, script) to place many times."
                        : lowerExt(path) == ".mtl" ? "A material library: the looks an .obj model names (mtllib). Each is shown on a ball below."
                                            : "A file of the game.";
@@ -498,12 +518,16 @@ bool EditorModule::fileInspector() {
     } else if (kind == "texture") {
         pictureDetails(path);
     } else if (kind == "animation") {
+        if (hasBody(kind, path)) {
+            turnPreview(path, [] { return ModelLoadOptions{}; });
+            ui::gap();
+        }
         modelDetails(path);
     } else if (kind == "video") {
         videoDetails(path);
     } else if (lowerExt(path) == ".mtl") {
         mtlDetails(path);
-    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
+    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab" || kind == "level") {
         codeBadge(path); // what kind of text it is, so it reads as code (Kees 2026-12-06)
         gui::pushStyleColor(gui::StyleColor::ChildBg, codeBackground());
         gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders, gui::WindowFlags::HorizontalScrollbar);
@@ -530,8 +554,11 @@ bool EditorModule::fileInspector() {
     if ((kind == "model" || kind == "picture" || kind == "animation") && next("Show in Assets") &&
         ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view with this file picked and outlined."))
         openByKind(path);
+    if (kind == "level" && next("Open in Level") &&
+        ui::button(tb::LayoutDashboard, "Open in Level##fileInspect", "Opens it in the Level panel: its shapes in four views, to change and Save (double-click does it too)."))
+        openByKind(path);
     if (kind == "video" && lowerExt(path) == ".webm" && next("Play") && ui::button(tb::PlayerPlay, "Play##fileInspectVideo", "Opens the video player on it: its pictures and sound.")) previewVideo(path);
-    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" && next("Open") &&
+    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "video" && kind != "texture" && kind != "animation" && kind != "level" && next("Open") &&
         ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
     return true;
 }
@@ -669,6 +696,7 @@ ui::Icon EditorModule::fileKindIcon(const std::string& path) const {
     if (kind == "video") return tb::Movie;
     if (kind == "script") return tb::FileCode;
     if (kind == "scene") return tb::Map;
+    if (kind == "level") return tb::LayoutDashboard;
     if (kind == "prefab") return tb::Box;
     if (kind == "text") return tb::FileText;
     return tb::File;

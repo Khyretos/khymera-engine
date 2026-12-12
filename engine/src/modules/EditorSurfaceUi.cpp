@@ -66,9 +66,13 @@ const std::vector<std::string>& imagesIn(const std::string& folder) {
     auto [it, added] = cache.try_emplace(folder);
     if (added) {
         std::error_code ec;
-        for (const auto& e : std::filesystem::directory_iterator(folder, ec)) {
+        // Its sub-folders too, a few deep: many packs keep Textures/Alts, Textures/Characters ... (G548: every pack's
+        // Textures folder showed as a heading with nothing under it).
+        std::filesystem::recursive_directory_iterator walk(folder, std::filesystem::directory_options::skip_permission_denied, ec), end;
+        for (; !ec && walk != end; walk.increment(ec)) {
             if (it->second.size() >= kMaxTexturesPerFolder) break;
-            if (e.is_regular_file(ec) && isImage(e.path())) it->second.push_back(e.path().string());
+            if (walk->is_directory(ec) && walk.depth() >= 2) walk.disable_recursion_pending();
+            else if (walk->is_regular_file(ec) && isImage(walk->path())) it->second.push_back(walk->path().string());
         }
         std::sort(it->second.begin(), it->second.end());
     }
@@ -351,14 +355,53 @@ void EditorModule::surfaceAssets() {
                      "model's own textures (a pack's recoloured atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
         return;
     const std::string filter = lower(m_assetFilter);
-    int shown = 0;
+    // Each folder under its owner's name (the game, or the pack): a folder name alone read "Textures" twenty times (G548).
+    const std::string game = scripts->projectFolder();
+    const AssetCatalog* cat = scripts->catalogIfReady();
+    auto ownerOf = [&](const std::string& folder) {
+        std::error_code ec;
+        const std::filesystem::path f(folder);
+        auto under = [&](const std::string& root, std::string* rest) {
+            if (root.empty()) return false;
+            const std::filesystem::path r = f.lexically_relative(root);
+            if (r.empty() || r.native().rfind("..", 0) == 0) return false;
+            *rest = r.generic_string();
+            return true;
+        };
+        std::string rest;
+        if (cat)
+            for (const CatalogPack& pack : cat->packs)
+                if (under(pack.root, &rest)) return pack.name + ": " + rest;
+        if (under(game, &rest)) return "This game: " + rest;
+        return f.parent_path().filename().string() + "/" + f.filename().string();
+    };
+    int shown = 0, emptyFolders = 0;
+    std::set<std::string> listed; // a picture in two listed folders (a Textures folder inside another): once
     for (const std::string& folder : folders) {
-        gui::textDisabled("%s", fileName(folder).c_str());
-        ui::tip(folder.c_str());
+        std::vector<const std::string*> rows;
         for (const std::string& img : imagesIn(folder)) {
+            if (!filter.empty() && lower(fileName(img)).find(filter) == std::string::npos) continue;
+            if (listed.insert(img).second) rows.push_back(&img);
+        }
+        if (rows.empty()) {
+            ++emptyFolders; // a folder with no picture (or none matching): no heading for it
+            continue;
+        }
+        const std::string owner = ownerOf(folder);
+        if (!m_textureReveal.empty())
+            for (const std::string* img : rows)
+                if (fileName(*img) == m_textureReveal) gui::setNextItemOpen(true); // Show in Assets: its folder opens
+        const bool open = gui::treeNodeEx(folder.c_str(), gui::TreeNodeFlags::SpanAvailWidth | (filter.empty() ? 0 : gui::TreeNodeFlags::DefaultOpen),
+                                          "%s  (%zu)", owner.c_str(), rows.size());
+        ui::tip(folder.c_str());
+        if (!open) {
+            shown += int(rows.size());
+            continue;
+        }
+        for (const std::string* imgp : rows) {
+            const std::string& img = *imgp;
             const std::string n = fileName(img);
-            if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
-            gui::selectable(("  " + n).c_str(), img == m_texturePicked);
+            gui::selectable(n.c_str(), img == m_texturePicked);
             if (gui::isItemClicked()) m_texturePicked = img;
             if (!m_textureReveal.empty() && n == m_textureReveal) {
                 ui::reveal(n.c_str()); // the section is open now: the row's turn (outlined from the next frame)
@@ -375,8 +418,10 @@ void EditorModule::surfaceAssets() {
             fileHoverPreview(img); // the picture itself under the path
             ++shown;
         }
+        gui::treePop();
     }
-    if (shown == 0) ui::hint(filter.empty() ? "None here." : "None here match the filter.");
+    if (shown == 0) ui::hint(filter.empty() ? "No pictures in the game's textures/ and models/ folders or its packs." : "No picture's name has that in it.");
+    else if (emptyFolders > 0) ui::hintf("%d folder%s with no picture%s left out.", emptyFolders, emptyFolders == 1 ? "" : "s", filter.empty() ? "" : " matching");
     ui::endSection();
 }
 

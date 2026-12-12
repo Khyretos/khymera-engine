@@ -676,15 +676,18 @@ void EditorModule::assetsView() {
     ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");
     // The rows passing the filter, worked out again only when it changes.
     const std::string filter = lowerCase(m_assetFilter);
-    if (filter != m_assetRowsFor || cat.assets.size() != m_assetRowsCount) {
-        m_assetRowsFor = filter;
+    // Worked out again when the filter, the catalog or the number of models in the scene changes (the "In this game" rows).
+    const auto* sceneModels = m_app->getModule<ModelModule>();
+    const std::string rowsKey = filter + '\x1f' + std::to_string(sceneModels ? sceneModels->instanceCount() : 0);
+    if (rowsKey != m_assetRowsFor || cat.assets.size() != m_assetRowsCount) {
+        m_assetRowsFor = rowsKey;
         m_assetRowsCount = cat.assets.size();
         m_assetRows.clear();
         m_assetCount = 0;
-        // A search lists the models this game already has in it first (Kees 2026-12-04: "firstly searches all the models
-        // that are dragged into the game"), under a heading of their own; then every match by pack.
-        if (!filter.empty())
-            if (auto* models = m_app->getModule<ModelModule>()) {
+        // The models this game already has in it come first (Kees 2026-12-04: "firstly searches all the models that are
+        // dragged into the game"), under a heading of their own, searching or not (G548, Kees 10 Dec: "which assets are in
+        // the scenes"); then every model by pack.
+        if (auto* models = m_app->getModule<ModelModule>()) {
                 std::set<std::string> used;
                 for (const ModelModule::InstanceId id : models->instanceIds())
                     if (std::string p = models->modelPath(models->instanceModel(id)); !p.empty()) used.insert(std::filesystem::path(p).lexically_normal().generic_string());

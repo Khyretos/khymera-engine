@@ -141,7 +141,13 @@ public:
     // volumes (0-100 each): music -> Music; effects -> impacts,
     // footsteps, UI, alerts and ambience; voice chat follows master only.
     // Everything is 0 while the window is unfocused if muteWhenUnfocused.
-    static void applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused);
+    // gameSilenced: every category but Ui is 0 (the editor's sound previews play as Ui).
+    static void applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused, bool gameSilenced = false);
+    // The editor silences the game while it is paused or while its Sound button is off (G550, Kees 10 Dec: the music
+    // went on after he left the game, with no way to mute it). Its own previews still play.
+    void setGameSilenced(bool silenced);
+    // True while setGameSilenced holds the game's sound at 0.
+    bool gameSilenced() const { return m_gameSilenced; }
 
     // The mixer.
     AudioMixer& mixer() { return *m_mixer; }
@@ -325,6 +331,7 @@ private:
     // Full volume until a SettingsModule says otherwise.
     EngineSettings::Audio m_volumes{100, 100, 100, false};
     bool m_focused = true;
+    bool m_gameSilenced = false; // setGameSilenced
     // The mood's looping background sound (Mood::ambience).
     std::string m_ambienceName;
     uint32_t m_ambienceVoice = 0;

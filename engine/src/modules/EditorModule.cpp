@@ -13,6 +13,7 @@
 
 #include "khy/TooltipAudit.h"
 #include "khy/modules/UiModule.h"
+#include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/Profiler.h"
@@ -1680,6 +1681,9 @@ void EditorModule::renderUi() {
         KHY_PROFILE_SCOPE("Editor.problems");
         pollProblems();
     }
+    // G550 (Kees 10 Dec: the game's music went on in the editor, with no way to stop it): the game is heard while it runs
+    // and the status bar's Sound is on; a paused game is silent, as in Unity and Godot. The editor's own previews still play.
+    if (auto* audio = m_app->getModule<AudioModule>()) audio->setGameSilenced(m_open && (m_prefs.muteGame || m_app->isPaused()));
     playHint();
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (assistantWindow()) return; // the assistant popped out into its own window: only the chat (EditorAssistantUi.cpp)

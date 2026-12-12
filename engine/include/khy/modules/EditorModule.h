@@ -816,6 +816,11 @@ private:
     std::string currentCodeFile();
     void levelStep(LevelViewState& v); // KHY_EDITOR_LEVEL_STEP (EditorLevelUi.cpp)
     LevelViewState& levelView() const;
+    // Opens the game's levels/<name>.level.json in the Level panel (shown and brought to the front): a level picked in
+    // the Project panel or the scene tree's level list (G549).
+    void openLevel(const std::string& name);
+    // The Code view's own text size, a step up or down (0: back to 100%), kept in the editor settings (G546).
+    void codeZoomBy(float step);
     bool levelDirty() const;
     bool saveLevel(std::string* message = nullptr);
     bool importLevelMap(const std::string& path);
