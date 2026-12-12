@@ -393,11 +393,13 @@ hook.Add("Think", "cb.vehicles", function(dt)
         landed[#landed + 1] = v
         -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
         -- like the buddies and drones; a model without that cut keeps its own look
-        local okS, st = pcall(vehicle.state, id)
-        local okC, main = false, nil
-        if shared.cb.teamColour then okC, main = pcall(shared.cb.teamColour, d.team) end
-        if okS and st and st.body and models.color and okC and main then
-          if not pcall(models.color, st.body, "Paint", main) then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
+        -- through the engine's paint slots (G448: materials Paint, Paint2, Paint3, Decal; model_cuts.json cuts the
+        -- body's "Paint"): main = the team's main colour, secondary = its trim where a model has a Paint2 part
+        local okC, main, trim = false, nil, nil
+        if shared.cb.teamColour then okC, main, trim = pcall(shared.cb.teamColour, d.team) end
+        if vehicle.paint and okC and main then
+          local ok, p = pcall(vehicle.paint, id, { main = main, secondary = trim or false })
+          if not ok or not p or #(p.slots or {}) == 0 then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
         end
         rideButton(v)
         print(string.format("vehicles.lua: the %s landed for %s (vehicle %d)", d.key, d.team, id))
