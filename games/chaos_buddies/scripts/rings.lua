@@ -610,6 +610,14 @@ hook.Add("Think", "cb.rings.draw", function()
   if players and players.view then x, y, w = players.view(1) end
   set("hint", "margin-right", string.format("%.2f%%", (1 - x - w) * 100))
   set("hint", "margin-top", string.format("%.2f%%", y * 100))
+  -- (split HUD, Kees 12 Dec 18:55: everything scaled with its view) under the map wherever it sits now, scaled with it
+  if shared.cb.minimapPlace then
+    local top, right, k = shared.cb.minimapPlace("p1")
+    set("hint", "top", string.format("%.1fdp", top + (mW + K.HINT_GAP) * k))
+    set("hint", "right", string.format("%.1fdp", right + (mW - HINT_W) * k / 2))
+    set("hint", "transform", k < 0.999 and string.format("scale(%.3f)", k) or "none")
+    set("hint", "transform-origin", "100% 0%")
+  end
   if style ~= hintStyle then
     hintStyle = style
     local padImg

@@ -32,7 +32,8 @@ local K = tune.table("minimap", {
   -- split screen (Kees 12 Dec 18:55: "the map should always be on the top right corner ... UI should just be scaled"):
   -- every view's map in its own top right corner, scaled as the rest of its HUD (shared.cb.viewScale); a view whose top
   -- right corner is the window's middle (bottom left of 4) puts it this much lower, under the base badges' cross
-  CROSS_CLEAR = 80, -- dp
+  CROSS_CLEAR = 110, -- dp (room for the events line under the cross too, hud.lua FEED_CROSS_Y)
+  BADGE_GAP = 12, -- dp: a view whose top right corner is the top middle (the left of 2) puts its map this far under the badges
 }, "Minimap")
 if K.ON == 0 then return end
 
@@ -142,6 +143,13 @@ local doc, shownState, pgIcon, seen -- the view being drawn (viewOf)
 -- where the round map sits, for what goes under it (rings.lua's D-pad hint, Kees 10 Dec 16:49: "align it in the center
 -- below the map"): dp from the top and the right edge and its outer width (3dp border each side); the phone's is 0.7x
 shared.cb.minimapBox = function() return math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8 + 6, 0.7 end
+-- where player pid's map sits now in its view: dp from the view's top and right edge, and its scale (rings.lua's hint)
+local placed = {}
+shared.cb.minimapPlace = function(pid)
+  local p = placed[pid]
+  if p then return p.top, p.right, p.k end
+  return K.TOP, K.RIGHT, 1
+end
 
 -- an order still coming down by parachute: its icon in this colour where it will land
 local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
@@ -364,12 +372,17 @@ local function drawFor(pid, person, mates)
   local k = not big and (w < 0.999 or h < 0.999) and shared.cb.viewScale and shared.cb.viewScale(person.n) or 1
   local underCross = not big and shared.cb.hudCross and shared.cb.hudCross() and math.abs(x + w - 0.5) < 0.01
     and math.abs(y - 0.5) < 0.01
-  local place = big and "big" or string.format("right %.3f %s", k, tostring(underCross))
+  -- the left of 2 views: its top right corner is the top middle, where the base badges are: the map goes under them
+  local underBadges = not big and not underCross and math.abs(x + w - 0.5) < 0.01 and y < 0.01 and shared.cb.scoresBottomDp
+  local top = K.TOP * k + (underCross and K.CROSS_CLEAR or 0)
+  if underBadges then top = math.max(top, shared.cb.scoresBottomDp() + K.BADGE_GAP) end
+  placed[pid] = { top = top, right = K.RIGHT * k, k = k }
+  local place = big and "big" or string.format("right %.3f %.1f", k, top)
   if v.place ~= place then
     v.place = place
     prop("rim", "left", "auto")
     prop("rim", "right", big and "50%" or string.format("%.1fdp", K.RIGHT * k))
-    prop("rim", "top", big and "50%" or string.format("%.1fdp", K.TOP * k + (underCross and K.CROSS_CLEAR or 0)))
+    prop("rim", "top", big and "50%" or string.format("%.1fdp", top))
     prop("rim", "transform", big and string.format("scale(%.2f)", K.BIG) or k < 0.999 and string.format("scale(%.3f)", k) or "none")
     prop("rim", "transform-origin", big and "50% 50%" or "100% 0%")
   end

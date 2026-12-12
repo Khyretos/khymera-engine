@@ -78,6 +78,10 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   -- the one-player layout (health and stamina bottom left, the item bar bottom middle, the map top right), scaled by
   -- the square root of the view's share of the window (2 views 0.71, 4 views 0.5), never below VIEW_SCALE_MIN.
   VIEW_SCALE_MIN = 0.45,
+  -- 3-4 views: the events line ("Red slapped Rival into orbit!") just under the badge cross, smaller, not across the
+  -- bottom views' maps (BUILD splithud-4p: it ran under the bottom left map); minimap.CROSS_CLEAR keeps that map under it
+  FEED_CROSS_Y = 58, -- dp under the middle of the window
+  FEED_CROSS_SCALE = 0.6,
 }, "HUD")
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
@@ -284,6 +288,7 @@ local function hudRmlRaw() return [[
   #greenfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("green") or "#3fb04c") .. [[; }
   #yellowfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("yellow") or "#e6cc33") .. [[; }
   #feed { position: absolute; left: 50%; margin-left: -300dp; bottom: 188dp; width: 600dp; }
+  #feed.cross { top: 50%; bottom: auto; margin-top: ]] .. HT.FEED_CROSS_Y .. [[dp; transform: scale(]] .. HT.FEED_CROSS_SCALE .. [[); transform-origin: 50% 0%; }
   .row { display: none; text-align: center; margin-top: 5dp; }
   /* no box (Kees 9 Dec 21:59 "nothing should be like a simple text box"): outlined letters behind a slanted accent stripe;
      a new line pops in big and settles (drawFeed scales it) */
@@ -1077,6 +1082,7 @@ hook.Add("Think", "cb.hud.me", function()
   if split then for i = 1, 4 do local _, y = cbs.view(i); if y and y > 0.01 then stacked = true end end end
   if slow then
     ui.class(hud, "top", "cross", stacked)
+    ui.class(hud, "feed", "cross", stacked)
     crossNow = stacked
     local people = cbs.people or {}
     for i = 2, 4 do
