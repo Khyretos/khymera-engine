@@ -3189,7 +3189,9 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
 
 void ModelModule::renderShadowPass(const ShadowRenderContext& ctx) {
     m_occlusion = nullptr; // the light sees what the camera's map hides
-    if (ctx.tile == 0) ++m_frame; // renderShadow runs first each frame (see Application's frame loop), once per view and cascade
+    // renderShadow runs first each frame (see Application's frame loop), once per view and cascade; with shadows off
+    // it does not run at all, and renderView moves the frame on instead (G598).
+    if (ctx.tile == 0) frameAtShadows(m_frame, m_frameMoved);
     const int pass = static_cast<int>(kMaxViews + std::min(ctx.tile, kShadowPasses - 1));
     m_shadowPipeline->bind(*ctx.list);
     // Cull against the light's own frustum: things off camera still cast
@@ -3472,6 +3474,10 @@ void ModelModule::render(const RenderContext& ctx) {
 void ModelModule::renderView(const RenderContext& ctx) {
     // Split screen: once per view; the stats add up the views.
     if (ctx.viewIndex == 0) {
+        // A new frame whose shadow pass did not run (shadows off): without this m_frame stood still, and a copy that
+        // was drawn instanced once (two bikes alike) kept counting as "drawn instanced above" after it left the batch
+        // (a dented body, deformed in place: G598), so it was never drawn again. CPU skinning keyed on it too.
+        frameAtView(m_frame, m_frameMoved);
         m_drawCalls = 0;
         m_culled = 0;
         m_occluded = 0;

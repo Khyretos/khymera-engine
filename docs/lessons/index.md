@@ -316,10 +316,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (11)
+### lighting (12)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A dented vehicle body vanished when shadows were off](lighting/a-dented-body-vanished-with-shadows-off.md) | fix | G598 | With vehicle dents on, a bike's body stopped drawing and only its wheels showed; the bike beside it, never hit, vanished too. |
 | [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
