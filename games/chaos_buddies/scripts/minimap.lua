@@ -29,6 +29,8 @@ local K = tune.table("minimap", {
   DARK_LUMA = 0.3, -- a team colour darker than this (0..1) draws its map marks white
   ITEM_INSET_M = 9, -- m: an item kept on the map off range sits this far inside the rim (not on the base's rim mark)
   BIG = 2.3,    -- the big map (D-pad right, rings.lua): this many times the minimap's size, in the middle of the screen
+  SPLIT_TOP = 22,    -- dp: with views above and below (3-4 players) the map's top (the badges are on the middle cross)
+  SPLIT_SCALE = 0.7, -- and its size there, so it clears the health and crates under it in a half-high view (BUILD r3)
   OUTER = 1,    -- split screen: a view on the left half puts its map in its top LEFT corner (the screen's edge), so the
                 -- middle stays clear for the base badges (BUILD G517 4 views: the maps sat over the badge bar)
 }, "Minimap")
@@ -360,11 +362,16 @@ local function drawFor(pid, person, mates)
   if v.big ~= big then v.big = big; ui.class(doc, "rim", "big", big) end
   -- which corner: the big map in the middle (its class), a left-half view's map at the screen's left edge, else right
   local side = big and "big" or ((K.OUTER or 0) > 0 and w < 1 and x + w / 2 < 0.5) and "left" or "right"
-  if v.side ~= side then
-    v.side = side
+  local short = h < 0.99 -- a half-high view: the map higher up and smaller
+  local place = side .. (short and " short" or "")
+  if v.place ~= place then
+    v.place = place
     local edge = string.format("%ddp", math.floor(K.RIGHT))
     prop("rim", "left", side == "left" and edge or "auto")
     prop("rim", "right", side == "big" and "50%" or side == "right" and edge or "auto")
+    prop("rim", "top", side == "big" and "50%" or string.format("%ddp", math.floor(short and K.SPLIT_TOP or K.TOP)))
+    prop("rim", "transform", side == "big" and string.format("scale(%.2f)", K.BIG) or short and string.format("scale(%.2f)", K.SPLIT_SCALE) or "none")
+    prop("rim", "transform-origin", side == "big" and "50% 50%" or side == "left" and "0% 0%" or "100% 0%")
   end
   local zoom = 1
   viewRange = K.RANGE

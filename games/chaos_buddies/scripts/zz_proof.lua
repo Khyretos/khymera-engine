@@ -1129,11 +1129,15 @@ if mode == "seefilm" then
         local head = at + Vec(0, 1.6, 0)
         local cam = camera and camera.position and camera.position()
         local fwd = camera and camera.forward and camera.forward()
-        local spot
+        -- (PC round 4: "on screen 0.61 0.42" but only the brick wall in the frame: the wall stood between the camera and
+        -- the chute, off the faded circle round you) on the camera's side of whatever is in the way: half way to the first
+        -- thing the look meets (0.4..1.6 m), straight ahead, so nothing solid is in front of it
+        local spot, wallAt = nil, nil
         if cam and fwd then
-          local right = Vec(-fwd.z, 0, fwd.x)
-          if right:length() > 0.01 then right = right:normalized() end
-          spot = cam + fwd * 1.6 + right * 0.35 + Vec(0, 0.15, 0)
+          local hit = physics.raycast(cam, fwd, 1.6)
+          wallAt = hit and hit.distance or nil
+          local d = wallAt and math.max(0.4, math.min(1.6, wallAt * 0.5)) or 1.6
+          spot = cam + fwd * d + Vec(0, 0.1, 0)
         else
           spot = cam and (head + (cam - head) * 0.45) or (at - face * 1.8 + Vec(0, 2.2, 0))
         end
@@ -1141,9 +1145,10 @@ if mode == "seefilm" then
         if s > 0 and math.floor(s * 2) ~= math.floor((s - 1 / 60) * 2) then
           local sx, sy
           if camera and camera.toScreen then sx, sy = camera.toScreen(spot) end
-          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s), on screen %s",
+          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s), on screen %s, first thing ahead %s",
             spot.x, spot.y, spot.z, cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown",
-            sx and string.format("%.2f %.2f", sx, sy) or "no (behind the camera)"))
+            sx and string.format("%.2f %.2f", sx, sy) or "no (behind the camera)",
+            wallAt and string.format("%.2f m", wallAt) or "none in 1.6 m"))
         end
       end
       -- then from low down looking up (pitch +35): the camera rides over the ground, never under it (G117)

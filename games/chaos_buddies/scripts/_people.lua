@@ -214,6 +214,9 @@ local STRIDE = tune.table("stride", {
   -- the player's run and sprint: the least share of the clip's own pace (the engine's default 0.8 looked floaty, Kees
   -- 12 Dec: long slow strides; 1: the clip's own cadence, the steps shortened to the ground) [theory: PC proof "stride"]
   RUN_RATE_MIN = 1.0,
+  -- 1: the player's speed picks the walk/jog/sprint blend whose own strides cover it, each clip at its own cadence, no
+  -- steps shortened (BUILD round 3: the rate alone left ~6 cm a plant); 0: the engine's controller-speed blend + rate
+  NATURAL = 1,
 }, "Stride")
 local strideOf = {}
 shared.cb.stepRate = function(model, clip, speed)
@@ -234,8 +237,10 @@ shared.cb.stepRate = function(model, clip, speed)
   return math.floor(r * 20 + 0.5) / 20
 end
 if player and player.strideFeel then
-  local ok, f = pcall(player.strideFeel, { runRateMin = STRIDE.RUN_RATE_MIN })
-  if ok and f then print(string.format("stride: player run rate at least %.2f", f.runRateMin or -1)) end
+  local natural = (STRIDE.NATURAL or 0) > 0
+  if khy.option and khy.option("stride_natural") then natural = khy.option("stride_natural") ~= "0" end -- (proof A/B)
+  local ok, f = pcall(player.strideFeel, { runRateMin = STRIDE.RUN_RATE_MIN, natural = natural })
+  if ok and f then print(string.format("stride: player run rate at least %.2f, natural pace %s", f.runRateMin or -1, tostring(f.natural))) end
 end
 -- Player n's part of the window (G517 players.view: 0..1 from the top left; the whole window with one player), and its
 -- middle as RmlUi lengths ("25.00%", "50.00%"): where that player's crosshair is (hud.lua, slap_ring.lua, hit_feedback.lua).

@@ -506,6 +506,7 @@ struct JumpFeelSetting {
 // player.strideFeel{runRateMin}: the run's least play rate for every player's body (PlayerBody::Weight::runRateMin); below
 // 0: the body's own (0.8, or KHY_RUN_RATE_MIN).
 float g_runRateMin = -1.0f;
+int g_naturalPace = -1; // player.strideFeel{natural}: -1 not said (the body's own), 0 off, 1 on (every player)
 } // namespace
 
 void PlayerModule::applyJumpFeel() {
@@ -1298,8 +1299,13 @@ void PlayerModule::registerLua() {
                 if (std::isfinite(x)) g_runRateMin = std::clamp(x, 0.5f, 1.5f);
             }
             lua_pop(L, 1);
+            lua_getfield(L, 1, "natural");
+            if (!lua_isnil(L, -1)) g_naturalPace = lua_toboolean(L, -1) ? 1 : 0;
+            lua_pop(L, 1);
         }
-        lua_createtable(L, 0, 7);
+        lua_createtable(L, 0, 8);
+        lua_pushboolean(L, g_naturalPace >= 0 ? g_naturalPace == 1 : (m_mannequin && m_mannequin->weight().naturalPace));
+        lua_setfield(L, -2, "natural");
         const PlayerBody* b = m_mannequin.get();
         lua_pushnumber(L, g_runRateMin > 0.0f ? g_runRateMin : (b ? b->weight().runRateMin : PlayerBody::Weight{}.runRateMin));
         lua_setfield(L, -2, "runRateMin");
@@ -1918,6 +1924,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (m_steer && glm::length(move) < 0.1f && glm::length(*m_steer) > 1e-3f) {
         li.move = *m_steer;
         li.slow = li.slow || m_steerSlow;
+        li.fast = li.fast || (m_steerFast && m_sprintAllowed); // (BUILD 12 Dec: steer{fast} never sprinted: the stride proof ran at 3.6)
         if (m_sinceLook > m_steerCameraWait) {
             const float want = glm::degrees(std::atan2(m_steer->x, -m_steer->z));
             const float diff = std::remainder(want - m_rig.yaw, 360.0f);
@@ -1960,6 +1967,11 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (m_mannequin && g_runRateMin > 0.0f && m_mannequin->weight().runRateMin != g_runRateMin) {
         PlayerBody::Weight w = m_mannequin->weight();
         w.runRateMin = g_runRateMin;
+        m_mannequin->setWeight(w);
+    }
+    if (m_mannequin && g_naturalPace >= 0 && m_mannequin->weight().naturalPace != (g_naturalPace == 1)) {
+        PlayerBody::Weight w = m_mannequin->weight();
+        w.naturalPace = g_naturalPace == 1;
         m_mannequin->setWeight(w);
     }
     if (m_speedScale != m_appliedScale) {

@@ -475,6 +475,12 @@ public:
         // 1: the clip's own cadence, shorter steps (CB 12 Dec, Kees: "the speed of the motion is different from the speed
         // of the character"). player.strideFeel{runRateMin}, KHY_RUN_RATE_MIN.
         float runRateMin = 0.8f;
+        // Natural pace (CB 12 Dec, BUILD round 3: the run rate alone left ~6 cm of slide a plant): the speed picks the blend of
+        // the walk, jog and sprint whose own strides cover it (as a blend space laid out by each clip's measured speed), so
+        // every clip plays at its own cadence and the steps need no shortening; past the sprint's stride it plays faster.
+        // Off (the default): the controller's speeds pick the pose and the rate/warp above cover the ground.
+        // player.strideFeel{natural = true}, KHY_STRIDE_NATURAL=1.
+        bool naturalPace = false;
         bool stepPlan = true; // task 122g: each step planned onto one stair tread as the foot lifts (KHY_STEP_PLAN)
         bool riserEase = true;   // task 122h: a floor coming up a riser at once is climbed eased (KHY_RISER_EASE)
         bool groundSettle = true; // task 122h: a held foot settles onto the ground under it (KHY_GROUND_SETTLE)
@@ -1050,6 +1056,9 @@ private:
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
     float strideRate(float speed, float* warp = nullptr) const;
+    // Weight::naturalPace: the mixer's parameter for `speed` (its blend's stride covers it) and the rate (1 inside the
+    // clips' range); false when the measured strides do not rise walk < jog < sprint (then strideRate stands).
+    bool naturalPace(float speed, float& param, float& rate) const;
     ExtraClips m_extraClips;
     Stance m_stanceSet;
     void stancePose(khy::Pose& pose);

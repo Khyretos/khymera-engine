@@ -102,7 +102,7 @@
 -- KHY_OPTION_PROOF=stride (Kees 12 Dec: "the animation does not match the motion ... the running and sprinting"), 40 s,
 -- Ring, no rival, KHY_ANIM_STATS=1 (the body measures foot slide only then):
 --   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0          (after: run rate 1.0)
---   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
+--   KHY_ANIM_STATS=1 KHY_OPTION_PROOF=stride KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_STRIDE_NATURAL=0 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0  (before)
 --    2 s  log: "zzvn: stride: walk/jog/sprint clips cover a/b/c m/s, blended at 1.6/3.6/6.2, run rate at least r"
 --    4 s  side view following you: walk out from your gate 4 s and back 4 s [4-12], then run [12-20], then sprint
 --         [20-28]; each leg's straight part (0.8 s to 3.8 s in) logs "zzvn: stride <gait> leg n: x.xx cm a plant over
@@ -114,6 +114,7 @@ if proofMode == "stride" then
   local t0, from, out, side, legStart, legAt, legPos = nil, nil, nil, nil, nil, nil, nil
   local told, finished = false, false
   local GAITS = { { "walk", { slow = true } }, { "run", nil }, { "sprint", { fast = true } } }
+  -- before: KHY_OPTION_RUN_RATE=0.8 KHY_OPTION_STRIDE_NATURAL=0 (as the game was); after: neither (tune stride)
   local rr = tonumber(khy.option("run_rate") or "")
   if rr and player.strideFeel then player.strideFeel({ runRateMin = rr }) end
   hook.Add("Think", "cb.proof.stride", function()
@@ -134,8 +135,9 @@ if proofMode == "stride" then
     if t > 2 and not told then
       told = true
       local f = player.strideFeel and player.strideFeel() or {}
-      say("stride: walk/jog/sprint clips cover %.2f/%.2f/%.2f m/s, blended at %.1f/%.1f/%.1f, run rate at least %.2f",
-        f.walk or -1, f.jog or -1, f.sprint or -1, f.walkAt or -1, f.jogAt or -1, f.sprintAt or -1, f.runRateMin or -1)
+      say("stride: walk/jog/sprint clips cover %.2f/%.2f/%.2f m/s, blended at %.1f/%.1f/%.1f, run rate at least %.2f, natural pace %s",
+        f.walk or -1, f.jog or -1, f.sprint or -1, f.walkAt or -1, f.jogAt or -1, f.sprintAt or -1, f.runRateMin or -1,
+        tostring(f.natural))
       if not player.footSlide or select(1, player.footSlide()) == nil then say("stride: no player.footSlide (old build)") end
     end
     -- the legs: 3 gaits x (out 4 s, back 4 s) from 4 s

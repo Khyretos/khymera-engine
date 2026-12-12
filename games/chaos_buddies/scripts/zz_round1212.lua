@@ -130,8 +130,14 @@ if mode == "slaps" then
         -- the sticks), player.noJump, and whether a jump is winding up at all
         local still = player.still and player.still() or false
         local noJump = player.noJump and player.noJump() or false
-        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s", t,
-          g and (g.distance - 0.1) or -1, tostring(k), tostring(kind), tostring(still), tostring(noJump))
+        -- (PC round 3: "squat" for 2.25 s, past the 1.5 s a squat may last: the walk's own update never ran on it) what
+        -- else holds the body: a vehicle (player.riding), a slide (player.slide), and where the feet are (a moved body)
+        local riding = player.riding and player.riding() or nil
+        local slid = player.slide and player.slide() or nil
+        local at = me.pos()
+        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s, riding %s, slide %s, at %.2f %.2f %.2f",
+          t, g and (g.distance - 0.1) or -1, tostring(k), tostring(kind), tostring(still), tostring(noJump), tostring(riding),
+          tostring(slid), at.x, at.y, at.z)
       end
       -- still down at 10.5 s: a plain tap jump (player.push is flat only, round 2's push up did nothing), once
       if not up and not lifted and t > 10.5 then

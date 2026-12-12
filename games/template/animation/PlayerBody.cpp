@@ -1007,6 +1007,7 @@ bool PlayerBody::load(khy::ModelModule& models) {
         envSwitch("KHY_FEET_FLUSH", w.feetFlush);
         w.strideWarp = all;
         envSwitch("KHY_STRIDE_WARP", w.strideWarp);
+        envSwitch("KHY_STRIDE_NATURAL", w.naturalPace);
         if (const char* e = std::getenv("KHY_RUN_RATE_MIN")) { // the run's least play rate (Weight::runRateMin), A/B on the PC
             const float x = std::strtof(e, nullptr);
             if (std::isfinite(x) && x > 0.0f) w.runRateMin = x;
@@ -4249,8 +4250,15 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
     }
     m_animSpeed = speed;
     if (m_move) {
-        m_move->setParameter(speed);
-        m_move->speed = strideRate(speed, &m_strideWarp);
+        float param = speed, rate = 1.0f;
+        if (m_weight.naturalPace && naturalPace(speed, param, rate)) {
+            m_move->setParameter(param);
+            m_move->speed = rate;
+            m_strideWarp = 1.0f;
+        } else {
+            m_move->setParameter(speed);
+            m_move->speed = strideRate(speed, &m_strideWarp);
+        }
     }
     if (strafing() && p.layer(0).current() == m_strafeMove) {
         // The way the body moves against its facing, eased (half-life 0.08 s: a change of step reads, a frame's jitter
@@ -4287,6 +4295,29 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
 bool PlayerBody::setStrafe(bool on) {
     m_strafeOn = on;
     return !on || m_strafeMove != nullptr;
+}
+
+bool PlayerBody::naturalPace(float speed, float& param, float& rate) const {
+    if (!m_weight.strideMatch || !m_strideOk) return false;
+    // the strides (idle covers nothing) and where each clip sits on the mixer's axis
+    const float s[4] = { 0.0f, m_stride[1], m_stride[2], m_stride[3] };
+    const float a[4] = { 0.0f, m_strideAt[1], m_strideAt[2], m_strideAt[3] };
+    if (!(s[1] > 0.1f && s[2] > s[1] + 0.1f && s[3] > s[2] + 0.1f)) return false;
+    rate = 1.0f;
+    if (speed <= 0.0f) {
+        param = 0.0f;
+        return true;
+    }
+    if (speed >= s[3]) { // faster than the sprint's own stride: the sprint, played faster
+        param = a[3];
+        rate = std::clamp(speed / s[3], 1.0f, 2.0f);
+        return true;
+    }
+    int k = 1;
+    while (k < 3 && speed > s[k]) ++k;
+    const float t = std::clamp((speed - s[k - 1]) / std::max(1e-3f, s[k] - s[k - 1]), 0.0f, 1.0f);
+    param = a[k - 1] + (a[k] - a[k - 1]) * t;
+    return true;
 }
 
 float PlayerBody::strideRate(float speed, float* warp) const {
