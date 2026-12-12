@@ -293,6 +293,7 @@ add_executable(khy_tests
     test_wind_sway.cpp
     test_nav_links.cpp
     test_nav_debris.cpp
+    test_sightlines.cpp
     test_mods.cpp
     test_reverb_zones.cpp
     test_asset_bundle.cpp

@@ -1,0 +1,100 @@
+table: sight
+module: ScriptModule
+tip: Line-of-sight reveal - foes your character can't see fade out, even through see-through walls.
+doc: |
+  The camera often sees more than the player's character does: from behind, over a wall the
+  camera fade (player.cameraFade) made see-through. sight.* hides what the character itself
+  can't see (khy/ai/Sightlines.h, G597): a watched thing (a foe) shows while it is inside the
+  cone round where the character faces or where the camera looks, and a ray from the
+  character's eyes reaches its head, chest or knees. Closer than `near` or past `range` it
+  always shows. The rays are one budget for everything watched (rays per second, the longest
+  unchecked first), so ten foes cost what three did, only checked less often. The engine fades
+  each watched model copy out and in (its own opacity, under models.opacity's) and, once gone,
+  its shadow too. Off until a game turns it on with sight.setup{on = true}.
+page: docs/AI.md
+functions:
+- name: setup
+  tip: The tunables; sight.setup{on = true} turns the reveal on.
+  doc: |
+    Fields left out keep what they were. The script that calls it owns it: when that script
+    stops, sight goes off and everything shows again.
+  params:
+  - name: opts
+    type: table
+    doc: "The tunables"
+    fields:
+    - {name: on, type: boolean, optional: true, default: "false", doc: "Hide what the viewer can't see"}
+    - {name: raysPerSecond, type: number, optional: true, default: "70", doc: "The ray budget for everything watched"}
+    - {name: every, type: number, optional: true, default: "0.15", doc: "Seconds: one thing is checked at most this often"}
+    - {name: margin, type: number, optional: true, default: "0.6", doc: "Metres: a ray stopped this near the thing still reaches it"}
+    - {name: eye, type: number, optional: true, default: "1.6", doc: "Metres over the viewer's feet its eyes are"}
+    - {name: range, type: number, optional: true, default: "60", doc: "Metres: past this nothing is hidden"}
+    - {name: cone, type: number, optional: true, default: "100", doc: "Degrees each side of where the viewer faces or the camera looks"}
+    - {name: near, type: number, optional: true, default: "2.5", doc: "Metres: this close always shown"}
+    - {name: fade, type: number, optional: true, default: "0.2", doc: "Seconds from shown to hidden and back (0: at once)"}
+    - {name: hidden, type: number, optional: true, default: "0", doc: "How much of a hidden thing still shows (0: gone, its shadow too)"}
+    - {name: heights, type: table, optional: true, default: "{1.6, 1.0, 0.4}", doc: "Metres over a thing's feet the three rays aim at"}
+  example: |
+    sight.setup{on = true, raysPerSecond = 70, cone = 100, fade = 0.2}
+- name: viewer
+  tip: Who sees this frame (your character); sight.viewer(false) shows everything.
+  doc: |
+    Call it each frame with the player's character: its feet, where its body faces and where
+    the camera looks (either direction may be left out). sight.viewer(false): nobody sees (split
+    screen, a menu, the character is down), so nothing is hidden.
+  params:
+  - {name: feet, type: Vec|boolean, doc: "The viewer's feet; false: nobody"}
+  - {name: facing, type: Vec, optional: true, doc: "Where its body faces"}
+  - {name: look, type: Vec, optional: true, doc: "Where the camera looks"}
+  errors: ["the feet are not a place"]
+  example: |
+    sight.viewer(me.pos(), me.facing(), camera.forward())
+- name: watch
+  tip: Hide this thing while the viewer can't see it; call it each frame.
+  doc: |
+    Give where its feet are and its model copies: its body and what it carries (a crate, a
+    weapon). The engine fades them together while the viewer can't see it. A copy left out of
+    the list since the last call (put down, thrown) shows again; a new one (picked up) takes the
+    fade at once. Without copies only sight.hidden tells. Not watched for a second (it died, the
+    round ended): shown and forgotten. One key per script.
+  params:
+  - {name: key, type: any, doc: "The thing: a number or a string"}
+  - {name: feet, type: Vec, doc: "Where its feet are now"}
+  - {name: instances, type: integer|table, optional: true, doc: "Its model copy to fade, or a list: its body and what it carries (up to 16)"}
+  returns:
+  - {name: hidden, type: boolean, doc: "Out of the viewer's sight at the last check"}
+  - {name: opacity, type: number, doc: "How much of it shows now (1 solid .. 0 gone)"}
+  errors: ["4096 things watched; forget some (sight.forget)", "at most 16 copies a thing", "the copies are a model id or a list of them"]
+  example: |
+    sight.watch(rival.id, rival.pos, {rival.inst, rival.crate})
+- name: forget
+  tip: Stops watching a thing; its copy shows again.
+  doc: |
+    For a thing that is now a friend, or gone for good. Things not watched for a second are
+    forgotten on their own.
+  params:
+  - {name: key, type: any, doc: "The thing"}
+  example: |
+    sight.forget(rival.id)
+- name: hidden
+  tip: Whether the viewer can't see a watched thing now, and how much of it shows.
+  doc: |
+    For what the copy's fade doesn't cover: a name sign over its head, a sound, a marker.
+  params:
+  - {name: key, type: any, doc: "The thing"}
+  returns:
+  - {name: hidden, type: boolean, doc: "Out of sight (false when not watched)"}
+  - {name: opacity, type: number, doc: "How much of it shows (1 when not watched)"}
+  example: |
+    if sight.hidden(rival.id) then sign.move(rival.sign, Vec(0, -100, 0)) end
+- name: stats
+  tip: What sight costs - things watched, rays and ms over the last second.
+  doc: |
+    For a HUD line or a proof log: whether it is on, how many things are watched, the rays and
+    checks since the start, the rays and milliseconds over the last whole second.
+  returns:
+  - name: stats
+    type: table
+    doc: "{on, watched, rays, checks, raysPerSecond, ms}"
+  example: |
+    local s = sight.stats(); print(s.watched, s.raysPerSecond, s.ms)

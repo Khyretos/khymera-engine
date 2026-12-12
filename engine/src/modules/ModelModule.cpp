@@ -716,7 +716,7 @@ std::string ModelModule::modelPath(ModelId model) const {
 
 bool ModelModule::instanceVisible(InstanceId instance) const {
     const auto it = m_instances.find(instance);
-    return it != m_instances.end() && it->second.visible;
+    return it != m_instances.end() && it->second.wanted;
 }
 
 glm::vec3 ModelModule::instanceTint(InstanceId instance) const {
@@ -992,6 +992,8 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
         // Unchanged: nothing to redo. A game that sets every lamp's bulb a few times a second (the living
         // town's ~900) otherwise dirtied every GPU slot each time, and the frame that followed redid every
         // draw group's bounds: the town's slow frames, every 16th (task 148).
+        it->second.wanted = visible;
+        visible = visible && it->second.sightAlpha > 0.0f; // faded out by sight: stays undrawn until seen
         if (it->second.visible == visible) return;
         it->second.visible = visible;
         refreshDrawEntry(it->second);
@@ -1126,7 +1128,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) 
 
 glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const {
     // see-through: the shaders take the share (model_main.glsl); x 1: a big copy the camera fade fades in its circle only
-    if (shownOpacity(inst) < 1.0f) return { inst.camCircle && inst.camAlpha < inst.opacity ? 1.0f : 0.0f, 8.0f + shownOpacity(inst) };
+    if (shownOpacity(inst) < 1.0f) return { inst.camCircle && inst.camAlpha < std::min(inst.opacity, inst.sightAlpha) ? 1.0f : 0.0f, 8.0f + shownOpacity(inst) };
     return mayHide(inst) ? keep : lodKeepNoCutout(keep);
 }
 
@@ -1365,10 +1367,31 @@ bool ModelModule::setOpacity(InstanceId id, float opacity) {
     if (it == m_instances.end()) return false;
     opacity = std::clamp(opacity, 0.0f, 1.0f);
     if (it->second.opacity == opacity) return true;
-    const bool path = (shownOpacity(it->second) < 1.0f) != (std::min(opacity, it->second.camAlpha) < 1.0f);
+    const bool path = (shownOpacity(it->second) < 1.0f) != (std::min({ opacity, it->second.camAlpha, it->second.sightAlpha }) < 1.0f);
     it->second.opacity = opacity;
     if (path) refreshDrawEntry(it->second); // see-through copies stay on the CPU path
     return true;
+}
+
+bool ModelModule::setSightOpacity(InstanceId id, float opacity) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return false;
+    Instance& inst = it->second;
+    opacity = std::isfinite(opacity) ? std::clamp(opacity, 0.0f, 1.0f) : 1.0f;
+    if (inst.sightAlpha == opacity) return true;
+    const bool before = shownOpacity(inst) < 1.0f;
+    inst.sightAlpha = opacity;
+    const bool shown = inst.wanted && opacity > 0.0f; // at 0: not drawn, no shadow (a hidden foe's shadow would tell)
+    if (before != (shownOpacity(inst) < 1.0f) || shown != inst.visible) {
+        inst.visible = shown;
+        refreshDrawEntry(inst); // onto or off the blended path, or out of the draws
+    }
+    return true;
+}
+
+float ModelModule::sightOpacity(InstanceId id) const {
+    const auto it = m_instances.find(id);
+    return it != m_instances.end() ? it->second.sightAlpha : 1.0f;
 }
 
 uint32_t ModelModule::layers(InstanceId id) const {

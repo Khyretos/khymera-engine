@@ -61,6 +61,7 @@
 #include "khy/ScriptVoxels.h"
 #include "khy/Terrain.h"
 #include "khy/TerrainStream.h"
+#include "khy/ScriptSight.h"
 #include "khy/ScriptWater.h"
 #include "khy/ScriptSurf.h"
 #include "khy/ScriptTwoD.h"
@@ -390,6 +391,7 @@ void ScriptModule::init(Application& app) {
         if (m_terrain) m_terrain->release(source);
         if (m_voxels) m_voxels->release(source);
         if (m_water) m_water->release(source);
+        if (m_sight) m_sight->release(source);
         if (m_rigidBreakables) m_rigidBreakables->release(source);
         if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
@@ -592,6 +594,18 @@ void ScriptModule::init(Application& app) {
         if (m_terrain) m_terrain->waterAdded(lo, hi, bank, level);
     });
     m_water->bind(*m_vm);
+    // sight.* (G597): foes the player's character can't see are faded out (eye rays on the physics world).
+    m_sight = std::make_unique<ScriptSight>();
+    m_sight->setRay([this](const glm::vec3& from, const glm::vec3& dir, float length) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (!rbm) return length;
+        const RigidWorld::RayHit h = rbm->world().raycast(from, dir, length);
+        return h.hit ? h.distance : length;
+    });
+    m_sight->setOpacity([this](uint32_t instance, float opacity) {
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->setSightOpacity(instance, opacity);
+    });
+    m_sight->bind(*m_vm);
     // surf.* (G369): breakers from the session's shared clock, so every player has the same waves.
     m_surf = std::make_unique<ScriptSurf>(&app);
     m_surf->writeFolder = [this] { return projectFolder(); };
@@ -2670,6 +2684,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
     { KHY_PROFILE_SCOPE("Scripts.voxels"); m_voxels->update(ctx.dt); } // voxel chunks made on the workers: drawn and collided
     slowFrame.mark("ragdolls..voxels");
     scanNavDebris(ctx.dt); // nav.debris: resting rubble in and out of the navmesh (G543)
+    {
+        static const uint32_t zone = Profiler::get().intern("Scripts.sight");
+        PartTime t(zone);
+        if (m_sight) m_sight->update(ctx.dt); // sight.*: the checks due within the ray budget, the fades (G597)
+    }
     {
         static const uint32_t zone = Profiler::get().intern("Scripts.nav.update");
         PartTime t(zone);

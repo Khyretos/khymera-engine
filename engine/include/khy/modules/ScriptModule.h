@@ -92,6 +92,7 @@ class ScriptClock;
 class ScriptTerrain;
 class ScriptVoxels;
 class ScriptWater;
+class ScriptSight;
 class ScriptSurf;
 struct SurfSpray;
 class ScriptBreakables;
@@ -1341,6 +1342,7 @@ private:
     bool m_mistOnTerrain = false;             // mist.ground(true): the ground mist lies on the terrain
     std::function<float(float, float)> mistGround(); // the terrain's height at (x, z), the mist's base height off it
     std::unique_ptr<ScriptWater> m_water;     // water.*
+    std::unique_ptr<ScriptSight> m_sight;     // sight.* (G597): line-of-sight reveal of foes
     std::unique_ptr<ScriptSurf> m_surf;       // surf.* (G369)
     std::vector<SurfSpray> m_surfSpray;     // this frame's spray (G370), kept to save allocations
     bool seeThroughPieces(uint32_t breakable) const; // a breakable's pieces the camera's see-through may hide
