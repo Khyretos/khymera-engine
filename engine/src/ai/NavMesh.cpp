@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <thread>
@@ -165,12 +166,21 @@ public:
 
     bool empty() const { return m_tris.empty(); }
 
-    // Every vertex of every tile (the polygons' corners and the detail mesh's own points).
-    void apply(const dtNavMesh& mesh) const {
+    // Every vertex of every tile (the polygons' corners and the detail mesh's own points). With `laid` (a tile slot's
+    // salt when it was last put down, -1 never), only tiles that are new or were rebuilt since: Detour bumps a slot's
+    // salt when its tile is taken out, so a tile the tile cache rebuilt has a new one (G610 round 5: at 8 bases every
+    // dirty frame put the whole mesh down again, "Scripts.nav.update" 9.1 ms a frame on the HD 4600).
+    void apply(const dtNavMesh& mesh, std::vector<int64_t>* laid = nullptr) const {
         if (empty()) return;
+        if (laid) laid->resize(size_t(std::max(mesh.getMaxTiles(), 0)), -1);
         for (int i = 0; i < mesh.getMaxTiles(); ++i) {
             const dtMeshTile* tile = mesh.getTile(i);
             if (!tile || !tile->header) continue;
+            if (laid) {
+                int64_t& salt = (*laid)[size_t(i)];
+                if (salt == int64_t(tile->salt)) continue; // put down already, not rebuilt since
+                salt = int64_t(tile->salt);
+            }
             for (int v = 0; v < tile->header->vertCount; ++v) drop(&tile->verts[v * 3]);
             for (int v = 0; v < tile->header->detailVertCount; ++v) drop(&tile->detailVerts[v * 3]);
         }
@@ -241,6 +251,7 @@ struct NavMesh::Impl {
     bool dirty = false; // obstacles changed since the mesh was last up to date
     std::unordered_set<dtObstacleRef> obstacles; // added and not removed
     Ground ground; // the level's triangles, which rebuilt tiles are put back down on
+    std::vector<int64_t> groundLaid; // per tile slot: its salt when ground last put it down (Ground::apply)
 
     ~Impl() { reset(); }
     void reset() {
@@ -250,6 +261,7 @@ struct NavMesh::Impl {
         cache = nullptr;
         obstacles.clear();
         ground = Ground{};
+        groundLaid.clear();
         dirty = false;
         query = nullptr;
         mesh = nullptr;
@@ -619,7 +631,8 @@ bool NavMesh::buildDynamic(std::span<const glm::vec3> vertices, std::span<const 
             if (dtStatusFailed(m->cache->buildNavMeshTilesAt(tx, tz, m->mesh))) return fail("Detour could not build a tile");
     if (polygonCount() == 0) return fail("nothing walkable (too steep, too small, or too low for the agent)");
     m->ground = Ground(vertices, tris, base.ch); // kept: rebuilt tiles come out a cell high again
-    m->ground.apply(*m->mesh);
+    m->groundLaid.clear();
+    m->ground.apply(*m->mesh, &m->groundLaid);
     return true;
 }
 
@@ -665,7 +678,7 @@ bool NavMesh::update() {
     bool upToDate = false;
     if (dtStatusFailed(m->cache->update(0.0f, m->mesh, &upToDate))) return false;
     if (m->dirty) {
-        m->ground.apply(*m->mesh);
+        m->ground.apply(*m->mesh, &m->groundLaid); // only the tiles rebuilt
         ++m->revision; // tiles were rebuilt by this call
         m->dirty = !upToDate;
     }
