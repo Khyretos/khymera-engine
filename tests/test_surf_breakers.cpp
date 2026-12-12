@@ -3,6 +3,8 @@
 // normals, and cheap enough to rebuild every frame.
 #include "khy/SurfBreakers.h"
 
+#include "TimingBudget.h"
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -109,11 +111,11 @@ TEST(SurfBreakers, RebuildingEveryFrameIsCheap) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count() / frames;
     std::printf("[surf breakers] %.3f ms a frame to rebuild, up to %zu vertices\n", ms, most);
     // docs/SURF.md frame budget: the breaker mesh build gets 0.5 ms on the Deck, 1.0 ms on a phone (unoptimised debug builds get slack).
-#ifdef NDEBUG
-    EXPECT_LT(ms, 0.5);
-#else
-    EXPECT_LT(ms, 6.0);
-#endif
+    // Machine-relative (G525): 0.5 ms is 1.5x the cloud's 0.33 ms (a 2x slowdown fails), times how much slower than the cloud this CPU
+    // is by the reference loop (TimingBudget.h). Unoptimised builds get 12x like every timing test.
+    const double slow = khy_test::machineSlowness(khy_test::kReferenceLoopMs);
+    std::printf("[surf breakers] this machine is %.2fx the reference (loop %.3f ms vs %.3f ms)\n", slow, khy_test::referenceLoopMs(), khy_test::kReferenceLoopMs);
+    EXPECT_LT(ms, khy_test::timingLimitMs(0.5) * slow);
     EXPECT_LT(most, 40000u) << "the ribbon stays a small mesh";
 }
 
