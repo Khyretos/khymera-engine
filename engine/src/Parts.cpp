@@ -96,7 +96,7 @@ bool fitValue(const FieldDesc& f, const Value& in, Value& out) {
         const auto* g = std::get_if<glm::vec3>(&in);
         if (!g) return false;
         glm::vec3 r = *g;
-        const double lo = f.type == FieldType::Colour ? 0.0 : f.min, hi = f.type == FieldType::Colour ? 1.0 : f.max;
+        const double lo = f.type == FieldType::Colour ? 0.0 : f.min, hi = f.type == FieldType::Colour ? std::max(1.0, f.max) : f.max; // a light's colour may pass 1
         for (int i = 0; i < 3; ++i) {
             if (!std::isfinite(r[i])) return false;
             if (hi > lo) r[i] = float(std::clamp(double(r[i]), lo, hi));

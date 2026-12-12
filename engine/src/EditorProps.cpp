@@ -88,4 +88,63 @@ bool apply(const Prop& prop, const PropValue& value) {
     return true;
 }
 
+PropValue propValue(const parts::FieldDesc& field, const parts::Value& value) {
+    using parts::FieldType;
+    if (field.type == FieldType::Enum) {
+        const auto* word = std::get_if<std::string>(&value);
+        const auto at = word ? std::find(field.options.begin(), field.options.end(), *word) : field.options.end();
+        return int(at == field.options.end() ? 0 : at - field.options.begin());
+    }
+    if (const auto* b = std::get_if<bool>(&value)) return *b;
+    if (const auto* i = std::get_if<int64_t>(&value)) return field.type == FieldType::Float ? PropValue(float(*i)) : PropValue(int(*i));
+    if (const auto* d = std::get_if<double>(&value)) return field.type == FieldType::Int ? PropValue(int(std::lround(*d))) : PropValue(float(*d));
+    if (const auto* v = std::get_if<glm::vec3>(&value)) return *v;
+    return std::get<std::string>(value);
+}
+
+parts::Value partValue(const parts::FieldDesc& field, const PropValue& value) {
+    if (field.type == parts::FieldType::Enum) {
+        if (const auto* i = std::get_if<int>(&value); i && *i >= 0 && size_t(*i) < field.options.size()) return field.options[size_t(*i)];
+    }
+    if (const auto* b = std::get_if<bool>(&value)) return *b;
+    if (const auto* i = std::get_if<int>(&value)) return int64_t(*i);
+    if (const auto* f = std::get_if<float>(&value)) return double(*f);
+    if (const auto* v = std::get_if<glm::vec3>(&value)) return *v;
+    return std::get<std::string>(value);
+}
+
+Prop fieldProp(const parts::FieldDesc& field, const std::string& section, std::function<PropValue()> get,
+               std::function<void(const PropValue&)> set, const std::string& kept) {
+    using parts::FieldType;
+    Prop p;
+    p.section = field.group.empty() ? section : field.group;
+    p.name = field.label.empty() ? field.name : field.label;
+    p.tip = field.tip;
+    p.unit = field.unit;
+    p.min = float(field.min);
+    p.max = float(field.max);
+    p.get = std::move(get);
+    p.set = std::move(set);
+    p.kept = kept;
+    switch (field.type) {
+    case FieldType::Bool: p.kind = PropKind::Bool; break;
+    case FieldType::Int: p.kind = PropKind::Int; break;
+    case FieldType::Float: p.kind = field.unit == "deg" ? PropKind::Angle : PropKind::Float; break;
+    case FieldType::String: p.kind = PropKind::Text; break;
+    case FieldType::Vec3: p.kind = field.unit == "dir" ? PropKind::Direction : PropKind::Vec3; break;
+    case FieldType::Colour: p.kind = field.max > 1.0 ? PropKind::ColourHdr : PropKind::Colour; break;
+    case FieldType::Enum:
+        p.kind = PropKind::Choice;
+        p.choices = field.options;
+        break;
+    }
+    if (p.kind == PropKind::Angle || p.kind == PropKind::Direction) p.unit.clear(); // an Angle says deg itself; a direction has none
+    if (p.kind == PropKind::Colour) p.min = p.max = 0.0f;                         // a colour keeps to 0..1 by its kind
+    // A pixel of dragging: the field's own step, else a 500th of its range, else a hundredth.
+    p.speed = field.step > 0.0 ? float(field.step) : field.max > field.min ? float((field.max - field.min) / 500.0) : 0.01f;
+    const bool place = field.type == FieldType::Vec3 && field.unit == "m"; // a place has no default to go back to
+    if (!place) p.reset = propValue(field, field.def);
+    return p;
+}
+
 } // namespace khy::editor

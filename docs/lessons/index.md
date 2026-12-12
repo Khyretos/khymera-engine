@@ -428,7 +428,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (89)
+### editor (90)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -461,6 +461,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Animation and Assets views fill the middle with their own tools, the stage beside](editor/every-workspace-has-its-own-middle.md) | fix | G348, G351 | Kees 6 Dec: the Animation view showed the scene tree, the assets and the scene, the same as the Scene view, its tools closed in the bottom panel. The Assets view repeated Scene too. Built that way (82d00f3bd, Nov 23), not broken later. |
 | [An FBX in an animations folder showed no model when picked](editor/fbx-in-animations-folder-had-no-preview.md) | fix | G547 | Picking a UAL FBX in Project gave the Inspector only a table of meshes and bones, no picture, and the Asset panel kept saying No model picked; double-click found nothing in the Asset studio. |
 | [A floating editor panel showed the text and game behind it](editor/floating-panels-were-see-through.md) | fix | G519, G484 | The House kit panel, which opens floating, showed the Inspector's text and the game through it in every frame of HARD TASKS' G484 film; the red error note did the same. |
+| [Light and model Inspector rows were written twice by hand instead of described once](editor/inspector-rows-from-the-description.md) | fix | 99 | The Inspector's Light rows (position, colour, strength, range, shadows) and a model's Placement/Transform rows were hand-written, each twice (placed by a script, made by C++), with the tips, ranges and steps copied between them. |
 | [The inspector shows what drives a thing](editor/inspector-shows-what-drives-it.md) | fix | 158 | A character's inspector showed only where it stands and its file; its animations, state machine and scripts were in other panels with nothing pointing there. The Output log looked like plain text, not a console. |
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
 | [A level file opened as text: nothing showed how to open a level](editor/level-files-open-in-the-level-panel.md) | fix | G549 | A game's levels/*.level.json were plain JSON in Project (A file of the game); the Level panel that draws them was only reachable through View, and the scene tree offered no level to open. |

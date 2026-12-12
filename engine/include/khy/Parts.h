@@ -34,6 +34,10 @@ struct FieldDesc {
     std::string tip;                   // the inspector's tooltip and the API index's line
     std::string unit;                  // "m", "deg" ...
     int syncBits = 0;                  // 0: not sent; Float and Vec3: bits per number (quantised over min..max); Int: bits; Bool, Enum, String: sent whole
+    // How the editor shows it (task 99: the inspector is made from the description). Empty label: the name.
+    std::string label;                 // "Strength" for intensity
+    std::string group;                 // the inspector section it goes under; empty: the kind's own
+    double step = 0.0;                 // how much a pixel of dragging changes it; 0: from its range
 };
 
 // What a kind of part is.

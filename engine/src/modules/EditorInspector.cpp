@@ -14,6 +14,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorIconsNerd.h"
 #include "khy/EditorProps.h"
+#include "khy/EngineKinds.h"
 #include "khy/EditorUi.h"
 #include "khy/LightPortals.h"
 #include "khy/Log.h"
@@ -59,6 +60,9 @@ namespace nf = ui::icons::nf;
 using editor::Prop;
 using editor::PropKind;
 using editor::PropValue;
+using editor::fieldProp;
+using editor::partValue;
+using editor::propValue;
 
 namespace {
 
@@ -481,6 +485,25 @@ void madeOfProps(const std::string& made, std::vector<Prop>& out, const char* ke
                        10.0f));
 }
 
+namespace {
+// Props for the named fields of a described kind (task 99: an inspector made from the description, docs/PARTS.md), in
+// that order: each field's label, tip, kind, range, unit, step and reset come from it; `get` and `set` reach the value.
+// `resets` false: no reset arrows (the default is the engine's, not this object's own start).
+void describedProps(const parts::KindDesc& kind, const std::vector<const char*>& names, const char* section,
+                    const std::function<PropValue(const parts::FieldDesc&)>& get, const std::function<void(const parts::FieldDesc&, const PropValue&)>& set,
+                    const char* kept, std::vector<Prop>& out, bool resets = true) {
+    for (const char* name : names) {
+        const int at = kind.find(name);
+        if (at < 0) continue;
+        const parts::FieldDesc* f = &kind.fields[size_t(at)]; // the descriptions are made once and kept: a pointer stays good
+        out.push_back(fieldProp(*f, section, [get, f] { return get(*f); },
+                                set ? std::function<void(const PropValue&)>([set, f](const PropValue& v) { set(*f, v); }) : std::function<void(const PropValue&)>(),
+                                kept));
+        if (!resets) out.back().reset.reset(); // the description's default is not where this one came from (a light a script made)
+    }
+}
+} // namespace
+
 std::vector<Prop> EditorModule::props(const Item& item) const {
     std::vector<Prop> out;
     if (!m_app) return out;
@@ -668,86 +691,41 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         out.push_back(readOnly("Light", "Type", "Directional lights shine the same way everywhere (like the sun); point lights shine from a place.",
                                PropKind::Text, [at] { return PropValue(std::string(at() && at()->isDirectional ? "directional" : "point")); },
                                "Fixed when the light is made."));
+        // Its values are made from the light's description (task 99, khy/EngineKinds.h): name, tip, range, unit and step once.
+        const parts::KindDesc& desc = parts::lightKind();
+        auto read = [at](const parts::FieldDesc& f) { return at() ? propValue(f, parts::lightValue(*at(), f.name)) : propValue(f, f.def); };
         if (!key.empty()) {
             // A light a script placed (light.point): position, colour, strength and range are kept by Save.
             out.push_back(readOnly("Light", "Saved as", "Its stable name for saved edits: the script and which of its light.point calls made it.",
                                    PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
-            auto edit = [self, at, key](auto change) {
-                Light* t = at();
-                if (!t) return;
-                LightOverride o{ t->position, t->color, t->intensity, t->range, t->enabled };
-                change(o);
-                self->applyLight(key, o);
-            };
-            out.push_back(prop("Light", "Position", "Where the light is, in metres.", PropKind::Vec3,
-                               [at] { return PropValue(at() ? at()->position : glm::vec3(0.0f)); },
-                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.position = asVec(v); }); }, kPlacedKept, "m", 0.0f, 0.0f,
-                               0.02f));
-            out.push_back(prop("Light", "Colour", "The light's colour (linear). Above 1 is brighter.", PropKind::ColourHdr,
-                               [at] { return PropValue(at() ? at()->color : glm::vec3(1.0f)); },
-                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.color = asVec(v); }); }, kPlacedKept, "", 0.0f, 16.0f));
-            out.push_back(prop("Light", "Strength", "How strong the light is.", PropKind::Float,
-                               [at] { return PropValue(at() ? at()->intensity : 0.0f); },
-                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.intensity = asFloat(v); }); }, kPlacedKept, "", 0.0f, 100.0f,
-                               0.02f));
-            out.push_back(prop("Light", "Range", "How far it reaches before fading out to nothing. 0 reaches everywhere.", PropKind::Float,
-                               [at] { return PropValue(at() ? at()->range : 0.0f); },
-                               [edit](const PropValue& v) { edit([&](LightOverride& o) { o.range = asFloat(v); }); }, kPlacedKept, "m", 0.0f, 500.0f,
-                               0.05f));
+            describedProps(desc, { "position", "color", "intensity", "range" }, "Light", read,
+                           [self, at, key](const parts::FieldDesc& f, const PropValue& v) {
+                               const Light* t = at();
+                               if (!t) return;
+                               Light next = *t;
+                               parts::setLightValue(next, f.name, partValue(f, v));
+                               self->applyLight(key, LightOverride{ next.position, next.color, next.intensity, next.range, next.enabled });
+                           },
+                           kPlacedKept, out, false);
         } else {
-            if (slot < uint32_t(Lighting::kMaxLights))
-                out.push_back(prop("Light", "On", "Whether the light shines.", PropKind::Bool, [at] { return PropValue(at() && at()->enabled); },
-                                   [at](const PropValue& v) {
-                                       if (Light* t = at()) t->enabled = asBool(v);
-                                   },
-                                   kLiveKept));
-            if (li->isDirectional)
-                out.push_back(prop("Light", "Travels", "Which way the light goes (normalised).", PropKind::Direction,
-                                   [at] { return PropValue(at() ? at()->direction : glm::vec3(0.0f, -1.0f, 0.0f)); },
-                                   [at](const PropValue& v) {
-                                       if (Light* t = at()) t->direction = asVec(v);
-                                   },
-                                   kLiveKept, "", -1.0f, 1.0f, 0.01f));
-            else
-                out.push_back(prop("Light", "Position", "Where the light is, in metres.", PropKind::Vec3,
-                                   [at] { return PropValue(at() ? at()->position : glm::vec3(0.0f)); },
-                                   [at](const PropValue& v) {
-                                       if (Light* t = at()) t->position = asVec(v);
-                                   },
-                                   kLiveKept, "m", 0.0f, 0.0f, 0.02f));
-            out.push_back(prop("Light", "Colour", "The light's colour (linear). Above 1 is brighter.", PropKind::ColourHdr,
-                               [at] { return PropValue(at() ? at()->color : glm::vec3(1.0f)); },
-                               [at](const PropValue& v) {
-                                   if (Light* t = at()) t->color = asVec(v);
-                               },
-                               kLiveKept, "", 0.0f, 16.0f));
-            out.push_back(prop("Light", "Strength", "How strong the light is.", PropKind::Float, [at] { return PropValue(at() ? at()->intensity : 0.0f); },
-                               [at](const PropValue& v) {
-                                   if (Light* t = at()) t->intensity = asFloat(v);
-                               },
-                               kLiveKept, "", 0.0f, 100.0f, 0.02f));
-            if (!li->isDirectional)
-                out.push_back(prop("Light", "Range", "How far it reaches before fading out to nothing. 0 reaches everywhere.", PropKind::Float,
-                                   [at] { return PropValue(at() ? at()->range : 0.0f); },
-                                   [at](const PropValue& v) {
-                                       if (Light* t = at()) t->range = asFloat(v);
-                                   },
-                                   kLiveKept, "m", 0.0f, 500.0f, 0.05f));
+            std::vector<const char*> names;
+            if (slot < uint32_t(Lighting::kMaxLights)) names.push_back("on");
+            names.push_back(li->isDirectional ? "travels" : "position");
+            names.push_back("color");
+            names.push_back("intensity");
+            if (!li->isDirectional) names.push_back("range");
+            describedProps(desc, names, "Light", read,
+                           [at](const parts::FieldDesc& f, const PropValue& v) {
+                               if (Light* t = at()) parts::setLightValue(*t, f.name, partValue(f, v));
+                           },
+                           kLiveKept, out, false);
         }
-        if (!li->isDirectional && slot < uint32_t(Lighting::kMaxLights)) {
-            out.push_back(prop("Shadows", "Casts shadows", "Point-light shadows: six extra shadow passes for this light, so off unless needed.",
-                               PropKind::Bool, [at] { return PropValue(at() && at()->castsShadows); },
-                               [at](const PropValue& v) {
-                                   if (Light* t = at()) t->castsShadows = asBool(v);
-                               },
-                               kLiveKept));
-            out.push_back(prop("Shadows", "Shadow reach", "How far from the light its shadows are drawn.", PropKind::Float,
-                               [at] { return PropValue(at() ? at()->shadowRange : 0.0f); },
-                               [at](const PropValue& v) {
-                                   if (Light* t = at()) t->shadowRange = asFloat(v);
-                               },
-                               kLiveKept, "m", 0.5f, 200.0f, 0.1f));
-        }
+        if (!li->isDirectional && slot < uint32_t(Lighting::kMaxLights))
+            describedProps(desc, { "shadows", "shadowRange" }, "Light", read,
+                           [at](const parts::FieldDesc& f, const PropValue& v) {
+                               if (Light* t = at()) parts::setLightValue(*t, f.name, partValue(f, v));
+                           },
+                           kLiveKept, out, false);
         break;
     }
     case Item::Kind::Model: {
@@ -775,26 +753,26 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                 change(p);
                 self->applyPlacement(key, p);
             };
-            out.push_back(prop("Placement", "Position", "Where it stands, in metres (y is up).", PropKind::Vec3, [now] { return PropValue(now().position); },
-                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.position = asVec(v); }); }, kPlacedKept, "m", 0.0f, 0.0f,
-                               0.02f));
-            out.push_back(prop("Placement", "Turn", "How far it is turned about the up axis (scripts place models upright).", PropKind::Angle,
-                               [now] { return PropValue(now().yawDegrees); },
-                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.yawDegrees = asFloat(v); }); }, kPlacedKept, "", -360.0f,
-                               360.0f, 0.5f));
-            out.back().reset = PropValue(0.0f);
-            out.push_back(prop("Placement", "Scale", "How much bigger or smaller than its file it is drawn, per axis.", PropKind::Vec3,
-                               [now] { return PropValue(now().scale); },
-                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.scale = asVec(v); }); }, kPlacedKept, "", 0.01f, 100.0f,
-                               0.01f));
-            out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Placement", "Tint", ("A colour this one copy's own colours are multiplied by: white leaves them as they are, and yellow on a blue shape looks "
-                                "dark green. To change the colour itself, use Colour under Shape (a shape made with + Add)."), PropKind::Colour,
-                               [now] { return PropValue(now().tint); },
-                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.tint = asVec(v); }); }, kPlacedKept));
-            out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Placement", "Shown", "Whether it is drawn.", PropKind::Bool, [now] { return PropValue(now().visible); },
-                               [edit](const PropValue& v) { edit([&](PlacedOverride& p) { p.visible = asBool(v); }); }, kPlacedKept));
+            // Made from the placed model's description (task 99, khy/EngineKinds.h), as the light's are.
+            describedProps(parts::placedModelKind(), { "position", "turn", "scale", "tint", "visible" }, "Placement",
+                           [now](const parts::FieldDesc& f) {
+                               const PlacedOverride p = now();
+                               if (f.name == "position") return PropValue(p.position);
+                               if (f.name == "turn") return PropValue(p.yawDegrees);
+                               if (f.name == "scale") return PropValue(p.scale);
+                               if (f.name == "tint") return PropValue(p.tint);
+                               return PropValue(p.visible);
+                           },
+                           [edit](const parts::FieldDesc& f, const PropValue& v) {
+                               edit([&](PlacedOverride& p) {
+                                   if (f.name == "position") p.position = asVec(v);
+                                   else if (f.name == "turn") p.yawDegrees = asFloat(v);
+                                   else if (f.name == "scale") p.scale = asVec(v);
+                                   else if (f.name == "tint") p.tint = asVec(v);
+                                   else p.visible = asBool(v);
+                               });
+                           },
+                           kPlacedKept, out);
             out.push_back(readOnly("Model", "Saved as", "Its stable name for saved edits: the script and which of its models.spawn calls made it.",
                                    PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
             // E10: what it hangs under (drag it onto another model in the Scene tree, or right-click > Unparent).
@@ -871,36 +849,24 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         } else {
             // Placed by C++ code: every value can still be tried live.
             auto set = [models, id](const glm::vec3& pos, const glm::vec3& euler, const glm::vec3& scale) { models->setTransform(id, trs(pos, euler, scale)); };
-            out.push_back(prop("Transform", "Position", "Where it stands, in metres (y is up).", PropKind::Vec3,
-                               [models, id] { return PropValue(glm::vec3(models->transform(id)[3])); },
-                               [models, id, set](const PropValue& v) {
-                                   const glm::mat4 t = models->transform(id);
-                                   set(asVec(v), eulerOf(t), scaleOf(t));
-                               },
-                               kLiveKept, "m", 0.0f, 0.0f, 0.02f));
-            out.push_back(prop("Transform", "Rotation", "Turned about x, y and z, in degrees.", PropKind::Vec3,
-                               [models, id] { return PropValue(eulerOf(models->transform(id))); },
-                               [models, id, set](const PropValue& v) {
-                                   const glm::mat4 t = models->transform(id);
-                                   set(glm::vec3(t[3]), asVec(v), scaleOf(t));
-                               },
-                               kLiveKept, "deg", -360.0f, 360.0f, 0.5f));
-            out.back().reset = PropValue(glm::vec3(0.0f));
-            out.push_back(prop("Transform", "Scale", "How much bigger or smaller than its file it is drawn, per axis.", PropKind::Vec3,
-                               [models, id] { return PropValue(scaleOf(models->transform(id))); },
-                               [models, id, set](const PropValue& v) {
-                                   const glm::mat4 t = models->transform(id);
-                                   set(glm::vec3(t[3]), eulerOf(t), asVec(v));
-                               },
-                               kLiveKept, "", 0.01f, 100.0f, 0.01f));
-            out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Transform", "Tint", ("A colour this one copy's own colours are multiplied by: white leaves them as they are, and yellow on a blue shape looks "
-                                "dark green. To change the colour itself, use Colour under Shape (a shape made with + Add)."), PropKind::Colour,
-                               [models, id] { return PropValue(models->instanceTint(id)); },
-                               [models, id](const PropValue& v) { models->setTint(id, asVec(v)); }, kLiveKept));
-            out.back().reset = PropValue(glm::vec3(1.0f));
-            out.push_back(prop("Transform", "Shown", "Whether it is drawn.", PropKind::Bool, [models, id] { return PropValue(models->instanceVisible(id)); },
-                               [models, id](const PropValue& v) { models->setVisible(id, asBool(v)); }, kLiveKept));
+            describedProps(parts::placedModelKind(), { "position", "rotation", "scale", "tint", "visible" }, "Transform",
+                           [models, id](const parts::FieldDesc& f) {
+                               const glm::mat4 t = models->transform(id);
+                               if (f.name == "position") return PropValue(glm::vec3(t[3]));
+                               if (f.name == "rotation") return PropValue(eulerOf(t));
+                               if (f.name == "scale") return PropValue(scaleOf(t));
+                               if (f.name == "tint") return PropValue(models->instanceTint(id));
+                               return PropValue(models->instanceVisible(id));
+                           },
+                           [models, id, set](const parts::FieldDesc& f, const PropValue& v) {
+                               const glm::mat4 t = models->transform(id);
+                               if (f.name == "position") set(asVec(v), eulerOf(t), scaleOf(t));
+                               else if (f.name == "rotation") set(glm::vec3(t[3]), asVec(v), scaleOf(t));
+                               else if (f.name == "scale") set(glm::vec3(t[3]), eulerOf(t), asVec(v));
+                               else if (f.name == "tint") models->setTint(id, asVec(v));
+                               else models->setVisible(id, asBool(v));
+                           },
+                           kLiveKept, out);
         }
         out.push_back(readOnly("Model", "File", "The model file this copy draws.", PropKind::Text,
                                [models, id] { return PropValue(models->modelPath(models->instanceModel(id))); }, "Which file is drawn is set where it was placed."));

@@ -72,6 +72,7 @@ set(ENGINE_SOURCES
     src/HotPe.cpp
     src/Csg.cpp
     src/Parts.cpp
+    src/EngineKinds.cpp
     src/PartSync.cpp
     src/EditorClip.cpp
     src/EditorLook.cpp

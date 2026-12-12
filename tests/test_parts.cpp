@@ -2,6 +2,9 @@
 // the network sync all read that description. The round trips run over EVERY registered kind, so a new kind is covered
 // without writing a test for it.
 #include "TimingBudget.h"
+#include "khy/Application.h"
+#include "khy/EditorProps.h"
+#include "khy/EngineKinds.h"
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
 
@@ -102,7 +105,7 @@ TEST(Parts, ValuesAreFittedToTheirFieldsAndBadOnesRefused) {
     EXPECT_EQ(std::get<glm::vec3>(v), glm::vec3(1.0f, 0.0f, 0.5f));
     KindDesc bad;
     bad.name = "bad";
-    bad.fields = { FieldDesc{ "x", FieldType::Float, 0, 0, 0.0, {}, "", "", 8 } }; // synced with no range
+    bad.fields = { FieldDesc{ "x", FieldType::Float, 0, 0, 0.0, {}, "", "", 8, "", "", 0.0 } }; // synced with no range
     EXPECT_FALSE(s.registerKind(bad));
     EXPECT_FALSE(s.registerKind(*s.kind("light"))) << "a name is taken once";
 }
@@ -283,4 +286,63 @@ TEST(PartSync, TheObjectInTheTaskNeedsNoSyncCode) {
     sync.encode(host);
     std::printf("[ parts ] ... and %zu bytes when it moves a little\n", sync.lastBytes());
     EXPECT_LE(sync.lastBytes(), 16u);
+}
+
+// Task 99: the engine's own objects are described once and the inspector is made from the description.
+TEST(EngineKinds, EveryLightFieldReadsAndWritesTheRealLight) {
+    using namespace khy::parts;
+    khy::Light light;
+    light.isDirectional = false;
+    const KindDesc& k = lightKind();
+    ASSERT_GE(k.fields.size(), 8u);
+    for (const FieldDesc& f : k.fields) {
+        EXPECT_FALSE(f.label.empty()) << f.name;
+        EXPECT_FALSE(f.tip.empty()) << f.name;
+        ASSERT_TRUE(setLightValue(light, f.name, f.def)) << f.name; // every default fits its own field
+        EXPECT_EQ(valueText(lightValue(light, f.name)), valueText(f.def)) << f.name;
+    }
+    EXPECT_TRUE(setLightValue(light, "intensity", 1000.0)); // kept to its range
+    EXPECT_FLOAT_EQ(light.intensity, 100.0f);
+    EXPECT_TRUE(setLightValue(light, "color", glm::vec3(4.0f, 2.0f, -1.0f))); // a light's colour may pass 1, never below 0
+    EXPECT_EQ(light.color, glm::vec3(4.0f, 2.0f, 0.0f));
+    EXPECT_FALSE(setLightValue(light, "nothing", 1.0));
+    EXPECT_FALSE(setLightValue(light, "on", std::string("yes")));
+    EXPECT_EQ(valueText(lightValue(light, "nothing")), "");
+}
+
+TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {
+    using namespace khy::parts;
+    using khy::editor::PropKind;
+    const KindDesc& l = lightKind();
+    float strength = 1.0f;
+    const khy::editor::Prop p = khy::editor::fieldProp(l.fields[size_t(l.find("intensity"))], "Light", [&] { return khy::editor::PropValue(strength); },
+                                                       [&](const khy::editor::PropValue& v) { strength = std::get<float>(v); }, "Live only");
+    EXPECT_EQ(p.name, "Strength");
+    EXPECT_EQ(p.section, "Light");
+    EXPECT_EQ(p.kind, PropKind::Float);
+    EXPECT_FLOAT_EQ(p.max, 100.0f);
+    EXPECT_FLOAT_EQ(p.speed, 0.02f);
+    ASSERT_TRUE(p.reset.has_value());
+    EXPECT_TRUE(khy::editor::apply(p, khy::editor::PropValue(500.0f)));
+    EXPECT_FLOAT_EQ(strength, 100.0f); // the description's range keeps it
+    auto kindOf = [](const KindDesc& k, const char* name) {
+        return khy::editor::fieldProp(k.fields[size_t(k.find(name))], "S", {}, {}, "");
+    };
+    EXPECT_EQ(kindOf(l, "travels").kind, PropKind::Direction);
+    EXPECT_EQ(kindOf(l, "color").kind, PropKind::ColourHdr);
+    EXPECT_EQ(kindOf(l, "shadows").section, "Shadows"); // its group
+    EXPECT_FALSE(kindOf(l, "position").reset.has_value()); // a place has no default
+    const KindDesc& m = placedModelKind();
+    EXPECT_EQ(kindOf(m, "turn").kind, PropKind::Angle);
+    EXPECT_EQ(kindOf(m, "turn").unit, "");
+    EXPECT_EQ(kindOf(m, "tint").kind, PropKind::Colour);
+    EXPECT_EQ(kindOf(m, "visible").name, "Shown");
+    EXPECT_FALSE(kindOf(m, "visible").editable());
+    // An enum goes over as its number and back as its word.
+    FieldDesc shape;
+    shape.type = FieldType::Enum;
+    shape.options = { "box", "sphere" };
+    EXPECT_EQ(std::get<int>(khy::editor::propValue(shape, Value(std::string("sphere")))), 1);
+    EXPECT_EQ(std::get<std::string>(khy::editor::partValue(shape, khy::editor::PropValue(1))), "sphere");
+    EXPECT_EQ(khy::editor::fieldProp(shape, "S", {}, {}, "").choices.size(), 2u);
 }
