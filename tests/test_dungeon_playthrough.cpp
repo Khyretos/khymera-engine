@@ -5,6 +5,7 @@
 #include "khy/Gen.h"
 #include "khy/Kit.h"
 #include "khy/RigidWorld.h"
+#include "khy/Text.h"
 
 #include <gtest/gtest.h>
 
@@ -295,7 +296,7 @@ struct RealRun {
             if (w.near(seen, goal, 2.0f)) {
                 log += "goal in reach after " + std::to_string(round) + " rounds\n";
                 const bool ok = walkTo(goal, 2.5f);
-                log += ok ? "stands at the goal\n" : "could not walk to the goal, at " + std::to_string(feet().x) + "," + std::to_string(feet().z) + "\n";
+                log += ok ? "stands at the goal\n" : "could not walk to the goal, at " + khy::floatText(feet().x) + "," + khy::floatText(feet().z) + "\n";
                 return ok;
             }
             struct Job { glm::vec3 at; std::string what; int level; };

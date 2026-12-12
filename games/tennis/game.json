@@ -30,6 +30,7 @@
     "GameShell",
     "Voice",
     "VoiceHud",
-    "AssetWarning"
+    "AssetWarning",
+    "DayNight"
   ]
 }

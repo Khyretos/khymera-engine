@@ -22,7 +22,8 @@
     "Scripts",
     "VoiceHud",
     "DebugControl",
-    "Stats"
+    "Stats",
+    "DayNight"
   ],
   "requirements": {
     "minimum": { "vram_mb": 512, "vulkan_api_version": "1.2" },

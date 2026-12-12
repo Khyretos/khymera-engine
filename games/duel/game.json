@@ -30,6 +30,7 @@
     "Stats",
     "GameShell",
     "VirtualInput",
-    "AssetWarning"
+    "AssetWarning",
+    "DayNight"
   ]
 }

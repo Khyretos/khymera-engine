@@ -21,7 +21,8 @@
     "GameShell",
     "Input",
     "UI",
-    "DemoControls"
+    "DemoControls",
+    "DayNight"
   ],
   "requirements": {
     "minimum": {

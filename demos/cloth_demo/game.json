@@ -15,6 +15,7 @@
     "GameShell",
     "Input",
     "Stats",
-    "DemoControls"
+    "DemoControls",
+    "DayNight"
   ]
 }

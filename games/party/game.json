@@ -20,6 +20,7 @@
     "DemoPanel",
     "GameShell",
     "Models",
-    "VoiceHud"
+    "VoiceHud",
+    "DayNight"
   ]
 }

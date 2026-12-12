@@ -16,6 +16,7 @@
     "Input",
     "Stats",
     "UI",
-    "DemoControls"
+    "DemoControls",
+    "DayNight"
   ]
 }

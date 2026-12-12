@@ -17,6 +17,7 @@
     "Network",
     "ClimbRace",
     "Stats",
-    "GameShell"
+    "GameShell",
+    "DayNight"
   ]
 }

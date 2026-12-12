@@ -25,7 +25,8 @@
     "Audio",
     "Scripts",
     "DebugControl",
-    "Stats"
+    "Stats",
+    "DayNight"
   ],
   "requirements": {
     "minimum": {

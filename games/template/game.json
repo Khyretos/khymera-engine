@@ -28,6 +28,8 @@
     "InputScreen",
     "InGameCode",
     "VirtualInput",
-    "AssetWarning"
+    "AssetWarning",
+    "DayNight",
+    "LocalPlayers"
   ]
 }

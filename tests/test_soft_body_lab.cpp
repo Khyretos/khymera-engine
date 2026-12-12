@@ -412,7 +412,7 @@ TEST(SoftBodyLabScene, EveryCaseShotFramesItsPeopleAndFillsTheFrame) {
                     shi = glm::max(shi, ndc);
                 }
                 SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + khy::floatText(aspect) +
-                             ", panel " + std::to_string(share));
+                             ", panel " + khy::floatText(share));
                 EXPECT_GE(slo.x, -1.0f + 2.0f * share - 1e-3f) << "not behind the panel";
                 EXPECT_GE(slo.y, -1.0f);
                 EXPECT_LE(shi.x, 1.0f);

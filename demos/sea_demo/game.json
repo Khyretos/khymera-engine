@@ -30,6 +30,7 @@
     "DemoPanel",
     "Stats",
     "DebugControl",
-    "DemoControls"
+    "DemoControls",
+    "DayNight"
   ]
 }

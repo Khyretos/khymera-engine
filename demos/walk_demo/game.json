@@ -22,7 +22,8 @@
     "Player",
     "DebugControl",
     "DebugDraw",
-    "Stats"
+    "Stats",
+    "DayNight"
   ],
   "collisionLayers": [
     "Default",

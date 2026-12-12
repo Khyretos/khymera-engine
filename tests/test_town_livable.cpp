@@ -10,6 +10,7 @@
 #include "../demos/crowd_demo/src/TownLayout.h"
 #include "../demos/crowd_demo/src/TownRules.h"
 #include "../demos/crowd_demo/src/TownValidate.h"
+#include "khy/Text.h"
 
 #include <gtest/gtest.h>
 
@@ -264,7 +265,7 @@ TEST(TownLivable, EveryBedroomGetsABedItCanBeGotInto) {
                 if (!bed) {
                     std::string free;
                     for (const PlanFurniture& f : furnishPlan(sp, static_cast<int>(r), static_cast<uint32_t>(seed), defaultTownRules().interiors))
-                        free += " " + f.model + "(" + std::to_string(f.size.x) + "x" + std::to_string(f.size.y) + ")";
+                        free += " " + f.model + "(" + khy::floatText(f.size.x) + "x" + khy::floatText(f.size.y) + ")";
                     if (seed <= 2) {
                         savePicture("nobed-" + std::to_string(size.x) + "x" + std::to_string(size.y) + "-" + std::to_string(seed), sp, items);
                         savePicture("nobed-free-" + std::to_string(size.x) + "x" + std::to_string(size.y) + "-" + std::to_string(seed), sp,
@@ -301,7 +302,7 @@ TEST(TownLivable, AOneCellBedroomTakesASingleBed) {
         if (!bed) {
             std::string free;
             for (const PlanFurniture& f : furnishPlan(sp, 1, look, defaultTownRules().interiors))
-                free += " " + f.model + " at " + std::to_string(f.at.x) + "," + std::to_string(f.at.y) + " " + std::to_string(f.size.x) + "x" + std::to_string(f.size.y);
+                free += " " + f.model + " at " + khy::floatText(f.at.x) + "," + khy::floatText(f.at.y) + " " + khy::floatText(f.size.x) + "x" + khy::floatText(f.size.y);
             ADD_FAILURE() << "look " << look << ": no bed; without the walk check:" << free;
         }
         if (look == 0) savePicture("one-cell-bedroom", sp, items);

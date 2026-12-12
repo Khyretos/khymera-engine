@@ -27,7 +27,8 @@
     "Scripts",
     "Player",
     "DebugControl",
-    "Stats"
+    "Stats",
+    "DayNight"
   ],
   "requirements": {
     "minimum": {

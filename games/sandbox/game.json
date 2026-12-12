@@ -21,6 +21,7 @@
     "SoundVisualizer",
     "Stats",
     "Thumbnails",
-    "UI"
+    "UI",
+    "DayNight"
   ]
 }

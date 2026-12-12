@@ -24,7 +24,7 @@
     "GameShell",
     "ChaosData",
     "Lobby",
-    "Player2",
+    "LocalPlayers",
     "Versus",
     "Network",
     "Online",
