@@ -1295,6 +1295,36 @@ How far a trigger goes down before it presses (0 = the game's own).
 | Needs | any computer the engine runs on |
 | Lua | `settings.set("controls.triggerPoint", 0)` |
 
+#### Gyro aim
+
+Turn the controller to turn the view, on controllers with a gyro (motion sensor).
+
+| | |
+|---|---|
+| Key | `controls.gyroAim` |
+| Kind | one of the choices below |
+| Default | `"off"` |
+| Needs | any computer the engine runs on |
+| Lua | `settings.set("controls.gyroAim", "off")` |
+
+| Value | Shown as | Needs |
+|---|---|---|
+| `off` | Off | - |
+| `aim` | While aiming | - |
+| `always` | Always | - |
+
+#### Gyro speed
+
+How far the view turns when you turn the controller.
+
+| | |
+|---|---|
+| Key | `controls.gyroSpeed` |
+| Kind | number from 0.1 to 3, in steps of 0.1 |
+| Default | `1` |
+| Needs | any computer the engine runs on |
+| Lua | `settings.set("controls.gyroSpeed", 1)` |
+
 #### Controller vibration
 
 How strongly the controller shakes (0 = off).

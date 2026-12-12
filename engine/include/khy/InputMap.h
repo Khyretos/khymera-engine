@@ -225,6 +225,11 @@ public:
     //   triggerPoint    how far a controller trigger goes down before it counts as pressed (0 = the binding's)
     //   mouseLook       times the "look" action (mouse look), padLook times "look.rate" (stick, gyro, drag)
     //   invertX/Y       both look actions turned around
+    //   gyroAim         a controller's gyro added to "look.rate" (G544): off, while "aim" is held, or always;
+    //                   gyroSpeed 1 = the controller turning kGyroFullLookDegrees a second is a full stick push
+    enum class GyroAim : uint8_t { Off, WhileAiming, Always };
+    static constexpr float kGyroFullLookDegrees = 120.0f;
+    static constexpr float kGyroStillDegrees = 0.75f; // degrees a second under which a gyro reads as still (sensor drift)
     struct PlayerFeel {
         float stickDeadzone = 0.0f;
         float triggerPoint = 0.0f;
@@ -232,6 +237,8 @@ public:
         float padLook = 1.0f;
         bool invertX = false;
         bool invertY = false;
+        GyroAim gyroAim = GyroAim::Off;
+        float gyroSpeed = 1.0f;
         bool operator==(const PlayerFeel&) const = default;
     };
     // Sets how the controls feel: sensitivity, deadzones and so on.

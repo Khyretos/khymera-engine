@@ -419,6 +419,11 @@ std::vector<SettingInfo> build() {
              KHY_FIELD(controls.stickDeadzone), 0.0f, 0.5f, 0.05f, "%.2f");
     b.slider("controls.triggerPoint", "Trigger press point", "How far a trigger goes down before it presses (0 = the game's own).",
              KHY_FIELD(controls.triggerPoint), 0.0f, 0.9f, 0.1f, "%.1f");
+    b.choice("controls.gyroAim", "Gyro aim", "Turn the controller to turn the view, on controllers with a gyro (motion sensor).",
+             KHY_FIELD(controls.gyroAim), { "off", "aim", "always" }, { "Off", "While aiming", "Always" });
+    b.slider("controls.gyroSpeed", "Gyro speed", "How far the view turns when you turn the controller.", KHY_FIELD(controls.gyroSpeed), 0.1f, 3.0f,
+             0.1f, "%.1f");
+    b.out.back().visible = [](const EngineSettings& s) { return s.controls.gyroAim != "off"; };
     b.slider("controls.vibration", "Controller vibration", "How strongly the controller shakes (0 = off).", KHY_FIELD(controls.vibration), 0.0f, 1.5f,
              0.25f, "%.2fx");
     b.group("BOTH");
@@ -759,6 +764,10 @@ InputMap::PlayerFeel playerFeelFrom(const EngineSettings& s) {
     f.padLook = s.controls.controllerLookSpeed;
     f.invertX = s.controls.invertX;
     f.invertY = s.controls.invertY;
+    f.gyroAim = s.controls.gyroAim == "always" ? InputMap::GyroAim::Always
+                : s.controls.gyroAim == "aim"  ? InputMap::GyroAim::WhileAiming
+                                               : InputMap::GyroAim::Off;
+    f.gyroSpeed = s.controls.gyroSpeed;
     return f;
 }
 

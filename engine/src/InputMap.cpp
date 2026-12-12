@@ -300,6 +300,22 @@ void InputMap::update(const InputState& state, double now) {
                 if (glm::length(c) > 1e-5f) anyHeld = true;
             }
         if (def.type == ActionType::Button) s.value = anyHeld ? 1.0f : 0.0f;
+        // Gyro aim (Settings > Controls, G544): the controller's turn rate on top of the stick, yaw for left and right,
+        // pitch for up and down (SDL: +x right, +y up, turns counter-clockwise; look.rate +x right, +y up).
+        if (def.id == "look.rate" && def.type == ActionType::Axis2D && m_feel.gyroAim != GyroAim::Off && contextEnabled(def.context)) {
+            bool on = m_feel.gyroAim == GyroAim::Always;
+            if (!on)
+                if (auto aim = m_actionIndex.find(std::string_view("aim")); aim != m_actionIndex.end()) on = m_states[aim->second].held;
+            if (on) {
+                const float pitch = sourceValue(state, { SourceKind::Gyro, 0, 0, 0 }), yaw = sourceValue(state, { SourceKind::Gyro, 0, 1, 0 });
+                glm::vec2 g(-yaw, pitch);
+                if (glm::length(g) < kGyroStillDegrees) g = glm::vec2(0.0f);
+                g *= m_feel.gyroSpeed / kGyroFullLookDegrees;
+                s.value2 += g;
+                s.value += g.x;
+                if (glm::length(g) > 1e-5f) anyHeld = true;
+            }
+        }
         s.raw2 = glm::length(s.value2) > 1.0f ? glm::normalize(s.value2) : s.value2;
         // The player's look speed and invert (Settings > Controls), for every game that reads these two.
         if (def.type == ActionType::Axis2D && (def.id == "look" || def.id == "look.rate")) {

@@ -206,6 +206,11 @@ struct EngineSettings {
         bool invertX = false;
         float stickDeadzone = 0.0f;
         float triggerPoint = 0.0f;
+        // Gyro aim (G544): a controller's gyro turns the view as the controller turns, as a stick would ("look.rate"),
+        // "off" (the default), "aim" (only while the aim action is held) or "always". gyroSpeed: how far the view
+        // turns for a turn of the controller (1 = 120 degrees a second of controller is a full stick push).
+        std::string gyroAim = "off";
+        float gyroSpeed = 1.0f;
         // action name -> SDL key name (SDL_GetKeyName / SDL_GetKeyFromName)
         std::map<std::string, std::string> keyBindings = {
             {"move_forward", "W"}, {"move_back", "S"}, {"move_left", "A"}, {"move_right", "D"},
