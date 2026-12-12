@@ -1444,7 +1444,7 @@ local WHEEL = {
   { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "take", word = "GET ITEM", icon = "&#xF091;" },
   { order = "defend", word = "DEFEND", icon = "&#xEB24;" }, { order = "stay", word = "STAY", icon = "&#xEC2E;" },
   { order = "follow", word = "FOLLOW", icon = "&#xEC87;" }, { order = "drop", word = "DROP IT", icon = "&#xEC88;" },
-  { order = "attack", word = "ATTACK", icon = "&#xF132;" }, { order = "control", word = "TAKE CONTROL", icon = "&#xEC7B;", soon = true },
+  { order = "attack", word = "ATTACK", icon = "&#xF132;" }, { order = "control", word = "TAKE CONTROL", icon = "&#xEC7B;" },
 }
 -- every buddy at once (the ring's EVERYONE): no fetching one item, no taking over
 local ALL_WHEEL = {
@@ -1514,11 +1514,54 @@ shared.cb.pointedThing = function(person)
   return pointed(person, list)
 end
 
+-- Taking control of a buddy's body (G555, Kees 10 Dec 21:52 "Taking control of the bodies is still not implemented";
+-- design 02: "the player can switch to any of their team's characters; the one they leave goes back to AI"). Every body
+-- here is the same painted mannequin, so a switch swaps the places: you go where the buddy stood, facing its way (the
+-- camera comes round behind you, player.teleport), and the buddy stands where you were and follows you from there.
+-- What stays with you: your health, your items and your crates (they are the player's, not the body's) [theory: Kees
+-- may want them to stay with the body; then they swap here too]. Not while it is out, stunned, driving or climbing,
+-- nor while you drive or are down.
+-- Tunables: Inspector > Game settings > Take control.
+local CTRL = tune.table("allyControl", {
+  EVERY_S = 1.5,    -- s between two switches
+  FEED = 1,         -- 1: the event line says whose body you took
+}, "Take control")
+local switchedAt = {}
+local function takeControl(pid, a, person)
+  local now = khy.time()
+  local why
+  if not person or not person.teleport or not person.pos then why = "no body to leave"
+  elseif a.out then why = "out"
+  elseif a.driving or a.climbing then why = "busy"
+  elseif now < (a.stunUntil or 0) then why = "stunned"
+  elseif shared.cb.inVehicle and shared.cb.inVehicle(pid) then why = "driving"
+  elseif shared.cb.isDown and shared.cb.isDown(pid) then why = "down"
+  elseif now < (switchedAt[pid] or 0) + CTRL.EVERY_S then why = "too soon" end
+  if why then
+    print(string.format("ally: %s can't take over %s (%s)", pid, a.id, why))
+    return false
+  end
+  switchedAt[pid] = now
+  if a.held then dropCrate(a) end
+  local mine, f = person.pos(), person.facing()
+  local theirs = a.pos
+  local face = Vec(math.sin(math.rad(a.yaw)), 0, math.cos(math.rad(a.yaw)))
+  person.teleport(theirs, face)
+  a.pos = mine
+  if f and (f.x * f.x + f.z * f.z) > 1e-4 then a.yaw = math.deg(math.atan(f.x, f.z)) end
+  if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
+  if a.capsule and character then character.teleport(a.capsule, a.pos) end
+  a.path, a.goal = nil, nil
+  if CTRL.FEED == 1 and shared.cb.feed and pid == "p1" then shared.cb.feed("You took over " .. a.title) end
+  print(string.format("ally: %s took over %s (%.1f %.1f %.1f)", pid, a.id, theirs.x, theirs.y, theirs.z))
+  return true
+end
+
 -- pick (optional): the item for a "take" order ({id, key, pos}); else the one whose Take prompt shows for player 1, else
 -- the one you point at. at (optional, a ping): "attack" goes for foes near it, "stay" goes there and holds it.
 shared.cb.giveOrder = function(pid, a, order, person, pick, at)
-  if order == "control" then -- (taking control of a buddy comes in its own round: until then it follows you)
-    say(a, "Soon you can take over. I'll follow for now.")
+  if order == "control" then -- (G555): the body you left follows you; one that can't be taken says so and follows
+    if not takeControl(pid, a, person) then say(a, "Not now! I'll follow you.") end
     order = "follow"
   end
   if order == "drop" then

@@ -46,8 +46,68 @@
 --   38 s  a gold crate in front slapped at 40 s: still there ("gold crate whole")
 --   42 s  you pick a crate up: "sprint blocked true"; 46 s put down: false. Stamina: hold sprint by hand to see the bar
 --         empty in about 4.5 s (the yellow bar under health turns orange) [any time]
+-- KHY_OPTION_PROOF=vnworld (G565, G552, G553, G554, G555), 42 s, Ring, no rival:
+--   KHY_OPTION_PROOF=vnworld KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
+--   (G562/G563, the lobby board's top view and the buddies walking out, are seen in the lobby itself; G593 posts and
+--   G594 no side wall: walk the Ring's streets and off its sides by hand)
+--    0 s  log: "crates: ... spots" seeded per map, each on a concrete pad (G565); "props: N from the base scene" (G552)
+--    2 s  a camera look from above your yard: the boxes, pallets, racks and tower as before, now from levels/base (G552)
+--                                                                                                           [3-6]
+--    8 s  boxing gloves on: a glove on each hand; the items ring's first entry says GLOVES (G553)          [9-11]
+--   12 s  the meteor hammer whirled 3 s: the right arm turns a wheel at your side, the ball on the chain goes
+--         round with it, then the lash forward (G554)                                                     [12-16]
+--   18 s  the morning star whirled 2 s: the same wheel at the side, then the smash (G554)                 [18-21]
+--   30 s  TAKE CONTROL on your buddy (summoned at 8 s): you stand where it stood, facing its way; it stands where
+--         you were ("ally: p1 took over ...") (G555)                                                     [29-33]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "vnworld" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step = nil, 0
+  hook.Add("Think", "cb.proof.vnworld", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.equip and s.summon) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if step == 0 and t > 2 then
+      local x, z
+      if s.baseAt then x, z = s.baseAt(me.team, -30, 0) end
+      if x and z and camera and camera.hold then pcall(camera.hold, Vec(x, 26, z + 6), Vec(x, 0, z), { blend = 0.8 }) end
+      say("a look from above %s's yard: the props come from levels/base", me.team)
+      step = 1
+    elseif step == 1 and t > 7 then
+      if camera and camera.release then pcall(camera.release) end
+      local ok = s.wearGloves and s.wearGloves(me, "gloves")
+      say("boxing gloves on: %s; wearing %s", tostring(ok), tostring(s.wearing and s.wearing("p1")))
+      say("buddy summoned: %s", tostring(s.summon(me.team, "ally")))
+      step = 2
+    elseif step == 2 and t > 12 then
+      s.equip(me, "meteor_hammer")
+      say("meteor hammer whirl 3 s: %s", tostring(s.meteorAs and s.meteorAs("p1", 3.0)))
+      step = 3
+    elseif step == 3 and t > 18 then
+      s.equip(me, "morning_star")
+      say("morning star whirl 2 s: %s", tostring(s.starAs and s.starAs("p1", 2.0)))
+      step = 4
+    elseif step == 4 and t > 30 then
+      local b = s.buddiesOf and s.buddiesOf(me.team)[1]
+      local was = me.pos()
+      if b then
+        say("before: p1 at %.1f %.1f, %s at %.1f %.1f", was.x, was.z, b.id, b.pos.x, b.pos.z)
+        s.giveOrder("p1", b, "control", me)
+        local now2 = me.pos()
+        say("after: p1 at %.1f %.1f, %s at %.1f %.1f", now2.x, now2.z, b.id, b.pos.x, b.pos.z)
+      else
+        say("no buddy landed to take over")
+      end
+      step = 5
+    end
+  end)
+  print("zz_vn1212.lua: world proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0)")
+  return
+end
 if proofMode == "vnui" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, foeBuddy = nil, 0, nil

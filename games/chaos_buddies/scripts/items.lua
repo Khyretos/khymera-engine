@@ -54,10 +54,12 @@ if items.ally then ORDER[#ORDER + 1] = "ally" end
 -- the other buddy kinds (Kees 10 Dec): ninja, soldier, cyborg, superpower
 for _, extra in ipairs({ "buddy_ninja", "buddy_soldier", "buddy_cyborg", "buddy_super" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
 for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
+-- boxing gloves (G553, Kees 10 Dec): slot "hand", so they sit on the Fists tab before the fist moves
+if items.gloves then ORDER[#ORDER + 1] = "gloves" end
 -- The shop's pages (Kees 2026-12-09): weapons, tools (C4, grenades, the drone, the helper) and vehicles (and the carts). Each
 -- panel shows one page; the cards, the picked card and the number keys count within it.
 -- (Kees 9 Dec 20:47: a Fists tab first, a white line icon on each tab): the slap's moves are the fist's; items with
--- slot "hand" (none yet) are listed there
+-- slot "hand" (the boxing gloves, G553) are listed there
 -- (Kees 10 Dec: weapons, then tools, then fists, then vehicles)
 -- (Kees 10 Dec: "the ally is not a tool. The ally should be another separate tab"): Buddies, before Vehicles
 local TABS = { { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Fists", icon = "hand" }, { name = "Buddies", icon = "buddy" },
@@ -1000,6 +1002,8 @@ shared.cb.equipBlocked = function(person, key)
 end
 shared.cb.equip = function(person, key, left)
   local it = items[key]
+  -- gloves are worn, not held (G553, gloves.lua): the weapon and the tool stay where they are
+  if it.gloves and shared.cb.wearGloves then return shared.cb.wearGloves(person, key) end
   local slot = it.slot or "weapon"
   local b = bag[person.id] or {}
   bag[person.id] = b
@@ -1114,8 +1118,8 @@ end)
 -- Knocked out at 0 health (health.lua, the lobby's "Drop items on death"): every item you have falls round where you
 -- went down, a little pop each, for anyone to take.
 shared.cb.dropAll = function(pid)
-  local b, person = bag[pid], shared.cb.people[pid]
-  if not b or not person then return 0 end
+  local b, person = bag[pid] or {}, shared.cb.people[pid]
+  if not person then return 0 end
   local n = 0
   for _, slot in ipairs({ "weapon", "tool" }) do
     local h = b[slot]
@@ -1129,6 +1133,12 @@ shared.cb.dropAll = function(pid)
   end
   held[pid] = nil
   showHand(person)
+  -- the gloves come off too (G553)
+  local g = shared.cb.takeOffGloves and shared.cb.takeOffGloves(pid)
+  if g then
+    flyItem(g, person.pos() + Vec(0, 1.0, 0), Vec(0, 3, 0), nil)
+    n = n + 1
+  end
   if n > 0 then print(string.format("%s drops %d item(s) on the way down", pid, n)) end
   return n
 end
@@ -1728,7 +1738,7 @@ end
 -- The chain is a rope of points (verlet) between the hand and the ball, drawn link by link, so it sags and swings.
 -- Tunables: Inspector > Game settings > Meteor hammer.
 local MH = tune.table("meteor_hammer", {
-  SPIN_R = 1.5,       -- m: the whirl's radius round you
+  -- (the whirl's size is Flail whirl's METEOR_R since G554)
   SPIN_MIN = 7,       -- rad/s at the start of the whirl
   SPIN_MAX = 15,      -- rad/s at full speed (spin_s held)
   SPIN_HIT = 0.25,    -- share of it.person a whirling ball deals to whoever it touches
@@ -1743,6 +1753,38 @@ local MH = tune.table("meteor_hammer", {
   LINKS = 12,         -- rope points of the chain
 }, "Meteor hammer")
 local meteor = {} -- person id -> {spin = {since, angle}, ball = {body, ...}, reel, rope = {points}, head, chains}
+
+-- The whirl of both flails (G554, Kees 10 Dec 21:57: "the hand rotating in a circling motion and the meteor hammer or
+-- the morning star rotating ... with the arm ... like a spinning wheel ... not spinning on top of you"): a wheel at
+-- the right side, upright, along the way you face; the right hand goes round a small circle (player.reach) and the
+-- chain points out from the hand along the same spoke, so the flail turns with the arm.
+-- Tunables: Inspector > Game settings > Flail whirl.
+local WHIRL = tune.table("flail_whirl", {
+  SIDE_M = 0.3,       -- m: the wheel's centre right of your middle (the right shoulder)
+  UP_M = 1.4,         -- m: the wheel's centre above the feet
+  FWD_M = 0.15,       -- m: the wheel's centre ahead of you
+  ARM_R = 0.3,        -- m: the hand's circle
+  OUT_DEG = 12,       -- degrees the wheel leans out, so the flail clears your leg
+  FORWARD = 1,        -- 1: over the top going forward (the lash leaves going forward); -1 the other way round
+  REACH_W = 0.85,     -- how much the hand follows the circle over the clip (player.reach weight)
+  METEOR_R = 1.15,    -- m: the meteor hammer's chain out from the hand while it whirls
+  STAR_R = 0.9,       -- m: the morning star's chain out from the hand while it whirls
+}, "Flail whirl")
+-- the wheel at angle `a` (0 = straight up): the hand, the spoke's direction and the way it moves round
+local function whirlAt(person, a)
+  local f = person.facing(); f = Vec(f.x, 0, f.z)
+  f = f:length() > 0.01 and f:normalized() or Vec(0, 0, 1)
+  local right = Vec(-f.z, 0, f.x)
+  local up = Vec(0, 1, 0)
+  local centre = person.pos() + up * WHIRL.UP_M + right * WHIRL.SIDE_M + f * WHIRL.FWD_M
+  local lean = math.rad(WHIRL.OUT_DEG)
+  local fw = WHIRL.FORWARD >= 0 and 1 or -1
+  local spoke = (f * (math.sin(a) * fw) + up * math.cos(a)) * math.cos(lean) + right * math.sin(lean)
+  local along = (f * (math.cos(a) * fw) - up * math.sin(a)) * math.cos(lean)
+  local hand = centre + spoke * WHIRL.ARM_R
+  if person.reach then person.reach(hand, { hand = "right", hold = 0.1, weight = WHIRL.REACH_W }) end
+  return hand, spoke, along
+end
 
 local function handOf(person) return person.pos() + Vec(0, 1.15, 0) + person.facing() * 0.25 end
 local function chainLen(it) return it.chain_m or 7 end
@@ -1830,7 +1872,7 @@ use.meteor_hammer = function(person, it)
   meteor[person.id] = m
   if m.ball then m.reel = m.reel or { t = 0, from = physics.position(m.ball.body) or handOf(person) }; return false end -- out: fire reels it in
   if m.reel then return false end
-  m.spin = { since = khy.time(), angle = math.atan(person.facing().x, person.facing().z) + math.pi }
+  m.spin = { since = khy.time(), angle = math.pi } -- from hanging down
   return false -- it flies on letting go (below)
 end
 -- For filmed proofs: whirl as if fire were held for `seconds`, then let go.
@@ -1839,7 +1881,7 @@ shared.cb.meteorAs = function(pid, seconds)
   local m = meteor[pid] or {}
   meteor[pid] = m
   if m.ball or m.reel or not person then return false end
-  m.spin = { since = khy.time(), angle = 0, releaseAt = khy.time() + (seconds or 1) }
+  m.spin = { since = khy.time(), angle = math.pi, releaseAt = khy.time() + (seconds or 1) }
   return true
 end
 
@@ -1877,9 +1919,10 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
         local spinK = math.min(1, (now - s.since) / (it.spin_s or 1.0))
         local w = MH.SPIN_MIN + (MH.SPIN_MAX - MH.SPIN_MIN) * spinK
         s.angle = s.angle + w * dt
-        local me = person.pos()
-        local r = MH.SPIN_R * (0.5 + 0.5 * math.min(1, (now - s.since) / 0.25)) -- swings out over a quarter second
-        local p = Vec(me.x + math.sin(s.angle) * r, hand.y + 0.1 + math.sin(s.angle * 2) * 0.08, me.z + math.cos(s.angle) * r)
+        local r = WHIRL.METEOR_R * (0.5 + 0.5 * math.min(1, (now - s.since) / 0.25)) -- swings out over a quarter second
+        local spoke, along
+        hand, spoke, along = whirlAt(person, s.angle)
+        local p = hand + spoke * r
         m.head = headAt(m.head, it, p, math.deg(s.angle))
         ropeStep(m, hand, p, r, dt)
         ropeDraw(m)
@@ -1887,8 +1930,7 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
         local other = bodyNear(pid, p, 0.55)
         if other and now >= (s.touchAt or 0) then
           s.touchAt = now + 0.4
-          local tangent = Vec(math.cos(s.angle), 0, -math.sin(s.angle))
-          meteorHit(person, it, p, tangent * (w * r), MH.SPIN_HIT)
+          meteorHit(person, it, p, along * (w * (r + WHIRL.ARM_R)), MH.SPIN_HIT)
         end
         if now >= (s.whoosh or 0) then s.whoosh = now + (2 * math.pi / w); shared.cb.sfx("wall_knock", p, 0.12, "Metal") end
         local let = s.releaseAt and now >= s.releaseAt or (not s.releaseAt and not person.held("fire"))
@@ -1951,8 +1993,8 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
 end)
 
 -- The morning star (Kees voice notes 2026-11-24, TASKS 1.35): a spiked head
--- on a short chain. Hold fire and it whirls round over your head like a
--- helicopter, the circle tipped toward the front; the longer it whirls (up to
+-- on a short chain. Hold fire and it whirls at your right side like a wheel
+-- turned by the arm (G554, whirlAt above); the longer it whirls (up to
 -- spin_s), the harder it hits. Let go: it swings out at the chain's full
 -- length (reach_m) toward the crosshair and smashes what is there.
 local star = {} -- person id -> {since, angle, head, chain, swing}
@@ -1969,7 +2011,7 @@ use.morning_star = function(person, it)
   local st = star[person.id] or {}
   star[person.id] = st
   if st.swing then return false end
-  st.since, st.angle = khy.time(), 0
+  st.since, st.angle = khy.time(), math.pi
   return false -- it hits on letting go (below)
 end
 -- For filmed proofs: whirl for `seconds`, then let go.
@@ -1977,7 +2019,7 @@ shared.cb.starAs = function(pid, seconds)
   local st = star[pid] or {}
   star[pid] = st
   if st.swing then return false end
-  st.since, st.angle, st.releaseAt = khy.time(), 0, khy.time() + (seconds or 1)
+  st.since, st.angle, st.releaseAt = khy.time(), math.pi, khy.time() + (seconds or 1)
   return true
 end
 local function starHit(person, it, at, dir, k)
@@ -1998,16 +2040,16 @@ hook.Add("Tick", "cb.items.star", function(dt)
       st.since, st.swing, st.releaseAt = nil, nil, nil
       starClear(st)
     else
-      local hand = person.pos() + Vec(0, 1.95, 0) + person.facing() * 0.15 -- above the head, clear of the body
+      local f = person.facing()
+      -- the right hand at rest, at the shoulder (the swing and the reel come back to it)
+      local hand = person.pos() + Vec(0, WHIRL.UP_M, 0) + Vec(-f.z, 0, f.x) * WHIRL.SIDE_M + f * (WHIRL.FWD_M + WHIRL.ARM_R)
       if st.since then
-        -- whirling: a circle over the head, tipped 30 degrees toward the front
+        -- whirling: the wheel at the right side, turned by the arm
         local held_s = khy.time() - st.since
         st.angle = st.angle + dt * (6 + 8 * math.min(1, held_s / (it.spin_s or 1.2)))
-        local f = person.facing()
-        local side = Vec(-f.z, 0, f.x)
-        local r = (it.reach_m or 2.6) * 0.55
-        local fwd = math.cos(st.angle) * r
-        local p = hand + Vec(0, 0.35, 0) + side * (math.sin(st.angle) * r) + f * (fwd * 0.87) + Vec(0, -fwd * 0.5, 0)
+        local spoke
+        hand, spoke = whirlAt(person, st.angle)
+        local p = hand + spoke * WHIRL.STAR_R
         starDraw(st, hand, p)
         local let = st.releaseAt and khy.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
         if let then

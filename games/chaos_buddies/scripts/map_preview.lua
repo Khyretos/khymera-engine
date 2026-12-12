@@ -14,6 +14,8 @@ local K = tune.table("map_preview", {
   TOP = 90, -- dp from the top of the screen to the picture (under the lobby's title)
   EDGE = 24, -- dp from the screen's side
   OPACITY = 0.92, -- the picture's background
+  SHOW = 0, -- 1: the picture in the corner; 0: none (G562, Kees 10 Dec 22:45: it covered the lobby; the table's board and
+            -- its top-down view show the map now, lobby_room.lua)
 }, "Map preview")
 
 local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
@@ -58,6 +60,7 @@ local function colourOf(brush, b)
   return MATERIAL[(b.material or (brush and brush.material) or ""):lower()] or "#9a9a96", (b.pos.y > 0.5 and 1 or 0)
 end
 
+shared.cb.previewLevel = levelOf -- (lobby_room.lua's board on the table)
 local doc, shownKey, shownSeed, shownTeams
 local function close()
   if doc and ui.valid(doc) then ui.close(doc) end
@@ -133,7 +136,7 @@ local nextLook = 0
 hook.Add("Think", "cb.mappreview", function()
   if khy.time() < nextLook then return end
   nextLook = khy.time() + 0.2
-  if not cblobby.isOpen() then
+  if not cblobby.isOpen() or K.SHOW ~= 1 then
     if doc then close() end
     return
   end

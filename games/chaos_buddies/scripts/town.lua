@@ -19,7 +19,9 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   KIND = 2, -- 1 row, 2 semi (twee-onder-een-kap), 3 villa
   SEED = 3, -- the plan's seed (sizes, which way the first home faces)
   -- lights at night (Kees 10 Dec 17:01: "lamp posts with actual lighting in them, and also lamps inside of the houses"):
-  POSTS = 1,           -- 1: a lamp post at each end of every street, on the pavement
+  POSTS = 1,           -- 1: lamp posts along every street, on the pavements
+  POST_EVERY_M = 12,   -- m between two posts along a street, sides taking turns (G593, Kees 10 Dec 22:54: "more street
+                       -- lights ... light poles along every road"; was one at each end)
   POST_LIGHT = 9,      -- its light's brightness
   POST_RANGE = 16,     -- m
   ROOM_LIGHTS = 1,     -- 1: a ceiling light in every room of every house
@@ -466,14 +468,37 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
   if pm then lo, hi = models.bounds(pm) end
   local far = x0 + K.STAGGER + (math.max(1, math.floor(K.PER_SIDE + 0.5))) * (W + K.GAP) - K.GAP - 1.0
   local midZ = (kerbN + kerbS) / 2
+  -- the spots along a street: from its near end to its far end every POST_EVERY_M, the sides taking turns (the ends
+  -- as before: the near end on the north pavement, the far end on the south one)
+  local spots = {}
+  local len = far - (x0 + 1.0)
+  local n = math.max(1, math.floor(len / math.max(4, K.POST_EVERY_M) + 0.5))
+  for i = 0, n do
+    local x = x0 + 1.0 + len * i / n
+    spots[#spots + 1] = { x, (i % 2 == 0) and (kerbN + 0.6) or (kerbS - 0.6) }
+  end
+  if #spots % 2 == 1 then spots[#spots][2] = kerbS - 0.6 end -- (the far end on the south side, as it was)
   for k = 0, 3 do
-    for _, p in ipairs({ { x0 + 1.0, kerbN + 0.6 }, { far, kerbS - 0.6 } }) do
+    for _, p in ipairs(spots) do
       local foot = turn(Vec(p[1], 0.05, p[2]), k)
       local toStreet = turn(Vec(0, 0, midZ - p[2]), k):normalized()
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
       shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7,
         { intensity = K.POST_LIGHT, range = K.POST_RANGE })
+      posts = posts + 1
+    end
+  end
+  -- the loop street round the park too (G593: "along every road"): on its park side, every POST_EVERY_M
+  local P = RING.park or 16
+  local nLoop = math.max(1, math.floor((2 * P) / math.max(4, K.POST_EVERY_M) + 0.5))
+  for k = 0, 3 do
+    for i = 0, nLoop - 1 do -- (the corner after the last is the next side's first)
+      local foot = turn(Vec(-P + 2 * P * i / nLoop, 0.05, P - 0.6), k)
+      local toStreet = turn(Vec(0, 0, 1), k)
+      if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
+      physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE })
       posts = posts + 1
     end
   end

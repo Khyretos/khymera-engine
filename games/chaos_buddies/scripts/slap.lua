@@ -138,6 +138,9 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   local push = S.push_max * cs.force * energy
   -- damage grows with the charge; the engine's damage share over its force share is the sweet-spot bonus
   local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1) * energy
+  -- gloves on (G553, gloves.lua): harder
+  local gx = shared.cb.gloveX and shared.cb.gloveX(person.id) or 1
+  push, damage = push * gx, damage * gx
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = aimed or aimDir(person)
   local slide = slideOf(person)
@@ -412,8 +415,9 @@ local function dunkLands(person, cs)
   local at = person.pos()
   local k = cs.charge
   local radius = DUNK.radius_m or 2.6
-  local push = S.push_max * cs.force * (DUNK.push or 1.6)
-  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (DUNK.damage or 2)
+  local gx = shared.cb.gloveX and shared.cb.gloveX(person.id) or 1 -- (gloves, G553)
+  local push = S.push_max * cs.force * (DUNK.push or 1.6) * gx
+  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (DUNK.damage or 2) * gx
   print(string.format("slap: %s dunk slap lands (radius %.1f m, push %.1f, damage %.1f)", person.id, radius, push, damage))
   if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 1.5 }) end
   smackSound(at + Vec(0, 0.5, 0), 1)

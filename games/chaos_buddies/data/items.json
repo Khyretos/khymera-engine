@@ -242,7 +242,7 @@
   },
   "morning_star": {
     "label": "Morning star",
-    "about": "Hold to whirl it over your head, let go to smash. Longer whirl, harder hit.",
+    "about": "Hold to whirl it at your side, let go to smash. Longer whirl, harder hit.",
     "class": "BOTH",
     "cost": 2,
     "kg": 3,
@@ -259,6 +259,19 @@
     "blast_radius": 0.7,
     "blast_push": 5,
     "body_push": 9
+  },
+  "gloves": {
+    "// G553": "Kees 10 Dec 21:56: fists are gloves, an item bought with crates (2 normal + 1 blue for now); worn, not held (scripts/gloves.lua)",
+    "label": "Gloves",
+    "about": "Fists that hit harder: while you wear them your slaps push and hurt half as much again. Worn, not held: your weapon and tool stay.",
+    "class": "AP",
+    "cost": 3,
+    "recipe": { "regular": 2, "rare": 1 },
+    "slot": "hand",
+    "gloves": true,
+    "card_kind": "gloves",
+    "slap_x": 1.5,
+    "model": "POLYGON_Prototype/SM_Prop_BoxingGlove_01"
   },
   "drone": {
     "label": "Crate drone",

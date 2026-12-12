@@ -385,6 +385,864 @@
         -4.5
       ],
       "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "003df539-62c0-44e3-b5b8-7feb0fce05e0",
+      "pos": [
+        -6.8,
+        0,
+        -7.1
+      ],
+      "props": {
+        "boards": "0.06 0.5 1.0",
+        "kind": "solid",
+        "model": "POLYGON_Construction/SM_Prop_StorageShelf_01",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "d5af239c-753a-45fe-9cd6-6787cd533eda",
+      "pos": [
+        -2.5,
+        0,
+        -3.2
+      ],
+      "props": {
+        "kind": "pallet",
+        "model": "POLYGON_Construction/SM_Prop_Pallet_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "72cef415-49e8-483e-b461-e0009a0489a5",
+      "pos": [
+        -2.5,
+        0,
+        -3.2
+      ],
+      "props": {
+        "kind": "pallet",
+        "model": "POLYGON_Construction/SM_Prop_Pallet_01",
+        "stack": "1",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "ef00e21b-af23-4bf7-a5c7-07159303952c",
+      "pos": [
+        -2.85,
+        0,
+        -3.2
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_05",
+        "stack": "2",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "270509ad-3585-470f-83b1-e27ed07f74e5",
+      "pos": [
+        -2.15,
+        0,
+        -3.2
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_05",
+        "stack": "2",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "145ff864-abbe-4d31-a587-29173ec367b6",
+      "pos": [
+        -7.5,
+        0,
+        -3.0
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "c5d1b7cc-f13a-4434-9b9d-8234dc7789d8",
+      "pos": [
+        -6.95,
+        0,
+        -3.0
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_03",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "b080bf4f-f58a-4972-b0d6-38b273722cca",
+      "pos": [
+        -7.2,
+        0.5,
+        -3.0
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_04",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "8bb45da5-67d8-4031-988e-64f90aec40bd",
+      "pos": [
+        -6.8,
+        4.2,
+        -5.0
+      ],
+      "props": {
+        "density": "400",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_StorageShelf_01",
+        "shape": "box",
+        "sound": "metal",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "4ceccb6c-ba4a-4f76-9303-2699dea037df",
+      "pos": [
+        -4.4,
+        4.2,
+        -2.75
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "14343a6a-35c3-4cad-bcbd-b6249f6eaba8",
+      "pos": [
+        -3.6,
+        4.2,
+        -2.75
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_02",
+        "team": "$team"
+      },
+      "yaw": 40.0
+    },
+    {
+      "class": "prop",
+      "id": "e9c096e5-9f5a-411a-a64c-5e20181d33e9",
+      "pos": [
+        -4.0,
+        4.2,
+        -3.5
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_Oil_01",
+        "team": "$team"
+      },
+      "yaw": 70.0
+    },
+    {
+      "class": "prop",
+      "id": "9ae61fc8-b773-41a3-b40c-2ba858e3910b",
+      "pos": [
+        -0.95,
+        4.2,
+        -5.7
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "9c4dbed3-779c-4a4a-a7de-e3e2cd0d9ae3",
+      "pos": [
+        -0.95,
+        4.2,
+        -6.45
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "978d7d52-e11f-4baf-8e44-3ae869d919a7",
+      "pos": [
+        -0.95,
+        4.7,
+        -6.05
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_05",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "5feda207-dafe-4ccf-84f9-1c4771269b78",
+      "pos": [
+        -3.0,
+        4.2,
+        -7.9
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_03",
+        "team": "$team"
+      },
+      "yaw": 30.0
+    },
+    {
+      "class": "prop",
+      "id": "721cef40-9161-4fa8-8e8f-e9d196233141",
+      "pos": [
+        8.75,
+        0,
+        -1.6
+      ],
+      "props": {
+        "boards": "0.02 0.33 0.66 1.0",
+        "kind": "solid",
+        "model": "POLYGON_Construction/SM_Prop_StorageShelf_Large_01",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "72815d08-fd46-458d-b9b1-a46c163c5060",
+      "pos": [
+        8.75,
+        0,
+        -4.4
+      ],
+      "props": {
+        "boards": "0.02 0.33 0.66 1.0",
+        "kind": "solid",
+        "model": "POLYGON_Construction/SM_Prop_StorageShelf_Large_01",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "01aa3107-9e27-49db-975f-d3208529c0a6",
+      "pos": [
+        8.75,
+        0,
+        -7.2
+      ],
+      "props": {
+        "boards": "0.02 0.33 0.66 1.0",
+        "kind": "solid",
+        "model": "POLYGON_Construction/SM_Prop_StorageShelf_Large_01",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "da8bc327-ae2e-43e4-a583-78d5e25e5720",
+      "pos": [
+        8.75,
+        0.1,
+        -1.2
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_05",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "96bdad46-460b-4f46-9b8d-d430678921d5",
+      "pos": [
+        8.75,
+        0.1,
+        -4.0
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "e22ac33d-7ab3-40bc-bb56-2aae4fd096c0",
+      "pos": [
+        8.75,
+        0.1,
+        -4.8
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_03",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "bc75bbd4-5ec4-4b54-8c39-d0ab4db05875",
+      "pos": [
+        6.8,
+        0,
+        -6.8
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_02",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "e99b3831-5f40-4fda-bbd1-c4dc07c3d889",
+      "pos": [
+        6.8,
+        0.49,
+        -6.8
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "f14f94f1-f72e-4f6f-9814-4698380d2c74",
+      "pos": [
+        6.9,
+        0,
+        -2.0
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_03",
+        "team": "$team"
+      },
+      "yaw": 15.0
+    },
+    {
+      "class": "prop",
+      "id": "3da8f5a4-ba51-4686-8c26-40437641f1aa",
+      "pos": [
+        -3.5,
+        0,
+        -11.6
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_Construction/SM_Prop_Generator_Large_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "2fd4b85a-62cd-4e33-95d7-fe8fbae5426c",
+      "pos": [
+        -9.46,
+        0,
+        -6.0
+      ],
+      "props": {
+        "density": "500",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Plank_01",
+        "shape": "box",
+        "sound": "wood",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "50dc13d5-8d8e-4498-98e9-414bc8886c48",
+      "pos": [
+        -9.1,
+        0,
+        -6.0
+      ],
+      "props": {
+        "density": "500",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Plank_01",
+        "shape": "box",
+        "sound": "wood",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "ce775f86-e25d-41ae-a59e-41510e9dee3b",
+      "pos": [
+        -8.74,
+        0,
+        -6.0
+      ],
+      "props": {
+        "density": "500",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Plank_01",
+        "shape": "box",
+        "sound": "wood",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "c3699ceb-f5f3-418e-858d-51afda24cca0",
+      "pos": [
+        -9.1,
+        0.11,
+        -6.0
+      ],
+      "props": {
+        "density": "500",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Plank_02",
+        "shape": "box",
+        "sound": "wood",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "6a281ed1-316e-40da-8e92-ef781e2cf210",
+      "pos": [
+        -9.2,
+        0,
+        -9.0
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_Oil_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "77a20d0b-a520-4a78-afd4-15c48c0d878e",
+      "pos": [
+        -9.2,
+        0,
+        -9.8
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_Coloured_01",
+        "team": "$team"
+      },
+      "yaw": 30.0
+    },
+    {
+      "class": "prop",
+      "id": "27f294c7-2b0e-432c-ac77-76e31b21c485",
+      "pos": [
+        -8.45,
+        0,
+        -9.4
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_01",
+        "team": "$team"
+      },
+      "yaw": 60.0
+    },
+    {
+      "class": "prop",
+      "id": "3b10241f-1231-49f6-accc-77ee40711de5",
+      "pos": [
+        0.6,
+        0,
+        11.9
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_02",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "32b70945-c3ae-4dc9-bfe8-6c8e7f28e35a",
+      "pos": [
+        1.4,
+        0,
+        11.9
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_Coloured_01",
+        "team": "$team"
+      },
+      "yaw": 20.0
+    },
+    {
+      "class": "prop",
+      "id": "e2b26d88-4259-479f-b816-a2b31d7571a2",
+      "pos": [
+        1.05,
+        0,
+        11.2
+      ],
+      "props": {
+        "density": "300",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Paint_Can_Closed_White_01",
+        "shape": "cyl",
+        "sound": "metal",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "f00022f9-39ed-4c1e-96a5-00b5c4dd6dd2",
+      "pos": [
+        -1.4,
+        0,
+        11.9
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_02",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "2d955917-e0cb-45d1-a92a-80cff4176b07",
+      "pos": [
+        -1.6,
+        0.49,
+        11.9
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_04",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "c613f469-238e-4467-908a-5d739bd10417",
+      "pos": [
+        -0.5,
+        0,
+        11.9
+      ],
+      "props": {
+        "kind": "box",
+        "model": "POLYGON_Construction/SM_Prop_CardboardBox_05",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "8b1eb45f-b81c-4a67-a47c-19ff3ebd4422",
+      "pos": [
+        5.8,
+        0,
+        4.6
+      ],
+      "props": {
+        "density": "120",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Cone_01",
+        "shape": "cone",
+        "sound": "plastic",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "f6fcaf96-af11-48ae-89ad-a36a22cca795",
+      "pos": [
+        5.8,
+        0,
+        -0.4
+      ],
+      "props": {
+        "density": "120",
+        "kind": "loose",
+        "model": "POLYGON_Construction/SM_Prop_Cone_01",
+        "shape": "cone",
+        "sound": "plastic",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "0be0ce1a-30fb-4828-b186-9c8148f6d136",
+      "pos": [
+        5.5,
+        0,
+        -11.7
+      ],
+      "props": {
+        "kind": "pallet",
+        "model": "POLYGON_Construction/SM_Prop_Pallet_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "370f1ca7-dec0-4606-9521-8a7c5b29e550",
+      "pos": [
+        5.5,
+        0,
+        -11.7
+      ],
+      "props": {
+        "kind": "pallet",
+        "model": "POLYGON_Construction/SM_Prop_Pallet_01",
+        "stack": "1",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "5ba215de-e147-4b6a-b5e4-c478e13dd990",
+      "pos": [
+        5.5,
+        0,
+        -11.7
+      ],
+      "props": {
+        "kind": "pallet",
+        "model": "POLYGON_Construction/SM_Prop_Pallet_01",
+        "stack": "2",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "bce515c3-5e37-4ed0-b5bb-3738e5cf6b16",
+      "pos": [
+        0.8,
+        0,
+        -11.9
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "22829f0c-7097-41e4-812e-4a9f7cd38ea8",
+      "pos": [
+        0.0,
+        0,
+        -12.0
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_02",
+        "team": "$team"
+      },
+      "yaw": 30.0
+    },
+    {
+      "class": "prop",
+      "id": "bf6d6b39-bf25-44ea-ad17-162d80755112",
+      "pos": [
+        0.4,
+        0,
+        -11.2
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_01",
+        "team": "$team"
+      },
+      "yaw": 60.0
+    },
+    {
+      "class": "prop",
+      "id": "e6e84ab6-4678-481b-a34f-1de29e7cc3c1",
+      "pos": [
+        9.0,
+        0,
+        -9.5
+      ],
+      "props": {
+        "kind": "barrel",
+        "model": "POLYGON_Construction/SM_Prop_Barrel_02",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "42cd5f23-59f7-4a19-9472-77bc1e43ac86",
+      "pos": [
+        -9.0,
+        0,
+        -12.0
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_BattleRoyale/SM_Prop_RadioTower_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "0f49cd0b-44c1-4f65-957e-465351b14197",
+      "pos": [
+        6.5,
+        0,
+        11.2
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Container_Small_01",
+        "team": "$team"
+      },
+      "yaw": 90.0
+    },
+    {
+      "class": "prop",
+      "id": "b9a9c4ea-0af5-4c41-b197-ec90ed9beceb",
+      "pos": [
+        9.0,
+        0,
+        3.4
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Barrier_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "49df6407-9976-4119-93dc-6b09e333e55d",
+      "pos": [
+        9.0,
+        0,
+        10.6
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Barrier_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "f2e10096-d5f8-4f8a-9793-45e944e21cd1",
+      "pos": [
+        2.8,
+        0,
+        -11.9
+      ],
+      "props": {
+        "kind": "solid",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Wirespool_01",
+        "team": "$team"
+      },
+      "yaw": 0.0
+    },
+    {
+      "class": "prop",
+      "id": "915eb075-8cb1-486d-ae7b-5938b9ca8ced",
+      "pos": [
+        -9.2,
+        0,
+        -12.3
+      ],
+      "props": {
+        "kind": "light",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Spotlight_01",
+        "team": "$team"
+      },
+      "yaw": 45.0
+    },
+    {
+      "class": "prop",
+      "id": "ee053a9f-02e6-4d4c-b8b5-8fe71e800efd",
+      "pos": [
+        9.0,
+        0,
+        -12.3
+      ],
+      "props": {
+        "kind": "light",
+        "model": "POLYGON_BattleRoyale/SM_Prop_Spotlight_01",
+        "team": "$team"
+      },
+      "yaw": -45.0
     }
   ],
   "grid": 0.5,

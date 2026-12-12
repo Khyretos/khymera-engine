@@ -18,7 +18,7 @@ if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb
 -- Laid out in the arena's red base; every other base is that one moved and turned (shared.cb.baseAt).
 
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
-local FLOOR2 = 4.2 -- the warehouse's upper floor (warehouse.lua)
+local RED_MIDDLE_X = -30 -- x of the arena's red base's middle (arena.lua RED_MIDDLE): the base scene's 0
 local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 local M = audio and audio.materials() or {}
 local SND = { metal = M.Metal or M.Steel or 0, wood = M.Wood or 0, plastic = M.Plastic or M.Rubber or M.Wood or 0 }
@@ -111,9 +111,6 @@ end
 
 local CARDBOARD = { hp = 1, strength = 120, chunk = 0.12 }
 local PALLET = { hp = 3, chunk = 0.22 }
-local function box(team, name, x, z, y, yaw) return loosen(team, name, x, z, y or 0, yaw or 0, "box", 60, SND.wood, CARDBOARD) end
-local function pallet(team, x, z, y) return loosen(team, "SM_Prop_Pallet_01", x, z, y or 0, 0, "box", 300, SND.wood, PALLET) end
-local function barrel(team, name, x, z, y, yaw) loosen(team, name, x, z, y or 0, yaw or 0, "cyl", 70, SND.metal) end
 
 -- ------------------------------------------------------------------ breaking
 -- The prop becomes a breakable copy of itself where it is (breakable boxes don't turn: it squares up
@@ -200,75 +197,64 @@ local function solid(team, name, x, z, yaw, y, boards)
 end
 
 -- ------------------------------------------------------------------ the bases
+-- What stands in a base comes from the base's own scene (G552, Kees 10 Dec 23:10: "one base scene ... its elements
+-- movable freely in the editor, instead of ... defined in code"): every `prop` entity of levels/base.level.json (the
+-- editor's Level panel: drag a model from Assets onto the base, move and turn it there). Its props say what it is:
+--   kind   box (cardboard, breaks), pallet (breaks), barrel, loose (shape box / cyl / cone, density, sound),
+--          solid (stands where it is with a fitted shape; boards "0.06 0.5 1.0" makes it a shelf), light (no collision)
+--   stack  pallets under it (it starts that many pallet heights up)
+-- The scene's middle is the base's middle; each base of the map is that scene moved and turned (shared.cb.baseAt).
+local BASE_SCENE = "base"
+local okBase, baseScene = pcall(blockout.read, BASE_SCENE)
+local placed = {}
+if okBase and baseScene then
+  for _, e in ipairs(baseScene.entities or {}) do
+    if e.class == "prop" and e.props and e.props.model then placed[#placed + 1] = e end
+  end
+end
+if #placed == 0 then print("props: the base scene '" .. BASE_SCENE .. "' has no prop entities; the bases stand empty")
+else print(string.format("props: %d from the base scene '%s', in each of %d bases", #placed, BASE_SCENE, #TEAMS)) end
+local SOUND_OF = { metal = SND.metal, wood = SND.wood, plastic = SND.plastic }
+local palletH
+local function palletHeight()
+  if palletH == nil then
+    local m = load(C .. "SM_Prop_Pallet_01")
+    local lo, hi
+    if m then lo, hi = models.bounds(m) end
+    palletH = (lo and hi) and (hi.y - lo.y) or 0.14
+  end
+  return palletH
+end
+local function place(team, e)
+  local pr = e.props
+  local x, z = e.pos.x + RED_MIDDLE_X, e.pos.z -- the scene's middle is the red base's middle (arena.lua RED_MIDDLE)
+  local y = e.pos.y + (tonumber(pr.stack) or 0) * (palletHeight() + 0.01)
+  local yaw = e.yaw or 0
+  local kind, name = pr.kind or "solid", pr.model
+  if kind == "box" then return loosen(team, name, x, z, y, yaw, "box", 60, SND.wood, CARDBOARD) end
+  if kind == "pallet" then return loosen(team, name, x, z, y, yaw, "box", 300, SND.wood, PALLET) end
+  if kind == "barrel" then return loosen(team, name, x, z, y, yaw, "cyl", 70, SND.metal) end
+  if kind == "loose" then
+    return loosen(team, name, x, z, y, yaw, pr.shape or "box", tonumber(pr.density) or 200, SOUND_OF[pr.sound or "wood"] or SND.wood)
+  end
+  if kind == "light" then
+    local m = load(name)
+    if not m then return end
+    local lo = models.bounds(m)
+    local X, Z = at(team, x, z)
+    models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = turn(team, yaw), group = GROUP[team] .. "/Props" })
+    counts.static = counts.static + 1
+    return
+  end
+  local boards
+  if pr.boards then
+    boards = {}
+    for f in tostring(pr.boards):gmatch("[%d%.]+") do boards[#boards + 1] = tonumber(f) end
+  end
+  solid(team, name, x, z, yaw, y, boards)
+end
 for _, team in ipairs(TEAMS) do
-  -- the warehouse, ground floor: a shelf (no boxes on top of it: Kees 2026-12-09, "floating boxes on top of the rack"), pallets with boxes, a little pile of boxes
-  solid(team, C .. "SM_Prop_StorageShelf_01", -36.8, -7.1, 90, 0, { 0.06, 0.5, 1.0 })
-  local h = pallet(team, -32.5, -3.2, 0)
-  pallet(team, -32.5, -3.2, h + 0.01)
-  box(team, "SM_Prop_CardboardBox_05", -32.85, -3.2, 2 * h + 0.02)
-  box(team, "SM_Prop_CardboardBox_05", -32.15, -3.2, 2 * h + 0.02)
-  box(team, "SM_Prop_CardboardBox_01", -37.5, -3.0)
-  box(team, "SM_Prop_CardboardBox_03", -36.95, -3.0)
-  box(team, "SM_Prop_CardboardBox_04", -37.2, -3.0, 0.5)
-
-  -- upper floor: a shelf (falls with the floor: one heavy loose body), barrels, boxes
-  loosen(team, C .. "SM_Prop_StorageShelf_01", -36.8, -5.0, FLOOR2, 90, "box", 400, SND.metal)
-  barrel(team, "SM_Prop_Barrel_01", -34.4, -2.75, FLOOR2)
-  barrel(team, "SM_Prop_Barrel_02", -33.6, -2.75, FLOOR2, 40)
-  barrel(team, "SM_Prop_Barrel_Oil_01", -34.0, -3.5, FLOOR2, 70)
-  box(team, "SM_Prop_CardboardBox_01", -30.95, -5.7, FLOOR2)
-  box(team, "SM_Prop_CardboardBox_01", -30.95, -6.45, FLOOR2)
-  box(team, "SM_Prop_CardboardBox_05", -30.95, -6.05, FLOOR2 + 0.5)
-  box(team, "SM_Prop_CardboardBox_03", -33.0, -7.9, FLOOR2, 30)
-
-  -- the yard: tall racks along the outer front wall (boxes on them), stock round the building
-  for _, z in ipairs({ -1.6, -4.4, -7.2 }) do
-    solid(team, C .. "SM_Prop_StorageShelf_Large_01", -21.25, z, 90, 0, { 0.02, 0.33, 0.66, 1.0 })
-  end
-  box(team, "SM_Prop_CardboardBox_05", -21.25, -1.2, 0.1)
-  box(team, "SM_Prop_CardboardBox_01", -21.25, -4.0, 0.1)
-  box(team, "SM_Prop_CardboardBox_03", -21.25, -4.8, 0.1)
-  box(team, "SM_Prop_CardboardBox_02", -23.2, -6.8)
-  box(team, "SM_Prop_CardboardBox_01", -23.2, -6.8, 0.49)
-  box(team, "SM_Prop_CardboardBox_03", -23.1, -2.0, 0, 15)
-  solid(team, C .. "SM_Prop_Generator_Large_01", -33.5, -11.6, 0)
-  for k = 0, 2 do loosen(team, "SM_Prop_Plank_01", -39.1 + (k - 1) * 0.36, -6.0, 0, 90, "box", 500, SND.wood) end
-  loosen(team, "SM_Prop_Plank_02", -39.1, -6.0, 0.11, 90, "box", 500, SND.wood)
-  barrel(team, "SM_Prop_Barrel_Oil_01", -39.2, -9.0)
-  barrel(team, "SM_Prop_Barrel_Coloured_01", -39.2, -9.8, 0, 30)
-  barrel(team, "SM_Prop_Barrel_01", -38.45, -9.4, 0, 60)
-  barrel(team, "SM_Prop_Barrel_02", -29.4, 11.9)
-  barrel(team, "SM_Prop_Barrel_Coloured_01", -28.6, 11.9, 0, 20)
-  loosen(team, "SM_Prop_Paint_Can_Closed_White_01", -28.95, 11.2, 0, 0, "cyl", 300, SND.metal)
-  box(team, "SM_Prop_CardboardBox_02", -31.4, 11.9)
-  box(team, "SM_Prop_CardboardBox_04", -31.6, 11.9, 0.49)
-  box(team, "SM_Prop_CardboardBox_05", -30.5, 11.9)
-  loosen(team, "SM_Prop_Cone_01", -24.2, 4.6, 0, 0, "cone", 120, SND.plastic)
-  loosen(team, "SM_Prop_Cone_01", -24.2, -0.4, 0, 0, "cone", 120, SND.plastic)
-
-  -- round the yard (was bases_dressing.lua): a pallet pile, barrels by the cable spool
-  for k = 0, 2 do pallet(team, -24.5, -11.7, k * 0.24) end
-  barrel(team, "SM_Prop_Barrel_01", -29.2, -11.9)
-  barrel(team, "SM_Prop_Barrel_02", -30.0, -12.0, 0, 30)
-  barrel(team, "SM_Prop_Barrel_01", -29.6, -11.2, 0, 60)
-  barrel(team, "SM_Prop_Barrel_02", -21.0, -9.5)
-
-  -- the big things that stand where they are, each with a fitted shape
-  -- (out of the parking bays where it stood, base_parking.lua, Kees 10 Dec: the back corner behind the warehouse)
-  solid(team, BR .. "SM_Prop_RadioTower_01", -39.0, -12.0, 0)
-  solid(team, BR .. "SM_Prop_Container_Small_01", -23.5, 11.2, 90)
-  solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 3.4, 0)
-  solid(team, BR .. "SM_Prop_Barrier_01", -21.0, 10.6, 0)
-  solid(team, BR .. "SM_Prop_Wirespool_01", -27.2, -11.9, 0)
-  -- the floodlights: no collision (thin poles in the corners)
-  for _, p in ipairs({ { -39.2, -12.3, 45 }, { -21.0, -12.3, -45 } }) do
-    local m = load(BR .. "SM_Prop_Spotlight_01")
-    if m then
-      local lo = models.bounds(m)
-      local X, Z = at(team, p[1], p[2])
-      models.spawn(m, { pos = Vec(X, -lo.y, Z), yaw = turn(team, p[3]), group = GROUP[team] .. "/Props" })
-    end
-  end
+  for _, e in ipairs(placed) do place(team, e) end
 end
 
 -- ------------------------------------------------------------------ things on the walls

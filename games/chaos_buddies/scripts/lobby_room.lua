@@ -114,8 +114,10 @@ local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Ve
 if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team] = (shared.cb.teamColour(team)) end end
 
 -- The board on the table: every block of the map scaled down to fit the table top, and a peg per team start.
-local function board(top, tableSize)
-  local map = (shared.cb and shared.cb.levelName) or khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or BOARD.level or "arena"
+-- mapName (optional): the level to show (G562: the lobby's Map and Teams rows, map_preview.lua's shared.cb.previewLevel)
+local boardIds = {} -- the board's own pieces (also in built), so a new map swaps only them
+local function board(top, tableSize, mapName)
+  local map = mapName or (shared.cb and shared.cb.levelName) or khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or BOARD.level or "arena"
   local okL, lv = pcall(blockout.read, map)
   local okB, boxes = pcall(blockout.boxes, map)
   if not okL or not okB then return 0 end
@@ -146,6 +148,7 @@ local function board(top, tableSize)
     local size = Vec(math.max(0.004, bs.x * s), math.max(0.004, bs.y * s), math.max(0.004, bs.z * s))
     built[#built + 1] = physics.box { pos = top + (at - mid) * s + Vec(0, 0.002, 0), size = size, yaw = b.yaw or 0,
                                       static = true, color = col }
+    boardIds[#boardIds + 1] = built[#built]
     n = n + 1
   end
   -- a peg in the team colour on each start: the team whose wall is nearest
@@ -162,6 +165,7 @@ local function board(top, tableSize)
       local peg = BOARD.peg or 0.05
       built[#built + 1] = physics.box { pos = top + (e.pos - mid) * s + Vec(0, peg * 0.5 + 0.002, 0), size = Vec(peg * 0.5, peg, peg * 0.5),
                                         static = true, color = TEAM[team] or GREY }
+      boardIds[#boardIds + 1] = built[#built]
       n = n + 1
     end
   end
@@ -171,6 +175,9 @@ end
 local K = tune.table("lobby_room", { -- Inspector > Game settings > Lobby room (Kees 2026-12-06 editor-first)
   BEYOND = 3, -- metres the walk goes past the door
   BODY_R = 0.32, -- m: how close two bodies come
+  TOP_VIEW_M = 1.7, -- G562: a new map, the camera looks down on the table from this high ...
+  TOP_VIEW_S = 3.0, -- ... for this long, while someone points at it
+  BUDDIES_OUT = 1, -- G563: 1: the team's CPU buddies (the Team size row) walk out of the door with the players
 }, "Lobby room")
 local lamps = {} -- the room's lights: one inside, one outside the door (light.point handles)
 
@@ -186,6 +193,7 @@ local friends = {} -- online friends' bodies in the room: "by:i" -> {inst, pos, 
 local lineShiftFor = 0 -- the player id the line of people stands for now (see lineOffset)
 local function clear()
   if friendsClear then friendsClear() end
+  boardIds = {}
   lineShiftFor = 0
   for _, id in ipairs(built) do pcall(physics.remove, id) end
   for _, inst in ipairs(dressing) do pcall(models.remove, inst) end
@@ -328,7 +336,7 @@ local function show(room)
     if e.class == "info_player_start" then start = ORIGIN + e.pos end
   end
   if not eye then eye = ORIGIN + Vec(0, 2.2, 5) end
-  local pieces = table_ and board(table_ + Vec(0, tableSize.y * 0.5, 0), tableSize) or 0
+  local pieces = table_ and board(table_ + Vec(0, tableSize.y * 0.5, 0), tableSize, shared.cb.lobbyBoardLevel and shared.cb.lobbyBoardLevel()) or 0
   local r = math.rad(yaw)
   local look = table_ or (eye + Vec(-math.sin(r), -0.3, -math.cos(r)))
   camera.hold(eye, look, { blend = 0 })
@@ -384,9 +392,82 @@ local function done()
   hook.Run("CbLobbyWalkedOut")
 end
 
+-- G562 (Kees 10 Dec 22:06, 22:45: "the table shows the blocked-out map; when the map changes a lobby character points at
+-- it; map choice uses a top-down view of the table instead of the top-right map"): the board shows the lobby's Map and
+-- Teams rows (map_preview.lua makes the level: shared.cb.previewLevel); a change rebuilds it, the first person points
+-- at the table and the camera looks down on it for TOP_VIEW_S.
+local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
+local function lobbyMap()
+  local opts = cblobby and cblobby.options and cblobby.options() or {}
+  local key = MAP_KEYS[opts.map or 0] or "arena"
+  local teams = math.max(1, math.min(4, (opts.teams or 1) + 1))
+  local seed = key == "random" and (shared.cb.setup or {}).seed or 0
+  return key, teams, key .. "/" .. teams .. "/" .. tostring(seed)
+end
+shared.cb.lobbyBoardLevel = function()
+  if not (cblobby and cblobby.isOpen and cblobby.isOpen() and shared.cb.previewLevel) then return nil end
+  local key, teams = lobbyMap()
+  return shared.cb.previewLevel(key, teams)
+end
+local boardKey, topUntil, nextBoard = nil, nil, 0
+hook.Add("Think", "cb.lobbyroom.board", function()
+  local now = khy.time()
+  if topUntil and now > topUntil then
+    topUntil = nil
+    if here.eye and not walking then camera.hold(here.eye, here.look or here.tableAt or here.eye, { blend = 0.6 }) end
+  end
+  if now < nextBoard then return end
+  nextBoard = now + 0.25
+  if walking or not (here.tableAt and here.tableSize and cblobby and cblobby.isOpen and cblobby.isOpen() and shared.cb.previewLevel) then
+    boardKey = nil
+    return
+  end
+  local key, teams, id = lobbyMap()
+  if id == boardKey then return end
+  local first = boardKey == nil
+  boardKey = id
+  for _, b in ipairs(boardIds) do
+    pcall(physics.remove, b)
+    for k = #built, 1, -1 do if built[k] == b then table.remove(built, k) end end
+  end
+  boardIds = {}
+  local n = board(here.tableAt + Vec(0, here.tableSize.y * 0.5, 0), here.tableSize, shared.cb.previewLevel(key, teams))
+  print(string.format("lobby_room.lua: the board shows %s with %d teams (%d pieces)", key, teams, n))
+  if first then return end
+  -- someone points at it, the camera looks down on the table
+  local a = actors[1]
+  local point = findClip(CLIPS.point, { "point" })
+  if a and a.inst and point then
+    play(a.inst, point, false, 1)
+    local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
+    timer.Simple(1.6, function() if a.inst and idle and not walking then pcall(play, a.inst, idle, true, 1) end end)
+  end
+  camera.hold(here.tableAt + Vec(0, K.TOP_VIEW_M, 0.05), here.tableAt, { blend = 0.5 })
+  topUntil = now + K.TOP_VIEW_S
+end)
+
 local function walkOut()
   if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(false) end
   if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
+  -- G563 (Kees 10 Dec 22:07: "the number of allies chosen walks out of the door"): the Team size row's CPU buddies on your
+  -- team (the size less the players) come along, in your team's colours, behind the players
+  local opts = cblobby and cblobby.options and cblobby.options() or {}
+  local size = opts.rival or 1 -- (0 No CPUs, else 1 to 4 on every team)
+  local extra = (K.BUDDIES_OUT == 1 and body and here.start) and math.max(0, size - #actors) or 0
+  local seats = cblobby and cblobby.seats and cblobby.seats() or {}
+  local main = (seats[1] and seats[1].main) or (shared.cb.teamColour and (shared.cb.teamColour("red"))) or TEAM_RED
+  local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
+  local back = here.out and (here.out * -1.2) or Vec(0, 0, 1.2)
+  for i = 1, extra do
+    local p = here.start + back + lineSide() * ((i - (extra + 1) * 0.5) * 0.9)
+    local inst = models.spawn(body, { pos = p, yaw = (here.face or 0) + FRONT })
+    if inst then
+      paint(inst, main)
+      if idle then play(inst, idle, true, 1) end
+      actors[#actors + 1] = { inst = inst, name = "buddy" .. i, pos = p, yaw = here.face or 0 }
+    end
+  end
+  if extra > 0 then print(string.format("lobby_room.lua: %d buddies walk out with the players (team size %d)", extra, size)) end
   local spec = { door = here.exit, out = here.out, line = here.line, speed = CLIPS.speed or 1.5, stagger = 0.4, beyond = K.BEYOND, via = here.via, heights = here.heights,
                  clips = { stretch = findClip(CLIPS.stretch, { "stretch", "yawn" }), cheer = findClip(CLIPS.cheer, { "cheer", "celebrat", "victory", "fist" }),
                            walk = findClip(CLIPS.walk or "Walk_Loop", { "walk" }) },

@@ -185,7 +185,7 @@ local function itemEntries(pid)
   local b = shared.cb.slots and shared.cb.slots(pid) or nil
   local h = shared.cb.held and shared.cb.held(pid) or nil
   local now = (not b or b.stowed or not h) and "hand" or b.active
-  out[#out + 1] = { word = "FISTS", icon = "&#xF091;", cur = now == "hand", run = function() shared.cb.useSlot(pid, "hand") end }
+  out[#out + 1] = { word = (shared.cb.wearing and shared.cb.wearing(pid)) and "GLOVES" or "FISTS", icon = "&#xF091;", cur = now == "hand", run = function() shared.cb.useSlot(pid, "hand") end }
   if b and b.weapon then
     local it = ITEMS[b.weapon.key] or {}
     out[#out + 1] = { word = (it.label or b.weapon.key):upper(), icon = it.range_m and "&#xEB35;" or "&#xF030;", cur = now == "weapon",

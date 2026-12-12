@@ -424,11 +424,38 @@ local SK = tune.table("crateSpots", {
   SPOT_APART_M = 10,  -- m between two spots
   SPOT_RADIUS = 2.5,  -- m a spot's crates land within
   SPOT_CAP = 1,       -- crates lying at one spot at once
+  CENTRE = 1,         -- 1: the centre square gets crates too, with the spots (G565: "centre and smaller spots")
+  PADS = 1,           -- 1: each spot is a concrete pad with a yellow edge, so you know where crates come (G565)
 }, "Crate spawn spots")
+-- G565 (Kees 10 Dec 22:11: crates drop on "recognisable concrete spawn pads", at fixed spots, "not random grass"): the
+-- spots are the same every match of a map (a fixed seed from the map's name and its bases), each a concrete pad
+local concretePad = models.load("models/ground_concrete.obj")
+local function padAt(p, y, r)
+  if SK.PADS ~= 1 or not concretePad then return end
+  local side, edge = r * 2 + 1.0, 0.3
+  models.spawn(concretePad, { pos = Vec(p.x, y + 0.014, p.z), scale = Vec(side, 1, side), group = "Crates/Spawn pads" })
+  local off = side / 2 + edge / 2
+  for _, k in ipairs({ { 0, off, side + edge * 2, edge }, { 0, -off, side + edge * 2, edge }, { off, 0, edge, side }, { -off, 0, edge, side } }) do
+    models.spawn(concretePad, { pos = Vec(p.x + k[1], y + 0.016, p.z + k[2]), scale = Vec(k[3], 1, k[4]), tint = Vec(0.95, 0.72, 0.12),
+      group = "Crates/Spawn pads" })
+  end
+end
+local function seededRandom(text)
+  local h = 2166136261
+  for i = 1, #text do h = ((h ~ text:byte(i)) * 16777619) % 4294967296 end
+  return function()
+    h = (h * 1664525 + 1013904223) % 4294967296
+    return h / 4294967296
+  end
+end
 local spotsMade = false
 local function makeSpots()
   spotsMade = true
   if SK.SPOTS <= 0 then return end
+  local level = (khy.option and khy.option("level")) or (shared.cb.setup and shared.cb.setup.map) or "arena"
+  local key = tostring(level) .. "/" .. tostring(shared.cb.setup and shared.cb.setup.seed or 0)
+  for team in pairs(bases) do key = key .. "/" .. team end
+  local rnd = seededRandom(key)
   local far = 20
   for _, b in pairs(bases) do far = math.max(far, Vec(b.centre.x, 0, b.centre.z):length()) end
   local made, want = {}, {}
@@ -436,7 +463,7 @@ local function makeSpots()
   local away = math.max(SK.SPOT_AWAY_M, far * SK.SPOT_AWAY_SHARE)
   for _ = 1, 4 do -- shorter each round when the map is too small for all of them
     for _ = 1, 400 do
-      local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * far * 1.15
+      local a, r = rnd() * math.pi * 2, math.sqrt(rnd()) * far * 1.15
       local p = Vec(math.cos(a) * r, 0, math.sin(a) * r)
       local near, nd, ok = nil, 1e9, true
       for team, b in pairs(bases) do
@@ -447,13 +474,15 @@ local function makeSpots()
       if ok and near and want[near] > 0 then
         for _, m in ipairs(made) do if (m.pos - p):length() < SK.SPOT_APART_M then ok = false break end end
       else ok = false end
+      local groundY = 0
       if ok then
         local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 60)
         ok = hit and hit.pos and hit.pos.y < 0.4
+        groundY = ok and hit.pos.y or 0
       end
       if ok then
         want[near] = want[near] - 1
-        made[#made + 1] = { pos = p, team = near }
+        made[#made + 1] = { pos = p, team = near, y = groundY }
       end
     end
     local left = 0
@@ -464,6 +493,7 @@ local function makeSpots()
   for i, m in ipairs(made) do
     local name = string.format("spot %s %d", m.team, i)
     zones[#zones + 1] = { name = name, pos = m.pos, radius = SK.SPOT_RADIUS, cap = SK.SPOT_CAP, fixedCap = SK.SPOT_CAP, kind = "spot", spot = true }
+    padAt(m.pos, m.y or 0, SK.SPOT_RADIUS)
     print(string.format("crates: spawn spot %s at %.1f %.1f (%.0f m from its base)", name, m.pos.x, m.pos.z,
       Vec(m.pos.x - bases[m.team].centre.x, 0, m.pos.z - bases[m.team].centre.z):length()))
   end
@@ -486,7 +516,7 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
     if SK.ONLY_SPOTS == 1 then for _, z in ipairs(zones) do if z.spot then anySpot = true break end end end
     local open = {}
     for _, z in ipairs(zones) do
-      if (z.spot or not anySpot) and farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
+      if (z.spot or not anySpot or (z.centre and SK.CENTRE == 1)) and farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
     end
     if #open > 0 then drop(open[math.random(#open)]) end
   end
