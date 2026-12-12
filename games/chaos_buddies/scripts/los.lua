@@ -3,10 +3,13 @@
 -- cannot see: free information. Kees's row: "show an enemy only when the buddy's eyes have a clear ray to it AND it is
 -- inside the buddy's facing cone; take the camera's angle into account too". A foe (the rival, a foe's buddy) is drawn
 -- when it is inside the cone round where you face or where the camera looks (CONE degrees each side) and a ray from your
--- character's eyes reaches its head, chest or knees; otherwise it is not drawn until it is seen again.
---   shared.cb.hiddenFromView(key, pos, team) -> true while that foe at `pos` (its feet) is out of your character's sight
+-- character's eyes reaches its head, chest or knees; otherwise it fades out until it is seen again.
+--   shared.cb.hiddenFromView(key, pos, team [, inst]) -> true while that foe at `pos` (its feet) is out of your sight
 -- ally.lua and rival.lua ask it where they draw their bodies. Your own team is always drawn. Split screen: one picture
 -- serves two players, so nothing is hidden (each sees what the other's view shows anyway).
+-- G597: the engine does it (sight.*, khy/ai/Sightlines.h): one ray budget for every foe (RAYS a second) and the body
+-- faded out and in over FADE s (shared.cb.losFades: ally/rival leave the drawing to it). KHY_OPTION_LOS_ENGINE=0, or an
+-- engine without sight.*, keeps the first version below (rays from Lua, bodies switched off and on).
 -- Tunables: Inspector > Game settings > Line of sight.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 shared.cb = shared.cb or {}
@@ -19,7 +22,42 @@ local K = tune.table("los", {
   RANGE = 60,      -- m: past this nothing is hidden (too far to matter, and no rays spent)
   CONE = 100,      -- degrees each side of where you face (or the camera looks) that your character sees
   NEAR = 2.5,      -- m: this close a foe is always drawn (you hear and feel it; it may be right behind you)
+  RAYS = 70,       -- rays a second for every foe together (engine sight.*; the Lua version spends up to 20 a foe)
+  FADE = 0.2,      -- s a foe takes to fade out of sight and back in (engine sight.*; the Lua version switches at once)
 }, "Line of sight")
+
+-- the engine's (G597)
+if sight and sight.setup and khy.option("los_engine") ~= "0" then
+  shared.cb.losFades = true
+  local applied = nil
+  local said = {}
+  hook.Add("Think", "cb.los.sight", function()
+    local now = string.format("%g %g %g %g %g %g %g %g %g", K.ON, K.RAYS, K.EVERY, K.MARGIN, K.EYE, K.RANGE, K.CONE, K.NEAR, K.FADE)
+    if now ~= applied then -- (the Inspector changed a tunable)
+      applied = now
+      sight.setup{on = K.ON ~= 0, raysPerSecond = K.RAYS, every = K.EVERY, margin = K.MARGIN, eye = K.EYE, range = K.RANGE,
+                  cone = K.CONE, near = K.NEAR, fade = K.FADE}
+    end
+    local me = shared.cb.people and shared.cb.people.p1
+    if (shared.cb.count and shared.cb.count() > 1) or not (me and me.playing and me.playing()) then sight.viewer(false); return end
+    sight.viewer(me.pos(), me.facing and me.facing() or false, camera and camera.forward and camera.forward() or false)
+  end)
+  shared.cb.hiddenFromView = function(key, pos, team, inst)
+    if not pos then return false end
+    local me = shared.cb.people and shared.cb.people.p1
+    if team and me and team == me.team then sight.forget(key); return false end
+    local hidden = sight.watch(key, pos, inst)
+    if said[key] ~= hidden and khy.option and khy.option("proof") then
+      said[key] = hidden
+      local st = sight.stats()
+      print(string.format("los: %s %s (sight: %d watched, %d rays/s, %.3f ms/s)", tostring(key),
+        hidden and "out of sight: not drawn" or "in sight", st.watched, st.raysPerSecond, st.ms))
+    end
+    return hidden
+  end
+  print("los.lua: foes out of your character's sight fade out through see-through walls (engine sight.*, G597)")
+  return
+end
 
 local cache = {} -- key -> {at, hidden}
 local function reaches(from, to)

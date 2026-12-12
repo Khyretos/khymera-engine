@@ -1042,8 +1042,10 @@ hook.Add("Think", "cb.rival.walk", function(dt)
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end
   -- out of your character's sight: not drawn through a see-through wall, nor its sign (los.lua, G507)
-  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME) or false
-  if inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end
+  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME, inst) or false
+  if shared.cb.losFades then -- the engine fades its body (sight.*, G597)
+    if hide ~= losHidden then losHidden = hide; signAt = nil end
+  elseif inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end
   drawnAt = drawAt
   -- G591: is a player of the other team looking at it (and can see it)?
   local look = false

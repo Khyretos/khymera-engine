@@ -67,7 +67,7 @@ if mode == "los" then
       end
       face = face or Vec(1, 0, 0)
       at = near < 1e8 and (p + face * (near - 1.0)) or p
-      me.teleport(at, at + face)
+      me.teleport(at, face) -- (a direction: player.teleport takes where to face, not a point; QW found it)
       say("facing a wall %.1f m away", near)
       step = 1
     elseif step == 1 and t > 3 then

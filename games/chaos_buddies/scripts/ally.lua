@@ -1363,8 +1363,9 @@ hook.Add("Think", "cb.ally.walk", function(dt)
         if h and h.on and h.kind == "cart" and shared.cb.cartPushBy then shared.cb.cartPushBy(h.ref, a.pos, a.yaw, dt) end
         if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
         -- a foe's buddy out of your character's sight is not drawn through a see-through wall (los.lua, G507)
-        local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView(a.id, a.pos, a.team) or false
-        if a.inst and models.visible and a.losHidden ~= hide then a.losHidden = hide; pcall(models.visible, a.inst, not hide) end
+        local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView(a.id, a.pos, a.team, a.inst) or false
+        if shared.cb.losFades then a.losHidden = hide -- the engine fades its body (sight.*, G597)
+        elseif a.inst and models.visible and a.losHidden ~= hide then a.losHidden = hide; pcall(models.visible, a.inst, not hide) end
         if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos) end
       end
       if a.held and a.held.inst and shared.cb.showCarried then shared.cb.showCarried(a.held, holdAt(a), a.yaw) end
