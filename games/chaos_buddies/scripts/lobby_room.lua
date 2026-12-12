@@ -109,7 +109,7 @@ local function bodyAs(a, want, main, trim)
   print(string.format("lobby_room.lua: %s is %s now", a.name or "?", want))
 end
 local BOARD = data.board or {}
-local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
+local TEAM = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2), orange = Vec(0.98, 0.5, 0.1), purple = Vec(0.55, 0.28, 0.85), pink = Vec(0.98, 0.45, 0.7), teal = Vec(0.1, 0.7, 0.7) }
 -- the board's team pegs in the teams' own colours (_colours.lua)
 if shared.cb and shared.cb.teamColour then for team in pairs(TEAM) do TEAM[team] = (shared.cb.teamColour(team)) end end
 
@@ -400,7 +400,7 @@ local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
 local function lobbyMap()
   local opts = cblobby and cblobby.options and cblobby.options() or {}
   local key = MAP_KEYS[opts.map or 0] or "arena"
-  local teams = math.max(1, math.min(4, (opts.teams or 1) + 1))
+  local teams = math.max(1, math.min(8, (opts.teams or 1) + 1)) -- (G506: 8 on the Ring)
   local seed = key == "random" and (shared.cb.setup or {}).seed or 0
   return key, teams, key .. "/" .. teams .. "/" .. tostring(seed)
 end

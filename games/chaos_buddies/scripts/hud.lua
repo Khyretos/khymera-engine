@@ -25,15 +25,18 @@ hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)
 local items = shared.cb.file("items") or {}
 
 local TEAMS = { "red", "blue" }
-local SIDE = { red = -1, blue = 1, green = -1, yellow = 1 } -- red on the left, blue on the right
+local SIDE = { red = -1, blue = 1, green = -1, yellow = 1, orange = -1, purple = 1, pink = -1, teal = 1 } -- red on the left, blue on the right
 -- a level with four bases (map 1, Ring) gets green and yellow badges too, outside red and blue (BUILD n133: they were
 -- two plain text lines); the badge's place across, in badge spacings from the middle
-local POS = { red = -1, blue = 1, green = -2.1, yellow = 2.1 } -- (at 2 the roofs' eaves touched)
+-- (G506: up to 8 on the Ring: orange, purple, pink and teal further out again; the row shrinks to fit, #top.eight)
+local POS = { red = -1, blue = 1, green = -2.1, yellow = 2.1, orange = -3.2, purple = 3.2, pink = -4.3, teal = 4.3 } -- (at 2 the roofs' eaves touched)
 for _, team in ipairs(shared.cb.teams or {}) do
-  if team == "green" or team == "yellow" then TEAMS[#TEAMS + 1] = team end
+  if team ~= "red" and team ~= "blue" and POS[team] then TEAMS[#TEAMS + 1] = team end
 end
 local FOUR = #TEAMS > 2
-local COLOR = { red = "#e8423a", blue = "#3d7cf0", green = "#3fb04c", yellow = "#e6cc33" }
+local EIGHT = #TEAMS > 4
+local COLOR = { red = "#e8423a", blue = "#3d7cf0", green = "#3fb04c", yellow = "#e6cc33", orange = "#f9801a", purple = "#8c47d9",
+  pink = "#f973b3", teal = "#1ab3b3" }
 -- the teams' own colours (_colours.lua: the lobby's picks)
 if shared.cb and shared.cb.teamHex then for team in pairs(COLOR) do COLOR[team] = shared.cb.teamHex(team, 1.08) end end
 local DARK = "#1c1424"
@@ -229,6 +232,8 @@ local function hudRmlRaw() return [[
   div { display: block; }
   #top { position: absolute; top: 0; left: 50%; width: 0; height: 0; }
   @media (orientation: portrait) { #top.four { transform: scale(0.7); } } /* four badges across a phone held upright */
+  #top.eight { transform: scale(0.6); } /* eight badges across (G506) */
+  @media (orientation: portrait) { #top.eight { transform: scale(0.4); } }
   .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
   .sq { position: absolute; }
   .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; } /* no fill: the scene shows through (Kees 10 Dec) */
@@ -423,7 +428,7 @@ local function hudRmlRaw() return [[
 <body id="hudbody">
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
   <div id="top" data-hud="scores" data-hud-label="Base scores">]] .. badgeRml("red") .. badgeRml("blue")
-    .. (FOUR and (badgeRml("green") .. badgeRml("yellow")) or "") .. ballRml() .. [[</div>
+    .. (function() local o = {}; for i = 3, #TEAMS do o[#o + 1] = badgeRml(TEAMS[i]) end; return table.concat(o) end)() .. ballRml() .. [[</div>
   <div id="extra">
     <div class="team" id="greenteam" style="display: none;"><div id="greentext">Green base 0%</div><div class="bar"><div class="fill" id="greenfill"></div></div></div>
     <div class="team" id="yellowteam" style="display: none;"><div id="yellowtext">Yellow base 0%</div><div class="bar"><div class="fill" id="yellowfill"></div></div></div>
@@ -448,6 +453,7 @@ local function hudRml()
 end
 local hud = ui.open(hudRml())
 ui.class(hud, "top", "four", FOUR)
+ui.class(hud, "top", "eight", EIGHT)
 -- shared.cb.centerNote(text, icon, seconds): a word in the middle under the crosshair for a moment ("No ammo", icon
 -- "ammo"), player 1
 local noteToken = 0
@@ -561,6 +567,7 @@ end
 local target = { red = -1, blue = -1, green = -1, yellow = -1 } -- the % demolished now
 local shown = { red = -1, blue = -1, green = -1, yellow = -1 }  -- the % the badge shows (it waits for the ball to land)
 local fallen = { red = -1, blue = -1, green = -1, yellow = -1 }
+for _, team in ipairs({ "orange", "purple", "pink", "teal" }) do target[team], shown[team], fallen[team] = -1, -1, -1 end -- (G506)
 local hit = nil                        -- the ball's smash: { team, at, size, hold, flies }
 local queued = nil                     -- a smash asked for by shared.cb.hudHit, started by the Think hook
 
@@ -733,6 +740,10 @@ end
 -- damage summed while it keeps coming, said in the feed once it stops (a rocket's rubble falls for a while)
 local dmg = { red = { sum = 0, at = 0 }, blue = { sum = 0, at = 0 }, green = { sum = 0, at = 0 }, yellow = { sum = 0, at = 0 } }
 local TEAM_NAME = { red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" }
+for _, team in ipairs({ "orange", "purple", "pink", "teal" }) do -- (G506: the Ring's bases 5 to 8)
+  dmg[team] = { sum = 0, at = 0 }
+  TEAM_NAME[team] = team:gsub("^%l", string.upper)
+end
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 
 local shownSec = nil
@@ -1176,6 +1187,7 @@ refit = function()
   ui.close(hud)
   hud = ui.open(hudRml())
   ui.class(hud, "top", "four", FOUR)
+  ui.class(hud, "top", "eight", EIGHT)
   if input.style then touchLayout(input.style()) end
   slotClicks()
   for k in pairs(last) do if k:sub(1, 2) ~= "hp" then last[k] = nil end end -- (keeps "hpN", the health shown)

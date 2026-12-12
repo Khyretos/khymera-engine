@@ -362,6 +362,21 @@ shared.cb.townLayout = { square = x0, road = kerbN + K.SETBACK, min = Vec(f.min.
 shared.cb.townTurn = TURN -- (zz_proof.lua ring: the blast spot turns with the house)
 local count, roofs = 0, {}
 local posts, roomLights = 0, 0
+-- a house in the way of a diagonal base's street (G506: the Ring with 5 to 8 bases, _mapgen.lua RING.diagonals) is left
+-- out: its footprint (square to the map) against points along the street every metre, the street's half width round each
+local function onDiagonal(centre, w, d)
+  local hw, hd = w / 2 + 1.0, d / 2 + 1.0 -- (a pavement's worth clear)
+  for _, st in ipairs(RING.diagonals or {}) do
+    local len = (st.b - st.a):length()
+    local n = math.max(1, math.floor(len))
+    for i = 0, n do
+      local q = st.a + (st.b - st.a) * (i / n)
+      if math.abs(q.x - centre.x) < hw + st.half and math.abs(q.z - centre.z) < hd + st.half then return true end
+    end
+  end
+  return false
+end
+local skipped = 0
 local OUTDOOR = { garden = true, terrace = true, pool = true, shed = true, brandgang = true, stair = true, drive = true, parking = true }
 for k = 0, 3 do
   for j, plot in ipairs(plots) do
@@ -373,6 +388,15 @@ for k = 0, 3 do
     end
     -- the structure's middle: the footprint's
     local centre = turn(Vec((f.min.x + f.max.x) / 2, 0, m * (f.min.z + f.max.z) / 2) + base, k)
+    do
+      local fw, fd = f.max.x - f.min.x, f.max.z - f.min.z
+      if k % 2 == 1 then fw, fd = fd, fw end
+      if onDiagonal(centre, fw, fd) then
+        skipped = skipped + 1
+        print(string.format("town.lua: house %d.%d left out: a diagonal base's street runs through it", k + 1, j))
+        goto nextPlot
+      end
+    end
     for _, p in ipairs(list) do p.pos = p.pos - centre end
     if TURN ~= 0 then -- every part turned the same about the house's middle: bonded in that frame (the engine's square-on path)
       local a = math.rad(TURN)
@@ -458,8 +482,10 @@ for k = 0, 3 do
     else
       print("town.lua: " .. name .. " not built: " .. tostring(why))
     end
+    ::nextPlot::
   end
 end
+if skipped > 0 then print(string.format("town.lua: %d houses left out for the diagonal bases' streets", skipped)) end
 -- the street lamps: one at the near end of each street on its near pavement, one at the far end on the other side
 if K.POSTS ~= 0 and shared.cb.addLamp then
   local POST = "POLYGON_Office/SM_Prop_LampPost_01"

@@ -74,7 +74,9 @@ private:
     // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
     // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);
     // teams 2 and 3 (4-base maps) green and yellow. No team shares another's main colour: a clash takes the next free one.
-    std::array<std::array<int, 2>, 4> teamPaints() const;
+    // up to 8 teams (G506): red, blue, green, yellow, orange, purple, pink, teal
+    static constexpr int kMaxTeams = 8;
+    std::array<std::array<int, 2>, kMaxTeams> teamPaints() const;
     // While the lobby is up: player 2 and the "Other team" row skip player 1's main colour (and player 1 skips theirs)
     void keepTeamsApart();
     void registerLua();

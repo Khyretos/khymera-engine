@@ -28,7 +28,7 @@ local function fromLobby()
   for k, v in pairs(DEFAULT) do s[k] = v end
   s.map = MAP_KEYS[o.map or 0] or "arena"
   -- the lobby's Teams row: 1 to 4 bases on any map (Kees 2026-12-09: maps aren't tied to a team count)
-  s.bases = math.max(1, math.min(4, (o.teams or 1) + 1))
+  s.bases = math.max(1, math.min(8, (o.teams or 1) + 1)) -- (5 to 8: the Ring; the other maps take 4, G506)
   if s.map == "random" then
     local was = shared.cb.setup
     s.seed = (was and was.map == "random" and was.seed) or newSeed()

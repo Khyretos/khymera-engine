@@ -59,8 +59,72 @@
 --   18 s  the morning star whirled 2 s: the same wheel at the side, then the smash (G554)                 [18-21]
 --   30 s  TAKE CONTROL on your buddy (summoned at 8 s): you stand where it stood, facing its way; it stands where
 --         you were ("ally: p1 took over ...") (G555)                                                     [29-33]
+-- KHY_OPTION_PROOF=bases8 (G506), 40 s, the Ring with 8 bases, no rival:
+--   KHY_OPTION_PROOF=bases8 KHY_OPTION_LEVEL=ring KHY_OPTION_BASES=8 KHY_OPTION_RIVAL=0
+--    0 s  log: "arena: <team> base turned -45.0 degrees off square ..." for orange, purple, pink, teal; a frame line for
+--         all 8; "town.lua: N houses left out for the diagonal bases' streets"
+--    1 s  overview from high over the middle: 8 bases round the town, every gate to the middle, 4 diagonal streets [2-7]
+--   10 s  you at the orange base's gate (45 degrees off square), facing in; its door opens (12 s), its garage (14 s)
+--                                                                                                         [10-16]
+--   16 s  you walk in through the door to the pad and the warehouse: walls, stairs, racks turned with the base [16-30]
+--   32 s  the HUD: 8 base badges across the top, each 0%                                                  [32-36]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "bases8" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step = nil, 0
+  hook.Add("Think", "cb.proof.bases8", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.bases) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    local b = s.bases.orange
+    if step == 0 and t > 1 then
+      local list = {}
+      for _, id in ipairs(s.teams or {}) do
+        local x = s.bases[id]
+        if x then list[#list + 1] = string.format("%s %.0f deg (off %.0f)", id, x.frame and x.frame.yaw or 0, x.turn or 0) end
+      end
+      say("%d bases: %s", #list, table.concat(list, ", "))
+      if camera and camera.hold then pcall(camera.hold, Vec(0, 120, 30), Vec(0, 0, 0), { blend = 0.8 }) end
+      step = 1
+    elseif step == 1 and t > 10 then
+      if camera and camera.release then pcall(camera.release) end
+      if b and b.gate then
+        me.teleport(b.gate.pos + b.gate.out * 3, b.gate.out * -1)
+        say("p1 at the orange gate %.1f %.1f, out %.2f %.2f", b.gate.pos.x, b.gate.pos.z, b.gate.out.x, b.gate.out.z)
+      else
+        say("no orange base: KHY_OPTION_BASES=8 missing?")
+      end
+      step = 2
+    elseif step == 2 and t > 12 then
+      if s.door and s.door.set then s.door.set("orange", true) end
+      say("orange door open: %s", tostring(s.door and s.door.isOpen and s.door.isOpen("orange")))
+      step = 3
+    elseif step == 3 and t > 14 then
+      if s.garage and s.garage.set then s.garage.set("orange", true) end
+      say("orange garage open: %s", tostring(s.garage and s.garage.isOpen and s.garage.isOpen("orange")))
+      step = 4
+    elseif step == 4 and t > 16 then
+      if b and b.door then
+        me.teleport(b.door.pos - b.gate.out * 1.5, b.gate.out * -1)
+        say("p1 through the orange door, walking to the pad %.1f %.1f", b.pad.centre.x, b.pad.centre.z)
+      end
+      step = 5
+    elseif step == 5 and t > 24 then
+      if b then me.teleport(b.pad.stand, (b.house - b.pad.stand)) end
+      say("p1 at the orange pad, facing the warehouse")
+      step = 6
+    elseif step == 6 and t > 32 then
+      say("HUD: %d base badges", #(s.teams or {}))
+      step = 7
+    end
+  end)
+  print("zz_vn1212.lua: 8 bases proof (KHY_OPTION_LEVEL=ring KHY_OPTION_BASES=8 KHY_OPTION_RIVAL=0)")
+  return
+end
 if proofMode == "vnworld" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step = nil, 0

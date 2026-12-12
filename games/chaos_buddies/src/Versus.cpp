@@ -45,7 +45,7 @@ std::vector<glm::vec3> colourSwatches() {
     return out;
 }
 constexpr int kPaintCount = static_cast<int>(std::size(kPaints));
-constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3;
+constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3, kOrange = 4, kPurple = 5, kPink = 6, kTeal = 7;
 glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
 } // namespace
 
@@ -121,7 +121,8 @@ void VersusModule::init(khy::Application& app) {
     // Teams (Kees 2026-12-09: "the maps should be able to handle from 1 to 4 teams, and it doesn't matter how big or small
     // the map is ... you don't need to tie them together"): how many bases the map is built with, on every map
     // (scripts/_mapgen.lua shared.cb.mapForTeams). 1: your base alone (no CPU rival).
-    l.addOption({ "teams", "Teams", { "1", "2", "3", "4" }, 1, true, {}, {} });
+    // up to 8 (G506: the Ring has room for 8 bases, every 45 degrees; the other maps take 4 and leave the rest out)
+    l.addOption({ "teams", "Teams", { "1", "2", "3", "4", "5", "6", "7", "8" }, 1, true, {}, {} });
     // Team size (Kees 2026-12-08: "the enemy team should always have the same amount of characters as the main team"):
     // No CPUs, or 1 to 4 on every team in play. The CPU team is the rival and more CPUs; your team is you (and player 2)
     // and CPU buddies up to the same size (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's
@@ -346,13 +347,14 @@ void VersusModule::paintPlayers() {
 
 void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const {
     const auto t = teamPaints();
-    const auto& c = t[static_cast<size_t>(std::clamp(team, 0, 3))];
+    const auto& c = t[static_cast<size_t>(std::clamp(team, 0, kMaxTeams - 1))];
     main = paintAt(c[0]);
     trim = paintAt(c[1]);
 }
 
-std::array<std::array<int, 2>, 4> VersusModule::teamPaints() const {
-    std::array<std::array<int, 2>, 4> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey } } };
+std::array<std::array<int, 2>, kMaxTeams> VersusModule::teamPaints() const {
+    std::array<std::array<int, 2>, kMaxTeams> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey },
+                                                   { kOrange, kGrey }, { kPurple, kGrey }, { kPink, kGrey }, { kTeal, kGrey } } };
     khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
     auto lookOf = [&](int seat, std::array<int, 2>& out) {
@@ -477,8 +479,9 @@ void VersusModule::registerLua() {
     // the same). scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.
     vm.registerFunction("cblobby", "teams", [this](lua_State* L) {
         const auto t = teamPaints();
-        static const char* const kIds[] = { "red", "blue", "green", "yellow" };
-        lua_createtable(L, 0, 4);
+        // (the level's team words: scripts/_colours.lua, _mapgen.lua TEAM_ORDER)
+        static const char* const kIds[kMaxTeams] = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" };
+        lua_createtable(L, 0, kMaxTeams);
         for (size_t i = 0; i < t.size(); ++i) {
             lua_createtable(L, 0, 5);
             khy::ScriptVM::pushVec3(L, paintAt(t[i][0]));

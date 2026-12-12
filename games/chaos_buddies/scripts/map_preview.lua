@@ -21,10 +21,11 @@ local K = tune.table("map_preview", {
 local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
 local NAMES = { arena = "Arena", map1 = "Map 1", random = "Random", ring = "Ring" }
 local MATERIAL = { grass = "#3f7a3a", concrete = "#b9b9b4", brick = "#8a8a86", steel = "#4a525a", wood = "#8a6440" }
-local TEAMS = { red = true, blue = true, green = true, yellow = true }
+local TEAMS = { red = true, blue = true, green = true, yellow = true, orange = true, purple = true, pink = true, teal = true } -- (5-8: G506)
 local function hex(team)
   if shared.cb and shared.cb.teamHex then return shared.cb.teamHex(team) end
-  return ({ red = "#d0281c", blue = "#2057ea", green = "#33b84c", yellow = "#f9cc26" })[team] or "#888888"
+  return ({ red = "#d0281c", blue = "#2057ea", green = "#33b84c", yellow = "#f9cc26", orange = "#f9801a", purple = "#8c47d9",
+    pink = "#f973b3", teal = "#1ab3b3" })[team] or "#888888"
 end
 
 -- the level of a map key: the file, or the one _mapgen.lua makes (kept under a preview name, nothing on disk)
@@ -142,7 +143,7 @@ hook.Add("Think", "cb.mappreview", function()
   end
   local o = cblobby.options() or {}
   local key = MAP_KEYS[o.map or 0] or "arena"
-  local teams = math.max(1, math.min(4, (o.teams or 1) + 1))
+  local teams = math.max(1, math.min(8, (o.teams or 1) + 1)) -- (G506: 8 on the Ring)
   local seed = key == "random" and (shared.cb.setup or {}).seed or nil
   if key ~= shownKey or seed ~= shownSeed or teams ~= shownTeams or not (doc and ui.valid(doc)) then
     draw(key, teams)

@@ -58,11 +58,13 @@ local function place(d)
     if not d.joint then
       -- from shut: a moving slab on a hinge where the fixed one was
       clear(d)
-      local narrower = Vec(math.abs(door.slide.x), 0, math.abs(door.slide.z)) * (2 * K.GAP)
+      -- (door.size is the door's own, square to its base: a base turned off square, G506, turns it by door.turn)
+      local own = door.size.x >= door.size.z and Vec(1, 0, 0) or Vec(0, 0, 1)
+      local narrower = own * (2 * K.GAP)
       -- only the bottom comes up (the width stays): the leaf from BOTTOM over the floor to GAP / 2 under the frame's top
       local sz = door.size - narrower - Vec(0, K.BOTTOM + K.GAP / 2, 0)
       local at = door.pos + Vec(0, (K.BOTTOM - K.GAP / 2) / 2, 0)
-      d.body = physics.box { pos = at, size = sz, color = STEEL, density = 250 }
+      d.body = physics.box { pos = at, size = sz, yaw = door.turn or 0, color = STEEL, density = 250 }
       local hinge = hingeOf(d)
       d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -K.SWING - 5, max = K.SWING + 5 }
     end
@@ -70,7 +72,7 @@ local function place(d)
     if d.joint then physics.motor(d.joint, "position", d.open and sign * K.SWING or 0, K.TORQUE) end
   else
     clear(d)
-    d.body = physics.box { pos = door.pos, size = door.size, color = STEEL, static = true }
+    d.body = physics.box { pos = door.pos, size = door.size, yaw = door.turn or 0, color = STEEL, static = true }
   end
   d.relabel = true -- in this script's own hook: buttons belong to the script that placed them
 end
@@ -107,8 +109,8 @@ for team, base in pairs(bases) do
     shared.cb.outlineShapes[d.button] = function()
       local door = d.base.door
       local what = d.open and "Close" or "Open" -- (4th and 5th: the pickup callout's name and action, outline.lua)
-      if d.body and d.joint and physics.valid(d.body) then return physics.position(d.body), door.size * 0.5, angleOf(d), "Door", what end
-      return door.pos, door.size * 0.5, 0, "Door", what
+      if d.body and d.joint and physics.valid(d.body) then return physics.position(d.body), door.size * 0.5, angleOf(d) + (door.turn or 0), "Door", what end
+      return door.pos, door.size * 0.5, door.turn or 0, "Door", what
     end
   end
   end

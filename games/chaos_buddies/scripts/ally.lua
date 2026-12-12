@@ -89,7 +89,8 @@ if not KINDS.ally then KINDS.ally = { key = "ally", item = A, spec = { kind = "r
 local function specOf(a) return (a and a.spec) or {} end
 shared.cb.buddyKinds = function() return KINDS end
 
-local TEAM_NAME = setmetatable({ red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" },
+local TEAM_NAME = setmetatable({ red = "Red", blue = "Blue", green = "Green", yellow = "Yellow", orange = "Orange", purple = "Purple",
+  pink = "Pink", teal = "Teal" },
   { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) end })
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 -- The team's own two colours, as the players wear them (Kees 10 Dec 14:39: "the whole idea of having a primary and

@@ -15,6 +15,11 @@ local DEFAULT = {
   blue = { main = Vec(0.12, 0.34, 0.92), trim = Vec(0.22, 0.22, 0.24), name = "Blue" },
   green = { main = Vec(0.2, 0.72, 0.3), trim = Vec(0.22, 0.22, 0.24), name = "Green" },
   yellow = { main = Vec(0.98, 0.8, 0.15), trim = Vec(0.22, 0.22, 0.24), name = "Yellow" },
+  -- (G506: up to 8 teams on the Ring; src/Versus.cpp kPaints' next four)
+  orange = { main = Vec(0.98, 0.5, 0.1), trim = Vec(0.22, 0.22, 0.24), name = "Orange" },
+  purple = { main = Vec(0.55, 0.28, 0.85), trim = Vec(0.22, 0.22, 0.24), name = "Purple" },
+  pink = { main = Vec(0.98, 0.45, 0.7), trim = Vec(0.22, 0.22, 0.24), name = "Pink" },
+  teal = { main = Vec(0.1, 0.7, 0.7), trim = Vec(0.22, 0.22, 0.24), name = "Teal" },
 }
 local teams = (cblobby and cblobby.teams and cblobby.teams()) or DEFAULT
 -- (KHY_OPTION_TEAM_COLOURS=Green,Orange sets the picks for pictures and tests: src/Versus.cpp)
@@ -35,7 +40,9 @@ shared.cb.teamColoursKey = function()
   local t = cblobby and cblobby.teams and cblobby.teams()
   if not t then return "" end
   local out = {}
-  for _, id in ipairs({ "red", "blue", "green", "yellow" }) do out[#out + 1] = tostring(t[id].index) .. "." .. tostring(t[id].trimIndex) end
+  for _, id in ipairs({ "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" }) do
+    if t[id] then out[#out + 1] = tostring(t[id].index) .. "." .. tostring(t[id].trimIndex) end
+  end
   return table.concat(out, ",")
 end
 print(string.format("_colours.lua: teams red=%s blue=%s", of("red").name, of("blue").name))

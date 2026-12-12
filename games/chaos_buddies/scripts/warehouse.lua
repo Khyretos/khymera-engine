@@ -53,10 +53,11 @@ local function prop(team, name, x, z, yaw, y, scale)
   local inst = models.spawn(m, { pos = Vec(X, y - lo.y * scale, Z), yaw = Y, scale = scale, group = GROUP[team] .. "/Warehouse" })
   local s = (hi - lo) * scale
   local size = (math.floor(Y / 90 + 0.5) % 2 == 1) and Vec(s.z, s.y, s.x) or s
-  local body = physics.box { pos = Vec(X, y + s.y / 2, Z), size = size, static = true, visible = false }
+  local off = Y - math.floor(Y / 90 + 0.5) * 90 -- a base off square (G506)
+  local body = physics.box { pos = Vec(X, y + s.y / 2, Z), size = size, yaw = off, static = true, visible = false }
   count = count + 1
   if y > 1 then
-    upstairs[#upstairs + 1] = { body = body, inst = inst, size = size, x = X, z = Z, yaw = Y, scale = scale,
+    upstairs[#upstairs + 1] = { body = body, inst = inst, size = size, x = X, z = Z, yaw = Y, off = off, scale = scale,
                                 lift = -lo.y * scale - s.y / 2 }
   end
 end
@@ -65,8 +66,9 @@ end
 local function block(team, x, y, z, size, color, up)
   local X, Z = at(team, x, z)
   size = shared.cb.baseSize(team, size)
-  local body = physics.box { pos = Vec(X, y, Z), size = size, color = color, static = true, material = STEEL_SOUND }
-  if up then upstairs[#upstairs + 1] = { body = body, size = size, x = X, z = Z, color = color } end
+  local off = shared.cb.baseOff and shared.cb.baseOff(team) or 0
+  local body = physics.box { pos = Vec(X, y, Z), size = size, yaw = off, color = color, static = true, material = STEEL_SOUND }
+  if up then upstairs[#upstairs + 1] = { body = body, size = size, x = X, z = Z, off = off, color = color } end
 end
 
 for _, team in ipairs(TEAMS) do
@@ -114,7 +116,7 @@ end
 local function fall(u)
   local p = physics.position(u.body)
   physics.remove(u.body)
-  u.body = physics.box { pos = p, size = u.size, yaw = 0, density = 400, static = false,
+  u.body = physics.box { pos = p, size = u.size, yaw = u.off or 0, density = 400, static = false,
     visible = u.inst == nil, color = u.color, material = STEEL_SOUND }
   u.falling = true
   print(string.format("warehouse: no floor under the thing at %.1f %.1f any more: it falls", u.x, u.z))
@@ -132,7 +134,7 @@ hook.Add("Think", "cb.warehouse", function()
   for _, u in ipairs(upstairs) do
     if u.falling and u.inst and physics.valid(u.body) then
       local r = physics.rotation(u.body)
-      models.move(u.inst, physics.position(u.body) + Vec(0, u.lift, 0), u.yaw + r.y, u.scale)
+      models.move(u.inst, physics.position(u.body) + Vec(0, u.lift, 0), u.yaw - (u.off or 0) + r.y, u.scale)
     end
   end
 end)
