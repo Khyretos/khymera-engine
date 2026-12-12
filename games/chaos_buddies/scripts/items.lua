@@ -481,9 +481,11 @@ if input.style then hintFor(input.style()) else hintFor("keyboard") end -- (a ph
 -- the engine has no outline yet). Dropped items (a full slot) lie the same
 -- way, for anyone.
 local pickups = {} -- team (or "loose") -> list
+-- (from just over the spot, not 4 m: indoors a ray from that high found the ceiling's or the next floor's top, and a
+-- dropped item hung there out of reach: Kees 10 Dec 17:01)
 local function restOn(at, m, scale)
-  local top = Vec(at.x, at.y + 4, at.z)
-  local hit = physics.raycast(top, Vec(0, -1, 0), 8)
+  local top = Vec(at.x, at.y + 0.4, at.z)
+  local hit = physics.raycast(top, Vec(0, -1, 0), 40)
   local y = hit and hit.pos.y or at.y
   local lift = 0
   if m then
@@ -1010,7 +1012,7 @@ input.define("cb_drop", "Drop the item in your hand", "X", "y")
 -- as a pickup anyone can take (a buddy too: pass the bazooka).
 local thrown = {} -- {key, left, inst, pts, t, yaw}
 local function flyItem(key, from, vel, left)
-  local pts = shared.cb.throwPath and shared.cb.throwPath(from, vel, 0.12) or { from + vel * 0.1 }
+  local pts = shared.cb.throwPath and shared.cb.throwPath(from, vel, 0.12, true) or { from + vel * 0.1 }
   local m = model((items[key] or {}).model)
   thrown[#thrown + 1] = { key = key, left = left, pts = pts, t = 0, spin = math.random() * 360,
     inst = m and models.spawn(m, { pos = from }) or nil }
@@ -1311,6 +1313,31 @@ local function sledgeLands(person, it, at, wall, dir, x)
     hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir)
   elseif at then
     hammerGround(at, it, person.id, dir)
+  end
+  -- someone in front of the head when it comes down (Kees 10 Dec 17:01: "the sledgehammer doesn't do damage anymore"):
+  -- the spot is aimed when the swing starts, 0.6 s before it lands, so a player who stood there and moved, or one the
+  -- aim ray missed, took nothing. Now: the nearest one within reach in front of the swinger, now, takes the blow too
+  -- (once: not when the blast at the spot reaches them already).
+  local me = person.pos()
+  local f = person.facing()
+  f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
+  local reach = (it.reach_m or 2.2) + 0.4
+  local radius = it.radius_m or (it.blast_radius or 1) * 2
+  local victim, best = nil, nil
+  shared.cb.each(function(other)
+    if other.id == person.id then return end
+    local o = other.pos()
+    local to = Vec(o.x - me.x, 0, o.z - me.z)
+    local d = to:length()
+    if d < reach and d > 0.05 and to:normalized():dot(f) > 0.45 and math.abs(o.y - me.y) < 1.6 then
+      local fromSpot = spot and (o + Vec(0, 1, 0) - spot):length() or 1e9
+      if fromSpot >= radius and (not best or d < best) then victim, best = other, d end
+    end
+  end)
+  if victim then
+    local chest = victim.pos() + Vec(0, 1.0, 0)
+    hook.Run("CbBlast", chest - f * 0.3, 1.0, it.body_push or it.blast_push, it.person, person.id, person.id)
+    print(string.format("items: %s's sledgehammer hits %s", person.id, victim.id))
   end
 end
 local landing = {} -- person id -> {it, at, wall, dir, waited, x}: a shared two-handed swing on its way
