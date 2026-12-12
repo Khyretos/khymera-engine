@@ -1078,8 +1078,10 @@ hook.Add("Think", "cb.hud.me", function()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1; underFps() end
   local split = cbs.count() > 1
-  local stacked = false
-  if split then for i = 1, 4 do local _, y = cbs.view(i); if y and y > 0.01 then stacked = true end end end
+  -- the base badges small on the middle cross in every split screen (BUILD splithud2-2p, Kees 18:55 "one UI scaled":
+  -- across the top of 2 views they stood full size and pushed the left map down; on the cross every map keeps its
+  -- top right corner)
+  local stacked = split
   if slow then
     ui.class(hud, "top", "cross", stacked)
     ui.class(hud, "feed", "cross", stacked)
