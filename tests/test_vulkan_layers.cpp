@@ -23,6 +23,7 @@
 #include <vector>
 
 #ifdef _WIN32
+#include <windows.h>
 // setenv/unsetenv are POSIX; Windows has _putenv_s ("" removes the variable).
 #include <cstdlib>
 [[maybe_unused]] static int setenv(const char* name, const char* value, int) { return _putenv_s(name, value); }
@@ -101,6 +102,23 @@ std::vector<log::Entry> skippedLines(uint64_t afterSeq, size_t want) {
     return out;
 }
 
+// The Vulkan loader ignores VK_LAYER_PATH / VK_ADD_LAYER_PATH in an elevated process (Windows "Run as administrator", or a
+// setuid program on Linux), so the fake layer can't be put in front of it there (G523: the Windows helper's elevated
+// shell). Such a run skips the test that needs the layer listed rather than failing it.
+bool layerPathIgnored() {
+#ifdef _WIN32
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+    TOKEN_ELEVATION elevation{};
+    DWORD size = 0;
+    const bool elevated = GetTokenInformation(token, TokenElevation, &elevation, sizeof elevation, &size) && elevation.TokenIsElevated;
+    CloseHandle(token);
+    return elevated;
+#else
+    return getuid() != geteuid() || getgid() != getegid();
+#endif
+}
+
 // What the loader answers for a layer that is listed but does not load: -6 on Linux, -1 from the Windows loader.
 bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r == VK_ERROR_OUT_OF_HOST_MEMORY; }
 
@@ -109,6 +127,9 @@ bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r
 TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
     if (volkInitialize() != VK_SUCCESS) GTEST_SKIP() << "no Vulkan loader on this machine";
     BrokenLayer broken;
+    if (!layerListed(kBrokenLayer) && layerPathIgnored())
+        GTEST_SKIP() << "this process runs elevated (administrator / setuid): the Vulkan loader ignores VK_ADD_LAYER_PATH, so the "
+                        "fake layer can't be listed; run khy_tests from a normal shell";
     ASSERT_TRUE(layerListed(kBrokenLayer)) << "the loader should list the fake layer from VK_ADD_LAYER_PATH";
 
     VkApplicationInfo app{};

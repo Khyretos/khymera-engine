@@ -68,6 +68,7 @@ void main() {
     // they lay on is lit as a matte surface and added. applyDecals mixes
     // toward each decal in turn, so run on black and on white the
     // difference is how much shows and the black run is their colour.
+#ifndef KHY_GL_TIER // no decals on the GL tier (applyDecals, pbr_common.glsl: G520)
     {
         vec3 onBlack = vec3(0.0), onWhite = vec3(1.0);
         float r0 = roughness, r1 = roughness;
@@ -86,6 +87,7 @@ void main() {
             color = color * (1.0 - cover) + onBlack * matte;
         }
     }
+#endif
     // Added over the absorbed background, so fog only fades it (the fog's
     // own colour is already on what's behind).
     vec3 toEye = fragPosWorld - lighting.cameraPos.xyz;

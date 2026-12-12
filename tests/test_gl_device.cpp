@@ -19,7 +19,9 @@
 #include <array>
 #include <cstring>
 #include <iterator>
+#include <filesystem>
 #include <memory>
+#include <regex>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -77,6 +79,40 @@ TEST(GlShaderCross, FragmentConstantsAreSet) {
     const std::array<uint32_t, 1> on{ 1 };
     EXPECT_TRUE(contains(khy::rhi::gl::crossCompile(vs, fs, {}, { true, false }).fragment, "SPIRV_CROSS_CONSTANT_ID_0 false"));
     EXPECT_TRUE(contains(khy::rhi::gl::crossCompile(vs, fs, on, { true, false }).fragment, "SPIRV_CROSS_CONSTANT_ID_0 true"));
+}
+
+// G520: Intel's HD 4600 OpenGL driver (Windows, ig75icd64.dll 20.19.15.x) crashed linking every GL-tier program that held
+// applyDecals, which the GL tier compiled to a function with nothing left in it ("if (false) { return; }"). Crash or not,
+// a function that does nothing is dead weight: no GL-tier shader (every *.gl.frag / *.gl.vert the build makes) may hold
+// one now, in GLSL 330 or ES 300.
+TEST(GlShaderCross, NoGlTierShaderHoldsAFunctionThatDoesNothing) {
+    const std::filesystem::path dir(KHY_SHADER_DIR);
+    const std::regex function(R"(\n(?:void|float|int|uint|bool|[iu]?vec[234]|mat[234]) (\w+)\(([^)]*)\)\n\{\n([\s\S]*?)\n\}\n)");
+    const std::regex nothing(R"(\s*(if \(\w+\)\s*\{\s*return;\s*\}\s*)?(return;\s*)?)");
+    int programs = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        const std::string name = entry.path().filename().string();
+        const bool frag = name.size() > 12 && name.ends_with(".gl.frag.spv"), vert = name.ends_with(".gl.vert.spv");
+        if (!frag && !vert) continue;
+        const std::string base = name.substr(0, name.find(".gl."));
+        // the stage's partner only has to exist: each stage's GLSL is made on its own
+        std::string vs = frag ? base + ".vert" : base + ".gl.vert", fs = frag ? base + ".gl.frag" : "cube.gl.frag";
+        if (!std::filesystem::exists(dir / (vs + ".spv"))) vs = "cube.vert";
+        for (const bool es : { false, true }) {
+            khy::rhi::gl::CrossProgram p;
+            try {
+                p = khy::rhi::gl::crossCompile(khy::loadSpirv(shader(vs.c_str())), khy::loadSpirv(shader(fs.c_str())), {}, { es, false });
+            } catch (const std::exception& e) {
+                ADD_FAILURE() << vs << " + " << fs << ": " << e.what();
+                continue;
+            }
+            const std::string& text = frag ? p.fragment : p.vertex;
+            for (std::sregex_iterator m(text.begin(), text.end(), function), end; m != end; ++m)
+                EXPECT_FALSE(std::regex_match((*m)[3].str(), nothing)) << name << (es ? " (ES)" : "") << ": " << (*m)[1] << " does nothing";
+        }
+        ++programs;
+    }
+    EXPECT_GE(programs, 20) << "the GL-tier shaders were not found in " << dir;
 }
 
 // A hidden SDL window with a GL context of the asked kind, or none.
