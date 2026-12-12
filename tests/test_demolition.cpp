@@ -5,6 +5,7 @@
 #include "Demolition.h"
 
 #include "khy/BulletDamage.h"
+#include "khy/Profiler.h"
 #include "khy/RigidBreakables.h"
 #include "khy/RigidFracture.h"
 #include "khy/RigidWorld.h"
@@ -13,9 +14,11 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -751,4 +754,139 @@ TEST(Demolition, AHouseUnderManyGrenadesStaysUnderItsPieceCap) {
     }
     for (int i = 0; i < 300; ++i) step();
     EXPECT_LE(mostBodies, rb.maxBodiesPerObject) << "an object grew past its piece cap";
+}
+
+// G245 (the cost of awake breakable pieces, "0.7 ms at 200 awake, about 2 ms at 600", 1 Dec): a measurement, not a
+// check, so it runs only with KHY_BENCH_AWAKE=1. Houses as the test above (KHY_BENCH_AWAKE_HOUSES, default 4) are
+// blasted apart, then every step is timed in three parts (the physics step, ScriptBreakables::update, the mesh
+// lists a renderer takes) and filed by how many bodies were awake. KHY_BENCH_AWAKE_THREADS: the physics threads (3).
+// KHY_BENCH_AWAKE_MESH: buckets (ScriptModule's way, the default), instanced (buckets with instancedPieces, G472: phones'
+// default) or lists (meshLists, the four whole lists).
+TEST(Demolition, BenchCostByAwakePieces) {
+    const char* on = std::getenv("KHY_BENCH_AWAKE");
+    if (!on || std::string(on) != "1") GTEST_SKIP() << "a measurement: KHY_BENCH_AWAKE=1 runs it";
+    const char* th = std::getenv("KHY_BENCH_AWAKE_THREADS");
+    const char* hs = std::getenv("KHY_BENCH_AWAKE_HOUSES");
+    khy::RigidWorld::Settings settings;
+    settings.threads = th ? std::atoi(th) : 3;
+    const int houses = hs ? std::max(1, std::atoi(hs)) : 4;
+    const char* meshEnv = std::getenv("KHY_BENCH_AWAKE_MESH");
+    const std::string mesh = meshEnv && *meshEnv ? meshEnv : "buckets";
+    khy::RigidWorld world(settings);
+    khy::ScriptBreakables breakables(world);
+    breakables.instancedPieces = mesh == "instanced";
+    std::vector<khy::ScriptBreakables::BucketChange> changed;
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(80.0f, 0.5f, 80.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    const float w = 6.0f, d = 4.5f, h = 2.8f, t = 0.3f, beam = 0.2f, roof = 0.2f;
+    std::vector<khy::RigidFracture::Material> mats(3);
+    khy::structureMaterial("brick", mats[0]);
+    khy::structureMaterial("steel", mats[1]);
+    khy::structureMaterial("concrete", mats[2]);
+    khy::RigidBreakables::Options o;
+    o.fracture.enabled = true;
+    o.fracture.blasts = true;
+    o.fracture.smallest = 0.04f;
+    o.fracture.dust = 0.018f;
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 1.0f;
+    o.anchorBottom = 0.05f;
+    o.maxStressBreaks = 12;
+    o.stressIterations = 48;
+    uint32_t seed = 31;
+    std::vector<glm::vec3> centres;
+    for (int k = 0; k < houses; ++k) {
+        std::vector<khy::StructurePart> parts;
+        auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
+            khy::StructurePart p;
+            p.centre = c;
+            p.size = size;
+            p.material = mat;
+            p.chunk = chunk;
+            p.seed = seed++;
+            parts.push_back(p);
+        };
+        const float wx = w * 0.5f, dz = d * 0.5f;
+        for (float sx : { -1.0f, 1.0f })
+            for (float sz : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(t, h, t), 1, 0.0f);
+        for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w - 2.0f * t, h, t), 0, 0.22f);
+        for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, 0.0f), glm::vec3(t, h, d - 2.0f * t), 0, 0.22f);
+        for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h + beam * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w, beam, t), 1, 0.0f);
+        for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h + beam * 0.5f, 0.0f), glm::vec3(t, beam, d - 2.0f * t), 1, 0.0f);
+        part(glm::vec3(0.0f, h + beam + roof * 0.5f, 0.0f), glm::vec3(w, roof, d), 2, 1.2f);
+        khy::StructureOptions so;
+        so.cell = 0.06f;
+        so.maxPiecesPerPart = 400;
+        khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
+        std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
+        const glm::vec3 at(float(k) * 10.0f - float(houses - 1) * 5.0f, 0.0f, 0.0f);
+        ASSERT_NE(breakables.makeStructure(std::move(fr), at, o, std::move(colours), "house"), 0u);
+        centres.push_back(at);
+    }
+    khy::RigidBreakables& rb = breakables.rigid();
+    struct Bucket { int steps = 0; double physics = 0.0, update = 0.0, meshes = 0.0; std::vector<double> totals; };
+    std::map<size_t, Bucket> buckets; // by awake / 100
+    size_t mostAwake = 0;
+    auto step = [&](bool measure) {
+        using clock = std::chrono::steady_clock;
+        const auto a = clock::now();
+        world.step(1.0f / 60.0f);
+        const auto b = clock::now();
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+        const auto c = clock::now();
+        if (mesh == "lists") {
+            const std::vector<khy::Vertex>*v0, *v1, *v2, *v3;
+            breakables.meshLists(v0, v1, v2, v3);
+        } else {
+            changed.clear();
+            breakables.meshBuckets(changed);
+        }
+        const auto e = clock::now();
+        if (!measure) return;
+        auto ms = [](auto from, auto to) { return std::chrono::duration<double, std::milli>(to - from).count(); };
+        const size_t awake = world.lastStepParts().awakeBodies;
+        mostAwake = std::max(mostAwake, awake);
+        Bucket& k = buckets[awake / 100];
+        ++k.steps;
+        k.physics += ms(a, b);
+        k.update += ms(b, c);
+        k.meshes += ms(c, e);
+        k.totals.push_back(ms(a, e));
+    };
+    for (int i = 0; i < 90; ++i) step(false);
+    uint32_t rng = 7;
+    auto next = [&rng](float lo, float hi) {
+        rng = rng * 1664525u + 1013904223u;
+        return lo + (hi - lo) * float(rng >> 8) / float(1u << 24);
+    };
+    // Four blasts a house over the first second, then the heaps fall, roll and go to sleep.
+    for (int n = 0; n < 4; ++n) {
+        for (const glm::vec3& c : centres) rb.blast(c + glm::vec3(next(-2.5f, 2.5f), next(0.5f, 3.0f), next(-1.8f, 1.8f)), 700.0f, 1.8f, 5.0f);
+        for (int i = 0; i < 15; ++i) step(true);
+    }
+    // KHY_BENCH_AWAKE_PROFILE=<file.json>: a profiler capture of the 2 s right after the blasts (most pieces awake).
+    const char* capture = std::getenv("KHY_BENCH_AWAKE_PROFILE");
+    if (capture && *capture) {
+        khy::Profiler::CaptureOptions co;
+        co.path = capture;
+        ASSERT_TRUE(khy::Profiler::get().startCapture(co));
+    }
+    for (int i = 0; i < 60 * 10; ++i) {
+        step(true);
+        if (capture && *capture && i == 120) khy::Profiler::get().stopCapture();
+    }
+    std::printf("G245 bench: %d houses, %d physics threads, meshes by %s, most awake %zu\n", houses, settings.threads, mesh.c_str(), mostAwake);
+    std::printf("  awake      steps  physics ms  breakables ms  meshes ms  total avg  total p95\n");
+    for (auto& [k, b] : buckets) {
+        std::sort(b.totals.begin(), b.totals.end());
+        const double p95 = b.totals[std::min(b.totals.size() - 1, size_t(double(b.totals.size()) * 0.95))];
+        std::printf("  %3zu-%-5zu  %5d  %10.3f  %13.3f  %9.3f  %9.3f  %9.3f\n", k * 100, k * 100 + 99, b.steps, b.physics / b.steps,
+                    b.update / b.steps, b.meshes / b.steps, (b.physics + b.update + b.meshes) / b.steps, p95);
+    }
+    EXPECT_GT(mostAwake, 0u);
 }
