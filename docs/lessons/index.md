@@ -427,7 +427,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (76)
+### editor (77)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -460,6 +460,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A Markdown file opens as a page to read, with Read, Split and Text buttons](editor/markdown-opens-as-a-page-to-read.md) | fix | rule | Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium. |
 | [A tab row too narrow for its names shows the icons, the names in the tips](editor/narrow-tab-rows-show-icons.md) | fix | G351 | The panel audit (EP-5): in a narrow bottom panel the tabs were cut to Rigi..., Scri..., Perf..., which name nothing. |
 | [Number fields step from the keyboard; a point's numbers bring its gizmo](editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo.md) | fix | rule | Setting hand poses in the Weapon Styles view, Kees typed numbers, pressed Save, looked, and typed again. The three numbers had no X, Y or Z on them. The weapon's turn was only a tip and an edge direction. Nothing showed in the scene where a number lives. Ctrl+S did not save the style. |
+| [The Animation Studio's Object tab cut buttons and the Lua line off when docked narrow](editor/object-tab-rows-wrap-when-narrow.md) | fix | G351, G157 | Docked beside the scene (about 300 px), the Object tab cut the part's Top button to 3 px, ran each id row's Lua line past the edge, and squeezed an animation's pivot into three boxes too small to read. |
 | [The panel menu on a minimised bottom group ran off the screen](editor/panel-menu-on-a-bottom-group-ran-off-screen.md) | fix | G132, G284 | The arrow menu at a panel group's corner on a minimised bottom group opened under its tab bar, past the window's edge: only its first row showed and Restore could not be reached. |
 | [Thin panel outlines, the front tab in the panel colour, the side bar as background](editor/panels-are-thin-and-the-side-bar-is-background.md) | fix | rule | Kees 6 Dec: the windows looked thick (3 px outlines), the left side bar had its own shaded frame with a margin on both sides, and the open tab had a colour of its own, apart from its panel. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |

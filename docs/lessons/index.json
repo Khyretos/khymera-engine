@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 76
+   "count": 77
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 544,
+ "count": 545,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1073,6 +1073,7 @@
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
   ],
   "G157": [
+   "editor/object-tab-rows-wrap-when-narrow",
    "editor/suggest-parts-long-handles-stay-fixed"
   ],
   "G231": [
@@ -1143,6 +1144,7 @@
    "editor/a-thing-in-the-scene-tree-goes-by-its-name",
    "editor/every-workspace-has-its-own-middle",
    "editor/narrow-tab-rows-show-icons",
+   "editor/object-tab-rows-wrap-when-narrow",
    "editor/procedural-settings-are-saved-with-the-game",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
   ],
@@ -9098,6 +9100,30 @@
    "words": 79
   },
   {
+   "id": "editor/object-tab-rows-wrap-when-narrow",
+   "title": "The Animation Studio's Object tab cut buttons and the Lua line off when docked narrow",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G351",
+    "G157"
+   ],
+   "tags": [
+    "editor",
+    "animation-studio",
+    "layout",
+    "polish"
+   ],
+   "what": "Docked beside the scene (about 300 px), the Object tab cut the part's Top button to 3 px, ran each id row's Lua line past the edge, and squeezed an animation's pivot into three boxes too small to read.",
+   "why": "Those rows put every control on one line with sameLine, whatever width was left.",
+   "how": "Middle, Top, the Lua line and its Copy use ui::sameLineIfFits (a new line when they would not fit); an animation's Pivot takes the whole line with Ground under it when the column is narrow.",
+   "purpose": "Every control in a docked editor panel stays whole and clickable at any width.",
+   "path": "editor/object-tab-rows-wrap-when-narrow.md",
+   "words": 19
+  },
+  {
    "id": "editor/one-building-model",
    "title": "One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating",
    "area": "editor",
@@ -15234,7 +15260,7 @@
    "how": "HudLayout::placeChips picks each chip's spot in order (above-left, below-left, above-right, below-right, inside) the first whole on the screen and clear of the chips placed before it and of the other parts; HudOverlay::drawEditor measures each chip as drawn last frame and sets it there.",
    "purpose": "Every part's name in the HUD editor can be read, however close the parts are.",
    "path": "platforms/hud-editor-name-chips-kept-apart.md",
-   "words": 24
+   "words": 26
   },
   {
    "id": "platforms/hud-editor-parts-kept-apart",
