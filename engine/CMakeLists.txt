@@ -1388,9 +1388,10 @@ execute_process(COMMAND git rev-parse --short=10 HEAD WORKING_DIRECTORY ${CMAKE_
 if(NOT _khy_commit_rc EQUAL 0 OR _khy_commit STREQUAL "")
     set(_khy_commit "unknown")
 endif()
-# Only the two files that print them get the commit: on the whole target, every new commit plus a
-# reconfigure rebuilt all of khy_engine (~900 steps) for two strings.
-set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp PROPERTIES
+# Only the files that use them get the commit: on the whole target, every new commit plus a
+# reconfigure rebuilt all of khy_engine (~900 steps) for a few strings. Structure.cpp keys its kept
+# cut parts and bonds on disk by it (without it they read "unknown" and survived engine changes).
+set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp src/Structure.cpp PROPERTIES
                             COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${KHY_VERSION_NAME}\";KHY_GIT_COMMIT=\"${_khy_commit}\"")
 
 # The key cooked art is encrypted with (khy/CookedFile.h, docs/COOKED_ART.md).
