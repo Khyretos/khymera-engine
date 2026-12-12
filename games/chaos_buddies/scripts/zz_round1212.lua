@@ -21,7 +21,7 @@
 --   round1212lamps: 4 s by a street lamp facing a house [5-8], 10 s inside the first house's ground floor [11-14]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local mode = khy.option and khy.option("proof")
-if mode ~= "round1212" and mode ~= "round1212lamps" then return end
+if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" then return end
 
 local function say(fmt, ...) print("zzround: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
@@ -39,6 +39,55 @@ local function logItems(when)
       say("%s: %s at %.2f %.2f %.2f, %.2f m over the floor under it", when, p.key, p.pos.x, p.pos.y, p.pos.z, g and (p.pos.y - g) or -1)
     end
   end
+end
+
+-- KHY_OPTION_PROOF=los (G507): you stand 1 m from your base's outer wall facing it, the camera behind you looking through
+-- it (see-through on). 3 s: the rival parked 3 m past the wall: out of your character's sight, not drawn ("los: rival out
+-- of sight") [4-7]. 9 s: the rival parked 4 m to your side in the open: drawn again ("los: rival in sight") [10-13].
+-- 15 s: the rival 5 m behind you in the open: outside your facing cone and the camera's, not drawn [16-19].
+if mode == "los" then
+  local at, face
+  hook.Add("Think", "cb.proof.round1212", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.rivalPark) or cb.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if step == 0 and t > 1 then
+      -- the nearest wall round your spawn
+      local p = me.pos()
+      local near = 1e9
+      for k = 0, 15 do
+        local a = k * math.pi / 8
+        local d = Vec(math.sin(a), 0, math.cos(a))
+        local hit = physics.raycast(p + Vec(0, 1.2, 0), d, 15)
+        if hit and hit.pos and (hit.pos - (p + Vec(0, 1.2, 0))):length() < near then near = (hit.pos - (p + Vec(0, 1.2, 0))):length(); face = d end
+      end
+      face = face or Vec(1, 0, 0)
+      at = near < 1e8 and (p + face * (near - 1.0)) or p
+      me.teleport(at, at + face)
+      say("facing a wall %.1f m away", near)
+      step = 1
+    elseif step == 1 and t > 3 then
+      cb.rivalPark(at + face * 4.0, face * -1, 6)
+      say("rival parked behind the wall")
+      step = 2
+    elseif step == 2 and t > 9 then
+      cb.rivalPark(at + Vec(face.z, 0, -face.x) * 4, face * -1, 6)
+      say("rival parked beside you in the open")
+      step = 3
+    elseif step == 3 and t > 15 then
+      cb.rivalPark(at - face * 5, face, 6)
+      say("rival parked behind you")
+      step = 4
+    elseif step == 4 and t > 20 then
+      say("los run done")
+      step = 5
+    end
+  end)
+  print("zz_round1212.lua: line of sight proof (G507)")
+  return
 end
 
 -- the night lamps run

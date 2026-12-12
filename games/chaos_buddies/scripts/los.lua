@@ -1,0 +1,73 @@
+-- los.lua: fair line of sight through the see-through walls (G507). The camera fades the walls between it and you
+-- (arena.lua, player.cameraFade / player.seeThrough), so from behind a wall the camera showed foes your character
+-- cannot see: free information. Kees's row: "show an enemy only when the buddy's eyes have a clear ray to it AND it is
+-- inside the buddy's facing cone; take the camera's angle into account too". A foe (the rival, a foe's buddy) is drawn
+-- when it is inside the cone round where you face or where the camera looks (CONE degrees each side) and a ray from your
+-- character's eyes reaches its head, chest or knees; otherwise it is not drawn until it is seen again.
+--   shared.cb.hiddenFromView(key, pos, team) -> true while that foe at `pos` (its feet) is out of your character's sight
+-- ally.lua and rival.lua ask it where they draw their bodies. Your own team is always drawn. Split screen: one picture
+-- serves two players, so nothing is hidden (each sees what the other's view shows anyway).
+-- Tunables: Inspector > Game settings > Line of sight.
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
+shared.cb = shared.cb or {}
+
+local K = tune.table("los", {
+  ON = 1,          -- 1: foes out of your character's sight are not drawn; 0: everyone always drawn
+  EVERY = 0.15,    -- s between checks of one foe (up to 3 rays each: about 20 rays a second a foe)
+  MARGIN = 0.6,    -- m: a ray that stops this near the foe counts as reaching it (its own body, what it holds)
+  EYE = 1.6,       -- m over your feet your character looks from
+  RANGE = 60,      -- m: past this nothing is hidden (too far to matter, and no rays spent)
+  CONE = 100,      -- degrees each side of where you face (or the camera looks) that your character sees
+  NEAR = 2.5,      -- m: this close a foe is always drawn (you hear and feel it; it may be right behind you)
+}, "Line of sight")
+
+local cache = {} -- key -> {at, hidden}
+local function reaches(from, to)
+  local d = to - from
+  local len = d:length()
+  if len < 0.6 then return true end
+  local dir = d / len
+  local start = from + dir * 0.45 -- (out of your own body first: a ray from inside the capsule must not stop on it)
+  local hit = physics.raycast(start, dir, len - 0.45)
+  return not hit or not hit.pos or (hit.pos - start):length() >= len - 0.45 - K.MARGIN
+end
+
+shared.cb.hiddenFromView = function(key, pos, team)
+  if K.ON == 0 or not pos or not physics or not physics.raycast then return false end
+  if shared.cb.count and shared.cb.count() > 1 then return false end
+  local me = shared.cb.people and shared.cb.people.p1
+  if not (me and me.playing and me.playing()) then return false end
+  if team and team == me.team then return false end
+  local now = khy.time()
+  local c = cache[key]
+  if c and now - c.at < K.EVERY then return c.hidden end
+  local feet = me.pos()
+  local eye = feet + Vec(0, K.EYE, 0)
+  local hidden = false
+  local flat = Vec(pos.x - feet.x, 0, pos.z - feet.z)
+  local dist = flat:length()
+  if dist < K.RANGE and dist > K.NEAR then
+    -- the cone: where the body faces or where the camera looks, whichever has it nearer the middle
+    local cosCone = math.cos(math.rad(K.CONE))
+    local to = flat / dist
+    local function inCone(v)
+      if not v then return false end
+      local f = Vec(v.x, 0, v.z)
+      if f:length() < 1e-3 then return true end
+      return f:normalized():dot(to) >= cosCone
+    end
+    local seen = inCone(me.facing and me.facing()) or inCone(camera and camera.forward and camera.forward())
+    if seen then
+      seen = reaches(eye, pos + Vec(0, 1.6, 0)) or reaches(eye, pos + Vec(0, 1.0, 0)) or reaches(eye, pos + Vec(0, 0.4, 0))
+    end
+    hidden = not seen
+  end
+  if not c then c = {}; cache[key] = c end
+  if c.hidden ~= hidden and khy.option and khy.option("proof") then
+    print(string.format("los: %s %s", tostring(key), hidden and "out of sight: not drawn" or "in sight"))
+  end
+  c.at, c.hidden = now, hidden
+  return hidden
+end
+
+print("los.lua: foes out of your character's sight are not drawn through see-through walls (G507)")

@@ -120,6 +120,7 @@ local capsule = nil
 local stuckFor = 0
 local parkTo = nil -- rivalPark (another script) put it here: the capsule jumps there next frame
 local solidAt = nil -- where the capsule's feet are this frame, nil while it has none (shared.cb.rival().body)
+local losHidden = false -- not drawn: out of player 1's character's sight (los.lua)
 local drawnAt = nil -- where its model was put this frame (shared.cb.rival().drawn: the proof of a smooth walk)
 -- KHY_OPTION_RIVAL_SMOOTH=0: drawn at the physics body as it was before (old vs new, zz_proof.lua rivalsmooth)
 local SMOOTH = khy.option("rival_smooth") ~= "0"
@@ -991,8 +992,11 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     solidAt = c
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end
+  -- out of your character's sight: not drawn through a see-through wall, nor its sign (los.lua, G507)
+  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME) or false
+  if inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end
   drawnAt = drawAt
-  if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, pos + Vec(0, 2.3, 0)) end
+  if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, losHidden and Vec(0, -100, 0) or (pos + Vec(0, 2.3, 0))) end
 end)
 
 -- what its walk is doing, for checks from the console
