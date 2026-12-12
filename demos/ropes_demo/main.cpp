@@ -8,6 +8,7 @@
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -25,6 +26,7 @@
 int main() {
     try {
         khy::Application app("Khymera Engine - Ropes and Chains", 1280, 720);
+        app.addModule<khy::DayNightModule>("ropes_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.setMood("clear_day"); // plain daylight: every link readable
 
         app.addModule<khy::SettingsModule>("settings.json");

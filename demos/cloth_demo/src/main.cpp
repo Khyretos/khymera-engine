@@ -1,4 +1,5 @@
 #include "khy/Application.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -20,6 +21,7 @@ int main() {
         khy::Application app("Khymera Engine - Cloth Demo", 1280, 720);
         // Soft daylight: fabric reads best in an even light (assets/moods).
         app.setMood("studio");
+        app.addModule<khy::DayNightModule>("cloth_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.camera().farPlane = 120.0f;
         // Controls are actions (keyboard or controller, rebindable); the
         // settings panel is RmlUi (khy::DemoPanelModule, on the right).

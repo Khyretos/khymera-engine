@@ -1,6 +1,7 @@
 #include "khy/Application.h"
 #include "khy/modules/AssetWarningModule.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
@@ -20,6 +21,7 @@
 int main() {
     try {
         khy::Application app("Khymera Engine - Retarget Proof", 1280, 720);
+        app.addModule<khy::DayNightModule>("retarget_proof"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.setMood("clear_day"); // a real sky (G264, Kees 1 Dec: the plain gradient is boring)
         app.addModule<khy::InputModule>("retarget_proof_input.json");
         app.addModule<khy::DemoControlsModule>();

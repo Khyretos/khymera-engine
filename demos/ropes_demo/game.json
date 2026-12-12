@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.ropes_demo",
   "title": "Khymera Ropes and Chains",
   "description": "Things held by links, each link a body and each tie a joint: chains under a beam that a swinging ball knocks about, a wrecking ball on a 14-link chain into a stack of crates, a rope bridge that sags under falling crates, a swing on two chains, and crates on slack ropes. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",

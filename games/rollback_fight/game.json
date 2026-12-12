@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "khy.rollback_fight",
   "title": "Rollback Fight",
   "description": "One on one with punches, kicks, sweeps and blocks, over the internet with rollback netcode: host, join by address or join code, find a match, or watch. Also against a bot, two on one machine, and through a simulated laggy connection.",

@@ -331,11 +331,9 @@ if #missing > 0 then
 end
 
 -- ------------------------------------------------------------------ sky, light, sound
-local HOUR = tonumber(opt("hour") or "") or 16.5
 mood.set("golden_hour")
-clock.start { hour = HOUR, dayLength = 900 } -- the sun sinks while you walk (90 s of tour = 2.4 hours)
-sky.cloudVolume(0.45)
-sky.cloudShadows(0.6)
+-- The clock and the clouds are the game.json "dayNight" block (G247; Inspector > The game > Time of day):
+-- 16.5 h, a 900 s day (90 s of tour = 2.4 hours), clouds 0.45, shadows 0.6. HOUR=<h> moves the start.
 if weather then weather.set("clear", 0) end
 fx.wind(Vec(2.5, 0, -1.0))
 mist.set { thickness = 0.4, density = 0.12, coverage = 0.35, drift = 0.4, base = 0 } -- dust lying in the hollows

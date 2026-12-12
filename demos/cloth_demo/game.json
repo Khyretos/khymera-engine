@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.cloth_demo",
   "title": "Khymera Cloth and Hair Demo",
   "description": "Cloth and hair on Jolt soft bodies with the engine's clipping protection: silk, cotton, denim, wool, leather and satin draped and blowing in the wind, a blanket, sheet and throw piled on a bed, a hammock and a tennis net catching balls, a runner's cape and a curtain, four heads of long, wavy, curly and short hair turning in the wind, and a stress scene that measures what cloth costs.",

@@ -10,6 +10,7 @@
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/DemoControlsModule.h"
@@ -34,6 +35,7 @@ int main() {
         khy::Application app("Khymera Engine - Walking Tour", 1280, 720);
         // Late afternoon until the script's clock takes over (walk.lua).
         app.setMood("golden_hour");
+        app.addModule<khy::DayNightModule>("walk_demo"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");     // graphics, audio, accessibility
         app.addModule<khy::InputModule>("walk_demo_input.json"); // rebindable controls

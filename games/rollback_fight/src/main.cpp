@@ -3,6 +3,7 @@
 // offline, through a simulated bad connection, or over the internet.
 #include "khy/Application.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
@@ -18,6 +19,7 @@ int main() {
     try {
         khy::Application app("Rollback Fight", 1280, 720);
         app.setMood("arena_night");
+        app.addModule<khy::DayNightModule>("rollback_fight"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("rollback_fight_input.json", 2);
         app.addModule<khy::ModelModule>();

@@ -62,9 +62,8 @@ if #missing > 0 then khy.log("voxels: Synty pieces not found (plain shapes stand
 
 -- ------------------------------------------------------------------ the land
 mood.set("clear_day")
-clock.start({ hour = tonumber(opt("hour") or "") or 10.5, dayLength = 1500 })
-sky.cloudVolume(0.5)
-sky.cloudShadows(0.5)
+-- The clock and the clouds are the game.json "dayNight" block (G247; Inspector > The game > Time of day):
+-- 10.5 h, a 1500 s day, clouds 0.5, shadows 0.5. KHY_OPTION_HOUR=<h> moves the start.
 if weather then weather.set("clear", 0) end
 
 terrain.create { size = 220, resolution = 221, pos = Vec(0, 0, 0), height = 5, seed = 164, feature = 70, roughness = 0.45,

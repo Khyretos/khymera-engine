@@ -1,6 +1,7 @@
 #include "khy/Application.h"
 #include "khy/Log.h"
 #include "khy/modules/CharacterCreatorModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
@@ -18,6 +19,7 @@ int main() {
         khy::Application app("Khymera Engine - Character Creator", 1280, 720);
         // An even studio light shows a face's shape best (assets/moods).
         app.setMood("studio");
+        app.addModule<khy::DayNightModule>("character_creator"); // game.json "dayNight": clouds and a day/night cycle (G247)
         app.setPanelsVisible(false); // the creator is the whole screen
         app.addModule<khy::InputModule>("character_creator_input.json");
         app.addModule<khy::ModelModule>();

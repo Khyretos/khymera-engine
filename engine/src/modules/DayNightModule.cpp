@@ -98,6 +98,12 @@ void DayNightModule::init(Application& app) {
     } else if (!m_haveOptions) {
         return;
     }
+    // KHY_OPTION_HOUR=<h>: a run starts at that hour (a proof or a test), whatever the block says.
+    if (const char* hour = std::getenv("KHY_OPTION_HOUR"); hour && *hour) {
+        char* end = nullptr;
+        const float h = std::strtof(hour, &end);
+        if (end != hour && std::isfinite(h)) m_options.hour = h;
+    }
     start();
 }
 

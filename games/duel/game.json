@@ -1,4 +1,5 @@
 {
+  "dayNight": { "hour": 10, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "khy.duel",
   "title": "Duel",
   "description": "A one-on-one fist fight in a ring, best of three. Jab, uppercut, knee, block (parry it just in time) and dodge; watch your stamina. Against a sparring bot or a friend on the same screen.",

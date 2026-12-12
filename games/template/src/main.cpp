@@ -6,6 +6,7 @@
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/DevTools.h"
 #include "khy/modules/InGameCodeModule.h"
@@ -22,10 +23,12 @@
 
 #include "PlayerModule.h"
 #include "khy/GameManifest.h"
+#include "khy/Log.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <iostream>
+#include <string>
 
 int main() {
     try {
@@ -42,6 +45,14 @@ int main() {
         const khy::GameManifest project = khy::currentProjectManifest({});
         const bool twoD = std::find(project.tags.begin(), project.tags.end(), "2d") != project.tags.end();
         if (!twoD) app.addModule<khy::RigidBodyModule>();
+        // Clouds and a day/night cycle when the game.json has a "dayNight" block (G247; nothing without one). Not in 2D.
+        // The block is the running project's (KHY_PROJECT_DIR), not this host's own folder.
+        khy::DayNightModule::Options dayNight;
+        std::string dayNightWhy;
+        if (!twoD && !project.dayNightJson.empty()) {
+            if (khy::DayNightModule::parseOptions(project.dayNightJson, dayNight, &dayNightWhy)) app.addModule<khy::DayNightModule>(dayNight);
+            else khy::log::get("DayNight")->warn("game.json: {}", dayNightWhy);
+        }
         app.addModule<khy::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<khy::UiModule>();                       // HUD and menus (ui.* in Lua)
         app.addModule<khy::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)

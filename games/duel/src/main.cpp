@@ -4,6 +4,7 @@
 #include "khy/DevTools.h"
 #include "khy/modules/AssetWarningModule.h"
 #include "khy/modules/AudioModule.h"
+#include "khy/modules/DayNightModule.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
@@ -24,6 +25,7 @@ int main() {
         khy::Application app("Duel", 1280, 720);
         // A gym fight under the lights at night (assets/moods/arena_night.yaml).
         app.setMood("arena_night");
+        app.addModule<khy::DayNightModule>("duel"); // game.json "dayNight": clouds and a day/night cycle (G247)
 
         app.addModule<khy::SettingsModule>("settings.json");
         app.addModule<khy::InputModule>("duel_input.json");
