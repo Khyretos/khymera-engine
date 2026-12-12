@@ -277,6 +277,7 @@ B.props = {
   },
 }
 B.carryReach = 0.55
+B.carryWalkUpTurnS = 2.2 -- s: a walk-up still turning (feet settling) this long takes the piece anyway (G599)
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
