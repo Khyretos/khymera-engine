@@ -82,6 +82,37 @@ TEST(DesignDocs, PicturesAreReadBesideTheirPageAndWebOnesAreLeft) {
     EXPECT_TRUE(khy::designdocs::resolve(fs::path("/g/docs/design.md"), "https://example.com/a.png").empty());
 }
 
+// G617: Docs > Game showed "[docs/SPEC.md](docs/SPEC.md)" as it is written; a link is its text, with where it goes.
+TEST(DesignDocs, ALinkIsItsTextWithWhereItGoes) {
+    using khy::designdocs::spans;
+    const auto s = spans("Read [the spec](docs/SPEC.md \"Spec\") and <https://example.com/a> or [x](<my page.md>).");
+    ASSERT_EQ(s.size(), 7u);
+    EXPECT_EQ(s[0].text, "Read ");
+    EXPECT_TRUE(s[0].target.empty());
+    EXPECT_EQ(s[1].text, "the spec");
+    EXPECT_EQ(s[1].target, "docs/SPEC.md");
+    EXPECT_EQ(s[3].text, "https://example.com/a");
+    EXPECT_EQ(s[3].target, "https://example.com/a");
+    EXPECT_EQ(s[5].text, "x");
+    EXPECT_EQ(s[5].target, "my page.md");
+    EXPECT_EQ(s[6].text, ".");
+    EXPECT_EQ(khy::designdocs::unlinked("See [docs/SPEC.md](docs/SPEC.md)."), "See docs/SPEC.md.");
+    EXPECT_EQ(khy::designdocs::unlinked("a [b] (c) [d](e"), "a [b] (c) [d](e"); // not links: kept as written
+    EXPECT_EQ(khy::designdocs::unlinked("[](empty.md)"), "empty.md");          // no text: the target shows
+    EXPECT_EQ(khy::designdocs::unlinked("x ![the map](map.png) y"), "x the map y");
+}
+
+TEST(DesignDocs, APageLinkIsReadBesideThePageAndWebLinksAreLeft) {
+    namespace fs = std::filesystem;
+    using khy::designdocs::linkFile;
+    EXPECT_EQ(linkFile(fs::path("/g/README.md"), "docs/SPEC.md"), fs::path("/g/docs/SPEC.md"));
+    EXPECT_EQ(linkFile(fs::path("/g/docs/a.md"), "../IDEA.md#the-loop"), fs::path("/g/IDEA.md"));
+    EXPECT_TRUE(linkFile(fs::path("/g/docs/a.md"), "#the-loop").empty());
+    EXPECT_TRUE(linkFile(fs::path("/g/docs/a.md"), "https://example.com/a.md").empty());
+    EXPECT_TRUE(khy::designdocs::webTarget("mailto:someone@example.com"));
+    EXPECT_FALSE(khy::designdocs::webTarget("docs/SPEC.md"));
+}
+
 TEST(DesignDocs, PagesAreTheNotesThenTheDocsFolderWithTheirTitles) {
     namespace fs = std::filesystem;
     const fs::path root = fs::temp_directory_path() / "khy-designdocs-test";

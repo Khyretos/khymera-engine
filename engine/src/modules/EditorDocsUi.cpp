@@ -44,6 +44,7 @@ struct DocsViewState {
     std::string page;              // the picked design page's file
     std::string pageText;          // its text, read again when the file changes
     fs::file_time_type pageTime{};
+    std::string missing;           // G617: a link on the page that names no file, said under the page until another is picked
     std::string pagesOf;           // the project the list below is of
     std::vector<fs::path> pages;   // its design pages, listed again every two seconds (a new page shows by itself)
     std::vector<std::string> titles; // each page's title, read with the list
@@ -149,6 +150,7 @@ void gameDocs(DocsViewState& d, const std::string& project, const std::function<
         if (ui::selectable(docsPage ? tb::FileText : tb::Notes, title.c_str(), p.string() == d.page, relPath.c_str()) && p.string() != d.page) {
             d.page = p.string();
             d.pageText.clear();
+            d.missing.clear();
         }
         gui::popId();
     }
@@ -194,7 +196,23 @@ void gameDocs(DocsViewState& d, const std::string& project, const std::function<
         gui::textDisabled("%s", relPath.c_str());
         gui::separator();
         gui::beginChild("##docspagetext", glm::vec2(0.0f, 0.0f));
-        drawMarkdownPage(d.pageText, d.page);
+        if (const std::string target = drawMarkdownPage(d.pageText, d.page); !target.empty()) {
+            // A link to another page (G617): a design page opens here, any other file in the Code view.
+            const fs::path file = designdocs::linkFile(fs::path(d.page), target);
+            const auto linked = std::find_if(pages.begin(), pages.end(), [&](const fs::path& p) { return p.lexically_normal() == file; });
+            if (!file.empty() && linked != pages.end()) {
+                d.page = linked->string(); // as the list names it, so it stays picked there
+                d.pageText.clear();
+                d.missing.clear();
+            } else if (!file.empty() && fs::is_regular_file(file, ec)) {
+                open(file.string());
+            } else if (!file.empty()) {
+                const std::string rel = fs::relative(file, root, ec).generic_string();
+                d.missing = fs::is_directory(file, ec) ? "The link " + target + " names the folder " + rel + ": its pages are in the list on the left."
+                                                       : "The link " + target + " goes nowhere: no file " + rel + ".";
+            }
+        }
+        if (!d.missing.empty()) ui::message(ui::Colour::Warn, d.missing.c_str());
         gui::endChild();
     }
     gui::endChild();

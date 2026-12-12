@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 88
+   "count": 89
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 557,
+ "count": 558,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1206,6 +1206,9 @@
   ],
   "G602": [
    "editor/opening-a-level-is-no-unsaved-change"
+  ],
+  "G617": [
+   "editor/markdown-links-are-their-text-and-open"
   ],
   "M2": [
    "feel/game-vision"
@@ -9168,6 +9171,28 @@
    ],
    "path": "editor/lod-panel-shows-levels-live.md",
    "words": 160
+  },
+  {
+   "id": "editor/markdown-links-are-their-text-and-open",
+   "title": "Docs > Game showed Markdown links as raw [text](target)",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G617"
+   ],
+   "tags": [
+    "editor",
+    "docs",
+    "markdown"
+   ],
+   "what": "The Docs > Game page and the Code view's Markdown preview drew '[docs/SPEC.md](docs/SPEC.md)' exactly as written: the small Markdown reader knew bold, code and pictures on their own line, but no links.",
+   "why": "flowText cut a paragraph only at ** and ` marks, and a paragraph without those marks skipped it and was drawn as plain text.",
+   "how": "designdocs::spans cuts a line into text and links ([t](u), [t](<u>), inline ![alt](f), <https://...>). flowText draws a link's words cyan and underlined, with the target in a tip. A web link opens the browser. A page link opens that design page in Docs, or the file in the Code view, and says so when no file is there.",
+   "purpose": "A design page reads as written and its links go to the page they name, as in any Markdown viewer.",
+   "path": "editor/markdown-links-are-their-text-and-open.md",
+   "words": 29
   },
   {
    "id": "editor/markdown-opens-as-a-page-to-read",

@@ -428,7 +428,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (88)
+### editor (89)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -465,6 +465,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Editor layouts are stored as shares and refitted to the window](editor/layout-as-shares.md) | fix | 149, 150 | An editor layout saved on a 3840-wide screen left a game view of about 190 px at 1900 wide. |
 | [A level file opened as text: nothing showed how to open a level](editor/level-files-open-in-the-level-panel.md) | fix | G549 | A game's levels/*.level.json were plain JSON in Project (A file of the game); the Level panel that draws them was only reachable through View, and the scene tree offered no level to open. |
 | [LOD panel reads the levels the GPU picked - work them out from the view that drew](editor/lod-panel-reads-gpu-levels.md) | fix | 158 | After Fly away the PC's lod-near and lod-far pictures showed the same bars (61% full, 39% L3); the panel never followed the camera. |
+| [Docs > Game showed Markdown links as raw [text](target)](editor/markdown-links-are-their-text-and-open.md) | fix | G617 | The Docs > Game page and the Code view's Markdown preview drew '[docs/SPEC.md](docs/SPEC.md)' exactly as written: the small Markdown reader knew bold, code and pictures on their own line, but no links. |
 | [A Markdown file opens as a page to read, with Read, Split and Text buttons](editor/markdown-opens-as-a-page-to-read.md) | fix | rule | Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium. |
 | [A tab row too narrow for its names shows the icons, the names in the tips](editor/narrow-tab-rows-show-icons.md) | fix | G351 | The panel audit (EP-5): in a narrow bottom panel the tabs were cut to Rigi..., Scri..., Perf..., which name nothing. |
 | [Number fields step from the keyboard; a point's numbers bring its gizmo](editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo.md) | fix | rule | Setting hand poses in the Weapon Styles view, Kees typed numbers, pressed Save, looked, and typed again. The three numbers had no X, Y or Z on them. The weapon's turn was only a tip and an edge direction. Nothing showed in the scene where a number lives. Ctrl+S did not save the style. |

@@ -60,12 +60,90 @@ inline bool pictureLine(std::string_view line, Picture& out) {
     return false;
 }
 
+// A piece of a Markdown line: plain text, or a link's text with where it goes. Links are [text](target "title"),
+// [text](<a target with spaces>), a picture inside a sentence ![alt](file) (its alt text, linking the file) and
+// <https://...>. A [ with no ](...) after it stays text.
+struct Span {
+    std::string text;
+    std::string target; // empty: plain text
+};
+
+// A line cut into its plain text and its links, in order.
+inline std::vector<Span> spans(std::string_view line) {
+    auto out = std::vector<Span>();
+    auto plain = std::string();
+    auto flushPlain = [&] {
+        if (!plain.empty()) out.push_back({ plain, {} });
+        plain.clear();
+    };
+    for (size_t i = 0; i < line.size();) {
+        const bool pic = line[i] == '!' && i + 1 < line.size() && line[i + 1] == '[';
+        if (line[i] == '[' || pic) {
+            const size_t open = i + (pic ? 1 : 0);
+            const size_t close = line.find(']', open + 1);
+            if (close != std::string_view::npos && close + 1 < line.size() && line[close + 1] == '(') {
+                std::string_view ref = line.substr(close + 2);
+                size_t used = std::string_view::npos;
+                if (!ref.empty() && ref.front() == '<') {
+                    const size_t end = ref.find('>');
+                    if (end != std::string_view::npos && end + 1 < ref.size() && ref[end + 1] == ')') {
+                        used = end + 2;
+                        ref = ref.substr(1, end - 1);
+                    }
+                } else if (const size_t end = ref.find(')'); end != std::string_view::npos) {
+                    used = end + 1;
+                    ref = ref.substr(0, end);
+                    if (const size_t sp = ref.find_first_of(" \t"); sp != std::string_view::npos) ref = ref.substr(0, sp); // the "title"
+                }
+                if (used != std::string_view::npos && !ref.empty()) {
+                    flushPlain();
+                    auto text = std::string(line.substr(open + 1, close - open - 1));
+                    out.push_back({ text.empty() ? std::string(ref) : text, std::string(ref) });
+                    i = close + 2 + used;
+                    continue;
+                }
+            }
+        } else if (line[i] == '<' && (line.compare(i + 1, 7, "http://") == 0 || line.compare(i + 1, 8, "https://") == 0)) {
+            if (const size_t end = line.find('>', i); end != std::string_view::npos && line.substr(i, end - i).find(' ') == std::string_view::npos) {
+                flushPlain();
+                auto url = std::string(line.substr(i + 1, end - i - 1));
+                out.push_back({ url, url });
+                i = end + 1;
+                continue;
+            }
+        }
+        plain += line[i++];
+    }
+    flushPlain();
+    return out;
+}
+
+// The line as read: each link's text in place of its Markdown.
+inline std::string unlinked(std::string_view line) {
+    auto s = std::string();
+    for (const Span& sp : spans(line)) s += sp.text;
+    return s;
+}
+
+// Whether a link leaves the project: a web or mail address (opened in the browser), not a page or file beside the page.
+inline bool webTarget(std::string_view target) {
+    return target.find("://") != std::string_view::npos || target.rfind("mailto:", 0) == 0;
+}
+
 // Where a picture a page names is on disk: beside the page (or under it), or the path itself when absolute. Empty for a
 // web address (http://, https://, data:), which the editor does not fetch.
 inline std::filesystem::path resolve(const std::filesystem::path& page, const std::string& ref) {
     if (ref.find("://") != std::string::npos || ref.rfind("data:", 0) == 0) return {};
     const auto p = std::filesystem::path(ref);
     return p.is_absolute() ? p : (page.parent_path() / p).lexically_normal();
+}
+
+// The file a page's link goes to: read beside the page, with its #part dropped. Empty for a web link or a bare #part.
+inline std::filesystem::path linkFile(const std::filesystem::path& page, std::string target) {
+    if (webTarget(target)) return {};
+    if (const size_t hash = target.find('#'); hash != std::string::npos) target.erase(hash);
+    if (target.empty()) return {};
+    return resolve(page, target);
 }
 
 // The design pages of a project folder: its own *.md by name, then every *.md under docs/ by path.
