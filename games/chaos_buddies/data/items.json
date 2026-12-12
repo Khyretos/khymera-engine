@@ -28,7 +28,8 @@
     "slidejump_push": 2.0,
     "slide_reach_m": 0.6,
     "rocket": { "//": "G508c rocket slap (Kees: dash forward, then the slap): a charged slap let go while running", "min_charge": 0.5, "min_speed": 5.0, "dash_speed": 14, "dash_s": 0.25, "push": 1.8 },
-    "dunk": { "//": "G508d dunk slap (Kees: arc leap like a Hulk jump, slap on landing): a charged slap let go in the air slams round you on landing", "min_charge": 0.5, "radius_m": 2.6, "push": 1.6, "damage": 2.0, "max_wait_s": 3.0 }
+    "dunk": { "//": "G508d dunk slap (Kees: arc leap like a Hulk jump, slap on landing): a charged slap let go in the air slams round you on landing", "min_charge": 0.5, "radius_m": 2.6, "push": 1.6, "damage": 2.0, "max_wait_s": 3.0 },
+    "slide_slap": { "//": "G508 slide slap (Kees 9 Dec 21:24: a small slap motion blended into Slide_Exit): a slap let go while you slide waits for the slide's end and swings as you come up; size = the arm's motion against a plain slap (the hit keeps its slide push); at_exit false = it swings at once, as before", "at_exit": true, "size": 0.55, "max_wait_s": 2.5 }
   },
   "sledgehammer": {
     "label": "Sledgehammer",

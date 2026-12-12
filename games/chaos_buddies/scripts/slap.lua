@@ -143,7 +143,7 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   push, damage = push * gx, damage * gx
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = aimed or aimDir(person)
-  local slide = slideOf(person)
+  local slide = slideOf(person) or (cs.slideExit and "slide") or nil -- (the slide slap lands as the slide ends: G508)
   local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
   local reach = S.reach_m * cs.radius -- a harder slap reaches further
@@ -388,10 +388,16 @@ end
 local crosshairBody -- (below, by the sweep's aim)
 local release
 local ROCKET, DUNK = S.rocket or {}, S.dunk or {}
+local SLIDE_SLAP = S.slide_slap or {} -- (G508: the slide slap swings as Slide_Exit plays; items.json slap.slide_slap)
 -- a charged slap while running or in the air: the rocket's dash or the dunk's wait for the ground first (Think)
 local function special(person, cs)
   local st = state[person.id]
   local k = cs.charge
+  if not cs.plain and SLIDE_SLAP.at_exit and slideOf(person) == "slide" then
+    st.slideSlap = { cs = cs, since = khy.time() }
+    print(string.format("slap: %s slide slap: it swings as the slide ends (charge %.2f)", person.id, k))
+    return true
+  end
   if cs.plain or slideOf(person) then return false end
   if DUNK.on ~= false and k >= (DUNK.min_charge or 0.5) and airborne(person) then
     st.dunk = { cs = cs, since = khy.time() }
@@ -446,6 +452,8 @@ release = function(person, cs)
   local st = state[person.id]
   if special(person, cs) then return end
   local k = cs.charge
+  -- the arm's motion: smaller for a slide slap (the legs are in Slide_Exit; only the arm swings, a quick small one)
+  local kv = cs.small and k * cs.small or k
   local dir = aimDir(person)
   -- the crosshair on someone: the body faces a little left of the aim, more the more it is charged, so the right
   -- shoulder comes forward (a slap at a wall keeps square to it: turning, the fingers came off the face again, cloud
@@ -470,9 +478,9 @@ release = function(person, cs)
   local turn = turnDeg(person.facing(), face)
   local sw = {
     t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn, into = math.deg(into),
-    windDeg = select(1, windPose(windShare(k))), windR = select(2, windPose(windShare(k))), windUp = select(3, windPose(windShare(k))),
-    pull = wound and mix(ARC.pull, k) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
-    sweep = mix(ARC.sweep, k), follow = mix(ARC.follow, k),
+    windDeg = select(1, windPose(windShare(kv))), windR = select(2, windPose(windShare(kv))), windUp = select(3, windPose(windShare(kv))),
+    pull = wound and mix(ARC.pull, kv) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
+    sweep = mix(ARC.sweep, kv), follow = mix(ARC.follow, kv),
   }
   -- the turn first: the hand keeps its wind-up beside the turning body until it faces the aim
   sw.pull = math.max(sw.pull, turn / K.TURN_DPS + 0.03)
@@ -874,6 +882,20 @@ hook.Add("Think", "cb.slap", function(dt)
       st.rocket = nil
       local cs = setmetatable({ force = rk.cs.force * (ROCKET.push or 1.8), sweet = true, plain = true }, { __index = rk.cs })
       release(person, cs)
+    end
+    if st.slideSlap then
+      -- the slide slap: the slide is over (Slide_Exit plays) or it became a jump (an air slap then, as before)
+      local now = person.slide and slideOf(person) or nil
+      local ss = st.slideSlap
+      if now ~= "slide" then
+        st.slideSlap = nil
+        local exit = now == nil
+        local cs = setmetatable({ plain = true, slideExit = exit, small = exit and (SLIDE_SLAP.size or 0.55) or nil }, { __index = ss.cs })
+        release(person, cs)
+      elseif khy.time() - ss.since > (SLIDE_SLAP.max_wait_s or 2.5) then
+        st.slideSlap = nil
+        release(person, setmetatable({ plain = true }, { __index = ss.cs }))
+      end
     end
     if st.dunk then
       if not airborne(person) then
