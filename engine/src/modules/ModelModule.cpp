@@ -519,22 +519,9 @@ void ModelModule::cutAndProbe(ModelData& data, const std::string& key) {
     const std::string stored = m_overrideName ? m_overrideName(key) : std::string();
     std::vector<ModelFaceCut> cuts = m_faceCuts.forModel(stored.empty() ? key : stored);
     if (cuts.empty() && !stored.empty()) cuts = m_faceCuts.forModel(key);
-    // A part of a model ('vehicle/POLYGON_Construction/SK_Veh_Trailer_01#hide|ramp#body', a vehicle's body and wheels)
-    // takes its model's cuts too (G448: the cuts are named by the model, whatever parts a game hides or splits off).
-    // A part that holds none of a cut's faces (a wheel) is no fault, so that is not a warning.
-    const size_t hash = key.find('#');
-    const bool part = cuts.empty() && hash != std::string::npos && hash > 0;
-    if (part) cuts = m_faceCuts.forModel(key.substr(0, hash));
-    CutPictures pictures; // the atlas the plain cuts read, decoded once
     for (const ModelFaceCut& cut : cuts) {
-        const int n = cutFaces(data, cut, &pictures);
-        if (n > 0 && cut.plain) {
-            const auto m = std::find_if(data.materials.begin(), data.materials.end(), [&](const ModelMaterial& x) { return x.name == cut.name; });
-            const glm::vec3 c = m != data.materials.end() ? m->baseColor : glm::vec3(1.0f);
-            log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json), plain {:.3f} {:.3f} {:.3f}{}", key, n, cut.from,
-                                   cut.name, c.r, c.g, c.b, m != data.materials.end() && !m->albedoTexture.empty() ? " (its picture unread: textured)" : "");
-        } else if (n > 0) log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json)", key, n, cut.from, cut.name);
-        else if (part) log::get(name())->debug("'{}': model_cuts.json cut '{}' takes no faces of this part", key, cut.name);
+        const int n = cutFaces(data, cut);
+        if (n > 0) log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json)", key, n, cut.from, cut.name);
         else log::get(name())->warn("'{}': model_cuts.json cut '{}' took no faces (no material '{}', or none inside uv {:.3f} {:.3f} .. {:.3f} {:.3f})",
                                     key, cut.name, cut.from, cut.uvMin.x, cut.uvMin.y, cut.uvMax.x, cut.uvMax.y);
     }

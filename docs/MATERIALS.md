@@ -157,8 +157,7 @@ colours for that copy alone (one colour per draw, as `models.color`) and the dec
 Case does not matter, and `.anything` after a name keeps several parts in one slot (`Paint.doors`, `Paint.bonnet`).
 A model gets them from its file (name the materials so in the modelling program) or from the game's
 `model_cuts.json`, which cuts an atlas's paint swatch into a material of its own as the model loads: name the cut
-`Paint` and set `"plain": true` for a flat colour, the swatch's own until painted (khy/ModelFaceCut.h). A model's cuts
-also reach its parts (a vehicle's `...#body`), so name the cut by the model. A slot the paint leaves unset draws the
+`Paint` and set `"plain": true` for a flat colour (khy/ModelFaceCut.h). A slot the paint leaves unset draws the
 material's own.
 
 - Lua: `models.paint(inst, {main = Vec(...), secondary = ..., tertiary = ..., decal = "file.png"})`,
