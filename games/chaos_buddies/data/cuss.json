@@ -1,5 +1,5 @@
 {
- "_doc": "Comic hit bubbles (hit_words.lua, Kees 9 Dec 20:52): colloquial cuss words and phrases per language and dialect. Shown masked (grawlix: symbols, letters and numbers mixed in), never in full. Add words to any list; add a list with its name in 'names'.",
+ "_doc": "Comic hit bubbles (hit_words.lua, Kees 9 Dec 20:52): colloquial cuss words and phrases per language and dialect. Shown masked (grawlix: symbols, letters and numbers mixed in), never in full. Add words to any list; add a list with its name in 'names'. 'taunts': what the one who hit says (Kees 10 Dec 17:01: 'haha gotcha b*tch'), same masking. A language with no list of its own uses a list of the same language (en -> en-GB, en-US, en-AU).",
  "names": {
   "en-GB": "English (UK)",
   "en-US": "English (US)",
@@ -332,6 +332,108 @@
    "¡Pinche madre!",
    "¡Chale!",
    "¡Me vale madre!"
+  ]
+ },
+ "taunts": {
+  "en-GB": [
+   "Haha, gotcha, you muppet!",
+   "Have that, you pillock!",
+   "Get in, you tosser!",
+   "Gotcha, dickhead!",
+   "Ha! Eat that, you plonker!",
+   "Nailed it, you numpty!",
+   "Down you go, knobhead!",
+   "Cheers, wanker!",
+   "Bosh! Gotcha, bellend!",
+   "Get wrecked, you git!"
+  ],
+  "en-US": [
+   "Haha, gotcha, bitch!",
+   "Eat that, asshole!",
+   "Boom, sucker!",
+   "Gotcha, dumbass!",
+   "Take that, motherfucker!",
+   "Owned, bitch!",
+   "Sit down, jackass!",
+   "Who's your daddy now?!",
+   "Hell yeah, dipshit!",
+   "Get wrecked, asshole!"
+  ],
+  "en-AU": [
+   "Gotcha, ya drongo!",
+   "Have a go, ya mug!",
+   "Too easy, dickhead!",
+   "Get stuffed, ya galah!",
+   "Haha, ya bloody wanker!",
+   "Cop that, ya muppet!",
+   "Yeah nah, ya dropkick!",
+   "Gotcha, ya bastard!"
+  ],
+  "nl": [
+   "Haha, hebbes, eikel!",
+   "Pak aan, klootzak!",
+   "Lekker puh, sukkel!",
+   "Hebbes, lul!",
+   "Eet dat maar, kutjong!",
+   "Ha! Pech gehad, zak hooi!",
+   "Raak, kneus!",
+   "Boem, sukkel!",
+   "Haha, slapjanus!",
+   "Opzouten, klojo!"
+  ],
+  "de": [
+   "Haha, erwischt, du Arsch!",
+   "Nimm das, Wichser!",
+   "Volltreffer, Penner!",
+   "Hab dich, du Depp!",
+   "Friss das, Arschloch!",
+   "Bumm, du Lappen!",
+   "Na, du Opfer?!",
+   "Ätsch, du Vollidiot!"
+  ],
+  "es-ES": [
+   "¡Jaja, te pillé, gilipollas!",
+   "¡Toma ya, cabrón!",
+   "¡Chúpate esa, capullo!",
+   "¡Te jodes, imbécil!",
+   "¡Zas, en toda la boca!",
+   "¡Toma, mamón!",
+   "¡Jaja, pringao!",
+   "¡Ahí va, soplapollas!"
+  ],
+  "es-DO": [
+   "¡Jaja, te cogí, mamaguevo!",
+   "¡Toma, coño!",
+   "¡Te di, pariguayo!",
+   "¡Jaja, come mierda!",
+   "¡Ahí ta, cabrón!",
+   "¡Diablo, te jodí!"
+  ],
+  "es-CO": [
+   "¡Jaja, lo cogí, gonorrea!",
+   "¡Tome, malparido!",
+   "¡Pa que aprenda, huevón!",
+   "¡Cómase esa, guevón!",
+   "¡Jaja, hijueputa!",
+   "¡Uy, le di, marica!"
+  ],
+  "es-VE": [
+   "¡Jaja, te agarré, mamagüevo!",
+   "¡Toma, coño!",
+   "¡Te jodí, pajuo!",
+   "¡Cómete esa, becerro!",
+   "¡Jaja, huevón!",
+   "¡Ahí tienes, mardito!"
+  ],
+  "es-419": [
+   "¡Jaja, te agarré, pendejo!",
+   "¡Tómala, cabrón!",
+   "¡Chingao, te di, güey!",
+   "¡Cómetela, culero!",
+   "¡Toma, boludo!",
+   "¡Jaja, pinche pendejo!",
+   "¡Ahí te va, huevón!",
+   "¡Te chingué, cabrón!"
   ]
  }
 }
