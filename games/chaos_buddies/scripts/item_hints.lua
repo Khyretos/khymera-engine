@@ -46,6 +46,7 @@ setStyle(style)
 local function prompts(text) return input.promptText and input.promptText(text) or text end
 
 local shown, lastText = false, nil
+local placedAt -- the view the line was last placed in
 hook.Add("Think", "cb.item_hints", function()
   local cb = shared.cb
   local h = cb and cb.held and cb.held("p1")
@@ -67,6 +68,22 @@ hook.Add("Think", "cb.item_hints", function()
   if want ~= shown then
     shown = want and true or false
     ui.property(doc, "bar", "display", shown and "block" or "none")
+  end
+  -- split screen (G517, LIST 12 Dec: one line across the bottom quadrants): player 1's line in player 1's own view,
+  -- as wide as that view at most; the other players are on pads and use the buttons on their item bar's edges (hud.lua)
+  if shown and style ~= "touch" and cb.view and cb.count then
+    local split = cb.count() > 1
+    local x, y, w, h = 0, 0, 1, 1
+    if split then x, y, w, h = cb.view(1) end
+    local box = string.format("%.4f %.4f %.4f %.4f", x, y, w, h)
+    if box ~= placedAt then
+      placedAt = box
+      ui.property(doc, "bar", "left", string.format("%.2f%%", (x + w / 2) * 100))
+      ui.property(doc, "bar", "bottom", string.format("%.2f%%", (1 - y - h) * 100))
+      ui.property(doc, "bar", "margin-bottom", "118dp")
+      ui.property(doc, "bar", "width", split and string.format("%.2f%%", w * 96) or "760dp")
+      ui.property(doc, "bar", "margin-left", split and string.format("%.2f%%", -w * 48) or "-380dp")
+    end
   end
 end)
 hook.Add("InputStyle", "cb.item_hints.style", setStyle)

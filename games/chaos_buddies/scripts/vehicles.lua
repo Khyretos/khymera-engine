@@ -178,7 +178,38 @@ end
 
 -- pad Y gets in and out (pad X stays interact; keyboard E does both, as before)
 input.define("cb_ride", "Get in / out of a vehicle", nil, "y")
-local passengerOf = nil -- the landed record player 2 sits in beside the driver
+-- Passengers (players 2 to 4, G607): person id -> {v = the landed record they sit in, slot, since}. Slot 1 beside the
+-- driver (items.json seat2), slots 2 and 3 in a truck's open bed (bed_crates: left and right, a metre in from the
+-- tailgate, on its floor) [theory: where the feet go in the bed, a PC picture decides].
+local passengers = {}
+local function passengerIn(v)
+  for _, r in pairs(passengers) do if r.v == v then return true end end
+  return false
+end
+local function freeSlot(v)
+  local it = items[v.key] or {}
+  local taken = {}
+  for _, r in pairs(passengers) do if r.v == v then taken[r.slot] = true end end
+  if it.seats ~= 1 and not taken[1] then return 1 end
+  if it.bed_crates then
+    for slot = 2, 3 do if not taken[slot] then return slot end end
+  end
+  return nil
+end
+local function seatOf(v, slot)
+  local s = vehicle.state(v.id)
+  local it = items[v.key] or {}
+  local up = s.up or Vec(0, 1, 0)
+  local fwd = s.forward or Vec(math.sin(math.rad(s.yaw or 0)), 0, math.cos(math.rad(s.yaw or 0)))
+  local right = s.right or Vec(fwd.z, 0, -fwd.x)
+  if slot == 1 then
+    local bc = it.seat2 or {}
+    return (s.seat or s.pos) + right * (bc.side_m or 0.75) - up * (bc.down_m or 0.45)
+  end
+  local bc = it.bed_crates or {}
+  local tail = s.pos + fwd * (bc.rear_m or -2.4)
+  return tail + fwd * 1.0 + right * (slot == 2 and -0.45 or 0.45) + up * (bc.floor_m or 0.95)
+end
 
 local function nearest(pos, reach)
   local best, bestD = nil, reach
@@ -191,13 +222,13 @@ local function nearest(pos, reach)
 end
 shared.cb.inVehicle = function(pid)
   if pid == "p1" or pid == nil then if riding then return true end end
-  return pid == "p2" and passengerOf ~= nil
+  return pid ~= nil and passengers[pid] ~= nil
 end
--- the vehicle someone sits in (p1 drives, p2 beside), for its card (ally_hud.lua): {key, team, hp, bed, hurtAt} or nil
+-- the vehicle someone sits in (p1 drives, players 2 to 4 ride along), for its card (ally_hud.lua): {key, team, hp, bed, hurtAt} or nil
 shared.cb.myVehicle = function(pid)
   if pid == "p1" or pid == nil then return riding end
-  if pid == "p2" then return passengerOf end
-  return nil
+  local r = pid and passengers[pid]
+  return r and r.v or nil
 end
 shared.cb.nearVehicle = function(person)
   if shared.cb.inVehicle(person.id) then return true end
@@ -292,12 +323,17 @@ local function wreck(v, who)
     if spot then player.teleport(spot, face) end
     riding = nil
   end
-  local p2 = shared.cb.people and shared.cb.people.p2
-  if passengerOf == v and p2 then
-    passengerOf = nil
-    p2.still(false)
-    local spot, face = exitSpot(v, 1)
-    if spot then p2.teleport(spot, face) end
+  local people = shared.cb.people or {}
+  for pid, r in pairs(passengers) do
+    if r.v == v then
+      passengers[pid] = nil
+      local q = people[pid]
+      if q then
+        q.still(false)
+        local spot, face = exitSpot(v, 1)
+        if spot then q.teleport(spot, face) end
+      end
+    end
   end
   if fx then fx.play("explosion", at + Vec(0, 0.8, 0), { scale = 1.6 }) end
   shared.cb.sfx("blast_thump", at, 1, "Metal")
@@ -418,7 +454,7 @@ hook.Add("Think", "cb.vehicles", function(dt)
   if not riding and not pending and input.pressed("cb_ride") and not (shared.cb.inShop and shared.cb.inShop("p1"))
      and not (shared.cb.ringOpen and shared.cb.ringOpen("p1")) then
     local v = player.position and nearest(player.position(), 3.0)
-    if v and passengerOf ~= v then pending = v end
+    if v then pending = v end
   end
   if pending and not riding then
     local v = pending
@@ -500,31 +536,37 @@ hook.Add("Think", "cb.vehicles", function(dt)
     riding = nil
     rideButton(v)
   end
-  -- player 2 in the second seat: in beside the driver, Y again out on the other side
-  local p2 = shared.cb.people and shared.cb.people.p2
-  if p2 and p2.playing and p2.playing() then
-    if passengerOf then
-      local v = passengerOf
-      local s = vehicle.state(v.id)
-      local bc = items[v.key].seat2 or {}
-      local seat = (s.seat or s.pos) + (s.right or Vec(1, 0, 0)) * (bc.side_m or 0.75) - (s.up or Vec(0, 1, 0)) * (bc.down_m or 0.45)
-      p2.teleport(seat)
-      if p2.pressed("cb_ride") and khy.time() - (v.since2 or 0) > 0.3 then
-        passengerOf = nil
-        p2.still(false)
-        local spot, face = exitSpot(v, 1)
-        if spot then p2.teleport(spot, face) end
-        print(string.format("vehicles.lua: p2 got out of the %s", v.key))
+  -- players 2 to 4 ride along (G607): Y next to a vehicle takes the next free seat (beside the driver, then the bed),
+  -- Y again gets out on the passenger's side
+  local people = shared.cb.people or {}
+  for i = 2, 4 do
+    local pid = "p" .. i
+    local q = people[pid]
+    local r = passengers[pid]
+    if not (q and q.playing and q.playing()) then
+      passengers[pid] = nil
+    elseif r and not vehicle.state(r.v.id) then
+      passengers[pid] = nil -- (the vehicle is gone)
+      q.still(false)
+    elseif r then
+      q.teleport((seatOf(r.v, r.slot))) -- (no facing: their camera stays theirs)
+      if q.pressed("cb_ride") and khy.time() - r.since > 0.3 then
+        passengers[pid] = nil
+        q.still(false)
+        local spot, out = exitSpot(r.v, 1)
+        if spot then q.teleport(spot, out) end
+        print(string.format("vehicles.lua: %s got out of the %s", pid, r.v.key))
       end
-    elseif p2.pressed("cb_ride") then
-      local v = nearest(p2.pos(), 3.0)
-      if v and items[v.key].seats ~= 1 then
-        passengerOf, v.since2 = v, khy.time()
-        p2.still(true)
-        print(string.format("vehicles.lua: p2 sits beside in the %s", v.key))
+    elseif q.pressed("cb_ride") then
+      local v = nearest(q.pos(), 3.0)
+      local slot = v and freeSlot(v)
+      if slot then
+        passengers[pid] = { v = v, slot = slot, since = khy.time() }
+        q.still(true)
+        print(string.format("vehicles.lua: %s rides in the %s (%s)", pid, v.key, slot == 1 and "beside the driver" or "in the bed"))
       end
     end
-  elseif passengerOf then passengerOf = nil end
+  end
   -- the engines' sounds
-  for _, v in ipairs(landed) do engineSound(v, riding == v or passengerOf == v) end
+  for _, v in ipairs(landed) do engineSound(v, riding == v or passengerIn(v)) end
 end)
