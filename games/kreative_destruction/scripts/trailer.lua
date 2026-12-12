@@ -155,6 +155,7 @@ hook.Add("Think", "trailer", function()
     sign.move(tr.sign, st.pos + Vec(0, 2.2, 0))
     sign.text(tr.sign, "Aanhanger", ("load %.0f / %d kg%s"):format(kg, T.capacity or 350, st.towedBy and "" or ": unhitched"))
   end
+  if shared.parkWhenStill then shared.parkWhenStill(tr.id, tr.dragging or (st.towedBy and riding), tr) end
   local eye = st.pos + Vec(0, 0.7 * (T.scale or 1), 0) -- its drawbar's eye (the model's origin, the drawbar's tip)
   local D = T.drag or {}
   if tr.dragging then

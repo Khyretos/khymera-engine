@@ -21,6 +21,22 @@ shared.pickup = { id = function() return pk.id end, -- tests
   riding = function() return pk.id ~= nil and player.riding and player.riding() == pk.id end }
 if not (vehicle and vehicle.spawn) then return end
 
+-- G451: parks a vehicle (vehicle.park: asleep, free) once it has stood still for B.park.seconds while nobody uses it
+-- (busy: driven, dragged). It wakes by itself on a hit, a push or a driver. memo: the caller's table, it keeps the timer.
+-- trailer.lua uses it too.
+shared.parkWhenStill = function(id, busy, memo)
+  if not (id and vehicle.park) then return end
+  local st = vehicle.state(id)
+  if not st or st.parked then memo.still = nil return end
+  local K = B.park or {}
+  if busy or math.abs(st.speed or 0) > (K.speed or 0.05) then memo.still = nil return end
+  memo.still = memo.still or khy.time()
+  if khy.time() - memo.still >= (K.seconds or 1.5) then
+    vehicle.park(id, true)
+    memo.still = nil
+  end
+end
+
 local function hasPickup() return (S.vehicles and S.vehicles.pickup) or S.foremanGone end
 
 -- The road: flat strips on their own (off the land, like the town's and the yard's floors)
@@ -214,6 +230,7 @@ hook.Add("Think", "pickup", function()
     sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s"):format(kg, P.capacity or 500,
       extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive"))
   end
+  shared.parkWhenStill(pk.id, shared.pickup.riding(), pk)
   if shared.pickup.riding() then
     if khy.time() - since > 0.3 and input.pressed("interact") then shared.pickup.getOut() end
     return

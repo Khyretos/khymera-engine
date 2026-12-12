@@ -325,6 +325,10 @@ B.yardLevels = {
 -- from the town to the yard (from, to, width m); the pickup parks behind the town's road, clear of the skip's walkway.
 -- `verge`: plain ground under the road and the yard (corners from, to; its top `top` m), so off the road you drive on
 -- dirt, not off the world; `fallBack` m under it the pickup is put back where it was last on the road.
+-- G451 parked vehicles: a vehicle nobody drives or drags that stands still (under `speed` m/s) for `seconds` goes to
+-- sleep (vehicle.park): no wheels, engine or tyres stepped and not redrawn, so it costs nothing (phone). A hit, a push,
+-- the barrow running up its ramp, a driver or the drawbar picked up wakes it by itself.
+B.park = { seconds = 1.5, speed = 0.05 }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
