@@ -46,6 +46,11 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   POINT_NEAR_M = 2.2, -- an item or crate this near you is the one you point at (the interaction range)
   POINT_FAR_M = 25, -- or one along your aim up to this far
   TAKE_GIVE_UP_S = 25, -- s a buddy tries to reach an item it was sent for
+  HAUL_GIVE_UP_S = 45, -- s a buddy tries to bring you a cart or a vehicle (Kees 10 Dec 16:49)
+  HAUL_CART_M = 2.6,   -- it lets go of a cart this near you
+  HAUL_CAR_M = 7,      -- it parks a vehicle this near you and gets out
+  DRIVE_SPEED = 7,     -- m/s a buddy drives at most
+  DRIVE_STUCK_S = 2.5, -- s at under 0.6 m/s while driving: it backs up a moment, turning the other way
   GUN_M = 12, -- a buddy's gun shoots foes this close
   KATANA_REACH = 2.0, -- the ninja's katana (Kees 10 Dec 14:41)
   KATANA_X = 1.5, -- x a slap's damage
@@ -120,6 +125,9 @@ local LINES = {
   gotItem = { "Got it. Feels good.", "Locked and loaded.", "Ooh, shiny." },
   cantEquip = { "Can't use this. Bringing it to you.", "Not my style. It's yours.", "My hands are spoken for. Here." },
   dropped = { "Dropped it.", "There you go.", "Down it goes." },
+  haulOrder = { "Bringing it over!", "One delivery, coming up.", "I'll get it to you." },
+  hauled = { "Here you go.", "Parked. You're welcome.", "Delivered!" },
+  noHaul = { "Can't move that one.", "Someone's got it already.", "That's not going anywhere." },
 }
 local function line(kind) local l = LINES[kind]; return l[math.random(#l)] end
 
@@ -688,6 +696,58 @@ local function setState(a, s, text)
   if text then say(a, text) end
 end
 
+-- A cart or a vehicle a buddy brings you (order "haul", Kees 10 Dec 16:49: "look at the cart ... tell the buddy ... a
+-- vehicle, then he would drive it"): it walks to the cart's handle and pushes it to you, or gets in the vehicle and drives
+-- it to you, then lets go beside you. a.haul = { kind = "cart" | "vehicle", ref, since, on }
+local function haulAt(h)
+  if h.kind == "cart" then return h.ref.pos end
+  local ok, st = pcall(vehicle.state, h.ref.id)
+  return ok and st and st.pos or nil, ok and st or nil
+end
+local function haulLetGo(a)
+  local h = a.haul
+  if not h then return end
+  if h.kind == "cart" and h.on and shared.cb.cartFree then shared.cb.cartFree(h.ref, a.id) end
+  if h.kind == "vehicle" and h.on then
+    pcall(vehicle.drive, h.ref.id, { throttle = 0, brake = 1, steer = 0, handBrake = 1 })
+    h.ref.buddy = nil
+    local _, st = haulAt(h)
+    if st and st.right then
+      local side = Vec(st.right.x, 0, st.right.z):normalized()
+      local spot = st.pos - side * 2.2
+      a.pos = nav.nearest(spot) or spot
+    end
+    if a.inst and models.visible then pcall(models.visible, a.inst, true) end
+  end
+  a.haul, a.driving = nil, nil
+end
+local function driveTo(a, h, target, dt)
+  local _, st = haulAt(h)
+  if not st then return false end
+  local to = Vec(target.x - st.pos.x, 0, target.z - st.pos.z)
+  local f = st.forward and Vec(st.forward.x, 0, st.forward.z):normalized() or Vec(0, 0, 1)
+  local r = Vec(f.z, 0, -f.x)
+  if st.right then r = Vec(st.right.x, 0, st.right.z):normalized() end
+  local ang = math.atan(to:dot(r), to:dot(f)) -- + : to the right
+  local speed = st.speed or 0
+  local now = khy.time()
+  if math.abs(speed) < 0.6 and h.drivingSince and now - h.drivingSince > 1.0 then
+    h.slowFor = (h.slowFor or 0) + dt
+  else h.slowFor = 0 end
+  if h.slowFor > K.DRIVE_STUCK_S then h.backUntil, h.slowFor = now + 1.4, 0 end
+  local steer = math.max(-1, math.min(1, ang / 0.6))
+  if h.backUntil and now < h.backUntil then
+    vehicle.drive(h.ref.id, { throttle = -0.6, brake = 0, steer = -steer, handBrake = 0 })
+  else
+    local gas = speed > K.DRIVE_SPEED and 0 or (math.abs(ang) > 1.2 and 0.35 or 0.6)
+    vehicle.drive(h.ref.id, { throttle = gas, brake = 0, steer = steer, handBrake = 0 })
+  end
+  h.drivingSince = h.drivingSince or now
+  a.pos = st.seat or st.pos -- (rides along: its body hidden, its place the seat's)
+  return true
+end
+shared.cb.buddyDriving = function(v) return v and v.buddy ~= nil end
+
 local DEBUG = khy.option("ally_debug") == "1" -- test switch KHY_OPTION_ALLY_DEBUG=1: what it is doing, every 2 s
 local function decide(a)
   if a.out or shared.cb.over then return stop(a) end
@@ -754,6 +814,52 @@ local function decide(a)
       else stop(a) end
       return
     end
+  end
+
+  -- a cart or vehicle it brings you
+  if a.order == "haul" and a.haul and not a.held then
+    local h = a.haul
+    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    local back = function(word)
+      haulLetGo(a)
+      if word then say(a, line(word)) end
+      a.order, a.afterHaul = a.afterHaul or "follow", nil
+      stop(a)
+    end
+    local at = haulAt(h)
+    if not (lead and lead.playing() and at) or now - h.since > K.HAUL_GIVE_UP_S then return back("noHaul") end
+    -- you got in it or took the cart yourself: it is yours now
+    if h.kind == "vehicle" and shared.cb.myVehicle and (shared.cb.myVehicle("p1") == h.ref or shared.cb.myVehicle("p2") == h.ref) then return back() end
+    if h.kind == "cart" and h.ref.by and h.ref.by ~= a.id then return back("noHaul") end
+    local target = lead.pos()
+    if not h.on then
+      if a.state ~= "haul" then setState(a, "haul") end
+      local grab = h.kind == "cart" and shared.cb.cartHandle and shared.cb.cartHandle(h.ref) or at
+      if flatDist(grab, a.pos) < (h.kind == "cart" and 1.2 or 3.0) then
+        stop(a)
+        if h.kind == "cart" then
+          if not (shared.cb.cartHoldBy and shared.cb.cartHoldBy(h.ref, a.id)) then return back("noHaul") end
+        else
+          if h.ref.buddy and h.ref.buddy ~= a.id then return back("noHaul") end
+          h.ref.buddy = a.id
+          a.driving = h
+          if a.inst and models.visible then pcall(models.visible, a.inst, false) end
+        end
+        h.on = true
+        print(string.format("ally: %s took the %s to bring it to %s", a.id, h.ref.key or h.kind, a.leader))
+      elseif not a.goal or flatDist(a.goal, grab) > 1.0 then goTo(a, nav.nearest(grab) or grab) end
+      return
+    end
+    if flatDist(at, target) < (h.kind == "cart" and K.HAUL_CART_M or K.HAUL_CAR_M) then
+      print(string.format("ally: %s brought the %s to %s", a.id, h.ref.key or h.kind, a.leader))
+      return back("hauled")
+    end
+    if h.kind == "cart" then
+      local near = target + (a.pos - target):normalized() * 1.5
+      if not a.goal or flatDist(a.goal, near) > 1.5 then goTo(a, nav.nearest(near) or near) end
+    end
+    -- (a vehicle drives in the walk Think, every frame)
+    return
   end
 
   -- an item it was sent for (Kees 10 Dec: "point at an item ... assign a buddy to pick it up"): there, it takes it; one it
@@ -1043,12 +1149,22 @@ hook.Add("Think", "cb.ally.walk", function(dt)
   dt = dt or 1 / 60
   for _, a in pairs(allies) do
     if not a.out then
-      doors(a)
-      walk(a, dt)
-      if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
-      if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos) end
+      local h = a.haul
+      if a.driving and h and h.on and h.kind == "vehicle" then
+        local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+        if lead then driveTo(a, h, lead.pos(), dt) end
+        -- (its capsule out of the way while it sits in the vehicle: under the map)
+        if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos - Vec(0, 60, 0)) end
+      else
+        doors(a)
+        walk(a, dt)
+        if h and h.on and h.kind == "cart" and shared.cb.cartPushBy then shared.cb.cartPushBy(h.ref, a.pos, a.yaw, dt) end
+        if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
+        if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos) end
+      end
       if a.held and a.held.inst and shared.cb.showCarried then shared.cb.showCarried(a.held, holdAt(a), a.yaw) end
     end
+    if a.out and a.haul then haulLetGo(a) end -- (knocked out at the wheel: it stops there)
     if a.sign and sign.move then sign.move(a.sign, a.pos + Vec(0, 2.3, 0)) end
   end
 end)
@@ -1116,7 +1232,7 @@ end)
 -- its orders. Pings (D-pad down) send them to a spot: attack here, defend here, get this, come to me. This part holds
 -- the orders themselves; rings.lua draws the rings and reads the pad.
 local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you", stay = "stay",
-  take = "get item", bring = "bringing it", drop = "drop it", control = "take control" }
+  take = "get item", bring = "bringing it", haul = "bringing it", drop = "drop it", control = "take control" }
 -- a buddy's orders, clockwise from up (tabler line icons); "soon" ones are greyed out
 local WHEEL = {
   { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "take", word = "GET ITEM", icon = "&#xF091;" },
@@ -1171,6 +1287,27 @@ local function pointed(person, list)
   return best
 end
 
+-- What a person looks at for a buddy order (Kees 10 Dec 16:49: "look at an item and tell him, hey, use this item"): an
+-- item lying there, a cart standing free, or your team's vehicle nobody sits in. { kind = "item" | "cart" | "vehicle",
+-- ref, pos, label } or nil.
+shared.cb.pointedThing = function(person)
+  local list = {}
+  for _, p in ipairs(shared.cb.allPickups and shared.cb.allPickups() or {}) do
+    list[#list + 1] = { kind = "item", ref = p, pos = p.pos, label = (items[p.key] or {}).label or p.key }
+  end
+  for _, c in ipairs(shared.cb.cartList and shared.cb.cartList() or {}) do
+    if not c.by then list[#list + 1] = { kind = "cart", ref = c, pos = c.pos, label = (items[c.key] or {}).label or "cart" } end
+  end
+  for _, v in ipairs(shared.cb.vehicles or {}) do
+    local ok, st = pcall(vehicle.state, v.id)
+    local inIt = shared.cb.myVehicle and (shared.cb.myVehicle("p1") == v or shared.cb.myVehicle("p2") == v)
+    if ok and st and st.pos and v.team == person.team and not inIt and not v.buddy then
+      list[#list + 1] = { kind = "vehicle", ref = v, pos = st.pos, label = (items[v.key] or {}).label or "vehicle" }
+    end
+  end
+  return pointed(person, list)
+end
+
 -- pick (optional): the item for a "take" order ({id, key, pos}); else the one whose Take prompt shows for player 1, else
 -- the one you point at. at (optional, a ping): "attack" goes for foes near it, "stay" goes there and holds it.
 shared.cb.giveOrder = function(pid, a, order, person, pick, at)
@@ -1185,6 +1322,15 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
     print(string.format("ally: %s told %s to drop what it carries", pid, a.id))
     return
   end
+  if a.haul and order ~= "haul" then haulLetGo(a) end
+  if order == "haul" then
+    local t = pick
+    if not (t and (t.kind == "cart" or t.kind == "vehicle")) then say(a, line("noHaul")); return end
+    if a.held then dropCrate(a) end
+    if a.haul then haulLetGo(a) end
+    a.haul = { kind = t.kind, ref = t.ref, since = khy.time() }
+    if a.order ~= "haul" then a.afterHaul = a.order ~= "take" and a.order or "follow" end
+  end
   if order == "take" then
     local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
       or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
@@ -1195,7 +1341,7 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
     a.gotItem = nil
   end
   a.order = order
-  a.leader = (order == "follow" or order == "take") and pid or nil
+  a.leader = (order == "follow" or order == "take" or order == "haul") and pid or nil
   if order == "follow" then
     for k, b in ipairs(buddiesOf(a.team)) do if b == a then a.followSlot = k end end
   end

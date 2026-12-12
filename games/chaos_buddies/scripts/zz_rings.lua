@@ -1,6 +1,6 @@
 -- luacheck: read globals cb
 -- zz_rings.lua: KHY_OPTION_PROOF=rings, the D-pad rings proof run (Kees 10 Dec 15:36), off otherwise. Run it with
--- KHY_OPTION_RIVAL=1 for 110 s or more. Player 1 gets a cyborg, a ninja and a soldier, an SMG and a grenade, and a
+-- KHY_OPTION_RIVAL=1 for 150 s or more. Player 1 gets a cyborg, a ninja and a soldier, an SMG and a grenade, and a
 -- drone; then, a "zzrings:" log line for each step (pictures at the times in brackets):
 --   14 s  buddy ring open, buddy 2 picked            [15-16]
 --   17 s  its orders ring, FOLLOW picked            [18-19]   20 s  done; 22 s EVERYONE -> FOLLOW
@@ -10,12 +10,16 @@
 --   60 s  a grenade 8 m ahead, GET THIS pinged on it: a buddy fetches it
 --   75 s  DEFEND HERE pinged 10 m to the side: the buddies go and hold there (90 s: how far each is from it)
 --   95 s  COME TO ME: buddies and drone back to you
+--  100 s  a hand cart 14 m to the side: buddy 1 told BRING it (Kees 10 Dec 16:49): it pushes it to you
+--  112 s  a pickup truck ordered; 120 s buddy 2 told BRING it: it drives it to you (cart and truck: how far from you)
+--  The ring's first order for what you look at: 140 s buddy ring opened looking at the truck, its orders' first entry
 -- Every 5 s: each buddy's order, state and how far it is from its foe or spot.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not (khy.option and khy.option("proof") == "rings") then return end
 
 local t0, step, nextLog = nil, 0, 0
 local spot -- the last ping's spot
+local cart, truck -- the cart and the truck the buddies bring
 local function flatDist(a, b) local dx, dz = a.x - b.x, a.z - b.z; return math.sqrt(dx * dx + dz * dz) end
 local function lying(key)
   for _, p in ipairs(shared.cb.allPickups and shared.cb.allPickups() or {}) do if p.key == key then return p end end
@@ -129,6 +133,40 @@ hook.Add("Think", "cb.proof.rings", function()
     cb.ping(me, "come", me.pos())
     spot = nil
     step = 17
+  elseif step == 17 and t > 100 then
+    local at = me.pos() + side * 14
+    at = nav and nav.nearest and nav.nearest(at) or at
+    cart = cb.cartSpawn and cb.cartSpawn(me.team, "cart_small", at, 0)
+    local b = cb.buddiesOf(me.team)[1]
+    if cart and b then cb.giveOrder("p1", b, "haul", me, { kind = "cart", ref = cart }) end
+    say("cart at %.1f %.1f, %s told to bring it", at.x, at.z, b and b.id or "nobody")
+    step = 18
+  elseif step == 18 and t > 112 then
+    say("truck ordered %s", tostring(cb.dropVehicle and cb.dropVehicle(me.team, "pickup_truck", me.pos())))
+    step = 19
+  elseif step == 19 and t > 120 then
+    truck = cb.vehicles and cb.vehicles[#cb.vehicles]
+    local b = cb.buddiesOf(me.team)[2]
+    if truck and b then cb.giveOrder("p1", b, "haul", me, { kind = "vehicle", ref = truck }) end
+    say("truck %s, %s told to bring it", tostring(truck and truck.id), b and b.id or "nobody")
+    step = 20
+  elseif step == 20 and t > 140 and truck then
+    local ok, st = pcall(vehicle.state, truck.id)
+    if ok and st and st.pos and player.view then
+      local d = st.pos - me.pos()
+      player.view(nil, -10, math.deg(math.atan(d.x, -d.z)))
+    end
+    step = 21
+  elseif step == 21 and t > 141 then
+    say("buddy ring %s, looking at %s", tostring(R.open("buddies")), tostring(cb.ringNow() and cb.ringNow().thing and cb.ringNow().thing.label))
+    R.pick(1)
+    R.run()
+    local r = cb.ringNow()
+    say("orders ring first entry: %s", tostring(r and r.entries[1] and r.entries[1].word))
+    step = 22
+  elseif step == 22 and t > 145 then
+    R.close()
+    step = 23
   end
   if t >= nextLog and step >= 4 then
     nextLog = t + 5
@@ -139,5 +177,10 @@ hook.Add("Think", "cb.proof.rings", function()
         spot and string.format(", spot %.1f m", flatDist(spot, a.pos)) or "")
     end
     say("pings %d, ring %s, map %s", #cb.pings(me.team), tostring(cb.ringNow() and cb.ringNow().kind), tostring(cb.mapOpen("p1")))
+    if cart then say("cart %.1f m from you, held by %s", flatDist(cart.pos, me.pos()), tostring(cart.by)) end
+    if truck then
+      local ok, st = pcall(vehicle.state, truck.id)
+      if ok and st and st.pos then say("truck %.1f m from you, %.1f m/s, driver %s", flatDist(st.pos, me.pos()), st.speed or 0, tostring(truck.buddy)) end
+    end
   end
 end)

@@ -205,12 +205,23 @@ local function itemEntries(pid)
   return out
 end
 
-local function orderEntries(who, a, team)
+-- thing: what you looked at when the buddy ring opened (ally.lua pointedThing): the first order is for it (Kees 10 Dec
+-- 16:49: "look at an item and tell him, hey, use this item"): TAKE an item (it keeps one it can use), BRING a cart or
+-- a vehicle (it pushes or drives it to you)
+local THING_ICON = { item = "&#xF091;", cart = "&#xEAFF;", vehicle = "&#xEBBB;" }
+local function orderEntries(who, a, team, thing)
   local lists = shared.cb.orderLists or {}
   local src = who == "drone" and lists.drone or who == "all" and lists.all or lists.buddy or {}
   local cur = who == "buddy" and a and a.order or who == "drone" and ((shared.cb.myDrone and shared.cb.myDrone(team) or {}).order or "crates") or nil
   local out = {}
-  for _, x in ipairs(src) do out[#out + 1] = { word = x.word, icon = x.icon, order = x.order, soon = x.soon, cur = cur == x.order } end
+  if thing and who ~= "drone" then
+    out[#out + 1] = { word = (thing.kind == "item" and "TAKE " or "BRING ") .. tostring(thing.label):upper(), icon = THING_ICON[thing.kind],
+      order = thing.kind == "item" and "take" or "haul", thing = thing, hex = "#ffcc44" }
+  end
+  for _, x in ipairs(src) do
+    -- (the plain GET ITEM goes when the first entry already names the thing)
+    if not (thing and x.order == "take") then out[#out + 1] = { word = x.word, icon = x.icon, order = x.order, soon = x.soon, cur = cur == x.order } end
+  end
   return out
 end
 
@@ -243,12 +254,15 @@ local function open(person, kind, extra)
   if kind == "buddies" then entries, title = buddyEntries(person.team), "BUDDIES"
   elseif kind == "items" then entries, title = itemEntries(person.id), "ITEMS"
   elseif kind == "pings" then entries, title = pingEntries(), "PING"
-  elseif kind == "orders" then entries, title = orderEntries(extra.who, extra.a, person.team), extra.title or "ORDERS" end
+  elseif kind == "orders" then entries, title = orderEntries(extra.who, extra.a, person.team, extra.thing), extra.title or "ORDERS" end
   if not entries or #entries == 0 then
     if kind == "buddies" then print("rings: no buddies or drone to order") end
     return false
   end
-  ring = { kind = kind, title = title, entries = entries, who = extra.who, a = extra.a, at = extra.at, ax = 0, ay = 0, armed = false }
+  -- (the buddy ring keeps what you look at as it opens: the camera holds still while it is open)
+  local thing = extra.thing
+  if kind == "buddies" and shared.cb.pointedThing then thing = shared.cb.pointedThing(person) end
+  ring = { kind = kind, title = title, entries = entries, who = extra.who, a = extra.a, at = extra.at, thing = thing, ax = 0, ay = 0, armed = false }
   holdView(person)
   print(string.format("rings: %s opened the %s ring (%d)", person.id, kind == "orders" and (title .. " orders") or kind, #entries))
   return true
@@ -268,16 +282,26 @@ local function run(person)
   if not e then return end
   if r.kind == "buddies" then
     if (e.who == "buddy" and e.a and e.a.out) then return close(person, "that buddy is out") end
+    local thing = r.thing
     ring = nil
-    open(person, "orders", { who = e.who, a = e.a, title = e.word })
+    open(person, "orders", { who = e.who, a = e.a, title = e.word, thing = thing })
     return
   end
   if r.kind == "orders" then
     if e.soon then return end
     local cb = shared.cb
+    local pick = e.thing and (e.thing.kind == "item" and e.thing.ref or e.thing) or nil
     if r.who == "drone" then cb.droneCommand(person, e.order)
+    elseif r.who == "all" and e.thing then
+      -- one thing, one buddy: the nearest free one (one that can use an item first)
+      local best, bestD
+      for _, a in ipairs(cb.buddiesOf(person.team)) do
+        local d = flatDist(a.pos, e.thing.pos) - ((e.thing.kind == "item" and cb.buddyCanEquip and cb.buddyCanEquip(a, e.thing.ref.key)) and 1000 or 0)
+        if not bestD or d < bestD then best, bestD = a, d end
+      end
+      if best then cb.giveOrder(person.id, best, e.order, person, pick) end
     elseif r.who == "all" then for _, a in ipairs(cb.buddiesOf(person.team)) do cb.giveOrder(person.id, a, e.order, person) end
-    elseif r.a and not r.a.out then cb.giveOrder(person.id, r.a, e.order, person) end
+    elseif r.a and not r.a.out then cb.giveOrder(person.id, r.a, e.order, person, pick) end
     print(string.format("rings: %s ordered %s to %s", person.id, r.who == "buddy" and r.a and r.a.id or r.who, e.order))
     return close(person, "done")
   end
