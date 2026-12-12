@@ -21,11 +21,11 @@
 --   round1212lamps: 4 s by a street lamp facing a house [5-8], 10 s inside the first house's ground floor [11-14]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local mode = khy.option and khy.option("proof")
-if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" and mode ~= "slaps" then return end
+if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" and mode ~= "slaps" and mode ~= "slaprange" then return end
 
 local function say(fmt, ...) print("zzround: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
-local nextProbe, lifted = 0, false -- (the dunk proof's leap probe)
+local nextProbe, lifted, lastProbeY = 0, false, nil -- (the dunk proof's leap probe)
 local truck
 local watched = {} -- keys of thrown items whose height is logged
 
@@ -135,9 +135,17 @@ if mode == "slaps" then
         local riding = player.riding and player.riding() or nil
         local slid = player.slide and player.slide() or nil
         local at = me.pos()
-        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s, riding %s, slide %s, at %.2f %.2f %.2f",
+        -- (PC round 4: riding nil, slide nil, the squat ended and no leap) what else drives the body: a walk-up
+        -- (player.standing), a swing (player.swinging), knocked down (player.down, read only), and
+        -- how far the body moved up since the last probe (a take-off that the physics swallowed shows as 0)
+        local standing = player.standing and player.standing() or nil
+        local swinging = player.swinging and player.swinging() or nil
+        local downNow = player.down and player.down() or nil
+        local rise = lastProbeY and (at.y - lastProbeY) or 0
+        lastProbeY = at.y
+        say("leap probe %.2f s: feet %.2f m over the ground, jump charge %s %s, still %s, noJump %s, riding %s, slide %s, at %.2f %.2f %.2f, up %.3f m, walk-up %s, swinging %s, down %s",
           t, g and (g.distance - 0.1) or -1, tostring(k), tostring(kind), tostring(still), tostring(noJump), tostring(riding),
-          tostring(slid), at.x, at.y, at.z)
+          tostring(slid), at.x, at.y, at.z, rise, tostring(standing), tostring(swinging), tostring(downNow))
       end
       -- still down at 10.5 s: a plain tap jump (player.push is flat only, round 2's push up did nothing), once
       if not up and not lifted and t > 10.5 then
@@ -161,6 +169,56 @@ if mode == "slaps" then
     end
   end)
   print("zz_round1212.lua: rocket and dunk slap proof (G508)")
+  return
+end
+
+-- KHY_OPTION_PROOF=slaprange (G569, PC round 4: the slaps run aims at nobody, so no "palm came" line): the rival parked
+-- face to face at 0.55, 0.70, 0.85, 1.00 and 1.15 m (chest to chest), one charged slap each (0.5 s held), 4 s apart,
+-- KHY_OPTION_SLAP_SLOP=0 for the before. Each slap logs "slap: p1 ... a miss" or a hit, a miss also "the palm came X cm";
+-- "zzround: slap range d m: hit/miss" sums it. Run it with the rival: KHY_OPTION_PROOF=slaprange KHY_OPTION_LEVEL=ring
+-- KHY_OPTION_RIVAL=1, about 30 s; films [5-27] side on.
+if mode == "slaprange" then
+  local GAPS = { 0.55, 0.70, 0.85, 1.00, 1.15 }
+  local n, nextAt, watching = 0, nil, nil
+  local hits = {} -- gap index -> who the palm touched ("-" a miss)
+  hook.Add("CbSlap", "cb.proof.slaprange", function(_, _, _, _, _, who, info)
+    if watching and who == "p1" and info and info.hits then
+      hits[watching] = "-" -- (a miss leaves the table empty)
+      for k in pairs(info.hits) do hits[watching] = k end
+    end
+  end)
+  hook.Add("Think", "cb.proof.slaprange", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.slapAs and cb.rivalPark) or cb.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    nextAt = nextAt or now + 4
+    if now < nextAt then return end
+    if watching then
+      local h = hits[watching]
+      say("slap range %.2f m: %s", GAPS[watching], h == nil and "no slap seen" or h == "-" and "miss" or ("hit " .. tostring(h)))
+      watching = nil
+    end
+    n = n + 1
+    if n > #GAPS then
+      say("slap range run done")
+      nextAt = math.huge
+      return
+    end
+    local f = me.facing()
+    f = Vec(f.x, 0, f.z):normalized()
+    cb.rivalPark(me.pos() + f * GAPS[n], f * -1, 4)
+    -- (the rival walks into its park spot; the slap goes 1 s later so it stands there)
+    timer.Simple(1.0, function()
+      watching = n
+      local r = cb.rival and cb.rival()
+      say("slap range %.2f m: rival %.2f m away, slapping", GAPS[n], (r and r.pos) and (r.pos - me.pos()):length() or -1)
+      cb.slapAs("p1", 0.5)
+    end)
+    nextAt = now + 4
+  end)
+  print("zz_round1212.lua: slap range proof (G569)")
   return
 end
 

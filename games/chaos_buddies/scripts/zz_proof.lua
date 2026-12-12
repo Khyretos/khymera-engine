@@ -1129,24 +1129,38 @@ if mode == "seefilm" then
         local head = at + Vec(0, 1.6, 0)
         local cam = camera and camera.position and camera.position()
         local fwd = camera and camera.forward and camera.forward()
-        -- (PC round 4: "on screen 0.61 0.42" but only the brick wall in the frame: the wall stood between the camera and
-        -- the chute, off the faded circle round you) on the camera's side of whatever is in the way: half way to the first
-        -- thing the look meets (0.4..1.6 m), straight ahead, so nothing solid is in front of it
-        local spot, wallAt = nil, nil
-        if cam and fwd then
-          local hit = physics.raycast(cam, fwd, 1.6)
-          wallAt = hit and hit.distance or nil
-          local d = wallAt and math.max(0.4, math.min(1.6, wallAt * 0.5)) or 1.6
-          spot = cam + fwd * d + Vec(0, 0.1, 0)
+        -- (PC round 3: "on screen 0.61 0.42" but only the brick wall in the frame: the chute was off the faded circle)
+        -- (PC round 4: "first thing ahead 0.98 m" was your own see-through body, the chute at 0.49 m from the camera and
+        -- not drawn) from you, not the camera: 0.6 m out of your head toward the camera and a little to the side, small,
+        -- so it hangs in the faded circle with the wall behind it (camera side) and you beside it in the frame
+        local spot, wallAt, youAt = nil, nil, nil
+        if cam then
+          local back = cam - head
+          youAt = back:length()
+          back = youAt > 0.01 and back * (1 / youAt) or face * -1
+          local side = Vec(back.z, 0, -back.x)
+          spot = head + back * 0.6 + side * 0.35 + Vec(0, -0.1, 0)
+          -- what the look meets first, past you (your body skipped): the wall's camera side should read here
+          if fwd then
+            local from = cam
+            for _ = 1, 3 do
+              local hit = physics.raycast(from, fwd, 1.6)
+              if not hit then break end
+              local flat = Vec(hit.pos.x - at.x, 0, hit.pos.z - at.z):length()
+              if flat > 0.5 then wallAt = (hit.pos - cam):length(); break end
+              from = hit.pos + fwd * 0.05
+            end
+          end
         else
-          spot = cam and (head + (cam - head) * 0.45) or (at - face * 1.8 + Vec(0, 2.2, 0))
+          spot = at - face * 1.8 + Vec(0, 2.2, 0)
         end
-        models.move(inst2, spot, 0, chuteScale * 0.3)
+        models.move(inst2, spot, 0, chuteScale * 0.12)
         if s > 0 and math.floor(s * 2) ~= math.floor((s - 1 / 60) * 2) then
           local sx, sy
           if camera and camera.toScreen then sx, sy = camera.toScreen(spot) end
-          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s), on screen %s, first thing ahead %s",
+          print(string.format("proof seefilm: chute between camera and you at %.1f %.1f %.1f (camera %s, %s m from you), on screen %s, first thing ahead past you %s",
             spot.x, spot.y, spot.z, cam and string.format("%.1f %.1f %.1f", cam.x, cam.y, cam.z) or "unknown",
+            youAt and string.format("%.2f", youAt) or "?",
             sx and string.format("%.2f %.2f", sx, sy) or "no (behind the camera)",
             wallAt and string.format("%.2f m", wallAt) or "none in 1.6 m"))
         end
