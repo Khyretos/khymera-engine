@@ -238,7 +238,11 @@ bool Page::load(const std::string& path) {
     return m->open(full, nullptr);
 }
 
-bool Page::loadText(const std::string& markup, const std::string& name) { return m->open(name, &markup); }
+bool Page::loadText(const std::string& markup, const std::string& name, std::source_location where) {
+    if (!m->open(name, &markup)) return false;
+    if (const Document d = document()) d.root().setAttribute("data-khy-cpp", where.file_name()); // the UI view's Source (G600)
+    return true;
+}
 
 Document Page::document() const { return Document::fromNative(m->doc); }
 

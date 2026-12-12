@@ -474,7 +474,7 @@ bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char
     return stepFloats(l, v, 2, a, b, f) || changed;
 }
 // Every three-number field in the editor is x, y, z (a place, a turn, a size): each number gets its axis colour, the
-// gizmo's red, green and blue, as a bar on its left and the letter faint on its right (Kees 3 Dec, again 9 Dec 21:17:
+// gizmo's red, green and blue, as a bar on its left and the letter faint on its right where it clears the number (Kees 3 Dec, again 9 Dec 21:17:
 // "Everything that has those types of numbers should be able to have like the red, green, and blue indicators").
 // The same ids as ImGui::DragFloat3 (label, then each component's index), so arrow-key stepping (stepFloats) and every
 // test that finds a field still find it.
@@ -497,7 +497,12 @@ bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char
         const float bar = std::max(3.0f, std::round(g.FontSize * 0.22f));
         dl->AddRectFilled(lo, ImVec2(lo.x + bar, hi.y), kAxis[i], g.Style.FrameRounding, (ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft));
         const ImVec2 ts = ImGui::CalcTextSize(kLetter[i]);
-        if (hi.x - lo.x > ts.x * 6.0f) // room for it beside the number
+        // Only where it clears the number by 2 px: the number is centred, so the letter (inset 0.6 padding from the
+        // right edge) needs that much of the free half on its right (a narrow "-0.295 m" field drew the X over the m: G601).
+        char shown[64];
+        ImGui::DataTypeFormatString(shown, sizeof(shown), ImGuiDataType_Float, v + i, f);
+        const float freeRight = (hi.x - lo.x - ImGui::CalcTextSize(shown).x) * 0.5f;
+        if (freeRight >= ts.x + g.Style.FramePadding.x * 0.6f + 2.0f)
             dl->AddText(ImVec2(hi.x - ts.x - g.Style.FramePadding.x * 0.6f, lo.y + (hi.y - lo.y - ts.y) * 0.5f),
                         (kAxis[i] & 0x00FFFFFFu) | 0xA0000000u, kLetter[i]);
         ImGui::PopID();

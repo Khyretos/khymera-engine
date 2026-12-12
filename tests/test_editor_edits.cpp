@@ -56,6 +56,18 @@ TEST(EditorEdits, DirtyFollowsTheSavePointThroughUndoAndRedo) {
     EXPECT_TRUE(undo.dirty());
 }
 
+// G602: opening a level put a step on the stack, so the editor said "1 unsaved change" with nothing changed.
+TEST(EditorEdits, OpeningSomethingKeepsASavedSceneSavedButCanBeUndone) {
+    UndoStack undo;
+    undo.pushOpened({ "Open level arena", nullptr, nullptr });
+    EXPECT_FALSE(undo.dirty()) << "opening is no change";
+    EXPECT_EQ(undo.unsavedSteps(), 0u);
+    EXPECT_TRUE(undo.canUndo()) << "undo still brings back what was open";
+    undo.push({ "move", nullptr, nullptr });
+    undo.pushOpened({ "Open level ring", nullptr, nullptr });
+    EXPECT_TRUE(undo.dirty()) << "an unsaved change before the open stays unsaved";
+}
+
 TEST(EditorEdits, TheStackKeepsItsLimit) {
     UndoStack undo(3);
     for (int i = 0; i < 10; ++i) undo.push({ std::to_string(i), nullptr, nullptr });

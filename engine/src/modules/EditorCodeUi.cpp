@@ -1129,6 +1129,12 @@ bool EditorModule::showCodeAt(const std::string& path, int line, int col, std::s
     return true;
 }
 
+bool EditorModule::showCodeReadOnlyAt(const std::string& path, int line, std::string* error) {
+    if (!openCodeReadOnly(path, error)) return false;
+    codeGoTo(code(), path, line, 0);
+    return true;
+}
+
 bool EditorModule::hasCodeFile() const {
     const CodeState& c = code();
     return c.current >= 0 && c.current < int(c.files.size());
