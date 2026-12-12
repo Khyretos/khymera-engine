@@ -54,6 +54,15 @@ int findBone(const ModelData& model, const char* name) {
 
 float fade(float dt, float rate) { return dt > 0.0f ? 1.0f - std::exp(-rate * dt) : 1.0f; }
 
+// FootLock::lockInGlide, or 0 with KHY_LOCKIN_GLIDE=0 (the before of a CB 12 Dec A/B: a hold fades in from 0)
+float lockInGlide(const CharacterIk::Settings::FootLock& f) {
+    static const bool off = [] {
+        const char* v = std::getenv("KHY_LOCKIN_GLIDE");
+        return v && std::strcmp(v, "0") == 0;
+    }();
+    return off ? 0.0f : f.lockInGlide;
+}
+
 bool descendsFrom(const ModelData& rig, int bone, int ancestor) {
     for (int b = bone; b >= 0; b = rig.bones[static_cast<size_t>(b)].parent)
         if (b == ancestor) return true;
@@ -751,11 +760,13 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             v.y = 0.0f;
             const float body = glm::length(bodyModel);
             const glm::vec3 heading = body > 0.2f ? bodyModel / body : m_forward;
-            const bool still = glm::length(v + bodyModel) < f.plantSpeed;
+            L.glide = glm::length(v + bodyModel);
+            const bool still = L.glide < f.plantSpeed;
             const bool goingBack = glm::dot(v, heading) < f.plantSpeed && body > 0.2f;
             const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
             planted = low && (still || goingBack);
         } else {
+            L.glide = 0.0f;
             // The first frame (spawned, reset): a low foot of a body standing still stands (else
             // for one frame no foot was down, Settings::Balance's "never both feet up").
             const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
@@ -932,6 +943,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 // Take hold where the foot is drawn now (still gliding back
                 // from the last hold, it holds there: no jump either way).
                 L.at = (L.weight > 0.0f ? placed + L.shift : placed) + L.balanced;
+                const glm::vec3 drawnAt = L.at;
                 // The balance rules had the swinging foot held back from the clip's (0.4 m in a crouch walk): the hold
                 // starts at full weight, there, and the step eases the gap away. At a fading-in weight the drawn foot
                 // jumped 24 cm in one frame (the weight times the gap), 14 m/s and a 50 degree foot turn at every landing.
@@ -988,6 +1000,12 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                         }
                     }
                 }
+                // FootLock::lockInGlide: the clip's foot still gliding over the ground as it lands (a run plays its clip at
+                // 0.6-0.7 of its stride), the hold starts that much in, so the drawn foot glides at most lockInGlide. Only
+                // where it took hold where the foot is drawn (an edge fix moved the spot: that fades in as before).
+                const float glideCap = lockInGlide(f);
+                if (glideCap > 0.0f && L.glide > glideCap && glm::length(L.at - drawnAt) < 1e-4f)
+                    L.weight = std::max(L.weight, 1.0f - glideCap / L.glide);
                 L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single && !otherStepping ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;
@@ -1077,7 +1095,10 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             // G119 round 3: going somewhere, the held point keeps within sideSlack of the clip's foot, side to side
             // (FootLock::sideSlack): it slides with the body instead of splaying or crossing the legs.
             const float d = ownSide(i, L.at) - ownSide(i, placed);
-            if (std::abs(d) > f.sideSlack) L.at -= (i == 0 ? 1.0f : -1.0f) * std::copysign(std::abs(d) - f.sideSlack, d) * sideLeft;
+            if (std::abs(d) > f.sideSlack) {
+                L.at -= (i == 0 ? 1.0f : -1.0f) * std::copysign(std::abs(d) - f.sideSlack, d) * sideLeft;
+                if (m_s.measure) m_slideSideM += double(std::abs(d) - f.sideSlack);
+            }
         }
         const bool holding = L.state != LockState::Free;
         // A swinging foot under the balance rules (Balance.cpp), from `from` (world, the held point).
@@ -1594,12 +1615,15 @@ void CharacterIk::measureSlide(const ModelData& rig, const Pose& pose, const glm
             if (++m_slidePartSteps >= 20) {
                 const double n = double(m_slidePartSteps);
                 log::get("Player")->info("foot slide parts, last {} plants (cm a plant): taking hold {:.2f}, held {:.2f}, letting go {:.2f}, "
-                                         "no hold {:.2f}; stride scale {:.2f} on average about the {}, lockIn {:.0f}/s",
+                                         "no hold {:.2f}; side slack moved holds {:.2f}; stride scale {:.2f} on average about the {}, lockIn {:.0f}/s, "
+                                         "lockInGlide {:.2f} m/s",
                                          m_slidePartSteps, m_slidePart[0] * 100.0 / n, m_slidePart[1] * 100.0 / n, m_slidePart[2] * 100.0 / n,
-                                         m_slidePart[3] * 100.0 / n, m_slideScaleN > 0 ? m_slideScaleSum / float(m_slideScaleN) : 1.0f,
-                                         warpAboutPelvis() ? "pelvis" : "clip's origin", m_s.footLock.lockIn);
+                                         m_slidePart[3] * 100.0 / n, m_slideSideM * 100.0 / n, m_slideScaleN > 0 ? m_slideScaleSum / float(m_slideScaleN) : 1.0f,
+                                         warpAboutPelvis() ? "pelvis" : "clip's origin", m_s.footLock.lockIn,
+                                         lockInGlide(m_s.footLock));
                 m_slidePart[0] = m_slidePart[1] = m_slidePart[2] = m_slidePart[3] = 0.0;
                 m_slidePartSteps = 0;
+                m_slideSideM = 0.0;
                 m_slideScaleSum = 0.0f;
                 m_slideScaleN = 0;
             }
@@ -1873,6 +1897,7 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "footLock.releaseTime", [](Settings& s) { return &s.footLock.releaseTime; }, nullptr, nullptr },
         { "footLock.releaseSpeed", [](Settings& s) { return &s.footLock.releaseSpeed; }, nullptr, nullptr },
         { "footLock.groundSettle", [](Settings& s) { return &s.footLock.groundSettle; }, nullptr, nullptr },
+        { "footLock.lockInGlide", [](Settings& s) { return &s.footLock.lockInGlide; }, nullptr, nullptr },
         { "balance.on", nullptr, [](Settings& s) { return &s.balance.on; }, nullptr },
         { "balance.aheadMax", [](Settings& s) { return &s.balance.aheadMax; }, nullptr, nullptr },
         { "tall.on", nullptr, [](Settings& s) { return &s.tall.on; }, nullptr },

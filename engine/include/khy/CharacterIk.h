@@ -82,6 +82,11 @@ public:
             float edgeDrop = 0.05f;    // m: the heel and ball grounds this far apart count as two treads
             float edgeReach = 0.16f;   // m: it is moved no further than this
             float lockIn = 30.0f;      // 1/s: taking hold
+            // m/s (CB 12 Dec, PC r7: running, 4.4 cm a plant slid while the hold faded in at lockIn, 6.0 sprinting, 1.3 and
+            // 1.1 once held): a hold starts at the weight that lets the foot glide no faster than this with the clip's foot
+            // over the ground (1 - lockInGlide / that speed), then fades in at lockIn as before. It starts where the foot is
+            // drawn, so a higher start weight is no jump. 0 = off (fade in from 0 as before; KHY_LOCKIN_GLIDE=0 for an A/B).
+            float lockInGlide = 0.1f;
             // s: letting go, the foot gliding back to the clip along a
             // minimum-jerk ease (Flash & Hogan 1985): it starts and ends at
             // rest. Before task 122b an exponential fade (10/s) moved most in
@@ -567,6 +572,7 @@ private:
         glm::vec3 lastClip{0.0f}; // last frame's clip ankle, world
         bool haveLast = false;
         bool planted = false;     // the clip has it planted this frame
+        float glide = 0.0f;       // m/s: the clip's foot over the ground this frame (FootLock::lockInGlide)
         bool byBall = false;      // `at` is the ball of the foot (FootLock::ballPivot), not the ankle
         float wait = 0.0f;        // s the clip has wanted it up while the other foot is in the air
         float out = -1.0f;        // 0..1 through letting go (-1: not letting go)
@@ -649,6 +655,7 @@ private:
     // the last report, and the plants in it
     double m_slidePart[4] = { 0.0, 0.0, 0.0, 0.0 };
     int m_slidePartSteps = 0;
+    double m_slideSideM = 0.0; // m FootLock::sideSlack moved held spots since the last report
     float m_slideScaleSum = 0.0f;
     int m_slideScaleN = 0;
     bool m_sliding[2] = { false, false };
