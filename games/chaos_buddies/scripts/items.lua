@@ -370,6 +370,8 @@ local FIST_MOVES = {
   { label = "Air slap", model = GLOVE, about = "Slap while in the air: double damage and a knock-out." },
   { label = "Slide slap", model = GLOVE, about = "Sprint, crouch to slide, slap: knocks out, pushes 1.5x along the slide, reaches further." },
   { label = "Slide-jump slap", model = GLOVE, about = "Jump out of a slide and slap in the air: an air slap that pushes twice as far." },
+  { label = "Rocket slap", model = GLOVE, about = "Run, hold use and let go: you dash forward and the slap lands at the end, a knock-out." },
+  { label = "Dunk slap", model = GLOVE, about = "Charge a jump (hold jump), then a charged slap in the air: you slam the ground and throw everyone round you." },
 }
 -- the player at panel n (their team's buddies and crates)
 local function person0(n) return (shared.cb.people and shared.cb.people["p" .. n]) or { team = "red" } end

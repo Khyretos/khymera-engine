@@ -21,7 +21,7 @@
 --   round1212lamps: 4 s by a street lamp facing a house [5-8], 10 s inside the first house's ground floor [11-14]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local mode = khy.option and khy.option("proof")
-if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" then return end
+if mode ~= "round1212" and mode ~= "round1212lamps" and mode ~= "los" and mode ~= "slaps" then return end
 
 local function say(fmt, ...) print("zzround: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
@@ -87,6 +87,46 @@ if mode == "los" then
     end
   end)
   print("zz_round1212.lua: line of sight proof (G507)")
+  return
+end
+
+-- KHY_OPTION_PROOF=slaps (G508c/d, with the rival): 3 s the rival parked 4.5 m ahead, a rocket slap: you dash to it and
+-- slap ("slap: p1 rocket slap", then "slap: p1, charge ... sweet spot") [3-5]. 9 s the rival 2 m ahead, a charged leap
+-- and at 9.5 s a charged slap in the air: the dunk lands round you ("slap: p1 dunk slap lands") [9-12]. Shop's Fists tab
+-- shows both cards: open it at 14 s [14-17].
+if mode == "slaps" then
+  hook.Add("Think", "cb.proof.round1212", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.slapMoveAs and cb.rivalPark) or cb.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    local f = me.facing()
+    f = Vec(f.x, 0, f.z):normalized()
+    if step == 0 and t > 3 then
+      cb.rivalPark(me.pos() + f * 4.5, f * -1, 5)
+      say("rocket slap: %s", tostring(cb.slapMoveAs("p1", "rocket")))
+      step = 1
+    elseif step == 1 and t > 9 then
+      cb.rivalPark(me.pos() + f * 2, f * -1, 5)
+      if player.jump then player.jump({ hold = 0.8 }) end
+      say("charged leap")
+      step = 2
+    elseif step == 2 and t > 9.5 then
+      say("dunk slap: %s", tostring(cb.slapMoveAs("p1", "dunk")))
+      step = 3
+    elseif step == 3 and t > 14 then
+      if cb.openMenu then cb.openMenu(me, true) end
+      say("shop open: Fists tab has the Rocket and Dunk cards")
+      step = 4
+    elseif step == 4 and t > 18 then
+      if cb.openMenu then cb.openMenu(me, false) end
+      say("slaps run done")
+      step = 5
+    end
+  end)
+  print("zz_round1212.lua: rocket and dunk slap proof (G508)")
   return
 end
 

@@ -24,7 +24,13 @@
 --     out and pushes slide_push times harder along the slide, reaching
 --     slide_reach_m further; a slide-jump slap (jump out of the slide, slap
 --     in the air) is an air slap that pushes slidejump_push times harder.
--- hook "CbSlap" gets a 7th argument {sweet, air, slide} so the others can react
+--   - a rocket slap (G508c, Kees: "dash forward, then the slap"): a charged slap (rocket.min_charge) let go while
+--     you run (rocket.min_speed m/s on the ground) dashes you forward (rocket.dash_speed m/s for rocket.dash_s) and
+--     slaps at the end of the dash, rocket.push times harder, a knock-out.
+--   - a dunk slap (G508d, Kees: "arc leap like a Hulk jump, slap on landing"): a charged slap let go in the air (the
+--     charged leap is the Hulk jump) waits for the ground and slams it: everyone within dunk.radius_m is slapped
+--     outward, dunk.push times the push, dunk.damage times the damage, a knock-out. A tap in the air stays an air slap.
+-- hook "CbSlap" gets a 7th argument {sweet, air, slide, rocket, dunk} so the others can react
 -- (slide: "slide" or "slidejump").
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -375,8 +381,64 @@ local function armOf(person, sh)
   return ua, arm
 end
 local crosshairBody -- (below, by the sweep's aim)
-local function release(person, cs)
+local release
+local ROCKET, DUNK = S.rocket or {}, S.dunk or {}
+-- a charged slap while running or in the air: the rocket's dash or the dunk's wait for the ground first (Think)
+local function special(person, cs)
   local st = state[person.id]
+  local k = cs.charge
+  if cs.plain or slideOf(person) then return false end
+  if DUNK.on ~= false and k >= (DUNK.min_charge or 0.5) and airborne(person) then
+    st.dunk = { cs = cs, since = khy.time() }
+    print(string.format("slap: %s winds a dunk slap in the air (charge %.2f): it lands with the body", person.id, k))
+    return true
+  end
+  if ROCKET.on ~= false and k >= (ROCKET.min_charge or 0.5) and (st.speed or 0) >= (ROCKET.min_speed or 5) then
+    local f = flatDir(aimDir(person)) or person.facing()
+    st.rocket = { cs = cs, dir = f, till = khy.time() + (ROCKET.dash_s or 0.25) }
+    if person.push then person.push(f * (ROCKET.dash_speed or 14)) end
+    if shared.cb.speedLines then shared.cb.speedLines(0.8, ROCKET.dash_s or 0.25, person.id) end
+    whoosh(person.pos() + Vec(0, 1.2, 0), 1)
+    print(string.format("slap: %s rocket slap: dashes %.1f m/s for %.2f s (running %.1f m/s)", person.id, ROCKET.dash_speed or 14,
+      ROCKET.dash_s or 0.25, st.speed or 0))
+    return true
+  end
+  return false
+end
+-- the dunk lands: a slam round the body, everyone in reach slapped outward
+local function dunkLands(person, cs)
+  local at = person.pos()
+  local k = cs.charge
+  local radius = DUNK.radius_m or 2.6
+  local push = S.push_max * cs.force * (DUNK.push or 1.6)
+  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (DUNK.damage or 2)
+  print(string.format("slap: %s dunk slap lands (radius %.1f m, push %.1f, damage %.1f)", person.id, radius, push, damage))
+  if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 1.5 }) end
+  smackSound(at + Vec(0, 0.5, 0), 1)
+  if shared.cb.impact then shared.cb.impact("cb_slap_sweet", at, Vec(0, 1, 0), 1, { person.id }) end
+  -- a slam round the body: everyone in reach (not you) thrown outward, as a blast from where you land (one hit each)
+  hook.Run("CbBlast", at + Vec(0, 0.6, 0), radius, push, damage, person.id, person.id)
+  for _, c in ipairs(shared.cb.cratesNear(at, radius + 0.8)) do
+    local off = Vec(c.pos.x - at.x, 0, c.pos.z - at.z)
+    if c.state == "rest" and off:length() > 0.01 then shared.cb.push(c, (off:normalized() + Vec(0, 0.6, 0)):normalized() * push) end
+  end
+  if shared.cb.attack then shared.cb.attack(person.id) end
+  state[person.id].ready = khy.time() + S.recover_s
+end
+shared.cb.slapSpecial = function(pid) local st = state[pid]; return st and (st.rocket and "rocket" or st.dunk and "dunk") or nil end
+-- For proofs (zz_round1212.lua "slaps"): a rocket slap now as if you ran (a stood-still proof body has no run), or a
+-- dunk slap now (call it while in the air: after player.jump{hold = ...})
+shared.cb.slapMoveAs = function(pid, kind)
+  local person = shared.cb.people and shared.cb.people[pid]
+  if not person then return false end
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  if kind == "rocket" then state[pid].speed = math.max(state[pid].speed or 0, (ROCKET.min_speed or 5) + 1) end
+  return special(person, releasedAfter(pid, 0.7))
+end
+
+release = function(person, cs)
+  local st = state[person.id]
+  if special(person, cs) then return end
   local k = cs.charge
   local dir = aimDir(person)
   -- the crosshair on someone: the body faces a little left of the aim, more the more it is charged, so the right
@@ -793,6 +855,29 @@ hook.Add("Think", "cb.slap", function(dt)
     if shared.cb.inVehicle and shared.cb.inVehicle(person.id) then return end -- driving: RT is the throttle (vehicles.lua)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
+    -- how fast you run (the rocket slap's need), from where you were a frame ago, flat
+    local here = person.pos()
+    if st.lastPos and dt > 1e-4 then
+      local v = Vec(here.x - st.lastPos.x, 0, here.z - st.lastPos.z):length() / dt
+      st.speed = (st.speed or v) * 0.7 + v * 0.3
+    end
+    st.lastPos = here
+    if st.rocket and khy.time() >= st.rocket.till then
+      -- the dash is over: the slap, harder, a knock-out (the swing as any charged slap, its push raised)
+      local rk = st.rocket
+      st.rocket = nil
+      local cs = setmetatable({ force = rk.cs.force * (ROCKET.push or 1.8), sweet = true, plain = true }, { __index = rk.cs })
+      release(person, cs)
+    end
+    if st.dunk then
+      if not airborne(person) then
+        local dk = st.dunk
+        st.dunk = nil
+        dunkLands(person, dk.cs)
+      elseif khy.time() - st.dunk.since > (DUNK.max_wait_s or 3) then
+        st.dunk = nil -- (fell for ever: off a cliff, into a vehicle)
+      end
+    end
     local b = st.bounce
     if b then -- off a wall: one shove straight back along the wall's normal (the walk keeps the body facing it)
       st.bounce = nil
