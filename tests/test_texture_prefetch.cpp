@@ -43,9 +43,11 @@ TEST(TexturePrefetch, TheLastStartsTexturesComeBackDecodedAndTheNextListHoldsWha
     EXPECT_FALSE(khy::texprefetch::take(b, bytes, rgba, w, h)) << "not on the list";
     const fs::path next = dir / "next.textures";
     EXPECT_EQ(khy::texprefetch::finishStart(next.string()), 2);
-    std::ifstream in(next);
     std::stringstream text;
-    text << in.rdbuf();
+    {
+        std::ifstream in(next); // closed before the folder goes: Windows won't remove a file that is open (G522)
+        text << in.rdbuf();
+    }
     EXPECT_EQ(text.str(), a + "\n" + b + "\n");
     fs::remove_all(dir);
 }
