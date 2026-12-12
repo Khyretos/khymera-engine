@@ -552,7 +552,10 @@ B.look = {
   -- [proven] SM_Prop_Floodlights_01's four lenses, measured off the FBX (grey lens faces, normal 0 -0.4 0.9): 0.26 x
   -- 0.16 m, centres x +-0.275, y 3.25 / 3.84, z 0.10 / 0.19, 24 degrees down. (SM_Prop_Light_Portable_01 is only the
   -- 1.2 m tripod; its lamp is another model, so the posts use the tower.)
-  post = { model = "SM_Prop_Floodlights_01", height = 3.6, color = Vec(1.0, 0.85, 0.62), intensity = 24, range = 20,
+  -- G611 [proven cloud]: at 24 the pool lit the ground to 115% of noon and the start slab to 60% (the night's exposure,
+  -- 2.2, lifts the lamps too), so the grass and slab looked day-bright beside dark walls. At 6 the start view's slab,
+  -- grass and walls all sit at 15-42% of noon and the pool under a post stays the brightest ground (CB uses 0.3, G603).
+  post = { model = "SM_Prop_Floodlights_01", height = 3.6, color = Vec(1.0, 0.85, 0.62), intensity = 6, range = 20,
            shadows = false, inverseSquare = true, stand = Vec(1.4, 3.9, 3.4), glow = 6, aim = 0.6, drop = 0.2,
            lensOut = 0.012,
            heads = {
