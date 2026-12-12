@@ -14,6 +14,7 @@
 #include <stb_image.h>
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
@@ -770,6 +771,26 @@ void Window::injectMouseWheel(float dx, float dy) {
     e.wheel.mouse_x = m_mouseState.x;
     e.wheel.mouse_y = m_mouseState.y;
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected mouse wheel lost: {}", SDL_GetError());
+}
+
+void Window::injectPadButton(PadButton button, bool down) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = down ? SDL_EVENT_GAMEPAD_BUTTON_DOWN : SDL_EVENT_GAMEPAD_BUTTON_UP;
+    e.gbutton.timestamp = SDL_GetTicksNS();
+    e.gbutton.button = static_cast<Uint8>(button); // khy::PadButton has SDL's numbers
+    e.gbutton.down = down;
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected pad button lost: {}", SDL_GetError());
+}
+
+void Window::injectPadAxis(PadAxis axis, float value) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+    e.gaxis.timestamp = SDL_GetTicksNS();
+    e.gaxis.axis = static_cast<Uint8>(axis);
+    e.gaxis.value = static_cast<Sint16>(std::lround(std::clamp(value, -1.0f, 1.0f) * 32767.0f));
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected pad axis lost: {}", SDL_GetError());
 }
 
 void Window::injectKey(Key key, bool down) {

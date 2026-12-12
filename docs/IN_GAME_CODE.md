@@ -26,16 +26,39 @@ code.show(true);                                       // Lua: codeedit.show(tru
   Lines with a problem are red; the status line says the problem of the line the cursor is on.
 * While it is open the game's controls are off (the `game` input context) and the touch controls hide.
 
+## Node graphs
+
+The game's node graphs (`graphs/*.graph.json`, what the editor's Node Graph tab saves and the game runs as scripts) are in
+the same list under **Node graphs**. A opens one in the node editor (`khy::ui::GraphEditor`, the sandbox's Look editor):
+read it, add blocks, wire them, change values. Its problems show on the blocks as you change it.
+
+| Action | Mouse / keyboard | Controller |
+|---|---|---|
+| Point | the mouse | left stick (a ring shows where; slow near the middle, fast at full tilt) |
+| Press, drag a wire or a block | left button | A, held to drag |
+| Move the view | drag the empty canvas | right stick (with the ring on the graph) |
+| Zoom | wheel | LT out, RT in, about the ring (on the graph) |
+| Show everything | Fit | Y |
+| Remove the picked block or wire | Delete, the round x | point at the x, A |
+| Save (the game runs it again) | Ctrl+S | X |
+| Back to the list | Esc, Done | B |
+
+The on-screen keyboard stays closed while a graph is open (it would take the pad's buttons); values change with the blocks'
+- / + buttons and by pressing through their choices. The pad's pointer moves the real mouse and A presses its button (`khy/PadPointer.h`), so every control on the page works the
+same with either. Saving writes the file next to itself and moves it over, as a script's save does; a development build picks it
+up within half a second (the scripts' poll).
+
 ## Pieces
 
 | Piece | Where |
 |---|---|
 | Text buffer: lines, cursor, typing, auto-indent, undo | `khy/CodeBuffer.h`, `engine/src/CodeBuffer.cpp` |
 | The module: list, page, input, save, problems, Lua | `khy/modules/InGameCodeModule.h`, `engine/src/modules/InGameCodeModule.cpp` |
+| The pad's pointer | `khy/PadPointer.h` (tests `tests/test_pad_pointer.cpp`) |
 | Lua | `docs/api/lua/codeedit.yaml` |
 
 ## Not in this version
 
-Node graphs (the Graph tab's blocks), selections, copy and paste, find, autocomplete, other file types than `.lua`, scripts in
+Selections, copy and paste, find, autocomplete, other file types than `.lua` and `.graph.json`, scripts in
 subfolders, a setting to pause the game while editing, and a reload of just the saved script (it relies on the hot reload that
-polls the scripts folder twice a second).
+polls the scripts folder twice a second; a shipped build does not poll, so a saved graph runs from the next start).

@@ -69,6 +69,8 @@ public:
     void open(khy::NodeGraph* graph, const khy::NodeLibrary* library, std::string title);
     void close();
     bool isOpen() const { return m_graph != nullptr; }
+    // Puts its page over the others (a game's HUD that comes to the front again must not cover it).
+    void raise();
     const khy::NodeGraph* graph() const { return m_graph; }
 
     // What the last compile said, shown on the blocks, and the Lua it made.

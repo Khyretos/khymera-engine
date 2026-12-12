@@ -2,7 +2,9 @@
 // The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard,
 // the mouse, a finger or a controller. A script list, a text editor with colours and line numbers, the on-screen keyboard
 // (khy::VirtualInputModule) for typing without one, save to the project's own file (the scripts reload as they do for any edit
-// on disk) and the problems of the open file shown on the lines they belong to. Nodes are not in this version.
+// on disk) and the problems of the open file shown on the lines they belong to. The game's node graphs (graphs/*.graph.json)
+// are in the same list: A opens one in the node editor (khy::ui::GraphEditor) to read or change, X saves it and the game
+// runs it again.
 //
 //   app.addModule<khy::UiModule>();
 //   app.addModule<khy::VirtualInputModule>();            // optional: the keyboard for a controller or a finger
@@ -11,26 +13,38 @@
 //
 // Controller: D-pad moves (list or text), A opens a script / shows or hides the keyboard, B goes back, X saves, Y undoes,
 // shoulders page up and down, Back closes. Keyboard: arrows, Home/End, PgUp/PgDn, Ctrl+S, Ctrl+Z, Ctrl+Y, Esc.
+// In a graph the left stick is the pointer (A presses, hold to drag a wire), the right stick moves the view, the triggers
+// zoom, Y shows everything, X saves, B goes back to the list.
 // While it is open the game's own controls are off (the "game" context). Developer builds and shipped games alike: it only
 // reads and writes the game's scripts folder. See docs/IN_GAME_CODE.md.
 #include "khy/CodeBuffer.h"
 #include "khy/Diagnostic.h"
 #include "khy/Module.h"
+#include "khy/NodeGraph.h"
+#include "khy/PadPointer.h"
 #include "khy/ui/Element.h"
 
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace khy {
 
 class Application;
+namespace ui {
+class GraphEditor;
+}
 
 // The in-game Lua editor (see the top of this file).
 class InGameCodeModule : public Module {
 public:
     // "InGameCode".
     const char* name() const override { return "InGameCode"; }
+    // Made and ended where the graph editor is known (InGameCodeModule.cpp).
+    InGameCodeModule();
+    // The graph editor's page closes with it.
+    ~InGameCodeModule() override;
     // UI and scripts (required); game shell, input and the on-screen keyboard when there.
     std::vector<ModuleDependency> dependencies() const override;
     // Hides the touch sticks and blocks the title and pause menus' keys while the editor is open.
@@ -41,6 +55,10 @@ public:
     void onInput(const InputEvent& event) override;
     // Gives the game its controls back and closes the page.
     void shutdown() override;
+    // The pad's pointer ring while a graph is open on a controller.
+    void renderUi() override;
+    // The ring is the players' UI (shipped games draw it too).
+    bool playerUi() const override { return true; }
 
     // Opens or closes the editor over the game.
     void show(bool on);
@@ -52,7 +70,17 @@ public:
     bool openPath(const std::string& path);
     // Saves the open script to its file; false (and status() says why) when it can't.
     bool save();
-    // The scripts the list shows (paths), and the open one ("" none).
+    // Opens a node graph file (a .graph.json) in the node editor; false (and status() says why) when it can't be read.
+    bool openGraphPath(const std::string& path);
+    // Whether a graph is open (the list and the text wait behind it).
+    bool graphOpen() const { return !m_graphFile.empty(); }
+    // The open graph (empty when none).
+    const NodeGraph& graph() const { return m_graph; }
+    // Writes the open graph to its file (the game runs it again); false (and status() says why) when it can't.
+    bool saveGraph();
+    // Closes the graph and goes back to the list.
+    void closeGraph();
+    // The scripts and graphs the list shows (paths), and the open script ("" none).
     const std::vector<std::string>& files() const { return m_files; }
     // The open script's path ("" none).
     const std::string& openFile() const { return m_open; }
@@ -88,6 +116,10 @@ private:
     size_t visibleRows() const;
     // Turns the game's own controls (the "game" context) off, or back to how they were.
     void setGameInput(bool on);
+    // A controller button while a graph is open: true when it was the graph's.
+    bool graphPad(PadButton button, bool down);
+    // Once a frame while a graph is open: the pad's pointer and view, the editor, its changes.
+    void updateGraph(float dt);
 
     Application* m_app = nullptr;
     ui::Document m_doc;
@@ -110,6 +142,16 @@ private:
     bool m_statusChanged = true;
     // A D-pad direction held on a controller repeats.
     bool m_heldValid = false;
+    // The open node graph: its file, the graph, the blocks it can use, the editor, and the pad's pointer over it.
+    std::string m_graphFile;
+    NodeGraph m_graph;
+    std::shared_ptr<NodeLibrary> m_library;
+    std::unique_ptr<ui::GraphEditor> m_graphEditor;
+    bool m_graphDirty = false;
+    PadPointer m_pointer;
+    glm::vec2 m_rightStick{ 0.0f };
+    float m_zoomIn = 0.0f, m_zoomOut = 0.0f;
+    bool m_pointerDown = false, m_padUsed = false;
     Move m_held = Move::Up;
     double m_heldFor = 0.0, m_nextRepeat = 0.0;
 };

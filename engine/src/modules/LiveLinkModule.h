@@ -79,7 +79,7 @@ private:
     // UI tests (tools/editor/uitest): real input, one action a frame, answered when the list is done.
 public:
     struct UiAction {
-        std::string kind;  // move down up wheel key keydown keyup text wait
+        std::string kind;  // move down up wheel key keydown keyup text wait drop pad paddown padup axis (button: the pad button or axis)
         float a = 0, b = 0;
         int button = 1;
         std::string text;

@@ -1,5 +1,6 @@
 // Task 231: two games switch the virtual keyboard on through their own game.json, and keys pressed on it by pointer land in a real
 // text field (the in-game code editor), headless: no window, no pad, no UI page.
+#include "khy/EditorGraph.h"
 #include "khy/GameManifest.h"
 #include "khy/InputEvent.h"
 #include "khy/modules/InGameCodeModule.h"
@@ -152,4 +153,40 @@ TEST(VirtualInput, PadTypingIsOnByDefaultAndTakesNoButtonsUntilAFieldOpensIt) {
     EXPECT_FALSE(m.padButton(PadButton::DpadRight, true));
     EXPECT_TRUE(m.applySettings(R"({"padTyping": false})"));
     EXPECT_FALSE(m.padTyping());
+}
+
+// Task 230: the game's node graphs open in the in-game editor too; a controller's B goes back, X saves.
+TEST(InGameCode, ANodeGraphOpensSavesAndGoesBackOnAPad) {
+    const fs::path dir = tempFolder("graph");
+    const std::vector<khy::editor::GraphSource> examples = khy::editor::exampleGraphs();
+    ASSERT_FALSE(examples.empty());
+    const khy::NodeGraph& example = examples.front().graph;
+    const fs::path file = dir / "door.graph.json";
+    std::ofstream(file, std::ios::binary) << example.toJson();
+
+    InGameCodeModule editor;
+    editor.show(true);
+    ASSERT_TRUE(editor.openPath(file.string())) << editor.status(); // a .graph.json opens as a graph, not as text
+    EXPECT_TRUE(editor.graphOpen());
+    EXPECT_EQ(editor.graph().nodes.size(), example.nodes.size());
+
+    auto pad = [&](PadButton b) {
+        InputEvent e;
+        e.type = EventType::PadButtonDown;
+        e.padButton = b;
+        editor.onInput(e);
+        e.type = EventType::PadButtonUp;
+        editor.onInput(e);
+    };
+    pad(PadButton::West); // X saves
+    EXPECT_NE(editor.status().find("Saved door.graph.json"), std::string::npos) << editor.status();
+    EXPECT_EQ(khy::NodeGraph::fromJson(readFile(file)).toJson(), example.toJson()) << "saved as it was read";
+    pad(PadButton::East); // B goes back to the list
+    EXPECT_FALSE(editor.graphOpen());
+    EXPECT_FALSE(editor.saveGraph()) << "nothing to save once closed";
+
+    std::ofstream(dir / "broken.graph.json") << "{ not json";
+    EXPECT_FALSE(editor.openGraphPath((dir / "broken.graph.json").string()));
+    EXPECT_NE(editor.status().find("Cannot read broken.graph.json"), std::string::npos) << editor.status();
+    EXPECT_FALSE(editor.graphOpen());
 }

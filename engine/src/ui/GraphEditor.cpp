@@ -474,6 +474,10 @@ void GraphEditor::groupPicked() {
     rebuildList();
 }
 
+void GraphEditor::raise() {
+    if (m_doc && m_graph) m_doc.toFront();
+}
+
 void GraphEditor::close() {
     m_graph = nullptr;
     m_library = nullptr;

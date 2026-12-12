@@ -3,6 +3,7 @@
 #include "khy/Application.h"
 #include "khy/CodeCheck.h"
 #include "khy/CodeSyntax.h"
+#include "khy/EditorGraph.h"
 #include "khy/InputEvent.h"
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
@@ -14,6 +15,8 @@
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/UiModule.h"
 #include "khy/modules/VirtualInputModule.h"
+#include "khy/ui/GraphEditor.h"
+#include "khy/ui/Overlay.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -44,6 +47,11 @@ const char* kPage = R"(
     .lf { padding: 5dp 8dp; font-size: 16dp; border-radius: 6dp; cursor: pointer; }
     .lf.sel { background-color: #2f6fd6; }
     .lf.open { color: #ffcf5c; }
+    .lh { padding: 8dp 8dp 2dp 8dp; font-size: 13dp; color: #8f9ab8; }
+    #ic.off { display: none; }
+    #ghint { position: absolute; left: 1%; right: 1%; bottom: 1%; height: 4%; font-size: 14dp; color: #ffe9a8; background-color: #0b0f1ccc;
+             padding: 4dp 8dp; border-radius: 6dp; display: none; }
+    #ghint.on { display: block; }
     #iccode { position: absolute; left: 23%; top: 7%; right: 1%; bottom: 12%; overflow: hidden; background-color: #10162a; border-radius: 8dp; padding: 4dp;
               font-family: Noto Sans; font-size: 15dp; white-space: pre; }
     #iccode.focus { border-width: 2dp; border-color: #56a8ff; }
@@ -65,9 +73,16 @@ const char* kPage = R"(
     <div id="icstatus"></div>
     <div id="ichint">D-pad move   A open / keyboard   B back   X save   Y undo   LB RB page   Back close</div>
 </div>
+<div id="ghint">Left stick point   A press / hold to drag a wire   Right stick move   LT RT zoom   Y show all   X save   B back</div>
 </body>
 </rml>
 )";
+
+// A node graph file (what the Node Graph tab saves): graphs/<name>.graph.json.
+bool isGraphFile(const std::string& path) {
+    const std::string name = fs::path(path).filename().string();
+    return name.size() > 11 && name.ends_with(".graph.json");
+}
 
 const char* tokClass(code::Tok t) {
     switch (t) {
@@ -144,6 +159,13 @@ void InGameCodeModule::refreshFiles() {
     for (const auto& e : fs::directory_iterator(scripts->scriptsDir(), ec))
         if (e.is_regular_file() && e.path().extension() == ".lua") m_files.push_back(e.path().generic_string());
     std::sort(m_files.begin(), m_files.end());
+    // Then the game's node graphs (graphs/*.graph.json), which the game runs as scripts too.
+    std::vector<std::string> graphs;
+    if (!scripts->gameFolder().empty())
+        for (const auto& e : fs::directory_iterator(fs::path(scripts->gameFolder()) / "graphs", ec))
+            if (e.is_regular_file() && isGraphFile(e.path().string())) graphs.push_back(e.path().generic_string());
+    std::sort(graphs.begin(), graphs.end());
+    m_files.insert(m_files.end(), graphs.begin(), graphs.end());
     if (m_selected >= m_files.size()) m_selected = 0;
 }
 
@@ -204,6 +226,7 @@ bool InGameCodeModule::open(const std::string& file) {
 }
 
 bool InGameCodeModule::openPath(const std::string& path) {
+    if (isGraphFile(path)) return openGraphPath(path);
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         m_status = "Cannot read " + fs::path(path).filename().string();
@@ -404,6 +427,29 @@ void InGameCodeModule::pressPad(PadButton button) {
 
 void InGameCodeModule::onInput(const InputEvent& e) {
     if (!m_shown) return;
+    if (graphOpen()) {
+        // A graph is open: its keys and the pad's sticks and buttons (see the top of the header).
+        switch (e.type) {
+        case EventType::KeyDown:
+            if (e.key == Key::Escape) closeGraph();
+            else if (e.key == Key::S && (e.mods & static_cast<uint16_t>(Mod::Ctrl)) != 0) saveGraph();
+            else if (e.key == Key::Delete && m_graphEditor) m_graphEditor->removeSelected();
+            break;
+        case EventType::PadButtonDown: graphPad(e.padButton, true); break;
+        case EventType::PadButtonUp: graphPad(e.padButton, false); break;
+        case EventType::PadAxisMove:
+            m_padUsed = true;
+            if (e.padAxis == PadAxis::LeftX) m_pointer.stick.x = e.value;
+            else if (e.padAxis == PadAxis::LeftY) m_pointer.stick.y = e.value;
+            else if (e.padAxis == PadAxis::RightX) m_rightStick.x = e.value;
+            else if (e.padAxis == PadAxis::RightY) m_rightStick.y = e.value;
+            else if (e.padAxis == PadAxis::LeftTrigger) m_zoomOut = e.value;
+            else if (e.padAxis == PadAxis::RightTrigger) m_zoomIn = e.value;
+            break;
+        default: break; // typed text goes to the value being typed in the editor's page, not the script
+        }
+        return;
+    }
     switch (e.type) {
     case EventType::KeyDown: pressKey(e.key, e.mods); break;
     case EventType::TextInput:
@@ -441,8 +487,9 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
         }
     }
     // The game's own pages (a HUD hint that shows again) must not cover the editor: keep it on top, the keyboard over it.
-    if (m_doc && m_clock >= m_nextRaise) {
+    if (m_doc && m_clock >= m_nextRaise && !graphOpen()) { // an open graph is raised in renderUi, after the game's own scripts ran
         m_nextRaise = m_clock + 0.25;
+        if (m_graphEditor) m_graphEditor->raise(); // an open graph over the game, the hint over it
         m_doc.toFront();
         if (auto* v = m_app->getModule<VirtualInputModule>()) v->raise();
     }
@@ -458,6 +505,7 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
             step(m_held);
         }
     }
+    if (graphOpen()) updateGraph(ctx.dt);
     if (m_clock < m_watchRuntimeUntil && !m_open.empty()) collectRuntime();
     // Typing: check again a moment after the last change.
     if (m_buffer.serial() != m_seenSerial) {
@@ -494,8 +542,11 @@ void InGameCodeModule::redraw() {
     if (ui::Element list = m_doc.find("iclist")) {
         std::string markup;
         for (size_t i = 0; i < m_files.size(); ++i) {
-            const std::string name = fs::path(m_files[i]).filename().string();
-            const bool open = m_files[i] == m_open;
+            const bool graph = isGraphFile(m_files[i]);
+            std::string name = fs::path(m_files[i]).filename().string();
+            if (graph) name = name.substr(0, name.size() - 11); // "door" for door.graph.json
+            if (graph && (i == 0 || !isGraphFile(m_files[i - 1]))) markup += "<div class=\"lh\">Node graphs</div>";
+            const bool open = m_files[i] == m_open || m_files[i] == m_graphFile;
             markup += "<div class=\"lf" + std::string(i == m_selected ? " sel" : "") + (open ? " open" : "") + "\" data-f=\"" + std::to_string(i) + "\">" + escapeRmlText(name) + "</div>";
         }
         if (m_files.empty()) markup = "<div class=\"lf\">no scripts in this game</div>";
@@ -535,7 +586,186 @@ void InGameCodeModule::redraw() {
     }
 }
 
+InGameCodeModule::InGameCodeModule() = default;
+InGameCodeModule::~InGameCodeModule() = default;
+
+// ---------------------------------------------------------------- node graphs
+
+bool InGameCodeModule::openGraphPath(const std::string& path) {
+    const std::string name = fs::path(path).filename().string();
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        m_status = "Cannot read " + name;
+        m_statusChanged = true;
+        return false;
+    }
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    try {
+        m_graph = NodeGraph::fromJson(text, name);
+    } catch (const std::exception& e) {
+        m_status = "Cannot read " + name + ": " + e.what();
+        m_statusChanged = true;
+        return false;
+    }
+    m_graphFile = path;
+    m_graphDirty = false;
+    m_pointerDown = false;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    // The blocks it can use: every binding the game's Lua has, as the Node Graph tab offers them.
+    if (!m_library)
+        m_library = std::make_shared<NodeLibrary>(scripts && scripts->hasVm() ? editor::graphLibrary(scripts->vm().apiFunctions(), scripts->vm().apiEvents())
+                                                                              : NodeLibrary::fromNodes({}));
+    auto* pages = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (pages && pages->running()) {
+        if (!m_graphEditor) m_graphEditor = std::make_unique<ui::GraphEditor>();
+        m_graphEditor->attach(*pages);
+        m_graphEditor->open(&m_graph, m_library.get(), name.substr(0, name.size() - 11));
+        CompileOptions options;
+        options.source = "graph:" + name.substr(0, name.size() - 11);
+        const CompiledGraph compiled = compileGraph(m_graph, *m_library, options);
+        m_graphEditor->setCompiled(compiled, compiled.lua);
+    }
+    // The on-screen keyboard would take the pad's buttons and stick: a graph is changed with the pointer and its - / + buttons.
+    if (auto* keys = m_app ? m_app->getModule<VirtualInputModule>() : nullptr) keys->showKeyboard(false);
+    if (m_graphEditor) m_graphEditor->raise();
+    if (m_doc) {
+        m_doc.toFront();
+        if (ui::Element ic = m_doc.find("ic")) ic.setClass("off", true); // the list and the text wait behind the graph
+        if (ui::Element hint = m_doc.find("ghint")) hint.setClass("on", true);
+    }
+    m_status = "Opened " + name;
+    m_statusChanged = true;
+    return true;
+}
+
+bool InGameCodeModule::saveGraph() {
+    if (m_graphFile.empty()) {
+        m_status = "No graph is open";
+        m_statusChanged = true;
+        return false;
+    }
+    const std::string name = fs::path(m_graphFile).filename().string();
+    // Next to it and moved over it, as a script: a crash mid-save leaves the old graph whole.
+    const std::string temp = m_graphFile + ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        out << m_graph.toJson();
+        if (!out) {
+            m_status = "Could not write " + name;
+            m_statusChanged = true;
+            return false;
+        }
+    }
+    std::error_code ec;
+    fs::rename(temp, m_graphFile, ec);
+    if (ec) {
+        m_status = "Could not save: " + ec.message();
+        m_statusChanged = true;
+        return false;
+    }
+    m_graphDirty = false;
+    m_status = "Saved " + name + ": the game runs it again";
+    m_statusChanged = true;
+    return true;
+}
+
+void InGameCodeModule::closeGraph() {
+    if (m_graphFile.empty()) return;
+    if (m_pointerDown && m_app) m_app->window().injectMouseButton(MouseButton::Left, false);
+    m_pointerDown = false;
+    if (m_graphEditor) m_graphEditor->close();
+    m_status = m_graphDirty ? "Closed " + fs::path(m_graphFile).filename().string() + " without saving (X saves next time)" : "";
+    m_graphFile.clear();
+    m_graph = NodeGraph();
+    m_listFocus = true;
+    if (m_doc) {
+        if (ui::Element ic = m_doc.find("ic")) ic.setClass("off", false);
+        if (ui::Element hint = m_doc.find("ghint")) hint.setClass("on", false);
+    }
+    m_drawnSerial = 0;
+    m_statusChanged = true;
+}
+
+bool InGameCodeModule::graphPad(PadButton button, bool down) {
+    m_padUsed = true;
+    switch (button) {
+    case PadButton::South: // A: the pointer's button, held to drag
+        if (down != m_pointerDown && m_app) {
+            if (m_pointer.at.x >= 0.0f) m_app->window().warpMouse(m_pointer.at.x, m_pointer.at.y);
+            m_app->window().injectMouseButton(MouseButton::Left, down);
+            m_pointerDown = down;
+        }
+        return true;
+    case PadButton::East: // B: back to the list
+        if (down) closeGraph();
+        return true;
+    case PadButton::West: // X: save
+        if (down) saveGraph();
+        return true;
+    case PadButton::North: // Y: everything in view
+        if (down && m_graphEditor) m_graphEditor->showAll();
+        return true;
+    case PadButton::Back: // Back: close the editor altogether
+        if (down) {
+            closeGraph();
+            show(false);
+        }
+        return true;
+    default: return true; // nothing else reaches the list or the game behind the graph
+    }
+}
+
+void InGameCodeModule::updateGraph(float dt) {
+    if (!m_graphEditor || !m_graphEditor->isOpen() || !m_app) return;
+    if (auto* keys = m_app->getModule<VirtualInputModule>(); keys && keys->keyboardShown()) keys->showKeyboard(false); // it opens itself on a pad
+    Window& window = m_app->window();
+    const auto& mouse = window.mouseState();
+    // The pad's pointer starts where the mouse is and moves the real mouse, so the page can't tell them apart.
+    if (PadPointer::push(m_pointer.stick, m_pointer.deadZone) == glm::vec2(0.0f)) m_pointer.at = glm::vec2(mouse.x, mouse.y);
+    else if (m_pointer.step(dt, ui::overlay::displaySize())) window.warpMouse(m_pointer.at.x, m_pointer.at.y);
+    // The right stick pushes the view the way it points (the graph slides the other way); the triggers zoom at the pointer.
+    // Only with the pointer on the graph, as the sandbox does: zooming about a point off it slid the blocks out of sight.
+    const glm::vec2 view = PadPointer::push(m_rightStick, m_pointer.deadZone);
+    const bool onGraph = m_graphEditor->contains(glm::vec2(mouse.x, mouse.y));
+    if (onGraph && view != glm::vec2(0.0f)) m_graphEditor->pan(-view * (900.0f * dt));
+    if (const float zoom = m_zoomIn - m_zoomOut; onGraph && std::abs(zoom) > 0.1f)
+        m_graphEditor->zoom(zoom * 2.0f * dt, glm::vec2(mouse.x, mouse.y)); // two steps a second: slow enough to stop where wanted
+    const ui::GraphEditor::Result r = m_graphEditor->update(dt, glm::vec2(mouse.x, mouse.y), mouse.leftButtonDown);
+    if (r == ui::GraphEditor::Result::Changed) {
+        m_graphDirty = true;
+        CompileOptions options;
+        const std::string name = fs::path(m_graphFile).filename().string();
+        options.source = "graph:" + name.substr(0, name.size() - 11);
+        const CompiledGraph compiled = compileGraph(m_graph, *m_library, options);
+        m_graphEditor->setCompiled(compiled, compiled.lua); // its problems show on the blocks at once
+    } else if (r == ui::GraphEditor::Result::Moved) {
+        m_graphDirty = true;
+    } else if (r == ui::GraphEditor::Result::Closed) {
+        closeGraph();
+    }
+}
+
+void InGameCodeModule::renderUi() {
+    if (!m_shown || !graphOpen()) return;
+    // The graph over the game, the hint over it, every frame and after the game's scripts ran: a game hint that comes to
+    // the front in its own update (the starter game's pad prompt) covered the graph when it was raised earlier in the frame.
+    if (m_graphEditor) m_graphEditor->raise();
+    if (m_doc) m_doc.toFront();
+    if (auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr) v->raise();
+    if (!m_padUsed) return;
+    // A ring where the pad points: phones and TVs draw no mouse pointer (filled while A is held).
+    namespace ov = ui::overlay;
+    constexpr auto rgba = [](uint32_t r, uint32_t g, uint32_t b, uint32_t a) { return (a << 24) | (b << 16) | (g << 8) | r; };
+    const float k = ov::scale();
+    const glm::vec2 c = ov::mousePos();
+    ov::circle(c, 15.0f * k, 6.0f * k, rgba(20, 20, 30, 220));
+    ov::circle(c, 15.0f * k, 3.0f * k, rgba(255, 230, 120, 255));
+    if (m_pointerDown) ov::circleFilled(c, 8.0f * k, rgba(255, 230, 120, 255));
+}
+
 void InGameCodeModule::shutdown() {
+    closeGraph();
+    if (m_graphEditor) m_graphEditor->detach();
     if (m_shown) setGameInput(true);
     m_shown = false;
     if (m_doc) m_doc.close();

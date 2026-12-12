@@ -194,7 +194,7 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
     try {
         list = json::parse(arg);
     } catch (const json::exception&) {
-        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"tap\":\"Space\",\"frames\":3},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"wait\":3}]";
+        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"tap\":\"Space\",\"frames\":3},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"pad\":\"a\"},{\"axis\":[\"leftx\",0.8]},{\"wait\":3}]";
         return false;
     }
     if (!list.is_array()) {
@@ -242,6 +242,27 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
         else if (j.contains("text")) a.kind = "text", a.text = j["text"].get<std::string>();
         else if (j.contains("wait")) a.kind = "wait", a.button = j["wait"].get<int>();
         else if (j.contains("drop")) a.kind = "drop", a.text = j["drop"].get<std::string>(); // a file from the file manager
+        // A controller without one (task 230): {"pad":"a"} presses and lets go, {"paddown":"a"} / {"padup":"a"} hold it,
+        // {"axis":["leftx",0.8]} tilts a stick (triggers 0..1). Names as SDL's: a b x y back start leftshoulder dpup ...
+        else if (j.contains("pad") || j.contains("paddown") || j.contains("padup")) {
+            a.kind = j.contains("pad") ? "pad" : j.contains("paddown") ? "paddown" : "padup";
+            a.text = j[a.kind].get<std::string>();
+            a.button = -1;
+            for (int b = 0; b <= static_cast<int>(PadButton::Misc6); ++b)
+                if (padButtonName(static_cast<PadButton>(b)) == a.text) a.button = b;
+            if (a.button < 0) {
+                *error = "no pad button named '" + a.text + "'";
+                return false;
+            }
+        } else if (j.contains("axis") && j["axis"].is_array() && j["axis"].size() == 2) {
+            a.kind = "axis";
+            a.button = padAxisFromName(j["axis"][0].get<std::string>());
+            a.a = j["axis"][1].get<float>();
+            if (a.button < 0) {
+                *error = "no pad axis named '" + j["axis"][0].get<std::string>() + "'";
+                return false;
+            }
+        }
         else {
             *error = "unknown action " + j.dump();
             return false;
@@ -291,6 +312,10 @@ void LiveLinkModule::stepUiInput() {
         else if (a.kind == "keyup") w.injectKey(keyFromName(a.text), false);
         else if (a.kind == "text") w.injectText(a.text);
         else if (a.kind == "drop") w.injectFileDrop(a.text);
+        else if (a.kind == "pad") w.injectPadButton(PadButton(a.button), true), w.injectPadButton(PadButton(a.button), false);
+        else if (a.kind == "paddown") w.injectPadButton(PadButton(a.button), true);
+        else if (a.kind == "padup") w.injectPadButton(PadButton(a.button), false);
+        else if (a.kind == "axis") w.injectPadAxis(PadAxis(a.button), a.a);
         return; // one action a frame
     }
     answer(r.client, json{ { "ok", true } }.dump());

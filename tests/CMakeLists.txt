@@ -343,6 +343,7 @@ add_executable(khy_tests
     test_hot_pe.cpp
     test_world_signs.cpp
     test_parts.cpp
+    test_pad_pointer.cpp
     test_script_parts.cpp
     test_music.cpp
     test_script_music.cpp

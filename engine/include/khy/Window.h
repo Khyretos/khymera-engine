@@ -264,6 +264,10 @@ public:
     void injectMouseMove(float x, float y);
     void injectMouseWheel(float dx, float dy);
     void injectKey(Key key, bool down);
+    // A controller's button or stick (-1..1, triggers 0..1), as a pad sends them: pad play tests and the live link without a pad.
+    void injectPadButton(PadButton button, bool down);
+    // A pad stick or trigger moved to `value`, as injectPadButton does for a button.
+    void injectPadAxis(PadAxis axis, float value);
     // Typed text, as the keyboard's text input sends it (a text field takes it when it has the focus).
     void injectText(const std::string& text);
     // A file dropped on the window from the file manager (the editor's import; the live link's ui_input {"drop": path}).
