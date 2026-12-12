@@ -1,0 +1,48 @@
+#!/bin/bash
+# Puts a soucouyant build into Kees's playable folders (play-destruction = Kreative Destruction, play-games/*).
+# Saves, settings and logs there are never touched. Replaces the kireserver version (refresh-play.sh) since 2026-11-29.
+#
+#   ops/scripts/refresh-playable.sh [BIN_DIR]
+#
+# BIN_DIR: the build's bin folder (games/, demos/, lib/, runtime/); default $KHY_BUILDS/build-docker/linux/bin.
+# KHY_REPO (default /media/development/Software/khymera-engine) and KHY_BUILDS (default
+# /media/gaming-1/khymera-engine-builds) move the two roots. G613: was kk-engine / kk-engine-builds.
+# After it: start a game from play-games and check its log says "asset catalog: N assets" and no "not installed".
+set -euo pipefail
+repo=${KHY_REPO:-/media/development/Software/khymera-engine}
+base=${KHY_BUILDS:-/media/gaming-1/khymera-engine-builds}
+bin=${1:-$base/build-docker/linux/bin}
+bin=${bin%/}
+low="taskset -c 0-5 nice -n 19 ionice -c3"
+keep="--exclude=saves --exclude=save --exclude=logs --exclude=settings.json --exclude=imgui.ini --exclude=*_save.json --exclude=*_progress.json --exclude=*_lobby.json --exclude=*.log --exclude=*.db --exclude=climb_race_ghosts"
+for need in "$repo/.git" "$base" "$bin/runtime" "$bin/games"; do
+    [ -e "$need" ] || { echo "missing: $need (repo $repo, builds $base, bin $bin)"; exit 2; }
+done
+echo "repo $repo"
+echo "builds $base"
+echo "bin $bin"
+if ls -l /proc/[0-9]*/exe 2>/dev/null | grep -qE -- "-> $base/(play-destruction|play-games)/"; then echo "a playable game is running: stopping"; exit 3; fi
+folder() { # FOLDER PROGRAM_PATH NAME
+    [ -d "$1" ] || { echo "  skipped $1 (no such folder)"; return 0; }
+    [ -f "$2" ] || { echo "  skipped $1 (no $2 in this build)"; return 0; }
+    $low strip -o "$1/$3.new" "$2" && chmod 755 "$1/$3.new" && mv -f "$1/$3.new" "$1/$3"
+    for l in "$1"/lib*.so*; do
+        [ -e "$l" ] || continue
+        n=$(basename "$l")
+        [ -e "$bin/lib/$n" ] && cp -a --remove-destination "$bin/lib/$n" "$1/$n"
+    done
+    rm -f "$1/runtime/api/lua/kke.lua"
+    for d in api shaders ui scripts assets/branding assets/fonts "games/$3"; do
+        [ -d "$bin/runtime/$d" ] || continue
+        mkdir -p "$1/runtime/$d" && $low rsync -a $keep "$bin/runtime/$d/" "$1/runtime/$d/"
+    done
+    echo "  $1 <- $2 ($(git -C "$repo" log --oneline -1))"
+}
+folder "$base/play-destruction" "$bin/games/kreative_destruction" kreative_destruction
+for d in textures decals; do
+    [ -d "$repo/games/kreative_destruction/assets/$d" ] && [ -d "$base/play-destruction" ] && mkdir -p "$base/play-destruction/runtime/games/kreative_destruction/assets/$d" &&
+        $low rsync -a "$repo/games/kreative_destruction/assets/$d/" "$base/play-destruction/runtime/games/kreative_destruction/assets/$d/"
+done
+folder "$base/play-games/chaos_buddies" "$bin/games/chaos_buddies" chaos_buddies
+folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruction_demo
+echo DONE
