@@ -3665,7 +3665,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 692
+       "line": 711
       }
      ]
     },
@@ -3951,7 +3951,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 472
+       "line": 490
       }
      ]
     },
@@ -8160,7 +8160,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 187
+       "line": 220
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -8168,7 +8168,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 495
+       "line": 513
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -8331,7 +8331,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 187
+       "line": 220
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -8339,7 +8339,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 495
+       "line": 513
       }
      ]
     },
@@ -8389,7 +8389,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 82
+       "line": 112
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -8526,7 +8526,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 497
+       "line": 515
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -8632,7 +8632,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 497
+       "line": 515
       },
       {
        "path": "games/kreative_destruction/tests/salvage.lua",
@@ -8736,7 +8736,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 126
+       "line": 127
       }
      ]
     },
@@ -10204,7 +10204,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 1027
+       "line": 1035
       }
      ]
     },
@@ -10489,7 +10489,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1350
+       "line": 1359
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -10932,6 +10932,10 @@
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
        "line": 109
+      },
+      {
+       "path": "games/kreative_destruction/tests/night_grass.lua",
+       "line": 19
       }
      ]
     },
@@ -10958,11 +10962,15 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 273
+       "line": 275
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
        "line": 93
+      },
+      {
+       "path": "games/kreative_destruction/tests/night_grass.lua",
+       "line": 19
       }
      ]
     },
@@ -11003,7 +11011,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 285
+       "line": 287
       }
      ]
     },
@@ -11203,7 +11211,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 292
+       "line": 294
       }
      ]
     },
@@ -11271,7 +11279,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 291
+       "line": 293
       }
      ]
     },
@@ -11467,7 +11475,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 296
+       "line": 298
       }
      ]
     }
@@ -26503,6 +26511,10 @@
      ],
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/navmesh.lua",
+       "line": 221
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_stuck.lua",
        "line": 20
       }
@@ -26945,6 +26957,14 @@
       "4096 keys watched; forget some"
      ],
      "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/ally.lua",
+       "line": 1322
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 1019
+      },
       {
        "path": "games/chaos_buddies/scripts/zz_stuck.lua",
        "line": 75
@@ -29541,7 +29561,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 235
+       "line": 236
       }
      ]
     },
@@ -29737,7 +29757,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 664
+       "line": 683
       }
      ]
     },
@@ -30064,7 +30084,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 441
+       "line": 442
       }
      ]
     },
@@ -30220,7 +30240,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 705
+       "line": 724
       }
      ]
     },
@@ -30848,7 +30868,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 154
+       "line": 187
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -31947,7 +31967,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 199
+       "line": 232
       },
       {
        "path": "games/kreative_destruction/tests/barrow_hands.lua",
@@ -33876,7 +33896,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 193
+       "line": 226
       }
      ]
     },
@@ -39299,7 +39319,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 277
+       "line": 279
       }
      ]
     },
@@ -40048,7 +40068,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1364
+       "line": 1373
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -40060,11 +40080,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 1069
+       "line": 1077
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 245
+       "line": 278
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
@@ -40193,7 +40213,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 1064
+       "line": 1072
       }
      ]
     },
@@ -48603,6 +48623,18 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
        "line": 36
+      },
+      {
+       "path": "games/kreative_destruction/scripts/care.lua",
+       "line": 12
+      },
+      {
+       "path": "games/kreative_destruction/scripts/pickup.lua",
+       "line": 149
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_care.lua",
+       "line": 18
       }
      ],
      "review": "missing"
@@ -48868,7 +48900,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 98
+       "line": 128
       }
      ]
     },
@@ -49078,6 +49110,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
        "line": 107
+      },
+      {
+       "path": "games/kreative_destruction/scripts/care.lua",
+       "line": 44
       }
      ],
      "review": "missing"
@@ -49123,8 +49159,16 @@
        "line": 103
       },
       {
+       "path": "games/kreative_destruction/scripts/care.lua",
+       "line": 43
+      },
+      {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 234
+       "line": 267
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_care.lua",
+       "line": 52
       }
      ]
     },
@@ -49327,7 +49371,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 102
+       "line": 132
       }
      ]
     },
@@ -51110,6 +51154,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
        "line": 102
+      },
+      {
+       "path": "games/kreative_destruction/scripts/pickup.lua",
+       "line": 89
       }
      ]
     },

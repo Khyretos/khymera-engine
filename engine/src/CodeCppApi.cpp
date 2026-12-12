@@ -13297,7 +13297,7 @@ constexpr ApiEntry kEntries[] = {
     { "Span", "struct khy::designdocs::Span", "A piece of a Markdown line: plain text, or a link's text with where it goes.", "khy/DesignDocs.h" },
     { "spanAt", "TimelineSpan* spanAt(size_t i) { return i < m_spans.size() ? &m_spans[i] : nullptr; }", "Span i, or null.", "khy/Timeline.h" },
     { "spans", "const std::vector<TimelineSpan>& spans() const { return m_spans; }", "The spans.", "khy/Timeline.h" },
-    { "spans", "inline std::vector<Span> spans(std::string_view line)", "", "khy/DesignDocs.h" },
+    { "spans", "inline std::vector<Span> spans(std::string_view line)", "A line cut into its plain text and its links, in order.", "khy/DesignDocs.h" },
     { "Spark", "khy::Kind::Spark", "One of khy::Kind: Smoke: soft lit puffs (alpha).", "khy/ParticleSim.h" },
     { "sparks", "void sparks(const glm::vec3& position, const glm::vec3& normal, int count, float speed, const glm::vec3& along = glm::vec3(0.0f))", "A burst of sparks off a surface (normal = away from it), `speed` m/s.", "khy/ParticleEffects.h" },
     { "Spatial", "struct khy::Spatial", "The spatial part on its own (used by mix, the visualizer and tests): gain from distance, pan -1 (left)..1 (right), azimuth, and whether the source is behind ...", "khy/AudioMixer.h" },
