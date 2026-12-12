@@ -2521,9 +2521,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
     updateProceduralSettings(ctx.dt); // editor_procedural.json to each new body
     updateObjectAnims(ctx.dt);  // things playing their own animations (interact.play)
     syncAssetBodies();          // "body" shapes: the colliders follow their copies (ScriptInteractions.cpp)
-    // Polling for edits (hot reload) is compiled out of shipping builds;
-    // a change of network role below still rescans.
-    bool rescan = dev::kEnabled && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;
+    // Polling for edits (hot reload) is compiled out of shipping builds, and off in an exported game (a play build:
+    // the scan cost 6-9 ms a frame, 33 ms at worst, on the HD 4600 PC in CB's ring); the editor and dev runs keep it.
+    // KHY_HOT_RELOAD=1 / 0 forces it on / off. A change of network role below still rescans.
+    static const bool hotReload = [] {
+        if (!dev::kEnabled) return false;
+        if (const char* v = dev::env("KHY_HOT_RELOAD"); v && *v) return *v != '0';
+        return !isExportedGame();
+    }();
+    bool rescan = hotReload && (m_scanTimer -= static_cast<double>(ctx.dt)) <= 0.0;
 #if KHY_ENABLE_NET
     // Hosting, joining or leaving changes which scripts run here (sv_*).
     if (auto* net = m_app->getModule<NetModule>(); net && net->authority() != m_authority) {
