@@ -211,6 +211,19 @@ local function seatOf(v, slot)
   return tail + fwd * 1.0 + right * (slot == 2 and -0.45 or 0.45) + up * (bc.floor_m or 0.95)
 end
 
+-- The motorbike (G541, Kees 10 Dec 21:53-21:56: no balancing wobble, it leans into curves, you only fall on a very deep
+-- curve or a hit, "a button ... put it back straight"). The engine's arcade bike does the riding (items.json motorbike
+-- "vehicle": lean 45 + arcade; HARD's G541, fallOnlyOver/leanRate left at the engine defaults); here only Y next to a fallen bike stands it back up
+-- (vehicle.state(id).fallen, vehicle.upright(id)) instead of getting on. Without those (an older engine) Y gets on as before.
+local function standUpIfFallen(v)
+  if not (vehicle.upright and v) then return false end
+  local ok, st = pcall(vehicle.state, v.id)
+  if not (ok and st and st.fallen) then return false end
+  vehicle.upright(v.id)
+  print(string.format("vehicles.lua: the %s stood back up (Y beside it)", v.key))
+  return true
+end
+
 local function nearest(pos, reach)
   local best, bestD = nil, reach
   for _, v in ipairs(landed) do
@@ -456,6 +469,7 @@ hook.Add("Think", "cb.vehicles", function(dt)
     local v = player.position and nearest(player.position(), 3.0)
     if v then pending = v end
   end
+  if pending and not riding and standUpIfFallen(pending) then pending = nil end -- (a fallen bike: this press rights it)
   if pending and not riding then
     local v = pending
     pending = nil
