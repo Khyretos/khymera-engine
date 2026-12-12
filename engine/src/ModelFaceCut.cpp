@@ -1,6 +1,8 @@
 // Faces cut out of a material into their own (khy/ModelFaceCut.h): a car's painted-on windows made glass.
 #include "khy/ModelFaceCut.h"
 
+#include "AssetImage.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -81,7 +83,29 @@ std::vector<ModelFaceCut> ModelFaceCuts::forModel(const std::string& model) cons
     return out;
 }
 
-int cutFaces(ModelData& data, const ModelFaceCut& cut) {
+CutPictures::~CutPictures() {
+    if (m_pixels) stbi_image_free(m_pixels);
+}
+
+std::optional<glm::vec3> CutPictures::colourAt(const std::string& file, glm::vec2 uv) {
+    if (file.empty()) return std::nullopt;
+    if (file != m_file) {
+        if (m_pixels) stbi_image_free(m_pixels);
+        int channels = 0;
+        m_file = file;
+        m_pixels = loadAssetImage(file, &m_width, &m_height, &channels, 4);
+    }
+    if (!m_pixels || m_width <= 0 || m_height <= 0) return std::nullopt;
+    const glm::vec2 w = uv - glm::floor(uv); // v as the file has it: row v * height (KHY_UV_PROBE cells, 12 Dec)
+    const int x = std::clamp(static_cast<int>(w.x * static_cast<float>(m_width)), 0, m_width - 1);
+    const int y = std::clamp(static_cast<int>(w.y * static_cast<float>(m_height)), 0, m_height - 1);
+    const unsigned char* px = m_pixels + (static_cast<size_t>(y) * static_cast<size_t>(m_width) + static_cast<size_t>(x)) * 4;
+    // As the file has it: a material's base colour is in the same space as a paint colour (models.color, Lua Vec 0..1),
+    // which the renderer takes as the picture's own values (cloud shot 12 Dec: linearised, an olive body drew black).
+    return glm::vec3(px[0], px[1], px[2]) / 255.0f;
+}
+
+int cutFaces(ModelData& data, const ModelFaceCut& cut, CutPictures* pictures) {
     int from = -1, to = -1;
     for (size_t i = 0; i < data.materials.size(); ++i) {
         if (from < 0 && data.materials[i].name == cut.from) from = static_cast<int>(i);
@@ -110,14 +134,13 @@ int cutFaces(ModelData& data, const ModelFaceCut& cut) {
         if (to < 0) {
             ModelMaterial m = data.materials[src.material];
             m.name = cut.name;
-            if (cut.plain) {
-                m.baseColor = glm::vec3(1.0f);
-                m.albedoTexture.clear();
-                m.normalTexture.clear();
-                m.roughnessTexture.clear();
-                m.metallicTexture.clear();
-                m.emissiveTexture.clear();
-                m.alphaTest = false;
+            if (cut.plain) { // the swatch's flat colour, no picture
+                CutPictures own;
+                CutPictures& from = pictures ? *pictures : own;
+                if (const auto swatch = from.colourAt(m.albedoTexture, 0.5f * (cut.uvMin + cut.uvMax))) {
+                    m.baseColor *= *swatch;
+                    m.albedoTexture.clear();
+                }
             }
             data.materials.push_back(m);
             to = static_cast<int>(data.materials.size() - 1);

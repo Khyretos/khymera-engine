@@ -3,6 +3,9 @@
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
+#include <stb_image_write.h>
+
+#include <filesystem>
 
 using namespace khy;
 
@@ -124,4 +127,38 @@ TEST(ModelFaceCut, ProbeListsTheCellsMostFacesFirst) {
     EXPECT_EQ(cells[0].faces, 3);
     EXPECT_NEAR(cells[0].uvMin.x, 0.6f, 1e-5f);
     EXPECT_NEAR(cells[0].normal.z, 1.0f, 1e-4f);
+}
+
+// G448: a plain cut (a paint slot) draws the swatch's flat colour with no picture, so a paint colour shows as it is.
+TEST(ModelFaceCut, APlainCutTakesTheSwatchColourAndDropsThePicture) {
+    // a 4 x 1 atlas: red | green | blue | white; the window quad (uv 0.6..0.61) sits in the blue texel
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_face_cut_plain.png";
+    const unsigned char px[] = { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255 };
+    ASSERT_NE(stbi_write_png(file.string().c_str(), 4, 1, 4, px, 16), 0);
+    ModelData d = twoQuads();
+    d.materials[0].albedoTexture = file.string();
+    ModelFaceCut cut;
+    cut.from = "Atlas";
+    cut.name = "Paint";
+    cut.uvMin = glm::vec2(0.55f, 0.0f);
+    cut.uvMax = glm::vec2(0.7f, 1.0f);
+    cut.plain = true;
+    CutPictures pictures;
+    EXPECT_EQ(cutFaces(d, cut, &pictures), 2);
+    ASSERT_EQ(d.materials.size(), 2u);
+    EXPECT_TRUE(d.materials[1].albedoTexture.empty());
+    EXPECT_NEAR(d.materials[1].baseColor.r, 0.0f, 1e-4f);
+    EXPECT_NEAR(d.materials[1].baseColor.b, 1.0f, 1e-4f);
+    EXPECT_EQ(d.materials[0].albedoTexture, file.string()); // the rest keeps its picture
+    // read from json; a picture that can't be read leaves the cut textured
+    ModelFaceCuts cuts;
+    std::string why;
+    ASSERT_TRUE(cuts.fromJson(nlohmann::json::parse(R"({ "m": [ { "from": "Atlas", "name": "Paint", "uv": [0, 0, 1, 1], "plain": true } ] })"), &why)) << why;
+    EXPECT_TRUE(cuts.forModel("m")[0].plain);
+    EXPECT_FALSE(cuts.fromJson(nlohmann::json::parse(R"({ "m": [ { "from": "A", "name": "B", "uv": [0, 0, 1, 1], "plain": 1 } ] })"), &why));
+    ModelData e = twoQuads();
+    e.materials[0].albedoTexture = (std::filesystem::temp_directory_path() / "khy_no_such_picture.png").string();
+    EXPECT_EQ(cutFaces(e, cut), 2);
+    EXPECT_FALSE(e.materials[1].albedoTexture.empty());
+    std::filesystem::remove(file);
 }
