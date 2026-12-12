@@ -18,6 +18,9 @@ if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb
 -- Laid out in the arena's red base; every other base is that one moved and turned (shared.cb.baseAt).
 
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
+local K = tune.table("baseScene", {
+  SCENE_CHECK_S = 1, -- s: with the editor open, how often levels/base.level.json is read again for edits (G552)
+}, "Base scene")
 local RED_MIDDLE_X = -30 -- x of the arena's red base's middle (arena.lua RED_MIDDLE): the base scene's 0
 local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
 local M = audio and audio.materials() or {}
@@ -80,6 +83,10 @@ local function cone(r, h, foot)
 end
 
 -- ------------------------------------------------------------------ LOOSE
+-- While the base scene is placed: everything made for it (models, bodies, loose props), so an edit of the scene in the
+-- editor can take it all away and place it again (G552 EDITOR part)
+local fromScene = nil
+local function made(rec) if fromScene then fromScene[#fromScene + 1] = rec end end
 -- A loose prop, its bottom at y (red's coordinates). shape: "box", "cyl" or "cone".
 -- brk: {hp, strength, chunk} for the ones that break. Returns its height.
 local function loosen(team, name, x, z, y, yaw, shape, density, sound, brk)
@@ -104,6 +111,7 @@ local function loosen(team, name, x, z, y, yaw, shape, density, sound, brk)
               brk = brk, hp = brk and brk.hp or nil }
   loose[#loose + 1] = p
   byBody[body] = p
+  made({ loose = p })
   counts.loose = counts.loose + 1
   if brk then counts.breaks = counts.breaks + 1 end
   return s.y
@@ -147,7 +155,7 @@ end
 
 -- ------------------------------------------------------------------ STATIC
 local function staticBox(pos, size, yaw)
-  physics.box { pos = pos, size = size, yaw = yaw, static = true, visible = false }
+  made({ body = physics.box { pos = pos, size = size, yaw = yaw, static = true, visible = false } })
 end
 
 -- A shelf: four posts and the boards at the given heights (fractions of its height).
@@ -177,7 +185,7 @@ local function solid(team, name, x, z, yaw, y, boards)
   local s, c = hi - lo, (lo + hi) * 0.5
   local X, Z = at(team, x, z)
   local Y = turn(team, yaw)
-  models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = Y, group = GROUP[team] .. "/Props" })
+  made({ inst = models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = Y, group = GROUP[team] .. "/Props" }) })
   counts.static = counts.static + 1
   if boards then return frame(X, y, Z, Y, s, c, boards) end
   if fitted[name] == nil then
@@ -187,7 +195,7 @@ local function solid(team, name, x, z, yaw, y, boards)
   if fitted[name] then
     for _, part in ipairs(fitted[name]) do
       if part.points and #part.points >= 4 then
-        physics.hull { points = part.points, pos = Vec(X, y - lo.y, Z), yaw = Y, static = true, visible = false }
+        made({ body = physics.hull { points = part.points, pos = Vec(X, y - lo.y, Z), yaw = Y, static = true, visible = false } })
       end
     end
   else
@@ -205,13 +213,24 @@ end
 --   stack  pallets under it (it starts that many pallet heights up)
 -- The scene's middle is the base's middle; each base of the map is that scene moved and turned (shared.cb.baseAt).
 local BASE_SCENE = "base"
-local okBase, baseScene = pcall(blockout.read, BASE_SCENE)
-local placed = {}
-if okBase and baseScene then
-  for _, e in ipairs(baseScene.entities or {}) do
-    if e.class == "prop" and e.props and e.props.model then placed[#placed + 1] = e end
+-- the scene's prop entities, and a line that changes when any of them is moved, turned, added, removed or changed
+local function sceneProps()
+  local ok, scene = pcall(blockout.read, BASE_SCENE)
+  local list, sig = {}, {}
+  if ok and scene then
+    for _, e in ipairs(scene.entities or {}) do
+      if e.class == "prop" and e.props and e.props.model then
+        list[#list + 1] = e
+        local pr = {}
+        for k, v in pairs(e.props) do pr[#pr + 1] = k .. "=" .. tostring(v) end
+        table.sort(pr)
+        sig[#sig + 1] = string.format("%.3f,%.3f,%.3f,%.2f,%s", e.pos.x, e.pos.y, e.pos.z, e.yaw or 0, table.concat(pr, ";"))
+      end
+    end
   end
+  return list, table.concat(sig, "|")
 end
+local placed, placedSig = sceneProps()
 if #placed == 0 then print("props: the base scene '" .. BASE_SCENE .. "' has no prop entities; the bases stand empty")
 else print(string.format("props: %d from the base scene '%s', in each of %d bases", #placed, BASE_SCENE, #TEAMS)) end
 local SOUND_OF = { metal = SND.metal, wood = SND.wood, plastic = SND.plastic }
@@ -242,7 +261,7 @@ local function place(team, e)
     if not m then return end
     local lo = models.bounds(m)
     local X, Z = at(team, x, z)
-    models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = turn(team, yaw), group = GROUP[team] .. "/Props" })
+    made({ inst = models.spawn(m, { pos = Vec(X, y - lo.y, Z), yaw = turn(team, yaw), group = GROUP[team] .. "/Props" }) })
     counts.static = counts.static + 1
     return
   end
@@ -253,9 +272,44 @@ local function place(team, e)
   end
   solid(team, name, x, z, yaw, y, boards)
 end
-for _, team in ipairs(TEAMS) do
-  for _, e in ipairs(placed) do place(team, e) end
+local sceneMade = {}
+local function placeScene()
+  fromScene = sceneMade
+  for _, team in ipairs(TEAMS) do
+    for _, e in ipairs(placed) do place(team, e) end
+  end
+  fromScene = nil
 end
+placeScene()
+-- the base scene edited in the editor's Level panel and saved (G552 EDITOR part: "its elements movable freely in the
+-- editor"): while the editor is open, the file is read again every K.SCENE_CHECK_S and, when a prop changed, the bases'
+-- props are taken away and placed again from it, in every base
+local function unplaceScene()
+  for _, r in ipairs(sceneMade) do
+    local p = r.loose
+    if p then
+      byBody[p.body] = nil
+      if not p.broken then pcall(physics.remove, p.body); pcall(models.remove, p.inst) end
+      for i, q in ipairs(loose) do if q == p then table.remove(loose, i) break end end
+    end
+    if r.body then pcall(physics.remove, r.body) end
+    if r.inst then pcall(models.remove, r.inst) end
+  end
+  sceneMade = {}
+end
+local sceneClock = 0
+hook.Add("Think", "cb.props.scene", function()
+  if not (editor and editor.open and editor.open()) then return end
+  local now = khy.time()
+  if now < sceneClock then return end
+  sceneClock = now + K.SCENE_CHECK_S
+  local list, sig = sceneProps()
+  if sig == placedSig then return end
+  unplaceScene()
+  placed, placedSig = list, sig
+  placeScene()
+  print(string.format("props: the base scene '%s' changed: %d props placed again in each of %d bases", BASE_SCENE, #placed, #TEAMS))
+end)
 
 -- ------------------------------------------------------------------ things on the walls
 -- Textured Synty pieces on the outside of the team-coloured warehouse and the outer wall: air
