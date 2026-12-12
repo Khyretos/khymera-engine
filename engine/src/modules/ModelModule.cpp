@@ -519,9 +519,15 @@ void ModelModule::cutAndProbe(ModelData& data, const std::string& key) {
     const std::string stored = m_overrideName ? m_overrideName(key) : std::string();
     std::vector<ModelFaceCut> cuts = m_faceCuts.forModel(stored.empty() ? key : stored);
     if (cuts.empty() && !stored.empty()) cuts = m_faceCuts.forModel(key);
+    CutPictures pictures; // the atlas the plain cuts read, decoded once
     for (const ModelFaceCut& cut : cuts) {
-        const int n = cutFaces(data, cut);
-        if (n > 0) log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json)", key, n, cut.from, cut.name);
+        const int n = cutFaces(data, cut, &pictures);
+        if (n > 0 && cut.plain) {
+            const auto m = std::find_if(data.materials.begin(), data.materials.end(), [&](const ModelMaterial& x) { return x.name == cut.name; });
+            const glm::vec3 c = m != data.materials.end() ? m->baseColor : glm::vec3(1.0f);
+            log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json), plain {:.3f} {:.3f} {:.3f}", key, n, cut.from,
+                                   cut.name, c.r, c.g, c.b);
+        } else if (n > 0) log::get(name())->info("'{}': {} face(s) of '{}' cut into '{}' (model_cuts.json)", key, n, cut.from, cut.name);
         else log::get(name())->warn("'{}': model_cuts.json cut '{}' took no faces (no material '{}', or none inside uv {:.3f} {:.3f} .. {:.3f} {:.3f})",
                                     key, cut.name, cut.from, cut.uvMin.x, cut.uvMin.y, cut.uvMax.x, cut.uvMax.y);
     }

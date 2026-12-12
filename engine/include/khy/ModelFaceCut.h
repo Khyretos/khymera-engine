@@ -10,8 +10,10 @@
 //       { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.52, 0.10, 0.56, 0.14] } ] }
 //
 //   "box": [[x0, y0, z0], [x1, y1, z1]] (optional) keeps the cut to that part of the model (metres, model space).
-//   "plain": true (optional) drops the new material's textures, so models.color paints it one flat colour (a team's
-//   vehicle in its team colour: a colour multiplied into the atlas's own paint reads muddy).
+//   "plain": true (optional) draws the new material as one flat colour, the swatch's own (the atlas at the rectangle's
+//   middle), with no picture: a paint slot (khy/Paint.h, "Paint"/"Paint2"...) then shows the paint's colour as it is,
+//   not multiplied by the atlas (G448). Its other maps go too. The picture is read once for all the plain cuts of a
+//   load (CutPictures); one that can't be read leaves it white.
 //
 // probeUvCells lists where a material's faces sit on the atlas, to find the window's rectangle without the file
 // (KHY_UV_PROBE=<part of the model's name> logs it as the model loads).
@@ -24,6 +26,7 @@
 #include <glm/glm.hpp>
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,7 +38,7 @@ struct ModelFaceCut {
     glm::vec2 uvMin{ 0.0f }, uvMax{ 0.0f };  // every corner's texture coordinate inside (v as the file has it)
     bool hasBox = false;
     glm::vec3 boxMin{ 0.0f }, boxMax{ 0.0f }; // the face's middle inside (model space; skinned parts: the mesh's space)
-    bool plain = false; // the new material without its texture: a flat colour (white until models.color paints it)
+    bool plain = false;                       // the new material: the swatch's flat colour, no picture
 };
 
 // Every cut of a game: model name (as model_materials.json names it) -> its cuts.
@@ -51,9 +54,27 @@ private:
     std::map<std::string, std::vector<ModelFaceCut>> m_all;
 };
 
+// The atlas pictures plain cuts read their swatch from: the last one decoded is kept until this goes (one model's
+// cuts read one atlas, decoded once).
+class CutPictures {
+public:
+    CutPictures() = default;
+    CutPictures(const CutPictures&) = delete;
+    CutPictures& operator=(const CutPictures&) = delete;
+    ~CutPictures();
+    // The colour at `uv` of the picture `file` (0..1 as the file has it, the space of a material's base colour); nullopt when it can't be read.
+    std::optional<glm::vec3> colourAt(const std::string& file, glm::vec2 uv);
+
+private:
+    std::string m_file;
+    unsigned char* m_pixels = nullptr;
+    int m_width = 0, m_height = 0;
+};
+
 // Makes the cut in `data`: how many faces moved (0: none matched, or no material `from`). A morphing part is left
-// alone. The new material is added once (a second cut with the same name adds to it).
-int cutFaces(ModelData& data, const ModelFaceCut& cut);
+// alone. The new material is added once (a second cut with the same name adds to it). A plain cut reads its swatch
+// through `pictures` (none given: one of its own); a picture that can't be read leaves it white.
+int cutFaces(ModelData& data, const ModelFaceCut& cut, CutPictures* pictures = nullptr);
 
 // One cell of the atlas a material's faces use (probeUvCells): faces whose texture middle falls in it.
 struct UvCell {
