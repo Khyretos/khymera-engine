@@ -1026,7 +1026,7 @@ hook.Add("Tick", "cb.items.thrown", function(dt)
     local p = f.pts[at]
     if at < n then p = p + (f.pts[at + 1] - p) * (f.t - math.floor(f.t)) end
     f.spin = f.spin + dt * 420
-    if f.inst then models.move(f.inst, p, Vec(0, f.spin, f.spin * 0.6)) end
+    if f.inst then models.move(f.inst, p, f.spin) end
     if f.t >= n - 1 then
       if f.inst then models.remove(f.inst) end
       table.remove(thrown, i)
