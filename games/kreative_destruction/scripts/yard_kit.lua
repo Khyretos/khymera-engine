@@ -55,6 +55,7 @@ end
 
 local function near(at) return at and (Vec(at.x, 0, at.z) - Vec(player.position().x, 0, player.position().z)):length() <= PICK end
 
+local yours = false -- you picked the computer up or put it down yourself: yard.lua leaves it where you have it (G303)
 local function toggleComputer()
   local shop = shared.shop
   if not shop or not shop.moveTo then return end
@@ -66,6 +67,7 @@ local function toggleComputer()
   elseif near(shop.spot()) then
     shop.moveTo(nil)
     held.computer = true
+    yours = true
     print("yard_kit.lua: the computer is in your inventory")
   end
   refresh()
@@ -120,4 +122,5 @@ local function moveTo(computerAt, skipAt)
   refresh()
 end
 
-shared.kit = { computer = toggleComputer, skip = toggleSkip, held = held, moveTo = moveTo } -- tests, town.lua
+shared.kit = { computer = toggleComputer, skip = toggleSkip, held = held, moveTo = moveTo, -- tests, town.lua
+               placed = function() return yours end } -- yard.lua (G303)

@@ -34,7 +34,7 @@ if not (okLv and lv and lv.entities) then
   return
 end
 
-local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil
+local garages, computer, catalogue, bins, upgrade, parking, sortmap, board, arrive, ground, paintshop, shopPc = {}, nil, {}, {}, nil, nil, {}, nil, nil, nil, nil, nil
 for _, e in ipairs(lv.entities) do
   local p = e.props or {}
   if e.class == "garage" then garages[#garages + 1] = e
@@ -46,6 +46,8 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "sortmap" then sortmap = p
   elseif e.class == "sortboard" then board = e
   elseif e.class == "arrive" then arrive = e
+  elseif e.class == "paintshop" then paintshop = e
+  elseif e.class == "shop_computer" then shopPc = e
   elseif e.class == "ground" then ground = e end
 end
 
@@ -245,10 +247,29 @@ local function spawnVehicle(entry)
   return true
 end
 yard.tip = function(kind) local v = spawned[kind]; if v then v.tipped = not v.tipped end end
+yard.catalogue, yard.priceOf, yard.at = catalogue, priceOf, W
+yard.computerAt = function() return computer and W(computer.pos) or nil end
+-- G303 (Kees 2026-12-12 19:53 "Computer stands in the yard close to the hut"): the tools computer (shop.lua) has its
+-- place at the yard, beside the yard office (the level's "shop_computer"), once you have the yard (S.yardAccess): the
+-- yard is built and it is put there when you come to town (town.lua) and when the yard is built. Before that (the
+-- tutorial) it stands in the base hut. It stays yours to move (yard_kit.lua, 9): once you have put it somewhere it stays.
+yard.shopAt = function() return shopPc and W(shopPc.pos) or nil end
+yard.placeShop = function()
+  local at = yard.shopAt()
+  if not (at and S.yardAccess and shared.shop and shared.shop.moveTo) then return false end
+  if shared.kit and shared.kit.placed and shared.kit.placed() then return false end -- you put it down yourself
+  yard.build()
+  shared.shop.moveTo(at)
+  print(("yard.lua: the tools computer stands at the yard, by the office (%.0f, %.0f)"):format(at.x, at.z))
+  return true
+end
 yard.bringOut = function(kind)
   for _, e in ipairs(catalogue) do
     if e.kind == kind then
       local cost = priceOf(kind)
+      -- G537: a vehicle you pay for needs its certificate first (certificates.lua)
+      local C = shared.certificates
+      if cost > 0 and C and C.has and not C.has(kind) then return false, "get its certificate first" end
       if cost > S.money then return false, "costs $" .. cost end
       local ok, why = spawnVehicle(e)
       if ok then S.money = S.money - cost; hook.Run("ToolBought", "vehicle_" .. kind) end
@@ -379,8 +400,10 @@ local function buildComputer()
   physics.box { pos = c + Vec(0, 0.5, 0), size = Vec(1.0, 1.0, 0.6), color = Vec(0.2, 0.2, 0.25), static = true }
   physics.box { pos = c + Vec(0, 1.25, 0), size = Vec(0.9, 0.5, 0.1), color = Vec(0.2, 0.7, 0.9), static = true }
     useSpot { pos = c + Vec(0, 1.2, 0.6), size = Vec(1, 1, 0.6), name = (computer.props or {}).name or "Garage computer", reach = 2.5,
-                 actions = { { id = "spawn", label = "Bring out the next vehicle" } },
+                 actions = { { id = "spawn", label = "Vehicles: certificates and buying" } },
                  on = function()
+                   -- G537: the vehicle shop (certificates.lua), its own screen
+                   if shared.certificates and shared.certificates.open then shared.certificates.open(); return end
                    for _, e in ipairs(catalogue) do
                      if not spawned[e.kind] then
                        local ok, why = yard.bringOut(e.kind)
@@ -393,6 +416,38 @@ local function buildComputer()
                    end
                    if callout and callout.show then callout.show("yard.pc", { pos = c + Vec(0, 2, 0), name = "Garage", detail = "every vehicle is out (one copy each)", label = "computer" }) end
                  end }
+end
+
+-- ---- the paint stand (G448): E paints your pickup and aanhanger in the next company colours (company.lua, B.company)
+local function buildPaintStand()
+  if not (paintshop and shared.company and shared.company.next) then return end
+  local p = W(paintshop.pos)
+  local name = (paintshop.props or {}).name or "Paint stand"
+  physics.box { pos = p + Vec(0, 0.45, 0), size = Vec(1.2, 0.9, 0.6), color = Vec(0.35, 0.36, 0.38), static = true }
+  -- three tins on it: the scheme's colours (B.company), set again when it changes
+  local tins = {}
+  local function tinColours()
+    local s = shared.company.scheme() or {}
+    return { s.main or Vec(0.55, 0.56, 0.5), s.secondary or Vec(0.3, 0.3, 0.32), s.tertiary or Vec(0.85, 0.85, 0.82) }
+  end
+  for i, c in ipairs(tinColours()) do
+    tins[i] = physics.box { pos = p + Vec(-0.4 + (i - 1) * 0.4, 1.02, 0), size = Vec(0.24, 0.24, 0.24), color = c, static = true }
+  end
+  local function signText() local s = shared.company.scheme() or {}; return s.name or "" end
+  local ps = sign and sign.add and sign.add { pos = p + Vec(0, 2.0, 0), title = name, text = signText(), reach = 20 }
+  hook.Add("CompanyPaint", "yard.paintstand", function()
+    if ps and sign.text then sign.text(ps, name, signText()) end
+    for i, c in ipairs(tinColours()) do
+      if tins[i] and physics.setColor then physics.setColor(tins[i], c) end
+    end
+  end)
+  useSpot { pos = p + Vec(0, 1.0, 0.7), size = Vec(1.2, 1, 0.6), name = name, reach = 2.5,
+            actions = { { id = "paint", label = "Paint your vehicles" } },
+            on = function()
+              local ok, s = shared.company.next()
+              local msg = ok and ("your vehicles are %s now"):format(s.name or s.key) or tostring(s)
+              if callout and callout.show then callout.show("yard.paint", { pos = p + Vec(0, 2.3, 0), name = name, detail = msg, label = "paint" }) end
+            end }
 end
 
 -- ---- the crusher (G328): a press over a bin; E presses, at the bottom: dust, a crunch, and the bin is paid out
@@ -470,6 +525,7 @@ local function build()
   else for _, e in ipairs(errors) do print("yard.lua: parking check FAILED: " .. e) end end
   buildDesk()
   buildComputer()
+  buildPaintStand()
   buildCrushers()
   buildBoard()
   for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)
@@ -491,6 +547,7 @@ yard.enter = function(byPickup)
     return false, "sign the contractor's waiver first"
   end
   build()
+  yard.placeShop()
   local at, facing = arriveAt()
   local v = byPickup and spawned.Pickup
   if v then at, facing = v.rear + Vec(-1.8, 0, 0), Vec(1, 0, 0) end
@@ -575,6 +632,7 @@ hook.Add("ForemanBye", "yard.pickupGift", function(step)
   end
 end)
 hook.Add("TownEntered", "yard.pickupHere", function() if hasPickup() then buildTownPickup() end end)
+hook.Add("TownEntered", "yard.shop", function() yard.placeShop() end) -- after town.lua took it along (G303)
 -- KHY_OPTION_YARD=1 starts at the yard (to try it without the trip)
 hook.Add("Init", "yard.option", function()
   if khy.option("yard") == "1" then timer.Simple(0.1, function() S.yardAccess = true; yard.enter() end) end

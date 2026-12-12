@@ -335,6 +335,20 @@ B.park = { seconds = 1.5, speed = 0.05 }
 -- past `tip` degrees or a crash changes its speed faster than `jolt` m/s^2 (it spills), and when you get out (so you
 -- can pick it up or tip it at the skip). on = false: the pieces ride loose, as before.
 B.load = { on = true, tip = 25, jolt = 12 }
+-- G448 your company's colours (Kees 8 Dec 11:42: "3 colours plus basic decals, no big system"): the scheme painted on
+-- your pickup and aanhanger (vehicle.paint on the paint slots model_cuts.json cuts: the pickup's body = main, its
+-- bumpers, sills and roof bar = secondary; the aanhanger's sides = main, its rims and frame = secondary). `paint` the
+-- scheme a new game starts with ("own": the models' own colours); the paint stand at the yard (the "paintshop" in
+-- levels/yard.level.json) goes to the next scheme for `cost` $ (ESTIMATE). Each scheme: key, name, main, secondary,
+-- tertiary (a model without that slot keeps its own), decal (a picture; none yet).
+B.company = { paint = "own", cost = 0,
+              schemes = {
+                { key = "own", name = "Factory colours" },
+                { key = "kreative", name = "Kreative orange", main = Vec(0.93, 0.42, 0.06), secondary = Vec(0.12, 0.12, 0.13) },
+                { key = "site", name = "Site yellow", main = Vec(0.95, 0.74, 0.08), secondary = Vec(0.16, 0.16, 0.17) },
+                { key = "blue", name = "Company blue", main = Vec(0.12, 0.3, 0.78), secondary = Vec(0.92, 0.92, 0.9) },
+                { key = "white", name = "Plain white", main = Vec(0.9, 0.9, 0.88), secondary = Vec(0.32, 0.33, 0.35) },
+              } }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
@@ -382,6 +396,26 @@ B.vehicles = {
   { kind = "small_tipper", cost = 8000, capacity = 1500, tips = true },
   { kind = "mini_excavator", cost = 15000, capacity = 0, about = "digs and grabs; no bed" },
   { kind = "semi_tipper", cost = 30000, capacity = 3000, tips = true },
+}
+-- G537 vehicle certificates (Kees voice note 10 Dec 17:34): before you can buy a vehicle at the yard's computer you get
+-- its certificate, a short tutorial in it (under `minutes`, as often as you like): drive through the gates, then its
+-- utility (now: carry a crate in the bed to a spot without losing it; tip / arm steps come when those vehicles drive,
+-- G443-G445), then a test (park in the bay). Until then the computer shows it black and turning, named "???".
+-- Equipment (tools) needs no certificate, nor a vehicle that costs nothing (the starter pickup).
+-- course: where it runs, m from the yard's "certcourse" entity (levels/yard.level.json), facing +x; gates/crateTo/bay
+-- points and how near counts (reach m); bayYaw degrees it must face within `bayTurn`, standing (under `still` m/s).
+-- vehicles: by the yard catalogue's kind: `model` to drive (else `standIn`, the pickup), `bed`/`bedFloor`/`rear` where
+-- the crate goes (the pickup's when left out), the three steps' words. ESTIMATES (tune after you play).
+B.certificates = {
+  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.5, 0.6), crateKg = 40, still = 0.4, turnSwing = 30, turnTime = 4,
+  course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
+             bay = Vec(42, 0, 0), bayReach = 1.6, bayYaw = 90, bayTurn = 20 },
+  steps = { "Drive through the three gates", "Carry the crate in the bed to the orange square", "Park in the bay and stop" },
+  vehicles = {
+    Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
+    ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
+    ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
+  },
 }
 -- Any tool breaks any material (G319, Kees 2026-12-06 16:08), the wrong one slower: a light tool on steel or the
 -- grinder on anything but steel bites offTool x its force; `hits` blows on one spot (within radius m, at most forget s
@@ -715,7 +749,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.

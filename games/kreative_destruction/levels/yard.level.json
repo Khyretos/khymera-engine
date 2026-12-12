@@ -28,6 +28,30 @@
    }
   },
   {
+   "class": "paintshop",
+   "pos": [
+    16.0,
+    0,
+    -66.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Paint stand"
+   }
+  },
+  {
+   "class": "certcourse",
+   "pos": [
+    10.0,
+    0,
+    -58.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Certificate course"
+   }
+  },
+  {
    "class": "vehicle",
    "pos": [
     0,
@@ -104,6 +128,18 @@
    "yaw": 0.0,
    "props": {
     "levels": "balance"
+   }
+  },
+  {
+   "class": "shop_computer",
+   "pos": [
+    -31.0,
+    0,
+    -58.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Computer (tools)"
    }
   },
   {
