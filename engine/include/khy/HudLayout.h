@@ -77,6 +77,12 @@ public:
     // screen of `screen` pixels (KD n108: a dragged money note lay over the work order). It tries the box against each
     // side of each box it would touch, one push or two; 0 when it is clear already, or when no spot near is (it then stays).
     static glm::vec2 keepApart(const Box& box, const std::vector<Box>& others, const glm::vec2& screen, float gap = 4.0f);
+    // Where each part's name chip goes in the layout editor (G504: "Skill points" lay over "Money and level"): for part i
+    // with box `boxes[i]` and chip `sizes[i]` (pixels), the chip's top-left. Tried in order: above the box at its left
+    // edge, below it, above at its right edge, below at its right edge, inside its top-left corner; the first spot whole on
+    // the screen that touches no chip placed before it and no other part's box wins, else the first one whole on the screen.
+    static std::vector<glm::vec2> placeChips(const std::vector<Box>& boxes, const std::vector<glm::vec2>& sizes, const glm::vec2& screen,
+                                             float gap = 2.0f);
 
     // {"landscape": {"score": {"x": 0.1, "y": 0, "scale": 1.2, "hidden": false}}, "portrait": {...}}: only what changed.
     nlohmann::json save() const;

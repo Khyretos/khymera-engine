@@ -364,7 +364,9 @@ void applyTheme() {
     ImVec4* c = s.Colors;
     c[ImGuiCol_Text] = rgba(mist);
     c[ImGuiCol_TextDisabled] = rgba(muted);
-    c[ImGuiCol_WindowBg] = rgba(plum, 0.97f);
+    // Solid, as the menus below: a floating panel (House kit opens as one) at 97% showed the Inspector's text and the
+    // game through it, because the UI blends in linear light (G519, HARD TASKS' G484 film).
+    c[ImGuiCol_WindowBg] = rgba(plum, 1.0f);
     c[ImGuiCol_ChildBg] = rgba(plum, 0.0f);
     // Solid (b55 sweep: the log showed through the right-click menus). The UI blends in linear light, where 2% of white
     // text under a dark menu comes out as a readable grey, so a menu's fill is never see-through at all.

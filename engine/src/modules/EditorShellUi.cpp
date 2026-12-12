@@ -869,14 +869,18 @@ void EditorModule::registerCommands() {
     });
     // Bigger or smaller text and spacing, VS Code's Ctrl+= / Ctrl+- / Ctrl+0 (Settings > Text size).
     auto zoomBy = [this](float step) {
+        if (m_tab == Tab::Code) { // the Code view zooms its code only (G546): the editor's own size stays
+            codeZoomBy(step);
+            return;
+        }
         const float next = step == 0.0f ? 1.0f : ui::clampTextZoom(std::round((ui::textZoom() + step) * 10.0f) / 10.0f);
         if (next == ui::textZoom()) return;
         m_prefs.textZoom = next;
         ui::setTextZoom(next);
         keepPrefs();
     };
-    add("view.zoomIn", "View", "Zoom In", "Ctrl+=", tb::ZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
-    add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
+    add("view.zoomIn", "View", "Zoom In", "Ctrl+=", tb::ZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%). In the Code view, the code only.", [zoomBy] { zoomBy(0.1f); });
+    add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%). In the Code view, the code only.", [zoomBy] { zoomBy(-0.1f); });
     add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", tb::Minimize, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
     add("view.manualTab", "Help", "Manual in the Editor", "", tb::Book, "The manual as a tab in the editor: every page, with a search.", tab(Tab::Manual));
     add("help.about", "Help", "About Khymera Engine", "", tb::InfoCircle, "The engine's logo, name and version: Khymera Engine, a product of Kreative Kompas.",
@@ -2544,6 +2548,16 @@ void EditorModule::statusBar() {
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause the running game or to play it again; while paused, Step runs one frame at a time. Shortcut F5.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
+        // G550: the game's sound, on or off, beside whether it runs (a paused game is silent anyway).
+        gui::sameLine();
+        if (flatButton(m_prefs.muteGame ? tb::VolumeOff : tb::Volume, m_prefs.muteGame ? "Sound off" : app.isPaused() ? "Sound (paused)" : "Sound on",
+                       m_prefs.muteGame ? "The game is silent here" : "The game's sound",
+                       "Click to silence the game here in the editor, or to hear it again. A paused game is always silent; playing in the whole window "
+                       "(F5) is always heard. Sound previews in the Inspector still play.",
+                       ui::colour(m_prefs.muteGame ? ui::Colour::Warn : ui::Colour::Muted))) {
+            m_prefs.muteGame = !m_prefs.muteGame;
+            editor::savePrefs(m_prefs);
+        }
         // G151: the branch and the lines changed, as VS Code's status bar; a click opens Source Control.
         if (const SourceSummary sum = sourceControlSummary(); sum.known) {
             gui::sameLine();
@@ -2676,7 +2690,7 @@ void EditorModule::errorToast(uint32_t errors) {
     const float fs = gui::fontSize();
     const gui::Viewport* vp = gui::mainViewport();
     gui::setNextWindowPos(vp->pos + vp->size - glm::vec2(fs * 1.0f, fs * 2.6f), 0, glm::vec2(1.0f, 1.0f));
-    gui::setNextWindowBgAlpha(0.96f);
+    gui::setNextWindowBgAlpha(1.0f); // solid: a panel's text under the error note showed through at 96% (G519)
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::Border, ui::colour(ui::Colour::Bad));
     gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 2.0f);
@@ -2824,9 +2838,47 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     const float fs = gui::fontSize();
     addButton(); // + Add: a cube, sphere, light... (EditorAddUi.cpp)
     gui::sameLine();
-    gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 2.0f);
+    gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 3.0f);
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
+    gui::sameLine();
+    // The game's levels and scenes, one click to open (G549, Kees 10 Dec: "how do I open a scene? I have no idea").
+    if (ui::iconButton(tb::LayoutDashboard, "levels", "Levels and scenes: the game's levels (levels/*.level.json) and scene files, to open with a click."))
+        gui::openPopup("levelsAndScenes");
+    if (gui::beginPopup("levelsAndScenes")) {
+        auto* scripts = app.getModule<ScriptModule>();
+        const std::filesystem::path game = scripts ? std::filesystem::path(scripts->projectFolder()) : std::filesystem::path();
+        std::vector<std::filesystem::path> levels, scenes;
+        std::error_code ec;
+        if (!game.empty())
+            for (std::filesystem::recursive_directory_iterator it(game, std::filesystem::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+                const std::string n = it->path().filename().string();
+                if (it->is_directory(ec)) {
+                    if (it.depth() >= 2 || n.empty() || n[0] == '.' || n == "build" || n == "bin") it.disable_recursion_pending();
+                    continue;
+                }
+                if (n.ends_with(".level.json")) levels.push_back(it->path());
+                else if (n.ends_with(".scene.json") || n.ends_with(".scene.yml") || n.ends_with(".scene.yaml")) scenes.push_back(it->path());
+            }
+        std::sort(levels.begin(), levels.end());
+        std::sort(scenes.begin(), scenes.end());
+        gui::pushTextWrapPos(gui::fontSize() * 24.0f);
+        gui::textDisabled("The game builds its world from these in its scripts (the scene tree shows what it built). Open one to see and change it.");
+        gui::popTextWrapPos();
+        gui::separator();
+        if (levels.empty() && scenes.empty()) gui::textDisabled("No levels or scenes in this game yet: the Level panel (View > Level) draws one.");
+        for (const auto& f : levels) {
+            const std::string n = f.filename().string();
+            if (ui::menuItem(tb::LayoutDashboard, n.substr(0, n.size() - 11).c_str(), nullptr, false,
+                             ("A level: opens " + f.lexically_relative(game).generic_string() + " in the Level panel.").c_str()))
+                openByKind(f.string());
+        }
+        if (!levels.empty() && !scenes.empty()) gui::separator();
+        for (const auto& f : scenes)
+            if (ui::menuItem(tb::Map, f.filename().string().c_str(), nullptr, false, ("A scene file: opens " + f.lexically_relative(game).generic_string() + ".").c_str()))
+                openByKind(f.string());
+        gui::endPopup();
+    }
     gui::sameLine();
     if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Collapse every group: the tree shows only the kinds (Lights, Models...), each folded shut.")) {
         for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
@@ -3543,6 +3595,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 }
 
 bool EditorModule::openByKind(const std::string& path, std::string* error) {
+    // A level opens in the Level panel, where it is drawn and changed (G549, Kees 10 Dec: "how do I open a scene?"); its
+    // text is still one right-click away (Open in Code Editor).
+    if (const std::string name = std::filesystem::path(path).filename().string(); name.size() > 11 && name.ends_with(".level.json")) {
+        openLevel(name.substr(0, name.size() - 11));
+        return true;
+    }
     const std::string ext = lowerCase(std::filesystem::path(path).extension().string());
     static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".opus", ".mp3", ".flac",
                                           ".glb", ".gltf", ".fbx", ".obj", ".vrm" };

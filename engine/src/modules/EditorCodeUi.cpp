@@ -1335,8 +1335,27 @@ void EditorModule::codeTabs() {
         ui::tip("Every value of this file as a field beside the text: change a number, a switch or a word there instead of in the "
                 "text. Only that value changes in the file; Save (Ctrl+S) writes it.");
     }
+    // The code's own zoom (G546, Kees 10 Dec: Ctrl+plus grew the whole editor): A- 100% A+ at the bar's right end. Ctrl+= /
+    // Ctrl+- / Ctrl+0 zoom the code too while it has the keys, and Ctrl+wheel over the text.
+    if (c.current >= 0 && c.current < int(c.files.size())) {
+        char pct[24];
+        std::snprintf(pct, sizeof pct, "%d%%##codeZoomReset", int(std::lround(m_prefs.codeZoom * 100.0f)));
+        if (gui::tabItemButton((std::string(ui::utf8(tb::ZoomOut).s) + "##codeZoomOut").c_str(), gui::TabItemFlags::Trailing)) codeZoomBy(-0.1f);
+        ui::tip("Smaller code text (Ctrl+- or Ctrl+wheel down while the code has the keys).");
+        if (gui::tabItemButton(pct, gui::TabItemFlags::Trailing)) codeZoomBy(0.0f);
+        ui::tip("The code's text size. Click for 100% (Ctrl+0).");
+        if (gui::tabItemButton((std::string(ui::utf8(tb::ZoomIn).s) + "##codeZoomIn").c_str(), gui::TabItemFlags::Trailing)) codeZoomBy(0.1f);
+        ui::tip("Bigger code text (Ctrl+= or Ctrl+wheel up while the code has the keys). Only the code: the rest of the editor stays.");
+    }
     gui::endTabBar();
     c.pendingFocus = -1;
+}
+
+void EditorModule::codeZoomBy(float step) {
+    const float next = step == 0.0f ? 1.0f : std::clamp(std::round((m_prefs.codeZoom + step) * 10.0f) / 10.0f, 0.5f, 3.0f);
+    if (next == m_prefs.codeZoom) return;
+    m_prefs.codeZoom = next;
+    keepPrefs();
 }
 
 void EditorModule::codeStatus() {
@@ -1467,6 +1486,9 @@ void EditorModule::codePage() {
     const float editW = both ? std::floor(avail.x * 0.5f) : avail.x;
     ensureLines(f);
     ui::pushFont(ui::font(ui::Font::Code));
+    gui::pushFont(nullptr, gui::fontSize() * m_prefs.codeZoom); // the code's own zoom (G546)
+    if (gui::isWindowHovered(gui::HoveredFlags::ChildWindows) && gui::keyCtrl() && gui::mouseWheel() != 0.0f)
+        codeZoomBy(gui::mouseWheel() > 0.0f ? 0.1f : -0.1f);
     const float charW = gui::calcTextSize("M").x;
     int count = int(f.lineStart.size()); // counted again after the frame's typing (below)
     const float gutter = charW * float(std::to_string(count).size() + 3);
@@ -1617,6 +1639,7 @@ void EditorModule::codePage() {
         }
     }
     gui::popFont();
+    gui::popFont(); // the zoom
     if (hoverAt != std::string::npos && hoverAt <= f.text.size()) codeTooltip(c, f, problems, hoverAt);
     else if (c.heldHover <= f.text.size()) codeTooltip(c, f, problems, c.heldHover, heldPos.x >= 0.0f ? &heldPos : nullptr);
     if (both) {

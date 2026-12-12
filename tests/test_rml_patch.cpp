@@ -75,3 +75,23 @@ TEST(RmlPatch, TextAndNewChildrenGoInsideTheRightElement) {
     EXPECT_NE(t.find(R"(<img id="icon" src="a.png">)"), std::string::npos);
     EXPECT_NE(t.find("</img>"), std::string::npos);
 }
+
+// G545: the UI view drags a style number and keeps its unit; a word stays a text field.
+TEST(RmlPatch, AStyleNumberKeepsItsUnit) {
+    float v = 0.0f;
+    std::string unit;
+    ASSERT_TRUE(khy::rmlpatch::styleNumber("24dp", &v, &unit));
+    EXPECT_FLOAT_EQ(v, 24.0f);
+    EXPECT_EQ(unit, "dp");
+    ASSERT_TRUE(khy::rmlpatch::styleNumber(" -3.5px ", &v, &unit));
+    EXPECT_FLOAT_EQ(v, -3.5f);
+    EXPECT_EQ(unit, "px");
+    ASSERT_TRUE(khy::rmlpatch::styleNumber("50%", &v, &unit));
+    EXPECT_EQ(unit, "%");
+    ASSERT_TRUE(khy::rmlpatch::styleNumber("0.8", &v, &unit));
+    EXPECT_FLOAT_EQ(v, 0.8f);
+    EXPECT_EQ(unit, "");
+    EXPECT_FALSE(khy::rmlpatch::styleNumber("auto", &v, &unit));
+    EXPECT_FALSE(khy::rmlpatch::styleNumber("10px 4px", &v, &unit));
+    EXPECT_FALSE(khy::rmlpatch::styleNumber("", &v, &unit));
+}

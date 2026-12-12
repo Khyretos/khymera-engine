@@ -64,7 +64,7 @@ AudioModule::~AudioModule() {
     if (m_device && m_deviceRunning) m_device->stop();
 }
 
-void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused) {
+void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& volumes, bool focused, bool gameSilenced) {
     auto gain = [](int percent) { return static_cast<float>(std::clamp(percent, 0, 100)) / 100.0f; };
     const bool muted = volumes.muteWhenUnfocused && !focused;
     mixer.masterGain = muted ? 0.0f : gain(volumes.master);
@@ -75,17 +75,26 @@ void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& v
     mixer.categoryGain[size_t(SoundCategory::Alert)] = gain(volumes.ui);
     mixer.categoryGain[size_t(SoundCategory::Music)] = gain(volumes.music);
     mixer.categoryGain[size_t(SoundCategory::Voice)] = gain(volumes.voice);
+    if (gameSilenced)
+        for (size_t c = 0; c < size_t(SoundCategory::Count); ++c)
+            if (c != size_t(SoundCategory::Ui)) mixer.categoryGain[c] = 0.0f;
+}
+
+void AudioModule::setGameSilenced(bool silenced) {
+    if (silenced == m_gameSilenced) return;
+    m_gameSilenced = silenced;
+    if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused, m_gameSilenced);
 }
 
 void AudioModule::onSettingsChanged(const EngineSettings& s) {
     m_volumes = s.audio;
-    if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused);
+    if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused, m_gameSilenced);
 }
 
 void AudioModule::onInput(const InputEvent& event) {
     if (event.type != EventType::WindowFocusGained && event.type != EventType::WindowFocusLost) return;
     m_focused = event.type == EventType::WindowFocusGained;
-    if (m_mixer && m_volumes.muteWhenUnfocused) applyVolumes(*m_mixer, m_volumes, m_focused);
+    if (m_mixer && m_volumes.muteWhenUnfocused) applyVolumes(*m_mixer, m_volumes, m_focused, m_gameSilenced);
 }
 
 namespace {
@@ -95,7 +104,7 @@ constexpr double kDeviceStartSeconds = 4.0; // how long the output device may ta
 void AudioModule::init(Application& app) {
     m_app = &app;
     m_mixer = std::make_unique<AudioMixer>(settings.sampleRate, settings.maxVoices);
-    applyVolumes(*m_mixer, m_volumes, m_focused);
+    applyVolumes(*m_mixer, m_volumes, m_focused, m_gameSilenced);
     m_bank = std::make_unique<ImpactBank>(m_materials, settings.sampleRate);
     auto log = log::get(name());
     loadLibrary();
