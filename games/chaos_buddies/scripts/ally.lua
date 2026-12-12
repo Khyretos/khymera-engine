@@ -45,6 +45,11 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   LOST_FOR_GOOD = 1, -- 1: a buddy sent packing stays gone (G572, Kees 10 Dec 22:21 "a dead body is a lost body"); 0: team buddies come back
   FOLLOW_M = 1.0, -- a follow order: it keeps within this of its spot round you (was 3: Kees 10 Dec 22:00 "five steps behind")
   FOLLOW_BACK_M = 2.0, -- how far behind you its spot is (G556: "about 2 m behind")
+  -- Following, a buddy further than FOLLOW_M off its spot speeds up, to FOLLOW_RUSH x its speed once FOLLOW_RUSH_M further
+  -- (13 Dec: the player runs 5 m/s since the run-speed card, a buddy 3.2: at 1x it fell 1.8 m behind every second).
+  -- 1.6 x 3.2 = 5.1 m/s: it keeps up with a run; a sprint (8 m/s) still leaves it behind. FOLLOW_RUSH 1 is the before.
+  FOLLOW_RUSH = 1.6,
+  FOLLOW_RUSH_M = 3.0,
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
@@ -981,6 +986,8 @@ local function decide(a)
       f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
       local right = Vec(f.z, 0, -f.x)
       local at = lead.pos() + right * sp2[1] + f * sp2[2]
+      local behind = flatDist(at, a.pos) - K.FOLLOW_M
+      a.rush = behind > 0 and 1 + (K.FOLLOW_RUSH - 1) * math.min(1, behind / math.max(K.FOLLOW_RUSH_M, 0.1)) or 1
       if flatDist(at, a.pos) > K.FOLLOW_M then
         if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
       else stop(a) end
@@ -1313,7 +1320,7 @@ local function walk(a, dt)
     return
   end
   local dir = to:normalized()
-  local speed = SPEED * (sp.speed or 1) * (a.held and CARRY or 1)
+  local speed = SPEED * (sp.speed or 1) * (a.held and CARRY or 1) * (a.order == "follow" and a.rush or 1)
   local was = a.pos
   a.pos = nav.move(a.pos, a.pos + dir * math.min(speed * dt, to:length())) or a.pos
   if not last and to:length() < 0.3 and (a.pos - was):length() < 0.002 then a.corner = a.corner + 1 end

@@ -29,6 +29,19 @@ inline void tuneChaosPlayer(starter::PlayerModule& p) {
         };
         ls.runSpeed = speed("KHY_OPTION_RUN_SPEED", 5.0f);
         ls.sprintSpeed = std::max(ls.runSpeed + 0.5f, speed("KHY_OPTION_SPRINT_SPEED", 8.0f));
+        // The turn back at those speeds (PC 13 Dec, d77443f62: worst planted-foot slide 39 -> 57 cm, 0.3 s into a turn back
+        // at 4.3 m/s): a sharp turn slows to turnSpeedFactor of the speed while the way swings round (600 degrees a
+        // second), and at 0.6 x 5 m/s the body swung round at twice the old sideways pull with a foot planted. 0.43 x 5 =
+        // 2.15 m/s, the old 0.6 x 3.6 [theory: the slide goes back to about 39 cm]. KHY_OPTION_TURN_SLOW=0.6 is the before.
+        ls.turnSpeedFactor = std::clamp(0.6f * 3.6f / ls.runSpeed, 0.1f, 1.0f);
+        if (const char* v = std::getenv("KHY_OPTION_TURN_SLOW")) {
+            const float f = std::strtof(v, nullptr);
+            if (f > 0.05f && f <= 1.0f) ls.turnSpeedFactor = f;
+        }
+        // A held jump this fast is the running long jump (engine 4.5 m/s, between the old run 3.6 and sprint 6.2): at a
+        // 5 m/s run every running jump became a long jump. Kept between run and sprint. KHY_OPTION_LONG_JUMP_MIN=4.5 is the
+        // before.
+        ls.longJumpMinSpeed = speed("KHY_OPTION_LONG_JUMP_MIN", ls.runSpeed + 0.5f);
     };
 }
 
