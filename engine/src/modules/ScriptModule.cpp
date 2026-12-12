@@ -2669,10 +2669,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
     { KHY_PROFILE_SCOPE("Scripts.terrain"); m_terrain->update(ctx.dt, shownCamera().position); } // chunks for the camera shown (a cutscene's shot); collision after sculpting
     { KHY_PROFILE_SCOPE("Scripts.voxels"); m_voxels->update(ctx.dt); } // voxel chunks made on the workers: drawn and collided
     slowFrame.mark("ragdolls..voxels");
+    scanNavDebris(ctx.dt); // nav.debris: resting rubble in and out of the navmesh (G543)
     {
         static const uint32_t zone = Profiler::get().intern("Scripts.nav.update");
         PartTime t(zone);
-        if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
+        if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle and nav.debris added or removed: their tiles rebuilt
     }
     slowFrame.mark("nav.update");
     {

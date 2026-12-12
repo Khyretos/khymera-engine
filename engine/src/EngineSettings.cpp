@@ -85,6 +85,8 @@ void EngineSettings::sanitize() {
     controls.controllerLookSpeed = std::isfinite(controls.controllerLookSpeed) ? std::clamp(controls.controllerLookSpeed, 0.1f, 5.0f) : 1.0f;
     controls.stickDeadzone = std::isfinite(controls.stickDeadzone) ? std::clamp(controls.stickDeadzone, 0.0f, 0.5f) : 0.0f;
     controls.triggerPoint = std::isfinite(controls.triggerPoint) ? std::clamp(controls.triggerPoint, 0.0f, 0.9f) : 0.0f;
+    if (controls.gyroAim != "off" && controls.gyroAim != "aim" && controls.gyroAim != "always") controls.gyroAim = "off";
+    controls.gyroSpeed = std::isfinite(controls.gyroSpeed) ? std::clamp(controls.gyroSpeed, 0.1f, 5.0f) : 1.0f;
     controls.mouseSensitivity = std::clamp(controls.mouseSensitivity, 0.1f, 5.0f);
     controls.vibration = std::clamp(controls.vibration, 0.0f, 1.5f);
     if (gameplay.difficulty != "easy" && gameplay.difficulty != "normal" && gameplay.difficulty != "hard") {
@@ -115,7 +117,8 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
     return graphics.fullscreen == o.graphics.fullscreen && graphics.exclusiveFullscreen == o.graphics.exclusiveFullscreen &&
            graphics.windowWidth == o.graphics.windowWidth && graphics.windowHeight == o.graphics.windowHeight &&
            audio.voice == o.audio.voice && audio.ui == o.audio.ui && controls.controllerLookSpeed == o.controls.controllerLookSpeed &&
-           controls.invertX == o.controls.invertX && controls.stickDeadzone == o.controls.stickDeadzone && controls.triggerPoint == o.controls.triggerPoint && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
+           controls.invertX == o.controls.invertX && controls.stickDeadzone == o.controls.stickDeadzone && controls.triggerPoint == o.controls.triggerPoint &&
+           controls.gyroAim == o.controls.gyroAim && controls.gyroSpeed == o.controls.gyroSpeed && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
@@ -169,6 +172,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"mouseSensitivity", s.controls.mouseSensitivity}, {"invertY", s.controls.invertY}, {"vibration", s.controls.vibration},
         {"controllerLookSpeed", s.controls.controllerLookSpeed}, {"invertX", s.controls.invertX},
         {"stickDeadzone", s.controls.stickDeadzone}, {"triggerPoint", s.controls.triggerPoint},
+        {"gyroAim", s.controls.gyroAim}, {"gyroSpeed", s.controls.gyroSpeed},
         {"keyBindings", s.controls.keyBindings},
     };
     j["gameplay"] = {
@@ -336,6 +340,8 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(c, "invertX", s.controls.invertX);
     readIfPresent(c, "stickDeadzone", s.controls.stickDeadzone);
     readIfPresent(c, "triggerPoint", s.controls.triggerPoint);
+    readIfPresent(c, "gyroAim", s.controls.gyroAim);
+    readIfPresent(c, "gyroSpeed", s.controls.gyroSpeed);
     // Merge, don't replace: a binding added in a newer build keeps its
     // default when an older file doesn't mention it.
     std::map<std::string, std::string> bindings;

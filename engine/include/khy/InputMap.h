@@ -219,12 +219,18 @@ public:
     // action's context is. See khy/TouchControls.h.
     void setScreenAxis(const std::string& action, const glm::vec2& value);
 
+    // When a controller's gyro turns the view (Settings > Controls "Gyro aim", G544): never, while "aim" is held, always.
+    enum class GyroAim : uint8_t { Off, WhileAiming, Always };
+    static constexpr float kGyroFullLookDegrees = 120.0f; // degrees a second of gyro turn that count as a full stick push
+    static constexpr float kGyroStillDegrees = 0.75f; // degrees a second under which a gyro reads as still (sensor drift)
     // The player's own feel from Settings > Controls (EngineSettings::Controls), on top of every binding
     // the game made, so it reaches every game without the game reading the settings itself:
     //   stickDeadzone   a controller stick's dead zone, at least this (0 = each binding's own)
     //   triggerPoint    how far a controller trigger goes down before it counts as pressed (0 = the binding's)
     //   mouseLook       times the "look" action (mouse look), padLook times "look.rate" (stick, gyro, drag)
     //   invertX/Y       both look actions turned around
+    //   gyroAim         a controller's gyro added to "look.rate" (G544): off, while "aim" is held, or always;
+    //                   gyroSpeed 1 = the controller turning kGyroFullLookDegrees a second is a full stick push
     struct PlayerFeel {
         float stickDeadzone = 0.0f;
         float triggerPoint = 0.0f;
@@ -232,6 +238,8 @@ public:
         float padLook = 1.0f;
         bool invertX = false;
         bool invertY = false;
+        GyroAim gyroAim = GyroAim::Off;
+        float gyroSpeed = 1.0f;
         bool operator==(const PlayerFeel&) const = default;
     };
     // Sets how the controls feel: sensitivity, deadzones and so on.

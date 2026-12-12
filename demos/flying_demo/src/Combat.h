@@ -59,6 +59,12 @@ struct Building {
     glm::vec3 colour{0.7f};       // a box's walls
     bool tower = false;           // an office tower (windows, a flat roof)
     bool plain = false;           // a plain box in its colour: a rock pillar, a stone bridge, a sky bridge
+    // G260: a megastructure (levels/megastructures.level.json) breaks when a plane flies into it (Megastructures.h):
+    // its block height (m), how many times its load a joint carries, how far a hinge bends (degrees), the share of
+    // the width a crash blows out. `gone`: broken down to nothing (no wall, no roof).
+    bool mega = false;
+    float segment = 20.0f, strength = 4.0f, bend = 5.0f, hole = 0.7f;
+    bool gone = false;
 };
 
 // Every building a plane can hit: the airfield's hangar and control tower
@@ -84,7 +90,10 @@ public:
     float roof(float x, float z, float margin = 0.0f, float under = 1e9f) const;
     // A sphere against every building: the deepest overlap, and which way
     // out of it (out of the nearest wall or the roof).
-    bool touches(const glm::vec3& center, float radius, glm::vec3& normal, float& depth) const;
+    // `which`: the building of the deepest overlap.
+    bool touches(const glm::vec3& center, float radius, glm::vec3& normal, float& depth, int* which = nullptr) const;
+    // G260: building `index` cut down to `top` (its roof; at or under its foot: gone). A broken megastructure's stump.
+    void cut(int index, float top);
     // A bullet: the first wall on the way from `from` to `to` (0..1).
     bool blocks(const glm::vec3& from, const glm::vec3& to, float& t) const;
     // The middle of the town (where the dogfight starts round).

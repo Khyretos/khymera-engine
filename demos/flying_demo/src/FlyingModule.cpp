@@ -92,6 +92,7 @@ void FlyingModule::init(khy::Application& app) {
     m_netWait = std::max(0, static_cast<int>(envFloat("KHY_FLY_WAIT", 0.0f)));
     if (const char* cam = khy::dev::env("KHY_FLY_CAMERA")) m_startCamera = std::string_view(cam) == "cockpit" ? 1 : std::string_view(cam) == "far" ? 2 : 0;
     if (const char* bench = khy::dev::env("KHY_FLY_BENCH")) m_pileup = std::string_view(bench) == "pileup";
+    if (const char* mega = khy::dev::env("KHY_FLY_MEGA")) m_megaProof = std::max(0, khy::toInt(mega));
 
     defineActions();
     if (m_input) {
@@ -198,7 +199,7 @@ void FlyingModule::newFlight() {
         m_builtRings = m_ringCount;
         buildRings();
     }
-    if (!m_townBuilt || m_townSeed != m_seed || m_townDistrict != (m_mode == Mode::Dogfight) || m_townRings != m_rings.size()) buildTown();
+    if (!m_townBuilt || m_mega || m_townSeed != m_seed || m_townDistrict != (m_mode == Mode::Dogfight) || m_townRings != m_rings.size()) buildTown();
     for (Pilot& p : m_pilots) {
         p.nextRing = p.lap = 0;
         p.finished = false;
@@ -472,6 +473,7 @@ void FlyingModule::updatePilot(Pilot& p, float dt) {
     if (p.remote) return; // Net.cpp moves it
     if (p.respawnIn > 0.0f) {
         if (m_pileup) return; // back with everyone at the next pile-up
+        if (m_megaProof >= 0) return; // the proof run watches the megastructure come down
         p.respawnIn -= dt;
         if (p.respawnIn <= 0.0f) respawn(p, true);
         return;
@@ -548,6 +550,13 @@ void FlyingModule::updateCamera(Pilot& p, float dt) {
     const glm::quat rot = p.remote ? p.drawnRotation : p.plane.rotation;
     const glm::quat look = glm::angleAxis(glm::radians(-p.look.x), glm::vec3(0, 1, 0)) * glm::angleAxis(glm::radians(p.look.y), glm::vec3(1, 0, 0));
     const float k = 1.0f - std::exp(-dt * 7.0f);
+    if (m_megaProof >= 0 && m_megaWatch.w > 0.0f && down(p)) {
+        // The proof run (KHY_FLY_MEGA): from off to the side, the whole megastructure in view.
+        cam.nearPlane = 1.0f;
+        cam.position = glm::vec3(m_megaWatch) + glm::vec3(-520.0f, 60.0f, 420.0f);
+        cam.target = glm::vec3(m_megaWatch);
+        return;
+    }
     if (down(p) && p.eyeSet) {
         // Watching the crash from where the camera was.
         cam.target = glm::mix(cam.target, pos, k);
@@ -756,8 +765,42 @@ void FlyingModule::update(const khy::UpdateContext& ctx) {
             m_clock += dt;
             if (m_pileup) updatePileup(dt);
         }
+        if (m_megaProof >= 0 && !m_megaProofPlaced) {
+            // The proof run: megastructure n of the town (the level file's order), the first local plane straight at it.
+            m_megaProofPlaced = true;
+            int seen = -1;
+            const std::vector<Building>& all = m_town.buildings();
+            for (size_t i = 0; i < all.size(); ++i) {
+                if (!all[i].mega || ++seen != m_megaProof) continue;
+                const Building& b = all[i];
+                const glm::vec3 aim((b.lo.x + b.hi.x) * 0.5f, b.lo.y + (b.hi.y - b.lo.y) * 0.35f, (b.lo.z + b.hi.z) * 0.5f);
+                m_megaWatch = glm::vec4((b.lo.x + b.hi.x) * 0.5f, b.lo.y + (b.hi.y - b.lo.y) * 0.4f, (b.lo.z + b.hi.z) * 0.5f, 1.0f);
+                for (Pilot& p : m_pilots) {
+                    if (p.remote) continue;
+                    const glm::vec3 at = aim + glm::vec3(0.0f, 0.0f, (b.hi.z - b.lo.z) * 0.5f + 160.0f);
+                    p.plane = airborne(at, yawToward(aim - at), m_flight.maxSpeed * 0.8f);
+                    p.controls = Controls{};
+                    p.controls.throttle = 1.0f;
+                    p.climbOut = false;
+                    p.previous = p.plane.position;
+                    p.autopilot.reset();
+                    khy::log::get(name())->info("megastructure proof: plane {} at ({:.0f}, {:.0f}, {:.0f}) aimed at building {}", p.slot, at.x, at.y, at.z, i);
+                    break;
+                }
+                break;
+            }
+        }
         for (Pilot& p : m_pilots) updatePilot(p, dt);
         collide(dt);
+        if (m_mega) {
+            m_mega->step(dt);
+            if (m_mega->takeAdded()) meshMegaPieces();
+            if (m_megaProof >= 0 && std::floor(m_clock) != std::floor(m_clock - dt)) {
+                const glm::vec4 t = m_mega->top();
+                khy::log::get(name())->info("megastructure proof {:.0f} s: {} pieces, {} awake, {} joints, {} let go, {} columns crushed; top block at ({:.0f}, {:.0f}, {:.0f}) leaning {:.1f} deg",
+                                            m_clock, m_mega->pieces().size(), m_mega->awake(), m_mega->joints(), m_mega->broken(), m_mega->crushed(), t.x, t.y, t.z, t.w);
+            }
+        }
         m_gunsHere = false;
         for (Pilot& p : m_pilots) {
             if (p.remote) p.firing = p.net.firing;
@@ -868,6 +911,9 @@ void FlyingModule::render(const khy::RenderContext& ctx) {
     if (m_sea) m_sea->draw(ctx, glm::mat4(1.0f), 0.1f, 0.15f);
     if (m_terrain) m_terrain->draw(ctx);
     if (m_townMesh) m_townMesh->draw(ctx, glm::mat4(1.0f), 0.05f, 0.7f);
+    if (m_mega)
+        for (size_t i = 0; i < m_megaMeshes.size() && i < m_mega->pieces().size(); ++i)
+            if (!m_mega->pieces()[i].gone) m_megaMeshes[i]->draw(ctx, m_mega->transform(i), 0.05f, 0.7f);
     // Bits of planes that went down.
     for (const Chunk& c : m_chunks) {
         if (c.mesh < 0 || c.mesh >= static_cast<int>(m_chunkMeshes.size())) continue;
@@ -907,6 +953,9 @@ void FlyingModule::renderTranslucent(const khy::RenderContext& ctx) {
 void FlyingModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     if (m_terrain) m_terrain->drawShadow(ctx);
     if (m_townMesh) m_townMesh->drawShadow(ctx);
+    if (m_mega)
+        for (size_t i = 0; i < m_megaMeshes.size() && i < m_mega->pieces().size(); ++i)
+            if (!m_mega->pieces()[i].gone) m_megaMeshes[i]->drawShadow(ctx, m_mega->transform(i));
     for (const Pilot& p : m_pilots) {
         if (!p.blockPlane || down(p) || !present(p)) continue;
         const glm::vec3 at = p.remote ? p.net.position : p.plane.position;

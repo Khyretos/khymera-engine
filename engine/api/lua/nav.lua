@@ -23,6 +23,18 @@ function nav.build(opts) end
 ---@param cost number 0.01..10000
 function nav.cost(area, cost) end
 
+--- The navmesh is built from static bodies, so loose pieces (a wall's slabs after a blast) are not in it and
+--- paths run into them. With a table it turns on: every `every` seconds the moving bodies at rest inside from..to
+--- whose wider side is at least `size` and that stand at least `step` high go in as box obstacles (biggest first,
+--- up to `count`); a piece that moves more than `moved` or goes comes out (one only bumped awake stays in).
+--- false turns it off and takes them out. With nothing it returns how many are in and how many wait (count
+--- reached or the navmesh's queue full).
+--- Needs a dynamic navmesh; the obstacles count towards its 256. Kept across nav.build (they go into the new mesh).
+---@param opts? table|boolean The look (on), false (off), or nothing (the counts)
+---@return integer|nil in Pieces in the navmesh now (only with no argument)
+---@return integer|nil waiting Pieces that pass but are not in (only with no argument)
+function nav.debris(opts) end
+
 --- Like walking into a wall at an angle; for moving a character by hand.
 ---@param from Vec On the mesh
 ---@param to Vec Where it wants to be
@@ -64,6 +76,18 @@ function nav.ready() end
 --- Paths can go through again from the next frame.
 ---@param id integer From nav.obstacle
 function nav.remove(id) end
+
+--- One watch per key and script. Call it every frame with where the walker's body is and whether it is trying to
+--- move (it has a path). After it says true it starts over, so a walker that stays stuck is told again a window
+--- later, not every frame. Then ask for a new path (nav.debris may have put the heap in by now), hop or give up.
+--- nav.stuck(key, false) forgets the key.
+---@param key any The walker: a number or a string
+---@param pos Vec|boolean Where its body is now; false forgets the key
+---@param trying? boolean It wants to move (it has a path or a goal)
+---@param opts? {metres?: number, seconds?: number} The window
+---@return boolean stuck True on the frame it counts as stuck
+---@return integer times How often it was stuck since the key was new
+function nav.stuck(key, pos, trying, opts) end
 
 --- The fraction is 0..1 of the way.
 ---@param from Vec Start

@@ -136,6 +136,7 @@ add_executable(khy_tests
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/FlyNet.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Stunts.cpp
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Combat.cpp
+    ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Megastructures.cpp
     test_combat.cpp
     test_combat_targeting.cpp
     test_enemy_brain.cpp
@@ -291,6 +292,7 @@ add_executable(khy_tests
     test_crowd.cpp
     test_wind_sway.cpp
     test_nav_links.cpp
+    test_nav_debris.cpp
     test_mods.cpp
     test_reverb_zones.cpp
     test_asset_bundle.cpp

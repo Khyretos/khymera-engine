@@ -367,6 +367,66 @@ TEST(SettingsCatalog, PlayerFeelReachesEveryBinding) {
     EXPECT_FALSE(map.held("fire"));
 }
 
+// G544: gyro aim, off by default; "aim" only while the aim action is held, "always" always.
+TEST(SettingsCatalog, GyroAimTurnsTheViewOnlyWhenTheSettingSaysSo) {
+    EngineSettings s;
+    EXPECT_EQ(s.controls.gyroAim, "off") << "off by default";
+    EXPECT_EQ(khy::playerFeelFrom(s).gyroAim, khy::InputMap::GyroAim::Off);
+    s.controls.gyroAim = "aim";
+    s.controls.gyroSpeed = 2.0f;
+    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)) == s) << "kept in the settings file";
+    s.controls.gyroAim = "sideways";
+    s.controls.gyroSpeed = 99.0f;
+    s.sanitize();
+    EXPECT_EQ(s.controls.gyroAim, "off");
+    EXPECT_EQ(s.controls.gyroSpeed, 5.0f);
+
+    khy::InputMap map;
+    map.defineAction({ "look.rate", "Look", "Movement", "game", khy::ActionType::Axis2D, false });
+    map.defineAction({ "aim", "Aim", "Combat" });
+    khy::Binding lt;
+    lt.action = "aim";
+    lt.source = padAxis(4); // left trigger
+    lt.trigger = khy::Trigger::Continuous;
+    map.addBinding(lt);
+    FakeState state;
+    double t = 0.0;
+    auto step = [&] { map.update(state, t += 1.0 / 60.0); };
+    // the controller turns left at 60 degrees a second and tips up at 30
+    state.set(khy::SourceKind::Gyro, 1, 60.0f);
+    state.set(khy::SourceKind::Gyro, 0, 30.0f);
+    step();
+    EXPECT_EQ(map.axis2("look.rate"), glm::vec2(0.0f)) << "off: the gyro does nothing";
+
+    EngineSettings aimOnly;
+    aimOnly.controls.gyroAim = "aim";
+    map.setPlayerFeel(khy::playerFeelFrom(aimOnly));
+    step();
+    EXPECT_EQ(map.axis2("look.rate"), glm::vec2(0.0f)) << "while aiming: not aiming yet";
+    state.set(khy::SourceKind::GamepadAxis, 4, 1.0f);
+    step();
+    step(); // (aim is read as it stood)
+    EXPECT_NEAR(map.axis2("look.rate").x, -0.5f, 1e-4f) << "60 of 120 degrees a second: half a stick, to the left";
+    EXPECT_NEAR(map.axis2("look.rate").y, 0.25f, 1e-4f) << "tipped up: looks up";
+    state.set(khy::SourceKind::GamepadAxis, 4, 0.0f);
+    step();
+    step();
+    EXPECT_EQ(map.axis2("look.rate"), glm::vec2(0.0f)) << "let go of aim: the gyro stops";
+
+    EngineSettings always;
+    always.controls.gyroAim = "always";
+    always.controls.gyroSpeed = 2.0f;
+    always.controls.invertY = true;
+    map.setPlayerFeel(khy::playerFeelFrom(always));
+    step();
+    EXPECT_NEAR(map.axis2("look.rate").x, -1.0f, 1e-4f) << "always, at twice the speed";
+    EXPECT_NEAR(map.axis2("look.rate").y, -0.5f, 1e-4f) << "and the player's invert";
+    state.set(khy::SourceKind::Gyro, 1, 0.4f); // a controller lying on the table drifts a little
+    state.set(khy::SourceKind::Gyro, 0, -0.3f);
+    step();
+    EXPECT_EQ(map.axis2("look.rate"), glm::vec2(0.0f)) << "drift under 0.75 degrees a second is still";
+}
+
 // ---- the game's own settings, through the shared menu (no window needed)
 
 TEST(SettingsCatalog, GamesAddTheirOwnSettings) {

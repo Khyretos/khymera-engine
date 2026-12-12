@@ -9,6 +9,7 @@
 #include "Combat.h"
 #include "Course.h"
 #include "Flight.h"
+#include "Megastructures.h"
 #include "FlyNet.h"
 #include "Stunts.h"
 
@@ -199,6 +200,16 @@ private:
     void loadTownArt();
     Town m_town;
     std::unique_ptr<khy::DynamicMeshRenderer> m_townMesh;
+    void meshTown(bool houses);   // the town's mesh from m_town (with `houses`: its Synty houses placed again)
+    // G260: broken megastructures (made at the first hard crash into one; gone with the town), a mesh per piece.
+    std::unique_ptr<MegaWreck> m_mega;
+    std::vector<std::unique_ptr<khy::DynamicMeshRenderer>> m_megaMeshes;
+    void meshMegaPieces();
+    void megaCrash(int building, const glm::vec3& point, const glm::vec3& velocity);
+    // KHY_FLY_MEGA=<n> (proof runs): the first local plane starts 160 m from megastructure n, straight at it.
+    int m_megaProof = -1;
+    bool m_megaProofPlaced = false;
+    glm::vec4 m_megaWatch{0.0f}; // xyz: what the proof camera looks at once the plane is down; w > 0: set
     std::vector<khy::ModelModule::ModelId> m_houseModels; // Synty POLYGON Town houses and shops
     std::vector<glm::vec3> m_houseSizes, m_houseOffsets;  // their footprints (m) and where their bottom middle is (model space, m)
     std::vector<float> m_houseScales;

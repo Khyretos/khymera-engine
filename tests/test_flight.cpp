@@ -7,6 +7,7 @@
 #include "Course.h"
 #include "Flight.h"
 #include "FlyNet.h"
+#include "Megastructures.h"
 #include "Stunts.h"
 
 #include <gtest/gtest.h>
@@ -490,4 +491,40 @@ TEST(Course, MegaCityLeavesTheCourseClear) {
         float t = 0.0f;
         EXPECT_FALSE(town.blocks(a.center, b.center, t)) << "a straight line from ring " << i << " to the next";
     }
+}
+
+// G260: a plane flying hard into a megastructure blows its floor open there; the columns left by the hole can't hold
+// the tower's weight off-centre, so it tips toward the hole, bends at its hinges and stays down leaning. A building
+// that is no megastructure, or one already broken, does not break.
+TEST(Course, AMegastructureHitHardBreaksAndLeansOver) {
+    const Island city(mapSeed(Map::City, 9));
+    Town town(city, false, {}, city.rings(20, 14.0f));
+    int mega = -1, plain = -1;
+    for (size_t i = 0; i < town.buildings().size(); ++i) {
+        if (town.buildings()[i].mega && mega < 0) mega = static_cast<int>(i);
+        if (!town.buildings()[i].mega && i > 1 && plain < 0) plain = static_cast<int>(i);
+    }
+    if (mega < 0) GTEST_SKIP() << "no levels/megastructures.level.json in this runtime folder";
+    const Building b = town.buildings()[static_cast<size_t>(mega)];
+    const glm::vec3 hit((b.lo.x + b.hi.x) * 0.5f, b.lo.y + (b.hi.y - b.lo.y) * 0.35f, b.hi.z);
+    flying::MegaWreck wreck(Island::kCityGround);
+    EXPECT_FALSE(wreck.hit(town, plain, hit, glm::vec3(0.0f, 0.0f, -60.0f))) << "an ordinary tower";
+    ASSERT_TRUE(wreck.hit(town, mega, hit, glm::vec3(0.0f, 0.0f, -60.0f)));
+    EXPECT_FALSE(wreck.hit(town, mega, hit, glm::vec3(0.0f, 0.0f, -60.0f))) << "once";
+    const Building& stump = town.buildings()[static_cast<size_t>(mega)];
+    EXPECT_LT(stump.hi.y, hit.y) << "the town's box is cut down under the hit floor";
+    EXPECT_GT(stump.hi.y, b.lo.y);
+    const float startTop = wreck.top().y;
+    for (int i = 0; i < 60 * 12; ++i) wreck.step(1.0f / 60.0f);
+    const glm::vec4 top = wreck.top();
+    std::printf("megastructure: %zu pieces, %zu let go, %zu columns crushed, top %.0f -> %.0f m, leaning %.1f deg\n", wreck.pieces().size(),
+                wreck.broken(), wreck.crushed(), double(startTop), double(top.y), double(top.w));
+    EXPECT_GE(wreck.crushed(), 1u);
+    EXPECT_GT(top.w, 5.0f) << "it leans over";
+    EXPECT_LT(top.y, startTop - 10.0f) << "and comes down";
+    // A plane flying into a piece is stopped by it; a bullet through it too.
+    glm::vec3 n;
+    float depth = 0.0f, t = 2.0f;
+    EXPECT_TRUE(wreck.touches(glm::vec3(top), 3.0f, n, depth));
+    EXPECT_TRUE(wreck.blocks(glm::vec3(top) + glm::vec3(0.0f, 0.0f, 200.0f), glm::vec3(top), t));
 }
