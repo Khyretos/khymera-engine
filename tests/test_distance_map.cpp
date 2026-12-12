@@ -326,6 +326,7 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
         for (size_t b = 0; b < bodies.size(); ++b)
             if (a != b) deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b])));
     }
+    std::printf("[distance map] rings at rest: deepest overlap %.2f mm (limit 10)\n", double(deepest) * 1000.0);
     EXPECT_LT(deepest, 0.01f) << "deepest overlap of two rings (m)";
 }
 
@@ -1035,7 +1036,8 @@ khy::ClothMesh shirt(const glm::vec3& centre, int around, int rows) {
 struct ShirtRun {
     double msMoving = 0.0, msStanding = 0.0, msLast = 0.0; // a step while the body moves, while it stands, in the last second
     int inside = 0;          // most shirt points inside the real body by more than 1 mm in one frame
-    float deepest = 0.0f;
+    float deepest = 0.0f;     // deepest point in any frame, while the body moves too
+    float deepestStanding = 0.0f; // the same once the body stands still
     float asleepAfter = -1.0f; // s after the body stopped
     size_t points = 0;
     float top = 0.0f; // its highest point at the end: still on the shoulders?
@@ -1120,6 +1122,7 @@ ShirtRun shirtOnBody(const TriMesh& model, const khy::DistanceMap& truth, int wa
             if (!truth.sample(glm::vec3(back * glm::vec4(v, 1.0f)), distance) || distance >= -0.001f) continue;
             ++inside;
             r.deepest = std::max(r.deepest, -distance);
+            if (i >= moving) r.deepestStanding = std::max(r.deepestStanding, -distance);
         }
         r.inside = std::max(r.inside, inside);
     }
@@ -1139,10 +1142,12 @@ TEST(DistanceMap, AShirtOnTheRealFacesOfABody) {
     const ShirtRun ours = shirtOnBody(model, truth, 1, 48, 30, khy::ClothProtection::Basic, 60);
     EXPECT_GT(ours.top, 1.62f - 0.25f) << "the shirt slid off the shoulders";
     EXPECT_LE(ours.inside, 3);
-    std::printf("[distance map] shirt on the real faces: deepest %.2f mm (limit 15), inside %d, usual inside %d\n", double(ours.deepest) * 1000.0, ours.inside, usual.inside);
+    std::printf("[distance map] shirt on the real faces: deepest %.2f mm (limit 15), standing still %.2f mm, inside %d, usual inside %d\n", double(ours.deepest) * 1000.0, double(ours.deepestStanding) * 1000.0, ours.inside, usual.inside);
     // A float step of noise in the shirt's and body's corners (KHY_TEST_ULP_SEED, what another libm's sin and cos do; G524) moved the deepest
     // point between 0 and 12.6 mm over 26 variants, 3 of them over the old 6 mm: the limit is the spread, not one tumble's number.
     EXPECT_LT(ours.deepest, 0.015f);
+    // The depth is the body's own travel (hips twisting at up to about 0.6 m/s = 10 mm a frame, G536): once it stands still no point is inside.
+    EXPECT_LT(ours.deepestStanding, 0.001f) << "the shirt stays in the body after it stopped moving (m)";
     EXPECT_GT(usual.inside, 50) << "the body no longer shows what a ball and capsules miss: the test proves nothing";
     if (!std::getenv("KHY_SHIRT_TABLE")) return;
     const char* names[3] = {"ball+capsules", "real faces", "triangle mesh"};

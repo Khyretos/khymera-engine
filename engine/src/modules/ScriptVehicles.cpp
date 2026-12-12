@@ -403,6 +403,9 @@ void ScriptModule::bindVehicles() {
             return fail(L, why);
         } else {
             models->applyFaceCuts(data, asset); // the asset's model_cuts.json parts (its "Paint", its "Window")
+            // A cut that took every face of a part leaves it with no indices: an empty part would ask the GPU for a buffer of
+            // size 0 (vmaCreateBuffer "Vulkan error (-3)" in vehicle.spawn with the Synty pickup, PC run 12 Dec).
+            std::erase_if(data.meshes, [](const ModelMesh& m) { return m.indices.empty(); });
         }
         // hide = {"Ramp", ...}: parts whose names have any of these in them are left out (a flat trailer's ramps, stowed
         // when it carries debris instead of a machine). A different set gives a different key, so both can be out.
