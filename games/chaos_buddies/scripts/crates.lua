@@ -280,6 +280,7 @@ local function drop(zone)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
   -- the parachute's middle on the crate's top (no straps to the corners)
   if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
 end
 
 -- ---------------------------------------------------------------- the legendary crate
@@ -378,6 +379,7 @@ hook.Add("Tick", "cb.crates.legendary", function()
     dress(c)
     place(c)
     if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+    if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
     legend.crate = c
     print("crates: the legendary crate is coming down")
   end
@@ -1226,6 +1228,7 @@ local function dropSupply(team, done, key)
     models.tint(s.inst, Vec(1.6, 1.25, 0.35))
   end
   if parachute then s.chute = models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if s.chute and models.seeThrough then models.seeThrough(s.chute, false) end -- (G117: the see-through never hides a parachute)
   supplies[#supplies + 1] = s
 end
 hook.Add("Tick", "cb.crates.supply", function(dt)
@@ -1651,6 +1654,7 @@ shared.cb.crateNet = {
           end
           c.carrier = carrier ~= "" and carrier or nil
           if state == "fall" and not c.chute and parachute then c.chute = models.spawn(parachute, { pos = pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+          if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
           if state ~= "fall" and c.chute then models.remove(c.chute); c.chute = nil end
           dress(c)
           if state == "carried" then

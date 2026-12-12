@@ -186,6 +186,7 @@ local function startDrop(o)
   d.inst = models.spawn(o.model, { pos = d.pos, yaw = d.yaw, scale = o.scale or 1, tint = o.tint })
   paint(d.inst, o.team)
   if o.chute ~= false and chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 2.0, 0), scale = CHUTE_SCALE }) end
+  if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
   if o.clip then playOn(d.inst, o.clip, true) end
   drops[#drops + 1] = d
   return d

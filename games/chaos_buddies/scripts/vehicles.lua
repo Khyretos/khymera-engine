@@ -162,6 +162,7 @@ shared.cb.dropVehicle = function(team, key, at)
   local m = name and models.load(name)
   if m then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
   if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
+  if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
   drops[#drops + 1] = d
   print(string.format("vehicles.lua: a %s for %s comes down at %.1f %.1f %.1f", key, team, d.pos.x, d.pos.y, d.pos.z))
   return true
