@@ -307,6 +307,11 @@ void Town::addMegastructures() {
         b.tower = true;
         b.plain = num(e, "plain", 0.0f) > 0.5f;
         b.colour = glm::vec3(0.55f);
+        b.mega = true;
+        b.segment = std::max(4.0f, num(e, "segment", b.segment));
+        b.strength = std::max(0.0f, num(e, "strength", b.strength));
+        b.bend = std::clamp(num(e, "bend", b.bend), 0.0f, 45.0f);
+        b.hole = std::clamp(num(e, "hole", b.hole), 0.0f, 1.0f);
         if (const auto it = e.props.find("colour"); it != e.props.end()) {
             std::istringstream in(it->second);
             in >> b.colour.x >> b.colour.y >> b.colour.z;
@@ -419,16 +424,17 @@ float Town::roof(float x, float z, float margin, float under) const {
     float top = -1e9f;
     for (int i : near(x - margin, z - margin, x + margin, z + margin)) {
         const Building& b = m_buildings[static_cast<size_t>(i)];
-        if (b.lo.y < under && x >= b.lo.x - margin && x <= b.hi.x + margin && z >= b.lo.z - margin && z <= b.hi.z + margin) top = std::max(top, b.hi.y);
+        if (!b.gone && b.lo.y < under && x >= b.lo.x - margin && x <= b.hi.x + margin && z >= b.lo.z - margin && z <= b.hi.z + margin) top = std::max(top, b.hi.y);
     }
     return top;
 }
 
-bool Town::touches(const glm::vec3& center, float radius, glm::vec3& normal, float& depth) const {
+bool Town::touches(const glm::vec3& center, float radius, glm::vec3& normal, float& depth, int* which) const {
     bool hit = false;
     depth = 0.0f;
     for (int i : near(center.x - radius, center.z - radius, center.x + radius, center.z + radius)) {
         const Building& b = m_buildings[static_cast<size_t>(i)];
+        if (b.gone) continue;
         const glm::vec3 closest = glm::clamp(center, b.lo, b.hi);
         const glm::vec3 d = center - closest;
         const float dist = glm::length(d);
@@ -461,15 +467,24 @@ bool Town::touches(const glm::vec3& center, float radius, glm::vec3& normal, flo
             depth = pen;
             normal = n;
             hit = true;
+            if (which) *which = i;
         }
     }
     return hit;
+}
+
+void Town::cut(int index, float top) {
+    if (index < 0 || index >= static_cast<int>(m_buildings.size())) return;
+    Building& b = m_buildings[static_cast<size_t>(index)];
+    if (top <= b.lo.y + 0.01f) b.gone = true;
+    else b.hi.y = std::min(b.hi.y, top);
 }
 
 bool Town::blocks(const glm::vec3& from, const glm::vec3& to, float& t) const {
     float best = 2.0f;
     for (int i : near(from.x, from.z, to.x, to.z)) {
         const Building& b = m_buildings[static_cast<size_t>(i)];
+        if (b.gone) continue;
         const float k = segmentBox(from, to, b.lo, b.hi);
         if (k >= 0.0f && k < best) best = k;
     }

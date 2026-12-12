@@ -1,7 +1,7 @@
 # Flying (demos/flying_demo/README.md): stunt planes over a generated
 # island, with gamepads, keyboard and mouse, or flight sticks.
 khy_add_game(flying_demo src/main.cpp src/FlyingModule.cpp src/Flight.cpp src/Course.cpp src/Combat.cpp src/FlyNet.cpp src/Stunts.cpp src/World.cpp src/Planes.cpp src/Damage.cpp src/Players.cpp
-              src/Net.cpp src/Hud.cpp)
+              src/Net.cpp src/Hud.cpp src/Megastructures.cpp)
 target_link_libraries(flying_demo PRIVATE khy_engine)
 engine_copy_runtime_file(flying_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/flying_demo/game.json)
 engine_copy_runtime_file(flying_demo ${CMAKE_CURRENT_SOURCE_DIR}/levels/megastructures.level.json levels/megastructures.level.json)

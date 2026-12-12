@@ -16,6 +16,7 @@
 
 #include "khy/Application.h"
 #include "khy/Dents.h"
+#include "khy/DevTools.h"
 #include "khy/ImpactSynth.h"
 #include "khy/Log.h"
 #include "khy/ParticleEffects.h"
@@ -27,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace flying {
 
@@ -87,17 +89,26 @@ void FlyingModule::collide(float) {
         Pilot& a = m_pilots[i];
         if (a.remote || down(a)) continue;
         const bool aSafe = a.safe;
-        // The buildings: out of the wall, and hurt (or a crash, flying into it).
+        // The buildings (and the pieces of broken megastructures): out of the wall, and hurt (or a crash, flying into it).
         glm::vec3 normal(0.0f), point(0.0f);
         float deepest = 0.0f;
+        int building = -1;
         for (const HitSphere& s : m_shape.spheres) {
             const glm::vec3 c = a.plane.position + a.plane.rotation * s.at;
             glm::vec3 n;
             float depth = 0.0f;
-            if (m_town.touches(c, s.radius, n, depth) && depth > deepest) {
+            int which = -1;
+            if (m_town.touches(c, s.radius, n, depth, &which) && depth > deepest) {
                 deepest = depth;
                 normal = n;
                 point = c - n * s.radius;
+                building = which;
+            }
+            if (m_mega && m_mega->touches(c, s.radius, n, depth) && depth > deepest) {
+                deepest = depth;
+                normal = n;
+                point = c - n * s.radius;
+                building = -1;
             }
         }
         if (deepest > 0.0f) {
@@ -105,6 +116,7 @@ void FlyingModule::collide(float) {
             a.plane.position += normal * deepest;
             if (into > kWallSpeed) {
                 if (m_fx) m_fx->sparks(point, normal, 40, 12.0f);
+                if (building >= 0 && m_town.buildings()[static_cast<size_t>(building)].mega) megaCrash(building, point, a.plane.velocity);
                 hurt(a, 999.0f, -1, point, -normal, 0);
                 continue;
             }
@@ -131,6 +143,18 @@ void FlyingModule::collide(float) {
             bump(a, &b, c.point, c.normal, speed, static_cast<int>(j));
         }
     }
+}
+
+// G260: a plane flew into a megastructure hard: it breaks there (Megastructures.h), and the town's box is its stump now.
+void FlyingModule::megaCrash(int building, const glm::vec3& point, const glm::vec3& velocity) {
+    // KHY_FLY_MEGA_BREAK=0 (developer builds): megastructures stand, as before G260, for a same-build before film.
+    static const bool off = [] { const char* v = khy::dev::env("KHY_FLY_MEGA_BREAK"); return v && std::string_view(v) == "0"; }();
+    if (off) return;
+    if (!m_mega) m_mega = std::make_unique<MegaWreck>(Island::kCityGround);
+    if (!m_mega->hit(m_town, building, point, velocity)) return;
+    meshTown(false);
+    meshMegaPieces();
+    explode(point, velocity * 0.2f, glm::vec3(0.6f));
 }
 
 // `normal` points from the other plane toward `a` (the way `a` is pushed).
@@ -453,7 +477,10 @@ void FlyingModule::updateBullets(float dt) {
                 }
             }
         float wall = 2.0f;
-        const bool blocked = m_town.blocks(from, to, wall) && wall < best;
+        if (!m_town.blocks(from, to, wall)) wall = 2.0f;
+        float piece = 2.0f;
+        if (m_mega && m_mega->blocks(from, to, piece)) wall = std::min(wall, piece);
+        const bool blocked = wall <= 1.0f && wall < best;
         const bool ground = to.y < m_island.surface(to.x, to.z);
         const glm::vec3 dir = glm::normalize(b.velocity);
         if (hit >= 0 && !blocked) {

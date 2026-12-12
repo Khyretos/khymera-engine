@@ -305,13 +305,24 @@ void FlyingModule::buildTown() {
     if (m_townDistrict) loadTownArt(); // the first dogfight: the houses (a few seconds)
     m_townRings = m_rings.size();
     m_town = Town(m_island, m_townDistrict, m_houseSizes, m_rings);
-    for (khy::ModelModule::InstanceId h : m_houses) m_models->remove(h);
-    m_houses.clear();
+    m_mega.reset(); // G260: every megastructure stands again
+    for (auto& m : m_megaMeshes) m_app->retire(std::move(m));
+    m_megaMeshes.clear();
+    meshTown(true);
+}
+
+// The town's one mesh (and, with `houses`, its Synty houses placed again): again after a megastructure broke (G260).
+void FlyingModule::meshTown(bool houses) {
+    if (houses) {
+        for (khy::ModelModule::InstanceId h : m_houses) m_models->remove(h);
+        m_houses.clear();
+    }
     std::vector<khy::Vertex> v;
     std::vector<uint32_t> idx;
     const std::vector<Building>& all = m_town.buildings();
     for (size_t i = 0; i < all.size(); ++i) {
         const Building& b = all[i];
+        if (b.gone) continue;
         const glm::vec3 mid = (b.lo + b.hi) * 0.5f, half = (b.hi - b.lo) * 0.5f;
         if (i == 0) {
             // The hangar, its red roof a little wider.
@@ -326,6 +337,7 @@ void FlyingModule::buildTown() {
             continue;
         }
         if (b.art >= 0 && b.art < static_cast<int>(m_houseModels.size())) {
+            if (!houses) continue; // placed already
             const size_t k = static_cast<size_t>(b.art);
             const khy::ModelModule::InstanceId inst = m_models->spawn(m_houseModels[k]);
             const glm::mat4 xf = glm::translate(glm::mat4(1.0f), glm::vec3(mid.x, b.lo.y + 1.0f, mid.z)) *
@@ -355,10 +367,28 @@ void FlyingModule::buildTown() {
     m_townMesh->upload(v, idx);
     int towers = 0;
     for (const Building& b : all) towers += b.tower ? 1 : 0;
-    if (m_townDistrict || m_island.map() != Map::Island)
+    if (houses && (m_townDistrict || m_island.map() != Map::Island))
         khy::log::get(name())->info("town on {} {}: {} buildings ({} towers, {} Synty houses), {} triangles",
                                     m_island.map() == Map::Canyon ? "canyon" : m_island.map() == Map::City ? "mega city" : "island", m_townSeed & 0xFFFFFFu,
                                     all.size(), towers, m_houses.size(), idx.size() / 3);
+}
+
+// G260: a mesh for each new piece of a broken megastructure, in the piece's own space (drawn with its body's matrix).
+void FlyingModule::meshMegaPieces() {
+    if (!m_mega) return;
+    const std::vector<MegaWreck::Piece>& pieces = m_mega->pieces();
+    const glm::vec3 glass(0.16f, 0.24f, 0.34f);
+    while (m_megaMeshes.size() < pieces.size()) {
+        const MegaWreck::Piece& p = pieces[m_megaMeshes.size()];
+        std::vector<khy::Vertex> v;
+        std::vector<uint32_t> idx;
+        khy::appendBox(v, idx, glm::vec3(0.0f), p.half, p.colour);
+        if (p.windows)
+            for (const float y : khy::stepsBelow<float>(-p.half.y + 4.5f, p.half.y - 2.0f, 8.0f)) windowBand(-p.half, p.half, y, 2.2f, glass, v, idx);
+        auto mesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+        mesh->upload(v, idx);
+        m_megaMeshes.push_back(std::move(mesh));
+    }
 }
 
 } // namespace flying
