@@ -1033,6 +1033,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     laps.lap(zRest);
     solidifyRubble(dt);
     laps.lap(zRubble);
+    wakeHanging();
     removeFallen();
     laps.lap(zFallen);
     const double standingBeforeStress = blastLog() ? standingVolume(m_objects) : 0.0;
@@ -1182,6 +1183,7 @@ void RigidBreakables::settle(float dt) {
     // only at the top of its flight, and put to sleep there it hung in mid-air for good (a 5 cm bit of gravel at
     // 1.1 m over the street, Demolition.TheJackhammerBreaksEveryStoneItSitsOn in an optimised build).
     auto resting = [&](const Object& o, const Piece& p) {
+        if (supportedSleep) return supported(o, p); // G298: under it, not beside it
         const glm::mat4 m = m_world.transform(p.body);
         glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
         for (uint32_t c : p.chunks)
@@ -1404,6 +1406,76 @@ void RigidBreakables::solidifyRubble(float dt) {
             ++m_solidified;
         }
     }
+}
+
+// G298: something under the piece, not only beside it. A body near it whose top is under the piece's middle (what it
+// lies on in a heap, a floor), or a ray straight down from its middle or from near its corners (a level's triangle mesh
+// is no box). A wall it is pressed against reaches above its middle and has no ray under the piece: no support.
+bool RigidBreakables::supported(const Object& o, const Piece& p) const {
+    const glm::mat4 m = m_world.transform(p.body);
+    glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+    for (uint32_t c : p.chunks)
+        for (const glm::vec3& q : o.fracture.chunks[c].hull) {
+            const glm::vec3 w = glm::vec3(m * glm::vec4(q, 1.0f));
+            lo = glm::min(lo, w), hi = glm::max(hi, w);
+        }
+    if (lo.x > hi.x) return true; // no shape to ask about
+    const BodyId body = p.body;
+    const float midY = (lo.y + hi.y) * 0.5f;
+    std::vector<RigidWorld::BodyBox> near;
+    m_world.bodiesInBox(lo - glm::vec3(0.02f, 0.03f, 0.02f), glm::vec3(hi.x + 0.02f, midY, hi.z + 0.02f), near, true);
+    for (const RigidWorld::BodyBox& b : near) {
+        if (b.id == body) continue;
+        const glm::mat3 r = glm::mat3_cast(b.rotation);
+        const float top = b.center.y + std::abs(r[0].y) * b.halfExtents.x + std::abs(r[1].y) * b.halfExtents.y + std::abs(r[2].y) * b.halfExtents.z;
+        if (top <= midY) return true;
+    }
+    const glm::vec3 mid = (lo + hi) * 0.5f, in = (hi - lo) * 0.35f;
+    const float reach = (hi.y - lo.y) * 0.5f + 0.05f;
+    const glm::vec3 from[5] = { mid, mid + glm::vec3(in.x, 0.0f, in.z), mid + glm::vec3(-in.x, 0.0f, in.z), mid + glm::vec3(in.x, 0.0f, -in.z),
+                                mid + glm::vec3(-in.x, 0.0f, -in.z) };
+    for (const glm::vec3& f : from)
+        if (m_world.raycastWithDebris(f, glm::vec3(0.0f, -1.0f, 0.0f), reach, [body](BodyId other, RigidWorld::Motion) { return other != body; }).hit)
+            return true;
+    return false;
+}
+
+void RigidBreakables::wakeHanging() {
+    if (!supportedSleep) return;
+    KHY_PROFILE_SCOPE("RigidBreakables.wakeHanging");
+    constexpr size_t kPerStep = 16; // sleepers looked at each step, round the pieces in turn
+    size_t index = 0, woken = 0;
+    for (auto& [id, o] : m_objects) {
+        if (o.follower) continue;
+        for (Piece& p : o.bodies) {
+            if (p.fixed || p.still || p.hangWakes >= 3) continue;
+            const size_t i = index++;
+            if (i < m_hangCursor || i >= m_hangCursor + kPerStep) continue;
+            // asleep and moved by gravity (a held or kinematic body weighs 0 here and is left alone)
+            if (m_world.isActive(p.body) || m_world.mass(p.body) <= 0.0f || supported(o, p)) continue;
+            m_world.addVelocity(p.body, glm::vec3(0.0f, -0.05f, 0.0f)); // wakes it; it falls
+            ++p.hangWakes;
+            ++woken;
+        }
+    }
+    m_hangCursor = m_hangCursor + kPerStep >= index ? 0 : m_hangCursor + kPerStep;
+    m_hangingWoken += woken;
+    m_hangUnlogged += woken;
+    if (m_hangUnlogged > 0 && m_time - m_hangLogAt >= 1.0) {
+        log::get("Breakables")->info("woke {} piece(s) asleep in the air (nothing under them), {} so far", m_hangUnlogged, m_hangingWoken);
+        m_hangUnlogged = 0;
+        m_hangLogAt = m_time;
+    }
+}
+
+size_t RigidBreakables::hangingNow() const {
+    size_t n = 0;
+    for (const auto& [id, o] : m_objects) {
+        if (o.follower) continue;
+        for (const Piece& p : o.bodies)
+            if (!p.fixed && !p.still && !m_world.isActive(p.body) && m_world.mass(p.body) > 0.0f && !supported(o, p)) ++n;
+    }
+    return n;
 }
 
 void RigidBreakables::removeFallen() {

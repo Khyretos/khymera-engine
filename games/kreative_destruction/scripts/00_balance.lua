@@ -31,6 +31,9 @@ B.impulsePerMomentum = 800 / (0.57 * 6.0)
 -- Loose pieces fall at gravity times this (breakable.gravity; Kees 2026-12-05: "feel less floaty"). At 1 a plank off the
 -- 2.4 m roof falls in 0.70 s; at 1.6 in 0.55 s (sqrt(2h/g)). ESTIMATE by feel, not measured in play yet.
 B.pieceGravity = 1.6
+-- G298 (Kees 2026-12-03: "small pieces stay hanging in the air"): rubble sleeps only with something under it, and a piece
+-- left asleep in the air is woken and falls (breakable.supportedSleep). KHY_OPTION_SUPPORTED_SLEEP=0: as before.
+B.supportedSleep = not (khy and khy.option and khy.option("supported_sleep") == "0")
 B.impact = {
   kinds = {
     -- kick: degrees the view jolts back off the face hit (engine impact kick, KD 2026-12-05 game feel), fov_punch:

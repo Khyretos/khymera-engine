@@ -44,8 +44,11 @@ local function drive()
   end
   if f % 600 == 0 or f == SW.swings * SW.every + 1 then
     local id = shared.structures and shared.structures.hut and shared.structures.hut.id
-    print(("sledge_wreck: frame %d, %d swings, %d bonds broken, shed pieces %d (were %d)"):format(f, run.swung, run.broken,
-      id and breakable.pieces(id) or -1, run.before))
+    -- G298: pieces asleep in the air now (every piece checked), and how many breakable.supportedSleep woke so far
+    local hangingNow, hangingWoken = -1, -1
+    if breakable.hanging then hangingNow, hangingWoken = breakable.hanging() end
+    print(("sledge_wreck: frame %d, %d swings, %d bonds broken, shed pieces %d (were %d), asleep in the air %d (woken %d)"):format(f,
+      run.swung, run.broken, id and breakable.pieces(id) or -1, run.before, hangingNow, hangingWoken))
   end
 end
 

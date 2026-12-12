@@ -667,6 +667,17 @@ public:
     // slow sleep with it; left awake they creep on the spot and wake the whole heap again on the next step.
     bool settleWhatLiesOnIt = true;
     size_t neighboursSlept() const { return m_neighboursSlept; } // such bodies put to sleep so far
+    // G298 (KD, Kees 2026-12-03: "small pieces stay hanging in the air"): settling counted anything within 2 cm of a
+    // piece as its support, so a crumb that came loose beside a wall (or beside another falling crumb) was put to
+    // sleep where it was, in the air, and a sleeper whose support went without waking it (carried off, trimmed)
+    // stayed up too. On: a piece sleeps only with something under it (a body whose top is below its middle, or a
+    // ray down from its middle or near its corners), and each step a few sleeping loose pieces are checked again;
+    // one with nothing under it is woken and falls (at most 3 times a piece, so one wedged between two walls does
+    // not wake for ever). Off (the default): as before. Lua breakable.supportedSleep.
+    bool supportedSleep = false;
+    size_t hangingWoken() const { return m_hangingWoken; } // sleeping pieces woken with nothing under them, so far
+    // Sleeping loose pieces with nothing under them now (every piece checked: for logs and tests, not each frame).
+    size_t hangingNow() const;
     size_t settles() const { return m_settles; } // times the rubble was put to sleep (Options::settleAfter)
     size_t forcedSettles() const { return m_forcedSettles; } // of those, by Options::settleMax (still rocking)
     bool calming() const { return m_calming > 0.0f; } // Options::settleCalm is taking the rocking out of the rubble
@@ -691,6 +702,7 @@ private:
         bool still = false; // made still (kinematic) by restAfter
         bool rubble = false; // on the debris layer now (Options::singlesAreDebris), until solidAfter
         float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
+        uint8_t hangWakes = 0; // times woken with nothing under it (supportedSleep)
     };
     // A number no other object of any RigidBreakables has had (makeBody's hull keys).
     static uint64_t nextHullSerial();
@@ -777,6 +789,8 @@ private:
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
     void removeFallen();       // removeBelow
     void solidifyRubble(float dt); // Options::solidAfter: rubble at rest becomes solid
+    bool supported(const Object& o, const Piece& p) const; // supportedSleep: something under the piece
+    void wakeHanging();            // supportedSleep: a few sleepers checked each step, the ones in the air woken
     void cutRoundCharges(ObjectId id, Object& o, const std::vector<Blast>& blasts); // chargeCut
     size_t fractureBody(ObjectId id, Object& o, size_t body, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed, float reach,
                         float contactRadius, float hitterYoung, float* crater = nullptr);
@@ -836,6 +850,8 @@ private:
     std::unordered_set<BodyId> m_protected;      // protectBody: bodies nothing breaks
     ObjectId m_next = 1;
     double m_time = 0.0;
+    size_t m_hangingWoken = 0, m_hangCursor = 0, m_hangUnlogged = 0; // supportedSleep
+    double m_hangLogAt = -1.0;
     size_t m_solidified = 0;
     size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0, m_settles = 0;
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)

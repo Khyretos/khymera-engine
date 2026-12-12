@@ -397,6 +397,7 @@ end)
 
 -- The kinds of hit this game feels (B.impact, the engine's impact.define).
 if breakable.gravity and B.pieceGravity then breakable.gravity(B.pieceGravity) end
+if breakable.supportedSleep and B.supportedSleep ~= nil then breakable.supportedSleep(B.supportedSleep) end -- G298
 if impact and impact.define then
   for name, k in pairs((B.impact or {}).kinds or {}) do impact.define(name, k) end
 end

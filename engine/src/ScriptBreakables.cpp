@@ -1204,6 +1204,20 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushnumber(L, lua_Number(RigidBreakables::pieceGravity()));
         return 1;
     });
+    // breakable.supportedSleep([on]) -> on: G298, rubble sleeps only with something under it, and a sleeping piece left in
+    // the air is woken and falls (RigidBreakables::supportedSleep; off by default). Every breakable, now.
+    vm.registerFunction("breakable", "supportedSleep", [this](lua_State* L) {
+        if (lua_isboolean(L, 1)) m_rigid.supportedSleep = lua_toboolean(L, 1) != 0;
+        lua_pushboolean(L, m_rigid.supportedSleep ? 1 : 0);
+        return 1;
+    });
+    // breakable.hanging() -> now, woken: sleeping loose pieces with nothing under them now (every piece checked; for logs
+    // and tests), and how many supportedSleep has woken so far.
+    vm.registerFunction("breakable", "hanging", [this](lua_State* L) {
+        lua_pushinteger(L, lua_Integer(m_rigid.hangingNow()));
+        lua_pushinteger(L, lua_Integer(m_rigid.hangingWoken()));
+        return 2;
+    });
     // breakable.standing(id) -> standing, total (m^3): the volume of its pieces still there and held up (in a static
     // body joined to an anchor), and the volume it was made with. standing / total: how much of a base still stands.
     vm.registerFunction("breakable", "standing", [this, owned](lua_State* L) {

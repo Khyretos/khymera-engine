@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1247,
-  "documented": 1243,
+  "functions": 1249,
+  "documented": 1245,
   "draft": 0,
   "missing": 4
  },
@@ -4469,7 +4469,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1224",
+      "engine/src/ScriptBreakables.cpp:1238",
       "engine/src/modules/ScriptBindings.cpp:1884"
      ],
      "stability": "stable",
@@ -4805,7 +4805,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1302",
+      "engine/src/ScriptBreakables.cpp:1316",
       "engine/src/modules/ScriptBindings.cpp:1845"
      ],
      "stability": "stable",
@@ -4909,7 +4909,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1344",
+      "engine/src/ScriptBreakables.cpp:1358",
       "engine/src/modules/ScriptBindings.cpp:1899"
      ],
      "stability": "experimental",
@@ -4945,6 +4945,38 @@
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 399
+      }
+     ]
+    },
+    {
+     "id": "lua:breakable.hanging",
+     "name": "hanging",
+     "qualified": "breakable.hanging",
+     "signature": "breakable.hanging() -> now, woken",
+     "tip": "Sleeping loose pieces with nothing under them now, and how many were woken.",
+     "doc": "Checks every piece: for logs and tests, not each frame. woken counts what breakable.supportedSleep has woken so far.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "now",
+       "type": "integer",
+       "doc": "pieces asleep in the air now"
+      },
+      {
+       "name": "woken",
+       "type": "integer",
+       "doc": "pieces woken so far"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:1216"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
+       "line": 49
       }
      ]
     },
@@ -4990,7 +5022,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1270",
+      "engine/src/ScriptBreakables.cpp:1284",
       "engine/src/modules/ScriptBindings.cpp:1795"
      ],
      "stability": "stable",
@@ -5432,7 +5464,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
-       "line": 48
+       "line": 51
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -5945,7 +5977,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1209"
+      "engine/src/ScriptBreakables.cpp:1223"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -6203,6 +6235,39 @@
       {
        "path": "docs/cookbook/recipes/collapse.lua",
        "line": 34
+      }
+     ]
+    },
+    {
+     "id": "lua:breakable.supportedSleep",
+     "name": "supportedSleep",
+     "qualified": "breakable.supportedSleep",
+     "signature": "breakable.supportedSleep(on) -> on",
+     "tip": "Rubble sleeps only with something under it; a piece left in the air falls.",
+     "doc": "Off by default. On, settling puts a piece to sleep only when something is under it (not only beside it), and a few sleeping pieces are checked each step: one with nothing under it is woken and falls. Every breakable, now.\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "omit to only read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "the value now"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:1209"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/tools.lua",
+       "line": 400
       }
      ]
     },
@@ -13319,7 +13384,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
-       "line": 59
+       "line": 62
       }
      ]
     }
@@ -19200,7 +19265,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 401
+       "line": 402
       },
       {
        "path": "games/kreative_destruction/tests/hit_kick.lua",
@@ -32355,7 +32420,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 479
+       "line": 480
       }
      ]
     },
@@ -34734,7 +34799,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 507
+       "line": 508
       }
      ]
     },

@@ -89,6 +89,11 @@ function breakable.flying(minSpeed, resting) end
 ---@return number times the value now
 function breakable.gravity(times) end
 
+--- Checks every piece: for logs and tests, not each frame. woken counts what breakable.supportedSleep has woken so far.
+---@return integer now pieces asleep in the air now
+---@return integer woken pieces woken so far
+function breakable.hanging() end
+
 --- A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture
 --- pattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark
 --- splits. Hitting the same spot again (within the crack settings' spot) makes the crack wider and deeper; after
@@ -267,6 +272,11 @@ function breakable.structure(opts) end
 ---@param id Handle From breakable.structure
 ---@param x number Above 0
 function breakable.sturdiness(id, x) end
+
+--- Off by default. On, settling puts a piece to sleep only when something is under it (not only beside it), and a few sleeping pieces are checked each step: one with nothing under it is woken and falls. Every breakable, now.
+---@param on boolean omit to only read
+---@return boolean on the value now
+function breakable.supportedSleep(on) end
 
 --- The motion must be the one the joint's type names as its undo (breakable.joint_types: undo); any other
 --- does nothing and returns false, unless force is true. The JointLetGo hook runs with reason "undo:<motion>".

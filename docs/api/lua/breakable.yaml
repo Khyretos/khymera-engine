@@ -519,3 +519,30 @@ functions:
     doc: 'the value now'
   source: engine/src/ScriptBreakables.cpp
   stability: experimental
+- name: supportedSleep
+  tip: 'Rubble sleeps only with something under it; a piece left in the air falls.'
+  doc: |
+    Off by default. On, settling puts a piece to sleep only when something is under it (not only beside it), and a few sleeping pieces are checked each step: one with nothing under it is woken and falls. Every breakable, now.
+  params:
+  - name: on
+    type: boolean
+    doc: 'omit to only read'
+  returns:
+  - name: on
+    type: boolean
+    doc: 'the value now'
+  source: engine/src/ScriptBreakables.cpp
+  stability: experimental
+- name: hanging
+  tip: 'Sleeping loose pieces with nothing under them now, and how many were woken.'
+  doc: |
+    Checks every piece: for logs and tests, not each frame. woken counts what breakable.supportedSleep has woken so far.
+  returns:
+  - name: now
+    type: integer
+    doc: 'pieces asleep in the air now'
+  - name: woken
+    type: integer
+    doc: 'pieces woken so far'
+  source: engine/src/ScriptBreakables.cpp
+  stability: experimental
