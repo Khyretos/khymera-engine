@@ -324,6 +324,7 @@ private:
         float scale = 1.0f; // player.hold{scale}: the thing drawn this much bigger, about its grip
         bool left = false, twoHands = false;
         float support = 0.06f;
+        bool armSwing = false; // player.hold{armSwing}: the arm keeps the clip's swing, the thing in its hand (CB G581)
     };
     bool holdWith(const HoldOpts& opts);
     void applyWorn(const khy::interact::Entry* entry);

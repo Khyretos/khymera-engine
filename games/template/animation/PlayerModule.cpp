@@ -723,6 +723,7 @@ void PlayerModule::registerLua() {
             o.twoHands = khy::ScriptVM::fieldBool(L, 2, "twoHands", false);
             o.support = khy::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
             if (!std::isfinite(o.support)) return luaL_error(L, "player.hold: support must be a number");
+            o.armSwing = khy::ScriptVM::fieldBool(L, 2, "armSwing", false);
         }
         if (!std::isfinite(o.grip) || !std::isfinite(o.radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
         const bool ok = holdWith(o);
@@ -1746,6 +1747,7 @@ bool PlayerModule::holdWith(const HoldOpts& given) {
     }
     if (m_mannequin) {
         m_mannequin->setRestTilt(o.restTilt);
+        m_mannequin->setHeldArmSwing(o.armSwing && !o.twoHands);
         m_mannequin->setHeldWeight(o.kg);
         m_mannequin->setHeldScale(o.scale);
         m_mannequin->holdHand(o.left ? 0 : 1);

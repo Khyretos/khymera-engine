@@ -113,6 +113,48 @@
 --         k plants (m/s y)" from player.footSlide; a buddy summoned at 2 s jogs about (its rate in the "stride:" lines)
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+-- KHY_OPTION_PROOF=g581 (Kees 10 Dec: "running while holding a C4 is very janky ... the regular running animation and
+-- the C4 in his hand"), Ring, no rival, 20 s: 3 s a C4 in your hand; side view following you [4-16]: run 4 s, sprint
+-- 4 s, run back 4 s. Before: KHY_OPTION_ARM_SWING=0 (held up still in front, as before); after: none (items.json
+-- arm_swing: the run's own arm swing, the C4 in the hand). Logs "zzvn: g581 ..." with what is held each leg.
+--   KHY_OPTION_PROOF=g581 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0 [KHY_OPTION_ARM_SWING=0]
+if proofMode == "g581" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, gave, leg, dir, side = nil, false, 0, nil, nil
+  hook.Add("Think", "cb.proof.g581", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.equip) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if not gave and t > 3 then
+      gave = true
+      s.equip(me, "c4")
+      local f = me.facing()
+      dir = Vec(f.x, 0, f.z):normalized()
+      side = Vec(dir.z, 0, -dir.x)
+      say("g581: C4 in hand (arm swing %s)", khy.option("arm_swing") == "0" and "off: held up still" or "on: the run's own")
+    end
+    if not gave or t < 4 then return end
+    local n = math.floor((t - 4) / 4) + 1
+    if n ~= leg then
+      leg = n
+      if n == 1 then player.steer(dir); say("g581: run")
+      elseif n == 2 then player.steer(dir, { fast = true }); say("g581: sprint")
+      elseif n == 3 then player.steer(dir * -1); say("g581: run back")
+      elseif n == 4 then player.steer(nil); say("g581 done") end
+    end
+    if n <= 3 and camera and camera.hold then
+      local at = me.pos()
+      pcall(camera.hold, at + side * 3.2 + Vec(0, 1.3, 0), at + Vec(0, 1.0, 0), { blend = 0 })
+    elseif n == 4 and camera and camera.release then
+      pcall(camera.release)
+    end
+  end)
+  print("zz_vn1212.lua: G581 proof (C4 run)")
+  return
+end
 if proofMode == "stride" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, from, out, side, legStart, legAt, legPos = nil, nil, nil, nil, nil, nil, nil

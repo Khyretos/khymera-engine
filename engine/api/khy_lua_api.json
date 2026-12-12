@@ -33055,7 +33055,7 @@
       {
        "name": "opts",
        "type": "table",
-       "doc": "{grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = \"right\", grab = false, scale = 1}: scale draws it that much bigger or smaller about its grip (an oversized pack weapon)",
+       "doc": "{grip = 0.25, radius = 0.02, low = false, restTilt = 0, hand = \"right\", grab = false, scale = 1, armSwing = false}: scale draws it that much bigger or smaller about its grip (an oversized pack weapon); armSwing = true keeps the walk or run clip's arm swing, the thing riding the hand (a C4, a grenade) instead of held up in front with the arm still",
        "optional": true
       }
      ],

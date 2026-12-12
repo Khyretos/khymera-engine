@@ -146,6 +146,10 @@ public:
     // How the held item's handle leans while carried low, degrees from straight up toward forward: 0 upright (a
     // lantern), about 125 forward and down (a tool at the side, the arm hanging). Lua: player.hold{low, restTilt}.
     void setRestTilt(float degrees) { m_restTilt = std::clamp(degrees, 0.0f, 170.0f); }
+    // G581 (Kees 10 Dec: "running while holding a C4 is very janky ... just have the regular running animation and the C4 in
+    // his hand"): a one-hand thing rides the hand where the walk or run clip swings it, instead of being held up in front
+    // of the shoulder (or low at the side) with the arm still. Lua: player.hold{armSwing = true}.
+    void setHeldArmSwing(bool on) { m_heldArmSwing = on; }
     // The motion verifier on or off (KHY_VERIFY_MOTION=1 turns it on at the start), and what it
     // found so far (khy::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on),
     // player.motionReport([json]).
@@ -810,6 +814,7 @@ private:
     float m_contactSince[4] = { 0, 0, 0, 0 };         // seconds a limb has been wanted on something (its contact window), 0: not wanted
     bool m_contactArrived[4] = { false, false, false, false }; // it has reached it once in this window: the approach is not a miss
     float m_restTilt = 0.0f;                 // setRestTilt
+    bool m_heldArmSwing = false;             // setHeldArmSwing
     float m_heldScale = 1.0f;               // setHeldScale
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     bool m_windHold = false;                 // holdWindUp: the swing waits in its wind-up

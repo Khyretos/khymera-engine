@@ -1000,7 +1000,9 @@ local function showHand(person)
   local m = model(it.model) or (it.standin and model(it.standin))
   -- hold_scale (items.json): the pack's model drawn smaller in the hand about its grip (Kees 9 Dec 21:20, PC: the Synty
   -- heavy pistol is 0.39 m long against a 1.83 m mannequin; a real one is ~0.25 m)
-  local opts = { low = it.hold_low or false, kg = it.kg or 1.5, scale = it.hold_scale }
+  -- arm_swing (items.json, G581): the run's own arm swing with the item in the hand (a C4, a grenade)
+  local opts = { low = it.hold_low or false, kg = it.kg or 1.5, scale = it.hold_scale, armSwing = (it.arm_swing or false) and khy.option("arm_swing") ~= "0" }
+  -- (KHY_OPTION_ARM_SWING=0: held up still as before, the G581 proof's before)
   if twoHanded(person, it) then
     -- both hands on the handle, the shared hold (Kreative Destruction's: the editor's grips
     -- first, grip/support the fallback); the old one-hand hold is not used for it

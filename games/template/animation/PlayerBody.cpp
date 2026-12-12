@@ -3664,7 +3664,8 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     // front of the shoulder) while the other arm followed the clip: the free hand held out where the gun should be and
     // the gun hand low (Kees 9 Dec 21:49: "he's aiming it like it is a rifle"). Now the gun hand is the clip's, with the
     // clip's fingers and its editor fixes (the trigger finger).
-    const bool armsClip = m_upper == Upper::GunAim || m_upper == Upper::GunLow || m_once != nullptr;
+    // (G581: a small thing with armSwing rides the clip's hand the same way: the run's own arm swing, the thing in the hand.)
+    const bool armsClip = m_upper == Upper::GunAim || m_upper == Upper::GunLow || m_once != nullptr || m_heldArmSwing;
     if (m_strike || armsClip) {
         const int handBone = m_handBone[m_holdSide == 0 ? 0 : 1];
         if (handBone < 0 || static_cast<size_t>(handBone) >= m_rig.bones.size()) return;
