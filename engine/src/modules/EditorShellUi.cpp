@@ -2676,7 +2676,7 @@ void EditorModule::errorToast(uint32_t errors) {
     const float fs = gui::fontSize();
     const gui::Viewport* vp = gui::mainViewport();
     gui::setNextWindowPos(vp->pos + vp->size - glm::vec2(fs * 1.0f, fs * 2.6f), 0, glm::vec2(1.0f, 1.0f));
-    gui::setNextWindowBgAlpha(0.96f);
+    gui::setNextWindowBgAlpha(1.0f); // solid: a panel's text under the error note showed through at 96% (G519)
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::Border, ui::colour(ui::Colour::Bad));
     gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 2.0f);

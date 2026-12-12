@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 77
+   "count": 78
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 545,
+ "count": 546,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1161,12 +1161,18 @@
    "editor/assistant-cut-reads-and-promised-scripts",
    "editor/game-design-docs-in-the-project"
   ],
+  "G484": [
+   "editor/floating-panels-were-see-through"
+  ],
   "G498": [
    "platforms/hud-editor-name-chips-kept-apart",
    "platforms/hud-editor-parts-kept-apart"
   ],
   "G504": [
    "platforms/hud-editor-name-chips-kept-apart"
+  ],
+  "G519": [
+   "editor/floating-panels-were-see-through"
   ],
   "M2": [
    "feel/game-vision"
@@ -8598,6 +8604,30 @@
    "purpose": "Opening Animation shows the animation tools front and centre, never a second Scene view.",
    "path": "editor/every-workspace-has-its-own-middle.md",
    "words": 50
+  },
+  {
+   "id": "editor/floating-panels-were-see-through",
+   "title": "A floating editor panel showed the text and game behind it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G519",
+    "G484"
+   ],
+   "tags": [
+    "editor",
+    "theme",
+    "imgui",
+    "panels"
+   ],
+   "what": "The House kit panel, which opens floating, showed the Inspector's text and the game through it in every frame of HARD TASKS' G484 film; the red error note did the same.",
+   "why": "Every theme filled panels at 97% (the error note at 96%); the UI blends in linear light, where 3% of white text under a dark fill comes out as a readable grey. Docked panels hid it because only the dark gap is behind them.",
+   "how": "Panels are filled solid in every theme (as the menus already were, b55), the error note too; a theme test checks WindowBg alpha is 1. Only the controller hint over the scene stays see-through on purpose.",
+   "purpose": "Every editor panel can be read wherever it floats, over any panel or game.",
+   "path": "editor/floating-panels-were-see-through.md",
+   "words": 36
   },
   {
    "id": "editor/game-design-docs-in-the-project",
