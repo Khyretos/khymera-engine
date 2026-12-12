@@ -111,6 +111,30 @@ doors, the garage door at least the car's width plus 0.2 m each side, and in a g
 garden door. A car that does not fit counts as a target not reached (test `ACarTooBigForTheGarageFailsTheCheck`). Walk
 demo: `KHY_OPTION_HOUSEGARAGE=parking|garage` draws the car; editor pictures `KHY_EDITOR_HOUSE=villa:0:loft:garage`.
 
+## Changes by hand (G484)
+
+Kees 2026-12-08: the kit is both an automatic generator and a manual tool, with buttons, nothing automatic without one.
+`Params::edits` (`house.plan{edits = ...}`, the house file's `"edits"`) is a list of changes made, in order, to the
+template after it is laid out, so every home of a row or a twee-onder-een-kap gets them (mirrored with the home) and they
+are made again on a new seed or a new size. Rooms are named as in their ids without unit and storey.
+
+| op | what it does | refused when |
+|---|---|---|
+| `move` | the wall between rooms `a` and `b` moves `by` m into `b` (negative: into `a`); the whole straight wall line moves, the doorways in it go along, doorways in walls square to it stay clear of it | it is the stairwell's wall; a room would get narrower than 0.9 m |
+| `open` | no wall between `a` and `b` (one open space) | already open |
+| `close` | a wall between them again (give it a door) | there is a wall already |
+| `door` | a 0.83 m doorway in the middle of the longest stretch of wall between them | the wall is too short; there is one already |
+| `nodoor` | the doorways between them walled up | there is none |
+| `kind` | room `a` becomes a room of kind `kind` | no kind; a stairwell |
+
+An edit that can't be made is left out and said in `House::editNotes` and the report ("edit 2 (move hall|living): it is
+the stairwell's wall ..."). The livable check runs after the edits, so a door walled up shows as a room no one reaches.
+
+Editor, House kit panel, "Change by hand": click in a room on the plan near the wall to change; that room (orange) and
+the one across its nearest wall (cyan) are picked. Buttons: Grow (either room) 10 cm, Open up, Wall between, Add door,
+Wall up doors, a kind and "Make ... this". The list shows each change (moves of the same wall add up); Undo last change,
+Clear all. The refresh button by Seed generates with a new seed, the changes kept. Save writes them to the house file.
+
 ## Not done yet
 
 - Roof windows and dormers in an attic, a knee wall (a short upright wall under the slopes) variant, a ground-floor extension.

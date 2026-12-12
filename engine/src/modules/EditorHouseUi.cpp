@@ -37,6 +37,10 @@ struct HouseViewState {
     std::string file, note;
     int focusFrames = 0;
     bool wasShown = false; // last frame: the panel opens big each time it is opened (below)
+    // Changes by hand (G484): the rooms picked on the plan (a: clicked in, b: across its nearest wall) and their storey.
+    std::string pickA, pickB;
+    int pickStorey = -1;
+    int kind = 0; // the kind combo's choice for the picked room
 };
 
 namespace {
@@ -65,8 +69,8 @@ uint32_t areaColour(const std::string& kind) {
     return ui::colour(ui::Colour::Slate, 0.35f);
 }
 
-// The plan of one storey from above, north (+z, away from the street) up.
-void drawPlan(const HouseViewState& v) {
+// The plan of one storey from above, north (+z, away from the street) up. A click on it picks the rooms there (G484).
+void drawPlan(HouseViewState& v) {
     const housekit::House& h = v.house;
     const float fs = gui::fontSize();
     const housekit::Rect view = v.storey == 0 ? h.plot : housekit::Rect{ h.footprint.min - glm::vec2(1.0f), h.footprint.max + glm::vec2(1.0f) };
@@ -74,7 +78,13 @@ void drawPlan(const HouseViewState& v) {
     const glm::vec2 room = gui::contentRegionAvail();
     const float scale = std::max(2.0f, std::min(std::max(fs * 12.0f, room.x) / size.x, std::max(fs * 12.0f, room.y - fs) / size.y));
     const glm::vec2 at = gui::cursorScreenPos();
-    gui::dummy(glm::vec2(size.x * scale, size.y * scale));
+    gui::invisibleButton("##housePlan", gui::Vec2(size.x * scale, size.y * scale));
+    if (gui::isItemClicked()) {
+        const gui::Vec2 m = gui::mousePos();
+        const glm::vec2 q(view.min.x + (m.x - at.x) / scale, view.max.y - (m.y - at.y) / scale);
+        if (housekit::roomsAt(h, v.storey, q, &v.pickA, &v.pickB)) v.pickStorey = v.storey;
+        else v.pickStorey = -1;
+    }
     gui::DrawList dl = gui::windowDrawList();
     auto P = [&](glm::vec2 p) { return glm::vec2(at.x + (p.x - view.min.x) * scale, at.y + (view.max.y - p.y) * scale); };
     auto R = [&](const housekit::Rect& r, uint32_t col, bool fill) {
@@ -91,6 +101,15 @@ void drawPlan(const HouseViewState& v) {
         if (r.storey != v.storey) continue;
         for (const housekit::Rect& q : r.rects) R(q, roomColour(r.kind), true);
     }
+    // The picked rooms (in every home: an edit changes them all): the one clicked in orange, the one across its wall cyan.
+    if (v.pickStorey == v.storey)
+        for (const housekit::Room& r : h.rooms) {
+            if (r.storey != v.storey) continue;
+            const std::string name = r.id.substr(r.id.rfind('.') + 1);
+            if (name != v.pickA && name != v.pickB) continue;
+            for (const housekit::Rect& q : r.rects)
+                R(housekit::Rect{ q.min + glm::vec2(0.12f), q.max - glm::vec2(0.12f) }, name == v.pickA ? ui::colour(ui::Colour::Orange) : ui::colour(ui::Colour::Cyan), false);
+        }
     // Under an attic's slopes: the strips along the eaves lower than the headroom, hatched dark (no one stands there).
     if (h.attic && v.storey == h.storeys) {
         const float t = std::tan(glm::radians(h.params.roofPitch > 0.0f ? h.params.roofPitch : 45.0f));
@@ -181,6 +200,109 @@ bool sizeRow(const char* id, const char* label, const char* explanation, float* 
     const bool changed = numberRow(id, label, explanation, v, 0.05f, 0.0f, hi, *v <= 0.0f ? "auto" : "%.2f");
     *v = housekit::sizeField(*v, lo, hi);
     return changed;
+}
+
+void rebuild(HouseViewState& v) {
+    v.house = housekit::generate(v.params);
+    v.routes = housekit::routes(v.house);
+    v.built = true;
+    v.storey = std::clamp(v.storey, 0, v.house.levels() - 1);
+}
+
+// Adds an edit; a move of the same wall right after another adds to it (one line per wall moved, not one per click).
+void addEdit(HouseViewState& v, housekit::Edit e) {
+    std::vector<housekit::Edit>& list = v.params.edits;
+    if (e.op == housekit::Edit::Op::Move && !list.empty()) {
+        housekit::Edit& last = list.back();
+        if (last.op == e.op && last.storey == e.storey && last.a == e.a && last.b == e.b) {
+            last.by += e.by;
+            if (std::abs(last.by) < 1e-3f) list.pop_back();
+            return;
+        }
+    }
+    list.push_back(std::move(e));
+}
+
+std::string editLine(const housekit::Edit& e) {
+    char buf[160];
+    switch (e.op) {
+    case housekit::Edit::Op::Move: std::snprintf(buf, sizeof buf, "storey %d: %s grows %.2f m into %s", e.storey, (e.by >= 0 ? e.a : e.b).c_str(), static_cast<double>(std::abs(e.by)), (e.by >= 0 ? e.b : e.a).c_str()); break;
+    case housekit::Edit::Op::Open: std::snprintf(buf, sizeof buf, "storey %d: %s open to %s", e.storey, e.a.c_str(), e.b.c_str()); break;
+    case housekit::Edit::Op::Close: std::snprintf(buf, sizeof buf, "storey %d: wall between %s and %s", e.storey, e.a.c_str(), e.b.c_str()); break;
+    case housekit::Edit::Op::Door: std::snprintf(buf, sizeof buf, "storey %d: door %s - %s", e.storey, e.a.c_str(), e.b.c_str()); break;
+    case housekit::Edit::Op::NoDoor: std::snprintf(buf, sizeof buf, "storey %d: no door %s - %s", e.storey, e.a.c_str(), e.b.c_str()); break;
+    case housekit::Edit::Op::Kind: std::snprintf(buf, sizeof buf, "storey %d: %s is a %s", e.storey, e.a.c_str(), e.kind.c_str()); break;
+    }
+    return buf;
+}
+
+// Changes by hand (G484): pick rooms on the plan, then a button changes the plan; every change is a line of the list,
+// saved with the house, made again on each build (a new seed too).
+void byHandSection(HouseViewState& v, bool* changed) {
+    gui::separator();
+    gui::text("Change by hand");
+    ui::explain("Change by hand", "Click in a room on the plan, near the wall you want to change: that room (orange) and the one across the wall "
+                                  "(cyan) are picked. The buttons change every home of the house alike. Each change is kept in the list below, "
+                                  "saved with the house and made again when it is built (also with a new seed); the livable check runs after each.");
+    const bool picked = v.pickStorey >= 0 && !v.pickA.empty();
+    const bool two = picked && !v.pickB.empty();
+    if (!picked) gui::textWrapped("Click a room on the plan.");
+    else if (!two) gui::textWrapped("Picked: %s (storey %d), by an outside wall", v.pickA.c_str(), v.pickStorey);
+    else gui::textWrapped("Picked: %s | %s (storey %d)", v.pickA.c_str(), v.pickB.c_str(), v.pickStorey);
+    housekit::Edit e;
+    e.storey = v.pickStorey;
+    e.a = v.pickA;
+    e.b = v.pickB;
+    auto make = [&](housekit::Edit::Op op, float by = 0.0f) {
+        e.op = op;
+        e.by = by;
+        addEdit(v, e);
+        *changed = true;
+    };
+    gui::beginDisabled(!two);
+    const std::string growA = "Grow " + v.pickA + " 10 cm##houseGrowA", growB = "Grow " + v.pickB + " 10 cm##houseGrowB";
+    if (gui::button(growA.c_str())) make(housekit::Edit::Op::Move, 0.1f);
+    ui::explain("Move the wall", "The wall between the picked rooms moves 10 cm: the whole straight wall, its doors with it. Not the stairwell's walls.");
+    gui::sameLine();
+    if (gui::button(growB.c_str())) make(housekit::Edit::Op::Move, -0.1f);
+    if (gui::button("Open up##houseOpen")) make(housekit::Edit::Op::Open);
+    ui::explain("Open up", "No wall between the two rooms: one open space (as an open kitchen).");
+    gui::sameLine();
+    if (gui::button("Wall between##houseClose")) make(housekit::Edit::Op::Close);
+    ui::explain("Wall between", "A wall between two rooms that were open to each other. Give it a door, or the check finds a room no one reaches.");
+    if (gui::button("Add door##houseDoor")) make(housekit::Edit::Op::Door);
+    ui::explain("Add door", "A doorway (0.83 m) in the middle of the wall between the two rooms.");
+    gui::sameLine();
+    if (gui::button("Wall up doors##houseNoDoor")) make(housekit::Edit::Op::NoDoor);
+    ui::explain("Wall up doors", "The doorways between the two rooms are walled up.");
+    gui::endDisabled();
+    static const char* const kinds[] = { "bedroom", "study", "living", "dining", "kitchen", "utility", "bath", "wc", "hall", "landing" };
+    gui::beginDisabled(!picked);
+    gui::setNextItemWidth(gui::fontSize() * 8.0f);
+    gui::combo("##houseKind", &v.kind, kinds, static_cast<int>(sizeof kinds / sizeof kinds[0]));
+    gui::sameLine();
+    const std::string makeKind = "Make " + v.pickA + " this##houseKindSet";
+    if (gui::button(makeKind.c_str())) {
+        e.kind = kinds[std::clamp(v.kind, 0, 9)];
+        make(housekit::Edit::Op::Kind);
+    }
+    ui::explain("Room kind", "What the clicked room is for: its colour, and what the livable check asks of it.");
+    gui::endDisabled();
+    std::vector<housekit::Edit>& list = v.params.edits;
+    if (list.empty()) {
+        gui::textWrapped("No changes by hand: the plan as generated.");
+        return;
+    }
+    for (size_t i = 0; i < list.size(); ++i) gui::text("%zu. %s", i + 1, editLine(list[i]).c_str());
+    if (gui::button("Undo last change##houseUndo")) {
+        list.pop_back();
+        *changed = true;
+    }
+    gui::sameLine();
+    if (gui::button("Clear all##houseClear")) {
+        list.clear();
+        *changed = true;
+    }
 }
 
 } // namespace
@@ -312,6 +434,12 @@ void EditorModule::housePanel() {
         changed = true;
     }
     gui::sameLine();
+    if (ui::button(tb::Refresh, "##houseNewSeed", "Generate: a new seed (new sizes within the type's range). The changes by hand stay and are made again.")) {
+        p.seed = p.seed * 1103515245u + 12345u;
+        p.seed %= 1000000u;
+        changed = true;
+    }
+    gui::sameLine();
     gui::text("Seed");
     ui::explain("Seed", "Picks the sizes within the type's range (where width and depth are 0) and which way the first home faces.");
     // The type's range is the field's: a number outside it can't be typed in (PC n125: 4.00 shown, 4.80 built). 0 still
@@ -369,18 +497,16 @@ void EditorModule::housePanel() {
         changed |= numberRow("##houseGang", "Brandgang (m)", "The path behind a row's gardens (each garden has a gate to it); 2.4 m lets 2-3 people walk side by side; 0: none.", &p.brandgang, 0.05f, 0.0f, 4.0f, "%.2f");
     changed |= numberRow("##houseWalker", "Walker's half width (m)", "Half the width of the person the livable check walks (0.3: shoulders 0.6 m across).", &p.walkerRadius, 0.01f, 0.15f, 0.6f, "%.2f");
 
-    if (changed || !v.built) {
-        v.house = housekit::generate(p);
-        v.routes = housekit::routes(v.house);
-        v.built = true;
-        v.storey = std::clamp(v.storey, 0, v.house.levels() - 1);
-    }
+    if (changed || !v.built) rebuild(v);
+    changed = false;
     const housekit::House& h = v.house;
     gui::separator();
     gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys%s, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
               h.attic ? " and an attic" : "", h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
     // (The Livable line itself is at the top of the panel: shown twice it was noise, PC n128.)
-    for (const std::string& l : h.report.lines) gui::text("  %s", l.c_str());
+    for (const std::string& l : h.report.lines) gui::textWrapped("  %s", l.c_str()); // wrapped: a long line ran under the plan (n138)
+    byHandSection(v, &changed);
+    if (changed) rebuild(v);
     gui::endChild();
     gui::sameLine();
     gui::beginChild("##houseRight", gui::Vec2(0.0f, 0.0f));
