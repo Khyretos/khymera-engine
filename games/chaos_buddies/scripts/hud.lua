@@ -96,6 +96,8 @@ local TIERS = {
   { min = 5,  word = "POW!",      font = 42, burst = 0.76, fill = "#ffd23a", ink = "#e8423a", shake = 8 },
   { min = 10, word = "BAM!",      font = 50, burst = 0.9,  fill = "#ff9a1e", ink = "#ffffff", shake = 11 },
   { min = 20, word = "KA-BOOM!!", font = 60, burst = 1.08, fill = "#e8423a", ink = "#ffe14a", shake = 15 },
+  -- the fifth (G128, Kees 27 Nov: "about 5 tiers ... <5, >5, >10, >20, more")
+  { min = 35, word = "KABLAM!!!", font = 68, burst = 1.22, fill = "#8c1d18", ink = "#ffe14a", shake = 19 },
 }
 local function tierOf(gain)
   local t = 1
