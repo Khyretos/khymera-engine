@@ -1777,19 +1777,45 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     return made;
 }
 
+namespace {
+// G610 r4: splits ScriptBreakables::update into rolling module timings (profile.modules, the PERF line), one name a
+// part, each lap the time since the last. Main thread only, like Profiler::addModuleTime.
+struct BreakUpdateLaps {
+    Profiler& p = Profiler::get();
+    double at = p.nowUs();
+    void lap(uint32_t zone) {
+        const double now = p.nowUs();
+        p.addModuleTime(zone, (now - at) / 1000.0);
+        at = now;
+    }
+};
+} // namespace
+
 std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<RigidWorld::Contact>& contacts) {
-    m_rigid.step(dt, contacts);
+    m_rigid.step(dt, contacts); // its own parts: Scripts.breakables.hits/landing/settle/rest/rubble/fallen/stress/debris
+    static const uint32_t zFasteners = Profiler::get().intern("Scripts.breakables.fasteners");
+    static const uint32_t zDents = Profiler::get().intern("Scripts.breakables.dents");
+    static const uint32_t zCrumble = Profiler::get().intern("Scripts.breakables.crumble");
+    static const uint32_t zSweep = Profiler::get().intern("Scripts.breakables.sweep");
+    BreakUpdateLaps laps;
     {
         KHY_PROFILE_SCOPE("Fasteners.update"); // G467: nails/plaster joints, named in a capture
         m_fasteners->update(dt);
     }
+    laps.lap(zFasteners);
     m_time += dt;
     if (!m_plates.empty()) platesFromContacts(contacts);
     // Whole creasing models (cardboard) dent and fold where something lands on them or they land.
+    // G610 r4: only the items that dent are asked, once each, not every item for every contact (8 bases: ~2x the
+    // contacts times ~2x the items).
+    std::vector<Item*> denting;
+    for (Item& item : m_items)
+        if (item.dents && m_rigid.bodyCount(item.id) <= 1) denting.push_back(&item);
     for (const RigidWorld::Contact& c : contacts) {
+        if (denting.empty()) break;
         if (c.speed < plateSpeed) continue;
-        for (Item& item : m_items) {
-            if (!item.dents || m_rigid.bodyCount(item.id) > 1) continue;
+        for (Item* dentable : denting) {
+            Item& item = *dentable;
             const RigidWorld::BodyId mine = m_rigid.bodyOf(item.id, 0);
             if (mine == RigidWorld::kNoBody || (c.a != mine && c.b != mine)) continue;
             const RigidWorld::BodyId other = c.a == mine ? c.b : c.a;
@@ -1803,6 +1829,7 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
             dentItem(item, c.point, into * c.speed, mass, 0.1f);
         }
     }
+    laps.lap(zDents);
     // Pieces on their own hitting something hard crumble.
     if (crumbleSpeed > 0.0f) {
         size_t done = 0;
@@ -1837,6 +1864,7 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
             }
         }
     }
+    laps.lap(zCrumble);
     // Crumbs whose pieces have all gone (trimmed as debris) go too.
     for (size_t i = 0; i < m_items.size();) {
         if (m_items[i].crumbs && m_rigid.bodyCount(m_items[i].id) == 0) {
@@ -1853,6 +1881,7 @@ std::vector<uint32_t> ScriptBreakables::update(float dt, const std::vector<Rigid
             i.broken = true;
             broke.push_back(i.id);
         }
+    laps.lap(zSweep);
     return broke;
 }
 

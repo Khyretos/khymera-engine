@@ -17,6 +17,20 @@
 
 namespace khy {
 
+namespace {
+// G610 r4: splits RigidBreakables::step into rolling module timings (profile.modules, the PERF line), one name a
+// part, each lap the time since the last. Main thread only, like Profiler::addModuleTime.
+struct RigidStepLaps {
+    Profiler& p = Profiler::get();
+    double at = p.nowUs();
+    void lap(uint32_t zone) {
+        const double now = p.nowUs();
+        p.addModuleTime(zone, (now - at) / 1000.0);
+        at = now;
+    }
+};
+} // namespace
+
 RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 
 RigidBreakables::~RigidBreakables() { clear(); }
@@ -858,6 +872,15 @@ template <class Objects> double standingVolume(const Objects& objects) {
 
 void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& contacts) {
     KHY_PROFILE_SCOPE("RigidBreakables.step");
+    static const uint32_t zHits = Profiler::get().intern("Scripts.breakables.hits");
+    static const uint32_t zLanding = Profiler::get().intern("Scripts.breakables.landing");
+    static const uint32_t zSettle = Profiler::get().intern("Scripts.breakables.settle");
+    static const uint32_t zRest = Profiler::get().intern("Scripts.breakables.rest");
+    static const uint32_t zRubble = Profiler::get().intern("Scripts.breakables.rubble");
+    static const uint32_t zFallen = Profiler::get().intern("Scripts.breakables.fallen");
+    static const uint32_t zStress = Profiler::get().intern("Scripts.breakables.stress");
+    static const uint32_t zDebris = Profiler::get().intern("Scripts.breakables.debris");
+    RigidStepLaps laps;
     const double standingBefore = blastLog() ? standingVolume(m_objects) : 0.0;
     for (auto g = m_guarded.begin(); g != m_guarded.end();) // a guarded body that went (split, taken) keeps no guard
         g = m_world.exists(g->first) ? std::next(g) : m_guarded.erase(g);
@@ -972,6 +995,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             }
     }
     const double standingAfterHits = blastLog() ? standingVolume(m_objects) : 0.0;
+    laps.lap(zHits);
     // Burst pieces (blast() with a dir): kept going their way for burstHold s, whatever they rub on.
     for (size_t k = 0; k < m_bursting.size();) {
         Bursting& u = m_bursting[k];
@@ -1002,10 +1026,15 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     // Bent steel: a place bent past Options::bendGive gives.
     for (auto& [id, o] : m_objects)
         if (!o.hinges.empty()) checkHinges(o);
+    laps.lap(zLanding);
     settle(dt);
+    laps.lap(zSettle);
     restPieces(dt);
+    laps.lap(zRest);
     solidifyRubble(dt);
+    laps.lap(zRubble);
     removeFallen();
+    laps.lap(zFallen);
     const double standingBeforeStress = blastLog() ? standingVolume(m_objects) : 0.0;
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
@@ -1033,6 +1062,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         solveFrom(m_objects.begin(), first);
     }
     m_stressMs = sw.ms();
+    laps.lap(zStress);
     if (blastLog()) {
         const double standingNow = standingVolume(m_objects);
         if (standingNow < standingBefore - 1e-6)
@@ -1043,6 +1073,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     flushJointEvents();
     trimDebris();
     findDebrisHits();
+    laps.lap(zDebris);
 }
 
 std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed, bool resting) const {
