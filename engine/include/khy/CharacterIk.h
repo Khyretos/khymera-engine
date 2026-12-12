@@ -117,6 +117,11 @@ public:
             // planted foot up to 24 cm sideways (12 before). 0 = off.
             float sideSlack = 0.05f;
             float sideSlackSpeed = 0.8f; // slower (a stop, a turn on the spot) the feet stay put and step as before
+            // CB 12 Dec (PC r8: the slack moved holds 7.1/5.9/2.6 cm a plant walking/running/sprinting in a straight line):
+            // "sideways" is across the way the body goes, not across the hips. The hips turn back and forth with every
+            // step, and across them a held foot 20-40 cm ahead or behind reads as off to the side, so the slack dragged
+            // it (partly forward and back too). Off (the default): across the hips, as before.
+            bool sideAlongTravel = false;
             // ... and a step while moving keeps at least this far on its own side of the hips (metres; it goes round the other
             // leg, not under it). 0 = a straight line.
             float stepAround = 0.05f;

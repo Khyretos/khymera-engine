@@ -1094,9 +1094,13 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             glm::length(glm::vec2(bodyModel.x, bodyModel.z)) >= f.sideSlackSpeed) {
             // G119 round 3: going somewhere, the held point keeps within sideSlack of the clip's foot, side to side
             // (FootLock::sideSlack): it slides with the body instead of splaying or crossing the legs.
-            const float d = ownSide(i, L.at) - ownSide(i, placed);
+            // Across the hips, or (sideAlongTravel) across the way the body goes.
+            glm::vec3 across = sideLeft;
+            const glm::vec3 travel(velocity.x, 0.0f, velocity.z);
+            if (f.sideAlongTravel && glm::length(travel) > 1e-3f) across = glm::normalize(glm::vec3(-travel.z, 0.0f, travel.x));
+            const float d = glm::dot(glm::vec3(L.at.x - placed.x, 0.0f, L.at.z - placed.z), across); // (as ownSide: over the ground)
             if (std::abs(d) > f.sideSlack) {
-                L.at -= (i == 0 ? 1.0f : -1.0f) * std::copysign(std::abs(d) - f.sideSlack, d) * sideLeft;
+                L.at -= std::copysign(std::abs(d) - f.sideSlack, d) * across;
                 if (m_s.measure) m_slideSideM += double(std::abs(d) - f.sideSlack);
             }
         }
@@ -1885,6 +1889,7 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "footLock.releaseSpeed", [](Settings& s) { return &s.footLock.releaseSpeed; }, nullptr, nullptr },
         { "footLock.groundSettle", [](Settings& s) { return &s.footLock.groundSettle; }, nullptr, nullptr },
         { "footLock.lockInGlide", [](Settings& s) { return &s.footLock.lockInGlide; }, nullptr, nullptr },
+        { "footLock.sideAlongTravel", nullptr, [](Settings& s) { return &s.footLock.sideAlongTravel; }, nullptr },
         { "balance.on", nullptr, [](Settings& s) { return &s.balance.on; }, nullptr },
         { "balance.aheadMax", [](Settings& s) { return &s.balance.aheadMax; }, nullptr, nullptr },
         { "tall.on", nullptr, [](Settings& s) { return &s.tall.on; }, nullptr },

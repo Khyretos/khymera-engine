@@ -1,3 +1,4 @@
 {
-  "footLock.lockInGlide": 0.1
+  "footLock.lockInGlide": 0.1,
+  "footLock.sideAlongTravel": true
 }
