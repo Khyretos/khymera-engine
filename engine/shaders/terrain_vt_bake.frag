@@ -25,6 +25,7 @@ layout(push_constant) uniform TerrainBakePush {
 } pc;
 
 #define TERRAIN_CONTROL_GRADIENTS
+const int kLite = 0; // the bake is made once: never lean (terrain_layers.glsl reads kLite)
 #include "terrain_layers.glsl"
 
 float sampleAt(int x, int z) {

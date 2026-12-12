@@ -30,9 +30,13 @@ float slowNoise(vec2 p) {
 }
 
 // Explicit gradients, so the lookups may sit in branches that differ per pixel.
+// Lean terrain (graphics.leanShading, kLite bit 4096, G533): no detiling, the second, turned lookup that hides the repeat is not in
+// the shader (one texture read a layer instead of two).
+const bool kLeanTerrain = (kLite & 4096) != 0;
+
 vec4 tileSample(sampler2D t, vec2 uv, vec2 dx, vec2 dy, float detile) {
     vec4 a = textureGrad(t, uv, dx, dy);
-    if (detile < 0.01) return a;
+    if (detile < 0.01 || kLeanTerrain) return a;
     const mat2 turn = mat2(0.8, -0.6, 0.6, 0.8);
     const float grow = 0.37;
     vec4 b = textureGrad(t, turn * uv * grow + vec2(0.31, 0.17), turn * dx * grow, turn * dy * grow);
