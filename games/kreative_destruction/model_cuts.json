@@ -1,0 +1,11 @@
+{
+  "_doc": "G448: the paint slots of KD's vehicles, cut out of their materials as the model loads (engine ModelFaceCut; KHY_UV_PROBE=SK_Veh cells, shots tests/paint_look.lua, 12 Dec). A vehicle's body part takes its model's cuts. Pickup: Paint = the body (772 faces, olive green in the atlas), Paint2 = bumpers, sills and roof bar (1504). Trailer: Paint = the bed's box (its plain Construction_Mat), Paint2 = the frame and drawbar (564). The 556-face red cell is the pickup's lights: left as it is. vehicle.paint colours them (B.company).",
+  "POLYGON_Construction/SK_Veh_Pickup_01": [
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Paint", "uv": [0.1212, 0.8373, 0.1262, 0.8428], "plain": true },
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Paint2", "uv": [0.1096, 0.6418, 0.1168, 0.6541], "plain": true }
+  ],
+  "POLYGON_Construction/SK_Veh_Trailer_01": [
+    { "from": "Construction_Mat", "name": "Paint", "uv": [-100, -100, 100, 100], "plain": true },
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Paint2", "uv": [0.0768, 0.7199, 0.0842, 0.7276], "plain": true }
+  ]
+}

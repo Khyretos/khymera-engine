@@ -335,6 +335,20 @@ B.park = { seconds = 1.5, speed = 0.05 }
 -- past `tip` degrees or a crash changes its speed faster than `jolt` m/s^2 (it spills), and when you get out (so you
 -- can pick it up or tip it at the skip). on = false: the pieces ride loose, as before.
 B.load = { on = true, tip = 25, jolt = 12 }
+-- G448 your company's colours (Kees 8 Dec 11:42: "3 colours plus basic decals, no big system"): the scheme painted on
+-- your pickup and aanhanger (vehicle.paint on the paint slots model_cuts.json cuts: the pickup's body = main, its
+-- bumpers, sills and roof bar = secondary; the aanhanger's sides = main, its rims and frame = secondary). `paint` the
+-- scheme a new game starts with ("own": the models' own colours); the paint stand at the yard (the "paintshop" in
+-- levels/yard.level.json) goes to the next scheme for `cost` $ (ESTIMATE). Each scheme: key, name, main, secondary,
+-- tertiary (a model without that slot keeps its own), decal (a picture; none yet).
+B.company = { paint = "own", cost = 0,
+              schemes = {
+                { key = "own", name = "Factory colours" },
+                { key = "kreative", name = "Kreative orange", main = Vec(0.93, 0.42, 0.06), secondary = Vec(0.12, 0.12, 0.13) },
+                { key = "site", name = "Site yellow", main = Vec(0.95, 0.74, 0.08), secondary = Vec(0.16, 0.16, 0.17) },
+                { key = "blue", name = "Company blue", main = Vec(0.12, 0.3, 0.78), secondary = Vec(0.92, 0.92, 0.9) },
+                { key = "white", name = "Plain white", main = Vec(0.9, 0.9, 0.88), secondary = Vec(0.32, 0.33, 0.35) },
+              } }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
@@ -715,7 +729,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.

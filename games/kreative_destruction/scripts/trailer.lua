@@ -73,8 +73,8 @@ local function inBed()
 end
 shared.trailer.load = inBed
 
--- Out behind the pickup, hitched
-local function spawn()
+-- Out behind the pickup, hitched; or (where, from repaint) at its own place, hitched only if it was
+local function spawn(where)
   if tr.id or tr.failed or not owned() then return end
   pick()
   local pid = shared.pickup and shared.pickup.id and shared.pickup.id()
@@ -82,20 +82,39 @@ local function spawn()
   if not (pst and pst.pos) then return end
   local fwd = yawVecs(pst.yaw)
   local name = A and A.path and A.path(T.model or "SK_Veh_Trailer_01") or T.model
-  local id, why = vehicle.spawn(name, pst.pos - fwd * 4 + Vec(0, 0.4, 0), { yaw = pst.yaw, trailer = true, mass = T.mass, bed = T.bed,
-    bedFloor = T.bedFloor, bedWall = T.bedWall, bedWidth = T.bedWidth, bedColor = T.bedColor, bedRim = T.bedRim, bedSkirt = T.bedSkirt, ramp = T.ramp, scale = T.scale, hide = T.hide })
+  -- its drawn sides in your company's colours (G448: the sides main, their rims secondary; company.lua)
+  local co = shared.company and shared.company.scheme and shared.company.scheme() or {}
+  local pos = where and where.pos or (pst.pos - fwd * 4 + Vec(0, 0.4, 0))
+  local id, why = vehicle.spawn(name, pos, { yaw = where and where.yaw or pst.yaw, trailer = true, mass = T.mass, bed = T.bed,
+    bedFloor = T.bedFloor, bedWall = T.bedWall, bedWidth = T.bedWidth, bedColor = co.main or T.bedColor, bedRim = co.secondary or T.bedRim,
+    bedSkirt = T.bedSkirt, ramp = T.ramp, scale = T.scale, hide = T.hide })
   if not id then
     tr.failed = true
     print("trailer.lua: no aanhanger (" .. tostring(why) .. ")")
     return
   end
   tr.id = id
-  local ok, hwhy = vehicle.hitch(pid, id)
-  print(("trailer.lua: the aanhanger is out behind the pickup, hitched %s%s"):format(tostring(ok), ok and "" or (" (" .. tostring(hwhy) .. ")")))
+  local ok, hwhy = false, "left where it stood"
+  if not where or where.hitched then ok, hwhy = vehicle.hitch(pid, id) end
+  print(("trailer.lua: the aanhanger is out %s, hitched %s%s"):format(where and "where it stood" or "behind the pickup",
+    tostring(ok), ok and "" or (" (" .. tostring(hwhy) .. ")")))
   tr.sign = tr.sign or (sign and sign.add and sign.add { pos = pst.pos - fwd * 7 + Vec(0, 2.2, 0), title = "Aanhanger", text = "", reach = 20 })
   hook.Run("TrailerReady", id)
 end
 shared.trailer.spawn = spawn
+-- G448: new company colours. The paint slots take them at once (vehicle.paint); the sides drawn round its deck are
+-- part of how it was spawned, so it is put out again where it stands (hitched if it was; what lies in it stays put).
+-- Not while you walk it by its drawbar.
+shared.trailer.repaint = function()
+  if not tr.id or tr.dragging then return false end
+  local st = vehicle.state(tr.id)
+  if not (st and st.pos) then return false end
+  local where = { pos = st.pos + Vec(0, 0.05, 0), yaw = st.yaw, hitched = st.towedBy ~= nil }
+  vehicle.remove(tr.id)
+  tr.id = nil
+  spawn(where)
+  return tr.id ~= nil
+end
 hook.Add("PickupReady", "trailer", function() spawn() end)
 
 -- The first buy is the line's first size; buy(k) later is an upgrade: the one you have goes, the new one comes out
