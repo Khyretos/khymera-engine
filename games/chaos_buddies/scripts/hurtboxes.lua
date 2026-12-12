@@ -160,6 +160,19 @@ shared.cb.touch = function(at, radius, skip)
   return best
 end
 
+-- The body part nearest a point (G569, Kees 10 Dec: "slap hits feel unreliable"): {who, zone, gap} with gap the metres
+-- from the point to that part's skin (below 0: inside it), or nil with nobody about. For the slap's miss line.
+shared.cb.nearestBody = function(at, skip)
+  local best
+  for _, id in ipairs(everyone(skip)) do
+    for _, box in ipairs(shared.cb.hurtboxes(id) or {}) do
+      local gap = (at - closest(at, box.a, box.b)):length() - box.r
+      if not best or gap < best.gap then best = { who = id, zone = box.zone, gap = gap } end
+    end
+  end
+  return best
+end
+
 -- The closest points of the segments p0..p1 and q0..q1: returns the point on each.
 local function segSeg(p0, p1, q0, q1)
   local d1, d2, r = p1 - p0, q1 - q0, p0 - q0

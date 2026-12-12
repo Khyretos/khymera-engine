@@ -322,6 +322,9 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   HAND_R = 0.05, -- m: the palm, for the touch (hurtboxes.lua)
   SKIN_OFF = 0.07, -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
   PALM_C = 0.08, -- m: wrist to the palm's middle
+  -- m added to the palm's touch on a body (G569, Kees 10 Dec 22:17 "slap hits feel unreliable"): a palm this close to
+  -- the skin lands. 0: the touch exactly as drawn. [theory] 0.02; each miss logs how close the palm came (PC look)
+  HIT_SLOP = 0.02,
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 
@@ -333,6 +336,7 @@ local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 -- Test switch KHY_OPTION_SLAP_PALM_R=0.01: a smaller palm touch, as a hand turned a little off the face (the PC's
 -- open-hand clip; the cloud has no clip), to prove a slap still lands by pressing in (PC slap test 2026-12-02)
 K.HAND_R = tonumber(khy.option and khy.option("slap_palm_r") or "") or K.HAND_R
+K.HIT_SLOP = tonumber(khy.option and khy.option("slap_slop") or "") or K.HIT_SLOP -- (KHY_OPTION_SLAP_SLOP=0: the before)
 -- degrees the body turns past the aim into the slap, a tap to a full charge: the slapping shoulder comes forward
 -- (Kees 2026-12-01: "the body turns to extend the range"; the reference films: the chest turns into the slap)
 local TURN_INTO = tune.table("slap_turn_into", { 10, 35 }, "Slap: body turn into it (tap, full)")
@@ -716,7 +720,12 @@ local function swingStep(person, st, dt)
     local hand = (person.hand and person.hand()) or at
     local out = hand - sh
     local palm = out:length() > 0.01 and hand + out:normalized() * K.PALM_C or hand
-    local c = shared.cb.touch(palm, K.HAND_R, person.id)
+    local c = shared.cb.touch(palm, K.HAND_R + math.max(0, K.HIT_SLOP or 0), person.id)
+    -- (G569) the closest the palm came to anyone's skin this swing, for the miss line
+    if not c and shared.cb.nearestBody then
+      local n = shared.cb.nearestBody(palm, person.id)
+      if n and (not sw.near or n.gap < sw.near.gap) then sw.near = n end
+    end
     -- the drawn hand has come to rest where it stops on the skin (pushOut keeps the wrist SKIN_OFF off a face, so
     -- the palm's touch, 8 cm out along the arm, only reached when the arm pointed straight at it: the cloud's hits had
     -- the hand 5.7 cm off the head and landed on the sphere's edge; on the PC's proportions they whiffed, 3/5, 2026-12-02)
@@ -745,6 +754,11 @@ local function swingStep(person, st, dt)
     if not c and sw.fingerC and (missed or sw.t >= (sw.holdEnd or (sw.hitAt + 0.35))) then c, missed = sw.fingerC, false end
     if c or wall or missed then
       sw.hit, sw.contact = true, c
+      if missed and not c and not wall and sw.near and sw.near.gap < 1.0 then
+        print(string.format("slap: %s miss: the palm came %.1f cm from %s's %s (touch %.1f cm + slop %.1f cm)%s", person.id,
+          (sw.near.gap - K.HAND_R) * 100, tostring(sw.near.who), tostring(sw.near.zone), K.HAND_R * 100, (K.HIT_SLOP or 0) * 100,
+          sw.pointed and ", aimed at a body" or ""))
+      end
       if wall then sw.follow = math.max(sw.follow, sw.t - sw.hitAt + 0.22) end -- the hand stays on the wall a moment, seen
       if live then
         local ua, arm = armOf(person, sh)
