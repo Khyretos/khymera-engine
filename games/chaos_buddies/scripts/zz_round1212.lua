@@ -15,7 +15,8 @@
 --         their heights over the ground under them logged at 39, 42, 45 s                    [37-42]
 --   46 s  a pickup truck ordered 10 m ahead (it comes down by parachute)
 --   62 s  you get in: the vehicle card (health, crates) and the team paint (vehicle.paint logged) [63-70]
---   75 s  player 2 joins mid-match: on your team (logged), the rival stays; each half its own minimap and jump bar [77-90]
+--   75 s  player 2 joins mid-match: on your team (logged), the rival stays; each half its own minimap      [77-83]
+--   84 s  both jump bars at once, each under its own half's crosshair (drawn by the proof: no pad for player 2) [85-89]
 -- KHY_OPTION_HOUR=21 with the same run (or KHY_OPTION_PROOF=round1212lamps) shows the street lamps and the room lights:
 --   round1212lamps: 4 s by a street lamp facing a house [5-8], 10 s inside the first house's ground floor [11-14]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
@@ -167,9 +168,14 @@ hook.Add("Think", "cb.proof.round1212", function()
     say("player 2 %s, team %s (you: %s); rival %s", tostring(p2 and p2.playing()), tostring(p2 and p2.team), tostring(me.team),
       (r and r.pos and r.pos.y > -50) and "still in" or "gone")
     step = 17
-  elseif step == 17 and t > 95 then
-    say("done")
+  elseif step == 17 and t > 84 then
+    -- both jump bars, each under its own crosshair (the stood-in player 2 has no pad to charge with: drawn by the proof)
+    if cb.jumpBarProof then cb.jumpBarProof(2, 0.65, "squat", 6); cb.jumpBarProof(1, 0.4, "squat", 6) end
+    say("jump bars shown for both players (proof draw), split %s", tostring(cb.count and cb.count() > 1))
     step = 18
+  elseif step == 18 and t > 95 then
+    say("done")
+    step = 19
   end
 end)
 print("zz_round1212.lua: proof of the 10 Dec lists")

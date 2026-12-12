@@ -270,6 +270,8 @@ void ScriptModule::bindVehicles() {
             standingAt(models->transform(from), pos, standing);
         } else if (!loadAssetData(asset, data, &why)) {
             return fail(L, why);
+        } else {
+            models->applyFaceCuts(data, asset); // the asset's model_cuts.json parts (its "Paint", its "Window")
         }
         // hide = {"Ramp", ...}: parts whose names have any of these in them are left out (a flat trailer's ramps, stowed
         // when it carries debris instead of a machine). A different set gives a different key, so both can be out.

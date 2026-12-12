@@ -132,12 +132,18 @@ local jdoc = ui.open(string.format([[
 </rml>]], math.floor(JB.WIDTH), math.floor(JB.HEIGHT), -math.floor(JB.WIDTH / 2), math.floor(JB.BELOW)))
 -- one bar a player, under their own crosshair (Kees 10 Dec 17:01: player 2 had none); split screen: left and right halves
 local jbOn, jbW, jbC = {}, {}, {}
+-- proof runs only (zz_round1212.lua): player n's bar drawn at charge k for `seconds` (a stood-in player 2 has no pad to
+-- hold jump with); the bar's look and place, not the jump itself
+local faked = {}
+shared.cb.jumpBarProof = function(n, k, kind, seconds) faked[n] = { k = k, kind = kind or "squat", till = khy.time() + (seconds or 5) } end
 hook.Add("Think", "cb.jumpbar", function()
   local two = shared.cb.count and shared.cb.count() > 1
   for n = 1, 2 do
     local k, kind
     if n == 1 and player and player.jumpCharge then k, kind = player.jumpCharge()
     elseif n == 2 and two and p2 and p2.jumpCharge then k, kind = p2.jumpCharge() end
+    local fk = faked[n]
+    if fk and khy.time() < fk.till and (n == 1 or two) then k, kind = fk.k, fk.kind end
     local on = k ~= nil and kind ~= "tap"
     if on ~= jbOn[n] then jbOn[n] = on; ui.property(jdoc, "jb" .. n, "display", on and "block" or "none") end
     if on then

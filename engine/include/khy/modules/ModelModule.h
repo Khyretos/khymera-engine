@@ -237,6 +237,10 @@ public:
     // model loads (a car's painted-on windows, then drawn see-through with setMaterialAlpha). Models that load from
     // now on; one already loaded keeps its faces until the next run.
     void setFaceCuts(const ModelFaceCuts& cuts) { m_faceCuts = cuts; }
+    // The model_cuts.json cuts (and KHY_UV_PROBE) for the asset `key` on data read straight from its file, for a model
+    // that is added later under another key (a vehicle's body "vehicle/<asset>#body": add() matches cuts by the key it
+    // gets, so the asset's cuts never reached it; PC check 12 Dec, CB truck paint "no slots").
+    void applyFaceCuts(ModelData& data, const std::string& key) { cutAndProbe(data, key); }
     // The name a model's materials are kept under in the overrides ("" when none was given).
     std::string storedModelName(ModelId model) const;
     // Wind sway (ENG-F79, engine/shaders/wind_sway.glsl): how much an instance

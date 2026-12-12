@@ -1323,21 +1323,26 @@ local function sledgeLands(person, it, at, wall, dir, x)
   f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
   local reach = (it.reach_m or 2.2) + 0.4
   local radius = it.radius_m or (it.blast_radius or 1) * 2
-  local victim, best = nil, nil
-  shared.cb.each(function(other)
-    if other.id == person.id then return end
-    local o = other.pos()
+  -- (players, the rival and the buddies: PC check 12 Dec, a parked rival in front took nothing, only players were looked at)
+  local victim, victimAt, best = nil, nil, nil
+  local function consider(id, o, team)
+    if id == person.id or not o then return end
+    if team and team == person.team then return end -- (not your own buddies)
     local to = Vec(o.x - me.x, 0, o.z - me.z)
     local d = to:length()
     if d < reach and d > 0.05 and to:normalized():dot(f) > 0.45 and math.abs(o.y - me.y) < 1.6 then
       local fromSpot = spot and (o + Vec(0, 1, 0) - spot):length() or 1e9
-      if fromSpot >= radius and (not best or d < best) then victim, best = other, d end
+      if fromSpot >= radius and (not best or d < best) then victim, victimAt, best = id, o, d end
     end
-  end)
+  end
+  shared.cb.each(function(other) consider(other.id, other.pos(), nil) end)
+  local r = shared.cb.rival and shared.cb.rival()
+  if r and r.pos and r.pos.y > -50 then consider("rival", r.pos, "blue") end
+  for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do consider(a.id, a.pos, a.team) end
   if victim then
-    local chest = victim.pos() + Vec(0, 1.0, 0)
+    local chest = victimAt + Vec(0, 1.0, 0)
     hook.Run("CbBlast", chest - f * 0.3, 1.0, it.body_push or it.blast_push, it.person, person.id, person.id)
-    print(string.format("items: %s's sledgehammer hits %s", person.id, victim.id))
+    print(string.format("items: %s's sledgehammer hits %s", person.id, victim))
   end
 end
 local landing = {} -- person id -> {it, at, wall, dir, waited, x}: a shared two-handed swing on its way
@@ -2414,7 +2419,10 @@ shared.cb.useHeld = function(pid)
     if not (type(dry) == "string" and dry ~= "" and shared.cb.sfxFile and shared.cb.sfxFile(dry, at, 0.9))
       and not (shared.cb.sfxFull and shared.cb.sfxFull("gun_dry") and shared.cb.sfx("gun_dry", at, 1)) then
       if not (audio and audio.event and audio.event("gun.dry_fire", { pos = at })) and audio then
-        audio.impact(at, "Metal", 0.12)
+        -- no click in the library: a short metal tick, loud enough to hear (PC check 12 Dec: 0.12 went unheard)
+        local k = tune.number and tune.number("sound.dryTick", 0.5, 0, 1, "Dry click tick (no sound file)",
+          "How loud the made-up metal tick is when the library has no dry-click recording (0..1)") or 0.5
+        audio.impact(at, "Metal", k)
       end
     end
     if person.id == "p1" and shared.cb.centerNote then shared.cb.centerNote("NO AMMO", "ammo", 1.0) end
