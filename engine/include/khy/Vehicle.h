@@ -105,6 +105,14 @@ struct VehicleDesc {
     // (Jolt's MotorcycleController; about 45). Learned from: Jolt Physics' motorcycle sample
     // (https://github.com/jrouwe/JoltPhysics, MIT).
     float maxLeanDegrees = 0.0f;
+    // G541 (Kees 10 Dec: "no balancing wobble ... like Mario Kart"): an arcade motorcycle. Its lean is set, not
+    // balanced: it leans into a turn as far as the turn needs (tan(lean) = v^2 / (r g), at most maxLeanDegrees) and comes
+    // back up, critically damped, and never falls over on its own. It goes over only when something knocks it harder than
+    // fallImpulse (N s, about the shove of a car) or it is pushed past maxLeanDegrees + 25. Then it lies until
+    // RigidWorld::uprightVehicle. Only for a motorcycle (maxLeanDegrees > 0).
+    bool arcade = false;
+    float fallImpulse = 600.0f;
+    float arcadeLeanRate = 8.0f; // 1/s: how fast the lean follows the turn (higher: snappier)
     // A trailer (an aanhanger, a caravan): no engine reaches its wheels and none steer, so it only rolls (brakes still
     // work). It goes where a hitch joint pulls it (RigidWorld::addJoint, Lua vehicle.hitch). Two wheels make one axle,
     // not a motorcycle.
@@ -153,6 +161,10 @@ struct VehicleState {
     int gear = 0;           // -1 reverse, 0 neutral, 1.. forward
     bool switchingGear = false;
     std::vector<VehicleWheelState> wheels;
+    // G541, a motorcycle: degrees it leans (+ to its right) and whether it lies fallen (an arcade bike stays so until
+    // uprightVehicle; any bike past 70 degrees counts).
+    float leanDegrees = 0.0f;
+    bool fallen = false;
 };
 
 // Where a rider's body goes on a vehicle now (world): the hips' seat (its turn too) and, when the vehicle says where,

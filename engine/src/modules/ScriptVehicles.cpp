@@ -461,6 +461,14 @@ void ScriptModule::bindVehicles() {
             lua_pop(L, 1);
         }
         VehicleDesc d = describeVehicle(parts, o);
+        // G541: an arcade motorcycle ({arcade = true, fallOnlyOver = N s, leanRate = 1/s}; khy::VehicleDesc::arcade).
+        if (lua_istable(L, 3) && d.maxLeanDegrees > 0.0f) {
+            lua_getfield(L, 3, "arcade");
+            d.arcade = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            d.fallImpulse = optNumber(L, 3, "fallOnlyOver", d.fallImpulse, 1.0f, 100000.0f);
+            d.arcadeLeanRate = optNumber(L, 3, "leanRate", d.arcadeLeanRate, 0.5f, 40.0f);
+        }
         const float yaw = optNumber(L, 3, "yaw", 0.0f, -36000.0f, 36000.0f);
         d.position = pos;
         d.rotation = fromPlaced ? standing : glm::angleAxis(glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -662,6 +670,10 @@ void ScriptModule::bindVehicles() {
         }
         lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
         lua_setfield(L, -2, "parked");
+        lua_pushboolean(L, s.fallen); // G541: a bike lying on its side (an arcade bike until vehicle.upright)
+        lua_setfield(L, -2, "fallen");
+        lua_pushnumber(L, static_cast<lua_Number>(s.leanDegrees)); // a bike's lean, degrees (+ to its right)
+        lua_setfield(L, -2, "lean");
         const RigidWorld::CarrierLoad load = rb->world().loadOf(body);
         lua_pushnumber(L, static_cast<lua_Number>(load.kg));
         lua_setfield(L, -2, "load");
@@ -681,6 +693,14 @@ void ScriptModule::bindVehicles() {
             }
         }
         return 1;
+    });
+    // vehicle.upright(id [, seconds]): G541, a fallen bike (or tipped vehicle) stood back on its wheels where it lies,
+    // eased over seconds (0.5); an arcade bike rides again.
+    vm.registerFunction("vehicle", "upright", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.upright");
+        const float seconds = lua_isnoneornil(L, 2) ? 0.5f : std::clamp(static_cast<float>(luaL_checknumber(L, 2)), 0.0f, 5.0f);
+        m_app->getModule<RigidBodyModule>()->world().uprightVehicle(v.vehicle, seconds);
+        return 0;
     });
     // vehicle.reset(id [, pos [, yaw]]): upright and still, where it is or at pos.
     vm.registerFunction("vehicle", "reset", [this, vehicle](lua_State* L) {

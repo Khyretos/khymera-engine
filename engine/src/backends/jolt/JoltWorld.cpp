@@ -355,7 +355,19 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         float nominalLoad = 0.0f; // N per wheel with the car at rest
         float mass = 1.0f;
         bool parked = false; // setVehicleParked: asleep, its constraint off and out of the step listeners
+        // G541 motorcycles (VehicleDesc::maxLeanDegrees > 0): arcade lean, fallen, standing back up.
+        bool bike = false, arcade = false, fallen = false;
+        float maxLean = 0.0f;      // rad
+        float fallImpulse = 600.0f, leanRate = 8.0f;
+        float wheelbase = 1.4f;    // m between the wheels' contact points
+        float lastRollRateSet = 0.0f; // rad/s about its forward the arcade hold set before the last step
+        float lean = 0.0f;         // rad, + to its right (after the last step)
+        float uprightLeft = 0.0f, uprightTime = 0.0f; // uprightVehicle: s still to go, s in all
+        JPH::Quat uprightFrom = JPH::Quat::sIdentity(), uprightTo = JPH::Quat::sIdentity();
+        JPH::RVec3 uprightAt = JPH::RVec3::sZero();
     };
+    // G541: an arcade bike's lean set for the coming step, a knock that tips it, uprightVehicle's turn back.
+    void bikeBeforeStep(Vehicle& v, float dt);
     void updateTyres(Vehicle& v, float dt);
     // G451: park / wake one vehicle (the step listener and the constraint go out / come back).
     void park(Vehicle& v);
@@ -2650,6 +2662,8 @@ void JoltWorld::step(float dt) {
         m->mapLookAhead.beginStep(dt / float(collisionSteps));
         m->touching.store(0, std::memory_order_relaxed);
         if (m->settings.stillPartsRest) m->letGoAhead(dt);
+        for (auto& [id, v] : m->vehicles)
+            if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
@@ -2859,6 +2873,16 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     v.groundMaterial.assign(d.wheels.size(), 0);
     v.mass = std::max(1.0f, d.mass);
     v.nominalLoad = v.mass * 9.81f / static_cast<float>(d.wheels.size());
+    if (bike) {
+        v.bike = true;
+        v.arcade = d.arcade;
+        v.maxLean = glm::radians(glm::clamp(d.maxLeanDegrees, 1.0f, 70.0f));
+        v.fallImpulse = std::max(1.0f, d.fallImpulse);
+        v.leanRate = glm::clamp(d.arcadeLeanRate, 0.5f, 40.0f);
+        v.wheelbase = std::max(0.3f, std::abs(d.wheels[0].position.z - d.wheels[1].position.z));
+        // The arcade bike's lean is set each step (bikeBeforeStep), not balanced by Jolt's lean spring.
+        if (d.arcade) static_cast<JPH::MotorcycleController*>(v.controller)->EnableLeanController(false);
+    }
     // Cylinders (not rays): the tyre's width meets kerbs and bumps.
     // kQuery sees the solid world and other vehicles, not cloth.
     if (!m->wheelTester) m->wheelTester = new JPH::VehicleCollisionTesterCastCylinder(Layers::kQuery);
@@ -3204,6 +3228,79 @@ void JoltWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
     if (forward != 0.0f || in.steer != 0.0f || in.brake != 0.0f || in.handBrake != 0.0f) m->bodies().ActivateBody(JPH::BodyID(v.body));
 }
 
+void JoltWorld::Impl::bikeBeforeStep(Vehicle& v, float dt) {
+    JPH::BodyInterface& bi = bodies();
+    const JPH::BodyID id(v.body);
+    if (!bi.IsAdded(id) || dt <= 0.0f) return;
+    if (v.uprightLeft > 0.0f) { // uprightVehicle: turned back up about its heading, a little lifted, still
+        v.uprightLeft = std::max(0.0f, v.uprightLeft - dt);
+        const float t = 1.0f - v.uprightLeft / std::max(1e-3f, v.uprightTime);
+        const float e = t * t * (3.0f - 2.0f * t);
+        const JPH::Quat q = v.uprightFrom.SLERP(v.uprightTo, e).Normalized();
+        bi.SetPositionAndRotation(id, v.uprightAt + JPH::RVec3(0.0, double(0.12f * std::sin(e * glm::pi<float>()) + 0.04f * e), 0.0), q,
+                                  JPH::EActivation::Activate);
+        bi.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+        if (v.uprightLeft <= 0.0f) {
+            v.fallen = false;
+            v.lastRollRateSet = 0.0f;
+        }
+        return;
+    }
+    if (!v.bike) return; // a car being turned back up: nothing more
+    const JPH::Quat q = bi.GetRotation(id);
+    const JPH::Vec3 f = q * JPH::Vec3::sAxisZ(), u = q * JPH::Vec3::sAxisY(), up = JPH::Vec3::sAxisY();
+    JPH::Vec3 flat = f - up * f.Dot(up);
+    if (flat.LengthSq() < 1e-4f) return; // nose straight up or down
+    flat = flat.Normalized();
+    const JPH::Vec3 right = flat.Cross(up); // the bike's right (steering right turns it to -X when it faces +Z)
+    v.lean = std::atan2(u.Dot(right), u.Dot(up));
+    const JPH::Vec3 w = bi.GetAngularVelocity(id);
+    const float rollRate = w.Dot(f); // + leans it further right
+    if (!v.fallen) {
+        if (std::abs(v.lean) > glm::radians(70.0f)) v.fallen = true; // any bike lying on its side
+        if (v.arcade) {
+            // Knocked: the roll the world gave it since the hold's last word, as an impulse at about the seat's height.
+            const float inertia = v.mass * 0.3f;                    // kg m^2 about its length (a bike's, roughly)
+            const float knock = std::abs(rollRate - v.lastRollRateSet) * inertia / 0.6f;
+            if (knock > v.fallImpulse || std::abs(v.lean) > v.maxLean + glm::radians(25.0f)) v.fallen = true;
+        }
+    }
+    if (!v.arcade || v.fallen) return;
+    // The lean the turn needs: tan(lean) = v^2 / (r g), r = wheelbase / tan(steer); none below walking pace.
+    const float speed = bi.GetLinearVelocity(id).Dot(f);
+    float steer = 0.0f;
+    if (!v.constraint->GetWheels().empty()) steer = -v.constraint->GetWheels()[0]->GetSteerAngle(); // Jolt: + is left
+    const float fade = glm::clamp((std::abs(speed) - 1.0f) / 2.0f, 0.0f, 1.0f);
+    float target = std::atan(speed * speed * std::tan(steer) / (v.wheelbase * 9.81f)) * fade;
+    if (speed < 0.0f) target = -target;
+    target = glm::clamp(target, -v.maxLean, v.maxLean);
+    // Critically damped toward it: the roll rate set, never balanced (no wobble); its yaw and pitch untouched.
+    const float want = glm::clamp((target - v.lean) * v.leanRate, -3.0f, 3.0f);
+    bi.SetAngularVelocity(id, w + f * (want - rollRate));
+    v.lastRollRateSet = want;
+}
+
+bool JoltWorld::uprightVehicle(VehicleId id, float seconds) {
+    auto it = m->vehicles.find(id);
+    if (it == m->vehicles.end()) return false;
+    Impl::Vehicle& v = it->second;
+    if (v.parked) m->unpark(id, v);
+    JPH::BodyInterface& bi = m->bodies();
+    const JPH::BodyID body(v.body);
+    const JPH::Quat q = bi.GetRotation(body);
+    JPH::Vec3 f = q * JPH::Vec3::sAxisZ();
+    f.SetY(0.0f);
+    if (f.LengthSq() < 1e-4f) f = q * JPH::Vec3::sAxisY(); // nose straight up: its top is the way it pointed
+    f.SetY(0.0f);
+    const float yaw = f.LengthSq() > 1e-6f ? std::atan2(f.GetX(), f.GetZ()) : 0.0f;
+    v.uprightFrom = q;
+    v.uprightTo = JPH::Quat::sRotation(JPH::Vec3::sAxisY(), yaw);
+    v.uprightAt = bi.GetPosition(body);
+    v.uprightTime = v.uprightLeft = std::max(1.0f / 60.0f, seconds);
+    bi.ActivateBody(body);
+    return true;
+}
+
 bool JoltWorld::vehicleState(VehicleId id, VehicleState& out) const {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return false;
@@ -3215,6 +3312,8 @@ bool JoltWorld::vehicleState(VehicleId id, VehicleState& out) const {
     out.rpm = v.controller->GetEngine().GetCurrentRPM();
     out.gear = v.controller->GetTransmission().GetCurrentGear();
     out.switchingGear = v.controller->GetTransmission().IsSwitchingGear();
+    out.leanDegrees = glm::degrees(v.lean);
+    out.fallen = v.fallen;
     const JPH::uint n = static_cast<JPH::uint>(c.GetWheels().size());
     out.wheels.resize(n);
     for (JPH::uint i = 0; i < n; ++i) {

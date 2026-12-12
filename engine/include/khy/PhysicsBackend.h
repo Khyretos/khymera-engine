@@ -414,6 +414,8 @@ public:
     virtual BodyId loadedIn(BodyId body) const = 0;
     // RigidWorld::setVehicleParked: what it does is written there (khy/RigidWorld.h).
     virtual void setVehicleParked([[maybe_unused]] VehicleId id, [[maybe_unused]] bool parked) {}
+    // RigidWorld::uprightVehicle: what it does is written there (khy/RigidWorld.h).
+    virtual bool uprightVehicle([[maybe_unused]] VehicleId id, [[maybe_unused]] float seconds) { return false; }
     // RigidWorld::vehicleParked: what it does is written there (khy/RigidWorld.h).
     virtual bool vehicleParked([[maybe_unused]] VehicleId id) const { return {}; }
     // RigidWorld::takeWokenVehicles: what it does is written there (khy/RigidWorld.h).
@@ -613,6 +615,7 @@ inline auto RigidWorld::unloadBodies(BodyId carrier, const glm::vec3& push) -> s
 inline auto RigidWorld::loadOf(BodyId carrier) const -> CarrierLoad { return m->loadOf(carrier); }
 inline auto RigidWorld::loadedIn(BodyId body) const -> BodyId { return m->loadedIn(body); }
 inline auto RigidWorld::setVehicleParked(VehicleId id, bool parked) -> void { return m->setVehicleParked(id, parked); }
+inline auto RigidWorld::uprightVehicle(VehicleId id, float seconds) -> bool { return m->uprightVehicle(id, seconds); }
 inline auto RigidWorld::vehicleParked(VehicleId id) const -> bool { return m->vehicleParked(id); }
 inline auto RigidWorld::takeWokenVehicles() -> std::vector<VehicleId> { return m->takeWokenVehicles(); }
 inline auto RigidWorld::step(float dt) -> void { return m->step(dt); }

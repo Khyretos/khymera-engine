@@ -300,6 +300,128 @@ TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     EXPECT_LT(w.position(body).x - x0, -0.5f) << "steering right turns it to its right (-X)";
 }
 
+// G541: an arcade bike sets its lean from the turn, so it rides a circle smooth (no wobble), never falls on its own,
+// a hard knock tips it over and stays so, and uprightVehicle stands it back on its wheels.
+static khy::VehicleDesc arcadeBike(bool arcade) {
+    khy::VehicleDesc d;
+    d.halfExtents = glm::vec3(0.18f, 0.25f, 0.5f);
+    d.boxOffset = glm::vec3(0.0f, 0.6f, 0.0f);
+    d.centerOfMassOffset = glm::vec3(0.0f, -0.2f, 0.0f);
+    d.mass = 240.0f;
+    d.maxTorque = 150.0f;
+    d.maxRpm = 10000.0f;
+    d.shiftUpRpm = 8000.0f;
+    d.shiftDownRpm = 3000.0f;
+    d.gearRatios = { 2.27f, 1.63f, 1.3f, 1.09f, 0.96f, 0.88f };
+    d.differentialRatio = 4.8f;
+    d.maxLeanDegrees = 45.0f;
+    d.antiRollStiffness = 0.0f;
+    d.arcade = arcade;
+    for (int i = 0; i < 2; ++i) {
+        khy::VehicleWheelDesc wheel;
+        wheel.radius = 0.31f;
+        wheel.width = 0.15f;
+        wheel.suspensionMin = 0.12f;
+        wheel.suspensionMax = 0.34f;
+        wheel.suspensionFrequency = i == 0 ? 1.5f : 2.0f;
+        wheel.casterDegrees = i == 0 ? 28.0f : 0.0f;
+        const glm::vec3 down = glm::normalize(glm::vec3(0.0f, -1.0f, std::tan(glm::radians(wheel.casterDegrees))));
+        wheel.position = glm::vec3(0.0f, 0.31f, i == 0 ? 0.75f : -0.7f) - down * 0.28f;
+        wheel.maxSteerDegrees = i == 0 ? 30.0f : 0.0f;
+        wheel.maxBrakeTorque = i == 0 ? 500.0f : 250.0f;
+        d.wheels.push_back(wheel);
+    }
+    d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+    return d;
+}
+
+struct BikeRide {
+    float rollRateRms = 0.0f, leanMean = 0.0f, lowestUp = 1.0f;
+    bool fellOnItsOwn = false;
+};
+
+static BikeRide rideACircle(khy::RigidWorld& w, khy::RigidWorld::VehicleId bike) {
+    const auto body = w.vehicleBody(bike);
+    khy::VehicleInput in;
+    in.throttle = 0.6f;
+    w.setVehicleInput(bike, in);
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    in.throttle = 0.3f;
+    in.steer = 0.5f;
+    w.setVehicleInput(bike, in);
+    BikeRide r;
+    float sumSq = 0.0f, sumLean = 0.0f;
+    int n = 0;
+    for (int i = 0; i < 360; ++i) {
+        w.step(1.0f / 60.0f);
+        khy::VehicleState s;
+        w.vehicleState(bike, s);
+        r.lowestUp = std::min(r.lowestUp, (w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y);
+        r.fellOnItsOwn = r.fellOnItsOwn || s.fallen;
+        if (i < 120) continue; // settled into the turn
+        const glm::vec3 fwd = w.rotation(body) * glm::vec3(0.0f, 0.0f, 1.0f);
+        const float roll = glm::dot(w.angularVelocity(body), fwd);
+        sumSq += roll * roll;
+        sumLean += s.leanDegrees;
+        ++n;
+    }
+    r.rollRateRms = std::sqrt(sumSq / float(n));
+    r.leanMean = sumLean / float(n);
+    return r;
+}
+
+TEST(Motorcycle, AnArcadeBikeRidesACircleWithoutWobbleAndOnlyAKnockTipsIt) {
+    khy::RigidWorld::Settings settings;
+    settings.threads = 0;
+    auto ground = [] {
+        khy::RigidWorld::BodyDesc g;
+        g.motion = khy::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
+        g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+        return g;
+    };
+    khy::RigidWorld sim(settings);
+    if (!sim.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    sim.add(ground());
+    const BikeRide balanced = rideACircle(sim, sim.addVehicle(arcadeBike(false)));
+
+    khy::RigidWorld w(settings);
+    w.add(ground());
+    const auto bike = w.addVehicle(arcadeBike(true));
+    ASSERT_NE(bike, 0u);
+    const auto body = w.vehicleBody(bike);
+    const BikeRide arcade = rideACircle(w, bike);
+    std::printf("bike circle: roll rate rms %.3f rad/s arcade vs %.3f balanced, lean %.1f vs %.1f deg, lowest up %.2f vs %.2f\n",
+                arcade.rollRateRms, balanced.rollRateRms, arcade.leanMean, balanced.leanMean, arcade.lowestUp, balanced.lowestUp);
+    EXPECT_FALSE(arcade.fellOnItsOwn) << "an arcade bike never falls on its own";
+    EXPECT_GT(arcade.lowestUp, 0.6f);
+    EXPECT_GT(arcade.leanMean, 3.0f) << "steering right leans it to its right";
+    EXPECT_LT(arcade.rollRateRms, 0.15f) << "no wobble";
+    EXPECT_LE(arcade.rollRateRms, balanced.rollRateRms + 0.02f) << "no more wobble than the balanced bike";
+
+    // Riding straight, a hard side knock tips it and it stays down; upright stands it back.
+    khy::VehicleInput straight;
+    straight.throttle = 0.3f;
+    w.setVehicleInput(bike, straight);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    khy::VehicleState s;
+    w.vehicleState(bike, s);
+    EXPECT_FALSE(s.fallen);
+    const glm::vec3 right = w.rotation(body) * glm::vec3(-1.0f, 0.0f, 0.0f);
+    w.addImpulse(body, right * 240.0f * 6.0f, w.position(body) + glm::vec3(0.0f, 0.9f, 0.0f));
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    w.vehicleState(bike, s);
+    EXPECT_TRUE(s.fallen) << "a hard knock tips it over";
+    EXPECT_LT((w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y, 0.6f) << "it lies on its side";
+    w.setVehicleInput(bike, khy::VehicleInput{});
+    EXPECT_TRUE(w.uprightVehicle(bike, 0.5f));
+    for (int i = 0; i < 90; ++i) w.step(1.0f / 60.0f);
+    w.vehicleState(bike, s);
+    EXPECT_FALSE(s.fallen) << "upright clears fallen";
+    EXPECT_GT((w.rotation(body) * glm::vec3(0.0f, 1.0f, 0.0f)).y, 0.95f) << "it stands on its wheels again";
+    EXPECT_FALSE(w.uprightVehicle(khy::RigidWorld::VehicleId(9999))) << "no such vehicle";
+}
+
 // The Synty motorbike's own numbers (vehicle.spawn on soucouyant 2026-11-28), dropped from 0.4 m: it lands, stands
 // and drives without throwing itself over.
 TEST(Motorcycle, AModelsBikeLandsStandsAndDrives) {

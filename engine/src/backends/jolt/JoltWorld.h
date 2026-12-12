@@ -183,6 +183,7 @@ public:
     CarrierLoad loadOf(BodyId carrier) const override;
     BodyId loadedIn(BodyId body) const override;
     void setVehicleParked(VehicleId id, bool parked) override;
+    bool uprightVehicle(VehicleId id, float seconds) override;
     bool vehicleParked(VehicleId id) const override;
     std::vector<VehicleId> takeWokenVehicles() override;
     void step(float dt) override;
