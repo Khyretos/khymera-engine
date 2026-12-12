@@ -587,9 +587,11 @@ bool typeFromName(const std::string& name, Type* type) {
 }
 
 std::string paramsPath(const std::string& folder, const std::string& name) {
+    // With '/' on every system (G521: Windows gave back-slashes): the same text in saved files, logs and tests,
+    // and Windows opens it all the same.
     const std::filesystem::path p(name);
-    if (p.extension() == ".json") return p.is_absolute() || folder.empty() ? name : (std::filesystem::path(folder) / p).string();
-    return (std::filesystem::path(folder) / "houses" / (name + ".house.json")).string();
+    if (p.extension() == ".json") return p.is_absolute() || folder.empty() ? name : (std::filesystem::path(folder) / p).generic_string();
+    return (std::filesystem::path(folder) / "houses" / (name + ".house.json")).generic_string();
 }
 
 std::string paramsToJson(const Params& p) {

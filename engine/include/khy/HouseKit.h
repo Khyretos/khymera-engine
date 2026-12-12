@@ -285,7 +285,7 @@ bool roomsAt(const House& house, int storey, glm::vec2 p, std::string* a, std::s
 float roofClearance(const House& house, float z);
 
 // A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them):
-// <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder).
+// <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder). Always with '/'.
 std::string paramsPath(const std::string& folder, const std::string& name);
 // Writes `params` to the file at `path`; false, with the reason in *why, when it can't.
 bool saveParams(const Params& params, const std::string& path, std::string* why = nullptr);
