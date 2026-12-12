@@ -1861,8 +1861,10 @@ local function bodyNear(pid, at, r)
   for id, other in pairs(shared.cb.people or {}) do
     if id ~= pid and other.pos then
       local f = other.pos()
-      local y = math.max(f.y, math.min(f.y + 1.8, at.y))
-      if (Vec(f.x, y, f.z) - at):length() < r then return other end
+      if f then -- (a buddy that is out has no place)
+        local y = math.max(f.y, math.min(f.y + 1.8, at.y))
+        if (Vec(f.x, y, f.z) - at):length() < r then return other end
+      end
     end
   end
 end

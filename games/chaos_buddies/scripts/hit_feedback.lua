@@ -59,6 +59,7 @@ local doc = ui.open([[
 local markUntil, dmg = { 0, 0 }, { {}, {} } -- per player half: marker end; damage {from, at}
 local shownMark, shownDmg = { false, false }, { false, false }
 local headUntil, shownHead = { 0, 0 }, { false, false } -- the headshot skull (G595)
+local markHead, shownClass = { false, false }, { false, false } -- the marker's gold: wanted, set (ui.class only works from this script's own hook, not from whoever calls hitFeedback)
 
 -- where a player's crosshair is: split screen side by side gives each their half (hud.lua, slap_ring.lua)
 local function centreX(n)
@@ -85,7 +86,7 @@ shared.cb.hitFeedback = function(victim, at, from, who, strength, head)
   if hitter and (hitter.n == 1 or hitter.n == 2) and who ~= victim then
     markUntil[hitter.n] = khy.time() + K.MARKER_S
     if head then headUntil[hitter.n] = khy.time() + K.HEAD_S end
-    ui.class(doc, "mark" .. hitter.n, "head", head and true or false)
+    markHead[hitter.n] = head and true or false
     shared.cb.sfx("hit_confirm", hitter.pos() + Vec(0, 1.6, 0), 0.7)
   end
 end
@@ -100,6 +101,10 @@ hook.Add("Think", "cb.hit_feedback", function()
       ui.property(doc, "mark" .. n, "display", want and "block" or "none")
     end
     if want then ui.property(doc, "mark" .. n, "left", centreX(n)) end
+    if markHead[n] ~= shownClass[n] then
+      shownClass[n] = markHead[n]
+      ui.class(doc, "mark" .. n, "head", markHead[n])
+    end
     local skull = now < headUntil[n]
     if skull ~= shownHead[n] then
       shownHead[n] = skull
