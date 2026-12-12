@@ -8436,7 +8436,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 312
+       "line": 313
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -8525,7 +8525,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 320
+       "line": 321
       }
      ]
     },
@@ -13382,6 +13382,10 @@
      "stability": "stable",
      "example": "console.scenario(\"load\", \"N pieces in the barrow\", function(args) fillBarrow(tonumber(args[1]) or 30) end)",
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
+       "line": 67
+      },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
        "line": 62
@@ -32702,6 +32706,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
        "line": 207
+      },
+      {
+       "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
+       "line": 54
       }
      ]
     },
