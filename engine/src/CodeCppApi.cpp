@@ -15647,7 +15647,7 @@ constexpr ApiEntry kEntries[] = {
     { "warpMouse", "void warpMouse(float x, float y)", "Make the engine hear something the player didn't do, for pad-as-mouse, replays and on-screen buttons.", "khy/Window.h" },
     { "WarpRight", "khy::WarpAxis::WarpRight", "One of khy::WarpAxis: Motion warping (docs/LOCOMOTION_ALS.md): the body follows the clip's own path, bent so it passes through targets in the world.", "khy/MotionWarp.h" },
     { "WarpSpan", "struct khy::WarpSpan", "A motion-warp window or contact moved by hand in the clip viewer (task 46b, khy/MotionWarp.h): laid over the track the game bakes from the clip, so the hands...", "khy/AnimEdits.h" },
-    { "warpStride", "void warpStride(const ModelData& rig, Pose& pose)", "Scales the feet's place along the walk about the clip's origin (strideScale), each leg solved to it.", "khy/CharacterIk.h" },
+    { "warpStride", "void warpStride(const ModelData& rig, Pose& pose)", "Scales the feet's place along the walk about the pelvis (strideScale), each leg solved to it.", "khy/CharacterIk.h" },
     { "WarpTarget", "struct khy::WarpTarget", "A named world position for one move, and the axes it pins.", "khy/MotionWarp.h" },
     { "WarpTrack", "struct khy::WarpTrack", "A clip's path for warping: where the body (the feet, following the pelvis) is through the clip, in the clip's own frame (x right, y up, z forward, metres fro...", "khy/MotionWarp.h" },
     { "WarpUp", "khy::WarpAxis::WarpUp", "One of khy::WarpAxis: Motion warping (docs/LOCOMOTION_ALS.md): the body follows the clip's own path, bent so it passes through targets in the world.", "khy/MotionWarp.h" },
