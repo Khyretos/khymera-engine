@@ -67,7 +67,9 @@ local PINGS = 8
 for i = 1, PINGS do pool[#pool + 1] = string.format('<div class="pg" id="pg%d"></div>', i) end
 pool[#pool + 1] = '<div id="me2">&#xF2C8;</div>'
 
-local doc = ui.open(string.format([[
+-- one map a player (Kees 10 Dec 17:01: "each player should have their own HUD ... the map ... was shared"): split screen
+-- side by side puts player 1's in the right corner of the left half (#rim.sl), player 2's in the right corner of theirs
+local HTML = string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   div { display: block; }
@@ -121,6 +123,9 @@ local doc = ui.open(string.format([[
   #rim.big { top: 50%%; right: 50%%; margin-top: -%ddp; margin-right: -%ddp; transform: scale(%.2f); transform-origin: 50%% 50%%; }
   #cur { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
          font-size: 22dp; line-height: 22dp; text-align: center; color: #ffcc44; font-effect: outline(2dp #1c1424); }
+  #rim.sl { margin-right: 50%%; }
+  #rim.big.sl { right: 75%%; margin-right: -%ddp; }
+  #rim.big.sr { right: 25%%; margin-right: -%ddp; }
   @media (orientation: portrait) {
     #rim { transform: scale(0.7); transform-origin: 100%% 0; }
     #rim.big { transform: scale(%.2f); transform-origin: 50%% 50%%; }
@@ -129,7 +134,12 @@ local doc = ui.open(string.format([[
 <body><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
 <div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></body></rml>]],
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG,
-  K.BIG * 0.65, table.concat(pool), table.concat(chevrons)))
+  (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG * 0.65, table.concat(pool), table.concat(chevrons))
+local doc, shownState, pgIcon, seen -- the view being drawn (viewOf)
+
+-- where the round map sits, for what goes under it (rings.lua's D-pad hint, Kees 10 Dec 16:49: "align it in the center
+-- below the map"): dp from the top and the right edge and its outer width (3dp border each side); the phone's is 0.7x
+shared.cb.minimapBox = function() return math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8 + 6, 0.7 end
 
 -- an order still coming down by parachute: its icon in this colour where it will land
 local INCOMING_HEX = tune.text("minimap.incoming_colour", "#ff9a3c", "Order on its way (colour)",
@@ -145,7 +155,6 @@ local function itemGlyph(key)
   if it.slot == "tool" then return "\238\173\128" end
   return "\238\190\145"
 end
-local shownState = {}
 local function show(id, on)
   if shownState[id] ~= on then shownState[id] = on; prop(id, "display", on and "block" or "none") end
 end
@@ -153,6 +162,21 @@ local function at(id, x, z) prop(id, "left", string.format("%.1fdp", x * S)); pr
 
 -- the map that stays: streets, park, bases and houses (made once everything has loaded; the town's houses come late)
 local houses = {} -- {id (structure), el, kind, team}
+local views = {} -- pid -> {doc, shown, pg, big, seen, split}
+local staticHtml, blocksHtml -- what every map holds (a map opened later gets them too)
+local function viewOf(pid)
+  local v = views[pid]
+  if not v then
+    v = { doc = ui.open(HTML), shown = {}, pg = {}, big = false, seen = {} }
+    views[pid] = v
+    if staticHtml then ui.rml(v.doc, "static", staticHtml) end
+    if blocksHtml then ui.rml(v.doc, "blocks", blocksHtml) end
+    for _, h in ipairs(houses) do h.k = nil end -- (the new map gets each building's colour on the next pass)
+  end
+  doc, shownState, pgIcon, seen = v.doc, v.shown, v.pg, v.seen
+  return v
+end
+viewOf("p1")
 local function rectHtml(cls, x0, z0, x1, z1, id, extra)
   return string.format('<div class="%s"%s style="left: %.1fdp; top: %.1fdp; width: %.1fdp; height: %.1fdp;%s"></div>', cls,
     id and (' id="' .. id .. '"') or "", math.min(x0, x1) * S, math.min(z0, z1) * S, math.abs(x1 - x0) * S, math.abs(z1 - z0) * S, extra or "")
@@ -194,7 +218,8 @@ local function buildStatic()
     local town = shared.cb.town and shared.cb.town[i]
     if town and town.structure then houses[#houses + 1] = { id = town.structure, el = id, kind = "town" } end
   end
-  ui.rml(doc, "static", table.concat(out))
+  staticHtml = table.concat(out)
+  for _, v in pairs(views) do ui.rml(v.doc, "static", staticHtml) end
 end
 hook.Add("Init", "cb.minimap.static", buildStatic)
 
@@ -228,7 +253,8 @@ local function blockStep()
   for _ = 1, 3 do -- rows a frame
     if blk.z > E then
       for _, r in pairs(blk.open) do blk.out[#blk.out + 1] = rectHtml(r.cls, r.x0, r.z0, r.x1, r.z1) end
-      ui.rml(doc, "blocks", table.concat(blk.out))
+      blocksHtml = table.concat(blk.out)
+      for _, v in pairs(views) do ui.rml(v.doc, "blocks", blocksHtml) end
       print(string.format("minimap: block-out %d boxes (%.1f m cells, %.0f m round)", #blk.out, C, E))
       blk.done = true
       return
@@ -270,6 +296,7 @@ local function destruction()
       local k = math.max(0, math.min(1, st / tot))
       if h.k == nil or math.abs(h.k - k) > 0.02 then
         h.k = k
+        local function prop(id, name, value) for _, v in pairs(views) do ui.property(v.doc, id, name, value) end end
         prop(h.el, "opacity", string.format("%.2f", 0.35 + 0.65 * k))
         if h.kind == "town" then
           -- beige when whole, toward a burnt red as it comes down
@@ -281,7 +308,7 @@ local function destruction()
   end
 end
 
-local seen = {} -- key "x,z" -> {pos}: items you came near
+-- (seen, a map's own: key "x,z" -> {pos}: items that player came near)
 local function flat(v) return Vec(v.x, 0, v.z) end
 -- a mark that has to stay on the map: off it, on the rim (in the map's own coordinates) with a chevron outside it
 local rimUsed = 0
@@ -307,27 +334,31 @@ local function pinned(pos, me, turnDeg, colour, inset)
   return flat(me) + d * ((edge - (inset or 0) * viewRange / K.RANGE) / len)
 end
 local nextDraw = 0
-local bigShown = false
-local pgIcon = {}
-hook.Add("Think", "cb.minimap", function()
-  if physics and physics.raycast then blockStep() end
-  if khy.time() < nextDraw then return end
-  nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
-  local p1 = shared.cb.people and shared.cb.people.p1
-  if not (p1 and p1.playing and p1.playing()) or shared.cb.over or (shared.cb.inShop and shared.cb.inShop("p1")) then
+-- one player's map: pid "p1" or "p2", person (_people.lua), split "sl" / "sr" / nil, mate the other player
+local function drawFor(pid, person, split, mate)
+  local v = viewOf(pid)
+  if v.split ~= split then
+    v.split = split
+    ui.class(doc, "rim", "sl", split == "sl")
+    ui.class(doc, "rim", "sr", split == "sr")
+  end
+  if not (person and person.playing and person.playing()) or shared.cb.over or (shared.cb.inShop and shared.cb.inShop(pid)) then
     show("rim", false)
     return
   end
   show("rim", true)
-  local me = p1.pos()
-  local team = p1.team
+  local me = person.pos()
+  local team = person.team
   -- the big map (rings.lua, D-pad right): the whole map round its middle, north up, shrunk by zoom into the same circle
-  local big = shared.cb.mapOpen and shared.cb.mapOpen("p1") or false
-  if bigShown ~= big then bigShown = big; ui.class(doc, "rim", "big", big) end
+  local big = shared.cb.mapOpen and shared.cb.mapOpen(pid) or false
+  if v.big ~= big then v.big = big; ui.class(doc, "rim", "big", big) end
   local zoom = 1
   viewRange = K.RANGE
   local mid = me
-  local f = camera and camera.forward and camera.forward() or Vec(0, 0, -1)
+  local f
+  if pid == "p2" then f = p2 and p2.camera and select(2, p2.camera()) end
+  if pid ~= "p2" then f = camera and camera.forward and camera.forward() end
+  f = f or Vec(0, 0, -1)
   local turnDeg
   if big then
     viewRange = blockExtent()
@@ -344,7 +375,7 @@ hook.Add("Think", "cb.minimap", function()
   prop("mmo", "top", string.format("%.1fdp", -mid.z * S))
   -- your arrow: up is where the camera looks, so it turns by how far your body faces off that; on the big map it is
   -- where you are, turned the way you face
-  local face = p1.facing and p1.facing()
+  local face = person.facing and person.facing()
   show("me", not big)
   show("me2", big)
   if face and (face.x ~= 0 or face.z ~= 0) then
@@ -356,7 +387,7 @@ hook.Add("Think", "cb.minimap", function()
     end
   end
   -- the cursor (in the circle's own frame: not turned or shrunk)
-  local cur = big and shared.cb.mapCursor and shared.cb.mapCursor()
+  local cur = big and pid == "p1" and shared.cb.mapCursor and shared.cb.mapCursor()
   show("cur", cur ~= nil and cur ~= false)
   if cur then
     prop("cur", "left", string.format("%.1fdp", R + (cur.x - mid.x) * S * zoom))
@@ -378,7 +409,6 @@ hook.Add("Think", "cb.minimap", function()
     show("base", false)
   end
   -- (no north mark: Kees 10 Dec, the map has no compass, "take away the north icon")
-  destruction()
 
   -- heads: your team's people and buddies
   local n = 0
@@ -394,8 +424,7 @@ hook.Add("Think", "cb.minimap", function()
     prop(id, "transform", upright)
     ui.text(doc, "hn" .. n, label)
   end
-  local p2 = shared.cb.people.p2
-  if p2 and p2.playing and p2.playing() and p2.team == team then head(p2.pos(), hexOf(team), "2") end
+  if mate and mate.playing and mate.playing() and mate.team == team then head(mate.pos(), hexOf(team), tostring(mate.n or "")) end
   if shared.cb.allies then
     for i, al in ipairs(shared.cb.allies()) do
       if al.team == team and al.pos then head(al.pos, hexOf(team), tostring(al.n or i)) end
@@ -528,5 +557,16 @@ hook.Add("Think", "cb.minimap", function()
     show("lg", false)
     show("lgarrow", false)
   end
+end
+hook.Add("Think", "cb.minimap", function()
+  if physics and physics.raycast then blockStep() end
+  if khy.time() < nextDraw then return end
+  nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
+  destruction()
+  local people = shared.cb.people or {}
+  local q = people.p2
+  local two = q and q.playing and q.playing() or false
+  drawFor("p1", people.p1, two and "sl" or nil, q)
+  if two or views.p2 then drawFor("p2", q, "sr", people.p1) end
 end)
 print(string.format("minimap: %d dp round, %d m to the rim, top right", SIZE, math.floor(K.RANGE)))

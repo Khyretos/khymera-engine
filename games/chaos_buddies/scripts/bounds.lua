@@ -10,6 +10,11 @@ local B = match.bounds or {}
 local LIMIT_X = B.x or 70   -- metres from the middle, along the line between the bases
 local LIMIT_Z = B.z or 50   -- metres from the middle, across
 local FLOOR_Y = B.floor or -6 -- under this you fell through or off the world
+-- G594 (Kees 10 Dec 21:52: "the edge is where the world ends ... no invisible wall"; you start again only after falling
+-- into the void): the sides no longer send you back, only falling under FLOOR_Y does. Inspector > Game settings > Bounds.
+local BK = tune.table("bounds", {
+  SIDES = 0, -- 1: past LIMIT_X / LIMIT_Z sends you back too (the old invisible limit); 0: only a fall does
+}, "Bounds")
 
 shared.cb = shared.cb or {}
 
@@ -24,14 +29,18 @@ local LINES = {
 local function outside(p)
   return math.abs(p.x) > LIMIT_X or math.abs(p.z) > LIMIT_Z or p.y < FLOOR_Y
 end
-shared.cb.outOfBounds = outside -- for the AI and allies: don't go there
+shared.cb.outOfBounds = outside -- for the AI and allies: don't go there (they keep to the old limit)
+local function sendBack(p)
+  if BK.SIDES == 1 then return outside(p) end
+  return p.y < FLOOR_Y
+end
 
 local warned = {}
 timer.Create("cb.bounds", 0.2, 0, function()
   if not (shared.cb.each and shared.cb.bases) then return end
   shared.cb.each(function(person)
     local p = person.pos()
-    if not p or not outside(p) then return end
+    if not p or not sendBack(p) then return end
     local base = shared.cb.bases[person.team]
     if not base then return end
     if shared.cb.dropCarried then shared.cb.dropCarried(person.id) end
@@ -47,4 +56,5 @@ timer.Create("cb.bounds", 0.2, 0, function()
   end)
 end)
 
-print(string.format("bounds: play area +-%d m x +-%d m, floor %d m; past it you start again at your base", LIMIT_X, LIMIT_Z, FLOOR_Y))
+print(string.format("bounds: %s floor %d m; under it you start again at your base",
+  BK.SIDES == 1 and string.format("play area +-%d m x +-%d m,", LIMIT_X, LIMIT_Z) or "no side limit (the world's edge),", FLOOR_Y))

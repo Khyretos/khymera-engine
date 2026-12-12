@@ -90,6 +90,7 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         removeEditorModel(key);
         m_placed.names.erase(key);
         m_placed.textures.erase(key);
+        m_placed.paints.erase(key);
         m_placed.locked.erase(key);
         m_placed.icons.erase(key);
     }

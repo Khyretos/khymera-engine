@@ -45,7 +45,7 @@ std::vector<glm::vec3> colourSwatches() {
     return out;
 }
 constexpr int kPaintCount = static_cast<int>(std::size(kPaints));
-constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3;
+constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3, kOrange = 4, kPurple = 5, kPink = 6, kTeal = 7;
 glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
 } // namespace
 
@@ -121,7 +121,8 @@ void VersusModule::init(khy::Application& app) {
     // Teams (Kees 2026-12-09: "the maps should be able to handle from 1 to 4 teams, and it doesn't matter how big or small
     // the map is ... you don't need to tie them together"): how many bases the map is built with, on every map
     // (scripts/_mapgen.lua shared.cb.mapForTeams). 1: your base alone (no CPU rival).
-    l.addOption({ "teams", "Teams", { "1", "2", "3", "4" }, 1, true, {}, {} });
+    // up to 8 (G506: the Ring has room for 8 bases, every 45 degrees; the other maps take 4 and leave the rest out)
+    l.addOption({ "teams", "Teams", { "1", "2", "3", "4", "5", "6", "7", "8" }, 1, true, {}, {} });
     // Team size (Kees 2026-12-08: "the enemy team should always have the same amount of characters as the main team"):
     // No CPUs, or 1 to 4 on every team in play. The CPU team is the rival and more CPUs; your team is you (and player 2)
     // and CPU buddies up to the same size (scripts/ally.lua). The id stays "rival" (setup.lua; not "cpus": the engine's
@@ -132,6 +133,9 @@ void VersusModule::init(khy::Application& app) {
     l.addOption({ "time", "Time limit", { "None", "5 min", "10 min", "15 min" }, 0, true, {}, {} });
     // Kees 2026-12-09: "when you die, you should lose your items ... a setting for in game as well" (scripts/health.lua)
     l.addOption({ "dropdeath", "Drop items on death", { "On", "Off" }, 0, true, {}, {} });
+    // G580 (Kees 2026-12-10 22:33: "explosion power ... at least double ... that would be like 100% and then you should be
+    // able to lower the percentage ... solely for the base"): how hard blasts break the bases (scripts/items.lua)
+    l.addOption({ "blastpower", "Explosion power", { "25%", "50%", "75%", "100%", "125%", "150%" }, 3, true, {}, {} });
     // the other team's colour when no second player picks it (Kees 2026-12-05): Auto (blue, or the next colour free)
     {
         std::vector<std::string> foes{ "Auto" };
@@ -168,6 +172,8 @@ void VersusModule::init(khy::Application& app) {
     m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
     l.onJoin = [this](int) {
         m_joinPending = true;
+        // Kees 2026-12-10: a player who joins while a match runs plays on player 1's team; joins in the lobby play the other team
+        m_joinAtStart = m_lobby->isOpen();
         if (auto* sm = m_app->getModule<khy::ScriptModule>()) sm->vm().callHook("CbLobbyJoined"); // the room shows them
     };
     registerLua();
@@ -205,6 +211,12 @@ void VersusModule::update(const khy::UpdateContext&) {
         if (const char* r = khy::dev::env("KHY_OPTION_LOBBY_ROOM"))
             if (khy::Lobby::Option* room = m_lobby->lobby().option("room")) room->value = std::clamp(khy::toInt(r), 0, 2);
         if (const char* c = khy::dev::env("KHY_OPTION_COOP"); c && khy::toInt(c) >= 2) m_forcedJoinIn = 30;
+        // KHY_OPTION_COOP_AT=<s>: that player 2 comes in s seconds into the match instead, as a join while it runs (player
+        // 1's team: the proof of Kees 2026-12-10 "if you join mid-game, you will join in the same team")
+        if (const char* at = khy::dev::env("KHY_OPTION_COOP_AT"); at && m_forcedJoinIn > 0) {
+            m_forcedJoinIn = std::max(30, khy::toInt(at) * 60);
+            m_forcedMidMatch = true;
+        }
         // KHY_OPTION_LOBBY=1: the lobby at the start, as Play opens it (pictures); =start: and Start pressed 3 s later
         if (const char* lo = khy::dev::env("KHY_OPTION_LOBBY"); lo && *lo && std::string_view(lo) != "0") {
             // as Play > Quick game does: the title menu goes (it stood under the lobby's big title, BUILD 1280x720 film 2026-12-07)
@@ -230,7 +242,7 @@ void VersusModule::update(const khy::UpdateContext&) {
     }
     if (m_lobby->isOpen()) keepTeamsApart();
     if (m_lobby->isOpen() && (m_lobby->lobby().takeStart() || (m_lobbyStartIn > 0 && --m_lobbyStartIn == 0))) startFromLobby();
-    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) m_joinPending = true;
+    if (m_forcedJoinIn > 0 && --m_forcedJoinIn == 0) { m_joinPending = true; m_joinAtStart = !m_forcedMidMatch; }
     // while the lobby is up everyone shares its one view of the room; the split comes with Start
     if (m_walkingOut > 0 && --m_walkingOut == 0) khy::log::get(name())->warn("lobby: no walk-out ended in 20 s, the match view comes anyway");
     if (m_joinPending && !in() && !inLobbyView()) {
@@ -246,7 +258,8 @@ void VersusModule::update(const khy::UpdateContext&) {
         }
         if (!m_tinted2 && in() && m_p2->bodyInstance()) {
             const auto t = teamPaints();
-            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
+            const size_t k = m_p2SameTeam ? 0 : 1;
+            chaos::paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
             m_tinted2 = true;
         }
         if (m_fromLobby) paintPlayers();
@@ -269,6 +282,9 @@ void VersusModule::loadLobbyLook() {
     if (auto* shell = m_app->getModule<khy::GameShellModule>()) {
         std::string menu;
         if (khy::datafile::readText(game / "data" / "menu.rcss", menu)) shell->setStyle(std::move(menu));
+        // G589 (Kees 2026-12-10 22:50): in a match Select holds the scoreboard (scripts/scoreboard.lua); Start pauses.
+        // In the lobby Select still opens the menu (the lobby's Start starts the game).
+        shell->selectIsTheGames = [this] { return !(m_lobby && m_lobby->isOpen()); };
     }
 }
 
@@ -309,7 +325,7 @@ void VersusModule::startFromLobby() {
     m_lobby->save();
     m_fromLobby = true;
     m_walkingOut = 20 * 60; // the room's walk-out (scripts/lobby_room.lua) ends it with cblobby.done(); 20 s at most
-    if (l.joinedSeats().size() >= 2 && !in()) m_joinPending = true;
+    if (l.joinedSeats().size() >= 2 && !in()) { m_joinPending = true; m_joinAtStart = true; }
     const khy::Lobby::Option* room = l.option("room");
     const khy::Lobby::Option* mode = l.option("mode");
     const std::string roomName = room && !room->choices.empty() ? room->choices[static_cast<size_t>(room->value)] : "";
@@ -325,18 +341,20 @@ void VersusModule::paintPlayers() {
     if (!models) return;
     const auto t = teamPaints();
     if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
-    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[1][0]), paintAt(t[1][1]));
+    const size_t k = m_p2SameTeam ? 0 : 1;
+    if (in() && m_p2->bodyInstance()) paintColours(*models, m_p2->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
 }
 
 void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const {
     const auto t = teamPaints();
-    const auto& c = t[static_cast<size_t>(std::clamp(team, 0, 3))];
+    const auto& c = t[static_cast<size_t>(std::clamp(team, 0, kMaxTeams - 1))];
     main = paintAt(c[0]);
     trim = paintAt(c[1]);
 }
 
-std::array<std::array<int, 2>, 4> VersusModule::teamPaints() const {
-    std::array<std::array<int, 2>, 4> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey } } };
+std::array<std::array<int, 2>, VersusModule::kMaxTeams> VersusModule::teamPaints() const {
+    std::array<std::array<int, 2>, kMaxTeams> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey },
+                                                   { kOrange, kGrey }, { kPurple, kGrey }, { kPink, kGrey }, { kTeal, kGrey } } };
     khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
     auto lookOf = [&](int seat, std::array<int, 2>& out) {
@@ -407,9 +425,13 @@ void VersusModule::bringIn() {
     }
     // Next to player 1 for one frame: the scripts put them at the blue spawn
     // (hook "CbPlayerJoined", scripts/arena.lua).
+    m_p2SameTeam = !m_joinAtStart;
+    m_joinAtStart = false;
+    m_tinted2 = false;
     m_p2->start(m_p1->position() + glm::vec3(0.0f, 0.1f, 1.5f), 0.0f);
-    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, blue team", m_p2->inputPlayer);
-    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2);
+    khy::log::get(name())->info("versus: player 2 joined (input player {}): split screen, {}", m_p2->inputPlayer,
+        m_p2SameTeam ? "player 1's team (joined mid-match)" : "the other team");
+    if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", 2, m_p2SameTeam);
 }
 
 void VersusModule::updateViews() {
@@ -457,8 +479,9 @@ void VersusModule::registerLua() {
     // the same). scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.
     vm.registerFunction("cblobby", "teams", [this](lua_State* L) {
         const auto t = teamPaints();
-        static const char* const kIds[] = { "red", "blue", "green", "yellow" };
-        lua_createtable(L, 0, 4);
+        // (the level's team words: scripts/_colours.lua, _mapgen.lua TEAM_ORDER)
+        static const char* const kIds[kMaxTeams] = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" };
+        lua_createtable(L, 0, kMaxTeams);
         for (size_t i = 0; i < t.size(); ++i) {
             lua_createtable(L, 0, 5);
             khy::ScriptVM::pushVec3(L, paintAt(t[i][0]));
@@ -648,6 +671,16 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->gripEdge()));
         return 2;
     });
+    // p2.jumpCharge() -> load, kind (as player.jumpCharge): player 2's own charge bar (Kees 10 Dec 17:01: "the second
+    // player did not have the loading bar for the jump")
+    vm.registerFunction("p2", "jumpCharge", [this](lua_State* L) {
+        float load = 0.0f;
+        const char* kind = nullptr;
+        if (!m_p2->jumpCharge(load, kind)) return 0;
+        lua_pushnumber(L, load);
+        lua_pushstring(L, kind);
+        return 2;
+    });
     // p2.slide() -> "slide" | "slidejump" | nil (as player.slide)
     vm.registerFunction("p2", "slide", [this](lua_State* L) {
         const char* s = m_p2->slideState();
@@ -672,6 +705,11 @@ void VersusModule::registerLua() {
     });
     vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
+        if (lua_istable(L, 2)) { // {sprint = false}: as player.speedScale (G564)
+            lua_getfield(L, 2, "sprint");
+            if (lua_isboolean(L, -1)) m_p2->setSprintAllowed(lua_toboolean(L, -1) != 0);
+            lua_pop(L, 1);
+        }
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));
         return 1;
     });

@@ -45,6 +45,17 @@ functions:
   doc: Starts the clock from where it is if it wasn't running.
   params: []
   returns: []
+- name: mode
+  tip: '"cycle", "day" or "night": time passes, or it is always midday, or always midnight.'
+  doc: A game offers it as its own setting (settings.add, a choice) and calls clock.mode(settings.get(key)). Day and night stand the clock still at the middle of the day or the night of its sunrise and sunset; clock.start, set and resume then leave the hour alone until the mode is "cycle" again. Lights the scene even when no script started the clock. With no argument it only returns the mode.
+  params:
+  - name: mode
+    type: string
+    optional: true
+    doc: '"cycle", "day" or "night".'
+  returns:
+  - type: string
+  example: clock.mode(settings.get("mygame.dayNight"))
 - name: stop
   tip: The clock lets go of the lighting, which stays as it was.
   doc: Time stops and a mood or a script can light the scene again.

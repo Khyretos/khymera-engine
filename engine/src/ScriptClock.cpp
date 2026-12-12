@@ -111,6 +111,20 @@ bool ScriptClock::decode(const std::vector<uint8_t>& bytes, Sync& out) {
     return true;
 }
 
+const char* ScriptClock::modeName(Mode mode) {
+    return mode == Mode::Day ? "day" : mode == Mode::Night ? "night" : "cycle";
+}
+
+void ScriptClock::setMode(Mode mode) {
+    m_mode = mode;
+    if (mode == Mode::Cycle) return; // time passes again where clock.start / resume say so
+    // The middle of the day, or the middle of the night, of this clock's own sunrise and sunset.
+    const float noon = 0.5f * (m_clock.sunrise + m_clock.sunset);
+    m_clock.hour = mode == Mode::Day ? noon : std::fmod(noon + 12.0f, 24.0f);
+    m_clock.running = false;
+    if (m_active) light(true);
+}
+
 void ScriptClock::release(const std::string& source) {
     if (m_active && m_owner == source) {
         m_active = false;
@@ -146,12 +160,14 @@ void ScriptClock::bind(ScriptVM& vm) {
         }
         m_clock.running = true;
         begin();
+        setMode(m_mode); // a fixed day or night keeps its hour and stands still
         light(true);
         return 0;
     });
     // clock.set(hour): jump there (frozen unless started)
     vm.registerFunction("clock", "set", [this, begin, hourArg](lua_State* L) {
-        m_clock.hour = hourArg(L, 1, "clock.set");
+        const float h = hourArg(L, 1, "clock.set");
+        if (m_mode == Mode::Cycle) m_clock.hour = h; // (a fixed day or night keeps its hour)
         if (!m_active) begin();
         light(true);
         return 0;
@@ -162,7 +178,7 @@ void ScriptClock::bind(ScriptVM& vm) {
         return 0;
     });
     vm.registerFunction("clock", "resume", [this, begin](lua_State*) {
-        m_clock.running = true;
+        m_clock.running = m_mode == Mode::Cycle;
         if (!m_active) {
             begin();
             light(true);
@@ -174,6 +190,24 @@ void ScriptClock::bind(ScriptVM& vm) {
         m_clock.running = false;
         m_active = false;
         return 0;
+    });
+    // clock.mode([name]) -> name: "cycle" (time passes), "day" (always midday) or "night" (always midnight); a game offers it as its
+    // own setting (settings.add) and calls clock.mode(settings.get(key)) (G539)
+    vm.registerFunction("clock", "mode", [this, begin](lua_State* L) {
+        if (lua_gettop(L) >= 1 && !lua_isnil(L, 1)) {
+            const std::string name = luaL_checkstring(L, 1);
+            Mode mode;
+            if (name == "cycle") mode = Mode::Cycle;
+            else if (name == "day") mode = Mode::Day;
+            else if (name == "night") mode = Mode::Night;
+            else khy::luaError(L, "clock.mode: '%s' is not cycle, day or night", name.c_str());
+            if (!m_active) begin(); // lights the scene from now on, even when no script started the clock
+            setMode(mode);
+            if (mode == Mode::Cycle) m_clock.running = true;
+            light(true);
+        }
+        lua_pushstring(L, modeName(m_mode));
+        return 1;
     });
     vm.registerFunction("clock", "hour", [this](lua_State* L) {
         lua_pushnumber(L, static_cast<lua_Number>(m_clock.hour));

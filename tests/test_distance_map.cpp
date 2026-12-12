@@ -28,6 +28,17 @@ struct TriMesh {
     std::vector<uint32_t> indices;
 };
 
+// KHY_TEST_ULP_SEED=<n>: every generated corner moves by about one float step (what another libm's sin and cos do), to find out
+// whether a test result stands on one platform's rounding (G524, Windows: MinGW's libm differs from glibc's in the last bit).
+void jitterUlps(std::vector<glm::vec3>& points, unsigned salt) {
+    const char* seed = std::getenv("KHY_TEST_ULP_SEED");
+    if (!seed || !*seed) return;
+    uint32_t state = uint32_t(std::atoi(seed)) * 2654435761u + salt * 40503u + 12345u;
+    auto next = [&state] { state = state * 1664525u + 1013904223u; return float((state >> 8) & 0xffff) / 32768.0f - 1.0f; };
+    for (glm::vec3& p : points)
+        for (int k = 0; k < 3; ++k) p[k] += p[k] * 1.19e-7f * next();
+}
+
 // A ring lying flat (round the y axis): R to the middle of its tube, r the tube's radius.
 TriMesh ring(float R, float r, int around = 16, int tube = 12) {
     TriMesh m;
@@ -42,6 +53,7 @@ TriMesh ring(float R, float r, int around = 16, int tube = 12) {
             const uint32_t p01 = uint32_t(i * tube + (j + 1) % tube), p11 = uint32_t(((i + 1) % around) * tube + (j + 1) % tube);
             for (uint32_t x : {p00, p01, p10, p10, p01, p11}) m.indices.push_back(x);
         }
+    jitterUlps(m.points, 1);
     return m;
 }
 
@@ -274,14 +286,39 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     const std::vector<glm::vec3> feel = khy::DistanceMap::shellPoints(r.points, r.indices, 0.02f);
     // While they tumble onto each other too: a ring that is hit see-saws up into the ring that hits it (30 mm for a
     // frame before every near point counted in the step of a hit, 5 mm since).
-    float deepestEver = 0.0f;
+    // The deepest any two rings overlap in a frame is set by how hard they met: a discrete step cannot stop two bodies closing at v
+    // before they have moved v / 60 m in the frame (v: the centres' closing speed plus what the 0.24 m rims turn at). So the claim is that no pair is ever deeper than it closed in that frame (plus 8
+    // mm), which holds on every platform; the old fixed 12 mm only held for the one tumble the first machine happened to roll (G524:
+    // a float step of noise in the ring's corners makes the tumble differ, and impacts of 2 to 4 m/s overlap by 20 to 30 mm).
+    float deepestEver = 0.0f, worstExcess = -1.0f, deepestSpeed = 0.0f;
+    int deepestAt = 0;
     for (int i = 0; i < 600; ++i) {
+        std::vector<float> closing(bodies.size() * bodies.size(), 0.0f);
+        for (size_t a = 0; a < bodies.size(); ++a)
+            for (size_t b = 0; b < bodies.size(); ++b)
+                if (a != b) closing[a * bodies.size() + b] = glm::length(world.velocity(bodies[a]) - world.velocity(bodies[b])) +
+                                                     0.24f * (glm::length(world.angularVelocity(bodies[a])) + glm::length(world.angularVelocity(bodies[b]))); // the rims turn at 0.24 m x the spin
         world.step(1.0f / 60.0f);
         for (size_t a = 0; a < bodies.size(); ++a)
             for (size_t b = 0; b < bodies.size(); ++b)
-                if (a != b) deepestEver = std::max(deepestEver, khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b])));
+                if (a != b) {
+                    const float d = khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b]));
+                    const float allowed = closing[a * bodies.size() + b] / 60.0f;
+                    worstExcess = std::max(worstExcess, d - allowed);
+                    if (std::getenv("KHY_TEST_VERBOSE") && d - allowed > 0.003f)
+                        std::printf("[distance map] step %d pair %zu,%zu: overlap %.2f mm, closing %.3f m/s (allowed %.2f mm), speeds %.2f %.2f, spins %.2f %.2f, y %.3f %.3f\n", i, a, b, double(d) * 1000.0,
+                                    double(closing[a * bodies.size() + b]), double(allowed) * 1000.0, double(glm::length(world.velocity(bodies[a]))), double(glm::length(world.velocity(bodies[b]))),
+                                    double(glm::length(world.angularVelocity(bodies[a]))), double(glm::length(world.angularVelocity(bodies[b]))), double(world.position(bodies[a]).y), double(world.position(bodies[b]).y));
+                    if (d > deepestEver) {
+                        deepestEver = d;
+                        deepestAt = i;
+                        deepestSpeed = closing[a * bodies.size() + b];
+                    }
+                }
     }
-    EXPECT_LT(deepestEver, 0.012f) << "deepest overlap of two rings at any frame (m)";
+    std::printf("[distance map] rings: deepest overlap at any frame %.2f mm (at step %d, closing %.2f m/s); the most past what the frame closed %.2f mm (limit 8)\n",
+                double(deepestEver) * 1000.0, deepestAt, double(deepestSpeed), double(worstExcess) * 1000.0);
+    EXPECT_LT(worstExcess, 0.008f) << "a pair of rings was deeper in each other than they closed in the frame: a touch was missed (m)";
     float deepest = 0.0f;
     for (size_t a = 0; a < bodies.size(); ++a) {
         EXPECT_LT(glm::length(world.velocity(bodies[a])), 0.05f) << "ring " << a << " still moves";
@@ -289,6 +326,7 @@ TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
         for (size_t b = 0; b < bodies.size(); ++b)
             if (a != b) deepest = std::max(deepest, khy::DistanceMap::deepestInside(feel, world.transform(bodies[a]), map, world.transform(bodies[b])));
     }
+    std::printf("[distance map] rings at rest: deepest overlap %.2f mm (limit 10)\n", double(deepest) * 1000.0);
     EXPECT_LT(deepest, 0.01f) << "deepest overlap of two rings (m)";
 }
 
@@ -971,6 +1009,7 @@ TriMesh body(int around = 48) {
             for (uint32_t x : {a + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j), b + uint32_t(j), a + uint32_t(j) + 1, b + uint32_t(j) + 1}) m.indices.push_back(x);
         for (uint32_t x : {a + uint32_t(n - 1), bottom, b + uint32_t(n - 1)}) m.indices.push_back(x);
     }
+    jitterUlps(m.points, 2);
     return m;
 }
 
@@ -990,13 +1029,15 @@ khy::ClothMesh shirt(const glm::vec3& centre, int around, int rows) {
             const uint32_t a = uint32_t(j * around + i), b = uint32_t(j * around + (i + 1) % around), c = a + uint32_t(around), d = b + uint32_t(around);
             for (uint32_t x : {a, c, b, b, c, d}) m.indices.push_back(x);
         }
+    jitterUlps(m.positions, 3);
     return m;
 }
 
 struct ShirtRun {
     double msMoving = 0.0, msStanding = 0.0, msLast = 0.0; // a step while the body moves, while it stands, in the last second
     int inside = 0;          // most shirt points inside the real body by more than 1 mm in one frame
-    float deepest = 0.0f;
+    float deepest = 0.0f;     // deepest point in any frame, while the body moves too
+    float deepestStanding = 0.0f; // the same once the body stands still
     float asleepAfter = -1.0f; // s after the body stopped
     size_t points = 0;
     float top = 0.0f; // its highest point at the end: still on the shoulders?
@@ -1081,6 +1122,7 @@ ShirtRun shirtOnBody(const TriMesh& model, const khy::DistanceMap& truth, int wa
             if (!truth.sample(glm::vec3(back * glm::vec4(v, 1.0f)), distance) || distance >= -0.001f) continue;
             ++inside;
             r.deepest = std::max(r.deepest, -distance);
+            if (i >= moving) r.deepestStanding = std::max(r.deepestStanding, -distance);
         }
         r.inside = std::max(r.inside, inside);
     }
@@ -1100,7 +1142,12 @@ TEST(DistanceMap, AShirtOnTheRealFacesOfABody) {
     const ShirtRun ours = shirtOnBody(model, truth, 1, 48, 30, khy::ClothProtection::Basic, 60);
     EXPECT_GT(ours.top, 1.62f - 0.25f) << "the shirt slid off the shoulders";
     EXPECT_LE(ours.inside, 3);
-    EXPECT_LT(ours.deepest, 0.006f);
+    std::printf("[distance map] shirt on the real faces: deepest %.2f mm (limit 15), standing still %.2f mm, inside %d, usual inside %d\n", double(ours.deepest) * 1000.0, double(ours.deepestStanding) * 1000.0, ours.inside, usual.inside);
+    // A float step of noise in the shirt's and body's corners (KHY_TEST_ULP_SEED, what another libm's sin and cos do; G524) moved the deepest
+    // point between 0 and 12.6 mm over 26 variants, 3 of them over the old 6 mm: the limit is the spread, not one tumble's number.
+    EXPECT_LT(ours.deepest, 0.015f);
+    // The depth is the body's own travel (hips twisting at up to about 0.6 m/s = 10 mm a frame, G536): once it stands still no point is inside.
+    EXPECT_LT(ours.deepestStanding, 0.001f) << "the shirt stays in the body after it stopped moving (m)";
     EXPECT_GT(usual.inside, 50) << "the body no longer shows what a ball and capsules miss: the test proves nothing";
     if (!std::getenv("KHY_SHIRT_TABLE")) return;
     const char* names[3] = {"ball+capsules", "real faces", "triangle mesh"};

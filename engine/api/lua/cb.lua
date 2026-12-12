@@ -12,6 +12,10 @@ cb = {}
 ---@return string why Why not (only with nil)
 function cb.data(name) end
 
+--- A script that keeps something in shared across its own reload (the item slots) starts it empty when the number changed: a new match starts clean.
+---@return integer n The match's number
+function cb.match() end
+
 --- Everything the scripts made (walls, crates, HUD) is made again. Never call it from inside the script that must survive; it takes effect after the frame.
 function cb.restart() end
 

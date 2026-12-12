@@ -34,6 +34,11 @@ public:
         std::string title;   ///< big, on the first line: "Steel"
         std::string text;    ///< smaller, under it, wrapped: "7850 kg/m3. Bends and dents."
         float reach = 18.0f; ///< metres: fully readable to 70% of this, gone past it
+        std::string icon{};   ///< a glyph (UTF-8) before the title, in iconFont: "" none (CB G588: a base's sign = icon + name)
+        std::string iconFont{}; ///< the glyph's font family ("" = the title's own font)
+        /// "" a box; "bare" no box, a big shadowed glyph/title (CB G591: a skull over an enemy); "bubble" a speech
+        /// bubble with a pointer down to whoever speaks (CB G558, G571)
+        std::string style{}; // (the {} of these three: aggregate inits that stop at reach stay warning-free)
     };
     // A sign placed on the screen this frame.
     struct Placed {
@@ -56,6 +61,8 @@ public:
     void clear() { m_signs.clear(); }
     /// The sign with this id, or null.
     const Sign* find(uint32_t id) const;
+    /// The sign with this id to change in place (sign.set), or null.
+    Sign* edit(uint32_t id);
     /// How many signs there are.
     size_t count() const { return m_signs.size(); }
     /// A band at the top of the screen (a share of its height, 0..0.5) no sign shows in: a sign reaching into it fades

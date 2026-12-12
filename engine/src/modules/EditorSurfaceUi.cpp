@@ -66,9 +66,13 @@ const std::vector<std::string>& imagesIn(const std::string& folder) {
     auto [it, added] = cache.try_emplace(folder);
     if (added) {
         std::error_code ec;
-        for (const auto& e : std::filesystem::directory_iterator(folder, ec)) {
+        // Its sub-folders too, a few deep: many packs keep Textures/Alts, Textures/Characters ... (G548: every pack's
+        // Textures folder showed as a heading with nothing under it).
+        std::filesystem::recursive_directory_iterator walk(folder, std::filesystem::directory_options::skip_permission_denied, ec), end;
+        for (; !ec && walk != end; walk.increment(ec)) {
             if (it->second.size() >= kMaxTexturesPerFolder) break;
-            if (e.is_regular_file(ec) && isImage(e.path())) it->second.push_back(e.path().string());
+            if (walk->is_directory(ec) && walk.depth() >= 2) walk.disable_recursion_pending();
+            else if (walk->is_regular_file(ec) && isImage(walk->path())) it->second.push_back(walk->path().string());
         }
         std::sort(it->second.begin(), it->second.end());
     }
@@ -144,6 +148,38 @@ bool EditorModule::setSelectedTexture(const std::string& file, bool everyCopy, s
                       if (auto* s = m_app->getModule<ScriptModule>()) s->setSurfaceTexture(inst, s->resolveTexture(after), everyCopy);
                   } });
     (void)wasEvery;
+    return true;
+}
+
+bool EditorModule::setSelectedPaint(const Paint& paint, bool everyCopy, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !m_hasSelection || m_selected.kind != Kind::Model) {
+        if (why) *why = "pick a model first";
+        return false;
+    }
+    const uint32_t inst = m_selected.id;
+    const Paint before = m_paintDragging ? m_paintEditing : scripts->surfacePaint(inst);
+    m_paintDragging = false;
+    if (!scripts->setSurfacePaint(inst, paint, everyCopy, why)) return false;
+    Paint after = paint;
+    after.decal = scripts->storedTexturePath(paint.decal);
+    if (after == before) return true;
+    // One undo step: the paint as it was and as it is (decals kept as stored, found again on undo).
+    m_undo.push({ "paint",
+                  [this, inst, before, everyCopy] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          Paint p = before;
+                          p.decal = s->resolveTexture(before.decal);
+                          s->setSurfacePaint(inst, p, everyCopy);
+                      }
+                  },
+                  [this, inst, after, everyCopy] {
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          Paint p = after;
+                          p.decal = s->resolveTexture(after.decal);
+                          s->setSurfacePaint(inst, p, everyCopy);
+                      }
+                  } });
     return true;
 }
 
@@ -238,8 +274,9 @@ void EditorModule::surfaceInspector(const Item& item) {
         gui::popId();
     }
 
-    // Another texture: for this copy or every copy of its asset.
     if (!scripts) return;
+    paintInspector(item);
+    // Another texture: for this copy or every copy of its asset.
     gui::spacing();
     gui::textDisabled("Texture");
     ui::explain("Texture", "Draw this model with another image in place of its albedo textures: Synty packs ship recoloured versions of one atlas "
@@ -293,6 +330,85 @@ void EditorModule::surfaceInspector(const Item& item) {
             }
         gui::treePop();
     }
+}
+
+// ---------------------------------------------------------------- Surfaces > Paint (G448)
+
+void EditorModule::paintInspector(const Item& item) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    const uint32_t slots = models->paintSlots(models->instanceModel(item.id));
+    if (!slots) return; // nothing to paint: no material named Paint, Paint2, Paint3 or Decal
+    const float fs = gui::fontSize();
+    gui::spacing();
+    gui::textDisabled("Paint");
+    ui::explain("Paint", "This model's own colours: the parts made of the materials named Paint, Paint2 and Paint3 take the main, secondary and "
+                         "tertiary colour, the one named Decal a picture (a logo, a number). Kept by Save, for this copy or every copy (Every copy "
+                         "below); scripts set the same with models.paint and vehicle.paint.");
+    bool every = false;
+    const Paint stored = scripts->surfacePaint(item.id, &every);
+    Paint shown = models->paint(item.id); // what it draws (a script's paint too)
+    std::string why;
+    auto commit = [&](const Paint& p) {
+        if (!setSelectedPaint(p, m_textureEveryCopy, &why)) {
+            m_status = "Paint not set: " + why;
+            m_statusUntil = float(gui::time()) + 5.0f;
+        }
+    };
+    gui::pushId("paint");
+    const std::pair<PaintSlot, const char*> rows[] = { { PaintSlot::Main, "Main" }, { PaintSlot::Secondary, "Secondary" }, { PaintSlot::Tertiary, "Tertiary" } };
+    for (const auto& [slot, label] : rows) {
+        if (!(slots & (1u << static_cast<unsigned>(slot)))) continue;
+        std::optional<glm::vec3>& colour = slot == PaintSlot::Main ? shown.main : slot == PaintSlot::Secondary ? shown.secondary : shown.tertiary;
+        float rgb[3] = { 1.0f, 1.0f, 1.0f };
+        if (colour) { rgb[0] = colour->r; rgb[1] = colour->g; rgb[2] = colour->b; }
+        // room for the label and the arrow beside it (the arrow ran off the panel's edge in a 355 px Inspector)
+        gui::setNextItemWidth(std::max(fs * 6.0f, gui::contentRegionAvail().x - fs * 8.0f));
+        const bool changed = gui::colorEdit3(label, rgb);
+        const bool started = gui::isItemActive() && !m_paintDragging;
+        if (started) {
+            m_paintEditing = stored;
+            m_paintDragging = true;
+        }
+        if (changed) {
+            colour = glm::vec3(rgb[0], rgb[1], rgb[2]);
+            models->setPaint(item.id, scripts->resolvedPaint(shown)); // live while dragging; kept when let go
+        }
+        if (gui::isItemDeactivatedAfterEdit()) commit(shown);
+        if (colour) {
+            gui::sameLine();
+            gui::pushId(label);
+            if (ui::button(tb::ArrowBackUp, "##own", "This part's own colour again.")) {
+                colour.reset();
+                commit(shown);
+            }
+            gui::popId();
+        }
+    }
+    if (slots & (1u << static_cast<unsigned>(PaintSlot::Decal))) {
+        gui::textUnformatted("Decal");
+        gui::sameLine();
+        if (shown.decal.empty()) gui::textDisabled("its own (drop a picture here)");
+        else gui::textColored(gui::toVec4(ui::colour(ui::Colour::Neon)), "%s", fileName(shown.decal).c_str());
+        ui::tip("The picture on the part made of the material named Decal: drop one from Assets > Textures here.");
+        if (gui::beginDragDropTarget()) {
+            if (gui::Payload p; gui::acceptDragDropPayload(kTexturePayload, p)) {
+                shown.decal = std::string(static_cast<const char*>(p.data), size_t(p.size));
+                commit(shown);
+            }
+            gui::endDragDropTarget();
+        }
+        if (!shown.decal.empty()) {
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "##decal", "The decal part's own picture again.")) {
+                shown.decal.clear();
+                commit(shown);
+            }
+        }
+    }
+    if (!stored.empty()) gui::textDisabled("Kept for %s", every ? "every copy" : "this copy");
+    else if (!shown.empty()) gui::textDisabled("Set by a script: not kept (change it here to keep it)");
+    gui::popId();
 }
 
 // ---------------------------------------------------------------- Assets: textures
@@ -351,14 +467,53 @@ void EditorModule::surfaceAssets() {
                      "model's own textures (a pack's recoloured atlases). Drag one onto the Inspector's Surfaces > Texture to paint the picked model with it."))
         return;
     const std::string filter = lower(m_assetFilter);
-    int shown = 0;
+    // Each folder under its owner's name (the game, or the pack): a folder name alone read "Textures" twenty times (G548).
+    const std::string game = scripts->projectFolder();
+    const AssetCatalog* cat = scripts->catalogIfReady();
+    auto ownerOf = [&](const std::string& folder) {
+        std::error_code ec;
+        const std::filesystem::path f(folder);
+        auto under = [&](const std::string& root, std::string* rest) {
+            if (root.empty()) return false;
+            const std::filesystem::path r = f.lexically_relative(root);
+            if (r.empty() || r.generic_string().rfind("..", 0) == 0) return false;
+            *rest = r.generic_string();
+            return true;
+        };
+        std::string rest;
+        if (cat)
+            for (const CatalogPack& pack : cat->packs)
+                if (under(pack.root, &rest)) return pack.name + ": " + rest;
+        if (under(game, &rest)) return "This game: " + rest;
+        return f.parent_path().filename().string() + "/" + f.filename().string();
+    };
+    int shown = 0, emptyFolders = 0;
+    std::set<std::string> listed; // a picture in two listed folders (a Textures folder inside another): once
     for (const std::string& folder : folders) {
-        gui::textDisabled("%s", fileName(folder).c_str());
-        ui::tip(folder.c_str());
+        std::vector<const std::string*> rows;
         for (const std::string& img : imagesIn(folder)) {
+            if (!filter.empty() && lower(fileName(img)).find(filter) == std::string::npos) continue;
+            if (listed.insert(img).second) rows.push_back(&img);
+        }
+        if (rows.empty()) {
+            ++emptyFolders; // a folder with no picture (or none matching): no heading for it
+            continue;
+        }
+        const std::string owner = ownerOf(folder);
+        if (!m_textureReveal.empty())
+            for (const std::string* img : rows)
+                if (fileName(*img) == m_textureReveal) gui::setNextItemOpen(true); // Show in Assets: its folder opens
+        const bool open = gui::treeNodeEx(folder.c_str(), gui::TreeNodeFlags::SpanAvailWidth | (filter.empty() ? 0 : gui::TreeNodeFlags::DefaultOpen),
+                                          "%s  (%zu)", owner.c_str(), rows.size());
+        ui::tip(folder.c_str());
+        if (!open) {
+            shown += int(rows.size());
+            continue;
+        }
+        for (const std::string* imgp : rows) {
+            const std::string& img = *imgp;
             const std::string n = fileName(img);
-            if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
-            gui::selectable(("  " + n).c_str(), img == m_texturePicked);
+            gui::selectable(n.c_str(), img == m_texturePicked);
             if (gui::isItemClicked()) m_texturePicked = img;
             if (!m_textureReveal.empty() && n == m_textureReveal) {
                 ui::reveal(n.c_str()); // the section is open now: the row's turn (outlined from the next frame)
@@ -375,8 +530,10 @@ void EditorModule::surfaceAssets() {
             fileHoverPreview(img); // the picture itself under the path
             ++shown;
         }
+        gui::treePop();
     }
-    if (shown == 0) ui::hint(filter.empty() ? "None here." : "None here match the filter.");
+    if (shown == 0) ui::hint(filter.empty() ? "No pictures in the game's textures/ and models/ folders or its packs." : "No picture's name has that in it.");
+    else if (emptyFolders > 0) ui::hintf("%d folder%s with no picture%s left out.", emptyFolders, emptyFolders == 1 ? "" : "s", filter.empty() ? "" : " matching");
     ui::endSection();
 }
 

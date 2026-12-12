@@ -79,8 +79,10 @@ std::string Prefs::toJson() const {
     if (!panels.empty()) j["panels"] = panels;
     j["density"] = density;
     j["textZoom"] = textZoom;
+    j["codeZoom"] = codeZoom;
     j["strict"] = strict;
     j["pauseOnError"] = pauseOnError;
+    j["muteGame"] = muteGame;
     j["budgetMs"] = budgetMs;
     j["showSideBar"] = showSideBar;
     j["showProject"] = showProject;
@@ -167,8 +169,11 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
             if (value.is_boolean()) p.panels[name] = value.get<bool>();
     if (auto it = j.find("density"); it != j.end() && it->is_string()) p.density = it->get<std::string>();
     get("textZoom", p.textZoom);
+    get("codeZoom", p.codeZoom);
+    p.codeZoom = std::clamp(p.codeZoom, 0.5f, 3.0f);
     get("strict", p.strict);
     get("pauseOnError", p.pauseOnError);
+    get("muteGame", p.muteGame);
     get("budgetMs", p.budgetMs);
     get("showSideBar", p.showSideBar);
     get("showProject", p.showProject);

@@ -52,7 +52,9 @@ functions:
   doc: |
     A two-way action for player 1: "move" (left stick, WASD) gives x right and y forward; "look" (right
     stick, the mouse) its two ways. Task 210: a held door is pushed or pulled with the stick.
-  params: [{name: id, type: string, doc: "A two-way action"}]
+  params:
+  - {name: id, type: string, doc: "A two-way action"}
+  - {name: how, type: string, optional: true, doc: "\"raw\": without the player's look speed and invert (Settings > Controls), for pointing at something (a ring menu), not turning the camera"}
   returns:
   - {name: x, type: number, doc: "-1..1, right"}
   - {name: y, type: number, doc: "-1..1, forward / up"}

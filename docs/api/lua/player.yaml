@@ -752,6 +752,20 @@ functions:
     doc: '"slide", "slidejump" or nil'
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: interactLook
+  tip: How much the camera looking at a thing counts when choosing what you would use.
+  doc: |
+    Metres of distance a thing straight where the camera looks is worth (the shared interaction system's lookWeight); 0, the default, counts only the distance and the body's facing. Chaos Buddies sets it so the item you look at wins over the nearest one. No argument only reads it.
+  params:
+  - name: metres
+    type: number
+    doc: The weight
+    optional: true
+  returns:
+  - name: metres
+    type: number
+    doc: The weight now
+  stability: experimental
 - name: speedScale
   tip: How fast the player moves, as a factor of normal.
   doc: |
@@ -760,6 +774,10 @@ functions:
   - name: scale
     type: number
     doc: The factor
+    optional: true
+  - name: opts
+    type: table
+    doc: "{sprint}: false, the sprint button runs at the run's pace; true gives the sprint back"
     optional: true
   returns:
   - name: scale

@@ -32,5 +32,8 @@ bool appendChild(std::string& text, const std::string& parentId, const std::stri
 std::string styleValue(const std::string& style, const std::string& prop);
 // & < > " made safe for RML text and attribute values.
 std::string escapeText(const std::string& s);
+// A style value as a number and its unit, for the UI view's drag fields (G545): "24dp" -> 24 "dp", "50%" -> 50 "%",
+// "0.8" -> 0.8 "". False for a word ("auto", "bold") or anything after the unit.
+bool styleNumber(const std::string& text, float* value, std::string* unit);
 
 } // namespace khy::rmlpatch

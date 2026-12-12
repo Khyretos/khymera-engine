@@ -21,6 +21,22 @@ shared.pickup = { id = function() return pk.id end, -- tests
   riding = function() return pk.id ~= nil and player.riding and player.riding() == pk.id end }
 if not (vehicle and vehicle.spawn) then return end
 
+-- G451: parks a vehicle (vehicle.park: asleep, free) once it has stood still for B.park.seconds while nobody uses it
+-- (busy: driven, dragged). It wakes by itself on a hit, a push or a driver. memo: the caller's table, it keeps the timer.
+-- trailer.lua uses it too.
+shared.parkWhenStill = function(id, busy, memo)
+  if not (id and vehicle.park) then return end
+  local st = vehicle.state(id)
+  if not st or st.parked then memo.still = nil return end
+  local K = B.park or {}
+  if busy or math.abs(st.speed or 0) > (K.speed or 0.05) then memo.still = nil return end
+  memo.still = memo.still or khy.time()
+  if khy.time() - memo.still >= (K.seconds or 1.5) then
+    vehicle.park(id, true)
+    memo.still = nil
+  end
+end
+
 local function hasPickup() return (S.vehicles and S.vehicles.pickup) or S.foremanGone end
 
 -- The road: flat strips on their own (off the land, like the town's and the yard's floors)
@@ -74,6 +90,17 @@ local function inBed()
   return list, kg
 end
 shared.pickup.load = inBed
+
+-- G449: the bed's pieces ride as one load while you drive (B.load); loose again when you get out. trailer.lua too.
+shared.loadBed = function(id, list)
+  local L = B.load or {}
+  if L.on == false or not (id and vehicle.load) or #list == 0 then return 0, 0 end
+  return vehicle.load(id, list, { tip = L.tip, jolt = L.jolt })
+end
+shared.unloadBed = function(id)
+  if not (id and vehicle.unload) then return 0 end
+  return vehicle.unload(id)
+end
 
 local function spawn()
   if pk.id or pk.failed or not hasPickup() then return end
@@ -166,6 +193,8 @@ shared.pickup.getIn = function(opts)
   local ok, why = player.ride(pk.id, o)
   if ok then
     since = khy.time()
+    local taken, kg = shared.loadBed(pk.id, (inBed()))
+    if taken > 0 then print(("pickup.lua: %d pieces, %.0f kg ride in the bed as one load"):format(taken, kg)) end
     -- the camera fade (G339) would fade the pickup round you while you sit in it: off while you drive
     if player.cameraFade then pk.fade = { player.cameraFade() }; player.cameraFade(false) end
     print("pickup.lua: you drive the pickup")
@@ -177,6 +206,8 @@ shared.pickup.getOut = function()
   if not shared.pickup.riding() then return false end
   player.ride()
   vehicle.drive(pk.id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked where you left it
+  local loose = shared.unloadBed(pk.id)
+  if loose > 0 then print(("pickup.lua: the load in the bed is loose again (%d pieces)"):format(loose)) end
   -- out by the driver's door, on the ground, facing along the pickup (the engine's "beside it" read the model's own
   -- sides, and this model is turned: it put you on the bed)
   local st = vehicle.state(pk.id)
@@ -210,10 +241,12 @@ hook.Add("Think", "pickup", function()
   local fwd, left = Vec(math.sin(r), 0, math.cos(r)), Vec(math.cos(r), 0, -math.sin(r))
   if pk.sign and sign then
     local extra, kg = over()
+    kg = kg + (st.load or 0) -- G449: what rides as one load is not lying loose in the bed
     sign.move(pk.sign, st.pos + Vec(0, 2.8, 0))
     sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s"):format(kg, P.capacity or 500,
       extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive"))
   end
+  shared.parkWhenStill(pk.id, shared.pickup.riding(), pk)
   if shared.pickup.riding() then
     if khy.time() - since > 0.3 and input.pressed("interact") then shared.pickup.getOut() end
     return

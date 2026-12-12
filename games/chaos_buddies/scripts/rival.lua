@@ -100,7 +100,6 @@ local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT }) or 
 -- (the blue team's own colours, _colours.lua: the lobby's "Other team's colour")
 local MAIN, TRIM = Vec(0.12, 0.34, 0.92), Vec(0.22, 0.22, 0.24)
 if shared.cb and shared.cb.teamColour then MAIN, TRIM = shared.cb.teamColour("blue") end
-local SIGN = (shared.cb and shared.cb.teamName and shared.cb.teamName("blue") or "Blue") .. " rival"
 if inst and models.color then
   local okMain = pcall(models.color, inst, "M_Main", MAIN)
   if okMain then pcall(models.color, inst, "M_Joints", TRIM) else pcall(models.color, inst, nil, MAIN) end
@@ -120,6 +119,7 @@ local capsule = nil
 local stuckFor = 0
 local parkTo = nil -- rivalPark (another script) put it here: the capsule jumps there next frame
 local solidAt = nil -- where the capsule's feet are this frame, nil while it has none (shared.cb.rival().body)
+local losHidden = false -- not drawn: out of player 1's character's sight (los.lua)
 local drawnAt = nil -- where its model was put this frame (shared.cb.rival().drawn: the proof of a smooth walk)
 -- KHY_OPTION_RIVAL_SMOOTH=0: drawn at the physics body as it was before (old vs new, zz_proof.lua rivalsmooth)
 local SMOOTH = khy.option("rival_smooth") ~= "0"
@@ -187,8 +187,10 @@ local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
 local ragdolled = false -- ragdoll.add done on its body
 local downAt = nil      -- khy.time() it went down as a ragdoll, nil while up
+local staggering = false -- downAt is a stagger, not a knock-down: a knock-down may still come (G567: the 5th face slap)
 local nextSlap = 0
-local hint = nil       -- a sign over its head saying what it is doing
+local hint = nil       -- a speech bubble over its head: what it says (only now and then, G591)
+local marker = nil     -- the skull over its head while you look at it (G591)
 
 -- For filmed proofs only (zz_proof.lua): stand here, facing `face`, for `seconds`.
 local parkedUntil = 0
@@ -351,13 +353,31 @@ local function flavour(text)
   local l = TALK[text]
   return l and l[math.random(#l)] or text
 end
+-- G591 (Kees 10 Dec 22:52: "a skull icon above an enemy you look at instead of the Blue rival text box ... a CPU you
+-- look at sometimes throws an insult"): no box with its name and plan any more. While a player of the other team looks
+-- at it, a skull (its mood) hangs over its head; what it says is a speech bubble, only while looked at and only now and
+-- then. Inspector > Game settings > Rival marker
+local TALK = tune.table("rivalMarker", {
+  LOOK_DEG = 10, -- you look at it within this many degrees of its middle
+  REACH_M = 40, -- and from no further than this
+  TALK_CHANCE = 0.35, -- a thing it would say is said this often (while looked at)
+  TALK_GAP_S = 4, -- s at least between two of its lines
+  TALK_S = 2.6, -- s a line stays up
+}, "Rival marker")
+-- its mood (the skull's glyph, tabler-icons): neutral collecting, angry attacking, scared running from its C4, dizzy down.
+-- (tabler has one skull: the moods are its mood faces and a spiral until Kees gives skull art for each)
+local MOOD_GLYPH = { neutral = "\239\138\146", angry = "\239\139\158", scared = "\238\190\150", dizzy = "\239\138\148" }
+local lookedAt, saidAt, sayUntil = false, -100, 0
 local function say(text)
   if not sign then return end
+  local now = khy.time()
+  if not lookedAt or now - saidAt < TALK.TALK_GAP_S or math.random() > TALK.TALK_CHANCE then return end
+  saidAt, sayUntil = now, now + TALK.TALK_S
   text = flavour(text)
   if not hint then
-    hint = sign.add { pos = pos + Vec(0, 2.3, 0), title = SIGN, text = text, reach = 25 }
+    hint = sign.add { pos = pos + Vec(0, 2.55, 0), title = text, style = "bubble", reach = 25 }
   else
-    sign.text(hint, SIGN, text)
+    sign.text(hint, text)
   end
 end
 
@@ -514,11 +534,12 @@ local function decide()
     end
     local value = shared.cb.padValue and shared.cb.padValue(ME) or #shared.cb.padCrates(ME)
     local wantAlly = saveForAlly and items.ally and shared.cb.canSummon and shared.cb.canSummon(ME, "ally")
-    if wantAlly and value >= items.ally.cost then
+    local function affords(it) if shared.cb.canPay then return shared.cb.canPay(ME, it) end return value >= it.cost end
+    if wantAlly and affords(items.ally) then
       buying = "ally"
       happen("can_buy", "Ordering backup")
       return goTo(nav.nearest(home.computer) or home.computer)
-    elseif not wantAlly and value >= items[RIVAL.buy].cost then
+    elseif not wantAlly and affords(items[RIVAL.buy]) then
       buying = RIVAL.buy
       happen("can_buy")
       return goTo(nav.nearest(home.computer) or home.computer)
@@ -660,7 +681,9 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
     -- knocked out like a person (TASKS 1.45/1.48): its body goes down as the
     -- engine's powered ragdoll (ragdoll/knockout.ragdoll.json, as knockout.lua)
     -- and gets up by itself; else the hit clip
-    if inst and ragdoll and not downAt then
+    -- (PC 12 Dec, G567: the 4 quick face slaps before it each staggered it, so the 5th found it "down" and only played
+    -- the hit clip: no knock-down) a stagger can still become a knock-down
+    if inst and ragdoll and (not downAt or staggering) then
       if not ragdolled then
         local ok, why = ragdoll.add(inst, { mass = 75, tuning = "knockout" })
         ragdolled = ok and true or false
@@ -672,6 +695,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
         ragdoll.hit(inst, at or pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
           { fall = true, from = from })
         downAt = khy.time()
+        staggering = false
         if shared.cb.impact then shared.cb.impact("cb_knockout", pos + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + push / 16)) end
         print("rival: knocked down")
         return
@@ -692,6 +716,7 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
         downAt = khy.time()
+        staggering = true
         until_ = khy.time() + 0.3
         stop()
         happen("hit", "Hey!")
@@ -749,9 +774,11 @@ hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who, how)
   else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.4 end
   if struck then
     if who and who ~= "rival" and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end -- it remembers
-    -- a sweet-spot, air or slide slap stuns it like a knock-out (Kees's slap rules);
+    -- down by the slap rules (G567: on the face, charged or the 5th quick one; knockout.lua slapVerdict);
     -- the body takes it where the hand touched (how.at)
-    hit(push, from, push >= 7 or (how and (how.sweet or how.air or how.slide)), how and how.at)
+    local down = shared.cb.slapVerdict and shared.cb.slapVerdict("rival", how) ~= nil
+      or (not shared.cb.slapVerdict and (push >= 7 or (how and (how.sweet or how.air or how.slide))))
+    hit(push, from, down, how and how.at)
     if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", (how and how.at) or (pos + Vec(0, 1.2, 0)), from, who, push / 10) end -- (hit_feedback.lua)
   end
 end)
@@ -788,8 +815,8 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   if bh or (not inBoxes and (chest - closest):length() < 0.45) then
     if bh then closest = bh.at end
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
-    hit(knock or 3, at - dir * 2, (knock or 0) >= 8 or (bh ~= nil and bh.zone == "head"))
-    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8) end
+    hit(knock or 3, at - dir * 2, false) -- (shots never drop it: G567, Kees 10 Dec 22:15)
+    if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8, bh ~= nil and bh.zone == "head") end
   end
 end)
 
@@ -812,7 +839,9 @@ hook.Add("Think", "cb.rival.slap", function()
       local dir = Vec(at.x - pos.x, 0, at.z - pos.z)
       dir = dir:length() > 0.01 and dir:normalized() or facing()
       yaw = math.deg(math.atan(dir.x, dir.z))
-      local c = clips.Punch_Jab or clips.Punch_Cross
+      -- a slap's swing, not a punch (G564, Kees 10 Dec 22:08: "enemies should not be able to punch, they should also slap")
+      local c = clips[tune.text("cpu.slapClip", "Melee_Hook", "CPU slap clip", "The clip the rival and the buddies swing a slap with (an open-hand sweep; a jab reads as a punch)", nil)]
+        or clips.Melee_Hook or clips.Punch_Cross or clips.Punch_Jab
       if inst and c then models.play(inst, c, false, 1.4); playing = "slap"; reactUntil = khy.time() + 0.45 end
       -- (through the hook, naming its target: a person or an ally reacts in its own script)
       hook.Run("CbSlap", pos + Vec(0, 1.1, 0), dir, 6, 4, RIVAL.slap_reach, "rival", { hits = { [foeTarget.id] = true } })
@@ -846,16 +875,21 @@ local function retire(why)
   if inst then models.remove(inst); inst = nil end
   bodyOff()
   if hint then sign.remove(hint); hint = nil end
+  if marker then sign.remove(marker); marker = nil end
   pos = Vec(0, -100, 0) -- out of every hit test
   print("rival: " .. why .. ", the rival steps aside")
 end
-hook.Add("CbPlayerJoined", "cb.rival.retire", function() retire("player 2 took the blue team") end)
+hook.Add("CbPlayerJoined", "cb.rival.retire", function(_, sameTeam)
+  if sameTeam then return print("rival: player 2 joined player 1's team, the rival stays") end
+  retire("player 2 took the blue team")
+end)
 hook.Add("CbOnlineJoined", "cb.rival.retire", function() retire("a friend joined online") end)
 
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false
 local started, nextDebug, nextDoor = false, 0, 0
-local signAt -- where its name sign was last put
+local signAt -- where its signs were last put
+local markerMood -- the mood its skull shows now
 hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
   if not started then
@@ -936,10 +970,11 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     if info and info.physical then
       pos = Vec(info.feet.x, pos.y, info.feet.z)
       until_ = khy.time() + 0.3
-      if khy.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil end -- never stuck down
+      if khy.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil; staggering = false end -- never stuck down
     elseif khy.time() - downAt > 0.2 then
       print(string.format("rival: got up after %.1f s", khy.time() - downAt))
       downAt = nil
+      staggering = false
       pos = nav.nearest(pos) or pos
       playing = nil
     end
@@ -987,8 +1022,42 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     solidAt = c
   end
   if inst then models.move(inst, drawAt, yaw + FRONT) end
+  -- out of your character's sight: not drawn through a see-through wall, nor its sign (los.lua, G507)
+  local hide = shared.cb.hiddenFromView and shared.cb.hiddenFromView("rival", drawAt, ME) or false
+  if inst and models.visible and hide ~= losHidden then losHidden = hide; pcall(models.visible, inst, not hide); signAt = nil end
   drawnAt = drawAt
-  if hint and (not signAt or (pos - signAt):length() > 0.02) then signAt = pos; sign.move(hint, pos + Vec(0, 2.3, 0)) end
+  -- G591: is a player of the other team looking at it (and can see it)?
+  local look = false
+  if not losHidden and shared.cb.each then
+    local mid = pos + Vec(0, 1.1, 0)
+    local cosMax = math.cos(math.rad(TALK.LOOK_DEG))
+    shared.cb.each(function(person)
+      if look or person.team == ME or not person.playing() then return end
+      local eye, fwd = person.eye()
+      if not (eye and fwd) then return end
+      local to = mid - eye
+      local d = to:length()
+      if d > 0.5 and d < TALK.REACH_M and to:dot(fwd) / (d * math.max(fwd:length(), 1e-3)) >= cosMax then look = true end
+    end)
+  end
+  lookedAt = look
+  local mood = (downAt or state == "stunned") and "dizzy" or state == "wait" and "scared"
+    or (state == "defend" or state == "plant" or foeTarget) and "angry" or "neutral"
+  if sign and look and not marker then
+    marker = sign.add { pos = pos + Vec(0, 2.2, 0), title = "", icon = MOOD_GLYPH[mood], iconFont = "tabler-icons", style = "bare", reach = TALK.REACH_M }
+    markerMood, signAt = mood, nil
+  elseif marker and not look then
+    sign.remove(marker); marker = nil
+  elseif marker and mood ~= markerMood then
+    markerMood = mood
+    sign.set(marker, { icon = MOOD_GLYPH[mood] })
+  end
+  if hint and (not look or khy.time() > sayUntil) then sign.remove(hint); hint = nil end
+  if (hint or marker) and (not signAt or (pos - signAt):length() > 0.02) then
+    signAt = pos
+    if marker then sign.move(marker, pos + Vec(0, 2.2, 0)) end
+    if hint then sign.move(hint, pos + Vec(0, 2.65, 0)) end
+  end
 end)
 
 -- what its walk is doing, for checks from the console

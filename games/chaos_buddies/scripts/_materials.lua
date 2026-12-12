@@ -24,7 +24,7 @@ if materials and materials.define then
   -- The colour is the team's (2026-12-05, _colours.lua: the main colour the player picked), the posts and frame of
   -- the house the team's second colour ("house_<team>_trim").
   local defs = {}
-  for _, team in ipairs({ "red", "blue", "green", "yellow" }) do
+  for _, team in ipairs({ "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" }) do -- (G506: 8 on the Ring)
     local main, trim = Vec(0.8, 0.2, 0.2), Vec(0.22, 0.22, 0.24)
     if shared.cb and shared.cb.teamColour then main, trim = shared.cb.teamColour(team) end
     local name = shared.cb and shared.cb.teamName and shared.cb.teamName(team) or team

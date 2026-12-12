@@ -14,15 +14,18 @@ local K = tune.table("map_preview", {
   TOP = 90, -- dp from the top of the screen to the picture (under the lobby's title)
   EDGE = 24, -- dp from the screen's side
   OPACITY = 0.92, -- the picture's background
+  SHOW = 0, -- 1: the picture in the corner; 0: none (G562, Kees 10 Dec 22:45: it covered the lobby; the table's board and
+            -- its top-down view show the map now, lobby_room.lua)
 }, "Map preview")
 
 local MAP_KEYS = { [0] = "arena", [1] = "map1", [2] = "random", [3] = "ring" }
 local NAMES = { arena = "Arena", map1 = "Map 1", random = "Random", ring = "Ring" }
 local MATERIAL = { grass = "#3f7a3a", concrete = "#b9b9b4", brick = "#8a8a86", steel = "#4a525a", wood = "#8a6440" }
-local TEAMS = { red = true, blue = true, green = true, yellow = true }
+local TEAMS = { red = true, blue = true, green = true, yellow = true, orange = true, purple = true, pink = true, teal = true } -- (5-8: G506)
 local function hex(team)
   if shared.cb and shared.cb.teamHex then return shared.cb.teamHex(team) end
-  return ({ red = "#d0281c", blue = "#2057ea", green = "#33b84c", yellow = "#f9cc26" })[team] or "#888888"
+  return ({ red = "#d0281c", blue = "#2057ea", green = "#33b84c", yellow = "#f9cc26", orange = "#f9801a", purple = "#8c47d9",
+    pink = "#f973b3", teal = "#1ab3b3" })[team] or "#888888"
 end
 
 -- the level of a map key: the file, or the one _mapgen.lua makes (kept under a preview name, nothing on disk)
@@ -58,6 +61,7 @@ local function colourOf(brush, b)
   return MATERIAL[(b.material or (brush and brush.material) or ""):lower()] or "#9a9a96", (b.pos.y > 0.5 and 1 or 0)
 end
 
+shared.cb.previewLevel = levelOf -- (lobby_room.lua's board on the table)
 local doc, shownKey, shownSeed, shownTeams
 local function close()
   if doc and ui.valid(doc) then ui.close(doc) end
@@ -133,13 +137,13 @@ local nextLook = 0
 hook.Add("Think", "cb.mappreview", function()
   if khy.time() < nextLook then return end
   nextLook = khy.time() + 0.2
-  if not cblobby.isOpen() then
+  if not cblobby.isOpen() or K.SHOW ~= 1 then
     if doc then close() end
     return
   end
   local o = cblobby.options() or {}
   local key = MAP_KEYS[o.map or 0] or "arena"
-  local teams = math.max(1, math.min(4, (o.teams or 1) + 1))
+  local teams = math.max(1, math.min(8, (o.teams or 1) + 1)) -- (G506: 8 on the Ring)
   local seed = key == "random" and (shared.cb.setup or {}).seed or nil
   if key ~= shownKey or seed ~= shownSeed or teams ~= shownTeams or not (doc and ui.valid(doc)) then
     draw(key, teams)

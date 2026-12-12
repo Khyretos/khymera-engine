@@ -200,6 +200,8 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
         EXPECT_GE(contrast(text, window), 7.0);
         EXPECT_GE(contrast(hexOf(s.Colors[ImGuiCol_TextDisabled]), window), 4.5);
         EXPECT_EQ(s.Colors[ImGuiCol_PopupBg].w, 1.0f) << "menus are solid: nothing shows through them";
+        // G519: a floating panel (House kit) at 97% showed the Inspector's text through it (the UI blends in linear light).
+        EXPECT_EQ(s.Colors[ImGuiCol_WindowBg].w, 1.0f) << "panels are solid: nothing shows through a floating one";
         // Text on everything ImGui fills behind it (see-through fills are laid over the panel).
         for (ImGuiCol fill : { ImGuiCol_PopupBg, ImGuiCol_FrameBg, ImGuiCol_FrameBgHovered, ImGuiCol_FrameBgActive, ImGuiCol_TitleBg, ImGuiCol_TitleBgActive,
                                ImGuiCol_MenuBarBg, ImGuiCol_Button, ImGuiCol_ButtonHovered, ImGuiCol_ButtonActive, ImGuiCol_Header, ImGuiCol_HeaderHovered,

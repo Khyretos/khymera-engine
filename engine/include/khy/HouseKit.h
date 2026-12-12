@@ -81,6 +81,31 @@ const char* garageName(Garage garage);
 // The garage called `name` ("none", "parking", "garage"); false for any other name.
 bool garageFromName(const std::string& name, Garage* garage);
 
+// A change by hand to the generated plan (G484): the editor's House kit panel makes them with its buttons, the house file
+// keeps them and generate() makes them after laying the template out. They are made in a home's own plan, so every home of
+// a row or a twee-onder-een-kap gets them (the homes stay alike, mirrored). Rooms are named as in their ids without the
+// unit and storey ("hall", "bedroom2"). An edit that can't be made is left out and said why in the report (House::editNotes).
+struct Edit {
+    // What the edit does.
+    enum class Op : uint8_t {
+        Move,   // the wall between rooms a and b moves `by` m into b (a grows; negative: into a); its whole straight line moves
+        Open,   // no wall between a and b: one open space (as a kitchen open to the dining room)
+        Close,  // a wall between a and b again (an Open undone, or a plan's open pair closed: give it a door)
+        Door,   // a doorway (0.83 m) in the middle of the longest stretch of wall between a and b
+        NoDoor, // the doorways between a and b walled up
+        Kind,   // room a becomes a room of kind `kind` (bedroom, study, ...: Room::kind)
+    };
+    Op op = Op::Move;
+    int storey = 0;
+    std::string a, b; // the rooms (b: not for Kind)
+    float by = 0.0f;  // Move: m
+    std::string kind; // Kind: the new kind
+};
+// "move", "open", "close", "door", "nodoor", "kind".
+const char* editOpName(Edit::Op op);
+// The op called `name`; false (op left as it is) when there is none.
+bool editOpFromName(const std::string& name, Edit::Op* op);
+
 // What a house is made from: its type, how many homes, sizes (0: from the seed within the type's range) and gardens.
 struct Params {
     Type type = Type::Row;
@@ -100,6 +125,7 @@ struct Params {
     Garage garage = Garage::None; // a villa's, or a row's end houses' place for a car
     float carLength = 4.6f;    // m: the car a parking spot or garage must hold (a family estate car)
     float carWidth = 1.9f;     // m, without its mirrors
+    std::vector<Edit> edits;   // changes by hand (G484), made in this order after the template is laid out
 };
 
 // A place for a car (Params::garage): the spot or the garage's floor, where the car stands in it, and whether it fits.
@@ -242,18 +268,24 @@ struct House {
     std::vector<Check> checks;
     Report report;
     float mass = 0.0f; // kg, every piece (volume x density)
+    std::vector<std::string> editNotes; // per edit of params.edits that could not be made: "edit 2 (move hall|living): why"
     // The room called `id`, nullptr when there is none.
     const Room* room(const std::string& id) const;
     // The storeys a person walks on: the full ones and the attic.
     int levels() const { return storeys + (attic ? 1 : 0); }
 };
 
+// What a picked point of a storey's plan (x, z) is next to, for the editor's buttons (G484): the room `a` it is in and,
+// across that room's nearest edge, the room `b` (empty when that edge is an outside wall). Names as in Edit. False when the
+// point is in no room.
+bool roomsAt(const House& house, int storey, glm::vec2 p, std::string* a, std::string* b);
+
 // The clear height (m) under a gable roof's slopes over the top floor (storeys x storeyHeight) at `z` (m from the street,
 // as the plan's z): 0 at the eaves' wall line, the most under the ridge; 0 for a flat roof.
 float roofClearance(const House& house, float z);
 
 // A house's parameters as a file (the editor's House kit panel saves them, house.plan{file = "<name>"} reads them):
-// <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder).
+// <folder>/houses/<name>.house.json; a name ending in .json is a path (relative to the folder). Always with '/'.
 std::string paramsPath(const std::string& folder, const std::string& name);
 // Writes `params` to the file at `path`; false, with the reason in *why, when it can't.
 bool saveParams(const Params& params, const std::string& path, std::string* why = nullptr);

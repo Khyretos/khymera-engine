@@ -176,6 +176,26 @@ Contacts come through `RigidBodyModule::frameContacts()` like any body's
 (the chassis' `VehicleDesc::material` names it); the wheels are casts,
 not bodies, and report their ground in `VehicleWheelState::groundBody`.
 
+## Vehicle damage (G438)
+
+Scripted vehicles (`vehicle.spawn`) can take damage; it is off until a script turns it on, so nothing changes for a game that
+does not ask. Cost with it on: one scan of the frame's contacts and one water height per damaged vehicle (cloud: 4 to 6 us a
+frame for one vehicle, `KHY_VEHICLE_STATS=1` logs it); a few floats and at most 24 dents per vehicle, no meshes.
+
+- `vehicle.damage(id, {on = true, toughness = 1, wade = 0.6})` -> `{on, health, drowned, totalled, hits, dents, power, bent}`
+  (call it without a table to read). `khy::VehicleDamage` (khy/VehicleDamage.h) is the pure state.
+- A hit costs health `0.0085 * (speed - 3)^1.35 / toughness` (speed in m/s, soft touches under 2.5 m/s and light debris
+  cost nothing), adds a dent where it landed, and a hit at a wheel's corner above 6 m/s bends that wheel (less grip, the car
+  pulls). Health scales the engine from full down to half at 0 (`setVehicleWheelGrip` / `setVehiclePower`); 0 is totalled.
+- Hits come from the chassis' contacts and, for crashes the chassis reports no contact for (a bike's wheel cast meeting a wall),
+  from a sudden change of velocity (4 m/s inside 0.12 s; hard braking tops out near 1.5).
+- Water: the body's origin more than `wade` m under a lake for 1.2 s drowns the engine: no power until repaired.
+- `vehicle.repair(id [, amount])` mends (1 = all); wheels straighten twice as fast; full health clears dents and drowning.
+- `vehicle.hit(id, speed [, pos [, push]])` is a hit from a script (a falling load, a meteor). `vehicle.hits()` lists the
+  frame's hits `{id, speed, hurt, pos}` for sparks and sounds.
+- A bent wheel is drawn toed out. `KHY_VEHICLE_DENTS=1` presses the dents into the drawn body (experimental: the body
+  disappears in the cloud renderer, not fixed yet).
+
 ## Parked vehicles (G451)
 
 A standing vehicle is not free: even asleep, Jolt casts every wheel at the ground and steps its engine and gearbox
@@ -185,6 +205,23 @@ stops redrawing it. It wakes by itself when anything wakes its body (a hit, a pu
 input (`vehicle.drive`, `player.ride`); `vehicle.woke()` lists the ones that woke this frame (one call covers every
 vehicle), so a game can sleep its own per-vehicle work too and pick it up again there. Park them again when they stand.
 CB cloud run (`KHY_OPTION_PROOF=parked`, 24 bikes): physics 0.79-0.85 ms a frame unparked, 0.35-0.38 ms parked.
+
+## A load in the bed (G449)
+
+Loose pieces lying in a bed, a trailer or a skip cost a body each while they ride: contacts with the bed and each
+other, every step, as long as the vehicle moves. `vehicle.load(id, pieces [, {tip}])` (C++: `RigidWorld::loadBodies`)
+takes them out of the simulation as one load: no contacts and nothing to solve, their mass goes onto the vehicle, and
+after each step they are put back where they lay in the bed, so they are drawn riding along. `vehicle.state` gives
+`load` (kg) and `loadPieces`. The load goes loose again, where it is and moving as the vehicle did, when the vehicle
+leans past `tip` degrees (25 by default: loose rubble slides out of a bed from about there), on `vehicle.unload(id [, push])` (a dump, push in m/s), or
+when the vehicle is removed. The game decides when to load (once the bed is full, once driving starts); KD's own
+bed checks (`shared.pickup.load`, `shared.trailer.load`) list the pieces to pass.
+
+## Paint (G448)
+
+`vehicle.paint(id, {main, secondary, tertiary, decal})` paints the body model's paint slots (materials named Paint,
+Paint2, Paint3, Decal): see docs/MATERIALS.md "Paint". The editor's Surfaces > Paint sets the same on a placed
+vehicle model and Save keeps it; a vehicle spawned from that model is drawn with the model's paint copied over.
 
 ## Sound
 

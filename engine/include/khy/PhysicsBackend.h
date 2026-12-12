@@ -68,6 +68,10 @@ public:
     using HairId = RigidWorld::HairId;
     // RigidWorld's VehicleId, the same type.
     using VehicleId = RigidWorld::VehicleId;
+    // RigidWorld's LoadOptions, the same type.
+    using LoadOptions = RigidWorld::LoadOptions;
+    // RigidWorld's CarrierLoad, the same type.
+    using CarrierLoad = RigidWorld::CarrierLoad;
     // RigidWorld's StepParts, the same type.
     using StepParts = RigidWorld::StepParts;
     static constexpr BodyId kNoBody = RigidWorld::kNoBody;
@@ -400,6 +404,14 @@ public:
     virtual void setVehicleTyreTemperature([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float surface, [[maybe_unused]] float core) {}
     // RigidWorld::replaceVehicleTyres: what it does is written there (khy/RigidWorld.h).
     virtual void replaceVehicleTyres([[maybe_unused]] VehicleId id) {}
+    // RigidWorld::loadBodies: what it does is written there (khy/RigidWorld.h).
+    virtual size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options) = 0;
+    // RigidWorld::unloadBodies: what it does is written there (khy/RigidWorld.h).
+    virtual std::vector<BodyId> unloadBodies(BodyId carrier, const glm::vec3& push) = 0;
+    // RigidWorld::loadOf: what it does is written there (khy/RigidWorld.h).
+    virtual CarrierLoad loadOf(BodyId carrier) const = 0;
+    // RigidWorld::loadedIn: what it does is written there (khy/RigidWorld.h).
+    virtual BodyId loadedIn(BodyId body) const = 0;
     // RigidWorld::setVehicleParked: what it does is written there (khy/RigidWorld.h).
     virtual void setVehicleParked([[maybe_unused]] VehicleId id, [[maybe_unused]] bool parked) {}
     // RigidWorld::vehicleParked: what it does is written there (khy/RigidWorld.h).
@@ -596,6 +608,10 @@ inline auto RigidWorld::setVehicleBoxes(VehicleId id, const std::vector<VehicleD
 inline auto RigidWorld::setVehicleTyre(VehicleId id, int wheel, TyreCondition condition) -> void { return m->setVehicleTyre(id, wheel, condition); }
 inline auto RigidWorld::setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core) -> void { return m->setVehicleTyreTemperature(id, wheel, surface, core); }
 inline auto RigidWorld::replaceVehicleTyres(VehicleId id) -> void { return m->replaceVehicleTyres(id); }
+inline auto RigidWorld::loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options) -> size_t { return m->loadBodies(carrier, bodies, options); }
+inline auto RigidWorld::unloadBodies(BodyId carrier, const glm::vec3& push) -> std::vector<BodyId> { return m->unloadBodies(carrier, push); }
+inline auto RigidWorld::loadOf(BodyId carrier) const -> CarrierLoad { return m->loadOf(carrier); }
+inline auto RigidWorld::loadedIn(BodyId body) const -> BodyId { return m->loadedIn(body); }
 inline auto RigidWorld::setVehicleParked(VehicleId id, bool parked) -> void { return m->setVehicleParked(id, parked); }
 inline auto RigidWorld::vehicleParked(VehicleId id) const -> bool { return m->vehicleParked(id); }
 inline auto RigidWorld::takeWokenVehicles() -> std::vector<VehicleId> { return m->takeWokenVehicles(); }

@@ -12,9 +12,9 @@
 #include <vector>
 
 #if KHY_ENABLE_LUA
+#include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
 
-#include <lauxlib.h>
 #include <lua.h>
 #endif
 

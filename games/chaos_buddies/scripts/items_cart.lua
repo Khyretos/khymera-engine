@@ -173,6 +173,29 @@ local function letGo(c)
 end
 shared.cb.cartLetGo = function(pid) local c = pushedBy(pid); if c then letGo(c) end end
 
+-- For buddies (ally.lua, Kees 10 Dec 16:49: look at the cart and tell a buddy to use it): the carts standing free, and a
+-- buddy taking hold of one, pushing it ahead of where it walks, letting go. A cart a buddy pushes is c.by = its id.
+shared.cb.cartList = function()
+  local out = {}
+  for _, c in ipairs(carts) do out[#out + 1] = c end
+  return out
+end
+shared.cb.cartHandle = function(c) return handleEnd(c) end
+shared.cb.cartHoldBy = function(c, id)
+  if c.by then return false end
+  c.by = id
+  bedOn(c, false)
+  return true
+end
+shared.cb.cartPushBy = function(c, pos, yaw, dt)
+  local turn = ((yaw - c.yaw + 540) % 360) - 180
+  local stepDeg = K.TURN * (dt or 1 / 60)
+  c.yaw = c.yaw + math.max(-stepDeg, math.min(stepDeg, turn))
+  c.pos = pos + fwdOf(c.yaw) * (K.GAP + (c.cfg.length_m or 1.4) * 0.5)
+  place(c)
+end
+shared.cb.cartFree = function(c, id) if c.by == id then letGo(c) end end
+
 -- a hit makes you let go of the cart too (slap.lua: dropCarried); the load stays on it
 if not shared.cb.cartWrapped then
   local before = shared.cb.dropCarried

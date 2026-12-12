@@ -1,0 +1,52 @@
+-- stamina.lua: stamina (G575, Kees 10 Dec 22:24: "a stamina bar below the health, a little thunder icon and a yellow bar,
+-- because otherwise running is too powerful"). Sprinting drains it; it comes back a moment after you stop; empty, the
+-- sprint button only runs (person.noSprint "stamina") until it is back to RESTART. The bar: hud.lua (shared.cb.stamina).
+--   shared.cb.stamina(pid) -> share 0..1, tired (true while too low to sprint)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet
+
+local S = tune.table("stamina", {
+  MAX = 100,          -- points
+  DRAIN = 22,         -- points a second while sprinting (about 4.5 s from full)
+  REGEN = 18,         -- points a second back while not sprinting
+  REGEN_DELAY = 0.8,  -- s after the last sprint before it comes back
+  RESTART = 30,       -- points it must be back to before you can sprint again once empty
+  SPRINT_MPS = 4.4,   -- m/s on the ground that counts as a sprint (the run is 3.6)
+}, "Stamina")
+
+local left, tired, lastPos, lastSprint, speed = {}, {}, {}, {}, {}
+shared.cb.stamina = function(pid)
+  return (left[pid] or S.MAX) / math.max(1, S.MAX), tired[pid] == true
+end
+
+hook.Add("Think", "cb.stamina", function(dt)
+  dt = math.min(dt or khy.dt(), 0.1)
+  if dt <= 0 then return end
+  local now = khy.time()
+  shared.cb.each(function(person)
+    local id = person.id
+    left[id] = left[id] or S.MAX
+    local here = person.pos()
+    local was = lastPos[id]
+    lastPos[id] = here
+    if was then
+      local v = Vec(here.x - was.x, 0, here.z - was.z):length() / dt
+      speed[id] = (speed[id] or v) * 0.8 + v * 0.2
+    end
+    local sprinting = person.held("sprint") and (speed[id] or 0) >= S.SPRINT_MPS and not tired[id]
+    if sprinting then
+      left[id] = math.max(0, left[id] - S.DRAIN * dt)
+      lastSprint[id] = now
+      if left[id] <= 0 then
+        tired[id] = true
+        if person.noSprint then person.noSprint("stamina", true) end
+        print(string.format("stamina: %s is out of breath", id))
+      end
+    elseif now - (lastSprint[id] or -10) >= S.REGEN_DELAY then
+      left[id] = math.min(S.MAX, left[id] + S.REGEN * dt)
+    end
+    if tired[id] and left[id] >= S.RESTART then
+      tired[id] = nil
+      if person.noSprint then person.noSprint("stamina", false) end
+    end
+  end)
+end)

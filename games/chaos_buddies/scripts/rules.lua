@@ -286,14 +286,18 @@ shared.cb.protectedFor = function(who)
   if not t then return 0 end
   return math.max(0, t - khy.time())
 end
--- Player 2 joins (split screen): blue spawn, facing their gate, protected.
-hook.Add("CbPlayerJoined", "cb.rules.join", function()
-  local p = shared.cb.people and shared.cb.people.p2
+-- Player 2 joins (split screen), protected. Joined with Start in the lobby: the blue team, at its spawn. Joined while a
+-- match runs (Versus.cpp sends sameTeam, Kees 2026-12-10): player 1's team, at player 1's spawn.
+hook.Add("CbPlayerJoined", "cb.rules.join", function(_, sameTeam)
+  local people = shared.cb.people
+  local p = people and people.p2
   if not p then return end
-  local b = bases.blue or bases.red -- (one team: player 2 plays beside player 1)
+  local team = sameTeam and (people.p1 and people.p1.team or "red") or (bases.blue and "blue" or "red")
+  p.team = team
+  local b = bases[team] or bases.red -- (one team: player 2 plays beside player 1)
   p.teleport(b.spawn, b.gate.out)
   shared.cb.protect("p2")
-  print("rules: player 2 joined the " .. (bases.blue and "blue" or "red") .. " team")
+  print("rules: player 2 joined the " .. team .. " team" .. (sameTeam and " (mid-match: player 1's team)" or ""))
 end)
 
 -- Developer key (F9): blows the blue house down (every part, the outer

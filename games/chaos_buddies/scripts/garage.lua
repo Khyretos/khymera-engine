@@ -23,13 +23,21 @@ local garages = {} -- team -> {base, open, t (0 shut .. 1 open), body, inst, but
 
 local function label(g) return g.open and "Close garage" or "Open garage" end
 
+-- a base turned off square (G506, arena.lua garage.turn): the garage's own x and z turn with it
+local function turnDir(v, deg)
+  if not deg or deg == 0 then return v end
+  local r = math.rad(deg)
+  local cs, sn = math.cos(r), math.sin(r)
+  return Vec(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs)
+end
 local function frame(g)
   -- the model runs 0..5 m along its x and 0..3.02 m up; z 0.06..0.26 thick
   local gar = g.base.garage
   local along = gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1)
   local len = gar.alongX and gar.size.x or gar.size.z
-  local yaw = gar.alongX and 0 or -90
-  local thick = along.x ~= 0 and Vec(0, 0, 1) or Vec(-1, 0, 0) -- the model's +z in the world after that yaw
+  local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
+  local thick = gar.alongX and Vec(0, 0, 1) or Vec(-1, 0, 0) -- the model's +z in the world after that yaw
+  along, thick = turnDir(along, gar.turn), turnDir(thick, gar.turn)
   local low = gar.pos - along * (len / 2) - thick * 0.16
   return low, yaw, len, gar.size.y
 end
@@ -43,7 +51,8 @@ end
 
 local function wall(g, on)
   if on and not g.body then
-    g.body = physics.box { pos = g.base.garage.pos, size = g.base.garage.size, color = STEEL, static = true, visible = false }
+    g.body = physics.box { pos = g.base.garage.pos, size = g.base.garage.size, yaw = g.base.garage.turn or 0, color = STEEL, static = true,
+      visible = false }
   elseif not on and g.body then
     physics.remove(g.body); g.body = nil
   end
@@ -70,14 +79,15 @@ for team, base in pairs(bases) do
     wall(g, true)
     -- the lever: on the wall inside, by the garage door's person-door end
     local gar = base.garage
-    local along = gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1)
+    local along = turnDir(gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1), gar.turn)
     local len = gar.alongX and gar.size.x or gar.size.z
     local into = base.gate.out * -1
     g.leverAt = gar.pos + along * (len / 2 - 0.35) + into * 0.5 + Vec(0, 1.3 - gar.pos.y, 0)
     if lever then
-      local yaw = gar.alongX and 0 or -90
+      local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
+      local li = turnDir(into, -(gar.turn or 0)) -- the way in, in the base's own square frame
       local l = models.spawn(lever, { pos = g.leverAt, yaw = yaw })
-      if l then models.move(l, g.leverAt, yaw + (gar.alongX and (into.z > 0 and 0 or 180) or (into.x > 0 and 0 or 180)), Vec(5, 5, 5)) end
+      if l then models.move(l, g.leverAt, yaw + (gar.alongX and (li.z > 0 and 0 or 180) or (li.x > 0 and 0 or 180)), Vec(5, 5, 5)) end
     end
     if button and not g.button then
       g.button = button.add { pos = g.leverAt, label = label(g), reach = K.REACH, press = function() set(team, not g.open) end }

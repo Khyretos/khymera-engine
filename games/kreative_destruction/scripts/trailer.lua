@@ -128,6 +128,19 @@ local function buy(k)
 end
 shared.trailer.buy = buy
 
+-- G449: hitched behind the pickup you drive, its bed rides as one load too (pickup.lua shared.loadBed)
+hook.Add("PickupRide", "trailer", function(on)
+  if not (tr.id and shared.loadBed) then return end
+  if on then
+    local st = vehicle.state(tr.id)
+    if not (st and st.towedBy) then return end
+    local taken, kg = shared.loadBed(tr.id, (inBed()))
+    if taken > 0 then print(("trailer.lua: %d pieces, %.0f kg ride in the aanhanger as one load"):format(taken, kg)) end
+  else
+    shared.unloadBed(tr.id)
+  end
+end)
+
 hook.Add("Think", "trailer", function()
   local pid = shared.pickup and shared.pickup.id and shared.pickup.id()
   local pst = pid and vehicle.state(pid)
@@ -151,10 +164,12 @@ hook.Add("Think", "trailer", function()
   if not (st and st.pos) then return end
   local tf = yawVecs(st.yaw)
   local _, kg = inBed()
+  kg = kg + (st.load or 0) -- G449: what rides as one load is not lying loose in the bed
   if tr.sign and sign then
     sign.move(tr.sign, st.pos + Vec(0, 2.2, 0))
     sign.text(tr.sign, "Aanhanger", ("load %.0f / %d kg%s"):format(kg, T.capacity or 350, st.towedBy and "" or ": unhitched"))
   end
+  if shared.parkWhenStill then shared.parkWhenStill(tr.id, tr.dragging or (st.towedBy and riding), tr) end
   local eye = st.pos + Vec(0, 0.7 * (T.scale or 1), 0) -- its drawbar's eye (the model's origin, the drawbar's tip)
   local D = T.drag or {}
   if tr.dragging then

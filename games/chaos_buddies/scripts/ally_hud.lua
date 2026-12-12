@@ -10,8 +10,11 @@ local LEFT = tune.number("allyHud.left2", 28, 0, 1200, "Buddy cards: distance fr
 local BOTTOM = tune.number("allyHud.bottom2", 150, 0, 900, "Buddy cards: distance from bottom (dp)", "Height of the buddy cards' bottom edge: just over health and crates.")
 -- The portrait: a cowboy shot (head to the thighs) cut from the buddy's picture (Kees 9 Dec: "the torso, like a cowboy
 -- shot ... viewed vertically, stacked up horizontally"). The picture is the whole body; these zoom and move it.
-local PIC_W = tune.number("allyHud.picWidth", 150, 60, 400, "Buddy portrait zoom (dp)", "How wide the buddy's whole-body picture is drawn behind the card's window: bigger shows less of the legs.")
-local PIC_TOP = tune.number("allyHud.picTop", -6, -200, 50, "Buddy portrait up/down (dp)", "Moves the picture in the card's window: lower numbers show more of the body, less above the head.")
+-- The picture itself is framed head to thighs (models.portrait's frame, PIC_FROM), so those fill its 128 px (Kees 10 Dec
+-- 16:49: "the portrait image looks low quality": the whole body was drawn, a third of it shown, blown up 3x).
+local PIC_FROM = tune.number("allyHud.picFrom", 0.42, 0, 0.9, "Buddy portrait: lowest part framed (0 feet, 1 head)", "The buddy's picture frames its body from this part of its height up: higher is a closer, sharper shot of fewer legs. Takes effect in the next match (pictures are drawn once).")
+local PIC_W = tune.number("allyHud.picWidth3", 100, 40, 400, "Buddy portrait zoom (dp)", "How wide the buddy's picture is drawn behind the card's window: bigger is closer.")
+local PIC_TOP = tune.number("allyHud.picTop3", -6, -200, 50, "Buddy portrait up/down (dp)", "Moves the picture in the card's window: lower numbers show more of the body, less above the head.")
 local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards on a phone: bottom edge (% of screen)", "Phone portrait: how far up the buddy cards sit (above health and crates).")
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
@@ -20,19 +23,22 @@ local MAX = 3
 local cards = {}
 -- the drone's card (Kees 9 Dec 21:53: "have the drone appear like as an ally ... the drone in a cowboy view"): after the
 -- buddies, while your team's drone flies
-local CARDS = MAX + 1
+-- then your vehicle's, only while you sit in it (Kees 10 Dec 16:49: "put the vehicle health bar just like the buddies and
+-- the drone ... and the amount of crates inside of it"; "vehicles can be stolen, so you only see the vehicle if you're inside")
+local CARDS = MAX + 2
+local DRONE_CARD, CAR_CARD = MAX + 1, MAX + 2
 for i = 1, CARDS do
   cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i)
 end
 local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
-  #allies { position: absolute; left: %ddp; bottom: %ddp; width: 290dp; height: 150dp; }
+  #allies { position: absolute; left: %ddp; bottom: %ddp; width: 362dp; height: 150dp; }
   /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
      dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
      health a slanted bar beside it, the order in outlined letters under it; hit, the frame flashes red and shakes */
   .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 126dp; }
-  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; }
+  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; } #card5 { left: 288dp; }
   .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden;
           border: 3dp #ffffff; transform: skewX(-6deg); }
   .card.hit .face { border-color: #ff3a30; }
@@ -41,8 +47,13 @@ local doc = ui.open(string.format([[
   .num { position: absolute; left: -2dp; top: 52dp; width: 22dp; height: 28dp; color: #ffffff; font-size: 24dp; font-weight: bold;
          text-align: center; font-effect: outline(3dp #1c1424); }
   /* the buddy's kind (Kees 10 Dec: full team colours, each kind told apart by a badge): a line icon on the frame's corner */
-  .kb { position: absolute; left: 30dp; top: -4dp; width: 22dp; height: 22dp; line-height: 22dp; border-radius: 11dp;
+  /* centred over the portrait (Kees 10 Dec 16:49: "align it with the center of the portrait image"): the frame's centre is
+     4 + (44 + 2 x 3) / 2 = 29dp from the card's left, the badge 22 + 2 x 2 = 26dp wide */
+  /* G559 (Kees 10 Dec 22:02): the circle shows what the buddy is doing, an icon and no words; over the frame and the
+     bar (z-index), clear of the bar itself */
+  .kb { position: absolute; left: 16dp; top: -10dp; width: 22dp; height: 22dp; line-height: 22dp; border-radius: 11dp; z-index: 2;
         background-color: #1c1424; border: 2dp #ffffff; color: #ffffff; font-family: tabler-icons; font-size: 14dp; text-align: center; }
+  .ord .ti { font-family: tabler-icons; font-size: 15dp; text-transform: none; }
   .bar { position: absolute; right: 4dp; top: 6dp; width: 9dp; height: 80dp; border-radius: 3dp; background-color: #1c1424;
          border: 2dp #ffffff; transform: skewY(-6deg); }
   .fill { position: absolute; left: 0; bottom: 0; width: 100%%; height: 80dp; border-radius: 1dp; background-color: #3ad15a; }
@@ -56,6 +67,7 @@ local doc = ui.open(string.format([[
         border-radius: 2dp; background-color: #1c1424d0; color: #ffffff; font-family: tabler-icons; font-size: 10dp; text-align: center; }
   .sq.own { border-color: #ffcc44; color: #ffcc44; }
   .sq.empty { border-color: #ffffff60; }
+  .cap { font-family: Noto Sans; font-size: 9dp; font-weight: bold; color: #ffffff; font-effect: outline(1dp #1c1424); }
   .sq .n { position: absolute; right: -3dp; bottom: -4dp; font-family: Noto Sans; font-size: 8dp; font-weight: bold; font-effect: outline(1dp #1c1424); }
   /* what a buddy says: a speech bubble with its tail on the portrait */
   .bub { display: none; position: absolute; left: -6dp; bottom: 148dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
@@ -71,7 +83,7 @@ local doc = ui.open(string.format([[
 local DRONE_W = tune.number("allyHud.dronePicWidth", 70, 30, 200, "Drone portrait size (dp)", "How big the drone's picture is in its card's window.")
 local DRONE_TOP = tune.number("allyHud.dronePicTop", 4, -60, 60, "Drone portrait up/down (dp)", "Lower numbers raise the drone in its card's window.")
 do
-  local d = "pic" .. (MAX + 1)
+  local d = "pic" .. DRONE_CARD
   ui.property(doc, d, "left", string.format("%ddp", math.floor((44 - DRONE_W) / 2)))
   ui.property(doc, d, "top", string.format("%ddp", DRONE_TOP))
   ui.property(doc, d, "width", string.format("%ddp", DRONE_W))
@@ -106,6 +118,15 @@ hook.Add("InputStyle", "cb.ally_hud.style", setStyle)
 -- a buddy kind's badge (items.json buddy.badge) as a tabler glyph: regular user, ninja karate, soldier military rank,
 -- cyborg robot, super bolt
 local BADGE = { regular = "&#xEB4D;", ninja = "&#xED32;", soldier = "&#xEFCF;", cyborg = "&#xF00B;", super = "&#xEA38;" }
+-- what a buddy is doing (G559), by its state (ally.lua setState), else its order: a crate run, carrying, attacking,
+-- defending, following, holding a spot, taking an item, bringing it, hauling a cart or car, getting a weapon (G578), idle
+local DOING = { fetch = "&#xEAFF;", carry = "&#xEA45;", attack = "&#xF132;", guard = "&#xF132;", defend = "&#xEB24;",
+  follow = "&#xEC87;", stay = "&#xEC2E;", take = "&#xF091;", bring = "&#xEB68;", haul = "&#xEBC4;", arm = "&#xEF91;", idle = "&#xF228;" }
+local function doing(a)
+  if a.item then return DOING.bring end
+  if a.carrying then return DOING.carry end
+  return DOING[a.state] or DOING[a.order] or DOING.idle
+end
 if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
 -- the equipment squares' line icons: its own weapon, a gun, a melee weapon, a tool
 local OWN = { fists = "&#xF091;", katana = "&#xF030;", laser = "&#xEB35;", super = "&#xEA38;" }
@@ -184,7 +205,12 @@ local function portraitFor(team, kind)
   local inst, since = shared.cb.allySitter(team, kind)
   if not inst then return nil end
   if khy.time() - since < 1.0 then return nil end -- (its idle playing first)
-  local file, why = models.portrait(inst, "cb_ally_" .. key)
+  -- the team's colours in the picture's key (G586, Kees 10 Dec 22:46: a white/purple team's buddy showed black): models.portrait
+  -- draws a key once per run, so a later match with new colours for the same team id got the old picture
+  local _, trim = shared.cb.teamColour(team)
+  local paintKey = shared.cb.teamHex(team) .. (trim and string.format("%02x%02x%02x", math.floor(trim.x * 255 + 0.5),
+    math.floor(trim.y * 255 + 0.5), math.floor(trim.z * 255 + 0.5)) or "")
+  local file, why = models.portrait(inst, "cb_ally_" .. key .. "_" .. paintKey:gsub("#", "") .. "_" .. math.floor(PIC_FROM * 100), { from = PIC_FROM, to = 1 })
   if file then
     p.file = file
     print("ally_hud: portrait of the " .. tostring(team) .. " " .. kind .. " buddies " .. file)
@@ -218,6 +244,25 @@ local function dronePicture()
   return DRONE_PIC or nil
 end
 
+-- a vehicle's picture: its model's icon, whole in its card's window (the drone's framing)
+local CAR_W = tune.number("allyHud.carPicWidth", 64, 30, 200, "Vehicle card picture size (dp)", "How big your vehicle's picture is in its card's window.")
+do
+  local c = "pic" .. CAR_CARD
+  ui.property(doc, c, "left", string.format("%ddp", math.floor((44 - CAR_W) / 2)))
+  ui.property(doc, c, "top", "8dp")
+  ui.property(doc, c, "width", string.format("%ddp", CAR_W))
+  ui.property(doc, c, "height", string.format("%ddp", CAR_W))
+end
+local carPics = {}
+local function carPicture(key)
+  if carPics[key] == nil then
+    local it = ITEMS[key]
+    carPics[key] = (it and shared.cb.picOf and shared.cb.picOf(it)) or false
+    if carPics[key] == false then carPics[key] = nil end -- (the picture cache may still be drawing it: ask again)
+  end
+  return carPics[key]
+end
+
 local function healthFill(i, f)
   set("fill" .. i, "height", string.format("%ddp", math.floor(80 * f + 0.5)))
   set("fill" .. i, "background-color", f > 0.5 and "#3ad15a" or f > 0.25 and "#e2c23a" or "#e2483a")
@@ -244,16 +289,17 @@ hook.Add("Think", "cb.ally_hud", function()
       set(id, "margin-left", hit and string.format("%ddp", math.floor(math.sin(since * 60) * 5 * (1 - since / SHAKE_S))) or "0dp")
       set("face" .. i, "background-color", faceHex(a.team))
       -- alive: the portrait breathes a little, each card out of step with the next
-      set("face" .. i, "transform", string.format("skewX(-6deg) scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + i * 1.3)))
+      -- (the whole card, Kees 10 Dec 16:49: "the portrait is pulsing but the items are not ... make it consistent")
+      set(id, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + i * 1.3)))
       -- its own posed portrait only (Kees 10 Dec: the card still showed the T-pose from the back: that was the static
       -- picture of the model file, shown while the portrait wasn't there); until it is drawn, the team colour alone
       local face = portraitOf(a)
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
-      text("kb" .. i, BADGE[a.badge or "regular"] or BADGE.regular)
+      text("kb" .. i, doing(a))
       text("eq" .. i, squares(a))
-      local word = a.item and "bringing it" or (cb.orderWord and a.order and cb.orderWord[a.order]) or a.state or ""
-      text("ord" .. i, rmlText(word))
+      -- its kind under the card, where its order's words were (G559: the circle says what it does, no words)
+      text("ord" .. i, '<span class="ti">' .. (BADGE[a.badge or "regular"] or BADGE.regular) .. "</span>")
       local em = emotes[a.id]
       local words, at = a.said, a.saidAt or -99
       if em and em.at >= at then words, at = em.text, em.at end
@@ -284,11 +330,12 @@ hook.Add("Think", "cb.ally_hud", function()
   end
   -- the drone's card, right after the buddies' (its bar: the hits it can still take)
   local d = cb.drones and cb.drones[me.team]
-  local di = CARDS
+  local di = DRONE_CARD
   local flying = d ~= nil and d.state ~= "fall"
   set("card" .. di, "display", flying and "block" or "none")
   if flying then
     set("card" .. di, "left", string.format("%ddp", 72 * math.min(#list, MAX)))
+    set("card" .. di, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + di * 1.3)))
     set("face" .. di, "background-color", faceHex(d.team))
     local dp = dronePicture()
     text("pic" .. di, dp and string.format('<img src="%s" style="width: %ddp; height: %ddp;"/>', dp, DRONE_W, DRONE_W) or "")
@@ -299,5 +346,27 @@ hook.Add("Think", "cb.ally_hud", function()
     text("eq" .. di, "")
     set("bub" .. di, "display", "none")
     text("kb" .. di, "&#xED79;") -- (the drone)
+  end
+  -- your vehicle's card, while you sit in it: its picture on your team colour, its health, the crates in its bed
+  local v = cb.myVehicle and cb.myVehicle("p1")
+  local vi = CAR_CARD
+  local it = v and ITEMS[v.key]
+  set("card" .. vi, "display", it and "block" or "none")
+  if it then
+    local slots = math.min(#list, MAX) + (flying and 1 or 0)
+    set("card" .. vi, "left", string.format("%ddp", 72 * slots))
+    set("card" .. vi, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + vi * 1.3)))
+    local since = now - (v.hurtAt or -99)
+    local hit = since < SHAKE_S
+    class("card" .. vi, "hit", hit and math.floor(since * 16) % 2 == 0)
+    set("face" .. vi, "background-color", faceHex(v.team))
+    local vp = carPicture(v.key)
+    text("pic" .. vi, vp and string.format('<img src="%s" style="width: %ddp; height: %ddp;"/>', vp, CAR_W, CAR_W) or "")
+    healthFill(vi, math.max(0, math.min(1, (v.hp or 0) / math.max(1, it.health or 1))))
+    text("kb" .. vi, "&#xEBBB;") -- (a car)
+    local bc = it.bed_crates
+    text("eq" .. vi, bc and string.format('<span class="sq">&#xEAFF;<span class="n">%d</span></span><span class="cap">/%d</span>', #(v.bed or {}), bc.capacity or 4) or "")
+    text("ord" .. vi, rmlText(it.label or v.key))
+    set("bub" .. vi, "display", "none")
   end
 end)

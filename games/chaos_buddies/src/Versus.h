@@ -20,7 +20,7 @@
 //   p2.still([on])              -> on: no walking or jumping (a menu has their pad)
 //   p2.strike({clips...})       -> a swing on their arms
 //   p2.camera()                 -> their camera's position and forward
-//   hook "CbPlayerJoined" (2)     when player 2 comes in
+//   hook "CbPlayerJoined" (2, sameTeam) when player 2 comes in (sameTeam: joined mid-match, player 1's team)
 //
 // Developer switch: KHY_OPTION_COOP=2 brings player 2 in at the start (on the
 // first free controller, or standing still: screenshots). KHY_OPTION_SPLIT=
@@ -74,7 +74,9 @@ private:
     // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
     // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);
     // teams 2 and 3 (4-base maps) green and yellow. No team shares another's main colour: a clash takes the next free one.
-    std::array<std::array<int, 2>, 4> teamPaints() const;
+    // up to 8 teams (G506): red, blue, green, yellow, orange, purple, pink, teal
+    static constexpr int kMaxTeams = 8;
+    std::array<std::array<int, 2>, kMaxTeams> teamPaints() const;
     // While the lobby is up: player 2 and the "Other team" row skip player 1's main colour (and player 1 skips theirs)
     void keepTeamsApart();
     void registerLua();
@@ -89,6 +91,9 @@ private:
     BlueModule* m_p2 = nullptr;
     bool m_firstFrame = true;
     bool m_joinPending = false;
+    bool m_joinAtStart = false; // the pending join came with Start (or KHY_OPTION_COOP): the other team
+    bool m_forcedMidMatch = false; // KHY_OPTION_COOP_AT: the forced join counts as one while the match runs
+    bool m_p2SameTeam = false;  // player 2 joined while a match ran: player 1's team (Kees 2026-12-10)
     bool m_stacked = false;
     int m_forcedJoinIn = 0;
     bool m_tinted1 = false;

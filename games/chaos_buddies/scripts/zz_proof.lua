@@ -1063,7 +1063,8 @@ end
 --   KHY_OPTION_PROOF=seefilm  (Kees 2026-11-26 13:01: show the see-through moving, not stills) you stand with
 --                            an outer wall 0.9 m behind you while the camera swings round you through it and out
 --                            again, twice, with the rival parked in front; a parachute (if its pack is installed)
---                            falls far in front. Record it with KHY_SHOTS=@<folder>.
+--                            falls far in front, and one hangs 1.8 m behind you, 2-3 m up, over the wall (G117: the camera swings through
+--                            it; it must stay whole, never faded). Record it with KHY_SHOTS=@<folder>.
 if mode == "seefilm" then
   if not (shared.cb and shared.cb.rivalPark and player.seeThrough) then
     print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KHY_OPTION_RIVAL=0)")
@@ -1090,7 +1091,7 @@ if mode == "seefilm" then
   local chuteScale = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(4, 3.5, 4), "parachute model") or 1
   local standIn = not chute
   if standIn then chute, chuteScale = models.load("models/barbed_wire_coil.obj"), 3 end
-  local t0, step, inst = khy.time(), 0, nil
+  local t0, step, inst, inst2 = khy.time(), 0, nil, nil
   hook.Add("Tick", "cb.proof.seefilm", function()
     local now = khy.time() - t0
     if step == 0 and now >= 10.5 then
@@ -1098,6 +1099,13 @@ if mode == "seefilm" then
       player.teleport(at, face)
       shared.cb.rivalPark(at + face * 1.6, face * -1, 30)
       if chute then inst = models.spawn(chute, { pos = at + face * 14 + Vec(0, 16, 0), scale = chuteScale }) end
+      -- G117: one behind you, over the wall, where the camera passes: as the game's own chutes, kept out of the fade
+      if chute then
+        -- (PC 12 Dec: at 9 m up it was above every frame) low, 1.8 m behind you, between you and the camera as it swings
+        -- through the wall: a faded chute would show here
+        inst2 = models.spawn(chute, { pos = at - face * 1.8 + Vec(0, 3.2, 0), scale = chuteScale * 0.6 })
+        if inst2 and models.seeThrough then models.seeThrough(inst2, false) end
+      end
       print(string.format("proof seefilm: wall %.2f m behind you; %s", near, standIn and "a wire coil falls (no parachute pack)" or "parachute falling"))
       -- G117 (camera fade): a prop beside you, where the camera swings past it, so it ends up between camera and you
       local side = Vec(face.z, 0, -face.x)
@@ -1112,6 +1120,7 @@ if mode == "seefilm" then
         player.view("third", -12, yaw0 + 110 * math.sin(s * math.pi / 4))
       end
       if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0, chuteScale) end
+      if inst2 then models.move(inst2, at - face * 1.8 + Vec(0, math.max(2.2, 3.2 - 0.06 * s), 0), 0, chuteScale * 0.6) end
       -- then from low down looking up (pitch +35): the camera rides over the ground, never under it (G117)
       if s >= 16 then player.view("third", 35, yaw0 + 90) end
       if s >= 16 and s < 16.05 then print("proof seefilm: looking up from low down") end

@@ -893,6 +893,8 @@ void ScriptModule::reloadChangedData() {
                                      { &m_placed.textures, &fresh.textures } })
                 for (const auto& [key, v] : *from)
                     if (isEditorKey(key)) (*to)[key] = v;
+            for (const auto& [key, v] : m_placed.paints)
+                if (isEditorKey(key)) fresh.paints[key] = v;
             for (const std::string& key : m_placed.locked)
                 if (isEditorKey(key)) fresh.locked.insert(key);
         }
@@ -1319,7 +1321,7 @@ void ScriptModule::bindAll() {
     });
 
     // sign.*: signs in the world (khy/WorldSigns.h): a title and a line of text hanging at a point, facing the
-    // camera, fading out with distance. sign.add{pos, title, text, reach = 18} -> id
+    // camera, fading out with distance. sign.add{pos, title, text, reach = 18, icon, iconFont, style} -> id
     vm.registerFunction("sign", "add", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         size_t mine = 0;
@@ -1330,6 +1332,9 @@ void ScriptModule::bindAll() {
         sign.title = ScriptVM::fieldString(L, 1, "title", "");
         sign.text = ScriptVM::fieldString(L, 1, "text", "");
         sign.reach = ScriptVM::fieldNumber(L, 1, "reach", 18.0f);
+        sign.icon = ScriptVM::fieldString(L, 1, "icon", "");
+        sign.iconFont = ScriptVM::fieldString(L, 1, "iconFont", "");
+        sign.style = ScriptVM::fieldString(L, 1, "style", "");
         const uint32_t id = m_signs.add(std::move(sign));
         m_signOwner[id] = m_vm->currentSource();
         lua_pushinteger(L, lua_Integer(id));
@@ -1345,6 +1350,21 @@ void ScriptModule::bindAll() {
     vm.registerFunction("sign", "text", [this, ownSign](lua_State* L) {
         const uint32_t id = ownSign(L, "sign.text");
         m_signs.setText(id, luaL_checkstring(L, 2), luaL_optstring(L, 3, ""));
+        return 0;
+    });
+    // sign.set(id, {title, text, icon, iconFont, style, reach}): changes only the fields given (CB G591: the rival's
+    // skull marker changes its glyph with its mood)
+    vm.registerFunction("sign", "set", [this, ownSign](lua_State* L) {
+        const uint32_t id = ownSign(L, "sign.set");
+        luaL_checktype(L, 2, LUA_TTABLE);
+        WorldSigns::Sign* s = m_signs.edit(id);
+        if (!s) return 0;
+        s->title = ScriptVM::fieldString(L, 2, "title", s->title);
+        s->text = ScriptVM::fieldString(L, 2, "text", s->text);
+        s->icon = ScriptVM::fieldString(L, 2, "icon", s->icon);
+        s->iconFont = ScriptVM::fieldString(L, 2, "iconFont", s->iconFont);
+        s->style = ScriptVM::fieldString(L, 2, "style", s->style);
+        s->reach = std::clamp(ScriptVM::fieldNumber(L, 2, "reach", s->reach), 1.0f, 500.0f);
         return 0;
     });
     // sign.move(id, pos)
@@ -1687,7 +1707,10 @@ void ScriptModule::bindAll() {
         // input.axis(id) -> x, y: a two-way action (a stick: "move", "look") for player 1 (task 210: a door
         // held and pushed or pulled with the stick).
         vm.registerFunction("input", "axis", [in, askedAbout](lua_State* L) {
-            const glm::vec2 v = in->map(0).axis2(askedAbout(L, "axis"));
+            // "raw": without the player's look speed and invert (a direction to point with, a ring menu's pick)
+            const bool raw = lua_type(L, 2) == LUA_TSTRING && std::string_view(lua_tostring(L, 2)) == "raw";
+            const std::string id = askedAbout(L, "axis");
+            const glm::vec2 v = raw ? in->map(0).axis2Raw(id) : in->map(0).axis2(id);
             lua_pushnumber(L, static_cast<lua_Number>(v.x));
             lua_pushnumber(L, static_cast<lua_Number>(v.y));
             return 2;
@@ -2426,7 +2449,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
     updateImpact(ctx.dt);
-    updateVehicles();
+    updateVehicles(ctx.dt);
     updateHolds(); // G293: characters holding things (ScriptNesting.cpp)
     for (Document& d : m_documents)
         if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"

@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -243,6 +244,36 @@ TEST(ScriptClock, LuaSetsTheMoonlight) {
     )", "moon.lua")) << lastError(vm);
     EXPECT_FLOAT_EQ(sc.clock().moonLight, 3.0f);
     EXPECT_FLOAT_EQ(sc.clock().moonSky, 0.0f);
+}
+
+// G539: clock.mode keeps the day, or the night, fixed: the clock stands still at midday / midnight and start, set and resume leave it.
+TEST(ScriptClock, ModeKeepsAlwaysDayOrAlwaysNight) {
+    khy::ScriptVM vm;
+    khy::ScriptClock sc(nullptr);
+    sc.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(clock.mode() == "cycle")
+        clock.start{ hour = 9, dayLength = 24 }
+        assert(clock.running())
+        assert(clock.mode("day") == "day")
+        assert(clock.hour() == 12 and not clock.running() and clock.isDay())
+        clock.start{ hour = 3 }      -- a game's own start does not move it
+        clock.set(20)
+        clock.resume()
+        assert(clock.hour() == 12 and not clock.running(), "day stays midday")
+        assert(clock.mode("night") == "night")
+        assert(clock.hour() == 0 and not clock.isDay())
+        clock.resume()
+        assert(not clock.running() and clock.hour() == 0)
+        assert(clock.mode("cycle") == "cycle" and clock.running(), "time passes again")
+        clock.set(7)
+        assert(clock.hour() == 7)
+        local ok = pcall(clock.mode, "dusk")
+        assert(not ok, "an unknown mode is an error")
+    )", "mode.lua")) << lastError(vm);
+    sc.update(1.0f, vm);
+    EXPECT_GT(sc.clock().hour, 7.0f);
+    EXPECT_EQ(sc.mode(), khy::ScriptClock::Mode::Cycle);
 }
 
 TEST(DayNight, ClockSyncRoundTripsAndClientsFollow) {

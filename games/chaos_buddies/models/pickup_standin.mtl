@@ -1,0 +1,4 @@
+newmtl body
+Kd 0.25 0.45 0.3
+newmtl tyre
+Kd 0.08 0.08 0.08

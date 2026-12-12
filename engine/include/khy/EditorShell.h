@@ -39,9 +39,11 @@ struct Prefs {
     // workspace comes back as it was left. A panel not listed opens as it does by default.
     std::map<std::string, bool> panels;
     float textZoom = 1.0f;            // ui::setTextZoom: text and spacing size, 0.8 to 2
+    float codeZoom = 1.0f;            // the Code view's text only, 0.5 to 3 (G546: Ctrl+= there zooms the code, not the editor)
     std::string density = "normal";   // ui::densityId: "normal" or "compact" (docs/editor-ui-guidelines.md rule 9)
     bool strict = false;        // warnings count as errors: the status bar goes red on any problem
     bool pauseOnError = false;  // a new error pauses the game, so it can be looked at
+    bool muteGame = false;      // the status bar's Sound off: the game is silent in the editor (G550); F5 play is heard
     float budgetMs = 1000.0f / 60.0f; // the frame time the status bar compares against (16.7 ms: 60 fps)
     bool showSideBar = true, showInspector = true, showPanel = true;
     bool showProject = true; // the Project panel: the game's folder, under the side bar

@@ -89,9 +89,40 @@ end
 -- like the grip they change it"); carry.grip() then names the one it chose.
 
 local pending = nil -- walking up to a piece to take it
+-- The piece as it is now (G599: the walk-up takes up to 1.2 s and a freed plank is often still settling: it splits or
+-- merges into another body as it lands, so the body asked for at the start is gone or moved by the time he is there).
+-- The same body if it still is a loose piece, else the heaviest worth-carrying piece within 0.8 m of where it was.
+local function nowPiece(p)
+  local q = carry.piece and carry.piece(p.body)
+  if q then return q end
+  if not carry.inside then return nil end
+  local r = Vec(0.8, 0.8, 0.8)
+  local best = nil
+  for _, c in ipairs(carry.inside(p.pos - r, p.pos + r) or {}) do
+    if worthCarrying(c) and (not best or c.mass > best.mass) then best = c end
+  end
+  return best
+end
 local function take(p)
+  local was = pending
   pending = nil
   if player.stand then player.stand(nil) end
+  local q = nowPiece(p)
+  if not q then
+    print(("carry: the piece walked up to is gone (body %s): nothing to take"):format(tostring(p.body)))
+    letGo()
+    return
+  end
+  if q.body ~= p.body then print(("carry: the piece walked up to became body %s (%.1f kg)"):format(tostring(q.body), q.mass)) end
+  p = q
+  -- it rolled or slid away while he walked: walk up to it again, once
+  local me = player.position()
+  if player.stand and not (was and was.again) and Vec(p.pos.x - me.x, 0, p.pos.z - me.z):length() > (B.carryReach or 0.55) + 0.45 then
+    print("carry: the piece moved while walking up: walking up again")
+    shared.carryPickUp(p)
+    if pending then pending.again = true end
+    return
+  end
   if carry.pickUp(p.body) then
     if carry.hands then carry.hands(handsFor(p)) end
     if carry.grip then carry.grip("auto", 0) end
@@ -99,6 +130,7 @@ local function take(p)
     heldPiece = p
     hook.Run("CarryPicked", p)
   else
+    print(("carry: carry.pickUp refused body %s (%.1f kg)"):format(tostring(p.body), p.mass or 0))
     letGo()
   end
 end
@@ -555,8 +587,13 @@ hook.Add("Think", "carry.input", function(dt)
   if pending then -- walking up to it: taken once there (or given up after 3 s, or when the stick moves him off)
     pending.clock = pending.clock + dt
     local st = player.standing and player.standing()
-    if st == "there" then take(pending.piece); alongNow = false
-    elseif pending.clock > 3 or st == nil then pending = nil; if player.stand then player.stand(nil) end; letGo() end
+    -- "there" waits for the feet to settle after the turn; feet that keep shuffling (G599 [theory]) held it at
+    -- "turning" past the 3 s give-up, so the pick-up never came: after TURN_S turning it is taken anyway
+    if st == "there" or (st == "turning" and pending.clock > (B.carryWalkUpTurnS or 2.2)) then take(pending.piece); alongNow = false
+    elseif pending.clock > 3 or st == nil then
+      print(("carry: walk-up given up (%s after %.1f s)"):format(tostring(st), pending.clock))
+      pending = nil; if player.stand then player.stand(nil) end; letGo()
+    end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
   -- the touch buttons that only mean something with a piece in the hands (n130 phone: "Aiming with a piece" showed

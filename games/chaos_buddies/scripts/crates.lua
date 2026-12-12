@@ -25,7 +25,7 @@
 --   grab(c, who) / release(c, pos, yaw, velocity)   for carriers (the rival)
 --   isTop(c)               the top of its stack (the only one you can lift)
 --   carriedBy(pid), dropCarried(pid [, push])
---   padCrates(team), startBuild(team, n, done), building(team), hitCrates(...)
+--   padCrates(team), startBuild(team, price, done), canPay(team, price), recipeOf(item), building(team), hitCrates(...)
 --   crateSize()            -> width, height of a crate (m)
 --   crateNet               online (online.lua): the host's crates as a list, a joiner following that list
 --
@@ -135,7 +135,10 @@ local function pickTier()
   return "regular"
 end
 local function tierOf(c) return TIERS[c.tier or "regular"] or TIERS.regular end
-local function valueOf(c) return math.max(1, math.floor(tierOf(c).value or 1)) end
+-- Every crate counts one (Kees 10 Dec 16:49: "the legendary crate is not worth 5 crates anymore, nor the purple nor the
+-- blue"): the colours are kinds of money. An item's price is a recipe (items.json "recipe", e.g. 1 blue + 2 crates); a
+-- gold crate alone buys any item at once.
+local function valueOf(_c) return 1 end
 shared.cb.crateTiers = TIERS
 shared.cb.crateTier = function(c) return c.tier or "regular", tierOf(c) end
 shared.cb.crateValue = valueOf
@@ -277,6 +280,7 @@ local function drop(zone)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
   -- the parachute's middle on the crate's top (no straps to the corners)
   if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
 end
 
 -- ---------------------------------------------------------------- the legendary crate
@@ -356,7 +360,7 @@ local function legendStart()
   end
   if light and light.point then legend.light = light.point { pos = centre + Vec(0, 2, 0), color = Vec(1, 0.75, 0.2), intensity = 6, range = 9 } end
   local t = TIERS.legendary or {}
-  if shared.cb.announceCrate then shared.cb.announceCrate("LEGENDARY CRATE", string.format("worth %d - lands in the gold circle", t.value or 5))
+  if shared.cb.announceCrate then shared.cb.announceCrate("LEGENDARY CRATE", "buys any item at once - lands in the gold circle")
   elseif shared.cb.announce then shared.cb.announce("LEGENDARY CRATE INCOMING!", "It lands in the gold circle.", vecOf(t.tint, Vec(2, 1.55, 0.3))) end
   print(string.format("crates: legendary crate announced at %.1f %.1f, drops in %d s", centre.x, centre.z, LK.WARN_S))
 end
@@ -375,6 +379,7 @@ hook.Add("Tick", "cb.crates.legendary", function()
     dress(c)
     place(c)
     if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+    if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
     legend.crate = c
     print("crates: the legendary crate is coming down")
   end
@@ -419,11 +424,38 @@ local SK = tune.table("crateSpots", {
   SPOT_APART_M = 10,  -- m between two spots
   SPOT_RADIUS = 2.5,  -- m a spot's crates land within
   SPOT_CAP = 1,       -- crates lying at one spot at once
+  CENTRE = 1,         -- 1: the centre square gets crates too, with the spots (G565: "centre and smaller spots")
+  PADS = 1,           -- 1: each spot is a concrete pad with a yellow edge, so you know where crates come (G565)
 }, "Crate spawn spots")
+-- G565 (Kees 10 Dec 22:11: crates drop on "recognisable concrete spawn pads", at fixed spots, "not random grass"): the
+-- spots are the same every match of a map (a fixed seed from the map's name and its bases), each a concrete pad
+local concretePad = models.load("models/ground_concrete.obj")
+local function padAt(p, y, r)
+  if SK.PADS ~= 1 or not concretePad then return end
+  local side, edge = r * 2 + 1.0, 0.3
+  models.spawn(concretePad, { pos = Vec(p.x, y + 0.014, p.z), scale = Vec(side, 1, side), group = "Crates/Spawn pads" })
+  local off = side / 2 + edge / 2
+  for _, k in ipairs({ { 0, off, side + edge * 2, edge }, { 0, -off, side + edge * 2, edge }, { off, 0, edge, side }, { -off, 0, edge, side } }) do
+    models.spawn(concretePad, { pos = Vec(p.x + k[1], y + 0.016, p.z + k[2]), scale = Vec(k[3], 1, k[4]), tint = Vec(0.95, 0.72, 0.12),
+      group = "Crates/Spawn pads" })
+  end
+end
+local function seededRandom(text)
+  local h = 2166136261
+  for i = 1, #text do h = ((h ~ text:byte(i)) * 16777619) % 4294967296 end
+  return function()
+    h = (h * 1664525 + 1013904223) % 4294967296
+    return h / 4294967296
+  end
+end
 local spotsMade = false
 local function makeSpots()
   spotsMade = true
   if SK.SPOTS <= 0 then return end
+  local level = (khy.option and khy.option("level")) or (shared.cb.setup and shared.cb.setup.map) or "arena"
+  local key = tostring(level) .. "/" .. tostring(shared.cb.setup and shared.cb.setup.seed or 0)
+  for team in pairs(bases) do key = key .. "/" .. team end
+  local rnd = seededRandom(key)
   local far = 20
   for _, b in pairs(bases) do far = math.max(far, Vec(b.centre.x, 0, b.centre.z):length()) end
   local made, want = {}, {}
@@ -431,7 +463,7 @@ local function makeSpots()
   local away = math.max(SK.SPOT_AWAY_M, far * SK.SPOT_AWAY_SHARE)
   for _ = 1, 4 do -- shorter each round when the map is too small for all of them
     for _ = 1, 400 do
-      local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * far * 1.15
+      local a, r = rnd() * math.pi * 2, math.sqrt(rnd()) * far * 1.15
       local p = Vec(math.cos(a) * r, 0, math.sin(a) * r)
       local near, nd, ok = nil, 1e9, true
       for team, b in pairs(bases) do
@@ -442,13 +474,15 @@ local function makeSpots()
       if ok and near and want[near] > 0 then
         for _, m in ipairs(made) do if (m.pos - p):length() < SK.SPOT_APART_M then ok = false break end end
       else ok = false end
+      local groundY = 0
       if ok then
         local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 60)
         ok = hit and hit.pos and hit.pos.y < 0.4
+        groundY = ok and hit.pos.y or 0
       end
       if ok then
         want[near] = want[near] - 1
-        made[#made + 1] = { pos = p, team = near }
+        made[#made + 1] = { pos = p, team = near, y = groundY }
       end
     end
     local left = 0
@@ -459,6 +493,7 @@ local function makeSpots()
   for i, m in ipairs(made) do
     local name = string.format("spot %s %d", m.team, i)
     zones[#zones + 1] = { name = name, pos = m.pos, radius = SK.SPOT_RADIUS, cap = SK.SPOT_CAP, fixedCap = SK.SPOT_CAP, kind = "spot", spot = true }
+    padAt(m.pos, m.y or 0, SK.SPOT_RADIUS)
     print(string.format("crates: spawn spot %s at %.1f %.1f (%.0f m from its base)", name, m.pos.x, m.pos.z,
       Vec(m.pos.x - bases[m.team].centre.x, 0, m.pos.z - bases[m.team].centre.z):length()))
   end
@@ -481,7 +516,7 @@ hook.Add("Tick", "cb.crates.drops", function(dt)
     if SK.ONLY_SPOTS == 1 then for _, z in ipairs(zones) do if z.spot then anySpot = true break end end end
     local open = {}
     for _, z in ipairs(zones) do
-      if (z.spot or not anySpot) and farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
+      if (z.spot or not anySpot or (z.centre and SK.CENTRE == 1)) and farFromBases(z) and z.cap - inZone(z) > 0 then open[#open + 1] = z end
     end
     if #open > 0 then drop(open[math.random(#open)]) end
   end
@@ -652,7 +687,7 @@ shared.cb.padInfo = function(team)
   return free, ordered, padMax()
 end
 
--- What a pad's free crates are worth: a rare counts 2, an epic 3, a legendary 5 (data/crates.json tiers).
+-- How many free crates a pad holds (each counts one, whatever its colour).
 shared.cb.padValue = function(team)
   local v = 0
   for _, c in ipairs(stacks[team] or {}) do if not c.build then v = v + valueOf(c) end end
@@ -755,6 +790,7 @@ local function pickUp(person, c)
   if shared.cb.stow then shared.cb.stow(person.id, true) end -- hands free for the crate
   person.carry(SIZE, COLOR, crateModel == nil)
   person.speed(speeds[2])
+  if person.noSprint then person.noSprint("crate", true) end -- (no running with a crate: G564, Kees 10 Dec 22:08 "like a debuff")
 end
 
 -- Building with crates (Kees 2026-12-06 12:10, "infinitely build stuff"; the Sandbox): carrying, a see-through box
@@ -866,7 +902,7 @@ local function letGo(person, velocity)
   local snapAt, snapOk = nil, false
   if not velocity and buildSnap() then snapAt, snapOk = buildSpot(person) end
   person.carry(nil)
-  person.speed(speeds[1])
+  person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end
   st.c, st.held = nil, false
   showGhost(person, false)
   showArc(person, nil)
@@ -911,6 +947,14 @@ end
 shared.cb.dropCarried = function(pid, push)
   local person = shared.cb.people[pid]
   if person and carry[pid] then letGo(person, push) end
+end
+-- the crate in the arms thrown now, as a full let go of use (the standard throw, or the aimed one while aiming): the proof
+-- runs (zz_vn1212.lua KHY_OPTION_PROOF=g538)
+shared.cb.throwCarried = function(pid)
+  local person = shared.cb.people[pid]
+  if not (person and carry[pid] and carry[pid].c) then return false end
+  letGo(person, throwVelocity(person, nil, 1))
+  return true
 end
 
 local function nearestCrate(person)
@@ -1086,7 +1130,10 @@ hook.Add("Think", "cb.crates.carry", function()
         useK = nil
       end
     elseif not st.c then st.useAt, st.usePad = nil, nil end
-    showArc(person, nil, useK)
+    -- aiming (LT) with a crate in your arms: the aimed arc shows before the throw (G538)
+    local aimK = st.c and shared.cb.throwAiming and shared.cb.throwAiming(person) and not (shared.cb.throwCharges and shared.cb.throwCharges())
+      and 1 or nil
+    showArc(person, nil, useK or aimK)
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()
@@ -1095,7 +1142,7 @@ hook.Add("Think", "cb.crates.carry", function()
   end)
 end)
 -- (also after a reload of this script: the crates start again, so nobody is left holding an empty carry)
-shared.cb.each(function(person) person.speed(speeds[1]); if person.carry() then person.carry(nil) end end)
+shared.cb.each(function(person) person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end; if person.carry() then person.carry(nil) end end)
 
 -- ---------------------------------------------------------------- orders
 local builds = {} -- team -> {left, done}
@@ -1223,6 +1270,7 @@ local function dropSupply(team, done, key)
     models.tint(s.inst, Vec(1.6, 1.25, 0.35))
   end
   if parachute then s.chute = models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if s.chute and models.seeThrough then models.seeThrough(s.chute, false) end -- (G117: the see-through never hides a parachute)
   supplies[#supplies + 1] = s
 end
 hook.Add("Tick", "cb.crates.supply", function(dt)
@@ -1261,82 +1309,115 @@ shared.cb.incoming = function(team)
 end
 
 -- Crate tiers as the shop asks for them (Kees 10 Dec: "a higher tier weapon is gonna need a blue crate or a purple
--- crate or a gold crate"): an item's "tier" (data/items.json) is the least tier one of the paying crates must have.
+-- crate or a gold crate"; 16:49: a recipe of crates by colour, e.g. 1 blue + 1 crate).
 local function tierRank(t)
   for i, name in ipairs(TIER_ORDER) do if name == t then return i end end
   return 1
 end
 shared.cb.tierRank = tierRank
 shared.cb.tierInfo = function(t) return TIERS[t or "regular"] or TIERS.regular end
--- does the pad hold a free crate of at least this tier?
+-- An item's price as a recipe: a list of {tier, n}, the highest tier first. items.json "recipe" ({"rare": 1, "regular": 2})
+-- when the item has one, else its cost in plain crates.
+local function recipeOf(it)
+  local out = {}
+  if type(it) == "number" then it = { cost = it } end
+  if type(it.recipe) == "table" then
+    for tier, n in pairs(it.recipe) do
+      if TIERS[tier] and tonumber(n) and n > 0 then out[#out + 1] = { tier = tier, n = math.floor(n) } end
+    end
+  elseif (it.cost or 0) > 0 then
+    out[1] = { tier = "regular", n = math.floor(it.cost) }
+  end
+  table.sort(out, function(a, b) return tierRank(a.tier) > tierRank(b.tier) end)
+  return out
+end
+shared.cb.recipeOf = recipeOf
+-- The crates that pay a recipe: each part from the crates of its tier or a higher one (never gold: gold buys the whole
+-- item alone), the lowest that will do first, from the top of the stack. nil when the pad can't.
+local GOLD = "legendary"
+local function payWith(team, recipe)
+  local list = stacks[team] or {}
+  local chosen, used = {}, {}
+  for _, part in ipairs(recipe) do
+    local r = tierRank(part.tier)
+    for _ = 1, part.n do
+      local best, bestRank = nil, nil
+      for i = #list, 1, -1 do
+        local c = list[i]
+        local cr = tierRank(c.tier or "regular")
+        if not c.build and not used[c] and c.tier ~= GOLD and cr >= r and (not bestRank or cr < bestRank) then best, bestRank = c, cr end
+      end
+      if not best then return nil end
+      used[best] = true
+      chosen[#chosen + 1] = best
+    end
+  end
+  return chosen
+end
+-- a free gold crate on the pad (the top one), or nil
+local function goldOn(team)
+  local list = stacks[team] or {}
+  for i = #list, 1, -1 do if not list[i].build and list[i].tier == GOLD then return list[i] end end
+  return nil
+end
+-- price: an item (its recipe), a recipe list, or a number of plain crates. true, "gold" when only a gold crate pays it.
+shared.cb.canPay = function(team, price)
+  local recipe = (type(price) == "table" and price[1] ~= nil) and price or recipeOf(price)
+  if #recipe == 0 or payWith(team, recipe) then return true end
+  if goldOn(team) then return true, "gold" end
+  return false
+end
+-- does the pad hold a free crate of at least this tier? (gold counts: it buys anything)
 shared.cb.padHasTier = function(team, need)
   if not need or need == "regular" then return true end
   local r = tierRank(need)
   for _, c in ipairs(stacks[team] or {}) do if not c.build and tierRank(c.tier or "regular") >= r then return true end end
   return false
 end
--- The crates that pay `n` with at least one of tier `need`: the lowest crate that has that tier first (the one nearest
--- the top when several), then from the top until the worth covers the price. nil when the pad can't.
-local function payWith(team, n, need)
-  local list = stacks[team] or {}
-  local chosen, paid, used = {}, 0, {}
-  if need and need ~= "regular" then
-    local r, best, bestRank = tierRank(need), nil, nil
-    for i = #list, 1, -1 do
-      local c = list[i]
-      local cr = tierRank(c.tier or "regular")
-      if not c.build and cr >= r and (not bestRank or cr < bestRank) then best, bestRank = c, cr end
-    end
-    if not best then return nil end
-    chosen[1], paid, used[best] = best, valueOf(best), true
-  end
-  for i = #list, 1, -1 do
-    if paid >= n then break end
-    local c = list[i]
-    if not c.build and not used[c] then chosen[#chosen + 1] = c; paid = paid + valueOf(c); used[c] = true end
-  end
-  if paid < n then return nil end
-  return chosen, paid
-end
-shared.cb.canPay = function(team, n, need) return payWith(team, n, need) ~= nil end
 
 -- direct: the item has its own parachute (a vehicle, a helper): done(pad.stand) at once, no supply box
--- need: the least crate tier (nil: any); key: the item (for the minimap's mark where it comes down)
-shared.cb.startBuild = function(team, n, done, direct, need, key)
-  local free, paid = payWith(team, n, need)
-  if not free then return false end
-  print(string.format("crates: %s pays %d with %d crate%s worth %d (%s), change %d", team, n, #free, #free == 1 and "" or "s", paid,
-    need or "any tier", paid - n))
+-- price: the item (its recipe), a recipe list or a number of plain crates; key: the item (for the minimap's mark).
+-- The recipe's crates pay when the pad has them; else one gold crate pays and the item comes at once (no supply box).
+shared.cb.startBuild = function(team, price, done, direct, _need, key)
+  local recipe = (type(price) == "table" and price[1] ~= nil) and price or recipeOf(price)
+  local free = payWith(team, recipe)
+  local gold = false
+  if not free and #recipe > 0 then
+    local g = goldOn(team)
+    if not g then return false end
+    free, gold = { g }, true
+  end
+  free = free or {}
+  local parts = {}
+  for _, part in ipairs(recipe) do parts[#parts + 1] = part.n .. " " .. part.tier end
+  print(string.format("crates: %s pays %s with %s", team, #parts > 0 and table.concat(parts, " + ") or "nothing",
+    gold and "one gold crate (at once)" or (#free .. " crate" .. (#free == 1 and "" or "s"))))
   for _, c in ipairs(free) do
     local at = c.pos
     unstack(c)
     remove(c)
     if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.5 }) end
   end
-  if direct then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done, key) end
-  -- change: a higher crate that paid more than the price leaves the rest as regular crates on the pad
-  local change = paid - n
-  for _ = 1, change do
-    local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
-    if not stack(team, c) then
-      c.state, c.vel = "fly", Vec(math.random() - 0.5, 2, math.random() - 0.5) -- the stack is full: beside it
-      c.pos = bases[team].pad.centre + Vec(SIZE * 1.6, 1.5, 0)
-    end
-  end
+  if direct or gold then done(bases[team].pad.stand or bases[team].pad.centre) else dropSupply(team, done, key) end
   settle(team)
-  return true
+  return true, gold
 end
 
 -- A broken crate bursts into real wooden pieces, as the shed in Kreative Destruction does (Kees 9 Dec: "it would be nice if
 -- the crates could shatter like wood"): a wooden breakable of the crate's own model, blown apart at once, taken away
 -- after SHATTER_S. Without breakables (or when the world is full): the old flying slats below.
 local SHATTER_S = 3.5
+-- the shattered crates' breakables: their pieces never knock anyone down (G567, Kees 10 Dec 22:17: "hitting the crates with
+-- your slap should not ragdoll you"; knockout.lua's flying stones skip them)
+local shards = {}
+shared.cb.isCrateShard = function(id) return id ~= nil and shards[id] == true end
 local function shatter(at, yaw)
   if not (breakable and breakable.box and breakable.blast and crateModel) then return false end
   local ok, b = pcall(breakable.box, { pos = at, size = Vec(SIZE, SIZE, SIZE), model = crateModel, material = "wood", pattern = "splinters", arm = 0, yaw = yaw })
   if not ok or not b then return false end
+  shards[b] = true
   pcall(breakable.blast, at, SIZE * 1.2, 400, 4.5)
-  timer.Simple(SHATTER_S, function() pcall(breakable.remove, b) end)
+  timer.Simple(SHATTER_S, function() pcall(breakable.remove, b); shards[b] = nil end)
   return true
 end
 local function splinters(at, whole)
@@ -1483,8 +1564,11 @@ local function breakLoose(c)
 end
 
 -- loose: true for a slap, a swing or a shot (they break loose crates too); a blast only throws them
+-- (a loose gold crate takes no hits: G568, Kees 10 Dec 22:17 "gold boxes should not be able to be slapped ... that makes
+-- no sense"; it is carried home whole)
+local function unbreakable(c) return c.build == nil and c.tier == "legendary" end
 local function hitCrates(from, dir, reach, damage, loose)
-  for _, c in ipairs(all(function(c) return c.build ~= nil or (loose and c.state == "rest") end)) do
+  for _, c in ipairs(all(function(c) return c.build ~= nil or (loose and c.state == "rest" and not unbreakable(c)) end)) do
     local off = c.pos - from
     local flat = Vec(off.x, 0, off.z)
     local inFront = not dir or (flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3)
@@ -1498,7 +1582,7 @@ local function hitCrates(from, dir, reach, damage, loose)
 end
 shared.cb.hitCrates = hitCrates
 -- will this much damage break the loose crate (slap.lua: it must not push one that is about to break, a pushed crate is no longer at rest)
-shared.cb.wouldBreak = function(c, damage) return ((c.hp or K.LOOSE_HP) - (damage or 0)) <= 0 end
+shared.cb.wouldBreak = function(c, damage) return not unbreakable(c) and ((c.hp or K.LOOSE_HP) - (damage or 0)) <= 0 end
 
 hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage, true) end)
 hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage, true) end)
@@ -1521,9 +1605,8 @@ end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do
-    local n, worth = #shared.cb.padCrates(team), shared.cb.padValue(team) -- crates on it; worth with the tiers (a rare counts 2)
-    local text = string.format("%d / %d crates", n, padMax()) .. (worth ~= n and string.format(" (worth %d)", worth) or "")
-      .. (n >= padMax() and ", full" or "")
+    local n = #shared.cb.padCrates(team)
+    local text = string.format("%d / %d crates", n, padMax()) .. (n >= padMax() and ", full" or "")
     if builds[team] then text = text .. string.format(", break %d yellow", builds[team].left) end
     if text ~= lastText[team] and padSigns[team] then
       lastText[team] = text
@@ -1565,7 +1648,7 @@ local function lose(pid, c)
   local person, st = shared.cb.people[pid], carry[pid]
   if st and st.c == c then
     st.c, st.held = nil, false
-    if person then person.carry(nil); person.speed(speeds[1]) end
+    if person then person.carry(nil); person.speed(speeds[1]); if person.noSprint then person.noSprint("crate", false) end end
     if shared.cb.stow then shared.cb.stow(pid, false) end
   end
 end
@@ -1621,6 +1704,7 @@ shared.cb.crateNet = {
           end
           c.carrier = carrier ~= "" and carrier or nil
           if state == "fall" and not c.chute and parachute then c.chute = models.spawn(parachute, { pos = pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+          if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
           if state ~= "fall" and c.chute then models.remove(c.chute); c.chute = nil end
           dress(c)
           if state == "carried" then

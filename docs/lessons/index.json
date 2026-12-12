@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 75
+   "count": 85
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 31
+   "count": 32
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 542,
+ "count": 553,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1072,6 +1072,10 @@
    "destruction/rubble-at-rest-is-solid",
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
   ],
+  "G157": [
+   "editor/object-tab-rows-wrap-when-narrow",
+   "editor/suggest-parts-long-handles-stay-fixed"
+  ],
   "G231": [
    "controls/a-controller-types-on-the-on-screen-keyboard"
   ],
@@ -1140,6 +1144,7 @@
    "editor/a-thing-in-the-scene-tree-goes-by-its-name",
    "editor/every-workspace-has-its-own-middle",
    "editor/narrow-tab-rows-show-icons",
+   "editor/object-tab-rows-wrap-when-narrow",
    "editor/procedural-settings-are-saved-with-the-game",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
   ],
@@ -1156,8 +1161,39 @@
    "editor/assistant-cut-reads-and-promised-scripts",
    "editor/game-design-docs-in-the-project"
   ],
+  "G484": [
+   "editor/floating-panels-were-see-through"
+  ],
   "G498": [
+   "platforms/hud-editor-name-chips-kept-apart",
    "platforms/hud-editor-parts-kept-apart"
+  ],
+  "G504": [
+   "platforms/hud-editor-name-chips-kept-apart"
+  ],
+  "G519": [
+   "editor/floating-panels-were-see-through"
+  ],
+  "G545": [
+   "editor/ui-view-style-fields-drag-and-pick"
+  ],
+  "G546": [
+   "editor/code-view-has-its-own-zoom"
+  ],
+  "G547": [
+   "editor/fbx-in-animations-folder-had-no-preview"
+  ],
+  "G548": [
+   "editor/asset-textures-listed-empty-folders"
+  ],
+  "G549": [
+   "editor/level-files-open-in-the-level-panel"
+  ],
+  "G550": [
+   "editor/paused-game-is-silent-in-the-editor"
+  ],
+  "G551": [
+   "editor/systems-inspector-says-what-a-system-does"
   ],
   "M2": [
    "feel/game-vision"
@@ -8247,6 +8283,29 @@
    "words": 63
   },
   {
+   "id": "editor/asset-textures-listed-empty-folders",
+   "title": "The Asset studio's Textures listed a heading for every empty folder",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G548"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "textures"
+   ],
+   "what": "Textures showed each folder's bare name (textures, models, Textures, Textures ...) as grey text, also folders with no picture, so a game with many packs read as the same word twenty times with nothing to click.",
+   "why": "Every pack's Textures folder was listed by its folder name alone, read one level deep, and shown even when empty or when nothing matched the filter.",
+   "how": "Each folder opens as a group named after its owner (This game: textures, POLYGON_Town: Textures/Alts) with its count; folders read two levels down; empty ones are left out and counted once. The Models list starts with In this game, the models the open scene uses, always.",
+   "purpose": "One clear asset list that shows what each pack has and what the scene uses.",
+   "kees": "A long list that says textures and then models and then textures for like 20 times, then none here match the filter.",
+   "path": "editor/asset-textures-listed-empty-folders.md",
+   "words": 36
+  },
+  {
    "id": "editor/assistant-conversations-are-tabs",
    "title": "The assistant's conversations are tabs under the model picker; a double-click names one",
    "area": "editor",
@@ -8317,6 +8376,28 @@
    "purpose": "Every code view in the editor reads like the Code view.",
    "path": "editor/code-outside-the-code-view-is-coloured.md",
    "words": 34
+  },
+  {
+   "id": "editor/code-view-has-its-own-zoom",
+   "title": "Ctrl+plus in the code grew the whole editor",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G546"
+   ],
+   "tags": [
+    "editor",
+    "code"
+   ],
+   "what": "Zooming while reading code scaled every panel, menu and button.",
+   "why": "Ctrl+= / Ctrl+- were only the editor-wide text zoom.",
+   "how": "The Code view has its own text size (- 100% + at the right of its tab bar, kept in the settings, 50% to 300%); Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+wheel change it while the Code view is open.",
+   "purpose": "Code can be made bigger without the rest of the editor changing.",
+   "kees": "I press control plus and the whole UI is scaled; I would like a code editor toolbar where you can just scale things in there.",
+   "path": "editor/code-view-has-its-own-zoom.md",
+   "words": 20
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -8589,6 +8670,54 @@
    "purpose": "Opening Animation shows the animation tools front and centre, never a second Scene view.",
    "path": "editor/every-workspace-has-its-own-middle.md",
    "words": 50
+  },
+  {
+   "id": "editor/fbx-in-animations-folder-had-no-preview",
+   "title": "An FBX in an animations folder showed no model when picked",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G547"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "inspector",
+    "fbx"
+   ],
+   "what": "Picking a UAL FBX in Project gave the Inspector only a table of meshes and bones, no picture, and the Asset panel kept saying No model picked; double-click found nothing in the Asset studio.",
+   "why": "A model file under an animations/ folder counts as an animation, and the Inspector drew a preview only for models. The Asset panel only listened to the asset list, never to Project.",
+   "how": "A model-format file (FBX, glTF) of either kind turns in the Inspector's preview and on its tile; a file picked in Project is the Asset panel's model too, turning there (an animation file is shown, not placed).",
+   "purpose": "Whatever model file is picked, the editor shows the model itself.",
+   "kees": "I select a UAL2 FBX and it still says no model picked.",
+   "path": "editor/fbx-in-animations-folder-had-no-preview.md",
+   "words": 15
+  },
+  {
+   "id": "editor/floating-panels-were-see-through",
+   "title": "A floating editor panel showed the text and game behind it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G519",
+    "G484"
+   ],
+   "tags": [
+    "editor",
+    "theme",
+    "imgui",
+    "panels"
+   ],
+   "what": "The House kit panel, which opens floating, showed the Inspector's text and the game through it in every frame of HARD TASKS' G484 film; the red error note did the same.",
+   "why": "Every theme filled panels at 97% (the error note at 96%); the UI blends in linear light, where 3% of white text under a dark fill comes out as a readable grey. Docked panels hid it because only the dark gap is behind them.",
+   "how": "Panels are filled solid in every theme (as the menus already were, b55), the error note too; a theme test checks WindowBg alpha is 1. Only the controller hint over the scene stays see-through on purpose.",
+   "purpose": "Every editor panel can be read wherever it floats, over any panel or game.",
+   "path": "editor/floating-panels-were-see-through.md",
+   "words": 36
   },
   {
    "id": "editor/game-design-docs-in-the-project",
@@ -8874,6 +9003,30 @@
    "words": 218
   },
   {
+   "id": "editor/level-files-open-in-the-level-panel",
+   "title": "A level file opened as text: nothing showed how to open a level",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G549"
+   ],
+   "tags": [
+    "editor",
+    "levels",
+    "scenes",
+    "project"
+   ],
+   "what": "A game's levels/*.level.json were plain JSON in Project (A file of the game); the Level panel that draws them was only reachable through View, and the scene tree offered no level to open.",
+   "why": "The file kinds knew .scene.json and .prefab.json but not .level.json.",
+   "how": "A level is its own kind: the Inspector says what it is with Open in Level, a double-click opens it in the Level panel (Scene view), and a Levels button over the scene tree lists the game's levels and scene files to open with one click.",
+   "purpose": "Levels and scenes are visible and open with a click.",
+   "kees": "How do I open a scene? I have no idea. Levels, base.level.json ... where are the scenes?",
+   "path": "editor/level-files-open-in-the-level-panel.md",
+   "words": 30
+  },
+  {
    "id": "editor/lod-panel-reads-gpu-levels",
    "title": "LOD panel reads the levels the GPU picked - work them out from the view that drew",
    "area": "editor",
@@ -9091,6 +9244,30 @@
    "words": 79
   },
   {
+   "id": "editor/object-tab-rows-wrap-when-narrow",
+   "title": "The Animation Studio's Object tab cut buttons and the Lua line off when docked narrow",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G351",
+    "G157"
+   ],
+   "tags": [
+    "editor",
+    "animation-studio",
+    "layout",
+    "polish"
+   ],
+   "what": "Docked beside the scene (about 300 px), the Object tab cut the part's Top button to 3 px, ran each id row's Lua line past the edge, and squeezed an animation's pivot into three boxes too small to read.",
+   "why": "Those rows put every control on one line with sameLine, whatever width was left.",
+   "how": "Middle, Top, the Lua line and its Copy use ui::sameLineIfFits (a new line when they would not fit); an animation's Pivot takes the whole line with Ground under it when the column is narrow.",
+   "purpose": "Every control in a docked editor panel stays whole and clickable at any width.",
+   "path": "editor/object-tab-rows-wrap-when-narrow.md",
+   "words": 19
+  },
+  {
    "id": "editor/one-building-model",
    "title": "One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating",
    "area": "editor",
@@ -9184,6 +9361,28 @@
    "purpose": "More room for the panels and a calmer screen: the frame is the background, the panels are the content.",
    "path": "editor/panels-are-thin-and-the-side-bar-is-background.md",
    "words": 147
+  },
+  {
+   "id": "editor/paused-game-is-silent-in-the-editor",
+   "title": "The game's music went on in the editor with no way to mute it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G550"
+   ],
+   "tags": [
+    "editor",
+    "audio"
+   ],
+   "what": "The game's music and sounds kept playing in the editor after leaving play, and there was no mute anywhere.",
+   "why": "Pausing stops the game's clock, not the mixer's voices; nothing in the editor touched the game's volume.",
+   "how": "AudioModule::setGameSilenced puts every sound category but Ui at 0; the editor sets it while the game is paused or the status bar's new Sound button is off (kept in the editor settings). Its own sound previews play as Ui. F5 play is always heard.",
+   "purpose": "The editor is quiet unless the game runs and its sound is on.",
+   "kees": "I quit the game and went to the editor but I'm still hearing the music. I can't mute the music.",
+   "path": "editor/paused-game-is-silent-in-the-editor.md",
+   "words": 2
   },
   {
    "id": "editor/play-means-the-editor-steps-aside",
@@ -9533,6 +9732,29 @@
    "words": 47
   },
   {
+   "id": "editor/suggest-parts-long-handles-stay-fixed",
+   "title": "Suggest parts marked a wheelbarrow's long handles as turning levers",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-09",
+   "tasks": [
+    "G157"
+   ],
+   "tags": [
+    "editor",
+    "animations-screen",
+    "interactions",
+    "parts"
+   ],
+   "what": "On a wheelbarrow, the Animations screen's Suggest parts made handle_l and handle_r Animated (turning about their top like a lever), next to the wheel: the very example the screen was made for came out wrong.",
+   "why": "Any part with 'handle' in its name was read as a lever, whatever its size: a door's 12 cm handle and a barrow's 1.6 m shaft looked the same to the name rule.",
+   "how": "A part named handle is suggested as turning only when its longest side is under 0.5 m (kTurningHandleLength in ObjectPose.cpp); longer ones stay Fixed.",
+   "purpose": "Suggest parts gets the common props right on the first press, so a person only refines.",
+   "path": "editor/suggest-parts-long-handles-stay-fixed.md",
+   "words": 74
+  },
+  {
    "id": "editor/surfaces-faces-and-textures",
    "title": "Surfaces - see a model's materials and faces, swap its texture per copy or per asset",
    "area": "editor",
@@ -9583,6 +9805,29 @@
    ],
    "path": "editor/surfaces-faces-and-textures.md",
    "words": 256
+  },
+  {
+   "id": "editor/systems-inspector-says-what-a-system-does",
+   "title": "A system picked in Systems showed nothing useful in the Inspector",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G551"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "modules"
+   ],
+   "what": "Picking Input or RigidBodies in Systems gave only its name, start order and a Panel shown tick (ticked, though Input has no panel).",
+   "why": "The Inspector had generic rows for every module and nothing about what one is or holds.",
+   "how": "A system's Inspector says what it does (the comment on its class, found by its type in the C++ list), Input lists player 1's actions and the keys and buttons bound to them (held ones marked live), physics shows its bodies, awake bodies and step time.",
+   "purpose": "Picking a system shows what it does and what it holds.",
+   "kees": "What does Input do? I've selected it but I'm not seeing anything.",
+   "path": "editor/systems-inspector-says-what-a-system-does.md",
+   "words": 17
   },
   {
    "id": "editor/systems-list-themselves",
@@ -10048,6 +10293,29 @@
    "purpose": "Every view that shows the game keeps its picture visible: a new view that sets a game area must also tell paintGaps where it is.",
    "path": "editor/ui-view-frame-was-painted-over.md",
    "words": 7
+  },
+  {
+   "id": "editor/ui-view-style-fields-drag-and-pick",
+   "title": "UI view styles were bare text boxes and its source could not be edited",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G545"
+   ],
+   "tags": [
+    "editor",
+    "ui",
+    "rml"
+   ],
+   "what": "Every style (left, width, font-weight, text-align ...) was a text box to type in; the Source was grey text with no colours and no way to edit.",
+   "why": "One kind of field served every property.",
+   "how": "Numbers drag (live, one undo step when let go; double-click types; the unit stays, rmlpatch::styleNumber), fixed sets (position, display, visibility, font-weight, text-align) are drop-downs with (not set), Source is in the Code view's colours with Edit, which opens the file at the element's line.",
+   "purpose": "UI styles are changed like every other editor value.",
+   "kees": "Everything that is a number should be draggable; double-clicking selects it to edit. Everything with limited values should be a drop-down.",
+   "path": "editor/ui-view-style-fields-drag-and-pick.md",
+   "words": 2
   },
   {
    "id": "editor/where-a-tool-hangs-is-dragged-in-the-scene",
@@ -15182,6 +15450,29 @@
    "purpose": "Editor overlays put their words in their own bar, never free over the game.",
    "path": "platforms/hud-editor-band-text-off-game-cards.md",
    "words": 25
+  },
+  {
+   "id": "platforms/hud-editor-name-chips-kept-apart",
+   "title": "HUD layout editor: the names of two parts side by side lay over each other",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-12",
+   "tasks": [
+    "G504",
+    "G498"
+   ],
+   "tags": [
+    "hud-layout",
+    "editor",
+    "phone"
+   ],
+   "what": "KD at 400x880 (G498 proof, n130): the 'Skill points' name chip sat over the 'Money and level' part just above it, and two names could touch.",
+   "why": "Every name was drawn 20 dp above its own box by CSS (under it only at the screen's top); nothing looked at the other names or parts.",
+   "how": "HudLayout::placeChips picks each chip's spot in order (above-left, below-left, above-right, below-right, inside) the first whole on the screen and clear of the chips placed before it and of the other parts; HudOverlay::drawEditor measures each chip as drawn last frame and sets it there.",
+   "purpose": "Every part's name in the HUD editor can be read, however close the parts are.",
+   "path": "platforms/hud-editor-name-chips-kept-apart.md",
+   "words": 26
   },
   {
    "id": "platforms/hud-editor-parts-kept-apart",

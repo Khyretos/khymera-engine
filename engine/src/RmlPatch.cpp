@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <vector>
 #include <utility>
 
@@ -256,6 +257,21 @@ std::string escapeText(const std::string& s) {
         }
     }
     return out;
+}
+
+bool styleNumber(const std::string& text, float* value, std::string* unit) {
+    const char* begin = text.c_str();
+    while (*begin == ' ') ++begin;
+    char* end = nullptr;
+    const float v = std::strtof(begin, &end);
+    if (end == begin) return false;
+    std::string u(end);
+    while (!u.empty() && u.back() == ' ') u.pop_back();
+    for (const char c : u)
+        if (!std::isalpha(static_cast<unsigned char>(c)) && c != '%') return false;
+    if (value) *value = v;
+    if (unit) *unit = u;
+    return true;
 }
 
 } // namespace khy::rmlpatch

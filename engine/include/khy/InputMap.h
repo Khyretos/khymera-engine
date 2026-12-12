@@ -127,6 +127,9 @@ struct ActionState {
     bool released = false;    // stopped being active this update
     float value = 0.0f;       // Button: 0/1; Axis1D: summed value
     glm::vec2 value2{0.0f};   // Axis2D
+    // Axis2D before the player's look speed and invert (Settings > Controls): a direction to point with, such as a
+    // ring menu's pick (CB 2026-12-10: the pick ran upside down with the look inverted), not a camera turn
+    glm::vec2 raw2{0.0f};
     // How far the deepest controller trigger / axis bound to it is pushed now, 0..1, whatever the action's type
     // and its other bindings: a game that wants "let go of the trigger" reads this, not `held`, which stays on
     // while any binding (a mouse button too) reads as down (CB 9 Dec: R2 hold-to-throw).
@@ -193,6 +196,8 @@ public:
     float axis(std::string_view a) const { return state(a).value; }
     // Its 2D value now (a stick).
     glm::vec2 axis2(std::string_view a) const { return state(a).value2; }
+    // Its 2D value now before the look speed and invert (a direction to point with, such as a ring menu pick).
+    glm::vec2 axis2Raw(std::string_view a) const { return state(a).raw2; }
     // Forget edges and toggles (after a rebind, a context switch, focus loss).
     void resetStates();
     // A Toggle binding of `action` lets go by itself once the 2D `axis`

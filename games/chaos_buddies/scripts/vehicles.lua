@@ -162,6 +162,7 @@ shared.cb.dropVehicle = function(team, key, at)
   local m = name and models.load(name)
   if m then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
   if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
+  if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
   drops[#drops + 1] = d
   print(string.format("vehicles.lua: a %s for %s comes down at %.1f %.1f %.1f", key, team, d.pos.x, d.pos.y, d.pos.z))
   return true
@@ -191,6 +192,12 @@ end
 shared.cb.inVehicle = function(pid)
   if pid == "p1" or pid == nil then if riding then return true end end
   return pid == "p2" and passengerOf ~= nil
+end
+-- the vehicle someone sits in (p1 drives, p2 beside), for its card (ally_hud.lua): {key, team, hp, bed, hurtAt} or nil
+shared.cb.myVehicle = function(pid)
+  if pid == "p1" or pid == nil then return riding end
+  if pid == "p2" then return passengerOf end
+  return nil
 end
 shared.cb.nearVehicle = function(person)
   if shared.cb.inVehicle(person.id) then return true end
@@ -385,6 +392,16 @@ hook.Add("Think", "cb.vehicles", function(dt)
       else
         local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health }
         landed[#landed + 1] = v
+        -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
+        -- like the buddies and drones; a model without that cut keeps its own look
+        -- through the engine's paint slots (G448: materials Paint, Paint2, Paint3, Decal; model_cuts.json cuts the
+        -- body's "Paint"): main = the team's main colour, secondary = its trim where a model has a Paint2 part
+        local okC, main, trim = false, nil, nil
+        if shared.cb.teamColour then okC, main, trim = pcall(shared.cb.teamColour, d.team) end
+        if vehicle.paint and okC and main then
+          local ok, p = pcall(vehicle.paint, id, { main = main, secondary = trim or false })
+          if not ok or not p or #(p.slots or {}) == 0 then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
+        end
         rideButton(v)
         print(string.format("vehicles.lua: the %s landed for %s (vehicle %d)", d.key, d.team, id))
         hook.Run("CbVehicleLanded", d.team, d.key, id, d.pos)

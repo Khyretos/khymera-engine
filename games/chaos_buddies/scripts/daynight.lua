@@ -12,8 +12,18 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
   START_HOUR = 9, -- the match starts at nine in the morning
   LAMP_ON_FROM = 18.3, -- lamps on from this hour ...
   LAMP_OFF_AT = 5.8, -- ... until this one
+  -- G603 (KEES-TODO NIGHT1, the look is Kees's call): the night's exposure (2.2) lifted the lamps' light past the day's
+  -- (mean 165 at night against 106 by day; 18 with the lamps off). Every lamp (floodlights, street lamps, rooms) shines
+  -- LAMP_SCALE times its own intensity: 0.3 keeps night darker than day with pools of light round the lamps [theory,
+  -- from those numbers: about 18 + 0.3 x 147 = 62]. 1 = the old look.
+  LAMP_SCALE = 0.3,
+  FLOOD_INTENSITY = 7, -- the yard and centre floodlights (before LAMP_SCALE)
+  FLOOD_RANGE = 24, -- m
 }, "Day and night")
-local LAMP = { color = Vec(1, 0.88, 0.68), intensity = 7, range = 24 }
+local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE }
+local own = {} -- lamp id -> its own intensity (LAMP_SCALE is put on top, live from the Inspector)
+local flood = {} -- lamp id -> true for the floodlights (FLOOD_INTENSITY / FLOOD_RANGE)
+local scaleNow = K.LAMP_SCALE
 
 local BR = "POLYGON_BattleRoyale/"
 -- a spot given in the arena's red base, in `team`'s base of whatever map (arena.lua shared.cb.baseAt: every base is that
@@ -25,12 +35,30 @@ for _, id in ipairs(shared.cb.teams or { "red", "blue" }) do if shared.cb.bases[
 
 -- the clock: the host's is everyone's, so a client leaves it alone
 local client = net and net.role and net.role() == "client"
+-- KHY_OPTION_HOUR=21: the match starts at that hour (pictures of the night lamps without waiting six minutes)
+local START = tonumber(khy.option("hour") or "") or K.START_HOUR
 if clock and clock.start and not client then
-  clock.start { hour = K.START_HOUR, dayLength = K.DAY_SECONDS, moon = 0.5 }
+  clock.start { hour = START, dayLength = K.DAY_SECONDS, moon = 0.5 }
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
   if clock.moonLight then clock.moonLight(0.45) end
   if clock.moonSky then clock.moonSky(0.6) end
 end
+
+-- Day and night as a player setting (G539, Settings > Game): the cycle, or always day, or always night
+local MODE_KEY = "cb.dayNight"
+if settings and settings.add then
+  settings.add {
+    key = MODE_KEY, kind = "choice", default = "cycle", values = { "cycle", "day", "night" },
+    options = { "Day and night", "Always day", "Always night" }, label = "Time of day",
+    hint = "Whether the day turns into night (the lamps come on), or it stays day or night all match.",
+  }
+end
+local function applyMode()
+  if client or not (clock and clock.mode and settings and settings.get) then return end
+  clock.mode(settings.get(MODE_KEY) or "cycle")
+end
+applyMode()
+if hook and hook.Add then hook.Add("Settings", "cb.dayNight", function(key) if key == MODE_KEY then applyMode() end end) end
 
 -- the lamps: {pos} where the light sits (just in front of the lamp head)
 local spots = {}
@@ -72,8 +100,8 @@ end
 local lamps = {}
 local failed = 0
 for _, s in ipairs(shared.cb.perfOff("lamps") and {} or spots) do
-  local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity, range = LAMP.range, shadows = true }
-  if id then lamps[#lamps + 1] = id else failed = failed + 1; print("daynight: no light for " .. s.name .. ": " .. tostring(why)) end
+  local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity * scaleNow, range = LAMP.range, shadows = true }
+  if id then lamps[#lamps + 1] = id; own[id] = LAMP.intensity; flood[id] = true else failed = failed + 1; print("daynight: no light for " .. s.name .. ": " .. tostring(why)) end
 end
 
 local function lampsShouldBeOn()
@@ -81,8 +109,48 @@ local function lampsShouldBeOn()
   local h = clock.hour()
   return h >= K.LAMP_ON_FROM or h < K.LAMP_OFF_AT
 end
+-- More lamps from other scripts (town.lua's street lamps and the rooms' ceiling lights, Kees 10 Dec 17:01: "the houses
+-- ... have no lighting when it's dark"): on and off with these. No shadows (the GPU's clustered lights: cheap, many).
 local on = nil
+-- light.point and light.set only work on the lights the calling script placed, and addLamp runs in the CALLER's script
+-- (town.lua): so it only queues, and daynight's own update (below) places and switches them (g603 PC run: "light.set:
+-- 11 is not a light this script placed" on every scale change and every dusk).
+local pendingLamps = {}
+shared.cb.addLamp = function(pos, opts)
+  if shared.cb.perfOff("lamps") then return nil end
+  pendingLamps[#pendingLamps + 1] = { pos = pos, opts = opts or {} }
+  return nil
+end
+local function placePending()
+  for i = 1, #pendingLamps do
+    local pos, opts = pendingLamps[i].pos, pendingLamps[i].opts
+    local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = (opts.intensity or 3) * scaleNow,
+      range = opts.range or 8, shadows = false, inverseSquare = opts.inverseSquare }
+    if not id then print("daynight: no light at " .. tostring(pos) .. ": " .. tostring(why))
+    else
+      lamps[#lamps + 1] = id
+      own[id] = opts.intensity or 3
+      light.set(id, { on = on == true })
+    end
+  end
+  pendingLamps = {}
+end
 local function update()
+  placePending()
+  -- the Inspector's LAMP_SCALE (or the floodlights' own) changed: every lamp again
+  if K.LAMP_SCALE ~= scaleNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range then
+    scaleNow = K.LAMP_SCALE
+    LAMP.intensity, LAMP.range = K.FLOOD_INTENSITY, K.FLOOD_RANGE
+    for _, id in ipairs(lamps) do
+      if flood[id] then
+        own[id] = LAMP.intensity
+        light.set(id, { intensity = LAMP.intensity * scaleNow, range = LAMP.range })
+      else
+        light.set(id, { intensity = (own[id] or 3) * scaleNow })
+      end
+    end
+    print(string.format("daynight: lamps at %.2f x their own intensity", scaleNow))
+  end
   local want = lampsShouldBeOn()
   if want == on then return end
   on = want
@@ -91,6 +159,13 @@ local function update()
 end
 update()
 timer.Create("daynight.lamps", 1, 0, update)
+-- proofs (zz_vn1212.lua KHY_OPTION_PROOF=g603): every lamp at x times its own intensity now (nil: the tune's again)
+local tuned = K.LAMP_SCALE
+shared.cb.lampScaleAs = function(x)
+  if x == nil then K.LAMP_SCALE = tuned else tuned = tuned or K.LAMP_SCALE; K.LAMP_SCALE = x end
+  -- not update() here: light.set only takes the lights this script placed, and this runs in the caller's script.
+  -- The 1 s timer above (daynight's own) sees the new scale.
+end
 
-print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", K.START_HOUR, K.DAY_SECONDS,
+print(string.format("daynight: clock from %02d:00, a day is %d s; %d lamps (%d yard, 1 centre)%s", math.floor(START), K.DAY_SECONDS,
   #lamps, #spots - 1, failed > 0 and (", " .. failed .. " without a free light slot") or ""))

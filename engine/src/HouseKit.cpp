@@ -290,6 +290,185 @@ Template villa(float W, float D, float H) {
     return t;
 }
 
+// --- Changes by hand (G484), made to the template (a home's own plan) -------------------------------------------------
+
+constexpr float kMinRoomSide = 0.9f; // m: no rectangle of a room gets narrower than this by a moved wall
+constexpr float kEditDoor = 0.83f;   // m: a doorway an edit adds
+
+// A stretch of the boundary between two rooms of the template: the line (constant z when alongX, else constant x), its
+// span along the line, and whether room a lies on the line's - side.
+struct Shared {
+    bool alongX = true;
+    float c = 0.0f, s0 = 0.0f, s1 = 0.0f;
+    bool aBelow = true;
+};
+
+int templateRoom(const Template& t, int storey, const std::string& name) {
+    for (size_t i = 0; i < t.rooms.size(); ++i)
+        if (t.rooms[i].storey == storey && t.rooms[i].name == name) return static_cast<int>(i);
+    return -1;
+}
+
+std::vector<Shared> sharedEdges(const LRoom& a, const LRoom& b) {
+    std::vector<Shared> out;
+    for (const Rect& ra : a.rects)
+        for (const Rect& rb : b.rects)
+            for (int axis = 0; axis < 2; ++axis) {
+                const bool alongX = axis == 0; // the line is one of constant z
+                const float aLo = alongX ? ra.min.y : ra.min.x, aHi = alongX ? ra.max.y : ra.max.x;
+                const float bLo = alongX ? rb.min.y : rb.min.x, bHi = alongX ? rb.max.y : rb.max.x;
+                const float s0 = std::max(alongX ? ra.min.x : ra.min.y, alongX ? rb.min.x : rb.min.y);
+                const float s1 = std::min(alongX ? ra.max.x : ra.max.y, alongX ? rb.max.x : rb.max.y);
+                if (s1 - s0 < 0.05f) continue;
+                if (std::abs(aHi - bLo) < kEps) out.push_back({ alongX, aHi, s0, s1, true });
+                else if (std::abs(aLo - bHi) < kEps) out.push_back({ alongX, aLo, s0, s1, false });
+            }
+    return out;
+}
+
+const Shared* longest(const std::vector<Shared>& v) {
+    const Shared* best = nullptr;
+    for (const Shared& s : v)
+        if (!best || s.s1 - s.s0 > best->s1 - best->s0) best = &s;
+    return best;
+}
+
+// A doorway of the template lies in the line `s` (same storey, same direction, on it, within its span).
+bool doorOn(const LDoor& d, int storey, const Shared& s, float lo, float hi) {
+    if (d.storey != storey || d.alongX != s.alongX) return false;
+    const float c = s.alongX ? d.at.y : d.at.x, along = s.alongX ? d.at.x : d.at.y;
+    return std::abs(c - s.c) < kEps && along > lo - kEps && along < hi + kEps;
+}
+
+// Moves the wall line `s` of `storey` to s.c + delta: every rectangle (of any room) with an edge on that line and joined
+// to the stretch along it moves that edge, and the doorways in the line go with it. Empty: done; else why not.
+std::string moveWall(Template& t, int storey, const Shared& s, float delta) {
+    struct Edge {
+        int room = -1;
+        size_t rect = 0;
+        bool hiEdge = false; // the rect's max on the line (its min otherwise)
+    };
+    auto lo = [&](const Rect& r) { return s.alongX ? r.min.y : r.min.x; };
+    auto hi = [&](const Rect& r) { return s.alongX ? r.max.y : r.max.x; };
+    auto a0 = [&](const Rect& r) { return s.alongX ? r.min.x : r.min.y; };
+    auto a1 = [&](const Rect& r) { return s.alongX ? r.max.x : r.max.y; };
+    float span0 = s.s0, span1 = s.s1;
+    std::vector<Edge> edges;
+    std::vector<bool> taken;
+    std::vector<std::pair<int, size_t>> all;
+    for (size_t i = 0; i < t.rooms.size(); ++i)
+        if (t.rooms[i].storey == storey)
+            for (size_t k = 0; k < t.rooms[i].rects.size(); ++k) all.push_back({ static_cast<int>(i), k });
+    taken.assign(all.size(), false);
+    for (bool grew = true; grew;) { // the straight wall: every edge on the line joined (end to end) to the stretch
+        grew = false;
+        for (size_t n = 0; n < all.size(); ++n) {
+            if (taken[n]) continue;
+            const Rect& r = t.rooms[static_cast<size_t>(all[n].first)].rects[all[n].second];
+            const bool onHi = std::abs(hi(r) - s.c) < kEps, onLo = std::abs(lo(r) - s.c) < kEps;
+            if (!onHi && !onLo) continue;
+            if (a1(r) < span0 + kEps || a0(r) > span1 - kEps) continue;
+            taken[n] = true;
+            edges.push_back({ all[n].first, all[n].second, onHi });
+            span0 = std::min(span0, a0(r));
+            span1 = std::max(span1, a1(r));
+            grew = true;
+        }
+    }
+    const float c1 = s.c + delta;
+    for (const LStair& st : t.stairs)
+        if ((st.storey == storey || st.storey + 1 == storey) && (std::abs(lo(st.rect) - s.c) < kEps || std::abs(hi(st.rect) - s.c) < kEps) &&
+            a1(st.rect) > span0 + kEps && a0(st.rect) < span1 - kEps)
+            return "it is the stairwell's wall (the stairs stay where they are)";
+    for (const Edge& e : edges) {
+        const LRoom& room = t.rooms[static_cast<size_t>(e.room)];
+        if (room.kind == "stair") return "it is the stairwell's wall (the stairs stay where they are)";
+        const Rect& r = room.rects[e.rect];
+        const float side = e.hiEdge ? c1 - lo(r) : hi(r) - c1;
+        if (side < kMinRoomSide) {
+            char why[96];
+            std::snprintf(why, sizeof why, " would be narrower than %.1f m", static_cast<double>(kMinRoomSide));
+            return room.name + why;
+        }
+    }
+    for (const Edge& e : edges) {
+        Rect& r = t.rooms[static_cast<size_t>(e.room)].rects[e.rect];
+        float& v = e.hiEdge ? (s.alongX ? r.max.y : r.max.x) : (s.alongX ? r.min.y : r.min.x);
+        v = c1;
+    }
+    for (LDoor& d : t.doors) {
+        if (doorOn(d, storey, s, span0, span1)) {
+            (s.alongX ? d.at.y : d.at.x) = c1;
+            continue;
+        }
+        // A doorway in a wall square to the line, ending on it: kept clear of the line's new place on its own side.
+        if (d.storey != storey || d.alongX == s.alongX) continue;
+        const float other = s.alongX ? d.at.x : d.at.y;
+        if (other < span0 - kEps || other > span1 + kEps) continue;
+        float& along = s.alongX ? d.at.y : d.at.x;
+        const float sideOf = along - s.c, room = 0.5f * d.width + 0.1f;
+        if (std::abs(sideOf) > std::abs(delta) + room + 1.0f) continue; // far from the line: not this wall's end
+        if (sideOf > 0.0f && along < c1 + room) along = c1 + room;
+        if (sideOf < 0.0f && along > c1 - room) along = c1 - room;
+    }
+    return {};
+}
+
+// Makes one edit to the template; empty when made, else why not.
+std::string applyEdit(Template& t, const Edit& e) {
+    const int ia = templateRoom(t, e.storey, e.a);
+    if (ia < 0) return "no room " + e.a + " on storey " + std::to_string(e.storey);
+    if (e.op == Edit::Op::Kind) {
+        if (e.kind.empty()) return "no kind given";
+        if (t.rooms[static_cast<size_t>(ia)].kind == "stair" || e.kind == "stair") return "a stairwell stays a stairwell";
+        t.rooms[static_cast<size_t>(ia)].kind = e.kind;
+        return {};
+    }
+    const int ib = templateRoom(t, e.storey, e.b);
+    if (ib < 0) return "no room " + e.b + " on storey " + std::to_string(e.storey);
+    const std::vector<Shared> shared = sharedEdges(t.rooms[static_cast<size_t>(ia)], t.rooms[static_cast<size_t>(ib)]);
+    const Shared* s = longest(shared);
+    if (!s) return e.a + " and " + e.b + " are not next to each other";
+    auto isPair = [&](const std::pair<std::string, std::string>& p) { return (p.first == e.a && p.second == e.b) || (p.first == e.b && p.second == e.a); };
+    switch (e.op) {
+    case Edit::Op::Move: {
+        if (std::abs(e.by) < 1e-3f) return "moved by 0";
+        return moveWall(t, e.storey, *s, s->aBelow ? e.by : -e.by);
+    }
+    case Edit::Op::Open:
+        if (std::any_of(t.open.begin(), t.open.end(), isPair)) return "already open";
+        t.open.push_back({ e.a, e.b });
+        return {};
+    case Edit::Op::Close: {
+        const size_t before = t.open.size();
+        t.open.erase(std::remove_if(t.open.begin(), t.open.end(), isPair), t.open.end());
+        return t.open.size() == before ? "there is a wall already" : std::string();
+    }
+    case Edit::Op::Door: {
+        if (s->s1 - s->s0 < kEditDoor + 0.2f) return "the wall between them is too short for a door";
+        for (const LDoor& d : t.doors)
+            for (const Shared& x : shared)
+                if (doorOn(d, e.storey, x, x.s0, x.s1)) return "there is a door already";
+        const float mid = 0.5f * (s->s0 + s->s1);
+        t.doors.push_back({ e.storey, s->alongX ? glm::vec2(mid, s->c) : glm::vec2(s->c, mid), s->alongX, kEditDoor, Opening::Kind::Door });
+        return {};
+    }
+    case Edit::Op::NoDoor: {
+        const size_t before = t.doors.size();
+        t.doors.erase(std::remove_if(t.doors.begin(), t.doors.end(),
+                                     [&](const LDoor& d) {
+                                         for (const Shared& x : shared)
+                                             if (d.kind == Opening::Kind::Door && doorOn(d, e.storey, x, x.s0, x.s1)) return true;
+                                         return false;
+                                     }),
+                      t.doors.end());
+        return t.doors.size() == before ? "no door between them" : std::string();
+    }
+    case Edit::Op::Kind: break;
+    }
+    return {};
+}
+
 // --- Into the world ---------------------------------------------------------------------------------------------------
 
 struct Place {
@@ -378,6 +557,27 @@ bool garageFromName(const std::string& name, Garage* garage) {
     return true;
 }
 
+const char* editOpName(Edit::Op op) {
+    switch (op) {
+    case Edit::Op::Move: return "move";
+    case Edit::Op::Open: return "open";
+    case Edit::Op::Close: return "close";
+    case Edit::Op::Door: return "door";
+    case Edit::Op::NoDoor: return "nodoor";
+    case Edit::Op::Kind: return "kind";
+    }
+    return "move";
+}
+
+bool editOpFromName(const std::string& name, Edit::Op* op) {
+    for (Edit::Op o : { Edit::Op::Move, Edit::Op::Open, Edit::Op::Close, Edit::Op::Door, Edit::Op::NoDoor, Edit::Op::Kind })
+        if (name == editOpName(o)) {
+            *op = o;
+            return true;
+        }
+    return false;
+}
+
 bool typeFromName(const std::string& name, Type* type) {
     if (name == "row" || name == "rijtjeshuis") *type = Type::Row;
     else if (name == "semi" || name == "twee-onder-een-kap") *type = Type::Semi;
@@ -387,9 +587,11 @@ bool typeFromName(const std::string& name, Type* type) {
 }
 
 std::string paramsPath(const std::string& folder, const std::string& name) {
+    // With '/' on every system (G521: Windows gave back-slashes): the same text in saved files, logs and tests,
+    // and Windows opens it all the same.
     const std::filesystem::path p(name);
-    if (p.extension() == ".json") return p.is_absolute() || folder.empty() ? name : (std::filesystem::path(folder) / p).string();
-    return (std::filesystem::path(folder) / "houses" / (name + ".house.json")).string();
+    if (p.extension() == ".json") return p.is_absolute() || folder.empty() ? name : (std::filesystem::path(folder) / p).generic_string();
+    return (std::filesystem::path(folder) / "houses" / (name + ".house.json")).generic_string();
 }
 
 std::string paramsToJson(const Params& p) {
@@ -413,6 +615,20 @@ std::string paramsToJson(const Params& p) {
     j["garage"] = garageName(p.garage);
     j["carLength"] = p.carLength;
     j["carWidth"] = p.carWidth;
+    if (!p.edits.empty()) {
+        nlohmann::ordered_json edits = nlohmann::ordered_json::array();
+        for (const Edit& e : p.edits) {
+            nlohmann::ordered_json x;
+            x["op"] = editOpName(e.op);
+            x["storey"] = e.storey;
+            x["a"] = e.a;
+            if (e.op == Edit::Op::Kind) x["kind"] = e.kind;
+            else x["b"] = e.b;
+            if (e.op == Edit::Op::Move) x["by"] = e.by;
+            edits.push_back(std::move(x));
+        }
+        j["edits"] = std::move(edits);
+    }
     return j.dump(2) + "\n";
 }
 
@@ -463,6 +679,29 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
             if (why) *why = "sizes should be numbers from 0 to 100";
             return false;
         }
+    if (const auto it = j.find("edits"); it != j.end()) {
+        if (!it->is_array()) {
+            if (why) *why = "edits should be a list";
+            return false;
+        }
+        for (const nlohmann::json& x : *it) {
+            Edit e;
+            if (!x.is_object() || !editOpFromName(x.value("op", std::string()), &e.op)) {
+                if (why) *why = "each edit needs op: move, open, close, door, nodoor or kind";
+                return false;
+            }
+            e.storey = std::clamp(x.value("storey", 0), 0, 8);
+            e.a = x.value("a", std::string());
+            e.b = x.value("b", std::string());
+            e.kind = x.value("kind", std::string());
+            e.by = x.value("by", 0.0f);
+            if (!std::isfinite(e.by) || std::abs(e.by) > 20.0f) {
+                if (why) *why = "an edit's by should be a number from -20 to 20 (m)";
+                return false;
+            }
+            p.edits.push_back(std::move(e));
+        }
+    }
     *out = p;
     return true;
 }
@@ -514,6 +753,33 @@ namespace {
 float pitchOf(const Params& p) { return p.roofPitch > 0.0f ? p.roofPitch : (p.type == Type::Villa ? 35.0f : 45.0f); }
 
 } // namespace
+
+bool roomsAt(const House& h, int storey, glm::vec2 p, std::string* a, std::string* b) {
+    const int ia = roomAt(h.rooms, storey, p);
+    if (ia < 0) return false;
+    const Room& ra = h.rooms[static_cast<size_t>(ia)];
+    auto nameOf = [](const Room& r) { return r.id.substr(r.id.rfind('.') + 1); };
+    // The nearest edge of the room's rect the point is in, and what is just across it.
+    float best = 1e9f;
+    glm::vec2 across = p;
+    for (const Rect& r : ra.rects) {
+        if (p.x < r.min.x || p.x > r.max.x || p.y < r.min.y || p.y > r.max.y) continue;
+        const float d[4] = { p.x - r.min.x, r.max.x - p.x, p.y - r.min.y, r.max.y - p.y };
+        const glm::vec2 to[4] = { { r.min.x - 0.15f, p.y }, { r.max.x + 0.15f, p.y }, { p.x, r.min.y - 0.15f }, { p.x, r.max.y + 0.15f } };
+        for (int k = 0; k < 4; ++k) {
+            const int ib = roomAt(h.rooms, storey, to[k]);
+            if (ib == ia) continue; // an edge between two rects of the room itself
+            if (d[k] < best) {
+                best = d[k];
+                across = to[k];
+            }
+        }
+    }
+    const int ib = roomAt(h.rooms, storey, across);
+    *a = nameOf(ra);
+    *b = ib >= 0 && ib != ia && h.rooms[static_cast<size_t>(ib)].unit == ra.unit ? nameOf(h.rooms[static_cast<size_t>(ib)]) : std::string();
+    return true;
+}
 
 float roofClearance(const House& h, float z) {
     if (h.params.roof == Roof::Flat) return 0.0f;
@@ -1509,7 +1775,14 @@ House generate(const Params& params) {
     h.params.units = units;
     const float H = h.params.storeyHeight;
     if (type == Type::Villa && h.params.roof == Roof::Attic) h.params.roof = Roof::Loft; // its plan has no stair up to one
-    const Template t = type == Type::Villa ? villa(W, D, H) : rowLike(W, D, H, type == Type::Semi, h.params.roof == Roof::Attic);
+    Template t = type == Type::Villa ? villa(W, D, H) : rowLike(W, D, H, type == Type::Semi, h.params.roof == Roof::Attic);
+    for (size_t i = 0; i < h.params.edits.size(); ++i) {
+        const Edit& e = h.params.edits[i];
+        const std::string why = applyEdit(t, e);
+        if (why.empty()) continue;
+        h.editNotes.push_back("edit " + std::to_string(i + 1) + " (" + editOpName(e.op) + " " + e.a + (e.op == Edit::Op::Kind ? " -> " + e.kind : "|" + e.b) +
+                              "): " + why);
+    }
     h.storeys = t.storeys;
     h.attic = t.attic;
     // Where each home goes: a row side by side (every other one mirrored, so two halls share a party wall), a semi's two
@@ -1625,6 +1898,7 @@ House generate(const Params& params) {
     h.layers = { { "outer", kOuter }, { "party", kParty }, { "inner", kInner }, { "rail", kRail }, { "fence", type == Type::Villa ? kHedge : kFence },
                  { "shed", kShed }, { "garage", kGarage }, { "floor", kFloor }, { "roof", h.params.roof == Roof::Flat ? kFlatRoof : kRoof } };
     check(h);
+    for (const std::string& n : h.editNotes) h.report.lines.push_back(n);
     h.pieces = buildPieces(h, &h.mass);
     return h;
 }

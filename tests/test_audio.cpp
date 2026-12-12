@@ -175,6 +175,19 @@ TEST(AudioModule, PlayerVolumesSetMixerGains) {
     EXPECT_FLOAT_EQ(m.masterGain, 1.0f);
 }
 
+// G550: the editor silences a paused game (its music went on after Kees left the game); its own previews (Ui) still play.
+TEST(AudioModule, ASilencedGameKeepsOnlyTheEditorsPreviews) {
+    AudioMixer m(48000, 2);
+    EngineSettings::Audio v;
+    AudioModule::applyVolumes(m, v, true, true);
+    for (SoundCategory c : {SoundCategory::Music, SoundCategory::Ambient, SoundCategory::Impact, SoundCategory::Footstep, SoundCategory::Voice, SoundCategory::Alert})
+        EXPECT_FLOAT_EQ(m.categoryGain[size_t(c)], 0.0f) << soundCategoryName(c);
+    EXPECT_FLOAT_EQ(m.categoryGain[size_t(SoundCategory::Ui)], 0.8f);
+    EXPECT_GT(m.masterGain, 0.0f);
+    AudioModule::applyVolumes(m, v, true, false); // playing again: the player's own volumes
+    EXPECT_FLOAT_EQ(m.categoryGain[size_t(SoundCategory::Music)], 0.6f);
+}
+
 TEST(AudioMixer, VoiceBudgetStealsTheQuietest) {
     AudioMixer m(48000, 2);
     VoiceDesc loud, quiet, medium;

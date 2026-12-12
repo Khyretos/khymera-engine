@@ -13,6 +13,7 @@
 // palette. Changes show at once and Save writes them into the .rml files as
 // small edits (khy/RmlPatch.h), so the files stay as their author wrote them.
 #include "khy/Isolation.h"
+#include "EditorCode.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/Parse.h"
 
@@ -60,6 +61,7 @@ struct UiTabState {
     UiProfile gameProfile = UiProfile::Desktop; // the game's own, put back when the preview ends
     bool layersOpen = true;
     bool gameUi = true;   // UiModule::setHidden(!gameUi)
+    std::string dragBefore; // a style number's own value when its drag began: one undo step from there (G545)
     // Changes not saved yet, in order, by file: replayed into the files by Save.
     struct Edit {
         enum class Kind { Style, Text, Child } kind = Kind::Style;
@@ -138,6 +140,34 @@ std::string valueText(const ui::Value& v) {
     case ui::Value::Kind::None: break;
     }
     return "none";
+}
+
+// G545 (Kees 10 Dec): a value from a fixed set is picked from a list, a number is dragged (double-click types it).
+struct StyleChoices {
+    const char* prop;
+    std::vector<const char*> values;
+};
+const std::vector<StyleChoices>& styleChoices() {
+    static const std::vector<StyleChoices> list = {
+        { "position", { "static", "relative", "absolute", "fixed" } },
+        { "display", { "block", "inline", "inline-block", "flex", "none" } },
+        { "visibility", { "visible", "hidden" } },
+        { "font-weight", { "normal", "bold", "100", "200", "300", "400", "500", "600", "700", "800", "900" } },
+        { "text-align", { "left", "center", "right", "justify" } },
+    };
+    return list;
+}
+const StyleChoices* choicesOf(const char* prop) {
+    for (const StyleChoices& c : styleChoices())
+        if (std::string_view(c.prop) == prop) return &c;
+    return nullptr;
+}
+bool numericStyle(const char* prop) {
+    static const char* const kNumbers[] = { "left", "top", "width", "height", "opacity", "font-size", "padding-left", "padding-top",
+                                            "margin-left", "margin-top", "border-top-left-radius", "z-index" };
+    for (const char* n : kNumbers)
+        if (std::string_view(n) == prop) return true;
+    return false;
 }
 
 // The properties the right column shows and edits (no shorthands: RmlUi
@@ -1048,7 +1078,56 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     std::snprintf(buf, sizeof buf, "%s", s.fields[p].c_str());
                     gui::setNextItemWidth(-1.0f);
                     gui::pushId(p);
-                    if (gui::inputText("##v", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
+                    float number = 0.0f;
+                    std::string unit;
+                    const bool isNumber = numericStyle(p) && (s.fields[p].empty() || rmlpatch::styleNumber(s.fields[p], &number, &unit));
+                    if (const StyleChoices* choices = choicesOf(p)) {
+                        // A fixed set: a list to pick from, "(not set)" first (takes this element's own value out).
+                        const std::string& now = s.fields[p];
+                        const char* shown = now.empty() ? "(not set)" : now.c_str();
+                        if (gui::beginCombo("##v", shown)) {
+                            if (gui::selectable("(not set)", now.empty())) {
+                                setStyle(e, p, "", true);
+                                s.fieldsFor = nullptr;
+                            }
+                            for (const char* v : choices->values)
+                                if (gui::selectable(v, now == v)) {
+                                    setStyle(e, p, v, true);
+                                    s.fieldsFor = nullptr;
+                                }
+                            gui::endCombo();
+                        }
+                    } else if (isNumber) {
+                        // A number: drag it (live), double-click to type it; the unit stays (dp when there was none yet).
+                        const bool plain = std::string_view(p) == "opacity" || std::string_view(p) == "z-index";
+                        if (s.fields[p].empty()) unit = plain ? "" : "dp";
+                        const float speed = std::string_view(p) == "opacity" ? 0.01f : std::string_view(p) == "z-index" ? 0.2f : 0.5f;
+                        const std::string fmt = s.fields[p].empty() ? std::string("(not set)")
+                                                                    : std::string(std::string_view(p) == "opacity" ? "%.2f" : std::string_view(p) == "z-index" ? "%.0f" : "%.1f") +
+                                                                          (unit.empty() ? "" : " " + (unit == "%" ? std::string("%%") : unit));
+                        auto text = [&](float v) {
+                            char t[64];
+                            if (std::string_view(p) == "z-index") std::snprintf(t, sizeof t, "%d", int(std::lround(v)));
+                            else std::snprintf(t, sizeof t, "%g%s", double(std::round(v * 100.0f) / 100.0f), unit.c_str());
+                            return std::string(t);
+                        };
+                        if (gui::dragFloat("##v", &number, speed, std::string_view(p) == "opacity" ? 0.0f : 0.0f, std::string_view(p) == "opacity" ? 1.0f : 0.0f, fmt.c_str())) {
+                            s.fields[p] = text(number);
+                            setStyle(e, p, s.fields[p], false); // live; one undo step when it is let go
+                        }
+                        if (gui::isItemActivated()) s.dragBefore = localValue(e, p);
+                        if (gui::isItemDeactivatedAfterEdit()) {
+                            const std::string after = s.fields[p];
+                            setStyle(e, p, s.dragBefore, false); // back to where the drag began, so the undo step holds both ends
+                            setStyle(e, p, after, true);
+                            s.fieldsFor = nullptr;
+                        }
+                        ui::tip("Drag to change it, double-click to type it. Right-click takes this element's own value out.");
+                        if (gui::isItemClicked(MouseButton::Right)) {
+                            setStyle(e, p, "", true);
+                            s.fieldsFor = nullptr;
+                        }
+                    } else if (gui::inputText("##v", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
                         s.fields[p] = buf;
                         setStyle(e, p, buf, true);
                         s.fieldsFor = nullptr;
@@ -1137,9 +1216,15 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 gui::textDisabled("Made in code with no file: a module builds this page (engine/ui/ holds the engine's own pages).");
                 gui::popTextWrapPos();
             } else {
-                gui::textDisabled("%s%s", s.sourceFile.c_str(), s.sourceLine ? (":" + std::to_string(s.sourceLine)).c_str() : "");
-                ui::explain("Source", "The file the page comes from, the element's line lit (found by its id). Edit it in any editor and press Reload "
-                                      "scripts, or change things here and Save.");
+                // G545 (Kees 10 Dec: "I cannot edit it"): the Code view edits it, with colours, problems and undo.
+                if (ui::button(tb::FilePencil, "Edit##uisrc", "Opens the file in the Code view at the element's line: type there and Save (Ctrl+S); "
+                                                          "the page here reloads with it."))
+                    showCodeAt(s.sourceFile, std::max(1, s.sourceLine), 0);
+                gui::sameLine();
+                gui::alignTextToFramePadding();
+                gui::textDisabled("%s%s", std::filesystem::path(s.sourceFile).filename().string().c_str(), s.sourceLine ? (":" + std::to_string(s.sourceLine)).c_str() : "");
+                ui::explain("Source", (s.sourceFile + ": the file the page comes from, the element's line lit (found by its id), in the Code view's "
+                                       "colours. Edit opens it in the Code view at that line, to type in; or change things here and Save.").c_str());
                 gui::pushStyleColor(gui::StyleColor::ChildBg, ui::srgb(0.024f, 0.022f, 0.034f));
                 gui::beginChild("##uisrc", glm::vec2(0.0f, 0.0f), gui::ChildFlags::Borders, gui::WindowFlags::HorizontalScrollbar);
                 ui::pushFont(ui::font(ui::Font::Code));
@@ -1153,7 +1238,9 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     }
                     gui::textColored(gui::toVec4(ui::srgb(0.45f, 0.43f, 0.52f)), "%4d", int(i) + 1);
                     gui::sameLine();
-                    gui::textUnformatted(s.sourceLines[i].c_str());
+                    static std::vector<std::string> one(1);
+                    one[0] = s.sourceLines[i];
+                    codeLines(s.sourceFile, one); // in the Code view's colours (G545): tags, names, strings each their own
                 }
                 if (s.sourceLine == 0 && s.sourceScroll) gui::setScrollY(0.0f);
                 s.sourceScroll = false;

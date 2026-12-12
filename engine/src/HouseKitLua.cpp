@@ -4,12 +4,12 @@
 #include "khy/ScriptVM.h"
 
 #include <lua.h>
-#include <lauxlib.h>
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <set>
+#include <system_error>
 
 // house.plan (G433): khy/HouseKit.h to Lua.
 
@@ -234,6 +234,36 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             if (!std::isfinite(n) || n < 0.0f || n > 100.0f) luaError(L, "%s: sizes are numbers from 0 to 100", what);
         if (p.units < 1 || p.units > 12) luaError(L, "%s: units is 1 to 12", what);
         if (p.roofPitch > 60.0f) luaError(L, "%s: roofPitch is 0 (the type's) to 60 degrees", what);
+        // edits = { {op = "move", storey = 0, a = "hall", b = "living", by = 0.3}, ... }: in place of the file's (G484).
+        lua_getfield(L, 1, "edits");
+        if (lua_istable(L, -1)) {
+            p.edits.clear();
+            const int list = lua_gettop(L);
+            for (lua_Integer i = 1;; ++i) {
+                lua_rawgeti(L, list, i);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                if (!lua_istable(L, -1)) luaError(L, "%s: edits[%d] is a table {op = ..., storey = ..., a = ..., b = ...}", what, static_cast<int>(i));
+                const int at = lua_gettop(L);
+                Edit e;
+                const std::string op = ScriptVM::fieldString(L, at, "op", "");
+                if (!editOpFromName(op, &e.op)) luaError(L, "%s: edits[%d].op is move, open, close, door, nodoor or kind (not \"%s\")", what, static_cast<int>(i), op.c_str());
+                e.storey = static_cast<int>(ScriptVM::fieldNumber(L, at, "storey", 0.0f));
+                e.a = ScriptVM::fieldString(L, at, "a", "");
+                e.b = ScriptVM::fieldString(L, at, "b", "");
+                e.kind = ScriptVM::fieldString(L, at, "kind", "");
+                e.by = ScriptVM::fieldNumber(L, at, "by", 0.0f);
+                if (e.storey < 0 || e.storey > 8 || !std::isfinite(e.by) || std::abs(e.by) > 20.0f)
+                    luaError(L, "%s: edits[%d]: storey is 0 to 8, by is -20 to 20 (m)", what, static_cast<int>(i));
+                p.edits.push_back(std::move(e));
+                lua_pop(L, 1);
+            }
+        } else if (!lua_isnil(L, -1)) {
+            luaError(L, "%s: edits is a list of tables", what);
+        }
+        lua_pop(L, 1);
         const House h = generate(p);
 
         lua_newtable(L);
@@ -336,6 +366,13 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         }
         lua_setfield(L, -2, "plotAreas");
 
+        lua_createtable(L, static_cast<int>(h.editNotes.size()), 0);
+        for (size_t i = 0; i < h.editNotes.size(); ++i) {
+            lua_pushstring(L, h.editNotes[i].c_str());
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "editNotes");
+        setInt(L, "edits", static_cast<int>(h.params.edits.size()));
         setString(L, "garage", garageName(h.params.garage));
         lua_createtable(L, static_cast<int>(h.bays.size()), 0);
         for (size_t i = 0; i < h.bays.size(); ++i) {

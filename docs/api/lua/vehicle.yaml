@@ -43,10 +43,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park)}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body}"}]
   errors: ["there is no such vehicle"]
 - name: reset
   tip: Puts a vehicle back upright and still.
@@ -135,6 +135,45 @@ functions:
     hook.Add("Think", "cars.wake", function()
       for _, id in ipairs(vehicle.woke()) do print("car " .. id .. " woke") end
     end)
+- name: load
+  tip: Carries loose pieces lying in it as one load until it tips or is dumped.
+  doc: |
+    The pieces (as carry.inside lists them, or body ids) leave the physics: no contacts, nothing to solve, so a full bed
+    of rubble costs what one body does while it drives. Their weight goes onto the vehicle and they are drawn riding
+    where they lay. They go loose again, where they are and as fast as the vehicle, when it leans past tip degrees
+    (tipped), in a crash (its speed changing faster than jolt m/s^2: they go on at the speed it had), on
+    vehicle.unload (dumped), or when the vehicle is removed. Pieces already in a load, fixed or jointed
+    ones are left out; call it again to add more.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: pieces, type: table, doc: "The pieces: a list of carry.inside pieces ({body = ...}) or body ids"}
+  - {name: opts, type: table, optional: true, doc: "{tip, jolt}: tip, degrees off upright that let it all go (default 25: rubble slides out of a bed from about there); jolt, m/s^2 of speed change that shakes it loose (default 12, harder than full braking; 0 never)"}
+  returns:
+  - {name: taken, type: integer, doc: "How many it took now"}
+  - {name: kg, type: number, doc: "The whole load now"}
+  errors: ["there is no such vehicle"]
+  example: |
+    local pieces = shared.pickup.load()
+    local taken, kg = vehicle.load(truck, pieces)
+    print(("%d pieces, %.0f kg ride as one"):format(taken, kg))
+- name: unload
+  tip: Lets a vehicle's load go loose again.
+  doc: Each piece moves on as the vehicle did, plus push (a dump out of the back). Nothing loaded is 0.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: push, type: Vec, optional: true, doc: "m/s added to every piece"}
+  returns:
+  - {name: n, type: integer, doc: "How many went loose"}
+  errors: ["there is no such vehicle"]
+- name: paint
+  tip: Paints a vehicle's body in its own colours and decal (models.paint on its body).
+  doc: As models.paint on the vehicle's body model; its wheels keep their own look.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: paint, type: table, optional: true, doc: "{main, secondary, tertiary, decal} as models.paint; left out: only read it"}
+  returns: [{name: paint, type: table, doc: "{main, secondary, tertiary, decal, slots} as models.paint"}]
+  errors: ["there is no such vehicle"]
+  example: vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})
 - name: woke
   tip: The parked vehicles that woke this frame.
   doc: Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.

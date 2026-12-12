@@ -15,6 +15,7 @@
 #include "khy/ModelAsset.h"
 #include "khy/ModelFaceCut.h"
 #include "khy/ModelMaterialOverrides.h"
+#include "khy/Paint.h"
 #include "khy/RayMaterial.h"
 #include "khy/Pipeline.h"
 #include "khy/Renderer.h"
@@ -181,6 +182,20 @@ public:
     bool setMaterialAlpha(InstanceId instance, int material, float alpha);
     // This copy's own colour for a material (setMaterialColor), or nullopt when it draws the material's.
     std::optional<glm::vec3> materialColor(InstanceId instance, int material) const;
+    // This copy's own picture for one material in place of the material's albedo (a decal: a logo, a number), as
+    // setMaterialColor is for its colour; "" puts the material's own back. Such a copy is drawn on its own, not
+    // instanced. False when there is no such instance or material.
+    bool setMaterialTexture(InstanceId instance, int material, const std::string& texturePath);
+    // The picture set by setMaterialTexture ("" when the material draws its own).
+    std::string materialTexture(InstanceId instance, int material) const;
+    // Paints this copy (khy/Paint.h, G448): each material in a paint slot (named Paint, Paint2, Paint3, Decal) gets the
+    // paint's colour or decal for that slot, and a slot the paint leaves unset draws the material's own. Returns how
+    // many materials it painted (0: the model has no paint slots, or no such instance).
+    int setPaint(InstanceId instance, const Paint& paint);
+    // The paint set by setPaint (empty when none).
+    Paint paint(InstanceId instance) const;
+    // Which paint slots a model has: bit 1 << PaintSlot (Main 1, Secondary 2, Tertiary 3, Decal 4); 0 when none.
+    uint32_t paintSlots(ModelId model) const;
     // The model's material by name (ModelMaterial::name), or -1.
     int materialIndex(ModelId model, std::string_view name) const;
     // Gives `to` the look `from` has on top of its model: its tint, its own material colours (setMaterialColor) and
@@ -222,6 +237,10 @@ public:
     // model loads (a car's painted-on windows, then drawn see-through with setMaterialAlpha). Models that load from
     // now on; one already loaded keeps its faces until the next run.
     void setFaceCuts(const ModelFaceCuts& cuts) { m_faceCuts = cuts; }
+    // The model_cuts.json cuts (and KHY_UV_PROBE) for the asset `key` on data read straight from its file, for a model
+    // that is added later under another key (a vehicle's body "vehicle/<asset>#body": add() matches cuts by the key it
+    // gets, so the asset's cuts never reached it; PC check 12 Dec, CB truck paint "no slots").
+    void applyFaceCuts(ModelData& data, const std::string& key) { cutAndProbe(data, key); }
     // The name a model's materials are kept under in the overrides ("" when none was given).
     std::string storedModelName(ModelId model) const;
     // Wind sway (ENG-F79, engine/shaders/wind_sway.glsl): how much an instance
@@ -701,6 +720,9 @@ private:
         glm::vec3 tint{1.0f};
         std::vector<std::optional<glm::vec3>> materialColors; // setMaterialColor, per material; empty: the materials' own
         std::vector<float> materialAlphas; // setMaterialAlpha, per material; empty: all solid
+        std::vector<rhi::BindGroup> materialTextures;    // setMaterialTexture, per material; empty: the materials' own
+        std::vector<std::string> materialTexturePaths;   // the files of materialTextures
+        Paint paint;                                     // setPaint
         bool hasAlphaParts = false;        // some material under 1: that copy is drawn on its own, those parts blended
         float sway = 0.0f; // setSway
         bool visible = true;

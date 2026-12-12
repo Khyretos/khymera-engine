@@ -277,6 +277,7 @@ B.props = {
   },
 }
 B.carryReach = 0.55
+B.carryWalkUpTurnS = 2.2 -- s: a walk-up still turning (feet settling) this long takes the piece anyway (G599)
 B.start = { money = 0, xp = 0, level = 1, strength = 10, speed = 10, stamina = 10 }
 B.staminaMax = function(stamina) return 50 + 5 * stamina end
 B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swing)
@@ -325,6 +326,15 @@ B.yardLevels = {
 -- from the town to the yard (from, to, width m); the pickup parks behind the town's road, clear of the skip's walkway.
 -- `verge`: plain ground under the road and the yard (corners from, to; its top `top` m), so off the road you drive on
 -- dirt, not off the world; `fallBack` m under it the pickup is put back where it was last on the road.
+-- G451 parked vehicles: a vehicle nobody drives or drags that stands still (under `speed` m/s) for `seconds` goes to
+-- sleep (vehicle.park): no wheels, engine or tyres stepped and not redrawn, so it costs nothing (phone). A hit, a push,
+-- the barrow running up its ramp, a driver or the drawbar picked up wakes it by itself.
+B.park = { seconds = 1.5, speed = 0.05 }
+-- G449 a load in the bed: while you drive, what lies in the pickup's bed and the hitched aanhanger's rides as one load
+-- (vehicle.load: no contacts, so a full bed costs what one body does, phone). It goes loose again when the bed leans
+-- past `tip` degrees or a crash changes its speed faster than `jolt` m/s^2 (it spills), and when you get out (so you
+-- can pick it up or tip it at the skip). on = false: the pieces ride loose, as before.
+B.load = { on = true, tip = 25, jolt = 12 }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,

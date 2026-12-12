@@ -240,7 +240,11 @@ TEST(Wildlife, ADayOnTheEdge) {
     (void)howled; // the evening's howl may have scrolled off by noon; the AI test checks howling itself
     // The burrowers went underground for the night (rabbits, foxes by day).
     EXPECT_GT(d.hiddenMost, 10);
-    EXPECT_LT(d.msPerFrame, khy_test::timingLimitMs(1.0)); // optimised build; Debug (the cloud) gets twelve times as much
+    // Machine-relative (as G525): 1 ms on the reference machine, times how much slower this CPU is by the reference loop
+    // (khy_test::machineSlowness, at most 5x), so a slower gate (Windows read 1.12 ms) gets room and a 2x slowdown still fails.
+    const double slow = khy_test::machineSlowness(khy_test::kReferenceLoopMs);
+    std::printf("[ wildlife ] this machine is %.2fx the reference, limit %.3f ms\n", slow, khy_test::timingLimitMs(1.0) * slow);
+    EXPECT_LT(d.msPerFrame, khy_test::timingLimitMs(1.0) * slow); // optimised build; Debug (the cloud) gets twelve times as much
 }
 
 // Ten minutes of a hungry afternoon in real time: the grazers crop the

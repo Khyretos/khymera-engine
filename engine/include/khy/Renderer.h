@@ -14,6 +14,7 @@
 #include "khy/rhi/GraphicsPipeline.h"
 
 #include <glm/glm.hpp>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdlib>

@@ -17,6 +17,20 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the 
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases
+-- Explosion power (G580, Kees 10 Dec 22:33: matches of 5 to 10 minutes; "at least double ... that would be like 100%",
+-- lowerable in the lobby's "Explosion power" row, "solely for the base"): an explosion (a charge, a grenade, a rocket:
+-- boom() with no it.fx and blast_impulse >= 1e6, as boomFx tells them) breaks walls with its blast_impulse x BASE_X x
+-- the row's percent. Hammer blows, shots and bodies and crates thrown about (CbBlast) stay as they are.
+-- Inspector > Game settings > Explosion power
+local POWER = tune.table("blastPower", {
+  BASE_X = 2.0, -- x blast_impulse at 100% (today's numbers were half of what Kees wants)
+  PCT = 0, -- 0: the lobby's row; else this percent (tests, the editor)
+}, "Explosion power")
+local function powerX()
+  local pct = POWER.PCT > 0 and POWER.PCT or (shared.cb.setup and shared.cb.setup.blast_pct) or 100
+  return POWER.BASE_X * pct / 100
+end
+shared.cb.blastPowerX = powerX -- (zz_vn1212's check)
 -- Online (online.lua): a joiner's walls follow the host's, so its blasts are the host's to do.
 local function blast(...)
   local to = shared.cb.wallBlast
@@ -32,6 +46,14 @@ end
 -- the same button sets your charges off; held longer than a tap it takes the next C4 out and charges its throw
 local c4Press = {} -- pid -> when use went down with the detonator in hand
 local AIMED = { pistol = true, smg = true, shotgun = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
+-- (G538, Kees 10 Dec 21:51: "like with every weapon, you should be in a position of aiming"): every weapon and tool you
+-- hold aims with LT too (the sledgehammer and the chain weapons lost their alt fire on 9 Dec); not the vehicles
+for key, it in pairs(items) do
+  if type(it) == "table" and (it.slot == "weapon" or it.slot == "tool") and it.class ~= "VEHICLE" and not it.summon and not it.cart then
+    AIMED[key] = true
+  end
+end
+shared.cb.aimable = function(key) return AIMED[key] == true end
 -- menu order, keys 1 to 9 and 0 (the guns together, 2026-11-27)
 local ORDER = { "sledgehammer", "pistol", "smg", "shotgun", "bazooka", "grenade", "c4", "meteor_hammer", "morning_star", "drone", "motorbike" }
 -- helpers that come by parachute instead of lying on the pad (ally.lua, items.json "summon"); after the
@@ -40,10 +62,12 @@ if items.ally then ORDER[#ORDER + 1] = "ally" end
 -- the other buddy kinds (Kees 10 Dec): ninja, soldier, cyborg, superpower
 for _, extra in ipairs({ "buddy_ninja", "buddy_soldier", "buddy_cyborg", "buddy_super" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
 for _, extra in ipairs({ "cart_small", "cart_big", "pickup_truck" }) do if items[extra] then ORDER[#ORDER + 1] = extra end end
+-- boxing gloves (G553, Kees 10 Dec): slot "hand", so they sit on the Fists tab before the fist moves
+if items.gloves then ORDER[#ORDER + 1] = "gloves" end
 -- The shop's pages (Kees 2026-12-09): weapons, tools (C4, grenades, the drone, the helper) and vehicles (and the carts). Each
 -- panel shows one page; the cards, the picked card and the number keys count within it.
 -- (Kees 9 Dec 20:47: a Fists tab first, a white line icon on each tab): the slap's moves are the fist's; items with
--- slot "hand" (none yet) are listed there
+-- slot "hand" (the boxing gloves, G553) are listed there
 -- (Kees 10 Dec: weapons, then tools, then fists, then vehicles)
 -- (Kees 10 Dec: "the ally is not a tool. The ally should be another separate tab"): Buddies, before Vehicles
 local TABS = { { name = "Weapons", icon = "gun" }, { name = "Tools", icon = "tool" }, { name = "Fists", icon = "hand" }, { name = "Buddies", icon = "buddy" },
@@ -89,6 +113,14 @@ end
 -- What each person has (the slots, D38, below) and the pickups on the ground.
 -- Kept in shared, so saving this script while the game runs (it reloads) does not empty everyone's
 -- slots while the body still holds the item (Kees 2026-11-27: the hammer on the back, not in the bar).
+-- A new match (cb.restart) starts clean (G585, Kees 10 Dec 22:46: "I spawned in with the last weapon I had from last match"):
+-- the slots are kept only across this script's own reload, and the hands let go at the first tick (clearHands).
+local MATCH = cb and cb.match and cb.match() or 0
+local clearHands = false
+if shared.cb.itemMatch ~= MATCH then
+  clearHands = shared.cb.itemMatch ~= nil
+  shared.cb.itemBag, shared.cb.itemHeld, shared.cb.itemMatch = {}, {}, MATCH
+end
 shared.cb.itemBag = shared.cb.itemBag or {}
 shared.cb.itemHeld = shared.cb.itemHeld or {}
 local bag = shared.cb.itemBag   -- person id -> {weapon = rec, tool = rec, active = "weapon" | "tool", stowed}
@@ -146,11 +178,26 @@ local function updateButtons()
   end
 end
 hook.Add("Think", "cb.items.buttons", updateButtons)
+-- What you would use: the item you look at wins over the nearest one (G582, Kees 10 Dec 22:37). Player 1's engine prompt
+-- weighs the camera's look by LOOK_M metres (player.interactLook); player 2's spot here the same way, from their eye.
+local LOOK_M = tune.number("items.lookWeight", 2.5, 0, 6, "Pick-up: looking at it counts (m)",
+  "Choosing what you would pick up: an item straight where you look counts as this many metres nearer than one beside you")
+if player and player.interactLook then player.interactLook(LOOK_M) end
 local function spotNear(person)
   local here = person.pos()
+  local _, look = person.eye()
+  look = look and Vec(look.x, 0, look.z)
+  local best, bestScore
   for _, s in ipairs(spots) do
-    if (s.pos - here):length() <= s.reach and (not s.team or s.team == person.team) then return s end
+    local d = (s.pos - here):length()
+    if d <= s.reach and (not s.team or s.team == person.team) then
+      local to = Vec(s.pos.x - here.x, 0, s.pos.z - here.z)
+      local looked = (look and look:length() > 1e-3 and to:length() > 1e-3) and (1 - to:normalized():dot(look:normalized())) or 0
+      local score = d + LOOK_M * looked
+      if not bestScore or score < bestScore then best, bestScore = s, score end
+    end
   end
+  return best
 end
 shared.cb.nearSpot = spotNear
 
@@ -204,7 +251,7 @@ local menu = ui.open([[
   .cost { position: absolute; right: 8dp; bottom: 4dp; font-family: Black Ops One; font-size: 22dp; line-height: 30dp; color: #f4f4f4; }
   .cost img { width: 30dp; height: 30dp; vertical-align: middle; margin-left: 4dp; }
   .cost .box { display: inline-block; width: 22dp; height: 22dp; margin-left: 4dp; background-color: #b5793a; border: 2dp #6b4421; }
-  .cost .box.tier { border: 2dp #ffffff; } /* the crate colour the item needs */
+  .cost .part { margin-left: 8dp; }
   /* the tabs (Kees 2026-12-09: "a page of weapons ... a page of tools ... a page of vehicles"): LB / RB on a pad, Q / R
      on keys, a click or a tap */
   .tabs { clear: both; height: 44dp; margin: 4dp 0 6dp 0; }
@@ -322,12 +369,30 @@ local CRATE_ICON = { model = (shared.cb.file("crates") or {}).model or "POLYGON_
 -- the crate tiers by the colour players see (Kees 10 Dec: "a blue crate or a purple crate or a gold crate")
 local TIER_WORD = { rare = "blue", epic = "purple", legendary = "gold" }
 local TIER_HEX = { rare = "#4f8dff", epic = "#b552ff", legendary = "#ffc93a" }
-local function priceOf(cost, tier) -- "3 [crate]": the number and the crate's own picture (a brown box until it is drawn)
+-- The price as its recipe (Kees 10 Dec 16:49: "you need one blue, one normal ... with the icons, not with colour
+-- thingies"): per crate colour the count and the crate's own picture in that colour, e.g. "1 [blue crate] 2 [crate]"
+-- (a box in that colour until the picture is drawn).
+local function priceOf(it)
   local file = shared.cb.picOf and shared.cb.picOf(CRATE_ICON)
-  local icon = file and string.format('<img src="%s"/>', (file:gsub("&", "&amp;"):gsub('"', "&quot;"))) or '<span class="box"></span>'
-  -- an item that needs a higher crate: a crate of that colour beside the price (one of the paying crates must be it)
-  local need = TIER_HEX[tier or ""] and string.format('<span class="box tier" style="background-color: %s;"></span>', TIER_HEX[tier]) or ""
-  return string.format("%d%s%s", cost, icon, need)
+  local src = file and (file:gsub("&", "&amp;"):gsub('"', "&quot;"))
+  local out = {}
+  for _, part in ipairs(shared.cb.recipeOf and shared.cb.recipeOf(it) or { { tier = "regular", n = it.cost or 0 } }) do
+    local hex = TIER_HEX[part.tier]
+    local icon
+    if src then icon = string.format('<img src="%s"%s/>', src, hex and string.format(' style="image-color: %s;"', hex) or "")
+    else icon = string.format('<span class="box"%s></span>', hex and string.format(' style="background-color: %s;"', hex) or "") end
+    out[#out + 1] = string.format('<span class="part">%d%s</span>', part.n, icon)
+  end
+  return #out > 0 and table.concat(out) or "free"
+end
+-- "1 blue + 2 crates" for the messages
+local function recipeWords(it)
+  local out = {}
+  for _, part in ipairs(shared.cb.recipeOf and shared.cb.recipeOf(it) or { { tier = "regular", n = it.cost or 0 } }) do
+    local w = TIER_WORD[part.tier]
+    out[#out + 1] = w and string.format("%d %s", part.n, w) or string.format("%d crate%s", part.n, part.n == 1 and "" or "s")
+  end
+  return table.concat(out, " + ")
 end
 local tabsDrawn = {}
 local regTabs -- (set where drawMenu is known): a click on a tab, put on its freshly drawn element
@@ -352,6 +417,8 @@ local FIST_MOVES = {
   { label = "Air slap", model = GLOVE, about = "Slap while in the air: double damage and a knock-out." },
   { label = "Slide slap", model = GLOVE, about = "Sprint, crouch to slide, slap: knocks out, pushes 1.5x along the slide, reaches further." },
   { label = "Slide-jump slap", model = GLOVE, about = "Jump out of a slide and slap in the air: an air slap that pushes twice as far." },
+  { label = "Rocket slap", model = GLOVE, about = "Run, hold use and let go: you dash forward and the slap lands at the end, a knock-out." },
+  { label = "Dunk slap", model = GLOVE, about = "Charge a jump (hold jump), then a charged slap in the air: you slam the ground and throw everyone round you." },
 }
 -- the player at panel n (their team's buddies and crates)
 local function person0(n) return (shared.cb.people and shared.cb.people["p" .. n]) or { team = "red" } end
@@ -361,8 +428,7 @@ local function drawCards(n, have, sel)
   drawTabs(n)
   for i, key in ipairs(listFor(n)) do
     local it = items[key]
-    local short = it.cost - have
-    if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person0(n).team, it.tier) then short = math.max(short, 1) end
+    local short = (shared.cb.canPay and not shared.cb.canPay(person0(n).team, it)) and 1 or (shared.cb.canPay and 0 or it.cost - have)
     -- the item's own picture (hud.lua's models.icon cache); nothing while it is drawn
     local file = picOf and picOf(it)
     -- a buddy: that kind's portrait in your team's paint (ally_hud.lua), never the model file's T-pose (Kees 10 Dec);
@@ -373,7 +439,7 @@ local function drawCards(n, have, sel)
     rows[#rows + 1] = string.format('<div class="card%s%s%s" id="card%d_%d" data-khy-tap="1"><div class="ipic">%s</div><div class="itext"><span class="name">%s</span>'
       .. '<span class="cls">%s</span><div class="about">%s</div></div><div class="cost">%s</div></div>',
       short > 0 and " off" or "", i == sel and " sel" or "", i % 2 == 0 and " right" or "", n, i, pic, it.label,
-      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it.cost, it.tier))
+      it.card_kind or (it.class == "VEHICLE" and "vehicle" or it.slot == "tool" and "tool" or "weapon"), it.about or "", priceOf(it))
   end
   if TABS[tabNow[n] or 1].name == "Fists" then
     -- Kees's slaps (voice notes 24 Nov, TASKS 1.33; Kees 10 Dec: "add the entries for the fists or the slaps I invented"):
@@ -397,10 +463,10 @@ local function drawCards(n, have, sel)
 end
 local function drawMenu(person)
   local n = person.n
-  local have = shared.cb.padValue and shared.cb.padValue(person.team) or #shared.cb.padCrates(person.team) -- worth, with the tiers
+  local have = #shared.cb.padCrates(person.team) -- (each crate counts one; the colours are kinds of money)
   ui.text(menu, "title" .. n, string.format("%s computer", shared.cb.teamName and shared.cb.teamName(person.team) or person.team or "Your"))
   ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
-  ui.text(menu, "how" .. n, "Crates are money. Buy an item and it comes down by parachute in front of your pad.")
+  ui.text(menu, "how" .. n, "Crates are money; blue and purple ones buy the better items. A gold crate alone buys anything at once.")
   drawCards(n, have, picked[person.id] or 1)
 end
 
@@ -464,9 +530,11 @@ if input.style then hintFor(input.style()) else hintFor("keyboard") end -- (a ph
 -- the engine has no outline yet). Dropped items (a full slot) lie the same
 -- way, for anyone.
 local pickups = {} -- team (or "loose") -> list
+-- (from just over the spot, not 4 m: indoors a ray from that high found the ceiling's or the next floor's top, and a
+-- dropped item hung there out of reach: Kees 10 Dec 17:01)
 local function restOn(at, m, scale)
-  local top = Vec(at.x, at.y + 4, at.z)
-  local hit = physics.raycast(top, Vec(0, -1, 0), 8)
+  local top = Vec(at.x, at.y + 0.4, at.z)
+  local hit = physics.raycast(top, Vec(0, -1, 0), 40)
   local y = hit and hit.pos.y or at.y
   local lift = 0
   if m then
@@ -514,7 +582,7 @@ local function placePickup(team, key, where, left, id)
   local scale = it.show_scale or 1
   local at, floor = restOn(where or bases[team].pad.centre, m, scale)
   if not id then pickupCount = pickupCount + 1; id = (shared.cb.netTag or "") .. pickupCount end
-  local p = { key = key, team = team, at = at, spin = 0, left = left, id = id }
+  local p = { key = key, team = team, at = at, spin = 0, left = left, id = id, bornAt = khy.time() }
   if m then
     p.inst = models.spawn(m, { pos = at, scale = scale })
   else
@@ -523,6 +591,7 @@ local function placePickup(team, key, where, left, id)
   p.spot = addSpot { pos = at + Vec(0, 0.2, 0), label = "Take " .. it.label, reach = 1.8,
     shape = function() local c, h, y = itemBox(p); return c, h, y, it.label, "Take" end, use = function(person)
     if p.gone then return end
+    if shared.cb.equipBlocked and shared.cb.equipBlocked(person, key) then return end
     takeAway(p)
     shared.cb.equip(person, key, p.left)
   end }
@@ -535,6 +604,8 @@ end
 -- oldest one goes first.
 local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-12-06 editor-first)
   LOOSE_MAX = 12,
+  LOOSE_LIFE_S = 10, -- s a dropped item lies before it goes (G583, Kees 10 Dec 22:41); it blinks its last LOOSE_BLINK_S
+  LOOSE_BLINK_S = 2,
   DOUBLE_CLICK_S = 0.5, -- s between the two clicks (or taps) on a card that buy it
   SPOT_M = 0.7, -- m: a hit this near an earlier one is the same spot
   -- The sledgehammer's charge (Kees 2026-12-09: "charging the sledgehammer ... at max would be 2 times the force, but
@@ -589,6 +660,27 @@ hook.Add("Think", "cb.items.net", function()
   shared.cb.netItemsMirroring = true -- (online.lua: these are a friend's, not sent back)
   for _, job in ipairs(jobs) do netApply(job) end
   shared.cb.netItemsMirroring = nil
+end)
+
+-- Dropped items nobody takes go after LOOSE_LIFE_S, blinking first (G583); the ones on a pad (bought) stay.
+hook.Add("Think", "cb.items.expire", function()
+  local now = khy.time()
+  local loose = pickups.loose
+  if not loose then return end
+  for i = #loose, 1, -1 do
+    local p = loose[i]
+    local age = now - (p.bornAt or now)
+    if not p.gone and K.LOOSE_LIFE_S > 0 then
+      if age >= K.LOOSE_LIFE_S then
+        if fx and fx.play then fx.play("dust", p.at, { scale = 0.5 }) end
+        print(string.format("items: a dropped %s went after %.0f s", p.key, age))
+        takeAway(p)
+      elseif p.inst and models.visible and age >= K.LOOSE_LIFE_S - K.LOOSE_BLINK_S then
+        local on = math.floor(age * 8) % 2 == 0
+        if p.blinkOn ~= on then p.blinkOn = on; models.visible(p.inst, on) end
+      end
+    end
+  end
 end)
 
 -- (the item you can take gets its white outline from its button's shape, placePickup / outline.lua)
@@ -703,31 +795,27 @@ local function order(person, i)
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(person.team, it.summon) then
     return bought(person, it, false, it.label .. ": your team already has one.")
   end
-  local have = shared.cb.padValue and shared.cb.padValue(person.team) or 0
-  if have < it.cost then
-    return bought(person, it, false, string.format("%s costs %d crate%s: you have %d.", it.label, it.cost, it.cost == 1 and "" or "s", have))
-  end
-  if it.tier and shared.cb.padHasTier and not shared.cb.padHasTier(person.team, it.tier) then
-    return bought(person, it, false, string.format("%s needs a %s crate on your pad.", it.label, TIER_WORD[it.tier] or it.tier))
+  if shared.cb.canPay and not shared.cb.canPay(person.team, it) then
+    return bought(person, it, false, string.format("%s costs %s (or one gold crate).", it.label, recipeWords(it)))
   end
   -- online, a joiner's order is the host's to build (its crates are the host's)
   if shared.cb.hostDecides and shared.cb.sendOrder then
     shared.cb.sendOrder(person.team, key)
     return bought(person, it, true)
   end
-  if not shared.cb.startBuild(person.team, it.cost, function(at)
+  if not shared.cb.startBuild(person.team, it, function(at)
     deliver(person.team, key, at)
     if fx then fx.play("confetti", at + Vec(0, 0.6, 0)) end
   end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key) then
     return bought(person, it, false, "Not enough crates on your pad.")
   end
-  print(string.format("%s ordered %s for %d crate%s: it comes down in front of the pad", person.id, it.label, it.cost, it.cost == 1 and "" or "s"))
+  print(string.format("%s ordered %s for %s: it comes down in front of the pad", person.id, it.label, recipeWords(it)))
   bought(person, it, true)
 end
 shared.cb.order = function(team, key)
   local it = items[key]
   if it.summon and shared.cb.canSummon and not shared.cb.canSummon(team, it.summon) then return false end
-  return shared.cb.startBuild(team, it.cost, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil, it.tier, key)
+  return shared.cb.startBuild(team, it, function(at) deliver(team, key, at) end, it.class == "VEHICLE" or it.summon ~= nil, nil, key)
 end
 
 -- A click on a card picks it; a second click on the same card within 0.45 s (a double click)
@@ -909,8 +997,21 @@ local function showHand(person)
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
 
+-- shared.cb.equipBlocked(person, key) -> true when taking `key` would push out the C4 whose charges are still out (G579,
+-- Kees 10 Dec 22:36: "C4s were placed but I cannot detonate them anymore": another tool took the C4's slot, and with it the
+-- detonator). Says so in the middle of player 1's screen.
+shared.cb.equipBlocked = function(person, key)
+  local it = items[key]
+  local b = it and bag[person.id]
+  local old = b and b[it.slot or "weapon"]
+  if not (old and old.key == "c4" and key ~= "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) then return false end
+  if person.id == "p1" and shared.cb.centerNote then shared.cb.centerNote("SET OFF YOUR C4 FIRST", nil, 1.2) end
+  return true
+end
 shared.cb.equip = function(person, key, left)
   local it = items[key]
+  -- gloves are worn, not held (G553, gloves.lua): the weapon and the tool stay where they are
+  if it.gloves and shared.cb.wearGloves then return shared.cb.wearGloves(person, key) end
   local slot = it.slot or "weapon"
   local b = bag[person.id] or {}
   bag[person.id] = b
@@ -923,7 +1024,8 @@ shared.cb.equip = function(person, key, left)
     if it.max_count then old.left = math.min(it.max_count, old.left or 1) end
     if it.rounds then old.left = math.min(it.rounds, old.left or 0) end -- a gun: a full magazine, no more (Kees 2026-12-09)
     b.active, b.stowed = slot, false
-    old.detonator = nil
+    -- (more C4 while one of yours is out: the detonator stays in the hand, G579; Kees 10 Dec 22:32: no new C4 before it went)
+    if not (key == "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) then old.detonator = nil end
     held[person.id] = old
     showHand(person)
     shared.cb.dropCarried(person.id)
@@ -997,7 +1099,7 @@ input.define("cb_drop", "Drop the item in your hand", "X", "y")
 -- as a pickup anyone can take (a buddy too: pass the bazooka).
 local thrown = {} -- {key, left, inst, pts, t, yaw}
 local function flyItem(key, from, vel, left)
-  local pts = shared.cb.throwPath and shared.cb.throwPath(from, vel, 0.12) or { from + vel * 0.1 }
+  local pts = shared.cb.throwPath and shared.cb.throwPath(from, vel, 0.12, true) or { from + vel * 0.1 }
   local m = model((items[key] or {}).model)
   thrown[#thrown + 1] = { key = key, left = left, pts = pts, t = 0, spin = math.random() * 360,
     inst = m and models.spawn(m, { pos = from }) or nil }
@@ -1011,7 +1113,7 @@ hook.Add("Tick", "cb.items.thrown", function(dt)
     local p = f.pts[at]
     if at < n then p = p + (f.pts[at + 1] - p) * (f.t - math.floor(f.t)) end
     f.spin = f.spin + dt * 420
-    if f.inst then models.move(f.inst, p, Vec(0, f.spin, f.spin * 0.6)) end
+    if f.inst then models.move(f.inst, p, f.spin) end
     if f.t >= n - 1 then
       if f.inst then models.remove(f.inst) end
       table.remove(thrown, i)
@@ -1024,8 +1126,8 @@ end)
 -- Knocked out at 0 health (health.lua, the lobby's "Drop items on death"): every item you have falls round where you
 -- went down, a little pop each, for anyone to take.
 shared.cb.dropAll = function(pid)
-  local b, person = bag[pid], shared.cb.people[pid]
-  if not b or not person then return 0 end
+  local b, person = bag[pid] or {}, shared.cb.people[pid]
+  if not person then return 0 end
   local n = 0
   for _, slot in ipairs({ "weapon", "tool" }) do
     local h = b[slot]
@@ -1039,6 +1141,12 @@ shared.cb.dropAll = function(pid)
   end
   held[pid] = nil
   showHand(person)
+  -- the gloves come off too (G553)
+  local g = shared.cb.takeOffGloves and shared.cb.takeOffGloves(pid)
+  if g then
+    flyItem(g, person.pos() + Vec(0, 1.0, 0), Vec(0, 3, 0), nil)
+    n = n + 1
+  end
   if n > 0 then print(string.format("%s drops %d item(s) on the way down", pid, n)) end
   return n
 end
@@ -1079,7 +1187,8 @@ end
 -- grenade) they blow out from the blast.
 local function boom(pos, it, who, dir)
   -- (unpacked: until the base has the rubble bundle, the API index knows 4 arguments)
-  local args = { pos, it.blast_radius, it.blast_impulse, it.blast_push, dir }
+  local explosive = not it.fx and (it.blast_impulse or 0) >= 1e6 -- (as boomFx below)
+  local args = { pos, it.blast_radius, it.blast_impulse * (explosive and powerX() or 1), it.blast_push, dir }
   blast(table.unpack(args, 1, dir and 5 or 4))
   shared.cb.boomFx(pos, it)
   -- friends on other PCs see and hear it too (online.lua)
@@ -1276,7 +1385,7 @@ local function sledgeLands(person, it, at, wall, dir, x)
     for id, other in pairs(shared.cb.people or {}) do
       if id ~= person.id and other.pos then
         local f = other.pos()
-        if (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
+        if f and (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
       end
     end
     if body then
@@ -1298,6 +1407,36 @@ local function sledgeLands(person, it, at, wall, dir, x)
     hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir)
   elseif at then
     hammerGround(at, it, person.id, dir)
+  end
+  -- someone in front of the head when it comes down (Kees 10 Dec 17:01: "the sledgehammer doesn't do damage anymore"):
+  -- the spot is aimed when the swing starts, 0.6 s before it lands, so a player who stood there and moved, or one the
+  -- aim ray missed, took nothing. Now: the nearest one within reach in front of the swinger, now, takes the blow too
+  -- (once: not when the blast at the spot reaches them already).
+  local me = person.pos()
+  local f = person.facing()
+  f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
+  local reach = (it.reach_m or 2.2) + 0.4
+  local radius = it.radius_m or (it.blast_radius or 1) * 2
+  -- (players, the rival and the buddies: PC check 12 Dec, a parked rival in front took nothing, only players were looked at)
+  local victim, victimAt, best = nil, nil, nil
+  local function consider(id, o, team)
+    if id == person.id or not o then return end
+    if team and team == person.team then return end -- (not your own buddies)
+    local to = Vec(o.x - me.x, 0, o.z - me.z)
+    local d = to:length()
+    if d < reach and d > 0.05 and to:normalized():dot(f) > 0.45 and math.abs(o.y - me.y) < 1.6 then
+      local fromSpot = spot and (o + Vec(0, 1, 0) - spot):length() or 1e9
+      if fromSpot >= radius and (not best or d < best) then victim, victimAt, best = id, o, d end
+    end
+  end
+  shared.cb.each(function(other) consider(other.id, other.pos(), nil) end)
+  local r = shared.cb.rival and shared.cb.rival()
+  if r and r.pos and r.pos.y > -50 then consider("rival", r.pos, "blue") end
+  for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do consider(a.id, a.pos, a.team) end
+  if victim then
+    local chest = victimAt + Vec(0, 1.0, 0)
+    hook.Run("CbBlast", chest - f * 0.3, 1.0, it.body_push or it.blast_push, it.person, person.id, person.id)
+    print(string.format("items: %s's sledgehammer hits %s", person.id, victim))
   end
 end
 local landing = {} -- person id -> {it, at, wall, dir, waited, x}: a shared two-handed swing on its way
@@ -1607,7 +1746,7 @@ end
 -- The chain is a rope of points (verlet) between the hand and the ball, drawn link by link, so it sags and swings.
 -- Tunables: Inspector > Game settings > Meteor hammer.
 local MH = tune.table("meteor_hammer", {
-  SPIN_R = 1.5,       -- m: the whirl's radius round you
+  -- (the whirl's size is Flail whirl's METEOR_R since G554)
   SPIN_MIN = 7,       -- rad/s at the start of the whirl
   SPIN_MAX = 15,      -- rad/s at full speed (spin_s held)
   SPIN_HIT = 0.25,    -- share of it.person a whirling ball deals to whoever it touches
@@ -1622,6 +1761,38 @@ local MH = tune.table("meteor_hammer", {
   LINKS = 12,         -- rope points of the chain
 }, "Meteor hammer")
 local meteor = {} -- person id -> {spin = {since, angle}, ball = {body, ...}, reel, rope = {points}, head, chains}
+
+-- The whirl of both flails (G554, Kees 10 Dec 21:57: "the hand rotating in a circling motion and the meteor hammer or
+-- the morning star rotating ... with the arm ... like a spinning wheel ... not spinning on top of you"): a wheel at
+-- the right side, upright, along the way you face; the right hand goes round a small circle (player.reach) and the
+-- chain points out from the hand along the same spoke, so the flail turns with the arm.
+-- Tunables: Inspector > Game settings > Flail whirl.
+local WHIRL = tune.table("flail_whirl", {
+  SIDE_M = 0.3,       -- m: the wheel's centre right of your middle (the right shoulder)
+  UP_M = 1.4,         -- m: the wheel's centre above the feet
+  FWD_M = 0.15,       -- m: the wheel's centre ahead of you
+  ARM_R = 0.3,        -- m: the hand's circle
+  OUT_DEG = 12,       -- degrees the wheel leans out, so the flail clears your leg
+  FORWARD = 1,        -- 1: over the top going forward (the lash leaves going forward); -1 the other way round
+  REACH_W = 0.85,     -- how much the hand follows the circle over the clip (player.reach weight)
+  METEOR_R = 1.15,    -- m: the meteor hammer's chain out from the hand while it whirls
+  STAR_R = 0.9,       -- m: the morning star's chain out from the hand while it whirls
+}, "Flail whirl")
+-- the wheel at angle `a` (0 = straight up): the hand, the spoke's direction and the way it moves round
+local function whirlAt(person, a)
+  local f = person.facing(); f = Vec(f.x, 0, f.z)
+  f = f:length() > 0.01 and f:normalized() or Vec(0, 0, 1)
+  local right = Vec(-f.z, 0, f.x)
+  local up = Vec(0, 1, 0)
+  local centre = person.pos() + up * WHIRL.UP_M + right * WHIRL.SIDE_M + f * WHIRL.FWD_M
+  local lean = math.rad(WHIRL.OUT_DEG)
+  local fw = WHIRL.FORWARD >= 0 and 1 or -1
+  local spoke = (f * (math.sin(a) * fw) + up * math.cos(a)) * math.cos(lean) + right * math.sin(lean)
+  local along = (f * (math.cos(a) * fw) - up * math.sin(a)) * math.cos(lean)
+  local hand = centre + spoke * WHIRL.ARM_R
+  if person.reach then person.reach(hand, { hand = "right", hold = 0.1, weight = WHIRL.REACH_W }) end
+  return hand, spoke, along
+end
 
 local function handOf(person) return person.pos() + Vec(0, 1.15, 0) + person.facing() * 0.25 end
 local function chainLen(it) return it.chain_m or 7 end
@@ -1698,8 +1869,10 @@ local function bodyNear(pid, at, r)
   for id, other in pairs(shared.cb.people or {}) do
     if id ~= pid and other.pos then
       local f = other.pos()
-      local y = math.max(f.y, math.min(f.y + 1.8, at.y))
-      if (Vec(f.x, y, f.z) - at):length() < r then return other end
+      if f then -- (a buddy that is out has no place)
+        local y = math.max(f.y, math.min(f.y + 1.8, at.y))
+        if (Vec(f.x, y, f.z) - at):length() < r then return other end
+      end
     end
   end
 end
@@ -1709,7 +1882,7 @@ use.meteor_hammer = function(person, it)
   meteor[person.id] = m
   if m.ball then m.reel = m.reel or { t = 0, from = physics.position(m.ball.body) or handOf(person) }; return false end -- out: fire reels it in
   if m.reel then return false end
-  m.spin = { since = khy.time(), angle = math.atan(person.facing().x, person.facing().z) + math.pi }
+  m.spin = { since = khy.time(), angle = math.pi } -- from hanging down
   return false -- it flies on letting go (below)
 end
 -- For filmed proofs: whirl as if fire were held for `seconds`, then let go.
@@ -1718,7 +1891,7 @@ shared.cb.meteorAs = function(pid, seconds)
   local m = meteor[pid] or {}
   meteor[pid] = m
   if m.ball or m.reel or not person then return false end
-  m.spin = { since = khy.time(), angle = 0, releaseAt = khy.time() + (seconds or 1) }
+  m.spin = { since = khy.time(), angle = math.pi, releaseAt = khy.time() + (seconds or 1) }
   return true
 end
 
@@ -1756,9 +1929,10 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
         local spinK = math.min(1, (now - s.since) / (it.spin_s or 1.0))
         local w = MH.SPIN_MIN + (MH.SPIN_MAX - MH.SPIN_MIN) * spinK
         s.angle = s.angle + w * dt
-        local me = person.pos()
-        local r = MH.SPIN_R * (0.5 + 0.5 * math.min(1, (now - s.since) / 0.25)) -- swings out over a quarter second
-        local p = Vec(me.x + math.sin(s.angle) * r, hand.y + 0.1 + math.sin(s.angle * 2) * 0.08, me.z + math.cos(s.angle) * r)
+        local r = WHIRL.METEOR_R * (0.5 + 0.5 * math.min(1, (now - s.since) / 0.25)) -- swings out over a quarter second
+        local spoke, along
+        hand, spoke, along = whirlAt(person, s.angle)
+        local p = hand + spoke * r
         m.head = headAt(m.head, it, p, math.deg(s.angle))
         ropeStep(m, hand, p, r, dt)
         ropeDraw(m)
@@ -1766,8 +1940,7 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
         local other = bodyNear(pid, p, 0.55)
         if other and now >= (s.touchAt or 0) then
           s.touchAt = now + 0.4
-          local tangent = Vec(math.cos(s.angle), 0, -math.sin(s.angle))
-          meteorHit(person, it, p, tangent * (w * r), MH.SPIN_HIT)
+          meteorHit(person, it, p, along * (w * (r + WHIRL.ARM_R)), MH.SPIN_HIT)
         end
         if now >= (s.whoosh or 0) then s.whoosh = now + (2 * math.pi / w); shared.cb.sfx("wall_knock", p, 0.12, "Metal") end
         local let = s.releaseAt and now >= s.releaseAt or (not s.releaseAt and not person.held("fire"))
@@ -1830,8 +2003,8 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
 end)
 
 -- The morning star (Kees voice notes 2026-11-24, TASKS 1.35): a spiked head
--- on a short chain. Hold fire and it whirls round over your head like a
--- helicopter, the circle tipped toward the front; the longer it whirls (up to
+-- on a short chain. Hold fire and it whirls at your right side like a wheel
+-- turned by the arm (G554, whirlAt above); the longer it whirls (up to
 -- spin_s), the harder it hits. Let go: it swings out at the chain's full
 -- length (reach_m) toward the crosshair and smashes what is there.
 local star = {} -- person id -> {since, angle, head, chain, swing}
@@ -1848,7 +2021,7 @@ use.morning_star = function(person, it)
   local st = star[person.id] or {}
   star[person.id] = st
   if st.swing then return false end
-  st.since, st.angle = khy.time(), 0
+  st.since, st.angle = khy.time(), math.pi
   return false -- it hits on letting go (below)
 end
 -- For filmed proofs: whirl for `seconds`, then let go.
@@ -1856,7 +2029,7 @@ shared.cb.starAs = function(pid, seconds)
   local st = star[pid] or {}
   star[pid] = st
   if st.swing then return false end
-  st.since, st.angle, st.releaseAt = khy.time(), 0, khy.time() + (seconds or 1)
+  st.since, st.angle, st.releaseAt = khy.time(), math.pi, khy.time() + (seconds or 1)
   return true
 end
 local function starHit(person, it, at, dir, k)
@@ -1877,16 +2050,16 @@ hook.Add("Tick", "cb.items.star", function(dt)
       st.since, st.swing, st.releaseAt = nil, nil, nil
       starClear(st)
     else
-      local hand = person.pos() + Vec(0, 1.95, 0) + person.facing() * 0.15 -- above the head, clear of the body
+      local f = person.facing()
+      -- the right hand at rest, at the shoulder (the swing and the reel come back to it)
+      local hand = person.pos() + Vec(0, WHIRL.UP_M, 0) + Vec(-f.z, 0, f.x) * WHIRL.SIDE_M + f * (WHIRL.FWD_M + WHIRL.ARM_R)
       if st.since then
-        -- whirling: a circle over the head, tipped 30 degrees toward the front
+        -- whirling: the wheel at the right side, turned by the arm
         local held_s = khy.time() - st.since
         st.angle = st.angle + dt * (6 + 8 * math.min(1, held_s / (it.spin_s or 1.2)))
-        local f = person.facing()
-        local side = Vec(-f.z, 0, f.x)
-        local r = (it.reach_m or 2.6) * 0.55
-        local fwd = math.cos(st.angle) * r
-        local p = hand + Vec(0, 0.35, 0) + side * (math.sin(st.angle) * r) + f * (fwd * 0.87) + Vec(0, -fwd * 0.5, 0)
+        local spoke
+        hand, spoke = whirlAt(person, st.angle)
+        local p = hand + spoke * WHIRL.STAR_R
         starDraw(st, hand, p)
         local let = st.releaseAt and khy.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
         if let then
@@ -2218,6 +2391,46 @@ shared.cb.c4InAir = function(who)
   return n
 end
 
+-- shared.cb.c4Out(who) -> true while a C4 of `who`'s is out and not yet counting down (stuck on, or in the air)
+shared.cb.c4Out = function(who)
+  for _, c in ipairs(charges) do if c.who == who and not c.armed then return true end end
+  for _, f in ipairs(flying) do if f.who == who and not f.rocket and not f.armOnStick then return true end end
+  return false
+end
+
+-- Chains (G579, Kees 10 Dec 22:36: "throw a grenade on it and they both explode and they will both do their combined
+-- damage"): a blast (not a hammer blow: those spare their swinger) sets off every C4 in its reach a moment later, and a
+-- shot that passes within c4.shotReach of a C4 sets it off at once.
+local CHAIN_S = tune.number("c4.chainSeconds", 0.15, 0, 1, "C4: chain delay (s)", "A C4 in a blast's reach goes off this long after it")
+local SHOT_REACH = tune.number("c4.shotReach", 0.3, 0.05, 1, "C4: shot reach (m)", "A shot passing this close to a C4 sets it off")
+hook.Add("CbBlast", "cb.items.c4chain", function(at, reach, _, _, who, spare)
+  if spare ~= nil or not at then return end
+  local now = khy.time()
+  for _, c in ipairs(charges) do
+    if (not c.armed or c.armed > now + CHAIN_S) and (c.pos - at):length() <= (reach or 0) then
+      c.armed = now + CHAIN_S
+      chargeGone(c)
+      print(string.format("C4: %s's charge set off by a blast of %s", tostring(c.who), tostring(who)))
+    end
+  end
+end)
+hook.Add("CbShot", "cb.items.c4shot", function(at, _, _, who, from)
+  if not (at and from) then return end
+  local d = at - from
+  local len = d:length()
+  if len < 1e-3 then return end
+  local dir = d * (1 / len)
+  local now = khy.time()
+  for _, c in ipairs(charges) do
+    local t = math.max(0, math.min(len, (c.pos - from):dot(dir)))
+    if (not c.armed or c.armed > now) and (from + dir * t - c.pos):length() <= SHOT_REACH then
+      c.armed = now
+      chargeGone(c)
+      print(string.format("C4: %s shot %s's charge", tostring(who), tostring(c.who)))
+    end
+  end
+end)
+
 -- Sets off every C4 `who` has stuck on (a person id or "rival"), and says how many: as in the
 -- destruction demo (armCharges, Tools.cpp), a rising arming beep, then they
 -- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
@@ -2374,7 +2587,10 @@ shared.cb.useHeld = function(pid)
     if not (type(dry) == "string" and dry ~= "" and shared.cb.sfxFile and shared.cb.sfxFile(dry, at, 0.9))
       and not (shared.cb.sfxFull and shared.cb.sfxFull("gun_dry") and shared.cb.sfx("gun_dry", at, 1)) then
       if not (audio and audio.event and audio.event("gun.dry_fire", { pos = at })) and audio then
-        audio.impact(at, "Metal", 0.12)
+        -- no click in the library: a short metal tick, loud enough to hear (PC check 12 Dec: 0.12 went unheard)
+        local k = tune.number and tune.number("sound.dryTick", 0.5, 0, 1, "Dry click tick (no sound file)",
+          "How loud the made-up metal tick is when the library has no dry-click recording (0..1)") or 0.5
+        audio.impact(at, "Metal", k)
       end
     end
     if person.id == "p1" and shared.cb.centerNote then shared.cb.centerNote("NO AMMO", "ammo", 1.0) end
@@ -2399,6 +2615,14 @@ shared.cb.useHeld = function(pid)
   end
   return spent ~= false
 end
+-- a throw let go now, as the use button's let go does (the standard throw, or the aimed one while aiming): the proof
+-- runs (zz_vn1212.lua KHY_OPTION_PROOF=g538)
+shared.cb.throwNow = function(pid)
+  throwCharge[pid] = 1
+  local ok = shared.cb.useHeld(pid)
+  throwCharge[pid] = nil
+  return ok
+end
 
 -- the charged throws' state and their arc (player 1's line: _throw.lua, throw_arc.lua)
 local THROWN = { grenade = true, c4 = true }
@@ -2418,6 +2642,15 @@ local function c4WallInReach(person, it)
 end
 
 hook.Add("Think", "cb.items.use", function()
+  if clearHands then -- a new match: what the bodies still held from the last one goes (G585)
+    clearHands = false
+    shared.cb.each(function(person)
+      if person.stow then person.stow(false) end
+      person.hold(nil)
+      if person.aim then person.aim(false) end
+    end)
+    print("items: new match " .. tostring(MATCH) .. ": slots and hands empty")
+  end
   if shared.cb.over then return end
   shared.cb.each(function(person)
     if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) -- the menu, or knocked out (knockout.lua)
@@ -2434,6 +2667,7 @@ hook.Add("Think", "cb.items.use", function()
     -- drop: not with a crate or plank in your arms, not by a vehicle (pad Y gets in there: shared.cb.nearVehicle)
     -- (Kees 9 Dec: a tap throws it a little way from the hand at once; held, the arc grows; let go throws it that far)
     if h and not stowed and person.pressed("cb_drop") and not shared.cb.carriedBy(person.id)
+       and not (h.key == "c4" and shared.cb.c4Out and shared.cb.c4Out(person.id)) -- (the detonator stays while yours are out: G579)
        and not (shared.cb.plankHeld and shared.cb.plankHeld(person.id))
        and not (shared.cb.nearVehicle and shared.cb.nearVehicle(person)) then dropAt[person.id] = khy.time() end
     local da = dropAt[person.id]
@@ -2479,8 +2713,10 @@ hook.Add("Think", "cb.items.use", function()
         h.detonator = nil
         if (h.left or 0) <= 0 then unequip(person) else showHand(person) end
         h = held[person.id]
-      elseif at and khy.time() - at > tap and (h.left or 0) > 0 then
-        -- the next C4 out: the throw's charge counts from the press
+      elseif at and not mine and khy.time() - at > tap and (h.left or 0) > 0 then
+        -- the next C4 out: the throw's charge counts from the press (only with none of yours out any more: G579, Kees 10 Dec
+        -- 22:32 "you should not be able to throw C4 before the C4 you already thrown is detonated"; held, it waits for the
+        -- let-go and sets them off)
         c4Press[person.id] = nil
         h.detonator = nil
         showHand(person)
@@ -2505,6 +2741,8 @@ hook.Add("Think", "cb.items.use", function()
       elseif tc then
         pull = false
         local k = shared.cb.throwK and shared.cb.throwK(khy.time() - tc.start) or 0
+        -- (G538: no charge any more, a press throws: the standard arc, or the aimed one while LT is held)
+        if shared.cb.throwCharges and not shared.cb.throwCharges() then k = 1 end
         if not person.held("fire") then
           throwHold[person.id] = nil
           arcOff(person)
@@ -2513,7 +2751,15 @@ hook.Add("Think", "cb.items.use", function()
           throwCharge[person.id] = nil
         else arcOn(person, k) end
       end
-    elseif throwHold[person.id] then throwHold[person.id] = nil; arcOff(person) end
+      -- aiming (LT) with it in hand: the aimed arc shows before you throw (G538, Kees: "when you're aiming with LT, you
+      -- should see the aiming arc"); a C4 by a wall is planted, no arc
+      if not throwHold[person.id] and not dropAt[person.id] then
+        if shared.cb.throwAiming and shared.cb.throwAiming(person) and not (shared.cb.throwCharges and shared.cb.throwCharges())
+           and not (h.key == "c4" and c4WallInReach(person, items[h.key])) then arcOn(person, 1)
+        elseif arcShown[person.id] then arcOff(person) end
+      end
+    elseif throwHold[person.id] then throwHold[person.id] = nil; arcOff(person)
+    elseif arcShown[person.id] and not dropAt[person.id] then arcOff(person) end
     -- the sledgehammer charges while use is held (K.HAMMER_*); the swing goes on the let go
     local hc = hammerCharge[person.id]
     if h and h.key == "sledgehammer" and not stowed and not shared.cb.carriedBy(person.id) then

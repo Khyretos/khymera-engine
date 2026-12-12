@@ -157,7 +157,12 @@ float Interactables::score(const Interactable& t, const Player& p) const {
     float facing = 1.0f;
     if (glm::length(f) > 1e-4f && dist > 1e-4f) facing = glm::dot(to / dist, glm::normalize(f));
     if (d > m_tuning.close && facing < m_tuning.minFacing) return -1.0f;
-    return std::max(0.0f, d + m_tuning.facingWeight * (1.0f - facing)) + 1e-4f;
+    float looked = 0.0f; // 0 straight where the camera looks .. 2 behind it
+    if (m_tuning.lookWeight > 0.0f) {
+        const glm::vec3 l(p.look.x, 0.0f, p.look.z);
+        if (glm::length(l) > 1e-4f && dist > 1e-4f) looked = 1.0f - glm::dot(to / dist, glm::normalize(l));
+    }
+    return std::max(0.0f, d + m_tuning.facingWeight * (1.0f - facing) + m_tuning.lookWeight * looked) + 1e-4f;
 }
 
 int Interactables::updateFocus(const Player& p) {

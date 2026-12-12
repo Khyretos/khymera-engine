@@ -10,11 +10,17 @@ using namespace khy;
 namespace {
 using Bytes = std::vector<uint8_t>;
 void put(Bytes& b, const char* s) { b.insert(b.end(), s, s + std::strlen(s)); }
+// Grown first, then written by index: g++ 16 read push_back in these loops as a write past the vector's end
+// (-Wstringop-overflow, a false alarm, G526; warnings must stay 0).
 void le(Bytes& b, uint32_t v, int n) {
-    for (int k = 0; k < n; ++k) b.push_back(uint8_t(v >> (8 * k)));
+    const size_t at = b.size();
+    b.resize(at + size_t(n));
+    for (int k = 0; k < n; ++k) b[at + size_t(k)] = uint8_t(v >> (8 * k));
 }
 void be(Bytes& b, uint32_t v, int n) {
-    for (int k = n - 1; k >= 0; --k) b.push_back(uint8_t(v >> (8 * k)));
+    const size_t at = b.size();
+    b.resize(at + size_t(n));
+    for (int k = 0; k < n; ++k) b[at + size_t(k)] = uint8_t(v >> (8 * (n - 1 - k)));
 }
 } // namespace
 

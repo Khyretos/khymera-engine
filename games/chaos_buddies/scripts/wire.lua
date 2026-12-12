@@ -83,17 +83,34 @@ end)
 local coilModel = models and models.load("models/barbed_wire_coil.obj") or nil
 local coils = {} -- {w, insts}
 if coilModel then
+  -- the pieces' centres in 0.1 cells: "is another long strand right above this one" looks at 9 cells, not at every piece
+  -- (with 8 bases the all-against-all pass went past the script's 20 million instruction limit)
+  local cell = {}
+  local function cellKey(ix, iz) return ix * 100003 + iz end
+  for _, o in ipairs(wires) do
+    local os = o.hi - o.lo
+    if math.max(os.x, os.z) > 0.5 then
+      local ix, iz = math.floor((o.lo.x + o.hi.x) * 10 + 0.5), math.floor((o.lo.z + o.hi.z) * 10 + 0.5)
+      local k = cellKey(ix, iz)
+      cell[k] = cell[k] or {}
+      cell[k][#cell[k] + 1] = o
+    end
+  end
   for _, w in ipairs(wires) do
     local size = w.hi - w.lo
     local along = math.max(size.x, size.z)
     -- the long strands only, the upper one of each pair (one row of coils)
     if along > 0.5 and math.min(size.x, size.z) < 0.1 and w.hi.y > w.lo.y + 0.01 then
       local top = true
-      for _, o in ipairs(wires) do
-        local os = o.hi - o.lo
-        if o ~= w and math.max(os.x, os.z) > 0.5 and o.lo.y > w.lo.y + 0.05
-          and math.abs((o.lo.x + o.hi.x) - (w.lo.x + w.hi.x)) < 0.05
-          and math.abs((o.lo.z + o.hi.z) - (w.lo.z + w.hi.z)) < 0.05 then top = false end
+      local wx, wz = math.floor((w.lo.x + w.hi.x) * 10 + 0.5), math.floor((w.lo.z + w.hi.z) * 10 + 0.5)
+      for dx = -1, 1 do
+        for dz = -1, 1 do
+          for _, o in ipairs(cell[cellKey(wx + dx, wz + dz)] or {}) do
+            if o ~= w and o.lo.y > w.lo.y + 0.05
+              and math.abs((o.lo.x + o.hi.x) - (w.lo.x + w.hi.x)) < 0.05
+              and math.abs((o.lo.z + o.hi.z) - (w.lo.z + w.hi.z)) < 0.05 then top = false end
+          end
+        end
       end
       if top then
         local alongX = size.x >= size.z

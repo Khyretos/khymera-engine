@@ -6,7 +6,8 @@
 --   * the one who hit, if a player: a red X round their crosshair for a moment and a quiet confirm tick
 --   * the one hit, if a player: a red bar on a ring round their crosshair pointing toward where it came from
 -- shared.cb.hitFeedback(victim, at, from, who, strength): victim "p1"/"p2"/"rival"/an ally id, at = the point hit,
--- from = where the hit came from, who = who hit (nil: nobody's), strength 0..1.
+-- from = where the hit came from, who = who hit (nil: nobody's), strength 0..1, head = a headshot (G595, Kees 10 Dec
+-- 22:16: "hit marker and headshot marker, small skull": the X turns gold with a small skull over it).
 -- Tunables: Inspector > Game settings > Hit feedback.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -15,6 +16,7 @@ local K = tune.table("hit_feedback", {
   MARKER_S = 0.2,   -- s the hit marker shows
   MARKER_GAP = 9,   -- dp from the crosshair's centre to each stroke of the X
   MARKER_LEN = 11,  -- dp a stroke's length
+  HEAD_S = 0.45,    -- s the headshot skull shows (G595)
   ARROW_S = 1.0,    -- s the damage direction shows (fading)
   ARROW_R = 110,    -- dp the ring's radius
   PUFF = 0.3,       -- the dust puff's size
@@ -40,18 +42,24 @@ local doc = ui.open([[
   div { display: block; }
   .mark { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   .stroke { position: absolute; width: ]] .. K.MARKER_LEN .. [[dp; height: 3dp; background-color: #ff2a2a; }
+  .mark.head .stroke { background-color: #ffd23a; }
+  .skull { display: none; position: absolute; left: 50%; top: 50%; width: 30dp; height: 30dp; margin-left: -15dp; margin-top: -54dp;
+           font-family: tabler-icons; font-size: 26dp; color: #ffd23a; text-align: center; font-effect: shadow(1dp 1dp #000000c0); }
   .dmg { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   .dmg .bar { position: absolute; left: -46dp; top: -]] .. K.ARROW_R .. [[dp; width: 92dp; height: 9dp; border-radius: 5dp;
               background-color: #e01818; }
 </style></head>
 <body>
 <div class="mark" id="mark1">]] .. strokes(1) .. [[</div><div class="mark" id="mark2">]] .. strokes(2) .. [[</div>
+<div class="skull" id="skull1">&#xF292;</div><div class="skull" id="skull2">&#xF292;</div>
 <div class="dmg" id="dmg1"><div class="bar"></div></div><div class="dmg" id="dmg2"><div class="bar"></div></div>
 </body>
 </rml>]])
 
 local markUntil, dmg = { 0, 0 }, { {}, {} } -- per player half: marker end; damage {from, at}
 local shownMark, shownDmg = { false, false }, { false, false }
+local headUntil, shownHead = { 0, 0 }, { false, false } -- the headshot skull (G595)
+local markHead, shownClass = { false, false }, { false, false } -- the marker's gold: wanted, set (ui.class only works from this script's own hook, not from whoever calls hitFeedback)
 
 -- where a player's crosshair is: split screen side by side gives each their half (hud.lua, slap_ring.lua)
 local function centreX(n)
@@ -59,7 +67,7 @@ local function centreX(n)
   return two and (n == 1 and "25%" or "75%") or "50%"
 end
 
-shared.cb.hitFeedback = function(victim, at, from, who, strength)
+shared.cb.hitFeedback = function(victim, at, from, who, strength, head)
   if not at then return end
   strength = math.max(0.2, math.min(1, strength or 0.6))
   -- what everybody sees and hears where it landed
@@ -77,6 +85,8 @@ shared.cb.hitFeedback = function(victim, at, from, who, strength)
   local hitter = who and people[who]
   if hitter and (hitter.n == 1 or hitter.n == 2) and who ~= victim then
     markUntil[hitter.n] = khy.time() + K.MARKER_S
+    if head then headUntil[hitter.n] = khy.time() + K.HEAD_S end
+    markHead[hitter.n] = head and true or false
     shared.cb.sfx("hit_confirm", hitter.pos() + Vec(0, 1.6, 0), 0.7)
   end
 end
@@ -91,6 +101,19 @@ hook.Add("Think", "cb.hit_feedback", function()
       ui.property(doc, "mark" .. n, "display", want and "block" or "none")
     end
     if want then ui.property(doc, "mark" .. n, "left", centreX(n)) end
+    if markHead[n] ~= shownClass[n] then
+      shownClass[n] = markHead[n]
+      ui.class(doc, "mark" .. n, "head", markHead[n])
+    end
+    local skull = now < headUntil[n]
+    if skull ~= shownHead[n] then
+      shownHead[n] = skull
+      ui.property(doc, "skull" .. n, "display", skull and "block" or "none")
+    end
+    if skull then
+      ui.property(doc, "skull" .. n, "left", centreX(n))
+      ui.property(doc, "skull" .. n, "opacity", string.format("%.2f", math.min(1, (headUntil[n] - now) / K.HEAD_S * 2)))
+    end
     local d = dmg[n]
     local left = d.at and (K.ARROW_S - (now - d.at)) or 0
     local person

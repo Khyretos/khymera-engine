@@ -23,6 +23,46 @@ local downs = {}   -- who -> {at, body, why}
 local bodies = {}  -- who -> model instance that has a ragdoll
 local guard = {}   -- who -> time until they can't be knocked down again
 
+-- Who goes down (G567, Kees 10 Dec 22:15-22:23): explosions and wall debris drop you; a slap only when it lands on the face
+-- and is charged (a sweet spot, from the air, a slide) or is the HEAD_SLAPS-th quick one on the face in HEAD_WINDOW_S
+-- seconds; any other slap is a hit and a stagger; shots never drop you; the pieces of a slapped crate never do. Getting up
+-- you can't be hurt for UP_GUARD_S (as at the spawn) so you have time to react.
+local RULES = tune.table("knockoutRules", {
+  HEAD_SLAPS = 5,     -- quick slaps on the face in a row that drop you
+  HEAD_WINDOW_S = 4,  -- s those must come within
+  UP_GUARD_S = 1.0,   -- s you can't be hurt after getting up
+  SHOT_MAX = 1.2,     -- m/s at most a shot pushes the body (it stays standing)
+}, "Knock-downs")
+local headSlaps = {} -- who -> {times}
+-- shared.cb.slapVerdict(who, how) -> why (text) when this slap on `who` drops them, else nil. how: CbSlap's (sweet, air,
+-- slide, zone, hits). Without hurt boxes (no zone known) the old rule: a sweet-spot, air or slide slap drops you.
+-- The rival and the buddies ask it too (rival.lua, ally.lua).
+shared.cb.slapVerdict = function(who, how)
+  how = how or {}
+  local charged = how.sweet or how.air or how.slide
+  local touched = how.hits ~= nil and how.zone ~= nil -- (a body with no hurt boxes, a buddy: no zone, the old rule)
+  if not touched then
+    if not charged then return nil end
+    return how.slide == "slide" and "a slide slap" or how.slide == "slidejump" and "a slide-jump slap"
+      or how.sweet and "a sweet-spot slap" or "an air slap"
+  end
+  if how.zone ~= "head" then return nil end -- the body: a hit and a stagger
+  if charged then return "a slap in the face" end
+  local now = khy.time()
+  local list = headSlaps[who] or {}
+  headSlaps[who] = list
+  list[#list + 1] = now
+  while #list > 0 and now - list[1] > RULES.HEAD_WINDOW_S do table.remove(list, 1) end
+  if #list >= RULES.HEAD_SLAPS then
+    headSlaps[who] = nil
+    return string.format("%d slaps in the face", RULES.HEAD_SLAPS)
+  end
+  return nil
+end
+-- shared.cb.upGuard(who) -> s left in which they can't be hurt (just got up)
+local upGuard = {}
+shared.cb.upGuard = function(who) return math.max(0, (upGuard[who] or 0) - khy.time()) end
+
 local function ragdollFor(person)
   local body = person.body and person.body()
   if not body or not ragdoll then return nil end
@@ -48,7 +88,8 @@ shared.cb.isDown = function(who) return downs[who] ~= nil end
 -- in the powered ragdoll and its own steps catch it (a stagger), you have no input till it stands again, and
 -- the feet follow the body as when knocked out. Too big a push falls anyway (ragdoll.hit says "fall").
 local staggers = {} -- who -> {at, body}
-shared.cb.stagger = function(who, from, push, why)
+-- noFall: it never goes down (a shot, G567: Kees 10 Dec 22:15 "weapon shots should not ragdoll you"): a smaller push, braced
+shared.cb.stagger = function(who, from, push, why, noFall)
   local person = shared.cb.people and shared.cb.people[who]
   if not person or not person.playing() or downs[who] or staggers[who] then return false end
   if (guard[who] or 0) > khy.time() then return false end
@@ -58,11 +99,11 @@ shared.cb.stagger = function(who, from, push, why)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or person.facing() * -1
-  local k = math.min((push or 3) * (K.stagger_share or 0.45), K.stagger_max or 4.2)
-  local r = ragdoll.hit(body, me + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
+  local k = math.min((push or 3) * (K.stagger_share or 0.45), noFall and RULES.SHOT_MAX or K.stagger_max or 4.2)
+  local r = ragdoll.hit(body, me + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = noFall and 1 or nil })
   local reaction = r and r.reaction or "none"
   print(string.format("knockout: %s takes %s: %s (%.1f m/s at the %s)", who, tostring(why), reaction, k, r and r.part or "?"))
-  if reaction == "fall" then
+  if reaction == "fall" and not noFall then
     person.down(true)
     downs[who] = { at = khy.time(), body = body, why = why }
     if person.loseGrip then person.loseGrip() end
@@ -114,6 +155,7 @@ local function getUp(who, d)
   local person = shared.cb.people[who]
   downs[who] = nil
   guard[who] = khy.time() + K.protect_s
+  upGuard[who] = khy.time() + RULES.UP_GUARD_S
   if person then person.down(false) end
   if d and d.forced then ragdoll.remove(d.body); bodies[who] = nil end
   print(string.format("knockout: %s got up after %.1f s", who, khy.time() - (d and d.at or khy.time())))
@@ -160,25 +202,7 @@ hook.Add("Think", "cb.knockout", function()
   end
 end)
 
--- A slap released on the sweet spot, any slap from the air, and a slide or
--- slide-jump slap knock you out (slap.lua passes {sweet, air, slide}; Kees's
--- voice notes, TASKS 1.33).
-hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who, how)
-  if not (how and (how.sweet or how.air or how.slide)) then return end
-  shared.cb.each(function(person)
-    if person.id == who then return end
-    local off = person.pos() + Vec(0, 1.1, 0) - from
-    local flat = Vec(off.x, 0, off.z)
-    local struck
-    if how.hits then struck = how.hits[person.id] -- the hand touched them (hurtboxes.lua)
-    else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
-    if struck then
-      local what = how.slide == "slide" and "a slide slap" or how.slide == "slidejump" and "a slide-jump slap"
-        or how.sweet and "a sweet-spot slap" or "an air slap"
-      shared.cb.knockOut(person.id, from, push, what)
-    end
-  end)
-end)
+-- Slaps: slap.lua asks shared.cb.slapVerdict (above) for each person its hand struck and knocks them out or staggers them.
 
 -- A wall stone that hits a person fast. The engine runs "BreakableHit"
 -- (pos, velocity, h) when a breakable piece of at least 4 m/s and 15 J hits
@@ -188,6 +212,7 @@ end)
 hook.Add("BreakableHit", "cb.knockout.stone", function(pos, velocity, h)
   local speed = (h and h.speed) or (velocity and velocity:length()) or 0
   if speed < K.stone_mps then return end
+  if h and shared.cb.isCrateShard and shared.cb.isCrateShard(h.breakable) then return end -- (a slapped crate's pieces: G567)
   local best, bestD = nil, 1.2
   shared.cb.each(function(person)
     local d = (person.pos() + Vec(0, 0.9, 0) - pos):length()

@@ -141,6 +141,35 @@ The editor knows what a body is made of because the game says so: `MaterialLibra
 for one body, or `setBodyLookup(...)` for a game whose pieces differ (the destruction demo asks its walls which piece
 it is). `madeOf(body)` reads it back.
 
+## Paint
+
+A copy's own three colours and a decal (G448: a company's trucks in its colours, a team's cars). No new pass and no
+shader change: a model's paintable parts are materials with slot names, and painting one copy sets those materials'
+colours for that copy alone (one colour per draw, as `models.color`) and the decal material's picture.
+
+| Material name | Slot | Lua field |
+|---|---|---|
+| `Paint` or `Paint1` | main colour | `main` |
+| `Paint2` | secondary colour | `secondary` |
+| `Paint3` | tertiary colour | `tertiary` |
+| `Decal` | a picture in place of its own (a logo, a number) | `decal` |
+
+Case does not matter, and `.anything` after a name keeps several parts in one slot (`Paint.doors`, `Paint.bonnet`).
+A model gets them from its file (name the materials so in the modelling program) or from the game's
+`model_cuts.json`, which cuts an atlas's paint swatch into a material of its own as the model loads: name the cut
+`Paint` and set `"plain": true` for a flat colour (khy/ModelFaceCut.h). A slot the paint leaves unset draws the
+material's own.
+
+- Lua: `models.paint(inst, {main = Vec(...), secondary = ..., tertiary = ..., decal = "file.png"})`,
+  `vehicle.paint(id, {...})` on a vehicle's body; a part left out keeps what it has, `false` takes it off; both
+  return the paint with `slots`, the parts the model has.
+- Editor: Inspector > Surfaces > **Paint** (docs/EDITOR.md "Surfaces"); Save keeps it in `editor_placed.json`
+  (`paints` per copy, `assetPaints` per asset), put back whenever such a model is placed.
+- C++: `ModelModule::setPaint(instance, Paint)`, `paint(instance)`, `paintSlots(model)`;
+  `setMaterialTexture(instance, material, file)` for one material's picture (khy/Paint.h).
+- Cost: a painted copy leaves instancing and GPU culling and is drawn on its own (one push constant per part, as a
+  copy with `models.color`), so on a phone paint the few vehicles a player sees, not every prop in a town.
+
 ## How each way of breaking works
 - `burst` (tempered glass): one broken bond between its pieces in a body breaks them all (`RigidFracture::Material::burst`).
 - `crack` (laminated car glass): the pieces break where they are hit, but the plastic film between its two sheets

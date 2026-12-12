@@ -41,26 +41,38 @@ local SOUND = audio and audio.materials and audio.materials() or {}
 local SURFACE = { ["models/ground_concrete.obj"] = SOUND.Concrete, ["models/ground_gravel.obj"] = SOUND.Dirt }
 local FLOOR_T = 0.05 -- m thick (its top is the tile's height)
 
+-- A base's turn: quarter turns swap a box's x and z, what is over the quarter is the box's yaw (G506: the Ring's 8 bases
+-- every 45 degrees)
+local function square(team)
+  local Y = turn(team, 0)
+  local q = math.floor(Y / 90 + 0.5)
+  return q % 2 == 1, Y - q * 90
+end
+
 -- A rectangle (red's coordinates) filled with tiles of `model`, each about `size` metres.
 local function tiles(team, model, x0, z0, x1, z1, size, y, what, texture)
   local m = load(model)
   if not m then return 0 end
-  local ax, az = at(team, x0, z0)
-  local bx, bz = at(team, x1, z1)
-  x0, x1 = math.min(ax, bx), math.max(ax, bx)
-  z0, z1 = math.min(az, bz), math.max(az, bz)
+  x0, x1 = math.min(x0, x1), math.max(x0, x1)
+  z0, z1 = math.min(z0, z1), math.max(z0, z1)
+  local swap, off = square(team)
+  local function sized(w, d) if swap then return d, w end return w, d end
   if SURFACE[model] then
     -- its top at the tiles' height (the whole base's ground is lifted onto the field's top, lift() below)
     local top = y
-    physics.box { pos = Vec((x0 + x1) / 2, top - FLOOR_T / 2, (z0 + z1) / 2), size = Vec(x1 - x0, FLOOR_T, z1 - z0), static = true,
+    local cx, cz = at(team, (x0 + x1) / 2, (z0 + z1) / 2)
+    local w, d = sized(x1 - x0, z1 - z0)
+    physics.box { pos = Vec(cx, top - FLOOR_T / 2, cz), size = Vec(w, FLOOR_T, d), yaw = off, static = true,
                   visible = false, material = SURFACE[model] }
   end
   local nx = math.max(1, math.floor((x1 - x0) / size + 0.5))
   local nz = math.max(1, math.floor((z1 - z0) / size + 0.5))
   local sx, sz = (x1 - x0) / nx, (z1 - z0) / nz
+  local w, d = sized(sx, sz)
   for i = 1, nx do
     for j = 1, nz do
-      local t = models.spawn(m, { pos = Vec(x0 + (i - 0.5) * sx, y, z0 + (j - 0.5) * sz), scale = Vec(sx, 1, sz),
+      local cx, cz = at(team, x0 + (i - 0.5) * sx, z0 + (j - 0.5) * sz)
+      local t = models.spawn(m, { pos = Vec(cx, y, cz), scale = Vec(w, 1, d), yaw = off,
         group = GROUP[team] .. "/" .. what })
       if texture and models.texture then models.texture(t, texture) end
     end
@@ -72,10 +84,11 @@ end
 local function paint(team, x0, z0, x1, z1, y, tint)
   local m = load("models/ground_paint.obj")
   if not m then return end
-  local ax, az = at(team, x0, z0)
-  local bx, bz = at(team, x1, z1)
-  models.spawn(m, { pos = Vec((ax + bx) / 2, y, (az + bz) / 2), scale = Vec(math.abs(bx - ax), 1, math.abs(bz - az)),
-    tint = tint, group = GROUP[team] .. "/Road paint" })
+  local cx, cz = at(team, (x0 + x1) / 2, (z0 + z1) / 2)
+  local swap, off = square(team)
+  local w, d = math.abs(x1 - x0), math.abs(z1 - z0)
+  if swap then w, d = d, w end
+  models.spawn(m, { pos = Vec(cx, y, cz), scale = Vec(w, 1, d), yaw = off, tint = tint, group = GROUP[team] .. "/Road paint" })
 end
 
 -- A dashed line from a to b (red's coordinates, along x or along z).

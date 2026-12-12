@@ -27,7 +27,7 @@ local function paint(team, x0, z0, x1, z1)
   if not cx then return end
   local size = shared.cb.baseSize and shared.cb.baseSize(team, Vec(math.abs(x1 - x0), 0.012, math.abs(z1 - z0)))
     or Vec(math.abs(x1 - x0), 0.012, math.abs(z1 - z0))
-  physics.box { pos = Vec(cx, 0.008, cz), size = size, color = WHITE, static = true }
+  physics.box { pos = Vec(cx, 0.008, cz), size = size, yaw = shared.cb.baseOff and shared.cb.baseOff(team) or 0, color = WHITE, static = true }
 end
 for _, team in ipairs(TEAMS) do
   bays[team] = {}

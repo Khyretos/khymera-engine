@@ -13,6 +13,7 @@
 
 #include "khy/TooltipAudit.h"
 #include "khy/modules/UiModule.h"
+#include "khy/modules/AudioModule.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/Profiler.h"
@@ -512,6 +513,26 @@ void EditorModule::bindLua() {
     vm.registerFunction("editor", "texture", [this](lua_State* L) {
         std::string why;
         const bool ok = setSelectedTexture(luaL_checkstring(L, 1), lua_toboolean(L, 2) != 0, &why);
+        lua_pushboolean(L, ok);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // editor.paint({main, secondary, tertiary, decal} [, everyCopy]) -> true, or false + why: the selected model's paint
+    // (Surfaces > Paint, kept by Save); colours {r, g, b} 0..1, decal a picture file; {} takes it off.
+    vm.registerFunction("editor", "paint", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        Paint paint;
+        for (const auto& [field, colour] : { std::pair<const char*, std::optional<glm::vec3>*>{ "main", &paint.main }, { "secondary", &paint.secondary }, { "tertiary", &paint.tertiary } }) {
+            lua_getfield(L, 1, field);
+            if (lua_istable(L, -1)) colour->emplace(glm::clamp(ScriptVM::toVec3(L, -1, glm::vec3(1.0f)), glm::vec3(0.0f), glm::vec3(1.0f)));
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 1, "decal");
+        if (lua_type(L, -1) == LUA_TSTRING) paint.decal = lua_tostring(L, -1);
+        lua_pop(L, 1);
+        std::string why;
+        const bool ok = setSelectedPaint(paint, lua_toboolean(L, 2) != 0, &why);
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, why.c_str());
@@ -1680,6 +1701,9 @@ void EditorModule::renderUi() {
         KHY_PROFILE_SCOPE("Editor.problems");
         pollProblems();
     }
+    // G550 (Kees 10 Dec: the game's music went on in the editor, with no way to stop it): the game is heard while it runs
+    // and the status bar's Sound is on; a paused game is silent, as in Unity and Godot. The editor's own previews still play.
+    if (auto* audio = m_app->getModule<AudioModule>()) audio->setGameSilenced(m_open && (m_prefs.muteGame || m_app->isPaused()));
     playHint();
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (assistantWindow()) return; // the assistant popped out into its own window: only the chat (EditorAssistantUi.cpp)

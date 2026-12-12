@@ -99,9 +99,11 @@ void idLine(const std::string& id, const std::string& lua) {
     ui::tip(id.c_str());
     gui::sameLine();
     if (gui::smallButton(("Copy id##" + id).c_str())) gui::setClipboardText(id.c_str());
-    gui::sameLine();
-    gui::textDisabled("Lua: %s", lua.c_str());
-    gui::sameLine();
+    // The Lua line wraps onto its own line rather than run past a narrow panel's edge (G157 proof: "interact.motor(thing, \"w").
+    const std::string line = "Lua: " + lua;
+    ui::sameLineIfFits(gui::calcTextSize(line.c_str()).x);
+    gui::textDisabled("%s", line.c_str());
+    ui::sameLineIfFits(gui::calcTextSize("Copy").x + gui::style().framePadding.x * 2.0f);
     if (gui::smallButton(("Copy##lua" + id).c_str())) gui::setClipboardText(lua.c_str());
     ui::tip("Copy this line for a script.");
 }
@@ -289,12 +291,13 @@ void EditorModule::objectAnimBody() {
                         }
                         ui::tip("The line it turns about: X across (a wheel's axle on a bike), Y up (a door's hinge), Z along.");
                     }
-                    gui::sameLine();
+                    // Middle and Top go on a new line when the docked studio is narrow (it cut Top off: G157 proof, G351).
+                    ui::sameLineIfFits(ui::buttonWidth(tb::Target, "Middle"));
                     if (ui::button(tb::Target, "Middle", "Puts the pivot in the middle of the part's box (a wheel's hub).")) {
                         glm::vec3 lo, hi;
                         if (interact::partBounds(*data, partName, lo, hi)) part.pivot = (lo + hi) * 0.5f, edited = true;
                     }
-                    gui::sameLine();
+                    ui::sameLineIfFits(ui::buttonWidth(tb::ArrowBarToUp, "Top"));
                     if (ui::button(tb::ArrowBarToUp, "Top", "Puts the pivot at the top of the part's box (where a kickstand or a lever is fixed).")) {
                         glm::vec3 lo, hi;
                         if (interact::partBounds(*data, partName, lo, hi)) part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), edited = true;
@@ -692,10 +695,14 @@ void EditorModule::objectAnimBody() {
                 ui::tip("On: it plays over and over (an idle). Off: once (get on, open).");
                 gui::textDisabled("Pivot");
                 gui::sameLine();
-                gui::setNextItemWidth(-fs * 6.0f);
+                // Narrow (the studio docked beside the scene): the three numbers take the line and Ground goes under them,
+                // instead of three boxes too small to read "0.620 m" (G157 proof, G351).
+                const float groundWidth = ui::buttonWidth(tb::ArrowBarToDown, "Ground");
+                const bool roomy = gui::contentRegionAvail().x > fs * 12.0f + groundWidth;
+                gui::setNextItemWidth(roomy ? -(groundWidth + gui::style().itemSpacing.x) : -1.0f);
                 edited |= gui::dragFloat3("##apivot", &na.pivot.x, 0.005f, -100.0f, 100.0f, "%.3f m");
                 ui::tip("The whole thing turns about this point: for a bike leaning onto its stand, where its wheels touch the ground.");
-                gui::sameLine();
+                if (roomy) gui::sameLine();
                 if (ui::button(tb::ArrowBarToDown, "Ground", "Puts the pivot on the ground under the middle of the thing.")) {
                     na.pivot = glm::vec3((data->boundsMin.x + data->boundsMax.x) * 0.5f, data->boundsMin.y, (data->boundsMin.z + data->boundsMax.z) * 0.5f);
                     edited = true;

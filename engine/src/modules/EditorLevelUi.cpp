@@ -44,6 +44,7 @@ using namespace editor_windows;
 struct LevelViewState {
     Level level;
     std::string name = "blockout";
+    std::string openRequest; // EditorModule::openLevel: the level to open on the panel's next frame
     int tool = 0;            // 0 box, 1 wedge, 2 cylinder, 3 stairs, 4 player start, 5 light
     bool cut = false;        // the next shape placed is a cut (subtract)
     bool solid = true;       // the 3D view shows the baked solid, not only edges
@@ -515,6 +516,15 @@ bool EditorModule::importLevelMap(const std::string& path) {
     return true;
 }
 
+void EditorModule::openLevel(const std::string& name) {
+    LevelViewState& v = levelView();
+    v.openRequest = name;
+    v.loaded = true; // the request is what opens, not the last name
+    if (m_view != Workspace::Scene) openView(Workspace::Scene); // the Level panel lives in the Scene view
+    m_showLevel = true;
+    v.focusFrames = 3;
+}
+
 void EditorModule::levelPanel() {
     LevelViewState& v = levelView();
     if (v.focusFrames > 0 && m_showLevel) {
@@ -565,6 +575,25 @@ void EditorModule::levelPanel() {
         v.dirty = v.problemsStale = true;
         m_undo.push({ label, [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; }, [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
     };
+    // Opens the game's levels/<n>.level.json; undo brings the level open before back.
+    auto openNamed = [&](const std::string& n) {
+        std::string why;
+        Level read;
+        if (read.load(levelFile(gameFolderOf(*this, m_app), n), &why)) {
+            v.name = n;
+            edit("Open level", [&] { level = std::move(read); });
+            v.dirty = false;
+            v.sel = v.selEntity = -1;
+            v.note = "Opened " + n;
+            v.fit = true;
+        } else {
+            v.note = "Not opened: " + why;
+        }
+    };
+    if (!v.openRequest.empty()) { // a level picked in the Project panel or the scene tree's Open (G549)
+        openNamed(v.openRequest);
+        v.openRequest.clear();
+    }
 
     // --- toolbar
     gui::setNextItemWidth(fs * 9.0f);
@@ -623,20 +652,8 @@ void EditorModule::levelPanel() {
         std::sort(names.begin(), names.end());
         if (names.empty()) gui::textDisabled("No levels yet: draw one and press Save.");
         for (const std::string& n : names)
-            if (ui::menuItem(tb::LayoutDashboard, n.c_str(), nullptr, n == v.name, ("Open " + n + ".level.json (undo brings the level open now back).").c_str())) {
-                std::string why;
-                Level read;
-                if (read.load(levelFile(gameFolderOf(*this, m_app), n), &why)) {
-                    v.name = n;
-                    edit("Open level", [&] { level = std::move(read); });
-                    v.dirty = false;
-                    v.sel = v.selEntity = -1;
-                    v.note = "Opened " + n;
-                    v.fit = true;
-                } else {
-                    v.note = "Not opened: " + why;
-                }
-            }
+            if (ui::menuItem(tb::LayoutDashboard, n.c_str(), nullptr, n == v.name, ("Open " + n + ".level.json (undo brings the level open now back).").c_str()))
+                openNamed(n);
         gui::endPopup();
     }
     ui::sameLineIfFits(fs * 6.0f);

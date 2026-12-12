@@ -255,11 +255,12 @@ vec3 shadeSurface(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 po
 // top. khy::decalWeight decides how much shows (inside the box, facing it);
 // the texture is read with this pixel's own gradients, so it filters right
 // even though the loop is not uniform across the quad.
+// Not on the GL tier at all (no decals there, lighting_ubo.glsl): there it compiled to an empty body
+// ("if (false) { return; }"), and Intel's HD 4600 OpenGL driver (ig75icd64.dll 20.19.15.x) crashes linking any
+// program holding that function (G520). Its callers leave the call out under KHY_GL_TIER too.
+#ifndef KHY_GL_TIER
 void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
     if ((kLite & 8) != 0) return;
-#ifdef KHY_GL_TIER
-    return; // no decals on the GL tier (lighting_ubo.glsl)
-#else
     uint count = uint(lighting.decalParams.x + 0.5);
     vec3 dpdx = dFdx(pos), dpdy = dFdy(pos);
     if (count == 0u) return;
@@ -282,8 +283,8 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
         albedo = mix(albedo, t.rgb * d.colorOpacity.rgb, a);
         if (d.params.y >= 0.0) roughness = mix(roughness, d.params.y, a);
     }
-#endif
 }
+#endif
 
 // Weather on surfaces (ENG-F81, khy::WeatherLook; the maths is khy::snowAmount
 // and khy::puddleAmount): wet ground soaks darker and turns glossy, with
@@ -329,7 +330,9 @@ void applyWeather(inout vec3 albedo, inout vec2 metallicRoughness, vec3 pos, vec
 
 vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 posWorld, vec4 posLightSpace, float specAAKernel) {
     vec2 fragMetallicRoughness = metallicRoughness;
+#ifndef KHY_GL_TIER
     applyDecals(albedo, fragMetallicRoughness.y, posWorld, normalize(normalWorld));
+#endif
     applyWeather(albedo, fragMetallicRoughness, posWorld, normalize(normalWorld));
     vec3 fragNormalWorld = normalWorld;
     vec3 fragPosWorld = posWorld;

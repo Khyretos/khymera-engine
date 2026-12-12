@@ -26,6 +26,12 @@ const WorldSigns::Sign* WorldSigns::find(uint32_t id) const {
     return nullptr;
 }
 
+WorldSigns::Sign* WorldSigns::edit(uint32_t id) {
+    for (Entry& e : m_signs)
+        if (e.id == id) return &e.sign;
+    return nullptr;
+}
+
 bool WorldSigns::setText(uint32_t id, std::string title, std::string text) {
     for (Entry& e : m_signs)
         if (e.id == id) {
@@ -85,6 +91,15 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
      background-color: #10131ee0; border-radius: 8dp; border: 1dp #ffffff40; color: #ffffff; text-align: center; }
 .s .t { display: block; font-size: 22dp; font-weight: bold; }
 .s .x { display: block; font-size: 15dp; color: #d2d9e6; }
+.s .i { font-weight: normal; }
+.s.bare { background-color: #00000000; border-width: 0dp; padding: 0dp; }
+.s.bare .t { font-size: 34dp; font-effect: shadow(2dp 2dp #000000c0); }
+.s.bare .x { font-effect: shadow(1dp 1dp #000000c0); }
+.s.bubble { background-color: #ffffffee; border-width: 0dp; border-radius: 12dp; padding: 4dp 10dp 5dp 10dp; color: #10131e; margin-bottom: 8dp; }
+.s.bubble .t { font-size: 15dp; color: #10131e; }
+.s.bubble .x { font-size: 13dp; color: #2a2f3d; }
+.s.bubble .tail { position: absolute; left: 50%; bottom: -5dp; width: 10dp; height: 10dp; margin-left: -5dp;
+                  background-color: #ffffffee; transform: rotate(45deg); }
 </style></head><body>
 @SLOTS@</body></rml>)";
 
@@ -170,11 +185,20 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         }
         const Placed& p = placed[size_t(i)];
         const Sign& s = *find(p.id);
-        const std::string want = "<span class=\"t\">" + escape(s.title) + "</span>" + (s.text.empty() ? "" : "<span class=\"x\">" + escape(s.text) + "</span>");
-        if (want != was) {
+        std::string icon;
+        if (!s.icon.empty())
+            icon = (s.iconFont.empty() ? std::string("<span class=\"i\">") : "<span class=\"i\" style=\"font-family: " + escape(s.iconFont) + ";\">") +
+                   escape(s.icon) + "</span> ";
+        // (the style rides in the text kept for the slot, so a slot taken over by a sign of another style changes too)
+        const std::string want = "<span class=\"t\">" + icon + escape(s.title) + "</span>" + (s.text.empty() ? "" : "<span class=\"x\">" + escape(s.text) + "</span>") +
+                                 (s.style == "bubble" ? "<div class=\"tail\"/>" : "");
+        const std::string key = want + '\n' + s.style;
+        if (key != was) {
             e.setMarkup(want);
+            e.setClass("bare", s.style == "bare");
+            e.setClass("bubble", s.style == "bubble");
             if (was.empty()) e.setProperty("display", "block");
-            was = want;
+            was = key;
         }
         // Its bottom middle on the anchor; nearer signs a little bigger. Kept whole on the screen across (KD on the
         // phone 2026-12-07: the contractor's "You the new guy?" ran off the right edge): its width as last laid out.

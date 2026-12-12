@@ -19,7 +19,7 @@ local PERF_OFF = {}
 for name in tostring(khy.option and khy.option("perfoff") or ""):gmatch("[%w_]+") do PERF_OFF[name] = true end
 shared.cb.perfOff = function(name) return PERF_OFF[name] == true end
 
-local TEAM_ORDER = { "red", "blue", "green", "yellow" }
+local TEAM_ORDER = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" } -- (5-8: the Ring only, G506)
 -- base spots on the edges: position and the yaw that turns the base's gate (+x in levels/base) to the middle
 local EDGES = {
   { pos = Vec(-38, 0, 0), yaw = 0 },
@@ -128,8 +128,11 @@ end
 shared.cb.ringTurn = quarter
 shared.cb.ringmap = function(teams)
   local R = shared.cb.RING
-  teams = math.max(1, math.min(4, math.floor(tonumber(teams) or 2)))
+  -- 1 to 8 bases (G506): the first four on the ends as ever, 5 to 8 between them every 45 degrees, each turned to face
+  -- the middle (arena.lua builds a base off square in its own frame) with its own street in from the loop's corner
+  teams = math.max(1, math.min(8, math.floor(tonumber(teams) or 2)))
   shared.cb.noGrass = {} -- (made again with the map: the lobby's preview makes it too)
+  R.diagonals = nil -- the diagonal bases' streets, for town.lua (G506)
   local brushes, entities = {}, {}
   local function slab(name, x0, z0, x1, z1, y, material, k, grassOff)
     local ax, az = quarter(x0, z0, k)
@@ -154,11 +157,35 @@ shared.cb.ringmap = function(teams)
     slab("path " .. k, sq, -G - R.path / 2, P, -G + R.path / 2, 0.058, "dirt", k, true)
   end
   brushes[#brushes + 1] = { name = "drop centre", pos = Vec(0, 0.07, 0), size = Vec(R.square - 4, 0, R.square - 4) }
-  local spots = { 1, 2, 3, 4 } -- red and blue face each other
-  local SPOT = { -- radius out along -x, +x, +z, -z; yaw turns the base's gate (+x in levels/base) to the middle
-    { pos = Vec(-R.radius, 0, 0), yaw = 0 }, { pos = Vec(R.radius, 0, 0), yaw = 180 },
-    { pos = Vec(0, 0, R.radius), yaw = 90 }, { pos = Vec(0, 0, -R.radius), yaw = -90 },
+  local spots = { 1, 2, 3, 4, 5, 6, 7, 8 } -- red and blue face each other (and green and yellow, orange and purple, ...)
+  -- a spot at angle phi (degrees, from +x toward +z) out at the radius, its gate (+x in levels/base) to the middle:
+  -- the engine's yaw turns +x to (cos y, -sin y), so y = 180 - phi
+  local function spotAt(phi)
+    local r = math.rad(phi)
+    local x, z = R.radius * math.cos(r), R.radius * math.sin(r)
+    if math.abs(x) < 1e-6 then x = 0 end
+    if math.abs(z) < 1e-6 then z = 0 end
+    return { pos = Vec(x, 0, z), yaw = (180 - phi + 180) % 360 - 180, phi = phi }
+  end
+  local SPOT = { -- radius out along -x, +x, +z, -z, then the four diagonals
+    spotAt(180), spotAt(0), spotAt(90), spotAt(-90), spotAt(135), spotAt(-45), spotAt(45), spotAt(-135),
   }
+  -- a diagonal base's street: the same street as the base at +x has (along x at z = -GATE_OFF), turned to its spot
+  -- (a brush turned by -phi: the engine's yaw), from the loop's corner out to its gate; 1 mm over the loop (no flicker)
+  for i = 5, teams do
+    local e = SPOT[spots[i]]
+    local r = math.rad(e.phi)
+    local cs, sn = math.cos(r), math.sin(r)
+    local x0, x1 = (P + L) * 1.2, R.radius - 10.2
+    local mx, mz = (x0 + x1) / 2, -G
+    local cx, cz = mx * cs - mz * sn, mx * sn + mz * cs
+    brushes[#brushes + 1] = { name = "street " .. (i - 1), pos = Vec(cx, 0.056, cz), size = Vec(x1 - x0, 0.01, 2 * W), yaw = -e.phi,
+                              material = "concrete" }
+    local h = math.max(x1 - x0, 2 * W) / 2 + 0.3
+    shared.cb.noGrassRect(cx - h, cz - h, cx + h, cz + h)
+    R.diagonals = R.diagonals or {}
+    R.diagonals[#R.diagonals + 1] = { a = Vec(x0 * cs - mz * sn, 0, x0 * sn + mz * cs), b = Vec(x1 * cs - mz * sn, 0, x1 * sn + mz * cs), half = W }
+  end
   for i = 1, teams do
     local e = SPOT[spots[i]]
     entities[#entities + 1] = { class = "func_instance", pos = e.pos, yaw = e.yaw, props = { file = "base", ["$team"] = TEAM_ORDER[i] } }

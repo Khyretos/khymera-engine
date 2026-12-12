@@ -4,6 +4,8 @@
 #include "khy/Ocean.h"
 #include "khy/SurfWave.h"
 
+#include "TimingBudget.h"
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -155,7 +157,11 @@ TEST(SurfWave, ABeachOfSurfersFitsTheWaveBudget) {
         best = std::min(best, sum / frames);
     }
     std::printf("[ surf ] fastest run %.3f ms a frame, worst single frame %.3f ms (%.1f)\n", best, worstFrame, keep);
-    EXPECT_LT(best, 0.3);
+    // Machine-relative (G525): the 0.3 ms is the Deck's slice; the limit here is 0.25 ms (1.75x the cloud's 0.143 ms, so a 2x slowdown
+    // fails) times how much slower than the cloud this CPU is by the reference loop (khy_test::machineSlowness, TimingBudget.h).
+    const double slow = khy_test::machineSlowness(khy_test::kReferenceLoopMs);
+    std::printf("[ surf ] this machine is %.2fx the reference (loop %.3f ms vs %.3f ms), limit %.3f ms\n", slow, khy_test::referenceLoopMs(), khy_test::kReferenceLoopMs, khy_test::timingLimitMs(0.25) * slow);
+    EXPECT_LT(best, khy_test::timingLimitMs(0.25) * slow);
 }
 
 TEST(SurfWave, TheSwellSlopeMatchesItsHeights) {

@@ -35,7 +35,6 @@ const char* kEditorRml = R"(
         .box .name { position: absolute; left: 0; top: -20dp; padding: 1dp 6dp; border-radius: 4dp; font-size: 13dp;
                      background-color: #0b0f1cd0; color: #eef1f8; white-space: nowrap; pointer-events: none; }
         .box.selected .name { color: #ffcf5c; }
-        .box.below .name { top: auto; bottom: -20dp; }
         #bar { position: absolute; left: 14%; right: 14%; top: 42%; padding: 8dp 10dp; border-radius: 12dp; background-color: #0b0f1cf0;
                border-top: 3dp #56a8ff; text-align: center; }
         #info { font-size: 15dp; color: #eef1f8; margin-bottom: 6dp; }
@@ -252,6 +251,8 @@ void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) 
         }
     }
     const float shortSide = std::max(1.0f, std::min(screen.x, screen.y));
+    std::vector<HudLayout::Box> chipBoxes; // the shown boxes, for their name chips
+    std::vector<size_t> chipOf;            // which part each is
     for (size_t i = 0; i < m_marked.size() && i < m_boxElements.size(); ++i) {
         Rml::Element* box = m_boxElements[i];
         glm::vec2 lo, hi;
@@ -279,7 +280,27 @@ void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) 
         }
         box->SetClass("overlap", onTop);
         box->SetClass("ghost", p.hidden);
-        box->SetClass("below", lo.y < shortSide * 0.035f); // its name above it would be off the screen's top: under it
+        chipBoxes.push_back(HudLayout::Box{ lo, hi });
+        chipOf.push_back(i);
+    }
+    // The name chips kept off each other and off the other parts (G504: "Skill points" lay over "Money and level"): each
+    // measured as it was drawn last frame, placed by HudLayout::placeChips, then set relative to its own box.
+    {
+        std::vector<glm::vec2> sizes;
+        for (const size_t i : chipOf) {
+            Rml::Element* name = m_boxElements[i]->GetFirstChild();
+            const float fs = std::max(8.0f, shortSide * 0.018f);
+            glm::vec2 size(static_cast<float>(m_marked[i].label.size()) * fs * 0.55f + 12.0f, fs + 6.0f); // before its first layout
+            if (name && name->GetOffsetWidth() > 0.0f) size = glm::vec2(name->GetOffsetWidth(), name->GetOffsetHeight());
+            sizes.push_back(size);
+        }
+        const std::vector<glm::vec2> at = HudLayout::placeChips(chipBoxes, sizes, screen);
+        for (size_t k = 0; k < chipOf.size() && k < at.size(); ++k) {
+            if (Rml::Element* name = m_boxElements[chipOf[k]]->GetFirstChild()) {
+                name->SetProperty("left", px(at[k].x - chipBoxes[k].lo.x));
+                name->SetProperty("top", px(at[k].y - chipBoxes[k].lo.y));
+            }
+        }
     }
     std::string info;
     std::string hideWord = "Hide";

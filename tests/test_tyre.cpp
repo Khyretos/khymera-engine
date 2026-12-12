@@ -1,10 +1,13 @@
 // khy::Tyre (heat, wear, air, load) and the tyres of a RigidWorld vehicle
 // (the ground's grip, flats, rolling resistance). docs/VEHICLES.md "Tyres".
 
+#include "khy/RigidBreakables.h"
+#include "khy/RigidFracture.h"
 #include "khy/RigidWorld.h"
 #include "khy/Tyre.h"
 
 #include <gtest/gtest.h>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -404,4 +407,220 @@ TEST(VehicleParked, ParkingAMovingCarStopsItAndUnparkingByHandIsNotAWake) {
     VehicleState s;
     ASSERT_TRUE(w.vehicleState(cars[0], s));
     for (const VehicleWheelState& wh : s.wheels) EXPECT_TRUE(wh.contact);
+}
+
+// G449: loose bodies in a carrier become one load (RigidWorld::loadBodies) until tipped or dumped.
+namespace {
+
+// A car with `n` 20 kg crates stacked on its roof (its "bed"), settled. Returns the crates.
+std::vector<RigidWorld::BodyId> crateRoof(RigidWorld& w, RigidWorld::VehicleId& car_, int n) {
+    ground(w, kTarmac);
+    car_ = w.addVehicle(car());
+    for (int i = 0; i < 90; ++i) w.step(1.0f / 60.0f);
+    const glm::vec3 roof = glm::vec3(w.transform(w.vehicleBody(car_))[3]) + glm::vec3(0.0f, 0.55f, 0.0f);
+    std::vector<RigidWorld::BodyId> crates;
+    for (int i = 0; i < n; ++i) {
+        RigidWorld::BodyDesc b;
+        b.halfExtents = { 0.12f, 0.12f, 0.12f };
+        b.mass = 20.0f;
+        b.position = roof + glm::vec3(float(i % 5) * 0.3f - 0.6f, 0.13f + float(i / 25) * 0.26f, float((i / 5) % 5) * 0.3f - 0.6f);
+        crates.push_back(w.add(b));
+    }
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    return crates;
+}
+
+} // namespace
+
+TEST(VehicleLoad, ALoadedBedRidesAlongAsOneAndCostsLess) {
+    double loose = 0.0, loaded = 0.0;
+    for (int pass = 0; pass < 2; ++pass) {
+        RigidWorld w(single());
+        RigidWorld::VehicleId v = 0;
+        const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 50);
+        const RigidWorld::BodyId body = w.vehicleBody(v);
+        const float carKg = w.mass(body);
+        if (pass == 1) {
+            EXPECT_EQ(w.loadBodies(body, crates), crates.size());
+            EXPECT_EQ(w.loadOf(body).bodies, crates.size());
+            EXPECT_NEAR(w.loadOf(body).kg, 1000.0f, 1.0f);
+            EXPECT_NEAR(w.mass(body), carKg + 1000.0f, 1.0f); // the car carries the weight
+            EXPECT_EQ(w.loadedIn(crates[7]), body);
+            EXPECT_EQ(w.loadBodies(body, crates), 0u); // already in it
+        }
+        // Where crate 7 sits on the car, in the car's space
+        const glm::mat4 inCar = glm::inverse(w.transform(body)) * w.transform(crates[7]);
+        VehicleInput in;
+        in.throttle = 0.4f;
+        std::vector<double> ms;
+        for (int i = 0; i < 180; ++i) {
+            w.setVehicleInput(v, in);
+            w.step(1.0f / 60.0f);
+            ms.push_back(w.lastStepMs());
+        }
+        std::nth_element(ms.begin(), ms.begin() + 90, ms.end());
+        (pass == 0 ? loose : loaded) = ms[90];
+        if (pass == 1) { // it rode along where it lay
+            const glm::mat4 now = glm::inverse(w.transform(body)) * w.transform(crates[7]);
+            EXPECT_LT(glm::length(glm::vec3(now[3]) - glm::vec3(inCar[3])), 1e-3f);
+            EXPECT_EQ(w.lastStepParts().awakeBodies, 1u); // only the car
+            VehicleState s;
+            w.vehicleState(v, s);
+            EXPECT_GT(s.speed, 2.0f);
+        }
+    }
+    EXPECT_LT(loaded, loose * 0.8) << "loose " << loose << " ms, loaded " << loaded << " ms";
+}
+
+TEST(VehicleLoad, TippedItGoesLooseAndFallsOff) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    RigidWorld::LoadOptions o;
+    o.tipDegrees = 30.0f;
+    ASSERT_EQ(w.loadBodies(body, crates, o), crates.size());
+    const float loadedKg = w.mass(body);
+    // Rolled onto its side: past 30 degrees the crates are loose again and slide off
+    const glm::vec3 at = glm::vec3(w.transform(body)[3]);
+    w.setTransform(body, at + glm::vec3(0.0f, 0.3f, 0.0f), glm::angleAxis(glm::radians(70.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
+    w.step(1.0f / 60.0f);
+    EXPECT_EQ(w.loadOf(body).bodies, 0u);
+    EXPECT_EQ(w.loadedIn(crates[0]), RigidWorld::kNoBody);
+    EXPECT_NEAR(w.mass(body), loadedKg - 500.0f, 1.0f);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    int onGround = 0;
+    for (RigidWorld::BodyId c : crates) onGround += w.transform(c)[3].y < 0.4f ? 1 : 0;
+    EXPECT_GT(onGround, 15); // they fell off (they touch the world again)
+}
+
+TEST(VehicleLoad, DumpedItMovesAsTheCarDidAndARemovedPieceLeavesTheLoad) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 10);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    w.remove(crates[0]); // the debris budget took one: out of the load, the car lighter
+    EXPECT_EQ(w.loadOf(body).bodies, crates.size() - 1);
+    EXPECT_NEAR(w.loadOf(body).kg, 180.0f, 1.0f);
+    const std::vector<RigidWorld::BodyId> out = w.unloadBodies(body, glm::vec3(0.0f, 0.0f, 3.0f));
+    EXPECT_EQ(out.size(), crates.size() - 1);
+    EXPECT_EQ(w.loadOf(body).bodies, 0u);
+    EXPECT_GT(w.velocity(crates[1]).z, 2.5f); // pushed out the back
+    // A carrier taken away lets its load go where it is
+    std::vector<RigidWorld::BodyId> again(crates.begin() + 1, crates.end());
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    RigidWorld::BodyDesc skip;
+    skip.halfExtents = { 2.0f, 0.1f, 2.0f };
+    skip.position = { 10.0f, 0.2f, 0.0f };
+    skip.mass = 500.0f;
+    const RigidWorld::BodyId tray = w.add(skip);
+    ASSERT_EQ(w.loadBodies(tray, again), again.size()); // any moving body can carry
+    w.remove(tray);
+    EXPECT_EQ(w.loadedIn(again[0]), RigidWorld::kNoBody);
+    for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+    EXPECT_TRUE(w.isActive(again[0]) || w.transform(again[0])[3].y < 0.5f); // loose and falling, or down already
+}
+
+TEST(VehicleLoad, ARubblePieceRidingInALoadIsDrawnMoving) {
+    // A breakable's piece in a load sleeps in the physics, but the draw must see it move with the car (ScriptBreakables
+    // skips breakables with nothing awake: the piece stayed drawn where it was loaded).
+    RigidWorld w(single());
+    ground(w, kTarmac);
+    const RigidWorld::VehicleId v = w.addVehicle(car());
+    for (int i = 0; i < 90; ++i) w.step(1.0f / 60.0f);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    RigidBreakables rb(w);
+    std::vector<RigidFracture::Material> mats(1);
+    ASSERT_TRUE(structureMaterial("brick", mats[0]));
+    StructurePart p;
+    p.centre = glm::vec3(w.transform(body)[3]) + glm::vec3(0.0f, 0.75f, 0.0f);
+    p.size = glm::vec3(0.3f, 0.2f, 0.3f);
+    p.chunk = 0.0f; // one piece
+    RigidBreakables::Options o;
+    o.armAfterSeconds = 0.0f;
+    const uint32_t id = rb.add(makeStructure({ p }, mats, {}), glm::vec3(0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+    const RigidWorld::BodyId piece = rb.bodyOf(id, 0);
+    ASSERT_NE(piece, RigidWorld::kNoBody);
+    for (int i = 0; i < 60; ++i) {
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    const std::vector<RigidWorld::BodyId> one{ piece };
+    ASSERT_EQ(w.loadBodies(body, one), 1u);
+    VehicleInput in;
+    in.throttle = 0.4f;
+    for (int i = 0; i < 30; ++i) {
+        w.setVehicleInput(v, in);
+        w.step(1.0f / 60.0f);
+        rb.step(1.0f / 60.0f, w.takeContacts());
+    }
+    EXPECT_FALSE(w.isActive(piece));
+    EXPECT_TRUE(rb.anyAwake(id)); // it moves: drawn again
+    w.setVehicleParked(v, true); // the car asleep: so is the piece
+    EXPECT_FALSE(rb.anyAwake(id));
+    EXPECT_EQ(w.unloadBodies(body).size(), 1u);
+}
+
+TEST(VehicleLoad, ACrashShakesItLooseAndThePiecesGoOnAtTheSpeedTheyHad) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    VehicleInput in;
+    in.throttle = 0.6f;
+    for (int i = 0; i < 600 && glm::length(w.velocity(body)) < 6.0f; ++i) {
+        w.setVehicleInput(v, in);
+        w.step(1.0f / 60.0f);
+    }
+    ASSERT_GT(glm::length(w.velocity(body)), 5.0f);
+    ASSERT_EQ(w.loadOf(body).bodies, crates.size()); // speeding up at 0.6 throttle is no crash
+    // A wall across its way, 4 m ahead
+    const glm::vec3 ahead = glm::normalize(glm::vec3(w.velocity(body).x, 0.0f, w.velocity(body).z));
+    RigidWorld::BodyDesc wall;
+    wall.motion = RigidWorld::Motion::Static;
+    wall.halfExtents = { 4.0f, 2.0f, 0.3f };
+    wall.position = glm::vec3(w.transform(body)[3]) + ahead * 4.5f + glm::vec3(0.0f, 1.0f, 0.0f);
+    wall.rotation = glm::quatLookAt(ahead, glm::vec3(0.0f, 1.0f, 0.0f));
+    w.add(wall);
+    float fastest = 0.0f;
+    for (int i = 0; i < 120; ++i) {
+        w.setVehicleInput(v, in);
+        w.step(1.0f / 60.0f);
+        if (w.loadOf(body).bodies == 0) {
+            fastest = glm::dot(w.velocity(crates[12]), ahead);
+            break;
+        }
+    }
+    EXPECT_EQ(w.loadOf(body).bodies, 0u) << "the crash let the load go";
+    EXPECT_GT(fastest, 3.0f) << "the crates go on forward as the car stops";
+    EXPECT_EQ(w.loadedIn(crates[12]), RigidWorld::kNoBody);
+}
+
+TEST(VehicleLoad, FullBrakingKeepsTheLoad) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    VehicleInput in;
+    in.throttle = 0.6f;
+    for (int i = 0; i < 600 && glm::length(w.velocity(body)) < 8.0f; ++i) {
+        w.setVehicleInput(v, in);
+        w.step(1.0f / 60.0f);
+    }
+    VehicleInput stop;
+    stop.brake = 1.0f;
+    stop.handBrake = 1.0f;
+    float hardest = 0.0f;
+    glm::vec3 was = w.velocity(body);
+    for (int i = 0; i < 180; ++i) {
+        w.setVehicleInput(v, stop);
+        w.step(1.0f / 60.0f);
+        hardest = std::max(hardest, glm::length(w.velocity(body) - was) * 60.0f);
+        was = w.velocity(body);
+    }
+    EXPECT_LT(glm::length(w.velocity(body)), 0.5f);
+    EXPECT_EQ(w.loadOf(body).bodies, crates.size()) << "hardest braking " << hardest << " m/s^2";
 }

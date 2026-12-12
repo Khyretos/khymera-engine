@@ -836,7 +836,7 @@ void ModelModule::refreshDrawEntry(Instance& inst) {
     const bool loose = !inst.skinned.empty() || !inst.deformed.empty() || !inst.worldOverride.empty();
     // What buildBatches' accept() takes: a shown, rigid, not toon copy. A model with impostor cards stays on the
     // CPU path (its own switch sizes and the card level are not in gpu_cull.comp yet).
-    const bool gpu = inst.visible && !loose && !inst.toon && shownOpacity(inst) >= 1.0f && inst.materialColors.empty() && !inst.hasAlphaParts && !m_models.at(inst.model)->impostor;
+    const bool gpu = inst.visible && !loose && !inst.toon && shownOpacity(inst) >= 1.0f && inst.materialColors.empty() && inst.materialTextures.empty() && !inst.hasAlphaParts && !m_models.at(inst.model)->impostor;
     m_drawGroups.setFlags(&inst, static_cast<uint8_t>((inst.visible ? kDrawShown : 0) | (loose ? kDrawLoose : 0) | (gpu ? kDrawGpu : 0)));
     if (!loose) {
         const ModelData& d = m_models.at(inst.model)->data;
@@ -1222,6 +1222,7 @@ bool ModelModule::setMaterialColor(InstanceId id, int material, std::optional<gl
         const auto t = m_instances.find(inst.twin);
         if (t != m_instances.end()) {
             t->second.materialColors = inst.materialColors;
+            t->second.paint = inst.paint;
             refreshDrawEntry(t->second);
         }
     }
@@ -1257,6 +1258,8 @@ bool ModelModule::copyLook(InstanceId from, InstanceId to) {
     const std::vector<std::optional<glm::vec3>> colors = f->second.materialColors;
     const std::vector<float> alphas = f->second.materialAlphas;
     const std::string texture = f->second.textureOverridePath;
+    const std::vector<std::string> pictures = f->second.materialTexturePaths;
+    const Paint paint = f->second.paint;
     setTint(to, tint);
     setMaterialColor(to, -1, std::nullopt);
     setMaterialAlpha(to, -1, 1.0f);
@@ -1265,7 +1268,81 @@ bool ModelModule::copyLook(InstanceId from, InstanceId to) {
     for (size_t i = 0; i < colors.size(); ++i)
         if (colors[i]) setMaterialColor(to, static_cast<int>(i), colors[i]);
     setTextureOverride(to, texture);
+    setMaterialTexture(to, -1, "");
+    for (size_t i = 0; i < pictures.size(); ++i)
+        if (!pictures[i].empty()) setMaterialTexture(to, static_cast<int>(i), pictures[i]);
+    m_instances.at(to).paint = paint;
     return true;
+}
+
+bool ModelModule::setMaterialTexture(InstanceId id, int material, const std::string& texturePath) {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end()) return false;
+    Instance& inst = it->second;
+    const size_t count = m_models.at(inst.model)->materials.size();
+    if (material < -1 || (material >= 0 && static_cast<size_t>(material) >= count)) return false;
+    if (inst.materialTextures.size() != count) {
+        inst.materialTextures.assign(count, rhi::BindGroup{});
+        inst.materialTexturePaths.assign(count, std::string());
+    }
+    const rhi::BindGroup set = texturePath.empty() ? rhi::BindGroup{} : surfaceSetFor(texturePath, "", "", "");
+    for (size_t i = 0; i < count; ++i)
+        if (material < 0 || i == static_cast<size_t>(material)) {
+            inst.materialTextures[i] = set;
+            inst.materialTexturePaths[i] = texturePath;
+        }
+    if (std::all_of(inst.materialTexturePaths.begin(), inst.materialTexturePaths.end(), [](const std::string& p) { return p.empty(); })) {
+        inst.materialTextures.clear();
+        inst.materialTexturePaths.clear();
+    }
+    // like an own colour: drawn on its own, not instanced (refreshDrawEntry)
+    refreshDrawEntry(inst);
+    if (inst.twin) {
+        const auto t = m_instances.find(inst.twin);
+        if (t != m_instances.end()) {
+            t->second.materialTextures = inst.materialTextures;
+            t->second.materialTexturePaths = inst.materialTexturePaths;
+            refreshDrawEntry(t->second);
+        }
+    }
+    return true;
+}
+
+std::string ModelModule::materialTexture(InstanceId id, int material) const {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end() || material < 0 || size_t(material) >= it->second.materialTexturePaths.size()) return {};
+    return it->second.materialTexturePaths[size_t(material)];
+}
+
+int ModelModule::setPaint(InstanceId id, const Paint& paint) {
+    const auto it = m_instances.find(id);
+    if (it == m_instances.end()) return 0;
+    const auto& mats = m_models.at(it->second.model)->data.materials;
+    int painted = 0;
+    for (size_t i = 0; i < mats.size(); ++i) {
+        const PaintSlot slot = paintSlotOf(mats[i].name);
+        if (slot == PaintSlot::None) continue;
+        ++painted;
+        if (slot == PaintSlot::Decal) setMaterialTexture(id, static_cast<int>(i), paint.decal);
+        else setMaterialColor(id, static_cast<int>(i), paintColour(paint, slot));
+    }
+    m_instances.at(id).paint = paint;
+    if (const InstanceId twin = m_instances.at(id).twin; twin && m_instances.count(twin)) m_instances.at(twin).paint = paint;
+    return painted;
+}
+
+Paint ModelModule::paint(InstanceId id) const {
+    const auto it = m_instances.find(id);
+    return it == m_instances.end() ? Paint{} : it->second.paint;
+}
+
+uint32_t ModelModule::paintSlots(ModelId model) const {
+    const auto it = m_models.find(model);
+    if (it == m_models.end()) return 0;
+    uint32_t slots = 0;
+    for (const auto& m : it->second->data.materials)
+        if (const PaintSlot s = paintSlotOf(m.name); s != PaintSlot::None) slots |= 1u << static_cast<unsigned>(s);
+    return slots;
 }
 
 int ModelModule::materialIndex(ModelId model, std::string_view name) const {
@@ -1769,8 +1846,11 @@ void ModelModule::syncTwins() {
         if (t.textureOverridePath != inst.textureOverridePath) setTextureOverride(inst.twin, inst.textureOverridePath);
         // the copy's own material colours (setMaterialColor: Chaos Buddies' team colours) go to the twin too; a twin made
         // after the colours were set showed the model's own (the mannequin's orange) in the other player's view
-        if (t.materialColors != inst.materialColors) {
+        if (t.materialColors != inst.materialColors || t.materialTexturePaths != inst.materialTexturePaths) {
             t.materialColors = inst.materialColors;
+            t.materialTextures = inst.materialTextures;
+            t.materialTexturePaths = inst.materialTexturePaths;
+            t.paint = inst.paint;
             refreshDrawEntry(t);
         }
         if (t.visible != inst.visible) setVisible(inst.twin, inst.visible);
@@ -2855,7 +2935,7 @@ void ModelModule::buildPoseBatches(const Frustum& f, std::vector<PoseBatch>& out
     m_poseScratch.clear();
     for (auto& [id, ip] : m_rigged) {
         Instance& inst = *ip;
-        if (!inst.leader || !inst.visible || !inst.materialColors.empty() || !mightBeVisible(inst, f)) continue;
+        if (!inst.leader || !inst.visible || !inst.materialColors.empty() || !inst.materialTextures.empty() || !mightBeVisible(inst, f)) continue;
         const std::array<uint64_t, 4> key{ inst.leader, static_cast<uint64_t>(inst.lod), inst.textureOverride.handle, inst.overlay ? 1u : 0u };
         m_poseScratch.emplace_back(key, &inst);
     }
@@ -2959,7 +3039,7 @@ void ModelModule::buildBatches(const Frustum& f, std::vector<Batch>& out, std::v
         [&](const glm::vec3& lo, const glm::vec3& hi, uint8_t flags) { return drawCandidate(f, lo, hi, flags); },
         [&](Instance& inst, const DrawGroupKey&) {
             if (!inst.visible || inst.toon || !inst.deformed.empty() || !inst.worldOverride.empty() || !inst.skinned.empty() ||
-                !inst.materialColors.empty() || inst.hasAlphaParts || (shownOpacity(inst) < 1.0f && m_fadePipeline))
+                !inst.materialColors.empty() || !inst.materialTextures.empty() || inst.hasAlphaParts || (shownOpacity(inst) < 1.0f && m_fadePipeline))
                 return false; // an own material colour (setMaterialColor) is drawn on its own; a see-through copy blended
             return mightBeVisible(inst, f);
         },
@@ -3324,6 +3404,8 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
         // their plain color.
         rhi::BindGroup tex = mat.textureSet ? mat.textureSet : m_defaultSurface;
         if (inst.textureOverride && mat.albedo) tex = inst.textureOverride;
+        // a picture of this copy's own for this one material (setMaterialTexture: a paint decal) wins over both
+        if (gm.material < inst.materialTextures.size() && inst.materialTextures[gm.material]) tex = inst.materialTextures[gm.material];
         if (tex != boundTexture) {
             ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&tex, 1));
             boundTexture = tex;

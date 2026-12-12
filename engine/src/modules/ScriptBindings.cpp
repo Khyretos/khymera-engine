@@ -575,6 +575,7 @@ void ScriptModule::bindModels() {
     // models.portrait(instance, key) -> file or nil, why: a copy's picture AS IT STANDS NOW (its pose this frame), facing
     // the camera, for a portrait (Kees 2026-12-09: the buddy card showed a T-pose from the back). Drawn once per key and
     // run: the first call poses it (khy::posedPortraitModel) and asks for it; ask again a little later for the file.
+    // An optional third argument {from, to} frames only that part of its height (0 feet, 1 top).
     vm.registerFunction("models", "portrait", [this](lua_State* L) {
         const auto inst = static_cast<ModelModule::InstanceId>(luaL_checkinteger(L, 1));
         const std::string key = std::string("portrait:") + luaL_checkstring(L, 2);
@@ -608,6 +609,16 @@ void ScriptModule::bindModels() {
             ModelData posed = posedPortraitModel(*src, mm->boneWorld(inst));
             for (size_t i = 0; i < posed.materials.size(); ++i)
                 if (const std::optional<glm::vec3> c = mm->materialColor(inst, static_cast<int>(i))) posed.materials[i].baseColor = *c;
+            // {from, to}: the part of its height the picture frames (0 the feet, 1 the top), so a head-to-thighs
+            // portrait gets the whole 128 px instead of a third of them (Kees 2026-12-10: "looks low quality").
+            // What lies outside is cut off at the picture's edge.
+            const float from = std::clamp(ScriptVM::fieldNumber(L, 3, "from", 0.0f), 0.0f, 1.0f);
+            const float to = std::clamp(ScriptVM::fieldNumber(L, 3, "to", 1.0f), 0.0f, 1.0f);
+            if (to > from + 0.05f && (from > 0.0f || to < 1.0f)) {
+                const float lo = posed.boundsMin.y, h = posed.boundsMax.y - posed.boundsMin.y;
+                posed.boundsMin.y = lo + h * from;
+                posed.boundsMax.y = lo + h * to;
+            }
             file = thumbs->pictureFileOf(key, posed);
         }
         if (file.empty()) {
@@ -973,6 +984,14 @@ void ScriptModule::bindModels() {
         if (!lua_isnoneornil(L, colorArg)) color = ScriptVM::toVec3(L, colorArg, glm::vec3(1.0f));
         if (!models->setMaterialColor(id, material, color)) return luaL_error(L, "models.color: there is no model %d or material %d", int(id), material);
         return 0;
+    });
+    // models.paint(inst[, {main, secondary, tertiary, decal}]) -> {main, secondary, tertiary, decal, slots}: the copy's
+    // own paint (khy/Paint.h, G448): colours {r, g, b} 0..1 for the materials named Paint, Paint2, Paint3, a picture
+    // file for the one named Decal. A part left out keeps what it has, false takes it off; false for the whole table
+    // takes all of it off. slots lists the parts the model has ({} = nothing to paint). For this run only: the
+    // editor's Surfaces > Paint keeps one. Any model, also one the game made.
+    vm.registerFunction("models", "paint", [this](lua_State* L) {
+        return luaPaint(L, ModelModule::InstanceId(checkId(L, 1, "models.paint")), 2, "models.paint");
     });
     // models.materialAlpha(inst, [material,] a): one material of this copy see-through (1 solid .. 0 gone): a car's
     // windows. material is a name or a 0-based number, left out for every material. Any model instance.
@@ -4502,7 +4521,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && m_placed.paints.empty() && m_placed.assetPaints.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (khy history).
     const std::filesystem::path game = projectFolder();

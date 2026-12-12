@@ -176,6 +176,7 @@ add_executable(khy_tests
     test_house_kit.cpp # khy/HouseKit.h: row of rijtjeshuizen, twee-onder-een-kap, villa; livable, layers and joints (G433)
     test_camera_fade_ease.cpp # khy/CameraFadeEase.h: the camera fade eased per script body, a fade group as a whole (G433c)
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)
+    test_vehicle_damage.cpp # khy/VehicleDamage.h: hits, bent wheels, drowning, repair (G438)
     test_vehicle_rig.cpp # khy/VehicleRig.h: sticks, arm joints, tank drive, parts on parts (KD gap 3)
     test_roomchoice.cpp
     test_missiongrammar.cpp
@@ -258,6 +259,7 @@ add_executable(khy_tests
     test_interactions.cpp
     test_model_material_overrides.cpp
     test_model_face_cut.cpp
+    test_paint.cpp
     test_shader_info.cpp
     test_media_info.cpp
     test_anim_edits.cpp

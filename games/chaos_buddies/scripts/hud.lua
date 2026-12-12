@@ -25,15 +25,18 @@ hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)
 local items = shared.cb.file("items") or {}
 
 local TEAMS = { "red", "blue" }
-local SIDE = { red = -1, blue = 1, green = -1, yellow = 1 } -- red on the left, blue on the right
+local SIDE = { red = -1, blue = 1, green = -1, yellow = 1, orange = -1, purple = 1, pink = -1, teal = 1 } -- red on the left, blue on the right
 -- a level with four bases (map 1, Ring) gets green and yellow badges too, outside red and blue (BUILD n133: they were
 -- two plain text lines); the badge's place across, in badge spacings from the middle
-local POS = { red = -1, blue = 1, green = -2.1, yellow = 2.1 } -- (at 2 the roofs' eaves touched)
+-- (G506: up to 8 on the Ring: orange, purple, pink and teal further out again; the row shrinks to fit, #top.eight)
+local POS = { red = -1, blue = 1, green = -2.1, yellow = 2.1, orange = -3.2, purple = 3.2, pink = -4.3, teal = 4.3 } -- (at 2 the roofs' eaves touched)
 for _, team in ipairs(shared.cb.teams or {}) do
-  if team == "green" or team == "yellow" then TEAMS[#TEAMS + 1] = team end
+  if team ~= "red" and team ~= "blue" and POS[team] then TEAMS[#TEAMS + 1] = team end
 end
 local FOUR = #TEAMS > 2
-local COLOR = { red = "#e8423a", blue = "#3d7cf0", green = "#3fb04c", yellow = "#e6cc33" }
+local EIGHT = #TEAMS > 4
+local COLOR = { red = "#e8423a", blue = "#3d7cf0", green = "#3fb04c", yellow = "#e6cc33", orange = "#f9801a", purple = "#8c47d9",
+  pink = "#f973b3", teal = "#1ab3b3" }
 -- the teams' own colours (_colours.lua: the lobby's picks)
 if shared.cb and shared.cb.teamHex then for team in pairs(COLOR) do COLOR[team] = shared.cb.teamHex(team, 1.08) end end
 local DARK = "#1c1424"
@@ -93,6 +96,8 @@ local TIERS = {
   { min = 5,  word = "POW!",      font = 42, burst = 0.76, fill = "#ffd23a", ink = "#e8423a", shake = 8 },
   { min = 10, word = "BAM!",      font = 50, burst = 0.9,  fill = "#ff9a1e", ink = "#ffffff", shake = 11 },
   { min = 20, word = "KA-BOOM!!", font = 60, burst = 1.08, fill = "#e8423a", ink = "#ffe14a", shake = 15 },
+  -- the fifth (G128, Kees 27 Nov: "about 5 tiers ... <5, >5, >10, >20, more")
+  { min = 35, word = "KABLAM!!!", font = 68, burst = 1.22, fill = "#8c1d18", ink = "#ffe14a", shake = 19 },
 }
 local function tierOf(gain)
   local t = 1
@@ -183,7 +188,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div></div>]], n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -229,6 +234,8 @@ local function hudRmlRaw() return [[
   div { display: block; }
   #top { position: absolute; top: 0; left: 50%; width: 0; height: 0; }
   @media (orientation: portrait) { #top.four { transform: scale(0.7); } } /* four badges across a phone held upright */
+  #top.eight { transform: scale(0.6); } /* eight badges across (G506) */
+  @media (orientation: portrait) { #top.eight { transform: scale(0.4); } }
   .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
   .sq { position: absolute; }
   .core { position: absolute; width: ]] .. dp(IW) .. [[; height: ]] .. dp(IH) .. [[; } /* no fill: the scene shows through (Kees 10 Dec) */
@@ -304,6 +311,14 @@ local function hudRmlRaw() return [[
   .vfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fb8ff; border-radius: 1dp; }
   .vnum { position: absolute; left: 48dp; top: 24dp; font-size: 20dp; font-weight: bold; color: #ffffff;
           font-effect: outline(3dp #1c1424); }
+  /* stamina under health (G575, Kees 10 Dec 22:24: "a stamina bar below the health, a little thunder icon and a yellow
+     bar"): the sprint drains it (stamina.lua) */
+  .stam { position: relative; height: 22dp; margin-top: 2dp; }
+  .sico { position: absolute; left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp;
+          color: #ffd23a; font-effect: outline(2dp #1c1424); }
+  .sbar { position: absolute; left: 46dp; top: 5dp; width: 150dp; height: 10dp; background-color: #1c1424;
+          border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
+  .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2 { left: 75%; display: none; }
   body.split #bar1 { left: 25%; }
@@ -338,8 +353,11 @@ local function hudRmlRaw() return [[
   .kh { display: none; position: absolute; top: -26dp; left: 0; width: 80dp; height: 22dp; }
   .kb { display: none; position: absolute; height: 20dp; padding: 0dp 5dp; border-radius: 5dp; background-color: #10141ee0;
         color: #f2f4f8; font-size: 12dp; white-space: nowrap; }
-  .kaim { left: 0; top: 0; }
-  .kfire { right: 22dp; top: 0; }
+  /* shoot on the item's top border, aim one row above it (G590, Kees 10 Dec 22:50: a button hid behind the fire one: both
+     sat in one 80dp row, aim at its left and shoot 22dp from its right, so a wider "shoot" lay over "aim"; side by side
+     they reach LB/RB's picture at the bar's end) */
+  .kaim { left: 0; top: -23dp; }
+  .kfire { left: 0; top: 0; }
   /* LB / RB (Kees 9 Dec 21:47: "instead of having like that giant background, make the LB and RB as big as that,
      including the background, and just have it have no background"): the button picture alone, big, on the bar's top
      border at its two ends */
@@ -412,7 +430,7 @@ local function hudRmlRaw() return [[
 <body id="hudbody">
   <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
   <div id="top" data-hud="scores" data-hud-label="Base scores">]] .. badgeRml("red") .. badgeRml("blue")
-    .. (FOUR and (badgeRml("green") .. badgeRml("yellow")) or "") .. ballRml() .. [[</div>
+    .. (function() local o = {}; for i = 3, #TEAMS do o[#o + 1] = badgeRml(TEAMS[i]) end; return table.concat(o) end)() .. ballRml() .. [[</div>
   <div id="extra">
     <div class="team" id="greenteam" style="display: none;"><div id="greentext">Green base 0%</div><div class="bar"><div class="fill" id="greenfill"></div></div></div>
     <div class="team" id="yellowteam" style="display: none;"><div id="yellowtext">Yellow base 0%</div><div class="bar"><div class="fill" id="yellowfill"></div></div></div>
@@ -437,6 +455,7 @@ local function hudRml()
 end
 local hud = ui.open(hudRml())
 ui.class(hud, "top", "four", FOUR)
+ui.class(hud, "top", "eight", EIGHT)
 -- shared.cb.centerNote(text, icon, seconds): a word in the middle under the crosshair for a moment ("No ammo", icon
 -- "ammo"), player 1
 local noteToken = 0
@@ -550,6 +569,7 @@ end
 local target = { red = -1, blue = -1, green = -1, yellow = -1 } -- the % demolished now
 local shown = { red = -1, blue = -1, green = -1, yellow = -1 }  -- the % the badge shows (it waits for the ball to land)
 local fallen = { red = -1, blue = -1, green = -1, yellow = -1 }
+for _, team in ipairs({ "orange", "purple", "pink", "teal" }) do target[team], shown[team], fallen[team] = -1, -1, -1 end -- (G506)
 local hit = nil                        -- the ball's smash: { team, at, size, hold, flies }
 local queued = nil                     -- a smash asked for by shared.cb.hudHit, started by the Think hook
 
@@ -722,6 +742,10 @@ end
 -- damage summed while it keeps coming, said in the feed once it stops (a rocket's rubble falls for a while)
 local dmg = { red = { sum = 0, at = 0 }, blue = { sum = 0, at = 0 }, green = { sum = 0, at = 0 }, yellow = { sum = 0, at = 0 } }
 local TEAM_NAME = { red = "Red", blue = "Blue", green = "Green", yellow = "Yellow" }
+for _, team in ipairs({ "orange", "purple", "pink", "teal" }) do -- (G506: the Ring's bases 5 to 8)
+  dmg[team] = { sum = 0, at = 0 }
+  TEAM_NAME[team] = team:gsub("^%l", string.upper)
+end
 if shared.cb and shared.cb.teamName then for team in pairs(TEAM_NAME) do TEAM_NAME[team] = shared.cb.teamName(team) end end
 
 local shownSec = nil
@@ -1058,7 +1082,9 @@ hook.Add("Think", "cb.hud.me", function()
       local k = slot .. "pic" .. n
       if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
       local mag = cbs.magOf and cbs.magOf(rec) -- a gun: rounds of its magazine, "12/12" (Kees 2026-12-09)
-      set(slot .. "count" .. n, rec and rec.left and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
+      -- (the last C4 out, the detonator in hand: no "0" left in the bag, G579)
+      set(slot .. "count" .. n, rec and rec.left and not (rec.detonator and rec.left <= 0)
+        and (mag and string.format("%d/%d", rec.left, mag) or string.format("%d", rec.left)) or "")
       ui.class(hud, slot .. n, "on", using == name)
       ui.class(hud, slot .. n, "empty", not it)
     end
@@ -1077,29 +1103,27 @@ hook.Add("Think", "cb.hud.me", function()
       prop("kact1", "display", (corners and key) and "block" or "none")
       if corners and key then prop("kact1", "left", using == "tool" and "95dp" or "190dp") end
       badge("kaim1", corners and key and AIMS[key], "{aim} aim")
-      badge("kfire1", corners and key ~= nil, "{fire} " .. (USE_WORD[key] or "use"))
+      -- the detonator in hand: "detonate" (G579, Kees 10 Dec 22:32: "there should be an indicator for you to detonate")
+      badge("kfire1", corners and key ~= nil, "{fire} " .. (held and held.detonator and "detonate" or USE_WORD[key] or "use"))
       local pad = keys == PAD
       badge("kprev1", corners and pad, "{cb_item_prev}")
       badge("knext1", corners, pad and "{cb_item_next}" or "{cb_swap} swap")
       badge("kstow1", corners and not pad and key ~= nil, "{cb_stow} put away")
       badge("kdrop1", corners and key ~= nil, "{cb_drop} drop")
     end
-    -- your team's vehicle: the car, its bar and percent (none: hidden)
-    local vk, vkind, vhurt = nil, nil, nil
-    if cbs.vehicleHealth then vk, vkind, vhurt = cbs.vehicleHealth(person.team) end
-    prop("veh" .. n, "display", vk and "block" or "none")
-    if vk then
-      local pct = math.floor(vk * 100 + 0.5)
-      set("vnum" .. n, string.format("%d%%", pct))
-      prop("vfill" .. n, "width", string.format("%d%%", pct))
-      local hit = vhurt and now - vhurt < 0.5
-      prop("vfill" .. n, "background-color", hit and "#ff5a4a" or pct <= 30 and "#ff9a3a" or "#4fb8ff")
-    end
+    -- (your vehicle's health is its card beside the buddies' now, only while you sit in it: ally_hud.lua; Kees 10 Dec
+    -- 16:49: the bar here ran into the tool bar, and "vehicles can be stolen, so you only see the vehicle if you're inside")
     -- health: the big number beside the green plus
     if cbs.health then
       local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))
       last["hp" .. n] = h
       set("health" .. n, string.format("%d", h))
+    end
+    -- stamina (stamina.lua): the yellow bar's width, red-tinted while it is too low to sprint
+    if cbs.stamina then
+      local st, tired = cbs.stamina(person.id)
+      prop("sfill" .. n, "width", string.format("%d%%", math.floor(math.max(0, math.min(1, st)) * 100 + 0.5)))
+      prop("sfill" .. n, "background-color", tired and "#e8763a" or "#ffd23a")
     end
     -- spawn protection has no countdown: protect_look.lua shows it on the character
   end)
@@ -1165,6 +1189,7 @@ refit = function()
   ui.close(hud)
   hud = ui.open(hudRml())
   ui.class(hud, "top", "four", FOUR)
+  ui.class(hud, "top", "eight", EIGHT)
   if input.style then touchLayout(input.style()) end
   slotClicks()
   for k in pairs(last) do if k:sub(1, 2) ~= "hp" then last[k] = nil end end -- (keeps "hpN", the health shown)

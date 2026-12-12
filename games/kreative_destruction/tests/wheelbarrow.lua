@@ -118,13 +118,18 @@ hook.Add("Think", "zz_barrow", function()
       log("on the deck f%d at %s, height %.2f, in the tray %d", f, tostring(me), me.y, #shared.cartLoad(c))
       -- turn where the barrow has room: the deck's back half, on its middle (turned where it came on, at the deck's
       -- side, the wheel swung over the rim, stopped there, and the barrow stood 45 degrees across the skip's corner)
-      R.standAt = R.tipFrom or me
-      player.stand(Vec(R.standAt.x, me.y, R.standAt.z), R.out * -1, { seconds = 3 })
+      -- G344 (12 Dec): turned as a player turns it, the stick held toward the skip (the barrow swings round at its turn
+      -- limit; its wheel stops at the lip, over the skip). player.stand's turn on the spot never finished with the
+      -- barrow held ("turning" for 300 frames, 99 degrees off square): 0 of 3 landed in the skip.
+      player.steer(nil)
     else player.steer(d:normalized()) end
   elseif phase == "turn" then
-    if player.standing() == "there" or f > R.turnAt + 300 then
-      local stood = player.standing() or "-"
-      player.stand(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
+    local fw0 = cart.state(c.id).forward
+    local off0 = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw0.x, 0, fw0.z):normalized():dot(R.out * -1)))))
+    if off0 > 8 and f <= R.turnAt + 300 then player.steer(R.out * -1)
+    else
+      local stood = off0 <= 8 and "there" or "timed out"
+      player.steer(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
       local fw = cart.state(c.id).forward
       local off = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw.x, 0, fw.z):normalized():dot(R.out * -1)))))
       log("facing the skip f%d (%s), barrow %.0f deg off square, in the tray %d, cart at %s", f, stood, off,

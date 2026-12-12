@@ -5,6 +5,7 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not audio then return end
 
 local K = tune.table("slideSound", {
+  ON = 0,        -- off (Kees 12 Dec: the screechy sound when sliding on foot goes; 1 brings the scrape back)
   VOLUME = 0.8, -- how loud the scrape is
   FADE_S = 0.25, -- s it fades out when the slide ends
 }, "Slide sound")
@@ -14,6 +15,13 @@ local warned = false
 hook.Add("Think", "cb.slide.sound", function()
   local people = shared.cb and shared.cb.people
   if not people then return end
+  if K.ON == 0 then
+    for pid, v in pairs(voices) do
+      if v and audio.stop then pcall(audio.stop, v, K.FADE_S) end
+      voices[pid] = nil
+    end
+    return
+  end
   for _, pid in ipairs({ "p1", "p2" }) do
     local person = people[pid]
     local sliding = person and person.playing and person.playing() and person.slide and person.slide() == "slide"

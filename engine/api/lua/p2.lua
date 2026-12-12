@@ -59,6 +59,11 @@ function p2.holdAdjust(m) end
 ---@return boolean joined true once joined
 function p2.joined() end
 
+--- As player.jumpCharge, for player 2: while a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.
+---@return number|nil load 0..1
+---@return string|nil kind tap, squat or leap
+function p2.jumpCharge() end
+
 --- As player.loseGrip.
 ---@return boolean ok true when they let go
 function p2.loseGrip() end
@@ -89,8 +94,9 @@ function p2.slide() end
 
 --- Chaos Buddies slows a player down while carrying a crate.
 ---@param scale? number 0.1 to 1
+---@param opts? table {sprint}: false, the sprint button runs at the run's pace; true gives the sprint back
 ---@return number scale The scale now
-function p2.speedScale(scale) end
+function p2.speedScale(scale, opts) end
 
 --- As player.still: true stands them still (no walking, jumping or vaulting) while a menu has their pad.
 ---@param on? boolean true: standing still; false: moving as usual; omit to read the setting

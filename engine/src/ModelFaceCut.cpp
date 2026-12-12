@@ -61,6 +61,10 @@ bool ModelFaceCuts::fromJson(const nlohmann::json& j, std::string* error) {
                 cut.boxMax = hi;
                 cut.hasBox = true;
             }
+            if (c.contains("plain")) {
+                if (!c["plain"].is_boolean()) return fail(where + ": \"plain\" is true or false");
+                cut.plain = c["plain"].get<bool>();
+            }
             all[m.key()].push_back(cut);
         }
     }
@@ -106,6 +110,15 @@ int cutFaces(ModelData& data, const ModelFaceCut& cut) {
         if (to < 0) {
             ModelMaterial m = data.materials[src.material];
             m.name = cut.name;
+            if (cut.plain) {
+                m.baseColor = glm::vec3(1.0f);
+                m.albedoTexture.clear();
+                m.normalTexture.clear();
+                m.roughnessTexture.clear();
+                m.metallicTexture.clear();
+                m.emissiveTexture.clear();
+                m.alphaTest = false;
+            }
             data.materials.push_back(m);
             to = static_cast<int>(data.materials.size() - 1);
         }

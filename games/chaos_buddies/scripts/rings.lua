@@ -1,7 +1,9 @@
 -- rings.lua: the D-pad rings (Kees 10 Dec 15:36), player 1.
 --   D-pad up     the buddy ring: your buddies, your drone and EVERYONE round you; pick one with the right stick and the
 --                same ring turns into its orders. Press up again to close it.
---   D-pad left   the items ring: fists, your weapon, your tool, put away / take out, drop. Press left again to close.
+--   D-pad left   the emote ring (G557, Kees 10 Dec 22:01: "emotes ... and team communication instead of tools/items"):
+--                dance, taunt, help, go, wait, thanks; a speech bubble over you (everyone sees it) and a clip. Left again
+--                closes it. The items ring stays on the keyboard (2); on a pad RB / LB pick items.
 --   D-pad right  the map: big, in the middle of the screen, with a cursor the right stick moves. Right again closes it.
 --   D-pad down   a tap pings where you look (or under the map's cursor): LOOK HERE. Held, the ping ring opens there:
 --                look, attack, defend, get this, come to me, danger. Press down again to close it.
@@ -9,7 +11,7 @@
 -- mouse: move it toward one and click. While a ring or the map is open you stand still, the camera stays where it was,
 -- and slapping, items, crates, doors and vehicles do nothing (shared.cb.ringOpen, checked by those scripts).
 -- Your buddies (ally.lua) and drone (drone.lua) act on your pings; your team sees them on screen and on the minimap.
--- Keys on a PC: 1 buddies, 2 items, M map, Z ping. Tunables: Inspector > Game settings > Rings.
+-- Keys on a PC: 1 buddies, 2 items, 3 emotes, M map, Z ping. Tunables: Inspector > Game settings > Rings.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match
 
 shared.cb = shared.cb or {}
@@ -24,14 +26,15 @@ local K = tune.table("rings", {
   PING_MAX_M = 150, -- m: how far a ping reaches along your look
   CURSOR_MPS = 45,  -- m/s the map cursor moves with the stick at full push
   MAP_MOUSE_M = 0.12, -- m the cursor moves per pixel of mouse
-  HINT_TOP = 330,   -- dp from the top: the D-pad hint (under the minimap)
-  HINT_RIGHT = 96,  -- dp from the right edge
+  LABEL_ONE_LINE = 11, -- letters: a longer entry name goes on two lines (its first word over the rest)
+  HINT_GAP = 10,    -- dp between the minimap's bottom and the D-pad hint (centred under the map, minimap.lua minimapBox)
   HINT_SIZE = 30,   -- dp: one arm's box
   AFTER_S = 0.3,    -- s after a ring closes its buttons still do nothing (the press that closed it)
 }, "Rings")
 
 input.define("cb_ring_buddies", "Buddy ring (open / close)", "1", "dpad_up")
-input.define("cb_ring_items", "Items ring (open / close)", "2", "dpad_left")
+input.define("cb_ring_items", "Items ring (open / close)", "2")
+input.define("cb_ring_emotes", "Emote ring (open / close)", "3", "dpad_left")
 input.define("cb_map", "Map (open / close)", "M", "dpad_right")
 input.define("cb_ping", "Ping (tap) / ping ring (hold)", "Z", "dpad_down")
 
@@ -182,7 +185,7 @@ local function itemEntries(pid)
   local b = shared.cb.slots and shared.cb.slots(pid) or nil
   local h = shared.cb.held and shared.cb.held(pid) or nil
   local now = (not b or b.stowed or not h) and "hand" or b.active
-  out[#out + 1] = { word = "FISTS", icon = "&#xF091;", cur = now == "hand", run = function() shared.cb.useSlot(pid, "hand") end }
+  out[#out + 1] = { word = (shared.cb.wearing and shared.cb.wearing(pid)) and "GLOVES" or "FISTS", icon = "&#xF091;", cur = now == "hand", run = function() shared.cb.useSlot(pid, "hand") end }
   if b and b.weapon then
     local it = ITEMS[b.weapon.key] or {}
     out[#out + 1] = { word = (it.label or b.weapon.key):upper(), icon = it.range_m and "&#xEB35;" or "&#xF030;", cur = now == "weapon",
@@ -206,12 +209,63 @@ local function itemEntries(pid)
   return out
 end
 
-local function orderEntries(who, a, team)
+-- thing: what you looked at when the buddy ring opened (ally.lua pointedThing): the first order is for it (Kees 10 Dec
+-- 16:49: "look at an item and tell him, hey, use this item"): TAKE an item (it keeps one it can use), BRING a cart or
+-- a vehicle (it pushes or drives it to you)
+local THING_ICON = { item = "&#xF091;", cart = "&#xEAFF;", vehicle = "&#xEBBB;" }
+local function orderEntries(who, a, team, thing)
   local lists = shared.cb.orderLists or {}
   local src = who == "drone" and lists.drone or who == "all" and lists.all or lists.buddy or {}
   local cur = who == "buddy" and a and a.order or who == "drone" and ((shared.cb.myDrone and shared.cb.myDrone(team) or {}).order or "crates") or nil
   local out = {}
-  for _, x in ipairs(src) do out[#out + 1] = { word = x.word, icon = x.icon, order = x.order, soon = x.soon, cur = cur == x.order } end
+  if thing and who ~= "drone" then
+    out[#out + 1] = { word = (thing.kind == "item" and "TAKE " or "BRING ") .. tostring(thing.label):upper(), icon = THING_ICON[thing.kind],
+      order = thing.kind == "item" and "take" or "haul", thing = thing, hex = "#ffcc44" }
+  end
+  for _, x in ipairs(src) do
+    -- (the plain GET ITEM goes when the first entry already names the thing)
+    if not (thing and x.order == "take") then out[#out + 1] = { word = x.word, icon = x.icon, order = x.order, soon = x.soon, cur = cur == x.order } end
+  end
+  return out
+end
+
+-- The emotes (G557): what you say (a speech bubble over your head, the engine sign's "bubble" style) and the clip you
+-- play (the first of the list the body has; none: only the words). Inspector > Game settings > Emotes: how long a line stays.
+local EM = tune.table("emotes", { SAY_S = 3, HEIGHT = 2.35 }, "Emotes")
+local EMOTES = {
+  { word = "DANCE", icon = "&#xEAFC;", say = "Watch this!", clips = { "Dance_Loop", "Celebration", "Yes" } },
+  { word = "TAUNT", icon = "&#xEB95;", say = "Is that all you got?", clips = { "Taunt", "Yes" } },
+  { word = "HELP!", icon = "&#xEADD;", say = "Help me!" },
+  { word = "GO GO GO", icon = "&#xEDDC;", say = "Go go go!" },
+  { word = "WAIT", icon = "&#xEC2E;", say = "Wait!" },
+  { word = "THANKS", icon = "&#xEB3C;", say = "Thanks!" },
+}
+local speech = {} -- person id -> { id (sign), untilT }
+shared.cb.personSay = function(person, text)
+  if not (sign and person and person.pos) then return end
+  local s = speech[person.id]
+  local at = person.pos() + Vec(0, EM.HEIGHT, 0)
+  if s then sign.text(s.id, text); sign.move(s.id, at)
+  else s = { id = sign.add { pos = at, title = text, style = "bubble", reach = 30 } }; speech[person.id] = s end
+  s.untilT = khy.time() + EM.SAY_S
+  print(string.format("rings: %s says \"%s\"", person.id, text))
+end
+hook.Add("Think", "cb.rings.speech", function()
+  local now = khy.time()
+  for pid, s in pairs(speech) do
+    local person = shared.cb.people and shared.cb.people[pid]
+    if now > s.untilT or not (person and person.playing()) then sign.remove(s.id); speech[pid] = nil
+    else sign.move(s.id, person.pos() + Vec(0, EM.HEIGHT, 0)) end
+  end
+end)
+local function emoteEntries(person)
+  local out = {}
+  for _, em in ipairs(EMOTES) do
+    out[#out + 1] = { word = em.word, icon = em.icon, run = function()
+      shared.cb.personSay(person, em.say)
+      if em.clips and person.strike then pcall(person.strike, em.clips, { rate = 1.0 }) end
+    end }
+  end
   return out
 end
 
@@ -243,13 +297,17 @@ local function open(person, kind, extra)
   local entries, title
   if kind == "buddies" then entries, title = buddyEntries(person.team), "BUDDIES"
   elseif kind == "items" then entries, title = itemEntries(person.id), "ITEMS"
+  elseif kind == "emotes" then entries, title = emoteEntries(person), "EMOTES"
   elseif kind == "pings" then entries, title = pingEntries(), "PING"
-  elseif kind == "orders" then entries, title = orderEntries(extra.who, extra.a, person.team), extra.title or "ORDERS" end
+  elseif kind == "orders" then entries, title = orderEntries(extra.who, extra.a, person.team, extra.thing), extra.title or "ORDERS" end
   if not entries or #entries == 0 then
     if kind == "buddies" then print("rings: no buddies or drone to order") end
     return false
   end
-  ring = { kind = kind, title = title, entries = entries, who = extra.who, a = extra.a, at = extra.at, ax = 0, ay = 0, armed = false }
+  -- (the buddy ring keeps what you look at as it opens: the camera holds still while it is open)
+  local thing = extra.thing
+  if kind == "buddies" and shared.cb.pointedThing then thing = shared.cb.pointedThing(person) end
+  ring = { kind = kind, title = title, entries = entries, who = extra.who, a = extra.a, at = extra.at, thing = thing, ax = 0, ay = 0, armed = false }
   holdView(person)
   print(string.format("rings: %s opened the %s ring (%d)", person.id, kind == "orders" and (title .. " orders") or kind, #entries))
   return true
@@ -269,22 +327,32 @@ local function run(person)
   if not e then return end
   if r.kind == "buddies" then
     if (e.who == "buddy" and e.a and e.a.out) then return close(person, "that buddy is out") end
+    local thing = r.thing
     ring = nil
-    open(person, "orders", { who = e.who, a = e.a, title = e.word })
+    open(person, "orders", { who = e.who, a = e.a, title = e.word, thing = thing })
     return
   end
   if r.kind == "orders" then
     if e.soon then return end
     local cb = shared.cb
+    local pick = e.thing and (e.thing.kind == "item" and e.thing.ref or e.thing) or nil
     if r.who == "drone" then cb.droneCommand(person, e.order)
+    elseif r.who == "all" and e.thing then
+      -- one thing, one buddy: the nearest free one (one that can use an item first)
+      local best, bestD
+      for _, a in ipairs(cb.buddiesOf(person.team)) do
+        local d = flatDist(a.pos, e.thing.pos) - ((e.thing.kind == "item" and cb.buddyCanEquip and cb.buddyCanEquip(a, e.thing.ref.key)) and 1000 or 0)
+        if not bestD or d < bestD then best, bestD = a, d end
+      end
+      if best then cb.giveOrder(person.id, best, e.order, person, pick) end
     elseif r.who == "all" then for _, a in ipairs(cb.buddiesOf(person.team)) do cb.giveOrder(person.id, a, e.order, person) end
-    elseif r.a and not r.a.out then cb.giveOrder(person.id, r.a, e.order, person) end
+    elseif r.a and not r.a.out then cb.giveOrder(person.id, r.a, e.order, person, pick) end
     print(string.format("rings: %s ordered %s to %s", person.id, r.who == "buddy" and r.a and r.a.id or r.who, e.order))
     return close(person, "done")
   end
-  if r.kind == "items" then
+  if r.kind == "items" or r.kind == "emotes" then
     e.run()
-    print("rings: " .. person.id .. " items: " .. e.word)
+    print("rings: " .. person.id .. " " .. r.kind .. ": " .. e.word)
     return close(person, "done")
   end
   if r.kind == "pings" then
@@ -339,7 +407,7 @@ shared.cb.ringProof = {
   aimSpot = function() return aimSpot(shared.cb.people.p1) end,
 }
 
-local BUTTON = { buddies = "cb_ring_buddies", items = "cb_ring_items", orders = "cb_ring_buddies", pings = "cb_ping" }
+local BUTTON = { buddies = "cb_ring_buddies", items = "cb_ring_items", emotes = "cb_ring_emotes", orders = "cb_ring_buddies", pings = "cb_ping" }
 hook.Add("Think", "cb.rings", function(dt)
   local cb = shared.cb
   local person = cb.people and cb.people.p1
@@ -361,6 +429,7 @@ hook.Add("Think", "cb.rings", function(dt)
   end
   if person.pressed("cb_ring_buddies") then toggle("buddies") end
   if person.pressed("cb_ring_items") then toggle("items") end
+  if person.pressed("cb_ring_emotes") then toggle("emotes") end
   if person.pressed("cb_map") then
     if ring then close(person, "map") end
     setMap(person, not map.open)
@@ -386,8 +455,10 @@ hook.Add("Think", "cb.rings", function(dt)
   -- the stick (or mouse) in a ring
   local sx, sy = 0, 0
   if input.axis then
-    local rx, ry = input.axis("look.rate")
-    local mx, my = input.axis("look")
+    -- raw: without the player's look speed and invert (PC playtest 10 Dec 16:49: the pick did not follow the stick; with
+    -- the look inverted it ran upside down)
+    local rx, ry = input.axis("look.rate", "raw")
+    local mx, my = input.axis("look", "raw")
     sx, sy = rx or 0, ry or 0
     mx, my = mx or 0, my or 0
     if ring then
@@ -409,6 +480,10 @@ hook.Add("Think", "cb.rings", function(dt)
   if ring then
     local n = #ring.entries
     local push = math.sqrt(sx * sx + sy * sy)
+    -- where the stick (or the mouse) points now, for the dot
+    if push > 0.15 then ring.px, ring.py = sx / math.max(1, push), sy / math.max(1, push)
+    elseif ring.mouse then ring.px, ring.py = ring.ax, ring.ay
+    else ring.px, ring.py = nil, nil end
     if push >= K.PICK then
       ring.sel, ring.armed, ring.mouse = sectorOf(sx, sy, n), true, false
     elseif ring.armed and push < K.LET_GO then
@@ -429,6 +504,12 @@ end
 local pingHtml = {}
 for i = 1, 12 do pingHtml[#pingHtml + 1] = string.format('<div class="pm" id="pm%d"><div class="pi" id="pi%d"></div><div class="pd" id="pd%d"></div></div>', i, i, i) end
 local H = K.HINT_SIZE
+-- the hint centred under the round map (Kees 10 Dec 16:49: "that ticks off my OCD"); the phone's map is drawn smaller
+local HINT_W = 3 * H + 4
+local mTop, mRight, mW, mPhone = 96, 22, 224, 0.7
+if shared.cb.minimapBox then mTop, mRight, mW, mPhone = shared.cb.minimapBox() end
+local hintTop, hintRight = mTop + mW + K.HINT_GAP, mRight + mW / 2 - HINT_W / 2
+local phoneTop, phoneRight = mTop + mW * mPhone + K.HINT_GAP, mRight + mW * mPhone / 2 - HINT_W / 2
 local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
@@ -440,40 +521,57 @@ local doc = ui.open(string.format([[
           border: 3dp #f4f4f0; }
   #rtitle { position: absolute; left: -90dp; top: -10dp; width: 180dp; text-align: center; font-family: Black Ops One; font-size: 14dp;
             color: #ffffff; font-effect: outline(2dp #1c1424); }
+  /* the dot is on the ring's middle itself (PC playtest 10 Dec: inside the hub it sat off by the hub's own corner) */
   #rdot { position: absolute; left: -7dp; top: -7dp; width: 14dp; height: 14dp; border-radius: 7dp; background-color: #ffcc44; }
   .re { display: none; position: absolute; width: 130dp; margin-left: -65dp; margin-top: -26dp; text-align: center; }
-  .ri { position: relative; left: 41dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
+  .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
         border: 3dp #f4f4f0; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
-  .rl { font-family: Black Ops One; font-size: 14dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
+  .rl { font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
-  .re.sel .ri { border-color: #ffcc44; color: #ffcc44; background-color: #3a2f10f0; transform: scale(1.18); }
+  /* the picked one lighter than the rest (Kees 10 Dec 16:49: "a lighter color of the original menu"): its circle and a
+     light plate behind its words */
+  .re.sel { background-color: #ffffff38; border-radius: 14dp; }
+  .re.sel .ri { border-color: #ffcc44; color: #ffcc44; background-color: #5a6286f8; transform: scale(1.18); }
   .re.sel .rl { color: #ffcc44; font-size: 16dp; }
   .re.soon { opacity: 0.45; }
-  /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap */
+  /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap.
+     G592 (Kees 10 Dec 22:54): on a pad one big D-pad glyph (the pad's own) with the four icons at its ends, no box, no
+     border; on a keyboard a column of the four icons, each with its key. */
   #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; }
-  .hk { position: absolute; width: %ddp; height: %ddp; line-height: %ddp; border-radius: 6dp; background-color: #1c1f2ad0;
-        border: 2dp #f4f4f0; font-family: tabler-icons; font-size: %ddp; color: #ffffff; text-align: center; }
-  .hk.on { border-color: #ffcc44; color: #ffcc44; }
-  #hkm { background-color: #1c1f2ad0; border-width: 0; }
-  .hp { position: absolute; font-size: 10dp; white-space: nowrap; color: #ffffff; }
+  #hint.sl { margin-right: 50%%; } /* split screen: under player 1's map, in the left half (minimap.lua #rim.sl) */
+  .hk { position: absolute; width: 24dp; height: 24dp; line-height: 24dp; font-family: tabler-icons; font-size: %ddp; color: #ffffff;
+        text-align: center; font-effect: outline(2dp #1c1424); }
+  .hk.on { color: #ffcc44; }
+  #hkm { display: none; }
+  #hkm img { width: 44dp; height: 44dp; }
+  .hp { position: absolute; font-size: 12dp; font-weight: bold; white-space: nowrap; color: #ffffff; font-effect: outline(2dp #1c1424); }
+  .hp img { width: 18dp; height: 18dp; vertical-align: middle; }
+  #hint.pad .hp { display: none; }
+  #hint.pad #hkm { display: block; left: 25dp; top: 25dp; width: 44dp; height: 44dp; }
+  #hint.pad #hku { left: 35dp; top: 0dp; }   #hint.pad #hkl { left: 0dp; top: 35dp; }
+  #hint.pad #hkr { left: 70dp; top: 35dp; }  #hint.pad #hkd { left: 35dp; top: 70dp; }
+  #hint.kb #hku { left: 0dp; top: 0dp; }  #hint.kb #hkl { left: 0dp; top: 28dp; }
+  #hint.kb #hkr { left: 0dp; top: 56dp; } #hint.kb #hkd { left: 0dp; top: 84dp; }
+  #hint.kb #hpu { left: 30dp; top: 4dp; }  #hint.kb #hpl { left: 30dp; top: 32dp; }
+  #hint.kb #hpr { left: 30dp; top: 60dp; } #hint.kb #hpd { left: 30dp; top: 88dp; }
   /* the pings: an icon in its colour over the spot and how far it is */
   .pm { display: none; position: absolute; width: 34dp; height: 52dp; margin-left: -17dp; margin-top: -40dp; text-align: center; }
   .pi { width: 30dp; height: 30dp; line-height: 30dp; border-radius: 15dp; border: 3dp #ffffff; background-color: #1c1f2ae0;
         font-family: tabler-icons; font-size: 18dp; color: #ffffff; text-align: center; }
   .pd { font-size: 11dp; font-weight: bold; color: #ffffff; font-effect: outline(2dp #1c1424); }
   @media (orientation: portrait) {
-    #hint { top: 250dp; right: 64dp; }
+    #hint { top: %ddp; right: %ddp; }
   }
 </style></head>
 <body><div id="rw">%s
-<div id="ring"><div id="rbg"></div><div id="rhub"><div id="rdot"></div></div><div id="rtitle"></div>%s</div>
-<div id="hint"><div class="hk" id="hku">&#xEBF2;</div><div class="hk" id="hkl">&#xEF47;</div><div class="hk" id="hkr">&#xEAE9;</div><div class="hk" id="hkd">&#xEAE8;</div><div class="hk" id="hkm"></div>
+<div id="ring"><div id="rbg"></div><div id="rhub"></div><div id="rdot"></div><div id="rtitle"></div>%s</div>
+<div id="hint"><div class="hk" id="hku">&#xEBF2;</div><div class="hk" id="hkl">&#xEAF4;</div><div class="hk" id="hkr">&#xEAE9;</div><div class="hk" id="hkd">&#xEAE8;</div><div class="hk" id="hkm"></div>
 <div class="hp" id="hpu"></div><div class="hp" id="hpl"></div><div class="hp" id="hpr"></div><div class="hp" id="hpd"></div></div>
 </div></body></rml>]],
   K.RADIUS + 70, K.RADIUS + 70, 2 * (K.RADIUS + 70), 2 * (K.RADIUS + 70), K.RADIUS + 70,
-  math.floor(K.HINT_TOP), math.floor(K.HINT_RIGHT), 3 * H + 4, 3 * H + 4,
-  H, H, H - 4, math.floor(H * 0.6),
+  math.floor(hintTop), math.floor(hintRight), HINT_W, HINT_W,
+  math.floor(H * 0.6), math.floor(phoneTop), math.floor(phoneRight),
   table.concat(pingHtml), table.concat(entriesHtml)))
 
 local last = {}
@@ -482,20 +580,10 @@ local function rml(id, value) local k = id .. ".t"; if last[k] ~= value then las
 local function class(id, name, on) local k = id .. "." .. name .. "?"; if last[k] ~= on then last[k] = on; ui.class(doc, id, name, on) end end
 local function esc(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 
--- the hint's arms: a cross, H dp each
-do
-  local c = H + 2
-  local spots = { hku = { c, 0 }, hkl = { 0, c }, hkr = { 2 * c, c }, hkd = { c, 2 * c }, hkm = { c, c } }
-  for id, xy in pairs(spots) do set(id, "left", xy[1] .. "dp"); set(id, "top", xy[2] .. "dp") end
-  -- the PC keys beside the arms (keyboard only)
-  set("hpu", "left", (c + H + 3) .. "dp"); set("hpu", "top", "4dp")
-  set("hpl", "right", (3 * H + 8) .. "dp"); set("hpl", "top", (c + 6) .. "dp")
-  set("hpr", "left", (3 * H + 10) .. "dp"); set("hpr", "top", (c + 6) .. "dp")
-  set("hpd", "left", (c + H + 3) .. "dp"); set("hpd", "top", (2 * c + 6) .. "dp")
-end
+-- (where the icons and keys go is the page's style: #hint.pad, #hint.kb)
 local hintStyle
 local fronted = false
-local HINT_ACT = { hpu = "cb_ring_buddies", hpl = "cb_ring_items", hpr = "cb_map", hpd = "cb_ping" }
+local HINT_ACT = { hpu = "cb_ring_buddies", hpl = "cb_ring_emotes", hpr = "cb_map", hpd = "cb_ping" }
 
 -- where a ping is on the screen: on it, or at the edge the way to it
 local function onScreen(pos)
@@ -518,17 +606,30 @@ hook.Add("Think", "cb.rings.draw", function()
   local style = input.style and input.style() or "keyboard"
   -- the hint (no D-pad on a touch screen)
   set("hint", "display", style ~= "touch" and "block" or "none")
+  local q = shared.cb.people and shared.cb.people.p2
+  class("hint", "sl", (q and q.playing and q.playing()) and true or false)
   if style ~= hintStyle then
     hintStyle = style
+    local padImg
     for id, act in pairs(HINT_ACT) do
       local okP, glyph = false, ""
-      if style == "keyboard" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. act .. "}") end
+      if style ~= "touch" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. act .. "}") end
       rml(id, okP and glyph or "")
+      -- the whole D-pad: the pad's own picture of it (assets/prompts/xelu: <pad>_Dpad_Up.png -> <pad>_Dpad.png)
+      if okP and glyph and not padImg then
+        local whole, n = glyph:gsub("_Dpad_%a+%.png", "_Dpad.png")
+        if n == 0 then whole, n = glyph:gsub("_Left_Track_%a+%.png", "_Left_Track.png") end
+        if n > 0 then padImg = whole end
+      end
     end
+    local pad = style ~= "keyboard" and style ~= "touch"
+    class("hint", "pad", pad)
+    class("hint", "kb", not pad)
+    rml("hkm", pad and padImg or "")
   end
   local rk = ring and ring.kind
   class("hku", "on", rk == "buddies" or rk == "orders")
-  class("hkl", "on", rk == "items")
+  class("hkl", "on", rk == "emotes")
   class("hkr", "on", map.open)
   class("hkd", "on", rk == "pings" or (downAt ~= nil and me.held("cb_ping")))
 
@@ -547,7 +648,11 @@ hook.Add("Think", "cb.rings.draw", function()
         set(id, "left", string.format("%ddp", math.floor(math.sin(a) * K.RADIUS + 0.5)))
         set(id, "top", string.format("%ddp", math.floor(-math.cos(a) * K.RADIUS + 0.5)))
         rml("ri" .. i, e.icon or "")
-        rml("rl" .. i, esc(e.word or ""))
+        -- a long word goes on two lines (PC check 12 Dec: "BRING HAND CART" ran into TAKE CONTROL beside it): the
+        -- first word over the rest
+        local word = esc(e.word or "")
+        if #word > K.LABEL_ONE_LINE then word = word:gsub(" ", "<br/>", 1) end
+        rml("rl" .. i, word)
         rml("rs" .. i, esc(e.sub or ""))
         class(id, "sel", ring.sel == i)
         class(id, "cur", e.cur or false)
@@ -556,10 +661,16 @@ hook.Add("Think", "cb.rings.draw", function()
         set("ri" .. i, "color", ring.sel ~= i and e.hex or (ring.sel == i and "#ffcc44" or "#ffffff"))
       end
     end
-    -- the stick's dot toward the picked entry
-    local a = ring.sel and math.rad((ring.sel - 1) * 360 / n)
-    set("rdot", "left", string.format("%ddp", -7 + (a and math.floor(math.sin(a) * 30 + 0.5) or 0)))
-    set("rdot", "top", string.format("%ddp", -7 - (a and math.floor(math.cos(a) * 30 + 0.5) or 0)))
+    -- the dot: where the stick or the mouse points now, else toward the picked entry (on the same circle the entries
+    -- sit on: x right, y up, clockwise from up as sectorOf counts)
+    local dx, dy = ring.px, ring.py
+    if not dx and ring.sel then
+      local a = math.rad((ring.sel - 1) * 360 / n)
+      dx, dy = math.sin(a), math.cos(a)
+    end
+    local DOT_R = 34
+    set("rdot", "left", string.format("%ddp", -7 + (dx and math.floor(dx * DOT_R + 0.5) or 0)))
+    set("rdot", "top", string.format("%ddp", -7 - (dy and math.floor(dy * DOT_R + 0.5) or 0)))
   end
 
   -- the pings of your team
@@ -586,4 +697,4 @@ hook.Add("Think", "cb.rings.draw", function()
   end
 end)
 
-print("rings: ready (D-pad up buddies, left items, right map, down ping; PC 1, 2, M, Z)")
+print("rings: ready (D-pad up buddies, left emotes, right map, down ping; PC 1, 2 items, 3 emotes, M, Z)")

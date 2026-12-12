@@ -41,6 +41,7 @@
 #include "khy/ScriptGen.h"
 #include "khy/ScriptWfc.h"
 #include "khy/ScriptWorld.h"
+#include "khy/VehicleDamage.h"
 #include "khy/RulesScript.h"
 #include "khy/TuneScript.h"
 #include "khy/ScriptVM.h"
@@ -304,6 +305,13 @@ public:
     // editor_placed.json and applied whenever such a model is placed. "" = its own.
     bool setSurfaceTexture(ModelModule::InstanceId instance, const std::string& file, bool everyCopy, std::string* why = nullptr);
     std::string surfaceTexture(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored ("" = none)
+    // Paint (G448, khy/Paint.h): the copy's own colours and decal, kept like its texture above (decal stored by
+    // storedTexturePath). An empty paint takes it off. False with `why` when the model has no paint slots.
+    bool setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why = nullptr);
+    Paint surfacePaint(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored (empty = none)
+    Paint resolvedPaint(Paint paint);                                                 // the decal as a file on this machine
+    // models.paint / vehicle.paint: sets from the table at `arg` (when one), returns the paint table (ScriptSurfaces.cpp)
+    int luaPaint(lua_State* L, ModelModule::InstanceId instance, int arg, const char* fn);
     std::string resolveTexture(const std::string& stored);     // the file on this machine ("" = not found)
     // A decal's texture name as the renderer takes it: a built-in as it is, else assets/decals/<name>.png found in
     // the game's folder, then the packs (resolveTexture); not found: the name, for the run folder's assets/decals.
@@ -849,8 +857,14 @@ private:
         float scale = 1.0f;                  // vehicle.spawn scale: its model drawn this size, its parts' places and sizes too
         std::vector<VehicleDesc::Box> boxes; // its chassis as made; the tailgate's box is left out while the ramp is out
         int gateBox = -1;
+        VehicleDamage damage; // vehicle.damage (G438): off until a script turns it on
+        std::vector<std::vector<glm::vec3>> dented; // its body's vertices with the dents pressed in (model space), per mesh part
+        int dentsApplied = 0;                       // of damage.hits, how many are in `dented`
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
+    /// One hit that cost a vehicle health (vehicle.hits).
+    struct VehicleHit { int id; float speed, hurt; glm::vec3 point; };
+    std::vector<VehicleHit> m_vehicleHits; // vehicle.hits(): the hits that cost health this frame (G438)
     int m_nextScriptVehicle = 1;
     std::vector<int> m_vehiclesWoke; // vehicle.woke(): the parked ones that woke this frame (script ids, G451)
     const ScriptVehicle* scriptVehicle(int id) const;
@@ -1183,7 +1197,8 @@ private:
     void bindSlots();        // slots.* (ScriptSlots.cpp, G135)
     void bindVehicles();     // vehicle.* (ScriptVehicles.cpp)
     // Puts each vehicle's body and wheels where the physics has them.
-    void updateVehicles();
+    void updateVehicles(float dt = 0.0f); // dt > 0: the frame's update (damage reads the contacts once)
+    void updateVehicleDamage(RigidBodyModule& rb, float dt); // contacts and water into each damaged vehicle (G438)
     // The vehicle goes, and the model it was made from shows again.
     void dropVehicle(const ScriptVehicle& v);
     void stepRamp(ScriptVehicle& v, RigidBodyModule& rb); // vehicle.ramp on its way (ScriptVehicles.cpp)

@@ -113,7 +113,8 @@ local FOOT = 0.3       -- the footing under each column: held by the ground, not
 local ROOF_STRIP = 2   -- roof strips about 2 m wide
 local WIRE = match.barbed_wire or {} -- coils on the outer walls' tops (data/match.json)
 
-local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
+-- (orange, purple, pink, teal: the Ring's bases 5 to 8, G506)
+local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2), orange = Vec(0.98, 0.5, 0.1), purple = Vec(0.55, 0.28, 0.85), pink = Vec(0.98, 0.45, 0.7), teal = Vec(0.1, 0.7, 0.7) }
 -- the colours themselves are the teams' (_colours.lua, the lobby's picks); the keys stay the level's team words
 if shared.cb and shared.cb.teamColour then
   for id in pairs(TEAM_COLOUR) do TEAM_COLOUR[id] = (shared.cb.teamColour(id)) end
@@ -170,6 +171,52 @@ for _, b in ipairs(lv.brushes) do
 end
 for _, e in ipairs(lv.entities) do
   if e.class == "info_player_start" then starts[#starts + 1] = e end
+end
+
+-- A base turned by other than a quarter (G506: 8 bases on the Ring, every 45 degrees) is built in its own frame: its
+-- shapes (and the cuts named after its team) are turned back about its middle by what is over the nearest quarter, the
+-- code below makes its parts square as ever, and turnBack() puts everything it makes there again (parts turned with
+-- the base: breakable.structure's rotation, G499). turned[team] = {pivot, deg} for those bases only.
+-- the engine's turn (physics.box / models.spawn yaw): +x goes to -z for +90
+local function turnAbout(p, pivot, deg)
+  local r = math.rad(deg)
+  local cs, sn = math.cos(r), math.sin(r)
+  local x, z = p.x - pivot.x, p.z - pivot.z
+  return Vec(pivot.x + x * cs + z * sn, p.y, pivot.z - x * sn + z * cs)
+end
+local function turnDir(v, deg)
+  local r = math.rad(deg)
+  local cs, sn = math.cos(r), math.sin(r)
+  return Vec(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs)
+end
+local turned = {}
+for _, id in ipairs(order) do
+  local t = teams[id]
+  local ref = t.walls[1] or t.house[1]
+  local y = ref and (ref.yaw or 0) or 0
+  local deg = y - math.floor(y / 90 + 0.5) * 90
+  if math.abs(deg) > 0.5 then
+    local pivot, n = Vec(0, 0, 0), 0
+    for _, b in ipairs(#t.walls > 0 and t.walls or t.house) do pivot = pivot + Vec(b.pos.x, 0, b.pos.z); n = n + 1 end
+    pivot = pivot / n
+    local function square(b)
+      if not b then return nil end
+      local c = {}
+      for k, v in pairs(b) do c[k] = v end
+      c.pos = turnAbout(b.pos, pivot, -deg)
+      c.yaw = (b.yaw or 0) - deg
+      return c
+    end
+    for _, list in ipairs({ t.walls, t.house, t.roof }) do
+      for i, b in ipairs(list) do list[i] = square(b) end
+    end
+    t.gate, t.door, t.pad, t.computer = square(t.gate), square(t.door), square(t.pad), square(t.computer)
+    for i, c in ipairs(cuts) do
+      if (c.name or ""):lower():match("^(%S+)") == id then cuts[i] = square(c) end
+    end
+    turned[id] = { pivot = pivot, deg = deg }
+    print(string.format("arena: %s base turned %.1f degrees off square: built in its own frame about %.1f %.1f", id, deg, pivot.x, pivot.z))
+  end
 end
 
 -- scenery.lua lays a textured ground (grass, brick pavement, gravel) 1 cm under the field's top: the
@@ -363,7 +410,8 @@ local function build(centre, parts)
   local list = {}
   for _, p in ipairs(parts) do
     p.pos = p.pos - centre -- parts are kept from the base's middle
-    list[#list + 1] = { pos = p.pos, size = p.size, material = p.material, chunk = CHUNK[p.kind], anchor = p.kind == "footing" }
+    list[#list + 1] = { pos = p.pos, size = p.size, material = p.material, chunk = CHUNK[p.kind], anchor = p.kind == "footing",
+                        rotation = p.turn and Vec(0, p.turn, 0) or nil }
   end
   -- ground = false: only the footings are held by the world. The panels hang
   -- in the steel frame (as in the collapse recipe), so a wall can come down
@@ -415,7 +463,9 @@ local function baseFrame(centre, gate)
   if gate then
     local w = gate - centre
     yaw = math.deg(math.atan(LOCAL_GATE.z, LOCAL_GATE.x) - math.atan(w.z, w.x))
-    yaw = math.floor(yaw / 90 + 0.5) * 90 % 360 -- bases stand square to the map (quarter turns)
+    -- bases stand square to the map (quarter turns), or turned by whole degrees (G506: every 45 on the Ring with 8)
+    local q = math.floor(yaw / 90 + 0.5) * 90
+    yaw = (math.abs(yaw - q) < 0.5 and q or math.floor(yaw + 0.5)) % 360
   end
   return { centre = Vec(centre.x, 0, centre.z), yaw = yaw }
 end
@@ -440,10 +490,17 @@ shared.cb.baseTurn = function(team, yaw)
   local b = shared.cb.bases[team]
   return (yaw or 0) + (b and b.frame and b.frame.yaw or 0)
 end
+-- shared.cb.baseOff(team) -> degrees that base stands off square (G506: 45 for every other base of the Ring's 8; 0 for most):
+-- a box placed with baseSize's size takes this as its yaw
+shared.cb.baseOff = function(team)
+  local b = shared.cb.bases[team]
+  local y = b and b.frame and b.frame.yaw or 0
+  return y - math.floor(y / 90 + 0.5) * 90
+end
 -- shared.cb.baseSize(team, size) -> a box's size in that team's base (x and z swap on a quarter turn)
 shared.cb.baseSize = function(team, size)
   local b = shared.cb.bases[team]
-  if b and b.frame and b.frame.yaw % 180 == 90 then return Vec(size.z, size.y, size.x) end
+  if b and b.frame and math.floor(b.frame.yaw / 90 + 0.5) % 2 == 1 then return Vec(size.z, size.y, size.x) end
   return size
 end
 shared.cb.teams = order -- the teams this level has, in level order (hud.lua, rules.lua)
@@ -520,16 +577,28 @@ for _, id in ipairs(order) do
       end
     end
     if slots > 0 then print(string.format("arena: %s: %d open slots beside the wall panels closed with a steel post", id, slots)) end
-    local wallId = #wall > 0 and build(centre, wall) or nil
-    local houseId = #house > 0 and build(centre, house) or nil
+    -- a turned base (G506): its parts go back where the base stands, turned with it
+    local tb = turned[id]
+    local function W(p) return tb and turnAbout(p, tb.pivot, tb.deg) or p end
+    local function Wd(v) return tb and turnDir(v, tb.deg) or v end
+    local TURN = tb and tb.deg or 0
+    if tb then
+      for _, list in ipairs({ wall, house }) do
+        for _, p in ipairs(list) do p.pos = W(p.pos); p.turn = TURN end
+      end
+      if garage then garage.pos = W(garage.pos); garage.turn = TURN end
+    end
+    local function blockT(pos, size, yaw, ...) return block(W(pos), size, (yaw or 0) + TURN, ...) end
+    local wallId = #wall > 0 and build(W(centre), wall) or nil
+    local houseId = #house > 0 and build(W(centre), house) or nil
 
     -- the build pad: the slab you placed, a team coloured edge under it, the
     -- concrete model on it; the snap zone is the slab (or the model) plus pad_snap_m
     local padCentre, padHalf = centre, 1.5
     if t.pad then
       local p = t.pad
-      block(p.pos, p.size, p.yaw, p.material ~= "" and p.material or "concrete")
-      block(p.pos - Vec(0, 0.01, 0), worldSize(p) + Vec(0.2, 0, 0.2), 0, nil, color * 0.6)
+      blockT(p.pos, p.size, p.yaw, p.material ~= "" and p.material or "concrete")
+      blockT(p.pos - Vec(0, 0.01, 0), worldSize(p) + Vec(0.2, 0, 0.2), 0, nil, color * 0.6)
       padCentre = Vec(p.pos.x, 0, p.pos.z)
       local s = worldSize(p)
       padHalf = math.max(s.x, s.z) * 0.5
@@ -547,7 +616,7 @@ for _, id in ipairs(order) do
         hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, lo.y, s.x, s.z, fits and "placed" or "left out (does not fit)"))
       if fits then
         -- the model's origin is a corner (x 0..5, z -5..0): put its middle on the pad's middle
-        models.spawn(padModel, { pos = padCentre - Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2) })
+        models.spawn(padModel, { pos = W(padCentre) - Wd(Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2)), yaw = TURN })
         padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
       end
     end
@@ -558,7 +627,7 @@ for _, id in ipairs(order) do
     local compPos = centre
     if t.computer then
       local c = t.computer
-      block(c.pos, c.size, c.yaw, c.material ~= "" and c.material or "steel", Vec(0.3, 0.3, 0.32))
+      blockT(c.pos, c.size, c.yaw, c.material ~= "" and c.material or "steel", Vec(0.3, 0.3, 0.32))
       local _, hi = bounds(c)
       compPos = Vec(c.pos.x, 0, c.pos.z)
       local comp = tryModel("POLYGON_Office/SM_Prop_Computer_Setup_01")
@@ -567,9 +636,9 @@ for _, id in ipairs(order) do
         local wide = math.max(top.x, top.z, 0.8)
         local sc, lo = shared.cb.fitScale(comp, Vec(wide, 0.9, wide), "computer model (POLYGON_Office SM_Prop_Computer_Setup_01)")
         local lift = lo and type(sc) ~= "number" and -lo.y * sc.y or (lo and -lo.y or 0) -- its foot on the desk
-        models.spawn(comp, { pos = Vec(c.pos.x, hi.y + math.max(0, lift), c.pos.z), yaw = c.yaw or 0, scale = sc })
+        models.spawn(comp, { pos = W(Vec(c.pos.x, hi.y + math.max(0, lift), c.pos.z)), yaw = (c.yaw or 0) + TURN, scale = sc })
       else
-        block(Vec(c.pos.x, hi.y + 0.25, c.pos.z), Vec(0.6, 0.45, 0.08), c.yaw, nil, Vec(0.1, 0.12, 0.14))
+        blockT(Vec(c.pos.x, hi.y + 0.25, c.pos.z), Vec(0.6, 0.45, 0.08), c.yaw, nil, Vec(0.1, 0.12, 0.14))
       end
     end
 
@@ -585,8 +654,11 @@ for _, id in ipairs(order) do
     if t.door then
       local s = worldSize(t.door)
       local wide = math.max(s.x, s.z)
-      door = { pos = t.door.pos, size = s, slide = s.x >= s.z and Vec(1, 0, 0) or Vec(0, 0, 1), width = wide + 0.04 }
+      door = { pos = W(t.door.pos), size = s, slide = Wd(s.x >= s.z and Vec(1, 0, 0) or Vec(0, 0, 1)), width = wide + 0.04, turn = TURN }
     end
+    -- the pad's zone stays a box square to the map: a turned pad's box is the one round it
+    local zoneX = zoneHalf * (math.abs(math.cos(math.rad(TURN))) + math.abs(math.sin(math.rad(TURN))))
+    local padW = W(padCentre)
 
     shared.cb.bases[id] = {
       team = id,
@@ -594,16 +666,17 @@ for _, id in ipairs(order) do
       structure = houseId,  -- the house: the meter and the rival's C4 aim at it
       parts = house,
       wall = { structure = wallId, parts = wall },
-      centre = centre,
-      house = houseMid,
-      pad = { min = padCentre + Vec(-zoneHalf, 0, -zoneHalf), max = padCentre + Vec(zoneHalf, 3.5, zoneHalf), centre = padCentre,
-              stand = padCentre + out * 2.6 }, -- where a carrier stands to put a crate on it (toward the gate)
-      computer = compPos,
+      centre = W(centre),
+      house = W(houseMid),
+      pad = { min = padW + Vec(-zoneX, 0, -zoneX), max = padW + Vec(zoneX, 3.5, zoneX), centre = padW,
+              stand = W(padCentre + out * 2.6) }, -- where a carrier stands to put a crate on it (toward the gate)
+      computer = W(compPos),
       spawn = spawn,
-      gate = { pos = gatePos, out = out },
+      gate = { pos = W(gatePos), out = Wd(out) },
       garage = garage,
       door = door,
-      frame = baseFrame(centre, g and g.pos),
+      frame = baseFrame(W(centre), g and W(g.pos)),
+      turn = TURN, -- degrees this base stands off square (G506), 0 for most
     }
     print(string.format("arena: %s base frame: centre %.1f %.1f, turned %d, house middle %.1f %.1f, gate %s", id, centre.x, centre.z,
       shared.cb.bases[id].frame.yaw, houseMid.x, houseMid.z, g and string.format("%.1f %.1f", g.pos.x, g.pos.z) or "none"))
@@ -614,8 +687,12 @@ for _, id in ipairs(order) do
           "Share of the screen's height at the top where the base signs fade out (the badges stay readable)."))
       end
       local _, hhi = bounds(t.house[1] or t.walls[1])
-      signs[#signs + 1] = sign.add { pos = houseMid + Vec(0, hhi.y + 1.6, 0), title = id:gsub("^%l", string.upper) .. " base",
-        text = string.format("%d wall and %d house parts", #wall, #house), reach = 60 }
+      -- (G588, Kees 10 Dec 22:50: "Red base 230 walls and 70 house parts" makes no sense, and said red for a white team): a base
+      -- icon and the team's name (its colour's name now: _colours.lua) + "base", nothing else
+      if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
+      local teamName = shared.cb.teamName and shared.cb.teamName(id) or id:gsub("^%l", string.upper)
+      signs[#signs + 1] = sign.add { pos = W(houseMid) + Vec(0, hhi.y + 1.6, 0), title = teamName .. " base",
+        icon = "\238\175\163", iconFont = "tabler-icons", reach = 60 } -- (tabler building-warehouse, U+EBE3)
     end
   end
 end
@@ -634,6 +711,11 @@ for team, b in pairs(shared.cb.bases) do
     for _, part in ipairs(list) do
       if TALL[part.kind] then
         local at, h = b.centre + part.pos, part.size * 0.5
+        if part.turn then -- (G506) the box square to the map round a turned part
+          local r = math.rad(part.turn)
+          local cs, sn = math.abs(math.cos(r)), math.abs(math.sin(r))
+          h = Vec(h.x * cs + h.z * sn, h.y, h.x * sn + h.z * cs)
+        end
         standing[#standing + 1] = { lo = at - h, hi = at + h, at = at, size = part.size, part = part, team = team }
       end
     end
@@ -670,6 +752,7 @@ hook.Add("Think", "cb.arena.gone", function()
     if not s.gone then
       local sz = s.size
       local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
+      if s.part.turn then across = turnDir(across, s.part.turn) end
       local half = (sz.x < sz.z and sz.x or sz.z) * 0.5 + 0.3
       -- 1 m up, kept 0.1 m inside the part. Wire goes with the beam under it
       -- (part.under): a ray at its own height missed the thin strands, so

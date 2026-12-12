@@ -24,7 +24,13 @@
 --     out and pushes slide_push times harder along the slide, reaching
 --     slide_reach_m further; a slide-jump slap (jump out of the slide, slap
 --     in the air) is an air slap that pushes slidejump_push times harder.
--- hook "CbSlap" gets a 7th argument {sweet, air, slide} so the others can react
+--   - a rocket slap (G508c, Kees: "dash forward, then the slap"): a charged slap (rocket.min_charge) let go while
+--     you run (rocket.min_speed m/s on the ground) dashes you forward (rocket.dash_speed m/s for rocket.dash_s) and
+--     slaps at the end of the dash, rocket.push times harder, a knock-out.
+--   - a dunk slap (G508d, Kees: "arc leap like a Hulk jump, slap on landing"): a charged slap let go in the air (the
+--     charged leap is the Hulk jump) waits for the ground and slams it: everyone within dunk.radius_m is slapped
+--     outward, dunk.push times the push, dunk.damage times the damage, a knock-out. A tap in the air stays an air slap.
+-- hook "CbSlap" gets a 7th argument {sweet, air, slide, rocket, dunk} so the others can react
 -- (slide: "slide" or "slidejump").
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -132,9 +138,12 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   local push = S.push_max * cs.force * energy
   -- damage grows with the charge; the engine's damage share over its force share is the sweet-spot bonus
   local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (cs.force > 0 and cs.damage / cs.force or 1) * energy
+  -- gloves on (G553, gloves.lua): harder
+  local gx = shared.cb.gloveX and shared.cb.gloveX(person.id) or 1
+  push, damage = push * gx, damage * gx
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = aimed or aimDir(person)
-  local slide = slideOf(person)
+  local slide = slideOf(person) or (cs.slideExit and "slide") or nil -- (the slide slap lands as the slide ends: G508)
   local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
   local reach = S.reach_m * cs.radius -- a harder slap reaches further
@@ -173,7 +182,7 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   end
   -- hits: who the hand touched (only them are hurt; nil = the listeners' old cone); at: where
   if shared.cb.onSlapHit then shared.cb.onSlapHit(person.id, contact, wall, energy, sweet, k) end -- (zz_slap_test.lua)
-  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide,
+  hook.Run("CbSlap", from, dir, push, damage, reach, person.id, { sweet = sweet, air = air, slide = slide, charge = k,
     hits = shared.cb.touch and { [contact and contact.who or "-"] = contact and true or nil } or nil,
     at = contact and contact.at, zone = contact and contact.zone })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
@@ -240,7 +249,9 @@ local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings
     { e = 1.0, deg = 135, r = 0.60, up = 0.20 },    -- the apex: back behind the shoulder, the arm long
   },
   hitDeg    = -15,                -- the hit: just left of straight on from the right shoulder (in front of the face)
-  hitR      = { 0.52, 0.66 },     -- m: a tap cut short, a full charge as long as the arm goes (Kees 2026-12-01)
+  -- m: as long as the arm goes, a tap too (G566, Kees 10 Dec 22:12: "the slap should always try to reach its maximum length";
+  -- only a target nearer than that holds it back, below); a tap was cut short at 0.52 (Kees 2026-12-01)
+  hitR      = { 0.66, 0.66 },
   hitUp     = 0.18,               -- m above the shoulder (face height) when the crosshair isn't known
   followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
   followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
@@ -375,9 +386,75 @@ local function armOf(person, sh)
   return ua, arm
 end
 local crosshairBody -- (below, by the sweep's aim)
-local function release(person, cs)
+local release
+local ROCKET, DUNK = S.rocket or {}, S.dunk or {}
+local SLIDE_SLAP = S.slide_slap or {} -- (G508: the slide slap swings as Slide_Exit plays; items.json slap.slide_slap)
+-- a charged slap while running or in the air: the rocket's dash or the dunk's wait for the ground first (Think)
+local function special(person, cs)
   local st = state[person.id]
   local k = cs.charge
+  if not cs.plain and SLIDE_SLAP.at_exit and slideOf(person) == "slide" then
+    st.slideSlap = { cs = cs, since = khy.time() }
+    print(string.format("slap: %s slide slap: it swings as the slide ends (charge %.2f)", person.id, k))
+    return true
+  end
+  if cs.plain or slideOf(person) then return false end
+  if DUNK.on ~= false and k >= (DUNK.min_charge or 0.5) and airborne(person) then
+    st.dunk = { cs = cs, since = khy.time() }
+    print(string.format("slap: %s winds a dunk slap in the air (charge %.2f): it lands with the body", person.id, k))
+    return true
+  end
+  if ROCKET.on ~= false and k >= (ROCKET.min_charge or 0.5) and (st.speed or 0) >= (ROCKET.min_speed or 5) then
+    local f = flatDir(aimDir(person)) or person.facing()
+    st.rocket = { cs = cs, dir = f, till = khy.time() + (ROCKET.dash_s or 0.25) }
+    if person.push then person.push(f * (ROCKET.dash_speed or 14)) end
+    if shared.cb.speedLines then shared.cb.speedLines(0.8, ROCKET.dash_s or 0.25, person.id) end
+    whoosh(person.pos() + Vec(0, 1.2, 0), 1)
+    print(string.format("slap: %s rocket slap: dashes %.1f m/s for %.2f s (running %.1f m/s)", person.id, ROCKET.dash_speed or 14,
+      ROCKET.dash_s or 0.25, st.speed or 0))
+    return true
+  end
+  return false
+end
+-- the dunk lands: a slam round the body, everyone in reach slapped outward
+local function dunkLands(person, cs)
+  local at = person.pos()
+  local k = cs.charge
+  local radius = DUNK.radius_m or 2.6
+  local gx = shared.cb.gloveX and shared.cb.gloveX(person.id) or 1 -- (gloves, G553)
+  local push = S.push_max * cs.force * (DUNK.push or 1.6) * gx
+  local damage = (S.person[1] + (S.person[2] - S.person[1]) * k) * (DUNK.damage or 2) * gx
+  print(string.format("slap: %s dunk slap lands (radius %.1f m, push %.1f, damage %.1f)", person.id, radius, push, damage))
+  if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 1.5 }) end
+  smackSound(at + Vec(0, 0.5, 0), 1)
+  if shared.cb.impact then shared.cb.impact("cb_slap_sweet", at, Vec(0, 1, 0), 1, { person.id }) end
+  -- a slam round the body: everyone in reach (not you) thrown outward, as a blast from where you land (one hit each)
+  hook.Run("CbBlast", at + Vec(0, 0.6, 0), radius, push, damage, person.id, person.id)
+  for _, c in ipairs(shared.cb.cratesNear(at, radius + 0.8)) do
+    local off = Vec(c.pos.x - at.x, 0, c.pos.z - at.z)
+    if c.state == "rest" and off:length() > 0.01 then shared.cb.push(c, (off:normalized() + Vec(0, 0.6, 0)):normalized() * push) end
+  end
+  if shared.cb.attack then shared.cb.attack(person.id) end
+  state[person.id].ready = khy.time() + S.recover_s
+end
+shared.cb.slapAirborne = function(pid) local p = shared.cb.people and shared.cb.people[pid]; return p ~= nil and airborne(p) end
+shared.cb.slapSpecial = function(pid) local st = state[pid]; return st and (st.rocket and "rocket" or st.dunk and "dunk") or nil end
+-- For proofs (zz_round1212.lua "slaps"): a rocket slap now as if you ran (a stood-still proof body has no run), or a
+-- dunk slap now (call it while in the air: after player.jump{hold = ...})
+shared.cb.slapMoveAs = function(pid, kind)
+  local person = shared.cb.people and shared.cb.people[pid]
+  if not person then return false end
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  if kind == "rocket" then state[pid].speed = math.max(state[pid].speed or 0, (ROCKET.min_speed or 5) + 1) end
+  return special(person, releasedAfter(pid, 0.7))
+end
+
+release = function(person, cs)
+  local st = state[person.id]
+  if special(person, cs) then return end
+  local k = cs.charge
+  -- the arm's motion: smaller for a slide slap (the legs are in Slide_Exit; only the arm swings, a quick small one)
+  local kv = cs.small and k * cs.small or k
   local dir = aimDir(person)
   -- the crosshair on someone: the body faces a little left of the aim, more the more it is charged, so the right
   -- shoulder comes forward (a slap at a wall keeps square to it: turning, the fingers came off the face again, cloud
@@ -402,9 +479,9 @@ local function release(person, cs)
   local turn = turnDeg(person.facing(), face)
   local sw = {
     t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn, into = math.deg(into),
-    windDeg = select(1, windPose(windShare(k))), windR = select(2, windPose(windShare(k))), windUp = select(3, windPose(windShare(k))),
-    pull = wound and mix(ARC.pull, k) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
-    sweep = mix(ARC.sweep, k), follow = mix(ARC.follow, k),
+    windDeg = select(1, windPose(windShare(kv))), windR = select(2, windPose(windShare(kv))), windUp = select(3, windPose(windShare(kv))),
+    pull = wound and mix(ARC.pull, kv) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
+    sweep = mix(ARC.sweep, kv), follow = mix(ARC.follow, kv),
   }
   -- the turn first: the hand keeps its wind-up beside the turning body until it faces the aim
   sw.pull = math.max(sw.pull, turn / K.TURN_DPS + 0.03)
@@ -793,6 +870,43 @@ hook.Add("Think", "cb.slap", function(dt)
     if shared.cb.inVehicle and shared.cb.inVehicle(person.id) then return end -- driving: RT is the throttle (vehicles.lua)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
+    -- how fast you run (the rocket slap's need), from where you were a frame ago, flat
+    local here = person.pos()
+    if st.lastPos and dt > 1e-4 then
+      local v = Vec(here.x - st.lastPos.x, 0, here.z - st.lastPos.z):length() / dt
+      st.speed = (st.speed or v) * 0.7 + v * 0.3
+    end
+    st.lastPos = here
+    if st.rocket and khy.time() >= st.rocket.till then
+      -- the dash is over: the slap, harder, a knock-out (the swing as any charged slap, its push raised)
+      local rk = st.rocket
+      st.rocket = nil
+      local cs = setmetatable({ force = rk.cs.force * (ROCKET.push or 1.8), sweet = true, plain = true }, { __index = rk.cs })
+      release(person, cs)
+    end
+    if st.slideSlap then
+      -- the slide slap: the slide is over (Slide_Exit plays) or it became a jump (an air slap then, as before)
+      local now = person.slide and slideOf(person) or nil
+      local ss = st.slideSlap
+      if now ~= "slide" then
+        st.slideSlap = nil
+        local exit = now == nil
+        local cs = setmetatable({ plain = true, slideExit = exit, small = exit and (SLIDE_SLAP.size or 0.55) or nil }, { __index = ss.cs })
+        release(person, cs)
+      elseif khy.time() - ss.since > (SLIDE_SLAP.max_wait_s or 2.5) then
+        st.slideSlap = nil
+        release(person, setmetatable({ plain = true }, { __index = ss.cs }))
+      end
+    end
+    if st.dunk then
+      if not airborne(person) then
+        local dk = st.dunk
+        st.dunk = nil
+        dunkLands(person, dk.cs)
+      elseif khy.time() - st.dunk.since > (DUNK.max_wait_s or 3) then
+        st.dunk = nil -- (fell for ever: off a cliff, into a vehicle)
+      end
+    end
     local b = st.bounce
     if b then -- off a wall: one shove straight back along the wall's normal (the walk keeps the body facing it)
       st.bounce = nil
@@ -860,15 +974,16 @@ shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > khy.time() 
 -- flashes the red edge (hud.lua, on hook CbHurt).
 local function hurt(person, from, push, amount, why, who)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
+  if shared.cb.upGuard and shared.cb.upGuard(person.id) > 0 then return end -- just got up (G567)
   -- the hit shows and sounds (hit_feedback.lua: sound, puff, flinch, the hitter's marker, the damage direction)
-  if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10)) end
+  if shared.cb.hitFeedback then shared.cb.hitFeedback(person.id, person.pos() + Vec(0, 1.2, 0), from, who, math.min(1, (push or 3) / 10), why == "a headshot") end
   gunBlocked[person.id] = khy.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
   shared.cb.dropCarried(person.id, dir * push * 0.6 + Vec(0, 2, 0))
   if camera.shake and not shared.cb.impact then camera.shake(math.min(1, push / 12), 0.35) end -- (the hit's own impact shakes)
-  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why, from) end
+  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why, from, who) end
 end
 -- The team of whoever did it ("rival" is blue): shots never hurt your own
 -- team. Explosives hurt and throw everyone in reach, you and your own team
@@ -882,8 +997,28 @@ local function teamOf(who)
   local p = shared.cb.people and shared.cb.people[who]
   return p and p.team
 end
+-- The counter (G573, Kees 10 Dec 22:25: "with the counter light slap you should be able to disable the charge to slap"):
+-- COUNTER.SLAPS quick slaps (a charge under COUNTER.MAX_CHARGE) within COUNTER.WINDOW_S on someone winding up a slap
+-- cancel their charge; they must start it again.
+local REACT = tune.table("slapReact", { HEAD_PUSH = 4.0, BODY_SHARE = 0.6 }, "Slap: hit reactions") -- m/s back on the face; share of the push on the body
+local COUNTER = tune.table("slapCounter", { SLAPS = 2, WINDOW_S = 1.5, MAX_CHARGE = 0.35 }, "Slap: counter")
+local counters = {} -- pid -> {times}
+local function counterSlap(pid, how)
+  local st = state[pid]
+  if not (st and st.charging) or (how and (how.charge or 0) > COUNTER.MAX_CHARGE) then return end
+  local now = khy.time()
+  local list = counters[pid] or {}
+  counters[pid] = list
+  list[#list + 1] = now
+  while #list > 0 and now - list[1] > COUNTER.WINDOW_S do table.remove(list, 1) end
+  if #list >= COUNTER.SLAPS then
+    counters[pid] = nil
+    st.charging = false
+    charge.cancel(key(pid))
+    print(string.format("slap: %s's charge broken by %d quick slaps", pid, COUNTER.SLAPS))
+  end
+end
 hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, who, how)
-  local out = how and (how.sweet or how.air or how.slide) -- knockout.lua drops them instead
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
@@ -893,8 +1028,21 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
     else struck = flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 end
     if struck then
       hurt(person, from, push, damage, "a slap", who)
-      -- the body takes it (CB 2026-11-26): a stagger, its own steps catching it (knockout.lua)
-      if not out and shared.cb.stagger then shared.cb.stagger(person.id, from, push, "a slap") end
+      -- down only by the rules (G567: on the face, charged or the 5th quick one; knockout.lua slapVerdict), else the body
+      -- takes it as a stagger, its own steps catching it (CB 2026-11-26)
+      counterSlap(person.id, how)
+      local out = shared.cb.slapVerdict and shared.cb.slapVerdict(person.id, how)
+      if out and shared.cb.knockOut then shared.cb.knockOut(person.id, from, push, out)
+      else
+        -- the reaction (G574, Kees 10 Dec 22:24): on the face it knocks you back a step or two, on the body a small stagger
+        local head = how and how.zone == "head"
+        if head and person.push then
+          local away = person.pos() - from
+          away = Vec(away.x, 0, away.z)
+          if away:length() > 0.01 then person.push(away:normalized() * REACT.HEAD_PUSH * math.min(1, (push or 4) / 6)) end
+        end
+        if shared.cb.stagger then shared.cb.stagger(person.id, from, (push or 4) * (head and 1 or REACT.BODY_SHARE), head and "a slap in the face" or "a slap") end
+      end
     end
   end)
 end)
@@ -936,7 +1084,7 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from, knock)
       -- each gun's knock (items.json): a shotgun's pellets stagger the body, a handgun only jolts it
       hurt(person, from, knock or 1.5, damage, head and "a headshot" or "a shot", who)
       if head and person.strike and HS.CLIP ~= 0 then person.strike({ "Hit_Head", "Hit_Chest" }, { rate = HS.RATE }) end
-      if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot") end
+      if (knock or 0) >= 4 and shared.cb.stagger then shared.cb.stagger(person.id, from, knock, "a shot", true) end -- (never down: G567)
     end
   end)
 end)

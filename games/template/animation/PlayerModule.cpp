@@ -273,6 +273,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
         inter->setPlayerSource([this](khy::Interactables::Player& p) {
             p.feet = m_rigid->world().characterPosition(m_player);
             p.facing = m_loco->facing();
+            p.look = m_rig.forward(); // (counts only with the tuning's lookWeight: player.interactLook)
             return true;
         });
     m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
@@ -1084,11 +1085,11 @@ void PlayerModule::registerLua() {
     // player.jumpCharge() -> load 0..1, kind ("tap", "squat" or "leap"), or nil when no jump is winding up: the hold of the
     // jump button as it charges, for a game's charge bar (Kees 10 Dec, CB: "add a charge bar").
     vm.registerFunction("player", "jumpCharge", [this](lua_State* L) {
-        if (!m_loco || !m_loco->windup().active()) return 0;
-        const auto& w = m_loco->windup();
-        using JK = khy::Locomotion::JumpKind;
-        lua_pushnumber(L, std::clamp(w.load, 0.0f, 1.0f));
-        lua_pushstring(L, w.kind == JK::Standing ? "squat" : w.kind == JK::Long ? "leap" : "tap");
+        float load = 0.0f;
+        const char* kind = nullptr;
+        if (!jumpCharge(load, kind)) return 0;
+        lua_pushnumber(L, load);
+        lua_pushstring(L, kind);
         return 2;
     });
     // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
@@ -1255,13 +1256,33 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "tapOnRelease");
         return 1;
     });
+    // player.interactLook([metres]) -> metres: how much the camera looking at a thing counts when choosing what you would use
+    // (the shared interaction system's Tuning::lookWeight; 0, the default, only the distance and the body's facing). Chaos
+    // Buddies: the item you look at wins over the nearest one (G582).
+    vm.registerFunction("player", "interactLook", [this](lua_State* L) {
+        auto* inter = m_app ? m_app->getModule<khy::InteractionModule>() : nullptr;
+        if (!inter) return 0;
+        khy::Interactables::Tuning t = inter->things().tuning();
+        if (lua_gettop(L) >= 1) {
+            t.lookWeight = std::max(0.0f, static_cast<float>(luaL_checknumber(L, 1)));
+            inter->things().setTuning(t);
+        }
+        lua_pushnumber(L, lua_Number(t.lookWeight));
+        return 1;
+    });
     // player.speedScale([x]) -> x: walking, running, sprinting and crouching x times their usual speed (Kreative Destruction's
-    // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now.
+    // speed stat, D-50; Chaos Buddies' crates slow you); 1 = as made. Without x, the scale now. {sprint = false} as well: the
+    // sprint button runs at the run's pace (CB G564: no running with a crate in your arms); {sprint = true} gives it back.
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) {
             const float k = static_cast<float>(luaL_checknumber(L, 1));
             if (!std::isfinite(k) || k <= 0.0f) return luaL_error(L, "player.speedScale: needs a number above 0");
             setSpeedScale(k);
+        }
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "sprint");
+            if (lua_isboolean(L, -1)) setSprintAllowed(lua_toboolean(L, -1) != 0);
+            lua_pop(L, 1);
         }
         lua_pushnumber(L, lua_Number(m_speedScale));
         return 1;
@@ -1358,6 +1379,15 @@ float PlayerModule::gripEdge() const {
     case khy::Locomotion::State::WallRun: return position().y + m_loco->settings().hangReach;
     default: return 0.0f;
     }
+}
+
+bool PlayerModule::jumpCharge(float& load, const char*& kind) const {
+    if (!m_loco || !m_loco->windup().active()) return false;
+    const auto& w = m_loco->windup();
+    using JK = khy::Locomotion::JumpKind;
+    load = std::clamp(w.load, 0.0f, 1.0f);
+    kind = w.kind == JK::Standing ? "squat" : w.kind == JK::Long ? "leap" : "tap";
+    return true;
 }
 
 const char* PlayerModule::slideState() const {
@@ -1812,7 +1842,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;
     if (glm::length(li.move) > 1e-3f) li.move = glm::normalize(li.move) * std::min(1.0f, glm::length(move));
-    li.fast = in.held("sprint");
+    li.fast = in.held("sprint") && m_sprintAllowed;
     li.slow = in.held("walk");
     // A script's walk (steer()) while the stick is idle; the camera eases round behind him,
     // unless the player is turning it (task 122g: the autoplay's camera stays the player's).

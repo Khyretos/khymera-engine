@@ -39,6 +39,7 @@
 #include <cmath>
 #include <cstdint>
 #include <array>
+#include <cstdlib>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -2079,12 +2080,13 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // moves; a crack, a split or a piece going changes the version), so a house's standing pieces aren't
             // looked at again for a few loose stones of it (CB: 3 000 of them every frame).
             if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList) && !(c == 0 && im.dentStamp != item.dentStamp) && !charredNow) continue;
-            // Which list it is in now (none once it has gone).
+            // Which list it is in now (none once it has gone). A piece riding in a load (G449) is asleep in the
+            // physics but moves with its carrier: loose.
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList
                                  : item.glass                  ? kGlassList
                                  : m_rigid.anchored(item.id, c) ? kHeldList
-                                 : m_rigid.world().isActive(bodyNow) ? kLooseList
+                                 : m_rigid.world().isActive(bodyNow) || m_rigid.world().loadedIn(bodyNow) != RigidWorld::kNoBody ? kLooseList
                                                                      : kRestList;
             if (list != im.list[c]) {
                 if (im.list[c] != kNoList) dirty |= 1u << im.list[c];

@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <lua.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -836,4 +837,203 @@ TEST(HouseKit, GarageNamesFileAndLua) {
     EXPECT_EQ(str("none"), "0");
     EXPECT_EQ(str("badGarage"), "false");
     EXPECT_EQ(str("badCar"), "false");
+}
+
+// --- Changes by hand (G484) -------------------------------------------------------------------------------------------
+
+namespace {
+const Room* roomOf(const House& h, int unit, int storey, const std::string& name) {
+    return h.room("u" + std::to_string(unit + 1) + "." + std::to_string(storey) + "." + name);
+}
+Edit edit(Edit::Op op, int storey, const char* a, const char* b = "", float by = 0.0f, const char* kind = "") {
+    Edit e;
+    e.op = op;
+    e.storey = storey;
+    e.a = a;
+    e.b = b;
+    e.by = by;
+    e.kind = kind;
+    return e;
+}
+} // namespace
+
+TEST(HouseKit, AMovedWallGrowsOneRoomInEveryHomeAndStaysLivable) {
+    for (Type type : { Type::Villa, Type::Row }) {
+        Params p;
+        p.type = type;
+        p.units = 3;
+        const House before = generate(p);
+        p.edits.push_back(edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", 0.3f));
+        const House after = generate(p);
+        EXPECT_TRUE(after.editNotes.empty()) << (after.editNotes.empty() ? "" : after.editNotes.front());
+        EXPECT_TRUE(after.report.ok()) << typeName(type);
+        for (int u = 0; u < static_cast<int>(after.unitRects.size()); ++u) {
+            const Room* b2 = roomOf(after, u, 1, "bedroom2");
+            const Room* b3 = roomOf(after, u, 1, "bedroom3");
+            ASSERT_TRUE(b2 && b3);
+            const float wall = type == Type::Villa ? b2->rects[0].size().x : b2->rects[0].size().y; // the wall's run
+            EXPECT_NEAR(b2->area() - roomOf(before, u, 1, "bedroom2")->area(), 0.3f * wall, 1e-3f) << typeName(type) << " unit " << u;
+            EXPECT_NEAR(b3->area() - roomOf(before, u, 1, "bedroom3")->area(), -0.3f * wall, 1e-3f);
+        }
+        // Back the other way (negative: into a) and a second move of the same wall add up.
+        p.edits.push_back(edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", -0.3f));
+        const House back = generate(p);
+        EXPECT_NEAR(roomOf(back, 0, 1, "bedroom2")->area(), roomOf(before, 0, 1, "bedroom2")->area(), 1e-3f);
+    }
+}
+
+TEST(HouseKit, AMovedWallTakesItsDoorAlong) {
+    Params p;
+    p.type = Type::Villa;
+    p.edits = { edit(Edit::Op::Move, 1, "landing", "bath", 0.4f) };
+    const House h = generate(p);
+    EXPECT_TRUE(h.editNotes.empty()) << (h.editNotes.empty() ? "" : h.editNotes.front());
+    EXPECT_TRUE(h.report.ok());
+    const float line = roomOf(h, 0, 1, "bath")->rects[0].min.y;
+    Params plainParams;
+    plainParams.type = Type::Villa;
+    const House plain = generate(plainParams);
+    EXPECT_NEAR(line - roomOf(plain, 0, 1, "bath")->rects[0].min.y, 0.4f, 1e-4f);
+    int doors = 0; // the landing -> bath doorway in the wall on the new line
+    for (const Wall& w : h.walls)
+        if (w.storey == 1 && std::abs(w.a.y - line) < 1e-4f && std::abs(w.b.y - line) < 1e-4f)
+            for (const Opening& o : w.openings) doors += o.kind == Opening::Kind::Door;
+    EXPECT_EQ(doors, 1);
+}
+
+TEST(HouseKit, AnEditThatCantBeMadeIsSaidAndLeftOut) {
+    Params p;
+    p.type = Type::Villa;
+    const House plain = generate(p);
+    p.edits = { edit(Edit::Op::Move, 0, "hall", "living", 0.5f),       // the stairwell's wall
+                edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", 8.0f), // past bedroom 3 and the outside wall
+                edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", 0.0f),
+                edit(Edit::Op::Move, 1, "bedroom2", "kitchen", 0.3f),  // no such room upstairs
+                edit(Edit::Op::Door, 1, "bedroom2", "bath"),           // not next to each other
+                edit(Edit::Op::Open, 0, "kitchen", "dining"),          // already open
+                edit(Edit::Op::Close, 1, "bedroom2", "bedroom3"),      // a wall already
+                edit(Edit::Op::Door, 1, "landing", "bath"),            // a door already
+                edit(Edit::Op::NoDoor, 1, "bedroom2", "bedroom3"),     // no door there
+                edit(Edit::Op::Kind, 0, "stair", "", 0.0f, "bedroom"), edit(Edit::Op::Kind, 0, "study"),
+                edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", -5.0f) }; // a room under 0.9 m
+    const House h = generate(p);
+    ASSERT_EQ(h.editNotes.size(), p.edits.size());
+    const char* why[] = { "stairwell", "bedroom3 would be narrower", "by 0", "no room kitchen", "not next to", "already open", "a wall already",
+                          "a door already", "no door", "stairwell", "no kind", "narrower than 0.9" };
+    for (size_t i = 0; i < h.editNotes.size(); ++i) {
+        EXPECT_NE(h.editNotes[i].find(why[i]), std::string::npos) << h.editNotes[i];
+        EXPECT_NE(h.editNotes[i].find("edit " + std::to_string(i + 1) + " ("), std::string::npos) << h.editNotes[i];
+    }
+    // Nothing changed, the house as generated; the notes are in the report too.
+    EXPECT_EQ(h.walls.size(), plain.walls.size());
+    EXPECT_EQ(h.pieces.size(), plain.pieces.size());
+    EXPECT_TRUE(h.report.ok());
+    EXPECT_EQ(h.report.lines.back(), h.editNotes.back());
+}
+
+TEST(HouseKit, OpenCloseDoorsAndKindsByHand) {
+    Params p;
+    p.type = Type::Villa;
+    const House plain = generate(p);
+    // Bedrooms 2 and 3 as one room: a wall fewer; a wall between kitchen and dining again, with a door.
+    p.edits = { edit(Edit::Op::Open, 1, "bedroom2", "bedroom3"), edit(Edit::Op::Close, 0, "kitchen", "dining"),
+                edit(Edit::Op::Door, 0, "kitchen", "dining"), edit(Edit::Op::Kind, 0, "study", "", 0.0f, "bedroom") };
+    const House h = generate(p);
+    EXPECT_TRUE(h.editNotes.empty()) << (h.editNotes.empty() ? "" : h.editNotes.front());
+    EXPECT_TRUE(h.report.ok());
+    auto between = [](const House& x, int storey, const char* a, const char* b) {
+        const Room* ra = roomOf(x, 0, storey, a);
+        const Room* rb = roomOf(x, 0, storey, b);
+        int n = 0, doors = 0;
+        for (const Wall& w : x.walls) {
+            if (w.storey != storey || w.kind != Wall::Kind::Inner) continue;
+            const glm::vec2 m = 0.5f * (w.a + w.b), d = glm::normalize(w.b - w.a), side(-d.y, d.x);
+            std::string sa, sb, ta, tb;
+            roomsAt(x, storey, m + side * 0.2f, &sa, &sb);
+            roomsAt(x, storey, m - side * 0.2f, &ta, &tb);
+            const std::string na = ra->id.substr(ra->id.rfind('.') + 1), nb = rb->id.substr(rb->id.rfind('.') + 1);
+            if ((sa == na && ta == nb) || (sa == nb && ta == na)) {
+                ++n;
+                for (const Opening& o : w.openings) doors += o.kind == Opening::Kind::Door;
+            }
+        }
+        return std::pair<int, int>(n, doors);
+    };
+    EXPECT_GT(between(plain, 1, "bedroom2", "bedroom3").first, 0);
+    EXPECT_EQ(between(h, 1, "bedroom2", "bedroom3").first, 0);
+    EXPECT_EQ(between(plain, 0, "kitchen", "dining").first, 0);
+    EXPECT_GT(between(h, 0, "kitchen", "dining").first, 0);
+    EXPECT_EQ(between(h, 0, "kitchen", "dining").second, 1);
+    EXPECT_EQ(roomOf(h, 0, 0, "study")->kind, "bedroom");
+    // A wall without its door: the room behind it can't be reached and the check says so.
+    p.edits = { edit(Edit::Op::NoDoor, 1, "landing", "bath") };
+    const House shut = generate(p);
+    EXPECT_TRUE(shut.editNotes.empty());
+    EXPECT_FALSE(shut.report.ok());
+    p.edits.push_back(edit(Edit::Op::Door, 1, "landing", "bath"));
+    EXPECT_TRUE(generate(p).report.ok());
+}
+
+TEST(HouseKit, PickedRoomsEditsFileAndLua) {
+    Params p;
+    p.type = Type::Villa;
+    const House h = generate(p);
+    // A point in bedroom 2 near its wall with bedroom 3.
+    const Room* b2 = roomOf(h, 0, 1, "bedroom2");
+    const Rect& r = b2->rects[0];
+    std::string a, b;
+    ASSERT_TRUE(roomsAt(h, 1, { 0.5f * (r.min.x + r.max.x), r.max.y - 0.2f }, &a, &b));
+    EXPECT_EQ(a, "bedroom2");
+    EXPECT_EQ(b, "bedroom3");
+    ASSERT_TRUE(roomsAt(h, 1, { r.min.x + 0.1f, 0.5f * (r.min.y + r.max.y) }, &a, &b)); // by the outside wall
+    EXPECT_EQ(b, "");
+    EXPECT_FALSE(roomsAt(h, 1, { -50.0f, -50.0f }, &a, &b));
+    for (Edit::Op op : { Edit::Op::Move, Edit::Op::Open, Edit::Op::Close, Edit::Op::Door, Edit::Op::NoDoor, Edit::Op::Kind }) {
+        Edit::Op back = Edit::Op::Move;
+        EXPECT_TRUE(editOpFromName(editOpName(op), &back));
+        EXPECT_EQ(back, op);
+    }
+    Edit::Op none = Edit::Op::Door;
+    EXPECT_FALSE(editOpFromName("paint", &none));
+    EXPECT_EQ(none, Edit::Op::Door);
+    p.edits = { edit(Edit::Op::Move, 1, "bedroom2", "bedroom3", 0.25f), edit(Edit::Op::Kind, 0, "study", "", 0.0f, "bedroom") };
+    Params q;
+    ASSERT_TRUE(paramsFromJson(paramsToJson(p), &q));
+    ASSERT_EQ(q.edits.size(), 2u);
+    EXPECT_EQ(q.edits[0].op, Edit::Op::Move);
+    EXPECT_EQ(q.edits[0].b, "bedroom3");
+    EXPECT_FLOAT_EQ(q.edits[0].by, 0.25f);
+    EXPECT_EQ(q.edits[1].kind, "bedroom");
+    EXPECT_EQ(q.edits[1].storey, 0);
+    std::string why;
+    EXPECT_FALSE(paramsFromJson(R"({"format": "khymera.house", "edits": {}})", &q, &why));
+    EXPECT_NE(why.find("list"), std::string::npos);
+    EXPECT_FALSE(paramsFromJson(R"({"format": "khymera.house", "edits": [{"op": "paint"}]})", &q, &why));
+    EXPECT_NE(why.find("op"), std::string::npos);
+    EXPECT_FALSE(paramsFromJson(R"({"format": "khymera.house", "edits": [{"op": "move", "by": 99}]})", &q, &why));
+    EXPECT_NE(why.find("by"), std::string::npos);
+
+    khy::ScriptVM vm;
+    bindLua(vm, [] { return std::string(); }, {});
+    ASSERT_TRUE(vm.runString(R"(
+      local v = house.plan { type = "villa", edits = { { op = "move", storey = 1, a = "bedroom2", b = "bedroom3", by = 0.25 },
+                                                        { op = "door", storey = 1, a = "bedroom2", b = "bath" } } }
+      got = string.format("%d %d %s %s", v.edits, #v.editNotes, tostring(v.report.ok), v.editNotes[1] or "")
+      badOp = tostring(pcall(house.plan, { type = "villa", edits = { { op = "paint" } } }))
+      badBy = tostring(pcall(house.plan, { type = "villa", edits = { { op = "move", by = 50 } } }))
+      badList = tostring(pcall(house.plan, { type = "villa", edits = 3 }))
+      badItem = tostring(pcall(house.plan, { type = "villa", edits = { 3 } }))
+    )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    auto str = [&](const char* name) {
+        vm.pushEnv("console");
+        lua_getfield(vm.state(), -1, name);
+        std::string s = lua_isstring(vm.state(), -1) ? lua_tostring(vm.state(), -1) : "";
+        lua_pop(vm.state(), 2);
+        return s;
+    };
+    EXPECT_EQ(str("got"), "2 1 true edit 2 (door bedroom2|bath): bedroom2 and bath are not next to each other");
+    EXPECT_EQ(str("badOp"), "false");
+    EXPECT_EQ(str("badBy"), "false");
+    EXPECT_EQ(str("badList"), "false");
+    EXPECT_EQ(str("badItem"), "false");
 }

@@ -365,6 +365,22 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
     case JumpKind::Long:
         if (s.longCharge) { // the charged leap: loads while held, off on the let-go
             w.load = std::clamp(w.time / std::max(1e-3f, s.longChargeTime), 0.0f, 1.0f);
+            // (G587, Kees 10 Dec 22:48: holding jump kept the run going with the stick let go.) The run follows the stick while
+            // it loads; slowed below a walk it is a standing squat with the same load (the jump goes by the charge and how fast
+            // you move at the let-go, never keeps you running).
+            {
+                const glm::vec3 stick = flat(in.move);
+                const float amount = std::min(1.0f, glm::length(stick));
+                const float target = amount > 0.05f ? targetSpeed(in) * amount : 0.0f;
+                const float rate = (target > m_speed ? s.acceleration : s.deceleration) * dt;
+                m_speed += std::clamp(target - m_speed, -rate, rate);
+                if (m_speed < s.walkSpeed * 0.5f && in.upHeld) {
+                    w.kind = JumpKind::Standing;
+                    w.time = w.load * s.squatTime;
+                    w.length = s.squatTime;
+                    break;
+                }
+            }
             if (!in.upHeld || w.time >= s.squatHold) takeOff = JumpKind::Long;
             break;
         }

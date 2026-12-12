@@ -823,8 +823,226 @@ GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G259": ("demos/farm_demo", "farm_demo", "Khymera Farm"),
             "72d": ("games/biomes", "biomes", "Khymera Biomes")}
 
+# G157: a wheelbarrow-type stand-in (tub, wheel, two handles, two legs), placed by a script in front of the camera.
+BARROW_LUA = """-- G157 proof: a wheelbarrow stand-in in front of the camera, for its Animations screen.
+-- Beside the game's own showcase character, turned side on (its wheel to the right) so a tip shows in profile.
+models.spawn(models.load("barrow"), { pos = Vec(1.6, 0, -1.2), yaw = 90 })
+"""
+
+
+def barrow_obj():
+    """The stand-in's OBJ (metres, wheel at +z, grips at -z): mesh parts tub, wheel, handle_l, handle_r, leg_l, leg_r."""
+    import math
+    verts, parts = [], []
+
+    def box(name, lo, hi):
+        b = len(verts) + 1
+        verts.extend((x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2]))
+        parts.append((name, [(b, b + 1, b + 3, b + 2), (b + 4, b + 6, b + 7, b + 5), (b, b + 4, b + 5, b + 1),
+                             (b + 2, b + 3, b + 7, b + 6), (b, b + 2, b + 6, b + 4), (b + 1, b + 5, b + 7, b + 3)]))
+    b = len(verts) + 1
+    verts.extend([(-0.18, 0.32, -0.30), (0.18, 0.32, -0.30), (0.18, 0.32, 0.30), (-0.18, 0.32, 0.30),
+                  (-0.30, 0.68, -0.42), (0.30, 0.68, -0.42), (0.30, 0.68, 0.55), (-0.30, 0.68, 0.55)])
+    parts.append(("tub", [(b + 3, b + 2, b + 1, b), (b, b + 1, b + 5, b + 4), (b + 1, b + 2, b + 6, b + 5),
+                          (b + 2, b + 3, b + 7, b + 6), (b + 3, b, b + 4, b + 7)]))
+    n, b = 16, len(verts) + 1
+    verts.extend((side, 0.2 + 0.2 * math.sin(2 * math.pi * i / n), 0.62 + 0.2 * math.cos(2 * math.pi * i / n)) for side in (-0.05, 0.05) for i in range(n))
+    parts.append(("wheel", [tuple(b + i for i in range(n))[::-1], tuple(b + n + i for i in range(n))] +
+                  [(b + i, b + (i + 1) % n, b + n + (i + 1) % n, b + n + i) for i in range(n)]))
+    box("handle_l", (-0.32, 0.52, -1.00), (-0.27, 0.57, 0.62))
+    box("handle_r", (0.27, 0.52, -1.00), (0.32, 0.57, 0.62))
+    box("leg_l", (-0.27, 0.0, -0.40), (-0.23, 0.52, -0.35))
+    box("leg_r", (0.23, 0.0, -0.40), (0.27, 0.52, -0.35))
+    lines = ["# wheelbarrow stand-in (G157 proof)"] + ["v %.4f %.4f %.4f" % v for v in verts]
+    for name, faces in parts:
+        lines += [f"o {name}", f"g {name}"] + ["f " + " ".join(map(str, f)) for f in faces]
+    return "\n".join(lines) + "\n"
+
+
+SCREEN = []  # the window the Animations screen is drawn in (the Animation Studio's Object tab, or its own window)
+
+
+def items_like(c, part, window=None):
+    """Visible controls whose label holds `part` (a ##id), top to bottom."""
+    got = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and part in (i.label or "") and (not window or window in (i.window or ""))]
+    return sorted(got, key=lambda i: (i.rect[1], i.rect[0]))
+
+
+def calm(c):
+    """The pointer off every control (a tooltip would cover the picture), on the Problems panel's empty rows."""
+    c.ed.move(700, 1010)
+    c.settle()
+
+
+def by_tip(c, start):
+    """Visible fields whose tooltip starts with `start` (each of a drag-3's boxes is its own field), top to bottom."""
+    got = [i for i in c.ed.frame().dedup() if i.visible and i.enabled and (i.tip or "").startswith(start) and (not SCREEN or i.window == SCREEN[0])]
+    return sorted(got, key=lambda i: (i.rect[1], i.rect[0]))
+
+
+def reveal(c, find, window_item=None, tries=14):
+    """Scrolls the Animations screen down, then back up, until `find()` gives something (a long screen)."""
+    for step in range(tries * 3):
+        got = find()
+        if got:
+            return got
+        x, y = SCREEN[1] if len(SCREEN) > 1 else (0, 0)
+        if not x:
+            return []
+        c.ed.wheel(x, y, -2 if step < tries else 2)  # over the Object tab's own scrolling column, below its Suggest parts button
+        c.ed.settle(4)
+    return find()
+
+
+def type_into(c, it, text, part=0, parts=1):
+    """Ctrl+click a drag or slider field (one of `parts` side by side), select all, type the number, Return."""
+    x0, y0, x1, y1 = it.rect
+    w = (x1 - x0) / parts
+    x, y = x0 + w * (part + 0.5), (y0 + y1) / 2
+    c.ed.input([{"move": [x, y]}, {"wait": 3}, {"keydown": "Left Ctrl"}, {"wait": 1}, {"down": 1}, {"wait": 2}, {"up": 1}, {"wait": 2},
+                {"keyup": "Left Ctrl"}, {"wait": 3}])
+    c.ed.key("a", "ctrl")
+    c.ed.type(text)
+    c.ed.key("Return")
+    c.settle()
+
+
+def g157_barrow(ed, out, game):
+    """G157 A-C on a wheelbarrow-type stand-in: pick it, Animations of the Picked Thing; A Suggest parts (the wheel turns about
+    its hub); B a 'tip' animation keyed 0 to 90 degrees about the wheel's hub, scrubbed; C hand_l / hand_r on the grips, Make
+    interaction. Save: interactions.json has it (the film of part D plays it from Lua)."""
+    c = Check(ed, out, "G157")
+    c.keep_trying()
+    c.click("Scene", window="ActivityBar")
+    rows = [i for i in ed.frame().dedup() if i.visible and i.enabled and "barrow" in i.text.lower()]
+    if not rows:  # the side bar (the scene tree) is hidden: the Activity bar's Scene button shows it again
+        c.click("Scene", window="ActivityBar")
+        rows = [i for i in ed.frame().dedup() if i.visible and i.enabled and "barrow" in i.text.lower()]
+    if not rows:
+        items_dump(ed, c.dir, "missing-barrow")
+        calm(c)
+        c.shot("missing-barrow")
+        raise Missing("no barrow row in the Scene tree")
+    ed.click(rows[0])
+    c.settle()
+    frame = [i for i in ed.frame().dedup() if i.visible and i.enabled and (i.tip or "").startswith("Frame selection")]
+    if frame:
+        ed.click(frame[0])
+        c.settle()
+    calm(c)
+    c.shot("barrow-picked")
+    command(c, "Animations of the Picked Thing")
+    ed.drag(1460, 543, 1810, 543)  # the dock splitter right of the scene view: a wider view of the barrow (Inspector narrower)
+    c.settle()
+    # Back out from the barrow so a 90 degree tip stays in the picture: the free camera flies back (right mouse held, S).
+    ed.input([{"move": [1400, 420]}, {"wait": 3}, {"down": 3}, {"wait": 2}, {"keydown": "S"}, {"wait": 2}, {"keyup": "S"},
+              {"wait": 2}, {"up": 3}, {"wait": 4}])
+    c.settle()
+    items_dump(ed, c.dir, "screen")
+    calm(c)
+    c.shot("screen-open")
+    # A: parts and pivots.
+    sug = c.click("Suggest parts")
+    c.keep_trying()  # the first change asks once whether to copy the engine's game: keep trying in the scratch game
+    calm(c)
+    c.shot("A-parts-suggested")
+    SCREEN[:] = [sug.window, (sug.centre[0], sug.rect[3] + 120)]
+    wheel = [i for i in ed.frame().dedup() if i.visible and i.text.strip() == "wheel"]
+    if wheel:
+        ed.move(*wheel[0].centre)  # hovering a part's row shows its box, pivot dot and axis line in the scene
+        c.settle()
+        c.shot("A-wheel-pivot-shown")
+    notes = []
+    # B: the tip animation, 0 degrees at 0 s, 90 degrees pitch at 1 s, about the wheel's hub (0, 0.2, 0.62).
+    box = reveal(c, lambda: items_like(c, "##newanim"))
+    if not box:
+        items_dump(ed, c.dir, "missing-newanim")
+        raise Missing("no name box under Animations")
+    ed.click(box[0])
+    ed.type("tip")
+    c.settle()
+    add = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.window == SCREEN[0] and i.text.strip() == "Add" and i.kind == "button"]
+    if not add:
+        items_dump(ed, c.dir, "missing-add")
+        calm(c)
+        c.shot("missing-add")
+        raise Missing("no Add button next to the name box")
+    ed.click(add[0])
+    c.settle()
+    calm(c)
+    c.shot("B-animation-added")
+    piv = reveal(c, lambda: by_tip(c, "The whole thing turns about this point")[:3])
+    if not piv:
+        items_dump(ed, c.dir, "missing-apivot")
+        calm(c)
+        c.shot("missing-apivot")
+        raise Missing("no Pivot field on the new animation")
+    for k, v in enumerate(("0", "0.2", "0.62")):
+        type_into(c, by_tip(c, "The whole thing turns about this point")[k], v)
+    t = reveal(c, lambda: by_tip(c, "Where on the timeline"))
+    type_into(c, t[0], "1")
+    c.click("Key here")
+    def key2_turn():
+        hdr = [i for i in c.ed.frame().dedup() if i.visible and i.text.strip().startswith("Key 2 at")]
+        return [f for f in by_tip(c, "The whole thing's pitch") if hdr and f.rect[1] > hdr[0].rect[1]][:1]
+    turns = reveal(c, key2_turn)
+    if not turns:
+        items_dump(ed, c.dir, "missing-key2")
+        raise Missing("Key here made no second key")
+    type_into(c, turns[0], "90")
+    c.ed.wheel(SCREEN[1][0], SCREEN[1][1], -3)  # Key 2's Turn row fully in sight
+    c.settle()
+    calm(c)
+    c.shot("B-key2-90deg")
+    for at in ("0", "0.5", "1"):
+        type_into(c, reveal(c, lambda: by_tip(c, "Where on the timeline"))[0], at)
+        c.settle()
+        calm(c)
+        c.shot(f"B-tip-at-{at}s")
+    type_into(c, reveal(c, lambda: by_tip(c, "Where on the timeline"))[0], "0")  # at rest again for the grips
+    # C: hands on the grips (the handles' back ends, -0.95 m), then Make interaction.
+    for hand, x in (("hand_l", "-0.295"), ("hand_r", "0.295")):
+        add = reveal(c, lambda: [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == hand and i.kind == "button"])
+        if not add:
+            items_dump(ed, c.dir, f"missing-{hand}")
+            raise Missing(f"no {hand} add button under Slots")
+        ed.click(add[0])
+        c.settle()
+        reveal(c, lambda: by_tip(c, "Where it is, in the thing"))
+        for k, v in enumerate((x, "0.545", "-0.95")):
+            type_into(c, by_tip(c, "Where it is, in the thing")[-3 + k], v)
+    calm(c)
+    c.shot("C-grips-set")
+    c.click("Make interaction")
+    c.settle()
+    calm(c)
+    c.shot("C-made-interaction")
+    fr = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Frame" and i.window == SCREEN[0]]
+    if fr:  # the Studio's Frame: the camera on the character and the thing, to see the hands on the grips
+        ed.click(fr[0])
+        c.settle()
+        calm(c)
+        c.shot("C-framed")
+    save = reveal(c, lambda: [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Save" and i.window == SCREEN[0]])
+    if not save:
+        items_dump(ed, c.dir, "missing-save")
+        raise Missing("no Save on the Animations screen")
+    ed.click(save[0])
+    c.settle()
+    calm(c)
+    c.shot("saved")
+    files = list(pathlib.Path(game).rglob("interactions.json"))
+    data = {}
+    for f in files:
+        data.update(json.loads(f.read_text()))
+        (c.dir / ("interactions-" + f.parent.name + ".json")).write_text(f.read_text())
+    e = data.get("game/barrow", {})
+    notes.append(f"interactions.json game/barrow: {len(e.get('parts', []))} parts, {len(e.get('shapes', []))} shapes, {len(e.get('anims', []))} animations")
+    return "; ".join(notes)
+
+
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
@@ -843,6 +1061,9 @@ def run(sess, args):
     (game / "assets" / "animations" / "clips.fbx").write_bytes(b"Kaydara FBX Binary  \x00" + bytes(1024))
     only = [s for s in (getattr(args, "only", "") or "").split(",") if s] or list(BEFORE_OPEN) + list(CHECKS)
     other = GAME_FOR.get(only[0]) if len(only) == 1 else None
+    if "G157" in only:  # the wheelbarrow stand-in, only for its own check (it would show in every other picture)
+        (game / "models" / "barrow.obj").write_text(barrow_obj())
+        (game / "scripts" / "g157_barrow.lua").write_text(BARROW_LUA)
     if "72d" in only:
         import os
         os.environ["KHY_EDITOR_WORLD_STEPS"] = "focus:0:0,budget:9,streamopen,fit"

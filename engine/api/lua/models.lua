@@ -245,6 +245,18 @@ function models.name(inst, name) end
 ---@param a number 0 to 1
 function models.opacity(inst, a) end
 
+--- The parts of the model made of the materials named Paint (or Paint1), Paint2 and Paint3 take the main, secondary
+--- and tertiary colour, the one named Decal takes the decal picture in place of its own; a ".suffix" keeps several
+--- parts in one slot (Paint.doors). A model gets those materials from its file or from the game's model_cuts.json
+--- (a pack atlas's paint swatch cut into a material of its own). A part left out keeps what it has, false takes it
+--- off (the material's own again); false for the whole table takes all of it off. Only this copy changes: like
+--- models.color it is one colour per draw, no new pass, but a painted copy is drawn on its own (not instanced).
+--- For this run only; the editor's Surfaces > Paint keeps one for a copy or every copy. docs/MATERIALS.md "Paint".
+---@param inst InstanceId Any model instance
+---@param paint? table {main, secondary, tertiary (Vec or {r, g, b}, sRGB 0..1, or false), decal (a picture in the game's or the packs' folder, or false)}; left out: only read it
+---@return table paint {main, secondary, tertiary, decal: what it has now; slots: the parts its model has, such as {"main", "decal"} ({} nothing to paint)}
+function models.paint(inst, paint) end
+
 --- The model set with models.setParent or nested in the editor.
 ---@param inst InstanceId A placed model
 ---@return InstanceId|nil parent The model it hangs under
@@ -264,9 +276,10 @@ function models.play(inst, clip, loop, speed) end
 --- little later with the same key. The game needs khy::ThumbnailModule.
 ---@param instance InstanceId A copy from models.spawn
 ---@param key string Names the picture: one key, one picture a run
+---@param frame? {from?: number, to?: number} Frames only part of its height, so that part fills the 128 px (what lies outside is cut off)
 ---@return string|nil file The PNG's path
 ---@return string|nil why "working" while it is drawn, else why there is none
-function models.portrait(instance, key) end
+function models.portrait(instance, key, frame) end
 
 --- Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).
 ---@param inst InstanceId An instance this script spawned
