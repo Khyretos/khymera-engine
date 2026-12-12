@@ -25,7 +25,9 @@ only=()
 # One game's target: built, and that's all (export_game.py packs it from the build tree).
 built_one() { [ -z "${KHY_TARGET:-}" ] && return 1; echo "built $KHY_TARGET in $bld"; exit 0; }
 # shellcheck disable=SC2206 # split on spaces on purpose
-extra=(${KHY_CMAKE_ARGS:-})
+# At most 2 links at once (Kees 13 Dec: 12 parallel ld, ~36 GB, ran kireserver out of memory). KHY_CMAKE_ARGS
+# comes after, so it can still choose its own pool.
+extra=(-DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link ${KHY_CMAKE_ARGS:-})
 # A Release build is what players get: no Vulkan validation layers (they
 # aren't on players' PCs, and asking for them only logs a warning).
 validation=ON

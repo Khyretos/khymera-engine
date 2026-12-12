@@ -18,18 +18,24 @@ services:
     build: { context: docker, dockerfile: linux.Dockerfile }
     image: khy-build-linux
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
+    mem_limit: 24g
+    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "linux" ]
   windows:
     build: { context: docker, dockerfile: windows.Dockerfile }
     image: khy-build-windows
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
+    mem_limit: 24g
+    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "windows" ]
   android:
     build: { context: docker, dockerfile: android.Dockerfile }
     image: khy-build-android
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
+    mem_limit: 24g
+    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "android" ]
   appimage:
