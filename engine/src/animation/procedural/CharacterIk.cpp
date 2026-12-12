@@ -1836,9 +1836,6 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "footLock.releaseTime", [](Settings& s) { return &s.footLock.releaseTime; }, nullptr, nullptr },
         { "footLock.releaseSpeed", [](Settings& s) { return &s.footLock.releaseSpeed; }, nullptr, nullptr },
         { "footLock.groundSettle", [](Settings& s) { return &s.footLock.groundSettle; }, nullptr, nullptr },
-        // CB 12 Dec (stride round 5): how soon a landing foot is held, and how slow over the ground counts as landed
-        { "footLock.lockIn", [](Settings& s) { return &s.footLock.lockIn; }, nullptr, nullptr },
-        { "footLock.plantSpeed", [](Settings& s) { return &s.footLock.plantSpeed; }, nullptr, nullptr },
         { "balance.on", nullptr, [](Settings& s) { return &s.balance.on; }, nullptr },
         { "balance.aheadMax", [](Settings& s) { return &s.balance.aheadMax; }, nullptr, nullptr },
         { "tall.on", nullptr, [](Settings& s) { return &s.tall.on; }, nullptr },
