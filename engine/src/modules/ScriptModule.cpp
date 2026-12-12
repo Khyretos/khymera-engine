@@ -84,6 +84,7 @@
 
 #include <algorithm>
 #include <set>
+#include <optional>
 #include <utility>
 #include <cctype>
 #include <cstdlib>
@@ -96,6 +97,20 @@ namespace khy {
 namespace tb = ui::icons::tb;
 
 namespace {
+
+// G610 (CB 8 bases on the HD 4600): a part of a module call timed like a module (profile.modules, the Performance
+// panel), so a slow Scripts.update or Scripts.renderShadow says which part grew. Two clock reads.
+struct PartTime {
+    uint32_t id;
+    double start;
+    explicit PartTime(uint32_t zone) : id(zone), start(Profiler::get().nowUs()) {}
+    ~PartTime() {
+        Profiler& p = Profiler::get();
+        p.addModuleTime(id, (p.nowUs() - start) / 1000.0);
+    }
+    PartTime(const PartTime&) = delete;
+    PartTime& operator=(const PartTime&) = delete;
+};
 
 // A box round a vertex list (the bounds a shadow cascade is tested against).
 template <class List>
@@ -2504,18 +2519,29 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
 #endif
     syncNetRole();
+    slowFrame.mark("checks");
     if (rescan) {
+        static const uint32_t zone = Profiler::get().intern("Scripts.hotReloadScan");
+        PartTime t(zone);
         m_scanTimer = 0.5; // hot reload: poll modification times twice a second
         scanFolder(true);
     }
-    m_vm->updateTimers(m_time);
+    slowFrame.mark("hot reload scan");
+    {
+        static const uint32_t zone = Profiler::get().intern("Scripts.timers");
+        PartTime t(zone);
+        m_vm->updateTimers(m_time);
+    }
+    slowFrame.mark("timers");
     dispatchNet();
     dispatchClicks();
     checkBreaks();
-    slowFrame.mark("checks");
+    slowFrame.mark("net+clicks+breaks");
 #if KHY_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables) {
         KHY_PROFILE_SCOPE("Scripts.breakables"); // G467: a capture names the breakables' share of a long Scripts.update
+        static const uint32_t zone = Profiler::get().intern("Scripts.breakables.update");
+        PartTime t(zone);
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     }
     slowFrame.mark("breakables.update");
@@ -2643,10 +2669,24 @@ void ScriptModule::update(const UpdateContext& ctx) {
     { KHY_PROFILE_SCOPE("Scripts.terrain"); m_terrain->update(ctx.dt, shownCamera().position); } // chunks for the camera shown (a cutscene's shot); collision after sculpting
     { KHY_PROFILE_SCOPE("Scripts.voxels"); m_voxels->update(ctx.dt); } // voxel chunks made on the workers: drawn and collided
     slowFrame.mark("ragdolls..voxels");
-    if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
-    stepCreatures(ctx.dt);
-    stepCrowd(ctx.dt);
-    slowFrame.mark("nav.update+creatures+crowd");
+    {
+        static const uint32_t zone = Profiler::get().intern("Scripts.nav.update");
+        PartTime t(zone);
+        if (m_nav && m_nav->dynamic()) m_nav->update(); // obstacles nav.obstacle added or removed
+    }
+    slowFrame.mark("nav.update");
+    {
+        static const uint32_t zone = Profiler::get().intern("Scripts.creatures");
+        PartTime t(zone);
+        stepCreatures(ctx.dt);
+    }
+    slowFrame.mark("creatures");
+    {
+        static const uint32_t zone = Profiler::get().intern("Scripts.crowd");
+        PartTime t(zone);
+        stepCrowd(ctx.dt);
+    }
+    slowFrame.mark("crowd");
     // The clouds drawn now (last frame's weather) dim the moonlit sky's glow (task 133b).
     m_clock->clock().cloudCover = m_app ? m_app->lighting().weather.clouds : 0.0f;
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
@@ -2998,12 +3038,18 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     // Each cascade draws only the meshes whose box touches its light frustum (a far cascade used to draw every piece of every wall).
     const Frustum light = Frustum::fromViewProj(ctx.lightViewProj);
     auto seen = [&light](const MeshBox& b) { return !b.valid() || light.intersectsAabb(b.lo, b.hi); };
+    static const uint32_t zoneBatches = Profiler::get().intern("Scripts.shadow.batches");
+    static const uint32_t zonePieces = Profiler::get().intern("Scripts.shadow.pieces");
+    static const uint32_t zoneGround = Profiler::get().intern("Scripts.shadow.terrain+voxels");
+    std::optional<PartTime> part(std::in_place, zoneBatches);
     if (m_batchIndices && seen(m_batchBox)) m_batch->drawShadow(ctx, glm::mat4(1.0f));
     if (m_app->lighting().seeThroughShadows) {
         if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
     } else if (m_batchSeeShadowIndices && seen(m_batchSeeShadowBox)) {
         m_batchSeeShadow->drawShadow(ctx, glm::mat4(1.0f)); // the faded ones that are still less than half faded
     }
+    part.reset();
+    part.emplace(zonePieces);
     for (const auto& [key, b] : m_pieces) {
         if (b.list == 2 || !b.indices || !seen(b.box)) continue;
         if (b.local) { // G472: each piece the cascade touches, with its matrix
@@ -3016,6 +3062,8 @@ void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
         }
         b.mesh->drawShadow(ctx, glm::mat4(1.0f));
     }
+    part.reset();
+    part.emplace(zoneGround);
     m_terrain->renderShadow(ctx);
     m_voxels->renderShadow(ctx);
 }

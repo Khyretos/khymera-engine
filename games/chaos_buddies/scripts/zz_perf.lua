@@ -41,7 +41,7 @@ local function block(t)
   local nb = count(shared.cb and shared.cb.bases)
   say("t=%.0f s, %d bases: frame avg %.2f ms, worst %.2f ms, gpu %s ms", t, nb, avg or -1, worst or -1,
     gpu and string.format("%.2f", gpu) or "?")
-  for i, m in ipairs(profile.modules(14) or {}) do
+  for i, m in ipairs(profile.modules(22) or {}) do
     say("  cpu %2d %-34s avg %.3f max %.3f", i, tostring(m.name), m.avg or -1, m.max or -1)
   end
   for i, g in ipairs(profile.gpu(14) or {}) do
