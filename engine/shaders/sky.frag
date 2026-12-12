@@ -107,7 +107,7 @@ vec3 starfield(vec3 dir) {
     // brightness alone telling bright from faint.
     float px = max(length(fwidth(dir)), 1e-5);
     vec3 c = vec3(0.0);
-    for (int layer = 0; layer < 3; ++layer) {
+    for (int layer = 0; layer < (kLeanSky ? 2 : 3); ++layer) { // (lean: not the faintest, most numerous layer)
         float cells = layer == 0 ? 70.0 : layer == 1 ? 150.0 : 300.0;
         float chance = layer == 0 ? 0.012 : layer == 1 ? 0.03 : 0.05 * crowd;
         vec3 p = d * cells;
@@ -258,14 +258,14 @@ vec3 cloudsOver(vec3 c, vec3 dir, vec2 cloud, vec2 at, float relief, float cirru
         float reach = kCloudThickness * 0.5 * clamp(length(towards), 0.3, 4.0);
         vec2 step2 = length(towards) > 1e-4 ? normalize(towards) * reach : vec2(0.0);
         float depth = thick * 0.6;
-        int taps = light >= 0.5 ? 3 : 2;
+        int taps = kLeanSky ? 1 : (light >= 0.5 ? 3 : 2);
         const float tapAt[3] = float[3](0.1, 0.45, 1.0);
         for (int i = 0; i < taps; ++i) depth += cloudCoverOf(cloudNoise(at + step2 * tapAt[i], 3)).y * (i == 0 ? 0.8 : 1.1);
         float tau = depth * (2.0 + 2.4 * cover); // storm clouds are dense
         // Multiple scattering (Wicked's octaves): each bounce keeps more of the light (extinction x0.1)
         // and forgets its direction (phase towards uniform, eccentricity x0.2).
         float phase = dualLobePhase(cosL), scatter = 0.0, ext = 1.0, ecc = 1.0, amp = 1.0;
-        for (int ms = 0; ms < 3; ++ms) {
+        for (int ms = 0; ms < (kLeanSky ? 2 : 3); ++ms) {
             scatter += amp * exp(-tau * ext) * mix(1.0, phase, ecc);
             ext *= 0.1; ecc *= 0.2; amp *= 0.5;
         }
