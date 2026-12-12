@@ -85,6 +85,9 @@ vec3 skyColor(vec3 dir) {
     return mix(vec3(0.62, 0.74, 0.86), vec3(0.18, 0.38, 0.72), pow(h, 0.5)); // linear
 }
 
+// Lean water (graphics.leanShading, kLite bit 4096, G533): one octave of ripples and of foam noise instead of three and two.
+const bool kLeanWater = (kLite & 4096) != 0;
+
 // Value noise and its slope (Inigo Quilez's, MIT): the small ripples a
 // river's mesh is too coarse for, drawn per pixel.
 float hash21(vec2 p) {
@@ -102,6 +105,7 @@ vec3 noiseD(vec2 x) {
 // The ripples' slope at p (metres): three octaves, 1.6 m down to 0.2 m.
 vec2 ripples(vec2 p) {
     vec2 g = noiseD(p * 0.6).yz * 0.6;
+    if (kLeanWater) return g * 1.4; // (the big octave a little stronger, as the two it leaves out were most of the tilt)
     g += noiseD(p * 1.7 + 13.1).yz * 1.7 * 0.45;
     g += noiseD(p * 4.9 + 41.7).yz * 4.9 * 0.18;
     return g;
@@ -111,6 +115,7 @@ const float kRippleStrength = 0.06; // how much the small ripples tilt a flowing
 
 // Foam's broken pattern: 0..1 value noise, two octaves.
 float foamNoise(vec2 p) {
+    if (kLeanWater) return noiseD(p).x;
     return noiseD(p).x * 0.65 + noiseD(p * 2.7 + 7.3).x * 0.35;
 }
 

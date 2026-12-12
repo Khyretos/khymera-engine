@@ -398,7 +398,7 @@ bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {
 }
 
 uint32_t liteShadingBits(const EngineSettings::Graphics& g) {
-    uint32_t bits = g.leanShading ? 2048u : 0u; // lean surfaces stand on their own
+    uint32_t bits = g.leanShading ? (2048u | 4096u) : 0u; // lean surfaces (2048) and the lean sky (4096) stand on their own
     if (!g.liteShading) return bits;
     if (g.cloudShadows <= 0.0f) bits |= 2u;
     if (!g.contactShadows && g.shadowRays == "off") bits |= 4u;

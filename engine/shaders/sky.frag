@@ -22,6 +22,10 @@ layout(set = 0, binding = 24) uniform sampler2D cloudImage;
 
 layout(set = 1, binding = 0) uniform sampler2D skyImage;
 
+// Lean sky (graphics.leanShading, kLite bit 4096, G533/G462): what is left out is the part of the sky a phone's player does not see
+// at a glance: the Milky Way, shooting stars, and the cloud march inside this shader (the cloud pass' picture is used, or the flat layer).
+const bool kLeanSky = (kLite & 4096) != 0;
+
 vec3 imageSky(vec3 d) {
     // Turn the lookup by -yaw so the picture turns by +yaw (khy::Sky::yawDegrees,
     // khy::rotateYaw).
@@ -97,7 +101,7 @@ vec3 starfield(vec3 dir) {
     float twinkle = lighting.skyLife.x, spread = clamp(lighting.skyLife.y, 0.0, 2.0), galaxy = lighting.skyLife.z;
     float air = 1.0 - clamp(dir.y, 0.0, 1.0);
     // Inside the Milky Way there are many more faint stars.
-    float crowd = galaxy > 0.0 ? 1.0 + 2.5 * min(galaxy, 1.0) * milkyWayBand(d) : 1.0;
+    float crowd = galaxy > 0.0 && !kLeanSky ? 1.0 + 2.5 * min(galaxy, 1.0) * milkyWayBand(d) : 1.0;
     // A star is a point: drawn as a soft dot about a pixel and a half across whatever the
     // screen and the field of view (so it neither vanishes nor turns into a blob), its
     // brightness alone telling bright from faint.
@@ -127,7 +131,7 @@ vec3 starfield(vec3 dir) {
         vec3 tw = vec3(starTwinkle(twinkle, t, seed, dir.y), starTwinkle(twinkle, t + lag, seed, dir.y), starTwinkle(twinkle, t + 2.0 * lag, seed, dir.y));
         c += starTint(starHash(cell + 5.5), spread) * bright * glow * tw;
     }
-    if (galaxy > 0.0) c += milkyWay(d) * min(galaxy, 2.0);
+    if (galaxy > 0.0 && !kLeanSky) c += milkyWay(d) * min(galaxy, 2.0);
     return c;
 }
 
@@ -327,7 +331,7 @@ void main() {
     vec4 heaps = vec4(0.0, 0.0, 0.0, 1.0);
 #ifndef KHY_GL_TIER
     if (volume && pc.debug.x != 3.0) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
-                                                    : cloudVolume(dir, lighting.cloudLayer.w, gl_FragCoord.xy);
+                                                    : (kLeanSky ? vec4(0.0, 0.0, 0.0, 1.0) : cloudVolume(dir, lighting.cloudLayer.w, gl_FragCoord.xy));
 #endif
     float cirrus = skyKind() == 1 && pc.debug.x != 3.0 ? cirrusAt(dir) : 0.0;
     if (skyKind() == 1 && dir.y > 0.0) {
@@ -335,7 +339,7 @@ void main() {
         // and gone behind even thin cloud (they are faint next to it).
         float clear = (1.0 - cloud.x) * (1.0 - cirrus * 0.6) * heaps.a;
         float above = smoothstep(0.0, 0.12, dir.y) * clear * clear * clear;
-        if (lighting.night.x > 0.0) c += (starfield(dir) + meteors(dir, lighting.skyLife.w, max(length(fwidth(dir)), 1e-5))) * lighting.night.x * above;
+        if (lighting.night.x > 0.0) c += (starfield(dir) + (kLeanSky ? vec3(0.0) : meteors(dir, lighting.skyLife.w, max(length(fwidth(dir)), 1e-5)))) * lighting.night.x * above;
         if (lighting.moon.w > 0.0) c += moonDisc(dir, normalize(lighting.moon.xyz), abs(lighting.night.w), lighting.night.z, lighting.moon.w) * above;
     }
     if (skyKind() == 1) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon

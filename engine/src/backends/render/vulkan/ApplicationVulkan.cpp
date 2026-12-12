@@ -217,8 +217,10 @@ bool Application::startVulkan(const std::string& title) {
         if (const char* env = dev::env("KHY_SKY_LAST"); env && *env) g_skyAfterSolids = env[0] == '1';
         log::get("Application")->info("Sky drawn {} the solids", g_skyAfterSolids ? "after" : "before");
         uint32_t liteBits = liteShadingBits(saved.graphics);
-        if (!lite) liteBits &= 2048u;
+        if (!lite) liteBits &= (2048u | 4096u);
         if (const char* env = dev::env("KHY_LITE_KEEP"); env && *env) liteBits &= ~static_cast<uint32_t>(khy::toInt(env));
+        // KHY_LEAN_SKY=0/1: the lean sky (bit 4096) on its own, for A/B pictures of the sky alone (G533).
+        if (const char* env = dev::env("KHY_LEAN_SKY"); env && *env) liteBits = env[0] == '1' ? (liteBits | 4096u) : (liteBits & ~4096u);
         rhi::setLiteShadingBits(liteBits);
         {
             float aniso = static_cast<float>(saved.graphics.anisotropy);

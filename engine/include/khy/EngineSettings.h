@@ -300,7 +300,7 @@ EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut =
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
 
 // The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
-// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 2048 = lean surfaces (while leanShading is on; with or without liteShading). The rest are 0 when liteShading is off.
+// is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 2048 = lean surfaces and 4096 = the lean sky (while leanShading is on; with or without liteShading). The rest are 0 when liteShading is off.
 uint32_t liteShadingBits(const EngineSettings::Graphics& g);
 
 } // namespace khy
