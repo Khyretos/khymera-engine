@@ -430,6 +430,17 @@ public:
     // True while it is drawn from a shared copy.
     bool sharesPose(InstanceId instance) const;
     static constexpr int kPoseCopies = 8;
+    // The draw frame (G598): one step a frame, whether or not the shadow pass ran. The shadow pass (first in a frame,
+    // when shadows are on) steps it and says so; the first view steps it only when the shadow pass did not.
+    static void frameAtShadows(uint64_t& frame, bool& moved) {
+        ++frame;
+        moved = true;
+    }
+    // The first view's half of frameAtShadows.
+    static void frameAtView(uint64_t& frame, bool& moved) {
+        if (!moved) ++frame;
+        moved = false;
+    }
     size_t poseCopies() const { return m_leaders.size(); }           // copies alive
     size_t sharedDrawnLastFrame() const { return m_sharedDrawn; }    // instances drawn from them, main view
 
@@ -1195,6 +1206,7 @@ private:
     std::unique_ptr<rhi::Buffer> m_instanceBuffers[kMaxViews + kShadowPasses][Renderer::kMaxFramesInFlight];
     size_t m_instanceCapacity[kMaxViews + kShadowPasses][Renderer::kMaxFramesInFlight] = {};
     uint64_t m_viewPass = 0; // m_frame and the view: which draw batchedFrame means
+    bool m_frameMoved = false; // renderShadowPass moved m_frame on this frame (else renderView does: shadows off)
     std::vector<Batch> m_batches;
     std::vector<InstanceGpu> m_instanceData;
     std::unique_ptr<SkinWorkers> m_skinWorkers;

@@ -32,3 +32,19 @@ TEST(ModelViews, OneViewOrNoModifierPoseDrawsTheCopyEverywhereWithoutATwin) {
         EXPECT_EQ(s.twin, 0u) << "the twin hidden";
     }
 }
+
+// G598: with shadows off the shadow pass never ran, the draw frame stood still, and a copy once drawn instanced (two
+// bikes alike) kept counting as "drawn instanced above" after a dent took it out of the batch: it was never drawn.
+TEST(ModelViews, TheDrawFrameStepsOnceAFrameWithShadowsOnOrOff) {
+    uint64_t frame = 0;
+    bool moved = false;
+    for (int i = 0; i < 3; ++i) M::frameAtView(frame, moved); // shadows off
+    EXPECT_EQ(frame, 3u) << "each frame is a new one without a shadow pass";
+    for (int i = 0; i < 3; ++i) {
+        M::frameAtShadows(frame, moved); // shadows on: the shadow pass comes first
+        M::frameAtView(frame, moved);
+    }
+    EXPECT_EQ(frame, 6u) << "and still one step a frame with it";
+    M::frameAtView(frame, moved); // shadows turned off again
+    EXPECT_EQ(frame, 7u);
+}
