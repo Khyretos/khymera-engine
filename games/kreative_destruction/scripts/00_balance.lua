@@ -390,6 +390,16 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
                        } },
            road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
            verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
+-- G438 (Kees 8 Dec 11:17: "no fuel: you look after your vehicle; drive into the lake or wreck it and you restore it at
+-- the yard"): a pond beside the road to the yard, dug into the verge: lo..hi on the ground, its floor `depth` m under
+-- the verge's top, the water `below` m under it, a ramp `ramp` m long down into it from the road side (-z).
+B.yard.pond = { lo = Vec(243, 0, 22), hi = Vec(257, 0, 36), depth = 1.8, below = 0.3, ramp = 6 }
+-- Vehicle damage on your pickup (engine vehicle.damage: crashes dent it and bend wheels, health scales its power, a
+-- drowned engine has none; KHY_VEHICLE_DENTS stays off, G598). toughness divides each hit; wade m of water over its
+-- middle before it drowns. The yard's repair bay (levels/yard.level.json "repair"): E mends it for `perHealth` $ per
+-- whole health (a drowned engine at least `drowned` $); from further than `reach` m it is towed in first for `tow` $.
+-- ESTIMATES (tune after you play).
+B.care = { on = not (khy and khy.option and khy.option("care") == "0"), toughness = 1.5, wade = 0.6, perHealth = 400, drowned = 150, tow = 100, reach = 14 }
 B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },

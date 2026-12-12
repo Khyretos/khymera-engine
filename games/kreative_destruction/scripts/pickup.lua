@@ -61,8 +61,38 @@ local function buildRoad()
   local v = Y.verge
   if v then -- dirt under it all: off the road you drive on it, not off the world
     local lo, hi = Vec(math.min(v.from.x, v.to.x), 0, math.min(v.from.z, v.to.z)), Vec(math.max(v.from.x, v.to.x), 0, math.max(v.from.z, v.to.z))
-    physics.box { pos = Vec((lo.x + hi.x) / 2, (v.top or -0.35) - 0.25, (lo.z + hi.z) / 2), size = Vec(hi.x - lo.x, 0.5, hi.z - lo.z),
-                  color = Vec(0.36, 0.3, 0.22), material = M.Dirt or M.Stone or 0, static = true }
+    local top = v.top or -0.35
+    local dirt = { color = Vec(0.36, 0.3, 0.22), material = M.Dirt or M.Stone or 0, static = true }
+    local function slab(a, b, t, thick) -- a box from corner a to b on the ground, its top at t
+      if b.x - a.x < 0.01 or b.z - a.z < 0.01 then return end
+      local o = { pos = Vec((a.x + b.x) / 2, t - thick / 2, (a.z + b.z) / 2), size = Vec(b.x - a.x, thick, b.z - a.z) }
+      for k, val in pairs(dirt) do o[k] = val end
+      physics.box(o)
+    end
+    local P = Y.pond
+    if P and P.lo.x > lo.x and P.hi.x < hi.x and P.lo.z > lo.z and P.hi.z < hi.z then
+      -- G438: the verge round a hole for the pond (thick, so the hole's sides are walls), its floor, a ramp down into it
+      local deep = (P.depth or 1.8) + 0.5
+      slab(lo, Vec(P.lo.x, 0, hi.z), top, deep)
+      slab(Vec(P.hi.x, 0, lo.z), hi, top, deep)
+      slab(Vec(P.lo.x, 0, lo.z), Vec(P.hi.x, 0, P.lo.z), top, deep)
+      slab(Vec(P.lo.x, 0, P.hi.z), Vec(P.hi.x, 0, hi.z), top, deep)
+      local floor = top - (P.depth or 1.8)
+      slab(Vec(P.lo.x, 0, P.lo.z), Vec(P.hi.x, 0, P.hi.z), floor, 0.5)
+      local run, drop = P.ramp or 6, P.depth or 1.8
+      local len = math.sqrt(run * run + drop * drop)
+      local o = { pos = Vec((P.lo.x + P.hi.x) / 2, (top + floor) / 2 - 0.25, P.lo.z + run / 2), size = Vec(P.hi.x - P.lo.x - 0.1, 0.5, len),
+                  rot = Vec(math.deg(math.atan(drop, run)), 0, 0) }
+      for k, val in pairs(dirt) do o[k] = val end
+      physics.box(o)
+      if water and water.lake then
+        pk.pond = water.lake { x = (P.lo.x + P.hi.x) / 2, z = (P.lo.z + P.hi.z) / 2, size = math.min(P.hi.x - P.lo.x, P.hi.z - P.lo.z),
+                               level = top - (P.below or 0.3), wind = 1 }
+      end
+      print(("pickup.lua: a pond by the road at (%.0f, %.0f), %.1f m deep"):format((P.lo.x + P.hi.x) / 2, (P.lo.z + P.hi.z) / 2, drop))
+    else
+      slab(lo, hi, top, 0.5)
+    end
   end
 end
 
@@ -114,6 +144,9 @@ local function spawn()
     return
   end
   pk.id = id
+  -- G438: it takes damage (crashes, the pond), mended at the yard (care.lua)
+  local care = B.care or {}
+  if care.on and vehicle.damage then vehicle.damage(id, { on = true, toughness = care.toughness or 1, wade = care.wade or 0.6 }) end
   vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked: it crept 1 m in 5 s on the flat
   pk.sign = sign and sign.add and sign.add { pos = at + Vec(0, 2.8, 0), title = "Your pickup", text = "", reach = 25 }
   print(("pickup.lua: your pickup stands at (%.0f, %.0f), the bed %.1f m long"):format(at.x, at.z, P.bed or 0))
@@ -243,8 +276,9 @@ hook.Add("Think", "pickup", function()
     local extra, kg = over()
     kg = kg + (st.load or 0) -- G449: what rides as one load is not lying loose in the bed
     sign.move(pk.sign, st.pos + Vec(0, 2.8, 0))
-    sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s"):format(kg, P.capacity or 500,
-      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive"))
+    sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s%s"):format(kg, P.capacity or 500,
+      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive",
+      shared.care and shared.care.line and shared.care.line(pk.id) or ""))
   end
   shared.parkWhenStill(pk.id, shared.pickup.riding(), pk)
   if shared.pickup.riding() then
