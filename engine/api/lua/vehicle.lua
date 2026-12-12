@@ -101,9 +101,9 @@ function vehicle.reset(id, pos, yaw) end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load) and loadPieces}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.

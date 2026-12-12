@@ -13,9 +13,10 @@ input = {}
 --- A two-way action for player 1: "move" (left stick, WASD) gives x right and y forward; "look" (right
 --- stick, the mouse) its two ways. Task 210: a held door is pushed or pulled with the stick.
 ---@param id string A two-way action
+---@param how? string "raw": without the player's look speed and invert (Settings > Controls), for pointing at something (a ring menu), not turning the camera
 ---@return number x -1..1, right
 ---@return number y -1..1, forward / up
-function input.axis(id) end
+function input.axis(id, how) end
 
 --- Adds an action to the game's input map, listed in the rebinding screen under "Scripts".
 --- Defining an action that already exists does nothing (the player's bindings stay). Keys are

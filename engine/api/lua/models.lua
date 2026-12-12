@@ -276,9 +276,10 @@ function models.play(inst, clip, loop, speed) end
 --- little later with the same key. The game needs khy::ThumbnailModule.
 ---@param instance InstanceId A copy from models.spawn
 ---@param key string Names the picture: one key, one picture a run
+---@param frame? {from?: number, to?: number} Frames only part of its height, so that part fills the 128 px (what lies outside is cut off)
 ---@return string|nil file The PNG's path
 ---@return string|nil why "working" while it is drawn, else why there is none
-function models.portrait(instance, key) end
+function models.portrait(instance, key, frame) end
 
 --- Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).
 ---@param inst InstanceId An instance this script spawned

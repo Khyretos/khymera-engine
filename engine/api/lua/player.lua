@@ -202,6 +202,13 @@ function player.holster(holster) end
 ---@param options? table {hold = seconds}: the button held that long (a standing squat jump or a running long jump); a tap otherwise
 function player.jump(options) end
 
+--- While a jump winds up on the ground (the button held), the charge 0..1 and its kind: "tap" (not held long enough
+--- to be a hold yet), "squat" (standing or walking: the deeper crouch, higher jump) or "leap" (running: the longer
+--- leap). Nothing once it takes off or when no jump is winding up. Chaos Buddies draws its charge bar from it.
+---@return number|nil load 0..1 of the full charge; nil when no jump is winding up
+---@return string|nil kind "tap", "squat" or "leap"
+function player.jumpCharge() end
+
 --- The height (m, a held jump's top over the ground) stays whatever rise is: a heavier rise only takes off faster, so
 --- the jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least
 --- rise, or a tap goes higher than a hold). chargeS is how long a standing hold takes to the deepest crouch, chargeBoost
@@ -209,9 +216,9 @@ function player.jump(options) end
 --- at leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward).
 --- leapChargeS on makes the running hold a charged leap (further by leapChargeForward, higher by leapChargeUp at the full
 --- charge, off on the let-go); skipS is the tap's wind-up; chargeMoving = true winds up every jump on the move too (a
---- hold charges), false takes off at once on the move. Fields left out keep their value. Chaos Buddies sets it from
+--- hold charges), false takes off at once on the move; tapOnRelease = true makes a tap take off the moment it is let go. Fields left out keep their value. Chaos Buddies sets it from
 --- arena.lua's Inspector (arena.jump.*).
----@param feel? table {height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool}: gravity times x; the standing charge, the tap and the running leap
+---@param feel? table {height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool, tapOnRelease = bool}: gravity times x; the standing charge, the tap and the running leap
 ---@return table feel {height, rise, fall, shortHop} now
 function player.jumpFeel(feel) end
 

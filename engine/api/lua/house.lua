@@ -21,7 +21,12 @@ house = {}
 --- parapet, no attic), headroom (1.9 m: the attic is walked only where its sloped ceiling is at least this high),
 --- garage = "none" (the default) | "parking" | "garage" (a villa: its drive ends beside the house in a parking spot or a
 --- small brick garage; a row: one beside each end house, its garden widened behind it; a semi keeps its drive and shed),
---- carLength, carWidth (4.6 x 1.9 m: the car it must hold)}. The result's attic is true when the house has an attic
+--- carLength, carWidth (4.6 x 1.9 m: the car it must hold), edits = {{op, storey, a, b, by, kind}, ...} (changes by hand,
+--- made in order to every home's plan: op "move" (the wall between rooms a and b moves `by` m into b), "open" (no wall
+--- between a and b), "close" (a wall again), "door" (a doorway between a and b), "nodoor" (walled up), "kind" (room a
+--- becomes `kind`); rooms by name as in their ids, "hall", "bedroom2"; storey 0 = the ground floor; given, they replace a
+--- house file's edits)}. editNotes: one line per edit that could not be made, saying why (also in report.lines); edits:
+--- how many were asked. The result's attic is true when the house has an attic
 --- storey (its index is storeys). bays: each place for a car, {id, unit, covered (a garage), rect (its floor), car (where
 --- the car stands, nose to the street), doorWidth, beside (clear width beside the car), fits}; the report says per bay
 --- whether the car fits (its doors' room, the garage door, the walk past it to the garden door) and walks to its side. The house stands at the origin: x along the street, z away from it (the street at
@@ -31,7 +36,7 @@ house = {}
 --- types that tie the two where they touch; joints["*"] any other pair. routes: per storey of each home (and the plot),
 --- {name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area
 --- ids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.
----@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom, garage, carLength, carWidth}
----@return table house {type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, garage, bays, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}
+---@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom, garage, carLength, carWidth, edits}
+---@return table house {type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, garage, bays, edits, editNotes, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}
 function house.plan(spec) end
 

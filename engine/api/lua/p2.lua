@@ -59,6 +59,11 @@ function p2.holdAdjust(m) end
 ---@return boolean joined true once joined
 function p2.joined() end
 
+--- As player.jumpCharge, for player 2: while a jump winds up on the ground, the charge 0..1 and its kind (tap, squat or leap); nothing otherwise.
+---@return number|nil load 0..1
+---@return string|nil kind tap, squat or leap
+function p2.jumpCharge() end
+
 --- As player.loseGrip.
 ---@return boolean ok true when they let go
 function p2.loseGrip() end
