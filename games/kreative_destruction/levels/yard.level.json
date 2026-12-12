@@ -40,6 +40,18 @@
    }
   },
   {
+   "class": "certcourse",
+   "pos": [
+    10.0,
+    0,
+    -58.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Certificate course"
+   }
+  },
+  {
    "class": "vehicle",
    "pos": [
     0,

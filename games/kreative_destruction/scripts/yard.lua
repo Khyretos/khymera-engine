@@ -246,10 +246,15 @@ local function spawnVehicle(entry)
   return true
 end
 yard.tip = function(kind) local v = spawned[kind]; if v then v.tipped = not v.tipped end end
+yard.catalogue, yard.priceOf, yard.at = catalogue, priceOf, W
+yard.computerAt = function() return computer and W(computer.pos) or nil end
 yard.bringOut = function(kind)
   for _, e in ipairs(catalogue) do
     if e.kind == kind then
       local cost = priceOf(kind)
+      -- G537: a vehicle you pay for needs its certificate first (certificates.lua)
+      local C = shared.certificates
+      if cost > 0 and C and C.has and not C.has(kind) then return false, "get its certificate first" end
       if cost > S.money then return false, "costs $" .. cost end
       local ok, why = spawnVehicle(e)
       if ok then S.money = S.money - cost; hook.Run("ToolBought", "vehicle_" .. kind) end
@@ -380,8 +385,10 @@ local function buildComputer()
   physics.box { pos = c + Vec(0, 0.5, 0), size = Vec(1.0, 1.0, 0.6), color = Vec(0.2, 0.2, 0.25), static = true }
   physics.box { pos = c + Vec(0, 1.25, 0), size = Vec(0.9, 0.5, 0.1), color = Vec(0.2, 0.7, 0.9), static = true }
     useSpot { pos = c + Vec(0, 1.2, 0.6), size = Vec(1, 1, 0.6), name = (computer.props or {}).name or "Garage computer", reach = 2.5,
-                 actions = { { id = "spawn", label = "Bring out the next vehicle" } },
+                 actions = { { id = "spawn", label = "Vehicles: certificates and buying" } },
                  on = function()
+                   -- G537: the vehicle shop (certificates.lua), its own screen
+                   if shared.certificates and shared.certificates.open then shared.certificates.open(); return end
                    for _, e in ipairs(catalogue) do
                      if not spawned[e.kind] then
                        local ok, why = yard.bringOut(e.kind)
