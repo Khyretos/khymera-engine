@@ -68,6 +68,12 @@
 --                                                                                                         [10-16]
 --   16 s  you walk in through the door to the pad and the warehouse: walls, stairs, racks turned with the base [16-30]
 --   32 s  the HUD: 8 base badges across the top, each 0%                                                  [32-36]
+-- KHY_OPTION_PROOF=g603 (G603 night darker than day), 20 s, Ring, no rival:
+--   KHY_OPTION_PROOF=g603 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
+--    2 s  a fixed look over your yard and the street, always day                                         [3-5]
+--    6 s  always night, lamps at the new default (daynight.LAMP_SCALE 0.3): darker than the day, pools of light [7-9]
+--   10 s  night, the old look (LAMP_SCALE 1)                                                              [11-13]
+--   14 s  night, lamps off (LAMP_SCALE 0)                                                                 [15-17]
 -- KHY_OPTION_PROOF=g538 (G538 aim with LT), 40 s, Ring, no rival:
 --   KHY_OPTION_PROOF=g538 KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
 --    2 s  side view; a pistol, LT held, the aim 90 degrees to your right: the body turns to the aim, the head on it,
@@ -78,6 +84,47 @@
 --   30 s  a crate in your arms, LT held at a spot 8 m ahead: the arc shows [30-33], thrown on it [33-38]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local proofMode = khy.option and khy.option("proof")
+if proofMode == "g603" then
+  local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
+  local t0, step = nil, 0
+  hook.Add("Think", "cb.proof.g603", function()
+    local s = shared.cb
+    local me = s and s.people and s.people.p1
+    if not (me and me.playing() and s.lampScaleAs and clock and clock.mode) or s.inSetup then return end
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if step == 0 and t > 2 then
+      local x, z = -30, 0
+      if s.baseAt then x, z = s.baseAt(me.team, -30, 0) end
+      if camera and camera.hold then pcall(camera.hold, Vec(x + 14, 9, z + 14), Vec(x, 1, z), { blend = 0 }) end
+      clock.mode("day")
+      say("always day")
+      step = 1
+    elseif step == 1 and t > 6 then
+      clock.mode("night")
+      s.lampScaleAs(nil)
+      say("always night, lamps at the default scale")
+      step = 2
+    elseif step == 2 and t > 10 then
+      s.lampScaleAs(1)
+      say("night, the old look: lamps x1")
+      step = 3
+    elseif step == 3 and t > 14 then
+      s.lampScaleAs(0)
+      say("night, lamps off: x0")
+      step = 4
+    elseif step == 4 and t > 18 then
+      s.lampScaleAs(nil)
+      clock.mode("cycle")
+      if camera and camera.release then pcall(camera.release) end
+      say("done")
+      step = 5
+    end
+  end)
+  print("zz_vn1212.lua: G603 night look proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0)")
+  return
+end
 if proofMode == "g538" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, base, ahead, right, crate = nil, 0, nil, nil, nil, nil
@@ -516,7 +563,8 @@ hook.Add("Think", "cb.proof.vn1212", function()
   if step == 0 and t > 2 and b then
     local out = b.gate and b.gate.out or Vec(1, 0, 0)
     local stand = (b.gate and b.gate.pos or me.pos()) + out * 14
-    me.teleport(stand + Vec(0, 0.1, 0), stand - out)
+    -- facing the base (PC 12 Dec: the facing was given as a point, `stand - out`, so the sign was out of view)
+    me.teleport(stand + Vec(0, 0.1, 0), out * -1)
     say("in front of the %s base (sign: icon + team name)", s.teamName and s.teamName(me.team) or me.team)
     say("buddy summoned: %s (it comes down by parachute on the pad)", tostring(s.summon(me.team, "ally")))
     step = 1
