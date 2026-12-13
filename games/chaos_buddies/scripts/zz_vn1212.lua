@@ -927,14 +927,19 @@ hook.Add("Think", "cb.proof.vn1212", function()
     step = 4
   elseif step == 4 and t > 18 then
     s.detonate("p1") -- (the first one goes)
+    step = 41
+  elseif step == 41 and t > 19.5 then
+    -- (G579, BUILD 92cc6a0dd: thrown at 18 s, the two were stuck when the first went off 0.7 s later, and its blast set
+    -- them off too, so the grenade step found none: "at none") dropped after that blast
     for k = 1, 2 do
       local at = me.pos() + ahead * (4 + 2 * k) + Vec(0, 1.0, 0)
       s.throwC4(at, Vec(0, -3, 0), items.c4, "p1")
     end
     say("two C4 dropped 2 m apart")
     step = 5
-  elseif step == 5 and t > 20 then
+  elseif step == 5 and t > 21 then
     local first = s.charges[1]
+    say("C4 out before the grenade: %d", #s.charges)
     if first and s.boom then s.boom(first.pos, items.grenade, "p1") end
     say("a grenade blast on the first C4 at %s", first and string.format("%.1f %.1f", first.pos.x, first.pos.z) or "none")
     step = 6
