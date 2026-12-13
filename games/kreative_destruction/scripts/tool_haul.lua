@@ -9,8 +9,9 @@
 -- bed's load (G449). At the first house, take them out and put them down anywhere near the house (B.toolHaul.dropRadius m
 -- of it): each one is back on your belt as you let go of it near there (or on the base's tool wall, when your belt is full).
 --
--- The first house: B.toolHaul.to = "base" (the base office at the first house, site_base.lua: reached by the road from the
--- yard and the land) or "town1" (town 1's first lot; there is no road to it yet).
+-- The first house: B.toolHaul.to = "town1" (level 2 is town 1, Kees story v2: its first lot, the one marked first in
+-- levels/town1.layout.json, down the yard avenue from the yard) or "base" (the base office at the tutorial site).
+-- Town 1 is built as the tools are all in the bed (you are about to drive there), when it is not yet.
 -- Saved: S.toolHaul = { stage = "shed" | "loaded" | "done", tools = {id, ...}, carried = {id = true}, tool }. The pieces are not
 -- saved: a game loaded before "done" lays them on the shed's bench again.
 -- Hooks: "ToolHaul" (stage, n): "shed" as the tools go in, "loaded" when every one lies in the bed, "unloaded" per tool
@@ -24,8 +25,8 @@ B.toolHaul = B.toolHaul or {
   shed = { model = "SM_Bld_GardenShed_01", pack = "POLYGON_Town", at = Vec(-5.5, 0, 3.0), -- (across, -, ahead) from where you come in
            stand = Vec(2.3, 2.4, 2.5), color = Vec(0.5, 0.38, 0.26) },
   bench = { ahead = 1.9, size = Vec(2.0, 0.75, 0.6), color = Vec(0.45, 0.33, 0.22) }, -- in front of the shed's door side
-  to = "base",          -- the first house: "base" (site_base.lua) or "town1" (town 1's first lot)
-  houseAt = Vec(-10, 0, -2), -- the first house without the base office (no Synty pack): where site.level.json puts the office
+  to = "town1",         -- the first house: "town1" (town 1's first lot) or "base" (site_base.lua, the tutorial site)
+  houseAt = Vec(-10, 0, -2), -- to = "base" without the base office (no Synty pack): where site.level.json puts the office
   dropRadius = 14,      -- m from the first house: a tool put down within it is unloaded
   every = 0.25,         -- s between looks at where the tools lie
   density = { min = 200, max = 12000 }, -- kg/m3 a tool's box is given so it weighs its tool (headMass + 1 kg handle)
@@ -145,8 +146,10 @@ hook.Add("YardEntered", "tool_haul", resume)
 -- Where the first house is
 local function house()
   if H.to == "town1" then
-    for name, s in pairs(shared.structures or {}) do
-      if name:match("^town1_") and s.lot and s.lot.first then return s.origin end
+    local L = shared.town1 and shared.town1.layout
+    if not (L and L.lots and L.origin) then return nil end
+    for _, lot in ipairs(L.lots) do
+      if lot.first then return Vec(L.origin[1] + lot.pos[1], L.origin[2], L.origin[3] + lot.pos[2]) end
     end
     return nil
   end
@@ -193,6 +196,7 @@ hook.Add("Think", "tool_haul", function(dt)
   -- (while you drive the bed's pieces ride as one load, not loose: counted before you get in)
   if st.stage == "shed" and total > 0 and inBed >= total then
     st.stage = "loaded"
+    if H.to == "town1" and not (shared.town and #shared.town > 0) and shared.buildTown then shared.buildTown() end
     log("all %d tools are in the pickup's bed: drive to the first house", total)
     hook.Run("ToolHaul", "loaded", total)
   end

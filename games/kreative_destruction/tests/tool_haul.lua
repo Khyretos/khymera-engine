@@ -1,14 +1,17 @@
 -- tool_haul.lua (test, G662): Leo gives you the pickup at the yard; your tools (hammer, claw, sledge) go into the yard's tool
--- shed; you carry each from the shed's bench into the pickup's bed, drive the road out of the yard to the first house (the
--- base office), get out, and put each tool down by the house: it is back on your belt. TEST lines: the shed, each tool
+-- shed; you carry each from the shed's bench into the pickup's bed, drive town 1's roads from the yard to its first house
+-- (KD 13 Dec: yard_avenue from the yard (300,180) south to z -156.4, the cross road west to x 156, west_local south to
+-- z -458.8, row_north west to the first lot's front), get out, and put each tool down by the house: it is back on your belt.
+-- B.toolHaul.to = "base": the old way, the yard road out and over the land to the tutorial site's office. TEST lines: the shed, each tool
 -- picked up and put in the bed, "loaded", the drive every 120 frames, each tool out, done, and the belt at the end.
 -- KHY_OPTION_TOOL_HAUL=0 (the before): the tools stay on your belt when Leo gives the keys ("TEST before" line).
--- tests/run.sh tool_haul 3600 (run.sh sets KHY_OPTION_YARD_INTRO=1). Shots: f700 the shed's bench, f900 the bed loaded,
--- f1500 on the road, the house when it gets there (TEST at the house), the last tool out.
+-- tests/run.sh tool_haul 8000 (run.sh sets KHY_OPTION_YARD_INTRO=1). Shots: f700 the shed's bench, f900 the bed loaded,
+-- f1500 on the avenue, f3000 and f4500 on town 1's roads, the house when it gets there (TEST at the house), the last tool out.
 local f, S = 0, shared.state
 local phase, at, k = "setup", 0, 0
 local id, pts, leg = nil, nil, 1
 local tools = {} -- {body, tool}
+local BUMPS = { Vec(300, 0, -54), Vec(156, 0, -367), Vec(143.2, 0, -458.8) } -- town 1's drempels in the world (origin -150, -610)
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function world(st, l)
   local r = math.rad(st.yaw or 0)
@@ -85,15 +88,24 @@ hook.Add("Think", "zz_tool_haul", function()
     camera.release(0.5)
     local ok, why = shared.pickup.getIn({ drive = false })
     log("got in: %s %s", tostring(ok), tostring(why or ""))
-    -- out of the yard by its road, back along it, then over the land to the first house (8 m short of it)
     pts = {}
-    local road = shared.balance.yard.road
-    for i = #road, 1, -1 do pts[#pts + 1] = road[i].to end
-    pts[#pts + 1] = road[1].from
     local h = shared.toolHaul.house()
-    local last = pts[#pts]
-    local d = Vec(h.x - last.x, 0, h.z - last.z)
-    pts[#pts + 1] = h - d:normalized() * 8
+    if not h then log("FAIL tool_haul: no first house (town 1 not built?)") phase = "end" return end
+    if (shared.balance.toolHaul or {}).to == "town1" then
+      -- town 1's roads (KD 13 Dec, world): the avenue, the cross road, west_local, then row_north to the first lot's front
+      for _, p in ipairs({ Vec(300, 0, 180), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
+      local p, dir = shared.town1.start()
+      pts[#pts + 1] = p and (p + dir * (h - p):dot(dir)) or Vec(h.x, 0, -458.8)
+    else
+      -- out of the yard by its road, back along it, then over the land to the office (8 m short of it)
+      local road = shared.balance.yard.road
+      for i = #road, 1, -1 do pts[#pts + 1] = road[i].to end
+      pts[#pts + 1] = road[1].from
+      local last = pts[#pts]
+      local d = Vec(h.x - last.x, 0, h.z - last.z)
+      pts[#pts + 1] = h - d:normalized() * 8
+    end
+    for i, p in ipairs(pts) do log("way %d: %s", i, tostring(p)) end
     leg = 1
   elseif phase == "drive" and f > at then
     local st = vehicle.state(id)
@@ -103,11 +115,19 @@ hook.Add("Think", "zz_tool_haul", function()
       local aim = math.deg(math.atan(to.x - st.pos.x, to.z - st.pos.z))
       local diff = ((aim - st.yaw + 180) % 360) - 180
       local dist = Vec(to.x - st.pos.x, 0, to.z - st.pos.z):length()
-      local want = (math.abs(diff) > 20 or (dist < 18)) and 4 or 9
+      -- 12 m/s on a straight, 4 into a corner, 4 over a drempel (KD 13 Dec: layout (450,556), (306,243), (293.2,151.2))
+      local bump = false
+      for _, b in ipairs(BUMPS) do if Vec(b.x - st.pos.x, 0, b.z - st.pos.z):length() < 12 then bump = true end end
+      local want = (math.abs(diff) > 20 or dist < 18 or bump) and 4 or 12
       local speed = st.speed or 0
       vehicle.drive(id, { throttle = speed < want and 0.6 or 0, brake = speed > want + 1.5 and 0.6 or 0, steer = math.max(-1, math.min(1, -diff / 30)) })
       if f % 120 == 0 then log("f%d drive at %s speed %.1f, leg %d of %d, load %.1f kg", f, tostring(st.pos), speed, leg, #pts, st.load or 0) end
-      if f > at + 2600 then log("FAIL tool_haul: did not reach the first house by f%d (at %s)", f, tostring(st.pos)) phase = "end" end
+      -- the ground under it (KD 13 Dec: the old yard verge, top -0.35, lies under part of the avenue)
+      if f % 120 == 0 then
+        local g = physics.raycast(st.pos + Vec(0, 2, 0), Vec(0, -1, 0), 6)
+        log("f%d ground under the pickup at y %s (wheels on the ground %s)", f, g and ("%.2f"):format(g.pos.y) or "none", tostring(st.wheelsOnGround))
+      end
+      if f > at + 6000 then log("FAIL tool_haul: did not reach the first house by f%d (at %s)", f, tostring(st.pos)) phase = "end" end
     else
       vehicle.drive(id, { throttle = 0, brake = 1, handBrake = 1 })
       if math.abs(st.speed or 0) < 0.2 then
