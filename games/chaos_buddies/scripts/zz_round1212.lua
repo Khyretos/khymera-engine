@@ -71,8 +71,20 @@ if mode == "los" then
       say("facing a wall %.1f m away", near)
       step = 1
     elseif step == 1 and t > 3 then
-      cb.rivalPark(at + face * 4.0, face * -1, 6)
-      say("rival parked behind the wall")
+      -- behind the wall ON THE GROUND (G507, BUILD 92cc6a0dd: the rival was drawn at 4-8 s, high in the picture: the
+      -- spot 4 m on can snap to the navmesh on the wall's top, where your eyes do see it). The first spot 4-9 m on whose
+      -- navmesh point is the spot itself at your floor's height.
+      local park, d = nil, 4.0
+      while d <= 9.0 and not park do
+        local want = at + face * d
+        local n = nav and nav.nearest and nav.nearest(want) or want
+        if n and Vec(n.x - want.x, 0, n.z - want.z):length() < 0.7 and math.abs(n.y - at.y) < 0.5 then park = n end
+        if not park then d = d + 0.5 end
+      end
+      cb.rivalPark(park or (at + face * 4.0), face * -1, 6)
+      local r = cb.rival and cb.rival()
+      say("rival parked behind the wall: %s, %.1f m on, %.2f m over your floor", park and "on the ground" or "NO ground spot found",
+        park and d or 4.0, r and r.pos and (r.pos.y - at.y) or -99)
       step = 2
     elseif step == 2 and t > 9 then
       cb.rivalPark(at + Vec(face.z, 0, -face.x) * 4, face * -1, 6)
