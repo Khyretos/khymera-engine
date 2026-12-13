@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1274,
-  "documented": 1266,
+  "functions": 1275,
+  "documented": 1267,
   "draft": 0,
   "missing": 8
  },
@@ -561,7 +561,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 405
+       "line": 456
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
@@ -9472,11 +9472,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 285
+       "line": 286
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 389
+       "line": 431
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
@@ -9509,7 +9509,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 351
+       "line": 352
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -9555,7 +9555,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 285
+       "line": 286
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -9669,7 +9669,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 343
+       "line": 345
       }
      ]
     },
@@ -9790,7 +9790,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 353
+       "line": 355
       }
      ]
     },
@@ -9979,7 +9979,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 329
+       "line": 330
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -10004,7 +10004,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 337
+       "line": 339
       }
      ]
     },
@@ -10035,7 +10035,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 260
+       "line": 261
       }
      ]
     }
@@ -10065,7 +10065,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:564"
+      "games/chaos_buddies/src/Online.cpp:570"
      ],
      "stability": "experimental"
     },
@@ -10118,13 +10118,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:478"
+      "games/chaos_buddies/src/Online.cpp:484"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 731
+       "line": 736
       }
      ]
     },
@@ -10153,7 +10153,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:423"
+      "games/chaos_buddies/src/Online.cpp:429"
      ],
      "stability": "experimental",
      "examples": [
@@ -10188,7 +10188,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:435"
+      "games/chaos_buddies/src/Online.cpp:441"
      ],
      "stability": "experimental",
      "examples": [
@@ -10233,7 +10233,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:575"
+      "games/chaos_buddies/src/Online.cpp:606"
      ],
      "stability": "experimental",
      "examples": [
@@ -10276,13 +10276,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:545"
+      "games/chaos_buddies/src/Online.cpp:551"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 643
+       "line": 648
       }
      ]
     },
@@ -10319,7 +10319,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:527"
+      "games/chaos_buddies/src/Online.cpp:533"
      ],
      "stability": "stable",
      "examples": [
@@ -10360,7 +10360,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:428"
+      "games/chaos_buddies/src/Online.cpp:434"
      ],
      "stability": "experimental",
      "errors": [
@@ -10369,7 +10369,47 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 720
+       "line": 725
+      }
+     ]
+    },
+    {
+     "id": "lua:cbnet.shot",
+     "name": "shot",
+     "qualified": "cbnet.shot",
+     "signature": "cbnet.shot(name) -> asked",
+     "tip": "Saves the next frame as a PNG in the folder KHY_NETCHECK_SHOTS names (the 2-PC run's pictures).",
+     "doc": "The file is <KHY_NETCHECK_SHOTS>/<name>.png; without that folder nothing is saved and it answers false. The log\nsays \"online: picture <path>\" once the file is written. scripts/zz_netcheck.lua takes the waiting screen and the\nlobby with it.\n",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "the file's name without .png (letters, digits, - and _)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "asked",
+       "type": "boolean",
+       "doc": "true when the picture was asked for"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Online.cpp:584"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "cbnet.shot: the name must be 1-64 letters, digits, - or _"
+     ],
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/setup.lua",
+       "line": 336
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
+       "line": 262
       }
      ]
     },
@@ -10395,7 +10435,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:417"
+      "games/chaos_buddies/src/Online.cpp:423"
      ],
      "stability": "experimental",
      "examples": [
@@ -10444,7 +10484,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:568"
+      "games/chaos_buddies/src/Online.cpp:574"
      ],
      "stability": "experimental",
      "errors": [
@@ -10453,7 +10493,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 689
+       "line": 694
       }
      ]
     },
@@ -10511,7 +10551,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:500"
+      "games/chaos_buddies/src/Online.cpp:506"
      ],
      "stability": "experimental",
      "errors": [
@@ -10520,7 +10560,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 652
+       "line": 657
       }
      ]
     }
@@ -27642,6 +27682,10 @@
        "line": 177
       },
       {
+       "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
+       "line": 275
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1548
       },
@@ -34922,7 +34966,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 355
+       "line": 397
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -38155,7 +38199,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 424
+       "line": 429
       }
      ]
     },

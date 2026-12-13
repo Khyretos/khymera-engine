@@ -54,6 +54,13 @@ function cbnet.setBody(id, body) end
 ---@param slot? integer 0 player 1, 1 player 2 (default 0)
 function cbnet.setHeld(kind, flags, slot) end
 
+--- The file is <KHY_NETCHECK_SHOTS>/<name>.png; without that folder nothing is saved and it answers false. The log
+--- says "online: picture <path>" once the file is written. scripts/zz_netcheck.lua takes the waiting screen and the
+--- lobby with it.
+---@param name string the file's name without .png (letters, digits, - and _)
+---@return boolean asked true when the picture was asked for
+function cbnet.shot(name) end
+
 --- "offline", "host" or "client", and true while connected (or hosting).
 ---@return string role "offline", "host" or "client"
 ---@return boolean online Connected or hosting
