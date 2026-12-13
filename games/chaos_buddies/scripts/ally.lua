@@ -50,6 +50,14 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   -- 1.6 x 3.2 = 5.1 m/s: it keeps up with a run; a sprint (8 m/s) still leaves it behind. FOLLOW_RUSH 1 is the before.
   FOLLOW_RUSH = 1.6,
   FOLLOW_RUSH_M = 3.0,
+  -- G632 (PC 13 Dec: buddies trailed up to 5.1 m behind a run, asked ~3): with only the rush above a buddy keeps up
+  -- once it is ~2.8 m past FOLLOW_M off its spot (3.2 x 1.56 = 5 m/s). FOLLOW_MATCH 1: it also takes your speed (measured
+  -- from where you were), plus FOLLOW_MATCH_EXTRA x that share as it falls behind (full at FOLLOW_MATCH_M), up to
+  -- FOLLOW_MATCH_MAX x its own speed. 0 is the before (KHY_OPTION_FOLLOW_MATCH=0).
+  FOLLOW_MATCH = 1,
+  FOLLOW_MATCH_EXTRA = 0.35,
+  FOLLOW_MATCH_M = 1.5,
+  FOLLOW_MATCH_MAX = 2.0,
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
@@ -74,6 +82,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   ARM_GIVE_UP_S = 40, -- s it may spend getting one, then it attacks bare-handed
   ARM_HIT_EVERY_S = 0.6, -- s between its slaps on the yellow crates of the weapon it ordered
 }, "Buddies")
+local FOLLOW_MATCH = khy.option("follow_match") ~= "0" -- (G632: KHY_OPTION_FOLLOW_MATCH=0 = the before)
 local HITS = A.health_hits or 5
 -- Buddy kinds (Kees 10 Dec: "we're gonna call them buddies"; regular, ninja, superpower, cyborg, soldier, each with a
 -- good side and a bad side): items.json entries with "summon", their "buddy" table says what that kind can and can't do.
@@ -988,6 +997,17 @@ local function decide(a)
       local at = lead.pos() + right * sp2[1] + f * sp2[2]
       local behind = flatDist(at, a.pos) - K.FOLLOW_M
       a.rush = behind > 0 and 1 + (K.FOLLOW_RUSH - 1) * math.min(1, behind / math.max(K.FOLLOW_RUSH_M, 0.1)) or 1
+      -- your speed (flat, smoothed over ~0.1 s steps): it moves at least that fast while it is off its spot (G632)
+      local lp = lead.pos()
+      if a.leadAt and now - a.leadT >= 0.1 then
+        local v = flatDist(lp, a.leadAt) / (now - a.leadT)
+        a.leadV = a.leadV and (a.leadV * 0.5 + v * 0.5) or v
+        a.leadAt, a.leadT = lp, now
+      elseif not a.leadAt or now - a.leadT > 1 then a.leadAt, a.leadT, a.leadV = lp, now, nil end
+      if FOLLOW_MATCH and K.FOLLOW_MATCH ~= 0 and behind > 0 and a.leadV then
+        local share = a.leadV / SPEED * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, behind / math.max(K.FOLLOW_MATCH_M, 0.1)))
+        a.rush = math.min(math.max(K.FOLLOW_MATCH_MAX, K.FOLLOW_RUSH), math.max(a.rush, share))
+      end
       if flatDist(at, a.pos) > K.FOLLOW_M then
         if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
       else stop(a) end
