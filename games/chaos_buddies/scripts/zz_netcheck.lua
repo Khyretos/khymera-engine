@@ -379,12 +379,19 @@ if MODE == "auto" then
   -- after the match is over, or 150 s of game time after the friend showed up, a last summary and the game closes.
   -- The match-over mark is kept in shared: on 4f3fe46e4 the host built its next match 5 s after the win, this script
   -- loaded again with its own clock and the run went on to the 150 s end; a load after the mark ends the run at once.
-  local END_S, OVER_S, ended = 150, 2, false
-  local overAt = shared.cb.netcheckOver and -1000 or nil
+  -- KHY_OPTION_NETCHECK_MATCHES=2: both PCs stay up through the next match (the host goes back to the lobby and starts
+  -- it, setup.lua; the joiner waits on its win screen and builds it, online.lua) and the run ends after that one.
+  local MATCHES = math.max(1, math.floor(tonumber(khy.option("netcheck_matches") or "") or 1))
+  local END_S, OVER_S, ended = 150, 2, false -- (150 s a match: each match's load starts its own clock)
+  local function lastOver() return (shared.cb.netcheckOvers or 0) >= MATCHES end
+  local overAt = (shared.cb.netcheckOver and lastOver()) and -1000 or nil
   hook.Add("MatchOver", "cb.netcheck.auto", function(winner)
-    overAt = overAt or khy.time()
-    shared.cb.netcheckOver = true
-    print("netcheck action: match over, " .. tostring(winner) .. " wins")
+    if shared.cb.netcheckOver ~= cb.match() then
+      shared.cb.netcheckOver = cb.match()
+      shared.cb.netcheckOvers = (shared.cb.netcheckOvers or 0) + 1
+    end
+    print(string.format("netcheck action: match over, %s wins (match %d of %d)", tostring(winner), shared.cb.netcheckOvers, MATCHES))
+    if lastOver() then overAt = overAt or khy.time() end
   end)
   hook.Add("Think", "cb.netcheck.end", function()
     if ended then return end

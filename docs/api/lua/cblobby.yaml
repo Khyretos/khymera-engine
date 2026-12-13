@@ -104,6 +104,14 @@ functions:
   params: []
   returns: []
   stability: experimental
+- name: start
+  tip: Presses Start in the open lobby on the next frame (tests).
+  doc: |
+    As KHY_OPTION_LOBBY=start does: the match starts with the lobby's rows and the room's walk out. Nothing while the
+    lobby is shut. scripts/setup.lua uses it for the 2-PC run's next match (KHY_OPTION_NETCHECK_MATCHES).
+  params: []
+  returns: []
+  stability: experimental
 - name: roamAllowed
   tip: Lets players walk about in the lobby room (Y on a pad, Tab on the keyboard).
   doc: |

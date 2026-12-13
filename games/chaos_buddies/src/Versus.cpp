@@ -580,6 +580,12 @@ void VersusModule::registerLua() {
         openLobby();
         return 0;
     });
+    // cblobby.start(): presses Start in the open lobby on the next frame, as KHY_OPTION_LOBBY=start does (tests: the 2-PC
+    // run's second match, scripts/setup.lua with KHY_OPTION_NETCHECK_MATCHES); nothing while the lobby is shut
+    vm.registerFunction("cblobby", "start", [this](lua_State*) {
+        if (m_lobby->isOpen() && m_lobbyStartIn <= 0) m_lobbyStartIn = 1;
+        return 0;
+    });
     // Walking about in the lobby room (engine LobbyModule roam; scripts/lobby_play.lua moves the bodies). i: the
     // joined player, from 1, as in cblobby.seats().
     // cblobby.roamAllowed(on): Y / Tab toggles a player between the menu and their body (lobby_room.lua turns it on)

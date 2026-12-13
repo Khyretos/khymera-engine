@@ -325,6 +325,19 @@ if LOBBY then
     print("setup: the match loads once with the colours picked in the lobby")
     cb.restart()
   end)
+  -- The 2-PC run's next match (KHY_OPTION_NETCHECK_MATCHES=2, zz_netcheck.lua): the host is back in the lobby after
+  -- the win; 4 s later it presses Start, so the joiner (waiting on its win screen) builds the host's next match.
+  local wantMatches = tonumber(khy.option and khy.option("netcheck_matches") or "") or 1
+  if menu and wantMatches > 1 and (shared.cb.netcheckOvers or 0) < wantMatches and cblobby.start then
+    local role, on
+    if cbnet and cbnet.state then role, on = cbnet.state() end
+    if on and role == "host" then
+      timer.Simple(4, function()
+        print(string.format("setup: netcheck: the host starts match %d of %d", (shared.cb.netcheckOvers or 0) + 1, wantMatches))
+        cblobby.start()
+      end)
+    end
+  end
   local nextLook = 0
   hook.Add("Think", "cb.setup.lobby", function()
     if not cblobby.isOpen() or khy.time() < nextLook then return end
