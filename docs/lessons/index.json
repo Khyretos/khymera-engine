@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 27
+   "count": 28
   }
  },
  "kinds": [
@@ -1085,7 +1085,8 @@
    "editor/suggest-parts-long-handles-stay-fixed"
   ],
   "G158": [
-   "animation/machine-regions-name-their-animation-layer"
+   "animation/machine-regions-name-their-animation-layer",
+   "process/run-check-credits-before-a-bundle"
   ],
   "G231": [
    "controls/a-controller-types-on-the-on-screen-keyboard"
@@ -1245,8 +1246,13 @@
   "G675": [
    "lighting/motion-vectors-use-the-scenes-own-position-sum"
   ],
+<<<<<<< HEAD
   "G682": [
    "controls/on-screen-keyboard-owns-the-pad-buttons"
+=======
+  "G691": [
+   "process/run-check-credits-before-a-bundle"
+>>>>>>> 3ae8a0bd9 (G691: credit blocks for the state machine files; check_credits passes again)
   ],
   "M2": [
    "feel/game-vision"
@@ -17025,6 +17031,30 @@
    "proof": [],
    "path": "process/remove-a-demo.md",
    "words": 256
+  },
+  {
+   "id": "process/run-check-credits-before-a-bundle",
+   "title": "New state machine files named behaviour trees without a credit block",
+   "area": "process",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G691",
+    "G158"
+   ],
+   "tags": [
+    "credits",
+    "ci",
+    "state machines",
+    "behaviour trees"
+   ],
+   "what": "check_credits failed on 3a34acf8a: MachineDoc.h, ScriptStateMachine.h, StateMachine.h/.cpp and EditorMachine.cpp (G158) say behaviour tree but had no credit block.",
+   "why": "The G158 work added behaviour tree conditions and parallel regions to the state machine files, and the bundle checks ran the tests, the cpp ratchet and the std includes, but not tools/ci/check_credits.py.",
+   "how": "Each file now opens with a credit block (Harel 1987 statecharts, Colledanchise and Ogren 2018 behaviour trees, idea only) and docs/CREDITS.md was rewritten with --update. check_credits.py is part of the checks before every bundle.",
+   "purpose": "The release blocker 'every borrowed idea names its source' stays green after engine work.",
+   "path": "process/run-check-credits-before-a-bundle.md",
+   "words": 20
   },
   {
    "id": "process/scripts-write-only-inside-the-game",

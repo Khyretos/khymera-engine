@@ -1,4 +1,8 @@
 #pragma once
+// Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+// visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+// the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+// and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
 // MachineDoc: a state machine as a file you edit (task 158-36, docs/EDITOR.md "The State Machine panel").
 // The State Machine panel shows machines that are running; this is the other half: a machine saved as JSON
 // (khy::fsm::Definition::fromJson's format, usually animation/<name>.fsm.json) that the editor changes

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**277 files cited, 5 still to trace** (the list is in
+**282 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -1246,6 +1246,23 @@ One LuaChecker keeps its own Lua state with the checker loaded, so keep
 one around (the editor does) rather than making one per check.
 ```
 
+## `engine/include/khy/MachineDoc.h`
+
+```text
+pragma once
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
+MachineDoc: a state machine as a file you edit (task 158-36, docs/EDITOR.md "The State Machine panel").
+The State Machine panel shows machines that are running; this is the other half: a machine saved as JSON
+(khy::fsm::Definition::fromJson's format, usually animation/<name>.fsm.json) that the editor changes
+state by state and transition by transition, checks after every edit and saves. Every edit is validated by
+building the machine; one that would make it invalid is refused with the reason and changes nothing.
+No ImGui here, so it is tested by itself (tests/test_machine_doc.cpp).
+include "khy/StateMachine.h"
+```
+
 ## `engine/include/khy/Mantle.h`
 
 ```text
@@ -2169,6 +2186,18 @@ include "khy/PoweredRagdoll.h"
 include "khy/Ragdoll.h"
 ```
 
+## `engine/include/khy/ScriptStateMachine.h`
+
+```text
+pragma once
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
+ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md).
+include "khy/StateMachine.h"
+```
+
 ## `engine/include/khy/ShaderInfo.h`
 
 ```text
@@ -2381,6 +2410,16 @@ due once the body's capture point (where it would have to stand to stop: speed x
 Negative: the capture point past the standing foot. At 0.05 m short of it the step came early enough to sit the hips
 down walking up from standing (8 hard frames in the motion suite, a balance loss on the walk up); at -0.3 the motion
 tests pass and the stairs proof has 868 squat frames (927 before the rework).
+```
+
+## `engine/include/khy/StateMachine.h`
+
+```text
+pragma once
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
 ```
 
 ## `engine/include/khy/SteamAudioSpatializer.h`
@@ -3804,6 +3843,16 @@ Closest point on a triangle (Ericson, "Real-Time Collision Detection", 5.1.5).
 Ray against triangle (Moeller and Trumbore 1997): true and the distance when it hits farther than `after`.
 ```
 
+## `engine/src/EditorMachine.cpp`
+
+```text
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
+include "khy/EditorMachine.h"
+```
+
 ## `engine/src/EnvMap.cpp`
 
 ```text
@@ -4146,6 +4195,16 @@ include "tiny_bvh.h"
 
 ```text
 Baldwin and Weber, "Fast Ray-Triangle Intersections by Coordinate Transformation" (2016).
+```
+
+## `engine/src/StateMachine.cpp`
+
+```text
+Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
+include "khy/StateMachine.h"
 ```
 
 ## `engine/src/Structure.cpp`

@@ -1,4 +1,8 @@
 #pragma once
+// Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
+// visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
+// the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
+// and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
 
 #include "khy/ai/BehaviorTree.h" // ai::Blackboard, ai::BtOp, ai::btCompare
 

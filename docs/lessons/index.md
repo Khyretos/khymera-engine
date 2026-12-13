@@ -742,7 +742,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (27)
+### process (28)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -757,6 +757,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Exported art could be lifted out: one sealed bundle, and no cooked art in caches](process/exported-art-is-sealed.md) | fix | 223 | In every export, CC0 art, fonts and sounds were ordinary files that tar, unzip, unsquashfs or 7z hand out; and exported games wrote the meshes of cooked (paid) FBX models into the player's model cache, unencrypted. |
 | [A Recover path back to a goal keeps what the goal had counted, and stays in its race](process/falling-off-does-not-mend-the-city.md) | fix | 209h | In Break the City, falling off the edge took the Destroy goal's Recover path (respawn) and came back to the goal with its count at 0, and outside the First race against the clock: the buildings already down no longer counted, and winning left the clock token running. |
 | [One player module for every game: a fix in one copy never reached the others](process/one-player-module-for-every-game.md) | fix | 158 | The starter game, Chaos Buddies and Kreative Destruction each had their own copy of PlayerModule (1254, 1796 and 1802 lines). Their Lua tables had drifted apart: player.push reached the starter game but not CB (BUILD copied it by hand), the starter's newer jump feel and stairs pace never reached KD or CB, and KD's evolved aimed swing lived beside an older copy in CB. |
+| [New state machine files named behaviour trees without a credit block](process/run-check-credits-before-a-bundle.md) | fix | G691, G158 | check_credits failed on 3a34acf8a: MachineDoc.h, ScriptStateMachine.h, StateMachine.h/.cpp and EditorMachine.cpp (G158) say behaviour tree but had no credit block. |
 | [Lua's video.record writes only into the game's folder or user://, and only a .webm](process/scripts-write-only-inside-the-game.md) | fix | rule | video.record took any absolute path, so a script or a downloaded mod could write (overwrite) any file the player can, outside the game. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
 | [A game diagram runs as tokens that move only on the fixed tick](process/a-diagram-runs-as-tokens-on-a-fixed-tick.md) | technique | 209 | khy::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON. |
