@@ -58,7 +58,13 @@ local function onHouse(p)
   end
   return false
 end
-local function pct(v) return v and ("%.1f%%"):format(v) or "? (asleep or not built)" end
+-- (2 decimals: the house is a whole row of homes, one structure; what a digger knocks down in 14 s is well under 0.1% of
+-- it, so BUILD's 2059f887c run read 0.0% after 1629 bonds. The pieces count says what came apart.)
+local function pct(v) return v and ("%.2f%%"):format(v) or "? (asleep or not built)" end
+local function pieces()
+  local st = houseName and shared.structures and shared.structures[houseName]
+  return st and st.id and breakable.pieces(st.id) or -1
+end
 local function sideCamera(st)
   if not (camera and camera.hold and st and st.pos) then return end
   local fw, side = st.forward or Vec(0, 0, 1), st.right or Vec(1, 0, 0)
@@ -109,6 +115,7 @@ hook.Add("Think", "zz_minidigger", function()
     if hit then
       vehicle.drive(vid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 })
       before.bucket = destroyed()
+      before.pieces = pieces()
       log("at the house after %d frames: the tool reaches %s, %.1f m from the house's middle; destroyed %s", f - t0,
           tostring(hit.pos), (st.pos - house):length(), pct(before.bucket))
       sideCamera(st)
@@ -137,8 +144,9 @@ hook.Add("Think", "zz_minidigger", function()
         phase, t0 = "breaker", f
       else
         shared.miniDigger.hold(nil)
-        log("digger on the house: the bucket broke %d bonds, the breaker %d; destroyed %s -> %s", before.bonds or 0,
-            s.broken, pct(before.bucket), pct(now))
+        log("digger on the house: the bucket broke %d bonds, the breaker %d; destroyed %s -> %s; pieces %d -> %d", before.bonds or 0,
+            s.broken, pct(before.bucket), pct(now), before.pieces or -1, pieces())
+        if khy.option("mini_digger") ~= "0" and pieces() <= (before.pieces or 0) then log("FAIL minidigger: nothing came off the house") end
         if khy.option("mini_digger") ~= "0" and (before.bonds or 0) + s.broken == 0 then log("FAIL minidigger: the tools broke no bond of the house") end
         phase = "done"
       end
