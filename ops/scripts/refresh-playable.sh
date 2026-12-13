@@ -26,7 +26,8 @@ stamp=$(awk 'NR==1{print $1}' "$bin/build-stamp.txt" 2>/dev/null || true)
 [ -n "$stamp" ] || { echo "REFUSED: no build-stamp.txt in $bin (rebuild first)"; exit 4; }
 git -C "$repo" diff --quiet "$stamp" claude/integration -- engine games demos plugins cmake CMakeLists.txt ||
     { echo "REFUSED: the build is $stamp, claude/integration is $(git -C "$repo" rev-parse --short claude/integration) (rebuild first)"; exit 4; }
-if ls -l /proc/[0-9]*/exe 2>/dev/null | grep -qE -- "-> $base/(play-destruction|play-games)/"; then echo "a playable game is running: stopping"; exit 3; fi
+running=$(ls -l /proc/[0-9]*/exe 2>/dev/null || true) # ls fails on other users' processes: under pipefail that hid the match
+if grep -qE -- "-> $base/(play-destruction|play-games)/" <<<"$running"; then echo "a playable game is running: stopping"; exit 3; fi
 folder() { # FOLDER PROGRAM_PATH NAME
     [ -d "$1" ] || { echo "  skipped $1 (no such folder)"; return 0; }
     [ -f "$2" ] || { echo "  skipped $1 (no $2 in this build)"; return 0; }
