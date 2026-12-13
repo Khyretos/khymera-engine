@@ -301,7 +301,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 888
+       "line": 908
       },
       {
        "path": "games/chaos_buddies/scripts/stamina.lua",
@@ -10920,7 +10920,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 956
+       "line": 976
       }
      ]
     },
@@ -15636,7 +15636,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 215
+       "line": 216
       }
      ]
     },
