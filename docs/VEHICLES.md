@@ -23,6 +23,12 @@ player.ride(bike)
 
 A motorcycle uses Jolt's motorcycle controller (`VehicleDesc::maxLeanDegrees`).
 
+A machine on tracks (G445, the mini digger) has no wheel parts: give `tracks = {back, front, gauge, radius, turn}` (m
+along its forward axis where the tracks start and end, between their middles, the end rollers' radius, and degrees to
+turn a model built along X; leave any out to have it guessed, or `tracks = true` for all of them). Four wheels stand in
+at the tracks' ends and are not drawn; the chassis box covers only the tracks' length, so an arm reaching past them has
+none (`khy::splitTrackedModel`, khy/VehicleModel.h). It steers with its front pair, as a car does (no skid steer yet).
+
 **Where the rider sits and holds on** are shapes in the game's `interactions.json` for the vehicle (its prefab or
 model), in the vehicle's own space: `seat` (sit), `hand_l`, `hand_r` (grab), `foot_l`, `foot_r` (use), and
 optionally `elbow_l`/`elbow_r`/`knee_l`/`knee_r` (use) to aim the elbows and knees. Select the model in the editor and

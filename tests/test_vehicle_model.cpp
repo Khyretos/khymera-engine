@@ -148,6 +148,43 @@ TEST(VehicleModel, AModelWithoutWheelsSaysWhy) {
     EXPECT_NE(why.find("wheel"), std::string::npos);
 }
 
+// G445: a digger on tracks has no wheel parts: four undrawn wheels stand in at the tracks' ends, and its chassis box
+// covers only the tracks' length (the arm reaching past them has none). Built along X (Synty's SK_Veh_Excavator_02),
+// it is turned to face its +X end (the arm) forward.
+TEST(VehicleModel, ADiggerOnTracksGetsFourUndrawnWheelsUnderItsTracks) {
+    khy::ModelData digger;
+    digger.meshes = { box("Excavator_Tracks", { -0.8f, 0.0f, -0.55f }, { 0.9f, 0.45f, 0.55f }),
+                      box("Excavator_Cab", { -0.7f, 0.45f, -0.5f }, { 0.6f, 2.2f, 0.5f }),
+                      box("Excavator_Seat", { -0.2f, 0.8f, 0.0f }, { 0.2f, 1.0f, 0.4f }),
+                      box("Excavator_Arm", { 0.6f, 0.6f, -0.12f }, { 3.2f, 2.0f, 0.12f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    EXPECT_FALSE(khy::splitVehicleModel(digger, parts, &why)) << "no wheel parts: not a car";
+    khy::VehicleTracks tracks;
+    tracks.back = -0.8f, tracks.front = 0.9f, tracks.gauge = 0.9f, tracks.radius = 0.22f;
+    ASSERT_TRUE(khy::splitTrackedModel(digger, tracks, parts, &why)) << why;
+    EXPECT_TRUE(parts.tracked);
+    EXPECT_FLOAT_EQ(parts.turned, 90.0f) << "built along X: its +X end (the arm) to +Z";
+    EXPECT_NEAR(parts.body.boundsMax.z, 3.2f, 1e-4f) << "the arm now reaches forward";
+    ASSERT_EQ(parts.wheels.size(), 4u);
+    EXPECT_FALSE(parts.bike());
+    EXPECT_FALSE(parts.oneAxle());
+    for (const khy::ModelData& w : parts.wheels) EXPECT_TRUE(w.meshes.empty()) << "nothing drawn for a track's wheel";
+    EXPECT_NEAR(parts.centres[0].x, 0.45f, 1e-4f); // front left
+    EXPECT_NEAR(parts.centres[0].z, 0.9f - 0.22f, 1e-4f);
+    EXPECT_NEAR(parts.centres[3].x, -0.45f, 1e-4f); // rear right
+    EXPECT_NEAR(parts.centres[3].z, -0.8f + 0.22f, 1e-4f);
+    EXPECT_NEAR(parts.centres[0].y, 0.22f, 1e-4f) << "on the ground under the tracks";
+    EXPECT_NEAR(parts.boundsMax.z, 0.9f, 1e-4f) << "the chassis ends where the tracks do";
+    const khy::VehicleDesc d = khy::describeVehicle(parts);
+    EXPECT_LE(d.boxOffset.z + d.halfExtents.z, 0.9f + 1e-3f) << "no box round the arm";
+    EXPECT_EQ(d.wheels.size(), 4u);
+    EXPECT_FALSE(d.towed);
+    khy::VehicleTracks tooShort;
+    tooShort.back = 0.2f, tooShort.front = 0.3f;
+    EXPECT_FALSE(khy::splitTrackedModel(digger, tooShort, parts, &why));
+}
+
 TEST(VehicleModel, AOneAxleTrailerIsNoBikeAndHitchesAtItsDrawbar) {
     khy::ModelData t;
     t.meshes = { box("Trailer", { -0.9f, 0.4f, -1.5f }, { 0.9f, 0.9f, 1.2f }),

@@ -39,7 +39,21 @@ struct VehicleModelParts {
     bool oneAxle() const { return wheels.size() == 2 && centres.size() == 2 && std::abs(centres[0].z - centres[1].z) < 0.3f; }
     // Two wheels one behind the other: a motorcycle.
     bool bike() const { return wheels.size() == 2 && !oneAxle(); }
+    // On tracks (splitTrackedModel): its four wheels are the tracks' ends, not drawn (the wheel models are empty).
+    bool tracked = false;
 };
+
+// A machine on tracks (G445, the mini digger): no wheel parts, so four wheels stand in at the tracks' ends, not drawn,
+// and the chassis box covers only the length the tracks do (an arm reaching past them has no box). Model space after
+// the turn: +Z forward. 0 = a guess: back/front the body's back and 45% of its length; gauge 85% of its width
+// (between the tracks' middles); radius 0.3 m; turn as splitVehicleModel's (a body longer along X faces its +X end).
+struct VehicleTracks {
+    float back = 0.0f, front = 0.0f; // m along +Z where the tracks start and end
+    float gauge = 0.0f;              // m between the left and right tracks' middles
+    float radius = 0.0f;             // m: the stand-in wheels' radius (the tracks' end rollers)
+    float turn = 0.0f;               // degrees about Y so it faces +Z (90: +X to +Z, -90: -X to +Z); 0 = a guess
+};
+bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, VehicleModelParts& out, std::string* why = nullptr);
 
 // Takes a model apart. False with `why` when it has no two, four or six wheel parts to find (six: a three-axle truck,
 // front axle steering, middle and rear driven).

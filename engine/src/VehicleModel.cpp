@@ -206,6 +206,66 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
     return true;
 }
 
+bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, VehicleModelParts& out, std::string* why) {
+    out = VehicleModelParts{};
+    auto fail = [why](const std::string& text) {
+        if (why) *why = text;
+        return false;
+    };
+    if (model.isSkinned()) return fail("a vehicle model with a skeleton is not taken apart: use one with its parts separate");
+    Bounds all;
+    for (const ModelMesh& m : model.meshes)
+        if (!m.vertices.empty()) all.add(m);
+    if (all.empty()) return fail("the model has no parts");
+    // Facing +Z: the turn asked, else a body longer along X faces its +X end (Synty's SK_Veh_Excavator_02: its arm along +X)
+    float turn = tracks.turn > 0.0f ? 90.0f : (tracks.turn < 0.0f ? -90.0f : 0.0f); // (a quarter turn either way only)
+    if (turn == 0.0f) {
+        const glm::vec3 size = all.hi - all.lo;
+        if (size.x > size.z * 1.2f) turn = 90.0f;
+    }
+    out.body = emptyLike(model);
+    const float s = turn > 0.0f ? 1.0f : -1.0f;
+    auto spin = [s](const glm::vec3& v) { return glm::vec3(-s * v.z, v.y, s * v.x); };
+    Bounds body, seat;
+    std::vector<const ModelMesh*> seatParts;
+    for (const ModelMesh& m : model.meshes) {
+        if (m.vertices.empty()) continue;
+        ModelMesh part = m;
+        if (turn != 0.0f)
+            for (ModelVertex& v : part.vertices) v.position = spin(v.position), v.normal = spin(v.normal);
+        out.body.meshes.push_back(std::move(part));
+        body.add(out.body.meshes.back());
+    }
+    for (const ModelMesh& m : out.body.meshes)
+        if (lower(m.name).find("seat") != std::string::npos) seat.add(m), seatParts.push_back(&m);
+    out.turned = turn;
+    out.tracked = true;
+    out.body.boundsMin = body.lo;
+    out.body.boundsMax = body.hi;
+    const glm::vec3 size = body.hi - body.lo;
+    const float back = tracks.back != 0.0f ? tracks.back : body.lo.z;
+    const float front = tracks.front != 0.0f ? tracks.front : body.lo.z + 0.45f * size.z;
+    if (front - back < 0.4f) return fail("its tracks are under 0.4 m long (back " + std::to_string(back) + ", front " + std::to_string(front) + ")");
+    const float gauge = tracks.gauge > 0.0f ? tracks.gauge : 0.85f * size.x;
+    const float radius = std::clamp(tracks.radius > 0.0f ? tracks.radius : 0.3f, 0.05f, 0.25f * (front - back) + 0.05f);
+    // In VehicleDesc order: front-left (+X), front-right, rear-left, rear-right; each an empty model (nothing drawn)
+    for (const float z : { front - radius, back + radius })
+        for (const float x : { 0.5f * gauge, -0.5f * gauge }) {
+            out.wheels.push_back(emptyLike(model));
+            out.centres.push_back(glm::vec3(x, body.lo.y + radius, z));
+            out.radius.push_back(radius);
+            out.width.push_back(0.25f);
+        }
+    // The chassis (describeVehicle sizes its box from these): the body over the tracks' length only
+    out.boundsMin = glm::vec3(body.lo.x, body.lo.y, back);
+    out.boundsMax = glm::vec3(body.hi.x, body.hi.y, front);
+    out.hitch = glm::vec3(body.middle().x, body.lo.y + radius + 0.1f, back - 0.05f);
+    out.drawbar = glm::vec3(body.middle().x, body.lo.y + radius, front);
+    if (!seat.empty()) out.seat = driverSeat(seatParts, seat);
+    else out.seat = glm::vec3(0.0f, body.lo.y + 0.4f * size.y, 0.5f * (back + front)); // a digger's seat: in the cab's middle
+    return true;
+}
+
 std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, bool trailer) {
     std::vector<interact::Shape> out;
     auto add = [&](const char* name, interact::ShapeKind kind, const glm::vec3& at, const glm::vec3& half) {

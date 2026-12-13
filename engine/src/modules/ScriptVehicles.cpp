@@ -384,7 +384,7 @@ void ScriptModule::bindVehicles() {
         if (!v) khy::luaError(L, "%s: there is no vehicle %d", what, id);
         return *v;
     };
-    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, glass}]) -> id, or nil + why
+    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, glass, tracks}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
     vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
@@ -443,7 +443,26 @@ void ScriptModule::bindVehicles() {
             lua_pop(L, 1);
         }
         VehicleModelParts parts;
-        if (!splitVehicleModel(data, parts, &why)) return fail(L, asset + ": " + why);
+        // tracks = {back, front, gauge, radius, turn} (G445, a digger): no wheel parts; four undrawn wheels at the
+        // tracks' ends (khy/VehicleModel.h VehicleTracks; 0 or left out = a guess). tracks = true: all guessed.
+        bool tracked = false;
+        VehicleTracks tracks;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "tracks");
+            const int at = lua_gettop(L);
+            if (lua_istable(L, at)) {
+                tracked = true;
+                tracks.back = optNumber(L, at, "back", 0.0f, -20.0f, 20.0f);
+                tracks.front = optNumber(L, at, "front", 0.0f, -20.0f, 20.0f);
+                tracks.gauge = optNumber(L, at, "gauge", 0.0f, 0.0f, 10.0f);
+                tracks.radius = optNumber(L, at, "radius", 0.0f, 0.0f, 2.0f);
+                tracks.turn = optNumber(L, at, "turn", 0.0f, -90.0f, 90.0f);
+            } else if (lua_toboolean(L, at)) {
+                tracked = true;
+            }
+            lua_pop(L, 1);
+        }
+        if (tracked ? !splitTrackedModel(data, tracks, parts, &why) : !splitVehicleModel(data, parts, &why)) return fail(L, asset + ": " + why);
         // scale (G491: a small trailer from the big one's model): its parts' places and sizes, its model drawn that size
         const float scale = optNumber(L, 3, "scale", 1.0f, 0.25f, 4.0f);
         if (scale != 1.0f) {
@@ -574,7 +593,7 @@ void ScriptModule::bindVehicles() {
         v.asset = asset;
         v.from = from;
         if (from) v.fromAt = models->transform(from);
-        const std::string key = "vehicle/" + asset + (hidden.empty() ? std::string() : "#hide" + hidden);
+        const std::string key = "vehicle/" + asset + (hidden.empty() ? std::string() : "#hide" + hidden) + (parts.tracked ? "#tracks" : "");
         auto modelFor = [models](const std::string& k, ModelData&& m) {
             if (const ModelModule::ModelId had = models->find(k)) return had;
             return models->add(std::move(m), k);
@@ -621,8 +640,11 @@ void ScriptModule::bindVehicles() {
                 for (int material : vehicleGlassMaterials(bm->materials))
                     if (std::find(named.begin(), named.end(), material) == named.end()) models->setMaterialAlpha(v.body, material, glass);
         }
-        for (size_t i = 0; i < parts.wheels.size(); ++i)
-            v.wheels.push_back(models->spawn(modelFor(key + "#wheel" + std::to_string(i), std::move(parts.wheels[i]))));
+        // (on tracks the wheels are not drawn: their models are empty, and an empty model would ask the GPU for a buffer
+        // of size 0; every use of v.wheels goes by its size)
+        if (!parts.tracked)
+            for (size_t i = 0; i < parts.wheels.size(); ++i)
+                v.wheels.push_back(models->spawn(modelFor(key + "#wheel" + std::to_string(i), std::move(parts.wheels[i]))));
         // seeThrough = true lets the camera's see-through fade a vehicle in the way like any item; left out it stays
         // solid (CB 2026-12-09: the truck you drive sat between the camera and you and faded to a ghost; KD 2026-12-07:
         // the pickup faded to its wheels). Its alpha windows stay as set.
