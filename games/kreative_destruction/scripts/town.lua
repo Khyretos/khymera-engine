@@ -77,9 +77,18 @@ local function houseParts()
 end
 
 local built = false
+-- G645: town 1 (town1.lua, layout v8) is the town; KHY_OPTION_TOWN_LAYOUT=old builds this old placeholder instead (before)
+local function newTown() return shared.town1 and not (khy.option and khy.option("town_layout") == "old") end
 local function build()
   if built then return end
   built = true
+  if newTown() then
+    local ids = shared.town1.build()
+    shared.town = ids
+    print(("town.lua: town 1 stands: %d buildings"):format(#ids))
+    hook.Run("TownBuilt", ids)
+    return
+  end
   local ids = {}
   shared.structures = shared.structures or {}
   -- Its own ground: grass, and a road along the front where you arrive.
@@ -122,8 +131,12 @@ end
 -- Go there: build it the first time, then you, the computer and the skip move to it.
 local function enter()
   build()
-  player.teleport(TOWN.start, TOWN.facing)
-  if shared.kit and shared.kit.moveTo then shared.kit.moveTo(TOWN.computer, TOWN.skip) end
+  local st, facing, side = TOWN.start, TOWN.facing, Vec(9, 0, 0)
+  if newTown() then st, facing = shared.town1.start(); side = Vec(facing.z, 0, -facing.x) * 9 end
+  player.teleport(st, facing)
+  if shared.kit and shared.kit.moveTo then
+    if newTown() then shared.kit.moveTo(st + side + facing * 2, st - side + facing * 2) else shared.kit.moveTo(TOWN.computer, TOWN.skip) end
+  end
   print("town.lua: you are in the town")
   hook.Run("TownEntered")
 end

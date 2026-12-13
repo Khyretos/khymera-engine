@@ -1,0 +1,441 @@
+{
+ "comment": "Town 1, layout v8 (Kees approved 8 Dec 11:43; docs/design/town1-layout.md). Metres in the town's own space: x east, z south (the page's down), (0,0) the ring road's outer north-west corner; the game places it at `origin`. streets/lots are read by khy::streetplan (in-order: building, units, seed, pos = the house kit origin at the front wall corner, yaw 0 = front faces -z, 180 = +z, street); the rest is KD's own content. ESTIMATES: tune after a drive. origin: the yard avenue's far end (local 450, 790) lands on the yard's offset (300, 180).",
+ "version": 8,
+ "origin": [
+  -150,
+  0,
+  -610
+ ],
+ "size": [
+  900.0,
+  540.0
+ ],
+ "streets": [
+  {
+   "id": "ring",
+   "width": 8,
+   "closed": true,
+   "points": [
+    [
+     872.0,
+     4.0
+    ],
+    [
+     884.0,
+     7.2
+    ],
+    [
+     892.8,
+     16.0
+    ],
+    [
+     896.0,
+     28.0
+    ],
+    [
+     896.0,
+     512.0
+    ],
+    [
+     892.8,
+     524.0
+    ],
+    [
+     884.0,
+     532.8
+    ],
+    [
+     872.0,
+     536.0
+    ],
+    [
+     28.0,
+     536.0
+    ],
+    [
+     16.0,
+     532.8
+    ],
+    [
+     7.2,
+     524.0
+    ],
+    [
+     4.0,
+     512.0
+    ],
+    [
+     4.0,
+     28.0
+    ],
+    [
+     7.2,
+     16.0
+    ],
+    [
+     16.0,
+     7.2
+    ],
+    [
+     28.0,
+     4.0
+    ],
+    [
+     872.0,
+     4.0
+    ]
+   ]
+  },
+  {
+   "id": "cross",
+   "width": 8,
+   "points": [
+    [
+     4,
+     453.6
+    ],
+    [
+     896.0,
+     453.6
+    ]
+   ]
+  },
+  {
+   "id": "west_local",
+   "width": 6,
+   "points": [
+    [
+     306.0,
+     4
+    ],
+    [
+     306.0,
+     453.6
+    ]
+   ]
+  },
+  {
+   "id": "row_north",
+   "width": 6,
+   "points": [
+    [
+     4,
+     151.2
+    ],
+    [
+     306.0,
+     151.2
+    ]
+   ]
+  },
+  {
+   "id": "row_south",
+   "width": 6,
+   "points": [
+    [
+     4,
+     324.0
+    ],
+    [
+     306.0,
+     324.0
+    ]
+   ]
+  },
+  {
+   "id": "east_local",
+   "width": 6,
+   "points": [
+    [
+     594.0,
+     4
+    ],
+    [
+     594.0,
+     453.6
+    ]
+   ]
+  },
+  {
+   "id": "semi_street",
+   "width": 6,
+   "points": [
+    [
+     594.0,
+     162.0
+    ],
+    [
+     896.0,
+     162.0
+    ]
+   ]
+  },
+  {
+   "id": "villa_lane",
+   "width": 6,
+   "points": [
+    [
+     594.0,
+     334.8
+    ],
+    [
+     896.0,
+     334.8
+    ]
+   ]
+  },
+  {
+   "id": "yard_avenue",
+   "width": 8,
+   "points": [
+    [
+     450.0,
+     453.6
+    ],
+    [
+     450.0,
+     790.0
+    ]
+   ]
+  }
+ ],
+ "lots": [
+  {
+   "building": "row",
+   "units": 3,
+   "seed": 1,
+   "pos": [
+    95.5,
+    142.2
+   ],
+   "yaw": 180,
+   "street": "row_north",
+   "first": true
+  },
+  {
+   "building": "row",
+   "units": 3,
+   "seed": 2,
+   "pos": [
+    95.5,
+    160.2
+   ],
+   "yaw": 0,
+   "street": "row_north",
+   "first": false
+  },
+  {
+   "building": "row",
+   "units": 3,
+   "seed": 3,
+   "pos": [
+    95.5,
+    315.0
+   ],
+   "yaw": 180,
+   "street": "row_south",
+   "first": false
+  },
+  {
+   "building": "row",
+   "units": 3,
+   "seed": 4,
+   "pos": [
+    95.5,
+    333.0
+   ],
+   "yaw": 0,
+   "street": "row_south",
+   "first": false
+  },
+  {
+   "building": "semi",
+   "units": 2,
+   "seed": 5,
+   "pos": [
+    649.1,
+    153.0
+   ],
+   "yaw": 180,
+   "street": "semi_street"
+  },
+  {
+   "building": "semi",
+   "units": 2,
+   "seed": 6,
+   "pos": [
+    762.3,
+    153.0
+   ],
+   "yaw": 180,
+   "street": "semi_street"
+  },
+  {
+   "building": "villa",
+   "units": 1,
+   "seed": 7,
+   "pos": [
+    685.8,
+    321.8
+   ],
+   "yaw": 180,
+   "street": "villa_lane",
+   "pool": true
+  },
+  {
+   "building": "villa",
+   "units": 1,
+   "seed": 7,
+   "pos": [
+    685.8,
+    347.8
+   ],
+   "yaw": 0,
+   "street": "villa_lane",
+   "pool": true
+  }
+ ],
+ "park": {
+  "min": [
+   360.0,
+   75.6
+  ],
+  "max": [
+   540.0,
+   378.0
+  ],
+  "carFree": true,
+  "lake": {
+   "centre": [
+    450.0,
+    275.2
+   ],
+   "radius": [
+    57.6,
+    60.5
+   ]
+  },
+  "speeltuin": {
+   "centre": [
+    450.0,
+    166.3
+   ],
+   "radius": 36.0
+  },
+  "footpath": [
+   [
+    368.0,
+    83.6
+   ],
+   [
+    532.0,
+    83.6
+   ],
+   [
+    532.0,
+    370.0
+   ],
+   [
+    368.0,
+    370.0
+   ],
+   [
+    368.0,
+    83.6
+   ]
+  ],
+  "fietspad": [
+   [
+    314.0,
+    243.0
+   ],
+   [
+    360.0,
+    243.0
+   ],
+   [
+    450.0,
+    353.8
+   ],
+   [
+    540.0,
+    243.0
+   ],
+   [
+    586.0,
+    243.0
+   ]
+  ]
+ },
+ "parking": {
+  "min": [
+   399.6,
+   384.0
+  ],
+  "max": [
+   500.4,
+   445.6
+  ]
+ },
+ "drempels": [
+  [
+   450.0,
+   556.0
+  ],
+  [
+   306.0,
+   243.0
+  ],
+  [
+   594.0,
+   243.0
+  ],
+  [
+   21.6,
+   151.2
+  ],
+  [
+   293.2,
+   151.2
+  ],
+  [
+   21.6,
+   324.0
+  ],
+  [
+   293.2,
+   324.0
+  ],
+  [
+   606.8,
+   162.0
+  ],
+  [
+   878.4,
+   162.0
+  ],
+  [
+   606.8,
+   334.8
+  ],
+  [
+   878.4,
+   334.8
+  ],
+  [
+   374.4,
+   453.6
+  ],
+  [
+   525.6,
+   453.6
+  ]
+ ],
+ "gardenDepth": {
+  "row": 10,
+  "semi": 14,
+  "villa": 26
+ },
+ "brandgang": 1.2,
+ "houseDepth": 9.0
+}
