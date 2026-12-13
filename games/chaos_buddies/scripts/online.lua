@@ -282,7 +282,7 @@ shared.cb.netMatchKey = function() return setupKey(plainSetup(), paintsNow()) en
 local setupSendFailed = false
 timer.Create("cb.online.setup", 1, 0, function()
   if not (online() and isHost()) then return end
-  local ok, why = pcall(net.send, "cb.setup", { s = plainSetup(), p = table.concat(paintsNow() or {}, "."), by = myId(0) })
+  local ok, why = pcall(net.send, "cb.setup", { s = plainSetup(), p = table.concat(paintsNow() or {}, "."), m = cb.match(), by = myId(0) })
   if not ok and not setupSendFailed then
     setupSendFailed = true
     print("online: WARNING the match setup could not be sent to the friends: " .. tostring(why))
@@ -531,7 +531,20 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     return
   end
   if name == "cb.setup" then
-    if isClient() then hostMatch(data.s, data.p) end
+    if isClient() then
+      -- The host's match number (cb.match): one more each time the host builds a new match (after a win, Back to the
+      -- lobby and Start, a Sandbox stand-up). A joiner builds a new one too, else it kept the demolished bases (the 2-PC
+      -- run on 4f3fe46e4: standing 438/596 after the host's second match). Kept across this PC's own loads.
+      local m = tonumber(data.m)
+      local known = shared.cb.netHostMatchNo
+      shared.cb.netHostMatchNo = m
+      if m and known and m ~= known then
+        print(string.format("online: the host started a new match (%d); this PC builds it too", m))
+        cb.restart()
+        return
+      end
+      hostMatch(data.s, data.p)
+    end
     return
   end
   if name == "cb.aorder" then
@@ -679,7 +692,7 @@ hook.Add("Think", "cb.online", function()
       shared.cb.hostDecides = nil
       -- the host's match and colours stay until this PC's next load (setup.lua then takes its own lobby rows again)
       if cblobby and cblobby.setNetTeams then cblobby.setNetTeams(nil) end
-      shared.cb.netSetup, shared.cb.netSetupKey = nil, nil
+      shared.cb.netSetup, shared.cb.netSetupKey, shared.cb.netHostMatchNo = nil, nil, nil
       shared.cb.hostMeter = nil
       shared.cb.people.p1.team = "red"
       friends = false

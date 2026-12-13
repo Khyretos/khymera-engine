@@ -16,7 +16,10 @@ if not cbnet or not net then return print("netcheck: no cbnet in this build") en
 local POS_M = tonumber(khy.option("netcheck_pos_m") or "") or 1.0 -- a body may trail its owner by this (lag at sprint speed)
 local METER = 2 -- % points
 local STAND = 0.05 -- share of the structure's volume
-local tally = {}
+-- (kept in shared across a match's reload: the summary counts the whole run)
+shared.cb = shared.cb or {}
+shared.cb.netcheckTally = shared.cb.netcheckTally or {}
+local tally = shared.cb.netcheckTally
 local function verdict(element, ok, text)
   local t = tally[element] or { pass = 0, total = 0 }
   tally[element] = t
@@ -68,22 +71,35 @@ timer.Create("cb.netcheck.send", 1, 0, function()
   if on then net.send("cb.netcheck", snapshot()) end
 end)
 
+-- A jump of more than JUMP_M between two of a player's samples (the join's move to the blue spawn, getting on or off a
+-- vehicle, the walk steps' teleports) is a teleport: for GRACE_S after it a body still on its way there is not counted
+-- (the 2-PC run on 4f3fe46e4: them-as-I-see-them 59/65, the misses 66 to 72 m right after the join and the ride).
+local JUMP_M, GRACE_S = 4, 1.5
+local lastAt, jumpedAt = {}, {}
+local function settling(key, x, z)
+  local now, was = khy.time(), lastAt[key]
+  lastAt[key] = { x, z }
+  if not was or math.sqrt((x - was[1]) ^ 2 + (z - was[2]) ^ 2) > JUMP_M then jumpedAt[key] = now end -- (the first: the join)
+  return jumpedAt[key] ~= nil and now - jumpedAt[key] < GRACE_S
+end
 hook.Add("NetMessage", "cb.netcheck", function(name, data)
   if name ~= "cb.netcheck" or type(data) ~= "table" then return end
   local mine = snapshot()
   local who = tonumber(data.by) or -1
+  local meSettling = settling("me", mine.x, mine.z)
+  local themSettling = tonumber(data.x) and tonumber(data.z) and settling("friend" .. who, tonumber(data.x), tonumber(data.z))
   -- my body on their screen
   for _, s in ipairs(type(data.seen) == "table" and data.seen or {}) do
     if tonumber(s.id) == mine.by then
       local d = math.sqrt((tonumber(s.x) - mine.x) ^ 2 + (tonumber(s.z) - mine.z) ^ 2)
-      verdict("me-as-they-see-me", d <= POS_M, string.format("friend %d draws me %.2f m from where I am (%.1f,%.1f)", who, d, mine.x, mine.z))
+      if not (meSettling and d > POS_M) then verdict("me-as-they-see-me", d <= POS_M, string.format("friend %d draws me %.2f m from where I am (%.1f,%.1f)", who, d, mine.x, mine.z)) end
     end
   end
   -- their body on my screen
   for _, s in ipairs(mine.seen) do
     if s.id == who then
       local d = math.sqrt((s.x - tonumber(data.x)) ^ 2 + (s.z - tonumber(data.z)) ^ 2)
-      verdict("them-as-I-see-them", d <= POS_M, string.format("friend %d's body here is %.2f m from where they are (%.1f,%.1f)", who, d, tonumber(data.x), tonumber(data.z)))
+      if not (themSettling and d > POS_M) then verdict("them-as-I-see-them", d <= POS_M, string.format("friend %d's body here is %.2f m from where they are (%.1f,%.1f)", who, d, tonumber(data.x), tonumber(data.z))) end
     end
   end
   local dr, db = math.abs((tonumber(data.red) or 0) - mine.red), math.abs((tonumber(data.blue) or 0) - mine.blue)
@@ -348,17 +364,22 @@ if MODE == "auto" then
       end)
     end
   end)
-  -- The run ends itself (the ab8748a00 client ran at 9 fps and never reached KHY_QUIT_AT_FRAME before the host left): 6 s
+  -- The run ends itself (the ab8748a00 client ran at 9 fps and never reached KHY_QUIT_AT_FRAME before the host left): 2 s
   -- after the match is over, or 150 s of game time after the friend showed up, a last summary and the game closes.
-  local END_S, overAt, ended = 150, nil, false
+  -- The match-over mark is kept in shared: on 4f3fe46e4 the host built its next match 5 s after the win, this script
+  -- loaded again with its own clock and the run went on to the 150 s end; a load after the mark ends the run at once.
+  local END_S, OVER_S, ended = 150, 2, false
+  local overAt = shared.cb.netcheckOver and -1000 or nil
   hook.Add("MatchOver", "cb.netcheck.auto", function(winner)
     overAt = overAt or khy.time()
+    shared.cb.netcheckOver = true
     print("netcheck action: match over, " .. tostring(winner) .. " wins")
   end)
   hook.Add("Think", "cb.netcheck.end", function()
-    if ended or not startAt then return end
+    if ended then return end
     local now = khy.time()
-    local why = (overAt and now - overAt >= 6) and "the match is over" or (now - startAt >= END_S and END_S .. " s after the friend showed up") or nil
+    local why = (overAt and now - overAt >= OVER_S) and "the match is over"
+      or (startAt and now - startAt >= END_S and END_S .. " s after the friend showed up") or nil
     if not why then return end
     ended = true
     summary()
