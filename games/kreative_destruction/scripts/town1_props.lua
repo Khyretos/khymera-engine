@@ -100,10 +100,17 @@ local function treeParts(p)
   local mid = (lo + hi) * 0.5
   -- the model's middle, from the base (the spawn puts its bottom on the ground: origin y = -lo.y * scale)
   local cut = { pos = world(mid.x * k, (mid.y - lo.y) * k, mid.z * k), right = right, up = Y, scale = k }
+  -- The parts square to the world (no right/up): turned parts are bonded by the engine's any-angle face search, which a
+  -- tree's pieces paid for in one frame (HARD profile on 3a5106556: f520 139.8 ms, 124 ms inside this script's think
+  -- with 3 ms in zones; the same as the gardens' turned boards, 5f35809cd). The trunk is square across, so its yaw
+  -- changes nothing; the crown's box is the world box round the turned one (the model's own shape, cut, still turns).
+  local cx, cz = (hi.x - lo.x) * k, (hi.z - lo.z) * k
+  local cy, sy = math.abs(math.cos(yaw)), math.abs(math.sin(yaw))
+  local trunk = math.max(p.trunk.x, p.trunk.z)
   return {
-    { pos = Vec(0, y0 / 2, 0), size = Vec(p.trunk.x, y0, p.trunk.z), right = right, up = Y, material = "wood", grain = "y",
+    { pos = Vec(0, y0 / 2, 0), size = Vec(trunk, y0, trunk), material = "wood", grain = "y",
       chunk = P.TRUNK_CHUNK or 0.45, model = p.model, cut = cut },
-    { pos = world(mid.x * k, (y0 + h) / 2, mid.z * k), size = Vec((hi.x - lo.x) * k, h - y0, (hi.z - lo.z) * k), right = right, up = Y,
+    { pos = world(mid.x * k, (y0 + h) / 2, mid.z * k), size = Vec(cy * cx + sy * cz, h - y0, sy * cx + cy * cz),
       material = MAT.leaves, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 } },
   }
 end
