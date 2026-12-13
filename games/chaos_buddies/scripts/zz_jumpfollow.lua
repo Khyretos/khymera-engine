@@ -12,6 +12,10 @@
 --           three at a sprint (Windows f52693182: at a run alone a 5 m/s buddy keeps up with or without FOLLOW_MATCH, both
 --           3.1-3.2 m; at 8 m/s the rush tops out at 5.1 m/s and MATCH's at 6.4)
 --                                                     -> "FOLLOW t <t> buddy <m> m away (run|sprint)" every 0.5 s
+-- G692 (FOLLOW1, Kees 13 Dec: keep up with a sprint, about 2 m back): a regular buddy is summoned too (its kind speed
+-- 1, the slowest follower), and each 0.5 s line is followed by one "FOLLOWEACH t <t> <kind> <m> m <clip> x<rate>" per
+-- buddy; at 27 s "FOLLOWSUM <kind> sprint legs: mean <m> m, worst <m> m over <n> frames; clips <name> <share>% ..."
+-- over the steady part of the sprint legs (the last 1.2 s of each 2.4 s leg). Before: KHY_OPTION_FOLLOW_SPRINT=0.
 -- A JUMP line: length = flat metres from take-off to landing, height = the feet's top over the take-off, the seconds in
 -- the air, and where it landed against the take-off; a jump still in the air 3 s after the press says so ("JUMP ... no
 -- landing"). Landed = falling, the feet's down speed drops by over 2 m/s in one frame (the ground stopped them; in the
@@ -122,6 +126,14 @@ local function followJump(t)
     jump = nil
   end
 end
+-- G692: each buddy's kind, flat metres to you, clip and its rate
+local function eachBuddy(me, fn)
+  for _, a in ipairs(shared.cb.buddiesOf(me.team) or {}) do
+    local at = a.pos and (type(a.pos) == "function" and a.pos() or a.pos)
+    if at then fn((a.spec and a.spec.kind) or "?", (flat(at) - flat(me.pos())):length(), a.playing or "-", a.rate or 1) end
+  end
+end
+local sums = {} -- kind -> { n, sum, worst, clips = { name -> frames } }
 local function nearestBuddy(me)
   local best = nil
   for _, a in ipairs(shared.cb.buddiesOf(me.team) or {}) do
@@ -150,6 +162,7 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
     player.teleport(at + Vec(0, 0.05, 0), dir)
     say("JUMPFOLLOW start at %s facing %s, %.1f m clear along that line", tostring(at), tostring(dir), clear)
     say("FOLLOW summon ninja: %s", tostring(cb.summon(me.team, "ninja")))
+    say("FOLLOW summon regular: %s", tostring(cb.summon(me.team, "ally"))) -- (G692)
     step = 1
   elseif step == 1 and t > 1.5 then
     player.steer(base); step = 2
@@ -170,6 +183,22 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
     if (t - 12) % 3 < 2.4 then player.steer(dir, leg >= 2 and { fast = true } or nil) else player.steer(nil) end
   elseif step == 6 and t >= 27 then
     player.steer(nil); step = 7
+    for kind, m in pairs(sums) do
+      local parts = {}
+      for name, n in pairs(m.clips) do parts[#parts + 1] = string.format("%s %.0f%%", name, 100 * n / m.n) end
+      table.sort(parts)
+      say("FOLLOWSUM %s sprint legs: mean %.2f m, worst %.2f m over %d frames; clips %s", kind, m.sum / m.n, m.worst, m.n,
+          table.concat(parts, ", "))
+    end
+  end
+  -- (G692) the steady part of each sprint leg: legs 2-4, 1.2-2.4 s into the leg
+  if step == 6 and t >= 18 and t < 27 and (t - 12) % 3 >= 1.2 and (t - 12) % 3 < 2.4 then
+    eachBuddy(me, function(kind, d, clip)
+      local m = sums[kind] or { n = 0, sum = 0, worst = 0, clips = {} }
+      sums[kind] = m
+      m.n, m.sum, m.worst = m.n + 1, m.sum + d, math.max(m.worst, d)
+      m.clips[clip] = (m.clips[clip] or 0) + 1
+    end)
   end
   -- the follow order once it can be given (BUILD b97e6b78c: still under its chute at 11.5 s, it stood 10 m off till 21 s)
   if step >= 6 and step < 7 and t >= nextOrder then
@@ -185,5 +214,6 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
     local d = nearestBuddy(me)
     local kind = math.floor((t - 12) / 3) >= 2 and "sprint" or "run"
     if d then say("FOLLOW t %.1f buddy %.1f m away (%s)", t, d, kind) else say("FOLLOW t %.1f no buddy (%s)", t, kind) end
+    eachBuddy(me, function(k, dd, clip, rate) say("FOLLOWEACH t %.1f %s %.1f m %s x%.2f", t, k, dd, clip, rate) end)
   end
 end)

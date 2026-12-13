@@ -57,7 +57,15 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FOLLOW_MATCH = 1,
   FOLLOW_MATCH_EXTRA = 0.35,
   FOLLOW_MATCH_M = 1.5,
-  FOLLOW_MATCH_MAX = 2.0,
+  -- G692 (Kees 13 Dec FOLLOW1: buddies keep up with a sprint, about 2 m back): the share is of the buddy's OWN speed
+  -- (kind speed counted; was of the 3.2 base, so a ninja overshot and a regular topped at 2 x 3.2 = 6.4 m/s against an
+  -- 8 m/s sprint). 3.0 x 3.2 = 9.6 m/s: a sprint plus 1.6 m/s to close the gap. KHY_OPTION_FOLLOW_SPRINT=0 = the before
+  -- (2.0, share of the base speed, jog clip at every pace).
+  FOLLOW_MATCH_MAX = 3.0,
+  -- the sprint clip (Sprint_Loop) from this many m/s, back to the jog under SPRINT_BACK_MPS (no flicker at the edge):
+  -- the jog clip at 8-9.6 m/s plays past the stride RATE_MAX and the feet slide (G692 look)
+  SPRINT_FROM_MPS = 6.0,
+  SPRINT_BACK_MPS = 5.4,
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
@@ -83,6 +91,7 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   ARM_HIT_EVERY_S = 0.6, -- s between its slaps on the yellow crates of the weapon it ordered
 }, "Buddies")
 local FOLLOW_MATCH = khy.option("follow_match") ~= "0" -- (G632: KHY_OPTION_FOLLOW_MATCH=0 = the before)
+local FOLLOW_SPRINT = khy.option("follow_sprint") ~= "0" -- (G692: KHY_OPTION_FOLLOW_SPRINT=0 = the before)
 local HITS = A.health_hits or 5
 -- Buddy kinds (Kees 10 Dec: "we're gonna call them buddies"; regular, ninja, superpower, cyborg, soldier, each with a
 -- good side and a bad side): items.json entries with "summon", their "buddy" table says what that kind can and can't do.
@@ -162,9 +171,9 @@ local body = models.load(A.model or "assets/animations/UAL1_Standard.fbx")
 local clips = {}
 if body then
   for _, full in ipairs(models.clips(body)) do clips[full:match("[^|]+$")] = full end
-  -- (the walk and jog strides measured now, at load, not on the first step: shared.cb.stepRate)
+  -- (the walk, jog and sprint strides measured now, at load, not on the first step: shared.cb.stepRate)
   if shared.cb and shared.cb.stepRate then
-    for _, n in ipairs({ "Walk_Loop", "Jog_Fwd_Loop" }) do if clips[n] then shared.cb.stepRate(body, clips[n], 1) end end
+    for _, n in ipairs({ "Walk_Loop", "Jog_Fwd_Loop", "Sprint_Loop" }) do if clips[n] then shared.cb.stepRate(body, clips[n], 1) end end
   end
 end
 local FRONT = body and models.front(body) or 0
@@ -1005,8 +1014,10 @@ local function decide(a)
         a.leadAt, a.leadT = lp, now
       elseif not a.leadAt or now - a.leadT > 1 then a.leadAt, a.leadT, a.leadV = lp, now, nil end
       if FOLLOW_MATCH and K.FOLLOW_MATCH ~= 0 and behind > 0 and a.leadV then
-        local share = a.leadV / SPEED * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, behind / math.max(K.FOLLOW_MATCH_M, 0.1)))
-        a.rush = math.min(math.max(K.FOLLOW_MATCH_MAX, K.FOLLOW_RUSH), math.max(a.rush, share))
+        local own = FOLLOW_SPRINT and SPEED * (specOf(a).speed or 1) or SPEED -- (G692: the share of its own speed)
+        local share = a.leadV / own * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, behind / math.max(K.FOLLOW_MATCH_M, 0.1)))
+        local cap = FOLLOW_SPRINT and K.FOLLOW_MATCH_MAX or math.min(K.FOLLOW_MATCH_MAX, 2.0)
+        a.rush = math.min(math.max(cap, K.FOLLOW_RUSH), math.max(a.rush, share))
       end
       if flatDist(at, a.pos) > K.FOLLOW_M then
         if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
@@ -1356,7 +1367,11 @@ local function walk(a, dt)
   local want = math.deg(math.atan(dir.x, dir.z))
   local turn = ((want - a.yaw + 540) % 360) - 180
   a.yaw = a.yaw + turn * math.min(1, 10 * dt)
-  local name = a.held and "Walk_Loop" or "Jog_Fwd_Loop"
+  -- (G692: the sprint clip from SPRINT_FROM_MPS, the jog again under SPRINT_BACK_MPS)
+  if FOLLOW_SPRINT and clips.Sprint_Loop and not a.held then
+    if speed >= K.SPRINT_FROM_MPS then a.sprinting = true elseif speed < K.SPRINT_BACK_MPS then a.sprinting = false end
+  else a.sprinting = false end
+  local name = a.held and "Walk_Loop" or (a.sprinting and "Sprint_Loop" or "Jog_Fwd_Loop")
   play(a, name, rateFor(name, speed)) -- (feet at the move's pace)
 end
 
