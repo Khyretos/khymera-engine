@@ -37807,7 +37807,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/WalkReach.cpp:443"
+      "engine/src/WalkReach.cpp:444"
      ],
      "stability": "experimental",
      "example": "local sink = rooms.useSpot { id = \"sink-uuid\", kind = \"sink\", min = Vec(2.7, 0, 0.05), max = Vec(3.5, 0, 0.55), side = \"front\", front = Vec(0, 0, 1) }\n"
@@ -37835,7 +37835,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/WalkReach.cpp:363"
+      "engine/src/WalkReach.cpp:364"
      ],
      "stability": "experimental",
      "example": "local bed = rooms.useSpot { id = \"bed-uuid\", kind = \"bed\", min = Vec(6.4, 0, 0.05), max = Vec(7.9, 0, 2.05), side = \"long\" }\nlocal r = rooms.walk { min = Vec(-0.5, 0, -0.8), max = Vec(8.3, 0, 6.3), entrances = { Vec(1, 0, -0.6) },\n  solids = { { id = \"south wall\", min = Vec(1.4, 0, -0.05), max = Vec(8.05, 0, 0.05), fixed = true },\n             { id = \"bed-uuid\", min = bed.piece.min, max = bed.piece.max } },\n  targets = { { id = \"bedroom\", kind = \"room\", min = Vec(5.05, 0, 0.05), max = Vec(7.95, 0, 2.95) }, bed } }\nfor _, t in ipairs(r.targets) do if not t.reached then print(t.kind .. \" blocked by \" .. t.blockedBy) end end\n"
