@@ -118,14 +118,21 @@ function vehicle.riderFit() end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}
 function vehicle.state(id) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
 ---@param trailer integer The trailer
 function vehicle.unhitch(trailer) end
+
+--- A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto its deck rides along as the trailer is towed (G443). onto nil takes the straps off and wakes it, to drive off. vehicle.state's strappedTo says what it is on.
+---@param id integer The vehicle strapped down
+---@param onto? integer The vehicle it goes onto; nil takes the straps off
+---@return boolean ok true when done
+---@return string why Why not (the same vehicle, a circle of straps, the physics engine)
+function vehicle.strap(id, onto) end
 
 --- Each piece moves on as the vehicle did, plus push (a dump out of the back). Nothing loaded is 0.
 ---@param id integer The vehicle

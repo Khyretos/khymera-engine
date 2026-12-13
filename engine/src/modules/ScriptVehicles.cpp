@@ -353,6 +353,13 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
             other.towedBy = 0, other.hitch = 0;
         }
     if (rb && v.hitch && rb->world().hasJoint(v.hitch)) rb->world().removeJoint(v.hitch);
+    // What is strapped onto it, or what it is strapped onto, comes loose (G443).
+    for (ScriptVehicle& other : m_scriptVehicles)
+        if (other.strappedTo == v.id) {
+            if (rb && rb->world().hasJoint(other.strap)) rb->world().removeJoint(other.strap);
+            other.strappedTo = 0, other.strap = 0;
+        }
+    if (rb && v.strap && rb->world().hasJoint(v.strap)) rb->world().removeJoint(v.strap);
     if (rb && v.dragJoint && rb->world().hasJoint(v.dragJoint)) rb->world().removeJoint(v.dragJoint);
     if (rb && v.dragBody) rb->world().remove(v.dragBody);
     if (rb && v.ramp.body) rb->world().remove(v.ramp.body);
@@ -709,6 +716,10 @@ void ScriptModule::bindVehicles() {
         lua_setfield(L, -2, "loadPieces");
         lua_pushinteger(L, static_cast<lua_Integer>(v.body)); // its body's model copy (models.visible, models.paint)
         lua_setfield(L, -2, "body");
+        if (v.strappedTo && rb->world().hasJoint(v.strap)) {
+            lua_pushinteger(L, v.strappedTo);
+            lua_setfield(L, -2, "strappedTo");
+        }
         if (v.towedBy && rb->world().hasJoint(v.hitch)) {
             lua_pushinteger(L, v.towedBy);
             lua_setfield(L, -2, "towedBy");
@@ -811,6 +822,47 @@ void ScriptModule::bindVehicles() {
         if (it->hitch && rb->world().hasJoint(it->hitch)) rb->world().removeJoint(it->hitch);
         it->towedBy = 0, it->hitch = 0;
         return 0;
+    });
+    // vehicle.strap(id, onto) -> ok, why / vehicle.strap(id, nil): straps a vehicle to another where it stands now (a fixed
+    // joint between their bodies: a mini loader driven up a trailer's ramp onto its deck rides along as the trailer is
+    // towed, G443); nil takes the straps off and it drives off again. Driving it is up to the game: a strapped vehicle's
+    // own wheels still turn but it goes where what it is strapped to goes.
+    vm.registerFunction("vehicle", "strap", [this, fail](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [&](const ScriptVehicle& v) { return v.id == id; });
+        if (it == m_scriptVehicles.end()) khy::luaError(L, "vehicle.strap: there is no vehicle %d", id);
+        ScriptVehicle& v = *it;
+        RigidWorld& world = m_app->getModule<RigidBodyModule>()->world();
+        if (v.strap && world.hasJoint(v.strap)) world.removeJoint(v.strap);
+        v.strappedTo = 0, v.strap = 0;
+        if (lua_isnoneornil(L, 2)) {
+            const RigidWorld::BodyId body = world.vehicleBody(v.vehicle);
+            if (!world.isActive(body)) world.addImpulse(body, glm::vec3(0.0f, 1e-3f, 0.0f), world.position(body)); // wakes it
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        const int ontoId = static_cast<int>(luaL_checkinteger(L, 2));
+        const ScriptVehicle* onto = scriptVehicle(ontoId);
+        if (!onto) khy::luaError(L, "vehicle.strap: there is no vehicle %d", ontoId);
+        if (onto->id == v.id) return fail(L, "a vehicle can't be strapped to itself");
+        for (int down = onto->strappedTo; down; ) { // no circles: what it goes onto must not be strapped onto it
+            if (down == v.id) return fail(L, "that would make a circle of straps");
+            const ScriptVehicle* next = scriptVehicle(down);
+            down = next ? next->strappedTo : 0;
+        }
+        RigidWorld::JointDesc j;
+        j.type = RigidWorld::JointType::Fixed;
+        j.a = world.vehicleBody(onto->vehicle);
+        j.b = world.vehicleBody(v.vehicle);
+        j.anchor = (world.position(j.a) + world.position(j.b)) * 0.5f; // (a fixed joint keeps them as they stand now)
+        j.collide = false; // its wheels sit on the deck: no fight between the strap and the contacts
+        const RigidWorld::JointId joint = world.addJoint(j);
+        if (!joint) return fail(L, "the physics engine could not make the strap");
+        v.strappedTo = onto->id;
+        v.strap = joint;
+        log::get("Scripts")->info("vehicle.strap: {} strapped onto {}", v.id, onto->id);
+        lua_pushboolean(L, 1);
+        return 1;
     });
     // vehicle.drag(id, target [, {at, strength}]) / vehicle.drag(id, nil): pulls the vehicle's drag point (its own space:
     // `at`, default its hitch point, a trailer's drawbar eye) toward `target` (world) on a soft spring, as a person

@@ -45,10 +45,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}"}]
   errors: ["there is no such vehicle"]
 - name: upright
   tip: Stands a fallen bike back on its wheels where it lies.
@@ -94,6 +94,20 @@ functions:
   - {name: trailer, type: integer, doc: "The trailer"}
   returns: []
   errors: ["there is no such vehicle"]
+- name: strap
+  tip: Straps a vehicle onto another where it stands now, or takes the straps off.
+  doc: |
+    A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto
+    its deck rides along as the trailer is towed (G443). onto nil takes the straps off and wakes it, to drive off.
+    vehicle.state's strappedTo says what it is on.
+  params:
+  - {name: id, type: integer, doc: "The vehicle strapped down"}
+  - {name: onto, type: integer, optional: true, doc: "The vehicle it goes onto; nil takes the straps off"}
+  returns: [{name: ok, type: boolean, doc: "true when done"}, {name: why, type: string, doc: "Why not (the same vehicle, a circle of straps, the physics engine)"}]
+  errors: ["there is no such vehicle"]
+  example: if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end
+  source: engine/src/modules/ScriptVehicles.cpp:830
+  stability: experimental
 - name: drag
   tip: Pulls a vehicle's drag point toward the hands on a soft spring.
   doc: |

@@ -50455,7 +50455,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
      "params": [
       {
        "name": "id",
@@ -50467,7 +50467,7 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}"
       }
      ],
      "side": "client",
@@ -50502,6 +50502,53 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1325
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.strap",
+     "name": "strap",
+     "qualified": "vehicle.strap",
+     "signature": "vehicle.strap(id, onto?) -> ok, why",
+     "tip": "Straps a vehicle onto another where it stands now, or takes the straps off.",
+     "doc": "A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto its deck rides along as the trailer is towed (G443). onto nil takes the straps off and wakes it, to drive off. vehicle.state's strappedTo says what it is on.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle strapped down"
+      },
+      {
+       "name": "onto",
+       "type": "integer",
+       "optional": true,
+       "doc": "The vehicle it goes onto; nil takes the straps off"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "true when done"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (the same vehicle, a circle of straps, the physics engine)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:830"
+     ],
+     "stability": "experimental",
+     "errors": [
+      "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/vehicle_loader.lua",
+       "line": 65
       }
      ]
     },

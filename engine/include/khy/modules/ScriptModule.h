@@ -833,6 +833,8 @@ private:
         // vehicle.drag: an anchor (kinematic, touches nothing) its drag point is held to by a soft spring, moved to
         // where the hands are each call (0: not dragged)
         uint32_t dragBody = 0, dragJoint = 0;
+        int strappedTo = 0;   // vehicle.strap: the vehicle it is strapped onto (a mini loader on a trailer's deck, G443; 0: none)
+        uint32_t strap = 0;   // that strap's RigidWorld::JointId (a fixed joint)
         // vehicle.spawn bedColor: its load bed's sides drawn (a model without them, a flat trailer made a debris loader):
         // the walls down over the deck's edge (bedSkirt), a rim along their tops and a post at each corner (bedRim's
         // colour); body space boxes, each with its colour.
