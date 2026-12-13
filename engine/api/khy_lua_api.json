@@ -301,7 +301,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 864
+       "line": 866
       },
       {
        "path": "games/chaos_buddies/scripts/stamina.lua",
@@ -3713,7 +3713,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 745
+       "line": 754
       }
      ]
     },
@@ -4430,7 +4430,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 530
+       "line": 540
       }
      ]
     },
@@ -4789,7 +4789,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 528
+       "line": 538
       }
      ]
     },
@@ -5576,7 +5576,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 522
+       "line": 532
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5864,7 +5864,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 540
+       "line": 550
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -10908,7 +10908,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 932
+       "line": 934
       }
      ]
     },
@@ -15429,7 +15429,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 514
+       "line": 524
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -15464,7 +15464,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 548
+       "line": 558
       }
      ]
     },
@@ -15587,7 +15587,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 548
+       "line": 558
       }
      ]
     },
@@ -19768,7 +19768,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 668
+       "line": 682
       }
      ]
     }
@@ -24775,7 +24775,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 574
+       "line": 584
       }
      ]
     },
@@ -26188,7 +26188,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 501
+       "line": 511
       }
      ]
     },
@@ -30497,7 +30497,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 716
+       "line": 725
       }
      ]
     },
@@ -52535,7 +52535,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 624
+       "line": 635
       }
      ]
     },
