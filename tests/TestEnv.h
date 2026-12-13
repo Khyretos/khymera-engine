@@ -2,7 +2,13 @@
 // An environment variable set for one test and put back after (setenv is POSIX; Windows has _putenv_s, "" removes it).
 
 #include <cstdlib>
+#include <filesystem>
 #include <string>
+#if defined(_WIN32)
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace khy_test {
 
@@ -27,5 +33,17 @@ struct ScopedEnv {
     ScopedEnv(const ScopedEnv&) = delete;
     ScopedEnv& operator=(const ScopedEnv&) = delete;
 };
+
+// A scratch folder that only this test process uses: temp/khy_tests_<process id>/<name>. The name stays as given (a
+// test may read it, as a pack's name). The gate runs khy_tests in several shards at once, and two tests in two shards
+// that built the same named folder removed each other's files mid-scan (G630).
+inline std::filesystem::path ownTemp(const std::string& name) {
+#if defined(_WIN32)
+    const int pid = _getpid();
+#else
+    const int pid = static_cast<int>(getpid());
+#endif
+    return std::filesystem::temp_directory_path() / ("khy_tests_" + std::to_string(pid)) / name;
+}
 
 } // namespace khy_test

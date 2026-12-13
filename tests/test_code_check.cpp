@@ -2,6 +2,7 @@
 #include "khy/CodeCheck.h"
 
 #include "../engine/src/modules/EditorLsp.h"
+#include "TestEnv.h"
 
 #include <gtest/gtest.h>
 
@@ -264,7 +265,7 @@ TEST(Lsp, FindsTheCompileDatabaseInAnyBuildFolder) {
 // khy check FILE (checkFile): every kind of file the built-in checker knows, with nothing installed.
 namespace {
 std::filesystem::path scratch(const char* name, const std::string& text) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_check_file_test";
+    const std::filesystem::path dir = khy_test::ownTemp("khy_check_file_test");
     std::filesystem::create_directories(dir);
     const std::filesystem::path p = dir / name;
     std::ofstream(p, std::ios::binary) << text;
@@ -285,7 +286,7 @@ TEST(CheckFile, JsonLinesAndGameJson) {
     const auto lines = checkFile(scratch("bad.jsonl", "{\"a\":1}\n{nope\n"));
     ASSERT_EQ(lines.size(), 1u);
     EXPECT_EQ(lines[0].range.line, 2);
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_check_file_test" / "proj";
+    const std::filesystem::path dir = khy_test::ownTemp("khy_check_file_test") / "proj";
     std::filesystem::create_directories(dir);
     std::ofstream(dir / "game.json") << R"({"id":"local.x","title":"X","modules":["Scripts", 3]})";
     EXPECT_TRUE(hasCode(checkFile(dir / "game.json"), "G004"));

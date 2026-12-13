@@ -5,6 +5,7 @@
 #include "khy/Isolation.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/UiPages.h"
+#include "TestEnv.h"
 #include "khy/ScriptVM.h"
 
 #include <filesystem>
@@ -21,7 +22,7 @@ namespace {
 struct Folders {
     fs::path root, project, outside;
     Folders() {
-        root = fs::temp_directory_path() / "khy_isolation_test";
+        root = khy_test::ownTemp("khy_isolation_test");
         fs::remove_all(root);
         project = root / "game";
         outside = root / "shared";
@@ -154,7 +155,7 @@ TEST(Isolation, AnExportedGamesPacksAreInItsRuntimeFolder) {
 // R7: the editor writes only into the open project. The b47 sweep found the Dependencies window saving into the
 // program's own samples/dungeon-broken.json; its Save now goes through saveTarget, which refuses every path outside.
 TEST(IsolationWrites, SaveTargetRefusesEveryPathOutsideTheProject) {
-    const fs::path root = fs::temp_directory_path() / "khy_iso_writes";
+    const fs::path root = khy_test::ownTemp("khy_iso_writes");
     const fs::path project = root / "my_game";
     const fs::path program = root / "bin";
     std::string why;
@@ -172,7 +173,7 @@ TEST(IsolationWrites, SaveTargetRefusesEveryPathOutsideTheProject) {
 }
 
 TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
-    const fs::path root = fs::temp_directory_path() / "khy_iso_writes";
+    const fs::path root = khy_test::ownTemp("khy_iso_writes");
     const fs::path project = root / "my_game";
     const fs::path sample = root / "bin" / "samples" / "dungeon-broken.json";
     const fs::path copy = isolation::saveCopyIn(project, "dependencies", sample);
@@ -184,7 +185,7 @@ TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
 
 // The write guard (R7): armed, a write lands only in the project or the user's own folders; the program's folder is refused.
 TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
-    const fs::path root = fs::temp_directory_path() / "khy_iso_guard";
+    const fs::path root = khy_test::ownTemp("khy_iso_guard");
     fs::remove_all(root);
     const fs::path project = root / "my_game";
     // Like build/bin: not the temp folder. When the tests run from inside the temp folder (a build on a RAM disk under /tmp, as the

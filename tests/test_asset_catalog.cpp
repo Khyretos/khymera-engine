@@ -1,5 +1,6 @@
 #include "khy/AssetCatalog.h"
 #include "khy/KnownPacks.h"
+#include "TestEnv.h"
 
 #include <gtest/gtest.h>
 
@@ -38,7 +39,7 @@ void touch(const fs::path& p) {
 // (see HARDWARE_TESTS / session notes): packs side by side, no
 // _SourceFiles, Town keeps meshes in "FBX", both ship OBJ duplicates.
 fs::path makeUserLayout() {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_user";
+    fs::path root = khy_test::ownTemp("khy_catalog_user");
     fs::remove_all(root);
     touch(root / "POLYGON_Prototype/Characters/SK_Character_Dummy_Male_01.fbx");
     touch(root / "POLYGON_Prototype/Characters/SM_Chr_Attach_Male_Hair_01.fbx");
@@ -99,7 +100,7 @@ TEST(AssetCatalog, PackNamesWithoutTheDownloadSuffix) {
     EXPECT_EQ(khy::packBaseName("POLYGON_Town"), "POLYGON_Town");
     EXPECT_EQ(khy::packBaseName("Farm Animals Animated  by Quaternius"), "Farm Animals Animated  by Quaternius");
     // Packs extracted as they were downloaded: found by their short names.
-    fs::path root = fs::temp_directory_path() / "khy_catalog_download_names";
+    fs::path root = khy_test::ownTemp("khy_catalog_download_names");
     fs::remove_all(root);
     touch(root / "POLYGON_Street_Racer_SourceFiles_v3/FBX/SM_Prop_Sign_Start_01.fbx");
     touch(root / "POLYGON_Nature_Source_Files_v2/FBX/SM_Tree_Pine_01.fbx");
@@ -161,7 +162,7 @@ TEST(AssetCatalog, PicksMainTextureNotEmissionOrNormal) {
 }
 
 TEST(AssetCatalog, SinglePackAsRootAndSourceFilesLayout) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_single";
+    fs::path root = khy_test::ownTemp("khy_catalog_single");
     fs::remove_all(root);
     touch(root / "_SourceFiles/Characters/SK_Guy_01.fbx");
     touch(root / "_SourceFiles/StaticMeshes/SM_Prop_Box_01.fbx");
@@ -179,7 +180,7 @@ TEST(AssetCatalog, SinglePackAsRootAndSourceFilesLayout) {
 // ground/leaf detail textures, Pumpkin "POLYGON_Pumpkin_Tex". Maya's
 // .mayaSwatches thumbnails are never the atlas.
 TEST(AssetCatalog, FindsAtlasesWithoutTheUsualName) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_names";
+    fs::path root = khy_test::ownTemp("khy_catalog_names");
     fs::remove_all(root);
     touch(root / "Bare/SM_Prop_Bow_01.fbx");
     touch(root / "Bare/Texture_01.png");
@@ -208,7 +209,7 @@ TEST(AssetCatalog, FindsAtlasesWithoutTheUsualName) {
 }
 
 TEST(AssetCatalog, SameNameInTwoPacksPrefersTheSceneOnes) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_dupes";
+    fs::path root = khy_test::ownTemp("khy_catalog_dupes");
     fs::remove_all(root);
     touch(root / "POLYGON_City/FBX/SM_Bld_Shop_01.fbx");
     touch(root / "PolygonTown_Source_Files/FBX/SM_Bld_Shop_01.fbx");
@@ -224,7 +225,7 @@ TEST(AssetCatalog, SameNameInTwoPacksPrefersTheSceneOnes) {
 }
 
 TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_named";
+    fs::path root = khy_test::ownTemp("khy_catalog_named");
     fs::remove_all(root);
     touch(root / "Town/FBX/SM_Env_Road_01.fbx");
     touch(root / "Town/FBX/SM_Bld_House_01.fbx");
@@ -253,7 +254,7 @@ TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
 // which Synty never ships; the name lookup matched "texture" in Generic_Water_Texture.png and the walls were
 // drawn with water. Now: the missing file's own prefix finds the pack atlas, and "texture" matches nothing.
 TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_shops";
+    fs::path root = khy_test::ownTemp("khy_catalog_shops");
     fs::remove_all(root);
     touch(root / "POLYGON_Shops/Generic/FBX/SM_Bld_Base_Wall_01.fbx");
     touch(root / "POLYGON_Shops/Generic/Textures/Generic_Water_Texture.png");
@@ -277,7 +278,7 @@ TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
 
 TEST(AssetCatalog, MissingOrEmptyFolderIsEmptyNotAnError) {
     EXPECT_TRUE(khy::AssetCatalog::scan("/no/such/folder").packs.empty());
-    fs::path root = fs::temp_directory_path() / "khy_catalog_empty";
+    fs::path root = khy_test::ownTemp("khy_catalog_empty");
     fs::remove_all(root);
     fs::create_directories(root / "Stuff");
     EXPECT_TRUE(khy::AssetCatalog::scan(root.string()).assets.empty());
@@ -393,7 +394,7 @@ TEST(AssetCatalog, RealSyntyPackIfInstalled) {
 }
 
 TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
-    fs::path base = fs::temp_directory_path() / "khy_find_root";
+    fs::path base = khy_test::ownTemp("khy_find_root");
     // A name no real folder has: the search also walks up from the working
     // directory (bin/runtime/ in a build), five folders, which on a dev PC
     // reaches the folder the repository sits in, and a real assets/packs
@@ -424,7 +425,7 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
 // repository checkout is khymera-engine/ itself, play/ and build-release/ inside it.
 TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
     // Its own name per run: two test runs at once don't remove each other's.
-    const fs::path base = fs::temp_directory_path() / ("khy_find_file_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path base = khy_test::ownTemp("khy_find_file");
     const std::string kName = "assets/khy_find_file_anims"; // no real folder has it (see above)
     fs::remove_all(base);
     const fs::path shared = base / "khymera-engine" / kName;
@@ -485,7 +486,7 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
 // findPackFile, the games' fallback for UAL2.fbx: a play/runtime/assets/synty
 // with other packs must not hide the pack in khymera-engine/assets/synty (task 138).
 TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
-    const fs::path base = fs::temp_directory_path() / ("khy_find_pack_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path base = khy_test::ownTemp("khy_find_pack");
     fs::remove_all(base);
     const fs::path play = base / "khymera-engine/play/runtime";
     touch(play / "assets/synty/Some_Other_Pack/x.fbx");
@@ -511,7 +512,7 @@ TEST(AssetCatalog, AddsAGamesOwnModelsFirst) {
     khy::AssetCatalog catalog = khy::AssetCatalog::scan(makeUserLayout().string());
     const size_t packsBefore = catalog.packs.size();
     ASSERT_NE(catalog.find("SM_Prop_Crate_01"), nullptr);
-    const fs::path own = fs::temp_directory_path() / "khy_catalog_own";
+    const fs::path own = khy_test::ownTemp("khy_catalog_own");
     fs::remove_all(own);
     touch(own / "Fox.glb");
     touch(own / "props/SM_Prop_Crate_01.gltf"); // the game's own crate wins over the pack's
@@ -564,7 +565,7 @@ TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
     // POLYGON_Particle_FX ships a butterfly flipbook named "..._Wings_Grid"
     // and sorts before POLYGON_Prototype: the sandbox took it as the world
     // overlay and tiled butterflies over everything.
-    fs::path root = fs::temp_directory_path() / "khy_catalog_grids";
+    fs::path root = khy_test::ownTemp("khy_catalog_grids");
     fs::remove_all(root);
     touch(root / "POLYGON_Particle_FX/FX/SM_Wing_01.fbx");
     touch(root / "POLYGON_Particle_FX/Textures/PolygonParticles_Wings_Grid.png");
@@ -580,7 +581,7 @@ TEST(AssetCatalog, OnlyPrototypeGridsAreWorldOverlays) {
 }
 
 TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
-    fs::path root = fs::temp_directory_path() / "khy_catalog_qualified";
+    fs::path root = khy_test::ownTemp("khy_catalog_qualified");
     fs::remove_all(root);
     touch(root / "POLYGON_NatureBiomes_AlpineMountain/FBX/SM_Env_Rock_01.fbx");
     touch(root / "POLYGON_NatureBiomes_AridDesert_SourceFiles_v1/FBX/SM_Env_Rock_01.fbx");
@@ -607,7 +608,7 @@ TEST(AssetCatalog, PackSlashNamePicksOnePacksAssetWhenSeveralShareIt) {
 
 // 218-28: a build folder on another disk finds the assets through KHY_ASSET_ROOT.
 TEST(AssetCatalog, AssetRootFindsAssetsFromABuildOnAnotherDisk) {
-    const fs::path base = fs::temp_directory_path() / "khy_test_asset_root";
+    const fs::path base = khy_test::ownTemp("khy_test_asset_root");
     fs::remove_all(base);
     fs::create_directories(base / "repo/assets/khy_test_root_pack");
     fs::create_directories(base / "elsewhere/build/bin");
@@ -663,7 +664,7 @@ TEST(AssetCc0, LicensedFoldersAreNamedByTheirParts) {
 }
 
 TEST(AssetCc0, ASettingPointingAtAPackIsIgnoredAndAFreeFileIsStillFound) {
-    const fs::path root = fs::temp_directory_path() / "khy_cc0_root";
+    const fs::path root = khy_test::ownTemp("khy_cc0_root");
     fs::remove_all(root);
     touch(root / "assets/animations/mixamo/run.fbx");
     touch(root / "assets/animations/UAL1_Standard.fbx");
