@@ -45,6 +45,7 @@ struct DocsViewState {
     std::string pageText;          // its text, read again when the file changes
     fs::file_time_type pageTime{};
     std::string missing;           // G617: a link on the page that names no file, said under the page until another is picked
+    bool revealPage = false;       // G619: a link picked the page: scroll the list to its row once
     std::string pagesOf;           // the project the list below is of
     std::vector<fs::path> pages;   // its design pages, listed again every two seconds (a new page shows by itself)
     std::vector<std::string> titles; // each page's title, read with the list
@@ -152,6 +153,10 @@ void gameDocs(DocsViewState& d, const std::string& project, const std::function<
             d.pageText.clear();
             d.missing.clear();
         }
+        if (d.revealPage && p.string() == d.page) { // G619: the page a link opened is lit in the list, scrolled into view
+            if (!gui::isItemVisible()) gui::setScrollHereY(0.5f);
+            d.revealPage = false;
+        }
         gui::popId();
     }
     gui::endChild();
@@ -204,6 +209,7 @@ void gameDocs(DocsViewState& d, const std::string& project, const std::function<
                 d.page = linked->string(); // as the list names it, so it stays picked there
                 d.pageText.clear();
                 d.missing.clear();
+                d.revealPage = true; // its row may be scrolled out of sight in the list (G619)
             } else if (!file.empty() && fs::is_regular_file(file, ec)) {
                 open(file.string());
             } else if (!file.empty()) {
