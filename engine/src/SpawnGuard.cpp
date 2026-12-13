@@ -86,6 +86,26 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
             }
         }
     }
+    // 4. the way ahead: a level ray at chest height along its facing, through its own bodies and moving ones (people,
+    // carried things), must meet nothing before clearAhead past the front of its box.
+    const glm::vec3 flat(s.facing.x, 0.0f, s.facing.z);
+    if (g.clearAhead > 0.0f && glm::dot(flat, flat) > 1e-6f) {
+        const glm::vec3 dir = glm::normalize(flat);
+        const glm::vec3 from = s.centre + up * (0.3f * s.half.y);
+        const float front = std::max(s.half.x, s.half.z);
+        const RigidWorld::RayHit wall = world.raycast(from, dir, front + g.clearAhead, [&](RigidWorld::BodyId id, RigidWorld::Motion m) {
+            return !ignored(ignore, id) && m != RigidWorld::Motion::Kinematic;
+        });
+        if (wall.hit) {
+            char b[160];
+            std::snprintf(b, sizeof(b), "faces a wall %.1f m ahead (body %u at %s): it would walk straight into it", std::max(0.0f, wall.distance - front),
+                          static_cast<unsigned>(wall.body), where(wall.point).c_str());
+            out.ok = false;
+            out.clash = wall.body;
+            out.clashPoint = wall.point;
+            out.why = b;
+        }
+    }
     return out;
 }
 

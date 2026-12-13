@@ -112,3 +112,29 @@ TEST(SpawnGuard, APlayerInAWallFailsAndBesideItPasses) {
     p.centre.x = 0.5f;
     EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
 }
+
+// CB jumpfollow (13 Dec): player 1 started inside the red base facing its wall and ran straight into it: the proof was
+// worthless. A player facing a wall closer than clearAhead (2 m) fails; turned away, or 3 m back, it passes.
+TEST(SpawnGuard, APlayerFacingAWallCloseByFails) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    box(w, { 0, 1.5f, 0 }, { 0.15f, 1.5f, 5 }); // a wall across x = 0
+    khy::SpawnShape p;
+    p.what = "player";
+    p.name = "Player";
+    const RigidWorld::CharacterDesc body;
+    p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    p.centre = glm::vec3(1.2f, p.half.y, 0);
+    p.facing = glm::vec3(-1, 0, 0); // toward it, 1 m away
+    const khy::SpawnCheck bad = khy::checkSpawn(w, p, {});
+    EXPECT_FALSE(bad.ok);
+    EXPECT_NE(bad.why.find("faces a wall"), std::string::npos) << bad.why;
+    p.facing = glm::vec3(1, 0, 0); // turned away
+    EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
+    p.facing = glm::vec3(-1, 0, 0);
+    p.centre.x = 3.0f; // 2.7 m of room
+    EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
+    p.facing = glm::vec3(0.0f);
+    p.centre.x = 1.2f; // no facing given: no look ahead
+    EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
+}

@@ -297,6 +297,11 @@ private:
     float m_speedScale = 1.0f, m_appliedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates; KD: the speed stat)
     bool m_sprintAllowed = true; // player.speedScale(x, {sprint = false}): sprint held runs at the run's pace
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
+    // Spawn guard (khy/SpawnGuard.h, test runs only): the start spot is checked a few frames in, once the game's scripts
+    // have built the ground and the buildings around it; a teleport is checked at once.
+    void guardSpawn(const glm::vec3& feet, const glm::vec3& facing);
+    glm::vec3 m_startFeet{ 0.0f }, m_startFacing{ 0.0f };
+    int m_startCheckIn = -1; // updates until the start spot is checked (-1: nothing to check)
     bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)
     khy::RigidBodyModule* m_rigid = nullptr;
     khy::InputModule* m_input = nullptr;

@@ -32,6 +32,9 @@ struct SpawnShape {
     glm::vec3 centre{ 0.0f };
     glm::quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f };
     glm::vec3 half{ 0.5f };
+    // The way it faces (x and z count; zero = none). A player who starts facing a wall closer than clearAhead walks into it
+    // the moment a scripted run starts (CB jumpfollow, 13 Dec: player 1 started inside the red base, facing its wall).
+    glm::vec3 facing{ 0.0f };
 };
 
 // How far the guard looks for ground, how much of the bottom it may sink in, and the map's edges when they are known.
@@ -39,6 +42,7 @@ struct SpawnGuardSettings {
     float groundReach = 2.0f; // m under its bottom something must be there to stand on
     float skipBottom = 0.25f; // m of its box over the bottom the room check leaves out
     float inset = 0.05f;      // m in from each side of its box for the room check (a touch is not a clash)
+    float clearAhead = 2.0f;  // m in front of its box (at chest height) that must be free when it has a facing
     bool haveBounds = false;  // the map's bounds (KHY_SPAWN_BOUNDS), x and z only
     glm::vec2 boundsMin{ 0.0f }, boundsMax{ 0.0f };
 };

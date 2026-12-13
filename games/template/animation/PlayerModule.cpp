@@ -288,6 +288,10 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     m_rig.mode = khy::CameraRig::Mode::ThirdPerson;
     m_rig.pitch = -12.0f;
     m_rig.yaw = yaw;
+    // the start spot, facing the way the camera looks (yaw = atan2(x, -z), as face() sets it): checked 3 updates in
+    m_startFeet = at;
+    m_startFacing = glm::vec3(std::sin(glm::radians(yaw)), 0.0f, -std::cos(glm::radians(yaw)));
+    m_startCheckIn = 3;
 
     // The body: the animated mannequin. Without it, a torso and a darker
     // "visor" on the front, so you can see which way the character faces.
@@ -556,6 +560,20 @@ void PlayerModule::applyJumpFeel() {
     else if (g_jumpFeel.chargeMoving == 0 && ls.quickJumpSpeed <= 0.0f) ls.quickJumpSpeed = 0.5f;
 }
 
+// Spawn guard (khy/SpawnGuard.h): in a test run, ground under the feet, the body in no wall, on the map, and no wall
+// right in front of the way it faces.
+void PlayerModule::guardSpawn(const glm::vec3& feet, const glm::vec3& facing) {
+    if (!khy::spawnguard::enabled() || !m_rigid) return;
+    const khy::RigidWorld::CharacterDesc body; // the capsule addCharacter made (its size: the desc's defaults)
+    khy::SpawnShape shape;
+    shape.what = "player";
+    shape.name = name();
+    shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    shape.centre = feet + glm::vec3(0.0f, shape.half.y, 0.0f);
+    shape.facing = facing;
+    khy::spawnguard::guard(m_rigid->world(), shape);
+}
+
 void PlayerModule::face(const glm::vec3& dir) {
     if (!m_loco || !std::isfinite(dir.x) || !std::isfinite(dir.z) || dir.x * dir.x + dir.z * dir.z <= 1e-6f) return;
     m_loco->setFacing(dir);
@@ -708,16 +726,9 @@ void PlayerModule::registerLua() {
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         const glm::vec3 feet = khy::ScriptVM::toVec3(L, 1, spawn);
-        // Spawn guard (khy/SpawnGuard.h): in a test run, ground under the feet, the body in no wall, on the map.
-        if (khy::spawnguard::enabled() && m_rigid) {
-            const khy::RigidWorld::CharacterDesc body; // the capsule addCharacter made (its size: the desc's defaults)
-            khy::SpawnShape shape;
-            shape.what = "player";
-            shape.name = name();
-            shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
-            shape.centre = feet + glm::vec3(0.0f, shape.half.y, 0.0f);
-            khy::spawnguard::guard(m_rigid->world(), shape);
-        }
+        const glm::vec3 dir = khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
+        m_startCheckIn = -1; // placed by the script: this spot is the one to check
+        guardSpawn(feet, std::isfinite(dir.x) && std::isfinite(dir.z) ? dir : (m_loco ? m_loco->facing() : glm::vec3(0.0f)));
         m_loco->teleport(feet);
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
         if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot
@@ -1858,6 +1869,10 @@ void PlayerModule::applyWorn(const khy::interact::Entry* entry) {
 
 void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
+    if (m_startCheckIn > 0 && --m_startCheckIn == 0) {
+        m_startCheckIn = -1;
+        guardSpawn(m_startFeet, m_startFacing);
+    }
     if (m_mannequin) {
         static const bool soleViewEnv = std::getenv("KHY_SOLE_VIEW") != nullptr;
         m_mannequin->keepSoleView = showSoles || soleViewEnv;
