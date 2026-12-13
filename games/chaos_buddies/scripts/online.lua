@@ -276,9 +276,17 @@ local function setupKey(setup, paints)
   return table.concat(out, ",") .. "|" .. table.concat(paints or {}, ".")
 end
 shared.cb.netMatchKey = function() return setupKey(plainSetup(), paintsNow()) end -- (zz_netcheck.lua: the same on both PCs)
+-- The colours go as one text ("2.8.4.9..."): as a table of 16 numbers the message was about 570 bytes, over the 503 a
+-- message may hold, so net.send failed every second and a joiner never had the host's match (the 2-PC run on ab8748a00:
+-- no "the host plays" line in the client log, match 0/109).
+local setupSendFailed = false
 timer.Create("cb.online.setup", 1, 0, function()
   if not (online() and isHost()) then return end
-  net.send("cb.setup", { s = plainSetup(), p = paintsNow(), by = myId(0) })
+  local ok, why = pcall(net.send, "cb.setup", { s = plainSetup(), p = table.concat(paintsNow() or {}, "."), by = myId(0) })
+  if not ok and not setupSendFailed then
+    setupSendFailed = true
+    print("online: WARNING the match setup could not be sent to the friends: " .. tostring(why))
+  end
 end)
 -- which parts of two keys differ ("win_pct 90 here, 75 at the host; colours ..."), for the logs
 local function keyDiff(mine, theirs, hereWord, thereWord)
@@ -307,6 +315,11 @@ shared.cb.netKeyDiff = keyDiff
 local MATCH_TRIES, MATCH_GAP = 3, 4
 local function hostMatch(setup, paints)
   if type(setup) ~= "table" or type(setup.map) ~= "string" then return end
+  if type(paints) == "string" then
+    local list = {}
+    for n in paints:gmatch("[^.]+") do list[#list + 1] = tonumber(n) or -1 end
+    paints = list
+  end
   if type(paints) == "table" and #paints ~= #TEAM_IDS * 2 then paints = nil end
   local key = setupKey(setup, paints)
   local mine = setupKey(plainSetup(), paintsNow())

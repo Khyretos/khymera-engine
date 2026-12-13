@@ -98,14 +98,15 @@ hook.Add("NetMessage", "cb.netcheck", function(name, data)
   end
 end)
 
-timer.Create("cb.netcheck.summary", 10, 0, function()
+local function summary()
   local parts = {}
   for _, e in ipairs({ "me-as-they-see-me", "them-as-I-see-them", "meter", "crates", "standing", "buddies", "drones", "vehicles", "match" }) do
     local t = tally[e]
     parts[#parts + 1] = string.format("%s %d/%d", e, t and t.pass or 0, t and t.total or 0)
   end
   print("netcheck summary: " .. table.concat(parts, ", "))
-end)
+end
+timer.Create("cb.netcheck.summary", 10, 0, summary)
 -- ------------------------------------------------------------------ buddies, drones, vehicles
 -- Their own message ("cb.netcheck2", "id x z;..." per element): where each one is on this PC. Each one the friend has
 -- must be here too, within MOVER_M (they move: the list is up to 0.1 s old plus the smoothing).
@@ -347,7 +348,23 @@ if MODE == "auto" then
       end)
     end
   end)
-  hook.Add("MatchOver", "cb.netcheck.auto", function(winner) print("netcheck action: match over, " .. tostring(winner) .. " wins") end)
+  -- The run ends itself (the ab8748a00 client ran at 9 fps and never reached KHY_QUIT_AT_FRAME before the host left): 6 s
+  -- after the match is over, or 150 s of game time after the friend showed up, a last summary and the game closes.
+  local END_S, overAt, ended = 150, nil, false
+  hook.Add("MatchOver", "cb.netcheck.auto", function(winner)
+    overAt = overAt or khy.time()
+    print("netcheck action: match over, " .. tostring(winner) .. " wins")
+  end)
+  hook.Add("Think", "cb.netcheck.end", function()
+    if ended or not startAt then return end
+    local now = khy.time()
+    local why = (overAt and now - overAt >= 6) and "the match is over" or (now - startAt >= END_S and END_S .. " s after the friend showed up") or nil
+    if not why then return end
+    ended = true
+    summary()
+    print("netcheck: the run ends (" .. why .. ")")
+    if khy.quit then khy.quit() end
+  end)
 end
 print("netcheck: on (KHY_OPTION_NETCHECK=1): one line per element a second, a summary every 10 s")
 -- (BUILD dry run 008071e25: with KHY_OPTION_SCENE=match the title menu stayed over the match) unattended runs go with
