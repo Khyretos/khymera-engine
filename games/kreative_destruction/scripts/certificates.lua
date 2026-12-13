@@ -97,6 +97,7 @@ local doc = ui.open([[
 </body></rml>]])
 
 local open = false
+local noteLeft = 0 -- seconds the result note stays up
 local function setOpen(on)
   open = on
   shared.setPanel(on)
@@ -214,6 +215,7 @@ local function finish(ok, why)
   local kind = run.kind
   if player.riding and player.riding() == run.id then player.ride() end
   if run.crate then physics.remove(run.crate) end
+  if run.crateDraw then models.remove(run.crateDraw.inst); run.crateDraw = nil end
   if run.id then vehicle.remove(run.id) end
   clearMarks()
   ui.property(doc, "run", "display", "none")
@@ -225,10 +227,11 @@ local function finish(ok, why)
   end
   if back then player.teleport(back, Vec(0, 0, -1)) end
   print(("certificates.lua: the %s certificate: %s"):format(kind, ok and "passed" or ("not this time (" .. tostring(why) .. ")")))
-  if callout and callout.show and back then
-    callout.show("cert.done", { pos = back + Vec(0, 2.2, 0), name = ok and "Certified!" or "Not this time", label = "certificate",
-      detail = ok and ("you can buy the %s now"):format(kind) or (tostring(why) .. ": try again at the computer") })
-  end
+  -- the result up top for a few seconds (CB.noteSeconds; the pickup callout it used showed for one frame only)
+  ui.rml(doc, "run", ('<div class="t">%s</div><div class="s">%s</div>'):format(ok and "Certified!" or "Not this time",
+    ok and ("You can buy the %s now"):format(kind) or (tostring(why) .. ": try again at the computer")))
+  ui.property(doc, "run", "display", "block")
+  noteLeft = CB.noteSeconds or 3.5
   hook.Run("CertificateDone", kind, ok, why)
 end
 C.finish = function(ok, why) pending[#pending + 1] = function() finish(ok, why) end end
@@ -267,7 +270,33 @@ local function putCrate(st)
   local bed, floor, rear = bedOf(run.kind)
   local fwd, right = yawVecs(st.yaw)
   local p = st.pos + fwd * (rear + bed / 2) + right * 0 + Vec(0, floor + (CB.crate or Vec(0.6, 0.5, 0.6)).y / 2 + 0.15, 0)
-  run.crate = physics.box { pos = p, size = CB.crate or Vec(0.6, 0.5, 0.6), color = Vec(0.62, 0.45, 0.25), mass = CB.crateKg or 40 }
+  -- G635 list (Kees 2026-12-13 "Synty assets everywhere"): the crate is the Synty crate (CB.crateModel) drawn on the body,
+  -- sized to the body; a brown box only without the pack.
+  local size = CB.crate or Vec(0.6, 0.5, 0.6)
+  local m = CB.crateModel and models and models.load and models.load(CB.crateModel) or nil
+  run.crate = physics.box { pos = p, size = size, color = Vec(0.62, 0.45, 0.25), mass = CB.crateKg or 40, visible = m == nil }
+  if m then
+    local lo, hi = models.bounds(m)
+    local d = hi - lo
+    run.crateDraw = { inst = models.spawn(m, { pos = p, group = "certificates" }), lo = lo, mid = (lo + hi) * 0.5,
+                      scale = Vec(size.x / math.max(d.x, 1e-3), size.y / math.max(d.y, 1e-3), size.z / math.max(d.z, 1e-3)) }
+  end
+end
+local function turnBy(q, v) -- v turned by the quaternion q {x, y, z, w}
+  local ux, uy, uz, w = q.x, q.y, q.z, q.w
+  local tx, ty, tz = 2 * (uy * v.z - uz * v.y), 2 * (uz * v.x - ux * v.z), 2 * (ux * v.y - uy * v.x)
+  return Vec(v.x + w * tx + (uy * tz - uz * ty), v.y + w * ty + (uz * tx - ux * tz), v.z + w * tz + (ux * ty - uy * tx))
+end
+local function drawCrate() -- the crate's model where its body is now (each frame of a run)
+  local cd = run and run.crate and run.crateDraw
+  if not cd then return end
+  local pos = physics.position(run.crate)
+  local _, q = physics.rotation(run.crate)
+  if not (pos and q) then return end
+  local sc = cd.scale
+  -- the model's origin: its middle on the body's middle (the model's own middle moved, scaled and turned with it)
+  local off = turnBy(q, Vec(cd.mid.x * sc.x, cd.mid.y * sc.y, cd.mid.z * sc.z))
+  models.aim(cd.inst, pos - off, turnBy(q, Vec(0, 0, 1)), turnBy(q, Vec(0, 1, 0)), sc)
 end
 local function crateInBed(st)
   if not run.crate then return false end
@@ -303,7 +332,12 @@ hook.Add("Think", "certificates", function()
     -- walked away from it
     if p and y and y.computerAt and flat(p, y.computerAt()) > 4 then setOpen(false) end
   end
+  if noteLeft > 0 then
+    noteLeft = noteLeft - (khy.dt and khy.dt() or 1 / 60)
+    if noteLeft <= 0 and not run then ui.property(doc, "run", "display", "none") end
+  end
   if not run then return end
+  drawCrate()
   local st = vehicle.state(run.id)
   if not (st and st.pos) then finish(false, "the vehicle is gone"); return end
   local course = CB.course or {}

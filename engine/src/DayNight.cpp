@@ -132,6 +132,8 @@ DayNight::Look DayNight::lookAt(float h) const {
     // Full brightness with the sun well down, fading in the dusk glow; a thin crescent is dimmer.
     l.night.moonBrightness = smooth(2.0f, -6.0f, e) * (0.25f + 0.75f * std::sin(l.night.moonPhase * 3.14159265f));
     l.night.keyIsMoon = l.moonlit;
+    l.grades = nightSaturation < 0.999f || nightSaturation > 1.001f;
+    l.saturation = 1.0f + (std::clamp(nightSaturation, 0.0f, 1.5f) - 1.0f) * smooth(-2.0f, -12.0f, e);
     return l;
 }
 
@@ -164,6 +166,7 @@ void DayNight::apply(const Look& look, Lighting& lighting, bool withSky) {
     key.intensity = look.keyIntensity;
     lighting.lights[1].enabled = false;
     lighting.exposure = look.exposure;
+    if (look.grades) lighting.grade.saturation = look.saturation; // only when the game asked for a night look
     lighting.night = look.night;
     if (withSky) {
         const bool lights = lighting.sky.kind == Sky::Kind::None ? true : lighting.sky.lightsScene;

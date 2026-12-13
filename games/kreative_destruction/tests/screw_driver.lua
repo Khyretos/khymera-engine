@@ -26,8 +26,15 @@ hook.Add("Think", "zz_screw", function(dt)
     local kinds = {}
     for _, n in ipairs(N.list) do kinds[n.kind] = (kinds[n.kind] or 0) + 1 end
     print(("TEST kinds: nail %d screw %d"):format(kinds.nail or 0, kinds.screw or 0))
-    a = pick("screw")
-    player.teleport(Vec(a.pos.x, 0, a.pos.z + 0.3), Vec(0, 0, -1))
+    -- the lowest screw (G635: the shed's screws hold its roof sheets, the lowest at the eaves), stood under it
+    -- outside the wall, facing it
+    for _, n in ipairs(N.list) do
+      if n.kind == "screw" and not n.gone and (not a or n.pos.y < a.pos.y) then a = n end
+    end
+    local out = Vec(a.out.x, 0, a.out.z)
+    out = out:length() > 0.1 and out:normalized() or Vec(0, 0, 1)
+    player.teleport(Vec(a.pos.x, 0, a.pos.z) + out * 0.45, out * -1)
+    print(("TEST the screw at %.2f m up"):format(a.pos.y))
   end
   if f == 40 then holding = true; print("TEST driver start: " .. tostring(N.start(tool("driver"), { pos = a.pos }))) end
   if f == 40 + 45 then print(("TEST driver after 45 frames: screw pulled %.2f gone %s"):format(a.pulled, tostring(a.gone))) end

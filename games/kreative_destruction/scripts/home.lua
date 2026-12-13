@@ -8,7 +8,8 @@
 -- The room is built far from the town (B.home.at, its own floor, walls and ceiling, a lamp): the bed and wardrobe are
 -- POLYGON_Town's (boxes stand in without them). Saved: S.homeDone. Hooks "HomeStep" (step) and "HomeDone".
 -- What you can edit: B.home (00_balance.lua): where the room is, its size, the models, the lines, the shot's seconds.
--- KHY_OPTION_HOME=off (or KHY_OPTION_INTRO=off) skips it. It starts only when the player picks Play in the main menu
+-- KHY_OPTION_HOME=off (or KHY_OPTION_INTRO=off) skips it, and so does any test, scenario or proof run (khy.proofRun,
+-- G654) unless KHY_OPTION_HOME=on. It starts only when the player picks Play in the main menu
 -- (hook "PlayMode": the tutorial, or New game): a run straight into the game (KHY_MAIN_MENU=0: tools/check_game, every
 -- tests/run.sh scenario and film) never sees it. tests/home.lua plays it with hook.Run("PlayMode", "tutorial").
 
@@ -17,6 +18,8 @@ local SITE = shared.site or {}
 local H = B.home or {}
 local function introOff()
   if khy.option("intro") == "off" or khy.option("home") == "off" then return true end
+  -- G654: never in a test, scenario or proof run (khy.proofRun); KHY_OPTION_HOME=on keeps it for tests/home.lua
+  if khy.proofRun and khy.proofRun() and khy.option("home") ~= "on" then return true end
   return S.homeDone or S.introDone or (S.money or 0) > 0 or (S.tutorial or 1) > 1
 end
 

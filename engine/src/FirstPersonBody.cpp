@@ -117,7 +117,8 @@ glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, fl
     // edge; at -80 they must, or the belly hides the legs.
     const float down = std::clamp(-pitchDegrees / 90.0f, 0.0f, 1.0f);
     const float t = std::clamp((down - 0.6f) / 0.4f, 0.0f, 1.0f);
-    glm::vec3 e(head.x, feet.y + m_height + settings.up, head.z);
+    const float follow = std::clamp(settings.swayFollow, 0.0f, 1.0f);
+    glm::vec3 e(feet.x + (head.x - feet.x) * follow, feet.y + m_height + settings.up, feet.z + (head.z - feet.z) * follow);
     e += flat * (settings.forward + settings.lookDownForward * t * t * (3.0f - 2.0f * t));
     return e;
 }

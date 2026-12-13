@@ -4,6 +4,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -113,6 +115,32 @@ TEST(FirstPersonBody, GimbalSmoothsTheStepBob) {
     }
     EXPECT_LT(hi - lo, 0.04f);
     EXPECT_NEAR((hi + lo) * 0.5f, start, 0.02f);
+}
+
+TEST(FirstPersonBody, SwayFollowZeroHoldsTheEyesOverTheFeetWhileTheHeadSways) {
+    // The idle sways the head 3 cm side to side: by default the eyes go with it; with swayFollow 0 (the gimbal) they
+    // stay put, and the look alone turns the view.
+    auto sway = [](khy::FirstPersonBody& fp) {
+        const glm::vec3 feet(0.0f);
+        const glm::mat4 model(1.0f);
+        float lo = 1e9f, hi = -1e9f;
+        for (int f = 0; f < 240; ++f) {
+            auto b = pose(1.6f);
+            const glm::mat4 side = glm::translate(glm::mat4(1.0f), { 0.03f * std::sin(float(f) * 0.05f), 0, 0 });
+            for (int k = 2; k < 7; ++k) b[size_t(k)] = side * b[size_t(k)];
+            fp.modify(b, true);
+            const float x = fp.eye(model, feet, 0, 0, 1.0f / 60.0f).x;
+            lo = std::min(lo, x);
+            hi = std::max(hi, x);
+        }
+        return hi - lo;
+    };
+    khy::FirstPersonBody drawn, gimbal;
+    ASSERT_TRUE(drawn.attach(body()));
+    ASSERT_TRUE(gimbal.attach(body()));
+    gimbal.settings.swayFollow = 0.0f;
+    EXPECT_GT(sway(drawn), 0.05f);
+    EXPECT_LT(sway(gimbal), 0.001f);
 }
 
 TEST(FirstPersonBody, RigUsesTheEyesAndGivesTheNearPlaneBack) {

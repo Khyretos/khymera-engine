@@ -43,6 +43,9 @@ function clock.moonLight(scale) end
 ---@return number scale The scale now
 function clock.moonSky(scale) end
 
+---
+function clock.nightSaturation() end
+
 --- clock.resume goes on from here.
 function clock.pause() end
 

@@ -374,8 +374,12 @@ B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pac
 -- G427 Leo shows you the yard (yard_intro.lua; LIST 13 Dec): at `level` (after the foreman left the first house) the first
 -- time you are at the yard. Where he stands (m from where you come in: across, -, ahead), the way he faces (degrees from facing you), his
 -- model and what he wears, the clips, how near you talk (reach m), the s a line stays, the call and the lines (the last
--- one hands you `helmet`). ESTIMATES (words).
-B.yardIntro = { level = 2, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
+-- one hands you `helmet`). G661: givesPickup (Leo, not the foreman, gives you the pickup: you are taken to the yard
+-- toYardSeconds after the foreman has gone), helmetLine/keysLine (the line that hands each over), pickupAt (m from Leo:
+-- across, -, ahead) and pickupTurn, worn (its paint until the paint stand: rust-brown body, dull grey trim), leaveAt (m:
+-- Leo goes once you are this far or drive off). ESTIMATES (words, colours).
+B.yardIntro = { level = 2, givesPickup = true, toYardSeconds = 3, helmetLine = 5, keysLine = 6, pickupAt = Vec(4.0, 0, 0),
+                pickupTurn = 0, worn = { main = Vec(0.45, 0.32, 0.24), secondary = Vec(0.36, 0.35, 0.33) }, leaveAt = 20, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
                 wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
                 idleClips = { "Idle_Loop" }, talkClips = { "Idle_Talking_Loop", "Idle_Loop" }, reach = 2.8, lineSeconds = 5,
                 call = "Hey, kid! Over here!",
@@ -383,7 +387,9 @@ B.yardIntro = { level = 2, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_
                           "We're short on staff. So it's yours to run.",
                           "Run it alone, or bring your friends along. Organize it however you want.",
                           "Sort the scrap into the bins, crush it, and it pays. The trucks are in the garages.",
-                          "Oh, and here's your helmet. I forgot to give you that." } }
+                          "Oh, and here's your helmet. I forgot to give you that.",
+                          "And these are the keys to that old pickup. It has seen better days... fix it up as you go. You'll be at this a long time: our gift to you.",
+                          "The wheelbarrow's already on it. Grab your tools at the base and go knock down your first house. See you, kid." } }
 -- G444 the mini loader's bucket (miniloader.lua): size (across, wall height, depth m), plate thickness, colour; how far
 -- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in); how low and high the arms take
 -- its floor's underside (m over the ground: low -0.05 leaves its top flush with the ground so rubble slides in, high
@@ -413,7 +419,8 @@ B.company = { paint = "own", cost = 0,
                 { key = "white", name = "Plain white", main = Vec(0.9, 0.9, 0.88), secondary = Vec(0.32, 0.33, 0.35) },
               } }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
-           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
+           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 7.8), yaw = 90, -- on the town road at the kerb (Kees 13 Dec)
+                      bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
                       ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 },
                       -- the chase camera while driving (Kees via coordinator 9 Dec: the cab took a third of the view,
@@ -496,7 +503,7 @@ B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
 B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0, reach = 2.4,
                      ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02 } }
 B.certificates = {
-  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.5, 0.6), crateKg = 40, still = 0.4, turnSwing = 30, turnTime = 4,
+  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.59, 0.6), crateKg = 40, crateModel = "POLYGON_Construction/SM_Prop_Crate_01", still = 0.4, turnSwing = 30, noteSeconds = 3.5, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
              bay = Vec(42, 0, 0), bayReach = 1.6, bayYaw = 90, bayTurn = 20 },
   steps = { "Drive through the three gates", "Carry the crate in the bed to the orange square", "Park in the bay and stop" },
@@ -557,7 +564,8 @@ B.lampFade = { seconds = 25 }
 
 B.look = {
   clock = { hour = 16.5, dayLength = 900,     -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
-            warmth = 0.45 },                  -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
+            warmth = 0.45,                    -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
+            nightSaturation = 0.45 },         -- colour left in deep night (1 = engine, none taken; G611: the grass stayed noon-green at night)
   weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
   -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
   -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).

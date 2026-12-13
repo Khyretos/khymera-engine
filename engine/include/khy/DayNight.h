@@ -32,6 +32,10 @@ public:
         float keyIntensity = 0.0f;
         bool moonlit = false;
         float exposure = 1.0f;
+        // The colour left in the picture (lighting.grade.saturation) when the game asks for a night look
+        // (nightSaturation below 1): 1 by day, down to nightSaturation in deep night. `grades` says it is asked.
+        float saturation = 1.0f;
+        bool grades = false;
         NightSky night; // stars and moon
     };
 
@@ -56,6 +60,10 @@ public:
     // Night light (task 133b, docs/MOODS.md "Moonlight"), each a scale: 0 = none, 1 = the engine's look, up to 3.
     float moonLight = 1.0f;        // the moon's light on the scene (lights[0] at night): its strength follows the phase
     float moonSky = 1.0f;          // the moonlit sky's glow: the soft blue fill in the shadows on a moonlit night
+    // How much colour is left at night, 0 grey .. 1 the engine's look (no grading; the default). Eyes see little colour
+    // by moonlight: a green field under a blue moon stays green in the light's maths and reads as day beside walls that go
+    // blue (G611, Kreative Destruction). Below 1 the picture's saturation eases to this from dusk to deep night.
+    float nightSaturation = 1.0f;
     // 0 clear .. 1 overcast: clouds in front of the moon dim the sky's glow (khy::ScriptModule copies the
     // weather's cloud cover here every frame; the weather dims lights[0] itself, khy::WeatherType::sunlight).
     float cloudCover = 0.0f;

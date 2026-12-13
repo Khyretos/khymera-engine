@@ -49,6 +49,10 @@ public:
         // leans out over the chest, so at -70 to -90 the legs and both feet show past the belly.
         float lookDownForward = 0.19f;
         float bobSmoothing = 10.0f;    // 1/s: how slowly the eye height follows the head (the gimbal); 0 = rigid
+        // How much of the head's sideways motion over the feet the eyes follow: 1 = the head as drawn (a lean or the
+        // idle's sway shows), 0 = a gimbal: the eyes stay over the feet and only the look turns the view, while the
+        // body below still idles (Kees 2026-12-13: "the camera, like kind of like a gimbal, just stays stuck").
+        float swayFollow = 1.0f;
         float headScale = 0.02f;       // what is left of the head when folded (0 hides it fully)
         // Also fold the neck (the bone the head hangs on, when it is called a neck) into its base, with the
         // head: the collar of a shirt and the neck skin go with it, so the eyes sit close to the head joint

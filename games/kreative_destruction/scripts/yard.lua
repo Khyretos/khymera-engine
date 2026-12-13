@@ -471,7 +471,10 @@ local function buildRepairBay()
   local p = W(repairBay.pos)
   local name = (repairBay.props or {}).name or "Repair bay"
   physics.box { pos = p + Vec(0, 0.01, 0), size = Vec(4.5, 0.02, 7.5), color = Vec(0.3, 0.42, 0.55), static = true }
-  physics.box { pos = p + Vec(-3.0, 0.6, -2.2), size = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15), static = true } -- the tool chest
+  -- the tool chest: the Synty tool cabinet (G635 list, Kees 2026-12-13 "Synty assets everywhere"); a red box without the pack
+  if shared.place then
+    shared.place("SM_Prop_ToolCabinet_01", p + Vec(-3.0, 0, -2.2), 0, { pack = "POLYGON_Town", stand = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15) })
+  end
   if sign and sign.add then sign.add { pos = p + Vec(-3.0, 2.2, -2.2), title = name, text = "E: repair your pickup", reach = 25 } end
   yard.repairAt = function() return p, repairBay.yaw or 90 end
   useSpot { pos = p + Vec(-3.0, 1.0, -1.5), size = Vec(1.0, 1.2, 0.6), name = name, reach = 2.5,
@@ -515,7 +518,13 @@ end
 -- ---- your pickup: parked on the town's road; the yard's own stands in garage 1. E drives you and the bed's load.
 local TOWN_PICKUP = Y.townPickup or { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) }
 local townBed -- { centre, size } of the town pickup's bed
-local function hasPickup() return (S.vehicles and S.vehicles.pickup) or S.foremanGone end
+-- G661: Leo hands you the pickup's keys at the yard (yard_intro.lua), not the foreman as he leaves
+local function leoGives()
+  local o = khy.option("yard_intro")
+  if o == "off" or S.yardIntroDone or (B.yardIntro or {}).givesPickup == false then return false end
+  return not (khy.proofRun and khy.proofRun()) or o == "1" or o == "on" -- (G654: not in a test or proof run unless asked)
+end
+local function hasPickup() return (S.vehicles and S.vehicles.pickup) or (S.foremanGone and not leoGives()) end
 local function bedPieces(centre, size)
   if not carry then return {} end
   local half = Vec(size.x / 2 + 0.1, 0, size.z / 2 + 0.1)
@@ -562,7 +571,7 @@ local function build()
   buildCrushers()
   buildBoard()
   for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)
-    if priceOf(e.kind) == 0 and not (e.kind == "Pickup" and realPickup()) then spawnVehicle(e) end
+    if priceOf(e.kind) == 0 and not (e.kind == "Pickup" and (leoGives() or realPickup())) then spawnVehicle(e) end
   end
   print(("yard.lua: the yard stands at (%.0f, %.0f): %d bins at yard level %d"):format(OFF.x, OFF.z, #binState, S.yardLevel))
   hook.Run("YardBuilt")
@@ -657,9 +666,9 @@ hook.Add("YardBuilt", "yard.pickupBack", function()
                  actions = { { id = "drive", label = "Drive to town" } },
                  on = function() yard.trip("town") end }
 end)
--- The foreman's goodbye gives you the pickup (G322: "basic hammer, magnet, free pickup")
+-- The foreman's goodbye gives you the pickup (G322: "basic hammer, magnet, free pickup"); with G661 Leo does, at the yard
 hook.Add("ForemanBye", "yard.pickupGift", function(step)
-  if step == "gone" then
+  if step == "gone" and not leoGives() then
     S.vehicles = S.vehicles or {}
     S.vehicles.pickup = true
     if shared.town and #shared.town > 0 then buildTownPickup() end

@@ -6,23 +6,27 @@
 -- ridge are POLYGON_Construction SM_Prop_Beam_01, the wall boards and the door's planks SM_Prop_Plank_01, the roof
 -- SM_Prop_Iron_Sheet_01/02, the padlock POLYGON_BattleRoyale SM_Prop_Padlock_01. The hinges and the handle exist only
 -- inside the combined POLYGON_Town SM_Bld_GardenShed_01, so they are cut out of it (part.cut): the part keeps the
--- shed's triangles inside its box. Sizes follow that shed (2.3 x 2.5 m, walls 2 m, ridge 2.7 m, door 0.92 x 1.95 m).
+-- shed's triangles inside its box. Its door, walls and boards follow that shed (walls 2 m, door 0.92 x 1.95 m); it is bigger (B.shed, G635).
 --
 -- How it holds together: posts stand on the slab (anchored), plates and the ridge beam lie on the posts, the boards are
 -- nailed to the posts they cross (bonded where they touch, nails in shared.hut.nails), the roof sheets are screwed to
 -- the side plates and the ridge (joins), the hinges hold the door to its post and the padlock locks it to the other.
 --
--- shared.modularShedParts() -> parts, nails, or nil + why when a piece's pack isn't installed (the caller falls back).
--- Turn it off for a run: KHY_OPTION_SHED=cut (the old shed cut into boxes) or KHY_OPTION_HUT_MODEL=none (plank hut).
+-- shared.modularShedParts() -> parts, nails (a piece whose pack isn't installed is a plain box of its size).
+-- The default shed (G635). Turn it off for a run: KHY_OPTION_SHED=cut (the small Synty shed cut into its parts).
 
 local B = shared.balance
 B.shed = B.shed or {
-  width = 3.40,       -- m, x: outside of the corner posts (G345, Kees n89 "too tight": was 2.30, the Synty shed's own)
-  depth = 2.46,       -- m, z
+  -- G635 (Kees 2026-12-13: "the shed can just be bigger ... same planks, the same style, but just wider, more surface
+  -- area"): 4.6 x 3.4 m, 15.6 m2 of floor (was 3.40 x 2.46 after G345, the Synty shed's own 2.30 x 2.46).
+  width = 4.60,       -- m, x: outside of the corner posts
+  depth = 3.40,       -- m, z
   slabOut = 0.5,      -- m the concrete slab reaches out round it (hut.lua; K5, Kees 2026-12-03)
-  wall = 2.00,        -- m, the side walls' top (the plates' top)
-  ridge = 2.66,       -- m, the ridge beam's top
+  wall = 1.95,        -- m, the side walls' top (the plates' top): 8 board rows, the door's top (G635: 2.00 left a 5 cm
+                      -- top row with nothing behind its nails, which fell off by itself)
+  ridge = 2.95,       -- m, the ridge beam's top (the 3.4 m shed's pitch kept on the wider span)
   post = 0.17,        -- m, a post's and a plate's square
+  postEvery = 1.6,    -- m: a wall longer than this between posts gets posts in between (the boards nailed to each)
   board = { height = 0.24375, thick = 0.05, gap = 0.004 }, -- the boards: 8 rows up to the door's top
   door = { left = -0.447, right = 0.475, top = 1.95, planks = 3 },
   roof = { overhang = 0.18, sheet = 0.85, thick = 0.08 },
@@ -43,13 +47,19 @@ local function cross(a, b) return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b
 local function norm(v) local l = math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z); return l > 1e-9 and v * (1 / l) or v end
 
 function shared.modularShedParts()
-  local M = {}
+  local M, missing = {}, {}
   for k, name in pairs({ beam = S.models.beam, plank = S.models.plank, padlock = S.models.padlock, shed = S.models.shed,
                          sheet1 = S.models.sheets[1], sheet2 = S.models.sheets[2] }) do
     -- K5 (Kees 2026-12-03, "the shed's planks are hollow inside: texture both sides"): a board breaks into chunks cut
     -- out of its model, open where the cut went; drawn from both sides, the inside shows the wood, not the sky.
     M[k] = models.load(name, k == "plank" and { twoSided = true } or nil)
-    if not M[k] then return nil, "no model " .. name .. " (is its Synty pack installed?)" end
+    if not M[k] then missing[#missing + 1] = name end
+  end
+  -- G635: a piece whose pack isn't on this machine (the cloud test machines have no Construction pack) is a plain box of
+  -- the same size, so the shed, its nails and its tests are the same everywhere; only how it looks differs.
+  if #missing > 0 then
+    table.sort(missing)
+    print("building_shed.lua: WARNING: stand-in boxes for " .. table.concat(missing, ", ") .. " (is its Synty pack installed?)")
   end
   local parts, nails = {}, {}
   local function add(p) parts[#parts + 1] = p; return #parts end
@@ -85,6 +95,22 @@ function shared.modularShedParts()
   local dL, dR = S.door.left, S.door.right
   local doorPostL = post(dL - P / 2 + 0.04, cz, 0, S.wall - P)
   local doorPostR = post(dR + P / 2 - 0.04, cz, 0, S.wall - P)
+  -- Posts in between (G635): from a to b along a wall, evenly, so no span is longer than S.postEvery. Returns where.
+  local every = S.postEvery or 1e9
+  local function between(a, b, place)
+    local n = math.max(0, math.ceil((b - a) / every - 1e-6) - 1)
+    local at = {}
+    for k = 1, n do
+      local t = a + (b - a) * k / (n + 1)
+      place(t); at[#at + 1] = t
+    end
+    return at
+  end
+  local midBack = between(-cx, cx, function(x) post(x, -cz, 0, S.wall - P) end)
+  local midSide = between(-cz, cz, function(z) post(-cx, z, 0, S.wall - P); post(cx, z, 0, S.wall - P) end)
+  local midFrontL = between(-cx, dL - P / 2 + 0.04, function(x) post(x, cz, 0, S.wall - P) end)
+  local midFrontR = between(dR + P / 2 - 0.04, cx, function(x) post(x, cz, 0, S.wall - P) end)
+  local function list(...) local t = {} for _, l in ipairs({ ... }) do for _, v in ipairs(l) do t[#t + 1] = v end end return t end
   -- Plates on top of the posts all round (the sides run past the ends, the front and back sit between them).
   local plateSide = {}
   for _, sx in ipairs({ -1, 1 }) do plateSide[sx] = beam(Vec(sx * cx, S.wall - P / 2, 0), Z, S.depth) end
@@ -113,15 +139,18 @@ function shared.modularShedParts()
     for _, sz in ipairs({ -1, 1 }) do
       local plane, out = sz * (hd + T / 2), Z * sz
       if sz == 1 and y1 <= S.door.top then
-        nailTo(board(X, -edge, dL - 0.002, y0, y1, plane, out), X, plane, out, y0, y1, { -cx, dL - P / 2 + 0.04 })
-        nailTo(board(X, dR + 0.002, edge, y0, y1, plane, out), X, plane, out, y0, y1, { dR + P / 2 - 0.04, cx })
+        nailTo(board(X, -edge, dL - 0.002, y0, y1, plane, out), X, plane, out, y0, y1, list({ -cx, dL - P / 2 + 0.04 }, midFrontL))
+        nailTo(board(X, dR + 0.002, edge, y0, y1, plane, out), X, plane, out, y0, y1, list({ dR + P / 2 - 0.04, cx }, midFrontR))
+      elseif sz == 1 then
+        nailTo(board(X, -edge, edge, y0, y1, plane, out), X, plane, out, y0, y1,
+          list({ -cx, cx, dL - P / 2 + 0.04, dR + P / 2 - 0.04 }, midFrontL, midFrontR))
       else
-        nailTo(board(X, -edge, edge, y0, y1, plane, out), X, plane, out, y0, y1, { -cx, cx })
+        nailTo(board(X, -edge, edge, y0, y1, plane, out), X, plane, out, y0, y1, list({ -cx, cx }, midBack))
       end
     end
     for _, sx in ipairs({ -1, 1 }) do
       local plane, out = sx * (hw + T / 2), X * sx
-      nailTo(board(Z, -hd, hd, y0, y1, plane, out), Z, plane, out, y0, y1, { -cz, cz })
+      nailTo(board(Z, -hd, hd, y0, y1, plane, out), Z, plane, out, y0, y1, list({ -cz, cz }, midSide))
     end
   end
   -- Gables: rows above the walls, each as wide as the roof line allows at its top, nailed to the gable post.
@@ -154,6 +183,7 @@ function shared.modularShedParts()
   local shedAt = Vec(0, 1.39, face - 1.186)
   shared.shedSyntyAt = shedAt -- (tests: where the whole Synty shed would stand, to compare the two)
   local function cutOut(lo, hi, material, joins)
+    if not M.shed then return nil end -- (the hinges and the handle exist only inside the Synty shed)
     local size = Vec(math.max(hi.x - lo.x, 0.05), math.max(hi.y - lo.y, 0.05), math.max(hi.z - lo.z, 0.05))
     local c = Vec((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, face + size.z / 2)
     return add({ pos = c, size = size, material = material, chunk = 0, model = M.shed, cut = { pos = shedAt, right = X, up = Y },

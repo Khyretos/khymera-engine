@@ -24,8 +24,10 @@
 #include "CartModule.h"
 #include "PlayerModule.h"
 
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <string>
 
 int main() {
     try {
@@ -87,6 +89,14 @@ int main() {
         player.tuneFirstPerson = [](khy::FirstPersonBody::Settings& s) {
             s.forward = 0.10f;
             s.lookDownForward = 0.12f;
+            // The gimbal (Kees 2026-12-13): the idle no longer sways the view; the eye height follows the head slowly
+            // (a breath or a shift of weight stays out of the view, a crouch or a step up still comes through).
+            // KHY_OPTION_FP_GIMBAL=0: the eyes go with the head as drawn again (the before of tests/fp_idle.lua).
+            const char* gimbal = std::getenv("KHY_OPTION_FP_GIMBAL");
+            if (!(gimbal && std::string(gimbal) == "0")) {
+                s.swayFollow = 0.0f;
+                s.bobSmoothing = 3.0f;
+            }
         };
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
         app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push

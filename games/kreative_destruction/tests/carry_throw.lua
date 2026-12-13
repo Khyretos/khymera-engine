@@ -11,8 +11,23 @@ local function plank()
   end
 end
 local lo, hi, thrownKg, before = nil, nil, 0, {}
-local lostAt, waited, plankAt
+local lostAt, waited, plankAt, thrownAt
+-- what the thrown piece touches in its first second (hook "Contact": a, b, speed, pos)
+hook.Add("Contact", "zz_throw", function(c)
+  if not (body and thrownAt and f - thrownAt <= 60) then return end
+  if c.a == body or c.b == body then
+    local other = c.a == body and c.b or c.a
+    local q = carry.piece(other)
+    print(("TEST contact f+%d with body %s (%s) at %s, %.1f m/s"):format(f - thrownAt, tostring(other),
+      q and ("piece %.1f kg %s of object %s, size %s"):format(q.mass or 0, tostring(q.material), tostring(q.object), tostring(q.size)) or "not a loose piece", tostring(c.pos), c.speed or 0))
+  end
+end)
+local named = false
 hook.Add("Think", "zz_throw", function()
+  if f == 10 and not named then
+    named = true
+    for k, st in pairs(shared.structures or {}) do print(("TEST structure %s = object %s"):format(k, tostring(st.id))) end
+  end
   -- a piece that leaves the hands before it should (BUILD 2026-11-30: another script removed the plank's body)
   if f > 150 and f < 230 and carry.held and not carry.held() and not lostAt then
     lostAt = f
@@ -77,6 +92,7 @@ hook.Add("Think", "zz_throw", function()
     for i = 0, 60 do
       local hold = 0.05 + i * 0.025
       local _, _, landAt, _, assisted = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
+      if i % 6 == 0 then print(("TEST hold %.2f s: %.1f m/s, lands at %s"):format(hold, shared.carryThrowSpeed(hold), tostring(landAt))) end
       if landAt then
         local off = Vec(landAt.x - mid.x, 0, landAt.z - mid.z):length()
         if off < bestOff then bestHold, bestOff = hold, off end
@@ -90,12 +106,26 @@ hook.Add("Think", "zz_throw", function()
     -- KHY_OPTION_ARCSHOT=1: the arc line drawn as the player sees it while holding, 60 frames before the throw
     if khy.option("arcshot") then shared.carryShowArc(bestHold); arcHeld = { speed = speed, at = f + 60 }; return end
     for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
+    local _, pv = shared.carryThrowPlan(speed)
+    print(("TEST planned velocity %s (%.1f m/s)"):format(tostring(pv), pv and pv:length() or 0))
+    print(("TEST at the throw: held at %s, he at %s facing %s"):format(tostring(carry.held().pos), tostring(player.position()), tostring(player.facing())))
+    do -- what is in the way: straight up from the piece, and along its first 0.6 s
+      local hp = carry.held().pos
+      for _, d in ipairs({ { "up", Vec(0, 1, 0) }, { "along", (pv or Vec(0, 1, 0)):normalized() } }) do
+        local hit = physics.raycast(hp + d[2] * 1.1, d[2], 3)
+        print(("TEST in the way %s: %s"):format(d[1], hit and ("%s at %s, body %s"):format(tostring(hit.distance or hit.dist), tostring(hit.pos or hit.point), tostring(hit.body)) or "nothing"))
+      end
+    end
     shared.carryThrow(speed)
+    print(("TEST velocity right after carry.throw %s"):format(tostring(physics.velocity(body))))
+    thrownAt = f
+    if khy.option("away") then player.teleport(player.position() + Vec(6, 0, 0), player.facing()) end -- a probe: he is not in its way
   end
   if arcHeld and f == arcHeld.at then
     shared.carryShowArc(nil)
     for _, q in ipairs(carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z)) or {}) do before[q.body] = true end
     shared.carryThrow(arcHeld.speed)
+    thrownAt = f
   end
   if khy.option("sidecam") and f > 150 and lo then -- KHY_OPTION_SIDECAM=1: a camera beside him and the skip for the clip
     local me = player.position()
@@ -103,6 +133,11 @@ hook.Add("Think", "zz_throw", function()
     local fw = player.facing()
     local side = Vec(-fw.z, 0, fw.x)
     camera.hold(me - fw * 3.0 + side * 2.0 + Vec(0, 3.4, 0), Vec(mid.x, 0.8, mid.z), { blend = 0 })
+  end
+  -- the thrown piece's path (every 4 frames from the throw until the check)
+  if body and (thrownAt or 0) > 0 and f > thrownAt and f <= 380 and ((f - thrownAt) % 4 == 0 or f - thrownAt < 4) then
+    local q = carry.piece(body)
+    if q then print(("TEST path f+%d %s v %s"):format(f - thrownAt, tostring(q.pos), tostring(physics.velocity and physics.velocity(body)))) end
   end
   if f == 380 and body then
     local inside = carry.inside(lo, Vec(hi.x, hi.y + 1, hi.z))

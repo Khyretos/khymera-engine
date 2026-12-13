@@ -231,6 +231,24 @@ TEST(DayNight, MoonlightFollowsThePhaseTheScalesAndTheClouds) {
     EXPECT_EQ(d.lookAt(12.0f).sky.zenith, noon.sky.zenith);
 }
 
+TEST(DayNight, NightSaturationGradesOnlyWhenAskedAndOnlyAtNight) {
+    DayNight d;
+    d.sunrise = 6.0f;
+    d.sunset = 18.0f;
+    EXPECT_FALSE(d.lookAt(0.0f).grades) << "the default (1) leaves the picture's saturation alone";
+    d.nightSaturation = 0.4f;
+    const DayNight::Look night = d.lookAt(0.0f), noon = d.lookAt(12.0f);
+    EXPECT_TRUE(night.grades);
+    EXPECT_NEAR(night.saturation, 0.4f, 1e-3f) << "deep night: the game's amount";
+    EXPECT_FLOAT_EQ(noon.saturation, 1.0f) << "by day: full colour";
+    khy::Lighting l;
+    l.grade.saturation = 1.0f;
+    DayNight::apply(night, l, false);
+    EXPECT_NEAR(l.grade.saturation, 0.4f, 1e-3f);
+    DayNight::apply(noon, l, false);
+    EXPECT_FLOAT_EQ(l.grade.saturation, 1.0f);
+}
+
 TEST(ScriptClock, LuaSetsTheMoonlight) {
     khy::ScriptVM vm;
     khy::ScriptClock sc(nullptr);
