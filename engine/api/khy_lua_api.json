@@ -29600,6 +29600,89 @@
      ]
     },
     {
+     "id": "lua:physics.load",
+     "name": "load",
+     "qualified": "physics.load",
+     "signature": "physics.load(body, pieces, opts?) -> taken, kg",
+     "tip": "Carries loose pieces lying on one of this script's bodies as one load, a static body too.",
+     "doc": "The pieces (as carry.inside lists them, or body ids) leave the physics and ride where they lay on the body, as\nvehicle.load's do: a static body moved by physics.setPosition and physics.setRotation carries them along (a\nloader's bucket, G444). They go loose again on physics.unload, when the body tilts past tip degrees, in a crash\n(a moving body's speed changing faster than jolt m/s^2), or when the body is removed.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A body this script made"
+      },
+      {
+       "name": "pieces",
+       "type": "table",
+       "doc": "The pieces: a list of carry.inside pieces ({body = ...}) or body ids"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{tip, jolt}: degrees off upright that let it all go (default 25); m/s^2 of speed change that shakes it loose (default 12, 0 never)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "taken",
+       "type": "integer",
+       "doc": "How many it took now"
+      },
+      {
+       "name": "kg",
+       "type": "number",
+       "doc": "The whole load now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:2088"
+     ],
+     "stability": "stable",
+     "example": "local taken, kg = physics.load(bucket, carry.inside(lo, hi))",
+     "errors": [
+      "not a body spawned by a script"
+     ]
+    },
+    {
+     "id": "lua:physics.unload",
+     "name": "unload",
+     "qualified": "physics.unload",
+     "signature": "physics.unload(body, push?) -> n",
+     "tip": "Lets a body's load go loose again.",
+     "doc": "Each piece moves on as the body did, plus push (a dump). Nothing loaded is 0.",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A body this script made"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "optional": true,
+       "doc": "m/s added to every piece"
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "How many went loose"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:2121"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a body spawned by a script"
+     ]
+    },
+    {
      "id": "lua:physics.joint",
      "name": "joint",
      "qualified": "physics.joint",
