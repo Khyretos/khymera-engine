@@ -560,6 +560,10 @@
        "line": 201
       },
       {
+       "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
+       "line": 366
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
        "line": 153
       }
@@ -9497,7 +9501,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 338
+       "line": 351
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -9543,7 +9547,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 281
+       "line": 285
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -9967,7 +9971,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 316
+       "line": 329
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -10091,7 +10095,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 704
+       "line": 717
       }
      ]
     },
@@ -10249,7 +10253,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 616
+       "line": 629
       }
      ]
     },
@@ -10336,7 +10340,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 693
+       "line": 706
       }
      ]
     },
@@ -10420,7 +10424,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 662
+       "line": 675
       }
      ]
     },
@@ -10487,7 +10491,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 625
+       "line": 638
       }
      ]
     }
@@ -34889,7 +34893,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 327
+       "line": 328
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -38122,7 +38126,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 411
+       "line": 424
       }
      ]
     },
