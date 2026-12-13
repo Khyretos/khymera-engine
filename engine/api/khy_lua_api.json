@@ -5775,6 +5775,10 @@
        "line": 107
       },
       {
+       "path": "games/kreative_destruction/scripts/dev_console.lua",
+       "line": 354
+      },
+      {
        "path": "games/kreative_destruction/scripts/hut.lua",
        "line": 405
       },
@@ -5789,10 +5793,6 @@
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
        "line": 84
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_bump.lua",
-       "line": 27
       }
      ]
     },
@@ -7644,6 +7644,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 214
+      },
+      {
+       "path": "games/kreative_destruction/scripts/dev_console.lua",
+       "line": 292
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
@@ -9853,7 +9857,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/console.lua",
-       "line": 60
+       "line": 74
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -13356,7 +13360,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/console.lua",
-       "line": 32
+       "line": 46
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -13509,6 +13513,10 @@
      "stability": "stable",
      "example": "console.scenario(\"load\", \"N pieces in the barrow\", function(args) fillBarrow(tonumber(args[1]) or 30) end)",
      "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/console.lua",
+       "line": 181
+      },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
        "line": 70
@@ -34550,6 +34558,10 @@
      "example": "player.ride(bike)",
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/console.lua",
+       "line": 152
+      },
+      {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
        "line": 334
       },
@@ -34568,10 +34580,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
        "line": 64
-      },
-      {
-       "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 216
       }
      ]
     },
@@ -49806,6 +49814,10 @@
        "line": 842
       },
       {
+       "path": "games/chaos_buddies/scripts/console.lua",
+       "line": 171
+      },
+      {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
        "line": 539
       },
@@ -49820,10 +49832,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1338
-      },
-      {
-       "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
-       "line": 122
       }
      ]
     },
@@ -50393,6 +50401,10 @@
      ],
      "examples": [
       {
+       "path": "games/chaos_buddies/scripts/console.lua",
+       "line": 156
+      },
+      {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
        "line": 76
       },
@@ -50411,10 +50423,6 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1325
-      },
-      {
-       "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
-       "line": 36
       }
      ]
     },
