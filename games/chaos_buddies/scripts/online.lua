@@ -1,4 +1,4 @@
--- luacheck: read globals cbnet cb (src/Online.cpp; nil in a build without it. cb: src/ChaosData.cpp)
+-- luacheck: read globals cbnet cb cblobby (src/Online.cpp; nil in a build without it. cb: src/ChaosData.cpp; cblobby: src/Versus.cpp)
 -- online.lua: Chaos Buddies with a friend on another PC (src/Online.h, docs/NETWORKING.md).
 --
 -- Host: Play > Host online on the title menu, or KHY_NET=host. Join: "Join <name>" on the title
@@ -37,6 +37,7 @@
 --              for them go to the host ("cb.aorder"), whose buddies follow the friend's body (shared.cb.netPerson).
 --   drones     the host's, ten times a second ("cb.drones"); a joiner draws them and asks the host to launch or
 --              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
+--   the match  the host's map, seed, teams, rules and colours ("cb.setup"); a joiner whose match differs loads the host's.
 -- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -243,6 +244,54 @@ timer.Create("cb.online.allies", 0.1, 0, function()
   parts[#parts + 1] = table.concat(cur, ";")
   for i, text in ipairs(parts) do net.send("cb.allies", { s = allySeq, i = i, n = #parts, l = text, by = myId(0) }) end
 end)
+-- The match itself (map, seed, teams, rules) and the teams' colours: the host's, once a second ("cb.setup"). A joiner
+-- whose match differs takes the host's and loads it again at once (setup.lua hostSetup; cblobby.setNetTeams for the
+-- colours), so both PCs play the same field in the same paint. The key is kept across that load: it loads once.
+local TEAM_IDS = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" }
+local function plainSetup()
+  local out = {}
+  for k, v in pairs(shared.cb.setup or {}) do
+    local t = type(v)
+    if (t == "string" or t == "number" or t == "boolean") and k ~= "colours" then out[k] = v end -- (colours: p, below)
+  end
+  return out
+end
+local function paintsNow()
+  local t = cblobby and cblobby.teams and cblobby.teams()
+  if not t then return nil end
+  local out = {}
+  for _, id in ipairs(TEAM_IDS) do
+    local c = t[id] or {}
+    out[#out + 1] = tonumber(c.index) or 0
+    out[#out + 1] = tonumber(c.trimIndex) or 0
+  end
+  return out
+end
+local function setupKey(setup, paints)
+  local keys = {}
+  for k in pairs(setup) do if k ~= "players" and k ~= "colours" then keys[#keys + 1] = k end end
+  table.sort(keys)
+  local out = {}
+  for _, k in ipairs(keys) do out[#out + 1] = k .. "=" .. tostring(setup[k]) end
+  return table.concat(out, ",") .. "|" .. table.concat(paints or {}, ".")
+end
+timer.Create("cb.online.setup", 1, 0, function()
+  if not (online() and isHost()) then return end
+  net.send("cb.setup", { s = plainSetup(), p = paintsNow(), by = myId(0) })
+end)
+local function hostMatch(setup, paints)
+  if type(setup) ~= "table" or type(setup.map) ~= "string" then return end
+  if type(paints) == "table" and #paints ~= #TEAM_IDS * 2 then paints = nil end
+  local key = setupKey(setup, paints)
+  if shared.cb.netSetupKey == key then return end
+  local mine = setupKey(plainSetup(), paintsNow())
+  shared.cb.netSetup, shared.cb.netSetupKey = setup, key
+  if paints and cblobby and cblobby.setNetTeams then cblobby.setNetTeams(paints) end
+  if mine == key then print("online: this PC's match is the host's already"); return end
+  shared.cb.setup = setup
+  print(string.format("online: the host plays %s (%s teams); this PC loads the host's match and colours", setup.map, tostring(setup.bases)))
+  cb.restart()
+end
 -- the host's drones, ten times a second (two short lines at most: one message)
 timer.Create("cb.online.drones", 0.1, 0, function()
   local ND = shared.cb.netDrones
@@ -375,6 +424,10 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
       if type(at) ~= "table" or not tonumber(at.x) then at = nil end
       shared.cb.netDrones.ask(data.k, data.team, at, who, data.o)
     end
+    return
+  end
+  if name == "cb.setup" then
+    if isClient() then hostMatch(data.s, data.p) end
     return
   end
   if name == "cb.aorder" then
@@ -518,6 +571,9 @@ hook.Add("Think", "cb.online", function()
     elseif not on then
       asJoiner(false)
       shared.cb.hostDecides = nil
+      -- the host's match and colours stay until this PC's next load (setup.lua then takes its own lobby rows again)
+      if cblobby and cblobby.setNetTeams then cblobby.setNetTeams(nil) end
+      shared.cb.netSetup, shared.cb.netSetupKey = nil, nil
       shared.cb.hostMeter = nil
       shared.cb.people.p1.team = "red"
       friends = false

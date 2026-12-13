@@ -56,6 +56,17 @@ functions:
   returns: []
   errors: ["no lobby row", "the row has fewer choices"]
   stability: experimental
+- name: setNetTeams
+  tip: Online, a joiner paints every team with the host's colours.
+  doc: |
+    scripts/online.lua passes the host's palette indices, main then trim for each team in cblobby.teams() order
+    (red, blue, green, yellow, orange, purple, pink, teal). cblobby.teams() and every body painted afterwards use
+    them. nil goes back to this lobby's own picks.
+  params:
+  - {name: paints, type: table, optional: true, doc: "16 palette indices: main1, trim1, main2, trim2, ...; nil to clear"}
+  returns: []
+  errors: ["an entry is not a colour"]
+  stability: experimental
 - name: rerolls
   tip: How many times "Roll again" was pressed on the lobby card.
   doc: |

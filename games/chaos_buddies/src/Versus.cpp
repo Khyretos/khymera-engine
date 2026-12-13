@@ -376,6 +376,7 @@ void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const
 }
 
 std::array<std::array<int, 2>, VersusModule::kMaxTeams> VersusModule::teamPaints() const {
+    if (m_netPaints) return *m_netPaints; // (online, a joiner: the host's colours, so both PCs paint the same)
     std::array<std::array<int, 2>, kMaxTeams> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey },
                                                    { kOrange, kGrey }, { kPurple, kGrey }, { kPink, kGrey }, { kTeal, kGrey } } };
     khy::Lobby& l = m_lobby->lobby();
@@ -515,6 +516,24 @@ void VersusModule::registerLua() {
             lua_setfield(L, -2, kIds[i]);
         }
         return 1;
+    });
+    // cblobby.setNetTeams({main1, trim1, main2, trim2, ...} | nil): online, a joiner paints with the host's colours (palette
+    // indices as cblobby.teams() gives them, team by team; scripts/online.lua). nil goes back to this lobby's own picks.
+    vm.registerFunction("cblobby", "setNetTeams", [this](lua_State* L) {
+        if (!lua_istable(L, 1)) {
+            m_netPaints.reset();
+            return 0;
+        }
+        std::array<std::array<int, 2>, kMaxTeams> t{};
+        for (int i = 0; i < kMaxTeams * 2; ++i) {
+            lua_rawgeti(L, 1, i + 1);
+            const int v = lua_isnumber(L, -1) ? static_cast<int>(lua_tointeger(L, -1)) : -1;
+            lua_pop(L, 1);
+            if (v < 0 || v >= kPaintCount) return luaL_error(L, "cblobby.setNetTeams: entry %d is not a colour (0 to %d)", i + 1, kPaintCount - 1);
+            t[static_cast<size_t>(i / 2)][static_cast<size_t>(i % 2)] = v;
+        }
+        m_netPaints = t;
+        return 0;
     });
     // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua
     vm.registerFunction("cblobby", "options", [this](lua_State* L) {

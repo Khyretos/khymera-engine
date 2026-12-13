@@ -281,9 +281,20 @@ local function same(a, b)
   for k, v in pairs(a) do if b[k] ~= v then return false end end
   return true
 end
+-- online, a joiner plays the host's match: its map, seed, teams, rules and colours (scripts/online.lua "cb.setup"), not
+-- this PC's lobby rows; once offline (or the scene is the menu) its own rows again
+local function hostSetup()
+  if not shared.cb.netSetup then return nil end
+  local role, on
+  if cbnet and cbnet.state then role, on = cbnet.state() end
+  if on and role == "client" then return shared.cb.netSetup end
+  shared.cb.netSetup, shared.cb.netSetupKey = nil, nil
+  if cblobby and cblobby.setNetTeams then cblobby.setNetTeams(nil) end
+  return nil
+end
 if LOBBY then
   local was = shared.cb.setup
-  shared.cb.setup = fromLobby()
+  shared.cb.setup = hostSetup() or fromLobby()
   if shared.cb.reopenLobby then shared.cb.reopenLobby = nil; cblobby.open() end
   local menu = shared.cb.inMenu and shared.cb.inMenu()
   if not (was and same(was, shared.cb.setup)) then

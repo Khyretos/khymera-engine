@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <optional>
 
 // Chaos Buddies MVP 1.11b: two players on one screen, red against blue
 // (docs/SPEC.md, TASKS 1.11b, DECISIONS D24). Learned from the dungeon demo's
@@ -95,6 +96,8 @@ private:
     std::array<int, 2> m_lastMain{ -1, -1 }; // the seats' main colours last frame (keepTeamsApart: which way a pick moved)
     int m_lastFoes = 0;
     int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
+    // Online, a joiner: the host's team colours (cblobby.setNetTeams, scripts/online.lua); teamPaints answers these while set
+    std::optional<std::array<std::array<int, 2>, kMaxTeams>> m_netPaints;
 };
 
 } // namespace chaos
