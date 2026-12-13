@@ -5522,6 +5522,10 @@
        "line": 106
       },
       {
+       "path": "games/kreative_destruction/scripts/roller.lua",
+       "line": 70
+      },
+      {
        "path": "games/kreative_destruction/tests/hanging_pieces.lua",
        "line": 112
       }
@@ -5580,7 +5584,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 165
+       "line": 145
       }
      ]
     },
@@ -5868,7 +5872,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 166
+       "line": 171
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -6028,7 +6032,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 172
+       "line": 177
       }
      ]
     },
@@ -8889,7 +8893,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/tool_haul.lua",
-       "line": 79
+       "line": 80
       }
      ]
     },
@@ -15441,7 +15445,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 177
+       "line": 182
       }
      ]
     },
@@ -15632,7 +15636,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 210
+       "line": 215
       }
      ]
     },
@@ -15697,7 +15701,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 260
+       "line": 265
       }
      ]
     }
