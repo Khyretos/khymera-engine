@@ -193,6 +193,7 @@ if body then
   end
 end
 local FRONT = body and models.front(body) or 0
+if not body then print("ally: WARNING no buddy model (" .. tostring(A.model or "assets/animations/UAL1_Standard.fbx") .. "): buddies play unseen") end
 local chute = models.load((shared.cb.file("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(3.4, 3.0, 3.4), "ally parachute") or 1
 
@@ -1790,7 +1791,7 @@ shared.cb.netAllies = {
   list = function()
     local out = {}
     for id, a in pairs(allies) do
-      if a.inst and not a.out then
+      if not a.out then -- (BUILD dry run 008071e25: "buddies 0/0" on both PCs while two had landed; a model is not needed to be sent)
         out[#out + 1] = string.format("%s %s %s %.2f %.2f %.2f %.0f %s %.2f %s %d %s %d %s", id, a.team, a.kind or "ally", a.pos.x, a.pos.y,
           a.pos.z, a.yaw or 0, a.playing or "-", a.rate or 1, a.order or "-", math.max(0, math.floor(a.hp or 0)), tostring(a.n or "-"),
           a.held and 1 or 0, (tostring(a.title or id):gsub("%s", "_")))
@@ -1807,7 +1808,7 @@ shared.cb.netAllies = {
   -- what this PC shows (the real ones on the host, the puppets on a joiner): id -> {x, z} (zz_netcheck.lua)
   shown = function()
     local out = {}
-    for id, a in pairs(allies) do if a.inst and not a.out then out[id] = { a.pos.x, a.pos.z } end end
+    for id, a in pairs(allies) do if not a.out then out[id] = { a.pos.x, a.pos.z } end end
     for id, p in pairs(puppets) do out[id] = { p.pos.x, p.pos.z } end
     return out
   end,

@@ -103,8 +103,9 @@ shared.cb.stagger = function(who, from, push, why, noFall)
   local k = math.min((push or 3) * (K.stagger_share or 0.45), noFall and RULES.SHOT_MAX or K.stagger_max or 4.2)
   local r = ragdoll.hit(body, me + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = noFall and 1 or nil })
   local reaction = r and r.reaction or "none"
-  -- (online: the same push on this body as the other PCs draw it, online.lua "cb.ko")
-  if shared.cb.netKO then shared.cb.netKO(who, Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = noFall and 1 or nil }) end
+  -- (online: a stagger that falls goes to the other PCs as a fall, online.lua "cb.ko"; a stagger that stands does not,
+  -- BUILD dry run 008071e25: the friend's body stood in a T-pose after the slaps)
+  if reaction == "fall" and not noFall and shared.cb.netKO then shared.cb.netKO(who, Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { fall = true, from = from }) end
   print(string.format("knockout: %s takes %s: %s (%.1f m/s at the %s)", who, tostring(why), reaction, k, r and r.part or "?"))
   if reaction == "fall" and not noFall then
     person.down(true)

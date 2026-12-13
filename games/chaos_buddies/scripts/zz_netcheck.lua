@@ -110,6 +110,9 @@ end)
 -- Their own message ("cb.netcheck2", "id x z;..." per element): where each one is on this PC. Each one the friend has
 -- must be here too, within MOVER_M (they move: the list is up to 0.1 s old plus the smoothing).
 local MOVER_M = 1.5
+-- element -> time from which the autoplay has made one (below): from then on none on either PC is a FAIL too (BUILD dry
+-- run 008071e25: two buddies landed on the host and "buddies 0/0" passed unnoticed)
+local expectAt = {}
 local function line(map)
   local out = {}
   for id, at in pairs(map or {}) do out[#out + 1] = string.format("%s %.2f %.2f", tostring(id), at[1], at[2]) end
@@ -152,7 +155,9 @@ hook.Add("NetMessage", "cb.netcheck2", function(name, data)
   for _, e in ipairs({ { "buddies", "bud" }, { "drones", "drn" }, { "vehicles", "veh" } }) do
     local theirs, nThem = parse(data[e[2]])
     local mine, nMe = parse(here[e[2]])
-    if nThem > 0 or nMe > 0 then
+    if nThem == 0 and nMe == 0 and expectAt[e[1]] and khy.time() >= expectAt[e[1]] then
+      verdict(e[1], false, string.format("friend %d has none and here none, but the run made some", who))
+    elseif nThem > 0 or nMe > 0 then
       local worst, missing = 0, {}
       for id, at in pairs(theirs) do
         local m = mine[id]
@@ -174,11 +179,11 @@ end)
 --  28  the joiner walks beside the host and slaps; 31 the host slaps back
 --  34  the host summons a buddy for each team (both PCs must show both, "buddies")
 --  38  each launches its team's drone (the joiner's goes through the host, "drones"); 42 the joiner's follows it
---  41  the joiner tells its blue buddy to follow it (the order goes to the host: "ally: net<id> told ... to follow")
+--  44  the joiner tells its blue buddy to follow it (the order goes to the host: "ally: net<id> told ... to follow")
 --  45  the host drops a motorbike for blue (in blue's parking bay or garage); 52 the joiner gets on; 54 it drives
 --      3 s forward, steering a little ("vehicles": the host's copy follows the joiner's); 60 the joiner gets off
 --  62  the joiner knocks itself down (the host's screen shows its body fall: "online: friend N is knocked out")
---  64  the host blows the blue house down: both PCs show the match over
+--  64  the host blows the blue house down, a round every 2 s until the match is over: both PCs show the match over
 if MODE == "auto" then
   local startAt, done = nil, {}
   local function me() return shared.cb.people and shared.cb.people.p1 end
@@ -267,29 +272,33 @@ if MODE == "auto" then
       act("host slaps back")
     end)
     once("buddies", 34, t, function()
-      if not (host and shared.cb.summon) then return end
-      act(string.format("host summons a buddy for red (%s) and for blue (%s)", tostring(shared.cb.summon("red", "ally")),
-        tostring(shared.cb.summon("blue", "ally"))))
+      if not host then expectAt.buddies = khy.time() + 12; return end -- (the joiner: the host's must show here by then)
+      if not shared.cb.summon then return end
+      local red, blue = shared.cb.summon("red", "ally"), shared.cb.summon("blue", "ally")
+      act(string.format("host summons a buddy for red (%s) and for blue (%s)", tostring(red), tostring(blue)))
+      if red or blue then expectAt.buddies = khy.time() + 10 end -- (by parachute: about 3 s to land)
     end)
     once("drone", 38, t, function()
       local ok, why = false, "no drones"
       if shared.cb.launchDrone then ok, why = shared.cb.launchDrone(p.team, p.pos() + Vec(0, 2, 0), "p1") end
       act(string.format("launch the %s drone: %s %s", p.team, tostring(ok), tostring(why or "")))
+      if ok then expectAt.drones = khy.time() + 5 end
     end)
     once("dronefollow", 42, t, function()
       if host then return end
       act("the joiner's drone told to follow: " .. tostring(shared.cb.droneOrder and shared.cb.droneOrder(p.team, "follow", "p1")))
     end)
-    once("buddyorder", 41, t, function()
+    once("buddyorder", 44, t, function()
       if host or not shared.cb.buddiesOf then return end
       local b = shared.cb.buddiesOf(p.team)[1]
       if b then shared.cb.giveOrder("p1", b, "follow", p) end
       act("the joiner tells " .. tostring(b and b.id) .. " to follow")
     end)
     once("vehicle", 45, t, function()
-      if not (host and shared.cb.dropVehicle) then return end
+      if not host then expectAt.vehicles = khy.time() + 10; return end
+      if not shared.cb.dropVehicle then return end
       local b = shared.cb.bases and shared.cb.bases.blue
-      if b then shared.cb.dropVehicle("blue", "motorbike", b.pad.centre); act("host drops a motorbike for blue") end
+      if b then shared.cb.dropVehicle("blue", "motorbike", b.pad.centre); act("host drops a motorbike for blue"); expectAt.vehicles = khy.time() + 8 end
     end)
     local function blueBike()
       local VN = shared.cb.netVehicles
@@ -317,16 +326,25 @@ if MODE == "auto" then
       if host or not shared.cb.knockOut then return end
       act("the joiner knocks itself down: " .. tostring(shared.cb.knockOut("p1", p.pos() + Vec(1, 0, 0), 8, "netcheck")))
     end)
-    once("demolish", 64, t, function()
-      if not host then return end
-      local b = shared.cb.bases and shared.cb.bases.blue
-      if not (b and b.parts) then return end
-      for _, part in ipairs(b.parts) do
-        if part.kind ~= "footing" then breakable.blast(b.centre + part.pos, 2.2, 4e6, 8) end
-      end
-      act("host blows the blue house down")
-    end)
+    -- (BUILD dry run 008071e25 on the Ring map: one round left the blue house 43% standing, under the 90% win, so no match
+    -- over came) a round every 2 s, harder each time, until the match is over (12 rounds at most)
+    for round = 1, 12 do
+      once("demolish" .. round, 62 + round * 2, t, function()
+        if not host or shared.cb.over then return end
+        local b = shared.cb.bases and shared.cb.bases.blue
+        if not (b and b.parts) then return end
+        local r, f = 2.2 + round * 0.3, 4e6 * (1 + round * 0.5)
+        for _, part in ipairs(b.parts) do
+          if part.kind ~= "footing" then breakable.blast(b.centre + part.pos, r, f, 8) end
+        end
+        local d = shared.cb.demolished and shared.cb.demolished.blue or 0
+        act(string.format("host blows the blue house down (round %d, blue %.0f%% demolished before it)", round, d * 100))
+      end)
+    end
   end)
   hook.Add("MatchOver", "cb.netcheck.auto", function(winner) print("netcheck action: match over, " .. tostring(winner) .. " wins") end)
 end
 print("netcheck: on (KHY_OPTION_NETCHECK=1): one line per element a second, a summary every 10 s")
+-- (BUILD dry run 008071e25: with KHY_OPTION_SCENE=match the title menu stayed over the match) unattended runs go with
+-- KHY_MAIN_MENU=0: no title menu, so the first load is the match scene and this script runs
+if ui and ui.menuOpen and ui.menuOpen() then print("netcheck: WARNING the title menu is up over the match: run with KHY_MAIN_MENU=0") end

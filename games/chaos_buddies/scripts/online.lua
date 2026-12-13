@@ -357,17 +357,17 @@ shared.cb.netKO = function(who, at, push, opts)
   net.send("cb.ko", { at = at, push = push, fall = opts and opts.fall or nil, brace = opts and opts.brace or nil,
     from = opts and opts.from or nil, by = myId(slot) })
 end
-local koBodies = {} -- remote body instance -> true once it has a ragdoll here
+local koBodies = {} -- remote body instance -> when it was knocked down here (its ragdoll comes off once it stands)
 local function friendKO(by, data)
   local at, push = vec(data.at), vec(data.push)
   if not (ragdoll and type(at) == "table" and tonumber(at.x) and type(push) == "table" and tonumber(push.x)) then return end
   for _, r in ipairs(cbnet.remotes()) do
     if r.id == by and r.body and r.pos then
-      if not koBodies[r.body] or not pcall(ragdoll.info, r.body) then
+      if not pcall(ragdoll.info, r.body) then
         local ok = ragdoll.add(r.body, { mass = 75, tuning = "knockout" })
         if not ok then print("online: no ragdoll for friend " .. tostring(by)); return end
-        koBodies[r.body] = true
       end
+      koBodies[r.body] = khy.time()
       local from = vec(data.from)
       local ok, why = pcall(ragdoll.hit, r.body, r.pos + at, push,
         { fall = data.fall == true or nil, brace = tonumber(data.brace), from = (type(from) == "table" and tonumber(from.x)) and from or nil })
@@ -376,6 +376,22 @@ local function friendKO(by, data)
     end
   end
 end
+-- The friend's body is up again (its ragdoll no longer physical), or 8 s went by: the ragdoll comes off, so the body is
+-- the animated one again (BUILD dry run 008071e25: a ragdoll left on a friend's body, which the network moves and
+-- turns every frame, showed it in a T-pose from about 40 s on) [theory: the dry run's T-pose came from that]
+hook.Add("Think", "cb.online.ko", function()
+  for body, at in pairs(koBodies) do
+    local ok, info = pcall(ragdoll.info, body)
+    local t = khy.time() - at
+    if not ok or type(info) ~= "table" then
+      koBodies[body] = nil
+    elseif (not info.physical and t > 0.5) or t > 8 then
+      pcall(ragdoll.remove, body)
+      koBodies[body] = nil
+      print(string.format("online: a friend's body is up again after %.1f s (its ragdoll off)", t))
+    end
+  end
+end)
 -- a joiner's order for one of the host's buddies (ally.lua giveOrderNet): the host gives it
 shared.cb.netAllyOrder = function(pid, id, order, extra)
   if not online() then return end
