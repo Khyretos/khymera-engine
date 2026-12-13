@@ -133,6 +133,12 @@ jobs:
         run: python3 -W error tools/gen/test_dungeon_walker.py
       - name: A capture log with stand-in poses or missing assets is refused (task 46c)
         run: python3 -W error tools/ci/test_check_capture_log.py
+      - name: A proof film plays at the speed the game ran (G652)
+        run: python3 -W error tools/ci/test_check_film_speed.py
+      - name: A before/after pair that is over 90% the same is refused (G656)
+        run: python3 -W error tools/ci/test_check_proof_similarity.py
+      - name: A removed game or demo's old program leaves bin/ (G655)
+        run: python3 -W error tools/ci/test_prune_programs.py
       - name: Every benchmark demo outlasts its window, or says how it ends (task 15i)
         run: python3 -W error tools/benchmarks/test_suite.py
       - name: Games and demos use the engine's API, not its libraries (task 158-20; the allowlist only shrinks)

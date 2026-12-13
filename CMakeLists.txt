@@ -64,6 +64,8 @@ endif()
 function(khy_set_program_kind TARGET KIND)
     if(KHY_BIN_BY_KIND)
         set_target_properties(${TARGET} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KHY_BIN_DIR}/${KIND})
+        # G655: the list of programs this configure makes; the end of this file removes the ones an earlier configure made.
+        set_property(GLOBAL APPEND PROPERTY KHY_PROGRAMS_MADE ${KIND}/${TARGET})
         if(WIN32)
             add_custom_command(TARGET ${TARGET} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${TARGET}>>,copy_if_different,true>
@@ -2262,6 +2264,13 @@ if(WIN32 AND KHY_BIN_BY_KIND)
 endif()
 
 if(KHY_BIN_BY_KIND)
+    # G655: a game or demo taken out of the tree leaves its old program in bin/games or bin/demos. Every configure writes the
+    # list of programs it makes (bin/.programs-made) and removes the ones the last configure made that no target makes now.
+    get_property(KHY_PRUNE_MADE GLOBAL PROPERTY KHY_PROGRAMS_MADE)
+    set(KHY_PRUNE_LIST ${KHY_BIN_DIR}/.programs-made)
+    set(KHY_PRUNE_BIN ${KHY_BIN_DIR})
+    set(KHY_PRUNE_SUFFIX ${CMAKE_EXECUTABLE_SUFFIX})
+    include(${CMAKE_SOURCE_DIR}/tools/packaging/prune_programs.cmake)
     if(NOT WIN32)
         configure_file(${CMAKE_SOURCE_DIR}/tools/launcher/khy.sh ${KHY_BIN_DIR}/khy COPYONLY
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
