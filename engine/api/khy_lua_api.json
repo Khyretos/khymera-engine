@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1249,
-  "documented": 1245,
+  "functions": 1251,
+  "documented": 1247,
   "draft": 0,
   "missing": 4
  },
@@ -8493,16 +8493,16 @@
        "line": 124
       },
       {
+       "path": "games/kreative_destruction/scripts/miniloader.lua",
+       "line": 105
+      },
+      {
        "path": "games/kreative_destruction/scripts/nails.lua",
        "line": 249
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 142
-      },
-      {
-       "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 177
       }
      ]
     },
@@ -10273,7 +10273,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2221",
+      "engine/src/modules/ScriptModule.cpp:2263",
       "engine/src/server/ServerScripts.cpp:810"
      ],
      "stability": "stable",
@@ -10307,7 +10307,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2200"
+      "engine/src/modules/ScriptModule.cpp:2242"
      ],
      "stability": "stable",
      "examples": [
@@ -10340,7 +10340,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2205",
+      "engine/src/modules/ScriptModule.cpp:2247",
       "engine/src/server/ServerScripts.cpp:791"
      ],
      "stability": "stable",
@@ -10378,7 +10378,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2179"
+      "engine/src/modules/ScriptModule.cpp:2221"
      ],
      "stability": "stable"
     },
@@ -10410,7 +10410,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2168",
+      "engine/src/modules/ScriptModule.cpp:2210",
       "engine/src/server/ServerScripts.cpp:784"
      ],
      "stability": "stable",
@@ -10444,7 +10444,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2196",
+      "engine/src/modules/ScriptModule.cpp:2238",
       "engine/src/server/ServerScripts.cpp:789"
      ],
      "stability": "stable",
@@ -10472,7 +10472,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2210",
+      "engine/src/modules/ScriptModule.cpp:2252",
       "engine/src/server/ServerScripts.cpp:796"
      ],
      "stability": "stable",
@@ -10554,7 +10554,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2157",
+      "engine/src/modules/ScriptModule.cpp:2199",
       "engine/src/server/ServerScripts.cpp:775"
      ],
      "stability": "stable",
@@ -10591,7 +10591,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2206",
+      "engine/src/modules/ScriptModule.cpp:2248",
       "engine/src/server/ServerScripts.cpp:792"
      ],
      "stability": "stable",
@@ -10629,7 +10629,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2216",
+      "engine/src/modules/ScriptModule.cpp:2258",
       "engine/src/server/ServerScripts.cpp:804"
      ],
      "stability": "stable",
@@ -10667,7 +10667,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2204",
+      "engine/src/modules/ScriptModule.cpp:2246",
       "engine/src/server/ServerScripts.cpp:790"
      ],
      "stability": "stable",
@@ -23455,6 +23455,10 @@
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
        "line": 168
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard_intro.lua",
+       "line": 54
       }
      ]
     },
@@ -25095,6 +25099,10 @@
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
        "line": 159
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard_intro.lua",
+       "line": 62
       }
      ]
     },
@@ -29206,7 +29214,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2101",
+      "engine/src/modules/ScriptModule.cpp:2143",
       "engine/src/server/ServerScripts.cpp:764"
      ],
      "stability": "stable",
@@ -29222,6 +29230,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
        "line": 53
+      },
+      {
+       "path": "games/kreative_destruction/tests/speedbumps.lua",
+       "line": 34
       },
       {
        "path": "games/showcase/scripts/toys.lua",
@@ -29550,89 +29562,6 @@
      ]
     },
     {
-     "id": "lua:physics.load",
-     "name": "load",
-     "qualified": "physics.load",
-     "signature": "physics.load(body, pieces, opts?) -> taken, kg",
-     "tip": "Carries loose pieces lying on one of this script's bodies as one load, a static body too.",
-     "doc": "The pieces (as carry.inside lists them, or body ids) leave the physics and ride where they lay on the body, as\nvehicle.load's do: a static body moved by physics.setPosition and physics.setRotation carries them along (a\nloader's bucket, G444). They go loose again on physics.unload, when the body tilts past tip degrees, in a crash\n(a moving body's speed changing faster than jolt m/s^2), or when the body is removed.\n",
-     "params": [
-      {
-       "name": "body",
-       "type": "BodyId",
-       "doc": "A body this script made"
-      },
-      {
-       "name": "pieces",
-       "type": "table",
-       "doc": "The pieces: a list of carry.inside pieces ({body = ...}) or body ids"
-      },
-      {
-       "name": "opts",
-       "type": "table",
-       "optional": true,
-       "doc": "{tip, jolt}: degrees off upright that let it all go (default 25); m/s^2 of speed change that shakes it loose (default 12, 0 never)"
-      }
-     ],
-     "returns": [
-      {
-       "name": "taken",
-       "type": "integer",
-       "doc": "How many it took now"
-      },
-      {
-       "name": "kg",
-       "type": "number",
-       "doc": "The whole load now"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "engine/src/modules/ScriptModule.cpp:2088"
-     ],
-     "stability": "stable",
-     "example": "local taken, kg = physics.load(bucket, carry.inside(lo, hi))",
-     "errors": [
-      "not a body spawned by a script"
-     ]
-    },
-    {
-     "id": "lua:physics.unload",
-     "name": "unload",
-     "qualified": "physics.unload",
-     "signature": "physics.unload(body, push?) -> n",
-     "tip": "Lets a body's load go loose again.",
-     "doc": "Each piece moves on as the body did, plus push (a dump). Nothing loaded is 0.",
-     "params": [
-      {
-       "name": "body",
-       "type": "BodyId",
-       "doc": "A body this script made"
-      },
-      {
-       "name": "push",
-       "type": "Vec",
-       "optional": true,
-       "doc": "m/s added to every piece"
-      }
-     ],
-     "returns": [
-      {
-       "name": "n",
-       "type": "integer",
-       "doc": "How many went loose"
-      }
-     ],
-     "side": "client",
-     "sources": [
-      "engine/src/modules/ScriptModule.cpp:2121"
-     ],
-     "stability": "stable",
-     "errors": [
-      "not a body spawned by a script"
-     ]
-    },
-    {
      "id": "lua:physics.joint",
      "name": "joint",
      "qualified": "physics.joint",
@@ -29732,7 +29661,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2226"
+      "engine/src/modules/ScriptModule.cpp:2268"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -29788,7 +29717,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2306"
+      "engine/src/modules/ScriptModule.cpp:2348"
      ],
      "stability": "stable",
      "errors": [
@@ -29904,6 +29833,59 @@
      ]
     },
     {
+     "id": "lua:physics.load",
+     "name": "load",
+     "qualified": "physics.load",
+     "signature": "physics.load(body, pieces, opts?) -> taken, kg",
+     "tip": "Carries loose pieces lying on one of this script's bodies as one load, a static body too.",
+     "doc": "The pieces (as carry.inside lists them, or body ids) leave the physics and ride where they lay on the body, as\nvehicle.load's do: a static body moved by physics.setPosition and physics.setRotation carries them along (a\nloader's bucket, G444). They go loose again on physics.unload, when the body tilts past tip degrees, in a crash\n(a moving body's speed changing faster than jolt m/s^2), or when the body is removed.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A body this script made"
+      },
+      {
+       "name": "pieces",
+       "type": "table",
+       "doc": "The pieces: a list of carry.inside pieces ({body = ...}) or body ids"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "{tip, jolt}: degrees off upright that let it all go (default 25); m/s^2 of speed change that shakes it loose (default 12, 0 never)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "taken",
+       "type": "integer",
+       "doc": "How many it took now"
+      },
+      {
+       "name": "kg",
+       "type": "number",
+       "doc": "The whole load now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:2088"
+     ],
+     "stability": "stable",
+     "example": "local taken, kg = physics.load(bucket, carry.inside(lo, hi))",
+     "errors": [
+      "not a body spawned by a script"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/miniloader.lua",
+       "line": 91
+      }
+     ]
+    },
+    {
      "id": "lua:physics.motor",
      "name": "motor",
      "qualified": "physics.motor",
@@ -29937,7 +29919,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2295"
+      "engine/src/modules/ScriptModule.cpp:2337"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -30074,7 +30056,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2085",
+      "engine/src/modules/ScriptModule.cpp:2127",
       "engine/src/server/ServerScripts.cpp:745"
      ],
      "stability": "stable",
@@ -30175,7 +30157,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2310"
+      "engine/src/modules/ScriptModule.cpp:2352"
      ],
      "stability": "stable",
      "examples": [
@@ -30277,7 +30259,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2104",
+      "engine/src/modules/ScriptModule.cpp:2146",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -30439,8 +30421,8 @@
        "line": 951
       },
       {
-       "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 740
+       "path": "games/kreative_destruction/scripts/miniloader.lua",
+       "line": 53
       }
      ]
     },
@@ -30472,7 +30454,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2130",
+      "engine/src/modules/ScriptModule.cpp:2172",
       "engine/src/server/ServerScripts.cpp:703"
      ],
      "stability": "stable"
@@ -30536,7 +30518,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2114",
+      "engine/src/modules/ScriptModule.cpp:2156",
       "engine/src/server/ServerScripts.cpp:687"
      ],
      "stability": "stable"
@@ -30810,6 +30792,42 @@
      ]
     },
     {
+     "id": "lua:physics.unload",
+     "name": "unload",
+     "qualified": "physics.unload",
+     "signature": "physics.unload(body, push?) -> n",
+     "tip": "Lets a body's load go loose again.",
+     "doc": "Each piece moves on as the body did, plus push (a dump). Nothing loaded is 0.",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A body this script made"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "optional": true,
+       "doc": "m/s added to every piece"
+      }
+     ],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "How many went loose"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:2121"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a body spawned by a script"
+     ]
+    },
+    {
      "id": "lua:physics.valid",
      "name": "valid",
      "qualified": "physics.valid",
@@ -31073,6 +31091,10 @@
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 217
+      },
+      {
+       "path": "games/kreative_destruction/scripts/speedbumps.lua",
+       "line": 31
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -32002,6 +32024,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 1774
+      },
+      {
+       "path": "games/kreative_destruction/scripts/yard_intro.lua",
+       "line": 82
       }
      ]
     },
@@ -34604,6 +34630,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
        "line": 134
+      },
+      {
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 109
       }
      ]
     },
@@ -36944,6 +36974,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
        "line": 40
+      },
+      {
+       "path": "games/kreative_destruction/tests/speedbumps.lua",
+       "line": 30
       }
      ]
     },
@@ -49717,6 +49751,10 @@
        "line": 54
       },
       {
+       "path": "games/kreative_destruction/tests/miniloader.lua",
+       "line": 57
+      },
+      {
        "path": "games/kreative_destruction/tests/vehicle_care.lua",
        "line": 52
       }
@@ -49922,6 +49960,10 @@
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 162
+      },
+      {
+       "path": "games/kreative_destruction/scripts/speedbumps.lua",
+       "line": 73
       }
      ]
     },
