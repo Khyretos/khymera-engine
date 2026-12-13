@@ -196,6 +196,13 @@ hook.Add("Think", "trailer", function()
     local me = player.position()
     local hands = me + player.facing() * (D.ahead or 0.9) + Vec(0, D.height or 0.75, 0)
     vehicle.drag(tr.id, hands, { strength = D.strength or 3 })
+    -- G516: both hands on the drawbar's eye, either side of it (one reach a hand; renewed each frame so they stay on)
+    if player.reach then
+      local f = player.facing()
+      local side = Vec(-f.z, 0, f.x) * (D.grip or 0.12)
+      player.reach(eye - side, { hand = "left", hold = 0.15, weight = 1 })
+      player.reach(eye + side, { hand = "right", hold = 0.15, weight = 1 })
+    end
     local flatEye = Vec(eye.x, 0, eye.z)
     local near = (flatEye - Vec(ball.x, 0, ball.z)):length() < (D.couple or 0.8) and not riding
     if riding or (flatEye - Vec(me.x, 0, me.z)):length() > (D.slip or 2.5) then -- in the cab, or it got stuck: let go

@@ -229,6 +229,30 @@ TEST(PlayerGestures, ReachPutsTheHandOnThePoint) {
     EXPECT_LT(g.state().reach, 0.01f);
 }
 
+// G516 (KD's trailer drawbar): both hands on a bar in front, two reaches in one frame. With one reach slot the right
+// hand's call took the left one's place and the left hand hung by the hip.
+TEST(PlayerGestures, TwoReachesInAFramePutBothHandsOnTheBar) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    khy::CharacterIk ik(b.rig, &b.rig);
+    Gestures g(b.rig);
+    const glm::vec3 left(-0.2f, 0.95f, -0.45f), right(0.2f, 0.95f, -0.45f);
+    ASSERT_TRUE(g.reach(left, 0, 1.0f));
+    ASSERT_TRUE(g.reach(right, 1, 1.0f));
+    const khy::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
+    EXPECT_GT(g.state().reach, 0.99f);
+    EXPECT_LT(glm::distance(worldOf(b, p, boneOf(b.rig, "hand_l")), left), 0.12f) << "the left hand on the bar";
+    EXPECT_LT(glm::distance(worldOf(b, p, boneOf(b.rig, "hand_r")), right), 0.12f) << "the right hand on the bar";
+    // A reach with no hand named still goes on in its own slot: the same call again moves the same hand.
+    Gestures one(b.rig);
+    ASSERT_TRUE(one.reach(glm::vec3(0.3f, 1.6f, -0.4f), -1, 1.0f));
+    run(one, ik, corridor(0.0f), 0.3f, 0.0f);
+    ASSERT_TRUE(one.reach(glm::vec3(0.35f, 1.5f, -0.4f), -1, 1.0f));
+    const khy::Pose q = run(one, ik, corridor(0.0f), 0.6f, 0.0f);
+    EXPECT_LT(glm::distance(worldOf(b, q, boneOf(b.rig, "hand_r")), glm::vec3(0.35f, 1.5f, -0.4f)), 0.15f);
+    EXPECT_GT(glm::distance(worldOf(b, q, boneOf(b.rig, "hand_l")), glm::vec3(0.3f, 1.6f, -0.4f)), 0.3f) << "the left hand stays down";
+}
+
 // G242 (CB's slap): player.reach{palm = ...} lands the palm flat on a wall, not the knuckles or the hand's edge. Without
 // the option the clip's wrist turn decides. Two walls: one ahead (the body faces -z: palm along -z) and one on the right
 // (palm along +x), the hand at chest height.

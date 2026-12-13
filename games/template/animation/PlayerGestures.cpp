@@ -94,16 +94,25 @@ Gestures::Gestures(const khy::ModelData& rig) {
 bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float weight, const std::optional<glm::vec3>& palm,
                      const std::optional<glm::vec3>& fingers) {
     if (!m_s.reach || !valid()) return false;
-    m_reach.point = point;
-    m_reach.palm = palm && glm::length(*palm) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*palm)) : std::nullopt;
-    m_reach.fingers = fingers && glm::length(*fingers) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*fingers)) : std::nullopt;
-    m_reach.weight = weight < 0.0f ? -1.0f : std::min(weight, 1.0f);
-    m_reach.hand = hand;   // -1: picked in apply(), from the side it is on
-    m_reach.hold = std::max(0.0f, holdSeconds);
+    // The slot: the hand asked for; with none, the slot of the last such reach while it is out (it goes on from there),
+    // else a free one (the right first), else the right.
+    int slot = 1;
+    if (hand == 0 || hand == 1) slot = hand;
+    else if (m_reach[0].on && m_reach[0].picked) slot = 0;
+    else if (m_reach[1].on && m_reach[1].picked) slot = 1;
+    else if (m_reach[1].on && !m_reach[0].on) slot = 0;
+    Reach& r = m_reach[slot];
+    r.point = point;
+    r.palm = palm && glm::length(*palm) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*palm)) : std::nullopt;
+    r.fingers = fingers && glm::length(*fingers) > 1e-4f ? std::optional<glm::vec3>(glm::normalize(*fingers)) : std::nullopt;
+    r.weight = weight < 0.0f ? -1.0f : std::min(weight, 1.0f);
+    r.picked = hand != 0 && hand != 1;
+    if (!r.picked || !r.on) r.hand = r.picked ? -1 : hand; // -1: picked in apply(), from the side it is on
+    r.hold = std::max(0.0f, holdSeconds);
     // Already out: go on from where the hand is (no snap back first).
-    if (!m_reach.on) m_reach.t = 0.0f;
-    else m_reach.t = std::min(m_reach.t, m_s.reachSeconds);
-    m_reach.on = true;
+    if (!r.on) r.t = 0.0f;
+    else r.t = std::min(r.t, m_s.reachSeconds);
+    r.on = true;
     return true;
 }
 
@@ -124,7 +133,7 @@ bool Gestures::pickUp(const glm::vec3& point, const Grab& grab, OnGrab onGrab) {
 }
 
 void Gestures::reset() {
-    m_reach = Reach{};
+    m_reach[0] = m_reach[1] = Reach{};
     m_pick = Pick{};
     m_lookAt.reset();
     m_squeezeW = m_balanceW = m_lean = 0.0f;
@@ -268,20 +277,28 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     }
     m_state.crouch = crouch;
 
-    // ---- the reach's timeline: out, hold, back.
-    float reachW = 0.0f;
-    if (m_reach.on) {
-        m_reach.t += dt;
+    // ---- the reaches' timelines: out, hold, back (one per hand).
+    float reachWs[2] = { 0.0f, 0.0f };
+    for (int k = 0; k < 2; ++k) {
+        Reach& r = m_reach[k];
+        if (!r.on) continue;
+        r.t += dt;
         const float out = std::max(0.05f, m_s.reachSeconds);
-        if (m_reach.t < out) reachW = smooth01(m_reach.t / out);
-        else if (m_reach.t < out + m_reach.hold) reachW = 1.0f;
-        else reachW = 1.0f - smooth01((m_reach.t - out - m_reach.hold) / out);
-        if (m_reach.t >= 2.0f * out + m_reach.hold) m_reach.on = false;
-        if (m_reach.hand < 0) m_reach.hand = (heldRight || glm::dot(m_reach.point - feet, right) < 0.0f) ? 0 : 1;
+        float w;
+        if (r.t < out) w = smooth01(r.t / out);
+        else if (r.t < out + r.hold) w = 1.0f;
+        else w = 1.0f - smooth01((r.t - out - r.hold) / out);
+        if (r.t >= 2.0f * out + r.hold) r.on = false;
+        if (r.hand < 0) r.hand = (heldRight || glm::dot(r.point - feet, right) < 0.0f) ? 0 : 1;
         // an IK weight: under a swing clip the clip (with its editor fixes) mostly shows, unless the reach says
-        const float k = m_reach.weight >= 0.0f ? m_reach.weight : 1.0f + (std::clamp(m_s.reachOverStrike, 0.0f, 1.0f) - 1.0f) * m_strikeW;
-        reachW *= k;
+        const float over = r.weight >= 0.0f ? r.weight : 1.0f + (std::clamp(m_s.reachOverStrike, 0.0f, 1.0f) - 1.0f) * m_strikeW;
+        reachWs[k] = w * over;
     }
+    // The stronger reach leads the spine's turn and the head; both hands go out (setHand: one reach a hand).
+    const int lead = reachWs[0] > reachWs[1] ? 0 : 1;
+    const float reachW = reachWs[lead];
+    const glm::vec3 reachPoint = reachWs[0] > 0.0f && reachWs[1] > 0.0f ? 0.5f * (m_reach[0].point + m_reach[1].point)
+                                                                         : m_reach[lead].point;
     m_state.reach = reachW;
 
     // ---- the spine: the slope's lean, the squeeze's turn, the pick-up's bow, the reach's turn, the balance's sway.
@@ -305,7 +322,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     if (turn > 0.05f) spine = modelTurn(up, turn) * spine;
     if (reachW > 0.0f) {
         // Up to 30 degrees toward the point, half of what it takes.
-        const glm::vec3 to = flat(m_reach.point - feet);
+        const glm::vec3 to = flat(reachPoint - feet);
         const float yaw = glm::degrees(std::atan2(glm::dot(glm::cross(fwd, to), up), glm::dot(fwd, to)));
         spine = modelTurn(up, std::clamp(yaw * 0.4f, -30.0f, 30.0f) * reachW) * spine;
     }
@@ -395,24 +412,26 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
             setHand(1, to, smooth01(crouch * 1.25f), shoulder[1] + right * 0.35f + fwd * 0.1f);
         }
     }
-    // The reach.
-    if (reachW > 0.0f) {
-        const int i = std::clamp(m_reach.hand, 0, 1);
+    // The reaches, one a hand.
+    for (int k = 0; k < 2; ++k) {
+        if (reachWs[k] <= 0.0f) continue;
+        const Reach& r = m_reach[k];
+        const int i = std::clamp(r.hand, 0, 1);
         // Never further than the arm goes (it straightens toward it).
-        glm::vec3 to = m_reach.point;
+        glm::vec3 to = r.point;
         const glm::vec3 d = to - shoulder[i];
         const float len = glm::length(d);
         if (len > m_armLength * 1.02f) to = shoulder[i] + d * (m_armLength * 1.02f / len);
         // The palm flat to `palm` (CB 2026-12-01: a slap lands with the palm on the wall, not the knuckles): the hand bone
         // turned so its palm normal goes that way and its fingers on along the arm (or `fingers`), eased in with the reach.
         std::optional<glm::quat> rot;
-        if (m_reach.palm && m_palmKnown[i]) {
-            const glm::vec3 n = *m_reach.palm;
+        if (r.palm && m_palmKnown[i]) {
+            const glm::vec3 n = *r.palm;
             // The fingers along the wall the way the arm goes; where the arm goes mostly into the wall (a wall ahead) that
             // way is short and turns the wrist past its range, so they lean up the wall instead, as a hand pressed on a
             // wall ahead points up (G242 test: the palm 45 degrees off flat before, 7 after).
             glm::vec3 f;
-            if (m_reach.fingers) f = *m_reach.fingers - n * glm::dot(*m_reach.fingers, n);
+            if (r.fingers) f = *r.fingers - n * glm::dot(*r.fingers, n);
             else {
                 const glm::vec3 arm = glm::length(to - shoulder[i]) > 1e-4f ? glm::normalize(to - shoulder[i]) : fwd;
                 const glm::vec3 along = arm - n * glm::dot(arm, n);
@@ -430,10 +449,10 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
                 const glm::quat want = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
                 const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
                 const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[i])]);
-                rot = glm::slerp(clipRot, want, std::clamp(reachW, 0.0f, 1.0f));
+                rot = glm::slerp(clipRot, want, std::clamp(reachWs[k], 0.0f, 1.0f));
             }
         }
-        setHand(i, to, reachW, shoulder[i] + sideOf(i) * 0.4f - up * 0.35f, rot);
+        setHand(i, to, reachWs[k], shoulder[i] + sideOf(i) * 0.4f - up * 0.35f, rot);
     }
     // Balancing: arms out to the sides, slowly see-sawing.
     if (m_balanceW > 0.01f) {
@@ -475,7 +494,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     // is kept for the body's Gaze (focus()), which turns the view to it.
     std::optional<glm::vec3> target;
     if (m_pick.on) target = m_pick.point;
-    else if (reachW > 0.0f) target = m_reach.point;
+    else if (reachW > 0.0f) target = reachPoint;
     else if (m_lookAt) target = m_lookAt;
     m_focus = m_s.look ? target : std::nullopt;
     if (m_s.look && m_s.headLayer && m_head.valid()) {

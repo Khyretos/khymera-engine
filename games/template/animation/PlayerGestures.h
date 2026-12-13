@@ -174,15 +174,17 @@ private:
     std::optional<glm::vec3> m_focus;
     float m_time = 0.0f;
 
-    // The reach: where, which hand, how far through (seconds).
+    // The reaches: one per hand (G516: a drawbar or a pole held in both hands is two reaches a frame; with one slot the
+    // second call took the first one's place and only one hand ever held). Where, which hand, how far through (seconds).
     struct Reach {
         glm::vec3 point{0.0f};
-        int hand = 1;
+        int hand = 1;         // -1 until apply() picks the side it is on
         float hold = 0.0f, t = 0.0f;
         float weight = -1.0f; // below 0: the default (reachOverStrike under a swing)
         std::optional<glm::vec3> palm, fingers; // reach(): the hand turned flat to `palm`
         bool on = false;
-    } m_reach;
+        bool picked = false;  // asked for no hand: apply() picked it (a later such reach goes on in the same slot)
+    } m_reach[2];
     // The hands' palm and fingers in the hand bone's space (khy::makeHandRig, as Equipment measures them): reach's palm turn.
     glm::vec3 m_palmLocal[2]{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f) };
     glm::vec3 m_fingersLocal[2]{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
