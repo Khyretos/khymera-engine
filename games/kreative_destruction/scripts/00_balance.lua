@@ -564,7 +564,8 @@ B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
 B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0, reach = 2.4,
                      -- ramp: up to the tailgate's top (the bed has a tailgate, as the pickup's: the barrow stops at its
                      -- edge and tips over it, BUILD 13 Dec: rolled at the floor's height it stuck against it)
-                     ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02, toTop = true } }
+                     ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02, toTop = true,
+                              lip = 0.4 } } -- m of boards on over the tailgate (the wheel stops over the container)
 B.certificates = {
   minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.59, 0.6), crateKg = 40, crateModel = "POLYGON_Construction/SM_Prop_Crate_01", still = 0.4, turnSwing = 30, noteSeconds = 3.5, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,

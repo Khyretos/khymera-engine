@@ -172,10 +172,20 @@ end
 -- you arrive (shared.town1.parking), and its own streets run to the yard (the yard avenue), so the old town's road
 -- strips, verge and pond (B.yard.road, verge, pond) are not built: they would lie under town 1's ground.
 local function inTown1() return shared.town1 and shared.town1.parking and khy.option("town_layout") ~= "old" end
+-- Before town 1 is built its street has no ground (BUILD on 2059f887c, container: the pickup spawned at town 1's parking
+-- from the yard, fell out of the level): then it stands at the yard, beside where you arrive.
 local function home()
   if inTown1() then
-    local p, yaw = shared.town1.parking()
-    if p then return p, yaw end
+    if not shared.town1.built or shared.town1.built() then
+      local p, yaw = shared.town1.parking()
+      if p then return p, yaw end
+    end
+    local y = shared.yard
+    if y and y.arriveAt then
+      local a, facing = y.arriveAt()
+      local side = Vec(-facing.z, 0, facing.x) * (P.yardSide or 6) -- (beside you, clear of where you stand)
+      return a + side, math.deg(math.atan(facing.x, facing.z))
+    end
   end
   return P.pos or Vec(184, 0, 9), P.yaw or 90
 end

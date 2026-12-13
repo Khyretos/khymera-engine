@@ -114,6 +114,15 @@ local function rampLay(st)
     list[#list + 1] = physics.box { pos = c, size = Vec(R.plank or 0.42, 0.05, slant), quat = q, static = true,
                                     color = Vec(0.42, 0.43, 0.45), friction = 0.9 }
   end
+  -- the lip (as the skip ramp's, wheelbarrow.lua): boards from the ramp's top on over the tailgate, `lip` m in, so the
+  -- barrow's wheel stops over the container and what the tray tips falls in, not down the tailgate's outside (BUILD on
+  -- 2059f887c: one board of three landed outside). Its underside on the ramp's top, 2 cm (`over`) clear of the tailgate.
+  local lip = R.lip or 0.4
+  if lip > 0 and R.toTop ~= false then
+    local lipMid = tail + fwd * ((lip - (R.gap or 0.05)) / 2)
+    list[#list + 1] = physics.box { pos = Vec(lipMid.x, ground + rise + 0.025, lipMid.z), size = Vec(width, 0.05, lip + (R.gap or 0.05)),
+                                    yaw = st.yaw or 0, static = true, color = Vec(0.42, 0.43, 0.45), friction = 0.9 }
+  end
   ramp = list
   ramp.foot = tail - fwd * (len + (R.gap or 0.05))
   print(("container.lua: the ramp is down (%.2f m up to the container's %s over %.2f m)"):format(rise, R.toTop ~= false and "tailgate" or "floor", len))

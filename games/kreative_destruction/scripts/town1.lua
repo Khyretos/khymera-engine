@@ -779,4 +779,5 @@ local function parking()
 end
 
 shared.town1 = { build = build, start = start, parking = parking, drempels = function() return drempels end,
+                 built = function() return built end, -- its ground and streets are there
                  ids = function() return ids end, layout = nil } -- layout: the file, once built

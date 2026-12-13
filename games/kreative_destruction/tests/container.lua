@@ -102,7 +102,7 @@ hook.Add("Think", "zz_container", function()
     local rear = st.pos + tfwd * (D.rear or -3.9)
     -- up the ramp to the tailgate's top edge (the barrow stops there, CartModule) and tip it over into the container
     local foot = shared.container.rampFoot and shared.container.rampFoot() or (rear - tfwd * 5.5)
-    way = { foot - tfwd * 1.5, rear - tfwd * 0.2 }
+    way = { foot - tfwd * 1.5, rear + tfwd * 0.3 } -- (on to the lip over the tailgate: the barrow stops at its end)
     log("barrow in the tray: %d pieces; container floor y %.2f", #shared.cartLoad(c), st.pos.y + (D.bedFloor or 1.15))
     local mid = shared.cartGripMid(c)
     local bf = flat(cart.state(c.id).pos - mid)
@@ -132,7 +132,9 @@ hook.Add("Think", "zz_container", function()
       phase, at = "tip", f
       return
     end
-    player.steer(d:normalized())
+    -- toWall: this push is meant to end at the container (the spawn guard's 8 m look ahead saw it as a wall every frame:
+    -- 468 errors, the run FAILED, BUILD on 2059f887c)
+    player.steer(d:normalized(), { toWall = true })
   elseif phase == "tip" and f - at >= 60 then
     shared.cartTip = nil
     if shared.cartLetGo then shared.cartLetGo() end
