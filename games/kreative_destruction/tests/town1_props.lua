@@ -70,7 +70,33 @@ end
 -- a hedge's top or a shed's roof), nothing within 0.6 m round it at knee and chest height, and a clear line to `at`.
 -- BUILD on 2059f887c: 1 of 7 spawns bad (the spawn guard): 3 m straight out from a fence or hedge can be in the next
 -- garden's hedge, a bush or a wall.
+-- Town 1's houses as boxes in the world (their parts' bounds, 0.5 m round): a dormant house is one static model whose
+-- collider a ray from inside does not see, so a spot is also kept out of every house's box (HARD on 0bcb45b9a with
+-- KHY_OPTION_DORMANT=1: the player put at (-69.96, 0, -490.43), inside Rijtjeshuizen 1, which read 15% down untouched).
+local houseBoxes -- name -> {lo, hi}
+local function houses()
+  if houseBoxes then return houseBoxes end
+  houseBoxes = {}
+  for name, st in pairs(shared.structures or {}) do
+    if type(name) == "string" and name:match("^town1_") and st.parts and st.origin then
+      local lo, hi = Vec(1e9, 1e9, 1e9), Vec(-1e9, -1e9, -1e9)
+      for _, pt in ipairs(st.parts) do
+        local h = pt.size * 0.5
+        lo = Vec(math.min(lo.x, pt.pos.x - h.x), math.min(lo.y, pt.pos.y - h.y), math.min(lo.z, pt.pos.z - h.z))
+        hi = Vec(math.max(hi.x, pt.pos.x + h.x), math.max(hi.y, pt.pos.y + h.y), math.max(hi.z, pt.pos.z + h.z))
+      end
+      houseBoxes[name] = { lo = st.origin + lo - Vec(0.5, 0, 0.5), hi = st.origin + hi + Vec(0.5, 0, 0.5) }
+    end
+  end
+  return houseBoxes
+end
+local function inHouse(p)
+  for name, b in pairs(houses()) do
+    if p.x > b.lo.x and p.x < b.hi.x and p.z > b.lo.z and p.z < b.hi.z then return name end
+  end
+end
 local function clear(c)
+  if inHouse(c) then return false end
   local down = physics.raycast(c + Vec(0, 2.5, 0), Vec(0, -1, 0), 3.5)
   if not down or math.abs(down.pos.y) > 0.3 then return false end
   for _, h in ipairs({ 0.4, 1.2 }) do
@@ -95,8 +121,37 @@ local function spotNear(at, away)
   return nil
 end
 
+-- What breaks of town 1's houses, and where the player is then (none of them is hit: anything here is a fault)
+local houseBreaks = {}
+hook.Add("Break", "zz_town1_props", function(id)
+  for name, st in pairs(shared.structures or {}) do
+    if type(name) == "string" and name:match("^town1_") and st.id == id then
+      houseBreaks[name] = (houseBreaks[name] or 0) + 1
+      if houseBreaks[name] <= 5 then
+        local me = player.position()
+        print(("TEST house break: %s (breakable %s) at f%d, the player at %s (in a house's box: %s)"):format(name, tostring(id), f,
+          tostring(me), tostring(inHouse(me))))
+      end
+      return
+    end
+  end
+end)
+local houseIds = {} -- name -> the id last seen (a dormant house wakes under a new id)
+local function watchWakes()
+  for name, st in pairs(shared.structures or {}) do
+    if type(name) == "string" and name:match("^town1_") and st.id and houseIds[name] ~= st.id then
+      if houseIds[name] ~= nil or f > 502 then
+        local me = player.position()
+        print(("TEST house woke: %s at f%d, the player at %s (in a house's box: %s)"):format(name, f, tostring(me), tostring(inHouse(me))))
+      end
+      houseIds[name] = st.id
+    end
+  end
+end
+
 hook.Add("Think", "zz_town1_props", function()
   f = f + 1
+  if f > 500 then watchWakes() end
   if f == 500 then
     if not shared.enterTown then print("TEST FAIL town1_props: no town here") return end
     shared.enterTown()
