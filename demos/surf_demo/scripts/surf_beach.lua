@@ -136,6 +136,15 @@ local function chase(pos, headingDeg)
 end
 
 hook.Add("Think", "surf_beach", function(dt)
+  -- A friend who joins learns their player id only once connected (0 at the start, the host's): then they move to their
+  -- own spot and colour (G372 Windows ea95a8fbd: both started on the host's spot, inside each other, same board colour).
+  local id = net.playerId and net.playerId() or 0
+  if id ~= myId and me.mode == "beach" then
+    myId = id
+    physics.remove({ me.look.board, me.look.body })
+    me.look = makeLook(palette[(myId % #palette) + 1])
+    me.pos = spotPoint(beachAt + 6, 14 + 3 * myId)
+  end
   -- You: walking on the sand, or in the water on your board.
   if me.mode == "beach" then
     local x, y = input.axis("move")
