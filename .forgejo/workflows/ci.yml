@@ -173,6 +173,8 @@ jobs:
         run: python3 -W error tools/ci/check_vma_usage.py
       - name: The VMA check finds an old value and passes the AUTO ones
         run: python3 -W error tools/ci/test_check_vma_usage.py
+      - name: A patch that makes a head file as new, or rewrites over half of one, is refused (G699, Known mistake 30)
+        run: python3 -W error tools/ci/test_check_patch_new_files.py
       - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
         run: python3 -W error tools/ci/test_check_pins.py
       - name: gather_assets picks the pack docs/ASSETS.md names, warns on a guess, and brings a model's textures (TD-24)

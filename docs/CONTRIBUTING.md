@@ -109,6 +109,15 @@ numbers are in [docs/BENCHMARKS.md](BENCHMARKS.md).
    To catch the optimised-build warnings before CI does, run
    `tools/ci/strict_release.sh` (docs/RELEASES.md, "Warnings in release
    builds").
+5. A change sent as a patch file (`git format-patch -k`) is checked at
+   intake, from the head tree, before `git am -k`:
+   `python3 tools/ci/check_patch_new_files.py <file>.patch`. It refuses a
+   patch that makes a file the head already has as a new file (the author
+   skipped `git ls-files` and would replace it), and one that deletes over
+   half of a head file of 10 lines or more (moved or re-indented lines do
+   not count). A rewrite that is meant says so with a trailer line
+   `Rewrites: <path>` in the commit message, or the intake passes
+   `--allow <path>` (G699).
 
 ## 5. Reporting bugs well
 
