@@ -2832,7 +2832,9 @@ void ScriptModule::update(const UpdateContext& ctx) {
     }
     if (m_dormancy.size() > 0) { // dormant buildings wake near the player (G430)
         std::vector<glm::vec3> viewers;
+        // the same fallback as the world buttons: a game that gave no player position is seen by its camera's target
         if (m_playerFeet) viewers.push_back(m_playerFeet());
+        else if (m_app) viewers.push_back(m_app->camera().target);
         m_dormancy.update(ctx.dt, *m_vm, viewers);
     }
     syncPartWires();

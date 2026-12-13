@@ -135,7 +135,7 @@ local bannerLeft = 0 -- seconds the medal banner stays up
 local function findHouses() -- a house's script may load after this one (meteor_house.lua): looked for until found
   for _, h in ipairs(H.list or {}) do
     local st = not seen[h.key] and shared.structures and shared.structures[h.key]
-    if st and st.id then
+    if st and (st.id or st.sleeping) then
       seen[h.key] = true
       local at = (st.origin or Vec(0, 0, 0)) + Vec(0, h.signUp or 4, 0)
       houses[#houses + 1] = { key = h.key, name = h.name or h.key, id = st.id, gone = 0, at = at,
@@ -153,7 +153,9 @@ end
 local function measureHouses()
   if #houses < #(H.list or {}) then findHouses() end
   for _, h in ipairs(houses) do
-    h.gone = measure(h.id)
+    local st = shared.structures and shared.structures[h.key]
+    if st and st.id then h.id = st.id end -- a dormant house (town1.lua, G430) is built again under a new id
+    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id) end -- asleep means untouched: nothing of it is down
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
     if n > had then
