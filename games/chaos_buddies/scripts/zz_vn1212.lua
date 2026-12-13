@@ -944,6 +944,9 @@ hook.Add("Think", "cb.proof.vn1212", function()
     say("a grenade blast on the first C4 at %s", first and string.format("%.1f %.1f", first.pos.x, first.pos.z) or "none")
     step = 6
   elseif step == 6 and t > 24 then
+    -- (G579, BUILD 2059f887c: no line said the second went off) 3 s after the grenade: how many of the two are left
+    say("C4 left 3 s after the grenade: %d of 2 (%s)", #s.charges, #s.charges == 0 and "the second went off with the first"
+      or "the second did NOT go off")
     local at = me.pos() + ahead * 5 + Vec(0, 1.0, 0)
     s.throwC4(at, Vec(0, -3, 0), items.c4, "p1")
     step = 7
