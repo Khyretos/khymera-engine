@@ -39,7 +39,9 @@ end
 
 -- G661: Leo hands you the pickup's keys at the yard (yard_intro.lua), not the foreman as he leaves
 local function leoGives()
-  return (B.yardIntro or {}).givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone
+  local o = khy.option("yard_intro")
+  if o == "off" or S.yardIntroDone or (B.yardIntro or {}).givesPickup == false then return false end
+  return not (khy.proofRun and khy.proofRun()) or o == "1" or o == "on" -- (G654: not in a test or proof run unless asked)
 end
 local function hasPickup() return (S.vehicles and S.vehicles.pickup) or (S.foremanGone and not leoGives()) end
 

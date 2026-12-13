@@ -18,12 +18,17 @@ local B, S, A = shared.balance, shared.state, shared.assets
 local Y = B.yardIntro or {}
 shared.yardIntro = { line = function() return 0 end }
 
+-- G654: a test, scenario or proof run (khy.proofRun) has him only with KHY_OPTION_YARD_INTRO=1 (or on)
+local function proofOff()
+  local o = khy.option("yard_intro")
+  return khy.proofRun and khy.proofRun() and o ~= "1" and o ~= "on"
+end
 local function wanted()
   local o = khy.option("yard_intro")
-  if o == "off" or S.yardIntroDone then return false end
+  if o == "off" or S.yardIntroDone or proofOff() then return false end
   return o == "1" or (S.foremanGone and (Y.givesPickup ~= false or (S.level or 1) >= (Y.level or 2)))
 end
-local function gives() return Y.givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone end
+local function gives() return Y.givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone and not proofOff() end
 
 local leo = {} -- inst, body, spot, yaw, wear, cloud, line, clock, clips
 local function turnY(v, deg)

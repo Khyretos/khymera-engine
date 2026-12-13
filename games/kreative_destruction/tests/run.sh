@@ -23,13 +23,15 @@ for x in "$HERE"/*; do
 done
 cp "$HERE/tests/$NAME.lua" "$T/scripts/zz_test.lua"
 # Every test runs on the game's own shed (G635: the Synty-plank shed, building_shed.lua; the plank hut is gone from them).
-ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 $([ "$NAME" = home ] || echo KHY_OPTION_HOME=off) $([ "$NAME" = yard_intro ] || echo KHY_OPTION_YARD_INTRO=off) $([ "$NAME" != speedbumps ] || echo KHY_OPTION_SPEED_BUMPS=1) "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
+ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 $([ "$NAME" = home ] || echo KHY_OPTION_HOME=off) $([ "$NAME" != speedbumps ] || echo KHY_OPTION_SPEED_BUMPS=1) "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
       "KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$(cd "$HERE/../.." && pwd)/assets/animations}") # UAL1/UAL2: no stand-in poses
 case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_GIVE=sledge) ;;
   shed_model) ENVS+=(KHY_OPTION_SHED=cut) ;; # the small Synty shed cut into its parts
   crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
-  intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;; # G654: the intro is off in every other test run
+  intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;;
+  home) ENVS+=(KHY_OPTION_HOME=on KHY_OPTION_INTRO=on) ;; # G426: the morning at home, then the contractor (G654: both off elsewhere)
+  yard_intro) ENVS+=(KHY_OPTION_YARD_INTRO=1) ;; # G427/G661: Leo and the pickup gift (G654: off in other runs) # G654: the intro is off in every other test run
   *) ;;
 esac
 cd "$ROOT"
