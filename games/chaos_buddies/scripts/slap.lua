@@ -335,6 +335,9 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- passing another part of that body on its way is kept, as a finger touch is, and the slap lands where it was aimed
   -- if the palm gets there before its wait at the point ends; else the part it passed. 0: the first part touched.
   AIMED_ZONE = 1,
+  -- (G244 r3) 1: a fingertip on the aimed part stops the palm's press into it (the hand stayed 26 mm in a head); 0: before
+  FINGER_STOPS_PRESS = 1,
+  PRESS_BACK_M = 0.02, -- m the press goes back from where the fingertip touched
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 
@@ -688,6 +691,14 @@ local function swingStep(person, st, dt)
     -- touch ends the press; pushOut keeps the hand out of the head.
     sw.pressFrom = sw.pressFrom or sw.t
     local press = math.min(0.08, (sw.t - sw.pressFrom) * 0.4)
+    -- (G244 r3, BUILD 0bcb45b9a: tap_close now hit the head, but the hand went 26 mm into it, over the test's 20: the
+    -- fingertips were on the face, kept for the palm, and the press drove them on in) a fingertip on the aimed part
+    -- stops the press there, PRESS_BACK_M back from where it was; the palm lands if it gets there, else the fingers
+    local fc, aim = sw.fingerC, sw.pointedAt
+    if (K.FINGER_STOPS_PRESS or 0) ~= 0 and fc and fc.fingers and aim and fc.who == aim.who and fc.zone == aim.zone then
+      sw.pressHold = sw.pressHold or math.max(0, press - (K.PRESS_BACK_M or 0))
+      press = math.min(press, sw.pressHold)
+    end
     local ua, arm = armOf(person, sh)
     local to = sw.pointed - ua
     at = ua + to:normalized() * math.min(arm, to:length() - K.PALM_C + 0.03 + press)
