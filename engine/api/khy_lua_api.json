@@ -15526,7 +15526,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 24
+       "line": 25
       }
      ]
     },
@@ -15624,7 +15624,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 92
+       "line": 99
       }
      ]
     },
@@ -15689,7 +15689,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 214
+       "line": 215
       }
      ]
     }
@@ -29787,7 +29787,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 26
+       "line": 27
       },
       {
        "path": "games/showcase/scripts/toys.lua",
