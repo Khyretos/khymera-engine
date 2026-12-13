@@ -406,8 +406,17 @@ void LobbyModule::readDevices(float dt) {
             }
             if (button(khy::PadButton::South) && !walking) now |= kConfirm;
         }
+        Held& held = m_held[ref];
+        if (!held.seen) {
+            // G742: a controller's first reading (at the start, or when it is plugged in) only sets what it holds: a button
+            // already down, a virtual pad's startup state (a streaming host's pad) or a stuck trigger never joins a player;
+            // a join takes a press made after it showed up
+            held.seen = true;
+            held.bits = now;
+            m_tapped[ref] = 0;
+        }
         if (!open) m_tapped[ref] &= kConfirm;
-        Lobby::Press p = pressFrom(now, m_held[ref], m_tapped[ref], dt);
+        Lobby::Press p = pressFrom(now, held, m_tapped[ref], dt);
         p.device = Lobby::Device::Pad;
         p.pad = ref;
         if (p.any() && !deaf) {

@@ -138,6 +138,7 @@ private:
     struct Held {
         unsigned bits = 0;
         float repeat = 0.0f;
+        bool seen = false; // read once: what a controller holds when it first shows up is not a press (G742)
     };
     // Lists the connected pads and keyboards/mice; controllers that came or went join or leave.
     void readDevices(float dt);
