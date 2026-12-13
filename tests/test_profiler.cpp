@@ -340,8 +340,9 @@ TEST(Profiler, AStopwatchTimesLapsWithoutACapture) {
     const double total = whole.ms();
     EXPECT_GE(first, 2.0);
     EXPECT_GE(second, 1.0);
-    // Laps split the time without overlapping: together no more than the whole.
-    EXPECT_LE(first + second, total);
+    // Laps split the time without overlapping: together no more than the whole. Each is ticks turned into ms on its
+    // own, so the sum may round a hair over the same span (WSL: 3.0002000000000004 vs 3.0002): 1 ns of slack.
+    EXPECT_LE(first + second, total + 1e-6);
     EXPECT_GE(laps.ms(), 0.0);
 }
 
