@@ -88,6 +88,17 @@ functions:
     doc: How many are shared
   source: games/chaos_buddies/src/Online.cpp:455
   stability: experimental
+- name: ride
+  tip: Seats a friend's body in the vehicle they drive, or gets it out.
+  doc: |
+    The vehicle is this PC's copy (vehicle.spawn id) of the one they drive; nil gets the body out beside it.
+    scripts/online.lua calls it on "cb.vride".
+  params:
+  - {name: id, type: integer, doc: "The friend's player id (cbnet.remotes)"}
+  - {name: vehicle, type: integer|nil, doc: "This PC's vehicle id, or nil to get out"}
+  returns:
+  - {name: ok, type: boolean, doc: "true when seated (or out)"}
+  - {name: why, type: string|nil, doc: "why not, when ok is false"}
 - name: setBody
   tip: Draws a friend's body as they picked it on their PC.
   doc: |

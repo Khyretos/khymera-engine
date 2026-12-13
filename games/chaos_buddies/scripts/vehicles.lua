@@ -62,6 +62,8 @@ local drops = {}    -- falling: {key, team, pos, yaw, ground, inst, chute}
 local landed = {}   -- on the ground: {id, key, team, button}
 shared.cb.vehicles = landed
 local riding = nil  -- the landed record player 1 sits on
+local netSeq = 0    -- each drop's number, the same on every PC online (the host's)
+local startDrop, wreck -- (below)
 local sound, engineSound -- (below) the vehicles' sounds
 
 -- Its "Ride" button (E for player 1, the engine's prompt). The press only asks; this script's Think gets on, so the
@@ -132,6 +134,16 @@ local function insideGarage(base, it)
   return nil
 end
 
+-- a drop's falling model and parachute (bought here, or the host's online)
+startDrop = function(d)
+  local name = modelOf(d.key)
+  local m = name and models.load(name)
+  if m then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
+  if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
+  if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
+  drops[#drops + 1] = d
+end
+
 shared.cb.dropVehicle = function(team, key, at)
   local it = items[key]
   if not it then print('vehicles.lua: no item ' .. tostring(key)); return end
@@ -156,17 +168,29 @@ shared.cb.dropVehicle = function(team, key, at)
   spot = spot or insideGarage(base, it) or (Vec(at.x, 0, at.z) + side * (it.land_beside_m or 4.5))
   local ground = groundUnder(Vec(spot.x, 30, spot.z))
   -- (bought, it comes down in about 3 s like any order, Kees 2026-12-09: drop_m at the crates' fall speed)
+  netSeq = netSeq + 1
   local d = { key = key, team = team, pos = Vec(spot.x, ground + math.min(it.drop_m or 24, FALL * 3), spot.z),
-    yaw = math.deg(math.atan(out.x, out.z)), ground = ground, seed = math.random() * 6 }
-  local name = modelOf(key)
-  local m = name and models.load(name)
-  if m then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
-  if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
-  if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
-  drops[#drops + 1] = d
+    yaw = math.deg(math.atan(out.x, out.z)), ground = ground, seed = math.random() * 6, nid = netSeq }
+  startDrop(d)
   print(string.format("vehicles.lua: a %s for %s comes down at %.1f %.1f %.1f", key, team, d.pos.x, d.pos.y, d.pos.z))
+  hook.Run("CbVehicleDrop", d.nid, team, key, d.pos, d.yaw, d.ground) -- (online.lua: the host's drop on every PC)
   return true
 end
+-- Online (Kees 13 Dec, the friends demo: vehicles on every PC): the host's drop comes down here too, with the host's
+-- number for it (nid); it lands as this PC's own copy, which follows whoever drives it (online.lua "cb.vst")
+shared.cb.netVehicles = {
+  drop = function(nid, team, key, pos, yaw, ground)
+    if not items[key] then return end
+    for _, d in ipairs(drops) do if d.nid == nid then return end end
+    for _, v in ipairs(landed) do if v.nid == nid then return end end
+    startDrop({ key = key, team = team, pos = pos, yaw = yaw or 0, ground = ground or 0, seed = math.random() * 6, nid = nid })
+    print(string.format("vehicles.lua: the host's %s for %s comes down here too (net %d)", key, team, nid))
+  end,
+  byNid = function(nid) for _, v in ipairs(landed) do if v.nid == nid then return v end end end,
+  landed = function() return landed end,
+  driving = function() return riding end, -- the one player 1 drives here
+  wreck = function(nid) for _, v in ipairs(landed) do if v.nid == nid and not v.dead then v.dead = true; wreck(v, "the host") return end end end,
+}
 
 -- a pedal: how far the controller trigger bound to `a` is pushed, on its own (0 under a small dead zone); the keyboard
 -- drives with W / S (the move axis)
@@ -326,7 +350,7 @@ local VK = tune.table("vehicleHealth", {
   CRASH = 12,    -- points per m/s of speed lost in one step past CRASH_FROM
   CRASH_FROM = 6, -- m/s lost at once before a crash costs anything
 }, "Vehicle health")
-local function wreck(v, who)
+wreck = function(v, who)
   local st = vehicle.state(v.id)
   local at = st and st.pos or Vec(0, 0, 0)
   print(string.format("vehicles.lua: the %s of %s is wrecked (%s)", v.key, v.team, tostring(who)))
@@ -363,10 +387,11 @@ local function wreck(v, who)
   if v.voices then for _, h in pairs(v.voices) do pcall(audio.stop, h, 0.2) end end
   pcall(vehicle.remove, v.id)
   for i, w in ipairs(landed) do if w == v then table.remove(landed, i) break end end
-  hook.Run("CbVehicleWrecked", v.team, v.key, at)
+  hook.Run("CbVehicleWrecked", v.team, v.key, at, v.nid)
 end
 local function hurt(v, amount, who)
   if not v.hp or amount <= 0 or v.dead then return end
+  if shared.cb.hostDecides then return end -- a joiner: the host's vehicle takes the damage and says when it is wrecked
   v.hp = math.max(0, v.hp - amount)
   v.hurtAt = khy.time()
   if v.hp <= 0 then v.dead = true; wreck(v, who) end
@@ -439,7 +464,7 @@ hook.Add("Think", "cb.vehicles", function(dt)
       if not id then
         print("vehicles.lua: the " .. d.key .. " could not be made: " .. tostring(why))
       else
-        local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health }
+        local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health, nid = d.nid }
         landed[#landed + 1] = v
         -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
         -- like the buddies and drones; a model without that cut keeps its own look

@@ -778,6 +778,33 @@ void ScriptModule::bindVehicles() {
         return 0;
     });
     // vehicle.reset(id [, pos [, yaw]]): upright and still, where it is or at pos.
+    // vehicle.follow(id, pos, forward, up [, velocity]): the vehicle is put exactly there, turned so (its own axes in the
+    // world, as vehicle.state gives them), moving at velocity (m/s, default still) and not turning: a copy of a vehicle
+    // that another PC drives, set from what it sends (CB online). Unlike vehicle.reset the wheels keep their state and it
+    // is not lifted.
+    vm.registerFunction("vehicle", "follow", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.follow");
+        const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+        glm::vec3 forward = ScriptVM::toVec3(L, 3);
+        glm::vec3 up = ScriptVM::toVec3(L, 4);
+        const glm::vec3 vel = lua_isnoneornil(L, 5) ? glm::vec3(0.0f) : ScriptVM::toVec3(L, 5);
+        if (!std::isfinite(pos.x + pos.y + pos.z + forward.x + forward.y + forward.z + up.x + up.y + up.z + vel.x + vel.y + vel.z))
+            khy::luaError(L, "vehicle.follow: pos, forward, up and velocity must be numbers");
+        if (glm::length(forward) < 1e-4f || glm::length(up) < 1e-4f) khy::luaError(L, "vehicle.follow: forward and up must not be zero");
+        forward = glm::normalize(forward);
+        glm::vec3 right = glm::cross(up, forward);
+        if (glm::length(right) < 1e-4f) khy::luaError(L, "vehicle.follow: forward and up must not point the same way");
+        right = glm::normalize(right);
+        up = glm::cross(forward, right);
+        const glm::quat rot = glm::quat_cast(glm::mat3(right, up, forward)); // the model's x right, y up, z forward
+        auto* rb = m_app->getModule<RigidBodyModule>();
+        const RigidWorld::BodyId body = rb->world().vehicleBody(v.vehicle);
+        rb->world().setTransform(body, pos, rot);
+        rb->world().setVelocity(body, vel);
+        rb->world().setAngularVelocity(body, glm::vec3(0.0f));
+        updateVehicles();
+        return 0;
+    });
     vm.registerFunction("vehicle", "reset", [this, vehicle](lua_State* L) {
         const ScriptVehicle& v = vehicle(L, "vehicle.reset");
         auto* rb = m_app->getModule<RigidBodyModule>();

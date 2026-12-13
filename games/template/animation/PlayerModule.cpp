@@ -2588,6 +2588,22 @@ void PlayerModule::updateRideHud() {
     m_rideHud->doc.show();
 }
 
+bool PlayerModule::sitIn(int vehicle, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
+    if (!scripts || !models || !m_rigid || !m_player) {
+        if (why) *why = "this game can't seat the player";
+        return false;
+    }
+    if (m_ride.riding()) stopRiding();
+    if (!m_ride.start(*scripts, *models, vehicle, bodyInstance(), why)) return false;
+    m_ride.drives = false;
+    m_rideArm = 0.0f;
+    m_ridePivot = 0.0f;
+    m_rigid->world().setCharacterKinematic(m_player, true); // carried by the seat
+    return true;
+}
+
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;
     auto* scripts = m_app->getModule<khy::ScriptModule>();

@@ -58,6 +58,19 @@ functions:
   - {name: seconds, type: number, optional: true, doc: "How long it takes (0.5)"}
   returns: []
   errors: ["there is no such vehicle"]
+- name: follow
+  tip: Puts a vehicle exactly where another PC says it is, turned and moving so.
+  doc: |
+    For a copy of a vehicle that another PC drives (online): set it from what that PC sends (vehicle.state's pos,
+    forward and up, and how fast it goes). The wheels keep their state and it is not lifted, unlike vehicle.reset.
+  params:
+  - {name: id, type: integer, doc: "The vehicle (vehicle.spawn)"}
+  - {name: pos, type: Vec, doc: "Where it is (vehicle.state pos)"}
+  - {name: forward, type: Vec, doc: "Its front in the world (vehicle.state forward)"}
+  - {name: up, type: Vec, doc: "Its top in the world (vehicle.state up)"}
+  - {name: velocity, type: Vec, optional: true, doc: "m/s, default still"}
+  returns: []
+  example: vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))
 - name: reset
   tip: Puts a vehicle back upright and still.
   doc: Where it is (a little higher), or at pos with that yaw.

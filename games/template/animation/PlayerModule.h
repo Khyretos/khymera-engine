@@ -154,6 +154,11 @@ public:
     void endStrike();
     khy::ModelModule::InstanceId bodyInstance() const;  // the mannequin (0 without it)
     PlayerBody* body() const { return m_mannequin.get(); } // the mannequin itself (null when it is a block)
+    // Seated on a vehicle.spawn vehicle as passenger (drives = false: the seat carries it, nothing steers), as Lua
+    // player.ride(id, {drive = false}); a friend's body on another PC sits where they drive (CB online, Online.cpp).
+    bool sitIn(int vehicle, std::string* why = nullptr);
+    void getOff() { stopRiding(); }                          // off, standing beside it (nothing when not riding)
+    bool isRiding() const { return m_ride.riding(); }
 
     // For games with their own tools and cameras (the destruction demo). Nothing below changes the
     // player until a game sets it.

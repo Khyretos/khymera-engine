@@ -122,7 +122,10 @@ void OnlineModule::setupMenus() {
 
 void OnlineModule::goneOffline() {
     for (auto& [id, r] : m_remotes)
-        if (r.body >= 0) m_bodies[static_cast<size_t>(r.body)]->park();
+        if (r.body >= 0) {
+            m_bodies[static_cast<size_t>(r.body)]->getOff(); // (out of a vehicle first: a parked body never sits on)
+            m_bodies[static_cast<size_t>(r.body)]->park();
+        }
     m_remotes.clear();
     m_bodyOwner.fill(0);
     m_local[1].added = false;
@@ -248,6 +251,7 @@ void OnlineModule::receiveRemotes() {
             continue;
         }
         if (it->second.body >= 0) {
+            m_bodies[static_cast<size_t>(it->second.body)]->getOff();
             m_bodies[static_cast<size_t>(it->second.body)]->park();
             m_bodyOwner[static_cast<size_t>(it->second.body)] = 0;
         }
@@ -283,6 +287,7 @@ void OnlineModule::drive(int body, khy::Locomotion::Input& in) {
     Remote* r = owner ? remoteOf(static_cast<uint8_t>(owner - 1)) : nullptr;
     RemoteBody* b = m_bodies[static_cast<size_t>(body)];
     if (!r || !b || !b->locomotion()) return;
+    if (b->isRiding()) return; // in a vehicle (cbnet.ride): the seat carries the body, the vehicle follows its driver
     khy::Locomotion& loco = *b->locomotion();
     const khy::net::NetPlayerState& st = r->state;
     const glm::vec3 err = st.position - b->position();
@@ -530,6 +535,27 @@ void OnlineModule::registerLua() {
         std::string why;
         const bool ok = lua_type(L, 2) == LUA_TNUMBER ? body->setBodyModel(static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 2)), &why)
                                                       : body->setBody(luaL_checkstring(L, 2), &why);
+        lua_pushboolean(L, ok ? 1 : 0);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
+    });
+    // cbnet.ride(id, vehicle) -> true, or false and why: friend `id`'s body sits in that vehicle (this PC's
+    // vehicle.spawn id of the one they drive); cbnet.ride(id, nil) gets it out beside it (scripts/online.lua "cb.vride").
+    vm.registerFunction("cbnet", "ride", [bodyOf](lua_State* L) {
+        RemoteBody* b = bodyOf(L);
+        if (!b) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, "no body for that friend yet");
+            return 2;
+        }
+        if (lua_isnoneornil(L, 2)) {
+            b->getOff();
+            lua_pushboolean(L, 1);
+            return 1;
+        }
+        std::string why;
+        const bool ok = b->sitIn(static_cast<int>(luaL_checkinteger(L, 2)), &why);
         lua_pushboolean(L, ok ? 1 : 0);
         if (ok) return 1;
         lua_pushstring(L, why.c_str());

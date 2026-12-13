@@ -31,8 +31,9 @@
 --   items      an item put down or taken on any PC (a delivered order, a dropped one) is put down or
 --              taken on every PC ("cb.pick", "cb.take"; items.lua).
 --   doors      opening or shutting a base's door ("cb.door").
--- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up), an
--- ally or a vehicle from an order (they come on the host only).
+--   vehicles   the host's drop on every PC, each copy following its driver's PC; friends sit in them ("cb.vdrop",
+--              "cb.vst", "cb.vride", "cb.vwreck"; vehicles.lua shared.cb.netVehicles).
+-- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up), an ally (the host's only).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 if not cbnet or not net then return end
@@ -188,6 +189,39 @@ local function showBody(id, key)
   if ok then bodyShown[id] = key end
   print(string.format("online: friend %d is %s%s", id, key, ok and "" or (" (not drawn: " .. tostring(why) .. ")")))
 end
+-- Vehicles (Kees 13 Dec card: synced before the demo). The host's drop comes down on every PC ("cb.vdrop") and lands
+-- as each PC's own copy, known by the host's number (nid). Twenty times a second the PC whose player drives a vehicle
+-- sends where it is ("cb.vst"); nobody driving, the host sends it. The others put their copy there (vehicle.follow) and
+-- seat the driver's body in it ("cb.vride", cbnet.ride). The host wrecks it everywhere ("cb.vwreck").
+local function vehicles() return shared.cb.netVehicles end -- (vehicles.lua loads after this script)
+hook.Add("CbVehicleDrop", "cb.online", function(nid, team, key, pos, yaw, ground)
+  if not isHost() or not online() then return end
+  net.send("cb.vdrop", { n = nid, team = team, key = key, pos = pos, yaw = yaw, ground = ground, by = myId(0) })
+end)
+hook.Add("CbVehicleWrecked", "cb.online", function(_, _, _, nid)
+  if isHost() and online() and nid then net.send("cb.vwreck", { n = nid, by = myId(0) }) end
+end)
+local drivingSent = false -- the nid this PC's player 1 drives, as last told
+timer.Create("cb.online.vehicles", 0.05, 0, function()
+  local VN = vehicles()
+  if not online() or not VN then return end
+  local now = khy.time()
+  local drivenHere = VN.driving()
+  for _, v in ipairs(VN.landed()) do
+    local someoneElse = v.netDriverAt and now - v.netDriverAt < 0.5
+    if v.nid and (v == drivenHere or (isHost() and not someoneElse)) then
+      local ok, st = pcall(vehicle.state, v.id)
+      if ok and st and st.pos and not st.parked then
+        net.send("cb.vst", { n = v.nid, p = st.pos, f = st.forward, u = st.up, s = st.speed or 0, d = v == drivenHere, by = myId(0) })
+      end
+    end
+  end
+  local nid = drivenHere and drivenHere.nid or false
+  if nid ~= drivingSent then
+    drivingSent = nid
+    net.send("cb.vride", { n = nid or nil, by = myId(0) })
+  end
+end)
 -- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
 local PART_CHARS = 360
 local crateSeq = 0
@@ -306,6 +340,24 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     mirroring = true
     shared.cb.door.set(data.team, data.open == true)
     mirroring = false
+  elseif name == "cb.vdrop" and vehicles() and tonumber(data.n) and type(data.key) == "string" then
+    vehicles().drop(tonumber(data.n), tostring(data.team), data.key, vec(data.pos), tonumber(data.yaw), tonumber(data.ground))
+  elseif name == "cb.vst" and vehicles() and tonumber(data.n) then
+    local v = vehicles().byNid(tonumber(data.n))
+    if v and v ~= vehicles().driving() then
+      local p, f, u, sp = vec(data.p), vec(data.f), vec(data.u), tonumber(data.s) or 0
+      local function isVec(x) return type(x) == "table" and tonumber(x.x) and tonumber(x.y) and tonumber(x.z) end
+      if isVec(p) and isVec(f) and isVec(u) and vehicle.follow
+         and pcall(vehicle.follow, v.id, p, f, u, f * sp) and data.d then
+        v.netDriverAt = khy.time()
+      end
+    end
+  elseif name == "cb.vride" and vehicles() and by then
+    local v = data.n and vehicles().byNid(tonumber(data.n))
+    local ok, why = cbnet.ride(by, v and v.id or nil)
+    print(string.format("online: friend %d %s%s", by, v and ("drives the " .. v.key) or "is out of the vehicle", ok and "" or (" (" .. tostring(why) .. ")")))
+  elseif name == "cb.vwreck" and vehicles() and tonumber(data.n) then
+    vehicles().wreck(tonumber(data.n))
   elseif name == "cb.body" and type(data.key) == "string" and by then
     showBody(by, data.key)
   elseif name == "cb.arms" and type(data.clips) == "table" then
