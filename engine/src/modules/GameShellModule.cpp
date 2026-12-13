@@ -1,4 +1,5 @@
 #include "khy/Accessibility.h"
+#include "khy/BuildCommit.h"
 #include "khy/Parse.h"
 #include "khy/InputEvent.h"
 #include "khy/InputKeys.h"
@@ -1624,6 +1625,11 @@ void GameShellModule::buildPage() {
     }
     m_fitDirty = true;
     if (ui::Element e = m_doc.find("brand")) e.setMarkup(escapeRmlText(m_brand));
+    // G650: which build this is (khy/BuildCommit.h), red when the play-games stamp names another commit.
+    if (ui::Element e = m_doc.find("build")) {
+        e.setMarkup(escapeRmlText(buildStamp().line()));
+        e.setClass("wrong", buildStamp().mismatch);
+    }
     if (ui::Element e = m_doc.find("title")) e.setMarkup(escapeRmlText(title));
     if (ui::Element e = m_doc.find("subtitle")) {
         e.setMarkup(prompts(subtitle));

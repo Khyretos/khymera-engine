@@ -56,6 +56,8 @@
         #tabs .key { display: inline-block; margin: 0 6dp 0 2dp; }
         #tabs .key img { font-size: 14dp; }
         #about { position: absolute; left: 8%; bottom: 8%; width: 56%; font-size: 15dp; color: #e8ecf4; font-effect: outline( 1dp #05070e ); }
+        #build { position: absolute; right: 1.5%; bottom: 1.5%; font-size: 12dp; color: #c4cad8; font-effect: outline( 1dp #05070e ); }
+        #build.wrong { color: #ffffff; background-color: #8c0d0dd9; padding: 2dp 8dp; border-radius: 4dp; }
         #hint { position: absolute; left: 6%; bottom: 3%; font-size: 14dp; color: #e8ecf4; padding: 4dp 10dp; border-radius: 6dp; background-color: #05070ef5; }
         #hint:empty { display: none; }
         #hint img { font-size: 14dp; }
@@ -213,6 +215,7 @@
     <div id="mapbar"></div>
     <div id="about"></div>
     <div id="hint"></div>
+    <div id="build"></div>
     <div id="capture"><div id="capturetext"></div></div>
     <div id="confirm"><div id="confirmtext"></div></div>
 </body>

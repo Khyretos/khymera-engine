@@ -1,4 +1,5 @@
 #include "DebugUi.h"
+#include "khy/BuildCommit.h"
 #include "ImGuiRenderer.h"
 #include "khy/UiProbe.h"
 #include "khy/Parse.h"
@@ -371,6 +372,7 @@ void DebugUi::renderGl() { draw(nullptr); }
 
 void DebugUi::draw(rhi::CommandList* list) {
     drawFps();
+    drawBuildStamp();
     ImGui::Render();
     uiprobe::harvestText(); // a no-op unless a UI test is listening (khy/UiProbe.h)
     if (m_visible) {
@@ -453,6 +455,27 @@ void DebugUi::drawFps() {
     // "FPS" on the number's baseline.
     dl->AddText(small, smallSize, ImVec2(p.x + n.x + gap, p.y + (big->GetFontBaked(bigSize)->Ascent - small->GetFontBaked(smallSize)->Ascent)), lin(0.85f, 0.88f, 0.93f, 1.0f), "FPS");
     if (!detail.empty()) dl->AddText(text, textSize, ImVec2(p.x, p.y + n.y), lin(0.80f, 0.84f, 0.90f, 1.0f), detail.c_str());
+}
+
+// G650: "build <commit>" at the bottom right of every frame of a filmed or test run (khy/BuildCommit.h), so a film or a
+// picture says which code made it; red when the play-games stamp names another commit.
+void DebugUi::drawBuildStamp() {
+    if (!buildStampOnScreen()) return;
+    const BuildStamp& b = buildStamp();
+    const std::string text = b.line();
+    ImFont* font = gui::imFont(ui::font(ui::Font::Ui));
+    const float size = font->LegacySize;
+    const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, text.c_str());
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float pad = std::round(size * 0.3f), margin = std::max(5.0f, std::round(size * 0.3f));
+    const ImVec2 at(vp->Pos.x + vp->Size.x - t.x - pad * 2.0f - margin, vp->Pos.y + vp->Size.y - t.y - pad * 2.0f - margin);
+    auto lin = [this](float r, float g, float bl, float a) {
+        auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+        return m_linear ? ImGui::ColorConvertFloat4ToU32(ImVec4(f(r), f(g), f(bl), a)) : ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, bl, a));
+    };
+    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    dl->AddRectFilled(at, ImVec2(at.x + t.x + pad * 2.0f, at.y + t.y + pad * 2.0f), b.mismatch ? lin(0.55f, 0.05f, 0.05f, 0.85f) : lin(0.04f, 0.05f, 0.08f, 0.6f), pad);
+    dl->AddText(font, size, ImVec2(at.x + pad, at.y + pad), lin(0.92f, 0.94f, 0.97f, 1.0f), text.c_str());
 }
 
 // The panels are hidden but the readout isn't: draw ImGui's foreground list alone.

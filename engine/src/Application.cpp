@@ -51,6 +51,8 @@
 #include "khy/EngineSettings.h"
 #include "LogoIntro.h"
 #include "khy/DevTools.h"
+#include "khy/SpawnGuard.h"
+#include "khy/BuildCommit.h"
 #include "khy/BenchRecorder.h"
 #include "khy/BenchmarkReport.h"
 #include "khy/Picking.h"
@@ -1067,6 +1069,18 @@ void Application::writeBenchmarkShots(const std::filesystem::path& dir, const st
 
 void Application::run() {
     markStart("the game's modules made");
+    {
+        // G650: which build this is, and what the play-games stamp next to it says (khy/BuildCommit.h).
+        const BuildStamp& b = buildStamp();
+        // The program file itself (G653: a capture of Kreative Destruction or Chaos Buddies must come from play-games, where
+        // the paid art is; tools/ci/check_capture_log.py reads this line).
+        std::error_code pe;
+        const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", pe);
+        log::get("Application")->info("program: {}", pe ? std::string(runtimeBasePath()) : self.string());
+        if (b.file.empty()) log::get("Application")->info("{} (no build-stamp.txt next to the program)", b.line());
+        else if (b.mismatch) log::get("Application")->error("{} - build-stamp {} names another commit", b.line(), b.file);
+        else log::get("Application")->info("{}, as build-stamp says ({})", b.line(), b.file);
+    }
     // The live editor (ED2) in every game's developer build: F2 over the running game.
     if constexpr (dev::kEnabled) {
         bool have = false;
@@ -1775,6 +1789,16 @@ void Application::run() {
     else if (m_replay->check.compared() > 0)
         log::get("Replay")->info("replay result: {} of {} recorded state check(s) compared, all matched", m_replay->check.compared(),
                                  m_replay->playback.checks.size());
+    // The spawn guard's verdict (khy/SpawnGuard.h): a test run with a bad spawn ends with exit code 3.
+    if (spawnguard::enabled()) {
+        const std::vector<std::string>& bad = spawnguard::failures();
+        if (bad.empty()) log::get("SpawnGuard")->info("spawn guard: {} spawn(s) checked, every one had ground under it and room", spawnguard::checked());
+        else {
+            std::string list;
+            for (const std::string& b : bad) list += "\n  " + b;
+            log::get("SpawnGuard")->error("spawn guard: {} of {} spawn(s) bad, the run fails (exit 3):{}", bad.size(), spawnguard::checked(), list);
+        }
+    }
     startQuitWatchdog();
 }
 

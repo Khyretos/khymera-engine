@@ -92,6 +92,8 @@ public:
     // while the panels are hidden and in shipping builds. KHY_FPS=0/1/2 wins
     // over what the settings say.
     void setFpsCounter(int mode);
+    // G650: the build's commit over every frame of a filmed or test run (khy/BuildCommit.h buildStampOnScreen).
+    void drawBuildStamp();
     int fpsCounter() const { return m_fpsMode; }
     const FpsCounter& fps() const { return m_fps; }
     // Seconds the frame loop spent saving pictures for a recording (KHY_SHOTS): the readout

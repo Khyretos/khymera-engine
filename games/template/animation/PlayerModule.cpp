@@ -1,4 +1,6 @@
 #include "PlayerModule.h"
+
+#include "khy/SpawnGuard.h"
 #include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
 #include "khy/Equipment.h"
@@ -697,7 +699,18 @@ void PlayerModule::registerLua() {
         return 1;
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
-        m_loco->teleport(khy::ScriptVM::toVec3(L, 1, spawn));
+        const glm::vec3 feet = khy::ScriptVM::toVec3(L, 1, spawn);
+        // Spawn guard (khy/SpawnGuard.h): in a test run, ground under the feet, the body in no wall, on the map.
+        if (khy::spawnguard::enabled() && m_rigid) {
+            const khy::RigidWorld::CharacterDesc body; // the capsule addCharacter made (its size: the desc's defaults)
+            khy::SpawnShape shape;
+            shape.what = "player";
+            shape.name = name();
+            shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+            shape.centre = feet + glm::vec3(0.0f, shape.half.y, 0.0f);
+            khy::spawnguard::guard(m_rigid->world(), shape);
+        }
+        m_loco->teleport(feet);
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
         if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot
         this->face(khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));

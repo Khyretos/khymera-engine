@@ -1,0 +1,114 @@
+// The spawn guard (khy/SpawnGuard.h, Kees 13 Dec: a loader fell through unbuilt yard ground, a truck stood in the
+// meteor house): a spawn needs ground under it within 2 m, room (no building, wall or piece where it stands) and,
+// when the map's bounds are given, a place on the map.
+
+#include "khy/SpawnGuard.h"
+
+#include <gtest/gtest.h>
+
+#include <glm/gtc/quaternion.hpp>
+
+namespace {
+
+using khy::RigidWorld;
+
+RigidWorld::Settings single() {
+    RigidWorld::Settings s;
+    s.threads = 0;
+    return s;
+}
+
+RigidWorld::BodyId box(RigidWorld& w, glm::vec3 centre, glm::vec3 half, RigidWorld::Motion m = RigidWorld::Motion::Static) {
+    RigidWorld::BodyDesc d;
+    d.shape = RigidWorld::Shape::Box;
+    d.motion = m;
+    d.halfExtents = half;
+    d.position = centre;
+    return w.add(d);
+}
+
+// A truck-sized box standing with its bottom at `bottom`.
+khy::SpawnShape truck(glm::vec3 bottom, float yawDegrees = 0.0f) {
+    khy::SpawnShape s;
+    s.what = "vehicle";
+    s.name = "truck";
+    s.half = glm::vec3(1.1f, 1.0f, 2.6f);
+    s.rotation = glm::angleAxis(glm::radians(yawDegrees), glm::vec3(0.0f, 1.0f, 0.0f));
+    s.centre = bottom + glm::vec3(0.0f, s.half.y, 0.0f);
+    return s;
+}
+
+} // namespace
+
+TEST(SpawnGuard, ATruckOnBuiltGroundInTheOpenPasses) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 }); // the yard's ground
+    box(w, { 10, 2, 0 }, { 3, 2, 3 });         // a house beside it
+    const khy::SpawnGuardSettings g;
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 0, 0.3f, 0 }), g).ok) << "0.3 m over the ground: it drops onto it";
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 5.85f, 0.0f, 0 }), g).ok) << "a few cm from the house's wall: a touch is no clash";
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 0, -0.03f, 0 }), g).ok) << "sunk a few cm into the ground";
+}
+
+TEST(SpawnGuard, NoGroundUnderItFails) {
+    RigidWorld w(single());
+    box(w, { -20, -0.5f, 0 }, { 10, 0.5f, 10 }); // the built part of the yard, x -30..-10
+    const khy::SpawnGuardSettings g;
+    const khy::SpawnCheck c = khy::checkSpawn(w, truck({ 5, 0.4f, 0 }), g);
+    EXPECT_FALSE(c.ok) << "over yard ground that is not built yet: it would fall";
+    EXPECT_NE(c.why.find("no ground"), std::string::npos) << c.why;
+    EXPECT_FALSE(khy::checkSpawn(w, truck({ -20, 2.5f, 0 }), g).ok) << "2.5 m up: more than the 2 m it may drop";
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ -20, 1.9f, 0 }), g).ok);
+}
+
+TEST(SpawnGuard, InsideAHouseFails) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    const RigidWorld::BodyId wall = box(w, { 0, 1.5f, 0 }, { 0.1f, 1.5f, 4 });                       // a wall it straddles
+    box(w, { 8, 0.5f, 8 }, { 0.3f, 0.3f, 0.3f }, RigidWorld::Motion::Dynamic);                          // a breakable piece
+    const khy::SpawnGuardSettings g;
+    const khy::SpawnCheck c = khy::checkSpawn(w, truck({ 0, 0, 0 }), g);
+    EXPECT_FALSE(c.ok);
+    EXPECT_EQ(c.clash, wall) << c.why;
+    EXPECT_FALSE(khy::checkSpawn(w, truck({ 8, 0, 8 }), g).ok) << "on a loose piece of the house";
+    EXPECT_FALSE(khy::checkSpawn(w, truck({ 1.5f, 0, 0 }, 90.0f), g).ok) << "turned across the wall";
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 3, 0, 0 }), g).ok) << "clear of the wall";
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 0, 0, 0 }), g, { wall }).ok) << "its own bodies are not in its way";
+}
+
+TEST(SpawnGuard, ATrailersBedIsGroundToo) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    box(w, { 0, 0.6f, 0 }, { 1.2f, 0.1f, 3.0f }, RigidWorld::Motion::Dynamic); // the bed, top at 0.7 m
+    khy::SpawnShape loader = truck({ 0, 0.75f, 0 });
+    loader.half = glm::vec3(0.7f, 0.9f, 1.4f);
+    loader.centre = glm::vec3(0, 0.75f + 0.9f, 0);
+    EXPECT_TRUE(khy::checkSpawn(w, loader, {}).ok) << "a mini loader driven onto the trailer";
+}
+
+TEST(SpawnGuard, OutsideTheMapFailsWhenItsBoundsAreGiven) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 300, 0.5f, 300 }); // a ground plane far past the map
+    khy::SpawnGuardSettings g;
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 150, 0, 0 }), g).ok) << "without bounds the ground decides";
+    g.haveBounds = true;
+    g.boundsMin = glm::vec2(-100.0f);
+    g.boundsMax = glm::vec2(100.0f);
+    EXPECT_FALSE(khy::checkSpawn(w, truck({ 150, 0, 0 }), g).ok);
+    EXPECT_TRUE(khy::checkSpawn(w, truck({ 50, 0, -50 }), g).ok);
+}
+
+TEST(SpawnGuard, APlayerInAWallFailsAndBesideItPasses) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    box(w, { 0, 1.5f, 0 }, { 0.15f, 1.5f, 5 });
+    khy::SpawnShape p;
+    p.what = "player";
+    p.name = "Player";
+    const RigidWorld::CharacterDesc body;
+    p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    p.centre = glm::vec3(0.1f, p.half.y, 0);
+    EXPECT_FALSE(khy::checkSpawn(w, p, {}).ok);
+    p.centre.x = 0.5f;
+    EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
+}

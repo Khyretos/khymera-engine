@@ -2,6 +2,7 @@
 // process memory. Kept apart from BenchmarkReport.cpp so the pure part
 // stays trivially unit-testable.
 #include "khy/BenchmarkReport.h"
+#include "khy/BuildCommit.h"
 #include "khy/HardwareTarget.h"
 #include "khy/Platform.h"
 #include "GpuInfo.h"
@@ -31,9 +32,6 @@
 #endif
 #ifndef KHY_VERSION_NAME
 #define KHY_VERSION_NAME "dev"
-#endif
-#ifndef KHY_GIT_COMMIT
-#define KHY_GIT_COMMIT "unknown"
 #endif
 
 namespace khy {
@@ -113,7 +111,7 @@ std::vector<BenchmarkReport::KeyValue> collectSystemInfo(void* gpu) {
         }
     }
     info.emplace_back("engine_version", KHY_VERSION_NAME);
-    info.emplace_back("engine_commit", KHY_GIT_COMMIT);
+    info.emplace_back("engine_commit", khy::buildCommit());
     info.emplace_back("build_type", KHY_BUILD_TYPE);
 #if defined(__clang__)
     info.emplace_back("compiler", std::string("clang ") + __clang_version__);

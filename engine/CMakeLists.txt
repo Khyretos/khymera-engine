@@ -1281,7 +1281,7 @@ else()
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(khy_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/RoomFit.cpp src/WalkReach.cpp src/HouseKit.cpp src/StreetPlan.cpp src/Dormancy.cpp src/ScriptDormancy.cpp src/HouseKitLua.cpp src/VehicleRig.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptSight.cpp src/ScriptSurf.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptImpact.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
+    target_sources(khy_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/RoomFit.cpp src/WalkReach.cpp src/SpawnGuard.cpp src/HouseKit.cpp src/StreetPlan.cpp src/Dormancy.cpp src/ScriptDormancy.cpp src/HouseKitLua.cpp src/VehicleRig.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptSight.cpp src/ScriptSurf.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/ScriptBodySpawn.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptEditorScenes.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSlots.cpp src/modules/ScriptVehicles.cpp src/modules/VehicleRider.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptImpact.cpp src/modules/ScriptNesting.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
     if(KHY_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(khy_engine PRIVATE src/server/ServerScripts.cpp)
     endif()
@@ -1380,19 +1380,23 @@ endif()
 # Recorded in benchmark reports (khy/BenchmarkReport.h) so results from
 # Debug and Release builds are never confused with each other.
 target_compile_definitions(khy_engine PRIVATE KHY_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
-# ...and which code: the release name (the Release workflow passes the
-# tag) and the commit this build tree was configured at.
+# ...and which code: the release name (the Release workflow passes the tag); the commit is below (khy_build_commit).
 set(KHY_VERSION_NAME "dev" CACHE STRING "Version name written into benchmark reports (the Release workflow sets the tag)")
-execute_process(COMMAND git rev-parse --short=10 HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                OUTPUT_VARIABLE _khy_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _khy_commit_rc)
-if(NOT _khy_commit_rc EQUAL 0 OR _khy_commit STREQUAL "")
-    set(_khy_commit "unknown")
-endif()
-# Only the files that use them get the commit: on the whole target, every new commit plus a
-# reconfigure rebuilt all of khy_engine (~900 steps) for a few strings. Structure.cpp keys its kept
-# cut parts and bonds on disk by it (without it they read "unknown" and survived engine changes).
-set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp src/Structure.cpp PROPERTIES
-                            COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${KHY_VERSION_NAME}\";KHY_GIT_COMMIT=\"${_khy_commit}\"")
+# Only the files that use the name get it: on the whole target, a change rebuilt all of khy_engine for a string.
+set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp PROPERTIES
+                            COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${KHY_VERSION_NAME}\"")
+# G650: the commit actually built (khy/BuildCommit.h), written at every build, not only when the tree was configured
+# (it was, and a tree configured at an older commit kept naming it after newer code was built). Only BuildCommit.cpp
+# includes it, so a new commit rebuilds one file.
+set(_khy_commit_header ${CMAKE_CURRENT_BINARY_DIR}/generated/commit/BuildCommitValue.h)
+add_custom_target(khy_build_commit
+                  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${_khy_commit_header} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/BuildCommit.cmake
+                  BYPRODUCTS ${_khy_commit_header}
+                  COMMENT "build commit"
+                  VERBATIM)
+add_dependencies(khy_engine khy_build_commit)
+target_sources(khy_engine PRIVATE src/BuildCommit.cpp)
+set_source_files_properties(src/BuildCommit.cpp PROPERTIES INCLUDE_DIRECTORIES ${CMAKE_CURRENT_BINARY_DIR}/generated/commit)
 
 # The key cooked art is encrypted with (khy/CookedFile.h, docs/COOKED_ART.md).
 # Two git-ignored files, so the public repository never holds either and

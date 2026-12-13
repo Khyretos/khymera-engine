@@ -2,6 +2,7 @@
 // Cracking of Thin Sheets" (ACM TOG 33(4)): anisotropy, cracks weighted along a direction; idea only.
 // Structures made of boxes (khy::makeStructure, khy/RigidFracture.h).
 #include "khy/RigidFracture.h"
+#include "khy/BuildCommit.h"
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/ModelCache.h"
@@ -390,9 +391,6 @@ bool keepingParts() {
 // start was cold again, 965 parts cut, arena.lua 3.7 s against 2.6 s; G-row from the Windows helper's G610 run.)
 constexpr char kPartsMagic[8] = { 'K', 'H', 'Y', 'P', 'A', 'R', 'T', 'S' };
 constexpr uint32_t kPartsVersion = 1; // bump when the pieces a PartKey makes change, or the record below does
-#ifndef KHY_GIT_COMMIT
-#define KHY_GIT_COMMIT "unknown"
-#endif
 
 // How big the kept-parts file may grow (bytes): 256 MB, or KHY_STRUCTURE_KEEP_MB (at least 16).
 size_t keptPartsBytes() {
@@ -413,7 +411,7 @@ std::string partsFile() {
 std::string partsHeader() {
     std::string h(kPartsMagic, sizeof kPartsMagic);
     h.append(reinterpret_cast<const char*>(&kPartsVersion), sizeof kPartsVersion);
-    const std::string commit = KHY_GIT_COMMIT;
+    const std::string commit = khy::buildCommit();
     const uint32_t n = uint32_t(commit.size());
     h.append(reinterpret_cast<const char*>(&n), sizeof n);
     h += commit;
@@ -585,7 +583,7 @@ std::string bondsFile() {
 std::string bondsHeader() {
     std::string h(kBondsMagic, sizeof kBondsMagic);
     h.append(reinterpret_cast<const char*>(&kBondsVersion), sizeof kBondsVersion);
-    const std::string commit = KHY_GIT_COMMIT;
+    const std::string commit = khy::buildCommit();
     const uint32_t n = uint32_t(commit.size());
     h.append(reinterpret_cast<const char*>(&n), sizeof n);
     h += commit;

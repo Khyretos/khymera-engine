@@ -7,6 +7,7 @@
 // status bar, and the command palette.
 
 #include "khy/Isolation.h"
+#include "khy/BuildCommit.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/RuleBook.h"
@@ -44,9 +45,6 @@
 
 #ifndef KHY_VERSION_NAME // engine/CMakeLists.txt sets both
 #define KHY_VERSION_NAME "dev"
-#endif
-#ifndef KHY_GIT_COMMIT
-#define KHY_GIT_COMMIT "unknown"
 #endif
 
 #include <algorithm>
@@ -4394,7 +4392,7 @@ void EditorModule::aboutPopup() {
     centre(signature);
     editor::kompasSignature(signature);
     gui::separator();
-    const std::string version = std::string("Version ") + KHY_VERSION_NAME + "  ·  build " + KHY_GIT_COMMIT;
+    const std::string version = std::string("Version ") + KHY_VERSION_NAME + "  ·  build " + khy::buildCommit();
     line(version.c_str(), false);
     line(branding::kCodeLine, true);
     line(branding::kBrandLine, true);

@@ -9,6 +9,7 @@
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
 #include "khy/RiderPose.h"
+#include "khy/SpawnGuard.h"
 #include "khy/ScriptVM.h"
 #include "khy/ScriptWater.h"
 #include "khy/VehicleModel.h"
@@ -472,6 +473,16 @@ void ScriptModule::bindVehicles() {
         const float yaw = optNumber(L, 3, "yaw", 0.0f, -36000.0f, 36000.0f);
         d.position = pos;
         d.rotation = fromPlaced ? standing : glm::angleAxis(glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+        // Spawn guard (khy/SpawnGuard.h): in a test run, ground under it, nothing in its way, on the map.
+        if (spawnguard::enabled()) {
+            SpawnShape shape;
+            shape.what = "vehicle";
+            shape.name = asset;
+            shape.rotation = d.rotation;
+            shape.centre = pos + d.rotation * (0.5f * (parts.boundsMin + parts.boundsMax));
+            shape.half = 0.5f * (parts.boundsMax - parts.boundsMin);
+            spawnguard::guard(rb->world(), shape, {});
+        }
         const RigidWorld::VehicleId made = rb->world().addVehicle(d);
         if (!made) return fail(L, "the physics engine could not make the vehicle");
         ScriptVehicle v;
