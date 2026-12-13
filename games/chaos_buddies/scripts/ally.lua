@@ -68,6 +68,15 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   -- the jog clip at 8-9.6 m/s plays past the stride RATE_MAX and the feet slide (G692 look)
   SPRINT_FROM_MPS = 6.0,
   SPRINT_BACK_MPS = 5.4,
+  -- G692 round 2 (Windows 92cc6a0dd: mean gap 3.78 m regular, 3.64 m ninja on the sprint legs, asked 2.5): the speed match
+  -- counted from FOLLOW_M (1 m off its spot), so it settled 1 m+ behind its spot (spot 2 m back = 3+ m), and its nav goal
+  -- was refreshed only every 1.5 m the spot moved, so it chased a stale point and slowed at it. 1: while you move faster
+  -- than FOLLOW_MOVING_MPS it counts from FOLLOW_STOP_M, never drops under your speed, does not stop on its spot, and
+  -- heads for its spot FOLLOW_LEAD_S of your motion ahead, the goal refreshed every FOLLOW_REGOAL_M. 0 = round 1.
+  FOLLOW_MOVING = 1,
+  FOLLOW_MOVING_MPS = 1.5,
+  FOLLOW_LEAD_S = 0.35,
+  FOLLOW_REGOAL_M = 0.6,
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
@@ -1007,25 +1016,32 @@ local function decide(a)
       f = Vec(f.x, 0, f.z):length() > 0.01 and Vec(f.x, 0, f.z):normalized() or Vec(0, 0, 1)
       local right = Vec(f.z, 0, -f.x)
       local at = lead.pos() + right * sp2[1] + f * sp2[2]
-      local behind = flatDist(at, a.pos) - K.FOLLOW_M
-      a.rush = behind > 0 and 1 + (K.FOLLOW_RUSH - 1) * math.min(1, behind / math.max(K.FOLLOW_RUSH_M, 0.1)) or 1
       -- your speed (flat, smoothed over ~0.1 s steps): it moves at least that fast while it is off its spot (G632)
       local lp = lead.pos()
       if a.leadAt and now - a.leadT >= 0.1 then
-        local v = flatDist(lp, a.leadAt) / (now - a.leadT)
+        local step = Vec(lp.x - a.leadAt.x, 0, lp.z - a.leadAt.z)
+        local v = step:length() / (now - a.leadT)
         a.leadV = a.leadV and (a.leadV * 0.5 + v * 0.5) or v
+        if step:length() > 0.01 then a.leadDir = step:normalized() end
         a.leadAt, a.leadT = lp, now
-      elseif not a.leadAt or now - a.leadT > 1 then a.leadAt, a.leadT, a.leadV = lp, now, nil end
-      if FOLLOW_MATCH and K.FOLLOW_MATCH ~= 0 and behind > 0 and a.leadV then
+      elseif not a.leadAt or now - a.leadT > 1 then a.leadAt, a.leadT, a.leadV, a.leadDir = lp, now, nil, nil end
+      -- (G692 round 2) you on the move: matched from FOLLOW_STOP_M, not FOLLOW_M
+      local moving = FOLLOW_SPRINT and (K.FOLLOW_MOVING or 0) ~= 0 and a.leadV and a.leadV > K.FOLLOW_MOVING_MPS
+      local behind = flatDist(at, a.pos) - (moving and K.FOLLOW_STOP_M or K.FOLLOW_M)
+      a.rush = behind > 0 and 1 + (K.FOLLOW_RUSH - 1) * math.min(1, behind / math.max(K.FOLLOW_RUSH_M, 0.1)) or 1
+      if FOLLOW_MATCH and K.FOLLOW_MATCH ~= 0 and (behind > 0 or moving) and a.leadV then
         local own = FOLLOW_SPRINT and SPEED * (specOf(a).speed or 1) or SPEED -- (G692: the share of its own speed)
-        local share = a.leadV / own * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, behind / math.max(K.FOLLOW_MATCH_M, 0.1)))
+        local share = a.leadV / own * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, math.max(0, behind) / math.max(K.FOLLOW_MATCH_M, 0.1)))
         local cap = FOLLOW_SPRINT and K.FOLLOW_MATCH_MAX or math.min(K.FOLLOW_MATCH_MAX, 2.0)
         a.rush = math.min(math.max(cap, K.FOLLOW_RUSH), math.max(a.rush, share))
       end
       local off = flatDist(at, a.pos)
-      if off > K.FOLLOW_M or (a.followGoing and off > K.FOLLOW_STOP_M) then
+      if moving or off > K.FOLLOW_M or (a.followGoing and off > K.FOLLOW_STOP_M) then
         a.followGoing = true
-        if not a.goal or flatDist(a.goal, at) > math.min(1.5, math.max(K.FOLLOW_STOP_M, off * 0.5)) then goTo(a, nav.nearest(at) or at) end
+        -- (G692 round 2) on the move: the spot a moment of your motion ahead, the goal kept fresh
+        local aim = (moving and a.leadDir) and (at + a.leadDir * (a.leadV * K.FOLLOW_LEAD_S)) or at
+        local regoal = moving and K.FOLLOW_REGOAL_M or math.min(1.5, math.max(K.FOLLOW_STOP_M, off * 0.5))
+        if not a.goal or flatDist(a.goal, aim) > regoal then goTo(a, nav.nearest(aim) or aim) end
       else a.followGoing = nil; stop(a) end
       return
     end
