@@ -29,7 +29,17 @@ struct Builder {
         if (st.children.empty() && s != fsm::kRoot) { // a leaf: its name, and a line for its clip and time
             float w = width(st.name) + line * 2.6f;
             if (!st.anim.empty()) w = std::max(w, width(st.anim) + line * 2.0f);
-            b.size = glm::vec2(std::max(w, line * 6.5f), line * 2.6f);
+            // G158: a line each for its animation layer (with room for the live weight bar) and its behaviour tree.
+            float h = line * 2.6f;
+            if (st.layer.index >= 0) {
+                h += line * 1.2f;
+                w = std::max(w, width("layer 00  " + (st.layer.mask.empty() ? std::string() : st.layer.mask.front())) * 0.8f + line * 2.0f);
+            }
+            if (!st.behaviour.empty()) {
+                h += line * 0.9f;
+                w = std::max(w, width(st.behaviour + "  running") * 0.8f + line * 2.0f);
+            }
+            b.size = glm::vec2(std::max(w, line * 6.5f), h);
             b.header = 0.0f;
             return b.size;
         }
@@ -60,7 +70,8 @@ struct Builder {
         const float pad = line * 0.9f;
         const bool root = s == fsm::kRoot;
         b.header = root ? 0.0f : line * 1.5f;
-        const float top = root ? line * 2.0f : b.header + line * 1.4f; // room for "from anywhere" stubs over the first row
+        float top = root ? line * 2.0f : b.header + line * 1.4f; // room for "from anywhere" stubs over the first row
+        if (!root) top += (st.layer.index >= 0 ? line * 1.2f : 0.0f) + (!st.behaviour.empty() ? line * 0.9f : 0.0f); // G158 badges
         float contentW = 0.0f, contentH = 0.0f;
         for (size_t c = 0; c < cols; ++c) contentW += colW[c] + (c ? gapX : 0.0f);
         for (size_t r = 0; r < rows; ++r) contentH += rowH[r] + (r ? gapY : 0.0f);

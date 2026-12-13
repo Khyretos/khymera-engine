@@ -281,3 +281,40 @@ TEST(MachineDoc, TagsAreSetRemovedAndUndone) {
     EXPECT_NE(d.setTag("Idle", "", "x"), "");
     EXPECT_NE(d.setTag("Nobody", "ui", "x"), "");
 }
+
+// G158: a state's animation layer and behaviour tree are edits like the rest: checked, undoable, saved.
+TEST(MachineDoc, LayersAndBehavioursAreEditsLikeTheRest) {
+    MachineDoc d = MachineDoc::blank("g");
+    ASSERT_EQ(d.addState("", "Aim"), "");
+    khy::fsm::AnimLayerSpec arms;
+    arms.index = 1;
+    arms.mask = { "spine_01" };
+    arms.weight = 0.75f;
+    ASSERT_EQ(d.setLayer("Aim", arms), "");
+    EXPECT_EQ(d.spec()["states"][1]["layer"]["index"], 1);
+    EXPECT_EQ(d.layer("Aim").mask, (std::vector<std::string>{ "spine_01" }));
+    EXPECT_FLOAT_EQ(d.layer("Aim").weight, 0.75f);
+    khy::fsm::AnimLayerSpec plain;
+    plain.index = 0;
+    ASSERT_EQ(d.setLayer("Idle", plain), "");
+    EXPECT_EQ(d.spec()["states"][0]["layer"], 0);
+    // a layer has one owner: refused, nothing changed
+    khy::fsm::AnimLayerSpec again;
+    again.index = 1;
+    EXPECT_NE(d.setLayer("Idle", again), "");
+    EXPECT_EQ(d.spec()["states"][0]["layer"], 0);
+    khy::fsm::AnimLayerSpec heavy = arms;
+    heavy.weight = 1.5f;
+    EXPECT_NE(d.setLayer("Aim", heavy), "");
+    ASSERT_EQ(d.setBehaviour("Idle", "patrol"), "");
+    EXPECT_EQ(d.spec()["states"][0]["behaviour"], "patrol");
+    d.undo();
+    EXPECT_FALSE(d.spec()["states"][0].contains("behaviour"));
+    d.redo();
+    ASSERT_EQ(d.setBehaviour("Idle", ""), "");
+    EXPECT_FALSE(d.spec()["states"][0].contains("behaviour"));
+    khy::fsm::AnimLayerSpec none;
+    ASSERT_EQ(d.setLayer("Aim", none), "");
+    EXPECT_FALSE(d.spec()["states"][1].contains("layer"));
+    EXPECT_EQ(d.layer("Aim").index, -1);
+}

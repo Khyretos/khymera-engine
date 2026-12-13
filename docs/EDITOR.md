@@ -1798,6 +1798,20 @@ The core (`khy/MachineDoc.h`) has no ImGui and is tested in `tests/test_machine_
 does those edits one every 10 frames; 158-36b adds the steps `guard` (health < 30 for 0.5 s on the second arrow), `tag`,
 `drag` (draws an arrow from Rest being dragged onto Defend), `drop` (makes it) and `arrow` (picks the second arrow).
 
+#### Layers and behaviours (G158)
+
+A state that names an animation layer (`docs/STATE_MACHINES.md` "Layers") shows a badge with it (`layer 1  spine_01  90%`)
+under its title. On a running machine with a model, a bar under the badge shows the layer's weight on the model right now, so
+a layer fading in and out can be watched. A state that runs a behaviour tree shows the tree's name, and while it runs its last
+answer, coloured like the Behaviour panel (amber running, green success, red failure).
+
+The side panel of a running machine lists **Animation layers** (each layered state, its settings and its live weight) and
+**Behaviours** (each state's tree, its last answer, and **Open**, which shows that tree live in the Behaviour panel with its
+pause, step and blackboard). In a saved machine, a picked state has an **Animation layer** section (**Its own layer**, the
+**Layer** number, the **Bones** it moves, **Weight**, **Additive**, then **Set layer**) and a **Behaviour** box (**Set
+behaviour**). Both are checked edits with undo, like the rest. Picture steps: `layer:<state>:<index>:<bone>`,
+`behaviour:<state>:<tree>` and `pick:<state>`.
+
 `KHY_EDITOR_ANIM=Player` and `KHY_EDITOR_MACHINE=guard` open the panel
 with the first player or machine whose name has that in it, as soon as
 it exists; `KHY_EDITOR_TALL=1` starts with the taller panel.

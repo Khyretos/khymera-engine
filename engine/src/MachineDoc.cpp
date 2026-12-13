@@ -390,6 +390,43 @@ std::string MachineDoc::link(const std::string& from, const std::string& to, siz
     return error;
 }
 
+std::string MachineDoc::setLayer(const std::string& state, const fsm::AnimLayerSpec& layer) {
+    json next = m_spec;
+    json* s = findState(next["states"], state);
+    if (!s) return "there is no state '" + state + "'";
+    s->erase("layer");
+    if (layer.index >= 0) {
+        if (layer.mask.empty() && layer.weight == 1.0f && !layer.additive) {
+            (*s)["layer"] = layer.index;
+        } else {
+            json l;
+            l["index"] = layer.index;
+            if (!layer.mask.empty()) l["mask"] = layer.mask;
+            if (layer.weight != 1.0f) l["weight"] = layer.weight;
+            if (layer.additive) l["additive"] = true;
+            (*s)["layer"] = std::move(l);
+        }
+    }
+    return commit(std::move(next));
+}
+
+fsm::AnimLayerSpec MachineDoc::layer(const std::string& state) const {
+    std::string error;
+    const std::shared_ptr<fsm::Definition> def = build(error);
+    if (!def) return {};
+    const fsm::StateId s = def->find(state);
+    return s == fsm::kNoState ? fsm::AnimLayerSpec{} : def->state(s).layer;
+}
+
+std::string MachineDoc::setBehaviour(const std::string& state, const std::string& behaviour) {
+    json next = m_spec;
+    json* s = findState(next["states"], state);
+    if (!s) return "there is no state '" + state + "'";
+    if (behaviour.empty()) s->erase("behaviour");
+    else (*s)["behaviour"] = behaviour;
+    return commit(std::move(next));
+}
+
 std::string MachineDoc::setTag(const std::string& state, const std::string& key, const std::string& value) {
     if (key.empty()) return "a tag has a name";
     json next = m_spec;

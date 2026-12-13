@@ -1,6 +1,7 @@
 // fsm.* in Lua (khy/ScriptStateMachine.h): state machines whose states run Lua functions.
 #include "khy/LuaAux.h"
 #include "khy/NodeGraph.h"
+#include "khy/ScriptBehavior.h"
 #include "khy/ScriptStateMachine.h"
 #include "khy/ScriptVM.h"
 
@@ -40,7 +41,9 @@ struct Fixture {
     Fixture() {
         fsm.bind(vm);
         vm.onUnload = [this](const std::string& source) { fsm.release(source); };
-        fsm.playAnimation = [this](uint64_t model, const fsm::State& s) { played.push_back(std::to_string(model) + ":" + s.anim); };
+        fsm.playAnimation = [this](uint64_t model, const fsm::State& s, const fsm::AnimLayerSpec* layer) {
+            played.push_back(std::to_string(model) + ":" + s.anim + (layer ? "@" + std::to_string(layer->index) : std::string()));
+        };
     }
     bool run(const std::string& code, const std::string& source = "console") { return vm.runString(code, source); }
 };
@@ -328,4 +331,63 @@ TEST(ScriptStateMachine, ASavedMachineIsFoundByNameAndItsSavesArePickedUp) {
     EXPECT_FALSE(f.run(R"(fsm.create("nobody"))"));
     EXPECT_NE(lastError(f.vm).find("animation/nobody.fsm.json"), std::string::npos) << lastError(f.vm);
     std::filesystem::remove_all(dir);
+}
+
+// G158: a machine whose parallel regions name animation layers plays each region's clips on its layer: Legs on the
+// base layer, Arms on layer 1 (masked to the upper body), and an Arms state with no clip fades layer 1 out.
+TEST(ScriptStateMachine, RegionsPlayTheirClipsOnTheirLayers) {
+    Fixture f;
+    ASSERT_TRUE(f.run(R"(
+        m = fsm.create({ states = {
+            { name = "Body", parallel = true, states = {
+                { name = "Legs", layer = 0, states = {
+                    { name = "Idle", anim = "Idle", on = { move = "Walk" } },
+                    { name = "Walk", anim = "Walk" } } },
+                { name = "Arms", layer = { index = 1, mask = { "spine_01" }, weight = 0.8 }, states = {
+                    { name = "Empty", on = { aim = "Aim" } },
+                    { name = "Aim", anim = "Aim", on = { lower = "Empty" } } } } } } } }, { model = 7, auto = false })
+        fsm.send(m, "move")
+        fsm.send(m, "aim")
+        fsm.send(m, "lower")
+    )")) << lastError(f.vm);
+    const std::vector<std::string> want{ "7:Idle@0", "7:@1", "7:Walk@0", "7:Aim@1", "7:@1" };
+    EXPECT_EQ(f.played, want);
+}
+
+// A machine without layers plays plain clips, as before G158.
+TEST(ScriptStateMachine, AMachineWithoutLayersPlaysPlainClips) {
+    Fixture f;
+    ASSERT_TRUE(f.run(R"(m = fsm.create({ states = { { name = "Idle", anim = "Idle" } } }, { model = 3, auto = false }))")) << lastError(f.vm);
+    const std::vector<std::string> want{ "3:Idle" };
+    EXPECT_EQ(f.played, want);
+}
+
+// G158: a state that names a behaviour tree runs it while the state is active (made on entering, ticked every step,
+// freed on leaving), as Unreal's State Tree runs a task in a state.
+TEST(ScriptStateMachine, AStateRunsItsBehaviourTreeWhileActive) {
+    Fixture f;
+    ScriptBehavior bt;
+    bt.bind(f.vm);
+    f.fsm.startBehaviour = [&bt](const std::string& name, std::string& error) { return bt.createDefined(name, error); };
+    f.fsm.tickBehaviour = [&bt](int tree, float dt, std::string& error) { return bt.tickTree(tree, dt, nullptr, error); };
+    f.fsm.stopBehaviour = [&bt](int tree) { bt.destroyTree(tree); };
+    ASSERT_TRUE(f.run(R"(
+        steps = 0
+        bt.define("patrol", { "action", function(bb, dt) steps = steps + 1; bb.walked = steps; return "running" end })
+        m = fsm.create({ states = {
+            { name = "Patrol", behaviour = "patrol", on = { see = "Chase" } },
+            { name = "Chase", on = { lost = "Patrol" } } } }, { auto = false })
+        fsm.update(m, 0.1)
+        fsm.update(m, 0.1)
+        fsm.update(m, 0.1)
+        during = bt.count()
+        fsm.send(m, "see")
+        fsm.update(m, 0.1)
+        after = bt.count()
+    )")) << lastError(f.vm);
+    EXPECT_EQ(globalNumber(f.vm, "steps"), 3.0);
+    EXPECT_EQ(globalNumber(f.vm, "during"), 1.0);
+    EXPECT_EQ(globalNumber(f.vm, "after"), 0.0);
+    ASSERT_EQ(f.fsm.machines().size(), 1u);
+    EXPECT_TRUE(f.fsm.machines()[0].behaviours.empty());
 }

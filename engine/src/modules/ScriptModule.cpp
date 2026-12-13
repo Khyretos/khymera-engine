@@ -21,6 +21,8 @@
 #include "khy/Ground.h"
 #include "khy/GroundMist.h"
 #include "khy/AnimEdits.h"
+#include "khy/AnimPlayer.h"
+#include "khy/ProceduralAnim.h"
 #include "khy/DataFile.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/ClothEdits.h"
@@ -666,19 +668,53 @@ void ScriptModule::init(Application& app) {
                 folders.push_back(std::filesystem::path(f) / "animation");
         return folders;
     };
-    // A machine with a model plays each state's anim on it (the clip of that name).
-    m_fsm.playAnimation = [&app](uint64_t instance, const fsm::State& state) {
+    // A machine with a model plays each state's anim on it (the clip of that name). A layered machine (G158) plays on
+    // the model's AnimPlayer: each state on its region's layer, with that layer's bone mask, weight and additive flag.
+    m_fsm.playAnimation = [this, &app](uint64_t instance, const fsm::State& state, const fsm::AnimLayerSpec* layer) {
         auto* models = app.getModule<ModelModule>();
         if (!models) return;
         const auto inst = static_cast<ModelModule::InstanceId>(instance);
         const ModelData* d = models->model(models->instanceModel(inst));
         if (!d) return;
+        // A clip the model doesn't have: said once per model and clip (it used to play nothing without a word).
+        auto missing = [&] {
+            static std::set<std::string> said;
+            if (said.insert(d->sourcePath + "|" + state.anim).second)
+                log::get(name())->warn("state machine state '{}': its anim '{}' is not a clip of {}", state.name, state.anim, d->sourcePath);
+        };
+        if (layer) {
+            AnimPlayer* player = models->animPlayer(inst);
+            if (!player) return;
+            AnimLayer& l = player->layer(layer->index);
+            if (layer->index > 0) l.mask = layer->mask.empty() ? std::vector<float>() : boneMask(*d, layer->mask);
+            l.additive = layer->additive;
+            if (state.anim.empty()) { // a state with nothing to play on this layer: the layer fades out (Arms: Empty)
+                l.fadeTo(0.0f, state.fade);
+                return;
+            }
+            AnimPlay how;
+            how.layer = layer->index;
+            how.fade = state.fade;
+            how.loop = state.loop;
+            how.speed = state.speed;
+            if (!player->play(state.anim, how)) {
+                missing();
+                return;
+            }
+            l.fadeTo(layer->weight, state.fade);
+            return;
+        }
         for (size_t k = 0; k < d->animations.size(); ++k)
             if (d->animations[k].name == state.anim) {
                 models->playAnimation(inst, int(k), state.loop, state.speed);
                 return;
             }
+        missing();
     };
+    // A state that runs a behaviour tree (G158): the tree bt.define made, ticked while the state is active.
+    m_fsm.startBehaviour = [this](const std::string& name, std::string& error) { return m_behavior.createDefined(name, error); };
+    m_fsm.tickBehaviour = [this](int tree, float dt, std::string& error) { return m_behavior.tickTree(tree, dt, nullptr, error); };
+    m_fsm.stopBehaviour = [this](int tree) { m_behavior.destroyTree(tree); };
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);

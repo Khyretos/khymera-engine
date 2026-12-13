@@ -157,6 +157,12 @@ StateId Definition::find(const std::string& nameOrPath) const {
     return kNoState;
 }
 
+StateId Definition::layerState(StateId s) const {
+    for (StateId p = s; p != kNoState && size_t(p) < m_states.size(); p = m_states[size_t(p)].parent)
+        if (m_states[size_t(p)].layer.index >= 0) return p;
+    return kNoState;
+}
+
 bool Definition::isAncestor(StateId ancestor, StateId s) const {
     for (StateId p = s; p != kNoState; p = m_states[size_t(p)].parent)
         if (p == ancestor) return true;
@@ -207,6 +213,28 @@ bool Definition::finalize(std::string& error) {
             }
         }
         if (s.kind == Kind::Leaf) s.history = History::None;
+    }
+    // Animation layers (G158): each layer belongs to one state, so two parts of the machine don't fight over its
+    // mask and weight.
+    m_layered = false;
+    for (size_t i = 0; i < m_states.size(); ++i) {
+        const AnimLayerSpec& l = m_states[i].layer;
+        if (l.index < 0) continue;
+        const std::string label = i == 0 ? std::string("the machine") : "state '" + m_states[i].name + "'";
+        if (l.index >= AnimLayerSpec::kMaxLayers) {
+            error = label + ": layer is 0 to " + std::to_string(AnimLayerSpec::kMaxLayers - 1);
+            return false;
+        }
+        if (!(l.weight >= 0.0f && l.weight <= 1.0f)) {
+            error = label + ": a layer's weight is 0 to 1";
+            return false;
+        }
+        for (size_t k = 0; k < i; ++k)
+            if (m_states[k].layer.index == l.index) {
+                error = label + ": layer " + std::to_string(l.index) + " is already '" + (k == 0 ? std::string("the machine") : m_states[k].name) + "'s";
+                return false;
+            }
+        m_layered = true;
     }
     for (size_t i = 0; i < m_transitions.size(); ++i) {
         const Transition& t = m_transitions[i];
@@ -287,6 +315,64 @@ bool checkKeys(const json& j, std::initializer_list<const char*> allowed, const 
     return true;
 }
 
+// "layer": 1, or { "index": 1, "mask": ["spine_01"], "weight": 0.8, "additive": false } (G158).
+bool parseLayer(const json& j, const std::string& where, AnimLayerSpec& out, std::string& error) {
+    AnimLayerSpec l;
+    if (j.is_number_integer()) {
+        l.index = j.get<int>();
+    } else if (j.is_object()) {
+        if (!checkKeys(j, { "index", "mask", "weight", "additive" }, where + " layer", error)) return false;
+        if (!j.contains("index") || !j["index"].is_number_integer()) {
+            error = where + ": a layer needs its \"index\" (0 the base layer, 1 and up over it)";
+            return false;
+        }
+        l.index = j["index"].get<int>();
+        if (j.contains("mask")) {
+            const json& m = j["mask"];
+            if (m.is_string()) l.mask.push_back(m.get<std::string>());
+            else if (m.is_array()) {
+                for (const json& b : m) {
+                    if (!b.is_string() || b.get<std::string>().empty()) {
+                        error = where + ": a layer's mask lists bone names";
+                        return false;
+                    }
+                    l.mask.push_back(b.get<std::string>());
+                }
+            } else {
+                error = where + ": a layer's mask lists bone names";
+                return false;
+            }
+        }
+        if (j.contains("weight")) {
+            if (!j["weight"].is_number()) {
+                error = where + ": a layer's weight is 0 to 1";
+                return false;
+            }
+            l.weight = j["weight"].get<float>();
+        }
+        if (j.contains("additive")) {
+            if (!j["additive"].is_boolean()) {
+                error = where + ": additive is true or false";
+                return false;
+            }
+            l.additive = j["additive"].get<bool>();
+        }
+    } else {
+        error = where + ": layer is a number or { \"index\": 1, \"mask\": [...], \"weight\": 1, \"additive\": false }";
+        return false;
+    }
+    if (l.index < 0 || l.index >= AnimLayerSpec::kMaxLayers) {
+        error = where + ": layer is 0 to " + std::to_string(AnimLayerSpec::kMaxLayers - 1);
+        return false;
+    }
+    if (!(l.weight >= 0.0f && l.weight <= 1.0f)) {
+        error = where + ": a layer's weight is 0 to 1";
+        return false;
+    }
+    out = std::move(l);
+    return true;
+}
+
 struct PendingTransition {
     StateId from;
     std::string event; // "" = automatic
@@ -304,7 +390,8 @@ bool parseState(Definition& def, const json& j, StateId parent, const std::strin
         error = where + ": a state is an object like {\"name\": \"Idle\"}";
         return false;
     }
-    if (!checkKeys(j, { "name", "initial", "parallel", "history", "states", "on", "always", "after", "go", "anim", "fade", "speed", "loop", "tags" },
+    if (!checkKeys(j, { "name", "initial", "parallel", "history", "states", "on", "always", "after", "go", "anim", "fade", "speed", "loop", "tags",
+                        "layer", "behaviour" },
                    where, error))
         return false;
     if (!j.contains("name") || !j["name"].is_string() || j["name"].get<std::string>().empty()) {
@@ -356,6 +443,14 @@ bool parseState(Definition& def, const json& j, StateId parent, const std::strin
         s.speed = j["speed"].get<float>();
     }
     if (j.contains("loop")) s.loop = j["loop"].is_boolean() ? j["loop"].get<bool>() : true;
+    if (j.contains("layer") && !parseLayer(j["layer"], here, s.layer, error)) return false;
+    if (j.contains("behaviour")) {
+        if (!j["behaviour"].is_string()) {
+            error = here + ": behaviour is the name of a behaviour tree (bt.define)";
+            return false;
+        }
+        s.behaviour = j["behaviour"].get<std::string>();
+    }
     if (j.contains("tags")) {
         if (!j["tags"].is_object()) {
             error = here + ": tags is an object of texts";
@@ -591,6 +686,19 @@ json Definition::toJson() const {
             if (!s.loop) j["loop"] = false;
             if (s.speed != 1.0f) j["speed"] = double(std::lround(double(s.speed) * 1000.0)) / 1000.0;
         }
+        if (s.layer.index >= 0) {
+            if (s.layer.mask.empty() && s.layer.weight == 1.0f && !s.layer.additive) {
+                j["layer"] = s.layer.index;
+            } else {
+                json l;
+                l["index"] = s.layer.index;
+                if (!s.layer.mask.empty()) l["mask"] = s.layer.mask;
+                if (s.layer.weight != 1.0f) l["weight"] = double(std::lround(double(s.layer.weight) * 1000.0)) / 1000.0;
+                if (s.layer.additive) l["additive"] = true;
+                j["layer"] = std::move(l);
+            }
+        }
+        if (!s.behaviour.empty()) j["behaviour"] = s.behaviour;
         if (!s.tags.empty()) j["tags"] = s.tags;
         if (!s.children.empty()) {
             json kids = json::array();

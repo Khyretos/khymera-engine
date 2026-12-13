@@ -116,6 +116,18 @@ struct Transition {
     bool internal = false;
 };
 
+// The animation layer a state's clips play on (G158), usually set on a parallel region at the root: Legs plays on
+// layer 0, Arms on layer 1 masked to the upper body, so a walk and an aim blend as Unity Animator layers do. A state
+// without one plays on its nearest parent's (Definition::layerState). Whoever plays the clips (ScriptStateMachine's
+// playAnimation: ModelModule's AnimPlayer) sets the layer's mask, weight and additive flag from it.
+struct AnimLayerSpec {
+    int index = -1;                // the AnimPlayer layer (0 the base); -1 = none set here
+    std::vector<std::string> mask; // bone names: these bones and the ones under them move (empty: every bone)
+    float weight = 1.0f;           // 0..1, how much of the layer shows over the ones below
+    bool additive = false;         // adds its motion (minus each clip's first frame) instead of replacing
+    static constexpr int kMaxLayers = 16;
+};
+
 // One state: its name, path, parent, children and what runs on entry and exit.
 struct State {
     std::string name;       // unique in the machine ("Attack")
@@ -132,6 +144,11 @@ struct State {
     float fade = 0.2f;
     float speed = 1.0f;
     bool loop = true;
+    // The animation layer it and the states inside it play on (G158; index -1 = its parent's).
+    AnimLayerSpec layer;
+    // A behaviour tree that runs while the state is active (G158): the bt.define name. The machine doesn't run it;
+    // whoever runs the machine does (ScriptStateMachine: made on enter, ticked every step, dropped on exit).
+    std::string behaviour;
     // Free text tags for tools and games ("ui": "menu"). Not used by the machine.
     std::map<std::string, std::string> tags;
     // Indexes into Definition::transitions() that start here, in priority order.
@@ -222,6 +239,10 @@ public:
     const std::string& eventName(int id) const { return m_events[size_t(id)]; }
     // How many events the machine knows.
     size_t eventCount() const { return m_events.size(); }
+    // The state whose AnimLayerSpec `s` plays on: itself or its nearest parent with a layer set; kNoState when none has.
+    StateId layerState(StateId s) const;
+    // True when any state sets a layer: then every clip goes through layers (states with none on layer 0).
+    bool layered() const { return m_layered; }
     bool isAncestor(StateId ancestor, StateId s) const; // true when equal too
     // The deepest state that holds both a and b.
     StateId commonAncestor(StateId a, StateId b) const;
@@ -245,6 +266,7 @@ private:
     std::vector<StateId> m_deepFirst;
     std::vector<std::vector<StateId>> m_eventStates; // [event + 1]
     bool m_final = false;
+    bool m_layered = false;
 };
 
 // What an instance tells the game. Shared by every instance that uses it

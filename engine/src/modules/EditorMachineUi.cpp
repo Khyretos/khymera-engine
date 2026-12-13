@@ -16,6 +16,7 @@
 #include "khy/Steps.h"
 
 #include "EditorWindows.h"
+#include "khy/AnimPlayer.h"
 #include "khy/Application.h"
 #include "khy/EditorGraph.h"
 #include "khy/EditorIcons.h"
@@ -25,6 +26,7 @@
 #include "khy/LiveWatch.h"
 #include "khy/MachineDoc.h"
 #include "khy/Log.h"
+#include "khy/Parse.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -55,6 +57,8 @@ struct MachineSource {
     int scriptId = 0;                 // a script's: driven through ScriptStateMachine (its Lua runs)
     std::string source;               // the script that made it
     bool doc = false;                 // a saved machine being edited (MachineDoc), not a running one
+    uint64_t model = 0;               // a script's: the model it plays clips on (its layers' live weights, G158)
+    std::vector<std::pair<StateId, int>> behaviours; // a script's: the trees its active states run now (G158)
 };
 
 struct MachineViewState {
@@ -95,6 +99,11 @@ struct MachineViewState {
     int guardFor = -2;
     uint64_t guardRevision = ~uint64_t(0);
     char tagKey[32]{}, tagValue[64]{};
+    // A state's animation layer and behaviour boxes (G158), filled with the rename box.
+    int layerIndex = -1;
+    char layerMask[128]{}, behaviour[48]{};
+    float layerWeight = 1.0f;
+    bool layerAdditive = false;
     // Drag-to-link: a left drag from one box onto another makes an arrow (saved machines only).
     StateId linkFrom = fsm::kNoState;
     bool linking = false;
@@ -110,6 +119,53 @@ const char* const kGuardOps[] = { "is true", "is false", "==", "!=", "<", "<=", 
 glm::vec2 iv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 glm::vec2 gv(const glm::vec2& v) { return glm::vec2(v.x, v.y); }
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
+
+// A live layer's weight on a machine's model (G158): -1 when it has no player or no such layer yet.
+float liveLayerWeight(Application* app, uint64_t model, int index) {
+    auto* models = app && model ? app->getModule<ModelModule>() : nullptr;
+    AnimPlayer* player = models ? models->findAnimPlayer(static_cast<ModelModule::InstanceId>(model)) : nullptr;
+    if (!player || index < 0 || index >= player->layerCount()) return -1.0f;
+    return player->layer(index).weight();
+}
+
+// The tree a live state runs (G158), 0 for none.
+int treeOf(const MachineSource* src, StateId s) {
+    if (!src) return 0;
+    for (const auto& [state, tree] : src->behaviours)
+        if (state == s) return tree;
+    return 0;
+}
+
+// What a tree last answered, for its colour: Good success, Bad failure, Warn running, Muted not run.
+ui::Colour treeColour(ScriptBehavior* bt, int tree) {
+    ai::BehaviorTree* t = bt && tree ? bt->tree(tree) : nullptr;
+    if (!t) return ui::Colour::Muted;
+    switch (t->lastStatus()) {
+    case ai::BtStatus::Success: return ui::Colour::Good;
+    case ai::BtStatus::Failure: return ui::Colour::Bad;
+    case ai::BtStatus::Running: return ui::Colour::Warn;
+    }
+    return ui::Colour::Muted;
+}
+
+// "a:b:c" -> a, b, c (the picture script's steps).
+std::vector<std::string> splitOn(const std::string& text, char sep) {
+    std::vector<std::string> out(1);
+    for (char c : text) {
+        if (c == sep) out.emplace_back();
+        else out.back() += c;
+    }
+    return out;
+}
+
+// A layer as one short line: "layer 1  spine_01  80%  add".
+std::string layerText(const fsm::AnimLayerSpec& l) {
+    std::string t = "layer " + std::to_string(l.index);
+    for (size_t i = 0; i < l.mask.size(); ++i) t += (i == 0 ? "  " : ", ") + l.mask[i];
+    if (l.weight != 1.0f) t += "  " + std::to_string(int(std::lround(l.weight * 100.0f))) + "%";
+    if (l.additive) t += "  add";
+    return t;
+}
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -160,13 +216,13 @@ MachineViewState& EditorModule::machineView() const {
 static std::vector<MachineSource> machineSources(Application* app) {
     std::vector<MachineSource> out;
     for (const watch::Machine& w : watch::machines())
-        if (w.machine) out.push_back(MachineSource{ "w:" + w.name, w.name, w.machine, w.machine, 0, std::string() });
+        if (w.machine) out.push_back(MachineSource{ "w:" + w.name, w.name, w.machine, w.machine, 0, std::string(), false, 0, {} });
     if (auto* scripts = app ? app->getModule<ScriptModule>() : nullptr) {
         for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines()) {
             std::string label = m.definition.empty() ? std::string("machine") : m.definition;
             label += " #" + std::to_string(m.id);
             if (!m.source.empty()) label += " (" + std::filesystem::path(m.source).filename().string() + ")";
-            out.push_back(MachineSource{ "s:" + std::to_string(m.id), label, m.machine, nullptr, m.id, m.source });
+            out.push_back(MachineSource{ "s:" + std::to_string(m.id), label, m.machine, nullptr, m.id, m.source, false, m.model, m.behaviours });
         }
     }
     return out;
@@ -256,7 +312,7 @@ void EditorModule::machinePanel() {
     refreshDoc(v);
     if (v.doc && v.docMachine) {
         const std::string file = std::filesystem::path(v.docPath).filename().string();
-        v.sources.push_back(MachineSource{ "f:" + v.docPath, file + (v.doc->dirty() ? " *" : ""), v.docMachine.get(), nullptr, 0, v.docPath, true });
+        v.sources.push_back(MachineSource{ "f:" + v.docPath, file + (v.doc->dirty() ? " *" : ""), v.docMachine.get(), nullptr, 0, v.docPath, true, 0, {} });
     }
     v.shown = nullptr;
     for (const MachineSource& s : v.sources)
@@ -619,6 +675,35 @@ void EditorModule::machineCanvas(float) {
                 const char* hs = st.history == fsm::History::Deep ? "H*" : "H";
                 dl.addText(font, fs * textScale, glm::vec2(hi.x - fs * 1.6f * textScale, at.y), ui::colour(ui::Colour::Cyan), hs);
             }
+            // G158: the animation layer it plays on (a badge, and the live weight as a bar under it) and the
+            // behaviour tree it runs (coloured by what the tree last answered while it runs).
+            {
+                const float small = fs * 0.8f * textScale;
+                glm::vec2 badge = leaf ? at + glm::vec2(0.0f, fs * 2.25f * textScale) : glm::vec2(at.x, S(b.pos + glm::vec2(0.0f, b.header)).y + fs * 0.2f * z);
+                if (st.layer.index >= 0) {
+                    const std::string lt = std::string(ui::utf8(tb::Stack2).s) + " " + layerText(st.layer);
+                    dl.addText(font, small, iv(badge), ui::colour(ui::Colour::Periwinkle), lt.c_str());
+                    const float w = v.shown ? liveLayerWeight(m_app, v.shown->model, st.layer.index) : -1.0f;
+                    if (w >= 0.0f) {
+                        const float barW = fs * 5.0f * textScale, barH = std::max(2.0f, fs * 0.18f * z);
+                        const glm::vec2 b0 = badge + glm::vec2(0.0f, small + 1.0f);
+                        dl.addRectFilled(iv(b0), iv(b0 + glm::vec2(barW, barH)), ui::colour(ui::Colour::Slate, 0.6f));
+                        dl.addRectFilled(iv(b0), iv(b0 + glm::vec2(barW * std::clamp(w, 0.0f, 1.0f), barH)), ui::colour(ui::Colour::Periwinkle));
+                        badge.y += barH + 2.0f;
+                    }
+                    badge.y += small + 1.0f;
+                }
+                if (!st.behaviour.empty()) {
+                    const int tree = treeOf(v.shown, s);
+                    const ui::Colour bc = tree ? treeColour(scriptBehaviors(), tree) : ui::Colour::Muted;
+                    std::string bt = std::string(ui::utf8(tb::BinaryTree).s) + " " + st.behaviour;
+                    if (tree) {
+                        ai::BehaviorTree* t = scriptBehaviors() ? scriptBehaviors()->tree(tree) : nullptr;
+                        if (t) bt += std::string("  ") + ai::btStatusName(t->lastStatus());
+                    }
+                    dl.addText(font, small, iv(badge), ui::colour(bc), bt.c_str());
+                }
+            }
             if (leaf) {
                 // The second line: its clip, or how long it has been active.
                 const glm::vec2 l2 = at + glm::vec2(0.0f, fs * 1.15f * textScale);
@@ -760,6 +845,20 @@ void EditorModule::machineCanvas(float) {
         gui::textDisabled("%s%s", fsm::kindName(st.kind), sm.isActive(hoverState) ? ", active" : "");
         if (sm.isActive(hoverState)) gui::text("Active for %.1f s", double(sm.timeIn(hoverState)));
         if (!st.anim.empty()) gui::text("Plays %s", st.anim.c_str());
+        if (st.layer.index >= 0) {
+            const float w = liveLayerWeight(m_app, v.shown->model, st.layer.index);
+            if (w >= 0.0f) gui::text("On %s, weight now %.0f%%", layerText(st.layer).c_str(), double(w * 100.0f));
+            else gui::text("On %s", layerText(st.layer).c_str());
+        } else if (def.layered()) {
+            const StateId ls = def.layerState(hoverState);
+            gui::textDisabled("Plays on %s", ls == fsm::kNoState ? "layer 0 (no region sets one)" : (def.state(ls).name + "'s " + layerText(def.state(ls).layer)).c_str());
+        }
+        if (!st.behaviour.empty()) {
+            const int tree = treeOf(v.shown, hoverState);
+            ai::BehaviorTree* t = tree && scriptBehaviors() ? scriptBehaviors()->tree(tree) : nullptr;
+            if (t) gui::text("Runs behaviour %s (tree %d): %s", st.behaviour.c_str(), tree, ai::btStatusName(t->lastStatus()));
+            else gui::text("Runs behaviour %s while active", st.behaviour.c_str());
+        }
         gui::textDisabled("%s", v.shown->doc ? "Click: the inspector. Drag onto another state: a new arrow." : "Click: the inspector. Double-click: go there.");
         gui::endTooltip();
     }
@@ -816,6 +915,55 @@ void EditorModule::machineSide() {
         }
         gui::endTable();
     }
+    // G158: the animation layers its states play on, with their weight on the model now.
+    if (def.layered()) {
+        gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
+        ui::heading(tb::Stack2, "Animation layers");
+        for (size_t i = 1; i < def.stateCount(); ++i) {
+            const fsm::State& st = def.state(StateId(i));
+            if (st.layer.index < 0) continue;
+            const float w = liveLayerWeight(m_app, v.shown->model, st.layer.index);
+            gui::textColored(colourVec(sm.isActive(StateId(i)) ? ui::Colour::Good : ui::Colour::Muted), "%s", st.name.c_str());
+            gui::sameLine();
+            gui::textUnformatted(layerText(st.layer).c_str());
+            if (w >= 0.0f) {
+                char t[32];
+                std::snprintf(t, sizeof t, "%.0f%%", double(w * 100.0f));
+                gui::progressBar(w, glm::vec2(-1.0f, gui::fontSize() * 0.6f), t);
+                ui::itemTip("%s", "The layer's weight on the model now (fading in and out as its states change).");
+            } else {
+                gui::textDisabled("%s", v.shown->model ? "Not on the model yet." : "The machine has no model (fsm.create's model option).");
+            }
+        }
+    }
+    // G158: the behaviour trees its active states run, coloured by their last answer; Open shows one in the Behaviour panel.
+    bool anyBehaviour = false;
+    for (size_t i = 1; i < def.stateCount(); ++i) anyBehaviour = anyBehaviour || !def.state(StateId(i)).behaviour.empty();
+    if (anyBehaviour) {
+        gui::dummy(glm::vec2(0, gui::fontSize() * 0.3f));
+        ui::heading(tb::BinaryTree, "Behaviours");
+        for (size_t i = 1; i < def.stateCount(); ++i) {
+            const fsm::State& st = def.state(StateId(i));
+            if (st.behaviour.empty()) continue;
+            const int tree = treeOf(v.shown, StateId(i));
+            gui::pushId(int(i));
+            gui::textColored(colourVec(tree ? treeColour(scriptBehaviors(), tree) : ui::Colour::Muted), "%s", st.name.c_str());
+            gui::sameLine();
+            ai::BehaviorTree* t = tree && scriptBehaviors() ? scriptBehaviors()->tree(tree) : nullptr;
+            if (t) {
+                gui::text("runs %s: %s", st.behaviour.c_str(), ai::btStatusName(t->lastStatus()));
+                gui::sameLine();
+                if (ui::button(tb::ExternalLink, "Open", "Shows this tree live in the Behaviour panel (pause, step, blackboard).")) {
+                    m_btId = tree;
+                    m_btFitted = false;
+                    showBehaviour();
+                }
+            } else {
+                gui::textDisabled("%s, when it is active", st.behaviour.c_str());
+            }
+            gui::popId();
+        }
+    }
 }
 
 
@@ -823,9 +971,8 @@ void EditorModule::machineSide() {
 // ---- Editing a saved machine (task 158-36) -------------------------------------------------------------------------
 
 // KHY_EDITOR_MACHINE_DOC=<file.fsm.json> and KHY_EDITOR_MACHINE_STEP=new,add,kid,transition,arrow,arrow:A>event>B,rename,anim,pick,save (quote the value: > is a shell
-// redirection; open loads the file as it is instead of new, show:<name> picks a running machine
-// redirection): opens the
-// State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
+// redirection; open loads the file as it is instead of new, show:<name> picks a running machine, layer:<state>:<index>:<bone>,
+// behaviour:<state>:<tree> and pick:<state> are G158's): opens the State Machine panel on a new saved machine and does those edits, one every 10 frames, for the pictures of task 158-36.
 // 158-36b adds guard (a health < 30 condition on the second arrow), tag (Patrol ui=hud), drag and drop (an arrow from Rest
 // to Defend, drawn mid-drag, then made) and arrow (picks the second arrow).
 void EditorModule::machineDocStep(MachineViewState& v) {
@@ -894,6 +1041,16 @@ void EditorModule::machineDocStep(MachineViewState& v) {
         g.after = 0.5f;
         error = v.doc->setTransitionGuard(1, g);
     } else if (step == "tag") error = v.doc->setTag("Patrol", "ui", "hud");
+    else if (step.rfind("layer:", 0) == 0) { // layer:<state>:<index>:<bone>  (G158)
+        const std::vector<std::string> p = splitOn(step.substr(6), ':');
+        fsm::AnimLayerSpec l;
+        if (p.size() >= 2) l.index = khy::toInt(p[1].c_str());
+        if (p.size() >= 3 && !p[2].empty()) l.mask.push_back(p[2]);
+        error = p.empty() ? std::string("layer:<state>:<index>:<bone>") : v.doc->setLayer(p[0], l);
+    } else if (step.rfind("behaviour:", 0) == 0) { // behaviour:<state>:<tree>  (G158)
+        const std::vector<std::string> p = splitOn(step.substr(10), ':');
+        error = p.size() < 2 ? std::string("behaviour:<state>:<tree>") : v.doc->setBehaviour(p[0], p[1]);
+    }
     else if (step == "drag" && v.docMachine) {
         // Draws a drag from Rest onto Defend, as the mouse would.
         focusWindow(kMachine);
@@ -917,9 +1074,9 @@ void EditorModule::machineDocStep(MachineViewState& v) {
         v.state = fsm::kNoState;
         m_inspectorFor = InspectorFor::Machine;
         m_inspectorSceneLabel = selectedLabel();
-    } else if (step == "pick" && v.docMachine) {
+    } else if ((step == "pick" || step.rfind("pick:", 0) == 0) && v.docMachine) { // pick:<state> (G158), else Patrol
         focusWindow(kMachine);
-        v.state = v.docMachine->definition().find("Patrol");
+        v.state = v.docMachine->definition().find(step.size() > 5 ? step.substr(5) : std::string("Patrol"));
         v.transition = -1;
         m_inspectorFor = InspectorFor::Machine;
         m_inspectorSceneLabel = selectedLabel();
@@ -1123,6 +1280,13 @@ void EditorModule::machineDocInspect() {
         v.fillRevision = doc.revision();
         std::snprintf(v.rename, sizeof v.rename, "%s", st.name.c_str());
         std::snprintf(v.anim, sizeof v.anim, "%s", st.anim.c_str());
+        v.layerIndex = st.layer.index;
+        std::string mask;
+        for (const std::string& m : st.layer.mask) mask += (mask.empty() ? "" : ", ") + m;
+        std::snprintf(v.layerMask, sizeof v.layerMask, "%s", mask.c_str());
+        v.layerWeight = st.layer.weight;
+        v.layerAdditive = st.layer.additive;
+        std::snprintf(v.behaviour, sizeof v.behaviour, "%s", st.behaviour.c_str());
     }
     gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
     gui::inputText("##rename", v.rename, sizeof v.rename);
@@ -1144,6 +1308,65 @@ void EditorModule::machineDocInspect() {
     }
     bool parallel = st.kind == fsm::Kind::Parallel;
     if (gui::checkbox("Runs its children at once", &parallel)) report(doc.setParallel(st.name, parallel));
+    // G158: the animation layer it and the states inside it play on (Unity Animator's layers), and the behaviour
+    // tree it runs while active (Unreal State Tree's tasks).
+    gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
+    ui::heading(tb::Stack2, "Animation layer");
+    {
+        const float labelW = gui::fontSize() * 5.0f;
+        auto label = [&](const char* text, const char* tip) {
+            gui::alignTextToFramePadding();
+            gui::textUnformatted(text);
+            ui::itemTip("%s", tip);
+            gui::sameLine(labelW);
+        };
+        bool own = v.layerIndex >= 0;
+        if (gui::checkbox("Its own layer", &own)) v.layerIndex = own ? std::max(v.layerIndex, 1) : -1;
+        ui::itemTip("%s", "Off: it plays on its parent's layer (layer 0 when none sets one). On: it and the states inside it play on this layer, "
+                          "usually a parallel region (Arms over Legs).");
+        if (v.layerIndex >= 0) {
+            label("Layer", "0 is the base layer; 1 and up are laid over the ones below.");
+            gui::setNextItemWidth(-1.0f);
+            gui::inputInt("##lindex", &v.layerIndex);
+            v.layerIndex = std::clamp(v.layerIndex, 0, fsm::AnimLayerSpec::kMaxLayers - 1);
+            label("Bones", "The bones it moves: these and the ones under them, by name, comma between (spine_01). Empty: every bone.");
+            gui::setNextItemWidth(-1.0f);
+            gui::inputTextWithHint("##lmask", "all bones (or spine_01, ...)", v.layerMask, sizeof v.layerMask);
+            label("Weight", "How much of it shows over the layers below.");
+            gui::setNextItemWidth(-1.0f);
+            gui::sliderFloat("##lweight", &v.layerWeight, 0.0f, 1.0f, "%.2f");
+            gui::checkbox("Additive (adds to what is below)", &v.layerAdditive);
+            ui::itemTip("%s", "Adds its motion on top (a lean, breathing, a flinch) instead of replacing the bones it moves.");
+        }
+        if (ui::button(tb::Check, "Set layer", "Saves the layer into the state (refused when another state has that layer).")) {
+            fsm::AnimLayerSpec l;
+            l.index = v.layerIndex;
+            if (l.index >= 0) {
+                std::string part;
+                for (const char* c = v.layerMask;; ++c) {
+                    if (*c == ',' || *c == '\0') {
+                        const size_t a = part.find_first_not_of(' '), b = part.find_last_not_of(' ');
+                        if (a != std::string::npos) l.mask.push_back(part.substr(a, b - a + 1));
+                        part.clear();
+                        if (*c == '\0') break;
+                    } else {
+                        part += *c;
+                    }
+                }
+                l.weight = v.layerWeight;
+                l.additive = v.layerAdditive;
+            }
+            report(doc.setLayer(st.name, l));
+        }
+        gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
+        ui::heading(tb::BinaryTree, "Behaviour");
+        gui::setNextItemWidth(gui::contentRegionAvail().x * 0.6f);
+        gui::inputTextWithHint("##behaviour", "none (a bt.define name)", v.behaviour, sizeof v.behaviour);
+        ui::itemTip("%s", "A behaviour tree a script made with bt.define(name, ...): it runs while this state is active "
+                          "(made on entering, ticked every step, dropped on leaving). Empty: none.");
+        gui::sameLine();
+        if (ui::button(tb::Check, "Set behaviour", "Saves the behaviour tree this state runs.")) report(doc.setBehaviour(st.name, v.behaviour));
+    }
     // Tags: free text for the game and tools ("ui": "menu"); the machine does not read them.
     gui::dummy(glm::vec2(0, gui::fontSize() * 0.2f));
     ui::heading(tb::Tag, "Tags");

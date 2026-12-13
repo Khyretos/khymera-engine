@@ -630,3 +630,38 @@ TEST(StateMachine, CodeBuiltMachinesAreCheckedWhenFinalized) {
     ASSERT_TRUE(lone->finalize(error)) << error;
     EXPECT_EQ(lone->state(p).kind, Kind::Leaf);
 }
+
+// G158: animation layers and behaviour trees on states read, write and check like the rest of a machine.
+TEST(StateMachine, LayersAndBehavioursReadWriteAndCheck) {
+    auto def = parse(R"({ "states": [ { "name": "Body", "parallel": true, "states": [
+        { "name": "Legs", "layer": 0, "states": [ { "name": "Walk", "anim": "Walk", "behaviour": "patrol" } ] },
+        { "name": "Arms", "layer": { "index": 1, "mask": ["spine_01", "neck_01"], "weight": 0.5, "additive": true },
+          "states": [ { "name": "Aim", "anim": "Aim" } ] } ] } ] })");
+    ASSERT_TRUE(def);
+    EXPECT_TRUE(def->layered());
+    const StateId walk = def->find("Walk"), aim = def->find("Aim"), body = def->find("Body");
+    EXPECT_EQ(def->layerState(walk), def->find("Legs"));
+    EXPECT_EQ(def->layerState(aim), def->find("Arms"));
+    EXPECT_EQ(def->layerState(body), kNoState);
+    const AnimLayerSpec& arms = def->state(def->find("Arms")).layer;
+    EXPECT_EQ(arms.index, 1);
+    EXPECT_EQ(arms.mask, (std::vector<std::string>{ "spine_01", "neck_01" }));
+    EXPECT_FLOAT_EQ(arms.weight, 0.5f);
+    EXPECT_TRUE(arms.additive);
+    EXPECT_EQ(def->state(walk).behaviour, "patrol");
+    // written back the same: a plain layer as its number, the rest as an object
+    const json j = def->toJson();
+    std::string error;
+    auto again = Definition::fromJson(j, error);
+    ASSERT_TRUE(again) << error;
+    EXPECT_EQ(again->toJson(), j);
+    EXPECT_EQ(j["states"][0]["states"][0]["layer"], 0);
+    EXPECT_EQ(j["states"][0]["states"][1]["layer"]["weight"], 0.5);
+    EXPECT_FALSE(parse(R"({ "states": [ { "name": "Idle" } ] })")->layered());
+    // one layer per state, weights 0..1, numbers in range, known keys only
+    EXPECT_NE(parseError(R"({ "states": [ { "name": "A", "layer": 1 }, { "name": "B", "layer": 1 } ] })").find("layer 1 is already 'A's"), std::string::npos);
+    EXPECT_NE(parseError(R"({ "states": [ { "name": "A", "layer": { "index": 1, "weight": 2 } } ] })").find("weight is 0 to 1"), std::string::npos);
+    EXPECT_NE(parseError(R"({ "states": [ { "name": "A", "layer": 16 } ] })").find("layer is 0 to 15"), std::string::npos);
+    EXPECT_NE(parseError(R"({ "states": [ { "name": "A", "layer": { "index": 1, "masks": [] } } ] })").find("unknown key 'masks'"), std::string::npos);
+    EXPECT_NE(parseError(R"({ "states": [ { "name": "A", "behaviour": 3 } ] })").find("behaviour is the name"), std::string::npos);
+}

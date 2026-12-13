@@ -89,6 +89,7 @@ std::vector<ScriptStateMachine::MachineInfo> ScriptStateMachine::machines() cons
         info.model = m->hasModel ? m->model : 0;
         info.autoStep = m->autoStep;
         info.machine = m->sm.get();
+        info.behaviours = m->trees;
         out.push_back(std::move(info));
     }
     return out;
@@ -297,16 +298,47 @@ void ScriptStateMachine::makeHooks(Machine& m) {
         };
     };
     m.hooks.onEnter = [this, &m, pushState](fsm::StateMachine& sm, StateId s) {
+        const fsm::Definition& def = sm.definition();
+        const fsm::State& st = def.state(s);
         if (m.hasModel && playAnimation) {
-            const fsm::State& st = sm.definition().state(s);
-            if (!st.anim.empty()) playAnimation(m.model, st);
+            if (!def.layered()) {
+                if (!st.anim.empty()) playAnimation(m.model, st, nullptr);
+            } else { // G158: every clip goes through the model's layers
+                static const fsm::AnimLayerSpec base = [] {
+                    fsm::AnimLayerSpec b;
+                    b.index = 0;
+                    return b;
+                }();
+                const StateId ls = def.layerState(s);
+                const fsm::AnimLayerSpec* layer = ls == fsm::kNoState ? &base : &def.state(ls).layer;
+                if (!st.anim.empty() || (st.kind == fsm::Kind::Leaf && layer->index > 0)) playAnimation(m.model, st, layer);
+            }
+        }
+        if (!st.behaviour.empty() && startBehaviour) { // G158: the state runs its tree while it is active
+            std::string error;
+            if (const int tree = startBehaviour(st.behaviour, error)) m.trees.emplace_back(s, tree);
+            else log::get("Script")->warn("fsm {}: state '{}' runs behaviour '{}': {}", m.id, st.name, st.behaviour, error);
         }
         if (const int ref = m.def->enter[size_t(s)]) callFunction(ref, m.def->source, pushState(s, sm), nullptr);
     };
     m.hooks.onExit = [this, &m, pushState](fsm::StateMachine& sm, StateId s) {
         if (const int ref = m.def->exit[size_t(s)]) callFunction(ref, m.def->source, pushState(s, sm), nullptr);
+        for (size_t i = m.trees.size(); i-- > 0;)
+            if (m.trees[i].first == s) {
+                if (stopBehaviour) stopBehaviour(m.trees[i].second);
+                m.trees.erase(m.trees.begin() + std::ptrdiff_t(i));
+            }
     };
     m.hooks.onUpdate = [this, &m, id](fsm::StateMachine&, StateId s, float dt) {
+        if (tickBehaviour)
+            for (size_t i = 0; i < m.trees.size(); ++i) {
+                if (m.trees[i].first != s) continue;
+                std::string error;
+                if (!tickBehaviour(m.trees[i].second, dt, error) && error != m.treeError) {
+                    m.treeError = error;
+                    log::get("Script")->warn("fsm {}: behaviour of '{}': {}", m.id, m.sm->definition().state(s).name, error);
+                }
+            }
         if (const int ref = m.def->update[size_t(s)])
             callFunction(ref, m.def->source, [id, dt](lua_State* L) {
                 lua_pushinteger(L, id);
@@ -399,7 +431,16 @@ bool ScriptStateMachine::run(Machine& m, lua_State* L, const std::function<void(
     return error.empty();
 }
 
-void ScriptStateMachine::destroy(int id) { m_machines.erase(id); }
+void ScriptStateMachine::dropTrees(Machine& m) {
+    if (stopBehaviour)
+        for (const auto& [state, tree] : m.trees) stopBehaviour(tree);
+    m.trees.clear();
+}
+
+void ScriptStateMachine::destroy(int id) {
+    if (Machine* m = find(id)) dropTrees(*m);
+    m_machines.erase(id);
+}
 
 ScriptStateMachine::LuaDef::~LuaDef() {
     if (vm)
@@ -410,7 +451,10 @@ void ScriptStateMachine::release(const std::string& source) {
     // Its machines, and other scripts' machines of its definitions (their
     // functions belong to the script that is going).
     for (auto it = m_machines.begin(); it != m_machines.end();) {
-        if (it->second->source == source || it->second->def->source == source) it = m_machines.erase(it);
+        if (it->second->source == source || it->second->def->source == source) {
+            dropTrees(*it->second);
+            it = m_machines.erase(it);
+        }
         else ++it;
     }
     for (auto it = m_defs.begin(); it != m_defs.end();) {
@@ -473,6 +517,7 @@ void ScriptStateMachine::reloadFiles() {
             const std::vector<StateId> leaves = m->sm->activeLeaves();
             const std::string where = leaves.empty() ? std::string() : m->sm->definition().state(leaves.front()).name;
             auto board = m->sm->blackboard();
+            dropTrees(*m); // the new machine's states start theirs again
             m->def = def;
             m->sm = std::make_unique<fsm::StateMachine>(def->def, &m->hooks);
             m->sm->owner = uint64_t(m->thing);

@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (79)
+### animation (80)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -201,6 +201,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A clip's blend shape weights play with the clip](animation/clips-carry-blend-shape-weights.md) | technique | F25 | glTF animations with weights channels were skipped, so a face animated with shape keys stayed still. |
 | [Locking planted feet in mocap, and a dead zone in IK](animation/foot-locking-and-ik-dead-zones.md) | technique | 121 | Captured feet slid while carrying the weight; after the lock they still slid 3.4 mm. |
 | [Limp bodies keep muscle tone: soft knees and elbows, curled fingers](animation/limp-bodies-keep-muscle-tone.md) | technique | 196 | A fallen ragdoll no longer lies like a plank or a rag: every joint keeps 7% of its muscle, springing toward its rest, knees 12 and elbows 15 degrees bent, fingers curled 0.35. |
+| [State machine regions name their animation layer and states run behaviour trees](animation/machine-regions-name-their-animation-layer.md) | technique | G158 | A machine's parallel regions could not say which animation layer they play on, so Legs and Arms states fought over one clip. AI behaviour trees ran beside the machine, not inside its states. |
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |

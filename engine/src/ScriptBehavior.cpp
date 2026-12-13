@@ -393,6 +393,76 @@ void ScriptBehavior::release(const std::string& source) {
     }
 }
 
+int ScriptBehavior::createDefined(const std::string& name, std::string& error) {
+    if (!m_vm || !m_vm->state()) {
+        error = "no Lua";
+        return 0;
+    }
+    std::string source;
+    for (const auto& [src, names] : m_defNames)
+        for (const DefName& d : names)
+            if (d.tree && d.name == name) source = src;
+    if (source.empty()) {
+        error = "no behaviour tree called '" + name + "' (bt.define it first)";
+        return 0;
+    }
+    if (m_trees.size() >= kMaxTrees) {
+        error = std::to_string(kMaxTrees) + " trees already";
+        return 0;
+    }
+    std::unique_ptr<ai::BtNode> root = m_defs.build(json{ { "type", "subtree" }, { "name", name } }, error);
+    if (!root) return 0;
+    lua_State* L = m_vm->state();
+    auto t = std::make_unique<Tree>(Tree{ ai::BehaviorTree(std::move(root), 1), source, 0, false });
+    const int id = m_nextId++;
+    pushProxy(L, id);
+    t->proxyRef = luaL_ref(L, LUA_REGISTRYINDEX);
+    m_trees[id] = std::move(t);
+    return id;
+}
+
+bool ScriptBehavior::tickTree(int id, float dt, ai::BtStatus* status, std::string& error) {
+    Tree* t = find(id);
+    if (!t || !m_vm || !m_vm->state()) {
+        error = "no behaviour tree " + std::to_string(id);
+        return false;
+    }
+    if (t->ticking) {
+        error = "the tree is already ticking";
+        return false;
+    }
+    if (t->frozen) { // the editor's pause: one tick per step()
+        if (t->stepsLeft <= 0) {
+            if (status) *status = t->tree.lastStatus();
+            return true;
+        }
+        --t->stepsLeft;
+    }
+    Ticking tk;
+    tk.L = m_vm->state();
+    tk.id = id;
+    Ticking* previous = m_ticking;
+    m_ticking = &tk;
+    t->ticking = true;
+    const BtStatus s = t->tree.tick(dt);
+    if (Tree* again = find(id)) again->ticking = false;
+    m_ticking = previous;
+    if (status) *status = s;
+    if (!tk.error.empty()) {
+        error = tk.error;
+        return false;
+    }
+    return true;
+}
+
+bool ScriptBehavior::destroyTree(int id) {
+    Tree* t = find(id);
+    if (!t || t->ticking) return false;
+    if (m_vm) m_vm->unref(t->proxyRef);
+    m_trees.erase(id);
+    return true;
+}
+
 void ScriptBehavior::bind(ScriptVM& vm) {
     m_vm = &vm;
     auto treeArg = [this](lua_State* L, int idx, const char* what) -> Tree& {

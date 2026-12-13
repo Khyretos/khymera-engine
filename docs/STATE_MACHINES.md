@@ -169,6 +169,33 @@ is entered:
 
 A child without an `anim` leaves its parent's playing.
 
+### Layers (G158)
+
+A state, usually a parallel region at the top, can name the animation layer its states play on, as Unity's Animator
+layers or Unreal's layered blend per bone do:
+
+```json
+{ "name": "Body", "parallel": true, "states": [
+    { "name": "Legs", "layer": 0, "states": [ { "name": "Stand", "anim": "Idle_Loop" }, { "name": "Walk", "anim": "Walk_Loop" } ] },
+    { "name": "Arms", "layer": { "index": 1, "mask": ["spine_01"], "weight": 0.9, "additive": false },
+      "states": [ { "name": "Empty" }, { "name": "Chop", "anim": "TreeChopping_Loop" } ] } ] }
+```
+
+- `layer` is the AnimPlayer layer (0 the base, up to 15), or an object with its `index`, the bones it moves (`mask`: these
+  bones and the ones under them; empty moves every bone), its `weight` (0 to 1) and `additive` (adds its motion instead of
+  replacing it). Each layer belongs to one state: naming it twice is an error.
+- A state without one plays on its nearest parent's layer (`Definition::layerState`), or layer 0 when none sets one.
+- A machine with any layer plays every clip through the model's `AnimPlayer` (`ModelModule::animPlayer`), each state on its
+  layer with that layer's mask, weight and additive flag. A machine with none plays plain clips, as before.
+- A leaf on a layer above 0 with no `anim` fades its layer out (Arms `Empty`: the legs show alone again).
+
+### Behaviour trees in states (G158)
+
+`"behaviour": "patrol"` on a state runs the behaviour tree `bt.define("patrol", ...)` made while the state is active
+(Unreal's State Tree runs tasks in states the same way): `fsm.*` machines make the tree on entering, tick it every step with
+the step's time, and free it on leaving. The tree's leaves run on the main Lua state; a leaf that fails is logged once. The
+machine doesn't wait for the tree: its own transitions still decide when to leave (a tree can `fsm.send` its machine).
+
 ## C++
 
 ```cpp
@@ -236,7 +263,5 @@ systems with many thousands of machines whose shape is fixed; use
 
 ## Not there yet
 
-- A visual state machine editor (boxes and arrows). The data format,
-  `fsm.spec`, saving by path and `describe()` are what it will build on.
 - Sending machine state over the network is up to the game (`fsm.save`
   text, or replicate the events).

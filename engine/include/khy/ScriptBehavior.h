@@ -49,6 +49,15 @@ public:
     bool frozen(int id) const;
     bool step(int id);
 
+    // From C++ (a state machine state that runs a behaviour, G158): a new tree of the bt.define'd tree `name`, owned by
+    // the script that defined it (freed with it). 0 with `error` when there is no such tree or too many trees.
+    int createDefined(const std::string& name, std::string& error);
+    // One tick of tree `id` outside any Lua call (its leaves run on the main Lua state); the frozen and stepping rules
+    // are bt.tick's. False with `error` when a leaf failed or there is no such tree; `status` gets the answer.
+    bool tickTree(int id, float dt, ai::BtStatus* status, std::string& error);
+    // Frees a tree made by createDefined (or bt.create). False when there is none or it is ticking.
+    bool destroyTree(int id);
+
     static constexpr size_t kMaxTrees = 512;
 
 private:

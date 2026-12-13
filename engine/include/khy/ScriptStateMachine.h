@@ -55,8 +55,15 @@ public:
     std::function<std::vector<std::filesystem::path>()> machineFolders;
 
     // How a state's anim reaches the model (ScriptModule wires ModelModule):
-    // model instance, the state (anim, loop, speed, fade).
-    std::function<void(uint64_t model, const fsm::State& state)> playAnimation;
+    // model instance, the state (anim, loop, speed, fade), and the layer it plays on (G158): null in a machine with no
+    // layers (plain clips); else its Definition::layerState's AnimLayerSpec, or layer 0's for a state under none. In
+    // a layered machine a leaf with no anim on a layer above 0 is passed too (its layer fades out: Arms "Empty").
+    std::function<void(uint64_t model, const fsm::State& state, const fsm::AnimLayerSpec* layer)> playAnimation;
+    // How a state's behaviour tree runs (G158, ScriptModule wires ScriptBehavior): start makes a tree of the
+    // bt.define'd name (0 with `error`), tick runs it once (false with `error` when a leaf failed), stop frees it.
+    std::function<int(const std::string& name, std::string& error)> startBehaviour;
+    std::function<bool(int tree, float dt, std::string& error)> tickBehaviour;
+    std::function<void(int tree)> stopBehaviour;
 
     // How many machines there are.
     size_t machineCount() const { return m_machines.size(); }
@@ -73,6 +80,8 @@ public:
         uint64_t model = 0;     // the options' model instance (0 = none)
         bool autoStep = true;
         const fsm::StateMachine* machine = nullptr;
+        // The behaviour trees its active states run now (G158): state, tree id (ScriptBehavior).
+        std::vector<std::pair<fsm::StateId, int>> behaviours;
     };
     // A summary of every machine.
     std::vector<MachineInfo> machines() const;
@@ -109,6 +118,8 @@ private:
         bool hasModel = false;
         bool autoStep = true;
         bool busy = false;
+        std::vector<std::pair<fsm::StateId, int>> trees; // behaviour trees its active states run (G158)
+        std::string treeError;                           // the last one that failed (logged once per tree)
     };
     // Who is calling: inside a binding, its Lua state (functions run there;
     // the first error is raised to the caller afterwards); from update(), none
@@ -129,6 +140,8 @@ private:
     // when a Lua function failed.
     bool run(Machine& m, lua_State* L, const std::function<void()>& op, std::string& error);
     void destroy(int id);
+    // Stops the behaviour trees the machine's states run (G158).
+    void dropTrees(Machine& m);
 
     ScriptVM* m_vm = nullptr;
     std::map<int, std::unique_ptr<Machine>> m_machines;

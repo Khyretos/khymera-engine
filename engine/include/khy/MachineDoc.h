@@ -81,6 +81,13 @@ public:
     // ("Patrol" -> "patrol", then "patrol2" when one from the same state already listens for that). `index` gets the new
     // arrow's number.
     std::string link(const std::string& from, const std::string& to, size_t* index = nullptr);
+    // The animation layer a state and the states inside it play on (G158): index -1 removes it (the parent's then).
+    // Refused when another state has that layer, or the index or weight is out of range.
+    std::string setLayer(const std::string& state, const fsm::AnimLayerSpec& layer);
+    // The layer set on a state (index -1 when none is set there).
+    fsm::AnimLayerSpec layer(const std::string& state) const;
+    // The behaviour tree (a bt.define name) a state runs while active (G158); "" removes it.
+    std::string setBehaviour(const std::string& state, const std::string& behaviour);
     // A tag on a state: free text for tools and games ("ui": "menu"); the machine does not use it. value "" removes it.
     std::string setTag(const std::string& state, const std::string& key, const std::string& value);
     std::string removeTransition(size_t index);
