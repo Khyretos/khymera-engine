@@ -43,6 +43,16 @@ functions:
   returns: [{name: value, type: string|nil, doc: "The variable's text, or nil"}]
   errors: ["a name with other characters than letters, digits and _"]
   example: local n = tonumber(khy.option("crowd_size")) or 200
+- name: proofRun
+  tip: True in a run made to test or film something (developer builds); a game skips its story intro then.
+  doc: |
+    True when the run was started to test or film something: KHY_SCENARIO, KHY_INPUT_PLAYBACK, KHY_SHOTS,
+    KHY_QUIT_AT_FRAME, KHY_SKIP_INTRO or KHY_OPTION_PROOF is set (and not "0"). A game's story intro (a wake-up,
+    a cutscene that moves the player) stays off then, so a test starts where it put the player (G654).
+    Developer builds only, like khy.option.
+  params: []
+  returns: [{name: on, type: boolean, doc: "true in a test, scenario or proof run"}]
+  example: if khy.proofRun() then skipIntro() end
 - name: quit
   tip: Closes the game after this frame (developer builds; a tour's or test's end).
   doc: |

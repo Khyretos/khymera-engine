@@ -31,6 +31,13 @@ function khy.log(...) end
 ---@return string|nil value The variable's text, or nil
 function khy.option(name) end
 
+--- True when the run was started to test or film something: KHY_SCENARIO, KHY_INPUT_PLAYBACK, KHY_SHOTS,
+--- KHY_QUIT_AT_FRAME, KHY_SKIP_INTRO or KHY_OPTION_PROOF is set (and not "0"). A game's story intro (a wake-up,
+--- a cutscene that moves the player) stays off then, so a test starts where it put the player (G654).
+--- Developer builds only, like khy.option.
+---@return boolean on true in a test, scenario or proof run
+function khy.proofRun() end
+
 --- Asks the window to close; the game shuts down cleanly after the frame, as if its window were closed.
 --- For runs that end themselves: a camera tour, a test, a benchmark (docs/TEST_HARNESS.md). Developer
 --- builds only, like khy.option: a shipped game quits from its menu.

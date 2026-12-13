@@ -53,6 +53,8 @@ local I = B.intro
 
 local function introOff()
   if khy and khy.option and khy.option("intro") == "off" then return true end
+  -- G654: never in a test, scenario or proof run (khy.proofRun); KHY_OPTION_INTRO=on keeps it for the intro's own tests
+  if khy and khy.proofRun and khy.proofRun() and not (khy.option and khy.option("intro") == "on") then return true end
   return S.introDone or (S.money or 0) > 0 or (S.tutorial or 1) > 1
 end
 

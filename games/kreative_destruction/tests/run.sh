@@ -27,6 +27,7 @@ case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_GIVE=sledge) ;;
   shed_model) ENVS+=(KHY_OPTION_SHED=cut) ;; # the small Synty shed cut into its parts
   crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
+  intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;; # G654: the intro is off in every other test run
   *) ;;
 esac
 cd "$ROOT"
