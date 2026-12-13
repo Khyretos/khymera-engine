@@ -36,14 +36,16 @@ local P = (tune and tune.table) and tune.table("town1props", {
 }, "Town 1 props") or {}
 
 -- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
+-- texture "": plain colour as the static boxes. A "like" variant with a colour tints wood's own picture by it, and the
+-- brown wood times the brown colour drew the fences and sheds nearly black (BUILD on ce0370951).
 local MAT = { fence = "town1_fence", hedge = "town1_hedge", shed = "town1_shed", shed_roof = "town1_shed_roof", leaves = "town1_leaves" }
 if materials and materials.define then
   local ok, why = materials.define {
-    town1_fence = { like = "wood", label = "Garden fence", color = { 0.45, 0.33, 0.22 } },
-    town1_hedge = { like = "wood", label = "Hedge", density = 220, color = { 0.24, 0.42, 0.18 } },
-    town1_shed = { like = "wood", label = "Garden shed", color = { 0.5, 0.38, 0.26 } },
-    town1_shed_roof = { like = "wood", label = "Shed roof", color = { 0.25, 0.25, 0.27 } },
-    town1_leaves = { like = "wood", label = "Tree crown", density = P.LEAF_DENSITY or 120, color = { 0.25, 0.45, 0.2 } },
+    town1_fence = { like = "wood", label = "Garden fence", texture = "", color = { 0.45, 0.33, 0.22 } },
+    town1_hedge = { like = "wood", label = "Hedge", texture = "", density = 220, color = { 0.24, 0.42, 0.18 } },
+    town1_shed = { like = "wood", label = "Garden shed", texture = "", color = { 0.5, 0.38, 0.26 } },
+    town1_shed_roof = { like = "wood", label = "Shed roof", texture = "", color = { 0.25, 0.25, 0.27 } },
+    town1_leaves = { like = "wood", label = "Tree crown", texture = "", density = P.LEAF_DENSITY or 120, color = { 0.25, 0.45, 0.2 } },
   }
   if not ok then print("town1_props.lua: materials: " .. tostring(why)) MAT = { fence = "wood", hedge = "wood", shed = "wood", shed_roof = "wood", leaves = "wood" } end
   shared.materialFamily = shared.materialFamily or {}
