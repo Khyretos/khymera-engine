@@ -83,7 +83,10 @@ hook.Add("Think", "zz_vehicle_loader", function()
     local diff = ((ts.yaw - ls.yaw + 180) % 360) - 180
     local speed = ls.speed or 0
     if l.z < mid - 0.1 then
-      vehicle.drive(lid, { throttle = speed < 1.2 and 0.5 or 0, brake = 0, steer = math.max(-1, math.min(1, -diff / 20 - l.x * 0.8)) })
+      -- full throttle while it is held up (BUILD on 0bcb45b9a: at 0.5 it stalled on the ramp at z -8.07, behind the deck's
+      -- rear end -6.4, for 15 s, and was never strapped)
+      local th = speed < 0.4 and 1 or (speed < 1.2 and 0.5 or 0)
+      vehicle.drive(lid, { throttle = th, brake = 0, steer = math.max(-1, math.min(1, -diff / 20 - l.x * 0.8)) })
     else
       vehicle.drive(lid, { throttle = 0, brake = 1 })
     end
