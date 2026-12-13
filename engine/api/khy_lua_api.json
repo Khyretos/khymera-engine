@@ -4769,6 +4769,10 @@
       {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 657
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 377
       }
      ]
     },
@@ -4861,6 +4865,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
        "line": 54
+      },
+      {
+       "path": "games/kreative_destruction/tests/town1_dormant.lua",
+       "line": 7
       }
      ]
     },
@@ -5060,6 +5068,10 @@
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
        "line": 49
+      },
+      {
+       "path": "games/kreative_destruction/tests/hanging_pieces.lua",
+       "line": 138
       }
      ]
     },
@@ -5494,7 +5506,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/hanging_pieces.lua",
-       "line": 80
+       "line": 112
       }
      ]
     },
@@ -5546,12 +5558,12 @@
        "line": 776
       },
       {
-       "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
-       "line": 51
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 371
       },
       {
-       "path": "games/kreative_destruction/tests/carry_bump.lua",
-       "line": 35
+       "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
+       "line": 51
       }
      ]
     },
@@ -5832,6 +5844,10 @@
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 869
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 378
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -6126,7 +6142,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/hanging_pieces.lua",
-       "line": 87
+       "line": 119
       }
      ]
     },
@@ -7651,7 +7667,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 87
+       "line": 94
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
@@ -9522,7 +9538,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 589
+       "line": 604
       }
      ]
     },
@@ -9543,7 +9559,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 409
+       "line": 424
       }
      ]
     },
@@ -9574,7 +9590,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 397
+       "line": 412
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -9620,7 +9636,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 569
+       "line": 584
       }
      ]
     },
@@ -9672,7 +9688,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 419
+       "line": 434
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -9730,7 +9746,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 398
+       "line": 413
       }
      ]
     },
@@ -9763,7 +9779,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 568
+       "line": 583
       }
      ]
     },
@@ -9790,7 +9806,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 910
+       "line": 925
       }
      ]
     },
@@ -9821,7 +9837,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 251
+       "line": 256
       }
      ]
     },
@@ -10012,7 +10028,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 264
+       "line": 269
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -10043,7 +10059,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 732
+       "line": 747
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -10160,7 +10176,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 263
+       "line": 268
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -13519,7 +13535,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 70
+       "line": 73
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
@@ -15368,6 +15384,12 @@
      "example": "local house = dormancy.add { pos = Vec(20, 0, 10), radius = 12, wake = function(id) buildPieces(id) end,\n                             sleep = function(id, changed) if changed then bake(id) end showStatic(id) end }\n",
      "errors": [
       "radius is 0 to 1000 m"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 364
+      }
      ]
     },
     {
@@ -15393,6 +15415,12 @@
      "example": "dormancy.changed(house)",
      "errors": [
       "no building N"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 386
+      }
      ]
     },
     {
@@ -15418,6 +15446,12 @@
      "example": "dormancy.config { wake = 10, sleep = 25 }",
      "errors": [
       "wake and sleep are 0 to 1000 m, settle is 0 to 600 s"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 395
+      }
      ]
     },
     {
@@ -15445,7 +15479,13 @@
       "engine/src/ScriptDormancy.cpp:81"
      ],
      "stability": "experimental",
-     "example": "local awake, dormant = dormancy.counts()"
+     "example": "local awake, dormant = dormancy.counts()",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/tests/town1_dormant.lua",
+       "line": 6
+      }
+     ]
     },
     {
      "id": "lua:dormancy.remove",
@@ -15500,6 +15540,12 @@
      "example": "dormancy.rest(house, breakable.flying() == 0)",
      "errors": [
       "no building N"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 386
+      }
      ]
     },
     {
@@ -19663,7 +19709,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 403
+       "line": 480
       }
      ]
     }
@@ -22017,7 +22063,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 516
+       "line": 531
       }
      ]
     },
@@ -25237,7 +25283,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 694
+       "line": 709
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -25812,7 +25858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 580
+       "line": 595
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -27868,7 +27914,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 614
+       "line": 629
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -33267,7 +33313,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 56
+       "line": 59
       }
      ]
     },
@@ -33302,7 +33348,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 908
+       "line": 923
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -35096,7 +35142,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 907
+       "line": 922
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
@@ -41157,7 +41203,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 695
+       "line": 710
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
@@ -41356,7 +41402,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 753
+       "line": 768
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
@@ -42351,7 +42397,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 513
+       "line": 528
       }
      ]
     }
@@ -45087,7 +45133,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 496
+       "line": 511
       }
      ]
     },
@@ -45264,7 +45310,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 502
+       "line": 517
       }
      ]
     },
@@ -45517,7 +45563,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 501
+       "line": 516
       }
      ]
     },
@@ -45827,7 +45873,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 494
+       "line": 509
       }
      ]
     }
@@ -46173,7 +46219,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
-       "line": 75
+       "line": 80
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -49701,7 +49747,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:944"
+      "engine/src/modules/ScriptVehicles.cpp:960"
      ],
      "stability": "stable",
      "examples": [
@@ -49763,7 +49809,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:803"
+      "engine/src/modules/ScriptVehicles.cpp:819"
      ],
      "stability": "stable",
      "errors": [
@@ -49802,7 +49848,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:630"
+      "engine/src/modules/ScriptVehicles.cpp:646"
      ],
      "stability": "stable",
      "errors": [
@@ -49846,7 +49892,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:983"
+      "engine/src/modules/ScriptVehicles.cpp:999"
      ],
      "stability": "stable",
      "examples": [
@@ -49896,7 +49942,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:734"
+      "engine/src/modules/ScriptVehicles.cpp:750"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -49921,7 +49967,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1025"
+      "engine/src/modules/ScriptVehicles.cpp:1041"
      ],
      "stability": "stable",
      "examples": [
@@ -49971,7 +50017,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:892"
+      "engine/src/modules/ScriptVehicles.cpp:908"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -50018,7 +50064,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:927"
+      "engine/src/modules/ScriptVehicles.cpp:943"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -50081,7 +50127,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:884"
+      "engine/src/modules/ScriptVehicles.cpp:900"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -50133,7 +50179,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:863"
+      "engine/src/modules/ScriptVehicles.cpp:879"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -50168,7 +50214,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1079"
+      "engine/src/modules/ScriptVehicles.cpp:1095"
      ],
      "stability": "stable",
      "errors": [
@@ -50200,7 +50246,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1008"
+      "engine/src/modules/ScriptVehicles.cpp:1024"
      ],
      "stability": "stable",
      "examples": [
@@ -50244,7 +50290,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:718"
+      "engine/src/modules/ScriptVehicles.cpp:734"
      ],
      "stability": "stable",
      "errors": [
@@ -50288,7 +50334,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1044"
+      "engine/src/modules/ScriptVehicles.cpp:1060"
      ],
      "stability": "stable",
      "examples": [
@@ -50393,7 +50439,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:642"
+      "engine/src/modules/ScriptVehicles.cpp:658"
      ],
      "stability": "stable",
      "errors": [
@@ -50443,7 +50489,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:790"
+      "engine/src/modules/ScriptVehicles.cpp:806"
      ],
      "stability": "stable",
      "errors": [
@@ -50489,7 +50535,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:919"
+      "engine/src/modules/ScriptVehicles.cpp:935"
      ],
      "stability": "stable",
      "errors": [
@@ -50529,7 +50575,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:711"
+      "engine/src/modules/ScriptVehicles.cpp:727"
      ],
      "stability": "stable",
      "errors": [
@@ -50559,7 +50605,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:932"
+      "engine/src/modules/ScriptVehicles.cpp:948"
      ],
      "stability": "stable",
      "examples": [
@@ -52328,7 +52374,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 366
+       "line": 440
       }
      ]
     },
