@@ -140,9 +140,12 @@ timer.Create("cb.netcheck.send2", 1, 0, function()
 end)
 local function parse(text)
   local out, n = {}, 0
-  for id, x, z in tostring(text or ""):gmatch("(%S+) (%S+) (%S+)") do
+  -- one entry per ";" part (a bare %S+ took the ";" and the next id with it: two buddies or drones read as none, the
+  -- 2-PC run on ab8748a00 "buddies 0/0, drones 0/0")
+  for part in tostring(text or ""):gmatch("[^;]+") do
+    local id, x, z = part:match("^%s*(%S+) (%S+) (%S+)%s*$")
     x, z = tonumber(x), tonumber(z)
-    if x and z then out[id] = { x, z }; n = n + 1 end
+    if id and x and z then out[id] = { x, z }; n = n + 1 end
   end
   return out, n
 end
@@ -150,8 +153,10 @@ hook.Add("NetMessage", "cb.netcheck2", function(name, data)
   if name ~= "cb.netcheck2" or type(data) ~= "table" then return end
   local here = movers()
   local who = tonumber(data.by) or -1
-  verdict("match", tostring(data.mk) == here.mk, string.format("friend %d's map, rules and colours %s this PC's (%s)", who,
-    tostring(data.mk) == here.mk and "are" or "differ from", here.mk))
+  local sameMatch = tostring(data.mk) == here.mk
+  verdict("match", sameMatch, sameMatch and string.format("friend %d's map, rules and colours are this PC's (%s)", who, here.mk)
+    or string.format("friend %d's map, rules and colours differ from this PC's: %s", who,
+      shared.cb.netKeyDiff and shared.cb.netKeyDiff(here.mk, tostring(data.mk), "here", "at friend " .. who) or here.mk))
   for _, e in ipairs({ { "buddies", "bud" }, { "drones", "drn" }, { "vehicles", "veh" } }) do
     local theirs, nThem = parse(data[e[2]])
     local mine, nMe = parse(here[e[2]])

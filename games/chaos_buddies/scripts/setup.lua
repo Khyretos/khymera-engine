@@ -329,6 +329,13 @@ if LOBBY then
   hook.Add("Think", "cb.setup.lobby", function()
     if not cblobby.isOpen() or khy.time() < nextLook then return end
     nextLook = khy.time() + 0.25
+    -- online, a joiner plays the host's match: its own lobby rows wait until it is offline again (they used to take over
+    -- at the next look and load this PC's own match under the host's key: the 2-PC run on ab8748a00, match 0/109)
+    if shared.cb.netSetup then
+      local role, on
+      if cbnet and cbnet.state then role, on = cbnet.state() end
+      if on and role == "client" then return end
+    end
     local s = fromLobby()
     local rolls = cblobby.rerolls and cblobby.rerolls() or 0
     local rolled = rolls ~= (shared.cb.mapRolls or 0)

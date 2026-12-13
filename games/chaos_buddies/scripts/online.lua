@@ -280,17 +280,61 @@ timer.Create("cb.online.setup", 1, 0, function()
   if not (online() and isHost()) then return end
   net.send("cb.setup", { s = plainSetup(), p = paintsNow(), by = myId(0) })
 end)
+-- which parts of two keys differ ("win_pct 90 here, 75 at the host; colours ..."), for the logs
+local function keyDiff(mine, theirs, hereWord, thereWord)
+  hereWord, thereWord = hereWord or "here", thereWord or "at the host"
+  local function split(k)
+    local rows, paints = tostring(k or ""):match("^(.-)|(.*)$")
+    local out = {}
+    for part in tostring(rows or ""):gmatch("[^,]+") do
+      local name, v = part:match("^(.-)=(.*)$")
+      if name then out[name] = v end
+    end
+    return out, paints or ""
+  end
+  local a, pa = split(mine)
+  local b, pb = split(theirs)
+  local diff = {}
+  for name, v in pairs(b) do if a[name] ~= v then diff[#diff + 1] = name .. " " .. tostring(a[name]) .. " " .. hereWord .. ", " .. v .. " " .. thereWord end end
+  for name, v in pairs(a) do if b[name] == nil then diff[#diff + 1] = name .. " " .. v .. " " .. hereWord .. " only" end end
+  table.sort(diff)
+  if pa ~= pb then diff[#diff + 1] = "colours " .. pa .. " " .. hereWord .. ", " .. pb .. " " .. thereWord end
+  return #diff > 0 and table.concat(diff, "; ") or "none"
+end
+shared.cb.netKeyDiff = keyDiff
+-- The host's key arrives every second. A joiner whose match still differs from it (a load that took its own lobby rows,
+-- a lost message) takes the host's again, a few tries at most, 4 s apart, so a load that cannot match never loops.
+local MATCH_TRIES, MATCH_GAP = 3, 4
 local function hostMatch(setup, paints)
   if type(setup) ~= "table" or type(setup.map) ~= "string" then return end
   if type(paints) == "table" and #paints ~= #TEAM_IDS * 2 then paints = nil end
   local key = setupKey(setup, paints)
-  if shared.cb.netSetupKey == key then return end
   local mine = setupKey(plainSetup(), paintsNow())
+  local same = shared.cb.netSetupKey == key
+  if same and mine == key then return end
   shared.cb.netSetup, shared.cb.netSetupKey = setup, key
   if paints and cblobby and cblobby.setNetTeams then cblobby.setNetTeams(paints) end
-  if mine == key then print("online: this PC's match is the host's already"); return end
+  mine = setupKey(plainSetup(), paintsNow()) -- (the colours count from now)
+  if mine == key then
+    if not same then print("online: this PC's match is the host's already") end
+    return
+  end
+  local tries = shared.cb.netMatchTries or { key = nil, n = 0, at = -100 }
+  if tries.key ~= key then tries = { key = key, n = 0, at = -100 } end
+  shared.cb.netMatchTries = tries
+  if khy.time() < tries.at then tries.at = khy.time() end -- (a clock that started again with the load)
+  if khy.time() - tries.at < MATCH_GAP then return end
+  if tries.n >= MATCH_TRIES then
+    if tries.n == MATCH_TRIES then
+      tries.n = tries.n + 1
+      print("online: WARNING this PC's match still differs from the host's after " .. MATCH_TRIES .. " loads: " .. keyDiff(mine, key))
+    end
+    return
+  end
+  tries.n, tries.at = tries.n + 1, khy.time()
   shared.cb.setup = setup
-  print(string.format("online: the host plays %s (%s teams); this PC loads the host's match and colours", setup.map, tostring(setup.bases)))
+  print(string.format("online: the host plays %s (%s teams); this PC loads the host's match and colours (%s)", setup.map,
+    tostring(setup.bases), keyDiff(mine, key)))
   cb.restart()
 end
 -- the host's drones, ten times a second (two short lines at most: one message)
