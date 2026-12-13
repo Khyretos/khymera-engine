@@ -1098,8 +1098,12 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const bool wholeModel = model != nullptr;
         // The structure stands where its model's middle is; a merged part look is drawn around 0, so keep this one's.
         const glm::vec3 modelCentre = model ? model->centre : glm::vec3(0.0f);
+        // G376 r2 (PC 13 Dec: breakable.structure 1.7 s of a cold CB start over 16 calls): each stage's time in the log line
+        // below, so the next round goes after the biggest (part looks, the cut into pieces, or the physics bodies)
+        const auto lookStart = std::chrono::steady_clock::now();
         if (std::any_of(partModels.begin(), partModels.end(), [](const auto& pm) { return pm != nullptr; }))
             model = mergedPartLook(model.get(), parts, partModels, partCuts);
+        const double lookMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - lookStart).count();
         StructureOptions so;
         so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
         so.maxPiecesPerPart = 64;
@@ -1130,15 +1134,18 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             const MaterialInfo* info = MaterialLibrary::shared().find(mat.name);
             if (!info || !lookOf(*info, net).glass) { allGlass = false; break; }
         }
+        const auto cutStart = std::chrono::steady_clock::now();
         RigidFracture f = khy::makeStructure(parts, materials, so);
+        const double cutMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - cutStart).count();
         colors.reserve(f.chunks.size());
         for (const RigidFracture::Chunk& c : f.chunks) colors.push_back(structureColor(f.materials[c.material].name));
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + modelCentre;
         const auto addStart = std::chrono::steady_clock::now();
         const size_t chunkCount = f.chunks.size();
         const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
-        khy::log::get("Breakables")->info("structure: {} piece(s) into the world in {:.0f} ms", chunkCount,
-                                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - addStart).count());
+        khy::log::get("Breakables")->info("structure: {} piece(s) into the world in {:.0f} ms ({} parts: looks {:.0f} ms, cut {:.0f} ms)",
+                                     chunkCount, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - addStart).count(),
+                                     parts.size(), lookMs, cutMs);
         if (id && allGlass)
             for (Item& i : m_items)
                 if (i.id == id) i.glass = true;
