@@ -189,7 +189,9 @@ local clock = 0
 hook.Add("Think", "job", function(dt)
   if bannerLeft > 0 then
     bannerLeft = bannerLeft - (dt or 0.016)
-    if bannerLeft <= 0 then ui.property(doc, "medal", "display", "none") end
+    -- up while it lasts, but not behind another panel (the notebook: LIST saw it through the Skills panel)
+    local covered = shared.panelOpen and not open
+    ui.property(doc, "medal", "display", (bannerLeft > 0 and not covered) and "block" or "none")
   end
   if open and input.pressed("interact") then setOpen(false) return end
   clock = clock + (dt or 0.016)

@@ -372,7 +372,8 @@ B.company = { paint = "own", cost = 0,
                 { key = "white", name = "Plain white", main = Vec(0.9, 0.9, 0.88), secondary = Vec(0.32, 0.33, 0.35) },
               } }
 B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) },
-           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 14), yaw = 90, bed = 2.2, rear = -3.3, bedFloor = 0.95,
+           pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 7.8), yaw = 90, -- on the town road at the kerb (Kees 13 Dec)
+                      bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
                       ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 },
                       -- the chase camera while driving (Kees via coordinator 9 Dec: the cab took a third of the view,
@@ -454,7 +455,7 @@ B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
 B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0, reach = 2.4,
                      ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02 } }
 B.certificates = {
-  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.5, 0.6), crateKg = 40, still = 0.4, turnSwing = 30, turnTime = 4,
+  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.59, 0.6), crateKg = 40, crateModel = "POLYGON_Construction/SM_Prop_Crate_01", still = 0.4, turnSwing = 30, noteSeconds = 3.5, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
              bay = Vec(42, 0, 0), bayReach = 1.6, bayYaw = 90, bayTurn = 20 },
   steps = { "Drive through the three gates", "Carry the crate in the bed to the orange square", "Park in the bay and stop" },
@@ -514,7 +515,8 @@ B.lampFade = { seconds = 25 }
 
 B.look = {
   clock = { hour = 16.5, dayLength = 900,     -- the hour a game starts at; real seconds for a whole day (900 = 15 min)
-            warmth = 0.45 },                  -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
+            warmth = 0.45,                    -- how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)
+            nightSaturation = 0.45 },         -- colour left in deep night (1 = engine, none taken; G611: the grass stayed noon-green at night)
   weather = "partly_cloudy",                  -- engine weather (clear, partly_cloudy, overcast, ...): the clouds
   -- Kees 2026-11-29 ("a bit more of a cartoony look"): true = the flattened copies of the textures (color_toon.png
   -- next to each color file, made by tools/toon_textures.py: fewer colours, softer detail, stronger colour).
