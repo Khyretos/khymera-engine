@@ -155,7 +155,7 @@ local function measureHouses()
   for _, h in ipairs(houses) do
     local st = shared.structures and shared.structures[h.key]
     if st and st.id then h.id = st.id end -- a dormant house (town1.lua, G430) is built again under a new id
-    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id) end -- asleep means untouched: nothing of it is down
+    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
     if n > had then

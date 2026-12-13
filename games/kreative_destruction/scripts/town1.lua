@@ -348,14 +348,13 @@ end
 -- G430: a dormant house is one static model and a box for a collider; waking builds the pieces and takes both away, sleeping
 -- an untouched one puts them back. A house that has broken, or lost a piece, or has a loose piece, stays built (no state is
 -- baked: a touched house is not many, and what it does matters to the job).
-local function makeDormant(i, name, lot, plan, file)
+local function makeDormant(i, name, lot, plan)
   local h = houseOf[i]
   local st = shared.structures[name]
   local centre, radius = circleOf(h.parts, h.pos)
-  local m = file and models.load(file)
   h.box = nil
   local function showStatic()
-    if m and not h.inst then h.inst = models.spawn(m, { pos = Vec(0, 0, 0), group = "Town 1/Dormant" }) end
+    if h.model and not h.inst then h.inst = models.spawn(h.model, { pos = Vec(0, 0, 0), group = "Town 1/Dormant" }) end
     if not h.box then
       local lo, hi
       for _, p in ipairs(h.parts) do
@@ -363,12 +362,12 @@ local function makeDormant(i, name, lot, plan, file)
         lo = lo and Vec(math.min(lo.x, c.x - r), math.min(lo.y, c.y - r), math.min(lo.z, c.z - r)) or Vec(c.x - r, c.y - r, c.z - r)
         hi = hi and Vec(math.max(hi.x, c.x + r), math.max(hi.y, c.y + r), math.max(hi.z, c.z + r)) or Vec(c.x + r, c.y + r, c.z + r)
       end
-      h.box = physics.box { pos = (lo + hi) * 0.5, size = (hi - lo) * 0.8, static = true, material = M.Stone or 0, color = Vec(0.5, 0.5, 0.5), visible = false }
+      h.box = physics.box { pos = (lo + hi) * 0.5, size = hi - lo, static = true, material = M.Stone or 0, color = Vec(0.5, 0.5, 0.5), visible = false }
     end
     st.id, st.sleeping = nil, true
   end
   h.dorm = dormancy.add {
-    pos = centre, radius = radius, awake = false,
+    pos = centre, radius = radius, awake = true, -- built at first; the first sleep bakes what is built (bakeStatic) so asleep looks as awake
     wake = function()
       local id, why = spawnHouse(i)
       if not id then print(("town1.lua: house %s could not wake: %s"):format(name, tostring(why))) return end
@@ -381,13 +380,19 @@ local function makeDormant(i, name, lot, plan, file)
     sleep = function()
       if not h.id then return end
       if breakable.pieces(h.id) ~= h.pieces0 or breakable.broken(h.id) then print(("town1.lua: %s stays built (pieces %d of %d, broken %s)"):format(name, breakable.pieces(h.id), h.pieces0, tostring(breakable.broken(h.id)))) return end -- touched: stays built
+      if not h.model then -- the first sleep: the static model is the house as built (same parts, same colours), written once
+        local tris = breakable.bakeStatic({ h.id }, "hlod/" .. name)
+        if not tris then return end -- not drawn yet: stays built, asked again at the next sleep
+        h.model = models.load("hlod/" .. name .. ".obj")
+        if not h.model then return end
+      end
       breakable.remove(h.id)
       for k = #ids, 1, -1 do if ids[k] == h.id then table.remove(ids, k) end end
       h.id = nil
       showStatic()
     end,
   }
-  showStatic()
+  h.id, h.pieces0 = shared.structures[name].id, shared.structures[name].id and breakable.pieces(shared.structures[name].id)
   hook.Add("Break", "town1.dormant." .. name, function(id)
     if h.id and id == h.id then dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
   end)
@@ -482,15 +487,13 @@ local function build()
   for i, lot in ipairs(L.lots or {}) do
     local dormant = ((T.DORMANT_HOUSES or 0) > 0 or khy.option("dormant") == "1") and dormancy and dormancy.add and models and models.load
     local name = ("town1_%s_%d"):format(lot.building, i)
-    local bakeFile = dormant and ("hlod/" .. name) or nil
-    local plan = house.plan { type = lot.building, units = lot.units, seed = lot.seed,
-                              bake = bakeFile and { file = bakeFile, ratio = 1, pos = at(lot.pos), yaw = lot.yaw or 0 } or nil }
+    local plan = house.plan { type = lot.building, units = lot.units, seed = lot.seed }
     if plan and plan.pieces then
       local parts = onLot(partsOf(plan), lot.yaw)
       local pos = at(lot.pos)
       houseOf[i] = { lot = lot, plan = plan, parts = parts, pos = pos }
       local id, why
-      if not dormant then id, why = spawnHouse(i) end
+      id, why = spawnHouse(i) -- dormant or not, built at first (a dormant one is baked and removed at its first sleep)
       -- the garden round it: the plan's fences and hedges, its garden shed (static boxes for now: the house is the job)
       local flip = math.floor((lot.yaw or 0) + 0.5) % 360 == 180
       local garden = {}
@@ -512,7 +515,7 @@ local function build()
       if id or dormant then
         if id then ids[#ids + 1] = id end
         shared.structures[name] = { id = id, origin = pos, parts = parts, lot = lot, plan = plan }
-        if dormant then makeDormant(i, name, lot, plan, plan.static and plan.static.file) end
+        if dormant then makeDormant(i, name, lot, plan) end
         builtLots[#builtLots + 1] = { name = name, lot = lot, plan = plan }
         homes = homes + (lot.units or 1)
         -- on the medal list (job.lua G431: its % over it, bronze/silver/gold) and the town map (G432, by its kind)
