@@ -57,6 +57,7 @@ cd build/bin
 KHY_OPTION_TOUR=1 ./demos/walk_demo                       # starts with Autoplay and the tour's camera shots
 KHY_OPTION_TOUR=1 KHY_OPTION_START=crawl ./demos/walk_demo   # from one place on
 KHY_OPTION_TOUR=1 KHY_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with the layer off, to compare
+KHY_OPTION_TOUR=1 KHY_OPTION_SEED=7 ./demos/walk_demo       # a procedural route: the same seed, the same route
 ```
 
 | Option | Effect |
@@ -65,6 +66,7 @@ KHY_OPTION_TOUR=1 KHY_OPTION_GESTURES=0 ./demos/walk_demo   # the same walk with
 | `KHY_OPTION_RESETAT=<s>` | presses Reset once, that many seconds in (checks and videos of the reset) |
 | `KHY_OPTION_AUTOPLAYAT=<s>` | switches Autoplay once, as T does, that many seconds in |
 | `KHY_OPTION_START=<place>` | with the tour: start at `dunes`, `stairs`, `wall`, `bell`, `narrow`, `cave`, `gap`, `crawl`, `run`, `lantern` or `light`; `stairsdown` (not on the route) goes down the stone stairs from the top; `stairsproof` walks and runs the stone stairs up and down with stops, turns about and quick pace changes, for `tools/anim_weight/stairs_proof.sh` (a video and a frame-by-frame report) |
+| `KHY_OPTION_SEED=<n>` | a procedural route (G266): the same places in the same order, but the seed draws the dunes, the step height (the terrace 1.53 to 1.89 m up), the ruin wall, the terrace, the beam's length and width, the cave, the gap and the crawl (lengths, widths, the crawl's height), the ditch, where the ruins stand and what they are. The same seed gives the same route on every PC; without it the route is the hand-made one |
 | `KHY_OPTION_CAMERA=follow` | with the tour: keep the gameplay camera |
 | `KHY_OPTION_RUN=1` | with the tour: jog instead of walk |
 | `KHY_OPTION_GESTURES=0` | the procedural layer off (the pause menu has the same switch) |

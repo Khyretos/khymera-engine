@@ -34,8 +34,67 @@
 --   CAMTRACE=1     logs the shot's look point every frame ("walk: cam t x y z")
 --   AT=<x>,<y>,<z> start standing there instead of at the camp (pictures, checks: AT=1.1,1.9,-23.5
 --                 is beside the vases on the wall top)
+--   SEED=<n>      a procedural route (G266): the same stations in Kees's order, but the seed draws the dunes,
+--                 the stone (step height, the wall, the terrace, the beam's length and width, the cave, gap and
+--                 crawl, the ditch), where the ruins stand and the rocks heap. The same seed gives the same
+--                 route, on every PC. Without it the route is the hand-made one.
 
 local opt = khy.option or function() return nil end
+
+-- ------------------------------------------------------------------ G266: the procedural route
+-- A seed (SEED=<n>) draws the route's measures; without one every draw gives the hand-made value, so the tour and
+-- its proofs are unchanged. Its own generator (a 32-bit LCG, Numerical Recipes' constants), not math.random: the
+-- same numbers on every PC and Lua build.
+local SEED = tonumber(opt("seed") or "")
+local rngState = SEED and (math.floor(SEED) % 4294967296) or 0
+local function lcg(s) return (1664525 * s + 1013904223) % 4294967296 end
+local function rand01()
+  rngState = lcg(rngState)
+  return rngState / 4294967296
+end
+-- Seeds next to each other (7, 8) start an LCG next to each other: a few turns first spread them apart.
+for _ = 1, 4 do rngState = lcg(rngState) end
+-- A measure: `hand` without a seed, else a draw between lo and hi.
+local function draw(hand, lo, hi)
+  if not SEED then return hand end
+  return lo + (hi - lo) * rand01()
+end
+-- A measure that doesn't take a turn of the generator (for things built only when an art pack is there: with
+-- them or without, every other draw stays the same).
+local function drawAt(key, hand, lo, hi)
+  if not SEED then return hand end
+  local h = (math.floor(SEED) % 4294967296 + key * 40503) % 4294967296
+  for _ = 1, 4 do h = lcg(h) end
+  return lo + (hi - lo) * (h / 4294967296)
+end
+-- The hand-made route runs toward -z. A seed lengthens or shortens it at these places (old z, metres added): every
+-- z of the hand-made layout goes through Z(), so whatever lies past a place moves on by what was added there.
+local STRETCH = {
+  { at = -22.0, add = draw(0, -2.0, 3.0), what = "the ruin wall" },
+  { at = -36.0, add = draw(0, -2.0, 4.0), what = "the terrace past the bell" },
+  { at = -50.5, add = draw(0, -3.0, 5.0), what = "the beam" },
+  { at = -67.5, add = draw(0, -1.5, 2.5), what = "the cave" },
+  { at = -73.25, add = draw(0, -1.0, 1.5), what = "the gap" },
+  { at = -78.5, add = draw(0, -1.5, 2.5), what = "the crawl" },
+  { at = -90.9, add = draw(0, 0.0, 0.3), what = "the ditch" },
+  { at = -97.0, add = draw(0, 0.0, 2.0), what = "the walk to the fire" },
+}
+local function Z(z)
+  local out = z
+  for _, s in ipairs(STRETCH) do
+    if z < s.at then out = out - s.add end
+  end
+  return out
+end
+-- A box along the route from old z a to old z b: its middle and length after the stretch.
+local function span(a, b) return (Z(a) + Z(b)) * 0.5, math.abs(Z(a) - Z(b)) end
+local STRETCHED = 0
+for _, s in ipairs(STRETCH) do STRETCHED = STRETCHED + s.add end
+if SEED then
+  local parts = {}
+  for _, s in ipairs(STRETCH) do parts[#parts + 1] = string.format("%s %+.1f m", s.what, s.add) end
+  khy.log(string.format("walk: procedural route, seed %d: %s (%+.1f m in all)", math.floor(SEED), table.concat(parts, ", "), STRETCHED))
+end
 if player then
   pcall(player.steer, nil)
   pcall(player.hold, nil)
@@ -126,21 +185,33 @@ local ownLantern = models.load("lantern") -- models/lantern.obj: a plain one, wi
 
 -- ------------------------------------------------------------------ the land: dunes
 local SAND, STONE = Vec(0.80, 0.64, 0.42), Vec(0.66, 0.55, 0.42)
-terrain.create { size = 180, resolution = 181, flat = true, pos = Vec(0, 0, -20), material = M.Dirt or 0, rock = true, rockSlope = 32,
+local LAND_GROW = math.max(0, STRETCHED) -- a longer route gets a longer land (the same metres per height sample)
+terrain.create { size = 180 + LAND_GROW, resolution = 181 + math.floor(LAND_GROW), flat = true, pos = Vec(0, 0, -20 - LAND_GROW * 0.5), material = M.Dirt or 0, rock = true, rockSlope = 32,
                  layers = { { name = "sand", color = SAND }, { name = "rock", color = Vec(0.60, 0.42, 0.28) },
                             { name = "hardpan", color = Vec(0.70, 0.56, 0.40) }, { name = "dust", color = Vec(0.86, 0.72, 0.52) } } }
 -- The dunes the path climbs over (path along x = 0 from z = 18 to z = -10), and bigger ones beside it.
 local DUNES = { { 0.5, 9, 6, 1.6 }, { -0.5, 1, 7, 2.4 }, { 0.8, -6.5, 5.5, 1.5 },
                 { -14, 4, 12, 6 }, { 16, -2, 14, 7 }, { -18, -30, 16, 5 }, { 20, -38, 15, 6 }, { 0, 40, 22, 5 } }
+-- G266: a seed draws the three the path climbs (where, how wide, how high) and the big ones beside it.
+for i, d in ipairs(DUNES) do
+  if i <= 3 then
+    DUNES[i] = { draw(d[1], -1.0, 1.0), draw(d[2], d[2] - 1.5, d[2] + 1.5), draw(d[3], 4.5, 7.5), draw(d[4], 1.0, 2.6) }
+  elseif i <= 7 then
+    local sd = d[1] < 0 and -1 or 1
+    DUNES[i] = { draw(d[1], sd * 12, sd * 22), Z(draw(d[2], d[2] - 8, d[2] + 8)), draw(d[3], 10, 17), draw(d[4], 4, 8) }
+  end
+end
 for _, d in ipairs(DUNES) do
   terrain.raise(Vec(d[1], 0, d[2]), d[3], d[4])
 end
 for _, d in ipairs(DUNES) do terrain.smooth(Vec(d[1], 0, d[2]), d[3] * 1.2, 0.5) end
 -- Level under the ruins (z -12 .. -62) and the camp at the end.
-terrain.flatten(Vec(0, 0, -38), 30, 0)
-terrain.flatten(Vec(0, 0, -84), 26, 0) -- task 122d: the cave, the ditch and the brazier
+local RUINS_MID, RUINS_LEN = span(-14, -62)
+local CAVE_MID, CAVE_LEN = span(-62, -106)
+terrain.flatten(Vec(0, 0, RUINS_MID), 30 + (RUINS_LEN - 48) * 0.5, 0)
+terrain.flatten(Vec(0, 0, CAVE_MID), 26 + (CAVE_LEN - 44) * 0.5, 0) -- task 122d: the cave, the ditch and the brazier
 terrain.flatten(Vec(-4.5, 0, -11.5), 4, 0) -- the everyday steps' foot (the run-up proof): level sand, no dune
-terrain.paint(Vec(0, 0, -38), 26, "hardpan", 0.7)
+terrain.paint(Vec(0, 0, RUINS_MID), 26 + (RUINS_LEN - 48) * 0.5, "hardpan", 0.7)
 
 -- ------------------------------------------------------------------ stone (boxes the feet stand on)
 local function solid(pos, size, show)
@@ -148,10 +219,17 @@ local function solid(pos, size, show)
 end
 
 -- The terrace the ruins stand on: 1.8 m up, from z = -15.6 back to z = -46.
-local TOP = 1.8
-solid(Vec(0, TOP * 0.5, -30.8), Vec(14, TOP, 30.4))
+-- (G266: a seed draws the step height, so the terrace stands 1.53 to 1.89 m up.)
+local STEP_H, STEP_D = draw(0.2, 0.17, 0.21), 0.4
+local TOP = STEP_H * 9
+if SEED then
+  khy.log(string.format("walk: seed %d: steps %.3f m (terrace %.2f m up)", math.floor(SEED), STEP_H, TOP))
+end
+do
+  local mid, len = span(-15.6, -46)
+  solid(Vec(0, TOP * 0.5, mid), Vec(14, TOP, len))
+end
 -- Stairs up to it: nine steps of 0.2 m, 0.4 m deep, from z = -12 to -15.6.
-local STEP_H, STEP_D = 0.2, 0.4
 for i = 1, 9 do
   local h = STEP_H * i
   solid(Vec(0, h * 0.5, -12 - STEP_D * (i - 0.5)), Vec(3, h, STEP_D))
@@ -159,19 +237,22 @@ end
 -- A second flight on the left (Kees 2026-12-01, the run-up proof): everyday steps, 0.18 m up and 0.28 m deep
 -- (two of them make 0.56 m, so a run takes them two at a time; the stone stairs' 0.4 m treads never are), ten up
 -- to the terrace from z = -12.8 to -15.6, 2 m wide at x = -4.5.
-local NORMAL_X, NORMAL_H, NORMAL_D = -4.5, 0.18, 0.28
+local NORMAL_X, NORMAL_H, NORMAL_D = -4.5, TOP / 10, 0.28
 for i = 1, 10 do
   local h = NORMAL_H * i
   solid(Vec(NORMAL_X, h * 0.5, -12.8 - NORMAL_D * (i - 0.5)), Vec(2, h, NORMAL_D))
 end
 -- The ruin wall along the left of the path (its face at x = -0.95), z -18 .. -26.
 local WALL_H = 2.4
-solid(Vec(-1.2, TOP + WALL_H * 0.5, -22), Vec(0.5, WALL_H, 8), P.wall == nil)
+local WALL_MID, WALL_LEN = span(-18, -26)
+solid(Vec(-1.2, TOP + WALL_H * 0.5, WALL_MID), Vec(0.5, WALL_H, WALL_LEN), P.wall == nil)
 if P.wall then
-  for k = 0, 1 do fit(P.wall, Vec(-1.2, TOP + WALL_H * 0.5, -19.9 - k * 4.2), Vec(0.5, WALL_H, 4.2), 90) end
+  local n = math.max(1, math.floor(WALL_LEN / 4.2 + 0.5)) -- pieces of about 4.2 m (two in the hand-made 8 m)
+  local piece = WALL_LEN / n
+  for k = 0, n - 1 do fit(P.wall, Vec(-1.2, TOP + WALL_H * 0.5, Z(-18) - piece * (k + 0.5)), Vec(0.5, WALL_H, piece), 90) end
 end
 -- The bell arch at z = -30: two pillars and the bell hanging under its top, a little right of the path.
-local ARCH_Z = -30
+local ARCH_Z = Z(-30)
 for _, x in ipairs({ -1.6, 1.6 }) do
   solid(Vec(x, TOP + 1.6, ARCH_Z), Vec(0.6, 3.2, 0.6), P.pillar == nil)
   fit(P.pillar, Vec(x, TOP + 1.6, ARCH_Z), Vec(0.6, 3.2, 0.6), 0)
@@ -187,25 +268,28 @@ local bellInst = P.bell and place(P.bell, bellHook - Vec(0, 1.27, 0), 0, 1) or n
 -- order Kees asked for: hill, beam, cave, gap, crawl, run and jump, lantern, light.)
 -- The narrow wall: a ramp up from the terrace (z -42 .. -45) to its top at TOP + 1, then
 -- 0.34 m wide to z = -56, with a drop on both sides; stairs down to the sand from there.
-local WALL_TOP, NARROW = TOP + 1.0, 0.34
+local WALL_TOP, NARROW = TOP + 1.0, draw(0.34, 0.3, 0.42)
 for i = 1, 6 do -- the ramp as low steps (0.167 m), as narrow as the wall
   local h = (WALL_TOP - TOP) * i / 6
-  solid(Vec(0, TOP + h * 0.5, -42 - 0.5 * (i - 0.5)), Vec(NARROW, h, 0.5))
+  solid(Vec(0, TOP + h * 0.5, Z(-42) - 0.5 * (i - 0.5)), Vec(NARROW, h, 0.5))
 end
-solid(Vec(0, WALL_TOP * 0.5, -50.5), Vec(NARROW, WALL_TOP, 11))
+do
+  local mid, len = span(-45, -56)
+  solid(Vec(0, WALL_TOP * 0.5, mid), Vec(NARROW, WALL_TOP, len))
+end
 local DOWN = 14
 for i = 1, DOWN do -- 0.2 m steps down to the sand, z -56 .. -61.6
   local h = WALL_TOP - (WALL_TOP / DOWN) * i
-  if h > 0.01 then solid(Vec(0, h * 0.5, -56 - STEP_D * (i - 0.5)), Vec(1.6, h, STEP_D)) end
+  if h > 0.01 then solid(Vec(0, h * 0.5, Z(-56) - STEP_D * (i - 0.5)), Vec(1.6, h, STEP_D)) end
 end
 
 -- ------------------------------------------------------------------ task 122d: the cave, the gap, the crawl
 -- One rock along the path, hollowed three ways: a cave you walk through (2.2 m wide, 2.7 m high),
 -- then a gap too tight for the shoulders (0.74 m), then a cave so low you go on hands and knees
 -- (0.85 m high, 1.1 m wide). Plain stone boxes the body feels, rocks from the desert pack over them.
-local CAVE = { { z0 = -64.0, z1 = -71.0, w = 2.2, h = 2.7, name = "cave" },
-               { z0 = -71.0, z1 = -75.5, w = 0.74, h = 2.4, name = "gap" },
-               { z0 = -75.5, z1 = -81.5, w = 1.1, h = 0.85, name = "crawl" } }
+local CAVE = { { z0 = Z(-64.0), z1 = Z(-71.0), w = draw(2.2, 2.0, 2.6), h = 2.7, name = "cave" },
+               { z0 = Z(-71.0), z1 = Z(-75.5), w = draw(0.74, 0.68, 0.8), h = 2.4, name = "gap" },
+               { z0 = Z(-75.5), z1 = Z(-81.5), w = draw(1.1, 1.0, 1.25), h = draw(0.85, 0.8, 0.92), name = "crawl" } }
 local CAVE_WALL, CAVE_TOP = 0.9, 3.3
 for _, c in ipairs(CAVE) do
   local len, mid = c.z0 - c.z1, (c.z0 + c.z1) * 0.5
@@ -217,14 +301,15 @@ for _, c in ipairs(CAVE) do
   solid(Vec(0, c.h + roof * 0.5, mid), Vec(c.w + 0.02, roof, len), true)
 end
 -- Where one part meets the next, the rock fills what the narrower one leaves (no open seams).
-solid(Vec(0, 2.4 + 0.15, -71.0), Vec(2.4, 0.3, 0.02), true)
+solid(Vec(0, 2.4 + 0.15, Z(-71.0)), Vec(CAVE[1].w + 0.2, 0.3, 0.02), true)
 -- Rocks heaped over it so it reads as one rock, not boxes: beside the walls and on the roof, never
 -- inside (they are only drawn, the boxes are what the body feels).
-local function caveAt(z) return z > -71 and CAVE[1] or (z > -75.5 and CAVE[2] or CAVE[3]) end
+local function caveAt(z) return z > CAVE[1].z1 and CAVE[1] or (z > CAVE[2].z1 and CAVE[2] or CAVE[3]) end
 if #P.rocks > 0 then
   local heap = { { -1, -65.5, 3.0 }, { 1, -67.5, 3.2 }, { -1, -70.0, 2.8 }, { 1, -73.0, 3.0 }, { -1, -76.5, 2.6 },
                  { 1, -79.0, 2.8 }, { -1, -80.6, 2.2 }, { 0, -67.5, 2.4 }, { 0, -73.0, 2.0 }, { 0, -78.5, 2.2 } }
   for i, r in ipairs(heap) do
+    r = { r[1], Z(r[2]), drawAt(i, r[3], r[3] * 0.85, r[3] * 1.15) }
     local c, size = caveAt(r[2]), r[3]
     local x = r[1] * (c.w * 0.5 + CAVE_WALL + size * 0.5 - 0.35)
     local bottom = r[1] == 0 and CAVE_TOP - 0.3 or -0.15
@@ -248,6 +333,7 @@ end
 -- Torches on the walls of the cave and the gap; candles on the floor of the crawl (a torch would
 -- not fit under its roof).
 for _, t in ipairs({ { -1, -65.6, 1.7 }, { 1, -69.2, 1.7 }, { -1, -73.2, 1.6 }, { 1, -78.6, 0 } }) do
+  t = { t[1], Z(t[2]), t[3] }
   local c = caveAt(t[2])
   local small = t[3] < 0.5
   local id = small and P.candles or P.sconce
@@ -266,13 +352,13 @@ end
 -- Out of the rock: a run and a jump over a ditch. Two stone banks 0.4 m high with 1.2 m between
 -- them (a missed jump steps out again: 0.4 m is what the controller climbs).
 local BANK_H = 0.4
-solid(Vec(0, BANK_H * 0.25, -86.6), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step up
-solid(Vec(0, BANK_H * 0.5, -88.6), Vec(1.8, BANK_H, 3.6))
-solid(Vec(0, BANK_H * 0.5, -93.0), Vec(1.8, BANK_H, 3.2))
-solid(Vec(0, BANK_H * 0.25, -94.8), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step down
+solid(Vec(0, BANK_H * 0.25, Z(-86.6)), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step up
+solid(Vec(0, BANK_H * 0.5, Z(-88.6)), Vec(1.8, BANK_H, 3.6))
+solid(Vec(0, BANK_H * 0.5, Z(-93.0)), Vec(1.8, BANK_H, 3.2))
+solid(Vec(0, BANK_H * 0.25, Z(-94.8)), Vec(1.8, BANK_H * 0.5, 0.4)) -- a step down
 -- The main light at the end: a brazier on a stone plinth, lit from the lantern.
 local PLINTH_H = 0.85
-local brazierAt = Vec(0, 0, -104.0)
+local brazierAt = Vec(0, 0, Z(-104.0))
 solid(brazierAt + Vec(0, PLINTH_H * 0.5, 0), Vec(0.8, PLINTH_H, 0.8))
 local bowlTop
 if P.brazier then
@@ -286,6 +372,13 @@ end
 -- Ruins round about: pillars, broken walls, rubble, vases (they break when a stone hits them).
 local RUINS = { { -4.5, -18, "pillar" }, { 4.0, -20, "pillarBroken" }, { 5.5, -26, "pillar" }, { -4.8, -27, "pillarBroken" },
                 { 3.2, -33, "wallBroken", 90 }, { -3.5, -37, "pillarPile" }, { 4.5, -43, "pillarBroken" }, { -5.5, -44, "pillar" } }
+local RUIN_KINDS = { "pillar", "pillarBroken", "pillarPile", "wallBroken" }
+for i, r in ipairs(RUINS) do
+  -- G266: a seed moves each one along its side of the path and picks what it is.
+  local sd = r[1] < 0 and -1 or 1
+  RUINS[i] = { draw(r[1], sd * 3.2, sd * 6.0), Z(math.max(-45, math.min(-16.5, draw(r[2], r[2] - 2.5, r[2] + 2.5)))),
+               SEED and RUIN_KINDS[math.floor(rand01() * #RUIN_KINDS) + 1] or r[3], SEED and math.floor(rand01() * 4) * 90 or r[4] }
+end
 for _, r in ipairs(RUINS) do
   local id = P[r[3]]
   if id then
@@ -301,17 +394,18 @@ local function makeVases()
   for _, id in ipairs(vases) do pcall(breakable.remove, id) end
   vases, vasesBroken = {}, {}
   for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
-    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 1, arm = 1, seed = i, model = P.vase }
+    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, Z(v[2])), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 1, arm = 1, seed = i, model = P.vase }
     vases[#vases + 1] = id
   end
 end
 makeVases()
 -- The camp at the start and the fire at the end.
 place(P.tent, Vec(5, terrain.height(5, 17) or 0, 17), -30, 1)
-place(P.stoneLantern, Vec(-2.5, 0, -102), 0, 1)
+place(P.stoneLantern, Vec(-2.5, 0, Z(-102)), 0, 1)
 -- Rocks, cacti and plants on the sand (they sway in the wind), clear of the path.
-local path = { { pos = Vec(0, 0, 8), radius = 3 }, { pos = Vec(0, 0, -2), radius = 3 }, { pos = Vec(0, 0, -38), radius = 28 },
-               { pos = Vec(0, 0, -84), radius = 26 }, { pos = Vec(5, 0, 17), radius = 4 },
+local path = { { pos = Vec(0, 0, 8), radius = 3 }, { pos = Vec(0, 0, -2), radius = 3 },
+               { pos = Vec(0, 0, RUINS_MID), radius = 28 + (RUINS_LEN - 48) * 0.5 },
+               { pos = Vec(0, 0, CAVE_MID), radius = 26 + (CAVE_LEN - 44) * 0.5 }, { pos = Vec(5, 0, 17), radius = 4 },
                -- the everyday steps and the run-up proof's shot from their left (a rock there hid the body: PC film 2026-12-01)
                { pos = Vec(NORMAL_X - 2.5, 0, -12), radius = 6.5 } }
 local function scatterAll(list, rule)
@@ -338,14 +432,17 @@ if weather then weather.set("clear", 0) end
 fx.wind(Vec(2.5, 0, -1.0))
 mist.set { thickness = 0.4, density = 0.12, coverage = 0.35, drift = 0.4, base = 0 } -- dust lying in the hollows
 mist.ground(true)
-probes.bake { min = Vec(-7, 0.2, -47), max = Vec(7, 6, -14), spacing = 2.5, live = true }
+probes.bake { min = Vec(-7, 0.2, Z(-47)), max = Vec(7, 6, -14), spacing = 2.5, live = true }
 -- The main light (the brazier) stays dark until the lantern lights it (lightBrazier below).
 local fireLight, fireFx, fireSound = nil, nil, nil
 local music = audio.event("music.desert", { loop = true, volume = 0.3, category = "music", fade = 4 })
 if not music then khy.log("walk: no desert music in the sound library (tools/sounds/map_sounds.py)") end
 audio.event("ambience.wind_soft", { loop = true, volume = 0.5, category = "ambience", fade = 3 })
 -- The cave rings like a stone room.
-audio.reverbZone { pos = Vec(0, 1.4, -72.75), size = Vec(2.4, 2.8, 17.5), preset = "hall", rt60 = 1.1, fade = 1 }
+do
+  local mid, len = span(-64, -81.5)
+  audio.reverbZone { pos = Vec(0, 1.4, mid), size = Vec(CAVE[1].w + 0.2, 2.8, len), preset = "hall", rt60 = 1.1, fade = 1 }
+end
 
 -- ------------------------------------------------------------------ settings (the pause menu)
 settings.add { key = "walk.gestures", kind = "toggle", default = opt("gestures") ~= "0", label = "Body reacts to the world",
@@ -385,7 +482,7 @@ end
 -- ------------------------------------------------------------------ things to do
 local tour = nil -- the autoplay tour while it is on (below)
 local lanternModel = P.lantern or ownLantern
-local lantern = { pos = Vec(0.55, 0, -99.0), held = false, inst = nil, light = nil }
+local lantern = { pos = Vec(0.55, 0, Z(-99.0)), held = false, inst = nil, light = nil }
 lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
 local function lanternGround() return lantern.pos + Vec(0, 0.12, 0) end
 
@@ -595,9 +692,9 @@ local function walk(x, z) return { walk = Vec(x, 0, z), slow = opt("run") ~= "1"
 local function run(x, z) return { walk = Vec(x, 0, z), slow = false } end
 local function stand(s) return { wait = s } end
 -- Stations (START=<name> begins the tour there, for checks): where the feet go first.
-local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, -27.5),
-                   narrow = Vec(0, TOP, -41.6), cave = Vec(0, 0, -62.4), gap = Vec(0, 0, -70.2), crawl = Vec(0, 0, -74.6),
-                   run = Vec(0, 0, -82.6), lantern = Vec(0, 0, -96.4), light = Vec(0, 0, -100.8),
+local STATIONS = { dunes = Vec(0, 0, 18), stairs = Vec(0, 0, -10.5), wall = Vec(-0.5, TOP, -17.5), bell = Vec(0, TOP, Z(-27.5)),
+                   narrow = Vec(0, TOP, Z(-41.6)), cave = Vec(0, 0, Z(-62.4)), gap = Vec(0, 0, Z(-70.2)), crawl = Vec(0, 0, Z(-74.6)),
+                   run = Vec(0, 0, Z(-82.6)), lantern = Vec(0, 0, Z(-96.4)), light = Vec(0, 0, Z(-100.8)),
                    stairsdown = Vec(0, TOP, -16.4), stairsproof = Vec(0, 0, -10.6), jumpproof = Vec(0, 0, -10.6),
                    runproof = Vec(0, 0, -10.6), balanceproof = Vec(0, 0, -10.6), runproof2 = Vec(NORMAL_X, 0, -10.6) }
 -- START=stairsproof (Kees 2026-11-29, tools/anim_weight/stairs_proof.sh): the stone stairs walked and run up
@@ -719,18 +816,18 @@ local function tourSteps()
     { station = "dunes" }, stand(1.5),
     walk(0, 12), walk(0, 4), walk(0, -4), walk(0, -10.6),     -- up and down the dunes
     { station = "stairs" }, walk(0, -15.8),                   -- up the stairs
-    { station = "wall" }, walk(-0.5, -18.5), walk(-0.55, -25.5), -- along the ruin wall, a hand on it
-    { station = "bell" }, walk(0.1, -29.2), { face = bellHook }, { act = "reach" }, stand(1.4),
-    { face = Vec(1.9, TOP + 0.35, -26.0) }, { act = "fire", face = Vec(1.9, TOP + 0.35, -26.0) }, stand(2.2), -- turn, a stone at the nearest vase
-    walk(0, -41.4),
-    { station = "narrow" }, walk(0, -45.2), walk(0, -55.6),   -- the narrow wall: the beam
-    walk(0, -61.8),
-    { station = "cave" }, walk(0, -64.6), walk(0, -70.6),     -- into the cave, past the torches
-    { station = "gap" }, walk(0, -75.0),                      -- sideways through the gap
-    { station = "crawl" }, walk(0, -81.9), walk(0, -83.6),    -- on hands and knees, and up again
-    { station = "run" }, run(0, -89.7), { act = "jump" }, run(0, -93.6), walk(0, -96.2), -- a run and a jump over the ditch
-    { station = "lantern" }, walk(0.3, -98.1), { act = "pick" }, stand(4.2),
-    { station = "light" }, walk(0, -103.25), { face = Vec(0, 0, -104) }, { act = "light" }, stand(5),
+    { station = "wall" }, walk(-0.5, -18.5), walk(-0.55, Z(-25.5)), -- along the ruin wall, a hand on it
+    { station = "bell" }, walk(0.1, Z(-29.2)), { face = bellHook }, { act = "reach" }, stand(1.4),
+    { face = Vec(1.9, TOP + 0.35, Z(-26.0)) }, { act = "fire", face = Vec(1.9, TOP + 0.35, Z(-26.0)) }, stand(2.2), -- turn, a stone at the nearest vase
+    walk(0, Z(-41.4)),
+    { station = "narrow" }, walk(0, Z(-45.2)), walk(0, Z(-55.6)),   -- the narrow wall: the beam
+    walk(0, Z(-61.8)),
+    { station = "cave" }, walk(0, Z(-64.6)), walk(0, Z(-70.6)),     -- into the cave, past the torches
+    { station = "gap" }, walk(0, Z(-75.0)),                         -- sideways through the gap
+    { station = "crawl" }, walk(0, Z(-81.9)), walk(0, Z(-83.6)),    -- on hands and knees, and up again
+    { station = "run" }, run(0, Z(-89.7)), { act = "jump" }, run(0, Z(-93.6)), walk(0, Z(-96.2)), -- a run and a jump over the ditch
+    { station = "lantern" }, walk(0.3, Z(-98.1)), { act = "pick" }, stand(4.2),
+    { station = "light" }, walk(0, Z(-103.25)), { face = Vec(0, 0, Z(-104)) }, { act = "light" }, stand(5),
   }
 end
 -- The station the route reaches next from `pos` (the last one at or behind you along the route,
@@ -977,7 +1074,7 @@ if interact.add then
   -- (the wheel or the d-pad up / down picks, E does it).
   things.vases = {}
   for i, _ in ipairs(vases) do
-    local at = ({ Vec(1.6, TOP + 0.35, -24.5), Vec(2.2, TOP + 0.35, -25.2), Vec(1.9, TOP + 0.35, -26.0) })[i]
+    local at = ({ Vec(1.6, TOP + 0.35, Z(-24.5)), Vec(2.2, TOP + 0.35, Z(-25.2)), Vec(1.9, TOP + 0.35, Z(-26.0)) })[i]
     things.vases[i] = interact.add { pos = at, size = Vec(0.4, 0.7, 0.4), name = "vase", reach = 1.3,
       actions = { { id = "break", label = "Break the vase" }, { id = "throw", label = "Throw a stone at it" } },
       on = function(_, action)
