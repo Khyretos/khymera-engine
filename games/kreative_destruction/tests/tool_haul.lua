@@ -141,9 +141,14 @@ hook.Add("Think", "zz_tool_haul", function()
       end
       stuck = math.abs(speed) < 0.3 and stuck + 1 or 0
       if stuck >= 120 then
+        -- (d83173c4b: three back-ups moved it less than 1 cm, so nothing ahead holds it; the rays at 0.9 and 1.5 m start
+        -- inside its own body)
+        log("f%d stuck: parked %s, rpm %s, gear %s, wheels on the ground %s, riding %s", f, tostring(st.parked), tostring(st.rpm),
+            tostring(st.gear), tostring(st.wheelsOnGround), tostring(shared.pickup.riding()))
+        if st.parked and vehicle.park then vehicle.park(id, false) end
         local fw = st.forward or Vec(0, 0, 1)
         for _, hgt in ipairs({ 0.3, 0.9, 1.5 }) do
-          local hit = physics.raycast(st.pos + Vec(0, hgt, 0), fw, 5)
+          local hit = physics.raycast(st.pos + Vec(0, hgt, 0) + fw * 3, fw, 3) -- from past its nose
           log("f%d stuck at %s yaw %.0f: ahead at %.1f m high %s", f, tostring(st.pos), st.yaw,
               hgt, hit and ("%s at %.2f m (%s)"):format(tostring(hit.pos), hit.distance, tostring(hit.body == st.body and "itself" or hit.body)) or "nothing in 5 m")
         end

@@ -77,7 +77,14 @@ hook.Add("Think", "zz_roller", function()
     if not (st and st.pos) then log("FAIL roller: the roller is gone at f%d", f) phase = "done" return end
     local kmh = (st.speed or 0) * 3.6
     vehicle.drive(vid, { throttle = kmh < 3 and 0.5 or 0, brake = 0, steer = 0, handBrake = 0 })
-    if (f - t0) % 60 == 0 then log("rolling: %.1f m past the house's middle (at %s), %.1f km/h", along(st.pos), tostring(st.pos), kmh) end
+    if (f - t0) % 60 == 0 then
+      log("rolling: %.1f m past the house's middle (at %s), %.1f km/h; parked %s, rpm %s, gear %s, wheels on the ground %s, riding %s",
+          along(st.pos), tostring(st.pos), kmh, tostring(st.parked), tostring(st.rpm), tostring(st.gear), tostring(st.wheelsOnGround),
+          tostring(player.riding and player.riding() == vid))
+    end
+    -- (it stood still with nothing seen ahead at 0.15 and 0.4 m on 6fd119ca7 and d83173c4b: a parked roller (G451) wakes on
+    -- a changed input only; wake it when it stands)
+    if math.abs(kmh) < 0.3 and st.parked and vehicle.park then log("parked while driven at f%d: woken", f) vehicle.park(vid, false) end
     if (f - t0) % 120 == 0 then log("house destroyed %s", pct(destroyed())) end
     if along(st.pos) > 8 or f - t0 > 2100 then
       vehicle.drive(vid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 })

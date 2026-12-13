@@ -100,10 +100,15 @@ hook.Add("Think", "roller", function()
       local hit = physics.raycast(from, f, R.reach or 1.4)
       -- its own body first (the look starts just inside its nose): look on from past it (BUILD on 0bcb45b9a: the roller
       -- stood 3 m off the wooden house's wall crushing nothing for 25 s)
-      if hit and st.body and hit.body == st.body then
-        roll.own = roll.own + 1
-        local past = hit.pos + f * 0.05
-        hit = physics.raycast(past, f, math.max(0.1, (R.reach or 1.4) - (past - from):length()))
+      -- (st.body is the model copy, not the physics body: own stayed 0. A look that starts inside a body meets it at
+      -- 0 m: on 6fd119ca7/d83173c4b every look at 1.2, 2.0 and 2.8 m met "stone at 0.00 m", the roller's own cab. Step
+      -- out of it, 0.3 m at a time, within the reach.)
+      local tries = 0
+      while hit and (hit.distance or 1) < 0.02 and tries < 6 do
+        roll.own, tries = roll.own + 1, tries + 1
+        local past = from + f * (0.3 * tries)
+        local left = (R.reach or 1.4) - 0.3 * tries
+        hit = left > 0.05 and physics.raycast(past, f, left) or nil
       end
       local fam = hit and family(hit)
       -- what it is already crushing: broken boards and bits of them may not say wood (shared.tools.materialAt); for
