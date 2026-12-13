@@ -9,9 +9,11 @@
 -- Log: "base_steps: f=<frame> phase=<up|turn|down> y=<capsule> l=<left foot y> r=<right foot y> p=<pelvis y> stairs=<0|1>",
 -- then "base_steps: done ..." with each foot's and the pelvis's mean and worst jolt (cm per frame per frame: the second
 -- difference of its height; the old jumbling legs show as big jolts) and player.footSlide.
+-- The film: a camera held at the steps' side (PC 13 Dec: the chase camera was blocked by the office), the feet seen
+-- across; KHY_OPTION_G346_CAM=chase keeps the gameplay camera. "base_steps: side camera at ..." says where it stands.
 if not console then return end
 
-local G = { startOut = 2.2, upFrames = 360, turnFrames = 60, downFrames = 300 }
+local G = { startOut = 2.2, upFrames = 360, turnFrames = 60, downFrames = 300, sideM = 4.5, sideUpM = 0.5, fov = 55 }
 local run
 
 local function bone(name)
@@ -52,6 +54,7 @@ local function drive()
     local pm, pw = jolt(run.p)
     local steps, meanCm, worstCm = -1, -1, -1
     if player.footSlide then steps, meanCm, worstCm = player.footSlide() end
+    if run.held and camera and camera.release then camera.release() end
     print(("base_steps: done %d frames; jolt cm/f^2 mean/worst: left %.2f/%.2f right %.2f/%.2f pelvis %.2f/%.2f; slide steps %d mean %.1f worst %.1f cm"):format(
       f, lm, lw, rm, rw, pm, pw, steps or -1, meanCm or -1, worstCm or -1))
     run = nil
@@ -77,5 +80,14 @@ console.scenario("base_steps", "Up the base office's steps, turn, down again, fe
   dir = dir:normalized()
   player.teleport(from, dir)
   run = { f = 0, toDoor = dir, l = {}, r = {}, p = {} }
+  -- the side camera: square to the way up, level with the knees' middle of the flight, looking at its middle
+  if khy.option("g346_cam") ~= "chase" and camera and camera.hold then
+    local look = Vec((from.x + door.x) / 2, (from.y + door.y) / 2 + 0.7, (from.z + door.z) / 2)
+    local eye = look + Vec(-dir.z, 0, dir.x) * G.sideM + Vec(0, G.sideUpM, 0)
+    if camera.clear then eye = camera.clear(look, eye, { radius = 0.3, rays = 6 }) or eye end
+    camera.hold(eye, look, { fov = G.fov, blend = 0 })
+    run.held = true
+    print(("base_steps: side camera at %.2f %.2f %.2f looking at %.2f %.2f %.2f"):format(eye.x, eye.y, eye.z, look.x, look.y, look.z))
+  end
   return ("base_steps: %d steps of %.2f m, from %.1f m out"):format(St.count, St.depth, G.startOut)
 end)
