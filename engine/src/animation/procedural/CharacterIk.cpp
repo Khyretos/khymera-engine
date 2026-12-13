@@ -1466,7 +1466,10 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     } else {
         m_stairDrop = need;
     }
-    const float drop = std::max(-m_s.stairMaxRaise, m_stairDrop);
+    // (G404: faded with the gait's weight, so nothing is left to vanish the frame the gait lets go: Settings::stairDropFade)
+    static const int dropFadeEnv = [] { const char* e = std::getenv("KHY_STAIR_DROP_FADE"); return e && *e ? (std::atoi(e) != 0 ? 1 : 0) : -1; }();
+    const bool dropFade = dropFadeEnv >= 0 ? dropFadeEnv == 1 : m_s.stairDropFade;
+    const float drop = std::max(-m_s.stairMaxRaise, m_stairDrop) * (dropFade ? w : 1.0f);
     {
         if (std::abs(drop) > 1e-5f || std::abs(smoothY - now.y) > 1e-5f) {
             const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
@@ -1864,6 +1867,7 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "stairs.maxTread", [](Settings& s) { return &s.stairs.maxTread; }, nullptr, nullptr },
         { "stairStandReach", [](Settings& s) { return &s.stairStandReach; }, nullptr, nullptr },
         { "stairMaxRaise", [](Settings& s) { return &s.stairMaxRaise; }, nullptr, nullptr },
+        { "stairDropFade", nullptr, [](Settings& s) { return &s.stairDropFade; }, nullptr },
         { "lean", [](Settings& s) { return &s.lean; }, nullptr, nullptr },
         { "maxLean", [](Settings& s) { return &s.maxLean; }, nullptr, nullptr },
         { "leanSmoothing", [](Settings& s) { return &s.leanSmoothing; }, nullptr, nullptr },

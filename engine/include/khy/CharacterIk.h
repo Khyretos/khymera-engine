@@ -245,6 +245,11 @@ public:
         // straight), at most stairMaxRaise m over the walk clip's.
         float stairStandReach = 0.985f;
         float stairMaxRaise = 0.15f;
+        // G404 (stairs proof 15 fps: "pelvis -19 to -21 cm in a frame" at the top tread running up): the hips' stair drop or
+        // raise fades out with the stair gait's weight instead of holding to the frame the gait lets go and then
+        // vanishing. Off by default (the gate's motion tests); games turn it on in editor_procedural.json
+        // ("stairDropFade": true); KHY_STAIR_DROP_FADE=1/0 overrides it for proofs.
+        bool stairDropFade = false;
         float stairPelvisHalfLife = 0.08f; // s: the hips' height smoothed on stairs (no jolt a step)    // s: and back up
         // Balance (bug 218-34, Kees: "never both feet forward of the hips", "no leg extending to the
         // max forward without a reason"). Hard rules on the feet, not a tuning: see
