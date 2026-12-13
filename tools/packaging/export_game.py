@@ -840,7 +840,8 @@ def project_asset_files(game):
     def walk(d):
         for f in sorted(d.rglob("*")):
             rel = f.relative_to(proj)
-            if f.is_file() and not runtime_layout.personal(rel.as_posix()) and not any(part.startswith(".") for part in rel.parts):
+            if f.is_file() and not runtime_layout.personal(rel.as_posix()) and not any(part.startswith(".") for part in rel.parts) \
+                    and not is_test_script(rel):
                 out.append((f, rel.as_posix()))
     for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
         if not runtime_layout.personal(d.name):
@@ -940,6 +941,24 @@ def project_host(game):
     return host
 
 
+def is_test_script(rel):
+    """A project's test script (scripts/zz_*.lua: proof runs, measuring lines in the log): never in an export (G745, a
+    measuring script ran in every match of the PC's playable copy)."""
+    p = Path(rel)
+    return p.name.startswith("zz_") and p.suffix.lower() == ".lua" and "scripts" in p.parts
+
+
+def drop_test_scripts(folder, program):
+    """Takes the build's copies of the test scripts out of runtime/games/<program>/: how many went."""
+    scripts = folder / "runtime" / "games" / program / "scripts"
+    gone = 0
+    if scripts.is_dir():
+        for f in sorted(scripts.rglob("zz_*.lua")):
+            f.unlink()
+            gone += 1
+    return gone
+
+
 def overlay_project_files(folder, game, say, runtime_game=None, replace=False):
     """What a game loads from its own folder goes into runtime/games/<runtime_game>/ whole, straight from the project: the
     folders (scripts/, levels/, data/, ui/, moods/, prefabs/ ...), the files at the top of the project that hold its data
@@ -961,7 +980,8 @@ def overlay_project_files(folder, game, say, runtime_game=None, replace=False):
 
     before = count(target)
     def not_personal(folder_, names):  # saves, settings and logs from playing the project here stay here
-        return [n for n in names if runtime_layout.personal(Path(folder_, n).relative_to(proj).as_posix())]
+        return [n for n in names if runtime_layout.personal(Path(folder_, n).relative_to(proj).as_posix())
+                or is_test_script(Path(folder_, n).relative_to(proj))]
 
     for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
         if not runtime_layout.personal(d.name):
@@ -1840,6 +1860,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
+    if drop_test_scripts(folder, program):
+        say("  the project's test scripts (scripts/zz_*.lua) stay out")
     if exclude:  # the project's own files unticked in the Export window stay out
         base = (folder / "runtime" / "games" / program).resolve()
         gone = 0

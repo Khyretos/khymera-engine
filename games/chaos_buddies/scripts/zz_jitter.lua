@@ -1,7 +1,9 @@
 -- zz_jitter.lua: measures the CPU rival's drawn movement frame by frame (Kees 2026-12-09: "the rival jitters in position
 -- while moving, you can see it frame by frame"). Every 5 s it prints, for the frames the rival was walking: how fast it
 -- moved a frame (mean, spread), the biggest step, how many steps went backward against its walk, and the frame time.
--- Read the line "rival jitter:" in the log. Off with tune "jitter.on" = 0.
+-- Read the line "rival jitter:" in the log. Runs only with KHY_OPTION_JITTER=1 (G745: it ran in every match, also in the
+-- play-games copy); off then with tune "jitter.on" = 0.
+if not (khy.option and khy.option("jitter") == "1") then return end
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 local on = tune.number("jitter.on", 1, 0, 1, "Measure the rival's jitter", "Prints a line every 5 s while the rival walks (rival jitter: ...).")
 if on < 0.5 then return end

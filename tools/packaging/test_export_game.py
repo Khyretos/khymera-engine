@@ -811,6 +811,18 @@ elif sys.argv[1] == "--bundle":
             if old is not None:
                 os.environ["KHY_EXPORT_LEAVE_OUT"] = old
 
+    def test_test_scripts_stay_out(self):
+        # G745: scripts/zz_*.lua (proof and measuring runs) never ship; a game's own zz_ data or a zz_ level does
+        self.assertTrue(export_game.is_test_script("scripts/zz_jitter.lua"))
+        self.assertFalse(export_game.is_test_script("scripts/rules.lua"))
+        self.assertFalse(export_game.is_test_script("levels/zz_test.level.json"))
+        folder = Path(self.tmp.name) / "out"
+        touch(folder / "runtime" / "games" / "cb" / "scripts" / "zz_jitter.lua")
+        touch(folder / "runtime" / "games" / "cb" / "scripts" / "rules.lua")
+        self.assertEqual(export_game.drop_test_scripts(folder, "cb"), 1)
+        self.assertFalse((folder / "runtime" / "games" / "cb" / "scripts" / "zz_jitter.lua").exists())
+        self.assertTrue((folder / "runtime" / "games" / "cb" / "scripts" / "rules.lua").is_file())
+
     def test_cross_build_without_docker_says_how(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
