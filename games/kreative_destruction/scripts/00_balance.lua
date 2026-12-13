@@ -384,6 +384,13 @@ B.yardIntro = { level = 2, offset = Vec(1.6, 0, 1.2), turn = 160, model = "SK_Ch
                           "Run it alone, or bring your friends along. Organize it however you want.",
                           "Sort the scrap into the bins, crush it, and it pays. The trucks are in the garages.",
                           "Oh, and here's your helmet. I forgot to give you that." } }
+-- G444 the mini loader's bucket (miniloader.lua): size (across, wall height, depth m), plate thickness, colour; how far
+-- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in), how low and high the arms take its
+-- floor (m), raiseSeconds bottom to top; the curl (degrees): hold while carrying, dump at the top with fire held,
+-- curlSpeed deg/s; tip: past this the load falls out; scoopUnder (arm 0..1) and scoopEvery s for scooping. ESTIMATES.
+B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 1.7,
+                 aheadStandIn = 3.3, low = 0.12, high = 2.6, raiseSeconds = 2.2, hold = -8, dump = 60, curlSpeed = 70, tip = 40,
+                 scoopUnder = 0.15, scoopEvery = 0.2 }
 B.speedBumps = { height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
                  at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
@@ -459,6 +466,7 @@ B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },
   { kind = "small_tipper", cost = 8000, capacity = 1500, tips = true },
+  { kind = "mini_loader", cost = 5000, capacity = 400, about = "scoops rubble, tips it into a container (G444)" },
   { kind = "container_truck", cost = 12000, capacity = 1800, about = "unlocks after B.containerTruck.hauls hauls (G436)" },
   { kind = "mini_excavator", cost = 15000, capacity = 0, about = "digs and grabs; no bed" },
   { kind = "semi_tipper", cost = 30000, capacity = 3000, tips = true },
@@ -493,6 +501,7 @@ B.certificates = {
     Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
+    ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
     ["Container truck"] = { model = "SK_Veh_Truck_01_DumpsterTray", bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 1.2,
                             halfWidth = 1.1, about = "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp." },
   },

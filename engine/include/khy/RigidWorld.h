@@ -870,13 +870,17 @@ public:
         // loose at the speed it had (rubble slides on as the bed stops). Up and down (bumps, the suspension taking the
         // weight) never shakes it loose. 12 is harder than full braking on tarmac (about 9); 0 never.
         float joltMps2 = 12.0f;
+        // A static carrier too (G444): one a script moves by teleports, as a loader's bucket. Its load is put where it lies
+        // in it after every step (a static body is never awake), tips out past tipDegrees, never jolts.
+        bool staticCarrier = false;
     };
     // What a carrier carries (loadOf).
     struct CarrierLoad {
         size_t bodies = 0; // bodies in the load
         float kg = 0.0f;   // their mass together
     };
-    // Adds bodies to the carrier's load (static, jointed and carrier bodies are left out); returns how many it took.
+    // Adds bodies to the carrier's load (static, jointed and carrier bodies are left out; a static carrier only with
+    // LoadOptions::staticCarrier); returns how many it took.
     size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies, const LoadOptions& options);
     // The same with the default LoadOptions (tips at 25 degrees).
     size_t loadBodies(BodyId carrier, std::span<const BodyId> bodies) { return loadBodies(carrier, bodies, LoadOptions{}); }

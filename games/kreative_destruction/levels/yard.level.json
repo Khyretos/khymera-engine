@@ -243,6 +243,22 @@
    ],
    "yaw": 0.0,
    "props": {
+    "kind": "Mini loader",
+    "capacity": "400",
+    "bed": "1.8 0.6 2.8",
+    "tilt": "0",
+    "color": "0.95 0.72 0.1"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
     "kind": "Container truck",
     "capacity": "1800",
     "bed": "2.2 1.2 4.2",
@@ -343,7 +359,7 @@
     "lot": "44 24",
     "gap": "1",
     "road": "6",
-    "spare": "2"
+    "spare": "1"
    }
   },
   {

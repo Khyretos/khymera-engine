@@ -2082,6 +2082,48 @@ void ScriptModule::bindAll() {
             rbm->world().addImpulse(id, ScriptVM::toVec3(L, 2), lua_istable(L, 3) ? ScriptVM::toVec3(L, 3) : rbm->world().position(id));
             return 0;
         });
+        // physics.load(body, pieces [, {tip, jolt}]) -> taken, kg: loose pieces carried by one of this script's bodies as one
+        // load (RigidWorld::loadBodies), a static body too (G444: a loader's bucket moved by physics.setPosition and
+        // physics.setRotation; tilted past tip degrees it tips them out). pieces: carry.inside's list ({body = id}) or ids.
+        vm.registerFunction("physics", "load", [rbm, owned](lua_State* L) {
+            const uint32_t carrier = owned(L, 1);
+            luaL_checktype(L, 2, LUA_TTABLE);
+            std::vector<RigidWorld::BodyId> bodies;
+            const lua_Integer n = static_cast<lua_Integer>(lua_rawlen(L, 2));
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 2, i);
+                if (lua_istable(L, -1)) { // a piece as carry.inside lists it
+                    lua_getfield(L, -1, "body");
+                    if (lua_isinteger(L, -1)) bodies.push_back(static_cast<RigidWorld::BodyId>(lua_tointeger(L, -1)));
+                    lua_pop(L, 1);
+                } else if (lua_isinteger(L, -1)) {
+                    bodies.push_back(static_cast<RigidWorld::BodyId>(lua_tointeger(L, -1)));
+                }
+                lua_pop(L, 1);
+            }
+            RigidWorld::LoadOptions o;
+            o.staticCarrier = true;
+            if (lua_istable(L, 3)) {
+                lua_getfield(L, 3, "tip");
+                if (lua_isnumber(L, -1)) o.tipDegrees = std::clamp(static_cast<float>(lua_tonumber(L, -1)), 1.0f, 180.0f);
+                lua_pop(L, 1);
+                lua_getfield(L, 3, "jolt");
+                if (lua_isnumber(L, -1)) o.joltMps2 = std::clamp(static_cast<float>(lua_tonumber(L, -1)), 0.0f, 1000.0f);
+                lua_pop(L, 1);
+            }
+            RigidWorld& world = rbm->world();
+            const size_t taken = world.loadBodies(carrier, bodies, o);
+            lua_pushinteger(L, static_cast<lua_Integer>(taken));
+            lua_pushnumber(L, static_cast<lua_Number>(world.loadOf(carrier).kg));
+            return 2;
+        });
+        // physics.unload(body [, push]) -> n: the load goes loose again, moving as the body did (+ push, m/s)
+        vm.registerFunction("physics", "unload", [rbm, owned](lua_State* L) {
+            const uint32_t carrier = owned(L, 1);
+            const glm::vec3 push = lua_istable(L, 2) ? ScriptVM::toVec3(L, 2) : glm::vec3(0.0f);
+            lua_pushinteger(L, static_cast<lua_Integer>(rbm->world().unloadBodies(carrier, push).size()));
+            return 1;
+        });
         vm.registerFunction("physics", "raycast", [rbm](lua_State* L) {
             const RigidWorld::RayHit h = rbm->world().raycast(ScriptVM::toVec3(L, 1), ScriptVM::toVec3(L, 2), float(luaL_optnumber(L, 3, 100.0)));
             if (!h.hit) { lua_pushnil(L); return 1; }

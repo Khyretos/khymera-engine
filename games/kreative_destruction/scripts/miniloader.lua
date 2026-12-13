@@ -1,0 +1,126 @@
+-- miniloader.lua: the mini loader's bucket (G444, LIST 13 Dec: "a player-driven shovel scoops debris and tips it into
+-- containers (the G436 truck)"). The loader is bought at the yard like the trucks and driven through fleet.lua; this
+-- script gives it the bucket in front: low, driving into rubble scoops what goes into it (it rides in the bucket as one
+-- load, physics.load on the bucket's floor, up to the loader's capacity kg); fire raises the arms, aim lowers them;
+-- held up at the top, fire curls the bucket over and what is in it tips out (past B.miniLoader.tip degrees): drive up to
+-- the container truck's side and tip it in. Let go of fire and the bucket curls back.
+-- What you can edit: B.miniLoader (00_balance.lua): the bucket's size, how far ahead and how low/high it goes, the curl,
+-- the speeds. Its price and capacity: B.vehicles and the yard catalogue ("Mini loader").
+
+local B = shared.balance
+local L = B.miniLoader or {}
+local KIND = L.kind or "Mini loader"
+shared.miniLoader = { state = function() return nil end }
+if not (physics.load and physics.unload) then
+  print("miniloader.lua: this engine has no physics.load: the loader's bucket carries nothing")
+  return
+end
+
+local function quatYawPitch(yawDeg, pitchDeg) -- turned `yaw` about up, then `pitch` about its own x
+  local y, p = math.rad(yawDeg) / 2, math.rad(pitchDeg) / 2
+  local cy, sy, cp, sp = math.cos(y), math.sin(y), math.cos(p), math.sin(p)
+  return { x = cy * sp, y = sy * cp, z = -sy * sp, w = cy * cp }
+end
+local function rotate(yawDeg, pitchDeg, v) -- v in the bucket's own space (x across, y up, z ahead) to world
+  local p = math.rad(pitchDeg)
+  local y1, z1 = v.y * math.cos(p) - v.z * math.sin(p), v.y * math.sin(p) + v.z * math.cos(p)
+  local r = math.rad(yawDeg)
+  return Vec(v.x * math.cos(r) + z1 * math.sin(r), y1, -v.x * math.sin(r) + z1 * math.cos(r))
+end
+
+local bk -- the bucket: { id (fleet vehicle), floor, back, sides, h (0..1), curl (deg), kg, at }
+local function make(id, standIn)
+  local S = L.size or Vec(1.7, 0.6, 0.8) -- across, wall height, depth
+  local col = L.color or Vec(0.95, 0.72, 0.1)
+  local t = L.thick or 0.06
+  bk = { id = id, h = 0, curl = L.hold or -8, kg = 0, last = 0, ahead = L.ahead or 1.7 }
+  bk.floor = physics.box { pos = Vec(0, -100, 0), size = Vec(S.x, t, S.z), static = true, color = col, friction = 0.9 }
+  bk.back = physics.box { pos = Vec(0, -100, 0), size = Vec(S.x, S.y, t), static = true, color = col * 0.85 }
+  bk.left = physics.box { pos = Vec(0, -100, 0), size = Vec(t, S.y, S.z), static = true, color = col * 0.85 }
+  bk.right = physics.box { pos = Vec(0, -100, 0), size = Vec(t, S.y, S.z), static = true, color = col * 0.85 }
+  -- (on the pickup's body standing in, the bucket goes ahead of its longer nose)
+  if standIn then bk.ahead = L.aheadStandIn or 3.3 end
+  print(("miniloader.lua: the %s has its bucket (%.1f m wide, %.1f m ahead)"):format(KIND, S.x, bk.ahead))
+end
+-- where the bucket's parts go for the loader standing at st (pos, yaw): the floor's middle, and the turn
+local function pose(st)
+  local S = L.size or Vec(1.7, 0.6, 0.8)
+  local t = L.thick or 0.06
+  local y = (L.low or 0.12) + bk.h * ((L.high or 2.6) - (L.low or 0.12))
+  local base = st.pos + rotate(st.yaw or 0, 0, Vec(0, y, bk.ahead))
+  local q = quatYawPitch(st.yaw or 0, bk.curl)
+  local function at(l) return base + rotate(st.yaw or 0, bk.curl, l) end
+  physics.setPosition(bk.floor, at(Vec(0, t / 2, 0)), q)
+  physics.setPosition(bk.back, at(Vec(0, S.y / 2, -S.z / 2)), q)
+  physics.setPosition(bk.left, at(Vec(-S.x / 2, S.y / 2, 0)), q)
+  physics.setPosition(bk.right, at(Vec(S.x / 2, S.y / 2, 0)), q)
+  return base
+end
+local function capacity()
+  for _, e in ipairs(shared.yard and shared.yard.catalogue or {}) do
+    if e.kind == KIND then return tonumber(e.capacity) or 400 end
+  end
+  return 400
+end
+
+local forced = {} -- tests: { up = true } holds fire, { down = true } aim
+shared.miniLoader.hold = function(t) forced = t or {} end
+local function riding()
+  return shared.fleet and shared.fleet.riding and shared.fleet.riding() == KIND
+end
+hook.Add("Think", "miniloader", function(dt)
+  dt = dt or 0.016
+  local v = shared.fleet and shared.fleet.list and shared.fleet.list()[KIND]
+  if not v then return end
+  if not bk or bk.id ~= v.id then make(v.id, v.standIn) end
+  local st = vehicle.state(v.id)
+  if not (st and st.pos) then return end
+  local on = riding()
+  -- the arms and the curl (only while you drive it)
+  local up = (on and input.held("fire")) or forced.up
+  local down = (on and input.held("aim")) or forced.down
+  local rate = dt / math.max(0.1, L.raiseSeconds or 2.2)
+  if up and bk.h < 1 then bk.h = math.min(1, bk.h + rate) end
+  if down then bk.h = math.max(0, bk.h - rate) end
+  local dumping = up and bk.h >= 1
+  local want = dumping and (L.dump or 60) or (L.hold or -8)
+  local turn = (L.curlSpeed or 70) * dt
+  bk.curl = bk.curl + math.max(-turn, math.min(turn, want - bk.curl))
+  local base = pose(st)
+  -- what it carries now (it tips out by itself past L.tip: the engine lets the load go)
+  local _, kg = physics.load(bk.floor, {}, { tip = L.tip or 40, jolt = 0 })
+  if kg < bk.kg - 0.5 then
+    print(("miniloader.lua: tipped %.0f kg out of the bucket"):format(bk.kg - kg))
+    hook.Run("LoaderTipped", bk.kg - kg)
+  end
+  bk.kg = kg
+  -- scooping: low, every scoopEvery s, the loose pieces in the bucket (up to the capacity) ride in it
+  local now = khy.time()
+  if bk.h < (L.scoopUnder or 0.15) and now - bk.last > (L.scoopEvery or 0.2) and bk.kg < capacity() and carry and carry.inside then
+    bk.last = now
+    local S = L.size or Vec(1.7, 0.6, 0.8)
+    local r = math.max(S.x, S.z)
+    local list = {}
+    local room = capacity() - bk.kg
+    for _, p in ipairs(carry.inside(base - Vec(r, 0.3, r), base + Vec(r, S.y + 0.4, r)) or {}) do
+      local d = p.pos - base
+      local yaw = math.rad(st.yaw or 0)
+      local across = d.x * math.cos(yaw) - d.z * math.sin(yaw)
+      local ahead = d.x * math.sin(yaw) + d.z * math.cos(yaw)
+      if math.abs(across) < S.x / 2 and math.abs(ahead) < S.z / 2 and d.y > -0.1 and d.y < S.y + 0.3 and p.mass <= room then
+        list[#list + 1] = p
+        room = room - p.mass
+      end
+    end
+    if #list > 0 then
+      local taken, now_kg = physics.load(bk.floor, list, { tip = L.tip or 40, jolt = 0 })
+      if taken > 0 then
+        print(("miniloader.lua: scooped %d pieces, %.0f kg in the bucket"):format(taken, now_kg))
+        hook.Run("LoaderScooped", taken, now_kg)
+      end
+      bk.kg = now_kg
+    end
+  end
+end)
+shared.miniLoader.state = function() return bk and { h = bk.h, curl = bk.curl, kg = bk.kg, floor = bk.floor } or nil end
+-- tests: set the arms and the curl without the keys

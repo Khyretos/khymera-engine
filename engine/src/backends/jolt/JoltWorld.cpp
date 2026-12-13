@@ -3102,7 +3102,8 @@ void JoltWorld::Impl::carryLoads(float dt) {
             unload(c, glm::vec3(change.GetX(), change.GetY(), change.GetZ()));
             continue;
         }
-        const bool moving = bi.IsActive(carrier);
+        // (a static carrier, G444's bucket, is moved by teleports and never awake: its load is put back every step)
+        const bool moving = bi.IsActive(carrier) || bi.GetMotionType(carrier) == JPH::EMotionType::Static;
         for (const Loaded& l : load.bodies) {
             const bool nudged = bi.IsActive(l.id); // something woke it (a call): it is put back as it lies in the load
             if (!moving && !nudged) continue;
@@ -3142,7 +3143,7 @@ std::vector<RigidWorld::BodyId> JoltWorld::Impl::unload(BodyId carrierId, const 
     }
     if (bi.IsAdded(carrier)) {
         scaleMass(carrier, -load.kg);
-        bi.ActivateBody(carrier);
+        if (bi.GetMotionType(carrier) != JPH::EMotionType::Static) bi.ActivateBody(carrier);
     }
     return out;
 }
@@ -3170,7 +3171,8 @@ void JoltWorld::Impl::forgetLoaded(const JPH::BodyID& id) {
 size_t JoltWorld::loadBodies(BodyId carrierId, std::span<const BodyId> bodies, const LoadOptions& options) {
     const JPH::BodyID carrier(carrierId);
     JPH::BodyInterface& bi = m->bodies();
-    if (carrierId == kNoBody || !bi.IsAdded(carrier) || bi.GetMotionType(carrier) == JPH::EMotionType::Static) return 0;
+    if (carrierId == kNoBody || !bi.IsAdded(carrier)) return 0;
+    if (bi.GetMotionType(carrier) == JPH::EMotionType::Static && !options.staticCarrier) return 0;
     if (m->loadedIn.count(carrierId)) return 0; // a carrier can't itself be carried
     Impl::Load& load = m->loads[carrierId];
     load.tipCos = std::cos(glm::radians(glm::clamp(options.tipDegrees, 1.0f, 180.0f)));
