@@ -19,6 +19,11 @@
 -- the take-off" read the sprint jump as 1.2 s in the air for a 0.74 m top; 8352c710c r3: "stopped going down" still read
 -- 1.37 s [theory: running on down a gentle slope after the landing reads as still falling, 3% at 8 m/s = 4 mm a frame].)
 -- KHY_OPTION_JUMP_TRACE=1: a "JUMPTRACE" line each frame of each jump (t, feet y, up speed, flat speed) to settle it.
+-- Game time, not the wall clock (Windows 8352c710c trace: the sprint jump "floated" at 3.3 m/s^2 up and 5 down, the run
+-- jump at about 11, against 15.7 and 23.5 asked): below 30 fps the engine runs at most 2 fixed 1/60 s steps a frame
+-- (Application m_maxFixedStepsPerFrame 2), so the game runs slow against khy.time: 14 fps = 0.47x, 20 fps = 0.68x. Each
+-- frame adds min(frame time, 2/60 s) of game time (the default cap; a game that raises it reads a little short), and
+-- the JUMP line's air time, the trace's times and speeds are in it; the line also gives the frame rate over the jump.
 -- Spawn guard (BUILD b97e6b78c: player 1 spawned inside the red base and ran into its wall, both jumps 0.00 m long):
 -- candidates out of the red gate (14, 22, 30 m), each with open sky over it (a ray down from 40 m lands under 1 m up)
 -- and the way with the most room of 16 at knee and chest height: 20 m clear ahead and 14 m behind, else the next one.
@@ -31,6 +36,8 @@ if not (khy.option and khy.option("proof") == "jumpfollow") then return end
 local TRACE = khy.option("jump_trace") == "1"
 local AHEAD_M, BEHIND_M = 20, 14 -- clear room the run and the sprint back need (about 13 m out, then 21 m back)
 local t0, step, nextFollow, nextOrder = nil, 0, 12, 11.5
+local STEP_CAP = 2 / 60 -- s of game time a frame can move at most (2 fixed steps of 1/60 s, the engine default)
+local game, lastWall = 0, nil -- game time so far, and the wall clock at the last frame
 local base, jump = nil, nil -- base: the clear way (flat); jump: the one being measured
 local function say(fmt, ...) print(string.format(fmt, ...)) end
 local function flat(v) return Vec(v.x, 0, v.z) end
@@ -73,7 +80,7 @@ end
 local function startJump(kind, t)
   if shared.cb.rubbleGuard then shared.cb.rubbleGuard.jumped() end -- (a script's rise is not a throw: zz_round1212)
   player.jump({ hold = 0.5 })
-  jump = { kind = kind, t = t, pressY = player.position().y }
+  jump = { kind = kind, at = t, t = game, frames = 0, wall = t, pressY = player.position().y }
 end
 -- each frame of a jump: off when the feet are 3 cm over where it was pressed; landed the frame the ground catches the
 -- fall (down speed over 1 m/s cut by over 2 m/s), else when, falling seen, the feet go down less than 2 mm for 2 frames
@@ -98,8 +105,10 @@ local function followJump(t)
     elseif jump.fell and t - jump.offAt > 0.1 then
       if jump.still then
         local land = jump.still
-        say("JUMP at %.2f s (%s): length %.2f m, height %.2f m, %.2f s in the air, landed %+.2f m against the take-off", jump.t,
-            jump.kind, (flat(land.p) - flat(jump.off)):length(), jump.top - jump.off.y, land.t - jump.offAt, land.p.y - jump.off.y)
+        local fps = jump.frames / math.max(jump.wallNow - jump.wall, 1e-3)
+        say("JUMP at %.2f s (%s): length %.2f m, height %.2f m, %.2f s in the air (game time; %.0f fps%s), landed %+.2f m against the take-off",
+            jump.at, jump.kind, (flat(land.p) - flat(jump.off)):length(), jump.top - jump.off.y, land.t - jump.offAt, fps,
+            fps < 29 and string.format(", the game ran at %.2fx the wall clock", math.min(1, fps * STEP_CAP)) or "", land.p.y - jump.off.y)
         jump = nil
         return
       end
@@ -108,7 +117,7 @@ local function followJump(t)
     jump.lastY = p.y
   end
   if t - jump.t > 3 then
-    say("JUMP at %.2f s (%s): no landing 3 s after the press (off the ground %s, feet %.2f m over the press)", jump.t, jump.kind,
+    say("JUMP at %.2f s (%s): no landing 3 s after the press (off the ground %s, feet %.2f m over the press)", jump.at, jump.kind,
         tostring(jump.off ~= nil), p.y - jump.pressY)
     jump = nil
   end
@@ -131,7 +140,9 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
   local now = khy.time()
   t0 = t0 or now
   local t = now - t0
-  if jump then followJump(t) end
+  if lastWall then game = game + math.min(math.max(now - lastWall, 0), STEP_CAP) end
+  lastWall = now
+  if jump then jump.frames = jump.frames + 1; jump.wallNow = t; followJump(game) end
   if step == 0 and t > 0.5 then
     local at, dir, clear = openGround(me)
     if not at then say("JUMPFOLLOW no open ground with %d m clear ahead and %d m behind: no run", AHEAD_M, BEHIND_M); step = -1 return end
