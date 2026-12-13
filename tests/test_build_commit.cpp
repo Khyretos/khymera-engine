@@ -2,6 +2,7 @@
 // refresh-playable leaves next to a game in play-games, which must name the same commit.
 
 #include "khy/BuildCommit.h"
+#include "khy/DevTools.h"
 
 #include "TestEnv.h"
 
@@ -51,4 +52,19 @@ TEST(BuildCommit, NoStampIsNoMismatch) {
     const khy::BuildStamp b = khy::readBuildStamp(game / "runtime", "3800c0f5b1");
     EXPECT_TRUE(b.file.empty());
     EXPECT_FALSE(b.mismatch);
+}
+
+TEST(BuildCommit, OneProofRunListForTheIntroTheSpawnGuardAndTheBuildLine) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no developer switches";
+    for (const char* name : { "KHY_SCENARIO", "KHY_INPUT_PLAYBACK", "KHY_SHOTS", "KHY_QUIT_AT_FRAME", "KHY_SKIP_INTRO", "KHY_OPTION_PROOF" })
+        if (khy::dev::flag(name)) GTEST_SKIP() << name << " is set for this test run";
+    EXPECT_FALSE(khy::dev::proofRun());
+    {
+        khy_test::ScopedEnv tape("KHY_INPUT_PLAYBACK", "tape.txt");
+        EXPECT_TRUE(khy::dev::proofRun()) << "an input tape is a test run";
+    }
+    {
+        khy_test::ScopedEnv off("KHY_INPUT_PLAYBACK", "0");
+        EXPECT_FALSE(khy::dev::proofRun()) << "0 is off";
+    }
 }

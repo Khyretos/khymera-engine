@@ -12,8 +12,8 @@
 // A failure is logged as an error naming what was spawned and where, and makes the run end with exit code 3,
 // so a scenario or proof film with a bad spawn fails instead of being looked at.
 //
-// On in a test run: KHY_SPAWN_GUARD=1, or KHY_QUIT_AT_FRAME, KHY_SCENARIO or KHY_SHOTS set (a run that ends by
-// itself or films); KHY_SPAWN_GUARD=0 turns it off. Off in a game played by hand.
+// On in a test or filming run (dev::proofRun: KHY_QUIT_AT_FRAME, KHY_SCENARIO, KHY_SHOTS, an input tape, ...) or with
+// KHY_SPAWN_GUARD=1; KHY_SPAWN_GUARD=0 turns it off. Off in a game played by hand.
 
 #include "khy/RigidWorld.h"
 

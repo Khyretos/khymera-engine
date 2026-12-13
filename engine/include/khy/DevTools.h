@@ -32,4 +32,9 @@ const char* env(const char* name);
 // True when env(name) is set to something other than "" or "0".
 bool flag(const char* name);
 
+// True in a test or filming run: a scenario (KHY_SCENARIO), an input tape, shots, a quit frame, KHY_SKIP_INTRO or
+// KHY_OPTION_PROOF. One list for everything that acts on it: khy.proofRun() (G654), the spawn guard (G649) and the
+// build line on screen (G650). Always false in shipping builds.
+bool proofRun();
+
 } // namespace khy::dev

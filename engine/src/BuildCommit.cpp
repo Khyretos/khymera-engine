@@ -71,7 +71,7 @@ const BuildStamp& buildStamp() {
 bool buildStampOnScreen() {
     static const bool on = [] {
         if (const char* v = dev::env("KHY_BUILD_STAMP"); v && *v) return v[0] != '0';
-        return dev::env("KHY_SHOTS") || dev::env("KHY_QUIT_AT_FRAME") || dev::env("KHY_SCENARIO") || dev::env("KHY_OPTION_PROOF") || buildStamp().mismatch;
+        return dev::proofRun() || buildStamp().mismatch;
     }();
     return on;
 }

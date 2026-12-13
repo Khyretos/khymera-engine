@@ -18,4 +18,12 @@ bool flag(const char* name) {
     return v && *v && !(v[0] == '0' && v[1] == 0);
 }
 
+bool proofRun() {
+    static constexpr const char* kProofEnv[] = { "KHY_SCENARIO", "KHY_INPUT_PLAYBACK", "KHY_SHOTS", "KHY_QUIT_AT_FRAME", "KHY_SKIP_INTRO",
+                                                 "KHY_OPTION_PROOF" };
+    for (const char* name : kProofEnv)
+        if (flag(name)) return true;
+    return false;
+}
+
 } // namespace khy::dev

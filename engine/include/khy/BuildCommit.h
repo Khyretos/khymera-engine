@@ -9,7 +9,7 @@
 // the two differ it says so on screen in red: the binary there is not the build the stamp names.
 //
 // On screen: "build <commit>" at the bottom right of the game shell's menus, and over every frame of a filmed or test
-// run (KHY_SHOTS, KHY_QUIT_AT_FRAME, KHY_SCENARIO, KHY_OPTION_PROOF; KHY_BUILD_STAMP=1 always, =0 never).
+// run (dev::proofRun: KHY_SHOTS, KHY_QUIT_AT_FRAME, KHY_SCENARIO, an input tape, ...; KHY_BUILD_STAMP=1 always, =0 never).
 
 #include <filesystem>
 #include <string>

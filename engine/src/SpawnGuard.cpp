@@ -109,7 +109,7 @@ void exitWithFailure() {
 bool enabled() {
     static const bool on = [] {
         if (const char* v = dev::env("KHY_SPAWN_GUARD"); v && *v) return v[0] != '0';
-        return dev::env("KHY_QUIT_AT_FRAME") || dev::env("KHY_SCENARIO") || dev::env("KHY_SHOTS");
+        return dev::proofRun();
     }();
     return on;
 }
