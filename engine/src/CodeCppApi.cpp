@@ -13894,6 +13894,7 @@ constexpr ApiEntry kEntries[] = {
     { "stopPredicting", "void stopPredicting()", "Client: ends input prediction (logs its counts) and hands the character back to the physics step.", "khy/modules/NetModule.h" },
     { "stopRecording", "bool stopRecording()", "False (and logged) when nothing was recording or the file couldn't be written.", "khy/modules/AudioModule.h" },
     { "stopRequested", "bool stopRequested() const { return m_stopRequested; }", "Whether the console asked to stop (stop, quit, exit).", "khy/server/DedicatedServer.h" },
+    { "stopRise", "void stopRise()", "Takes the upward speed away and keeps the rest (G540): a throw up off loose rubble falls back at once, the walk or run carries on at its speed.", "khy/Locomotion.h" },
     { "stopScript", "void stopScript(const std::string& source)", "", "khy/ScriptVM.h" },
     { "stopSpeaking", "void stopSpeaking()", "", "khy/FaceRig.h" },
     { "stopStream", "void stopStream()", "", "khy/ScriptTerrain.h" },

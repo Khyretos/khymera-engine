@@ -409,6 +409,9 @@ function player.steer(dir, opts) end
 ---@return boolean on standing still now
 function player.still(on) end
 
+---
+function player.stopRise() end
+
 --- The hands are free to carry meanwhile.
 ---@param on boolean true stows
 function player.stow(on) end
