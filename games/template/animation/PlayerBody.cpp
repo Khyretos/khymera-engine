@@ -5211,16 +5211,39 @@ bool PlayerBody::setBody(const std::string& kind, std::string* why) {
         m_femaleModel = m_models->load(file);
         const khy::ModelData* f = m_femaleModel ? m_models->model(m_femaleModel) : nullptr;
         if (!f) return fail(file + " did not load");
-        // the pose is written bone by bone in the mannequin's order: the same names in the same order, or it can't be drawn
-        bool same = f->bones.size() == m_rig.bones.size();
-        for (size_t i = 0; same && i < f->bones.size(); ++i) same = f->bones[i].name == m_rig.bones[i].name;
-        if (!same) {
+        if (!sameBones(*f)) {
             m_femaleModel = 0;
             return fail(file + ": its bones are not the mannequin's in the same order");
         }
         khy::log::get("Player")->info("body: female from {}", file);
     }
     setModel(m_femaleModel);
+    return true;
+}
+
+// the pose is written bone by bone in the mannequin's order: the same names in the same order, or it can't be drawn
+bool PlayerBody::sameBones(const khy::ModelData& m) const {
+    if (m.bones.size() != m_rig.bones.size()) return false;
+    for (size_t i = 0; i < m.bones.size(); ++i)
+        if (m.bones[i].name != m_rig.bones[i].name) return false;
+    return true;
+}
+
+bool PlayerBody::setBodyModel(khy::ModelModule::ModelId model, std::string* why) {
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        khy::log::get("Player")->warn("body model {}: {}", model, w);
+        return false;
+    };
+    if (!m_models || !m_instance) return fail("no animated body");
+    if (!model || model == m_model) {
+        setModel(0);
+        return true;
+    }
+    const khy::ModelData* m = m_models->model(model);
+    if (!m) return fail("no such model");
+    if (!sameBones(*m)) return fail("its bones are not the mannequin's in the same order");
+    setModel(model);
     return true;
 }
 

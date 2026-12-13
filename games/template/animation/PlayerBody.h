@@ -283,6 +283,10 @@ public:
     // Mannequin_F.fbx from the Universal Animation Library pack under assets/animations, the same 66 bones). False
     // and why when the file is missing or its bones differ; the pose and the clips stay as they are.
     bool setBody(const std::string& kind, std::string* why = nullptr);
+    // The body drawn as another model of the mannequin's bones (Kees 13 Dec: Chaos Buddies' "Human" bodies, Quaternius'
+    // Universal Base Characters dressed in the team's colours; the game loads it with models.load). 0 or the
+    // mannequin's own model goes back to it. False and why when the model's bones are not the mannequin's, in order.
+    bool setBodyModel(khy::ModelModule::ModelId model, std::string* why = nullptr);
     bool stowed() const;
     // Kees 2026-11-28 ("the claw hammer can be slotted to the hip since it's small ... a toolbelt to hang the hammer
     // in to make it move like keys that are hanging"): where stow() puts the tool, and how it swings there.
@@ -749,6 +753,8 @@ private:
     khy::ModelModule::ModelId m_model = 0;
     khy::ModelModule::ModelId m_drawnModel = 0; // setModel(): drawn instead of m_model (0 none)
     khy::ModelModule::ModelId m_femaleModel = 0; // setBody("female"): UAL's Mannequin_F, loaded on first use
+    // whether `m` has the mannequin's bones, the same names in the same order (the pose is written bone by bone)
+    bool sameBones(const khy::ModelData& m) const;
     // climbHolds(): the input this frame, the way it faces, the limbs and the pose's state.
     std::optional<khy::HoldClimbInput> m_holdIn;
     khy::HoldClimbInput m_holdLast;

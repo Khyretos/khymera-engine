@@ -9,6 +9,7 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | Use | Pack | File | When |
 |---|---|---|---|
 | Player and rival bodies | Universal Animation Library (Quaternius, CC0, ships with the engine) | `animations/UAL1_Standard.fbx` (the mannequin + walk/run/jump clips) | MVP |
+| "Human" bodies (lobby Model row, Kees 13 Dec) | Universal Base Characters, free version (Quaternius, CC0, <https://quaternius.com>) | `assets/characters/quaternius_ubc/CB_Human_Male.fbx`, `CB_Human_Female.fbx`: `Superhero_Male/Female_FullBody` dressed by `tools/characters/ubc_dress.py` (shirt `M_Main`, trousers `M_Joints`, shoes, hair), made on the PC, not in git; the mannequin's bones in its order (`tools/characters/fbx_bone_order.py`) | now (until the action figures) |
 | Climbs, vaults and wall runs | Universal Animation Library 2 (Quaternius, CC0, <https://quaternius.itch.io/universal-animation-library-2>) | `animations/UAL2.fbx`, `animations/UAL2_RM.fbx`: the game's own copy in its `assets/` (`ClimbUp_1m`, `ClimbUp_2m`, `SafetyVault`, `WallRun_L_Loop`, `WallRun_R_Loop`), not in git and not in the engine's download | MVP |
 | Team bodies, Synty look | POLYGON_BattleRoyale | `SK_Chr_SportyMale_01`, `SK_Chr_SportyFemale_01`, `SK_Chr_MilitaryMale_01`, `SK_Chr_MilitaryFemale_01` | later (Q3) |
 | Silly hats per team | POLYGON_BattleRoyale | `SM_Chr_Attach_Hat_*` (Bunny, Shark, Unicorn, Cupcake, Party ...) | later |

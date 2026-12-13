@@ -3083,10 +3083,14 @@ void PlayerModule::registerGesturesLua() {
         return 1;
     });
     // player.setBody("male"|"female") -> true, or false and why: the body drawn (PlayerBody::setBody; Kees 9 Dec).
+    // player.setBody(model): a model from models.load with the mannequin's bones (PlayerBody::setBodyModel; Kees 13 Dec).
     vm.registerFunction("player", "setBody", [this, noBody](lua_State* L) {
         if (!m_mannequin || !m_mannequin->loaded()) return noBody(L);
         std::string why;
-        if (m_mannequin->setBody(luaL_checkstring(L, 1), &why)) {
+        const bool ok = lua_type(L, 1) == LUA_TNUMBER
+                            ? m_mannequin->setBodyModel(static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 1)), &why)
+                            : m_mannequin->setBody(luaL_checkstring(L, 1), &why);
+        if (ok) {
             lua_pushboolean(L, 1);
             return 1;
         }

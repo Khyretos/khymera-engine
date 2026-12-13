@@ -1,0 +1,159 @@
+"""Quaternius' Universal Base Characters (CC0) dressed for a game: plain clothes the game colours, one .fbx.
+
+Kees 13 Dec 2026: Chaos Buddies' "Human" body (Quaternius' Superhero base character) in basic clothes that show the
+team's colours; Kreative Destruction uses the same pack for its people. One tool for both games (each writes its own
+copy under its own folder: project isolation). Needs Blender 4+ and the pack's Unity FBX files:
+
+    blender -b --python tools/characters/ubc_dress.py -- \\
+        --in "<pack>/Base Characters/Unity/Superhero_Male_FullBody.fbx" \\
+        --out games/chaos_buddies/assets/characters/quaternius_ubc/CB_Human_Male.fbx \\
+        [--hair "<pack>/Hairstyles/Rigged to Head Bone/FBX (Unity)/Hair_SimpleParted.fbx"] \\
+        [--brows "<pack>/Hairstyles/Rigged to Head Bone/FBX (Unity)/Eyebrows_Regular.fbx"] \\
+        [--skin "<pack>/Base Characters/Textures/T_Superhero_Male_Ligh.png"]
+
+What it does: every face of the body goes to the material of the bone that moves it most:
+  M_Main    the shirt: spine, clavicles, upper arms (short sleeves)      the game paints it (Chaos Buddies: main colour)
+  M_Joints  the trousers: pelvis, thighs, calves                         the game paints it (Chaos Buddies: second colour)
+  M_Shoes   the feet: a dark grey, as it is
+  the rest  the skin, as the pack has it (head, neck, forearms, hands)
+M_Main and M_Joints are the UAL mannequin's own material names, so a game that colours the mannequin colours these the
+same way (Chaos Buddies src/TeamColor.h paintColours). Hair and eyebrows (rigged to the head bone) join the body.
+The bones stay as they are, in the pack's order, which is the UAL mannequin's (65 bones, the same names in the same
+order: every UAL clip plays on it, and PlayerBody::setBodyModel checks it). After writing, the file is read back and
+its bone order compared with the input's; "UBC_DRESS OK" or "UBC_DRESS FAIL <why>" ends the run.
+"""
+import bpy, os, sys
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+
+
+def arg(name, default=None):
+    return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
+
+
+SRC, OUT = arg("--in"), arg("--out")
+HAIR, BROWS, SKIN = arg("--hair"), arg("--brows"), arg("--skin")
+if not (SRC and OUT):
+    print("UBC_DRESS FAIL usage: -- --in body.fbx --out dressed.fbx [--hair f.fbx] [--brows f.fbx] [--skin t.png]")
+    sys.exit(1)
+
+# the bone that moves a face most picks its clothes (the pack's bone names: UAL's)
+SHIRT = ("spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r",
+         "upperarm_twist_01_l", "upperarm_twist_01_r", "upperarm_twist_02_l", "upperarm_twist_02_r")
+TROUSERS = ("pelvis", "thigh_l", "thigh_r", "thigh_twist_01_l", "thigh_twist_01_r", "calf_l", "calf_r",
+            "calf_twist_01_l", "calf_twist_01_r", "calf_twist_02_l", "calf_twist_02_r")
+SHOES = ("foot_l", "foot_r", "ball_l", "ball_r")
+# plain colours (white: the game's colour shows as picked; the shoes stay dark)
+PLAIN = {"M_Main": (1.0, 1.0, 1.0, 1.0), "M_Joints": (1.0, 1.0, 1.0, 1.0), "M_Shoes": (0.08, 0.08, 0.09, 1.0)}
+
+
+def fresh():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def load(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.fbx(filepath=path, automatic_bone_orientation=False, ignore_leaf_bones=False)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def bone_order(objs):
+    arm = next((o for o in objs if o.type == "ARMATURE"), None)
+    return [b.name for b in arm.data.bones] if arm else []
+
+
+def plain(name):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = PLAIN[name]
+        bsdf.inputs["Roughness"].default_value = 0.8
+    m.diffuse_color = PLAIN[name]
+    return m
+
+
+def dress(body):
+    groups = {g.index: g.name for g in body.vertex_groups}
+    mesh = body.data
+    slots = {}
+    for name in PLAIN:
+        mesh.materials.append(plain(name))
+        slots[name] = len(mesh.materials) - 1
+    counts = {"M_Main": 0, "M_Joints": 0, "M_Shoes": 0, "skin": 0}
+    for poly in mesh.polygons:
+        sums = {}
+        for vi in poly.vertices:
+            for g in mesh.vertices[vi].groups:
+                sums[g.group] = sums.get(g.group, 0.0) + g.weight
+        top = groups.get(max(sums, key=sums.get)) if sums else None
+        want = "M_Main" if top in SHIRT else "M_Joints" if top in TROUSERS else "M_Shoes" if top in SHOES else None
+        if want:
+            poly.material_index = slots[want]
+            counts[want] += 1
+        else:
+            counts["skin"] += 1
+    print("UBC_DRESS faces: shirt %(M_Main)d, trousers %(M_Joints)d, shoes %(M_Shoes)d, skin %(skin)d" % counts)
+
+
+def reskin(body, png):
+    img = bpy.data.images.load(png)
+    for m in body.data.materials:
+        if not (m and m.use_nodes) or m.name in PLAIN:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == "TEX_IMAGE" and n.image and "Superhero" in n.image.name and "Normal" not in n.image.name \
+                    and "Roughness" not in n.image.name:
+                n.image = img
+                print("UBC_DRESS skin %s -> %s" % (m.name, os.path.basename(png)))
+
+
+def join_rigged(path, arm):
+    """A piece rigged to the head bone (hair, eyebrows): its mesh onto the body's armature, its own armature gone."""
+    objs = load(path)
+    for o in objs:
+        if o.type == "MESH":
+            mat = o.matrix_world.copy()
+            o.parent = arm
+            o.matrix_world = mat
+            for mod in o.modifiers:
+                if mod.type == "ARMATURE":
+                    mod.object = arm
+            print("UBC_DRESS joined %s (%s)" % (o.name, os.path.basename(path)))
+    for o in objs:
+        if o.type in ("ARMATURE", "EMPTY"):
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+fresh()
+objs = load(SRC)
+order_in = bone_order(objs)
+arm = next((o for o in objs if o.type == "ARMATURE"), None)
+meshes = [o for o in objs if o.type == "MESH"]
+body = max(meshes, key=lambda o: len(o.data.polygons)) if meshes else None
+if not (arm and body):
+    print("UBC_DRESS FAIL no armature or body mesh in %s" % SRC)
+    sys.exit(1)
+dress(body)
+if SKIN:
+    reskin(body, SKIN)
+for extra in (HAIR, BROWS):
+    if extra:
+        join_rigged(extra, arm)
+
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+bpy.ops.export_scene.fbx(filepath=OUT, use_selection=False, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False,
+                         bake_anim=False, path_mode="COPY", embed_textures=False, apply_unit_scale=True,
+                         use_armature_deform_only=False, primary_bone_axis="Y", secondary_bone_axis="X")
+print("UBC_DRESS wrote %s" % OUT)
+
+# read it back: the bones in the same order (the engine writes the pose bone by bone)
+fresh()
+order_out = bone_order(load(OUT))
+if order_out != order_in:
+    first = next((i for i, (a, b) in enumerate(zip(order_in, order_out)) if a != b), min(len(order_in), len(order_out)))
+    print("UBC_DRESS FAIL bone order: %d in, %d out, first difference at %d (%s vs %s)" % (
+        len(order_in), len(order_out), first, order_in[first] if first < len(order_in) else "-",
+        order_out[first] if first < len(order_out) else "-"))
+    sys.exit(2)
+print("UBC_DRESS OK %d bones in the input's order" % len(order_out))

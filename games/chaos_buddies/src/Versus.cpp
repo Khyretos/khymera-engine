@@ -102,6 +102,13 @@ void VersusModule::init(khy::Application& app) {
     // Kees 9 Dec 20:44 ("I don't see the option to select ... your base model"): each player's body on their own card,
     // male or female (scripts/body_pick.lua draws it, player.setBody)
     l.addLookField({ "body", "Body", { "Male", "Female" }, {} });
+    // Kees 13 Dec 13:30: the model under the body type: the Mannequin first (it shows the team colour best), or a Human
+    // (Quaternius' Universal Base Characters in plain clothes in the team's colours; scripts/_bodies.lua). The final
+    // look (action figures) comes later; these two stay until then.
+    l.addLookField({ "model", "Model", { "Mannequin", "Human" }, {} });
+    // every seat on the Mannequin until picked (a new field starts each seat on a different choice: player 2 was a
+    // Human); a saved lobby's pick, read below, still wins
+    for (int s = 0; s < khy::Lobby::kMaxSeats; ++s) l.setLook(s, 3, 0);
     l.addOption({ "room", "Lobby room", { "Site office", "Garage clubhouse", "Treehouse" }, 0, true, {}, {} });
     // Sandbox (Kees 2026-12-06 12:10: "infinitely build stuff and destroy, kill each other... a decision of the players"):
     // nobody wins, there is no clock, and a knocked-down base stands again (scripts/rules.lua); its win and time rows hide.
@@ -268,10 +275,11 @@ void VersusModule::update(const khy::UpdateContext&) {
         for (int i = 0; i < kLocal; ++i) {
             starter::PlayerModule* p = i == 0 ? m_p1 : (m_local ? m_local->player(i) : nullptr);
             const bool here = i == 0 ? true : (m_local && m_local->in(i));
-            if (m_tinted[static_cast<size_t>(i)] || !here || !p || !p->bodyInstance()) continue;
+            // (painted again when the body is another instance: player.setBody spawns the picked body anew, Kees 13 Dec)
+            if (!here || !p || !p->bodyInstance() || m_tinted[static_cast<size_t>(i)] == p->bodyInstance()) continue;
             const size_t k = (i == 0 || m_sameTeam[static_cast<size_t>(i)]) ? 0 : 1;
             chaos::paintColours(*models, p->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
-            m_tinted[static_cast<size_t>(i)] = true;
+            m_tinted[static_cast<size_t>(i)] = p->bodyInstance();
         }
         if (m_fromLobby) paintPlayers();
     }
@@ -443,7 +451,7 @@ bool VersusModule::bringIn(bool fromSeat) {
     // joined in the lobby: players 2 and 4 the other team, 3 player 1's; joined while a match runs: player 1's team
     const bool sameTeam = !m_joinAtStart || index % 2 == 0;
     m_sameTeam[static_cast<size_t>(index)] = sameTeam;
-    m_tinted[static_cast<size_t>(index)] = false;
+    m_tinted[static_cast<size_t>(index)] = 0;
     khy::log::get(name())->info("versus: player {} joined (input player {}): split screen, {}", index + 1, inputPlayer,
         sameTeam ? (m_joinAtStart ? "player 1's team" : "player 1's team (joined mid-match)") : "the other team");
     if (auto* s = m_app->getModule<khy::ScriptModule>()) s->vm().callHook("CbPlayerJoined", index + 1, sameTeam);
@@ -468,15 +476,18 @@ void VersusModule::registerLua() {
         lua_createtable(L, static_cast<int>(seats.size()), 0);
         for (size_t i = 0; i < seats.size(); ++i) {
             const std::array<int, 2>& c = teams[std::min<size_t>(i, 1)];
-            lua_createtable(L, 0, 3);
+            lua_createtable(L, 0, 4);
             khy::ScriptVM::pushVec3(L, paintAt(c[0]));
             lua_setfield(L, -2, "main");
             khy::ScriptVM::pushVec3(L, paintAt(c[1]));
             lua_setfield(L, -2, "trim");
-            // the body picked on that player's card (look field 2): "male" or "female"
+            // the body picked on that player's card (look field 2): "male" or "female"; the model (look field 3):
+            // "mannequin" or "human"
             const std::vector<int>& look = l.seat(seats[i]).look;
             lua_pushstring(L, look.size() >= 3 && look[2] == 1 ? "female" : "male");
             lua_setfield(L, -2, "body");
+            lua_pushstring(L, look.size() >= 4 && look[3] == 1 ? "human" : "mannequin");
+            lua_setfield(L, -2, "model");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;

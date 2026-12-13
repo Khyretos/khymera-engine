@@ -101,29 +101,49 @@ local function femaleBody()
   femaleFront = models.front(female) or FRONT
   return female
 end
-local isFemale, playing = {}, {} -- inst -> true; inst -> {clip, loop, speed} (what it plays, to carry over a swap)
+-- The Human bodies (Kees 13 Dec: the lobby card's Model row, _bodies.lua): Quaternius' base characters dressed in plain
+-- clothes, the mannequin's bones; the male's clips put on them as on the female (models.retarget), once each.
+local humans = {} -- "male"/"female" -> { m, front, clipOf }, or false when its file is missing
+local function humanBody(sex)
+  if humans[sex] ~= nil then return humans[sex] or nil end
+  humans[sex] = false
+  local m = body and shared.cb.humanModel and shared.cb.humanModel(sex)
+  if not m then return nil end -- (_bodies.lua says why, once)
+  if #models.clips(m) == 0 then
+    local ok, first, count, matched = pcall(models.retarget, m, body, { inPlace = true })
+    print(string.format("lobby_room.lua: %s Human body, the male's clips on it: %s", sex,
+      ok and string.format("%s clips, %s bones matched", tostring(count), tostring(matched)) or tostring(first)))
+  end
+  local clipOfH = {}
+  for _, full in ipairs(models.clips(m)) do clipOfH[full:match("[^|]+$")] = full end
+  humans[sex] = { m = m, front = models.front(m) or FRONT, clipOf = clipOfH }
+  return humans[sex]
+end
+local clipsFor, playing = {}, {} -- inst -> its body's clips by short name (not the male's); inst -> {clip, loop, speed} (what it plays, to carry over a swap)
 local function play(inst, clip, loop, speed)
   playing[inst] = { clip = clip, loop = loop, speed = speed }
-  if clip and isFemale[inst] then clip = clipOfF[tostring(clip):match("[^|]+$")] or clip end
+  if clip and clipsFor[inst] then clip = clipsFor[inst][tostring(clip):match("[^|]+$")] or clip end
   pcall(models.play, inst, clip, loop, speed)
 end
 -- one of the room's people as the body its player picked: spawned anew where it stands (yaw kept), painted, playing on
 local function bodyAs(a, want, main, trim)
   if (a.body or "male") == want then return end
-  local m = body
-  if want == "female" then m = femaleBody() end
+  local m, front, clips = body, FRONT, nil
+  if want == "female" then m, front, clips = femaleBody(), femaleFront, clipOfF end
+  local h = want:sub(1, 6) == "human_" and humanBody(want:sub(7)) or nil
+  if h then m, front, clips = h.m, h.front, h.clipOf end
+  if want:sub(1, 6) == "human_" and not h then return end -- (no Human file: stays as it is, _bodies.lua said why)
   if not m then return end -- (no female file: stays male, and says so once in femaleBody)
-  local front = (m == body) and FRONT or femaleFront
   local inst = models.spawn(m, { pos = a.pos, yaw = (a.yaw or 0) + front })
   if not inst then return end
-  isFemale[inst] = want == "female" or nil
+  clipsFor[inst] = clips
   if main then
     if not pcall(models.color, inst, "M_Main", main) then pcall(models.color, inst, nil, main) end
     pcall(models.color, inst, "M_Joints", trim or Vec(0.22, 0.22, 0.24))
   end
   local was = playing[a.inst]
   pcall(models.remove, a.inst)
-  playing[a.inst], isFemale[a.inst] = nil, nil
+  playing[a.inst], clipsFor[a.inst] = nil, nil
   a.inst, a.body = inst, want
   -- what it did, else the idle at once: never a frame without a clip (PC check 10 Dec: back to male showed a T-pose for
   -- about half a second, until the room next gave it something to play)
@@ -901,7 +921,7 @@ hook.Add("Think", "cb.lobbyroom.body", function()
   local seats = cblobby and cblobby.seats and cblobby.seats() or {}
   for i, a in ipairs(actors) do
     local seat = seats[i]
-    local want = (seat and seat.body) or "male"
+    local want = (seat and shared.cb.bodyKey and shared.cb.bodyKey(i)) or (seat and seat.body) or "male"
     if (a.body or "male") ~= want then
       local main, trim = seat and seat.main, seat and seat.trim
       if chilling and shared.cb.teamColour and not main then main, trim = shared.cb.teamColour(TEAMS[i]) end

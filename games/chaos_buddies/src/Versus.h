@@ -86,7 +86,7 @@ private:
     std::array<bool, kLocal> m_sameTeam{}; // player i (from 0) plays on player 1's team
     int m_forcedJoinIn = 0;
     int m_forcedJoins = 0; // KHY_OPTION_COOP: players still to bring in on no device
-    std::array<bool, kLocal> m_tinted{}; // player i's body wears its team's colours
+    std::array<khy::ModelModule::InstanceId, kLocal> m_tinted{}; // player i's body (this instance) wears its team's colours
     int m_roomShown = -1; // the lobby room last told to the scripts (CbLobbyRoom), Versus.cpp update
     int m_lobbyStartIn = 0;    // KHY_OPTION_LOBBY=start: frames until Start
     bool m_fromLobby = false;  // started from the lobby: the players wear the colours they picked
