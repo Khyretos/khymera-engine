@@ -36,4 +36,9 @@ BuildStamp readBuildStamp(const std::filesystem::path& start, const std::string&
 // Whether this run draws the build on every frame (see the top of this file).
 bool buildStampOnScreen();
 
+// G683: the share of the window's height (0..1) along its bottom that other UI covers now (the on-screen keyboard while
+// it is open): the line is drawn just over it, never over a key. VirtualInputModule sets it; 0 = the bottom is free.
+void setBuildStampBottomCovered(float share);
+float buildStampBottomCovered();
+
 } // namespace khy

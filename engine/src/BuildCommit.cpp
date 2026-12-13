@@ -8,6 +8,7 @@
 #include "BuildCommitValue.h" // written at build time (engine/cmake/BuildCommit.cmake)
 
 #include <algorithm>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -75,5 +76,13 @@ bool buildStampOnScreen() {
     }();
     return on;
 }
+
+namespace {
+std::atomic<float> g_bottomCovered{ 0.0f };
+} // namespace
+
+void setBuildStampBottomCovered(float share) { g_bottomCovered.store(std::clamp(share, 0.0f, 1.0f)); }
+
+float buildStampBottomCovered() { return g_bottomCovered.load(); }
 
 } // namespace khy

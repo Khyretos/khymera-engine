@@ -1,3 +1,4 @@
+#include "khy/BuildCommit.h"
 #include "khy/modules/VirtualInputModule.h"
 
 #include "khy/Application.h"
@@ -126,6 +127,7 @@ void VirtualInputModule::redraw() {
 void VirtualInputModule::shareScreen() {
     // The touch controls (stick, buttons) sit under the keyboard's keys: they take no finger there while it is open.
     if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setTouchControlsAbove(m_shown ? 1.0f - m_height : -1.0f);
+    setBuildStampBottomCovered(m_shown ? m_height : 0.0f); // G683: the build line goes over the keys, not on Esc
 }
 
 void VirtualInputModule::showKeyboard(bool on) {

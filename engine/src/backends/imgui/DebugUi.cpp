@@ -468,7 +468,9 @@ void DebugUi::drawBuildStamp() {
     const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, text.c_str());
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const float pad = std::round(size * 0.3f), margin = std::max(5.0f, std::round(size * 0.3f));
-    const ImVec2 at(vp->Pos.x + vp->Size.x - t.x - pad * 2.0f - margin, vp->Pos.y + vp->Size.y - t.y - pad * 2.0f - margin);
+    // G683: over whatever covers the bottom now (the on-screen keyboard), not on its Esc key
+    const float covered = vp->Size.y * buildStampBottomCovered();
+    const ImVec2 at(vp->Pos.x + vp->Size.x - t.x - pad * 2.0f - margin, vp->Pos.y + vp->Size.y - covered - t.y - pad * 2.0f - margin);
     auto lin = [this](float r, float g, float bl, float a) {
         auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
         return m_linear ? ImGui::ColorConvertFloat4ToU32(ImVec4(f(r), f(g), f(bl), a)) : ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, bl, a));

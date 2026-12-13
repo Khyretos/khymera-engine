@@ -1,5 +1,6 @@
 // Task 231: two games switch the virtual keyboard on through their own game.json, and keys pressed on it by pointer land in a real
 // text field (the in-game code editor), headless: no window, no pad, no UI page.
+#include "khy/BuildCommit.h"
 #include "khy/EditorGraph.h"
 #include "khy/GameManifest.h"
 #include "khy/InputEvent.h"
@@ -153,6 +154,20 @@ TEST(VirtualInput, PadTypingIsOnByDefaultAndTakesNoButtonsUntilAFieldOpensIt) {
     EXPECT_FALSE(m.padButton(PadButton::DpadRight, true));
     EXPECT_TRUE(m.applySettings(R"({"padTyping": false})"));
     EXPECT_FALSE(m.padTyping());
+}
+
+// G683 (Windows, 8352c710c): the build line of a proof run sat on the keyboard's Esc key, bottom right. While the keyboard
+// is open the line is drawn just over it: the module says how much of the bottom the keyboard covers.
+TEST(VirtualInput, TheBuildLineGoesOverTheOpenKeyboard) {
+    VirtualInputModule m;
+    m.setKeyboardHeight(0.35f);
+    EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f) << "closed: the bottom is free";
+    m.showKeyboard(true);
+    EXPECT_NEAR(khy::buildStampBottomCovered(), 0.35f, 1e-6f);
+    m.setKeyboardHeight(0.5f);
+    EXPECT_NEAR(khy::buildStampBottomCovered(), 0.5f, 1e-6f);
+    m.showKeyboard(false);
+    EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f);
 }
 
 // Task 230: the game's node graphs open in the in-game editor too; a controller's B goes back, X saves.
