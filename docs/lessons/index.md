@@ -242,7 +242,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Measure what a cache costs to fill before trusting what it saves](cloth/a-cache-costs-to-fill.md) | method | 134c | One search per update for all six sub-steps gave the same cloth but made the bed slower. |
 | [A cheaper setting is only as safe as the worst thing you tested](cloth/a-cheaper-setting-is-only-as-safe-as-the-worst-test.md) | method | PF3 | Three passes while still instead of six looked safe until a throw landed. |
 
-### controls (10)
+### controls (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -251,6 +251,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Backtick hides the panel, F1 brings the mouse, the editor gives the panels back](controls/panel-keys.md) | direction | 218, 218g | F1 toggled the developer panels, so the mouse had no obvious key and the scenario panel could not be hidden; after F2 (editor) and back, the bottom bar (Rigid body, Performance, Network, Scripts, Lua) stayed for good. |
 | [Mini-games start and stop at a button in the world, never with a hidden key](controls/start-stop-in-the-world.md) | direction | 166 | Break-the-targets started on T from anywhere and its results screen had only 'Play again': no way to close it or stop playing. |
 | [A controller types on the on-screen keyboard with a cursor](controls/a-controller-types-on-the-on-screen-keyboard.md) | fix | G231 | In KD's first morning a pad player could not type a name on the contract and always signed as 'New guy': the on-screen keyboard took only touch and the mouse. |
+| [Pad A on the on-screen keyboard typed the key and closed the keyboard](controls/on-screen-keyboard-owns-the-pad-buttons.md) | fix | G682 | In the in-game code editor, pressing A on the on-screen keyboard typed the key under its cursor, and the keyboard then closed. The Windows helper saw it twice on 8352c710c. |
 | [The shared controls hold one item list; a second items() call replaces the first](controls/one-item-list-swap-it-per-mode.md) | fix | 182 | The physics demo registered two item lists (Material, and the Bodies lab's Case), each with its own `when`. DemoControlsModule keeps only one list, so the second call replaced the first: outside the lab the number keys and item.next did nothing, and check_demo_controls.sh reported the touch button item.next as idle. |
 | [Touch buttons come from the prompts and say what they do](controls/touch-buttons-from-prompts.md) | fix | 131b, 131c, 135 | On the phone every demo showed every button a game could use, and the labels were generic ("Next scene" on a shadows button). |
 | [A stick and a button work with two fingers at once](controls/touch-stick-and-button.md) | fix | 218 | Kees's phone note (VN35) said only one touch worked at a time: holding the stick stopped the jackhammer button. |

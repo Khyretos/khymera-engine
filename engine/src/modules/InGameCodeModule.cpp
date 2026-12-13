@@ -437,6 +437,10 @@ void InGameCodeModule::pressPad(PadButton button) {
     }
 }
 
+bool InGameCodeModule::keyboardTakes(const InputEvent& e, bool keyboardHasPad) {
+    return keyboardHasPad && (e.type == EventType::PadButtonDown || e.type == EventType::PadButtonUp);
+}
+
 void InGameCodeModule::onInput(const InputEvent& e) {
     if (!m_shown) return;
     if (graphOpen()) {
@@ -461,6 +465,16 @@ void InGameCodeModule::onInput(const InputEvent& e) {
         default: break; // typed text goes to the value being typed in the editor's page, not the script
         }
         return;
+    }
+    // The on-screen keyboard has the pad (VirtualInputModule::padHasKeyboard): every pad button is the keyboard's (A
+    // types the key under its cursor, B is Backspace, the D-pad moves its cursor). G682: A also toggled the keyboard
+    // here on the same press, so it typed the key and closed.
+    {
+        auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr;
+        if (keyboardTakes(e, v && v->padHasKeyboard())) {
+            m_heldValid = false;
+            return;
+        }
     }
     switch (e.type) {
     case EventType::KeyDown: pressKey(e.key, e.mods); break;

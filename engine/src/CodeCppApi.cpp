@@ -6729,6 +6729,7 @@ constexpr ApiEntry kEntries[] = {
     { "KeyboardMouse", "khy::Device::KeyboardMouse", "One of khy::Device: What a seat plays with: any, keyboard and mouse, or a pad.", "khy/Lobby.h" },
     { "KeyboardMouse", "khy::DeviceClass::KeyboardMouse", "One of khy::DeviceClass: --- Pure helpers, public for the tests --------------------------- What a controls row edits: keyboard and mouse, or a controller.", "khy/modules/GameShellModule.h" },
     { "keyboardShown", "bool keyboardShown() const { return m_shown; }", "", "khy/modules/VirtualInputModule.h" },
+    { "keyboardTakes", "static bool keyboardTakes(const InputEvent& e, bool keyboardHasPad)", "G682: a pad button is the on-screen keyboard's, not the editor's, while that keyboard has the pad (VirtualInputModule::padHasKeyboard): A typed the key and a...", "khy/modules/InGameCodeModule.h" },
     { "keyCol", "int keyCol() const { return m_keyCol; }", "The column of the on-screen keyboard.", "khy/Lobby.h" },
     { "keyCount", "size_t keyCount() const", "How many keys it holds.", "khy/AnimCompress.h" },
     { "keyCtrl", "bool keyCtrl()", "Ctrl is held", "khy/Gui.h" },

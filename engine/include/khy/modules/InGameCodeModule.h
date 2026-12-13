@@ -75,6 +75,9 @@ public:
     // True where there is text to type (an open file with the cursor in it, or a graph): the window asks for text input
     // only then, so the file list never opens the on-screen keyboard by itself on a pad press (G638).
     bool wantsTextInput() const;
+    // G682: a pad button is the on-screen keyboard's, not the editor's, while that keyboard has the pad
+    // (VirtualInputModule::padHasKeyboard): A typed the key and also toggled the keyboard shut here.
+    static bool keyboardTakes(const InputEvent& e, bool keyboardHasPad);
     // Whether a graph is open (the list and the text wait behind it).
     bool graphOpen() const { return !m_graphFile.empty(); }
     // The open graph (empty when none).

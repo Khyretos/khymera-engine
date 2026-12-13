@@ -228,3 +228,32 @@ TEST(InGameCode, OnlyTheOpenFileAndAGraphAskForText) {
     editor.closeGraph();
     EXPECT_FALSE(editor.wantsTextInput());
 }
+
+// G682: while the on-screen keyboard has the pad, every pad button is the keyboard's: the code editor must not also take
+// A (it toggled the keyboard shut on the press that typed the key), B or the D-pad.
+TEST(InGameCode, PadButtonsAreTheKeyboardsWhileItHasThePad) {
+    InputEvent a;
+    a.type = EventType::PadButtonDown;
+    a.padButton = PadButton::South;
+    EXPECT_TRUE(InGameCodeModule::keyboardTakes(a, true));
+    EXPECT_FALSE(InGameCodeModule::keyboardTakes(a, false)) << "no keyboard: A opens it";
+    a.type = EventType::PadButtonUp;
+    EXPECT_TRUE(InGameCodeModule::keyboardTakes(a, true));
+    InputEvent key;
+    key.type = EventType::KeyDown;
+    key.key = Key::A;
+    EXPECT_FALSE(InGameCodeModule::keyboardTakes(key, true)) << "a real keyboard still types into the file";
+    InputEvent text;
+    text.type = EventType::TextInput;
+    text.text = "a";
+    EXPECT_FALSE(InGameCodeModule::keyboardTakes(text, true)) << "the keyboard's own text reaches the file";
+
+    // In the module: with no keyboard module (no app), a pad press still works as before (A on the list opens nothing).
+    InGameCodeModule editor;
+    editor.show(true);
+    InputEvent south;
+    south.type = EventType::PadButtonDown;
+    south.padButton = PadButton::South;
+    editor.onInput(south);
+    EXPECT_TRUE(editor.shown());
+}
