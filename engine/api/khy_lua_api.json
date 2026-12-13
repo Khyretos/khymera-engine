@@ -7667,7 +7667,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 94
+       "line": 87
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
@@ -13535,7 +13535,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 73
+       "line": 70
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
@@ -33313,7 +33313,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 59
+       "line": 56
       }
      ]
     },
