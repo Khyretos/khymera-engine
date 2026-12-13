@@ -28,6 +28,8 @@ local P = (tune and tune.table) and tune.table("town1props", {
   HEDGE_CHUNK = 0.6,
   SHED_CHUNK = 0.6,
   TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
+  WAKE_MS = 4,         -- ms a frame for making woken props breakable (the nearest first, at least one a frame): coming
+                       -- into town woke a street of trees and gardens in one frame (BUILD 13 Dec: worst frame 947 ms)
 }, "Town 1 props") or {}
 
 -- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
@@ -121,7 +123,10 @@ local function gardenParts(p)
   return parts
 end
 
-local function wake(did)
+local queue = {} -- dormancy ids woken but not built yet (wake() only queues them; the Think hook builds them)
+local queued = {}
+
+local function build(did)
   local p = props[did]
   if not p or p.id then return end -- broken earlier: its pieces are still there
   local t0 = now()
@@ -138,7 +143,23 @@ local function wake(did)
   if ms > stats.worstWakeMs then stats.worstWakeMs = ms end
 end
 
+-- Dormancy wakes every prop a player comes near in the same frame; each is built in the Think hook below, spread over frames.
+local function wake(did)
+  local p = props[did]
+  if not p or p.id or queued[did] then return end
+  queued[did] = true
+  queue[#queue + 1] = did
+end
+local function unqueue(did)
+  if not queued[did] then return end
+  queued[did] = nil
+  for i, d in ipairs(queue) do
+    if d == did then table.remove(queue, i) break end
+  end
+end
+
 local function sleep(did)
+  unqueue(did) -- asleep again before its turn: it was never built
   local p = props[did]
   if not p or not p.id then return end
   if breakable.pieces(p.id) <= 1 then -- whole: back to the static form
@@ -155,6 +176,7 @@ end
 local function register(p, radius)
   local did = dormancy.add { pos = p.kind == "tree" and p.base or p.centre, radius = radius, wake = wake, sleep = sleep }
   props[did] = p
+  p.radius = radius
   return did
 end
 
@@ -210,7 +232,40 @@ end
 function api.props() return props end
 shared.town1Props = api
 
--- A tool hit near a dormant prop wakes it (a player is nearly always within WAKE already: this is for long reaches).
+function api.queued() return #queue end -- woken, waiting to be built (tests)
+
+-- The woken props, nearest to the player first, built until WAKE_MS is spent (at least one a frame).
+hook.Add("Think", "town1_props.wake", function()
+  if #queue == 0 then return end
+  local t0, budget = now(), (P.WAKE_MS or 4) / 1000
+  local me = player.position()
+  repeat
+    local bi, bd
+    for i, did in ipairs(queue) do
+      local p = props[did]
+      local at = p and (p.kind == "tree" and p.base or p.centre)
+      local d = at and (at - me):length() or 0
+      if not bd or d < bd then bi, bd = i, d end
+    end
+    local did = table.remove(queue, bi)
+    queued[did] = nil
+    build(did)
+  until #queue == 0 or now() - t0 >= budget
+end)
+
+-- A tool hit near a dormant prop wakes it (a player is nearly always within WAKE already: this is for long reaches),
+-- built at once: the blow lands on it this frame.
 hook.Add("ToolHit", "town1_props.touch", function(_, hit)
-  if hit and hit.pos then dormancy.touchAt(hit.pos, P.TOUCH_REACH or 0.6) end
+  if not (hit and hit.pos) then return end
+  dormancy.touchAt(hit.pos, P.TOUCH_REACH or 0.6)
+  for i = #queue, 1, -1 do
+    local did = queue[i]
+    local p = props[did]
+    local at = p and (p.kind == "tree" and p.base or p.centre)
+    if at and (at - hit.pos):length() <= (p.radius or 0) + (P.TOUCH_REACH or 0.6) then
+      table.remove(queue, i)
+      queued[did] = nil
+      build(did)
+    end
+  end
 end)

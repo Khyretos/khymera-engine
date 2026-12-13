@@ -10,6 +10,8 @@ local f = 0
 local P -- shared.town1Props
 local before = khy.option("town_props") == "static"
 local targets = {}  -- {name, at (Vec, the part hit), dormancy id or nil, hitAt frame}
+local wakeWorst = 0
+local WAKE_FRAME_MS = 50 -- PC: no frame over this while the props near the entry wake (BUILD 13 Dec: 947 ms worst)
 local HIT = { radius = 0.5, impulse = 9000, push = 3 } -- about a sledgehammer's blow (tools.lua sledge on wood)
 
 local function physicsMs()
@@ -84,6 +86,22 @@ hook.Add("Think", "zz_town1_props", function()
     end
   elseif f == 580 then
     cost("in town, the props as they wake near the entry")
+  end
+  -- Each frame's time from the entry on (profile.frame's third value: the frame before this one). f500 builds town 1,
+  -- f501 plants its trees (both one-offs at the entry); from f502 the woken props are built, WAKE_MS a frame.
+  if P and f >= 501 and f <= 590 then
+    local _, _, last = profile.frame()
+    local r = P.report()
+    if f <= 530 then
+      print(("TEST frame f%d: %.1f ms, %d props built so far, %d waiting"):format(f - 1, last or -1, r.woken, P.queued and P.queued() or 0))
+    end
+    if f >= 504 then wakeWorst = math.max(wakeWorst, last or 0) end
+    if f == 590 then
+      print(("TEST worst frame while the props wake (f503-f589): %.1f ms"):format(wakeWorst))
+      if not before and wakeWorst > WAKE_FRAME_MS then
+        print(("TEST FAIL town1_props: a frame took %.1f ms while the props woke (over %d)"):format(wakeWorst, WAKE_FRAME_MS))
+      end
+    end
   end
   -- each target: 160 frames from f600 (walk there, 60 frames to wake, hit, 99 frames to watch)
   local k = math.floor((f - 600) / 160) + 1
