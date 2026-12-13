@@ -6,6 +6,7 @@
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/ModelCache.h"
+#include "khy/Profiler.h"
 #include "khy/ImpactFracture.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/VoronoiFracture.h"
@@ -812,6 +813,8 @@ void forEachPart(size_t n, Fn&& fn) {
 } // namespace
 
 RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
+    // Named in a capture (KD f520, 13 Dec: 124 ms of a prop's wake showed as its script, with no zone of its own)
+    KHY_PROFILE_SCOPE("Structure.make");
     RigidFracture out;
     if (materials.empty()) materials.emplace_back();
     if (!options.bend)
@@ -837,6 +840,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     const auto cutFrom = std::chrono::steady_clock::now();
     std::atomic<int> keptCount{ 0 };
     std::vector<std::optional<PartKey>> cutKey(parts.size()); // the parts this build cut (for the file)
+    {
+    KHY_PROFILE_SCOPE("Structure.cut");
     forEachPart(parts.size(), [&](size_t pi) {
         const StructurePart& part = parts[pi];
         const float smallest = std::min({ part.size.x, part.size.y, part.size.z });
@@ -877,6 +882,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         keepPart(key, f);
         cutKey[pi] = key;
     });
+    }
     {
         std::vector<std::pair<PartKey, const RigidFracture*>> cut;
         for (size_t pi = 0; pi < parts.size(); ++pi)
@@ -1043,6 +1049,12 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         };
         std::vector<uint32_t> anySeen, anyFound; // the grid's faces met for this face of mine (stamp), in scan order
         uint32_t anyStamp = 0;
+        // Parts turned differently from each other take this search: named in a capture, and said in the log when it is
+        // slow (twice on 13 Dec a turned prop cost 100+ ms of a frame: give such parts the same turn, or square boxes).
+        size_t anyPairs = 0;
+        const auto anyFrom = std::chrono::steady_clock::now();
+        {
+        KHY_PROFILE_SCOPE("Structure.anyAngleBonds");
         for (size_t i = 0; i < parts.size(); ++i)
             for (size_t j = i + 1; j < parts.size(); ++j) {
                 if (sameTurn(i, j)) continue;
@@ -1050,6 +1062,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                 // A turned part: its pieces' outer faces against the other's, wherever two lie on each other facing
                 // opposite ways (Müller 2013 §3: coplanar faces with opposite normals), bonded by how much they overlap.
                 const float near = anyNear;
+                ++anyPairs;
                 const AnyGrid& theirs = anyGridOf(j);
                 if (theirs.faces.empty()) continue;
                 anySeen.assign(theirs.faces.size(), 0);
@@ -1118,6 +1131,10 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                     out.bonds.push_back(b);
                 }
             }
+        }
+        if (const double anyMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - anyFrom).count(); anyMs > 20.0)
+            log::get("Breakables")->warn("structure: {} pair(s) of parts turned differently took the any-angle face search, {:.0f} ms "
+                                         "({} parts): give touching parts the same turn, or square boxes", anyPairs, anyMs, parts.size());
         // A turned part's pieces' outer faces in its own frame (turned back), made when first asked for.
         std::vector<std::vector<glm::vec3>> unturnedFaces(out.chunks.size());
         std::vector<uint8_t> unturnedMade(out.chunks.size(), 0);
@@ -1283,7 +1300,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         out.minBondArea = 0.25f * areas[areas.size() / 2];
     }
     if (options.mergeFaces && !options.exact)
-        forEachPart(out.chunks.size(), [&](size_t k) { // each piece alone: on workers
+        forEachPart(out.chunks.size(), [&](size_t k) { // each piece alone: on workers (inside Structure.make)
             std::vector<glm::vec3>& own = ownFrameFaces[k];
             if (own.empty()) {
                 mergeFlatFaces(out.chunks[k].outerFaces);

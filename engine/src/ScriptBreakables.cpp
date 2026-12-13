@@ -974,6 +974,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed, grain, rotation | right + up, joins, joinArea}...}, ground = true, arm = 1, sturdiness = 1, slowestHit = 0, grip = 1.5,
     //                    fracture = false, smallest = 0.04, growth = 0.45} -> id
     vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
+        KHY_PROFILE_SCOPE("Breakables.structure"); // the whole call (looks, cut, bodies), named in a capture
         luaL_checktype(L, 1, LUA_TTABLE);
         const std::string& src = vm.currentSource();
         size_t mine = 0;
