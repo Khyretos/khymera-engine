@@ -137,6 +137,35 @@ void SandboxModule::init(khy::Application& app) {
         floor.halfExtents = glm::vec3(200.0f, 0.5f, 200.0f);
         if (w->add(floor) == khy::RigidWorld::kNoBody) khy::log::get(name())->warn("Jolt refused the floor: ragdolls will fall through");
     }
+    // The ground you see (BUILD's picture sweep, 13 Dec: the sandbox showed only sky and the toolbar, the floor above being
+    // physics only and the grid a few thin lines): one plain 400 m square at y = 0 under the grid, the colour a level saved
+    // from here gets as its ground (exportLevel's groundColor), with the sun's shadows on it. A hair under 0 so the bottoms
+    // of pieces standing on it don't flicker against it.
+    if (m_models) {
+        khy::ModelData ground;
+        ground.sourcePath = "sandbox:ground";
+        khy::ModelMaterial m;
+        m.name = "SandboxGround";
+        m.baseColor = glm::vec3(0.36f, 0.38f, 0.36f);
+        m.roughness = 0.95f;
+        ground.materials.push_back(m);
+        khy::ModelMesh mesh;
+        mesh.name = "ground";
+        const float h = 200.0f, y = -0.002f;
+        const glm::vec2 corners[4] = { { -h, -h }, { h, -h }, { h, h }, { -h, h } };
+        for (const glm::vec2& c : corners) {
+            khy::ModelVertex v;
+            v.position = glm::vec3(c.x, y, c.y);
+            v.normal = glm::vec3(0.0f, 1.0f, 0.0f);
+            v.uv = c * 0.5f; // a texture, if one is ever given, repeats every 2 m
+            mesh.vertices.push_back(v);
+        }
+        mesh.indices = { 0, 2, 1, 0, 3, 2 }; // counter-clockwise seen from above
+        ground.meshes.push_back(std::move(mesh));
+        ground.boundsMin = glm::vec3(-h, y, -h);
+        ground.boundsMax = glm::vec3(h, y, h);
+        if (const khy::ModelModule::ModelId id = m_models->add(std::move(ground), "sandbox:ground")) m_groundInstance = m_models->spawn(id);
+    }
 #if KHY_ENABLE_FEMFX
     m_hasFemfx = app.getModule<khy::PhysicsModule>() != nullptr;
 #endif

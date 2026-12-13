@@ -438,6 +438,7 @@ private:
 
     khy::Application* m_app = nullptr;
     khy::ModelModule* m_models = nullptr;
+    khy::ModelModule::InstanceId m_groundInstance = 0; // the plain ground square you see (init)
     khy::ThumbnailModule* m_thumbs = nullptr; // optional: the Assets panel shows a list without it
     khy::DebugDrawModule* m_debug = nullptr;
     khy::IRagdollPhysics* m_ragdolls = nullptr;
