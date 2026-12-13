@@ -402,7 +402,7 @@ function player.standing() end
 
 --- For scripted walks and bots. dir must be finite.
 ---@param dir? Vec The way to walk (flat); nil stops
----@param opts? table {slow = true} to walk slowly, {fast = true} to sprint
+---@param opts? table {slow = true} to walk slowly, {fast = true} to sprint, {toWall = true} for a run meant to meet a wall (else a test run needs 8 m free ahead)
 function player.steer(dir, opts) end
 
 --- player.still(true) stands him still: the move stick, jump and crouch do nothing (no walk, jump, vault, climb or crouch) until

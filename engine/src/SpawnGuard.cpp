@@ -151,9 +151,24 @@ SpawnGuardSettings& settings() {
     return s;
 }
 
+namespace {
+SpawnCheck guardWith(const RigidWorld& world, const SpawnShape& shape, const SpawnGuardSettings& use, const std::vector<RigidWorld::BodyId>& ignore);
+} // namespace
+
 SpawnCheck guard(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore) {
+    return guardWith(world, shape, settings(), ignore);
+}
+
+SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore) {
+    SpawnGuardSettings use = settings();
+    use.clearAhead = use.runClear;
+    return guardWith(world, shape, use, ignore);
+}
+
+namespace {
+SpawnCheck guardWith(const RigidWorld& world, const SpawnShape& shape, const SpawnGuardSettings& use, const std::vector<RigidWorld::BodyId>& ignore) {
     if (!enabled()) return {};
-    SpawnCheck c = checkSpawn(world, shape, settings(), ignore);
+    SpawnCheck c = checkSpawn(world, shape, use, ignore);
     {
         std::lock_guard<std::mutex> hold(g_lock);
         ++g_checked;
@@ -172,6 +187,7 @@ SpawnCheck guard(const RigidWorld& world, const SpawnShape& shape, const std::ve
     }
     return c;
 }
+} // namespace
 
 const std::vector<std::string>& failures() { return g_failures; }
 

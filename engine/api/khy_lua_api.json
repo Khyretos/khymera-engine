@@ -34974,7 +34974,7 @@
       {
        "name": "opts",
        "type": "table",
-       "doc": "{slow = true} to walk slowly, {fast = true} to sprint",
+       "doc": "{slow = true} to walk slowly, {fast = true} to sprint, {toWall = true} for a run meant to meet a wall (else a test run needs 8 m free ahead)",
        "optional": true
       }
      ],

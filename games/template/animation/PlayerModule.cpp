@@ -1106,7 +1106,7 @@ void PlayerModule::registerLua() {
         }
         const glm::vec3 dir = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
-        bool slow = false, fast = false;
+        bool slow = false, fast = false, toWall = false;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "slow");
             slow = lua_toboolean(L, -1);
@@ -1114,6 +1114,20 @@ void PlayerModule::registerLua() {
             lua_getfield(L, 2, "fast");
             fast = lua_toboolean(L, -1);
             lua_pop(L, 1);
+            lua_getfield(L, 2, "toWall"); // a run meant to meet a wall (a wall slap test): no spawn-guard look ahead
+            toWall = lua_toboolean(L, -1);
+            lua_pop(L, 1);
+        }
+        // Spawn guard (test runs): a scripted run must have room, runClear (8 m) free ahead (CB jumpfollow ran into a wall).
+        if (!toWall && m_loco && m_rigid && khy::spawnguard::enabled()) {
+            const khy::RigidWorld::CharacterDesc body;
+            khy::SpawnShape shape;
+            shape.what = "scripted run";
+            shape.name = name();
+            shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+            shape.centre = m_rigid->world().characterPosition(m_player) + glm::vec3(0.0f, shape.half.y, 0.0f);
+            shape.facing = dir;
+            khy::spawnguard::guardRun(m_rigid->world(), shape);
         }
         steer(dir, slow, fast);
         return 0;

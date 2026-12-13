@@ -43,6 +43,7 @@ struct SpawnGuardSettings {
     float skipBottom = 0.25f; // m of its box over the bottom the room check leaves out
     float inset = 0.05f;      // m in from each side of its box for the room check (a touch is not a clash)
     float clearAhead = 2.0f;  // m in front of its box (at chest height) that must be free when it has a facing
+    float runClear = 8.0f;    // m free along a scripted run (player.steer in a test run: about 2 s at a run, guardRun)
     bool haveBounds = false;  // the map's bounds (KHY_SPAWN_BOUNDS), x and z only
     glm::vec2 boundsMin{ 0.0f }, boundsMax{ 0.0f };
 };
@@ -68,6 +69,9 @@ SpawnGuardSettings& settings();
 // Checks a spawn when enabled(): a failure is logged as an error and counted, and the process will exit with
 // code 3. Returns the check (ok when not enabled).
 SpawnCheck guard(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore = {});
+// The same for a scripted run starting where `shape` stands along shape.facing: the way must be free for runClear, not
+// clearAhead (CB jumpfollow, 13 Dec: player 1 ran from his start straight into the red base's wall).
+SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore = {});
 // Failed spawns so far, each "vehicle 'models/x.obj' at (1.0, 2.0, 3.0): no ground under it within 2 m".
 const std::vector<std::string>& failures();
 // How many spawns were checked so far.
