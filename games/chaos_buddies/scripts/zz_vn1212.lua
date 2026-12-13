@@ -505,8 +505,28 @@ if proofMode == "bases8" then
       say("p1 walk %s: at %.1f %.1f, %.1f m from the pad", tostring(player.standing and player.standing()), at.x, at.z,
         to and (Vec(at.x, 0, at.z) - Vec(to.x, 0, to.z)):length() or -1)
       if player.stand then player.stand(nil) end
-      if b then me.teleport(b.pad.stand, (b.house - b.pad.stand)) end
-      say("p1 at the orange pad, facing the warehouse")
+      -- (G722, BUILD 92cc6a0dd: put on the pad's stand spot, p1 stood inside the orange CPU buddy, who guards that spot:
+      -- SpawnGuard errors) the first spot beside it, on the navmesh, 1.2 m or more from every buddy
+      if b then
+        local stand, best, gap = b.pad.stand, nil, -1
+        local side = Vec(b.house.z - stand.z, 0, stand.x - b.house.x)
+        side = side:length() > 0.01 and side:normalized() or Vec(1, 0, 0)
+        for _, d in ipairs({ 1.5, -1.5, 2.5, -2.5, 3.5, -3.5 }) do
+          local want = stand + side * d
+          local at = nav and nav.nearest and nav.nearest(want) or want
+          if (Vec(at.x, 0, at.z) - Vec(want.x, 0, want.z)):length() < 0.5 then
+            local near = 99
+            for _, a in ipairs(s.allies and s.allies() or {}) do
+              if a.pos then near = math.min(near, (Vec(a.pos.x, 0, a.pos.z) - Vec(at.x, 0, at.z)):length()) end
+            end
+            if near > gap then best, gap = at, near end
+            if near >= 1.2 then break end
+          end
+        end
+        best = best or stand
+        me.teleport(best, (b.house - best))
+        say("p1 beside the orange pad, facing the warehouse: %.1f m from the nearest buddy", gap)
+      end
       -- the rival let loose at the orange gate: it finds its own way (KHY_OPTION_RIVAL=1 for this part)
       if s.rivalPark and b then s.rivalPark(b.gate.pos + b.gate.out * 3, b.gate.out * -1, 0.1) end
       step = 6
