@@ -96,11 +96,23 @@ hook.Add("Think", "cb.celebrate", function()
   for id, how in pairs(party.people) do
     local p = shared.cb.people and shared.cb.people[id]
     if p and p.strike then
-      local ok, played = pcall(p.strike, shared.cb.celebrateClips[how], { rate = 1.0, mask = K.WHOLE_BODY == 1 and { "pelvis" } or nil })
+      -- (G584, BUILD 2059f887c: "no clip played" while the emote ring's dance, same clips, plays: the person's strike gave
+      -- no answer, and the whole-body mask is untried on the PC) each clip in turn, whole body first, then from the chest
+      -- up as the emotes do; the line names the clip and the way it went
+      local played, way = nil, nil
+      for _, clip in ipairs(shared.cb.celebrateClips[how]) do
+        if K.WHOLE_BODY == 1 then
+          local ok, r = pcall(p.strike, { clip }, { rate = 1.0, mask = { "pelvis" } })
+          if ok and r then played, way = clip, "whole body"; break end
+        end
+        local ok, r = pcall(p.strike, { clip }, { rate = 1.0 })
+        if ok and r then played, way = clip, "chest up"; break end
+      end
       if not party.said[id] then
         party.said[id] = true
         -- one line a person: a body without any of the clips stands still, and this says so
-        print(string.format("celebrate: %s %s: %s", id, how, (ok and played) and "playing" or ("no clip played (" .. table.concat(shared.cb.celebrateClips[how], ", ") .. ")")))
+        print(string.format("celebrate: %s %s: %s", id, how, played and ("playing " .. played .. " (" .. way .. ")")
+          or ("no clip played (" .. table.concat(shared.cb.celebrateClips[how], ", ") .. ")")))
       end
     end
   end

@@ -93,7 +93,7 @@ local p1 = {
     end
     return player.carry(...)
   end,
-  strike = function(c, o) if player.strike then player.strike(c, o) end end,
+  strike = function(c, o) if player.strike then return player.strike(c, o) end end, -- (G584: the answer, true when a clip went)
   endStrike = function() if player.endStrike then player.endStrike() end end,
   windup = function(c, w, o) if player.windup then player.windup(c, w, o) end end,
   -- the arms' gun layer: "none", "low" or "aim" (Pistol_Aim_* by pitch), and once-clips ("shoot", "reload")
@@ -162,7 +162,7 @@ local function other(i)
       end
       return call("carry", ...)
     end,
-    strike = function(c, o) call("strike", c, o) end,
+    strike = function(c, o) return call("strike", c, o) end,
     endStrike = function() call("endStrike") end,
     windup = function(c, w, o) call("windup", c, w, o) end,
     gun = function(mode, pitch) call("gun", mode, pitch) end,
