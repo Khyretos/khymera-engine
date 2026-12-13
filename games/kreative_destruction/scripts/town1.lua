@@ -224,10 +224,11 @@ local function road(a, b, width)
     physics.box { pos = Vec(c.x, kerb - 0.25, c.z), size = Vec(pw, 0.5, len), yaw = yaw, color = Vec(0.74, 0.72, 0.68),
                   material = M.Stone or 0, static = true }
   end
-  -- the Synty road tiles down straight, square runs (the arcs keep the plain box)
+  -- the Synty road tiles down straight, square runs (the arcs keep the plain box). G353: KHY_OPTION_ROAD_TILES=0 leaves
+  -- them out (the before: the plain grey road box), as on the old yard road (pickup.lua)
   local axisX, axisZ = math.abs(d.z) < 0.01, math.abs(d.x) < 0.01
   local R = (shared.balance.yard or {}).roadTiles or { model = "SM_Env_Road_01", width = 5 }
-  if shared.tileRow and len > 10 and (axisX or axisZ) then
+  if shared.tileRow and len > 10 and (axisX or axisZ) and khy.option("road_tiles") ~= "0" then
     local hw = (R.width or 5) / 2
     local lo = Vec(math.min(a.x, b.x), (T.ROAD_LIFT or 0.02), math.min(a.z, b.z))
     local hi = Vec(math.max(a.x, b.x), 0, math.max(a.z, b.z))
