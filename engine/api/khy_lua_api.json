@@ -20694,7 +20694,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 959
+       "line": 965
       }
      ]
     },
@@ -32283,7 +32283,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:603"
+      "games/template/animation/PlayerModule.cpp:605"
      ],
      "stability": "experimental"
     },
@@ -32310,7 +32310,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:598"
+      "games/template/animation/PlayerModule.cpp:600"
      ],
      "stability": "experimental"
     },
@@ -32331,7 +32331,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2892"
+      "games/template/animation/PlayerModule.cpp:2897"
      ],
      "stability": "stable",
      "examples": [
@@ -32358,7 +32358,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1407"
+      "games/template/animation/PlayerModule.cpp:1412"
      ],
      "stability": "experimental",
      "examples": [
@@ -32385,7 +32385,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:971"
+      "games/template/animation/PlayerModule.cpp:973"
      ],
      "stability": "experimental",
      "examples": [
@@ -32438,7 +32438,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:965"
+      "games/template/animation/PlayerModule.cpp:967"
      ],
      "stability": "experimental",
      "examples": [
@@ -32558,7 +32558,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2788"
+      "games/template/animation/PlayerModule.cpp:2793"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
@@ -32613,7 +32613,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2783"
+      "games/template/animation/PlayerModule.cpp:2788"
      ],
      "stability": "stable",
      "example": "player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof\nplayer.cameraFadeGroups({})        -- back to what the rays meet\n",
@@ -32648,7 +32648,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2778"
+      "games/template/animation/PlayerModule.cpp:2783"
      ],
      "stability": "stable",
      "example": "player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows\n",
@@ -32683,7 +32683,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2766"
+      "games/template/animation/PlayerModule.cpp:2771"
      ],
      "stability": "stable",
      "example": "player.cameraFadeShadows(false) -- faded storeys stop casting\n",
@@ -32718,13 +32718,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1138"
+      "games/template/animation/PlayerModule.cpp:1140"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 962
+       "line": 968
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -32786,7 +32786,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1159"
+      "games/template/animation/PlayerModule.cpp:1161"
      ],
      "stability": "experimental",
      "examples": [
@@ -32835,7 +32835,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1172"
+      "games/template/animation/PlayerModule.cpp:1174"
      ],
      "stability": "experimental",
      "examples": [
@@ -32869,7 +32869,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:838"
+      "games/template/animation/PlayerModule.cpp:840"
      ],
      "stability": "experimental",
      "examples": [
@@ -32915,7 +32915,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:858"
+      "games/template/animation/PlayerModule.cpp:860"
      ],
      "stability": "experimental",
      "examples": [
@@ -32952,7 +32952,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3188"
+      "games/template/animation/PlayerModule.cpp:3193"
      ],
      "stability": "experimental",
      "examples": [
@@ -32986,7 +32986,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1146"
+      "games/template/animation/PlayerModule.cpp:1148"
      ],
      "stability": "experimental",
      "examples": [
@@ -33036,7 +33036,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1395"
+      "games/template/animation/PlayerModule.cpp:1400"
      ],
      "stability": "experimental",
      "examples": [
@@ -33069,7 +33069,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3132"
+      "games/template/animation/PlayerModule.cpp:3137"
      ],
      "stability": "experimental",
      "examples": [
@@ -33105,7 +33105,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1197"
+      "games/template/animation/PlayerModule.cpp:1199"
      ],
      "stability": "experimental",
      "examples": [
@@ -33138,7 +33138,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:178",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/animation/PlayerModule.cpp:1421"
+      "games/template/animation/PlayerModule.cpp:1426"
      ],
      "stability": "experimental",
      "examples": [
@@ -33200,7 +33200,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1335"
+      "games/template/animation/PlayerModule.cpp:1340"
      ],
      "stability": "experimental",
      "examples": [
@@ -33231,7 +33231,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1181"
+      "games/template/animation/PlayerModule.cpp:1183"
      ],
      "stability": "stable",
      "examples": [
@@ -33270,7 +33270,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3194"
+      "games/template/animation/PlayerModule.cpp:3199"
      ],
      "stability": "experimental",
      "examples": [
@@ -33301,7 +33301,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3158"
+      "games/template/animation/PlayerModule.cpp:3163"
      ],
      "stability": "experimental",
      "examples": [
@@ -33337,7 +33337,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1376"
+      "games/template/animation/PlayerModule.cpp:1381"
      ],
      "stability": "experimental",
      "examples": [
@@ -33379,7 +33379,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:871"
+      "games/template/animation/PlayerModule.cpp:873"
      ],
      "stability": "experimental"
     },
@@ -33400,7 +33400,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:830"
+      "games/template/animation/PlayerModule.cpp:832"
      ],
      "stability": "experimental"
     },
@@ -33433,7 +33433,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3012"
+      "games/template/animation/PlayerModule.cpp:3017"
      ],
      "stability": "stable",
      "examples": [
@@ -33466,7 +33466,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3037"
+      "games/template/animation/PlayerModule.cpp:3042"
      ],
      "stability": "stable",
      "examples": [
@@ -33501,7 +33501,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2736"
+      "games/template/animation/PlayerModule.cpp:2741"
      ],
      "stability": "experimental",
      "examples": [
@@ -33555,7 +33555,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:879"
+      "games/template/animation/PlayerModule.cpp:881"
      ],
      "stability": "experimental",
      "examples": [
@@ -33608,7 +33608,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1041"
+      "games/template/animation/PlayerModule.cpp:1043"
      ],
      "stability": "experimental",
      "examples": [
@@ -33647,7 +33647,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1032"
+      "games/template/animation/PlayerModule.cpp:1034"
      ],
      "stability": "experimental",
      "examples": [
@@ -33691,7 +33691,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:708"
+      "games/template/animation/PlayerModule.cpp:710"
      ],
      "stability": "experimental",
      "examples": [
@@ -33739,7 +33739,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:978"
+      "games/template/animation/PlayerModule.cpp:980"
      ],
      "stability": "experimental",
      "examples": [
@@ -33776,7 +33776,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:926"
+      "games/template/animation/PlayerModule.cpp:928"
      ],
      "stability": "experimental",
      "examples": [
@@ -33810,7 +33810,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1347"
+      "games/template/animation/PlayerModule.cpp:1352"
      ],
      "stability": "experimental",
      "examples": [
@@ -33837,7 +33837,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:592"
+      "games/template/animation/PlayerModule.cpp:594"
      ],
      "stability": "experimental"
     },
@@ -33859,7 +33859,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1119"
+      "games/template/animation/PlayerModule.cpp:1121"
      ],
      "stability": "experimental",
      "examples": [
@@ -33907,7 +33907,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1128"
+      "games/template/animation/PlayerModule.cpp:1130"
      ],
      "stability": "experimental",
      "examples": [
@@ -33949,13 +33949,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1222"
+      "games/template/animation/PlayerModule.cpp:1224"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 937
+       "line": 943
       }
      ]
     },
@@ -33977,7 +33977,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3150"
+      "games/template/animation/PlayerModule.cpp:3155"
      ],
      "stability": "experimental",
      "examples": [
@@ -34008,7 +34008,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2897"
+      "games/template/animation/PlayerModule.cpp:2902"
      ],
      "stability": "experimental",
      "examples": [
@@ -34018,7 +34018,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 964
+       "line": 970
       }
      ]
     },
@@ -34039,7 +34039,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1401"
+      "games/template/animation/PlayerModule.cpp:1406"
      ],
      "stability": "experimental",
      "examples": [
@@ -34074,7 +34074,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:823"
+      "games/template/animation/PlayerModule.cpp:825"
      ],
      "stability": "experimental"
     },
@@ -34095,7 +34095,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:616"
+      "games/template/animation/PlayerModule.cpp:618"
      ],
      "stability": "stable"
     },
@@ -34123,7 +34123,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1204"
+      "games/template/animation/PlayerModule.cpp:1206"
      ],
      "stability": "experimental",
      "examples": [
@@ -34154,7 +34154,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1055"
+      "games/template/animation/PlayerModule.cpp:1057"
      ],
      "stability": "experimental",
      "examples": [
@@ -34197,7 +34197,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2938"
+      "games/template/animation/PlayerModule.cpp:2943"
      ],
      "stability": "experimental",
      "examples": [
@@ -34231,7 +34231,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:998"
+      "games/template/animation/PlayerModule.cpp:1000"
      ],
      "stability": "experimental",
      "examples": [
@@ -34262,7 +34262,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1028"
+      "games/template/animation/PlayerModule.cpp:1030"
      ],
      "stability": "experimental",
      "examples": [
@@ -34296,7 +34296,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:795"
+      "games/template/animation/PlayerModule.cpp:797"
      ],
      "stability": "experimental"
     },
@@ -34319,7 +34319,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:170",
       "games/showcase/src/Weather.cpp:165",
-      "games/template/animation/PlayerModule.cpp:608"
+      "games/template/animation/PlayerModule.cpp:610"
      ],
      "stability": "experimental",
      "examples": [
@@ -34366,7 +34366,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1089"
+      "games/template/animation/PlayerModule.cpp:1091"
      ],
      "stability": "experimental",
      "examples": [
@@ -34405,7 +34405,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2906"
+      "games/template/animation/PlayerModule.cpp:2911"
      ],
      "stability": "experimental",
      "examples": [
@@ -34446,7 +34446,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3138"
+      "games/template/animation/PlayerModule.cpp:3143"
      ],
      "stability": "experimental",
      "examples": [
@@ -34491,7 +34491,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:643"
+      "games/template/animation/PlayerModule.cpp:645"
      ],
      "stability": "stable",
      "example": "player.ride(bike)",
@@ -34540,7 +34540,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:631"
+      "games/template/animation/PlayerModule.cpp:633"
      ],
      "stability": "stable",
      "example": "player.rideInputs{ boom = 1, left_y = 0.5 }"
@@ -34562,7 +34562,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:623"
+      "games/template/animation/PlayerModule.cpp:625"
      ],
      "stability": "stable",
      "example": "if player.riding() == bike then player.ride() end",
@@ -34650,7 +34650,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2826"
+      "games/template/animation/PlayerModule.cpp:2831"
      ],
      "stability": "experimental",
      "examples": [
@@ -34688,7 +34688,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3024"
+      "games/template/animation/PlayerModule.cpp:3029"
      ],
      "stability": "stable",
      "examples": [
@@ -34721,7 +34721,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3226"
+      "games/template/animation/PlayerModule.cpp:3231"
      ],
      "stability": "experimental",
      "examples": [
@@ -34748,7 +34748,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1388"
+      "games/template/animation/PlayerModule.cpp:1393"
      ],
      "stability": "experimental",
      "examples": [
@@ -34796,7 +34796,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1361"
+      "games/template/animation/PlayerModule.cpp:1366"
      ],
      "stability": "experimental",
      "examples": [
@@ -34851,7 +34851,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1097"
+      "games/template/animation/PlayerModule.cpp:1099"
      ],
      "stability": "experimental",
      "examples": [
@@ -34895,7 +34895,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1113"
+      "games/template/animation/PlayerModule.cpp:1115"
      ],
      "stability": "experimental",
      "examples": [
@@ -34945,7 +34945,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1068"
+      "games/template/animation/PlayerModule.cpp:1070"
      ],
      "stability": "experimental",
      "examples": [
@@ -34999,7 +34999,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1212"
+      "games/template/animation/PlayerModule.cpp:1214"
      ],
      "stability": "experimental",
      "examples": [
@@ -35038,7 +35038,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:953"
+      "games/template/animation/PlayerModule.cpp:955"
      ],
      "stability": "experimental",
      "examples": [
@@ -35085,7 +35085,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:957"
+      "games/template/animation/PlayerModule.cpp:959"
      ],
      "stability": "experimental",
      "examples": [
@@ -35139,7 +35139,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1304"
+      "games/template/animation/PlayerModule.cpp:1309"
      ],
      "stability": "experimental",
      "examples": [
@@ -35178,7 +35178,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3049"
+      "games/template/animation/PlayerModule.cpp:3054"
      ],
      "stability": "experimental",
      "examples": [
@@ -35219,7 +35219,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3143"
+      "games/template/animation/PlayerModule.cpp:3148"
      ],
      "stability": "experimental"
     },
@@ -35247,7 +35247,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:750"
+      "games/template/animation/PlayerModule.cpp:752"
      ],
      "stability": "experimental",
      "examples": [
@@ -35285,7 +35285,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:900"
+      "games/template/animation/PlayerModule.cpp:902"
      ],
      "stability": "experimental"
     },
@@ -35306,7 +35306,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:780"
+      "games/template/animation/PlayerModule.cpp:782"
      ],
      "stability": "experimental",
      "examples": [
@@ -35349,7 +35349,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:174",
       "games/showcase/src/Weather.cpp:173",
-      "games/template/animation/PlayerModule.cpp:697"
+      "games/template/animation/PlayerModule.cpp:699"
      ],
      "stability": "experimental",
      "examples": [
@@ -35396,7 +35396,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:819"
+      "games/template/animation/PlayerModule.cpp:821"
      ],
      "stability": "experimental"
     },
@@ -35436,7 +35436,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2846"
+      "games/template/animation/PlayerModule.cpp:2851"
      ],
      "stability": "experimental",
      "examples": [
@@ -35496,7 +35496,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:2861"
+      "games/template/animation/PlayerModule.cpp:2866"
      ],
      "stability": "experimental",
      "examples": [
@@ -35540,7 +35540,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3093"
+      "games/template/animation/PlayerModule.cpp:3098"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -40893,7 +40893,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 950
+       "line": 956
       }
      ]
     },
