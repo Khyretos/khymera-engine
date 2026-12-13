@@ -624,3 +624,78 @@ TEST(VehicleLoad, FullBrakingKeepsTheLoad) {
     EXPECT_LT(glm::length(w.velocity(body)), 0.5f);
     EXPECT_EQ(w.loadOf(body).bodies, crates.size()) << "hardest braking " << hardest << " m/s^2";
 }
+
+// G449 on the HD 4600 PC (Windows proof run, b3fba5574): at real frame rates (about 15 fps, with hitches) the load let go
+// while the pickup only drove off (0.2 m/s, lean 0); with a fixed 60 Hz step it held. The frame times a slow PC gives
+// (long frames, a hitch, then short catch-up frames) must not shake a load loose that a steady 60 Hz keeps.
+namespace {
+// A slow PC's frame times: mostly 1/15 s, every 7th a 0.25 s hitch, then a 4 ms catch-up frame.
+float slowFrame(int i) {
+    if (i % 7 == 3) return 0.25f;
+    if (i % 7 == 4) return 0.004f;
+    return 1.0f / 15.0f;
+}
+} // namespace
+
+TEST(VehicleLoad, DrivingOffAtASlowPcsFrameRateKeepsTheLoad) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    VehicleInput in;
+    in.throttle = 0.4f;
+    float t = 0.0f;
+    for (int i = 0; t < 6.0f; ++i) {
+        w.setVehicleInput(v, in);
+        const float dt = slowFrame(i);
+        w.step(dt);
+        t += dt;
+        ASSERT_EQ(w.loadOf(body).bodies, crates.size()) << "let go at " << t << " s, " << glm::length(w.velocity(body)) << " m/s";
+    }
+    EXPECT_GT(glm::length(w.velocity(body)), 2.0f);
+}
+
+TEST(VehicleLoad, ACrashAtASlowPcsFrameRateStillShakesItLoose) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    VehicleInput in;
+    in.throttle = 0.6f;
+    int i = 0;
+    for (; i < 600 && glm::length(w.velocity(body)) < 6.0f; ++i) {
+        w.setVehicleInput(v, in);
+        w.step(slowFrame(i));
+    }
+    ASSERT_GT(glm::length(w.velocity(body)), 5.0f);
+    ASSERT_EQ(w.loadOf(body).bodies, crates.size());
+    const glm::vec3 ahead = glm::normalize(glm::vec3(w.velocity(body).x, 0.0f, w.velocity(body).z));
+    RigidWorld::BodyDesc wall;
+    wall.motion = RigidWorld::Motion::Static;
+    wall.halfExtents = { 4.0f, 2.0f, 0.3f };
+    wall.position = glm::vec3(w.transform(body)[3]) + ahead * 4.5f + glm::vec3(0.0f, 1.0f, 0.0f);
+    wall.rotation = glm::quatLookAt(ahead, glm::vec3(0.0f, 1.0f, 0.0f));
+    w.add(wall);
+    for (int k = 0; k < 60 && w.loadOf(body).bodies != 0; ++k, ++i) {
+        w.setVehicleInput(v, in);
+        w.step(slowFrame(i));
+    }
+    EXPECT_EQ(w.loadOf(body).bodies, 0u) << "the crash let the load go";
+}
+
+// The cause of the slow PC's lost load (G449): starting off, the pickup's suspension bounced it 0.55 m/s up in one step
+// (33 m/s^2 over the 12 crash rule). A bed pushed up presses the load in; only a change along the ground shakes it loose.
+TEST(VehicleLoad, ABumpUpKeepsTheLoad) {
+    RigidWorld w(single());
+    RigidWorld::VehicleId v = 0;
+    const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+    const RigidWorld::BodyId body = w.vehicleBody(v);
+    ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+    w.addImpulse(body, glm::vec3(0.0f, w.mass(body) * 1.0f, 0.0f), glm::vec3(w.transform(body)[3])); // 1 m/s up at once
+    for (int i = 0; i < 120; ++i) {
+        w.step(1.0f / 60.0f);
+        ASSERT_EQ(w.loadOf(body).bodies, crates.size()) << "let go at step " << i;
+    }
+}

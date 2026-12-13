@@ -3017,17 +3017,27 @@ void JoltWorld::Impl::carryLoads(float dt) {
         const JPH::RMat44 at = bi.GetWorldTransform(carrier);
         if (at.GetAxisY().GetY() < load.tipCos) { // tipped: the load goes loose and slides out
             const BodyId c = it->first;
+            log::get("Physics")->info("load: carrier {} tipped ({:.0f} deg): {} bodies go loose", c,
+                                      glm::degrees(std::acos(std::clamp(float(at.GetAxisY().GetY()), -1.0f, 1.0f))), load.bodies.size());
             ++it;
             unload(c, glm::vec3(0.0f));
             continue;
         }
-        // A crash (or a hard jerk): the carrier's speed changed faster than the load could hold on. Loose, it would
-        // have gone on at the speed it had: it goes loose at that speed.
+        // A crash (or a hard jerk): the carrier's speed along the ground changed faster than the load could hold on.
+        // Loose, it would have gone on at the speed it had: it goes loose at that speed. Only the change across gravity
+        // counts: a bed pushed up (a bump, the suspension taking the load's weight as it starts off) presses the load
+        // into it, and one dropping falls no faster than the load. (G449: on a slow PC the pickup starting off bounced
+        // 0.55 m/s up in one step, 33 m/s^2, and the load let go at 0.2 m/s.)
         const JPH::Vec3 velocity = bi.GetLinearVelocity(carrier);
         const JPH::Vec3 change = load.lastVelocity - velocity;
         load.lastVelocity = velocity;
-        if (load.jolt > 0.0f && dt > 0.0f && change.Length() > load.jolt * dt) {
+        const JPH::Vec3 gravity = system.GetGravity();
+        const JPH::Vec3 up = gravity.LengthSq() > 1e-6f ? -gravity.Normalized() : JPH::Vec3::sAxisY();
+        const JPH::Vec3 along = change - up * change.Dot(up);
+        if (load.jolt > 0.0f && dt > 0.0f && along.Length() > load.jolt * dt) {
             const BodyId c = it->first;
+            log::get("Physics")->info("load: carrier {} jolted ({:.2f} m/s along the ground in {:.4f} s = {:.1f} m/s^2, over {:.0f}): {} bodies go loose",
+                                      c, along.Length(), dt, along.Length() / dt, load.jolt, load.bodies.size());
             ++it;
             unload(c, glm::vec3(change.GetX(), change.GetY(), change.GetZ()));
             continue;
@@ -3079,6 +3089,7 @@ std::vector<RigidWorld::BodyId> JoltWorld::Impl::unload(BodyId carrierId, const 
 
 void JoltWorld::Impl::forgetLoaded(const JPH::BodyID& id) {
     const BodyId key = id.GetIndexAndSequenceNumber();
+    if (loads.count(key)) log::get("Physics")->info("load: carrier {} removed: its load goes loose", key);
     if (loads.count(key)) unload(key, glm::vec3(0.0f)); // the carrier goes: what it carried is loose where it is
     auto in = loadedIn.find(key);
     if (in == loadedIn.end()) return;

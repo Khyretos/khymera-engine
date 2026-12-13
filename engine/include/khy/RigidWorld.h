@@ -860,8 +860,9 @@ public:
     struct LoadOptions {
         float tipDegrees = 25.0f; // the carrier leaning this far off upright lets it all go loose (rubble slides out
                                   // of a bed from about there)
-        // A crash: the carrier's speed changing faster than this (m/s^2) lets it all go loose at the speed it had (rubble
-        // slides on as the bed stops). 12 is harder than full braking on tarmac (about 9); 0 never.
+        // A crash: the carrier's speed along the ground (across gravity) changing faster than this (m/s^2) lets it all go
+        // loose at the speed it had (rubble slides on as the bed stops). Up and down (bumps, the suspension taking the
+        // weight) never shakes it loose. 12 is harder than full braking on tarmac (about 9); 0 never.
         float joltMps2 = 12.0f;
     };
     // What a carrier carries (loadOf).
