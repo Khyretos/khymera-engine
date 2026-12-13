@@ -27,6 +27,7 @@ local P = (tune and tune.table) and tune.table("town1props", {
   FENCE_CHUNK = 0.5,   -- m: fence boards, the hedge and the shed break into pieces this big
   HEDGE_CHUNK = 0.6,
   SHED_CHUNK = 0.6,
+  GARDEN_EXACT = 1,    -- 1: gardens cut exactly along the pieces' planes (fast; wood splits along its grain). 0: in voxels (the before; KHY_OPTION_GARDENEXACT=0)
   TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
   WAKE_PER_FRAME = 1,  -- woken props made breakable a frame (the nearest first): coming into town woke a street of trees
                        -- and gardens in one frame (BUILD 13 Dec: worst frame 947 ms). A count, not ms: khy.time() is the
@@ -133,7 +134,12 @@ local function build(did)
   if not p or p.id then return end -- broken earlier: its pieces are still there
   local t0 = now()
   local pos = p.kind == "tree" and p.base or p.pos
-  local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true }
+  -- A garden is cut exactly (along the pieces' planes), as town 1's houses are: cut in voxels at half a thin board's
+  -- thickness, one garden of 30 parts into 89 pieces took 413-438 ms on soucouyant at the first start of a build and
+  -- 2.3 s on the Windows PC, where 375 exact house parts take 13 ms (KHY_STRUCTURE_KEEP=0). Wood splits along its grain
+  -- only in exact cuts. P.GARDEN_EXACT = 0: the voxel cut (the before).
+  local exact = p.kind ~= "tree" and (P.GARDEN_EXACT or 1) ~= 0 and not (khy.option and khy.option("gardenexact") == "0")
+  local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true, exact = exact }
   if not id then
     print(("town1_props.lua: %s %d stays static: %s"):format(p.kind, did, tostring(why)))
     return
