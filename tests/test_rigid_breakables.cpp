@@ -1798,6 +1798,32 @@ TEST(RigidBreakables, AThingSleptWithTheHeapWakesWhenHit) {
     EXPECT_TRUE(woke);
 }
 
+// G298 (PC 13 Dec, BUILD fu2): KD's meteor house puts its wreck to sleep every frame for 3 s; supportedSleep woke a piece in
+// the air each time and it was put straight back, so its 3 wakes were gone by the end of the hold and it stayed up, 323 kg of
+// roofing 1.17 m over the floor. A piece put to sleep counts its wakes again from 0: once the game lets go, it falls.
+TEST(RigidBreakables, APieceHeldAsleepInTheAirFallsOnceTheGameLetsGo) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    br.maxDebris = 100000;
+    br.supportedSleep = true;
+    khy::RigidBreakables::Options o;
+    o.density = 600.0f;
+    const auto id = br.add(slab(glm::vec3(1.0f, 0.2f, 1.0f), 0.1f, 0.5f, 3u), glm::vec3(0.0f, 2.0f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    br.sleep(id);
+    for (int i = 0; i < 180; ++i) { // the 3 s hold: asleep again each frame, whatever woke it
+        run(w, br, 1);
+        br.sleep(id);
+    }
+    EXPECT_EQ(br.hangingNow(), 1u) << "held asleep 1.9 m over the ground: the test's case is not set up";
+    const size_t wokenInHold = br.hangingWoken();
+    run(w, br, 120); // 2 s after the hold, well before the 10 s retry
+    std::printf("[held asleep in the air] woken %zu in the hold, %zu after; asleep in the air now %zu\n", wokenInHold,
+                br.hangingWoken() - wokenInHold, br.hangingNow());
+    EXPECT_GT(br.hangingWoken(), wokenInHold) << "woken once the hold is over";
+    EXPECT_EQ(br.hangingNow(), 0u) << "it fell: nothing asleep in the air";
+}
+
 // G382/G384: a game's breakable.* must not change with the physics under it. Jolt binds ScriptBreakables and its parts
 // wherever there is a Jolt world; a game with FEMFX (a PhysicsModule) also binds FEMFX's (ScriptBindings.cpp
 // bindBreakables) and bindBreakableDispatch serves both from one table: box/ball{femfx = true} on FEMFX, the rest by id

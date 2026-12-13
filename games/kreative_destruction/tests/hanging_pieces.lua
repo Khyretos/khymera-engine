@@ -1,7 +1,11 @@
 -- hanging_pieces.lua (test): what is left in the air, and what the pieces weigh (BUILD's n76 film, 5 Dec 2026: after the
 -- sledge the shed's gable roof stayed up on two posts; Kees 2026-12-03: "small pieces stay hanging in the air", and no
 -- piece under 0.1 kg). Needs POLYGON_Town (not in git): KHY_OPTION_GIVE=sledge
--- KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01, --frames 1300.
+-- KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01, --frames 1500 (the 6 s later checks are at 1460):
+--   tests/run.sh hanging_pieces 1500
+-- The meteor house is looked at twice: at f190, right after its 3 s hold (meteor_house.lua Bl.hold: the wreck is put to sleep
+-- every frame, so what is in the air has not been woken yet), and at f600, 7 s after the hold, when breakable.supportedSleep
+-- has woken what is in the air and it has come down (G298: none may hang there). breakable.hanging() is printed with it.
 -- The meteorite comes down on the house by itself; the sledge goes into the shed, full swings in the sweet spot, at the
 -- door, the boards beside it and the far corners. TEST lines at the checks (after the meteorite, after the swings, 6 s
 -- later):
@@ -100,6 +104,13 @@ hook.Add("Think", "zz.hang", function()
     roof("start")
   end
   if f == 190 and mh then check("meteor house after the meteorite", mh.pos, 6) end
+  if f == 600 and mh then
+    check("meteor house after the hold", mh.pos, 6)
+    if breakable.hanging then
+      local now, woken = breakable.hanging()
+      print(("TEST meteor house after the hold: the engine has %d asleep in the air, %d woken so far"):format(now, woken))
+    end
+  end
   local k = f - swingsFrom
   local s = spots[swing + 1]
   if s and k >= 0 then

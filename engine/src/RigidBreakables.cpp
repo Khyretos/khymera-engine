@@ -2269,8 +2269,12 @@ size_t RigidBreakables::sleep(ObjectId id) {
     size_t stopped = 0;
     for (auto& [oid, o] : m_objects) {
         if (oid != id && o.from != id) continue;
-        for (const Piece& p : o.bodies) {
+        for (Piece& p : o.bodies) {
             m_world.sleep(p.body);
+            // Put to rest on purpose: the wakes it had with nothing under it start again from here (G298, PC 13 Dec, BUILD fu2:
+            // KD's meteor house sleeps its wreck every frame of its 3 s hold, which used up the 3 wakes of the 4 pieces left in
+            // the air, 323 kg of roofing among them; the retry 10 s later came after the test had looked).
+            p.hangWakes = 0;
             ++stopped;
         }
         o.stressHeldAt = o.fracture.brokenCount();

@@ -429,7 +429,9 @@ public:
     size_t bodyCount(ObjectId object) const;
     // Puts every piece of it (and of the crumbs made from it) to sleep now, where it lies: a wreck set up by a
     // simulated blow stays as it settled until something touches it, and the weight solver leaves it as it is
-    // until a bond breaks again (it was put to sleep weakened). Returns how many bodies it stopped.
+    // until a bond breaks again (it was put to sleep weakened). Returns how many bodies it stopped. A piece put to sleep
+    // so has its wakes with nothing under it (supportedSleep) counted again from 0: once the game stops putting it to
+    // sleep, one left in the air is woken at once.
     size_t sleep(ObjectId object);
     // Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any
     // one place is bent (degrees).
