@@ -55,6 +55,27 @@ local function hanging(p)
   return true, bottom - floor
 end
 
+-- G688 (the shed's 75 kg, 4.25 m beam "1.4 m up", lying flat: its box's bottom is its underside): the five rays reach
+-- 80% of the way to the box's corners, so a long piece lying across two things at its ends (a beam on two wall stubs) was
+-- counted as hanging. The same rays (from 2 cm under its bottom, 0.3 m down) over its whole box, ends included (98%), in a
+-- 9 x 3 grid: what each finds is under it there (material, how far under its bottom); none at all and it is in the air.
+local function whatIsUnder(p)
+  local half, c = p.size * 0.5, p.pos
+  local bottom = c.y - half.y
+  local found = {}
+  for i = -4, 4 do
+    for k = -1, 1 do
+      local x, z = c.x + half.x * 0.98 * i / 4, c.z + half.z * 0.98 * k
+      local hit = physics.raycast(Vec(x, bottom - 0.02, z), Vec(0, -1, 0), 0.3)
+      if hit and hit.body ~= p.body then
+        local q = carry.piece and carry.piece(hit.body)
+        found[#found + 1] = ("%s %.2f m under (%.2f, %.2f)"):format(q and q.material or tostring(hit.material or "fixed"), bottom - hit.pos.y, x, z)
+      end
+    end
+  end
+  return found
+end
+
 local function check(label, centre, r)
   local list = carry.inside(centre - Vec(r, 1, r), centre + Vec(r, 8, r)) or {}
   local light, lightSolid, under, n, hang = math.huge, math.huge, 0, #list, {}
@@ -63,7 +84,14 @@ local function check(label, centre, r)
     lightSolid = math.min(lightSolid, p.solid or p.mass)
     if p.mass < 0.1 - 1e-4 then under = under + 1 end
     local h, up = hanging(p)
-    if h then hang[#hang + 1] = { p = p, up = up } end
+    if h then
+      local props = whatIsUnder(p)
+      if #props == 0 then hang[#hang + 1] = { p = p, up = up }
+      else
+        print(("TEST %s   resting on its ends: %.2f kg %s, %.2f x %.2f x %.2f m at (%.2f, %.2f, %.2f), under it: %s"):format(label,
+          p.mass, p.material, p.size.x, p.size.y, p.size.z, p.pos.x, p.pos.y, p.pos.z, table.concat(props, "; ", 1, math.min(#props, 4))))
+      end
+    end
   end
   print(("TEST %s pieces: %d loose, lightest %.3f kg (its stuff %.3f kg), %d under 0.10 kg"):format(label, n,
     n > 0 and light or 0, n > 0 and lightSolid or 0, under))
