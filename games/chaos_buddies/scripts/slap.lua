@@ -337,6 +337,9 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   AIMED_ZONE = 1,
   -- (G244 r3) 1: a fingertip on the aimed part stops the palm's press into it (the hand stayed 26 mm in a head); 0: before
   FINGER_STOPS_PRESS = 1,
+  -- (G244 r4) m more the wrist keeps off the one it slapped during the follow-through (the fingers stayed out of the face);
+  -- 0: before
+  FOLLOW_CLEAR_M = 0.12,
   PRESS_BACK_M = 0.02, -- m the press goes back from where the fingertip touched
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
@@ -819,7 +822,7 @@ local function swingStep(person, st, dt)
     local missed = not c and not wall and not landing and sw.t >= sw.hitAt + (sw.wallHit and 0.25 or sw.follow * 0.9)
     if not c and sw.fingerC and (missed or sw.t >= (sw.holdEnd or (sw.hitAt + 0.35))) then c, missed = sw.fingerC, false end
     if c or wall or missed then
-      sw.hit, sw.contact = true, c
+      sw.hit, sw.contact, sw.hitT = true, c, sw.t
       if missed and not c and not wall and sw.near and sw.near.gap < 1.0 then
         print(string.format("slap: %s miss: the palm came %.1f cm from %s's %s (touch %.1f cm + slop %.1f cm)%s", person.id,
           (sw.near.gap - K.HAND_R) * 100, tostring(sw.near.who), tostring(sw.near.zone), K.HAND_R * 100, (K.HIT_SLOP or 0) * 100,
@@ -842,6 +845,14 @@ local function swingStep(person, st, dt)
     shared.cb.each(function(o) if o.id ~= person.id then others[#others + 1] = o.id end end)
     if shared.cb.rival and shared.cb.rival() then others[#others + 1] = "rival" end
     local pushed = shared.cb.pushOut(at, K.SKIN_OFF, others)
+    -- (G244 r4, BUILD ce6bb5c11 trace: the palm landed on the face at +683 ms, then the follow-through carried the hand
+    -- across it and the fingers went 26 mm in at +750 ms; pushOut only keeps the wrist 7 cm off, the fingertips reach 21 cm
+    -- past it) after a slap lands on someone, the wrist keeps FOLLOW_CLEAR_M more off that one, eased in over 0.1 s
+    local struck = sw.hit and sw.contact and sw.contact.who
+    if struck and (K.FOLLOW_CLEAR_M or 0) > 0 then
+      local k = math.min(1, (sw.t - (sw.hitT or sw.t)) / 0.1)
+      pushed = shared.cb.pushOut(pushed, K.SKIN_OFF + K.FOLLOW_CLEAR_M * k, { struck })
+    end
     -- the hand stopped on someone's skin: whose, and where it stops (the touch below counts the drawn hand there)
     sw.skin = nil
     if (pushed - at):length() > 0.005 and shared.cb.touch then
