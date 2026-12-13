@@ -100,6 +100,14 @@ public:
     // (warmStart is for the bond form only), and a solve after a few bonds broke or a piece fell off takes a few
     // iterations instead of a fresh solve's hundreds. There are fewer nodes than bonds, too. False: the bond form.
     bool nodeSpace = true;
+    // Node form: the house is also cut into about this many regions, and each step of the solve first moves every
+    // region as one rigid block (a coarse solve of their 6 moves each), then each piece on its own. A whole wall
+    // leaning or a floor sagging is then one step, not the hundred it takes piece by piece. The answer is the same
+    // (the moves are unique); only the steps to reach it drop (one house: 180 -> 104 steps from nothing, 147 -> 74
+    // after a blast hole, best at about 12). Off (0) by default: a house falling under blasts breaks again before most
+    // solves finish, so solves that finish sooner land weight breaks sooner and the collapse plays out differently
+    // (G616 bench: 3 bonds break under weight instead of 2). Turn it on where weight should answer faster. G616.
+    int coarseRegions = 0;
 
     // After nodes or bonds changed (added, moved, broken, re-massed):
     // works out each bond's blocks. Keeps the bonds' force and torque.
@@ -145,11 +153,33 @@ private:
     Result solveNodes(int maxIterations, float tolerance);
     // Builds what solveNodes needs from the prepared bonds (the free and supported nodes and the bonds' stiffness).
     void prepareNodes();
+    // The regions for coarseRegions and their rigid-block stiffness, factored (Cholesky).
+    void prepareCoarse();
     std::vector<Prepared> m_prep;
     std::vector<uint8_t> m_free;                     // node form: a node that moves (not an anchor, reaches one)
     std::vector<std::array<double, 36>> m_blockInv;  // node form: each free node's 6x6 block of K, inverted (preconditioner)
     std::vector<float> m_scale;                      // node form: each bond's stiffness share, wl / the mean
     std::vector<glm::vec3> m_u, m_nr, m_nz, m_np, m_nap, m_nf; // node form: CG vectors, 2 per node (m_u kept between solves)
+    std::vector<glm::vec3> m_nv; // node form: the residual's motion at each node, M^-1 r (scratch)
+    // Node form: a bond that moves a free node, packed for the solve's passes (G616): its stiffness blocks already
+    // scaled (m_scale), its levers, and which of its ends move.
+    struct NodeBond {
+        glm::mat3 linear{1.0f};
+        glm::vec3 ra{0.0f}, rb{0.0f};
+        uint32_t a = 0, b = 0;
+        float angular = 0.0f, area = 0.0f;
+        uint32_t bond = 0;
+        bool fa = false, fb = false;
+    };
+    std::vector<NodeBond> m_nb;
+    // Node form: the bond stiffness m_scale is measured against (the mean of the first prepare after a reset). The
+    // forces don't change with it, but the moves do: kept, the last solve's moves are still the answer after a few
+    // bonds broke (taken afresh from the bonds left, every move was off by the change in the mean). G616.
+    float m_meanArea = 0.0f;
+    std::vector<int32_t> m_region;        // node form: each free node's region (coarseRegions), -1 for the rest
+    std::vector<glm::vec3> m_regionAt;    // each region's centre
+    std::vector<double> m_coarse, m_rc;   // the regions' stiffness (6 per region) as its Cholesky factor; a scratch vector
+    size_t m_regions = 0;                 // 0: no coarse step
     double m_nrz = 0.0;
     bool m_nresume = false;
     std::vector<float> m_invMass, m_invInertia;

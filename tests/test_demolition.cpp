@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -832,6 +833,8 @@ TEST(Demolition, BenchCostByAwakePieces) {
     struct Bucket { int steps = 0; double physics = 0.0, update = 0.0, meshes = 0.0; std::vector<double> totals; };
     std::map<size_t, Bucket> buckets; // by awake / 100
     size_t mostAwake = 0;
+    double stressMs = 0.0; // G616: the weight solve's share, and what it broke (the same collapse with a cheaper solve)
+    size_t stressIterations = 0, stressBreaks = 0;
     auto step = [&](bool measure) {
         using clock = std::chrono::steady_clock;
         const auto a = clock::now();
@@ -857,6 +860,9 @@ TEST(Demolition, BenchCostByAwakePieces) {
         k.update += ms(b, c);
         k.meshes += ms(c, e);
         k.totals.push_back(ms(a, e));
+        stressMs += rb.stressMsLastStep();
+        stressIterations += size_t(rb.stressIterationsLastStep());
+        stressBreaks += rb.stressBreaksLastStep();
     };
     for (int i = 0; i < 90; ++i) step(false);
     uint32_t rng = 7;
@@ -888,5 +894,154 @@ TEST(Demolition, BenchCostByAwakePieces) {
         std::printf("  %3zu-%-5zu  %5d  %10.3f  %13.3f  %9.3f  %9.3f  %9.3f\n", k * 100, k * 100 + 99, b.steps, b.physics / b.steps,
                     b.update / b.steps, b.meshes / b.steps, (b.physics + b.update + b.meshes) / b.steps, p95);
     }
+    size_t bodies = 0;
+    for (uint32_t id : breakables.ids()) bodies += rb.bodyCount(id);
+    std::printf("  weight solve %.1f ms over the run, %zu iterations, %zu bond(s) broke under weight; %zu bodies at the end\n", stressMs,
+                stressIterations, stressBreaks, bodies);
     EXPECT_GT(mostAwake, 0u);
+}
+
+// G616 (the weight solve costs 3.3 ms a step while houses fall): a measurement, run with KHY_BENCH_STRESS=1. One house
+// as the bench above is built and armed, then its weight solve is timed on its own, three ways: from nothing (a cold
+// solve, as when a house first stands), after the 40 bonds nearest the middle of a wall broke (as a blast does), and
+// after a corner column's bottom bonds broke (the load moves far). KHY_BENCH_STRESS_OUT=<file> writes every bond's load
+// ratio after each solve; KHY_BENCH_STRESS_REF=<file> compares with such a file (a faster solve must carry the same).
+TEST(Demolition, BenchStressSolve) {
+    const char* on = std::getenv("KHY_BENCH_STRESS");
+    if (!on || std::string(on) != "1") GTEST_SKIP() << "a measurement: KHY_BENCH_STRESS=1 runs it";
+    khy::RigidWorld::Settings settings;
+    settings.threads = 1;
+    khy::RigidWorld world(settings);
+    khy::ScriptBreakables breakables(world);
+    khy::RigidWorld::BodyDesc g;
+    g.shape = khy::RigidWorld::Shape::Box;
+    g.motion = khy::RigidWorld::Motion::Static;
+    g.halfExtents = glm::vec3(40.0f, 0.5f, 40.0f);
+    g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    world.add(g);
+    const float w = 6.0f, d = 4.5f, h = 2.8f, t = 0.3f, beam = 0.2f, roof = 0.2f;
+    std::vector<khy::RigidFracture::Material> mats(3);
+    khy::structureMaterial("brick", mats[0]);
+    khy::structureMaterial("steel", mats[1]);
+    khy::structureMaterial("concrete", mats[2]);
+    khy::RigidBreakables::Options o;
+    o.fracture.enabled = true;
+    o.fracture.blasts = true;
+    o.fracture.smallest = 0.04f;
+    o.fracture.dust = 0.018f;
+    o.structural = true;
+    o.breakThrough = 0.5f;
+    o.armAfterSeconds = 1.0f;
+    o.anchorBottom = 0.05f;
+    o.maxStressBreaks = 12;
+    o.stressIterations = 48;
+    uint32_t seed = 31;
+    std::vector<khy::StructurePart> parts;
+    auto part = [&](glm::vec3 c, glm::vec3 size, uint8_t mat, float chunk) {
+        khy::StructurePart p;
+        p.centre = c;
+        p.size = size;
+        p.material = mat;
+        p.chunk = chunk;
+        p.seed = seed++;
+        parts.push_back(p);
+    };
+    const float wx = w * 0.5f, dz = d * 0.5f;
+    for (float sx : { -1.0f, 1.0f })
+        for (float sz : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(t, h, t), 1, 0.0f);
+    for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w - 2.0f * t, h, t), 0, 0.22f);
+    for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h * 0.5f, 0.0f), glm::vec3(t, h, d - 2.0f * t), 0, 0.22f);
+    for (float sz : { -1.0f, 1.0f }) part(glm::vec3(0.0f, h + beam * 0.5f, sz * (dz - t * 0.5f)), glm::vec3(w, beam, t), 1, 0.0f);
+    for (float sx : { -1.0f, 1.0f }) part(glm::vec3(sx * (wx - t * 0.5f), h + beam * 0.5f, 0.0f), glm::vec3(t, beam, d - 2.0f * t), 1, 0.0f);
+    part(glm::vec3(0.0f, h + beam + roof * 0.5f, 0.0f), glm::vec3(w, roof, d), 2, 1.2f);
+    khy::StructureOptions so;
+    so.cell = 0.06f;
+    so.maxPiecesPerPart = 400;
+    khy::RigidFracture fr = khy::makeStructure(parts, mats, so);
+    std::vector<glm::vec3> colours(fr.chunks.size(), glm::vec3(0.5f));
+    const uint32_t house = breakables.makeStructure(std::move(fr), glm::vec3(0.0f), o, std::move(colours), "house");
+    ASSERT_NE(house, 0u);
+    khy::RigidBreakables& rb = breakables.rigid();
+    for (int i = 0; i < 90; ++i) {
+        world.step(1.0f / 60.0f);
+        breakables.update(1.0f / 60.0f, world.takeContacts());
+    }
+    const khy::StressSolver* armed = rb.stress(house);
+    ASSERT_NE(armed, nullptr);
+    const float tolerance = rb.stressTolerance;
+    std::vector<float> ratios;
+    struct Case { const char* name; std::vector<uint32_t> cut; };
+    std::vector<Case> cases{ { "cold (from nothing)", {} }, { "wall hole (40 bonds)", {} }, { "column foot", {} } };
+    { // the 40 bonds nearest the middle of the front wall
+        std::vector<std::pair<float, uint32_t>> near;
+        for (uint32_t k = 0; k < armed->bonds.size(); ++k)
+            if (!armed->bonds[k].broken) near.emplace_back(glm::length(armed->bonds[k].centre - glm::vec3(0.0f, 1.4f, dz - t * 0.5f)), k);
+        std::sort(near.begin(), near.end());
+        for (size_t i = 0; i < std::min<size_t>(40, near.size()); ++i) cases[1].cut.push_back(near[i].second);
+    }
+    for (uint32_t k = 0; k < armed->bonds.size(); ++k) { // a corner column's bonds in its lowest 0.4 m
+        const glm::vec3 c = armed->bonds[k].centre;
+        if (!armed->bonds[k].broken && std::fabs(c.x - (wx - t * 0.5f)) < t * 0.6f && std::fabs(c.z - (dz - t * 0.5f)) < t * 0.6f && c.y < 0.4f)
+            cases[2].cut.push_back(k);
+    }
+    std::printf("G616 stress bench: %zu nodes, %zu bonds, tolerance %.1e\n", armed->nodes.size(), armed->bonds.size(), double(tolerance));
+    std::printf("  case                     cut  iterations   ms (best of 5)  over 1\n");
+    const char* regionsEnv = std::getenv("KHY_BENCH_STRESS_REGIONS"); // StressSolver::coarseRegions (default as shipped)
+    const int regions = regionsEnv && *regionsEnv ? std::atoi(regionsEnv) : armed->coarseRegions;
+    std::printf("  coarse regions %d\n", regions);
+    khy::StressSolver standing = *armed;
+    standing.coarseRegions = regions;
+    standing.resetForces();
+    standing.prepare();
+    while (!standing.solve(1000, tolerance).converged) {}
+    for (size_t ci = 0; ci < cases.size(); ++ci) {
+        double best = 1e30;
+        int iterations = 0;
+        khy::StressSolver done;
+        for (int rep = 0; rep < 5; ++rep) {
+            khy::StressSolver s = ci == 0 ? *armed : standing;
+            s.coarseRegions = regions;
+            if (ci == 0) s.resetForces();
+            for (uint32_t k : cases[ci].cut) s.bonds[k].broken = true;
+            const auto a = std::chrono::steady_clock::now();
+            s.prepare();
+            int its = 0;
+            for (int guard = 0; guard < 100; ++guard) {
+                const khy::StressSolver::Result r = s.solve(1000, tolerance);
+                its += r.iterations;
+                if (r.converged) break;
+            }
+            best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count());
+            iterations = its;
+            done = s;
+        }
+        size_t over = 0;
+        for (uint32_t k = 0; k < done.bonds.size(); ++k) {
+            const float r = done.bonds[k].broken ? 0.0f : done.load(k).ratio;
+            over += r > 1.0f;
+            ratios.push_back(r);
+        }
+        std::printf("  %-22s %5zu  %10d  %15.2f  %6zu\n", cases[ci].name, cases[ci].cut.size(), iterations, best, over);
+    }
+    if (const char* out = std::getenv("KHY_BENCH_STRESS_OUT"); out && *out) {
+        FILE* f = std::fopen(out, "wb");
+        ASSERT_NE(f, nullptr);
+        std::fwrite(ratios.data(), sizeof(float), ratios.size(), f);
+        std::fclose(f);
+    }
+    if (const char* ref = std::getenv("KHY_BENCH_STRESS_REF"); ref && *ref) {
+        FILE* f = std::fopen(ref, "rb");
+        ASSERT_NE(f, nullptr);
+        std::vector<float> before(ratios.size());
+        const size_t got = std::fread(before.data(), sizeof(float), before.size(), f);
+        std::fclose(f);
+        ASSERT_EQ(got, ratios.size());
+        float worst = 0.0f;
+        size_t flipped = 0;
+        for (size_t i = 0; i < ratios.size(); ++i) {
+            worst = std::max(worst, std::fabs(ratios[i] - before[i]));
+            flipped += (ratios[i] > 1.0f) != (before[i] > 1.0f);
+        }
+        std::printf("  against the reference: largest load ratio change %.4f, %zu bond(s) crossed 1\n", double(worst), flipped);
+    }
 }

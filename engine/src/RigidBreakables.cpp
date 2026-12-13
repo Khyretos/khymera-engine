@@ -1618,6 +1618,7 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     }
     const bool cut = o.fracture.chunks.size() > o.roots;
     if (broken != o.stressBroken || o.stressDirty) {
+        KHY_PROFILE_SCOPE("RigidBreakables.stressPrepare");
         std::vector<uint8_t> fixedNow(s.nodes.size(), 0);
         if (!cut) {
             for (size_t k = 0; k < s.bonds.size(); ++k) s.bonds[k].broken = o.fracture.bonds[k].broken();
@@ -1665,7 +1666,10 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
             if (!fixedNow[c])
                 for (uint32_t k : o.fracture.bondsOfChunk[c])
                     if (k < s.bonds.size()) s.bonds[k].broken = true;
-        s.prepare();
+        {
+            KHY_PROFILE_SCOPE("RigidBreakables.stressSolverPrepare");
+            s.prepare();
+        }
         o.stressBroken = broken;
         o.stressDirty = false;
         o.stressPending = true;
@@ -1674,7 +1678,11 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     // This step's share of stressWorkPerStep; at least one iteration, so every solve gets somewhere.
     const size_t bonds = std::max<size_t>(s.bonds.size(), 1);
     const int iterations = int(std::clamp<size_t>(work / bonds, 1, size_t(std::max(o.options.stressIterations, 1))));
-    const StressSolver::Result r = s.solve(iterations, stressTolerance);
+    StressSolver::Result r;
+    {
+        KHY_PROFILE_SCOPE("RigidBreakables.stressSolve");
+        r = s.solve(iterations, stressTolerance);
+    }
     m_stressIterations += r.iterations;
     const size_t used = size_t(std::max(r.iterations, 1)) * bonds;
     if (!r.converged) return used; // carries on next step
@@ -1716,6 +1724,7 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
         }
     m_stressBreaks += over.size();
     // Every fixed body that came apart splits; whatever lost its anchor falls.
+    KHY_PROFILE_SCOPE("RigidBreakables.stressSplit");
     std::vector<BodyId> old;
     for (const Piece& p : o.bodies)
         if (p.fixed) old.push_back(p.body);

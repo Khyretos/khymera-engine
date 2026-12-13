@@ -336,3 +336,64 @@ TEST(StressSolver, TheNodeFormCarriesOnFromTheLastSolveAfterABreak) {
     const float gap = worstForceGap(s, fresh, &big);
     EXPECT_LT(gap, big * 0.002f) << "of " << big << " N";
 }
+
+namespace {
+
+// A long brick wall, 40 wide and 12 high, on footings every 5 bricks: enough pieces for coarseRegions to cut it up.
+khy::StressSolver longWall() {
+    khy::StressSolver s;
+    const int w = 40, h = 12;
+    auto id = [&](int x, int y) { return uint32_t(y * w + x); };
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            s.nodes.push_back({ glm::vec3(float(x) * 0.25f, float(y) * 0.25f, 0.0f), 20.0f + float((x * 7 + y * 3) % 5) * 4.0f, 0.25f, y == 0 && (x % 5 == 0) });
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const glm::vec3 at(float(x) * 0.25f, float(y) * 0.25f, 0.0f);
+            if (x + 1 < w) s.bonds.push_back(bond(id(x, y), id(x + 1, y), at + glm::vec3(0.125f, 0, 0), glm::vec3(1, 0, 0), 0.04f + 0.01f * float((x + y) % 3)));
+            if (y + 1 < h) s.bonds.push_back(bond(id(x, y), id(x, y + 1), at + glm::vec3(0, 0.125f, 0), glm::vec3(0, 1, 0), 0.05f));
+        }
+    return s;
+}
+
+} // namespace
+
+// G616 (the weight solve took 3.3 ms a step while houses fell): with coarseRegions each step of the solve first moves
+// whole regions of the wall as one block, then each brick. The moves are unique, so the forces are the same; a wall
+// leaning on its footings takes far fewer steps to find.
+TEST(StressSolver, RegionsMovedAsOneFindTheSameForcesInFewerSteps) {
+    khy::StressSolver plain = longWall(), regions = longWall();
+    plain.coarseRegions = 0;
+    regions.coarseRegions = 12;
+    plain.prepare();
+    regions.prepare();
+    const khy::StressSolver::Result a = plain.solve(5000, 1e-5f), b = regions.solve(5000, 1e-5f);
+    ASSERT_TRUE(a.converged);
+    ASSERT_TRUE(b.converged);
+    EXPECT_LT(b.iterations * 3, a.iterations * 2) << "with regions " << b.iterations << ", without " << a.iterations;
+    float big = 0.0f;
+    const float gap = worstForceGap(plain, regions, &big);
+    EXPECT_LT(gap, big * 0.002f) << "of " << big << " N";
+}
+
+// G616: bonds' stiffness is measured against the mean joint. That mean is kept from the first solve, so after a
+// broad joint breaks (the mean drops) the last solve's moves are still the answer for what is left: the solve after
+// it takes a few steps. Taken afresh, every move was off by the change in the mean and it took nearly a fresh solve.
+TEST(StressSolver, ABreakThatMovesTheMeanJointStillStartsFromTheLastMoves) {
+    khy::StressSolver s = longWall();
+    s.coarseRegions = 0;
+    // A step hung under the first footing on a broad joint (a fifth of all the joints' area together).
+    s.nodes.push_back({ glm::vec3(0.0f, -0.25f, 0.0f), 20.0f, 0.25f, false });
+    s.bonds.push_back(bond(0, uint32_t(s.nodes.size() - 1), glm::vec3(0.0f, -0.125f, 0.0f), glm::vec3(0, -1, 0), 10.0f));
+    s.prepare();
+    ASSERT_TRUE(s.solve(5000, 1e-5f).converged);
+    s.bonds.back().broken = true; // it falls off: the wall itself carries what it did
+    khy::StressSolver fresh = s;
+    s.prepare();
+    fresh.prepare();
+    fresh.resetForces();
+    const khy::StressSolver::Result warm = s.solve(5000, 1e-4f), cold = fresh.solve(5000, 1e-4f);
+    ASSERT_TRUE(warm.converged);
+    ASSERT_TRUE(cold.converged);
+    EXPECT_LT(warm.iterations * 4, cold.iterations) << "warm " << warm.iterations << ", fresh " << cold.iterations;
+}
