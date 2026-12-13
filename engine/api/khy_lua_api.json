@@ -301,7 +301,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 877
+       "line": 888
       },
       {
        "path": "games/chaos_buddies/scripts/stamina.lua",
@@ -9483,7 +9483,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1314
+       "line": 1321
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -10916,7 +10916,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
-       "line": 945
+       "line": 956
       }
      ]
     },
@@ -20634,7 +20634,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1244
+       "line": 1248
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -46092,7 +46092,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1238
+       "line": 1242
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -48823,7 +48823,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1338
+       "line": 1345
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
