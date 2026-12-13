@@ -360,7 +360,7 @@ private:
     float m_shotFov = 60.0f;
     bool m_shotEyeSet = false;
     int m_moonChoice = 0;           // index into kMoons: full
-    float m_moonLight = 1.0f;       // khy::DayNight::moonLight
+    float m_moonLight = 0.35f;      // khy::DayNight::moonLight (G403: 1.0 made a full-moon night read as day; at 0.35 the lamps are the main light)
     float m_moonSky = 1.0f;         // khy::DayNight::moonSky
     std::vector<std::string> m_wildCensus; // the panel's, twice a second
     float m_censusClock = 0.0f;
