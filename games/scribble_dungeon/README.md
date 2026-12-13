@@ -9,7 +9,8 @@ Keys: A/D or the left stick walk, Space or A jumps; land on an enemy from above 
 
 - Levels are text in `scripts/00_levels.lua` (a letter per tile; the legend is in the file's first lines). Save it and the level builds again.
 - `scripts/dungeon.lua` has the numbers (`GAME`: lives, walk speed, jump, enemy speed, tints) and the art names (`ART`).
-- Art: the engine's own tile sheet (`scripts/tiles.png`, original). The Kenney Scribble sheets (Platformer, CC0; `docs/DESIGN.md`)
-  go in the same place: import them with Assets > Import and set `ART`.
+- Art: Kenney Scribble Platformer (CC0, www.kenney.nl): `scripts/scribble_tiles.png` is eight of its 64 px tiles in one 4 x 2
+  sheet, cut from the pack's `spritesheet_default.png` (stone, grass, spikes, bridge, door, coin, round green hero, square red
+  enemy). The engine's own sheet `scripts/tiles.png` still works: set `ART` and the tints in `dungeon.lua` back to it.
 
-Status: playable with the placeholder sheet; the Kenney art is not in the cloud (the network blocks it) and is put in on the PC.
+Status: playable with the Scribble art (G269 proof run: BUILD filming level 1).

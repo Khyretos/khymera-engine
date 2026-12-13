@@ -1,17 +1,18 @@
 -- Scribble Dungeon: three short levels of platforming (G269). Levels are text in 00_levels.lua; the art names, speeds
 -- and the number of lives are the table below. Run: A/D or the left stick walk, Space or A jumps; land on an enemy
 -- from above to stomp it; spikes and enemies cost a life; the door takes you on.
--- Art: the engine's own little 2D tile sheet (scripts/tiles.png, original). The Kenney Scribble sheets (Platformer
--- pack, CC0) go in the same atlas call: import them (Assets > Import) and change ART.file, ART.columns, ART.rows and
--- the frame numbers.
+-- Art: Kenney Scribble Platformer (CC0, www.kenney.nl): scripts/scribble_tiles.png is eight of its 64 px tiles in one
+-- 4 x 2 sheet (stone wall, grass, spikes, bridge, door, coin, round green hero, square red enemy), cut from the pack's
+-- spritesheet_default.png, so the game needs no import. The engine's own sheet (scripts/tiles.png) is the other choice:
+-- set ART to its numbers (brick 0, plank 3, crate 4, ball 5, hero 6, heroWalk 7) and the tints below to colours.
 
 local ART = {
-  file = "tiles.png", columns = 4, rows = 2,
-  brick = 0, plank = 3, crate = 4, ball = 5, hero = 6, heroWalk = 7,
+  file = "scribble_tiles.png", columns = 4, rows = 2,
+  brick = 0, spike = 2, plank = 3, crate = 4, ball = 5, hero = 6, heroWalk = 6, enemy = 7,
 }
 local GAME = {
   startLevel = 1, lives = 3, walk = 5, jump = 12.5, bounce = 8,
-  coinTint = { 1, 0.85, 0.2 }, spikeTint = { 1, 0.3, 0.3 }, doorTint = { 0.4, 1, 0.5 }, enemyTint = { 1, 0.45, 0.45 },
+  coinTint = { 1, 1, 1 }, spikeTint = { 1, 1, 1 }, doorTint = { 1, 1, 1 }, enemyTint = { 1, 1, 1 }, -- the pack's own colours
   enemySpeed = 1.6,
 }
 
@@ -62,13 +63,13 @@ local function build(n)
         coins[#coins + 1] = { p = p, sprite = twod.sprite { atlas = "art", frame = ART.ball, pos = p, size = Vec(0.5, 0.5), color = GAME.coinTint, z = 1.5 } }
       elseif ch == "^" then
         things[#things + 1] = { kind = "spike", p = p - Vec(0, 0.25) }
-        sprites[#sprites + 1] = twod.sprite { atlas = "art", frame = ART.brick, pos = p - Vec(0, 0.25), size = Vec(1, 0.5), color = GAME.spikeTint, z = 1.5 }
+        sprites[#sprites + 1] = twod.sprite { atlas = "art", frame = ART.spike, pos = p, size = Vec(1, 1), color = GAME.spikeTint, z = 1.5 }
       elseif ch == "D" then
         things[#things + 1] = { kind = "door", p = p }
         sprites[#sprites + 1] = twod.sprite { atlas = "art", frame = ART.crate, pos = p, size = Vec(1, 1.4), color = GAME.doorTint, z = 1.2 }
       elseif ch == "e" then
         local body = twod.body { pos = p, size = Vec(0.7, 0.8) }
-        local s = twod.sprite { atlas = "art", frame = ART.hero, body = body, size = Vec(1, 1), anchor = Vec(0.5, 0.45), color = GAME.enemyTint, z = 1.8 }
+        local s = twod.sprite { atlas = "art", frame = ART.enemy, body = body, size = Vec(1, 1), anchor = Vec(0.5, 0.45), color = GAME.enemyTint, z = 1.8 }
         enemies[#enemies + 1] = { body = body, sprite = s, dir = -1 }
       end
       t[#t + 1] = (ch == "#" or ch == "=") and ch or "."
