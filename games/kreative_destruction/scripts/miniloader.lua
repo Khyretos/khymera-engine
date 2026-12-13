@@ -40,6 +40,17 @@ local function make(id, standIn)
   bk.right = physics.box { pos = Vec(0, -100, 0), size = Vec(t, S.y, S.z), static = true, color = col * 0.85 }
   -- (on the pickup's body standing in, the bucket goes ahead of its longer nose)
   if standIn then bk.ahead = L.aheadStandIn or 3.3 end
+  -- never inside the loader itself: past the far end of its model (it faces along its longest side), 10 cm clear
+  local own = ((B.certificates or {}).vehicles or {})[KIND]
+  local m = not standIn and own and own.model and shared.assets and models.load(shared.assets.path(own.model))
+  if m then
+    local lo, hi = models.bounds(m)
+    local far = math.max(hi.z, -lo.z, hi.x, -lo.x)
+    if far + S.z / 2 + 0.1 > bk.ahead then
+      print(("miniloader.lua: the bucket moved to %.1f m ahead (the loader reaches %.1f m)"):format(far + S.z / 2 + 0.1, far))
+      bk.ahead = far + S.z / 2 + 0.1
+    end
+  end
   print(("miniloader.lua: the %s has its bucket (%.1f m wide, %.1f m ahead)"):format(KIND, S.x, bk.ahead))
 end
 -- the ground in front of the bucket (a ray down just past its lip, while it is low): low and high count from there, not

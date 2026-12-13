@@ -66,7 +66,8 @@ hook.Add("Think", "zz_miniloader", function()
       piece(Vec(at.x + side.x * i * 0.4, st.pos.y + 0.1, at.z + side.z * i * 0.4), Vec(0.18, 0.04, 0.6), "wood")
       piece(Vec(at.x + side.x * i * 0.4 + fw.x * 0.3, st.pos.y + 0.2, at.z + side.z * i * 0.4 + fw.z * 0.3), Vec(0.22, 0.07, 0.11), "brick")
     end
-    log("getIn: %s", tostring(shared.fleet.getIn(KIND)))
+    -- (drive = false: the test drives it; with your keys in charge the throttle below did nothing, BUILD 13 Dec: 0.3 m)
+    log("getIn: %s", tostring(shared.fleet.getIn(KIND, { drive = false })))
     shared.miniLoader.hold { down = true }
     phase, t0 = "scoop", f
   elseif phase == "scoop" then -- creep ahead through the pile, the bucket on the ground
@@ -75,7 +76,7 @@ hook.Add("Think", "zz_miniloader", function()
     local kmh = (st.speed or 0) * 3.6
     vehicle.drive(lid, { throttle = kmh < 5 and 0.6 or 0, brake = 0, steer = 0 })
     if (st.pos - home):length() > 8 or f - t0 > 400 then
-      vehicle.drive(lid, { throttle = 0, brake = 1, steer = 0 })
+      vehicle.drive(lid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- (brake = 1 at a stop reversed it 17 m)
       phase, t0 = "raise", f
       shared.miniLoader.hold { up = true }
       log("scoop done after %.1f m: bucket %.0f kg", (st.pos - home):length(), shared.miniLoader.state().kg)

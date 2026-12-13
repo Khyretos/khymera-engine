@@ -18,7 +18,8 @@ namespace khy {
 // forward, +Y up, +X the vehicle's left, as khy/Vehicle.h.
 struct VehicleModelParts {
     ModelData body;
-    // In VehicleDesc order: front-left, front-right, rear-left, rear-right (a car) or front, rear (a bike).
+    // In VehicleDesc order: front-left, front-right, rear-left, rear-right (a car; a three-axle truck has its middle
+    // pair between) or front, rear (a bike).
     std::vector<ModelData> wheels;
     std::vector<glm::vec3> centres; // each wheel's middle, model space
     std::vector<float> radius, width;
@@ -40,7 +41,8 @@ struct VehicleModelParts {
     bool bike() const { return wheels.size() == 2 && !oneAxle(); }
 };
 
-// Takes a model apart. False with `why` when it has no two or four wheel parts to find.
+// Takes a model apart. False with `why` when it has no two, four or six wheel parts to find (six: a three-axle truck,
+// front axle steering, middle and rear driven).
 bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::string* why = nullptr);
 
 // What vehicle.spawn may change about a vehicle made from a model; 0 keeps the bike's or car's own value.

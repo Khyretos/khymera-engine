@@ -36,9 +36,12 @@ shared.fleet.spawn = function(kind, at, yaw)
   if fleet[kind] then return false, "out already" end
   local d = (CB.vehicles or {})[kind]
   if not (d and d.model) then return false, "no model to drive" end
+  -- d.look: a model of the same rig drawn on the body (the container truck's SK_Veh_Truck_01_DumpsterTray: the hook
+  -- arms, legs and the container, no wheels of their own, G673); without it on this machine the bed is drawn in bedColor
+  local lookModel = d.look and models.load(pathOf(d.look))
   local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
                                                                         bedWall = d.bedWall, bedWidth = d.bedWidth,
-                                                                        bedColor = d.bedColor, mass = d.mass })
+                                                                        bedColor = not lookModel and d.bedColor or nil, mass = d.mass })
   local standIn = false
   -- (why it doesn't: BUILD 13 Dec saw the container truck's SK_Veh_Truck_01_DumpsterTray come out as the stand-in)
   if not id then print(("fleet.lua: the %s's own model %s doesn't drive: %s"):format(kind, d.model, tostring(why))) end
@@ -50,6 +53,14 @@ shared.fleet.spawn = function(kind, at, yaw)
   if not id then return false, tostring(why) end
   vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked in its bay
   local v = { id = id, kind = kind, standIn = standIn, memo = {} }
+  if lookModel and not standIn then
+    local st = vehicle.state(id)
+    local r = math.rad(yaw or 0)
+    local d0 = (at + Vec(0, 0.4, 0)) - st.pos -- the model's origin from the body's position, in its own axes
+    v.look = { inst = models.spawn(lookModel, { pos = at, yaw = (yaw or 0) + (d.lookTurn or 0), group = "fleet" }), turn = d.lookTurn or 0,
+               off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)) }
+    print(("fleet.lua: the %s drawn with %s on it"):format(kind, d.look))
+  end
   v.sign = sign and sign.add and sign.add { pos = at + Vec(0, 3.2, 0), title = kind, text = "", reach = 25 }
   fleet[kind] = v
   print(("fleet.lua: the %s stands at (%.0f, %.0f)%s"):format(kind, at.x, at.z, standIn and " (the pickup's body stands in: its own model doesn't drive yet)" or ""))
@@ -57,9 +68,28 @@ shared.fleet.spawn = function(kind, at, yaw)
   return true
 end
 
+-- the look follows the body: where the body's own model copy is (models.position), else its origin from the body
+hook.Add("Think", "fleet.look", function()
+  for _, v in pairs(fleet) do
+    local L = v.look
+    local st = L and vehicle.state(v.id)
+    if st and st.pos then
+      local ok, pos, y = false, nil, nil
+      if st.body then ok, pos, y = pcall(models.position, st.body) end
+      if not (ok and pos and y) then
+        local r = math.rad(st.yaw or 0)
+        local o = L.off
+        pos = st.pos + Vec(o.x * math.cos(r) + o.z * math.sin(r), o.y, -o.x * math.sin(r) + o.z * math.cos(r))
+        y = (st.yaw or 0) + L.turn
+      end
+      models.move(L.inst, pos, y)
+    end
+  end
+end)
+
 local since = 0
 local function hooksOf(kind) return shared.fleetHooks and shared.fleetHooks[kind] or {} end -- container.lua (G436)
-local function getIn(v)
+local function getIn(v, opts) -- opts: player.ride's (tests: {drive = false}, the script drives)
   local guard = hooksOf(v.kind).guard
   if guard then
     local ok, why = guard(v)
@@ -70,7 +100,7 @@ local function getIn(v)
   end
   if carry and carry.held and carry.held() then carry.drop() end
   vehicle.drive(v.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })
-  local ok, why = player.ride(v.id, { camera = F.camera or P.camera })
+  local ok, why = player.ride(v.id, { camera = F.camera or P.camera, drive = (opts or {}).drive })
   if ok then
     since = khy.time()
     if player.cameraFade then v.fade = { player.cameraFade() }; player.cameraFade(false) end
@@ -92,7 +122,7 @@ local function getOut(v)
   print(("fleet.lua: you got out of the %s"):format(v.kind))
   hook.Run("FleetRide", v.kind, false)
 end
-shared.fleet.getIn = function(kind) local v = fleet[kind]; if v then return getIn(v) end return false, "not out" end
+shared.fleet.getIn = function(kind, opts) local v = fleet[kind]; if v then return getIn(v, opts) end return false, "not out" end
 shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end
 shared.fleet.riding = function() for k, v in pairs(fleet) do if riding(v) then return k end end end
 

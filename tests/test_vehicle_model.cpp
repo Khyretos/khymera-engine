@@ -66,6 +66,36 @@ TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
     EXPECT_EQ(parts.body.meshes.size(), 2u);
 }
 
+// G673: POLYGON_Construction's SK_Veh_Truck_01 has six wheels (fl fr, ml mr, rl rr): three axles, front first, left
+// before right; the front axle steers, the middle and rear axles drive.
+TEST(VehicleModel, AThreeAxleTrucksFrontSteersAndItsMiddleAndRearDrive) {
+    khy::ModelData truck;
+    truck.meshes = { box("Truck", { -1.1f, 0.5f, -4.0f }, { 1.1f, 3.0f, 3.0f }),
+                     box("Truck_Wheel_rr", { -1.2f, 0.0f, -3.3f }, { -0.9f, 1.0f, -2.3f }),
+                     box("Truck_Wheel_ml", { 0.9f, 0.0f, -1.9f }, { 1.2f, 1.0f, -0.9f }),
+                     box("Truck_Wheel_fl", { 0.9f, 0.0f, 1.5f }, { 1.2f, 1.0f, 2.5f }),
+                     box("Truck_Wheel_rl", { 0.9f, 0.0f, -3.3f }, { 1.2f, 1.0f, -2.3f }),
+                     box("Truck_Wheel_fr", { -1.2f, 0.0f, 1.5f }, { -0.9f, 1.0f, 2.5f }),
+                     box("Truck_Wheel_mr", { -1.2f, 0.0f, -1.9f }, { -0.9f, 1.0f, -0.9f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(truck, parts, &why)) << why;
+    ASSERT_EQ(parts.wheels.size(), 6u);
+    EXPECT_FALSE(parts.bike());
+    EXPECT_FALSE(parts.oneAxle());
+    const float zs[6] = { 2.0f, 2.0f, -1.4f, -1.4f, -2.8f, -2.8f };
+    for (size_t i = 0; i < 6; ++i) {
+        EXPECT_NEAR(parts.centres[i].z, zs[i], 1e-4f) << "wheel " << i;
+        EXPECT_EQ(parts.centres[i].x > 0.0f, i % 2 == 0) << "wheel " << i << ": left (+X) before right";
+    }
+    const khy::VehicleDesc d = khy::describeVehicle(parts, khy::VehicleModelOptions{});
+    ASSERT_EQ(d.wheels.size(), 6u);
+    for (size_t i = 0; i < 6; ++i) EXPECT_EQ(d.wheels[i].maxSteerDegrees > 0.0f, i < 2) << "only the front axle steers, wheel " << i;
+    ASSERT_EQ(d.drivenAxles.size(), 2u);
+    EXPECT_EQ(d.drivenAxles[0], 1);
+    EXPECT_EQ(d.drivenAxles[1], 2);
+}
+
 TEST(VehicleModel, ACarsDriverSitsOnTheLeftFrontCushion) {
     // Synty's cars: all seats in one part (cushions and backrests) and a "SteeringW" wheel.
     khy::ModelMesh seats = box("Car_Seats_01", { 0.15f, 0.3f, -0.1f }, { 0.65f, 0.5f, 0.5f }); // left cushion

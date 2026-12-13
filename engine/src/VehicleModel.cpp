@@ -150,8 +150,9 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         // "Handlebar", "SteeringWheel", Synty's "SteeringW"
         if (name.find("handlebar") != std::string::npos || name.find("steering") != std::string::npos) handle.add(m), handleParts.push_back(&m);
     }
-    if (found.size() != 2 && found.size() != 4)
-        return fail("found " + std::to_string(found.size()) + " wheel parts (names with \"wheel\"): a bike needs 2, a car 4");
+    // (6: a three-axle truck, POLYGON_Construction's SK_Veh_Truck_01: Wheel_fl/fr, ml/mr, rl/rr; G673)
+    if (found.size() != 2 && found.size() != 4 && found.size() != 6)
+        return fail("found " + std::to_string(found.size()) + " wheel parts (names with \"wheel\"): a bike needs 2, a car 4, a truck 6");
     if (body.empty()) return fail("the model is all wheels: it has no body");
     // Front first (+Z); in a car, left (+X) before right.
     std::sort(found.begin(), found.end(), [&](const Wheel& a, const Wheel& b) {
@@ -317,6 +318,8 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
         d.maxLeanDegrees = pick(options.lean, 45.0f, 5.0f, 60.0f);
         d.antiRollStiffness = 0.0f;
     }
+    // A three-axle truck: the front axle steers, the middle and rear axles drive (one differential each).
+    if (!bike && !towed && parts.wheels.size() == 6) d.drivenAxles = { 1, 2 };
     const float steer = pick(options.steer, bike ? 30.0f : 35.0f, 5.0f, 60.0f);
     const float grip = pick(options.grip, 1.0f, 0.1f, 3.0f);
     for (size_t i = 0; i < parts.wheels.size(); ++i) {

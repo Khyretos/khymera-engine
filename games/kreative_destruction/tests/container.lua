@@ -14,6 +14,7 @@ local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local c, tid, phase, way, leg, at = nil, nil, "setup", nil, 1, 0
 local stuck = nil -- {d, f}: the last leg's best distance and when
+local startY = nil -- the barrow's height when the push starts
 -- a barrow on the yard's open tarmac (yard space (-4, -88), facing +x: 8 m clear of the tipper bin, 10 m south of the
 -- garages), drawn with the town barrow's model; wheelbarrow.lua pushes it as any of shared.carts
 local function yardBarrow()
@@ -95,6 +96,7 @@ hook.Add("Think", "zz_container", function()
     player.teleport(mid - bf * 0.5, bf)
   elseif f == 110 and c and way then
     log("took the handles: %s", tostring(shared.cartUse()))
+    startY = cart.state(c.id).pos.y
     phase, leg = "push", 1
   elseif phase == "push" then
     local st = cart.state(c.id)
@@ -102,9 +104,10 @@ hook.Add("Think", "zz_container", function()
     local d = Vec(to.x - st.pos.x, 0, to.z - st.pos.z)
     if d:length() < 0.6 then leg = leg + 1 end
     -- at the top edge the barrow stops (CartModule: the ground drops away): no headway for 1 s on the last leg = there
-    if leg == #way then
+    -- (only up on the ramp, 1 m over where it started: BUILD 9ee9c5e62 saw it give up at the ramp's foot)
+    if leg == #way and st.pos.y > (startY or st.pos.y) + 1.0 then
       if not stuck or d:length() < stuck.d - 0.05 then stuck = { d = d:length(), f = f } end
-      if f - stuck.f > 60 then leg = leg + 1 end
+      if f - stuck.f > 90 then leg = leg + 1 end
     end
     if f % 30 == 0 then log("push f%d: barrow y %.2f, leg %d, %.1f m to go, %d pieces in the tray", f, st.pos.y, leg, d:length(), #shared.cartLoad(c)) end
     if not way[leg] or f > 1100 then

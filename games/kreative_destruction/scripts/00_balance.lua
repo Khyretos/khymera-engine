@@ -515,9 +515,10 @@ B.certificates = {
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
     ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
-    -- (BUILD 13 Dec: SK_Veh_Truck_01_DumpsterTray does not drive on the engine's vehicle physics, it came out as the
-    -- pickup stand-in: the plain Synty truck drives, its container drawn by the engine round the bed in bedColor)
-    ["Container truck"] = { model = "SK_Veh_Truck_01", bedColor = Vec(0.18, 0.42, 0.26), bedWidth = 2.1, bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 0.7,
+    -- (look: SK_Veh_Truck_01_DumpsterTray is the hook-lift and container only, no wheels: drawn on the plain truck,
+    -- which drives on its six wheels; lookTurn degrees if it doesn't line up; bedColor only without the look's art)
+    ["Container truck"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpsterTray", lookTurn = 0,
+                            bedColor = Vec(0.18, 0.42, 0.26), bedWidth = 2.1, bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 0.7,
                             halfWidth = 1.1, about = "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp." },
   },
 }
