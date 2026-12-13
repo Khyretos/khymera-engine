@@ -632,6 +632,12 @@ void PlayerModule::registerLua() {
         else lua_pushnil(L);
         return 1;
     });
+    // player.rideBody() -> the seated copy of the body (a model copy, for vehicle.riderFit, models.*), or nil
+    vm.registerFunction("player", "rideBody", [this](lua_State* L) {
+        if (m_ride.body()) lua_pushinteger(L, lua_Integer(m_ride.body()));
+        else lua_pushnil(L);
+        return 1;
+    });
     // player.rideInputs{boom = 1, left_y = 0.5} (KD gap 3): the axes a ridden rig reads, over the player's own controls
     // (a script driving, a test, a tutorial); player.rideInputs() gives the controls back.
     vm.registerFunction("player", "rideInputs", [this](lua_State* L) {

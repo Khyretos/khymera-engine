@@ -97,6 +97,9 @@ function vehicle.repair() end
 ---@param yaw? number Which way it faces, degrees
 function vehicle.reset(id, pos, yaw) end
 
+---
+function vehicle.riderFit() end
+
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
 --- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, lean (a bike's, degrees),

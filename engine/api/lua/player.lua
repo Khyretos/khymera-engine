@@ -344,6 +344,9 @@ function player.rebound(amount, seconds) end
 ---@return string why Why not
 function player.ride(vehicle, opts) end
 
+---
+function player.rideBody() end
+
 --- Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
 --- the next call or until the player gets off.
 ---@param axes? table name = -1..1; left out: the player's own controls again

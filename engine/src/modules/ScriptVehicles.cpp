@@ -8,6 +8,7 @@
 
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
+#include "khy/RiderFit.h"
 #include "khy/RiderPose.h"
 #include "khy/SpawnGuard.h"
 #include "khy/ScriptVM.h"
@@ -1035,6 +1036,44 @@ void ScriptModule::bindVehicles() {
             lua_setfield(L, -2, "pos");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
+        return 1;
+    });
+    // vehicle.riderFit(id, rider [, margin]) -> {fits, worst, checked, parts = {{part, depth, bone, pos, count}, ...}}
+    // (G669): is the seated body `rider` (player.rideBody()) inside the vehicle's shell? Parts through a surface by more
+    // than `margin` m (0.02), deepest first: "feet" through the floor, "head" through the roof (khy/RiderFit.h).
+    vm.registerFunction("vehicle", "riderFit", [this, vehicle](lua_State* L) {
+        const ScriptVehicle& v = vehicle(L, "vehicle.riderFit");
+        const auto rider = static_cast<ModelModule::InstanceId>(luaL_checkinteger(L, 2));
+        const float margin = static_cast<float>(luaL_optnumber(L, 3, 0.02));
+        auto* models = m_app->getModule<ModelModule>();
+        const ModelData* body = models && models->instanceModel(v.body) ? models->model(models->instanceModel(v.body)) : nullptr;
+        const ModelData* person = models && models->instanceModel(rider) ? models->model(models->instanceModel(rider)) : nullptr;
+        if (!body || !person) return luaL_error(L, "vehicle.riderFit: the vehicle has no body drawn, or %d is no model copy", int(rider));
+        const RiderFit fit = checkRiderFit(*body, models->transform(v.body), *person, models->transform(rider), models->boneWorld(rider), margin);
+        lua_createtable(L, 0, 4);
+        lua_pushboolean(L, fit.fits());
+        lua_setfield(L, -2, "fits");
+        lua_pushnumber(L, static_cast<lua_Number>(fit.worst));
+        lua_setfield(L, -2, "worst");
+        lua_pushinteger(L, fit.pointsChecked);
+        lua_setfield(L, -2, "checked");
+        lua_createtable(L, static_cast<int>(fit.parts.size()), 0);
+        for (size_t i = 0; i < fit.parts.size(); ++i) {
+            const RiderFitPart& p = fit.parts[i];
+            lua_createtable(L, 0, 5);
+            lua_pushstring(L, p.part.c_str());
+            lua_setfield(L, -2, "part");
+            lua_pushnumber(L, static_cast<lua_Number>(p.depth));
+            lua_setfield(L, -2, "depth");
+            lua_pushstring(L, p.bone.c_str());
+            lua_setfield(L, -2, "bone");
+            ScriptVM::pushVec3(L, p.at);
+            lua_setfield(L, -2, "pos");
+            lua_pushinteger(L, p.pointsOut);
+            lua_setfield(L, -2, "count");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "parts");
         return 1;
     });
     vm.registerFunction("vehicle", "remove", [this, vehicle](lua_State* L) {

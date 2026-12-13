@@ -1,4 +1,5 @@
 // vehicle.spawn's model split (khy/VehicleModel.h) and the motorcycle (VehicleDesc::maxLeanDegrees).
+#include "khy/RiderFit.h"
 #include "khy/RiderPose.h"
 #include "khy/RigidWorld.h"
 #include "khy/VehicleModel.h"
@@ -620,4 +621,103 @@ TEST(RiderPose, BoneRotationsTurnAnyBone) {
     const auto fore = turned("lowerarm_l", { 0.0f, 0.0f, 45.0f });
     EXPECT_LT(glm::length(at(fore, lower) - at(plain, lower)), 1e-3f) << "the elbow stays";
     EXPECT_GT(glm::length(at(fore, hand) - at(plain, hand)), 0.05f) << "the forearm turns";
+}
+
+namespace {
+// A closed box [lo, hi] as a static mesh: a cab.
+khy::ModelData boxShell(const glm::vec3& lo, const glm::vec3& hi) {
+    khy::ModelData m;
+    khy::ModelMesh mesh;
+    for (int i = 0; i < 8; ++i) {
+        khy::ModelVertex v;
+        v.position = glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z);
+        mesh.vertices.push_back(v);
+    }
+    mesh.indices = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
+    m.meshes.push_back(mesh);
+    return m;
+}
+// A stick sitter: hips at the origin, a back, a head, thighs forward and shins down to the feet, with a skinned box
+// round the left foot (so the skin is checked too).
+khy::ModelData sitter(float shin) {
+    khy::ModelData p;
+    auto bone = [&p](const char* name, int parent, const glm::vec3& at) {
+        khy::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        p.bones.push_back(b);
+        return int(p.bones.size()) - 1;
+    };
+    const int pelvis = bone("pelvis", -1, glm::vec3(0.0f));
+    const int spine = bone("spine_01", pelvis, { 0.0f, 0.5f, 0.0f });
+    bone("head", spine, { 0.0f, 0.3f, 0.0f });
+    for (const float side : { 1.0f, -1.0f }) {
+        const int thigh = bone(side > 0 ? "thigh_l" : "thigh_r", pelvis, { 0.1f * side, 0.0f, 0.45f });
+        bone(side > 0 ? "foot_l" : "foot_r", thigh, { 0.0f, -shin, 0.05f });
+    }
+    // world (= model space here) of each bone, and the inverse bind of the rest pose
+    std::vector<glm::mat4> world(p.bones.size());
+    for (size_t b = 0; b < p.bones.size(); ++b) {
+        world[b] = p.bones[b].parent < 0 ? p.bones[b].localRest : world[size_t(p.bones[b].parent)] * p.bones[b].localRest;
+        p.bones[b].inverseBind = glm::inverse(world[b]);
+    }
+    khy::ModelMesh skin;
+    skin.skinned = true;
+    const glm::vec3 foot(world[4][3]); // foot_l
+    for (int i = 0; i < 8; ++i) {
+        khy::ModelVertex v;
+        v.position = foot + glm::vec3(i & 1 ? 0.05f : -0.05f, i & 2 ? 0.03f : -0.06f, i & 4 ? 0.12f : -0.05f);
+        v.joints = glm::uvec4(4u, 0u, 0u, 0u);
+        v.weights = glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
+        skin.vertices.push_back(v);
+    }
+    p.meshes.push_back(skin);
+    return p;
+}
+std::vector<glm::mat4> restWorld(const khy::ModelData& p) {
+    std::vector<glm::mat4> w(p.bones.size());
+    for (size_t b = 0; b < p.bones.size(); ++b) w[b] = p.bones[b].parent < 0 ? p.bones[b].localRest : w[size_t(p.bones[b].parent)] * p.bones[b].localRest;
+    return w;
+}
+} // namespace
+
+// G669: a rider whose shins are longer than the seat is high puts the feet through the floor, by the difference; one
+// that fits reports nothing. The cab: floor at y = -0.45, roof at 0.95, the hips (origin) 0.45 over the floor.
+TEST(RiderFit, FeetThroughTheFloorAreFoundAndHowDeep) {
+    const khy::ModelData cab = boxShell({ -0.8f, -0.45f, -0.6f }, { 0.8f, 0.95f, 1.2f });
+    const glm::mat4 world = glm::translate(glm::mat4(1.0f), glm::vec3(5.0f, 0.0f, -2.0f)); // anywhere: both move along
+    const khy::ModelData fits = sitter(0.35f);
+    const khy::RiderFit ok = khy::checkRiderFit(cab, world, fits, world, restWorld(fits), 0.02f, 1);
+    EXPECT_TRUE(ok.fits()) << ok.parts.size() << " parts out, worst " << ok.worst;
+    EXPECT_EQ(ok.pointsChecked, 6 + 8);
+    const khy::ModelData sinks = sitter(0.6f); // feet 0.15 m under the floor
+    const khy::RiderFit out = khy::checkRiderFit(cab, world, sinks, world, restWorld(sinks), 0.02f, 1);
+    ASSERT_FALSE(out.fits());
+    EXPECT_EQ(out.parts[0].part, "feet");
+    EXPECT_GT(out.parts[0].depth, 0.2f) << "the skin's sole, 6 cm under the ankle, tested from the knee";
+    EXPECT_LT(out.parts[0].depth, 0.24f);
+    EXPECT_EQ(out.parts[0].bone, "foot_l");
+    EXPECT_EQ(out.parts.size(), 1u);
+    EXPECT_GE(out.parts[0].pointsOut, 2 + 4); // both ankles, the four corners under the sole
+    EXPECT_LT(out.parts[0].at.y, -0.6f);
+    // A head through a roof 0.7 m over the hips.
+    const khy::ModelData low = boxShell({ -0.8f, -0.45f, -0.6f }, { 0.8f, 0.7f, 1.2f });
+    const khy::RiderFit roof = khy::checkRiderFit(low, world, fits, world, restWorld(fits), 0.02f, 1);
+    ASSERT_FALSE(roof.fits());
+    EXPECT_EQ(roof.parts[0].part, "head");
+    EXPECT_NEAR(roof.worst, 0.1f, 0.01f);
+    // Nothing to test against, or a pose that isn't the body's: nothing found.
+    EXPECT_TRUE(khy::checkRiderFit(khy::ModelData{}, world, fits, world, restWorld(fits)).fits());
+    EXPECT_EQ(khy::checkRiderFit(cab, world, fits, world, {}).pointsChecked, 0);
+}
+
+TEST(RiderFit, BonesAreSortedIntoPartsByName) {
+    EXPECT_EQ(khy::riderFitPartOf("Head"), "head");
+    EXPECT_EQ(khy::riderFitPartOf("neck_01"), "head");
+    EXPECT_EQ(khy::riderFitPartOf("index_01_l"), "hands");
+    EXPECT_EQ(khy::riderFitPartOf("lowerarm_r"), "arms");
+    EXPECT_EQ(khy::riderFitPartOf("ball_l"), "feet");
+    EXPECT_EQ(khy::riderFitPartOf("calf_r"), "legs");
+    EXPECT_EQ(khy::riderFitPartOf("spine_03"), "body");
 }
