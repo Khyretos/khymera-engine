@@ -68,11 +68,14 @@ function camera.target() end
 
 --- Projects a world position through the camera the player saw last frame: x from the left edge,
 --- y from the top, both 0..1 (outside that range is off screen). For health bars and markers over
---- things (the dungeon demo's sparring bars).
+--- things (the dungeon demo's sparring bars). In split screen the point goes through one view's
+--- camera (the first, player 1's, unless `view` says) and lands inside that view's part of the
+--- window, so a marker drawn for a player stays in their part.
 ---@param pos Vec The world point
+---@param view? integer Split screen: which view (1 = the first drawn, player 1's; the default). nil comes back for a view that isn't there
 ---@return number|nil x 0 left .. 1 right; nil when the point is behind the camera
 ---@return number|nil y 0 top .. 1 bottom
-function camera.toScreen(pos) end
+function camera.toScreen(pos, view) end
 
 --- A camera made with + Add, or any placed model (its "view" part when it has one); the editor's
 --- "The game looks from here" does the same. A cutscene (camera.path, camera.hold) still wins while it plays.
