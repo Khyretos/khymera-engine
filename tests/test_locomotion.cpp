@@ -1594,3 +1594,25 @@ TEST(Locomotion, ShowTakesTheNetworksState) {
     loco.show(s);
     EXPECT_NEAR(loco.facing().x, 1.0f, 1e-5f);
 }
+
+// G540: stopRise takes the upward speed away and keeps the run (CB's rubble guard used a teleport in place, which
+// stopped the run dead on every step up onto a big piece).
+TEST(Locomotion, StopRiseKeepsTheRunAndTakesOnlyTheUpwardSpeed) {
+    Course c;
+    c.spawn({ 0, 0.01f, 20.0f });
+    Locomotion loco(c.world, c.player);
+    c.run(loco, forward(false), 1.5f);
+    const float speed = loco.commandedSpeed();
+    ASSERT_GT(speed, 2.0f);
+    glm::vec3 v = c.world.characterVelocity(c.player);
+    c.world.setCharacterVelocity(c.player, glm::vec3(v.x, 3.0f, v.z));
+    loco.stopRise();
+    v = c.world.characterVelocity(c.player);
+    EXPECT_LE(v.y, 0.0f);
+    EXPECT_FLOAT_EQ(loco.commandedSpeed(), speed);
+    c.world.setCharacterVelocity(c.player, glm::vec3(v.x, -2.0f, v.z));
+    loco.stopRise(); // falling: left alone
+    EXPECT_FLOAT_EQ(c.world.characterVelocity(c.player).y, -2.0f);
+    loco.teleport(c.feet()); // what the guard did before
+    EXPECT_FLOAT_EQ(loco.commandedSpeed(), 0.0f);
+}
