@@ -2,7 +2,10 @@
 -- physical, you see it will hit the wall"; the first try was a chain of squares). The path is points in the world
 -- (crates.lua simulates the flight); this draws them as one connected line on screen: every point goes through
 -- camera.toScreen and a thin turned box joins each pair, the ends overlapping so there is no gap (as outline.lua does
--- for the pickup outline). shared.cb.throwArc.set(points, hit) draws; set(nil) hides. hit: "wall", "ground" or nil.
+-- for the pickup outline). shared.cb.throwArc.set(points, hit, n) draws player n's arc (default 1); set(nil, nil, n)
+-- hides it. hit: "wall", "ground" or nil. G744 (Kees 2026-12-13, 4 players: "it shows the aiming widget as if it is at
+-- single player view, notice it going out of the middle"): in split screen each arc goes through its own player's
+-- camera (camera.toScreen(pos, n)) and is cut to that player's part of the window.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 shared.cb = shared.cb or {}
 local SEG = 64
@@ -11,10 +14,13 @@ local K = tune.table("throw_arc", { -- Inspector > Game settings > Throw arc
   HALO = 1.3, -- the soft glow under it, vh
 }, "Throw arc")
 
+local MAXP = 4
 local parts = {}
-for i = 0, SEG - 1 do parts[#parts + 1] = string.format('<div class="e h" id="h%d"></div>', i) end
-for i = 0, SEG - 1 do parts[#parts + 1] = string.format('<div class="e l" id="l%d"></div>', i) end
-parts[#parts + 1] = '<div class="e end" id="end"></div>'
+for n = 1, MAXP do
+  for i = 0, SEG - 1 do parts[#parts + 1] = string.format('<div class="e h" id="h%d_%d"></div>', n, i) end
+  for i = 0, SEG - 1 do parts[#parts + 1] = string.format('<div class="e l" id="l%d_%d"></div>', n, i) end
+  parts[#parts + 1] = string.format('<div class="e end" id="end%d"></div>', n)
+end
 local doc = ui.open([[
 <rml>
 <head><style>
@@ -63,50 +69,71 @@ local function aspect()
   if dx < 1e-6 then return 16 / 9 end
   return dy / dx
 end
+-- player n's part of the window (0..1, top left): the whole window with one view
+local function viewOf(n)
+  local count = players and players.count and players.count() or 1
+  if count <= 1 or not players.view then return 0, 0, 1, 1, count end
+  local x, y, w, h = players.view(n)
+  return x or 0, y or 0, w or 0, h or 0, count
+end
 
-local wanted = nil -- {points, hit}
-shared.cb.throwArc = { set = function(points, hit) wanted = points and { points = points, hit = hit } or nil end }
+local wanted = {} -- [n] = {points, hit}
+shared.cb.throwArc = { set = function(points, hit, n)
+  n = math.floor(tonumber(n) or 1)
+  if n < 1 or n > MAXP then return end
+  wanted[n] = points and { points = points, hit = hit } or nil
+end }
 
-local shown = 0
-hook.Add("Think", "cb.throwarc", function()
+local shown = {}
+local function drawOne(n, asp)
+  local w = wanted[n]
   local used = 0
-  if wanted then
-    local asp = aspect()
-    local pts, step = {}, math.max(1, math.ceil(#wanted.points / SEG))
-    for i = 1, #wanted.points, step do
-      local x, y = camera.toScreen(wanted.points[i])
-      pts[#pts + 1] = x and { x * asp * 100, y * 100 } or false
+  local vx, vy, vw, vh, count = viewOf(n)
+  if w and vw > 0 and vh > 0 and (n == 1 or count > 1) then
+    -- a point counts only inside its player's part of the window (a little margin), else that piece of the line goes
+    local function at(p)
+      local x, y = camera.toScreen(p, n)
+      if not x or x < vx - 0.002 or x > vx + vw + 0.002 or y < vy - 0.002 or y > vy + vh + 0.002 then return false end
+      return { x * asp * 100, y * 100 }
     end
-    local lastP = wanted.points[#wanted.points]
-    local lx, ly = camera.toScreen(lastP)
-    if (#wanted.points - 1) % step ~= 0 then pts[#pts + 1] = lx and { lx * asp * 100, ly * 100 } or false end
+    local pts, step = {}, math.max(1, math.ceil(#w.points / SEG))
+    for i = 1, #w.points, step do pts[#pts + 1] = at(w.points[i]) end
+    if (#w.points - 1) % step ~= 0 then pts[#pts + 1] = at(w.points[#w.points]) end
     for i = 1, math.min(#pts - 1, SEG) do
       if pts[i] and pts[i + 1] then
-        place("h" .. (i - 1), pts[i], pts[i + 1], K.HALO)
-        place("l" .. (i - 1), pts[i], pts[i + 1], K.LINE)
+        place("h" .. n .. "_" .. (i - 1), pts[i], pts[i + 1], K.HALO)
+        place("l" .. n .. "_" .. (i - 1), pts[i], pts[i + 1], K.LINE)
         used = i
       end
     end
     local e = pts[#pts]
+    local id = "end" .. n
     if e then
-      local c = wanted.hit == "wall" and "#ff4a3df0" or "#ffd633f0"
-      prop("end", "display", "block")
-      prop("end", "background-color", c)
-      prop("end", "left", string.format("%.2fvh", e[1] - 1.1))
-      prop("end", "top", string.format("%.2fvh", e[2] - 1.1))
-      prop("end", "width", "2.2vh")
-      prop("end", "height", "2.2vh")
-      prop("end", "border-radius", "1.1vh")
+      local c = w.hit == "wall" and "#ff4a3df0" or "#ffd633f0"
+      -- the end dot shrinks with the view (a quarter's dot is half the size of the whole window's)
+      local d = 2.2 * math.max(0.5, math.min(vw, vh) ^ 0.5)
+      prop(id, "display", "block")
+      prop(id, "background-color", c)
+      prop(id, "left", string.format("%.2fvh", e[1] - d * 0.5))
+      prop(id, "top", string.format("%.2fvh", e[2] - d * 0.5))
+      prop(id, "width", string.format("%.2fvh", d))
+      prop(id, "height", string.format("%.2fvh", d))
+      prop(id, "border-radius", string.format("%.2fvh", d * 0.5))
     else
-      prop("end", "display", "none")
+      prop(id, "display", "none")
     end
   else
-    prop("end", "display", "none")
+    prop("end" .. n, "display", "none")
   end
-  for i = used, shown - 1 do
-    prop("h" .. i, "display", "none")
-    prop("l" .. i, "display", "none")
+  for i = used, (shown[n] or 0) - 1 do
+    prop("h" .. n .. "_" .. i, "display", "none")
+    prop("l" .. n .. "_" .. i, "display", "none")
   end
-  shown = used
+  shown[n] = used
+end
+
+hook.Add("Think", "cb.throwarc", function()
+  local asp = next(wanted) and aspect() or 16 / 9
+  for n = 1, MAXP do drawOne(n, asp) end
 end)
-print("throw_arc.lua: a connected line for the crate throw")
+print("throw_arc.lua: a connected line for the crate throw, one per player in split screen")

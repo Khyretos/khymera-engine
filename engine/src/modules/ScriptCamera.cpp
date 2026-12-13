@@ -70,26 +70,45 @@ void ScriptModule::bindCamera() {
         return 1;
     });
     vm.registerFunction("camera", "fov", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(shownCamera().fovDegrees)); return 1; });
-    // camera.toScreen(pos) -> x, y (0..1 across and down the window), or nil when pos is behind the camera:
-    // where a world point shows, for labels and bars over characters (task 196's health bars).
+    // camera.toScreen(pos [, view]) -> x, y (0..1 across and down the window), or nil when pos is behind the camera:
+    // where a world point shows, for labels and bars over characters (task 196's health bars). In split screen
+    // (Application::views()) the point goes through view `view`'s camera (1 = the first view, player 1's; the default)
+    // and lands inside that view's part of the window (G744: the throw arc and the labels were drawn as if one view
+    // filled the window, so they ran out of player 1's quarter).
     vm.registerFunction("camera", "toScreen", [this](lua_State* L) {
         const glm::vec3 p = ScriptVM::toVec3(L, 1);
-        const Camera& c = shownCamera();
+        const int wantedView = static_cast<int>(luaL_optinteger(L, 2, 1));
+        const Camera* c = &shownCamera();
+        ViewRect rect;
+        const std::vector<Application::View>* views = m_app ? &m_app->views() : nullptr;
+        if (views && views->size() > 1) {
+            if (wantedView < 1 || wantedView > static_cast<int>(views->size())) {
+                lua_pushnil(L);
+                return 1;
+            }
+            const Application::View& v = (*views)[static_cast<size_t>(wantedView - 1)];
+            c = &v.camera;
+            rect = v.rect;
+        } else if (wantedView != 1) {
+            lua_pushnil(L); // one view: there is no other
+            return 1;
+        }
         float aspect = 16.0f / 9.0f;
         if (m_app && !m_app->glTier()) aspect = m_app->renderer().aspectRatio();
         else if (m_app) { // the GL tier (and the web) has no Renderer: the window's picture
             const glm::uvec2 size = m_app->frameSize();
             if (size.x && size.y) aspect = float(size.x) / float(size.y);
         }
-        const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
-        const glm::mat4 proj = glm::perspective(glm::radians(c.fovDegrees), aspect, std::max(0.01f, c.nearPlane), std::max(c.nearPlane + 0.1f, c.farPlane));
+        if (rect.w > 1e-4f && rect.h > 1e-4f) aspect *= rect.w / rect.h; // the view's own shape
+        const glm::mat4 view = glm::lookAt(c->position, c->target, c->up);
+        const glm::mat4 proj = glm::perspective(glm::radians(c->fovDegrees), aspect, std::max(0.01f, c->nearPlane), std::max(c->nearPlane + 0.1f, c->farPlane));
         const glm::vec4 clip = proj * view * glm::vec4(p, 1.0f);
         if (!(clip.w > 1e-4f) || !std::isfinite(clip.x) || !std::isfinite(clip.y)) {
             lua_pushnil(L);
             return 1;
         }
-        lua_pushnumber(L, static_cast<lua_Number>(0.5f + 0.5f * clip.x / clip.w));
-        lua_pushnumber(L, static_cast<lua_Number>(0.5f - 0.5f * clip.y / clip.w));
+        lua_pushnumber(L, static_cast<lua_Number>(rect.x + rect.w * (0.5f + 0.5f * clip.x / clip.w)));
+        lua_pushnumber(L, static_cast<lua_Number>(rect.y + rect.h * (0.5f - 0.5f * clip.y / clip.w)));
         return 2;
     });
     // camera.range([metres]) -> metres: how far the camera draws (its far plane, 100 by default). Streamed

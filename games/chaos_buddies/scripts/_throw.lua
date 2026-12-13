@@ -134,8 +134,8 @@ shared.cb.throwPath = function(from, vel, radius, drop)
 end
 
 shared.cb.throwShow = function(person, k, from, vel)
-  if person.n ~= 1 or not shared.cb.throwArc then return end
-  if not k then shared.cb.throwArc.set(nil); return end
+  if not person.n or not shared.cb.throwArc then return end -- each player on this screen in their own view (G744)
+  if not k then shared.cb.throwArc.set(nil, nil, person.n); return end
   local pts, hit = shared.cb.throwPath(from or shared.cb.throwFrom(person), vel or shared.cb.throwVel(person, k), 0.1)
-  shared.cb.throwArc.set(pts, hit)
+  shared.cb.throwArc.set(pts, hit, person.n)
 end

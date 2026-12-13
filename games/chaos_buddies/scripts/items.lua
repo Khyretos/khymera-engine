@@ -474,14 +474,22 @@ end
 -- with one player.
 local lastSplit, lastBox = nil, {}
 local function placePanels()
-  local split = shared.cb.count() > 1
+  -- G744 (Kees 2026-12-13, 4 views: "I'm seeing the shop in the first playing perspective"): the views the engine draws
+  -- decide, not how many of the scripts' people play (players brought in by anything else counted 1: the shop took the
+  -- whole window): a player with a view of their own gets the panel in it
+  local boxes, split = {}, false
+  for n = 1, 4 do
+    local x, y, w, h = shared.cb.view(n)
+    if not (w and h and w > 0.01 and h > 0.01) then x, y, w, h = 0, 0, 1, 1 end
+    boxes[n] = { x, y, w, h }
+    if w < 0.99 or h < 0.99 then split = true end
+  end
   if split ~= lastSplit then
     lastSplit = split
     ui.class(menu, "shopbody", "split", split) -- (two columns of cards; in split screen each panel fits its own view)
   end
   for n = 1, 4 do
-    local x, y, w, h = 0, 0, 1, 1
-    if split then x, y, w, h = shared.cb.view(n) end
+    local x, y, w, h = boxes[n][1], boxes[n][2], boxes[n][3], boxes[n][4]
     local box = string.format("%.4f %.4f %.4f %.4f", x, y, w, h)
     if lastBox[n] ~= box then
       lastBox[n] = box

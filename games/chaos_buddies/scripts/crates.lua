@@ -883,15 +883,17 @@ local function arcPoints(person, held, k)
 end
 local arcShown = {} -- (cleared only by who drew it: items.lua's throws use the same line)
 local function showArc(person, held, k)
-  if not shared.cb.throwArc then return end
+  -- each player on this screen their own line, in their own view (G744); the rival and the buddies none
+  local n = person.n
+  if not shared.cb.throwArc or not n then return end
   if not held and not k then
-    if person.n == 1 and arcShown[person.id] then shared.cb.throwArc.set(nil) end
+    if arcShown[person.id] then shared.cb.throwArc.set(nil, nil, n) end
     arcShown[person.id] = nil
     return
   end
   arcShown[person.id] = true
   local pts, hit = arcPoints(person, held, k)
-  shared.cb.throwArc.set(pts, hit)
+  shared.cb.throwArc.set(pts, hit, n)
 end
 
 local function letGo(person, velocity)
