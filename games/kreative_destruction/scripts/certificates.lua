@@ -135,7 +135,10 @@ local function cardRml(e, i)
   local cost = y.priceOf(kind)
   local out = y.vehicles and y.vehicles[kind]
   local btn
-  if not cert then
+  local left = shared.hauls and shared.hauls.left(kind) or 0 -- G436: unlocks after hauls (container.lua)
+  if left > 0 then
+    btn = ('<div class="btn off">Locked: %d more hauls</div>'):format(left)
+  elseif not cert then
     btn = ('<div class="btn get" id="get_%d">Get certificate</div>'):format(i)
   elseif out then
     btn = '<div class="btn off">In its bay</div>'
@@ -178,7 +181,8 @@ C.close = function() pending[#pending + 1] = function() setOpen(false) end end
 C.isOpen = function() return open end
 C.cards = function() -- tests: what each card shows
   local out = {}
-  for _, e in ipairs(list()) do out[#out + 1] = { kind = e.kind, name = has(e.kind) and e.kind or "???", certified = has(e.kind) } end
+  for _, e in ipairs(list()) do out[#out + 1] = { kind = e.kind, name = has(e.kind) and e.kind or "???", certified = has(e.kind),
+                                                     locked = shared.hauls and shared.hauls.left(e.kind) > 0 or false } end
   return out
 end
 
@@ -232,6 +236,7 @@ C.finish = function(ok, why) pending[#pending + 1] = function() finish(ok, why) 
 start = function(kind)
   if run then return false, "a certificate runs already" end
   if has(kind) then return false, "certified already" end
+  if shared.hauls and shared.hauls.left(kind) > 0 then return false, "locked: more hauls first" end
   local course = CB.course or {}
   local start = at(Vec(0, 0, 0))
   local id, why = vehicle.spawn(modelOf(kind), start + Vec(0, 0.4, 0), { yaw = 90, bed = bedOf(kind) })

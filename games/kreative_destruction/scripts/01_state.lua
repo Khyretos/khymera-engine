@@ -26,6 +26,7 @@ local function fresh(s)
   s.skillPoints = B.skillStart or 0
   s.tutorial = 1            -- foreman.lua
   s.hotbar = {}             -- tools_bar.lua: the tool in each slot
+  s.hauls = 0               -- pickup loads paid out at the yard (container.lua, G436)
   return s
 end
 shared.freshState = fresh

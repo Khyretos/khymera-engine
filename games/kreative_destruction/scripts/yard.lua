@@ -121,12 +121,12 @@ end
 yard.binContents = binContents
 yard.cash = function(b)
   local list = binContents(b)
-  local paid = 0
+  local paid, kg = 0, 0
   for _, p in ipairs(list) do
     local w = worth(b, p)
     local mass = carry.take(p.body)
     if mass and w then
-      paid = paid + w
+      paid, kg = paid + w, kg + mass
       S.xp = S.xp + mass * B.xpPerKg
       S.delivered = S.delivered + mass
       hook.Run("Paid", p, w, p.material, mass)
@@ -138,6 +138,7 @@ yard.cash = function(b)
       callout.show("yard.cash." .. b.name, { pos = b.pos + Vec(0, 2.5, 0), name = ("+$%.2f"):format(paid), detail = "paid by the " .. b.name:lower(), label = b.name })
     end
     hook.Run("PaidOut", paid)
+    hook.Run("YardPaid", paid, kg) -- a haul paid out at the yard (container.lua counts them, G436)
   end
   return paid
 end
@@ -281,6 +282,9 @@ yard.bringOut = function(kind)
       -- G537: a vehicle you pay for needs its certificate first (certificates.lua)
       local C = shared.certificates
       if cost > 0 and C and C.has and not C.has(kind) then return false, "get its certificate first" end
+      -- G436: some unlock after hauls (container.lua)
+      local left = shared.hauls and shared.hauls.left(kind) or 0
+      if left > 0 then return false, ("%d more hauls to the yard first"):format(left) end
       if cost > S.money then return false, "costs $" .. cost end
       local ok, why = spawnVehicle(e)
       if ok then S.money = S.money - cost; hook.Run("ToolBought", "vehicle_" .. kind) end

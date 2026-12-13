@@ -428,6 +428,7 @@ B.vehicles = {
   { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
   { kind = "flatbed", cost = 2000, capacity = 900 },
   { kind = "small_tipper", cost = 8000, capacity = 1500, tips = true },
+  { kind = "container_truck", cost = 12000, capacity = 1800, about = "unlocks after B.containerTruck.hauls hauls (G436)" },
   { kind = "mini_excavator", cost = 15000, capacity = 0, about = "digs and grabs; no bed" },
   { kind = "semi_tipper", cost = 30000, capacity = 3000, tips = true },
 }
@@ -444,6 +445,14 @@ B.vehicles = {
 -- and ahead of its middle where you get in and out (the pickup's when left out); camera: the chase camera while driving
 -- (the pickup's when left out); standIn: the body a truck whose own model doesn't drive yet borrows. ESTIMATES.
 B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
+-- G436 the container (hook-lift) truck (LIST 13 Dec: "an unlock after about 20-50 pickup hauls, 1-2 t, its own ramp so
+-- the wheelbarrow rolls in, unload at the yard"; container.lua). hauls: pickup loads paid out at the yard's bins before
+-- the yard's computer offers it (until then a dark silhouette, no price, "N more hauls"); payouts less than `gap` s
+-- apart are one haul. Its container's size is B.certificates.vehicles["Container truck"] (bed m long from rear m behind
+-- its middle, floor and wall m up). ramp: like the pickup's planks, laid at the container's back while it stands still;
+-- dump: m behind the ramp's foot where E "Unload" at the yard puts the load down. ESTIMATES (tune after you play).
+B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0, reach = 2.4,
+                     ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02 } }
 B.certificates = {
   minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.5, 0.6), crateKg = 40, still = 0.4, turnSwing = 30, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
@@ -453,6 +462,8 @@ B.certificates = {
     Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
+    ["Container truck"] = { model = "SK_Veh_Truck_01_DumpsterTray", bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 1.2,
+                            halfWidth = 1.1, about = "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp." },
   },
 }
 -- Any tool breaks any material (G319, Kees 2026-12-06 16:08), the wrong one slower: a light tool on steel or the
@@ -790,7 +801,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.

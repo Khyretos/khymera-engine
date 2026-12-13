@@ -243,6 +243,22 @@
    ],
    "yaw": 0.0,
    "props": {
+    "kind": "Container truck",
+    "capacity": "1800",
+    "bed": "2.2 1.2 4.2",
+    "tilt": "0",
+    "color": "0.85 0.62 0.12"
+   }
+  },
+  {
+   "class": "vehicle",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
     "kind": "Semi tipper",
     "capacity": "3000",
     "bed": "2.5 0.2 7",

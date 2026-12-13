@@ -55,7 +55,16 @@ shared.fleet.spawn = function(kind, at, yaw)
 end
 
 local since = 0
+local function hooksOf(kind) return shared.fleetHooks and shared.fleetHooks[kind] or {} end -- container.lua (G436)
 local function getIn(v)
+  local guard = hooksOf(v.kind).guard
+  if guard then
+    local ok, why = guard(v)
+    if not ok then
+      if callout and callout.show then callout.show("fleet.guard", { pos = vehicle.state(v.id).pos + Vec(0, 2.6, 0), name = v.kind, detail = why, label = "fleet" }) end
+      return false, why
+    end
+  end
   if carry and carry.held and carry.held() then carry.drop() end
   vehicle.drive(v.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })
   local ok, why = player.ride(v.id, { camera = F.camera or P.camera })
@@ -91,7 +100,8 @@ hook.Add("Think", "fleet", function()
       local on = riding(v)
       if v.sign and sign then
         sign.move(v.sign, st.pos + Vec(0, 3.2, 0))
-        sign.text(v.sign, kind, on and "" or "E at the door to drive")
+        local note = not on and hooksOf(kind).note
+        sign.text(v.sign, kind, on and "" or ((note and (note(v, st) .. "; ") or "") .. "E at the door to drive"))
       end
       if shared.parkWhenStill then shared.parkWhenStill(v.id, on, v.memo) end
       if on then
