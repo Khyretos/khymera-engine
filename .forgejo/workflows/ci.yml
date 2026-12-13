@@ -175,6 +175,8 @@ jobs:
         run: python3 -W error tools/ci/test_check_vma_usage.py
       - name: A patch that makes a head file as new, or rewrites over half of one, is refused (G699, Known mistake 30)
         run: python3 -W error tools/ci/test_check_patch_new_files.py
+      - name: The row check finds a row inside a range or list and none for a free row (G700)
+        run: python3 -W error tools/ops/test_row_done_check.py
       - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
         run: python3 -W error tools/ci/test_check_pins.py
       - name: gather_assets picks the pack docs/ASSETS.md names, warns on a guess, and brings a model's textures (TD-24)

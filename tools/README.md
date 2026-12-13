@@ -10,6 +10,7 @@ scripts run from the repository.
 | `new_game` | Makes a new game from `games/template`: `tools/new_game NAME`. |
 | `benchmarks/` | `khy_benchmark` (every demo, a hardware report), `khy_bench` (CPU micro-benchmarks), the suites ([docs/BENCHMARKS.md](../docs/BENCHMARKS.md)). |
 | `ci/` | The checks CI runs: no warnings, demo coverage, dependencies, determinism, includes. |
+| `ops/` | Task-list helpers: `row_done_check.py ROW` lists head commits and docs lines that name a TASKS row (G546, 101, 158-36), also inside ranges like "tasks 99-101" or "G545-G551". |
 | `packaging/` | Makes the downloads: `package.sh` (Linux and Windows), AppImage, macOS app, web export. |
 | `docs_site/` | Builds the manual: `book.py` makes the offline manual (Help > Manual) and the website from `docs/` ([docs/DOCS_SITE.md](../docs/DOCS_SITE.md)). |
 | `api_index/` | Writes the Lua API reference and examples catalogue from `docs/api/lua/*.yaml`. |
