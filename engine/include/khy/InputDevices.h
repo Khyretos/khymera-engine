@@ -283,6 +283,9 @@ private:
     Options m_options;
     bool m_initialized = false;
     bool m_padThread = false;    // started PadReader (stopped in shutdown)
+    double m_lastPadRescan = 0.0; // nowSeconds() of the last rescanPads()
+    // Opens every pad SDL lists that has no open device (once a second), in case its added event was missed (G680).
+    void rescanPads(double now);
     bool m_waitingEarly = false; // init() ran while the early start was still going
 
     CaptureStatus m_capture = CaptureStatus::Idle;

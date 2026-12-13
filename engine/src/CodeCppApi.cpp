@@ -10899,6 +10899,7 @@ constexpr ApiEntry kEntries[] = {
     { "Required", "khy::packs::Type::Required", "", "khy/ContentPacks.h" },
     { "requiredSettings", "std::vector<std::string> requiredSettings(ProcessKind k)", "The settings a node of this kind must have (\"seconds\", \"what\", ...).", "khy/Process.h" },
     { "rescanCatalog", "void rescanCatalog()", "look again (a file was imported into the game's assets/)", "khy/modules/ScriptModule.h" },
+    { "rescanPads", "void rescanPads(double now)", "Opens every pad SDL lists that has no open device (once a second), in case its added event was missed (G680).", "khy/InputDevices.h" },
     { "reset", "bool reset(const std::string& board)", "", "khy/server/Leaderboard.h" },
     { "reset", "bool reset(const std::string& key, std::string* error = nullptr)", "Back to the script's default: the key leaves tuning.json.", "khy/TuneScript.h" },
     { "reset", "void reset()", "Forget the lean and fade state (after a teleport).", "khy/CharacterIk.h" },

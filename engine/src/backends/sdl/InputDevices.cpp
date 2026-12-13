@@ -816,10 +816,31 @@ void InputDevices::applyTapeChange(const SDL_Event& e) {
     }
 }
 
+// A pad SDL lists but nobody opened: its "added" event was missed (G680: a pad attached while a Windows Vulkan game was still
+// loading never joined, on GL it did). Once a second the list is read again and what is missing is opened; the usual way, the
+// event, still comes first and opens it at once.
+void InputDevices::rescanPads(double t) {
+    if (!m_initialized || m_waitingEarly || t - m_lastPadRescan < 1.0) return;
+    m_lastPadRescan = t;
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetJoysticks(&count);
+    if (!ids) return;
+    for (int i = 0; i < count; ++i) {
+        bool open = false;
+        for (const Device& d : m_devices)
+            open = open || (d.connected && d.sdlId == ids[i] && (d.kind == Kind::Gamepad || d.kind == Kind::Joystick));
+        if (open) continue;
+        log::get("Input")->info("pad {} was listed but not opened (its added event was missed): opening it now", ids[i]);
+        openJoystick(ids[i]);
+    }
+    SDL_free(ids);
+}
+
 void InputDevices::poll() {
     if (m_waitingEarly && early().ready) startPads(m_options);
     if (m_tapePlayback) return; // the tape sets the pads (applyTapeChange)
     const double t = nowSeconds();
+    rescanPads(t);
     const bool threaded = m_padThread && PadReader::get().threaded();
     for (Device& d : m_devices) {
         if (!d.connected || !d.joystick) continue;
