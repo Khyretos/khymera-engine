@@ -4426,7 +4426,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 390
+       "line": 524
       }
      ]
     },
@@ -4785,7 +4785,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 388
+       "line": 522
       }
      ]
     },
@@ -5572,7 +5572,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 382
+       "line": 516
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5860,7 +5860,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 400
+       "line": 534
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -6120,6 +6120,10 @@
       {
        "path": "games/kreative_destruction/scripts/job.lua",
        "line": 115
+      },
+      {
+       "path": "games/kreative_destruction/tests/minidigger.lua",
+       "line": 46
       }
      ]
     },
@@ -7684,7 +7688,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 87
+       "line": 94
+      },
+      {
+       "path": "games/kreative_destruction/tests/minidigger.lua",
+       "line": 55
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
@@ -8393,7 +8401,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 101
+       "line": 102
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -8560,7 +8568,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 101
+       "line": 102
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -13564,7 +13572,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 70
+       "line": 73
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
@@ -15417,7 +15425,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 374
+       "line": 508
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -15452,7 +15460,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 408
+       "line": 542
       }
      ]
     },
@@ -15479,12 +15487,6 @@
      "example": "dormancy.config { wake = 10, sleep = 25 }",
      "errors": [
       "wake and sleep are 0 to 1000 m, settle is 0 to 600 s"
-     ],
-     "examples": [
-      {
-       "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 436
-      }
      ]
     },
     {
@@ -15581,7 +15583,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 408
+       "line": 542
       }
      ]
     },
@@ -19758,7 +19760,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 520
+       "line": 659
       }
      ]
     }
@@ -19926,6 +19928,10 @@
       {
        "path": "games/chaos_buddies/scripts/_impact.lua",
        "line": 39
+      },
+      {
+       "path": "games/kreative_destruction/scripts/minidigger.lua",
+       "line": 67
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -24758,6 +24764,10 @@
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
        "line": 27
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 568
       }
      ]
     },
@@ -26170,7 +26180,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 361
+       "line": 495
       }
      ]
     },
@@ -32741,7 +32751,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 106
+       "line": 107
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -33370,7 +33380,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 56
+       "line": 59
       }
      ]
     },
@@ -41256,7 +41266,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 135
+       "line": 136
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -49788,7 +49798,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1012"
+      "engine/src/modules/ScriptVehicles.cpp:1034"
      ],
      "stability": "stable",
      "examples": [
@@ -49850,7 +49860,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:871"
+      "engine/src/modules/ScriptVehicles.cpp:893"
      ],
      "stability": "stable",
      "errors": [
@@ -49889,7 +49899,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:653"
+      "engine/src/modules/ScriptVehicles.cpp:675"
      ],
      "stability": "stable",
      "errors": [
@@ -49933,7 +49943,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1051"
+      "engine/src/modules/ScriptVehicles.cpp:1073"
      ],
      "stability": "stable",
      "examples": [
@@ -49983,7 +49993,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:761"
+      "engine/src/modules/ScriptVehicles.cpp:783"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -50012,7 +50022,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1093"
+      "engine/src/modules/ScriptVehicles.cpp:1115"
      ],
      "stability": "stable",
      "examples": [
@@ -50062,7 +50072,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:960"
+      "engine/src/modules/ScriptVehicles.cpp:982"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -50109,7 +50119,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:995"
+      "engine/src/modules/ScriptVehicles.cpp:1017"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -50172,7 +50182,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:952"
+      "engine/src/modules/ScriptVehicles.cpp:974"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -50224,7 +50234,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:931"
+      "engine/src/modules/ScriptVehicles.cpp:953"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -50263,7 +50273,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1147"
+      "engine/src/modules/ScriptVehicles.cpp:1169"
      ],
      "stability": "stable",
      "errors": [
@@ -50295,7 +50305,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1076"
+      "engine/src/modules/ScriptVehicles.cpp:1098"
      ],
      "stability": "stable",
      "examples": [
@@ -50339,7 +50349,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:745"
+      "engine/src/modules/ScriptVehicles.cpp:767"
      ],
      "stability": "stable",
      "errors": [
@@ -50383,7 +50393,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1112"
+      "engine/src/modules/ScriptVehicles.cpp:1134"
      ],
      "stability": "stable",
      "examples": [
@@ -50488,7 +50498,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:665"
+      "engine/src/modules/ScriptVehicles.cpp:687"
      ],
      "stability": "stable",
      "errors": [
@@ -50555,7 +50565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:830"
+      "engine/src/modules/ScriptVehicles.cpp:852"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -50586,7 +50596,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:817"
+      "engine/src/modules/ScriptVehicles.cpp:839"
      ],
      "stability": "stable",
      "errors": [
@@ -50636,7 +50646,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:987"
+      "engine/src/modules/ScriptVehicles.cpp:1009"
      ],
      "stability": "stable",
      "errors": [
@@ -50676,7 +50686,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:738"
+      "engine/src/modules/ScriptVehicles.cpp:760"
      ],
      "stability": "stable",
      "errors": [
@@ -50706,7 +50716,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1000"
+      "engine/src/modules/ScriptVehicles.cpp:1022"
      ],
      "stability": "stable",
      "examples": [
@@ -52475,7 +52485,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 481
+       "line": 615
       }
      ]
     },
