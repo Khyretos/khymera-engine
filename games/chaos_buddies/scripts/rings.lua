@@ -605,18 +605,27 @@ hook.Add("Think", "cb.rings.draw", function()
   local style = input.style and input.style() or "keyboard"
   -- the hint (no D-pad on a touch screen)
   set("hint", "display", style ~= "touch" and "block" or "none")
-  -- split screen (G517): under player 1's map, in the top right corner of player 1's view (minimap.lua #vw)
-  local x, y, w = 0, 0, 1
-  if players and players.view then x, y, w = players.view(1) end
+  -- split screen (G517): under player 1's map, in player 1's view (minimap.lua #vw)
+  local x, y, w, h = 0, 0, 1, 1
+  if players and players.view then x, y, w, h = players.view(1) end
   set("hint", "margin-right", string.format("%.2f%%", (1 - x - w) * 100))
-  set("hint", "margin-top", string.format("%.2f%%", y * 100))
-  -- (split HUD, Kees 12 Dec 18:55: everything scaled with its view) under the map wherever it sits now, scaled with it
+  -- (split HUD, Kees 12 Dec 18:55: everything scaled with its view) under the map wherever it sits now, scaled with it;
+  -- the map at the middle of the view's right edge (Kees 13 Dec): the menus centred under its bottom
   if shared.cb.minimapPlace then
-    local top, right, k = shared.cb.minimapPlace("p1")
-    set("hint", "top", string.format("%.1fdp", top + (mW + K.HINT_GAP) * k))
+    local top, right, k, mid = shared.cb.minimapPlace("p1")
+    local under = top + (mW + K.HINT_GAP) * k
+    if mid then
+      set("hint", "top", string.format("%.2f%%", (y + (h or 1) / 2) * 100))
+      set("hint", "margin-top", string.format("%.1fdp", under))
+    else
+      set("hint", "top", string.format("%.1fdp", under))
+      set("hint", "margin-top", string.format("%.2f%%", y * 100))
+    end
     set("hint", "right", string.format("%.1fdp", right + (mW - HINT_W) * k / 2))
     set("hint", "transform", k < 0.999 and string.format("scale(%.3f)", k) or "none")
     set("hint", "transform-origin", "100% 0%")
+  else
+    set("hint", "margin-top", string.format("%.2f%%", y * 100))
   end
   if style ~= hintStyle then
     hintStyle = style

@@ -65,13 +65,18 @@ local BX, BY, BR = 200, 124, 120              -- a badge's centre (dp from the t
 local IW, IH, WALL, WT = 140, 122, 10, 55
 local HW = IW / 2 + WALL                      -- half the walls' width
 local ROOF, ROOF_FLAT = HW + 14, 0.5          -- the roof's half width (14 dp of eaves), how flat it is
+-- KHY_OPTION_HUD_1213=0: the HUD as it was before Kees's 13 Dec notes (badges on the split cross, the health number
+-- beside the bar, the small bolt; minimap.lua: the map top right), for before/after pictures on one build
+local OLD1213 = khy.option("hud_1213") == "0"
 local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-06 editor-first)
   RIM = 6, -- the dark outline round the house
   PCT_Y = 200, -- the % under the house (top of its line, from the top middle)
   CLOCK_Y = 170, -- the timer's top, under the ball (dp from the top middle)
   BACK_S = 5,
-  -- Split screen with views above and below (3 or 4 players, G517): the base badges sit small on the middle cross, not
-  -- across the top two views (BUILD 12 Dec: cut by the split line, the maps over them). How big there (8 bases: CROSS8).
+  -- Split screen (2, 3 or 4 players, Kees 13 Dec: "put the UI of the houses ... on the center top of the screen. Doesn't
+  -- matter if it's 4-player, 2-player, 3-player"): the base badges stay at the top middle of the window, this size.
+  -- (Before 13 Dec they sat on the middle cross: KHY_OPTION_HUD_1213=0 puts back that layout, for a before picture.)
+  SPLIT_TOP = 0.6,
   CROSS = 0.45,
   CROSS8 = 0.3,
   -- Split screen (Kees 12 Dec 18:55: "the UI should be the same on all, and it should just be scaled"): every view has
@@ -200,7 +205,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100%%</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -248,6 +253,8 @@ local function hudRmlRaw() return [[
   @media (orientation: portrait) { #top.four { transform: scale(0.7); } } /* four badges across a phone held upright */
   #top.eight { transform: scale(0.6); } /* eight badges across (G506) */
   @media (orientation: portrait) { #top.eight { transform: scale(0.4); } }
+  #top.split { transform: scale(]] .. HT.SPLIT_TOP .. [[); }
+  #top.split.eight { transform: scale(]] .. (HT.SPLIT_TOP * 0.6) .. [[); }
   #top.cross { top: 50%; margin-top: ]] .. dp(-BY * HT.CROSS) .. [[; transform: scale(]] .. HT.CROSS .. [[); }
   #top.cross.eight { margin-top: ]] .. dp(-BY * HT.CROSS8) .. [[; transform: scale(]] .. HT.CROSS8 .. [[); }
   .badge { position: absolute; width: ]] .. dp(2 * BR) .. [[; height: ]] .. dp(2 * BR) .. [[; }
@@ -316,11 +323,13 @@ local function hudRmlRaw() return [[
   .ph { position: absolute; left: 0; top: 8dp; width: 24dp; height: 8dp; background-color: #4fd34a; border-radius: 1dp; }
   .pv.rim { left: 6dp; top: -2dp; width: 12dp; height: 28dp; background-color: #102a12; border-radius: 3dp; }
   .ph.rim { left: -2dp; top: 6dp; width: 28dp; height: 12dp; background-color: #102a12; border-radius: 3dp; }
-  .hbar { position: absolute; left: 46dp; top: 7dp; width: 190dp; height: 14dp; background-color: #1c1424;
+  .hbar { position: absolute; left: 46dp; top: 4dp; width: 190dp; height: 20dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .hfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fd34a; border-radius: 1dp; }
-  .hpnum { position: absolute; left: 246dp; top: 0; font-size: 24dp; font-weight: bold; color: #ffffff;
-           font-effect: outline(3dp #1c1424); }
+  /* the % in the middle of the bar, on top of it, not skewed (Kees 13 Dec: "the percentage of the health should be
+     like in the center of the bar"; no room taken beside it) */
+  .hpnum { position: absolute; left: 46dp; top: 4dp; width: 194dp; height: 24dp; line-height: 24dp; text-align: center;
+           font-size: 17dp; font-weight: bold; color: #ffffff; font-effect: outline(2dp #1c1424); }
   /* your team's vehicle beside your health (Kees 9 Dec 21:59: "next to your health, like maybe with a car icon"):
      the white line car, a slanted bar and the percent, the game's outlined look; the bar flashes red when hit */
   .veh { position: absolute; left: 188dp; top: 14dp; width: 150dp; height: 48dp; display: none; }
@@ -333,12 +342,21 @@ local function hudRmlRaw() return [[
           font-effect: outline(3dp #1c1424); }
   /* stamina under health (G575, Kees 10 Dec 22:24: "a stamina bar below the health, a little thunder icon and a yellow
      bar"): the sprint drains it (stamina.lua) */
-  .stam { position: relative; height: 22dp; margin-top: 2dp; }
-  .sico { position: absolute; left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp;
-          color: #ffd23a; font-effect: outline(2dp #1c1424); }
-  .sbar { position: absolute; left: 46dp; top: 5dp; width: 190dp; height: 10dp; background-color: #1c1424;
+  /* Kees 13 Dec: "the thunder icon should be like yellow, and it should be bigger ... The stamina is just a bar": no
+     number, the bolt as big as the health plus (28dp with its rim) */
+  .stam { position: relative; height: 30dp; margin-top: 2dp; }
+  .sico { position: absolute; left: 10dp; top: 0; width: 30dp; height: 30dp; line-height: 30dp; font-size: 30dp;
+          text-align: center; color: #ffd400; font-effect: outline(2dp #1c1424); }
+  .sbar { position: absolute; left: 46dp; top: 9dp; width: 190dp; height: 10dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
+  /* the before picture (KHY_OPTION_HUD_1213=0): the bars and the number as they were until 13 Dec */
+  body.old1213 .hbar { top: 7dp; height: 14dp; }
+  body.old1213 .hpnum { left: 246dp; top: 0; width: auto; height: auto; line-height: 30dp; text-align: left; font-size: 24dp;
+                        font-effect: outline(3dp #1c1424); }
+  body.old1213 .stam { height: 22dp; }
+  body.old1213 .sico { left: 14dp; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp; color: #ffd23a; }
+  body.old1213 .sbar { top: 5dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2, #bar3, #bar4 { display: none; }
   .barin { position: absolute; left: -137dp; top: 0; width: 274dp; height: 84dp; }
@@ -415,7 +433,8 @@ local function hudRmlRaw() return [[
     /* health and crates bottom left just above the stick, the item row right beside them: one band, the middle free */
     body.touch.col #me1 { bottom: %COLBOTTOM%; left: %COLLEFT%dp; width: %COLME%dp; }
     body.touch.col #me1 .hbar, body.touch.col #me1 .sbar { width: 110dp; } /* (the bars fit the column's 200dp) */
-    body.touch.col #me1 .hpnum { left: 164dp; }
+    body.touch.col #me1 .hpnum { width: 114dp; }
+    body.touch.col.old1213 #me1 .hpnum { left: 164dp; width: auto; }
     /* the item bar: hand, tool, weapon stacked down the left edge, as KD's tool bar (Kees 9 Dec) */
     body.touch.col #bar1 { top: %COLTOP%; bottom: auto; left: %COLLEFT%dp; width: %COLW%dp; height: %COLH%dp; }
     body.touch.col #bar1 .barin { left: 0; width: %COLW%dp; height: %COLH%dp; }
@@ -870,8 +889,8 @@ shared.cb.badgeKick = function(team, size) queued = { team, math.floor((size or 
 -- How far down the base scores reach (dp from the top: the badges' lowest edge at the HUD size now; 0 while they sit on
 -- the split screen's middle cross), so a banner starts under them (G416, announce.lua: at HUD size 1.5 the gold crate's
 -- rays reached into the houses)
-local crossNow = false
-shared.cb.scoresBottomDp = function() return crossNow and 0 or (BY + BR) * K end
+local crossNow, splitNow = false, false
+shared.cb.scoresBottomDp = function() return crossNow and 0 or (BY + BR) * K * (splitNow and HT.SPLIT_TOP or 1) end
 shared.cb.hudCross = function() return crossNow end -- (minimap.lua: a map whose corner is the middle steps under it)
 
 -- ------------------------------------------------------------------ feed events
@@ -1025,7 +1044,10 @@ if input.style then keysFor(input.style()) end
 -- stay at the top (with the developer readout on, its right edge may touch the left house on a narrow phone).
 local function underFps() end
 local function touchLayout(style)
-  if hud then ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN) end
+  if hud then
+    ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN)
+    ui.class(hud, "hudbody", "old1213", OLD1213)
+  end
   underFps(true)
 end
 -- A tap (or click) on a slot takes it in hand: the hand slot puts your item away (slap), tool and weapon take that one.
@@ -1085,14 +1107,16 @@ hook.Add("Think", "cb.hud.me", function()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1; underFps() end
   local split = cbs.count() > 1
-  -- the base badges small on the middle cross in every split screen (BUILD splithud2-2p, Kees 18:55 "one UI scaled":
-  -- across the top of 2 views they stood full size and pushed the left map down; on the cross every map keeps its
-  -- top right corner)
-  local stacked = split
+  -- split screen: the base badges at the top middle of the window, smaller (Kees 13 Dec; the maps sit at the right
+  -- middle of each view now, minimap.lua, so nothing is under them); the events line stays just under the window's
+  -- middle, smaller, off the item bars
+  local stacked = split and OLD1213
   if slow then
     ui.class(hud, "top", "cross", stacked)
-    ui.class(hud, "feed", "cross", stacked)
+    ui.class(hud, "top", "split", split and not stacked)
+    ui.class(hud, "feed", "cross", split)
     crossNow = stacked
+    splitNow = split and not stacked
     local people = cbs.people or {}
     for i = 2, 4 do
       local q = people["p" .. i]
@@ -1196,12 +1220,13 @@ hook.Add("Think", "cb.hud.me", function()
     end
     -- (your vehicle's health is its card beside the buddies' now, only while you sit in it: ally_hud.lua; Kees 10 Dec
     -- 16:49: the bar here ran into the tool bar, and "vehicles can be stolen, so you only see the vehicle if you're inside")
-    -- health: the green bar (the number at its end)
+    -- health: the green bar, its % in the middle of it
     if cbs.health then
       local h = (proof and proof.hp) or math.ceil(cbs.health(person.id))
       last["hp" .. n] = h
-      set("health" .. n, string.format("%d", h))
       local full = (cbs.healthFull and cbs.healthFull()) or 100
+      set("health" .. n, OLD1213 and string.format("%d", h)
+        or string.format("%d%%", math.floor(math.max(0, h) * 100 / math.max(1, full) + 0.5)))
       prop("hfill" .. n, "width", string.format("%d%%", math.floor(math.max(0, math.min(1, h / math.max(1, full))) * 100 + 0.5)))
       prop("hfill" .. n, "background-color", h <= 0.3 * full and "#e8763a" or "#4fd34a")
     end
