@@ -446,6 +446,20 @@ B.roller = { kind = "Roller", ahead = 2.9, reach = 1.4, width = 2.6, across = 4,
 B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 2.4,
                  aheadStandIn = 3.3, low = -0.05, high = 2.9, raiseSeconds = 2.2, scoop = 2, hold = -8, dump = 60,
                  curlSpeed = 70, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2 }
+-- G447 the level 3 wheel loader and bulldozer (miniloader.lua runs every machine in B.loaders the same way; level: the
+-- yard's level that sells it, the catalogue's garage bays come in a later round). The wheel loader: the mini loader's
+-- bucket, bigger and higher, `capacity` kg when the catalogue has no row for it. The bulldozer: its "bucket" is the
+-- blade, wide, low and shallow, scoops = false (nothing rides in it: it shoves), fire lifts it up to `high` m, aim lowers.
+-- The bucket and the blade are drawn as plain boxes until the kit's SM_Veh_Loader_01_Bucket is hung on the arms (a later
+-- round). ESTIMATES from the kit's bounds: tune on the PC film.
+B.wheelLoader = { kind = "Wheel loader", level = 3, size = Vec(2.8, 0.9, 1.3), thick = 0.08, color = Vec(0.95, 0.72, 0.1),
+                  ahead = 5.0, aheadStandIn = 3.6, low = -0.05, high = 3.8, raiseSeconds = 3.0, scoop = 2, hold = -8, dump = 60,
+                  curlSpeed = 60, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2, capacity = 3000 }
+B.bulldozer = { kind = "Bulldozer", level = 3, size = Vec(4.0, 1.3, 0.35), thick = 0.12, color = Vec(0.95, 0.72, 0.1),
+                ahead = 4.2, aheadStandIn = 3.6, low = 0.0, high = 0.8, raiseSeconds = 1.5, scoop = 0, hold = 0, dump = 0,
+                curlSpeed = 30, tip = 80, scoopUnder = 0.15, scoopEvery = 0.2, scoops = false }
+-- every machine miniloader.lua runs
+B.loaders = { B.miniLoader, B.wheelLoader, B.bulldozer }
 -- on = false until the phone physics cost is measured (G439 ships only at <= 2 ms there); KHY_OPTION_SPEED_BUMPS=1 turns them on.
 B.speedBumps = { on = false, height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
@@ -560,6 +574,12 @@ B.certificates = {
     Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
+    -- (G447: level 3; ESTIMATES from the kit's bounds: the loader 9.4 m long and 2.8 m wide on its four wheels, the
+    -- bulldozer 8.6 m by 4.5 m on tracks: tune on the PC)
+    ["Wheel loader"] = { model = "SK_Veh_Loader_01", mass = 15000, steer = 35, torque = 5000,
+                         about = "Level 3: a 3 t bucket on big wheels: scoop a whole room of rubble, tip it into the semi." },
+    Bulldozer = { model = "SK_Veh_Bulldozer_01", tracks = { back = -3.0, front = 2.6, gauge = 3.4, radius = 0.55 }, mass = 25000,
+                  steer = 30, torque = 9000, about = "Level 3: a blade on tracks: shove rubble heaps and what is left standing." },
     ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
     -- (G445: on tracks, vehicle.spawn's tracks: back/front m along it, gauge between them, radius of the end rollers;
     -- ESTIMATES from the kit's bounds, 4 m long arm and all, 1.18 m wide: tune on the PC)
