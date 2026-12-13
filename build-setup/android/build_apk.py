@@ -42,6 +42,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "packaging"))
 import runtime_layout  # noqa: E402  saves and settings stay out of an app
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_apk_commit  # noqa: E402  a library of another commit is never packaged
 
 REPO = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -531,6 +533,17 @@ def main():
     (assets / "khy_games.txt").write_text("".join(f"{g}\t{game_title(bin_dir, g)}\n" for g in games), encoding="utf-8")
 
     # --- Link, then add the code and the native libraries ----------------
+    # Never package a library of another commit than the APK says (13 Dec 2026: the build step was skipped and hours-old
+    # libraries went out under the new commit's name).
+    head = git("rev-parse", "HEAD")
+    named = check_apk_commit.commit_in_label(version_name)
+    if head and named and not head.startswith(named):
+        die(f"--version-name names commit {named}, the source is at {head[:10]}")
+    for g in games:
+        lib = lib_dir / f"lib{g}.so"
+        wrong = check_apk_commit.check_library(lib.name, lib.read_bytes(), named or head) if named or head else ""
+        if wrong:
+            die(wrong)
     libs = native_libraries([lib_dir / f"lib{g}.so" for g in games], build, readelf)
     keystore, password, test_key = signing_key(args, build, args.store)
     out = Path(args.out).resolve()

@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 28
+   "count": 29
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 572,
+ "count": 573,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1171,6 +1171,9 @@
   ],
   "G415": [
    "platforms/hud-editor-band-text-off-game-cards"
+  ],
+  "G439": [
+   "process/an-apk-must-be-built-from-the-commit-it-names"
   ],
   "G454": [
    "editor/assistant-cut-reads-and-promised-scripts",
@@ -16550,6 +16553,30 @@
    "related": [],
    "path": "process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build.md",
    "words": 33
+  },
+  {
+   "id": "process/an-apk-must-be-built-from-the-commit-it-names",
+   "title": "An APK carried an hours-old engine under the new commit's name",
+   "area": "process",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G439"
+   ],
+   "tags": [
+    "android",
+    "apk",
+    "build stamp",
+    "phone",
+    "proof"
+   ],
+   "what": "A phone APK labelled with the newest commit held the morning's native library: a quoting bug skipped the build step and only the packaging ran.",
+   "why": "Nothing compared the version name with what the library was built from.",
+   "how": "build_apk.py refuses to package a game library whose embedded build commit is not the source's HEAD (or the commit in --version-name). The phone install step runs build-setup/android/check_apk_commit.py on the installed APK.",
+   "purpose": "Phone proof always comes from the build it names.",
+   "path": "process/an-apk-must-be-built-from-the-commit-it-names.md",
+   "words": 18
   },
   {
    "id": "process/an-override-says-whose-choice-it-replaces",
