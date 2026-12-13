@@ -1615,33 +1615,59 @@ void Application::run() {
         if (!m_paused) {
             // Cap how much simulation time a single slow frame can inject
             // — otherwise a long stall (asset load, breakpoint) causes a
-            // burst of catch-up fixed ticks that then takes even longer,
+            // burst of catch-up ticks that then takes even longer,
             // stalling further: the classic "spiral of death."
-            // See setMaxFixedStepsPerFrame() for why this cap is small.
-            accumulator = std::min(accumulator + dt, m_fixedDt * static_cast<float>(m_maxFixedStepsPerFrame));
-
+            // See setMaxFixedStepsPerFrame() for why this cap is small, khy/StepPlan.h for the two modes (G694).
+            const StepPlan plan = planSteps(m_stepMode, accumulator, dt, m_fixedDt, m_maxFixedStepsPerFrame, m_maxStep);
+            const bool variable = m_stepMode == StepMode::Variable;
+            accumulator = variable ? 0.0f : plan.accumulator;
             m_fixedStepsLastFrame = 0;
-            while (accumulator >= m_fixedDt) {
+            const auto simStart = BenchClock::now();
+            for (uint32_t t = 0; variable ? t < plan.ticks : accumulator >= m_fixedDt; ++t) {
                 m_fixedStepsLastFrame++;
                 tickIndex++;
                 const auto tickStart = BenchClock::now();
                 // setTimeScale(): as many ticks, each a shorter (or longer) step.
-                const FixedUpdateContext fixedCtx = tickContext(m_fixedDt * m_timeScale);
+                const FixedUpdateContext fixedCtx = tickContext(plan.tickDt * m_timeScale);
                 for (Module* m : m_initOrder) {
                     safeInvoke(m, "fixedUpdate", [&] { m->fixedUpdate(fixedCtx); });
                 }
                 m_replay->checkState(tickIndex, m_initOrder);
-                accumulator -= m_fixedDt;
+                if (!variable) accumulator -= m_fixedDt;
                 // A tick that took longer than the time it simulates can
                 // never be caught up: a second one would only double this
                 // frame's stall (cloth landing on a phone: two 90 ms ticks
                 // in one frame). Run slow motion for this frame instead.
                 // The clock decides only live; a replay repeats the recorded choice.
                 const float tickCost = std::chrono::duration<float>(BenchClock::now() - tickStart).count();
-                if (m_replay->cutAfter(tickIndex, tickCost > m_fixedDt && accumulator >= m_fixedDt)) {
-                    accumulator = std::fmod(accumulator, m_fixedDt);
+                const bool more = variable ? t + 1 < plan.ticks : accumulator >= m_fixedDt;
+                if (m_replay->cutAfter(tickIndex, tickCost > plan.tickDt && more)) {
+                    if (!variable) accumulator = std::fmod(accumulator, m_fixedDt);
                     stepCap = m_fixedStepsLastFrame; // counts as falling behind
                     break;
+                }
+            }
+            // KHY_TIME_REPORT=1 (or a proof run): every 5 s of wall time, game time against it and what the ticks cost (G694).
+            static const bool timeReport = [] {
+                const char* e = dev::env("KHY_TIME_REPORT");
+                return e && *e ? *e == '1' : dev::proofRun();
+            }();
+            if (timeReport) {
+                static double wall = 0.0, game = 0.0, tickMs = 0.0;
+                static uint64_t frames = 0, ticks = 0, cappedFrames = 0;
+                wall += static_cast<double>(dt);
+                game += static_cast<double>(plan.tickDt) * m_fixedStepsLastFrame * m_timeScale;
+                tickMs += std::chrono::duration<double, std::milli>(BenchClock::now() - simStart).count();
+                ++frames;
+                ticks += m_fixedStepsLastFrame;
+                if (plan.dropped > 0.0f || stepCap < m_maxFixedStepsPerFrame) ++cappedFrames;
+                if (wall >= 5.0) {
+                    log::get("Application")->info("time: game {:.2f} s in {:.2f} s wall = {:.2f}x at {:.1f} fps; {} mode, catch-up {} ({:.2f} ticks a frame, "
+                             "{} frames short); ticks {:.2f} ms a frame",
+                             game, wall, game / wall, frames / wall, variable ? "variable" : "fixed", m_maxFixedStepsPerFrame,
+                             double(ticks) / double(frames), cappedFrames, tickMs / double(frames));
+                    wall = game = tickMs = 0.0;
+                    frames = ticks = cappedFrames = 0;
                 }
             }
         } else if (m_stepRequested) {
@@ -1664,7 +1690,8 @@ void Application::run() {
             // a real wall-clock delta — a well-defined, reproducible
             // "one step" rather than an arbitrary tiny number.
             float effectiveDt = m_paused ? m_fixedDt : dt * m_timeScale;
-            m_fixedAlpha = m_paused ? 1.0f : std::clamp(accumulator / m_fixedDt, 0.0f, 1.0f);
+            // variable ticks end on the frame's own time: nothing to blend between
+            m_fixedAlpha = m_paused || m_stepMode == StepMode::Variable ? 1.0f : std::clamp(accumulator / m_fixedDt, 0.0f, 1.0f);
             UpdateContext updateCtx{ effectiveDt, totalTime, m_fixedAlpha };
             if (m_cameraDirected) m_camera = m_gameplayCamera; // last frame's cutscene shot was for that frame only
             // The see-through circles are this frame's: a player whose camera rig stopped (a menu, a crane, another

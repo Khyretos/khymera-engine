@@ -1,6 +1,7 @@
 #pragma once
 // Credit: see khy/LightProbes.h.
 
+#include "khy/StepPlan.h"
 #include "khy/DynamicResolution.h"
 #include "khy/RawEvent.h"
 #include "khy/Window.h"
@@ -1245,7 +1246,17 @@ public:
     // up (pure slow-motion under load); 0 is treated as 1. A tick that
     // itself costs more wall time than it simulates is never followed by
     // a catch-up tick in the same frame, whatever this cap says.
+    // G694: the default is 4 (real speed down to 15 fps; it was 2, which ran every game at half speed at 15 fps).
+    // Per game: game.json "physics": {"catchUpSteps": 4}; per player: settings.json gameplay.catchUpSteps.
     void setMaxFixedStepsPerFrame(uint32_t steps) { m_maxFixedStepsPerFrame = steps ? steps : 1; }
+    // Fixed ticks (the default: the same result every time) or the frame's own time in ticks of at most maxStep s
+    // (khy/StepPlan.h, docs/TIMESTEP.md). game.json "physics": {"stepMode": "variable", "maxStep": 0.033}.
+    void setStepMode(StepMode mode, float maxStep = kDefaultMaxStep) {
+        m_stepMode = mode;
+        m_maxStep = std::clamp(maxStep, 0.001f, 0.25f);
+    }
+    StepMode stepMode() const { return m_stepMode; }
+    float maxStep() const { return m_maxStep; }
     // The most fixed ticks one frame runs to catch up.
     uint32_t maxFixedStepsPerFrame() const { return m_maxFixedStepsPerFrame; }
     // Fixed ticks actually run during the most recent frame — so a stats
@@ -1595,7 +1606,9 @@ private:
     uint64_t guiPixels(const std::string& key, const uint8_t* rgba, int width, int height); // 0: no panel textures on this tier
     std::unique_ptr<TextureStreamer> m_textureStreamer;
     float m_fixedDt;
-    uint32_t m_maxFixedStepsPerFrame = 2;
+    uint32_t m_maxFixedStepsPerFrame = kDefaultCatchUpSteps; // G694: 2 ran every game at half speed at 15 fps
+    StepMode m_stepMode = StepMode::Fixed;
+    float m_maxStep = kDefaultMaxStep;
     uint32_t m_fixedStepsLastFrame = 0;
     float m_fixedAlpha = 1.0f;
 

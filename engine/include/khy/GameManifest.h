@@ -54,6 +54,13 @@ struct GameManifest {
     // Collision steps per 1/60 s (game.json "physics": {"stepsPerFrame": 4}; RigidWorld::setStepsPerFrame): 4 for a game
     // that throws thin hollow things very fast. 0: not said, the engine's own.
     int stepsPerFrame = 0;
+    // G694, how real time becomes simulation ticks (khy/StepPlan.h, docs/TIMESTEP.md), set in the editor's Game settings >
+    // Physics: game.json "physics": {"catchUpSteps": 4, "stepMode": "fixed" | "variable", "maxStep": 0.033}. catchUpSteps 0:
+    // not said, the engine's own (4); a player's settings.json gameplay.catchUpSteps above 0 wins. stepMode "variable" ticks
+    // the frame's own time in ticks of at most maxStep s (not repeatable; "fixed", the engine's own, is).
+    int catchUpSteps = 0;
+    std::string stepMode = "fixed";
+    float maxStep = 1.0f / 30.0f;
     // FEMFX breakable parts that may split in one step (game.json "physics": {"breaksPerStep": 2};
     // PhysicsModule::setBreaksPerStep), set in the editor's Game settings > Physics. -1: not said, the engine's own; 0: no limit.
     int breaksPerStep = -1;

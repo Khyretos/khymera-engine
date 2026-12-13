@@ -450,8 +450,8 @@ The panel is `khy::DemoPanelModule`
 `PhysicsDemoModule::init`. The stats line uses
 `PhysicsModule::panelStats()`, which exists so a game's own UI can show
 what the ImGui panel shows. The slow-motion warning compares
-`Application::fixedStepsLastFrame()` with `maxFixedStepsPerFrame()` (2 by
-default): when physics cannot keep up the engine drops time instead of
+`Application::fixedStepsLastFrame()` with `maxFixedStepsPerFrame()` (4 by
+default, G694; docs/TIMESTEP.md): when physics cannot keep up the engine drops time instead of
 spiralling, so the game runs slower rather than freezing.
 
 The ImGui windows (the "Physics" window with extra buttons and its own

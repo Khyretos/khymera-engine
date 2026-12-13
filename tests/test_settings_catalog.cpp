@@ -37,7 +37,7 @@ const std::set<std::string> kNotARow = {
     "graphics.showDebugOverlay",    // the developer's F1 panels, not a player's setting
     "controls.keyBindings",         // the Controls page (Change buttons)
     "gameplay.difficulty",          // each game's own (GameShellModule::settings / settings.add)
-    "gameplay.maxPhysicsStepsPerFrame",
+    "gameplay.catchUpSteps",        // the game's own (game.json "physics"), G694
     "gameplay.showDamageNumbers",
 };
 

@@ -29,7 +29,7 @@ limitations. 🔴 Not started / stub.
 | Frame loop, fixed timestep | 🟢 | Real accumulator-based fixed update separate from variable render rate. |
 | Cross-module communication | 🟢 | `Application::getModule<T>()`, documented capability-discovery pattern (`findCapability<T>()`) for loose coupling — see docs/HISTORY.md "Cross-module communication." |
 | Logging | 🟢 | spdlog-based, async, per-module named loggers. |
-| Fixed-step overload behavior | 🟢 | At most `setMaxFixedStepsPerFrame()` (default 2) catch-up ticks per frame; an overloaded simulation runs in slow motion instead of freezing the app — see `docs/BUGS.md` BUG-030. |
+| Fixed-step overload behavior | 🟢 | At most `setMaxFixedStepsPerFrame()` (default 4, G694; game.json physics.catchUpSteps; docs/TIMESTEP.md) catch-up ticks per frame, or variable ticks (stepMode); an overloaded simulation runs in slow motion instead of freezing the app — see `docs/BUGS.md` BUG-030. |
 | Debug pause/step | 🟢 | Real: freezes `fixedUpdate`/physics while still rendering, `Step one frame` for single-tick advance. |
 | Build system, both `KHY_ENABLE_FEMFX` on/off | 🟢 | Both configurations verified to build clean and run clean every session this file's history covers. |
 | Test suite | 🟢 | ~800 GoogleTest tests in 78 files covering the pure-logic systems (AI, locomotion, climbing, net, orders, packs, audio, data files, ...) and the cookbook recipes. GPU/Vulkan code is verified by build-and-run: every demo runs headless in CI under lavapipe with virtual controllers. Line coverage is reported on every CI run but not enforced during the POC (target 85%). |

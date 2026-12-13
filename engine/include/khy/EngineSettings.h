@@ -224,7 +224,10 @@ struct EngineSettings {
     // The gameplay settings: difficulty and so on.
     struct Gameplay {
         std::string difficulty = "normal"; // "easy" | "normal" | "hard"
-        int maxPhysicsStepsPerFrame = 2;   // Application::setMaxFixedStepsPerFrame()
+        // Application::setMaxFixedStepsPerFrame(), saved as "catchUpSteps". 0: the game's own (game.json "physics":
+        // {"catchUpSteps"}, else the engine's 4; G694). The old key "maxPhysicsStepsPerFrame" was always saved as 2, the
+        // old default, so a 2 there is read as "not chosen".
+        int maxPhysicsStepsPerFrame = 0;
         bool showDamageNumbers = true;
     } gameplay;
 

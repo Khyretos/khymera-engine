@@ -93,7 +93,7 @@ void EngineSettings::sanitize() {
     if (gameplay.difficulty != "easy" && gameplay.difficulty != "normal" && gameplay.difficulty != "hard") {
         gameplay.difficulty = "normal";
     }
-    gameplay.maxPhysicsStepsPerFrame = std::clamp(gameplay.maxPhysicsStepsPerFrame, 1, 8);
+    gameplay.maxPhysicsStepsPerFrame = std::clamp(gameplay.maxPhysicsStepsPerFrame, 0, 8);
     text.subtitleSize = std::clamp(text.subtitleSize, 0.75f, 2.5f);
     text.subtitleBackground = std::clamp(text.subtitleBackground, 0.0f, 1.0f);
     if (text.language.empty()) text.language = "auto";
@@ -177,7 +177,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"keyBindings", s.controls.keyBindings},
     };
     j["gameplay"] = {
-        {"difficulty", s.gameplay.difficulty}, {"maxPhysicsStepsPerFrame", s.gameplay.maxPhysicsStepsPerFrame},
+        {"difficulty", s.gameplay.difficulty}, {"catchUpSteps", s.gameplay.maxPhysicsStepsPerFrame},
         {"showDamageNumbers", s.gameplay.showDamageNumbers},
     };
     j["text"] = {
@@ -351,7 +351,13 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     for (auto& [action, key] : bindings) s.controls.keyBindings[action] = key;
     const auto& gp = section(j, "gameplay");
     readIfPresent(gp, "difficulty", s.gameplay.difficulty);
-    readIfPresent(gp, "maxPhysicsStepsPerFrame", s.gameplay.maxPhysicsStepsPerFrame);
+    // G694: the old key was always written as 2 (the old default): only another number there was a choice.
+    {
+        int old = 0;
+        readIfPresent(gp, "maxPhysicsStepsPerFrame", old);
+        if (old != 2) s.gameplay.maxPhysicsStepsPerFrame = old;
+    }
+    readIfPresent(gp, "catchUpSteps", s.gameplay.maxPhysicsStepsPerFrame);
     readIfPresent(gp, "showDamageNumbers", s.gameplay.showDamageNumbers);
     const auto& tx = section(j, "text");
     readIfPresent(tx, "language", s.text.language);

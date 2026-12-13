@@ -243,3 +243,17 @@ TEST(GameManifest, CurrentProjectFallsBackToTheMarketplaceCopy) {
     EXPECT_EQ(m.title, "Z Game");
     EXPECT_NE(m.settingsJson.find("bloom"), std::string::npos);
 }
+
+// G694: a game says how real time becomes ticks (game.json "physics"); left out, the engine's own.
+TEST_F(GameManifestTest, TheGamesTicks) {
+    writeGameJson(R"({"id": "t", "title": "T", "physics": {"catchUpSteps": 6, "stepMode": "variable", "maxStep": 0.5}})");
+    khy::GameManifest m = khy::loadGameManifest(root.string());
+    EXPECT_EQ(m.catchUpSteps, 6);
+    EXPECT_EQ(m.stepMode, "variable");
+    EXPECT_FLOAT_EQ(m.maxStep, 0.1f); // clamped
+    writeGameJson(R"({"id": "t", "title": "T", "physics": {"stepMode": "sideways"}})");
+    m = khy::loadGameManifest(root.string());
+    EXPECT_EQ(m.catchUpSteps, 0);
+    EXPECT_EQ(m.stepMode, "fixed");
+    EXPECT_NEAR(m.maxStep, 1.0f / 30.0f, 1e-6f);
+}

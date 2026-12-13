@@ -90,6 +90,12 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             manifest.solverPushRounds = std::clamp(physics["solverPushRounds"].get<int>(), 0, 32);
         if (physics.contains("stepsPerFrame") && physics["stepsPerFrame"].is_number_integer())
             manifest.stepsPerFrame = std::clamp(physics["stepsPerFrame"].get<int>(), 0, 8);
+        if (physics.contains("catchUpSteps") && physics["catchUpSteps"].is_number_integer())
+            manifest.catchUpSteps = std::clamp(physics["catchUpSteps"].get<int>(), 0, 8);
+        if (physics.contains("stepMode") && physics["stepMode"].is_string())
+            manifest.stepMode = physics["stepMode"].get<std::string>() == "variable" ? "variable" : "fixed";
+        if (physics.contains("maxStep") && physics["maxStep"].is_number())
+            manifest.maxStep = std::clamp(physics["maxStep"].get<float>(), 0.005f, 0.1f);
         if (physics.contains("breaksPerStep") && physics["breaksPerStep"].is_number_integer())
             manifest.breaksPerStep = std::clamp(physics["breaksPerStep"].get<int>(), 0, 64);
         if (physics.contains("terrainCollision") && physics["terrainCollision"].is_boolean())

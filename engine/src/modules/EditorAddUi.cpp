@@ -1599,6 +1599,46 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Steps a frame saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // G694: how real time becomes ticks: the catch-up cap and fixed or variable ticks (khy/StepPlan.h, docs/TIMESTEP.md).
+            int catchUp = static_cast<int>(m_app->maxFixedStepsPerFrame());
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Catch-up ticks");
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            const bool catchUpEdited = gui::dragInt("##catchUpSteps", &catchUp, 0.05f, 1, 8, "%d");
+            ui::explain("Catch-up ticks",
+                        "The most simulation ticks one slow frame runs to keep up with real time. Each 1/60 s tick: 4 (the engine's own) "
+                        "keeps real speed down to 15 fps, 2 down to 30 fps (below that the game runs in slow motion: half speed at 15 fps). "
+                        "More costs more CPU on a slow frame; a tick slower than the time it simulates always ends the catch-up, so the "
+                        "frame rate can't spiral down. A player's settings.json gameplay.catchUpSteps wins.");
+            bool variable = m_app->stepMode() == StepMode::Variable;
+            const bool variableEdited = gui::checkbox("Variable ticks##stepMode", &variable);
+            ui::explain("Variable ticks",
+                        "Off (the engine's own): every tick is 1/60 s, so the same inputs give the same result (replays, tests, online "
+                        "play). On: each frame's own time in up to catch-up ticks of at most the max tick, so real speed holds down to "
+                        "1 / (catch-up x max tick) fps; physics is no longer repeatable and long ticks are less stable (tall stacks, fast "
+                        "thin things).");
+            float maxStepMs = m_app->maxStep() * 1000.0f;
+            bool maxStepEdited = false;
+            if (variable) {
+                gui::sameLine();
+                gui::setNextItemWidth(gui::fontSize() * 6.0f);
+                maxStepEdited = gui::dragFloat("##maxStep", &maxStepMs, 0.2f, 5.0f, 100.0f, "max %.1f ms");
+            }
+            if (catchUpEdited || variableEdited || maxStepEdited) {
+                catchUp = std::clamp(catchUp, 1, 8);
+                const float maxStep = std::clamp(maxStepMs, 5.0f, 100.0f) / 1000.0f;
+                m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(catchUp));
+                m_app->setStepMode(variable ? StepMode::Variable : StepMode::Fixed, maxStep);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["catchUpSteps"] = catchUp;
+                    j["physics"]["stepMode"] = variable ? "variable" : "fixed";
+                    j["physics"]["maxStep"] = maxStep;
+                });
+                m_status = ok ? "Ticks saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
             // G470: rubble against rubble.
             bool crumbs = rb->world().crumbsTouchCrumbs();
             if (gui::checkbox("Crumbs touch crumbs", &crumbs)) {

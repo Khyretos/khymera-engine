@@ -6,6 +6,7 @@
 #include "khy/Capabilities.h"
 #include "khy/CrashReporter.h"
 #include "khy/DataFile.h"
+#include "khy/GameManifest.h"
 #include "khy/Log.h"
 #include "khy/SettingsCatalog.h"
 #include "khy/modules/InputModule.h"
@@ -84,7 +85,16 @@ void SettingsModule::apply() {
     m_app->lighting().ambientColor = m_baseAmbient * g.brightness;
     m_app->setPanelsVisible(g.showDebugOverlay);
     m_app->setFpsCounter(g.fpsCounter);
-    m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(m_settings.gameplay.maxPhysicsStepsPerFrame));
+    // G694: the catch-up cap and the step mode: the player's own cap, else the game's (game.json "physics"), else the
+    // engine's 4 (khy/StepPlan.h, docs/TIMESTEP.md).
+    {
+        const GameManifest game = currentProjectManifest({}); // read again: the editor may have changed it
+        const int cap = m_settings.gameplay.maxPhysicsStepsPerFrame > 0 ? m_settings.gameplay.maxPhysicsStepsPerFrame
+                      : game.catchUpSteps > 0                         ? game.catchUpSteps
+                                                                      : static_cast<int>(kDefaultCatchUpSteps);
+        m_app->setMaxFixedStepsPerFrame(static_cast<uint32_t>(cap));
+        m_app->setStepMode(game.stepMode == "variable" ? StepMode::Variable : StepMode::Fixed, game.maxStep);
+    }
     applyTextAndAccessibility(m_settings);
     crash::setOptIn(m_settings.privacy.sendCrashReports);
     crash::sendPendingInBackground(crash::defaultFolder()); // only does anything with the player's yes and a game's uploader

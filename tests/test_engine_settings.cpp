@@ -241,7 +241,7 @@ TEST(EngineSettings, OutOfRangeValuesAreClamped) {
         "graphics": {"fieldOfView": 5, "uiScale": 50, "brightness": -1, "frameRateLimit": 3, "msaa": 6},
         "audio": {"master": 400, "music": -3},
         "controls": {"mouseSensitivity": 0},
-        "gameplay": {"difficulty": "nightmare", "maxPhysicsStepsPerFrame": 99}
+        "gameplay": {"difficulty": "nightmare", "catchUpSteps": 99}
     })");
     EXPECT_FLOAT_EQ(s.graphics.fieldOfView, 30.0f);
     EXPECT_FLOAT_EQ(s.graphics.uiScale, 2.5f);
@@ -615,4 +615,14 @@ TEST(EngineSettings, ThePhoneStartsTextureFilteringAtTwoTheDesktopAtEight) {
     s.sanitize();
     EXPECT_EQ(s.graphics.anisotropy, 4);
     EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).graphics.anisotropy, 4);
+}
+
+// G694: the catch-up cap is the game's own unless the player chose one. The old key was always saved as 2 (the old
+// default), so a 2 there is "not chosen"; another number there, or the new key, is the player's.
+TEST(EngineSettings, CatchUpStepsAreTheGamesUnlessChosen) {
+    EXPECT_EQ(EngineSettings{}.gameplay.maxPhysicsStepsPerFrame, 0);
+    EXPECT_EQ(khy::settingsFromJson(R"({"gameplay": {"maxPhysicsStepsPerFrame": 2}})").gameplay.maxPhysicsStepsPerFrame, 0);
+    EXPECT_EQ(khy::settingsFromJson(R"({"gameplay": {"maxPhysicsStepsPerFrame": 3}})").gameplay.maxPhysicsStepsPerFrame, 3);
+    EXPECT_EQ(khy::settingsFromJson(R"({"gameplay": {"catchUpSteps": 2}})").gameplay.maxPhysicsStepsPerFrame, 2);
+    EXPECT_NE(khy::settingsToJson(EngineSettings{}).find("\"catchUpSteps\""), std::string::npos);
 }
