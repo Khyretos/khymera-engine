@@ -9,15 +9,16 @@ copy under its own folder: project isolation). Needs Blender 4+ and the pack's U
         --out games/chaos_buddies/assets/characters/quaternius_ubc/CB_Human_Male.fbx \\
         [--hair "<pack>/Hairstyles/Rigged to Head Bone/FBX (Unity)/Hair_SimpleParted.fbx"] \\
         [--brows "<pack>/Hairstyles/Rigged to Head Bone/FBX (Unity)/Eyebrows_Regular.fbx"] \\
-        [--skin "<pack>/Base Characters/Textures/T_Superhero_Male_Ligh.png"]
+        [--skin "<pack>/Base Characters/Textures/T_Superhero_Male_Ligh.png"] [--shoes M_Boots]
 
 What it does: every face of the body goes to the material of the bone that moves it most:
   M_Main    the shirt: spine, clavicles, upper arms (short sleeves)      the game paints it (Chaos Buddies: main colour)
   M_Joints  the trousers: pelvis, thighs, calves                         the game paints it (Chaos Buddies: second colour)
-  M_Shoes   the feet: a dark grey, as it is
+  M_Shoes   the feet: a dark grey, as it is (--shoes M_Boots names it so a game paints its own boots: KD's work boots)
   the rest  the skin, as the pack has it (head, neck, forearms, hands)
 M_Main and M_Joints are the UAL mannequin's own material names, so a game that colours the mannequin colours these the
-same way (Chaos Buddies src/TeamColor.h paintColours). Hair and eyebrows (rigged to the head bone) join the body.
+same way (Chaos Buddies src/TeamColor.h paintColours). Hair and eyebrows (rigged to the head bone) join the body only
+when --hair / --brows name them (a game that swaps hair keeps them as their own files: leave them out).
 The bones stay as they are, in the pack's order, which is the UAL mannequin's (65 bones, the same names in the same
 order: every UAL clip plays on it, and PlayerBody::setBodyModel checks it). After writing, the file is read back and
 its bone order compared with the input's; "UBC_DRESS OK" or "UBC_DRESS FAIL <why>" ends the run.
@@ -33,6 +34,7 @@ def arg(name, default=None):
 
 SRC, OUT = arg("--in"), arg("--out")
 HAIR, BROWS, SKIN = arg("--hair"), arg("--brows"), arg("--skin")
+SHOES = arg("--shoes", "M_Shoes")  # the feet's material name
 if not (SRC and OUT):
     print("UBC_DRESS FAIL usage: -- --in body.fbx --out dressed.fbx [--hair f.fbx] [--brows f.fbx] [--skin t.png]")
     sys.exit(1)
@@ -42,9 +44,9 @@ SHIRT = ("spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "uppera
          "upperarm_twist_01_l", "upperarm_twist_01_r", "upperarm_twist_02_l", "upperarm_twist_02_r")
 TROUSERS = ("pelvis", "thigh_l", "thigh_r", "thigh_twist_01_l", "thigh_twist_01_r", "calf_l", "calf_r",
             "calf_twist_01_l", "calf_twist_01_r", "calf_twist_02_l", "calf_twist_02_r")
-SHOES = ("foot_l", "foot_r", "ball_l", "ball_r")
+FEET = ("foot_l", "foot_r", "ball_l", "ball_r")
 # plain colours (white: the game's colour shows as picked; the shoes stay dark)
-PLAIN = {"M_Main": (1.0, 1.0, 1.0, 1.0), "M_Joints": (1.0, 1.0, 1.0, 1.0), "M_Shoes": (0.08, 0.08, 0.09, 1.0)}
+PLAIN = {"M_Main": (1.0, 1.0, 1.0, 1.0), "M_Joints": (1.0, 1.0, 1.0, 1.0), SHOES: (0.08, 0.08, 0.09, 1.0)}
 
 
 def fresh():
@@ -80,20 +82,21 @@ def dress(body):
     for name in PLAIN:
         mesh.materials.append(plain(name))
         slots[name] = len(mesh.materials) - 1
-    counts = {"M_Main": 0, "M_Joints": 0, "M_Shoes": 0, "skin": 0}
+    counts = {"M_Main": 0, "M_Joints": 0, SHOES: 0, "skin": 0}
     for poly in mesh.polygons:
         sums = {}
         for vi in poly.vertices:
             for g in mesh.vertices[vi].groups:
                 sums[g.group] = sums.get(g.group, 0.0) + g.weight
         top = groups.get(max(sums, key=sums.get)) if sums else None
-        want = "M_Main" if top in SHIRT else "M_Joints" if top in TROUSERS else "M_Shoes" if top in SHOES else None
+        want = "M_Main" if top in SHIRT else "M_Joints" if top in TROUSERS else SHOES if top in FEET else None
         if want:
             poly.material_index = slots[want]
             counts[want] += 1
         else:
             counts["skin"] += 1
-    print("UBC_DRESS faces: shirt %(M_Main)d, trousers %(M_Joints)d, shoes %(M_Shoes)d, skin %(skin)d" % counts)
+    print("UBC_DRESS faces: shirt %d, trousers %d, %s %d, skin %d" % (counts["M_Main"], counts["M_Joints"], SHOES, counts[SHOES],
+                                                                     counts["skin"]))
 
 
 def reskin(body, png):
