@@ -10,6 +10,7 @@
 local f, S = 0, shared.state
 local phase, at, k = "setup", 0, 0
 local id, pts, leg = nil, nil, 1
+local stuck, backUntil = 0, 0 -- frames under 0.3 m/s; backing up until this frame
 local tools = {} -- {body, tool}
 local BUMPS = { Vec(300, 0, -54), Vec(156, 0, -367), Vec(143.2, 0, -458.8) } -- town 1's drempels in the world (origin -150, -610)
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
@@ -99,7 +100,11 @@ hook.Add("Think", "zz_tool_haul", function()
       -- steered straight at it into the fence and never left the yard, BUILD on 2059f887c.)
       -- (BUILD on 0bcb45b9a: straight from Leo at (266, 114) to (300, 100) it drove into the tipper bin at (282, 102.4) and
       -- stopped there, the tools thrown out: round its north side first, between it and the repair bay (288, 120))
-      for _, p in ipairs({ Vec(290, 0, 111), Vec(300, 0, 103), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
+      -- (BUILD on 6fd119ca7: from (290, 111) on the diagonal to (300, 103) it stood still at (292.3, 107.6) for 2000
+      -- frames; (300, 103) is 3 m from garage 1's bay at (303, 102). Now east along z 111 first, then south on x 298 to
+      -- the gate, clear of the bays (x 301.9 and up) and the tipper bin (x 284.5 and down).)
+      for _, p in ipairs({ Vec(290, 0, 111), Vec(298, 0, 111), Vec(298, 0, 92), Vec(300, 0, 80), Vec(300, 0, -156.4),
+                           Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
       local p, dir = shared.town1.start()
       pts[#pts + 1] = p and (p + dir * (h - p):dot(dir)) or Vec(h.x, 0, -458.8)
     else
@@ -112,7 +117,9 @@ hook.Add("Think", "zz_tool_haul", function()
       pts[#pts + 1] = h - d:normalized() * 8
     end
     for i, p in ipairs(pts) do log("way %d: %s", i, tostring(p)) end
-    leg = 1
+    local st0 = vehicle.state(id)
+    log("the pickup starts at %s, yaw %.0f", tostring(st0 and st0.pos), st0 and st0.yaw or -1)
+    leg, stuck, backUntil = 1, 0, 0
   elseif phase == "drive" and f > at then
     local st = vehicle.state(id)
     local to = pts[leg]
@@ -126,6 +133,23 @@ hook.Add("Think", "zz_tool_haul", function()
       for _, b in ipairs(BUMPS) do if Vec(b.x - st.pos.x, 0, b.z - st.pos.z):length() < 12 then bump = true end end
       local want = (math.abs(diff) > 20 or dist < 18 or bump) and 4 or 12
       local speed = st.speed or 0
+      -- stuck (under 0.3 m/s for 2 s with the throttle on): say what is in front, then back up 1.5 s, the wheels turned
+      -- the other way, and try again (a three-point turn)
+      if f < backUntil then
+        vehicle.drive(id, { throttle = -0.6, brake = 0, steer = math.max(-1, math.min(1, diff / 30)) })
+        return
+      end
+      stuck = math.abs(speed) < 0.3 and stuck + 1 or 0
+      if stuck >= 120 then
+        local fw = st.forward or Vec(0, 0, 1)
+        for _, hgt in ipairs({ 0.3, 0.9, 1.5 }) do
+          local hit = physics.raycast(st.pos + Vec(0, hgt, 0), fw, 5)
+          log("f%d stuck at %s yaw %.0f: ahead at %.1f m high %s", f, tostring(st.pos), st.yaw,
+              hgt, hit and ("%s at %.2f m (%s)"):format(tostring(hit.pos), hit.distance, tostring(hit.body == st.body and "itself" or hit.body)) or "nothing in 5 m")
+        end
+        stuck, backUntil = 0, f + 90
+        return
+      end
       vehicle.drive(id, { throttle = speed < want and 0.6 or 0, brake = speed > want + 1.5 and 0.6 or 0, steer = math.max(-1, math.min(1, -diff / 30)) })
       if f % 120 == 0 then log("f%d drive at %s speed %.1f, leg %d of %d, load %.1f kg", f, tostring(st.pos), speed, leg, #pts, st.load or 0) end
       -- the ground under it (KD 13 Dec: the old yard verge, top -0.35, lies under part of the avenue)
