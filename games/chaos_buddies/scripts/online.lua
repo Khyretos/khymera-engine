@@ -33,7 +33,8 @@
 --   doors      opening or shutting a base's door ("cb.door").
 --   vehicles   the host's drop on every PC, each copy following its driver's PC; friends sit in them ("cb.vdrop",
 --              "cb.vst", "cb.vride", "cb.vwreck"; vehicles.lua shared.cb.netVehicles).
---   buddies    the host's, ten times a second ("cb.allies"); a joiner shows them as puppets (ally.lua).
+--   buddies    the host's, ten times a second ("cb.allies"); a joiner shows them as puppets (ally.lua) and its orders
+--              for them go to the host ("cb.aorder"), whose buddies follow the friend's body (shared.cb.netPerson).
 --   drones     the host's, ten times a second ("cb.drones"); a joiner draws them and asks the host to launch or
 --              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
 -- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up).
@@ -262,6 +263,39 @@ shared.cb.netLead = function(who)
   end
   return nil
 end
+-- a friend on another PC as a person the host's buddies can follow and bring things to (ally.lua leaderOf): where their
+-- body stands here, which way it faces, their eyes; online a joiner plays blue
+local netPeople = {}
+local function remoteOf(id)
+  for _, r in ipairs(cbnet.remotes()) do if r.id == id then return r end end
+  return nil
+end
+shared.cb.netPerson = function(who)
+  local id = type(who) == "string" and tonumber(who:match("^net(%d+)$"))
+  if not id or not remoteOf(id) then return nil end
+  local p = netPeople[who]
+  if not p then
+    local last, lastFacing = Vec(0, 0, 0), Vec(0, 0, 1)
+    local function now()
+      local r = remoteOf(id)
+      if r and r.pos then last, lastFacing = r.pos, r.facing or lastFacing end
+      return r ~= nil
+    end
+    p = { id = who, team = "blue", net = true,
+      pos = function() now(); return last end,
+      facing = function() now(); return lastFacing end,
+      playing = function() return now() end,
+      eye = function() now(); return last + Vec(0, 1.6, 0), lastFacing end }
+    netPeople[who] = p
+  end
+  return p
+end
+-- a joiner's order for one of the host's buddies (ally.lua giveOrderNet): the host gives it
+shared.cb.netAllyOrder = function(pid, id, order, extra)
+  if not online() then return end
+  local slot = pid == "p2" and 1 or 0
+  net.send("cb.aorder", { id = id, o = order, at = extra.at, pk = extra.pk, pp = extra.pp, key = extra.key, by = myId(slot) })
+end
 -- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
 local PART_CHARS = 360
 local crateSeq = 0
@@ -340,6 +374,16 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
       local at = vec(data.at)
       if type(at) ~= "table" or not tonumber(at.x) then at = nil end
       shared.cb.netDrones.ask(data.k, data.team, at, who, data.o)
+    end
+    return
+  end
+  if name == "cb.aorder" then
+    if isHost() and shared.cb.netAllies and shared.cb.netAllies.order and type(data.id) == "string" then
+      local function v(x)
+        local out = vec(x)
+        return (type(out) == "table" and tonumber(out.x)) and out or nil
+      end
+      shared.cb.netAllies.order("net" .. tostring(by), data.id, data.o, v(data.at), data.pk, v(data.pp), data.key)
     end
     return
   end

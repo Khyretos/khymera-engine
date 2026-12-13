@@ -327,6 +327,11 @@ local HOP = tune.table("ally_hop", { -- Inspector > Game settings > Ally hops (K
   CLIMB_LOOK_M = 1.0, -- m ahead it reads the height (the highest of three looks), so a wall is seen before it is reached
 }, "Buddy hops")
 local function flatDist(p, q) local o = p - q; return Vec(o.x, 0, o.z):length() end
+-- who a buddy follows or brings things to: a player here, or online a friend on another PC ("net<id>", online.lua)
+local function leaderOf(id)
+  if not id then return nil end
+  return (shared.cb.people and shared.cb.people[id]) or (shared.cb.netPerson and shared.cb.netPerson(id)) or nil
+end
 -- Its own base's door: shut, it is a wall in the navmesh (rival.lua keeps the red one so), so a path out of or
 -- into the base stops short. Then it walks to the door first and opens it (the walk hook below), as you do.
 local function doorPoint(a)
@@ -681,6 +686,12 @@ shared.cb.allies = function()
                           inherent = specOf(a).inherent, weaponSlots = specOf(a).weapon_slots or 0 } -- (inst: the card portrait draws it)
     end
   end
+  for _, p in ipairs(shared.cb.netAllies and shared.cb.netAllies.records() or {}) do -- (online, a joiner: the host's)
+    list[#list + 1] = { id = p.id, team = p.team, pos = p.pos, carrying = p.held, hp = p.hp, maxHp = HITS, title = p.title, n = p.n,
+                        order = p.order, state = "net", summoned = p.n == nil, inst = p.inst, playing = p.playing, kind = p.kind,
+                        badge = specOf(p).badge or "regular", gear = gearOf(p), inherent = specOf(p).inherent,
+                        weaponSlots = specOf(p).weapon_slots or 0 }
+  end
   return list
 end
 
@@ -1001,7 +1012,7 @@ local function decide(a)
     a.nextSteal = 0
   end
   if a.order == "follow" and not a.held then
-    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    local lead = leaderOf(a.leader)
     if lead then
       local e2 = threat(a)
       if e2 and flatDist(e2.pos, lead.pos()) < K.GUARD_SELF_M + 2 then -- a foe on its leader: slap it
@@ -1060,7 +1071,7 @@ local function decide(a)
   -- a cart or vehicle it brings you
   if a.order == "haul" and a.haul and not a.held then
     local h = a.haul
-    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    local lead = leaderOf(a.leader)
     local back = function(word)
       haulLetGo(a)
       if word then say(a, line(word)) end
@@ -1114,7 +1125,7 @@ local function decide(a)
       if canEquip(a, key) then equipBuddy(a, key); say(a, line("gotItem")); return back()
       else a.item = key; say(a, line("cantEquip")) end
     end
-    local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+    local lead = leaderOf(a.leader)
     if a.item then
       if not (lead and lead.playing()) then shared.cb.buddyPut(a.item, a.pos); a.item = nil; return back() end
       local at = lead.pos()
@@ -1163,7 +1174,7 @@ local function decide(a)
       say(a, line("cantReach"))
       local skip = w.skip or {}
       skip[a.id] = true
-      local lead2 = a.leader and shared.cb.people and shared.cb.people[a.leader]
+      local lead2 = leaderOf(a.leader)
       back()
       for _, b in ipairs(shared.cb.buddiesOf and shared.cb.buddiesOf(a.team) or {}) do
         if not skip[b.id] and not b.item and b.order ~= "take" then
@@ -1426,7 +1437,7 @@ hook.Add("Think", "cb.ally.walk", function(dt)
     if not a.out then
       local h = a.haul
       if a.driving and h and h.on and h.kind == "vehicle" then
-        local lead = a.leader and shared.cb.people and shared.cb.people[a.leader]
+        local lead = leaderOf(a.leader)
         if lead then driveTo(a, h, lead.pos(), dt) end
         -- (its capsule out of the way while it sits in the vehicle: under the map)
         if a.capsule and character.valid(a.capsule) then character.teleport(a.capsule, a.pos - Vec(0, 60, 0)) end
@@ -1560,6 +1571,9 @@ local DRONE_WORD = { crates = "get crates", this = "that crate", home = "stay ho
 local function buddiesOf(team)
   local list = {}
   for _, a in pairs(allies) do if a.team == team and not a.out then list[#list + 1] = a end end
+  for _, p in ipairs(shared.cb.netAllies and shared.cb.netAllies.records() or {}) do -- (online, a joiner: the host's)
+    if p.team == team then list[#list + 1] = p end
+  end
   table.sort(list, function(x, y)
     if (x.n ~= nil) ~= (y.n ~= nil) then return x.n ~= nil end
     if x.n ~= y.n then return (x.n or 0) < (y.n or 0) end
@@ -1658,7 +1672,9 @@ end
 
 -- pick (optional): the item for a "take" order ({id, key, pos}); else the one whose Take prompt shows for player 1, else
 -- the one you point at. at (optional, a ping): "attack" goes for foes near it, "stay" goes there and holds it.
+local giveOrderNet -- (below: a joiner's order for one of the host's buddies goes to the host)
 shared.cb.giveOrder = function(pid, a, order, person, pick, at)
+  if a.puppet then return giveOrderNet(pid, a, order, person, pick, at) end
   if order == "control" then -- (G555): the body you left follows you; one that can't be taken says so and follows
     if not takeControl(pid, a, person) then say(a, "Not now! I'll follow you.") end
     order = "follow"
@@ -1680,10 +1696,11 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
     if a.order ~= "haul" then a.afterHaul = a.order ~= "take" and a.order or "follow" end
   end
   if order == "take" then
-    local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
-      or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
+    local pc = pick and pick.crate -- (online: the crate a joiner pointed at, found here by where it lies)
+    local it = not pc and (pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
+      or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))) or nil
     -- no item there but a crate (G560, Kees 10 Dec 22:05: "I assigned a body to pick up a crate"): it fetches that crate
-    local crate = not it and person and pointed(person, (function()
+    local crate = pc or not it and person and pointed(person, (function()
       local list = {}
       for c in pairs(shared.cb.crates or {}) do
         if (c.state == "rest" or c.state == "stack") and not c.build and not onPad(a.team, c.pos)
@@ -1726,6 +1743,7 @@ end
 
 local function droneOf(team)
   local d = shared.cb.drones and shared.cb.drones[team]
+  if not d and shared.cb.hostDecides and shared.cb.netDrones then d = shared.cb.netDrones.puppet(team) end
   return d and d.state ~= "fall" and d or nil
 end
 local function droneCommand(person, order, crate)
@@ -1768,15 +1786,22 @@ local function dropAllLocal()
   end
 end
 shared.cb.netAllies = {
-  -- host: one line per buddy (id team kind x y z yaw playing rate)
+  -- host: one line per buddy (id team kind x y z yaw playing rate order hp n held title; the title's spaces as "_")
   list = function()
     local out = {}
     for id, a in pairs(allies) do
       if a.inst and not a.out then
-        out[#out + 1] = string.format("%s %s %s %.2f %.2f %.2f %.0f %s %.2f", id, a.team, a.kind or "ally", a.pos.x, a.pos.y, a.pos.z,
-          a.yaw or 0, a.playing or "-", a.rate or 1)
+        out[#out + 1] = string.format("%s %s %s %.2f %.2f %.2f %.0f %s %.2f %s %d %s %d %s", id, a.team, a.kind or "ally", a.pos.x, a.pos.y,
+          a.pos.z, a.yaw or 0, a.playing or "-", a.rate or 1, a.order or "-", math.max(0, math.floor(a.hp or 0)), tostring(a.n or "-"),
+          a.held and 1 or 0, (tostring(a.title or id):gsub("%s", "_")))
       end
     end
+    return out
+  end,
+  -- a joiner: the host's buddies as records the rings, the cards and the minimap read (each one's order goes to the host)
+  records = function()
+    local out = {}
+    for _, p in pairs(puppets) do out[#out + 1] = p end
     return out
   end,
   -- what this PC shows (the real ones on the host, the puppets on a joiner): id -> {x, z} (zz_netcheck.lua)
@@ -1792,20 +1817,24 @@ shared.cb.netAllies = {
   follow = function(lines)
     local seen = {}
     for _, line in ipairs(lines) do
-      local id, team, kind, x, y, z, yaw, playing, rate = line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
+      local id, team, kind, x, y, z, yaw, playing, rate, order, hp, n, held, title =
+        line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
       x, y, z, yaw, rate = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw), tonumber(rate) or 1
       if id and x and y and z and yaw then
         seen[id] = true
         local p = puppets[id]
         if not p then
           local spec = (KINDS[kind] or KINDS.ally).spec
-          p = { team = team, kind = kind, pos = Vec(x, y, z), yaw = yaw }
+          p = { id = id, puppet = true, team = team, kind = kind, spec = spec, pos = Vec(x, y, z), yaw = yaw, born = khy.time() }
           p.inst = body and models.spawn(body, { pos = p.pos, yaw = yaw + FRONT }) or nil
           paint(p.inst, team, spec)
           puppets[id] = p
           print(string.format("ally: the host's %s shows here (%s)", id, kind))
         end
         p.want, p.wantYaw = Vec(x, y, z), yaw
+        p.order = order ~= "-" and order or nil
+        p.hp, p.n, p.held = tonumber(hp) or HITS, tonumber(n), held == "1"
+        p.title = (title or id):gsub("_", " ")
         if p.playing ~= playing and p.inst then
           p.playing = playing
           local once = ONCE[playing]
@@ -1838,3 +1867,85 @@ hook.Add("Think", "cb.ally.puppets", function(dt)
     end
   end
 end)
+
+-- Online, a joiner's order for one of the host's buddies (rings.lua, the D-pad): what it points at is found here (the
+-- item or crate by where it lies, the cart or vehicle by where it stands) and goes to the host with the order
+-- (shared.cb.netAllyOrder, online.lua "cb.aorder"), which gives it to the real buddy as if this player stood there.
+-- "control" swaps places here at once; the host moves the buddy to where this player stood.
+giveOrderNet = function(pid, a, order, person, pick, at)
+  if not shared.cb.netAllyOrder then return end
+  local extra = { at = at }
+  if order == "take" then
+    local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
+      or (person and shared.cb.allPickups and pointed(person, shared.cb.allPickups()))
+    if it and it.pos then
+      extra.pk, extra.pp, extra.key = "item", it.pos, it.key
+    else
+      local list = {}
+      for c in pairs(shared.cb.crates or {}) do
+        if (c.state == "rest" or c.state == "stack") and not onPad(a.team, c.pos) then list[#list + 1] = c end
+      end
+      local crate = person and pointed(person, list)
+      if not crate then say(a, line("noItem")); return end
+      extra.pk, extra.pp = "crate", crate.pos
+    end
+  elseif order == "haul" then
+    if not (pick and pick.pos and (pick.kind == "cart" or pick.kind == "vehicle")) then say(a, line("noHaul")); return end
+    extra.pk, extra.pp = pick.kind, pick.pos
+  elseif order == "control" and person and person.teleport and person.pos then
+    local mine = person.pos()
+    person.teleport(a.pos, Vec(math.sin(math.rad(a.yaw or 0)), 0, math.cos(math.rad(a.yaw or 0))))
+    extra.at = mine
+  end
+  shared.cb.netAllyOrder(pid, a.id, order, extra)
+  print(string.format("ally: %s told the host's %s to %s", pid, a.id, order))
+end
+-- the host: a joiner's order (who: "net<id>", the friend's player as this PC names it)
+shared.cb.netAllies.order = function(who, id, order, at, pk, pp, key)
+  local a = allies[id]
+  if not a or a.out or type(order) ~= "string" then return end
+  local person = shared.cb.netPerson and shared.cb.netPerson(who)
+  local pick
+  local function nearest(list, posOf, ok, r)
+    local best, bestD
+    for _, x in ipairs(list) do
+      local at2 = posOf(x)
+      local d = at2 and ok(x) and flatDist(at2, pp) or nil
+      if d and d < r and (not bestD or d < bestD) then best, bestD = x, d end
+    end
+    return best
+  end
+  if pp and pk == "item" then
+    local it = nearest(shared.cb.allPickups and shared.cb.allPickups() or {}, function(x) return x.pos end,
+      function(x) return x.key == key end, 2)
+    if it then pick = it end
+  elseif pp and pk == "crate" then
+    local list = {}
+    for c in pairs(shared.cb.crates or {}) do list[#list + 1] = c end
+    local c = nearest(list, function(x) return x.pos end, function(x) return x.state == "rest" or x.state == "stack" end, 1.5)
+    if c then pick = { crate = c } end
+  elseif pp and pk == "cart" then
+    local c = nearest(shared.cb.cartList and shared.cb.cartList() or {}, function(x) return x.pos end, function(x) return not x.by end, 2)
+    if c then pick = { kind = "cart", ref = c, pos = c.pos } end
+  elseif pp and pk == "vehicle" then
+    local v = nearest(shared.cb.vehicles or {}, function(x)
+      local ok, st = pcall(vehicle.state, x.id)
+      return ok and st and st.pos or nil
+    end, function(x) return x.team == a.team and not x.buddy end, 3)
+    if v then pick = { kind = "vehicle", ref = v, pos = pp } end
+  end
+  if (order == "take" or order == "haul") and not pick then
+    print(string.format("ally: %s's %s order for %s: nothing there on the host", who, order, id))
+    return
+  end
+  if order == "control" then -- (the joiner already stands where the buddy stood)
+    if at then
+      a.pos = at
+      if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
+      if a.capsule and character then character.teleport(a.capsule, a.pos) end
+      a.path, a.goal = nil, nil
+    end
+    order, at = "follow", nil
+  end
+  shared.cb.giveOrder(who, a, order, person, pick, (order == "attack" or order == "stay") and at or nil)
+end

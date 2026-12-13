@@ -304,11 +304,11 @@ local function nearCrate(at)
   return best
 end
 shared.cb.netDrones = {
-  -- host: one line per drone (team x y z yaw state)
+  -- host: one line per drone (team x y z yaw state order)
   list = function()
     local out = {}
     for team, d in pairs(drones) do
-      out[#out + 1] = string.format("%s %.2f %.2f %.2f %.0f %s", team, d.pos.x, d.pos.y, d.pos.z, d.yaw or 0, d.state)
+      out[#out + 1] = string.format("%s %.2f %.2f %.2f %.0f %s %s", team, d.pos.x, d.pos.y, d.pos.z, d.yaw or 0, d.state, d.order or "crates")
     end
     return out
   end,
@@ -328,6 +328,11 @@ shared.cb.netDrones = {
     for team, p in pairs(puppets) do out[team] = { p.pos.x, p.pos.z } end
     return out
   end,
+  -- a joiner: the host's drone of that team as drawn here (ally.lua myDrone: the rings' drone orders), nil while down
+  puppet = function(team)
+    local p = puppets[team]
+    return p and p.state ~= "fall" and p or nil
+  end,
   -- a joiner: its own drones go (once, when it joins)
   dropLocal = function()
     for team, d in pairs(drones) do
@@ -341,7 +346,7 @@ shared.cb.netDrones = {
   follow = function(lines)
     local seen = {}
     for _, line in ipairs(lines) do
-      local team, x, y, z, yaw, state = line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
+      local team, x, y, z, yaw, state, order = line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
       x, y, z, yaw = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw)
       if team and x and y and z and yaw and bases[team] then
         seen[team] = true
@@ -355,7 +360,7 @@ shared.cb.netDrones = {
           if fx then fx.play("sparks", p.pos) end
           shared.cb.sfx("metal_hit", p.pos, 0.7, "Metal")
         end
-        p.want, p.wantYaw, p.state = Vec(x, y, z), yaw, state
+        p.want, p.wantYaw, p.state, p.order = Vec(x, y, z), yaw, state, order
       end
     end
     for team, p in pairs(puppets) do
