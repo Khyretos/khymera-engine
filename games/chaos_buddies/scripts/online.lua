@@ -21,6 +21,7 @@
 --   the end    the host's meter goes to the joiners twice a second ("cb.meter": a joiner's walls follow the host's
 --              big pieces only, so its own measure reads less) and the host says when the match is over ("cb.over").
 --   colours    a joiner's own body turns blue, friends' bodies get their team's colour (src/Online.cpp).
+--   bodies     each PC's picked body (male, female, Human) once a second ("cb.body"; cbnet.setBody).
 --   crates     the host's (crates.lua crateNet): its list ten times a second ("cb.crates"); a joiner
 --              shows it, picks up and lets go at once on its own screen and tells the host ("cb.ctake",
 --              "cb.cdrop", where it holds it "cb.cat"); the host gives a crate to the first who asks.
@@ -161,6 +162,32 @@ hook.Add("CbDoor", "cb.online", function(team, open)
   if mirroring or not online() then return end
   net.send("cb.door", { team = team, open = open == true, by = myId(0) })
 end)
+-- Bodies (Kees 13 Dec, the friends demo: online every friend was the male mannequin): each PC says once a second which
+-- body its players picked (shared.cb.bodyKey: male, female, human_male, human_female); each PC draws its friends so.
+local bodyShown = {} -- friend id -> the body drawn for them
+timer.Create("cb.online.body", 1, 0, function()
+  if not online() or not shared.cb.bodyKey then return end
+  net.send("cb.body", { key = shared.cb.bodyKey(1), by = myId(0) })
+  if shared.cb.count and shared.cb.count() > 1 and myId(1) and myId(1) > 0 then
+    net.send("cb.body", { key = shared.cb.bodyKey(2), by = myId(1) })
+  end
+  local here = {}
+  for _, r in ipairs(cbnet.remotes()) do here[r.id] = true end
+  for id in pairs(bodyShown) do if not here[id] then bodyShown[id] = nil end end -- a friend who left: drawn anew if back
+end)
+local function showBody(id, key)
+  if not cbnet.setBody or bodyShown[id] == key then return end
+  local body = key:gsub("^human_", "")
+  if body ~= "female" then body = "male" end
+  local ok, why
+  if key:find("^human_") and shared.cb.humanModel then
+    local m = shared.cb.humanModel(body)
+    if m then ok, why = cbnet.setBody(id, m) end
+  end
+  if not ok then ok, why = cbnet.setBody(id, body) end
+  if ok then bodyShown[id] = key end
+  print(string.format("online: friend %d is %s%s", id, key, ok and "" or (" (not drawn: " .. tostring(why) .. ")")))
+end
 -- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
 local PART_CHARS = 360
 local crateSeq = 0
@@ -279,6 +306,8 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     mirroring = true
     shared.cb.door.set(data.team, data.open == true)
     mirroring = false
+  elseif name == "cb.body" and type(data.key) == "string" and by then
+    showBody(by, data.key)
   elseif name == "cb.arms" and type(data.clips) == "table" then
     cbnet.strike(by, data.clips, { rate = tonumber(data.rate) or 1, mirror = data.mirror == true })
   end

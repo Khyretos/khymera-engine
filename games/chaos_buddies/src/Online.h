@@ -118,6 +118,7 @@ private:
     void logErrors(float dt);
     void goneOffline();
     void tintTeams(bool online);
+    void showJoinCode(); // hosting with a relay: the code under the lobby's title
     void paintSide(khy::ModelModule& models, khy::ModelModule::InstanceId body, bool blue);
 
     khy::Application* m_app = nullptr;
@@ -136,6 +137,7 @@ private:
     khy::ModelModule::InstanceId m_tintedSelf = 0;
     bool m_selfBlue = false;
     static constexpr uint8_t kHostId = 0; // the host's own player is id 0 (khy/net/NetSession.h): its body is red here
+    std::string m_shownCode; // the join code the lobby shows ("" none)
     bool m_logErrors = false;
     float m_logTimer = 0.0f;
 };

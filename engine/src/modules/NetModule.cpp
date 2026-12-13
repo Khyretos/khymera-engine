@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 
 namespace khy {
 
@@ -126,6 +127,18 @@ void NetModule::init(Application& app) {
     if (const char* n = std::getenv("KHY_NET_NAME"); n && *n) playerName = n;
     if (const char* p = std::getenv("KHY_NET_PASSWORD"); p && *p) m_config.password = p; // to join, or to require when hosting
     if (const char* r = std::getenv("KHY_NET_RELAY"); r && *r) relay = r;
+    if (relay.empty()) {
+        // A shared build for friends (the CB demo, Kees 13 Dec): the relay in net_relay.txt beside the game's files
+        // (its first line, "host[:port]"), written into the package on the PC that packs it, never into the sources.
+        std::ifstream f("net_relay.txt");
+        std::string line;
+        if (f && std::getline(f, line)) {
+            while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+            const size_t start = line.find_first_not_of(" \t");
+            if (start != std::string::npos && line[start] != '#') relay = line.substr(start);
+        }
+        if (!relay.empty()) log::get(name())->info("join codes through the relay in net_relay.txt");
+    }
     if (const char* b = std::getenv("KHY_NET_BROWSERS"); b && *b) browserPlayers = *b != '0';
     std::snprintf(m_passwordInput, sizeof(m_passwordInput), "%s", m_config.password.c_str());
     simulated.latencyMs = envFloat("KHY_NET_LAG", 0.0f);

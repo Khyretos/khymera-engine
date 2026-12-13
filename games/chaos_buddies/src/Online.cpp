@@ -1,6 +1,8 @@
 // Chaos Buddies online (Online.h).
 #include "Online.h"
 
+#include "PlayerBody.h"
+
 #include "Versus.h"
 #include "TeamColor.h"
 
@@ -10,6 +12,7 @@
 #include "khy/LuaAux.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/modules/GameShellModule.h"
+#include "khy/modules/LobbyModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/NetModule.h"
 #include "khy/modules/RigidBodyModule.h"
@@ -98,6 +101,21 @@ void OnlineModule::setupMenus() {
         if (auto* versus = m_app->getModule<VersusModule>()) versus->openLobby(); // G153: the lobby before the match
     };
     shell->addPauseItem("Host online", host, [this] { return m_net->role() == khy::NetModule::Role::Offline; });
+    // Friends at other homes (Kees 13 Dec, the friends demo: join codes through a relay, net_relay.txt): the lobby's
+    // "Join a friend" row takes the code the host's lobby shows; once it connects the match starts as Start would
+    if (auto* lobby = m_app->getModule<khy::LobbyModule>()) {
+        lobby->lobby().addTextOption("net.address", "Join a friend", "type the code your friend's game shows", [this, lobby](const std::string& typed) {
+            if (typed.empty() || m_net->role() != khy::NetModule::Role::Offline) return;
+            lobby->save();
+            std::string error;
+            if (!m_net->joinTyped(typed, khy::NetModule::kDefaultPort, &error)) {
+                lobby->lobby().toast("Can't join: " + error, 5.0f);
+                return;
+            }
+            khy::log::get(name())->info("online: joining with the code typed in the lobby");
+            if (auto* versus = m_app->getModule<VersusModule>(); versus && lobby->isOpen()) versus->startFromLobby();
+        });
+    }
     shell->addPauseItem("Leave the online game", [this] { m_net->leave(); },
                         [this] { return m_net->role() != khy::NetModule::Role::Offline; });
 }
@@ -120,11 +138,31 @@ void OnlineModule::update(const khy::UpdateContext& ctx) {
     if (!online && m_wasOnline) goneOffline();
     m_wasOnline = online;
     tintTeams(online);
+    showJoinCode();
     if (!online) return;
     keepClear(ctx.dt);
     sendLocal(ctx.dt);
     receiveRemotes();
     if (m_logErrors) logErrors(ctx.dt);
+}
+
+// The host's join code (a relay in net_relay.txt or KHY_NET_RELAY) under the lobby's title and as a toast once it comes,
+// without the relay's address (every copy of the game asks the same relay); the usual line again when hosting ends.
+void OnlineModule::showJoinCode() {
+    const bool hosting = m_net->role() == khy::NetModule::Role::Host;
+    std::string code = hosting ? m_net->joinCode() : std::string();
+    if (const size_t at = code.find('@'); at != std::string::npos) code.resize(at);
+    if (code == m_shownCode) return;
+    m_shownCode = code;
+    auto* lobby = m_app->getModule<khy::LobbyModule>();
+    if (!lobby) return;
+    if (code.empty()) {
+        lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
+        return;
+    }
+    lobby->setTitle("CHAOS BUDDIES", "Friends join with code " + code + ": in their lobby, Join a friend.");
+    lobby->lobby().toast("Your join code: " + code, 10.0f);
+    khy::log::get(name())->info("online: hosting with join code {}", code);
 }
 
 // Team colours (DECISIONS D15, TeamColor.h, as Versus.cpp paints them): the host plays red, every joiner blue (scripts/online.lua).
@@ -477,6 +515,25 @@ void OnlineModule::registerLua() {
         if (!std::isfinite(rate) || rate <= 0.0f || !std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "cbnet.strike: a rate above 0 and hitAt of 0 or more");
         lua_pushboolean(L, b && b->strike(names, rate, mirror, hitAt) ? 1 : 0);
         return 1;
+    });
+    // cbnet.setBody(id, body) -> true, or false and why: friend `id`'s body drawn as theirs is on their PC ("male",
+    // "female", or a model from models.load with the mannequin's bones: a Human). Kees 13 Dec: online, every friend
+    // looked like the male mannequin whatever they picked (scripts/online.lua "cb.body").
+    vm.registerFunction("cbnet", "setBody", [bodyOf](lua_State* L) {
+        RemoteBody* b = bodyOf(L);
+        starter::PlayerBody* body = b ? b->body() : nullptr;
+        if (!body || !body->loaded()) {
+            lua_pushboolean(L, 0);
+            lua_pushstring(L, "no body for that friend yet");
+            return 2;
+        }
+        std::string why;
+        const bool ok = lua_type(L, 2) == LUA_TNUMBER ? body->setBodyModel(static_cast<khy::ModelModule::ModelId>(luaL_checkinteger(L, 2)), &why)
+                                                      : body->setBody(luaL_checkstring(L, 2), &why);
+        lua_pushboolean(L, ok ? 1 : 0);
+        if (ok) return 1;
+        lua_pushstring(L, why.c_str());
+        return 2;
     });
     vm.registerFunction("cbnet", "endStrike", [bodyOf](lua_State* L) {
         if (RemoteBody* b = bodyOf(L)) b->endStrike();

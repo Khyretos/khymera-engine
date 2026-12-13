@@ -88,6 +88,21 @@ functions:
     doc: How many are shared
   source: games/chaos_buddies/src/Online.cpp:455
   stability: experimental
+- name: setBody
+  tip: Draws a friend's body as they picked it on their PC.
+  doc: |
+    "male", "female", or a model from models.load with the mannequin's bones (a Human, shared.cb.humanModel).
+    scripts/online.lua sends each PC's pick ("cb.body") and calls this for every friend.
+  params:
+  - name: id
+    type: integer
+    doc: The friend's player id (cbnet.remotes)
+  - name: body
+    type: string|integer
+    doc: '"male", "female" or a model id'
+  returns:
+  - {name: ok, type: boolean, doc: "true when it is drawn so"}
+  - {name: why, type: string|nil, doc: "why not, when ok is false"}
 - name: setHeld
   tip: Tells the others what this screen's player holds.
   doc: |

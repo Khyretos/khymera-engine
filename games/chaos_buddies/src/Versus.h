@@ -55,9 +55,10 @@ public:
     bool inLobbyView() const;
     // A team's colours (0 = player 1's / the host's team, 1 = the other), for whoever paints a body (Online.cpp)
     void teamColours(int team, glm::vec3& main, glm::vec3& trim) const;
+    // Start in the lobby: the room's walk-out, then the match (also a friend's join code taking you there, Online.cpp)
+    void startFromLobby();
 
 private:
-    void startFromLobby();
     void paintPlayers();
     // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
     // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);
