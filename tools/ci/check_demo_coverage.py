@@ -150,8 +150,8 @@ SYSTEMS = [
      "cars with tyres, engines and gears (khy::Vehicle)",
      [], r"khy/Vehicle\.h|khy/Tyre\.h|\bVehicleDesc\b"),
     ("combat", "People", "Combat",
-     "melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles)",
-     [], r"khy/Combat\.h|khy/Hitbox\w*\.h|khy/Projectiles\.h"),
+     "melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles, the Lua combat table)",
+     [], r"khy/Combat\.h|khy/Hitbox\w*\.h|khy/Projectiles\.h|\bcombat\.\w+\("),
     ("items", "People", "Items in hand",
      "things a character holds or carries (Equipment, Inventory)",
      [], r"khy/Equipment\.h|khy/Inventory\.h|\bplayer\.hold\("),
@@ -236,10 +236,46 @@ def shared_files(game):
             header = os.path.splitext(path)[0] + ".h"  # a .cpp's own header is built in with it
             if path.endswith(".cpp") and os.path.isfile(header) and header not in out:
                 out.append(header)
-    for other in re.findall(r"\bkhy_(\w+)\b", text):  # a library made by another game folder
-        if other != game and os.path.isfile(os.path.join(game_dir(other), "CMakeLists.txt")):
-            out += folder_files(game_dir(other))
+    for lib in re.findall(r"\bkhy_(\w+)\b", text):  # a library made by another game folder
+        folder = game_libraries().get(lib)
+        if folder and os.path.commonpath([folder, game_dir(game)]) != game_dir(game):
+            out += folder_files(folder)
     return out
+
+
+_LIBRARIES = None
+_MODULES = None
+
+
+def module_names():
+    """Every module name some game.json lists."""
+    global _MODULES
+    if _MODULES is None:
+        _MODULES = set()
+        for game in game_names():
+            path = os.path.join(game_dir(game), "game.json")
+            if os.path.isfile(path):
+                with open(path, encoding="utf-8") as f:
+                    _MODULES.update(json.load(f).get("modules", []))
+    return _MODULES
+
+
+def game_libraries():
+    """Library name (without khy_) -> the folder whose CMakeLists.txt makes it (add_library(khy_...)) under games/ and
+    demos/: khy_player is games/template/animation/ (G639; the check looked for a games/player/ that never was)."""
+    global _LIBRARIES
+    if _LIBRARIES is None:
+        _LIBRARIES = {}
+        for top in GAME_FOLDERS:
+            for where, dirs, files in sorted(os.walk(top)):
+                dirs.sort()
+                if "CMakeLists.txt" not in files:
+                    continue
+                with open(os.path.join(where, "CMakeLists.txt"), encoding="utf-8") as f:
+                    text = re.sub(r"#.*", "", f.read())
+                for lib in re.findall(r"add_library\(\s*khy_(\w+)", text):
+                    _LIBRARIES.setdefault(lib, where)
+    return _LIBRARIES
 
 
 class Demo:
@@ -281,8 +317,13 @@ def load_demos(notes):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         modules = data.get("modules", [])
-        files = folder_files(game_dir(game)) + shared_files(game)
-        demos[game] = Demo(game, modules, files, day_night=data.get("dayNight"))
+        own = folder_files(game_dir(game))
+        # A shared file named after a module (LocalPlayers.h in khy_player) is that module's: it counts only for a
+        # game whose game.json lists the module (linking the library doesn't start it).
+        shared = [f for f in shared_files(game)
+                  if os.path.splitext(os.path.basename(f))[0] not in module_names() or
+                  os.path.splitext(os.path.basename(f))[0] in modules]
+        demos[game] = Demo(game, modules, own + shared, day_night=data.get("dayNight"))
     # Games made only of scripts run inside another demo's program.
     for game, how in sorted(notes.get("hosted", {}).items()):
         host = demos[how["host"]]
