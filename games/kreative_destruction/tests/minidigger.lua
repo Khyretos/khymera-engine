@@ -46,6 +46,18 @@ local function destroyed()
   local left, all = breakable.standing(st.id)
   return all and all > 0 and (1 - left / all) * 100 or nil
 end
+-- Is p on the house (one of its parts' boxes, 0.3 m round it)? The tool's ray reached the lawn first: the digger stopped on
+-- the street and dug the front garden, 0 bonds in 39 strikes (BUILD batch 5 on 92cc6a0dd).
+local function onHouse(p)
+  local st = houseName and shared.structures and shared.structures[houseName]
+  if not (p and st and st.parts and st.origin) then return false end
+  local q = p - st.origin
+  for _, pt in ipairs(st.parts) do
+    local h = pt.size * 0.5 + Vec(0.3, 0.3, 0.3)
+    if math.abs(q.x - pt.pos.x) <= h.x and math.abs(q.y - pt.pos.y) <= h.y and math.abs(q.z - pt.pos.z) <= h.z then return true end
+  end
+  return false
+end
 local function pct(v) return v and ("%.1f%%"):format(v) or "? (asleep or not built)" end
 local function sideCamera(st)
   if not (camera and camera.hold and st and st.pos) then return end
@@ -92,6 +104,7 @@ hook.Add("Think", "zz_minidigger", function()
     local st = vehicle.state(vid)
     if not (st and st.pos) then log("FAIL minidigger: the digger is gone at f%d", f) phase = "done" return end
     local hit = shared.miniDigger.reaches()
+    if hit and not onHouse(hit.pos) then hit = nil end -- the lawn, a fence, a bush: drive on
     local kmh = (st.speed or 0) * 3.6
     if hit then
       vehicle.drive(vid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 })
@@ -126,6 +139,7 @@ hook.Add("Think", "zz_minidigger", function()
         shared.miniDigger.hold(nil)
         log("digger on the house: the bucket broke %d bonds, the breaker %d; destroyed %s -> %s", before.bonds or 0,
             s.broken, pct(before.bucket), pct(now))
+        if khy.option("mini_digger") ~= "0" and (before.bonds or 0) + s.broken == 0 then log("FAIL minidigger: the tools broke no bond of the house") end
         phase = "done"
       end
     end
