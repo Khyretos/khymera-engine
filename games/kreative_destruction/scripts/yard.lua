@@ -545,6 +545,15 @@ local function buildGround()
   local gp = ground and W(ground.pos) or OFF + Vec(-6, 0, -72)
   local gs = nums(ground and (ground.props or {}).size or "120 50")
   physics.box { pos = gp + Vec(0, -0.25, 0), size = Vec(gs[1] or 120, 0.5, gs[2] or 50), color = Vec(0.42, 0.40, 0.36), material = M.Stone or 0, static = true }
+  -- G674: grass round it, `skirt` m out each side, so the yard does not float in the void before town 1 (whose ground
+  -- reaches here) is built (BUILD on 2059f887c, seen from above). 2 cm under the yard's floor and town 1's grass (both
+  -- top 0): where they lie it is hidden under them, no two tops fighting.
+  -- (Not with KHY_OPTION_TOWN_LAYOUT=old: the old town's verge and pond lie there, under 0.)
+  local sk = Y.skirt or 80
+  if sk > 0 and khy.option("town_layout") ~= "old" then
+    physics.box { pos = gp + Vec(0, -0.27, 0), size = Vec((gs[1] or 120) + 2 * sk, 0.5, (gs[2] or 50) + 2 * sk), color = Vec(0.48, 0.62, 0.28),
+                  material = M.Grass or M.Stone or 0, static = true }
+  end
 end
 
 local function realPickup()
