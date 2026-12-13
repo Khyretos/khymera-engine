@@ -104,8 +104,19 @@ local function gardenParts(p)
   local parts = {}
   for _, pc in ipairs(p.pieces) do
     local q = pc.quat
-    parts[#parts + 1] = { pos = pc.pos, size = pc.size, right = turn(q, Vec(1, 0, 0)), up = turn(q, Vec(0, 1, 0)),
-                          material = pc.material, chunk = pc.chunk, grain = pc.grain }
+    local right, up = turn(q, Vec(1, 0, 0)), turn(q, Vec(0, 1, 0))
+    -- Square to the world (a board along x or z, standing up): a plain box, its size turned instead. Turned parts are
+    -- bonded by the engine's any-angle face search, every piece's faces against every other's: a garden of 30 boards,
+    -- hedges and a shed took 172-194 s on the main thread (cloud t13b; BUILD: Kees's "not responding" near town 1).
+    -- Square-on boxes take the face grid: milliseconds.
+    if up.y > 0.999 and math.abs(right.y) < 0.001 and (math.abs(right.x) > 0.999 or math.abs(right.z) > 0.999) then
+      local sz = pc.size
+      if math.abs(right.z) > 0.999 then sz = Vec(sz.z, sz.y, sz.x) end
+      parts[#parts + 1] = { pos = pc.pos, size = sz, material = pc.material, chunk = pc.chunk,
+                            grain = (math.abs(right.z) > 0.999 and pc.grain ~= "y") and (pc.grain == "x" and "z" or "x") or pc.grain }
+    else
+      parts[#parts + 1] = { pos = pc.pos, size = pc.size, right = right, up = up, material = pc.material, chunk = pc.chunk, grain = pc.grain }
+    end
   end
   return parts
 end
