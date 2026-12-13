@@ -1793,7 +1793,16 @@ local WHIRL = tune.table("flail_whirl", {
   REACH_W = 0.85,     -- how much the hand follows the circle over the clip (player.reach weight)
   METEOR_R = 1.15,    -- m: the meteor hammer's chain out from the hand while it whirls
   STAR_R = 0.9,       -- m: the morning star's chain out from the hand while it whirls
+  DRAWN_HAND = 1,     -- 1: the chain starts at the drawn fist (player.hand); 0: at the circle's point the hand is sent to
 }, "Flail whirl")
+-- where the chain leaves the hand: the drawn fist when it is near the wheel's point (G554, BUILD 92cc6a0dd: the hand
+-- follows the circle at REACH_W and lags it, so a chain from the circle's point hung off the fist in the stills)
+local function fistAt(person, want)
+  if WHIRL.DRAWN_HAND ~= 1 or not person.hand then return want end
+  local ok, at = pcall(person.hand, "right")
+  if ok and at and (at - want):length() < 0.6 then return at end
+  return want
+end
 -- the wheel at angle `a` (0 = straight up): the hand, the spoke's direction and the way it moves round
 local function whirlAt(person, a)
   local f = person.facing(); f = Vec(f.x, 0, f.z)
@@ -1950,7 +1959,8 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
         hand, spoke, along = whirlAt(person, s.angle)
         local p = hand + spoke * r
         m.head = headAt(m.head, it, p, math.deg(s.angle))
-        ropeStep(m, hand, p, r, dt)
+        local fist = fistAt(person, hand)
+        ropeStep(m, fist, p, (p - fist):length(), dt)
         ropeDraw(m)
         -- the whirling ball knocks back whoever it touches (once every 0.4 s each)
         local other = bodyNear(pid, p, 0.55)
@@ -2076,7 +2086,7 @@ hook.Add("Tick", "cb.items.star", function(dt)
         local spoke
         hand, spoke = whirlAt(person, st.angle)
         local p = hand + spoke * WHIRL.STAR_R
-        starDraw(st, hand, p)
+        starDraw(st, fistAt(person, hand), p)
         local let = st.releaseAt and khy.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
         if let then
           local target, dir = aimPoint(person, (it.reach_m or 2.6) + 4)
