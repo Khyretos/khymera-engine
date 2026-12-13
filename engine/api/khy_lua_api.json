@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1273,
-  "documented": 1265,
+  "functions": 1274,
+  "documented": 1266,
   "draft": 0,
   "missing": 8
  },
@@ -561,7 +561,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 398
+       "line": 405
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
@@ -9475,6 +9475,10 @@
        "line": 285
       },
       {
+       "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
+       "line": 389
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
        "line": 846
       }
@@ -9591,7 +9595,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:608"
+      "games/chaos_buddies/src/Versus.cpp:614"
      ],
      "stability": "experimental",
      "examples": [
@@ -9612,7 +9616,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:613"
+      "games/chaos_buddies/src/Versus.cpp:619"
      ],
      "stability": "experimental",
      "examples": [
@@ -9665,7 +9669,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 330
+       "line": 343
       }
      ]
     },
@@ -9697,7 +9701,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:601"
+      "games/chaos_buddies/src/Versus.cpp:607"
      ],
      "stability": "experimental",
      "examples": [
@@ -9786,7 +9790,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
-       "line": 340
+       "line": 353
       }
      ]
     },
@@ -9807,7 +9811,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:586"
+      "games/chaos_buddies/src/Versus.cpp:592"
      ],
      "stability": "experimental",
      "examples": [
@@ -9840,7 +9844,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:596"
+      "games/chaos_buddies/src/Versus.cpp:602"
      ],
      "stability": "experimental",
      "examples": [
@@ -9980,6 +9984,27 @@
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
        "line": 292
+      }
+     ]
+    },
+    {
+     "id": "lua:cblobby.start",
+     "name": "start",
+     "qualified": "cblobby.start",
+     "signature": "cblobby.start()",
+     "tip": "Presses Start in the open lobby on the next frame (tests).",
+     "doc": "As KHY_OPTION_LOBBY=start does: the match starts with the lobby's rows and the room's walk out. Nothing while the\nlobby is shut. scripts/setup.lua uses it for the 2-PC run's next match (KHY_OPTION_NETCHECK_MATCHES).\n",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/chaos_buddies/src/Versus.cpp:585"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/setup.lua",
+       "line": 337
       }
      ]
     },
@@ -10536,7 +10561,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:624"
+      "games/chaos_buddies/src/Versus.cpp:630"
      ],
      "stability": "experimental",
      "examples": [
@@ -10569,7 +10594,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:618"
+      "games/chaos_buddies/src/Versus.cpp:624"
      ],
      "stability": "experimental",
      "examples": [
