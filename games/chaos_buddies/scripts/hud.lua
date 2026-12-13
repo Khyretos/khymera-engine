@@ -1315,6 +1315,15 @@ end)
 local overAt = nil
 local function toSetup()
   if not over then return end
+  -- online, a joiner: the host goes back to its lobby and starts the next match; this PC builds that one when it starts
+  -- (online.lua, the host's match number). Its own lobby opened over the ended match (4f3fe46e4: the HUD's card over the
+  -- lobby's panel, the field's pieces under the room).
+  if shared.cb.hostDecides then
+    overAt = nil
+    ui.text(hud, "winline", "Waiting for the host's next match")
+    ui.property(hud, "again", "display", "none")
+    return
+  end
   over, overAt = false, nil
   shared.cb.winShown = nil
   ui.property(hud, "win", "display", "none")

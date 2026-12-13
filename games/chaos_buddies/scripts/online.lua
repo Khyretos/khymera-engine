@@ -540,6 +540,7 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
       shared.cb.netHostMatchNo = m
       if m and known and m ~= known then
         print(string.format("online: the host started a new match (%d); this PC builds it too", m))
+        shared.cb.toMatch, shared.cb.reopenLobby = true, nil -- (the match scene, also from the win screen)
         cb.restart()
         return
       end

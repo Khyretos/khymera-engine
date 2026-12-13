@@ -62,11 +62,14 @@ shared.cb.newSeed = newSeed
 -- KHY_OPTION_SETUP=0, or no title menu up at the first load (KHY_MAIN_MENU=0, benchmarks).
 local function sceneNow()
   local opt = khy.option or function() return nil end
-  if not LOBBY or opt("scene") == "match" or opt("proof") or opt("hudproof") or opt("level") or opt("setup") == "0" then return "match" end
-  if opt("scene") == "menu" then return "menu" end
+  if not LOBBY or opt("proof") or opt("hudproof") or opt("setup") == "0" then return "match" end
   if shared.cb.toMatch then shared.cb.toMatch = nil; return "match" end -- Start: the walk out of the room ended
+  -- Back to the lobby and Pause > Main menu are the menu scene even when a test forced the match at the start
+  -- (KHY_OPTION_LEVEL, KHY_OPTION_SCENE=match): those built the field and its HUD under the lobby (4f3fe46e4 2-PC run)
   if shared.cb.reopenLobby then return "menu" end -- the win screen's "Back to the lobby"
   if shared.cb.toMenu then shared.cb.toMenu = nil; return "menu" end -- Pause > Main menu (setup.lua, hook CbMainMenu)
+  if opt("scene") == "match" or opt("level") then return "match" end
+  if opt("scene") == "menu" then return "menu" end
   if shared.cb.scene == nil then return (ui and ui.menuOpen and ui.menuOpen()) and "menu" or "match" end -- the first load
   return shared.cb.scene
 end

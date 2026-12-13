@@ -234,10 +234,21 @@ if MODE == "auto" then
     local p = me()
     if not p then return end
     local host = role == "host"
+    -- the steps go away from this player's own house (a player starts in or by it): a fixed -x walked the joiner into the
+    -- blue house's wall on 4f3fe46e4 (the spawn guard's "bad spawn" at 34.37,5.51, exit 3)
+    local function stepDir()
+      local b = shared.cb.bases and shared.cb.bases[p.team or "red"]
+      local d = b and b.house and (p.pos() - b.house) or nil
+      if d then d = Vec(d.x, 0, d.z) end
+      if not d or d:length() < 0.1 then return Vec(host and 1 or -1, 0, 0) end
+      return d * (1 / d:length())
+    end
+    local walkDir = nil
     for i = 1, 3 do
       once("walk" .. i, 2 + i, t, function()
-        local at = p.pos() + Vec(host and 1 or -1, 0, 0)
-        p.teleport(at, at + Vec(host and 1 or -1, 0, 0))
+        walkDir = walkDir or stepDir()
+        local at = p.pos() + walkDir
+        p.teleport(at, at + walkDir)
         act(string.format("walk step %d to %.1f,%.1f", i, at.x, at.z))
       end)
     end
