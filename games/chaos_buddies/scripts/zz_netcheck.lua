@@ -7,7 +7,9 @@
 -- Elements: me-as-they-see-me (my body on their screen vs where I am), them-as-I-see-them (their body here vs where
 -- they say they are), meter (red/blue % equal), crates (the same count), standing (each shared base structure's m^3).
 -- A summary every 10 s: "netcheck summary: <element> <pass>/<total> ...". Read it in both PCs' logs.
-if (khy.option and khy.option("netcheck")) ~= "1" then return end
+-- KHY_OPTION_NETCHECK=auto: the same, and each PC plays a fixed script once a friend is in (below), for unattended runs.
+local MODE = khy.option and khy.option("netcheck")
+if MODE ~= "1" and MODE ~= "auto" then return end
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not cbnet or not net then return print("netcheck: no cbnet in this build") end
 
@@ -104,4 +106,111 @@ timer.Create("cb.netcheck.summary", 10, 0, function()
   end
   print("netcheck summary: " .. table.concat(parts, ", "))
 end)
+-- ------------------------------------------------------------------ autoplay (KHY_OPTION_NETCHECK=auto)
+-- Seconds after the first friend shows up; every step prints "netcheck action: ..." so the two films line up.
+--   3  both walk 3 m in 1 m steps (each PC moves only its own player)
+--   8  the host drops a crate beside each player; 11 each picks the nearest up; 14 each throws it
+--  17  each opens the shop and closes it again 2 s later; 20 each orders a grenade (the joiner's goes to the host)
+--  24  each sets off a C4 on the other team's wall (the host breaks both: standing must match on both PCs)
+--  28  the joiner walks beside the host and slaps; 31 the host slaps back
+--  36  the host blows the blue house down: both PCs show the match over
+if MODE == "auto" then
+  local startAt, done = nil, {}
+  local function me() return shared.cb.people and shared.cb.people.p1 end
+  local function friend() return cbnet.remotes()[1] end
+  local function act(text) print("netcheck action: " .. text) end
+  local function wallOf(team)
+    local b = shared.cb.bases and shared.cb.bases[team]
+    if not (b and b.wall and b.wall.parts and b.wall.parts[1]) then return nil end
+    for _, part in ipairs(b.wall.parts) do
+      if part.kind == "panel" then return b.centre + part.pos end
+    end
+    return b.centre + b.wall.parts[1].pos
+  end
+  local function once(key, at, t, fn)
+    if t >= at and not done[key] then
+      done[key] = true
+      local ok, err = pcall(fn)
+      if not ok then print("netcheck action: " .. key .. " failed: " .. tostring(err)) end
+    end
+  end
+  hook.Add("Think", "cb.netcheck.auto", function()
+    local role, on = cbnet.state()
+    if not on or not friend() then return end
+    startAt = startAt or khy.time()
+    local t = khy.time() - startAt
+    local p = me()
+    if not p then return end
+    local host = role == "host"
+    for i = 1, 3 do
+      once("walk" .. i, 2 + i, t, function()
+        local at = p.pos() + Vec(host and 1 or -1, 0, 0)
+        p.teleport(at, at + Vec(host and 1 or -1, 0, 0))
+        act(string.format("walk step %d to %.1f,%.1f", i, at.x, at.z))
+      end)
+    end
+    once("crates", 8, t, function()
+      if not (host and shared.cb.spawnCrate) then return end
+      shared.cb.spawnCrate(p.pos() + Vec(0, 0.5, 1.2))
+      local f = friend()
+      if f and f.pos then shared.cb.spawnCrate(Vec(f.pos.x, f.pos.y + 0.5, f.pos.z + 1.2)) end
+      act("host drops a crate beside each player")
+    end)
+    once("pick", 11, t, function()
+      local list = shared.cb.cratesNear and shared.cb.cratesNear(p.pos(), 3) or {}
+      local ok = list[1] and shared.cb.pickUpAs("p1", list[1])
+      act("pick up the nearest crate: " .. tostring(ok))
+    end)
+    once("throw", 14, t, function()
+      local ok = shared.cb.throwCarried and shared.cb.throwCarried("p1")
+      act("throw it: " .. tostring(ok))
+    end)
+    once("shop", 17, t, function()
+      if shared.cb.openMenu then shared.cb.openMenu(p, true) end
+      act("shop open")
+    end)
+    once("shopclose", 19, t, function()
+      if shared.cb.openMenu then shared.cb.openMenu(p, false) end
+      act("shop closed")
+    end)
+    once("order", 20, t, function()
+      local ok
+      if not host and shared.cb.sendOrder then shared.cb.sendOrder(p.team, "grenade"); ok = "sent to the host"
+      elseif shared.cb.order then ok = shared.cb.order(p.team, "grenade") end
+      act("order a grenade: " .. tostring(ok))
+    end)
+    once("c4", 24, t, function()
+      local at = wallOf(p.team == "red" and "blue" or "red")
+      if at and shared.cb.boom then
+        shared.cb.boom(at, shared.cb.file("items").c4, "p1")
+        act(string.format("C4 on the other wall at %.1f,%.1f,%.1f", at.x, at.y, at.z))
+      end
+    end)
+    once("slapjoiner", 28, t, function()
+      if host then return end
+      local f = friend()
+      if f and f.pos then
+        local at = Vec(f.pos.x + 0.9, f.pos.y, f.pos.z)
+        p.teleport(at, f.pos)
+        if shared.cb.slapAs then shared.cb.slapAs("p1", 0.1) end
+        act("joiner slaps the host")
+      end
+    end)
+    once("slaphost", 31, t, function()
+      if not host then return end
+      if shared.cb.slapAs then shared.cb.slapAs("p1", 0.1) end
+      act("host slaps back")
+    end)
+    once("demolish", 36, t, function()
+      if not host then return end
+      local b = shared.cb.bases and shared.cb.bases.blue
+      if not (b and b.parts) then return end
+      for _, part in ipairs(b.parts) do
+        if part.kind ~= "footing" then breakable.blast(b.centre + part.pos, 2.2, 4e6, 8) end
+      end
+      act("host blows the blue house down")
+    end)
+  end)
+  hook.Add("MatchOver", "cb.netcheck.auto", function(winner) print("netcheck action: match over, " .. tostring(winner) .. " wins") end)
+end
 print("netcheck: on (KHY_OPTION_NETCHECK=1): one line per element a second, a summary every 10 s")
