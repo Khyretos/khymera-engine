@@ -31,7 +31,7 @@ case "$NAME" in
   crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
   intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;;
   home) ENVS+=(KHY_OPTION_HOME=on KHY_OPTION_INTRO=on) ;; # G426: the morning at home, then the contractor (G654: both off elsewhere)
-  yard_intro) ENVS+=(KHY_OPTION_YARD_INTRO=1) ;; # G427/G661: Leo and the pickup gift (G654: off in other runs) # G654: the intro is off in every other test run
+  yard_intro|tool_haul) ENVS+=(KHY_OPTION_YARD_INTRO=1) ;; # G427/G661: Leo and the pickup gift (G654: off in other runs) # G654: the intro is off in every other test run
   *) ;;
 esac
 cd "$ROOT"

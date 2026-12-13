@@ -1,0 +1,142 @@
+-- tool_haul.lua (test, G662): Leo gives you the pickup at the yard; your tools (hammer, claw, sledge) go into the yard's tool
+-- shed; you carry each from the shed's bench into the pickup's bed, drive the road out of the yard to the first house (the
+-- base office), get out, and put each tool down by the house: it is back on your belt. TEST lines: the shed, each tool
+-- picked up and put in the bed, "loaded", the drive every 120 frames, each tool out, done, and the belt at the end.
+-- KHY_OPTION_TOOL_HAUL=0 (the before): the tools stay on your belt when Leo gives the keys ("TEST before" line).
+-- tests/run.sh tool_haul 3600 (run.sh sets KHY_OPTION_YARD_INTRO=1). Shots: f700 the shed's bench, f900 the bed loaded,
+-- f1500 on the road, the house when it gets there (TEST at the house), the last tool out.
+local f, S = 0, shared.state
+local phase, at, k = "setup", 0, 0
+local id, pts, leg = nil, nil, 1
+local tools = {} -- {body, tool}
+local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
+local function world(st, l)
+  local r = math.rad(st.yaw or 0)
+  return st.pos + Vec(l.x * math.cos(r) + l.z * math.sin(r), l.y, -l.x * math.sin(r) + l.z * math.cos(r))
+end
+local function belt()
+  local list = {}
+  for t, on in pairs(S.tools or {}) do if on then list[#list + 1] = t end end
+  table.sort(list)
+  return table.concat(list, ", ")
+end
+-- the tool pieces lying within r m of a point
+local function toolPieces(c, r)
+  local out = {}
+  for _, p in ipairs(carry.inside(c - Vec(r, 3, r), c + Vec(r, 4, r))) do
+    local t = type(p.material) == "string" and p.material:match("^tool_(.+)$")
+    if t then out[#out + 1] = { body = p.body, tool = t, pos = p.pos } end
+  end
+  return out
+end
+hook.Add("ToolHaul", "zz_tool_haul", function(stage, n) log("ToolHaul %s %d at f%d (belt: %s)", stage, n or 0, f, belt()) end)
+hook.Add("Think", "zz_tool_haul", function()
+  f = f + 1
+  local P = shared.balance.yard.pickup
+  if f == 20 then
+    S.level, S.foremanGone, S.yardAccess, S.yardIntroDone, S.helmet = 2, true, true, nil, nil
+    S.owned = { hammer = true, claw = true, sledge = true }
+    S.tools, S.tool = { hammer = true, claw = true }, "hammer"
+    shared.yard.enter()
+    log("belt before the keys: %s", belt())
+    phase = "leo"
+  end
+  if phase == "leo" then
+    local spot = shared.yardIntro.spot and shared.yardIntro.spot()
+    if not spot or f < 60 then return end
+    local d = Vec(spot.x - player.position().x, 0, spot.z - player.position().z)
+    if d:length() > 1.8 and f < 400 then player.steer(d:normalized()) return end
+    player.steer(nil)
+    if f % 30 == 0 then shared.yardIntro.press() end -- E for each of his lines
+    if S.yardIntroDone then
+      id = shared.pickup.id()
+      log("the keys at f%d: pickup %s; belt %s; S.toolHaul %s", f, tostring(id), belt(), tostring(S.toolHaul and S.toolHaul.stage))
+      if khy.option("tool_haul") == "0" then log("before: KHY_OPTION_TOOL_HAUL=0, the tools stayed on you: %s", belt()) phase = "end" return end
+      if not (S.toolHaul and S.toolHaul.stage == "shed") then log("FAIL tool_haul: the tools did not go into the shed") phase = "end" return end
+      phase, at = "shed", f
+    end
+  elseif phase == "shed" and f == at + 30 then
+    local _, bench = shared.toolHaul.shed()
+    tools = toolPieces(bench.pos, 3)
+    log("on the bench at %s: %d tool pieces", tostring(bench.pos), #tools)
+    if #tools == 0 then log("FAIL tool_haul: no tool pieces on the shed's bench") phase = "end" return end
+    camera.hold(bench.pos + bench.along * 3 + Vec(0, 2.5, 0), bench.pos, { blend = 0.5 })
+    phase, at, k = "carry", f + 60, 0
+  elseif phase == "carry" and f >= at and (f - at) % 60 == 0 then
+    k = k + 1
+    local t = tools[k]
+    local st = vehicle.state(id)
+    if t then
+      player.teleport(t.pos + Vec(0, 0, 1.0), Vec(0, 0, -1))
+      local ok = carry.pickUp(t.body)
+      -- across the bed at its tail end (the barrow lies in its middle, yard_intro.lua)
+      local spot = world(st, Vec(-0.5 + (k - 1) * 0.5, P.bedFloor + 0.3, P.rear + 0.35))
+      player.teleport(world(st, Vec(0, 0, P.rear - 1.2)), Vec(0, 0, 1))
+      local placed = ok and carry.place(spot)
+      log("the %s: picked up %s, put in the bed at %s: %s", t.tool, tostring(ok), tostring(spot), tostring(placed))
+      camera.hold(world(st, Vec(-4, 3.5, P.rear - 3)), world(st, Vec(0, P.bedFloor, P.rear + P.bed / 2)), { blend = 0.5 })
+    else
+      local list, kg = shared.pickup.load()
+      log("bed: %d pieces, %.1f kg; stage %s", #list, kg, tostring(S.toolHaul.stage))
+      if S.toolHaul.stage ~= "loaded" then log("FAIL tool_haul: not loaded with every tool in the bed") end
+      phase, at = "drive", f + 60
+    end
+  elseif phase == "drive" and f == at then
+    camera.release(0.5)
+    local ok, why = shared.pickup.getIn({ drive = false })
+    log("got in: %s %s", tostring(ok), tostring(why or ""))
+    -- out of the yard by its road, back along it, then over the land to the first house (8 m short of it)
+    pts = {}
+    local road = shared.balance.yard.road
+    for i = #road, 1, -1 do pts[#pts + 1] = road[i].to end
+    pts[#pts + 1] = road[1].from
+    local h = shared.toolHaul.house()
+    local last = pts[#pts]
+    local d = Vec(h.x - last.x, 0, h.z - last.z)
+    pts[#pts + 1] = h - d:normalized() * 8
+    leg = 1
+  elseif phase == "drive" and f > at then
+    local st = vehicle.state(id)
+    local to = pts[leg]
+    if to and Vec(to.x - st.pos.x, 0, to.z - st.pos.z):length() < (pts[leg + 1] and 5 or 2.5) then leg = leg + 1; to = pts[leg] end
+    if to then
+      local aim = math.deg(math.atan(to.x - st.pos.x, to.z - st.pos.z))
+      local diff = ((aim - st.yaw + 180) % 360) - 180
+      local dist = Vec(to.x - st.pos.x, 0, to.z - st.pos.z):length()
+      local want = (math.abs(diff) > 20 or (dist < 18)) and 4 or 9
+      local speed = st.speed or 0
+      vehicle.drive(id, { throttle = speed < want and 0.6 or 0, brake = speed > want + 1.5 and 0.6 or 0, steer = math.max(-1, math.min(1, -diff / 30)) })
+      if f % 120 == 0 then log("f%d drive at %s speed %.1f, leg %d of %d, load %.1f kg", f, tostring(st.pos), speed, leg, #pts, st.load or 0) end
+      if f > at + 2600 then log("FAIL tool_haul: did not reach the first house by f%d (at %s)", f, tostring(st.pos)) phase = "end" end
+    else
+      vehicle.drive(id, { throttle = 0, brake = 1, handBrake = 1 })
+      if math.abs(st.speed or 0) < 0.2 then
+        shared.pickup.getOut()
+        log("at the house at f%d: pickup at %s, %.0f m from the house", f, tostring(st.pos), (shared.toolHaul.house() - st.pos):length())
+        phase, at, k = "unload", f + 60, 0
+      end
+    end
+  elseif phase == "unload" and f >= at and (f - at) % 60 == 0 then
+    local st = vehicle.state(id)
+    local h = shared.toolHaul.house()
+    local inBed = toolPieces(st.pos, 4)
+    camera.hold(world(st, Vec(-5, 3, P.rear - 4)), (st.pos + h) * 0.5, { blend = 0.5 })
+    local t = inBed[1]
+    if t and k < 6 then
+      k = k + 1
+      player.teleport(world(st, Vec(0, 0, P.rear - 1.0)), Vec(0, 0, 1))
+      local ok = carry.pickUp(t.body)
+      local side = Vec(h.x - st.pos.x, 0, h.z - st.pos.z):normalized()
+      local spot = st.pos + side * 3.5 + Vec((k - 2) * 0.6, 0.3, 0)
+      local placed = ok and carry.place(spot)
+      log("the %s out of the bed: picked up %s, put down by the house at %s: %s", t.tool, tostring(ok), tostring(spot), tostring(placed))
+    elseif S.toolHaul.stage == "done" or k >= 6 then
+      log("end: stage %s, belt %s, in hands %s", tostring(S.toolHaul.stage), belt(), tostring(S.tool))
+      if S.toolHaul.stage ~= "done" then log("FAIL tool_haul: not every tool came out at the house") end
+      if not (S.tools.hammer and S.tools.claw and S.tools.sledge) then log("FAIL tool_haul: not every tool is back on the belt") end
+      camera.release(0.5)
+      phase = "end"
+    end
+  end
+  if phase == "end" then phase = "over"; log("tool_haul done at f%d", f) end
+end)
