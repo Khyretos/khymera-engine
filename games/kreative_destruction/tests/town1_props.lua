@@ -94,6 +94,7 @@ local function inHouse(p)
   for name, b in pairs(houses()) do
     if p.x > b.lo.x and p.x < b.hi.x and p.z > b.lo.z and p.z < b.hi.z then return name end
   end
+  return nil -- (a value: tostring(inHouse(p)) gave "bad argument to tostring (value expected)" 558 times, BUILD on 6670bad4a)
 end
 local function clear(c)
   if inHouse(c) then return false end
