@@ -1300,7 +1300,7 @@ hook.Add("Think", "cb.hud.winpop", function()
 end)
 hook.Add("MatchOver", "cb.hud.win", function(winner, loser)
   over = { title(winner) .. " wins!",
-    string.format("The %s base is %d%% demolished.", loser, pct(shared.cb.demolished[loser])) }
+    string.format("The %s base is %d%% demolished.", loser, math.floor((shared.cb.demolished[loser] or 0) * 100 + 0.5)) }
   showWin()
 end)
 -- When the match is over you go back to the match options (setup.lua): by yourself after
