@@ -138,3 +138,23 @@ TEST(SpawnGuard, APlayerFacingAWallCloseByFails) {
     p.centre.x = 1.2f; // no facing given: no look ahead
     EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok);
 }
+
+// dungeon_demo's tour (Windows, 13 Dec): each leg of its route steered toward a wall that the route turns away from 5.7 m short
+// of it, and the 8 m run check stopped every tour. A run that ends upTo metres ahead needs only that much free.
+TEST(SpawnGuard, ARunNeedsRoomOnlyAsFarAsItGoes) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    box(w, { 0, 1.5f, 0 }, { 0.15f, 1.5f, 5 }); // a wall across x = 0
+    khy::SpawnShape p;
+    p.what = "scripted run";
+    p.name = "Player";
+    const RigidWorld::CharacterDesc body;
+    p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    p.centre = glm::vec3(6.0f, p.half.y, 0);
+    p.facing = glm::vec3(-1, 0, 0); // about 5.6 m of room ahead
+    const khy::SpawnGuardSettings base;
+    EXPECT_FALSE(khy::checkSpawn(w, p, khy::spawnguard::runSettings(base)).ok) << "a run on and on needs 8 m";
+    EXPECT_TRUE(khy::checkSpawn(w, p, khy::spawnguard::runSettings(base, 3.0f)).ok) << "a leg that ends 3 m ahead";
+    EXPECT_FALSE(khy::checkSpawn(w, p, khy::spawnguard::runSettings(base, 7.0f)).ok) << "a leg through the wall still fails";
+    EXPECT_FLOAT_EQ(khy::spawnguard::runSettings(base, 20.0f).clearAhead, base.runClear);
+}

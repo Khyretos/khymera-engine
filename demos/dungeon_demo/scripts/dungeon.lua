@@ -1522,13 +1522,15 @@ hook.Add("Think", "dungeon.frame", function(dt)
         player.steer(nil)
         tour.i, tour.t, tour.route = tour.i + 1, 0, nil
       else
-        player.steer(to:normalized())
+        -- upTo: the leg ends at its point, so the test-run spawn guard looks only that far (a corner short of a wall is no
+        -- fault: Windows exit 3, "faces a wall 5.7 m ahead", 13 Dec).
+        player.steer(to:normalized(), { upTo = to:length() })
       end
     elseif s.wait then
       if tour.t >= s.wait then tour.i, tour.t = tour.i + 1, 0 end
     elseif s.face then
       -- A slow step towards it turns the character round.
-      player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.15)
+      player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.15, { upTo = 0 }) -- a turn on the spot, no run
       if tour.t >= (s.time or 0.6) then
         player.steer(nil)
         tour.i, tour.t = tour.i + 1, 0

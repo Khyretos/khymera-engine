@@ -1101,7 +1101,7 @@ void PlayerModule::registerLua() {
         m_onHeldSource = scripts->vm().currentSource();
         return 0;
     });
-    // player.steer(dir [, {slow = true} or {fast = true}]): walks (or sprints, fast) him that way while the stick is idle;
+    // player.steer(dir [, {slow = true} or {fast = true}, toWall = true, upTo = m]): walks (or sprints, fast) him that way while the stick is idle;
     // player.steer(nil) stops.
     vm.registerFunction("player", "steer", [this](lua_State* L) {
         if (lua_isnoneornil(L, 1)) {
@@ -1111,6 +1111,7 @@ void PlayerModule::registerLua() {
         const glm::vec3 dir = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z)) return luaL_error(L, "player.steer: dir must be a Vec");
         bool slow = false, fast = false, toWall = false;
+        float upTo = -1.0f;
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "slow");
             slow = lua_toboolean(L, -1);
@@ -1120,6 +1121,9 @@ void PlayerModule::registerLua() {
             lua_pop(L, 1);
             lua_getfield(L, 2, "toWall"); // a run meant to meet a wall (a wall slap test): no spawn-guard look ahead
             toWall = lua_toboolean(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "upTo"); // the run ends this far ahead (m, a route's next point): only that much must be free
+            if (lua_isnumber(L, -1)) upTo = std::max(0.0f, static_cast<float>(lua_tonumber(L, -1)));
             lua_pop(L, 1);
         }
         // Spawn guard (test runs): a scripted run must have room, runClear (8 m) free ahead (CB jumpfollow ran into a wall).
@@ -1131,7 +1135,7 @@ void PlayerModule::registerLua() {
             shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
             shape.centre = m_rigid->world().characterPosition(m_player) + glm::vec3(0.0f, shape.half.y, 0.0f);
             shape.facing = dir;
-            khy::spawnguard::guardRun(m_rigid->world(), shape);
+            khy::spawnguard::guardRun(m_rigid->world(), shape, {}, upTo);
         }
         steer(dir, slow, fast);
         return 0;

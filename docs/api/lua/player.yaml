@@ -1025,7 +1025,7 @@ functions:
     optional: true
   - name: opts
     type: table
-    doc: '{slow = true} to walk slowly, {fast = true} to sprint, {toWall = true} for a run meant to meet a wall (else a test run needs 8 m free ahead)'
+    doc: '{slow = true} to walk slowly, {fast = true} to sprint, {toWall = true} for a run meant to meet a wall (else a test run needs 8 m free ahead), {upTo = m} when the run ends that far ahead (the next point of a route: only that much must be free)'
     optional: true
   returns: []
   errors_seen:

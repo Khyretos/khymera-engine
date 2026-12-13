@@ -70,8 +70,12 @@ SpawnGuardSettings& settings();
 // code 3. Returns the check (ok when not enabled).
 SpawnCheck guard(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore = {});
 // The same for a scripted run starting where `shape` stands along shape.facing: the way must be free for runClear, not
-// clearAhead (CB jumpfollow, 13 Dec: player 1 ran from his start straight into the red base's wall).
-SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore = {});
+// clearAhead (CB jumpfollow, 13 Dec: player 1 ran from his start straight into the red base's wall). `upTo` >= 0: the run
+// ends that far ahead (a route's leg to its next point), so only min(runClear, upTo) must be free (dungeon_demo's tour turns
+// at a corner 5.7 m short of the wall it walks towards).
+SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore = {}, float upTo = -1.0f);
+// The settings guardRun checks with: `base` with clearAhead = runClear, or min(runClear, upTo) when upTo >= 0.
+SpawnGuardSettings runSettings(const SpawnGuardSettings& base, float upTo = -1.0f);
 // Failed spawns so far, each "vehicle 'models/x.obj' at (1.0, 2.0, 3.0): no ground under it within 2 m".
 const std::vector<std::string>& failures();
 // How many spawns were checked so far.

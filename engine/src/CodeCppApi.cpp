@@ -11363,6 +11363,7 @@ constexpr ApiEntry kEntries[] = {
     { "RunResult", "struct khy::server::RunResult", "The answer to an uploaded run.", "khy/server/Leaderboard.h" },
     { "runSceneSwitch", "void runSceneSwitch()", "m_pendingScene, at the start of an update", "khy/modules/ScriptModule.h" },
     { "RunSender", "class khy::server::RunSender", "Sends a run to a server's verified board from inside a game.", "khy/server/RunSender.h" },
+    { "runSettings", "SpawnGuardSettings runSettings(const SpawnGuardSettings& base, float upTo = -1.0f)", "The settings guardRun checks with: `base` with clearAhead = runClear, or min(runClear, upTo) when upTo >= 0.", "khy/SpawnGuard.h" },
     { "runsHere", "static bool runsHere(const std::string& path, bool authority)", "Whether a script file runs on this machine right now (realms above).", "khy/modules/ScriptModule.h" },
     { "runString", "bool runString(const std::string& code, const std::string& source = \"console\")", "Runs `code` as script `source` (\"console\" when not given).", "khy/ScriptVM.h" },
     { "Runtime", "struct khy::Runtime", "Per binding: what the last update saw (down, taps, holds, toggles).", "khy/InputMap.h" },

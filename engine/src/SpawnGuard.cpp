@@ -159,10 +159,14 @@ SpawnCheck guard(const RigidWorld& world, const SpawnShape& shape, const std::ve
     return guardWith(world, shape, settings(), ignore);
 }
 
-SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore) {
-    SpawnGuardSettings use = settings();
-    use.clearAhead = use.runClear;
-    return guardWith(world, shape, use, ignore);
+SpawnCheck guardRun(const RigidWorld& world, const SpawnShape& shape, const std::vector<RigidWorld::BodyId>& ignore, float upTo) {
+    return guardWith(world, shape, runSettings(settings(), upTo), ignore);
+}
+
+SpawnGuardSettings runSettings(const SpawnGuardSettings& base, float upTo) {
+    SpawnGuardSettings use = base;
+    use.clearAhead = upTo >= 0.0f ? std::min(use.runClear, upTo) : use.runClear;
+    return use;
 }
 
 namespace {
