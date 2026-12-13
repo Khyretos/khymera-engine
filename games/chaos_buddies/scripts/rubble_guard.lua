@@ -3,8 +3,8 @@
 -- live editor: 4 to 11 m/s, up to 1 m high; the engine copies the speed of the ground it stands
 -- on, a fix for engine C++, JoltWorld.cpp). Until then this stops such a throw at once:
 -- when the feet go UP while nothing is under them (they left the ground going up) and the
--- player did not jump, the upward speed is taken away (player.teleport to where they are,
--- which zeroes the speed) and they drop back onto the rubble.
+-- player did not jump, the upward speed is taken away (player.stopRise; the run keeps its speed)
+-- and they drop back onto the rubble.
 -- A normal step onto a piece or a kerb is left alone: after it the feet stand on something.
 -- Also left alone: jumps, vaults and climbs (the jump button held or pressed in the last
 -- JUMP_GRACE_S), hanging or climbing (player.grip), knocked out (player.down) and script
@@ -69,7 +69,11 @@ hook.Add("Tick", "cb.rubbleGuard", function()
     if not top or p.y - top > K.AIR_GAP_M then
       -- thrown up by something loose: take the upward speed away, let it fall back
       G.held = G.held + 1
-      player.teleport(Vec(p.x, p.y, p.z))
+      -- (G540, 13 Dec) only the upward speed: a teleport in place zeroed the run too, and every step up onto a big piece
+      -- with no ground right under the feet stopped the run dead (5 -> 0 m/s, 0.6 s to get going again: the PC rubble
+      -- walk's stalls). KHY_OPTION_RUBBLE_GUARD_TELEPORT=1 is the before.
+      if player.stopRise and khy.option("rubble_guard_teleport") ~= "1" then player.stopRise()
+      else player.teleport(Vec(p.x, p.y, p.z)) end
     end
   end
   G.lastX, G.lastY, G.lastZ = p.x, p.y, p.z

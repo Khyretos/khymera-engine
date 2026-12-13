@@ -1585,9 +1585,15 @@ void Locomotion::updateWallRun(const Input& in, float dt) {
 
 void Locomotion::push(const glm::vec3& velocity) { m_push += glm::vec3(velocity.x, 0.0f, velocity.z); }
 
+void Locomotion::stopRise() {
+    const glm::vec3 v = m_world.characterVelocity(m_id);
+    if (v.y > 0.0f) m_world.setCharacterVelocity(m_id, glm::vec3(v.x, 0.0f, v.z));
+}
+
 void Locomotion::send(RigidWorld::CharacterInput ci) {
     if (glm::dot(m_push, m_push) > 1e-4f) ci.move += m_push;
     m_world.setCharacterInput(m_id, ci);
 }
 
 } // namespace khy
+

@@ -288,10 +288,14 @@ public:
         bool smoothEdges = false;
         // G540 (Kees 13 Dec: "big pieces are stepped over or on, smaller pieces can be kicked away"): loose pieces at
         // most passMass kg and passHeight m high don't hold the capsule back. It walks through them, so it neither
-        // stops nor steps up onto them, and the feet push them aside along the ground (no kick into the air; kickMass is
-        // then not used). Heavier or higher ones stay solid: stepped onto or over. 0: off (every piece is solid).
+        // stops nor steps up onto them, and the feet kick them away (passKick; kickLoosePieces is then not used).
+        // Heavier or higher ones stay solid: stepped onto or over. 0: off (every piece is solid).
         float passMass = 0.0f;
         float passHeight = 0.16f;
+        // How hard the feet kick the pieces walked through (r3, Kees 13 Dec: kicked pieces "look a lot more fun and
+        // interactive"): 1 = as kickMass's kick (along the walk and to the side, a little lift, a tumble); 0 = only pushed
+        // aside along the ground. The walk never stops for them either way.
+        float passKick = 1.0f;
         // Cloth and hair feel the character's capsule (walking into a curtain pushes it aside). False for a
         // character that wears cloth of its own: the capsule is wider than the body and squeezes a shirt off it
         // within seconds; give its body to the cloth as clothOnly bodies instead (docs/KONTACT.md).

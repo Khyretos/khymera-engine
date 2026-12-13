@@ -270,6 +270,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (const char* e = std::getenv("KHY_SMOOTH_EDGES"); e && *e) cd.smoothEdges = *e != '0';
     cd.passMass = rubblePassMass;
     cd.passHeight = rubblePassHeight;
+    cd.passKick = rubblePassKick;
+    if (const char* e = std::getenv("KHY_RUBBLE_KICK"); e && *e) cd.passKick = std::max(0.0f, static_cast<float>(std::atof(e)));
     if (const char* e = std::getenv("KHY_RUBBLE_PASS"); e && *e) cd.passMass = std::max(0.0f, static_cast<float>(std::atof(e)));
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
@@ -1105,6 +1107,12 @@ void PlayerModule::registerLua() {
         const glm::vec3 v = khy::ScriptVM::toVec3(L, 1, glm::vec3(0.0f));
         if (!std::isfinite(v.x) || !std::isfinite(v.z)) return luaL_error(L, "player.push: velocity must be a Vec");
         if (m_loco) m_loco->push(v);
+        return 0;
+    });
+    // player.stopRise(): takes the upward speed away and keeps the walk's speed (G540: Chaos Buddies' rubble guard stops a
+    // throw off loose pieces with it; player.teleport to the same spot did that too, but stopped the run dead).
+    vm.registerFunction("player", "stopRise", [this](lua_State*) {
+        if (m_loco) m_loco->stopRise();
         return 0;
     });
     // player.stand(feet, facing [, {seconds = 1.5}]): walks him to `feet` (a few slow steps) and turns him on the spot

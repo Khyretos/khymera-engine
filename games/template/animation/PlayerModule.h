@@ -85,6 +85,9 @@ public:
     // turns it off, KHY_RUBBLE_PASS=<kg> sets it, for A/B runs.
     float rubblePassMass = 0.0f;
     float rubblePassHeight = 0.16f;
+    // How hard the feet kick those pieces (CharacterDesc::passKick): 1 kicked along and aside with a little lift, 0 only
+    // pushed aside. KHY_RUBBLE_KICK=<n> overrides it.
+    float rubblePassKick = 1.0f;
     void start(const glm::vec3& at, float yaw = 0.0f);
     // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
     // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().

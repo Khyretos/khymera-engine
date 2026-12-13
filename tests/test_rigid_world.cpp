@@ -419,10 +419,11 @@ TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
 
 // G540 (Kees 13 Dec: "he stumbles a lot upon the small pieces ... I don't even know why he kicks pieces away. Big pieces are
 // stepped over or on, smaller pieces can be kicked away"): with passMass a row of small stones in the way neither slows the
-// walk nor lifts the capsule; they are pushed aside along the ground, none thrown up. A big block is still stepped onto.
+// walk nor lifts the capsule. The feet kick them along and aside (passKick 1, r3) or only push them along the ground
+// (passKick 0, none thrown up). A big block is still stepped onto.
 TEST(RigidWorld, ACharacterWalksThroughSmallStonesAndStepsOntoABigBlock) {
     struct Walk { float slowest = 1e9f, rise = 0.0f, highest = 0.0f, stoneTop = 0.0f, moved = 0.0f; };
-    auto walk = [](float passMass, float half, int stones) {
+    auto walk = [](float passMass, float half, int stones, float kick = 1.0f) {
         khy::RigidWorld w(single());
         ground(w);
         std::vector<khy::RigidWorld::BodyId> ids;
@@ -437,6 +438,7 @@ TEST(RigidWorld, ACharacterWalksThroughSmallStonesAndStepsOntoABigBlock) {
         khy::RigidWorld::CharacterDesc cd;
         cd.position = glm::vec3(0.0f, 0.02f, 0.0f);
         cd.passMass = passMass;
+        cd.passKick = kick;
         auto ch = w.addCharacter(cd);
         khy::RigidWorld::CharacterInput in;
         in.move = glm::vec3(1.5f, 0.0f, 0.0f);
@@ -458,15 +460,19 @@ TEST(RigidWorld, ACharacterWalksThroughSmallStonesAndStepsOntoABigBlock) {
         }
         return r;
     };
-    const Walk through = walk(6.0f, 0.06f, 8), solid = walk(0.0f, 0.06f, 8), block = walk(6.0f, 0.15f, 1);
-    std::printf("[ rubble pass ] small stones: slowest %.2f m/s (solid %.2f), most rise in a step %.1f cm (solid %.1f), stones up to %.2f m, "
-                "pushed up to %.2f m; big block: capsule up to %.2f m\n",
-                double(through.slowest), double(solid.slowest), double(through.rise * 100.0f), double(solid.rise * 100.0f), double(through.stoneTop),
-                double(through.moved), double(block.highest));
-    EXPECT_GT(through.slowest, 1.5f * 0.85f) << "the stones don't slow the walk";
-    EXPECT_LT(through.rise, 0.01f) << "nor lift the capsule";
-    EXPECT_LT(through.stoneTop, 0.2f) << "none is thrown up";
+    const Walk through = walk(6.0f, 0.06f, 8, 0.0f), kicked = walk(6.0f, 0.06f, 8), solid = walk(0.0f, 0.06f, 8), block = walk(6.0f, 0.15f, 1);
+    std::printf("[ rubble pass ] small stones: slowest %.2f m/s kicked, %.2f pushed (solid %.2f), most rise in a step %.1f / %.1f cm (solid %.1f), "
+                "stones up to %.2f / %.2f m, moved up to %.2f / %.2f m; big block: capsule up to %.2f m\n",
+                double(kicked.slowest), double(through.slowest), double(solid.slowest), double(kicked.rise * 100.0f), double(through.rise * 100.0f),
+                double(solid.rise * 100.0f), double(kicked.stoneTop), double(through.stoneTop), double(kicked.moved), double(through.moved), double(block.highest));
+    for (const Walk* r : { &through, &kicked }) {
+        EXPECT_GT(r->slowest, 1.5f * 0.85f) << "the stones don't slow the walk";
+        EXPECT_LT(r->rise, 0.01f) << "nor lift the capsule";
+    }
+    EXPECT_LT(through.stoneTop, 0.2f) << "pushed, none is thrown up";
     EXPECT_GT(through.moved, 0.1f) << "the feet push them aside";
+    EXPECT_GT(kicked.moved, through.moved) << "kicked, they go further";
+    EXPECT_GT(kicked.moved, 0.5f);
     EXPECT_LT(solid.slowest, through.slowest) << "solid, they held the walk back";
     EXPECT_GT(block.highest, 0.15f) << "a big block is still stepped onto";
 }

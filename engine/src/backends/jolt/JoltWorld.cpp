@@ -228,7 +228,11 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         }
         // G540: small loose pieces the capsule walks through (CharacterDesc::passMass), and the ones it went through
         // this step, pushed aside afterwards (pushPassedPieces).
-        struct Pass { float mass = 0.0f, height = 0.0f; std::vector<JPH::BodyID> passed; };
+        struct Pass {
+            float mass = 0.0f, height = 0.0f;
+            std::vector<JPH::BodyID> passed;
+            std::unordered_map<uint32_t, double> kickedAt; // body -> when the feet last kicked it (one kick a touch)
+        };
         std::unordered_map<const JPH::CharacterVirtual*, Pass> pass;
         bool OnContactValidate(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k) override {
             if (k.mMotionTypeB != JPH::EMotionType::Dynamic || k.mCharacterB) return true;
@@ -239,8 +243,9 @@ struct JoltWorld::Impl : public JPH::ContactListener {
             const JPH::Body& b = lock.GetBody();
             if (!b.IsDynamic() || b.GetObjectLayer() != Layers::kMoving) return true;
             if (1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f) > it->second.mass) return true;
-            const JPH::AABox box = b.GetWorldSpaceBounds();
-            if (box.mMax.GetY() - box.mMin.GetY() > it->second.height) return true;
+            // how high it lies flat (its thinnest side), whatever its turn: a kicked piece tumbling through the legs stays small
+            const JPH::Vec3 size = b.GetShape()->GetLocalBounds().GetSize();
+            if (std::min({ size.GetX(), size.GetY(), size.GetZ() }) > it->second.height) return true;
             std::vector<JPH::BodyID>& v = it->second.passed;
             if (std::find(v.begin(), v.end(), k.mBodyB) == v.end()) v.push_back(k.mBodyB);
             return false; // walked through
@@ -251,7 +256,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     void stepCharacter(Character& c, float dt);
     void kickLoosePieces(Character& c, const JPH::Vec3& move);
     void pushPassedPieces(Character& c, const JPH::Vec3& move);
-    JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch);
+    JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch, float looseMass = 0.0f);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
     // Balls never use a remembered touch. Jolt keeps a pair's contact points while the two bodies have moved little
@@ -1866,7 +1871,11 @@ RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     c.ch = new JPH::CharacterVirtual(&s, toJR(d.position), JPH::Quat::sIdentity(), 0, &m->system);
     m->restingCharacters.system = &m->system;
     c.ch->SetListener(&m->restingCharacters);
-    if (d.passMass > 0.0f) m->restingCharacters.pass[c.ch.GetPtr()] = { d.passMass, d.passHeight, {} };
+    if (d.passMass > 0.0f) {
+        Impl::RestingCharacters::Pass& p = m->restingCharacters.pass[c.ch.GetPtr()];
+        p.mass = d.passMass;
+        p.height = d.passHeight;
+    }
     c.desc = d;
     c.drawFrom = d.position;
     if (d.solidToCharacters) {
@@ -2205,11 +2214,19 @@ RigidWorld::ShapeHit JoltWorld::castConvex(const std::vector<glm::vec3>& points,
 // piece (dynamic) only across, up to a walk's pace: standing on a piece that spun or was
 // kicked, Jolt's ground velocity at the contact point flung the player up, and the next step stood on the same piece again
 // (Kees 2026-11-30, Kreative Destruction: "launched infinitely far away to the top because I hit like a piece").
-JPH::Vec3 JoltWorld::Impl::groundCarry(const JPH::CharacterVirtual& ch) {
+JPH::Vec3 JoltWorld::Impl::groundCarry(const JPH::CharacterVirtual& ch, float looseMass) {
     const JPH::Vec3 g = ch.GetGroundVelocity();
     if (g.IsNearZero()) return g;
     const JPH::BodyID ground = ch.GetGroundBodyID();
     if (ground.IsInvalid() || system.GetBodyInterfaceNoLock().GetMotionType(ground) != JPH::EMotionType::Dynamic) return g;
+    // (G540 r3) a loose piece of rubble no heavier than the kick's mass is no ride: knocked along by the pieces the feet
+    // kicked, it carried the runner 2 m/s faster than the run (7 m/s at 5 on the CB heap)
+    if (looseMass > 0.0f) {
+        JPH::BodyLockRead lock(system.GetBodyLockInterfaceNoLock(), ground);
+        if (lock.Succeeded() && lock.GetBody().GetObjectLayer() == Layers::kMoving &&
+            1.0f / std::max(lock.GetBody().GetMotionProperties()->GetInverseMass(), 1e-6f) <= looseMass)
+            return JPH::Vec3::sZero();
+    }
     // (and never up or down: the launch proof's trace showed a splinter under the feet bouncing +1.7 / -0.7 / +1.5 m/s frame
     // after frame as the capsule pressed on it, and each bounce went into the player; capped at 1 m/s up he still bobbed
     // 4 cm a frame. The capsule's own collision keeps it on a piece that really rises.)
@@ -2263,7 +2280,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
                 lifted = true;
             }
         }
-        v = groundCarry(ch) + walk;
+        v = groundCarry(ch, c.desc.passMass > 0.0f ? c.desc.kickMass : 0.0f) + walk;
         if (c.input.jump) v += JPH::Vec3(0.0f, c.input.jumpSpeed, 0.0f);
     } else {
         // In the air: keep the fall, some steering (airSteer).
@@ -2312,7 +2329,9 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
                                         current.GetZ(), v.GetX(), v.GetY(), v.GetZ(), launched ? 1 : 0, contacts);
         }
     }
-    if (grounded && c.desc.passMass <= 0.0f) kickLoosePieces(c, move);
+    // G540 r3: with small pieces walked through (passMass), the heavier loose ones the capsule still meets are kicked on as
+    // before (up to kickMass), unless passKick is 0 (r2: only pushed aside).
+    if (grounded && (c.desc.passMass <= 0.0f || c.desc.passKick > 0.0f)) kickLoosePieces(c, move);
     // Standing still (RestingCharacters): on the ground, not asked to move, not jumping or thrown, hardly moving.
     // Judged by what it is asked to do, not by its speed: standing on loose rubble against a barrel it creeps at
     // 0.1 m/s for as long as it stands (PC trace 2026-12-01). Only a real shove (over 0.5 m/s sideways against
@@ -2402,6 +2421,9 @@ void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
         if (k.mIsSensorB || k.mCharacterB || k.mMotionTypeB != JPH::EMotionType::Dynamic || k.mDistance > 0.15f) continue;
         if (float(k.mPosition.GetY()) > feetY + 0.5f) continue;                 // above the knees: Jolt's push leans on it
         if (k.mContactNormal.GetY() > 0.75f && k.mBodyB == ground) continue;   // stood on
+        // (G540 r3) never the piece the feet stand on, however steep: kicked from under the feet, it carried the capsule
+        // along at its own speed (7 m/s at a 5 m/s run on the CB heap)
+        if (c.desc.passMass > 0.0f && k.mBodyB == ground) continue;
         if (k.mContactNormal.Dot(along) > -0.3f) continue;                       // not in the way of the walk
         JPH::BodyLockWrite lock(system.GetBodyLockInterface(), k.mBodyB);
         if (!lock.Succeeded()) continue;
@@ -2420,10 +2442,12 @@ void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
     }
 }
 
-// G540: the small pieces the capsule walked through this step (RestingCharacters::OnContactValidate) are pushed aside
-// by the feet: along the ground, away from the legs and on along the walk, at most a little slower than the walk (the
-// lightest the fastest), no lift and only a roll. One already moving away that fast is left alone, and a character
-// standing still pushes nothing.
+// G540: the small pieces the capsule walked through this step (RestingCharacters::OnContactValidate) are kicked by the
+// feet (Kees 13 Dec, r3: "the old way, where he actually kicks the little pieces to the side, looks more fun ... pieces
+// still kicked, but you're not stalled"): once a touch, on along the walk and out to the side they lie on, the lightest at
+// 1.3 x the walk + 2 m/s and the heaviest at half that, a hop and a forward tumble. The walk itself never stops for them.
+// passKick 0: only pushed aside along the ground (no lift, a roll, at most 0.9 x the walk). One already moving away that
+// fast is left alone, and a character standing still kicks nothing.
 void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
     auto it = restingCharacters.pass.find(c.ch.GetPtr());
     if (it == restingCharacters.pass.end()) return;
@@ -2433,6 +2457,9 @@ void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
     if (speed < 0.3f || passed.empty()) return;
     const JPH::Vec3 along = move / speed;
     const JPH::RVec3 feet = c.ch->GetPosition();
+    const float kick = std::max(0.0f, c.desc.passKick);
+    if (it->second.kickedAt.size() > 256)
+        for (auto k = it->second.kickedAt.begin(); k != it->second.kickedAt.end();) k = c.time - k->second > 1.0 ? it->second.kickedAt.erase(k) : std::next(k);
     for (const JPH::BodyID& id : passed) {
         JPH::BodyLockWrite lock(system.GetBodyLockInterface(), id);
         if (!lock.Succeeded()) continue;
@@ -2442,17 +2469,28 @@ void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
         away.SetY(0.0f);
         const float d = away.Length();
         if (d > c.desc.radius + 0.3f) continue; // only what is round the legs
+        // only on the ground at the feet, and once a touch: a piece flying along beside the legs isn't kicked again and again
+        if (float(b.GetCenterOfMassPosition().GetY() - feet.GetY()) > c.desc.passHeight + 0.1f) continue;
+        if (kick > 0.0f) {
+            double& last = it->second.kickedAt[id.GetIndexAndSequenceNumber()];
+            if (last > 0.0 && c.time - last < 0.6) continue;
+            last = c.time;
+        }
         away = d > 1e-4f ? away / d : along;
-        JPH::Vec3 dir = away + along;
+        // out to the side it lies on, more the further aside (straight ahead: along the walk)
+        const JPH::Vec3 side = away - along * away.Dot(along);
+        JPH::Vec3 dir = along + side * (kick > 0.0f ? 1.2f : 1.0f);
         dir.SetY(0.0f);
         dir = dir.Length() > 1e-4f ? dir.Normalized() : along;
-        const float mass = 1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f);
-        const float want = speed * (0.9f - 0.5f * std::min(1.0f, mass / c.desc.passMass));
+        const float share = 1.0f - 0.5f * std::min(1.0f, (1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f)) / c.desc.passMass);
+        // (r3, Kees 13 Dec: the kicked pieces should scatter like before, "more fun"): about 1.3x the walk plus 2 m/s and a hop
+        const float want = kick > 0.0f ? (1.3f * speed + 2.0f) * share * kick : speed * (share - 0.1f);
         const JPH::Vec3 v = b.GetLinearVelocity();
         const float now = v.Dot(dir);
         if (now >= want) continue;
-        b.SetLinearVelocity(v + dir * (want - now));
-        b.SetAngularVelocity(b.GetAngularVelocity() + dir.Cross(JPH::Vec3::sAxisY()) * (-2.0f * want));
+        const float lift = kick > 0.0f ? std::min(1.8f * share * kick, 2.5f) : 0.0f;
+        b.SetLinearVelocity(v + dir * (want - now) + JPH::Vec3(0.0f, lift, 0.0f));
+        b.SetAngularVelocity(b.GetAngularVelocity() + dir.Cross(JPH::Vec3::sAxisY()) * (-(kick > 0.0f ? 4.0f * share * kick : 2.0f * want)));
         if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(id);
     }
 }

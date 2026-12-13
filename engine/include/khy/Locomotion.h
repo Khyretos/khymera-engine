@@ -321,6 +321,9 @@ public:
     // about a quarter second (pushDecay). The body keeps facing where it faced: it is moved, not walked. On the
     // ground and sliding only; a climb, hang or vault ignores it.
     void push(const glm::vec3& velocity);
+    // Takes the upward speed away and keeps the rest (G540): a throw up off loose rubble falls back at once, the walk or
+    // run carries on at its speed. teleport() to the same spot also stops the rise, but starts the walk from standing.
+    void stopRise();
     // The push velocity being applied (push()).
     glm::vec3 pushVelocity() const { return m_push; }
     // Input replay (khy/net/InputReplay.h): a copy of a Locomotion is its
