@@ -1,6 +1,6 @@
 -- tool_haul.lua (test, G662): Leo gives you the pickup at the yard; your tools (hammer, claw, sledge) go into the yard's tool
 -- shed; you carry each from the shed's bench into the pickup's bed, drive town 1's roads from the yard to its first house
--- (KD 13 Dec: yard_avenue from the yard (300,180) south to z -156.4, the cross road west to x 156, west_local south to
+-- (KD 13 Dec: out of the yard's south avenue gate (300, 83.5), yard_avenue south to z -156.4, the cross road west to x 156, west_local south to
 -- z -458.8, row_north west to the first lot's front), get out, and put each tool down by the house: it is back on your belt.
 -- B.toolHaul.to = "base": the old way, the yard road out and over the land to the tutorial site's office. TEST lines: the shed, each tool
 -- picked up and put in the bed, "loaded", the drive every 120 frames, each tool out, done, and the belt at the end.
@@ -93,7 +93,10 @@ hook.Add("Think", "zz_tool_haul", function()
     if not h then log("FAIL tool_haul: no first house (town 1 not built?)") phase = "end" return end
     if (shared.balance.toolHaul or {}).to == "town1" then
       -- town 1's roads (KD 13 Dec, world): the avenue, the cross road, west_local, then row_north to the first lot's front
-      for _, p in ipairs({ Vec(300, 0, 180), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
+      -- (out by the yard's south avenue gate, levels/yard.level.json (0, -96.5) = world (300, 83.5): lined up with it inside
+      -- the yard first. The first point was (300, 180), the avenue's far end past the yard's north fence: the pickup
+      -- steered straight at it into the fence and never left the yard, BUILD on 2059f887c.)
+      for _, p in ipairs({ Vec(300, 0, 100), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
       local p, dir = shared.town1.start()
       pts[#pts + 1] = p and (p + dir * (h - p):dot(dir)) or Vec(h.x, 0, -458.8)
     else
