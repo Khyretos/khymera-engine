@@ -56,15 +56,24 @@ multiplayer from its description. Not synced: fields with `sync = 0` (they keep 
 of an open field (set it to a value instead).
 
 ## The engine's objects
-The engine's own lights and placed models are described the same way (`khy/EngineKinds.h`: `parts::lightKind()`,
-`parts::placedModelKind()`), and the editor's Inspector makes their rows from that description (`editor::fieldProp`):
-the label, tip, kind (a Float in `deg` is an angle, a Vec3 in `dir` a direction, a Colour past 1 a bright light
-colour), range, unit, drag step and reset arrow (the field's default) all come from it. A field may name its `group`
-(the section it goes under) and a `label` (the name shown). The values stay where the engine keeps them:
-`parts::lightValue` / `setLightValue` read and write a light by field name, kept to the field's range.
+The engine's own objects are described the same way (`khy/EngineKinds.h`): lights (`parts::lightKind()`), placed
+models (`placedModelKind()`), the game camera (`cameraKind()`), the scene's mood (`moodKind()`: sky, exposure, sun,
+fill light, fog, colour grade), physics bodies (`bodyKind()`), the light probe grid (`probeGridKind()`), light portals
+(`portalKind()`) and shared materials (`materialKind()`). The editor's Inspector makes their rows from that description
+(`editor::fieldProp`): the label, tip, kind (a Float in `deg` is an angle, a Vec3 in `dir` a direction, a Colour past 1
+a bright light colour, an Enum a list to pick from), range, unit, drag step and reset arrow (the field's default) all
+come from it. A field may name its `group` (the section it goes under) and a `label` (the name shown). The values stay
+where the engine keeps them: `parts::lightValue` / `setLightValue`, `cameraValue` / `setCameraValue`, `moodValue` /
+`setMoodValue`, `portalValue` / `setPortalValue` and `materialValue` / `setMaterialValue` read and write by field name,
+kept to the field's range. A body's state (how it moves, centre, size, velocity, spin, mass) and the probe grid are the
+engine's to change, so `bodyValue` and `probeGridValue` only read them; `setBodySurfaceValue` changes a body's friction,
+bounce and surface number.
+
+Where a reset arrow goes back to something other than the field's default, the Inspector says so: a mood's rows go back
+to the mood as its file had it, and lights, bodies and materials have none (their start is the script's or the
+materials file's, not the engine's).
 
 ## Not yet
 The existing Zones, Wires and
-prefab panels still have their own editors, and the Inspector's other sections (bodies, cameras, the mood, materials)
-are still written by hand (their data is described by the same kinds where they overlap, they are not
-rebuilt on them). The Things panel is generic and draws every kind from its description.
+prefab panels still have their own editors. In the Inspector, the tone curve, ambient colour, collision layers, material
+pictures and the model file's numbers are still written by hand. The Things panel is generic and draws every kind from its description.

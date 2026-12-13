@@ -1,16 +1,22 @@
 #pragma once
-// The engine's own objects described as parts (task 99, docs/PARTS.md "The engine's objects"): a light and a placed
+// The engine's own objects described as parts (task 99, G627 for the camera, mood, body, probes, portal and material; docs/PARTS.md "The engine's objects"): a light and a placed
 // model say their fields ONCE here (name, label, kind, range, unit, tip, default) and the editor's inspector is made from
 // that description (editor::fieldProp) instead of a hand-written row per value. The values themselves stay where the
 // engine keeps them (Light in Application, a model's transform in ModelModule); lightValue / setLightValue read and
 // write a Light by field name.
 #include "khy/Parts.h"
+#include "khy/RigidWorld.h"
 
 #include <string_view>
 
 namespace khy {
+struct Camera;
 struct Light;
-}
+struct LightPortal;
+class LightProbeGrid;
+struct MaterialInfo;
+struct Mood;
+} // namespace khy
 
 namespace khy::parts {
 
@@ -23,5 +29,51 @@ const KindDesc& placedModelKind();
 Value lightValue(const Light& light, std::string_view field);
 // Sets a light's `field` to `value` made to fit the field (clamped to its range). False: no such field, or it can't fit.
 bool setLightValue(Light& light, std::string_view field, const Value& value);
+
+// The game camera (Application::gameCamera): position, looks at, field of view, near, far.
+const KindDesc& cameraKind();
+// A camera's value of `field` (a name cameraKind() describes); an empty string for a name it doesn't.
+Value cameraValue(const Camera& camera, std::string_view field);
+// Sets a camera's `field` to `value` made to fit the field. False: no such field, or it can't fit.
+bool setCameraValue(Camera& camera, std::string_view field, const Value& value);
+
+// The scene's mood (khy/Mood.h, G627): sky clouds, exposure, sun, fill light, fog and colour grade, each saved with the
+// mood. The sun's height and colour are optional in a mood: unset, moodValue gives the field's default (the inspector
+// shows the live light's instead).
+const KindDesc& moodKind();
+// A mood's value of `field`; an empty string for a name moodKind() doesn't describe.
+Value moodValue(const Mood& mood, std::string_view field);
+// Sets a mood's `field` to `value` made to fit the field. False: no such field, or it can't fit.
+bool setMoodValue(Mood& mood, std::string_view field, const Value& value);
+
+// A physics body (RigidWorld, G627): how it moves, centre, half size, velocity, spin and mass (the physics world's, read
+// only) and its surface (friction, bounce, surface number), which can be changed.
+const KindDesc& bodyKind();
+// A body's value of `field` from its box and its surface; an empty string for a name bodyKind() doesn't describe.
+Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field);
+// Sets a surface field of a body (friction, bounce, surface) to `value` made to fit. False: not a surface field, or it
+// can't fit.
+bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, const Value& value);
+
+// The level's light probe grid (G627), read only: how many probes, from, to, spacing and how much is baked.
+const KindDesc& probeGridKind();
+// The grid's value of `field`; `bakeProgress` is Application::lightProbeBakeProgress() (below 0: finished).
+Value probeGridValue(const LightProbeGrid& probes, float bakeProgress, std::string_view field);
+
+// A light portal (a window letting sky light into a room, G627): centre, size and direction (placed by code) and its
+// tint and strength.
+const KindDesc& portalKind();
+// A portal's value of `field`; an empty string for a name portalKind() doesn't describe.
+Value portalValue(const LightPortal& portal, std::string_view field);
+// Sets a portal's tint or strength to `value` made to fit. False: not one of those, or it can't fit.
+bool setPortalValue(LightPortal& portal, std::string_view field, const Value& value);
+
+// A shared material (MaterialLibrary, G627): density, strengths, how it breaks, piece size, grain, dents, tearing,
+// bending and folding. The ranges are the ones a materials file allows, so an edit can always be saved.
+const KindDesc& materialKind();
+// A material's value of `field`; an empty string for a name materialKind() doesn't describe.
+Value materialValue(const MaterialInfo& material, std::string_view field);
+// Sets a material's `field` to `value` made to fit. False: no such field, or it can't fit.
+bool setMaterialValue(MaterialInfo& material, std::string_view field, const Value& value);
 
 } // namespace khy::parts

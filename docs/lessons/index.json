@@ -153,6 +153,7 @@
    "effects/mist-moves-heavy-not-like-water"
   ],
   "99": [
+   "editor/every-inspector-section-from-a-description",
    "editor/inspector-rows-from-the-description"
   ],
   "102": [
@@ -1215,6 +1216,9 @@
   ],
   "G617": [
    "editor/markdown-links-are-their-text-and-open"
+  ],
+  "G627": [
+   "editor/every-inspector-section-from-a-description"
   ],
   "M2": [
    "feel/game-vision"
@@ -8710,6 +8714,29 @@
    ],
    "path": "editor/every-demo-opens-in-the-editor.md",
    "words": 166
+  },
+  {
+   "id": "editor/every-inspector-section-from-a-description",
+   "title": "Camera, mood, body, probe, portal and material rows were hand-written",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G627",
+    "99"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "parts"
+   ],
+   "what": "After the light and model, the Inspector's Camera, Look (mood), Physics body, Probes, Portal and Made of sections still had a hand-written row per value: about 50 rows with their tips, ranges and steps typed into the drawing code.",
+   "why": "Only the light and the placed model had a parts::KindDesc; the other engine objects had none to build rows from.",
+   "how": "khy/EngineKinds.h describes them (cameraKind, moodKind, bodyKind, probeGridKind, portalKind, materialKind) with read/write by field name through a small Binding table. EditorInspector builds each section with describedProps; read-only rows say why, mood rows reset to the mood file's values.",
+   "purpose": "One description per engine object gives the Inspector rows, ranges and tips; a new value is one line in EngineKinds.cpp.",
+   "path": "editor/every-inspector-section-from-a-description.md",
+   "words": 49
   },
   {
    "id": "editor/every-workspace-has-its-own-middle",

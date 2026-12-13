@@ -340,6 +340,24 @@ void kindIcon(const Prop& p, const PropValue& now) {
     gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
 }
 
+// Props for the named fields of a described kind (task 99: an inspector made from the description, docs/PARTS.md), in
+// that order: each field's label, tip, kind, range, unit, step and reset come from it; `get` and `set` reach the value.
+// `resets` false: no reset arrows (the default is the engine's, not this object's own start). `set` empty: read only, for
+// `why`.
+void describedProps(const parts::KindDesc& kind, const std::vector<const char*>& names, const char* section,
+                    const std::function<PropValue(const parts::FieldDesc&)>& get, const std::function<void(const parts::FieldDesc&, const PropValue&)>& set,
+                    const char* kept, std::vector<Prop>& out, bool resets = true, const char* why = "") {
+    for (const char* name : names) {
+        const int at = kind.find(name);
+        if (at < 0) continue;
+        const parts::FieldDesc* f = &kind.fields[size_t(at)]; // the descriptions are made once and kept: a pointer stays good
+        out.push_back(fieldProp(*f, section, [get, f] { return get(*f); },
+                                set ? std::function<void(const PropValue&)>([set, f](const PropValue& v) { set(*f, v); }) : std::function<void(const PropValue&)>(),
+                                kept));
+        if (!resets) out.back().reset.reset(); // the description's default is not where this one came from (a light a script made)
+        if (!set) out.back().readOnly = why;   // read only: why it can't be changed here
+    }
+}
 } // namespace
 
 // The "Made of" section (task 220): a shared material's numbers, edited live in MaterialLibrary::shared().
@@ -415,94 +433,31 @@ void madeOfProps(const std::string& made, std::vector<Prop>& out, const char* ke
                               : "Every object made of this material shares these numbers: changing one changes them all. Dented "
                                 "plates read it at their next hit; walls and other breakables when they are built again "
                                 "(Rebuild the scene). Live: the Material Editor's Save keeps it in the game's materials.json.";
-    auto get = [made](auto field) {
-        return [made, field] {
-            const MaterialInfo* m = MaterialLibrary::shared().find(made);
-            return PropValue(m ? m->*field : 0.0f);
-        };
-    };
-    auto put = [made](auto field, float lo, float hi) {
-        return [made, field, lo, hi](const PropValue& v) {
-            const MaterialInfo* m = MaterialLibrary::shared().find(made);
-            if (!m) return;
-            MaterialInfo next = *m;
-            next.*field = std::clamp(asFloat(v), lo, hi);
-            MaterialLibrary::shared().set(next);
-        };
-    };
     out.push_back(readOnly(sec, "Material", "The shared material it is made of: its name and what it does when hit.", PropKind::Text,
                            [made] {
                                const MaterialInfo* m = MaterialLibrary::shared().find(made);
                                return PropValue(m ? m->sign() : made);
                            },
                            "The game says what each object is made of (MaterialLibrary::tagBody, or the breakable's material)."));
-    out.push_back(prop(sec, "Density", "How heavy each cubic metre is: water is 1000, steel 7850. Its weight follows from it.", PropKind::Float,
-                       get(&MaterialInfo::density), put(&MaterialInfo::density, 1.0f, 1.0e5f), shared, "kg/m3", 1.0f, 30000.0f, 10.0f));
-    out.push_back(prop(sec, "Crush strength", "How hard it can be pressed before it crushes (compression): concrete 25, steel 250.",
-                       PropKind::Float, get(&MaterialInfo::compression), put(&MaterialInfo::compression, 0.001f, 1.0e7f), shared, "MPa", 0.0f,
-                       2000.0f, 1.0f));
-    out.push_back(prop(sec, "Pull strength", "How hard it can be pulled before it snaps (tension): concrete 1.2, steel 250.", PropKind::Float,
-                       get(&MaterialInfo::tension), put(&MaterialInfo::tension, 0.001f, 1.0e7f), shared, "MPa", 0.0f, 2000.0f, 1.0f));
-    out.push_back(prop(sec, "Shear strength", "How hard it can be slid along itself before it gives (shear).", PropKind::Float,
-                       get(&MaterialInfo::shear), put(&MaterialInfo::shear, 0.001f, 1.0e7f), shared, "MPa", 0.0f, 2000.0f, 1.0f));
-    out.push_back(prop(sec, "Hit strength", "How big a blow a square metre of it takes before a piece breaks off. Higher: hits break less.",
-                       PropKind::Float, get(&MaterialInfo::hitStrength), put(&MaterialInfo::hitStrength, 1.0f, 1.0e13f), shared, "N s/m2", 0.0f,
-                       100000.0f, 10.0f));
-    out.push_back(prop(sec, "Per-cell strength", "How much stronger or weaker each piece is than the rest (0 to 0.9): higher, and a wall "
-                       "gives at its weak spots first instead of all at once.",
-                       PropKind::Float, get(&MaterialInfo::cellSpread), put(&MaterialInfo::cellSpread, 0.0f, 0.9f), shared, "", 0.0f, 0.9f));
-    Prop breaks = prop(sec, "Breaks by", "How it gives way: shatter (glass), burst (tempered glass), crack (car glass), splinter (wood), "
-                       "crumble (brick), bend (steel), tear (aluminium), none (never breaks).",
-                       PropKind::Choice,
-                       [made] {
-                           const MaterialInfo* m = MaterialLibrary::shared().find(made);
-                           return PropValue(m ? int(m->breaks) : 0);
-                       },
-                       [made](const PropValue& v) {
-                           const MaterialInfo* m = MaterialLibrary::shared().find(made);
-                           if (!m) return;
-                           MaterialInfo next = *m;
-                           next.breaks = BreakStyle(std::clamp(asInt(v), 0, kBreakStyleCount - 1));
-                           MaterialLibrary::shared().set(next);
-                       },
-                       shared);
-    for (int i = 0; i < kBreakStyleCount; ++i) breaks.choices.push_back(breakStyleName(BreakStyle(i)));
-    out.push_back(std::move(breaks));
-    out.push_back(prop(sec, "Piece size", "About how big the pieces it breaks into are.", PropKind::Float, get(&MaterialInfo::piece),
-                       put(&MaterialInfo::piece, 0.02f, 5.0f), shared, "m", 0.02f, 5.0f));
-    out.push_back(prop(sec, "Grain", "Wood: its pieces are this many times longer along the grain than across. 1 = no grain.", PropKind::Float,
-                       get(&MaterialInfo::grain), put(&MaterialInfo::grain, 1.0f, 10.0f), shared, "x", 1.0f, 10.0f));
-    out.push_back(prop(sec, "Deepest dent", "The deepest a hit can bend it in. 0 = it doesn't dent.", PropKind::Float, get(&MaterialInfo::dent),
-                       put(&MaterialInfo::dent, 0.0f, 1.0f), shared, "m", 0.0f, 1.0f, 0.001f));
-    out.push_back(prop(sec, "Tears at stretch", "How far its surface may stretch in a dent before it tears: lower tears sooner. 0 = never tears.",
-                       PropKind::Float, get(&MaterialInfo::stretch), put(&MaterialInfo::stretch, 0.0f, 10.0f), shared, "", 0.0f, 10.0f));
-    out.push_back(prop(sec, "Bends at hit", "In a building's frame: a hit this hard bends a beam of it where it lands, instead of breaking it; "
-                       "the beam kinks and holds until bent far. 0 = it doesn't bend.",
-                       PropKind::Float, get(&MaterialInfo::bendStrength), put(&MaterialInfo::bendStrength, 0.0f, 1.0e13f), shared, "N s/m2", 0.0f,
-                       100000.0f, 10.0f));
-    out.push_back(prop(sec, "Folds at", "A blow at least this hard folds a plate along a line instead of only denting it. 0 = it doesn't fold.",
-                       PropKind::Float, get(&MaterialInfo::crease), put(&MaterialInfo::crease, 0.0f, 1.0e9f), shared, "J", 0.0f, 100000.0f,
-                       10.0f));
+    // Made from the material's description (G627, khy/EngineKinds.h materialKind): the ranges are the ones a materials
+    // file allows (MaterialLibrary's parser), so an edit can always be saved. No reset arrows: a material's own numbers
+    // come from its file, not from the engine's defaults.
+    describedProps(parts::materialKind(),
+                   { "density", "compression", "tension", "shear", "hitStrength", "cellSpread", "breaks", "piece", "grain", "dent", "stretch",
+                     "bendStrength", "crease" },
+                   sec,
+                   [made](const parts::FieldDesc& f) {
+                       const MaterialInfo* m = MaterialLibrary::shared().find(made);
+                       return m ? propValue(f, parts::materialValue(*m, f.name)) : propValue(f, f.def);
+                   },
+                   [made](const parts::FieldDesc& f, const PropValue& v) {
+                       const MaterialInfo* m = MaterialLibrary::shared().find(made);
+                       if (!m) return;
+                       MaterialInfo next = *m;
+                       if (parts::setMaterialValue(next, f.name, partValue(f, v))) MaterialLibrary::shared().set(next);
+                   },
+                   shared, out, false);
 }
-
-namespace {
-// Props for the named fields of a described kind (task 99: an inspector made from the description, docs/PARTS.md), in
-// that order: each field's label, tip, kind, range, unit, step and reset come from it; `get` and `set` reach the value.
-// `resets` false: no reset arrows (the default is the engine's, not this object's own start).
-void describedProps(const parts::KindDesc& kind, const std::vector<const char*>& names, const char* section,
-                    const std::function<PropValue(const parts::FieldDesc&)>& get, const std::function<void(const parts::FieldDesc&, const PropValue&)>& set,
-                    const char* kept, std::vector<Prop>& out, bool resets = true) {
-    for (const char* name : names) {
-        const int at = kind.find(name);
-        if (at < 0) continue;
-        const parts::FieldDesc* f = &kind.fields[size_t(at)]; // the descriptions are made once and kept: a pointer stays good
-        out.push_back(fieldProp(*f, section, [get, f] { return get(*f); },
-                                set ? std::function<void(const PropValue&)>([set, f](const PropValue& v) { set(*f, v); }) : std::function<void(const PropValue&)>(),
-                                kept));
-        if (!resets) out.back().reset.reset(); // the description's default is not where this one came from (a light a script made)
-    }
-}
-} // namespace
 
 std::vector<Prop> EditorModule::props(const Item& item) const {
     std::vector<Prop> out;
@@ -514,41 +469,34 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
     // back to that (the file's values), not to the engine's defaults.
     if (m_moodOriginal.name != app->mood().name || m_moodOriginal.file != app->mood().file) m_moodOriginal = app->mood();
     const Mood& original = m_moodOriginal;
-    // A value of the mood: read from it, written by changing a copy and putting it back.
-    auto moodProp = [&](const char* section, const char* name, const char* tip, PropKind kind, const std::function<PropValue(const Mood&)>& get,
-                        const std::function<void(Mood&, const PropValue&)>& set, const char* unit = "", float min = 0.0f, float max = 0.0f,
-                        float speed = 0.01f, const char* kept = kMoodKept) {
-        out.push_back(prop(section, name, tip, kind, [app, get] { return get(app->mood()); },
-                           [app, self, set](const PropValue& v) {
+    // The mood's values (G627: made from its description, khy/EngineKinds.h moodKind): read from it, written by changing a
+    // copy and putting it back; the reset arrow goes back to the mood as it was first seen. A mood that leaves the sun's
+    // height or colour unset shows the live sun's.
+    auto moodRead = [app](const Mood& m, const parts::FieldDesc& f) {
+        const Light& sun = app->lighting().lights[0];
+        if (f.name == "sunHeight" && !m.sunElevationDegrees) return PropValue(elevationOf(sun.direction));
+        if (f.name == "sunColor" && !m.sunColor) return PropValue(sun.color);
+        return propValue(f, parts::moodValue(m, f.name));
+    };
+    auto moodRows = [&](const std::vector<const char*>& names, const char* kept) {
+        const parts::KindDesc& kind = parts::moodKind();
+        for (const char* name : names) {
+            const size_t before = out.size();
+            describedProps(kind, { name }, "Mood", [app, moodRead](const parts::FieldDesc& f) { return moodRead(app->mood(), f); },
+                           [app, self](const parts::FieldDesc& f, const PropValue& v) {
                                Mood m = app->mood();
-                               set(m, v);
+                               if (!parts::setMoodValue(m, f.name, partValue(f, v))) return;
                                app->setMoodValues(m);
                                self->m_moodEdited = true;
                            },
-                           kept, unit, min, max, speed));
-        out.back().reset = get(original);
+                           kept, out);
+            if (out.size() > before) out.back().reset = moodRead(original, kind.fields[size_t(kind.find(name))]);
+        }
     };
     const bool hasMood = !app->mood().name.empty();
 
     auto sunProps = [&] {
-        moodProp("Sun", "From", "Where the sun stands around the horizon: 0 is north (-z), 90 east (+x).", PropKind::Angle,
-                 [](const Mood& m) { return PropValue(m.sunAzimuthDegrees); }, [](Mood& m, const PropValue& v) { m.sunAzimuthDegrees = asFloat(v); },
-                 "", -360.0f, 360.0f, 0.5f);
-        moodProp("Sun", "Height", "How high the sun stands above the horizon: 0 is sunrise or sunset, 90 straight overhead, below 0 night.",
-                 PropKind::Angle,
-                 [app](const Mood& m) { return PropValue(m.sunElevationDegrees.value_or(elevationOf(app->lighting().lights[0].direction))); },
-                 [](Mood& m, const PropValue& v) { m.sunElevationDegrees = asFloat(v); }, "", -10.0f, 90.0f, 0.25f);
-        moodProp("Sun", "Colour", "The sunlight's colour (linear). Brighter than white is allowed: that is what Strength is for, though.",
-                 PropKind::ColourHdr, [app](const Mood& m) { return PropValue(m.sunColor.value_or(app->lighting().lights[0].color)); },
-                 [](Mood& m, const PropValue& v) { m.sunColor = asVec(v); }, "", 0.0f, 4.0f);
-        moodProp("Sun", "Strength", "How strong the sunlight is. 2 to 3 is a clear day with exposure 1.", PropKind::Float,
-                 [](const Mood& m) { return PropValue(m.sunIntensity); }, [](Mood& m, const PropValue& v) { m.sunIntensity = asFloat(v); }, "", 0.0f,
-                 20.0f, 0.02f);
-        moodProp("Fill light", "Colour", "The soft light from the side away from the sun: usually the sky's blue.", PropKind::ColourHdr,
-                 [](const Mood& m) { return PropValue(m.fillColor); }, [](Mood& m, const PropValue& v) { m.fillColor = asVec(v); }, "", 0.0f, 4.0f);
-        moodProp("Fill light", "Strength", "How strong the fill light is. 0 turns it off.", PropKind::Float,
-                 [](const Mood& m) { return PropValue(m.fillIntensity); }, [](Mood& m, const PropValue& v) { m.fillIntensity = asFloat(v); }, "", 0.0f,
-                 10.0f, 0.01f);
+        moodRows({ "sunFrom", "sunHeight", "sunColor", "sunStrength", "fillColor", "fillStrength" }, kMoodKept);
         out.push_back(prop("Shadows", "Sun shadows", "Whether the sun casts shadows (the player's graphics setting can turn them off too).",
                            PropKind::Bool, [app] { return PropValue(app->lighting().shadowsEnabled); },
                            [app](const PropValue& v) { app->lighting().shadowsEnabled = asBool(v); }, kLiveKept));
@@ -563,20 +511,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
     switch (item.kind) {
     case Item::Kind::Camera: {
         auto cam = [app]() -> Camera& { return app->gameCamera(); }; // the game's, not the free camera the view may draw from
-        out.push_back(prop("Camera", "Position", "Where the camera is, in metres (y is up).", PropKind::Vec3,
-                           [cam] { return PropValue(cam().position); }, [cam](const PropValue& v) { cam().position = asVec(v); }, kLiveKept, "m", 0.0f,
-                           0.0f, 0.02f));
-        out.push_back(prop("Camera", "Looks at", "The point the camera aims at.", PropKind::Vec3, [cam] { return PropValue(cam().target); },
-                           [cam](const PropValue& v) { cam().target = asVec(v); }, kLiveKept, "m", 0.0f, 0.0f, 0.02f));
-        out.push_back(prop("Camera", "Field of view", "How wide the camera sees, top to bottom (side to side on a tall screen).", PropKind::Angle,
-                           [cam] { return PropValue(cam().fovDegrees); }, [cam](const PropValue& v) { cam().fovDegrees = asFloat(v); }, kLiveKept, "",
-                           10.0f, 120.0f, 0.2f));
-        out.back().reset = PropValue(45.0f);
-        out.push_back(prop("Camera", "Near", "The closest distance it draws. Too small makes far surfaces flicker.", PropKind::Float,
-                           [cam] { return PropValue(cam().nearPlane); }, [cam](const PropValue& v) { cam().nearPlane = asFloat(v); }, kLiveKept, "m",
-                           0.001f, 10.0f, 0.001f));
-        out.push_back(prop("Camera", "Far", "The farthest distance it draws.", PropKind::Float, [cam] { return PropValue(cam().farPlane); },
-                           [cam](const PropValue& v) { cam().farPlane = asFloat(v); }, kLiveKept, "m", 1.0f, 100000.0f, 1.0f));
+        // Made from the camera's description (G627, khy/EngineKinds.h cameraKind).
+        describedProps(parts::cameraKind(), { "position", "target", "fov", "near", "far" }, "Camera",
+                       [cam](const parts::FieldDesc& f) { return propValue(f, parts::cameraValue(cam(), f.name)); },
+                       [cam](const parts::FieldDesc& f, const PropValue& v) { parts::setCameraValue(cam(), f.name, partValue(f, v)); }, kLiveKept, out);
         out.push_back(readOnly("Live values", "Distance", "How far the camera is from the point it looks at.", PropKind::Float,
                                [cam] { return PropValue(glm::length(cam().target - cam().position)); }, "Follows Position and Looks at.", "m"));
         break;
@@ -593,17 +531,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         if (hasMood) {
             // G264: the mood's own clouds (drawn over a gradient sky, and over the gradient that stands in for a missing picture).
-            moodProp("Sky", "Clouds", "How much of the sky the drifting clouds cover: 0 clear, 1 overcast. Over a gradient sky; a sky picture has its own.",
-                     PropKind::Float, [](const Mood& m) { return PropValue(m.clouds); }, [](Mood& m, const PropValue& v) { m.clouds = asFloat(v); }, "",
-                     0.0f, 1.0f, 0.01f);
-            moodProp("Sky", "Cloud wind", "How fast the clouds drift, in metres a second at the ground (they move three times that up there).",
-                     PropKind::Float, [](const Mood& m) { return PropValue(m.cloudWind); }, [](Mood& m, const PropValue& v) { m.cloudWind = asFloat(v); },
-                     "", 0.0f, 60.0f, 0.1f);
+            moodRows({ "clouds", "cloudWind" }, kMoodKept);
         }
         if (hasMood)
-            moodProp("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral, 2 twice as bright.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.exposure); }, [](Mood& m, const PropValue& v) { m.exposure = asFloat(v); }, "", 0.05f, 8.0f,
-                     0.01f);
+            moodRows({ "exposure" }, kMoodKept);
         else {
             out.push_back(prop("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral.", PropKind::Float,
                                [app] { return PropValue(app->lighting().exposure); }, [app](const PropValue& v) { app->lighting().exposure = asFloat(v); },
@@ -623,45 +554,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                            [app](const PropValue& v) { app->lighting().ambientColor = asVec(v); }, kLiveKept));
         if (hasMood) {
             sunProps();
-            moodProp("Fog", "Fog on", "Height fog: thick near the ground, thinning upwards.", PropKind::Bool,
-                     [](const Mood& m) { return PropValue(m.fog.enabled); }, [](Mood& m, const PropValue& v) { m.fog.enabled = asBool(v); }, "", 0.0f,
-                     0.0f, 0.01f, kMoodKept);
-            moodProp("Fog", "Density", "How thick the fog is at its height, per metre. 0.001 is a light haze, 0.05 a thick fog.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.fog.density); }, [](Mood& m, const PropValue& v) { m.fog.density = asFloat(v); }, "/m",
-                     0.0f, 0.2f, 0.0001f);
-            moodProp("Fog", "Height falloff", "How fast it thins going up, per metre: larger hugs the ground.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.fog.heightFalloff); },
-                     [](Mood& m, const PropValue& v) { m.fog.heightFalloff = asFloat(v); }, "/m", 0.0001f, 10.0f, 0.001f);
-            moodProp("Fog", "Height", "The world height where the fog is as thick as Density.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.fog.height); }, [](Mood& m, const PropValue& v) { m.fog.height = asFloat(v); }, "m", 0.0f,
-                     0.0f, 0.05f);
-            moodProp("Fog", "Most opacity", "The most the fog may hide, so far mountains don't vanish completely. 1 lets it hide all.",
-                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.maxOpacity); },
-                     [](Mood& m, const PropValue& v) { m.fog.maxOpacity = asFloat(v); }, "", 0.0f, 1.0f, 0.005f);
-            moodProp("Fog", "Sky distance", "How many metres of air the sky is seen through; 0 = all of it (a hard line at the horizon of an empty sky).",
-                     PropKind::Float, [](const Mood& m) { return PropValue(m.fog.skyDistance); },
-                     [](Mood& m, const PropValue& v) { m.fog.skyDistance = asFloat(v); }, "m", 0.0f, 100000.0f, 10.0f);
-            moodProp("Fog", "Glow to the sun", "How much the fog shines looking towards the sun.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.fog.sunScatter); }, [](Mood& m, const PropValue& v) { m.fog.sunScatter = asFloat(v); }, "",
-                     0.0f, 10.0f, 0.01f);
-            moodProp("Fog", "Colour from sky", "Take the fog's colour from the sky's horizon (on) or use Colour below (off).", PropKind::Bool,
-                     [](const Mood& m) { return PropValue(m.fog.colorFromSky); }, [](Mood& m, const PropValue& v) { m.fog.colorFromSky = asBool(v); },
-                     "", 0.0f, 0.0f, 0.01f, kLiveKept);
-            moodProp("Fog", "Colour", "The fog's own colour, when it doesn't come from the sky.", PropKind::Colour,
-                     [](const Mood& m) { return PropValue(m.fog.color); }, [](Mood& m, const PropValue& v) { m.fog.color = asVec(v); }, "", 0.0f, 0.0f,
-                     0.01f, kLiveKept);
-            moodProp("Colour grade", "Saturation", "How colourful: 0 is grey, 1 unchanged, above 1 more colourful.", PropKind::Float,
-                     [](const Mood& m) { return PropValue(m.grade.saturation); }, [](Mood& m, const PropValue& v) { m.grade.saturation = asFloat(v); },
-                     "", 0.0f, 3.0f, 0.005f, kLiveKept);
-            moodProp("Colour grade", "Slope", "Multiplies each colour channel (film grading's gain): 1 is unchanged.", PropKind::Vec3,
-                     [](const Mood& m) { return PropValue(m.grade.slope); }, [](Mood& m, const PropValue& v) { m.grade.slope = asVec(v); }, "", 0.0f,
-                     4.0f, 0.005f, kLiveKept);
-            moodProp("Colour grade", "Offset", "Adds to each channel (lifts or lowers the darks): 0 is unchanged.", PropKind::Vec3,
-                     [](const Mood& m) { return PropValue(m.grade.offset); }, [](Mood& m, const PropValue& v) { m.grade.offset = asVec(v); }, "", -1.0f,
-                     1.0f, 0.002f, kLiveKept);
-            moodProp("Colour grade", "Power", "Bends each channel's curve (the mids): 1 is unchanged.", PropKind::Vec3,
-                     [](const Mood& m) { return PropValue(m.grade.power); }, [](Mood& m, const PropValue& v) { m.grade.power = asVec(v); }, "", 0.1f,
-                     4.0f, 0.005f, kLiveKept);
+            moodRows({ "fog", "fogDensity", "fogFalloff", "fogHeight", "fogMostOpacity", "fogSkyDistance", "fogSunGlow" }, kMoodKept);
+            moodRows({ "fogColorFromSky", "fogColor", "saturation", "slope", "offset", "power" }, kLiveKept);
         }
         break;
     }
@@ -993,45 +887,27 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             return RigidWorld::BodyBox{};
         };
         constexpr const char* why = "The physics world moves it; the Move and Rotate handles in the scene view can put it somewhere else (live only). Its shape and mass come from the line that made it (View source), or Save as prefab to edit them here.";
-        out.push_back(readOnly("Physics body", "Moves", "Static bodies never move, kinematic ones are moved by code, dynamic ones by physics.",
-                               PropKind::Text,
-                               [box] {
-                                   const RigidWorld::Motion m = box().motion;
-                                   return PropValue(std::string(m == RigidWorld::Motion::Static      ? "static"
-                                                                : m == RigidWorld::Motion::Kinematic ? "kinematic"
-                                                                                                     : "dynamic"));
-                               },
-                               why));
-        out.push_back(readOnly("Physics body", "Centre", "Its middle, in metres.", PropKind::Vec3, [box] { return PropValue(box().center); }, why, "m"));
-        out.push_back(readOnly("Physics body", "Half size", "Half its width, height and depth.", PropKind::Vec3,
-                               [box] { return PropValue(box().halfExtents); }, why, "m"));
-        out.push_back(readOnly("Physics body", "Velocity", "How fast it moves.", PropKind::Vec3, [box] { return PropValue(box().velocity); }, why, "m/s"));
-        out.push_back(readOnly("Physics body", "Spin", "How fast it turns, per axis.", PropKind::Vec3, [box] { return PropValue(box().angularVelocity); },
-                               why, "rad/s"));
-        out.push_back(readOnly("Physics body", "Mass", "How heavy it is. Static and kinematic bodies have none (they can't be pushed).",
-                               PropKind::Float, [box] { return PropValue(box().mass); }, why, "kg"));
+        // Made from the body's description (G627, khy/EngineKinds.h bodyKind): its state is the physics world's (read only)...
+        auto world = [rb]() -> RigidWorld& { return rb->world(); };
+        describedProps(parts::bodyKind(), { "moves", "centre", "halfSize", "velocity", "spin", "mass" }, "Physics body",
+                       [box, world, id](const parts::FieldDesc& f) { return propValue(f, parts::bodyValue(box(), world().surface(id), f.name)); }, {},
+                       "", out, false, why);
         // Its surface and layers change while the game runs (lessons gap G41); its shape and density come from the line
         // that made it (View source below), or Save as prefab makes it a file the Inspector edits for good.
         constexpr const char* surfaceKept = "Live only: the script makes it again from its own line when it reloads. View source changes it "
                                             "for good, or Save as prefab makes a prefab whose Inspector keeps it.";
-        auto world = [rb]() -> RigidWorld& { return rb->world(); };
         auto setSurface = [world, id](auto change) {
             RigidWorld::Surface s = world().surface(id);
             change(s);
             world().setSurface(id, s);
         };
-        out.push_back(prop("Physics body", "Friction", "How much it grips what it slides on: 0 is ice, 1 is rubber.", PropKind::Float,
-                           [world, id] { return PropValue(world().surface(id).friction); },
-                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.friction = std::max(0.0f, asFloat(v)); }); },
-                           surfaceKept, "", 0.0f, 2.0f));
-        out.push_back(prop("Physics body", "Bounce", "How much it bounces back: 0 is a sandbag, 1 a rubber ball.", PropKind::Float,
-                           [world, id] { return PropValue(world().surface(id).restitution); },
-                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.restitution = std::clamp(asFloat(v), 0.0f, 1.0f); }); },
-                           surfaceKept, "", 0.0f, 1.0f));
-        out.push_back(prop("Physics body", "Surface number", "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust. What it is made of is under Made of.",
-                           PropKind::Int, [world, id] { return PropValue(int(world().surface(id).material)); },
-                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.material = uint32_t(std::max(0, asInt(v))); }); },
-                           surfaceKept, "", 0.0f, 1000.0f, 1.0f));
+        // ...and its surface can be changed while the game runs.
+        describedProps(parts::bodyKind(), { "friction", "bounce", "surface" }, "Physics body",
+                       [world, id](const parts::FieldDesc& f) { return propValue(f, parts::bodyValue({}, world().surface(id), f.name)); },
+                       [setSurface](const parts::FieldDesc& f, const PropValue& v) {
+                           setSurface([&](RigidWorld::Surface& s) { parts::setBodySurfaceValue(s, f.name, partValue(f, v)); });
+                       },
+                       surfaceKept, out, false);
         if (auto* scripts = app->getModule<ScriptModule>()) {
             const std::vector<std::string> names = scripts->collisionLayerNames();
             if (!names.empty()) {
@@ -1077,22 +953,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
     }
     case Item::Kind::Probes: {
         constexpr const char* why = "Set by the level's light probe grid: Lighting > Bounce light bakes, relights and saves it.";
-        out.push_back(readOnly("Probes", "Probes", "How many light probes the grid has along x, y and z.", PropKind::Text,
-                               [app] {
-                                   const glm::ivec3 d = app->lightProbes().dims();
-                                   return PropValue(std::to_string(d.x) + " x " + std::to_string(d.y) + " x " + std::to_string(d.z));
-                               },
-                               why));
-        out.push_back(readOnly("Probes", "From", "The grid's lowest corner.", PropKind::Vec3, [app] { return PropValue(app->lightProbes().min()); }, why, "m"));
-        out.push_back(readOnly("Probes", "To", "The grid's highest corner.", PropKind::Vec3, [app] { return PropValue(app->lightProbes().max()); }, why, "m"));
-        out.push_back(readOnly("Probes", "Spacing", "The distance between neighbouring probes.", PropKind::Vec3,
-                               [app] { return PropValue(app->lightProbes().cell()); }, why, "m"));
-        out.push_back(readOnly("Probes", "Baked", "How much of the bake is done (100 when finished).", PropKind::Float,
-                               [app] {
-                                   const float p = app->lightProbeBakeProgress();
-                                   return PropValue(p < 0.0f ? 100.0f : p * 100.0f);
-                               },
-                               why, "%"));
+        // Made from the grid's description (G627, khy/EngineKinds.h probeGridKind), read only.
+        describedProps(parts::probeGridKind(), { "count", "from", "to", "spacing", "baked" }, "Probes",
+                       [app](const parts::FieldDesc& f) { return propValue(f, parts::probeGridValue(app->lightProbes(), app->lightProbeBakeProgress(), f.name)); },
+                       {}, "", out, false, why);
         break;
     }
     case Item::Kind::Portal: {
@@ -1102,30 +966,15 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             return i < list.size() ? &list[i] : nullptr;
         };
         constexpr const char* why = "Placed by the level's code (portal.add): the handles move it with its room, live; Lighting > Bounce light lists them.";
-        out.push_back(readOnly("Portal", "Centre", "Its middle, in metres.", PropKind::Vec3,
-                               [portal] { return PropValue(portal() ? portal()->center : glm::vec3(0.0f)); }, why, "m"));
-        out.push_back(readOnly("Portal", "Size", "The opening's width, height (and 0).", PropKind::Vec3,
-                               [portal] {
-                                   const LightPortal* p = portal();
-                                   return PropValue(p ? glm::vec3(glm::length(p->halfU) * 2.0f, glm::length(p->halfV) * 2.0f, 0.0f) : glm::vec3(0.0f));
-                               },
-                               why, "m"));
-        out.push_back(readOnly("Portal", "Into the room", "The direction light comes in through it.", PropKind::Vec3,
-                               [portal] { return PropValue(portal() ? portal()->normal : glm::vec3(0.0f)); }, why));
-        out.push_back(prop("Portal", "Tint", "A colour the light coming through is multiplied by.", PropKind::Colour,
-                           [portal] { return PropValue(portal() ? portal()->tint : glm::vec3(1.0f)); },
-                           [portal](const PropValue& v) {
-                               if (LightPortal* p = portal()) p->tint = asVec(v);
-                           },
-                           kLiveKept));
-        out.back().reset = PropValue(glm::vec3(1.0f));
-        out.push_back(prop("Portal", "Strength", "How much sky light comes through: 1 is all of it.", PropKind::Float,
-                           [portal] { return PropValue(portal() ? portal()->intensity : 0.0f); },
-                           [portal](const PropValue& v) {
-                               if (LightPortal* p = portal()) p->intensity = asFloat(v);
-                           },
-                           kLiveKept, "", 0.0f, 10.0f, 0.01f));
-        out.back().reset = PropValue(1.0f);
+        // Made from the portal's description (G627, khy/EngineKinds.h portalKind): where it is comes from the code that
+        // placed it (read only); its tint and strength change live.
+        auto read = [portal](const parts::FieldDesc& f) { return portal() ? propValue(f, parts::portalValue(*portal(), f.name)) : propValue(f, f.def); };
+        describedProps(parts::portalKind(), { "centre", "size", "into" }, "Portal", read, {}, "", out, false, why);
+        describedProps(parts::portalKind(), { "tint", "strength" }, "Portal", read,
+                       [portal](const parts::FieldDesc& f, const PropValue& v) {
+                           if (LightPortal* p = portal()) parts::setPortalValue(*p, f.name, partValue(f, v));
+                       },
+                       kLiveKept, out);
         break;
     }
     case Item::Kind::Effect:

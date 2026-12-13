@@ -1,6 +1,10 @@
 #include "khy/EngineKinds.h"
 
 #include "khy/Application.h"
+#include "khy/LightPortals.h"
+#include "khy/LightProbes.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Mood.h"
 
 namespace khy::parts {
 
@@ -96,6 +100,360 @@ bool setLightValue(Light& light, std::string_view field, const Value& value) {
     else if (field == "shadows") light.castsShadows = std::get<bool>(v);
     else light.shadowRange = float(std::get<double>(v)); // shadowRange: the last field described
     return true;
+}
+
+namespace {
+// How one field of a described kind is read from and written to the engine's own struct T (set null: read only).
+template <class T>
+struct Binding {
+    const char* name;
+    Value (*get)(const T&);
+    void (*set)(T&, const Value&); // takes a value already fitted to the field
+};
+
+template <class T, size_t N>
+Value boundValue(const Binding<T> (&bindings)[N], const T& thing, std::string_view field) {
+    for (const Binding<T>& b : bindings)
+        if (field == b.name) return b.get(thing);
+    return std::string();
+}
+
+template <class T, size_t N>
+bool setBoundValue(const KindDesc& kind, const Binding<T> (&bindings)[N], T& thing, std::string_view field, const Value& value) {
+    for (const Binding<T>& b : bindings) {
+        if (field != b.name || !b.set) continue;
+        const int at = kind.find(std::string(field));
+        Value v;
+        if (at < 0 || !fitValue(kind.fields[size_t(at)], value, v)) return false;
+        b.set(thing, v);
+        return true;
+    }
+    return false;
+}
+
+float num(const Value& v) { return float(std::get<double>(v)); }
+const glm::vec3& vec(const Value& v) { return std::get<glm::vec3>(v); }
+} // namespace
+
+// ---- the camera
+
+const KindDesc& cameraKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const Camera d;
+        KindDesc k;
+        k.name = "camera";
+        k.tip = "The game's camera: where it is, what it looks at and how wide it sees.";
+        k.fields = {
+            described("position", "Position", FT::Vec3, d.position, "Where the camera is, in metres (y is up).", 0.0, 0.0, "m", 0.02),
+            described("target", "Looks at", FT::Vec3, d.target, "The point the camera aims at.", 0.0, 0.0, "m", 0.02),
+            described("fov", "Field of view", FT::Float, double(d.fovDegrees), "How wide the camera sees, top to bottom (side to side on a tall screen).",
+                      10.0, 120.0, "deg", 0.2),
+            described("near", "Near", FT::Float, double(d.nearPlane), "The closest distance it draws. Too small makes far surfaces flicker.", 0.001,
+                      10.0, "m", 0.001),
+            described("far", "Far", FT::Float, double(d.farPlane), "The farthest distance it draws.", 1.0, 100000.0, "m", 1.0),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+namespace {
+const Binding<Camera> kCamera[] = {
+    { "position", [](const Camera& c) { return Value(c.position); }, [](Camera& c, const Value& v) { c.position = vec(v); } },
+    { "target", [](const Camera& c) { return Value(c.target); }, [](Camera& c, const Value& v) { c.target = vec(v); } },
+    { "fov", [](const Camera& c) { return Value(double(c.fovDegrees)); }, [](Camera& c, const Value& v) { c.fovDegrees = num(v); } },
+    { "near", [](const Camera& c) { return Value(double(c.nearPlane)); }, [](Camera& c, const Value& v) { c.nearPlane = num(v); } },
+    { "far", [](const Camera& c) { return Value(double(c.farPlane)); }, [](Camera& c, const Value& v) { c.farPlane = num(v); } },
+};
+} // namespace
+
+Value cameraValue(const Camera& camera, std::string_view field) { return boundValue(kCamera, camera, field); }
+bool setCameraValue(Camera& camera, std::string_view field, const Value& value) { return setBoundValue(cameraKind(), kCamera, camera, field, value); }
+
+// ---- the mood
+
+const KindDesc& moodKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const Mood d;
+        KindDesc k;
+        k.name = "mood";
+        k.tip = "The scene's named look: sky, sun, fill light, fog and colour grade, saved with the mood.";
+        k.fields = {
+            described("clouds", "Clouds", FT::Float, double(d.clouds),
+                      "How much of the sky the drifting clouds cover: 0 clear, 1 overcast. Over a gradient sky; a sky picture has its own.", 0.0, 1.0,
+                      "", 0.01, "Sky"),
+            described("cloudWind", "Cloud wind", FT::Float, double(d.cloudWind),
+                      "How fast the clouds drift, in metres a second at the ground (they move three times that up there).", 0.0, 60.0, "m/s", 0.1,
+                      "Sky"),
+            described("exposure", "Exposure", FT::Float, double(d.exposure), "Overall brightness before the tone curve. 1 is neutral, 2 twice as bright.",
+                      0.05, 8.0, "", 0.01, "Exposure and tone"),
+            described("sunFrom", "From", FT::Float, double(d.sunAzimuthDegrees), "Where the sun stands around the horizon: 0 is north (-z), 90 east (+x).",
+                      -360.0, 360.0, "deg", 0.5, "Sun"),
+            described("sunHeight", "Height", FT::Float, 45.0,
+                      "How high the sun stands above the horizon: 0 is sunrise or sunset, 90 straight overhead, below 0 night.", -10.0, 90.0, "deg",
+                      0.25, "Sun"),
+            described("sunColor", "Colour", FT::Colour, glm::vec3(1.0f),
+                      "The sunlight's colour (linear). Brighter than white is allowed: that is what Strength is for, though.", 0.0, 4.0, "", 0.0, "Sun"),
+            described("sunStrength", "Strength", FT::Float, double(d.sunIntensity), "How strong the sunlight is. 2 to 3 is a clear day with exposure 1.",
+                      0.0, 20.0, "", 0.02, "Sun"),
+            described("fillColor", "Colour", FT::Colour, d.fillColor, "The soft light from the side away from the sun: usually the sky's blue.", 0.0,
+                      4.0, "", 0.0, "Fill light"),
+            described("fillStrength", "Strength", FT::Float, double(d.fillIntensity), "How strong the fill light is. 0 turns it off.", 0.0, 10.0, "",
+                      0.01, "Fill light"),
+            described("fog", "Fog on", FT::Bool, d.fog.enabled, "Height fog: thick near the ground, thinning upwards.", 0.0, 0.0, "", 0.0, "Fog"),
+            described("fogDensity", "Density", FT::Float, double(d.fog.density),
+                      "How thick the fog is at its height, per metre. 0.001 is a light haze, 0.05 a thick fog.", 0.0, 0.2, "/m", 0.0001, "Fog"),
+            described("fogFalloff", "Height falloff", FT::Float, double(d.fog.heightFalloff),
+                      "How fast it thins going up, per metre: larger hugs the ground.", 0.0001, 10.0, "/m", 0.001, "Fog"),
+            described("fogHeight", "Height", FT::Float, double(d.fog.height), "The world height where the fog is as thick as Density.", 0.0, 0.0, "m",
+                      0.05, "Fog"),
+            described("fogMostOpacity", "Most opacity", FT::Float, double(d.fog.maxOpacity),
+                      "The most the fog may hide, so far mountains don't vanish completely. 1 lets it hide all.", 0.0, 1.0, "", 0.005, "Fog"),
+            described("fogSkyDistance", "Sky distance", FT::Float, double(d.fog.skyDistance),
+                      "How many metres of air the sky is seen through; 0 = all of it (a hard line at the horizon of an empty sky).", 0.0, 100000.0, "m",
+                      10.0, "Fog"),
+            described("fogSunGlow", "Glow to the sun", FT::Float, double(d.fog.sunScatter), "How much the fog shines looking towards the sun.", 0.0,
+                      10.0, "", 0.01, "Fog"),
+            described("fogColorFromSky", "Colour from sky", FT::Bool, d.fog.colorFromSky,
+                      "Take the fog's colour from the sky's horizon (on) or use Colour below (off).", 0.0, 0.0, "", 0.0, "Fog"),
+            described("fogColor", "Colour", FT::Colour, d.fog.color, "The fog's own colour, when it doesn't come from the sky.", 0.0, 1.0, "", 0.0,
+                      "Fog"),
+            described("saturation", "Saturation", FT::Float, double(d.grade.saturation), "How colourful: 0 is grey, 1 unchanged, above 1 more colourful.",
+                      0.0, 3.0, "", 0.005, "Colour grade"),
+            described("slope", "Slope", FT::Vec3, d.grade.slope, "Multiplies each colour channel (film grading's gain): 1 is unchanged.", 0.0, 4.0, "",
+                      0.005, "Colour grade"),
+            described("offset", "Offset", FT::Vec3, d.grade.offset, "Adds to each channel (lifts or lowers the darks): 0 is unchanged.", -1.0, 1.0, "",
+                      0.002, "Colour grade"),
+            described("power", "Power", FT::Vec3, d.grade.power, "Bends each channel's curve (the mids): 1 is unchanged.", 0.1, 4.0, "", 0.005,
+                      "Colour grade"),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+namespace {
+const Binding<Mood> kMood[] = {
+    { "clouds", [](const Mood& m) { return Value(double(m.clouds)); }, [](Mood& m, const Value& v) { m.clouds = num(v); } },
+    { "cloudWind", [](const Mood& m) { return Value(double(m.cloudWind)); }, [](Mood& m, const Value& v) { m.cloudWind = num(v); } },
+    { "exposure", [](const Mood& m) { return Value(double(m.exposure)); }, [](Mood& m, const Value& v) { m.exposure = num(v); } },
+    { "sunFrom", [](const Mood& m) { return Value(double(m.sunAzimuthDegrees)); }, [](Mood& m, const Value& v) { m.sunAzimuthDegrees = num(v); } },
+    { "sunHeight", [](const Mood& m) { return Value(double(m.sunElevationDegrees.value_or(45.0f))); },
+      [](Mood& m, const Value& v) { m.sunElevationDegrees = num(v); } },
+    { "sunColor", [](const Mood& m) { return Value(m.sunColor.value_or(glm::vec3(1.0f))); }, [](Mood& m, const Value& v) { m.sunColor = vec(v); } },
+    { "sunStrength", [](const Mood& m) { return Value(double(m.sunIntensity)); }, [](Mood& m, const Value& v) { m.sunIntensity = num(v); } },
+    { "fillColor", [](const Mood& m) { return Value(m.fillColor); }, [](Mood& m, const Value& v) { m.fillColor = vec(v); } },
+    { "fillStrength", [](const Mood& m) { return Value(double(m.fillIntensity)); }, [](Mood& m, const Value& v) { m.fillIntensity = num(v); } },
+    { "fog", [](const Mood& m) { return Value(m.fog.enabled); }, [](Mood& m, const Value& v) { m.fog.enabled = std::get<bool>(v); } },
+    { "fogDensity", [](const Mood& m) { return Value(double(m.fog.density)); }, [](Mood& m, const Value& v) { m.fog.density = num(v); } },
+    { "fogFalloff", [](const Mood& m) { return Value(double(m.fog.heightFalloff)); }, [](Mood& m, const Value& v) { m.fog.heightFalloff = num(v); } },
+    { "fogHeight", [](const Mood& m) { return Value(double(m.fog.height)); }, [](Mood& m, const Value& v) { m.fog.height = num(v); } },
+    { "fogMostOpacity", [](const Mood& m) { return Value(double(m.fog.maxOpacity)); }, [](Mood& m, const Value& v) { m.fog.maxOpacity = num(v); } },
+    { "fogSkyDistance", [](const Mood& m) { return Value(double(m.fog.skyDistance)); }, [](Mood& m, const Value& v) { m.fog.skyDistance = num(v); } },
+    { "fogSunGlow", [](const Mood& m) { return Value(double(m.fog.sunScatter)); }, [](Mood& m, const Value& v) { m.fog.sunScatter = num(v); } },
+    { "fogColorFromSky", [](const Mood& m) { return Value(m.fog.colorFromSky); }, [](Mood& m, const Value& v) { m.fog.colorFromSky = std::get<bool>(v); } },
+    { "fogColor", [](const Mood& m) { return Value(m.fog.color); }, [](Mood& m, const Value& v) { m.fog.color = vec(v); } },
+    { "saturation", [](const Mood& m) { return Value(double(m.grade.saturation)); }, [](Mood& m, const Value& v) { m.grade.saturation = num(v); } },
+    { "slope", [](const Mood& m) { return Value(m.grade.slope); }, [](Mood& m, const Value& v) { m.grade.slope = vec(v); } },
+    { "offset", [](const Mood& m) { return Value(m.grade.offset); }, [](Mood& m, const Value& v) { m.grade.offset = vec(v); } },
+    { "power", [](const Mood& m) { return Value(m.grade.power); }, [](Mood& m, const Value& v) { m.grade.power = vec(v); } },
+};
+} // namespace
+
+Value moodValue(const Mood& mood, std::string_view field) { return boundValue(kMood, mood, field); }
+bool setMoodValue(Mood& mood, std::string_view field, const Value& value) { return setBoundValue(moodKind(), kMood, mood, field, value); }
+
+// ---- a physics body
+
+const KindDesc& bodyKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const RigidWorld::Surface d;
+        KindDesc k;
+        k.name = "body";
+        k.tip = "A physics body: the physics world moves it; its surface can be changed while the game runs.";
+        FieldDesc moves = described("moves", "Moves", FT::Enum, std::string("static"),
+                                    "Static bodies never move, kinematic ones are moved by code, dynamic ones by physics.");
+        moves.options = { "static", "kinematic", "dynamic" };
+        k.fields = {
+            moves,
+            described("centre", "Centre", FT::Vec3, glm::vec3(0.0f), "Its middle, in metres.", 0.0, 0.0, "m"),
+            described("halfSize", "Half size", FT::Vec3, glm::vec3(0.5f), "Half its width, height and depth.", 0.0, 0.0, "m"),
+            described("velocity", "Velocity", FT::Vec3, glm::vec3(0.0f), "How fast it moves.", 0.0, 0.0, "m/s"),
+            described("spin", "Spin", FT::Vec3, glm::vec3(0.0f), "How fast it turns, per axis.", 0.0, 0.0, "rad/s"),
+            described("mass", "Mass", FT::Float, 0.0, "How heavy it is. Static and kinematic bodies have none (they can't be pushed).", 0.0, 0.0, "kg"),
+            described("friction", "Friction", FT::Float, double(d.friction), "How much it grips what it slides on: 0 is ice, 1 is rubber.", 0.0, 2.0),
+            described("bounce", "Bounce", FT::Float, double(d.restitution), "How much it bounces back: 0 is a sandbag, 1 a rubber ball.", 0.0, 1.0),
+            described("surface", "Surface number", FT::Int, int64_t(d.material),
+                      "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust. What it is "
+                      "made of is under Made of.",
+                      0.0, 1000.0, "", 1.0),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field) {
+    using M = RigidWorld::Motion;
+    if (field == "moves") return std::string(box.motion == M::Static ? "static" : box.motion == M::Kinematic ? "kinematic" : "dynamic");
+    if (field == "centre") return box.center;
+    if (field == "halfSize") return box.halfExtents;
+    if (field == "velocity") return box.velocity;
+    if (field == "spin") return box.angularVelocity;
+    if (field == "mass") return double(box.mass);
+    if (field == "friction") return double(surface.friction);
+    if (field == "bounce") return double(surface.restitution);
+    if (field == "surface") return int64_t(surface.material);
+    return std::string();
+}
+
+bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, const Value& value) {
+    if (field != "friction" && field != "bounce" && field != "surface") return false; // the rest is the physics world's
+    const KindDesc& k = bodyKind();
+    Value v;
+    if (!fitValue(k.fields[size_t(k.find(std::string(field)))], value, v)) return false;
+    if (field == "friction") surface.friction = num(v);
+    else if (field == "bounce") surface.restitution = num(v);
+    else surface.material = uint32_t(std::get<int64_t>(v));
+    return true;
+}
+
+// ---- the light probe grid
+
+const KindDesc& probeGridKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        KindDesc k;
+        k.name = "probes";
+        k.tip = "The level's light probe grid: Lighting > Bounce light bakes, relights and saves it.";
+        k.fields = {
+            described("count", "Probes", FT::String, std::string("0 x 0 x 0"), "How many light probes the grid has along x, y and z."),
+            described("from", "From", FT::Vec3, glm::vec3(0.0f), "The grid's lowest corner.", 0.0, 0.0, "m"),
+            described("to", "To", FT::Vec3, glm::vec3(0.0f), "The grid's highest corner.", 0.0, 0.0, "m"),
+            described("spacing", "Spacing", FT::Vec3, glm::vec3(0.0f), "The distance between neighbouring probes.", 0.0, 0.0, "m"),
+            described("baked", "Baked", FT::Float, 0.0, "How much of the bake is done (100 when finished).", 0.0, 100.0, "%"),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value probeGridValue(const LightProbeGrid& probes, float bakeProgress, std::string_view field) {
+    if (field == "count") {
+        const glm::ivec3 d = probes.dims();
+        return std::to_string(d.x) + " x " + std::to_string(d.y) + " x " + std::to_string(d.z);
+    }
+    if (field == "from") return probes.min();
+    if (field == "to") return probes.max();
+    if (field == "spacing") return probes.cell();
+    if (field == "baked") return double(bakeProgress < 0.0f ? 100.0f : bakeProgress * 100.0f);
+    return std::string();
+}
+
+// ---- a light portal
+
+const KindDesc& portalKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const LightPortal d;
+        KindDesc k;
+        k.name = "portal";
+        k.tip = "A window or doorway letting sky light into a room (portal.add).";
+        k.fields = {
+            described("centre", "Centre", FT::Vec3, d.center, "Its middle, in metres.", 0.0, 0.0, "m"),
+            described("size", "Size", FT::Vec3, glm::vec3(1.0f, 1.0f, 0.0f), "The opening's width, height (and 0).", 0.0, 0.0, "m"),
+            described("into", "Into the room", FT::Vec3, d.normal, "The direction light comes in through it.", -1.0, 1.0, "dir"),
+            described("tint", "Tint", FT::Colour, d.tint, "A colour the light coming through is multiplied by.", 0.0, 1.0),
+            described("strength", "Strength", FT::Float, double(d.intensity), "How much sky light comes through: 1 is all of it.", 0.0, 10.0, "", 0.01),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+namespace {
+const Binding<LightPortal> kPortal[] = {
+    { "centre", [](const LightPortal& p) { return Value(p.center); }, nullptr },
+    { "size", [](const LightPortal& p) { return Value(glm::vec3(glm::length(p.halfU) * 2.0f, glm::length(p.halfV) * 2.0f, 0.0f)); }, nullptr },
+    { "into", [](const LightPortal& p) { return Value(p.normal); }, nullptr },
+    { "tint", [](const LightPortal& p) { return Value(p.tint); }, [](LightPortal& p, const Value& v) { p.tint = vec(v); } },
+    { "strength", [](const LightPortal& p) { return Value(double(p.intensity)); }, [](LightPortal& p, const Value& v) { p.intensity = num(v); } },
+};
+} // namespace
+
+Value portalValue(const LightPortal& portal, std::string_view field) { return boundValue(kPortal, portal, field); }
+bool setPortalValue(LightPortal& portal, std::string_view field, const Value& value) { return setBoundValue(portalKind(), kPortal, portal, field, value); }
+
+// ---- a shared material
+
+const KindDesc& materialKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const MaterialInfo d;
+        KindDesc k;
+        k.name = "material";
+        k.tip = "A shared material: every object made of it shares these numbers.";
+        FieldDesc breaks = described("breaks", "Breaks by", FT::Enum, std::string(breakStyleName(d.breaks)),
+                                     "How it gives way: shatter (glass), burst (tempered glass), crack (car glass), splinter (wood), crumble (brick), "
+                                     "bend (steel), tear (aluminium), none (never breaks).");
+        for (int i = 0; i < kBreakStyleCount; ++i) breaks.options.push_back(breakStyleName(BreakStyle(i)));
+        k.fields = {
+            described("density", "Density", FT::Float, double(d.density), "How heavy each cubic metre is: water is 1000, steel 7850. Its weight follows from it.",
+                      1.0, 1.0e5, "kg/m3", 10.0),
+            described("compression", "Crush strength", FT::Float, double(d.compression),
+                      "How hard it can be pressed before it crushes (compression): concrete 25, steel 250.", 0.001, 1.0e7, "MPa", 1.0),
+            described("tension", "Pull strength", FT::Float, double(d.tension), "How hard it can be pulled before it snaps (tension): concrete 1.2, steel 250.",
+                      0.001, 1.0e7, "MPa", 1.0),
+            described("shear", "Shear strength", FT::Float, double(d.shear), "How hard it can be slid along itself before it gives (shear).", 0.001, 1.0e7,
+                      "MPa", 1.0),
+            described("hitStrength", "Hit strength", FT::Float, double(d.hitStrength),
+                      "How big a blow a square metre of it takes before a piece breaks off. Higher: hits break less.", 1.0, 1.0e13, "N s/m2", 10.0),
+            described("cellSpread", "Per-cell strength", FT::Float, double(d.cellSpread),
+                      "How much stronger or weaker each piece is than the rest (0 to 0.9): higher, and a wall gives at its weak spots first instead of "
+                      "all at once.",
+                      0.0, 0.9, "", 0.002),
+            breaks,
+            described("piece", "Piece size", FT::Float, double(d.piece), "About how big the pieces it breaks into are.", 0.02, 5.0, "m", 0.01),
+            described("grain", "Grain", FT::Float, double(d.grain), "Wood: its pieces are this many times longer along the grain than across. 1 = no grain.",
+                      1.0, 10.0, "x", 0.02),
+            described("dent", "Deepest dent", FT::Float, double(d.dent), "The deepest a hit can bend it in. 0 = it doesn't dent.", 0.0, 1.0, "m", 0.001),
+            described("stretch", "Tears at stretch", FT::Float, double(d.stretch),
+                      "How far its surface may stretch in a dent before it tears: lower tears sooner. 0 = never tears.", 0.0, 10.0, "", 0.02),
+            described("bendStrength", "Bends at hit", FT::Float, double(d.bendStrength),
+                      "In a building's frame: a hit this hard bends a beam of it where it lands, instead of breaking it; the beam kinks and holds until "
+                      "bent far. 0 = it doesn't bend.",
+                      0.0, 1.0e13, "N s/m2", 10.0),
+            described("crease", "Folds at", FT::Float, double(d.crease),
+                      "A blow at least this hard folds a plate along a line instead of only denting it. 0 = it doesn't fold.", 0.0, 1.0e9, "J", 10.0),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+namespace {
+#define KHY_MATERIAL_FLOAT(field)                                                                                                                    \
+    { #field, [](const MaterialInfo& m) { return Value(double(m.field)); }, [](MaterialInfo& m, const Value& v) { m.field = num(v); } }
+const Binding<MaterialInfo> kMaterial[] = {
+    KHY_MATERIAL_FLOAT(density), KHY_MATERIAL_FLOAT(compression), KHY_MATERIAL_FLOAT(tension), KHY_MATERIAL_FLOAT(shear),
+    KHY_MATERIAL_FLOAT(hitStrength), KHY_MATERIAL_FLOAT(cellSpread),
+    { "breaks", [](const MaterialInfo& m) { return Value(std::string(breakStyleName(m.breaks))); },
+      [](MaterialInfo& m, const Value& v) {
+          for (int i = 0; i < kBreakStyleCount; ++i)
+              if (std::get<std::string>(v) == breakStyleName(BreakStyle(i))) m.breaks = BreakStyle(i);
+      } },
+    KHY_MATERIAL_FLOAT(piece), KHY_MATERIAL_FLOAT(grain), KHY_MATERIAL_FLOAT(dent), KHY_MATERIAL_FLOAT(stretch), KHY_MATERIAL_FLOAT(bendStrength),
+    KHY_MATERIAL_FLOAT(crease),
+};
+#undef KHY_MATERIAL_FLOAT
+} // namespace
+
+Value materialValue(const MaterialInfo& material, std::string_view field) { return boundValue(kMaterial, material, field); }
+bool setMaterialValue(MaterialInfo& material, std::string_view field, const Value& value) {
+    return setBoundValue(materialKind(), kMaterial, material, field, value);
 }
 
 } // namespace khy::parts

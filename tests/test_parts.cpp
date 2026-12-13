@@ -5,6 +5,10 @@
 #include "khy/Application.h"
 #include "khy/EditorProps.h"
 #include "khy/EngineKinds.h"
+#include "khy/LightPortals.h"
+#include "khy/LightProbes.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/Mood.h"
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
 
@@ -308,6 +312,105 @@ TEST(EngineKinds, EveryLightFieldReadsAndWritesTheRealLight) {
     EXPECT_FALSE(setLightValue(light, "nothing", 1.0));
     EXPECT_FALSE(setLightValue(light, "on", std::string("yes")));
     EXPECT_EQ(valueText(lightValue(light, "nothing")), "");
+}
+
+namespace {
+// Equal, numbers to a float's precision (the engine keeps them as float).
+bool closeTo(const khy::parts::Value& a, const khy::parts::Value& b) {
+    auto close = [](double x, double y) { return std::abs(x - y) <= 1e-6 * std::max(1.0, std::abs(y)); };
+    if (const auto* x = std::get_if<double>(&a)) return std::holds_alternative<double>(b) && close(*x, std::get<double>(b));
+    if (const auto* x = std::get_if<glm::vec3>(&a)) {
+        if (!std::holds_alternative<glm::vec3>(b)) return false;
+        const glm::vec3 y = std::get<glm::vec3>(b);
+        return close(x->x, y.x) && close(x->y, y.y) && close(x->z, y.z);
+    }
+    return a == b;
+}
+
+// Every field of a described engine object (G627) has a label and a tip, takes its own default and a value inside its
+// range, and reads back what was written.
+template <class T, class Get, class Set>
+void everyFieldRoundTrips(const khy::parts::KindDesc& k, T& thing, Get get, Set set, const std::vector<std::string>& readOnly = {}) {
+    using namespace khy::parts;
+    for (const FieldDesc& f : k.fields) {
+        EXPECT_FALSE(f.label.empty()) << k.name << "." << f.name;
+        EXPECT_FALSE(f.tip.empty()) << k.name << "." << f.name;
+        if (std::find(readOnly.begin(), readOnly.end(), f.name) != readOnly.end()) {
+            EXPECT_FALSE(set(thing, f.name, f.def)) << k.name << "." << f.name << " is read only";
+            continue;
+        }
+        ASSERT_TRUE(set(thing, f.name, f.def)) << k.name << "." << f.name;
+        EXPECT_EQ(valueText(get(thing, f.name)), valueText(f.def)) << k.name << "." << f.name;
+        const Value o = other(f);
+        Value fitted;
+        ASSERT_TRUE(fitValue(f, o, fitted)) << k.name << "." << f.name;
+        ASSERT_TRUE(set(thing, f.name, o)) << k.name << "." << f.name;
+        EXPECT_TRUE(closeTo(get(thing, f.name), fitted)) << k.name << "." << f.name << ": " << valueText(get(thing, f.name)) << " vs " << valueText(fitted);
+    }
+    EXPECT_FALSE(set(thing, "nothing", 1.0));
+    EXPECT_EQ(valueText(get(thing, "nothing")), "");
+}
+} // namespace
+
+TEST(EngineKinds, TheCameraMoodPortalAndMaterialAreReadAndWrittenByTheirDescriptions) {
+    using namespace khy::parts;
+    khy::Camera camera;
+    everyFieldRoundTrips(cameraKind(), camera, cameraValue, setCameraValue);
+    EXPECT_TRUE(setCameraValue(camera, "fov", 500.0)); // kept to its range
+    EXPECT_FLOAT_EQ(camera.fovDegrees, 120.0f);
+
+    khy::Mood mood;
+    EXPECT_EQ(valueText(moodValue(mood, "sunHeight")), valueText(moodKind().fields[size_t(moodKind().find("sunHeight"))].def)); // unset: the default
+    everyFieldRoundTrips(moodKind(), mood, moodValue, setMoodValue);
+    ASSERT_TRUE(mood.sunElevationDegrees.has_value()); // set by a write: the mood keeps it
+    EXPECT_TRUE(setMoodValue(mood, "sunColor", glm::vec3(6.0f, 2.0f, -1.0f))); // the sun's colour may pass 1, up to 4
+    EXPECT_EQ(*mood.sunColor, glm::vec3(4.0f, 2.0f, 0.0f));
+    EXPECT_TRUE(setMoodValue(mood, "fogColor", glm::vec3(2.0f))); // the fog's colour stays a colour
+    EXPECT_EQ(mood.fog.color, glm::vec3(1.0f));
+
+    khy::LightPortal portal;
+    everyFieldRoundTrips(portalKind(), portal, portalValue, setPortalValue, { "centre", "size", "into" });
+    portal.halfU = { 1.5f, 0.0f, 0.0f };
+    EXPECT_EQ(std::get<glm::vec3>(portalValue(portal, "size")), glm::vec3(3.0f, 1.0f, 0.0f));
+
+    khy::MaterialInfo steel;
+    everyFieldRoundTrips(materialKind(), steel, materialValue, setMaterialValue);
+    EXPECT_TRUE(setMaterialValue(steel, "breaks", std::string("bend")));
+    EXPECT_EQ(steel.breaks, khy::BreakStyle::Bend);
+    EXPECT_FALSE(setMaterialValue(steel, "breaks", std::string("melts"))); // not a way it breaks
+    EXPECT_TRUE(setMaterialValue(steel, "compression", 250.0)); // the materials file's range, not the old drag's 2000
+    EXPECT_FLOAT_EQ(steel.compression, 250.0f);
+}
+
+TEST(EngineKinds, ABodysStateIsReadOnlyAndItsSurfaceCanBeChanged) {
+    using namespace khy::parts;
+    khy::RigidWorld::BodyBox box;
+    box.motion = khy::RigidWorld::Motion::Dynamic;
+    box.center = { 1.0f, 2.0f, 3.0f };
+    box.mass = 12.5f;
+    khy::RigidWorld::Surface surface;
+    EXPECT_EQ(std::get<std::string>(bodyValue(box, surface, "moves")), "dynamic");
+    EXPECT_EQ(std::get<glm::vec3>(bodyValue(box, surface, "centre")), glm::vec3(1.0f, 2.0f, 3.0f));
+    EXPECT_DOUBLE_EQ(std::get<double>(bodyValue(box, surface, "mass")), 12.5);
+    for (const char* state : { "moves", "centre", "halfSize", "velocity", "spin", "mass" }) EXPECT_FALSE(setBodySurfaceValue(surface, state, 1.0)) << state;
+    EXPECT_TRUE(setBodySurfaceValue(surface, "friction", 5.0)); // kept to 0..2
+    EXPECT_FLOAT_EQ(surface.friction, 2.0f);
+    EXPECT_TRUE(setBodySurfaceValue(surface, "bounce", 0.25));
+    EXPECT_FLOAT_EQ(surface.restitution, 0.25f);
+    EXPECT_TRUE(setBodySurfaceValue(surface, "surface", int64_t(7)));
+    EXPECT_EQ(surface.material, 7u);
+    EXPECT_EQ(std::get<int64_t>(bodyValue(box, surface, "surface")), 7);
+    // The editor shows its state as read only, with why.
+    const khy::editor::Prop moves = khy::editor::fieldProp(bodyKind().fields[size_t(bodyKind().find("moves"))], "Physics body",
+                                                           [] { return khy::editor::PropValue(2); }, {}, "");
+    EXPECT_EQ(moves.kind, khy::editor::PropKind::Choice);
+    EXPECT_FALSE(moves.editable());
+
+    const khy::LightProbeGrid probes;
+    EXPECT_EQ(std::get<std::string>(probeGridValue(probes, -1.0f, "count")), "0 x 0 x 0");
+    EXPECT_DOUBLE_EQ(std::get<double>(probeGridValue(probes, -1.0f, "baked")), 100.0); // below 0: done
+    EXPECT_DOUBLE_EQ(std::get<double>(probeGridValue(probes, 0.25f, "baked")), 25.0);
+    for (const FieldDesc& f : probeGridKind().fields) EXPECT_NE(valueText(probeGridValue(probes, 0.0f, f.name)), "") << f.name;
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {
