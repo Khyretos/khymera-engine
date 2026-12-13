@@ -32,6 +32,14 @@ function cbnet.remotes() end
 ---@return integer count How many are shared
 function cbnet.replicate(ids) end
 
+--- The vehicle is this PC's copy (vehicle.spawn id) of the one they drive; nil gets the body out beside it.
+--- scripts/online.lua calls it on "cb.vride".
+---@param id integer The friend's player id (cbnet.remotes)
+---@param vehicle integer|nil This PC's vehicle id, or nil to get out
+---@return boolean ok true when seated (or out)
+---@return string|nil why why not, when ok is false
+function cbnet.ride(id, vehicle) end
+
 --- "male", "female", or a model from models.load with the mannequin's bones (a Human, shared.cb.humanModel).
 --- scripts/online.lua sends each PC's pick ("cb.body") and calls this for every friend.
 ---@param id integer The friend's player id (cbnet.remotes)

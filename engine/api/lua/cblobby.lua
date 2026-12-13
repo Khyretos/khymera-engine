@@ -61,6 +61,12 @@ function cblobby.seats() end
 ---@param value integer The choice, from 0
 function cblobby.set(id, value) end
 
+--- scripts/online.lua passes the host's palette indices, main then trim for each team in cblobby.teams() order
+--- (red, blue, green, yellow, orange, purple, pink, teal). cblobby.teams() and every body painted afterwards use
+--- them. nil goes back to this lobby's own picks.
+---@param paints? table 16 palette indices: main1, trim1, main2, trim2, ...; nil to clear
+function cblobby.setNetTeams(paints) end
+
 --- A table keyed red, blue, green, yellow: {main = Vec, trim = Vec, name = "Red", index = 0, trimIndex = 9}. Red takes
 --- player 1's picks, blue player 2's or the "Other team" lobby row; a team whose main colour is taken gets the next free
 --- one. scripts/_colours.lua hands them to the bases, the HUD, the rival and the allies.

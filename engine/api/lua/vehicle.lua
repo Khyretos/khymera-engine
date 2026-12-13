@@ -28,6 +28,15 @@ function vehicle.drag(id, target, opts) end
 ---@param input table {throttle, brake, steer, handBrake}
 function vehicle.drive(id, input) end
 
+--- For a copy of a vehicle that another PC drives (online): set it from what that PC sends (vehicle.state's pos,
+--- forward and up, and how fast it goes). The wheels keep their state and it is not lifted, unlike vehicle.reset.
+---@param id integer The vehicle (vehicle.spawn)
+---@param pos Vec Where it is (vehicle.state pos)
+---@param forward Vec Its front in the world (vehicle.state forward)
+---@param up Vec Its top in the world (vehicle.state up)
+---@param velocity? Vec m/s, default still
+function vehicle.follow(id, pos, forward, up, velocity) end
+
 ---
 function vehicle.hit() end
 
