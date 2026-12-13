@@ -61,11 +61,9 @@ void CrowdDemoModule::spawnKit(const std::vector<KitPiece>& pieces, size_t begin
         if (d.tinted) m_models->setTint(m_instances.back(), d.tint);
         ++m_kitPieces;
         // Walls off: everything but the ground floors and the gardens, so the rooms show from above; the
-        // ground floor's inside walls and stairs stay, so its floor plan shows (task 156c).
-        const bool inside = p.role == KitRole::InnerWall || p.role == KitRole::InnerDoor || p.role == KitRole::Stair || p.role == KitRole::ElevatorDoor ||
-                            p.role == KitRole::ElevatorCar;
-        const bool ground = p.role == KitRole::Floor || p.role == KitRole::Lawn || p.role == KitRole::Fence || p.role == KitRole::Hedge || inside;
-        if (p.storey > 0 || !ground) m_wallsHide.push_back(m_instances.back());
+        // ground floor's inside walls and stairs stay, so its floor plan shows (task 156c; kitHidesWithWallsOff).
+        const bool inside = kitInsidePiece(p.role);
+        if (kitHidesWithWallsOff(p)) m_wallsHide.push_back(m_instances.back());
         if (inside)
             m_interior.push_back({ m_instances.back(), glm::vec2(p.pos.x, p.pos.z), p.storey > 0, true });
         // Task 156j: a lift's doors (they slide, updateLifts) and its car (it rides).

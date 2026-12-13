@@ -181,6 +181,54 @@ TEST(LivingTown, EveryInteriorStandsInsideItsBuilding) {
         }
 }
 
+// Row 11 (d62f5ef25 "walls off sees into the shops"): with the walls off (the demo's "Walls off (see inside)",
+// KHY_CROWD_WALLS=0) nothing still shown stands over a furnished shop's floor higher than its ground floor:
+// no wall, ceiling, roof, upper storey or another building's piece fills the view into it from above.
+// The shop's own ground-floor furniture, floor and inside walls stay.
+TEST(LivingTown, WallsOffLeavesNoBuildingBehindAFurnishedShop) {
+    const khy_crowd::TownLayout t = khy_crowd::buildTown({});
+    std::vector<int> furniture(t.rooms.size(), 0);
+    for (const khy_crowd::TownPiece& p : t.pieces)
+        if (p.room >= 0) ++furniture[static_cast<size_t>(p.room)];
+    // Over the room's floor (along x and z, 0.3 m in from its walls' inner faces), at any height.
+    auto over = [](const khy_crowd::KitRoom& r, glm::vec3 p) {
+        p.y = r.mid.y + 1.0f;
+        return khy_crowd::insideRoom(r, p, 0.3f);
+    };
+    const float groundTop = khy_crowd::kKitStorey * 0.5f; // a piece standing above this is not the ground floor's
+    int shops = 0, hiddenOver = 0, shownOver = 0;
+    for (const khy_crowd::TownPlace& place : t.places) {
+        if (place.room < 0 || furniture[static_cast<size_t>(place.room)] == 0) continue;
+        const khy_crowd::KitRoom& r = t.rooms[static_cast<size_t>(place.room)];
+        ++shops;
+        for (const khy_crowd::KitPiece& k : t.kit) {
+            if (!over(r, k.pos)) continue;
+            if (khy_crowd::kitHidesWithWallsOff(k)) {
+                ++hiddenOver;
+                continue;
+            }
+            ++shownOver;
+            EXPECT_LT(k.pos.y - r.mid.y, groundTop) << "kit role " << static_cast<int>(k.role) << " storey " << k.storey << " over shop "
+                                                    << khy::lifePlaceKindName(place.kind) << " at " << r.mid.x << ", " << r.mid.z;
+            EXPECT_EQ(k.storey, 0);
+        }
+        for (const khy_crowd::TownPiece& p : t.pieces) {
+            if (!over(r, p.pos) || khy_crowd::hidesWithWallsOff(t, p)) continue;
+            // The pavement the shop stands on, under its floor.
+            const bool ground = p.pos.y < r.mid.y && (p.model.find("Sidewalk") != std::string::npos || p.model.find("Road") != std::string::npos);
+            if (ground) continue;
+            ++shownOver;
+            // Only the shop's own things: no other room's furniture, no street or block piece inside it.
+            EXPECT_EQ(p.room, place.room) << p.model << " over shop " << khy::lifePlaceKindName(place.kind) << " at " << r.mid.x << ", " << r.mid.z;
+            EXPECT_LT(p.pos.y - r.mid.y, groundTop) << p.model;
+        }
+    }
+    EXPECT_GT(shops, 85);
+    // The view was blocked before: the flats, ceilings and roofs over the shops are what goes.
+    EXPECT_GT(hiddenOver, shops * 4);
+    EXPECT_GT(shownOver, shops * 2); // and the shops' floors, inside walls and furniture stay
+}
+
 TEST(LivingTown, EveryRoomHasFloorCeilingAndWindows) {
     const khy_crowd::TownLayout t = khy_crowd::buildTown({});
     // Per unit and storey: floors, ceilings, the street glass and windows.

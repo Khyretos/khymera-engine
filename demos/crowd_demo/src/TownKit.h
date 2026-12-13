@@ -185,6 +185,13 @@ glm::vec3 kitToWorld(const KitPlan& plan, glm::vec3 local);
 // A point is inside a room (its walls' inner faces), `margin` metres clear of them, floor to ceiling.
 bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin = 0.0f);
 
+// Walls off (the crowd demo's "Walls off (see inside)", KHY_CROWD_WALLS=0; task 156c, row 11): what goes so
+// the rooms show from above. A ground floor's floor, inside walls and doors, stairs and lift stay (its floor
+// plan shows), and so do the gardens (lawn, fence, hedge); every outside wall, ceiling, roof and every piece
+// of an upper storey goes. kitInsidePiece: the roles that stand inside a building's rooms.
+bool kitInsidePiece(KitRole role);
+bool kitHidesWithWallsOff(const KitPiece& piece);
+
 // The box a room's light stays in (khy::Light::clipCentre, clipHalf, clipYaw; task 133i): the room's
 // inside, its walls' and ceiling's faces just in, and `spillFront` metres out of its street side
 // (the shop window's light on the pavement), down `spillDown` under its floor there. Without it a

@@ -219,6 +219,11 @@ struct TownOptions {
     std::function<std::shared_ptr<const khy::blueprint::Edits>(int unit)> editsFor;
 };
 
+// Walls off (row 11): a piece of the town's goes with the walls when it is furniture of a room over the
+// ground floor (the flats') or a shop's ceiling light, so the view from above sees into the shops; a
+// kit piece by kitHidesWithWallsOff (TownKit.h).
+bool hidesWithWallsOff(const TownLayout& town, const TownPiece& piece);
+
 TownLayout buildTown(const TownOptions& options);
 
 } // namespace khy_crowd

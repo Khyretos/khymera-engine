@@ -1005,12 +1005,8 @@ void CrowdDemoModule::spawnTownPiece(size_t k) {
     pieceAt[k] = t;
     m_instances.push_back(m_models->spawn(id, t));
     // A flat's furniture and the shops' ceiling lights go with the walls in the walls-off view.
-    bool hidesWithWalls = false;
-    if (p.room >= 0) {
-        const KitRoom& r = m_layout.rooms[static_cast<size_t>(p.room)];
-        hidesWithWalls = r.storey > 0 || p.model.find("Ceiling") != std::string::npos;
-        if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
-    }
+    const bool hidesWithWalls = hidesWithWallsOff(m_layout, p);
+    if (hidesWithWalls) m_wallsHide.push_back(m_instances.back());
     if (p.interior) m_interior.push_back({ m_instances.back(), glm::vec2(pos.x, pos.z), hidesWithWalls, true });
 }
 

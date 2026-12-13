@@ -95,6 +95,17 @@ bool insideRoom(const KitRoom& room, const glm::vec3& p, float margin) {
            d.y <= kKitStorey - kFloorLift - kCeilingDrop;
 }
 
+bool kitInsidePiece(KitRole role) {
+    return role == KitRole::InnerWall || role == KitRole::InnerDoor || role == KitRole::Stair || role == KitRole::ElevatorDoor ||
+           role == KitRole::ElevatorCar;
+}
+
+bool kitHidesWithWallsOff(const KitPiece& piece) {
+    const KitRole r = piece.role;
+    const bool ground = r == KitRole::Floor || r == KitRole::Lawn || r == KitRole::Fence || r == KitRole::Hedge || kitInsidePiece(r);
+    return piece.storey > 0 || !ground;
+}
+
 RoomLightBox roomLightBox(const KitRoom& room, float spillFront, float spillDown) {
     constexpr float kFaces = 0.04f; // the walls' and the ceiling's inner faces, a little past the room's size
     const float height = kKitStorey - kFloorLift - kCeilingDrop;

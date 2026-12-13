@@ -503,6 +503,11 @@ struct Builder {
 
 } // namespace
 
+bool hidesWithWallsOff(const TownLayout& town, const TownPiece& piece) {
+    if (piece.room < 0 || static_cast<size_t>(piece.room) >= town.rooms.size()) return false;
+    return town.rooms[static_cast<size_t>(piece.room)].storey > 0 || piece.model.find("Ceiling") != std::string::npos;
+}
+
 TownLayout buildTown(const TownOptions& o) {
     Builder b(o);
     const int blocks = std::max(1, o.blocks);
