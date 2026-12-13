@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -720,4 +721,18 @@ TEST(RiderFit, BonesAreSortedIntoPartsByName) {
     EXPECT_EQ(khy::riderFitPartOf("ball_l"), "feet");
     EXPECT_EQ(khy::riderFitPartOf("calf_r"), "legs");
     EXPECT_EQ(khy::riderFitPartOf("spine_03"), "body");
+}
+
+// G670: a vehicle's glass is every material whose name says glass or window, in any case.
+TEST(VehicleModel, ItsGlassIsTheMaterialsNamedGlassOrWindow) {
+    std::vector<khy::ModelMaterial> m(5);
+    m[0].name = "PolygonConstruction_Texture_01_A";
+    m[1].name = "Window"; // a model_cuts.json cut
+    m[2].name = "PolygonCity_Glass_01";
+    m[3].name = "Paint";
+    m[4].name = "WINDOWS_tinted";
+    EXPECT_EQ(khy::vehicleGlassMaterials(m), (std::vector<int>{ 1, 2, 4 }));
+    EXPECT_TRUE(khy::vehicleGlassMaterials({}).empty());
+    EXPECT_GT(khy::kVehicleGlassAlpha, 0.0f);
+    EXPECT_LT(khy::kVehicleGlassAlpha, 1.0f);
 }

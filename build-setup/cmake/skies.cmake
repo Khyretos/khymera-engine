@@ -91,6 +91,8 @@ function(khy_add_moods TARGET)
         get_filename_component(n ${f} NAME)
         engine_copy_runtime_file(${TARGET} ${f} assets/kits/${n})
     endforeach()
+    # The engine's own model cuts for the packs (G670: Synty vehicles' painted-in windows), under every game's.
+    engine_copy_runtime_file(${TARGET} ${CMAKE_SOURCE_DIR}/assets/kits/model_cuts.json assets/kits/model_cuts.json)
     # The moods' colour LUTs (ENG-F10; made by tools/luts/make_luts.py).
     file(GLOB lut_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/luts/*.cube)
     foreach(f ${lut_files})

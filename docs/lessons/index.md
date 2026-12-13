@@ -408,7 +408,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (18)
+### assets (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -427,6 +427,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [One variable names the asset root for a build on another disk](assets/one-variable-names-the-asset-root.md) | fix | rule | KHY_ASSET_ROOT names the folder that holds assets/, so a program built on another disk finds every asset kind without a symlink. |
 | [Read every material list of a pack, one-line slots too, before calling an image missing](assets/read-every-material-list-in-the-pack.md) | fix | 156g | The Shops walls stayed plain brick colour though their brick images were installed. The pack keeps its lists one folder down (Shops/, Generic/) and the catalog read only the root; and building packs write a slot on one line, 'Slot: Mat (ImageName)' without extension, or '(Uses custom shader)'. |
 | [A Synty material that names no image must not fall back to the shared atlas](assets/synty-material-names-pick-their-texture.md) | fix | 156b, 156c, 156e, 156g | POLYGON Shops' upper walls drew dark with orange and yellow bands. The material list gives them a tiling brick image, but a wall with a window or door is one part of several slots (its frame on the atlas), and the plain wall lists its brick twice; the catalog left every part of more than one slot to the shared atlas, whose UVs are not the brick's. |
+| [Vehicle windows are see-through by default, so the driver shows](assets/vehicle-glass-is-see-through-by-default.md) | fix | G670 | Only Chaos Buddies' trucks had see-through windows: it cut the pickup's painted-in windows itself and set their alpha. In every other game, a driver sat behind solid glass. |
 | [Look up optional files on their own, across every folder](assets/look-up-optional-files-on-their-own.md) | method | 138 | A search returned the first folder that exists; later lookups of single files inherited it even when the file was elsewhere. |
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |

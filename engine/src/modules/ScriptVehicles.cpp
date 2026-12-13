@@ -377,7 +377,7 @@ void ScriptModule::bindVehicles() {
         if (!v) khy::luaError(L, "%s: there is no vehicle %d", what, id);
         return *v;
     };
-    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide}]) -> id, or nil + why
+    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, glass}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
     vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
@@ -578,6 +578,7 @@ void ScriptModule::bindVehicles() {
         if (Paint p = from ? models->paint(from) : Paint{}; !p.empty()) models->setPaint(v.body, p);
         else if (auto kept = m_placed.assetPaints.find(asset); kept != m_placed.assetPaints.end()) models->setPaint(v.body, resolvedPaint(kept->second));
         // alpha = {Glass = 0.35, ...}: those materials of the body see-through (models.materialAlpha): windows
+        std::vector<int> named; // materials the game's alpha set
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "alpha");
             if (lua_istable(L, -1)) {
@@ -585,6 +586,7 @@ void ScriptModule::bindVehicles() {
                 while (lua_next(L, -2)) {
                     if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1)) {
                         const int material = models->materialIndex(bodyModel, lua_tostring(L, -2));
+                        if (material >= 0) named.push_back(material);
                         if (material >= 0) models->setMaterialAlpha(v.body, material, static_cast<float>(lua_tonumber(L, -1)));
                         else {
                             std::string names;
@@ -597,6 +599,20 @@ void ScriptModule::bindVehicles() {
                 }
             }
             lua_pop(L, 1);
+        }
+        // Glass (G670): the body's glass and window materials (vehicleGlassMaterials) see-through by default, so the
+        // driver shows; glass = false keeps them solid, glass = <0..1> is their alpha. The game's alpha = {...} wins.
+        {
+            float glass = kVehicleGlassAlpha;
+            if (lua_istable(L, 3)) {
+                lua_getfield(L, 3, "glass");
+                if (lua_isboolean(L, -1) && !lua_toboolean(L, -1)) glass = 1.0f;
+                else if (lua_isnumber(L, -1)) glass = std::clamp(static_cast<float>(lua_tonumber(L, -1)), 0.0f, 1.0f);
+                lua_pop(L, 1);
+            }
+            if (const ModelData* bm = models->model(bodyModel); bm && glass < 1.0f)
+                for (int material : vehicleGlassMaterials(bm->materials))
+                    if (std::find(named.begin(), named.end(), material) == named.end()) models->setMaterialAlpha(v.body, material, glass);
         }
         for (size_t i = 0; i < parts.wheels.size(); ++i)
             v.wheels.push_back(models->spawn(modelFor(key + "#wheel" + std::to_string(i), std::move(parts.wheels[i]))));

@@ -223,6 +223,20 @@ bed checks (`shared.pickup.load`, `shared.trailer.load`) list the pieces to pass
 Paint2, Paint3, Decal): see docs/MATERIALS.md "Paint". The editor's Surfaces > Paint sets the same on a placed
 vehicle model and Save keeps it; a vehicle spawned from that model is drawn with the model's paint copied over.
 
+## Glass (G670)
+
+A vehicle's windows are see-through by default, so the driver shows. vehicle.spawn draws the body's glass at alpha
+0.35 (`kVehicleGlassAlpha`): every material whose name says glass or window, in any case. That covers a
+`Glass` material, `PolygonCity_Glass_01`, and a `Window` cut. `glass = false` keeps the glass solid, and
+`glass = 0.2` sets another alpha. A game's `alpha = {Window = 0.3}` wins for the materials it names. The glass is
+drawn in the blended pass after the opaque ones, which is cheap enough for phones too.
+
+Synty vehicles often have their windows painted into the body's atlas. The engine's own `assets/kits/model_cuts.json`
+cuts those windows out into a `Window` material for the packs it knows. Every game gets these cuts. A game's
+`model_cuts.json` adds to them, and its own cut of the same name for the same model replaces the engine's. To find a
+window's rectangle, run with `KHY_UV_PROBE=<part of the model's name>`. This logs the atlas cells with their faces,
+box and facing; windows sit high on the cab, facing out.
+
 ## Sound
 
 `khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns

@@ -1,11 +1,15 @@
 // Faces cut out of a material into their own (khy/ModelFaceCut.h): a car's painted-on windows made their own glass.
 #include "khy/ModelFaceCut.h"
+#include "khy/ModelCutDefaults.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
 
 #include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
 
 using namespace khy;
 
@@ -162,4 +166,38 @@ TEST(ModelFaceCut, APlainCutTakesTheSwatchColourAndDropsThePicture) {
     EXPECT_TRUE(e.materials[1].albedoTexture.empty());
     EXPECT_EQ(e.materials[1].baseColor, glm::vec3(1.0f));
     std::filesystem::remove(file);
+}
+
+// G670: the engine's cuts (assets/kits/model_cuts.json) go under the game's; a game's cut of the same name wins.
+TEST(ModelFaceCut, TheEnginesCutsGoUnderTheGamesAndTheGamesOwnNameWins) {
+    const nlohmann::json game = nlohmann::json::parse(R"({
+        "POLYGON_Construction/SK_Veh_Pickup_01": [ { "from": "Atlas", "name": "Paint", "uv": [0.1, 0.1, 0.2, 0.2] },
+                                                   { "from": "Atlas", "name": "Window", "uv": [0.5, 0.5, 0.6, 0.6] } ] })");
+    const nlohmann::json engine = nlohmann::json::parse(R"({
+        "_doc": "notes",
+        "POLYGON_Construction/SK_Veh_Pickup_01": [ { "from": "Atlas", "name": "Window", "uv": [0.7, 0.7, 0.8, 0.8] },
+                                                   { "from": "Atlas", "name": "Lights", "uv": [0.3, 0.3, 0.4, 0.4] } ],
+        "POLYGON_Construction/SK_Veh_Truck_01": [ { "from": "Atlas", "name": "Window", "uv": [0.2, 0.2, 0.3, 0.3] } ] })");
+    ModelFaceCuts cuts;
+    std::string why;
+    ASSERT_TRUE(cuts.fromJson(withDefaultCuts(game, engine), &why)) << why;
+    const auto pickup = cuts.forModel("POLYGON_Construction/SK_Veh_Pickup_01");
+    ASSERT_EQ(pickup.size(), 3u); // Paint, the game's Window, the engine's Lights
+    int windows = 0;
+    for (const ModelFaceCut& c : pickup)
+        if (c.name == "Window") {
+            ++windows;
+            EXPECT_FLOAT_EQ(c.uvMin.x, 0.5f); // the game's
+        }
+    EXPECT_EQ(windows, 1);
+    EXPECT_EQ(cuts.forModel("POLYGON_Construction/SK_Veh_Truck_01").size(), 1u); // a model only the engine knows
+    ModelFaceCuts none; // a game without model_cuts.json still gets the engine's
+    ASSERT_TRUE(none.fromJson(withDefaultCuts(nlohmann::json::object(), engine), &why)) << why;
+    EXPECT_EQ(none.forModel("POLYGON_Construction/SK_Veh_Pickup_01").size(), 2u);
+    // the engine's own file reads
+    std::ifstream in(std::filesystem::path(KHY_SOURCE_DIR) / "assets/kits/model_cuts.json");
+    ASSERT_TRUE(in.good());
+    ModelFaceCuts shipped;
+    ASSERT_TRUE(shipped.fromJson(nlohmann::json::parse(in), &why)) << why;
+    EXPECT_FALSE(shipped.forModel("POLYGON_Construction/SK_Veh_Pickup_01").empty());
 }

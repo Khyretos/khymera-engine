@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 18
+   "count": 19
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 568,
+ "count": 569,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1238,6 +1238,9 @@
   ],
   "G638": [
    "editor/in-game-editor-asks-for-text-only-where-typed"
+  ],
+  "G670": [
+   "assets/vehicle-glass-is-see-through-by-default"
   ],
   "G675": [
    "lighting/motion-vectors-use-the-scenes-own-position-sum"
@@ -5378,6 +5381,30 @@
    ],
    "path": "assets/test-with-the-target-asset-set.md",
    "words": 50
+  },
+  {
+   "id": "assets/vehicle-glass-is-see-through-by-default",
+   "title": "Vehicle windows are see-through by default, so the driver shows",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G670"
+   ],
+   "tags": [
+    "vehicles",
+    "synty",
+    "glass",
+    "model cuts",
+    "alpha"
+   ],
+   "what": "Only Chaos Buddies' trucks had see-through windows: it cut the pickup's painted-in windows itself and set their alpha. In every other game, a driver sat behind solid glass.",
+   "why": "Synty vehicles paint their windows into the body's atlas, and the engine had no glass of its own. Each game had to find the window's UV rectangle and set alpha by hand.",
+   "how": "vehicle.spawn draws every body material named glass or window at alpha 0.35; `glass = false` or a number changes that, and `alpha = {...}` wins. The engine ships cuts for the packs it knows in assets/kits/model_cuts.json, under each game's model_cuts.json (a game's cut of the same name wins).",
+   "purpose": "Any game's vehicle shows who drives it without game code, on PC and phone (the glass is the cheap blended pass).",
+   "path": "assets/vehicle-glass-is-see-through-by-default.md",
+   "words": 36
   },
   {
    "id": "camera/a-lab-films-its-subject-not-the-player",

@@ -18,6 +18,7 @@
 #include "khy/LuaAux.h"
 #include "khy/Log.h"
 #include "khy/MaterialLibrary.h"
+#include "khy/ModelCutDefaults.h"
 #include "khy/PropMaterials.h"
 #include "khy/TextureStyle.h"
 #include "khy/RuntimeFolder.h"
@@ -148,13 +149,28 @@ void ScriptModule::loadMaterialLooks() {
             std::string why;
             if (!datafile::loadFile(file, j, &why) || !m_modelMaterials.fromJson(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
         }
-        // model_cuts.json: faces cut out of a model's material into their own as it loads (khy/ModelFaceCut.h)
-        ModelFaceCuts cuts;
+        // model_cuts.json: faces cut out of a model's material into their own as it loads (khy/ModelFaceCut.h), over the
+        // engine's own (assets/kits/model_cuts.json, G670: Synty vehicles' painted-in windows; khy/ModelCutDefaults.h)
+        nlohmann::json cutsJson = nlohmann::json::object();
         if (const std::string file = gameDataFile("model_cuts.json"); !file.empty() && std::filesystem::is_regular_file(file, ec)) {
-            nlohmann::json j;
             std::string why;
-            if (!datafile::loadFile(file, j, &why) || !cuts.fromJson(j, &why)) log::get(name())->warn("{} not used: {}", file, why);
+            if (!datafile::loadFile(file, cutsJson, &why)) log::get(name())->warn("{} not used: {}", file, why);
         }
+        {
+            std::vector<std::filesystem::path> engineFiles;
+            if (const char* base = runtimeBasePath()) engineFiles.push_back(std::filesystem::path(base) / "assets" / "kits" / "model_cuts.json");
+            engineFiles.push_back(std::filesystem::path("assets") / "kits" / "model_cuts.json");
+            for (const auto& file : engineFiles) {
+                if (!std::filesystem::is_regular_file(file, ec)) continue;
+                nlohmann::json j;
+                std::string why;
+                if (!datafile::loadFile(file.string(), j, &why)) log::get(name())->warn("{} not used: {}", file.string(), why);
+                else cutsJson = withDefaultCuts(std::move(cutsJson), j);
+                break;
+            }
+        }
+        ModelFaceCuts cuts;
+        if (std::string why; !cuts.fromJson(cutsJson, &why)) log::get(name())->warn("model cuts not used: {}", why);
         if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) models->setFaceCuts(cuts);
         if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
             models->setMaterialOverrides(

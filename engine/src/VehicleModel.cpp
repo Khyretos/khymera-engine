@@ -346,4 +346,14 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     return d;
 }
 
+std::vector<int> vehicleGlassMaterials(const std::vector<ModelMaterial>& materials) {
+    std::vector<int> out;
+    for (size_t i = 0; i < materials.size(); ++i) {
+        std::string n = materials[i].name;
+        std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (n.find("glass") != std::string::npos || n.find("window") != std::string::npos) out.push_back(static_cast<int>(i));
+    }
+    return out;
+}
+
 } // namespace khy

@@ -1,0 +1,6 @@
+{
+  "_doc": "The engine's own model cuts (khy/ModelFaceCut.h), under every game's model_cuts.json (a game's cut of the same name for the same model wins). G670: Synty vehicles' windows painted into the body's atlas, cut into 'Window' so vehicle.spawn draws them see-through (docs/VEHICLES.md 'Glass'). Found with KHY_UV_PROBE=<model>: the pickup's windows all sit on one dark texel, material PolygonConstruction_Texture_01_A uv 0.1767 0.7699, 152 faces round the cab at 1.44-1.94 m (PC probe 9 Dec).",
+  "POLYGON_Construction/SK_Veh_Pickup_01": [
+    { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.170, 0.763, 0.184, 0.777] }
+  ]
+}

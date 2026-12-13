@@ -75,4 +75,10 @@ std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, 
 // The physics for a model taken apart: its wheels where the art has them, a chassis box above the wheels' middles.
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options = {});
 
+// A vehicle's glass (G670): the materials whose name says glass or window, any case ("Glass", "Window" (a
+// model_cuts.json cut), "PolygonCity_Glass_01"). vehicle.spawn draws them see-through at kVehicleGlassAlpha unless
+// the game's alpha = {...} names them or glass = false; glass = <number> sets that alpha instead.
+std::vector<int> vehicleGlassMaterials(const std::vector<ModelMaterial>& materials);
+inline constexpr float kVehicleGlassAlpha = 0.35f;
+
 } // namespace khy
