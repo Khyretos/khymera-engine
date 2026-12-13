@@ -1176,9 +1176,9 @@ void ScriptModule::bindOptions(ScriptVM& vm) {
         else lua_pushnil(L);
         return 1;
     });
-    // khy.proofRun() -> true in a run made to test or film something (G654, Kees 13 Dec: a game's wake-up intro
-    // teleported him into other tests): a scenario (KHY_SCENARIO), an input tape, shots, a quit frame, KHY_SKIP_INTRO or
-    // KHY_OPTION_PROOF. A game skips its story intro then. Always false in shipping builds (dev::env is nullptr there).
+    // khy.proofRun() -> true in a test or filming run: a game skips its story intro then.
+    // Such a run is a scenario (KHY_SCENARIO), an input tape, shots, a quit frame, KHY_SKIP_INTRO or KHY_OPTION_PROOF
+    // (G654, Kees 13 Dec: a wake-up intro teleported him into other tests). Always false in shipping builds.
     vm.registerFunction("khy", "proofRun", [](lua_State* L) {
         static constexpr const char* kProofEnv[] = { "KHY_SCENARIO", "KHY_INPUT_PLAYBACK", "KHY_SHOTS", "KHY_QUIT_AT_FRAME", "KHY_SKIP_INTRO",
                                                      "KHY_OPTION_PROOF" };
