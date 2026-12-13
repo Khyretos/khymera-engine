@@ -483,6 +483,422 @@
    "props": {
     "size": "120 50"
    }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    -65.5,
+    0,
+    -96.5
+   ],
+   "props": {
+    "to": "-20 0 -96.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    -12,
+    0,
+    -96.5
+   ],
+   "props": {
+    "to": "-4 0 -96.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    4,
+    0,
+    -96.5
+   ],
+   "props": {
+    "to": "53.5 0 -96.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    -65.5,
+    0,
+    -47.5
+   ],
+   "props": {
+    "to": "-4 0 -47.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    4,
+    0,
+    -47.5
+   ],
+   "props": {
+    "to": "53.5 0 -47.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    -65.5,
+    0,
+    -96.5
+   ],
+   "props": {
+    "to": "-65.5 0 -47.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    53.5,
+    0,
+    -96.5
+   ],
+   "props": {
+    "to": "53.5 0 -63.0",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "fence",
+   "pos": [
+    53.5,
+    0,
+    -53.0
+   ],
+   "props": {
+    "to": "53.5 0 -47.5",
+    "model": "SM_Prop_Fence_Wire_01",
+    "height": "2.4"
+   }
+  },
+  {
+   "class": "gate",
+   "pos": [
+    -16,
+    0,
+    -96.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Yard gate",
+    "width": "8",
+    "post": "SM_Prop_Fence_Concrete_Pillar_01",
+    "panel": "SM_Prop_Fence_Wire_01",
+    "open": "1",
+    "sign": "SM_Prop_Sign_10"
+   }
+  },
+  {
+   "class": "gate",
+   "pos": [
+    0,
+    0,
+    -96.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "name": "Avenue gate (south)",
+    "width": "8",
+    "post": "SM_Prop_Fence_Concrete_Pillar_01",
+    "panel": "SM_Prop_Fence_Wire_01",
+    "open": "1"
+   }
+  },
+  {
+   "class": "gate",
+   "pos": [
+    0,
+    0,
+    -47.5
+   ],
+   "yaw": 180.0,
+   "props": {
+    "name": "Avenue gate (north)",
+    "width": "8",
+    "post": "SM_Prop_Fence_Concrete_Pillar_01",
+    "panel": "SM_Prop_Fence_Wire_01",
+    "open": "1"
+   }
+  },
+  {
+   "class": "gate",
+   "pos": [
+    53.5,
+    0,
+    -58.0
+   ],
+   "yaw": 270.0,
+   "props": {
+    "name": "Course gate",
+    "width": "10",
+    "post": "SM_Prop_Fence_Concrete_Pillar_01",
+    "panel": "SM_Prop_Fence_Wire_01",
+    "open": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -34,
+    0,
+    -53.5
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Bld_Portable_Office_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -28,
+    0,
+    -53
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Generator_Large_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -60,
+    0,
+    -52
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Shipping_Container_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -60,
+    0,
+    -61
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_PalletStack_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -60,
+    0,
+    -64
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_PalletStack_02",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -57.5,
+    0,
+    -64
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Pallet_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -60,
+    0,
+    -88
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Skip_Large_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -44,
+    0,
+    -90
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Concrete_Slab_Pile_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    48,
+    0,
+    -90
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_BarrelStack_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    46,
+    0,
+    -92
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrel_Oil_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -50,
+    0,
+    -84
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Light_Portable_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    45,
+    0,
+    -52
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Light_Portable_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    22,
+    0,
+    -90
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Light_Portable_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -21,
+    0,
+    -94.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Cone_01",
+    "collide": "0"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -11,
+    0,
+    -94.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Cone_01",
+    "collide": "0"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -5,
+    0,
+    -94.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Cone_01",
+    "collide": "0"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    5,
+    0,
+    -94.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Cone_01",
+    "collide": "0"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -24,
+    0,
+    -94
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Plastic_01",
+    "collide": "1"
+   }
+  },
+  {
+   "class": "dressing",
+   "pos": [
+    -8,
+    0,
+    -94
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Plastic_01",
+    "collide": "1"
+   }
   }
  ]
 }
