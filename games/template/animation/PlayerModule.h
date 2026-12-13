@@ -303,6 +303,7 @@ private:
     glm::vec3 m_startFeet{ 0.0f }, m_startFacing{ 0.0f };
     int m_startCheckIn = -1; // updates until the start spot is checked (-1: nothing to check)
     int m_fallWatch = 0;     // its fall guard watch (khy/SpawnGuard.h; 0: not a test run)
+    bool m_scriptMayFall = false; // player.mayFall(true): the script's own allowance (park() allows a fall too, start() puts this back)
     bool m_slideJumpAir = false; // jumped out of a slide, not landed yet (slideState)
     khy::RigidBodyModule* m_rigid = nullptr;
     khy::InputModule* m_input = nullptr;

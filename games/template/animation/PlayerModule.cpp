@@ -257,6 +257,7 @@ void PlayerModule::init(khy::Application& app) {
 void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (m_loco && m_parked) { // back in (task 181: a friend who left joins again)
         m_parked = false;
+        khy::spawnguard::allowFall(m_fallWatch, m_scriptMayFall); // watched again, unless the script allowed a fall
         m_loco->teleport(at);
         m_rig.yaw = yaw;
         return;
@@ -347,7 +348,9 @@ void PlayerModule::park() {
     m_parked = true;
     hold(0);
     endStrike();
-    // Far under the level, where nothing meets it; update() leaves it there.
+    // Far under the level, where nothing meets it; update() leaves it there. Not a fall: the test-run fall guard leaves a
+    // parked player alone (the physics bench's bodies lab exited 3 on it, 13 Dec).
+    khy::spawnguard::allowFall(m_fallWatch, true);
     m_loco->teleport(glm::vec3(0.0f, -500.0f, 0.0f));
     if (auto* models = m_app->getModule<khy::ModelModule>(); models && m_mannequin && m_mannequin->instance())
         models->setVisible(m_mannequin->instance(), false);
@@ -736,7 +739,8 @@ void PlayerModule::registerLua() {
     // player.mayFall(true): a scripted fall (off a roof into nothing, a test of the respawn): the test-run fall guard leaves
     // the player alone until player.mayFall(false) (khy/SpawnGuard.h).
     vm.registerFunction("player", "mayFall", [this](lua_State* L) {
-        khy::spawnguard::allowFall(m_fallWatch, lua_isnoneornil(L, 1) || lua_toboolean(L, 1));
+        m_scriptMayFall = lua_isnoneornil(L, 1) || lua_toboolean(L, 1);
+        khy::spawnguard::allowFall(m_fallWatch, m_scriptMayFall || m_parked); // parked: stays allowed until it comes back
         return 0;
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
