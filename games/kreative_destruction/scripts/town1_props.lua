@@ -28,8 +28,10 @@ local P = (tune and tune.table) and tune.table("town1props", {
   HEDGE_CHUNK = 0.6,
   SHED_CHUNK = 0.6,
   TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
-  WAKE_MS = 4,         -- ms a frame for making woken props breakable (the nearest first, at least one a frame): coming
-                       -- into town woke a street of trees and gardens in one frame (BUILD 13 Dec: worst frame 947 ms)
+  WAKE_PER_FRAME = 1,  -- woken props made breakable a frame (the nearest first): coming into town woke a street of trees
+                       -- and gardens in one frame (BUILD 13 Dec: worst frame 947 ms). A count, not ms: khy.time() is the
+                       -- frame's time and stands still inside a frame, so the old 4 ms budget never ran out and built the
+                       -- whole queue in one frame (BUILD on 6fd119ca7: 425 ms soucouyant, 260 ms Windows; "wake 0.00 ms")
 }, "Town 1 props") or {}
 
 -- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
@@ -138,6 +140,9 @@ local function build(did)
   end
   clearStatic(p)
   p.id = id
+  -- a garden's parts are not all one body when whole (BUILD on 6fd119ca7: fence 12, hedge 7, shed 21 pieces before a hit),
+  -- so "whole" is: no more pieces than it had when built (Windows, no tree pack: no prop went back to static)
+  p.wholePieces = breakable.pieces(id)
   local ms = (now() - t0) * 1000
   stats.woken, stats.wakeMs = stats.woken + 1, stats.wakeMs + ms
   if ms > stats.worstWakeMs then stats.worstWakeMs = ms end
@@ -162,7 +167,7 @@ local function sleep(did)
   unqueue(did) -- asleep again before its turn: it was never built
   local p = props[did]
   if not p or not p.id then return end
-  if breakable.pieces(p.id) <= 1 then -- whole: back to the static form
+  if breakable.pieces(p.id) <= (p.wholePieces or 1) then -- whole: back to the static form
     breakable.remove(p.id)
     p.id = nil
     p.static = p.kind == "tree" and treeStatic(p) or gardenStatic(p)
@@ -234,11 +239,10 @@ shared.town1Props = api
 
 function api.queued() return #queue end -- woken, waiting to be built (tests)
 
--- The woken props, nearest to the player first, built until WAKE_MS is spent (at least one a frame).
+-- The woken props, nearest to the player first, WAKE_PER_FRAME a frame.
 hook.Add("Think", "town1_props.wake", function()
   if #queue == 0 then return end
-  local t0, budget = now(), (P.WAKE_MS or 4) / 1000
-  local me = player.position()
+  local me, left = player.position(), math.max(1, P.WAKE_PER_FRAME or 1)
   repeat
     local bi, bd
     for i, did in ipairs(queue) do
@@ -250,7 +254,8 @@ hook.Add("Think", "town1_props.wake", function()
     local did = table.remove(queue, bi)
     queued[did] = nil
     build(did)
-  until #queue == 0 or now() - t0 >= budget
+    left = left - 1
+  until #queue == 0 or left <= 0
 end)
 
 -- A tool hit near a dormant prop wakes it (a player is nearly always within WAKE already: this is for long reaches),

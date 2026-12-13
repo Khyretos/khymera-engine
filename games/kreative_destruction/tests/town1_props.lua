@@ -176,7 +176,7 @@ hook.Add("Think", "zz_town1_props", function()
     cost("in town, the props as they wake near the entry")
   end
   -- Each frame's time from the entry on (profile.frame's third value: the frame before this one). f500 builds town 1,
-  -- f501 plants its trees (both one-offs at the entry); from f502 the woken props are built, WAKE_MS a frame.
+  -- f501 plants its trees (both one-offs at the entry); from f502 the woken props are built, WAKE_PER_FRAME a frame.
   if P and f >= 501 and f <= 590 then
     local _, _, last = profile.frame()
     local r = P.report()
@@ -184,6 +184,11 @@ hook.Add("Think", "zz_town1_props", function()
       print(("TEST frame f%d: %.1f ms, %d props built so far, %d waiting"):format(f - 1, last or -1, r.woken, P.queued and P.queued() or 0))
     end
     if f >= 504 then wakeWorst = math.max(wakeWorst, last or 0) end
+    -- past the per-frame lines: each slow frame, with the props built by then (one more than the frame before = one
+    -- prop's breakable.structure in that frame: its engine time)
+    if f > 530 and (last or 0) > WAKE_FRAME_MS then
+      print(("TEST slow frame f%d: %.1f ms, %d props built so far, %d waiting"):format(f - 1, last, r.woken, P.queued and P.queued() or 0))
+    end
     if f == 590 then
       print(("TEST worst frame while the props wake (f503-f589): %.1f ms"):format(wakeWorst))
       if not before and wakeWorst > WAKE_FRAME_MS then
