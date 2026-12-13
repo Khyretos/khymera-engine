@@ -68,6 +68,8 @@ local ROOF, ROOF_FLAT = HW + 14, 0.5          -- the roof's half width (14 dp of
 -- KHY_OPTION_HUD_1213=0: the HUD as it was before Kees's 13 Dec notes (badges on the split cross, the health number
 -- beside the bar, the small bolt; minimap.lua: the map top right), for before/after pictures on one build
 local OLD1213 = khy.option("hud_1213") == "0"
+-- the filled stamina bolt (tabler's, MIT: ui/fonts/TABLER-LICENSE.txt), loaded before the HUD's document is made
+if ui and ui.font then pcall(ui.font, "ui/fonts/tabler-hud-filled.ttf") end
 local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-06 editor-first)
   RIM = 6, -- the dark outline round the house
   PCT_Y = 200, -- the % under the house (top of its line, from the top middle)
@@ -90,9 +92,15 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   -- 2 views side by side (and any split where a view's map sits on the window's middle, at its right edge): the events
   -- line goes under the top badges instead, this many dp below them (BUILD ff51062c9 2p: player 1's map covered it)
   FEED_TOP_GAP = 8,
-  -- the stamina bolt's size, dp (Kees 13 Dec: yellow, as big as the health plus; tabler's bolt fills ~3/4 of it)
-  BOLT = 36,
+  -- the health plus and the stamina bolt (Kees 13 Dec 02:07: "make the icon the same style ... green with white borders
+  -- and yellow with white borders ... 1 pixel", the same height and width): the bolt is tabler's filled one
+  -- (ui/fonts/tabler-hud-filled.ttf), BOLT dp tall like the plus's 24 dp, widened BOLT_WIDE to the plus's square
+  -- (its own shape is 0.8 as wide as tall); ICON_RIM dp of white round both
+  BOLT = 24,
+  BOLT_WIDE = 1.23,
+  ICON_RIM = 1,
 }, "HUD")
+local BOLT_EM = HT.BOLT / 0.834 -- the filled bolt glyph's ink is 0.834 of its em (tabler-hud-filled.ttf)
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
 local IMPACT, STICK = 0.16, 0.12              -- s: the ball reaches the badge, and rests there
@@ -210,7 +218,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100%%</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d"><span class="ti sico">&#xEA38;</span><div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100%%</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d">]] .. (OLD1213 and '<span class="ti sico">&#xEA38;</span>' or '<span class="sicof">&#x10021;</span>') .. [[<div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -327,8 +335,12 @@ local function hudRmlRaw() return [[
   .plus { position: absolute; left: 13dp; top: 3dp; width: 24dp; height: 24dp; }
   .pv { position: absolute; left: 8dp; top: 0; width: 8dp; height: 24dp; background-color: #4fd34a; border-radius: 1dp; }
   .ph { position: absolute; left: 0; top: 8dp; width: 24dp; height: 8dp; background-color: #4fd34a; border-radius: 1dp; }
-  .pv.rim { left: 6dp; top: -2dp; width: 12dp; height: 28dp; background-color: #102a12; border-radius: 3dp; }
-  .ph.rim { left: -2dp; top: 6dp; width: 28dp; height: 12dp; background-color: #102a12; border-radius: 3dp; }
+  .pv.rim { left: ]] .. (8 - HT.ICON_RIM) .. [[dp; top: ]] .. -HT.ICON_RIM .. [[dp; width: ]] .. (8 + 2 * HT.ICON_RIM) .. [[dp;
+            height: ]] .. (24 + 2 * HT.ICON_RIM) .. [[dp; background-color: #ffffff; border-radius: 2dp; }
+  .ph.rim { left: ]] .. -HT.ICON_RIM .. [[dp; top: ]] .. (8 - HT.ICON_RIM) .. [[dp; width: ]] .. (24 + 2 * HT.ICON_RIM) .. [[dp;
+            height: ]] .. (8 + 2 * HT.ICON_RIM) .. [[dp; background-color: #ffffff; border-radius: 2dp; }
+  body.old1213 .pv.rim { left: 6dp; top: -2dp; width: 12dp; height: 28dp; background-color: #102a12; border-radius: 3dp; }
+  body.old1213 .ph.rim { left: -2dp; top: 6dp; width: 28dp; height: 12dp; background-color: #102a12; border-radius: 3dp; }
   .hbar { position: absolute; left: 46dp; top: 4dp; width: 190dp; height: 20dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .hfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #4fd34a; border-radius: 1dp; }
@@ -351,11 +363,16 @@ local function hudRmlRaw() return [[
   /* Kees 13 Dec: "the thunder icon should be like yellow, and it should be bigger ... The stamina is just a bar": no
      number, the bolt as big as the health plus (28dp with its rim) */
   .stam { position: relative; height: 30dp; margin-top: 2dp; }
-  /* (.stam .sico: the shared .ti icon rule, later in the sheet, made it 17dp and white at the same specificity;
-     BUILD ff51062c9) */
-  .stam .sico { position: absolute; left: ]] .. string.format("%.1f", 25 - HT.BOLT / 2) .. [[dp; top: ]] .. string.format("%.1f", 15 - HT.BOLT / 2) .. [[dp;
-                width: ]] .. HT.BOLT .. [[dp; height: ]] .. HT.BOLT .. [[dp; line-height: ]] .. HT.BOLT .. [[dp; font-size: ]] .. HT.BOLT .. [[dp;
-                text-align: center; color: #ffd400; font-effect: outline(2dp #1c1424); }
+  /* the filled bolt, its own font (not .ti: that rule made the line bolt 17dp and white, BUILD ff51062c9): font-size so
+     its ink (0.834 em tall, centred in the em) is BOLT dp, centred on the plus's middle (25, 15) */
+  .stam .sicof { position: absolute; left: ]] .. string.format("%.1f", 25 - BOLT_EM / 2) .. [[dp; top: ]] .. string.format("%.1f", 15 - BOLT_EM / 2) .. [[dp;
+                 width: ]] .. string.format("%.1f", BOLT_EM) .. [[dp; height: ]] .. string.format("%.1f", BOLT_EM) .. [[dp;
+                 line-height: ]] .. string.format("%.1f", BOLT_EM) .. [[dp; font-size: ]] .. string.format("%.1f", BOLT_EM) .. [[dp;
+                 text-align: center; font-family: tabler-hud-filled; color: #ffd400;
+                 font-effect: outline(]] .. HT.ICON_RIM .. [[dp #ffffff); transform: scaleX(]] .. HT.BOLT_WIDE .. [[); transform-origin: 50% 50%; }
+  /* the before (KHY_OPTION_HUD_1213=0): the line bolt as it was, .ti winning over it as it did */
+  .sico { position: absolute; left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp;
+          color: #ffd23a; font-effect: outline(2dp #1c1424); }
   .sbar { position: absolute; left: 46dp; top: 9dp; width: 190dp; height: 10dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
@@ -364,7 +381,6 @@ local function hudRmlRaw() return [[
   body.old1213 .hpnum { left: 246dp; top: 0; width: auto; height: auto; line-height: 30dp; text-align: left; font-size: 24dp;
                         font-effect: outline(3dp #1c1424); }
   body.old1213 .stam { height: 22dp; }
-  body.old1213 .stam .sico { left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp; color: #ffd23a; }
   body.old1213 .sbar { top: 5dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2, #bar3, #bar4 { display: none; }
