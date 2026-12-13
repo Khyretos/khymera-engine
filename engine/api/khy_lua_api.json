@@ -50259,6 +50259,14 @@
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 35
+      },
+      {
+       "path": "games/kreative_destruction/tests/roller.lua",
+       "line": 87
+      },
+      {
+       "path": "games/kreative_destruction/tests/tool_haul.lua",
+       "line": 148
       }
      ]
     },
