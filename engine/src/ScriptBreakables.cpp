@@ -1059,9 +1059,10 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 if (!partModel) return luaL_error(L, "breakable.structure: part %d model %d is not a loaded model", int(i), int(lua_tointeger(L, -1)));
             }
             lua_pop(L, 1);
-            // cut = { pos, right, up }: the model is not fitted into the box but stands where it does in the
-            // structure (its bounds' middle at pos, its own x and y along right and up, its own size), and the part
-            // keeps only the triangles inside its box: a hinge or a handle cut out of a whole Synty shed.
+            // cut = { pos, right, up, scale }: the model is not fitted into the box but stands where it does in the
+            // structure (its bounds' middle at pos, its own x and y along right and up, its own size times scale: a
+            // number or a Vec, default 1), and the part keeps only the triangles inside its box: a hinge or a handle
+            // cut out of a whole Synty shed, a trunk and a crown cut out of a town tree spawned at 1.1 (G677).
             PartCut cut;
             lua_getfield(L, t, "cut");
             if (lua_istable(L, -1)) {
@@ -1073,7 +1074,11 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                     return luaL_error(L, "breakable.structure: part %d cut right and up must be two different directions", int(i));
                 const glm::vec3 x = glm::normalize(r), z = glm::normalize(glm::cross(x, u0)), y = glm::cross(z, x);
                 cut.on = true;
-                cut.place = glm::translate(glm::mat4(1.0f), ScriptVM::fieldVec3(L, ct, "pos", glm::vec3(0.0f))) * glm::mat4(glm::mat3(x, y, z));
+                const glm::vec3 scale = ScriptVM::fieldVec3(L, ct, "scale", glm::vec3(1.0f));
+                if (!(glm::all(glm::greaterThanEqual(scale, glm::vec3(0.01f))) && glm::all(glm::lessThanEqual(scale, glm::vec3(100.0f)))))
+                    return luaL_error(L, "breakable.structure: part %d cut scale must be 0.01 to 100", int(i));
+                cut.place = glm::translate(glm::mat4(1.0f), ScriptVM::fieldVec3(L, ct, "pos", glm::vec3(0.0f))) * glm::mat4(glm::mat3(x, y, z)) *
+                            glm::scale(glm::mat4(1.0f), scale);
             }
             lua_pop(L, 1);
             partCuts.push_back(cut);

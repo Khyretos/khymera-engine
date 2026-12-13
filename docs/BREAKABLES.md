@@ -708,7 +708,8 @@ the first hit:
 
 - `model = id`: the model is fitted to the part's box along its `right` and `up` (a Synty plank on a plank part, a
   wall module on its wall).
-- `model = id, cut = {pos, right, up}`: the model stands unscaled where `cut` puts it (its bounds' middle at `pos`)
+- `model = id, cut = {pos, right, up, scale}`: the model stands at its own size (times `scale`, a number or a Vec,
+  default 1: a town tree spawned at 1.1 keeps that size when it wakes as a structure, G677) where `cut` puts it (its bounds' middle at `pos`)
   and the part keeps only its triangles inside the part's box (Sutherland-Hodgman clipping against the box's six
   planes, 2 mm slack): a hinge cut out of a whole shed, the boards of a gable cut out of a wall module.
 - A part with a model draws only its model's triangles and the open crack faces of its pieces, never the box's
