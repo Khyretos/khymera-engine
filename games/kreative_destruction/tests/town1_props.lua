@@ -111,7 +111,11 @@ hook.Add("Think", "zz_town1_props", function()
       print(("TEST props: %d trees, %d gardens, %d awake at the entry"):format(r.trees, r.gardens, r.awake))
       pick()
       for _, t in ipairs(targets) do print(("TEST target %s at %s"):format(t.name, tostring(t.at))) end
-      if #targets < 4 then print(("TEST FAIL town1_props: found %d of 4 targets (tree, fence, hedge, shed)"):format(#targets)) end
+      -- no Synty tree pack on this machine (r.trees 0: town1.lua keeps its box trees, nothing to wake): the tree is left
+      -- out, not a fail (Windows helper on 2059f887c, no art packs: "3 of 4 targets")
+      local want = r.trees > 0 and 4 or 3
+      if r.trees == 0 then print("TEST town1_props: no tree pack here (0 trees): the tree target is left out") end
+      if #targets < want then print(("TEST FAIL town1_props: found %d of %d targets (tree, fence, hedge, shed)"):format(#targets, want)) end
     end
   elseif f == 580 then
     cost("in town, the props as they wake near the entry")
