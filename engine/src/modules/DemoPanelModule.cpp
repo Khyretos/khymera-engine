@@ -961,12 +961,30 @@ void DemoPanelModule::refresh() {
         }
     }
     size_t culledNow = 0, broughtBack = 0;
+    // G633 (proof-win-G261.png: "Simulation can't keep up" drawn over the line under it): a row that comes or goes this
+    // frame moves the rows under it, but their boxes are only laid out again next frame, so live text placed now lands on
+    // the old places. Held hidden for that one frame, then placed on the new layout.
+    bool moved = false;
+    for (size_t i = 0; i < m_rows.size(); ++i) {
+        Row& r = m_rows[i];
+        if (!r.el) continue;
+        const bool vis = rowVisible(i);
+        if (vis != r.wasVisible) {
+            r.wasVisible = vis;
+            moved = true;
+        }
+    }
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
         if (!r.el) continue;
         const bool vis = rowVisible(i);
         r.el.setClass("hidden", !vis);
-        if (!vis) {
+        if (!vis || moved) {
+            if (vis) { // shown, only its live text waits a frame for the new layout
+                placeLive(r, false, clipAt);
+                r.shown.clear();
+                continue;
+            }
             focusLost |= i == m_focus;
             placeLive(r, false, clipAt);
             continue;

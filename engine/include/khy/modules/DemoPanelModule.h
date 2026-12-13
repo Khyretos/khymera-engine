@@ -256,6 +256,7 @@ private:
         glm::vec4 livePlace{ -1.0f };  // where liveEl was put: x, y (in the clip), width, shown (1) or not (0)
         std::string shown, shownLabel, shownCount;
         float measured = 0.0f; // its height (pixels) while it was last drawn in full
+        bool wasVisible = true; // shown last frame (a row coming or going moves the rows under it: G633)
         bool culled = false;   // far outside the scrolled view: held at `measured` high with nothing inside (RmlUi lays a whole document out again on any change)
         float shownFill = -1.0f;
         bool hidden = false;

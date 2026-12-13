@@ -16,7 +16,9 @@
 #include "PlayerModule.h"
 #include "khy/Random.h"
 
+#include <chrono>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <typeindex>
 #include <vector>
@@ -175,8 +177,14 @@ void PhysicsDemoModule::init(khy::Application& app) {
                       st.facesDrawn, static_cast<double>(st.framesPerSecond));
         return std::string(buf);
     });
-    s.text("Simulation can't keep up: running in slow motion").showIf([physics, this] {
-        return m_app->fixedStepsLastFrame() >= m_app->maxFixedStepsPerFrame() && physics->panelStats().ticksPerSecond < 55.0f;
+    // Held up for a second after the last frame that couldn't keep up (G633: it came and went every few frames, and each
+    // time the rows under it moved)
+    auto slowUntil = std::make_shared<std::chrono::steady_clock::time_point>();
+    s.text("Simulation can't keep up: running in slow motion").showIf([physics, this, slowUntil] {
+        const auto now = std::chrono::steady_clock::now();
+        if (m_app->fixedStepsLastFrame() >= m_app->maxFixedStepsPerFrame() && physics->panelStats().ticksPerSecond < 55.0f)
+            *slowUntil = now + std::chrono::seconds(1);
+        return now < *slowUntil;
     });
     s.note("Lava and melting: run melt_demo.");
 }
