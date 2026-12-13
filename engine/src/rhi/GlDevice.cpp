@@ -840,6 +840,15 @@ void GlDevice::beginTarget(const Target& t, const float clear[4], bool clearIt) 
     m->list->forget();
 }
 
+void GlDevice::clearDepthRect(int32_t x, int32_t y, uint32_t width, uint32_t height) {
+    const Api& gl = m->gl;
+    gl.Enable(kScissorTest);
+    gl.Scissor(x, y, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    gl.DepthMask(kTrue);
+    gl.Clear(kDepthBufferBit);
+    m->list->forget(); // the scissor and depth mask: set again by the next draw's state
+}
+
 std::vector<uint8_t> GlDevice::readPixels(const Target& t) {
     const Api& gl = m->gl;
     gl.BindFramebuffer(kReadFramebuffer, t.framebuffer);

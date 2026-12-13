@@ -2305,13 +2305,32 @@ void Application::drawGlFrame(float time) {
                                                    std::max(0.01f, c.nearPlane), std::min(c.farPlane, kShadowDistance));
     const glm::vec4& far = spheres[ShadowMap::kCascades - 1];
     const uint32_t tileRes = m_glFrame->tileResolution();
-    const glm::mat4 lightViewProj = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
+    // G610 r6 (CB on the Windows HD 4600, GL: 9.9 fps at 720p, shadow passes 14-18 ms of CPU): the far cascade kept from the
+    // frame it was drawn, as the Vulkan frame does (PF8, shadowCacheFrames, KHY_SHADOW_CACHE=1: every frame), until it is
+    // that many frames old, the sun turns or the camera moves past a tenth of its reach. The nearer cascades are placed in
+    // the kept light matrix and drawn as usual; the far tile is left in the atlas.
+    const bool keepFar = m_shadowCacheFrames > 1 && m_lighting.shadowsEnabled && m_farCascade.valid && m_farCascade.views == 1 &&
+                         m_farCascade.age + 1 < static_cast<uint32_t>(m_shadowCacheFrames) && glm::dot(lightDir, m_farCascade.lightDir) > 0.99999f &&
+                         glm::length(glm::vec3(far) - glm::vec3(m_farCascade.sphere[0])) <= 0.1f * m_farCascade.sphere[0].w &&
+                         std::abs(far.w - m_farCascade.sphere[0].w) <= 0.05f * m_farCascade.sphere[0].w;
+    if (keepFar) {
+        ++m_farCascade.age;
+    } else {
+        m_farCascade.age = 0;
+        m_farCascade.views = 1;
+        m_farCascade.lightDir = lightDir;
+        m_farCascade.sphere[0] = far;
+        m_farCascade.lightViewProj[0] = ShadowMap::computeLightViewProj(lightDir, glm::vec3(far), far.w, tileRes);
+        m_farCascade.valid = m_shadowCacheFrames > 1 && m_lighting.shadowsEnabled;
+    }
+    const glm::mat4 lightViewProj = m_farCascade.lightViewProj[0];
+    const float farRadius = m_farCascade.sphere[0].w;
     std::array<glm::vec4, ShadowMap::kCascades> scaleOffsets;
     std::array<glm::mat4, ShadowMap::kCascades> cascades;
     for (uint32_t i = 0; i < ShadowMap::kCascades; ++i) {
         scaleOffsets[i] = i + 1 == ShadowMap::kCascades
             ? glm::vec4(1.0f, 1.0f, 0.0f, 0.0f)
-            : ShadowMap::cascadeScaleOffset(lightViewProj, lightDir, far.w, glm::vec3(spheres[i]), spheres[i].w, tileRes);
+            : ShadowMap::cascadeScaleOffset(lightViewProj, lightDir, farRadius, glm::vec3(spheres[i]), spheres[i].w, tileRes);
         cascades[i] = ShadowMap::cascadeViewProj(lightViewProj, scaleOffsets[i]);
     }
     m_frameViews.count = 1;
@@ -2345,7 +2364,8 @@ void Application::drawGlFrame(float time) {
     if (m_lighting.shadowsEnabled) {
         ShadowRenderContext shadowCtx{};
         for (uint32_t i = 0; i < ShadowMap::kCascades; ++i) {
-            rhi::CommandList& list = m_glFrame->beginShadow(i);
+            if (keepFar && i + 1 == ShadowMap::kCascades) continue; // kept (G610 r6)
+            rhi::CommandList& list = m_glFrame->beginShadow(i, keepFar);
             shadowCtx.list = &list;
             shadowCtx.lightViewProj = cascades[i];
             shadowCtx.cascade = i;

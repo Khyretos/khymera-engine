@@ -110,8 +110,9 @@ public:
     void updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                         const glm::vec4* cascadeScaleOffsets, float skyTime);
 
-    // Starts drawing cascade `cascade` of the shadow atlas (the first clears it all).
-    rhi::CommandList& beginShadow(uint32_t cascade);
+    // Starts drawing cascade `cascade` of the shadow atlas (the first clears it all). keepOthers (G610 r6: the far cascade
+    // kept from an earlier frame): only this cascade's tile is cleared, the others keep their depth.
+    rhi::CommandList& beginShadow(uint32_t cascade, bool keepOthers = false);
     // Starts the scene at `width` x `height` and draws the sky.
     // clearScene: the HDR scene value behind everything where no sky is drawn (sceneClearColor of the game's colour).
     rhi::CommandList& beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj, const glm::vec3& clearScene);

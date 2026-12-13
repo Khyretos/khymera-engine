@@ -280,11 +280,12 @@ void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPo
     m_lightingBuffer->upload(block.data(), block.size());
 }
 
-rhi::CommandList& GlFrame::beginShadow(uint32_t cascade) {
+rhi::CommandList& GlFrame::beginShadow(uint32_t cascade, bool keepOthers) {
     const float clear[4] = { 0, 0, 0, 1 };
-    m_device->beginTarget(m_targets->shadow, clear, cascade == 0);
-    rhi::CommandList& list = m_device->commandList();
+    m_device->beginTarget(m_targets->shadow, clear, cascade == 0 && !keepOthers);
     const glm::vec4 r = tileRect(cascade) * static_cast<float>(m_tileResolution * 2);
+    if (keepOthers) m_device->clearDepthRect(static_cast<int32_t>(r.x), static_cast<int32_t>(r.y), static_cast<uint32_t>(r.z), static_cast<uint32_t>(r.w));
+    rhi::CommandList& list = m_device->commandList();
     list.setViewport(r.x, r.y, r.z, r.w);
     list.setScissor(static_cast<int32_t>(r.x), static_cast<int32_t>(r.y), static_cast<uint32_t>(r.z), static_cast<uint32_t>(r.w));
     return list;

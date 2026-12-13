@@ -81,6 +81,9 @@ public:
     TextureRef sampled(const Target& target) const;
     // Draws into `target` from here on, the whole of it cleared to `clear` (depth 1, stencil 0) when `clearIt`.
     void beginTarget(const Target& target, const float clear[4], bool clearIt = true);
+    // Clears the depth of the bound target inside x, y, width, height (pixels, from the bottom left) only: one tile of a
+    // shadow atlas whose other tiles keep what they hold (G610 r6: the far cascade kept between frames).
+    void clearDepthRect(int32_t x, int32_t y, uint32_t width, uint32_t height);
     // The target's colour as RGBA8 (RGBA16F: converted), row 0 at the top, as Vulkan reads it back.
     std::vector<uint8_t> readPixels(const Target& target);
     // Shows the target in the window's framebuffer (turned upright), scaled to width x height.
