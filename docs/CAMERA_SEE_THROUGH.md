@@ -15,6 +15,11 @@ When it is on, a pixel is hidden only if all of these hold:
 - it is above the player's shins, so the ground under the camera stays;
 - it is inside a circle round the player on the screen that covers `share` of the screen.
 
+In split screen each view cuts away the walls in front of its own player (G614): `Application::View::cutout` names
+the view's player (its `Lighting::cutouts` index, `PlayerModule::inputPlayer`; the template's `LocalPlayersModule`
+sets it). A view that names nobody, such as a picture-in-picture, uses the player nearest its camera. Before, every
+view took the nearest player's circle, so a friend standing near your camera got the hole in your view.
+
 `share` is 0.8 by default (Kees 2026-11-26: "if the wall suddenly occupies 100% of the screen, you need to
 restore 80% of the visibility"). The circle's rim fades smoothly, so its edge is soft.
 

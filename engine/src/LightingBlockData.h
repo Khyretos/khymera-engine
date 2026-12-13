@@ -95,6 +95,6 @@ static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-
 // sky, fog, shadow tiles, night, weather, the living sky and portals.
 void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                    const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
-                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime);
+                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime, int cutout = -1);
 
 } // namespace khy::lighting

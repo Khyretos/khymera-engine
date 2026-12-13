@@ -834,7 +834,7 @@ private:
     // The camera fade (Lighting::seeThroughBlend, Kees 2026-12-06 G117): the copies between the camera and the player
     // (a cone from the camera to the see-through circle round the player) are blended whole after everything opaque,
     // eased in and out; never characters or what they hold. All layers when the see-through takes all of them.
-    void updateCameraFade(const glm::vec3& eye, const glm::mat4& proj);
+    void updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, int own = -1); // own: the view's cutout (G614), -1 nearest
     // True when the camera fade may fade this instance (it is in a fading layer).
     bool mayFade(const Instance& inst) const;
     // How opaque the instance is drawn: its own opacity and the camera fade's.

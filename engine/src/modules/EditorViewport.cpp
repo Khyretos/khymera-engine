@@ -319,7 +319,7 @@ void EditorModule::multiViews(const Camera& main) {
     if (!views.empty() && !m_ownViews) return; // the game's split screen has the views: leave them
     if (m_sceneUi.z < 64.0f || m_sceneUi.w < 64.0f) { dropMultiViews(); return; }
     views.clear();
-    views.push_back(Application::View{ main, ViewRect{} });
+    views.push_back(Application::View{ main, ViewRect{}, -1 });
     static const glm::vec3 kLook[3] = { glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(-1.0f, 0.0f, 0.0f) };
     for (int i = 0; i < 3; ++i) {
         editor::FlyCamera pane = m_fly;
@@ -335,7 +335,7 @@ void EditorModule::multiViews(const Camera& main) {
         c.nearPlane = std::max(c.nearPlane, back * 0.5f);
         c.farPlane = std::max(c.farPlane, pane.focus * 4.0f) + back;
         const glm::vec4 r = multiViewPane(i, m_sceneUi);
-        views.push_back(Application::View{ c, ViewRect{ (r.x - m_sceneUi.x) / m_sceneUi.z, (r.y - m_sceneUi.y) / m_sceneUi.w, r.z / m_sceneUi.z, r.w / m_sceneUi.w } });
+        views.push_back(Application::View{ c, ViewRect{ (r.x - m_sceneUi.x) / m_sceneUi.z, (r.y - m_sceneUi.y) / m_sceneUi.w, r.z / m_sceneUi.z, r.w / m_sceneUi.w }, -1 });
     }
     m_ownViews = true;
     m_app->setCameraOverrideWithViews(true);

@@ -321,6 +321,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         glm::mat4 view, proj;
         float aspect;
         LightingBuffer* lighting;
+        int cutout = -1; // View::cutout
     };
     std::array<DrawView, kMaxViews> drawViews;
     uint32_t viewCount = 0;
@@ -333,10 +334,11 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         m_renderer->setDisplayRect(std::nullopt);
     }
     const VkExtent2D sceneExtent = m_renderer->renderExtent();
-    auto addView = [&](const Camera& c, const ViewRect& r) {
+    auto addView = [&](const Camera& c, const ViewRect& r, int cutout = -1) {
         DrawView& d = drawViews[viewCount];
         d.camera = c;
         d.rect = r;
+        d.cutout = cutout;
         d.aspect = viewAspect(r, sceneExtent);
         d.view = glm::lookAt(c.position, c.target, c.up);
         d.proj = engineProjection(c.fovDegrees, d.aspect, c.nearPlane, c.farPlane); // Vulkan's flipped Y, tall screens
@@ -360,7 +362,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     }
     if (eyeCount == 0 && m_views.empty()) addView(m_camera, ViewRect{});
     for (const View& v : m_views)
-        if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect);
+        if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect, v.cutout);
     // FSR 2 (ENG-F14): one view, jittered in FSR 2's own pattern; it replaces TAA.
     const bool fsr2On = m_renderer->fsr2Wanted() && viewCount == 1;
     if (fsr2On) {
@@ -462,6 +464,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         m_frameViews.viewProj[i] = drawViews[i].proj * drawViews[i].view;
         m_frameViews.proj[i] = drawViews[i].proj;
         m_frameViews.eye[i] = drawViews[i].camera.position;
+        m_frameViews.cutout[i] = drawViews[i].cutout;
         m_frameViews.cascades[i] = cascadeViewProjs[i];
     }
 
@@ -790,6 +793,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             drawViews[i].lighting->setSky(drawnSkyLife(m_lighting.life, m_skyQuality), std::fmod(m_now, 3600.0f));
             drawViews[i].lighting->setEnvironmentMap(m_skyRenderer ? m_skyRenderer->reflections() : nullptr,
                                                      m_skyRenderer ? m_skyRenderer->reflectionLevels() : 0);
+            drawViews[i].lighting->setCutout(drawViews[i].cutout); // each view its own player's (G614)
             drawViews[i].lighting->update(m_lighting, drawViews[i].camera.position, lightViewProjs[i],
                                           drawViews[i].proj * drawViews[i].view, skyEnv,
                                           cascadeTiles[i].data(), cascadeScaleOffsets[i].data(),

@@ -219,6 +219,8 @@ public:
     // seconds it has run, for twinkling stars and meteors. Kept apart from Lighting so a
     // game's lighting reset doesn't undo the player's settings.
     void setSky(const SkyLife& drawn, float time) { m_skyLife = drawn; m_skyTime = time; }
+    // Whose camera cutout this view's block carries (G614: Application::View::cutout); -1: the one nearest its camera.
+    void setCutout(int cutout) { m_cutout = cutout; }
 
     // The Vulkan descriptor layout.
     VkDescriptorSetLayout descriptorSetLayout() const { return rhi::VulkanBindGroupLayout::vk(*m_layout); }
@@ -238,6 +240,7 @@ private:
     uint32_t m_slot = 0;
     SkyLife m_skyLife;
     float m_skyTime = 0.0f;
+    int m_cutout = -1;
 
     void writeEnvironment(uint32_t slot);
     void writeGroundMist(glm::vec4 (&mist)[4]); // binding 26 and the block's four mist rows (mistGrid w = 0: none)

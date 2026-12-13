@@ -2294,6 +2294,7 @@ void Application::drawGlFrame(float time) {
     m_frameViews.viewProj[0] = proj * view;
     m_frameViews.proj[0] = proj;
     m_frameViews.eye[0] = c.position;
+    m_frameViews.cutout[0] = -1; // one view: the nearest player's cutout
     m_frameViews.cascades[0] = cascades;
 
     // The UIs' frame (ImGui's panels, RmlUi's layout), as on Vulkan.

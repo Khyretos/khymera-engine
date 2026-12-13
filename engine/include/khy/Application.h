@@ -233,6 +233,9 @@ struct Lighting {
         float edge = -1.0f;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
+    // The cutout a view uses (G614): `own` (its player's, View::cutout) when that one is set, else the one nearest the
+    // view's camera at `eye`; -1 when none is set. Split screen: each view cuts away the walls in front of its own player.
+    int viewCutout(const glm::vec3& eye, int own = -1) const;
     // The camera fade (Kees 2026-12-06, G117: "everything that is in the ray area that is not the player or an opponent
     // gets semi-transparent ... no not nothing of the little square thingy"): model copies in the way are blended whole
     // at CameraCutout::inner (ModelModule::updateCameraFade, eased in and out) instead of a share of pixels or samples,
@@ -540,6 +543,7 @@ public:
         uint32_t count = 0;
         std::array<glm::mat4, kMaxViews> viewProj{}, proj{};
         std::array<glm::vec3, kMaxViews> eye{};
+        std::array<int, kMaxViews> cutout = { -1, -1, -1, -1 }; // each view's View::cutout (-1: nearest its camera)
         std::array<std::array<glm::mat4, ShadowMap::kCascades>, kMaxViews> cascades{};
     };
     // The cameras of this frame, for each view.
@@ -576,6 +580,9 @@ public:
     struct View {
         Camera camera;
         ViewRect rect;
+        // Whose camera cutout this view uses (G614): the Lighting::cutouts index of its player (a player's
+        // PlayerModule::inputPlayer). -1: the one nearest its camera (a view of no player: picture-in-picture).
+        int cutout = -1;
     };
     // The views drawn this frame (one, or more for split screen).
     std::vector<View>& views() { return m_views; }

@@ -25,12 +25,13 @@ struct LightingBlock {
     // (no GI, reflections, fog volume, many lights, decals, ray or contact shadows,
     // probes): what the GL tier's lighting block holds (docs/plans/rhi.md R2).
     // `envLevels`: the environment map's mip count (0: none); `life` and `skyTime` as setSky's.
-    // The volumetric clouds are off (the flat layer), as their noise is a compute-made image.
+    // The volumetric clouds are off (the flat layer), as their noise is a compute-made image. `cutout`: the view's own
+    // player's camera cutout (Application::View::cutout, G614); -1: the one nearest the camera.
     static std::vector<uint8_t> compose(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                                         const SkyEnvironment* sky = nullptr, uint32_t envLevels = 0, const SkyLife& life = {}, float skyTime = 0.0f,
                                         const glm::vec4* shadowTiles = nullptr,
                                         const glm::vec4* cascadeScaleOffsets = nullptr, const glm::mat4* pointViewProjs = nullptr,
-                                        const glm::vec4* pointTiles = nullptr);
+                                        const glm::vec4* pointTiles = nullptr, int cutout = -1);
 };
 
 } // namespace khy

@@ -311,7 +311,7 @@ TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) 
 }
 
 // The callers' one line (app.lighting().cutouts[player] = rig.cutout()): the rig's circle is the lighting's own type,
-// and in split screen each view's block carries the circle of the player nearest its camera.
+// and in split screen each view's block carries its own player's circle (G614), the nearest one for a view of no player.
 TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     static_assert(std::is_same_v<khy::CameraRig::Cutout, khy::Lighting::CameraCutout>);
     khy::Lighting lighting;
@@ -334,6 +334,22 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     EXPECT_NEAR(a.x, one.cutout().point.x, 1e-4f) << "player one's view: player one's circle";
     EXPECT_NEAR(b.x, two.cutout().point.x, 1e-4f) << "player two's view: player two's circle";
     EXPECT_FLOAT_EQ(a.w, one.settings.cutoutRadius);
+    // G614: player two walks up to player one's camera, nearer to it than player one. Nearest-wins gave player one's view
+    // player two's circle; with the view's own player named, each view keeps its own.
+    lighting.cutouts[1].point = camOne.position + glm::normalize(lighting.cutouts[0].point - camOne.position) * 0.5f;
+    EXPECT_EQ(lighting.viewCutout(camOne.position), 1) << "no owner: the nearest, as before";
+    EXPECT_EQ(lighting.viewCutout(camOne.position, 0), 0) << "player one's view: player one's own circle";
+    EXPECT_EQ(lighting.viewCutout(camOne.position, 3), 1) << "an owner with no circle: the nearest";
+    EXPECT_EQ(lighting.viewCutout(camOne.position, 9), 1) << "an owner past the cutouts (an online friend): the nearest";
+    auto ownBlock = [&lighting](const glm::vec3& cameraAt, int own) {
+        const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f), nullptr, 0, {}, 0.0f,
+                                                                       nullptr, nullptr, nullptr, nullptr, own);
+        glm::vec4 c(0.0f);
+        std::memcpy(&c, block.data() + block.size() - 4 * sizeof(glm::vec4), sizeof(c));
+        return c;
+    };
+    EXPECT_NEAR(ownBlock(camOne.position, 0).x, lighting.cutouts[0].point.x, 1e-4f) << "the block carries the view's own player's circle";
+    EXPECT_NEAR(ownBlock(camOne.position, -1).x, lighting.cutouts[1].point.x, 1e-4f);
     lighting.cutouts = {};
     EXPECT_EQ(blockCutout(camOne.position).w, 0.0f) << "cleared (Application does it before each frame's update): no circle";
 }

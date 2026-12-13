@@ -9,13 +9,26 @@
 
 namespace khy {
 
+int Lighting::viewCutout(const glm::vec3& eye, int own) const {
+    if (own >= 0 && own < int(cutouts.size()) && cutouts[size_t(own)].radius > 0.0f) return own;
+    int best = -1;
+    float nearest = 1e30f;
+    for (int i = 0; i < int(cutouts.size()); ++i) {
+        const CameraCutout& c = cutouts[size_t(i)];
+        if (!(c.radius > 0.0f)) continue;
+        const float d = glm::dot(c.point - eye, c.point - eye);
+        if (d < nearest) nearest = d, best = i;
+    }
+    return best;
+}
+
 namespace lighting {
 
 
 void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                    const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
-                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime) {
-    // The camera cutout: the player's whose middle is nearest this view's camera (split screen: each view its own).
+                   const glm::vec4* pointTiles, const SkyLife& life, float skyTime, int cutout) {
+    // The camera cutout: the view's own player's (G614), else the one whose middle is nearest this view's camera.
     data.cutout = glm::vec4(0.0f);
     data.cutoutView = glm::vec4(0.0f);
     {
@@ -23,17 +36,12 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         const float bands = t.bands >= 2 ? float(std::min(t.bands, 16)) : 0.0f;
         data.toon = glm::vec4(bands, std::clamp(t.softness, 0.0f, 1.0f), float(t.kinds & 7u), std::clamp(t.strength, 0.0f, 1.0f));
     }
-    float nearest = 1e30f;
-    for (const Lighting::CameraCutout& c : lighting.cutouts) {
-        if (!(c.radius > 0.0f)) continue;
-        const float d = glm::dot(c.point - cameraPos, c.point - cameraPos);
-        if (d < nearest) {
-            nearest = d;
-            data.cutout = glm::vec4(c.point, c.radius);
-            data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), std::clamp(c.outside, 0.0f, 1.0f), std::clamp(c.inner, 0.0f, 1.0f),
-                                       // w: 0 the old cut; the camera fade 1 + the rim's amount (camera_cutout.glsl)
-                                       lighting.seeThroughBlend ? 1.0f + std::clamp(c.edge < 0.0f ? c.inner : c.edge, 0.0f, 1.0f) : 0.0f);
-        }
+    if (const int at = lighting.viewCutout(cameraPos, cutout); at >= 0) {
+        const Lighting::CameraCutout& c = lighting.cutouts[size_t(at)];
+        data.cutout = glm::vec4(c.point, c.radius);
+        data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), std::clamp(c.outside, 0.0f, 1.0f), std::clamp(c.inner, 0.0f, 1.0f),
+                                   // w: 0 the old cut; the camera fade 1 + the rim's amount (camera_cutout.glsl)
+                                   lighting.seeThroughBlend ? 1.0f + std::clamp(c.edge < 0.0f ? c.inner : c.edge, 0.0f, 1.0f) : 0.0f);
     }
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
         data.shadowTiles[c] = shadowTiles ? shadowTiles[c] : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
@@ -152,9 +160,10 @@ void foldManyLights(Lighting& lighting, const glm::vec3& eye) {
 std::vector<uint8_t> LightingBlock::compose(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                                              const SkyEnvironment* sky, uint32_t envLevels, const SkyLife& life, float skyTime,
                                              const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
-                                             const glm::vec4* pointTiles) {
+                                             const glm::vec4* pointTiles, int cutout) {
     LightingUBOData data{};
-    composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, life, skyTime);
+    composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, life, skyTime,
+                  cutout);
     data.envMap = glm::vec4(envLevels > 1 ? static_cast<float>(envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
     std::vector<uint8_t> bytes(sizeof(data));
     std::memcpy(bytes.data(), &data, sizeof(data));

@@ -283,7 +283,7 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
                             const glm::mat4* pointViewProjs, const glm::vec4* pointTiles) {
     LightingUBOData data{};
     composeShared(data, lighting, cameraPos, lightViewProj, viewProj, sky, shadowTiles, cascadeScaleOffsets, pointViewProjs, pointTiles, m_skyLife,
-                  m_skyTime);
+                  m_skyTime, m_cutout);
     data.envMap = glm::vec4(m_envMap && m_envLevels > 1 ? static_cast<float>(m_envLevels - 1) : 0.0f, 0.0f, 0.0f, 0.0f);
     data.giViewProj = m_giViewProj;
     static const float view = [] {

@@ -1012,16 +1012,11 @@ bool ModelModule::mayFade(const Instance& inst) const {
     return inst.seeThrough && inst.skinned.empty() && onSeeThroughLayer(inst.layers, m_seeThroughLayers);
 }
 
-void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj) {
+void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, int own) {
     const Lighting& lit = m_app->lighting();
     const Lighting::CameraCutout* c = nullptr;
-    if (lit.seeThroughBlend && m_fadePipeline && m_seeThroughLayers != 0u) {
-        float nearest = 1e30f;
-        for (const Lighting::CameraCutout& k : lit.cutouts) {
-            const float d = glm::dot(k.point - eye, k.point - eye);
-            if (k.radius > 0.0f && d < nearest) nearest = d, c = &k;
-        }
-    }
+    if (lit.seeThroughBlend && m_fadePipeline && m_seeThroughLayers != 0u)
+        if (const int at = lit.viewCutout(eye, own); at >= 0) c = &lit.cutouts[size_t(at)]; // the view's own player's (G614)
     ++m_camStamp;
     const float inner = c ? std::clamp(c->inner, 0.0f, 1.0f) : 0.0f;
     const float rim = c ? (c->edge < 0.0f ? inner : std::clamp(c->edge, 0.0f, 1.0f)) : 0.0f;
@@ -2383,7 +2378,7 @@ void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
         KHY_PROFILE_SCOPE("Models: levels of detail");
         updateLods(fv.eye[0], fv.proj[0], true);
     }
-    if (const Application::FrameViews& fv = m_app->frameViews(); fv.count > 0) updateCameraFade(fv.eye[0], fv.proj[0]); // before the GPU slots go up
+    if (const Application::FrameViews& fv = m_app->frameViews(); fv.count > 0) updateCameraFade(fv.eye[0], fv.proj[0], fv.cutout[0]); // before the GPU slots go up
     if constexpr (dev::kEnabled) lodDumpCheck(); // before recordGpuCulling: a requested copy is recorded there
     {
         KHY_PROFILE_SCOPE("Models: GPU culling");

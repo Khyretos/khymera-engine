@@ -218,6 +218,7 @@ void LocalPlayersModule::updateViews() {
         if (!in(i)) continue;
         views[v].camera = m_players[static_cast<size_t>(i)]->camera();
         views[v].rect = view(i);
+        views[v].cutout = m_players[static_cast<size_t>(i)]->inputPlayer; // its own walls cut away, not the nearest player's (G614)
         ++v;
     }
     m_lastViews = n;
