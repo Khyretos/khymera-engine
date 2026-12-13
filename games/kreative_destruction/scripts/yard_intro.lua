@@ -7,6 +7,12 @@
 -- from then on (S.helmet), and he waves you off to work. Saved: S.yardIntroDone, S.helmet. Hooks "YardIntro" (line n),
 -- "HelmetGiven". What you can edit: B.yardIntro (00_balance.lua): the level, where he stands, his model, the lines.
 -- KHY_OPTION_YARD_INTRO=off skips him; =1 has him there whatever your level (tests, proof).
+-- G661 (Kees 13 Dec 06:12: level 2 is the yard intro; "here's the keys to the pickup truck... this is our gift to you",
+-- an old battered one so you have reasons to upgrade, the wheelbarrow already on it): with B.yardIntro.givesPickup the
+-- foreman no longer leaves you the pickup. Once he has gone you are taken to the yard (B.yardIntro.toYardSeconds), Leo
+-- gives the helmet (helmetLine) and then the keys (keysLine): your pickup stands beside him (pickupAt), in worn paint
+-- (B.yardIntro.worn, S.pickupWorn until the yard's paint stand repaints it) with the wheelbarrow in its bed; then he
+-- leaves (once you drive off or walk away). Hooks "PickupGiven" (id).
 
 local B, S, A = shared.balance, shared.state, shared.assets
 local Y = B.yardIntro or {}
@@ -15,8 +21,9 @@ shared.yardIntro = { line = function() return 0 end }
 local function wanted()
   local o = khy.option("yard_intro")
   if o == "off" or S.yardIntroDone then return false end
-  return o == "1" or ((S.level or 1) >= (Y.level or 2) and S.foremanGone)
+  return o == "1" or (S.foremanGone and (Y.givesPickup ~= false or (S.level or 1) >= (Y.level or 2)))
 end
+local function gives() return Y.givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone end
 
 local leo = {} -- inst, body, spot, yaw, wear, cloud, line, clock, clips
 local function turnY(v, deg)
@@ -44,6 +51,7 @@ local function spawnLeo()
   local side = Vec(fw.z, 0, -fw.x)
   local off = Y.offset or Vec(0.4, 0, 2.6) -- (across, -, ahead of you)
   leo.spot = a + side * off.x + fw * off.z
+  leo.face = fw
   local face = a - leo.spot
   leo.yaw = math.deg(math.atan(face.x, face.z)) + (Y.turn or 0)
   local path = A and A.path(Y.model or "SK_Chr_Builder_Male_01")
@@ -108,6 +116,77 @@ hook.Add("Think", "yard_intro.helmet", function()
   end
 end)
 
+-- G661 the keys: the pickup out beside Leo, worn, the wheelbarrow in its bed
+local function wornPaint(id)
+  if id and S.pickupWorn and Y.worn and vehicle.paint then vehicle.paint(id, Y.worn) end
+end
+local function barrowInBed(id)
+  local c = shared.carts and shared.carts[1]
+  local st = vehicle.state(id)
+  local P = (B.yard or {}).pickup or {}
+  if not (c and st and st.pos and cart.spawn and cart.remove) then return end
+  local r = math.rad(st.yaw or 0)
+  local fw = Vec(math.sin(r), 0, math.cos(r))
+  local at = st.pos + fw * ((P.rear or -3.3) + (P.bed or 2.2) / 2) + Vec(0, (P.bedFloor or 0.95) + 0.05, 0)
+  if shared.cartLetGo then shared.cartLetGo() end
+  cart.remove(c.id)
+  c.id = cart.spawn(at, st.yaw or 0, (B.cart or {}).shape)
+  print(("yard_intro.lua: the wheelbarrow is in the pickup's bed at (%.1f, %.1f, %.1f)"):format(at.x, at.y, at.z))
+end
+local giftAt -- frames to wait before the barrow goes in (the pickup settles on its wheels first)
+local function givePickup()
+  S.vehicles = S.vehicles or {}
+  S.vehicles.pickup = true
+  S.pickupWorn = Y.worn ~= nil
+  if shared.pickup and shared.pickup.spawn then shared.pickup.spawn() end
+  local id = shared.pickup and shared.pickup.id and shared.pickup.id()
+  if not (id and leo.spot) then print("yard_intro.lua: no pickup to give (no model on this machine?)") return end
+  local fw = Vec(leo.face.x, 0, leo.face.z):normalized() -- the way you face, coming in
+  local side = Vec(fw.z, 0, -fw.x)
+  local off = Y.pickupAt or Vec(4.0, 0, 0)
+  local at = leo.spot + side * off.x + fw * off.z
+  vehicle.reset(id, at + Vec(0, 0.4, 0), math.deg(math.atan(fw.x, fw.z)) + (Y.pickupTurn or 0))
+  wornPaint(id)
+  giftAt = 30
+  print(("yard_intro.lua: Leo gives you the keys: your pickup at (%.0f, %.0f)"):format(at.x, at.z))
+  hook.Run("PickupGiven", id)
+end
+hook.Add("PickupReady", "yard_intro.worn", function() giftAt = giftAt or 1 end) -- (after company.lua's paint, next frame)
+hook.Add("CompanyPaint", "yard_intro.worn", function() S.pickupWorn = nil end)
+-- once the foreman has gone, to the yard (the contractor drops you off); also for a save from before G661
+local sendT = nil
+hook.Add("Think", "yard_intro.gift", function(dt)
+  if giftAt then
+    giftAt = giftAt - 1
+    if giftAt <= 0 then
+      giftAt = nil
+      local id = shared.pickup and shared.pickup.id and shared.pickup.id()
+      wornPaint(id)
+      if id and not leo.barrowDone and S.vehicles and S.vehicles.pickup and leo.spot then leo.barrowDone = true; barrowInBed(id) end
+    end
+  end
+  if not (gives() and S.foremanGone and not (S.vehicles and S.vehicles.pickup)) or (shared.yard and shared.yard.here) then
+    sendT = nil
+    return
+  end
+  sendT = (sendT or 0) + (dt or 0.016)
+  if sendT > (Y.toYardSeconds or 3) and shared.yard and shared.yard.enter then
+    sendT = nil
+    S.yardAccess = true
+    print("yard_intro.lua: the foreman has gone: the contractor drops you off at the yard")
+    shared.yard.enter()
+  end
+end)
+-- Leo leaves once the talk is done and you drive off or walk away
+local function leoGone()
+  cloud(nil)
+  for _, w in ipairs(leo.wear or {}) do if w.inst then models.remove(w.inst) end end
+  if leo.inst then models.remove(leo.inst) end
+  if leo.body then physics.remove(leo.body) end
+  leo.inst, leo.body, leo.wear, leo.gone = nil, nil, {}, true
+  print("yard_intro.lua: Leo has gone")
+end
+
 local poked = false
 shared.yardIntro.press = function() poked = true end -- tests: E, once
 local function pressed()
@@ -123,7 +202,13 @@ hook.Add("Think", "yard_intro", function(dt)
     local head = leo.inst and models.bonePosition(leo.inst, w.bone)
     if head then models.move(w.inst, w.inChar and (head - w.rest) or head, leo.yaw + leo.front) end
   end
-  if S.yardIntroDone and not leo.line then return end
+  if S.yardIntroDone and not leo.line then
+    if not leo.gone and Y.givesPickup ~= false then
+      local riding = shared.pickup and shared.pickup.riding and shared.pickup.riding()
+      if riding or (player.position() - leo.spot):length() > (Y.leaveAt or 20) then leoGone() end
+    end
+    return
+  end
   local lines = Y.lines or {}
   local near = (player.position() - leo.spot):length() < (Y.reach or 2.8)
   if not leo.line then
@@ -135,11 +220,12 @@ hook.Add("Think", "yard_intro", function(dt)
   if near and shared.interact then shared.interact.offer("yard_intro.leo", leo.spot + Vec(0, 1.2, 0), Y.reach or 2.8, "Go on") end
   if pressed() or leo.clock > (Y.lineSeconds or 5) then
     leo.line, leo.clock = leo.line + 1, 0
-    if leo.line == #lines then
+    if leo.line == (Y.helmetLine or #lines) then
       S.helmet = true
       hook.Run("HelmetGiven")
       print("yard_intro.lua: Leo gives you the helmet")
     end
+    if leo.line == Y.keysLine and gives() then givePickup() end
     if leo.line > #lines then
       cloud(nil)
       play(Y.idleClips)
@@ -155,3 +241,4 @@ hook.Add("Think", "yard_intro", function(dt)
 end)
 shared.yardIntro.line = function() return leo.line or 0 end
 shared.yardIntro.spot = function() return leo.spot end -- tests
+shared.yardIntro.gone = function() return leo.gone == true end -- tests

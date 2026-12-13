@@ -37,7 +37,11 @@ shared.parkWhenStill = function(id, busy, memo)
   end
 end
 
-local function hasPickup() return (S.vehicles and S.vehicles.pickup) or S.foremanGone end
+-- G661: Leo hands you the pickup's keys at the yard (yard_intro.lua), not the foreman as he leaves
+local function leoGives()
+  return (B.yardIntro or {}).givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone
+end
+local function hasPickup() return (S.vehicles and S.vehicles.pickup) or (S.foremanGone and not leoGives()) end
 
 -- The road: flat strips on their own (off the land, like the town's and the yard's floors)
 local roadMade = false

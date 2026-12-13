@@ -518,7 +518,11 @@ end
 -- ---- your pickup: parked on the town's road; the yard's own stands in garage 1. E drives you and the bed's load.
 local TOWN_PICKUP = Y.townPickup or { pos = Vec(184, 0, 9), bed = Vec(2, 0.2, 3) }
 local townBed -- { centre, size } of the town pickup's bed
-local function hasPickup() return (S.vehicles and S.vehicles.pickup) or S.foremanGone end
+-- G661: Leo hands you the pickup's keys at the yard (yard_intro.lua), not the foreman as he leaves
+local function leoGives()
+  return (B.yardIntro or {}).givesPickup ~= false and khy.option("yard_intro") ~= "off" and not S.yardIntroDone
+end
+local function hasPickup() return (S.vehicles and S.vehicles.pickup) or (S.foremanGone and not leoGives()) end
 local function bedPieces(centre, size)
   if not carry then return {} end
   local half = Vec(size.x / 2 + 0.1, 0, size.z / 2 + 0.1)
@@ -565,7 +569,7 @@ local function build()
   buildCrushers()
   buildBoard()
   for _, e in ipairs(catalogue) do -- the free pickup, garage 1 (a stand-in: not when your real one drives, pickup.lua)
-    if priceOf(e.kind) == 0 and not (e.kind == "Pickup" and realPickup()) then spawnVehicle(e) end
+    if priceOf(e.kind) == 0 and not (e.kind == "Pickup" and (leoGives() or realPickup())) then spawnVehicle(e) end
   end
   print(("yard.lua: the yard stands at (%.0f, %.0f): %d bins at yard level %d"):format(OFF.x, OFF.z, #binState, S.yardLevel))
   hook.Run("YardBuilt")
@@ -660,9 +664,9 @@ hook.Add("YardBuilt", "yard.pickupBack", function()
                  actions = { { id = "drive", label = "Drive to town" } },
                  on = function() yard.trip("town") end }
 end)
--- The foreman's goodbye gives you the pickup (G322: "basic hammer, magnet, free pickup")
+-- The foreman's goodbye gives you the pickup (G322: "basic hammer, magnet, free pickup"); with G661 Leo does, at the yard
 hook.Add("ForemanBye", "yard.pickupGift", function(step)
-  if step == "gone" then
+  if step == "gone" and not leoGives() then
     S.vehicles = S.vehicles or {}
     S.vehicles.pickup = true
     if shared.town and #shared.town > 0 then buildTownPickup() end

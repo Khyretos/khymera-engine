@@ -374,8 +374,12 @@ B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pac
 -- G427 Leo shows you the yard (yard_intro.lua; LIST 13 Dec): at `level` (after the foreman left the first house) the first
 -- time you are at the yard. Where he stands (m from where you come in: across, -, ahead), the way he faces (degrees from facing you), his
 -- model and what he wears, the clips, how near you talk (reach m), the s a line stays, the call and the lines (the last
--- one hands you `helmet`). ESTIMATES (words).
-B.yardIntro = { level = 2, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
+-- one hands you `helmet`). G661: givesPickup (Leo, not the foreman, gives you the pickup: you are taken to the yard
+-- toYardSeconds after the foreman has gone), helmetLine/keysLine (the line that hands each over), pickupAt (m from Leo:
+-- across, -, ahead) and pickupTurn, worn (its paint until the paint stand: rust-brown body, dull grey trim), leaveAt (m:
+-- Leo goes once you are this far or drive off). ESTIMATES (words, colours).
+B.yardIntro = { level = 2, givesPickup = true, toYardSeconds = 3, helmetLine = 5, keysLine = 6, pickupAt = Vec(4.0, 0, 0),
+                pickupTurn = 0, worn = { main = Vec(0.45, 0.32, 0.24), secondary = Vec(0.36, 0.35, 0.33) }, leaveAt = 20, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
                 wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
                 idleClips = { "Idle_Loop" }, talkClips = { "Idle_Talking_Loop", "Idle_Loop" }, reach = 2.8, lineSeconds = 5,
                 call = "Hey, kid! Over here!",
@@ -383,7 +387,9 @@ B.yardIntro = { level = 2, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_
                           "We're short on staff. So it's yours to run.",
                           "Run it alone, or bring your friends along. Organize it however you want.",
                           "Sort the scrap into the bins, crush it, and it pays. The trucks are in the garages.",
-                          "Oh, and here's your helmet. I forgot to give you that." } }
+                          "Oh, and here's your helmet. I forgot to give you that.",
+                          "And these are the keys to that old pickup. It has seen better days... fix it up as you go. You'll be at this a long time: our gift to you.",
+                          "The wheelbarrow's already on it. Grab your tools at the base and go knock down your first house. See you, kid." } }
 -- G444 the mini loader's bucket (miniloader.lua): size (across, wall height, depth m), plate thickness, colour; how far
 -- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in); how low and high the arms take
 -- its floor's underside (m over the ground: low -0.05 leaves its top flush with the ground so rubble slides in, high
