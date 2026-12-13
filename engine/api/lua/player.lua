@@ -260,6 +260,10 @@ function player.looking() end
 ---@return boolean ok true when they let go
 function player.loseGrip() end
 
+--- In a test run the fall guard (khy/SpawnGuard.h) fails the run when the player drops below y -5 with no ground under it (fell out of the level). player.mayFall(true) before a fall that is meant (off a roof into nothing, a respawn test); player.mayFall(false) checks again. Nothing happens in a game played by hand.
+---@param allowed? boolean true (the default) to allow the fall, false to check again
+function player.mayFall(allowed) end
+
 --- Pair with player.verifyMotion. Gives "no animated body" without a body.
 ---@param json? boolean The report as JSON (default false)
 ---@return string report The report

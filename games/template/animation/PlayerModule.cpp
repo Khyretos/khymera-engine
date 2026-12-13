@@ -41,6 +41,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <typeindex>
 
@@ -274,6 +275,14 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (const char* e = std::getenv("KHY_RUBBLE_KICK"); e && *e) cd.passKick = std::max(0.0f, static_cast<float>(std::atof(e)));
     if (const char* e = std::getenv("KHY_RUBBLE_PASS"); e && *e) cd.passMass = std::max(0.0f, static_cast<float>(std::atof(e)));
     m_player = m_rigid->world().addCharacter(cd);
+    // Fall guard (khy/SpawnGuard.h, test runs): the player is watched for falling out of the level; player.mayFall(true)
+    // for a scripted fall.
+    {
+        const khy::RigidWorld::CharacterId who = m_player;
+        m_fallWatch = khy::spawnguard::watchFall("player", name(), [who](const khy::RigidWorld& w) -> std::optional<glm::vec3> {
+            return w.characterPosition(who) + glm::vec3(0.0f, 0.5f, 0.0f); // the ray starts in the body, over the feet
+        });
+    }
     m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
     // The shared interaction system (task 208): what is in reach is measured
     // from these feet, and what you face counts. Player 1's only: a second player or a
@@ -723,6 +732,12 @@ void PlayerModule::registerLua() {
         m_rigid->world().setCharacterKinematic(m_player, true); // carried by the seat
         lua_pushboolean(L, 1);
         return 1;
+    });
+    // player.mayFall(true): a scripted fall (off a roof into nothing, a test of the respawn): the test-run fall guard leaves
+    // the player alone until player.mayFall(false) (khy/SpawnGuard.h).
+    vm.registerFunction("player", "mayFall", [this](lua_State* L) {
+        khy::spawnguard::allowFall(m_fallWatch, lua_isnoneornil(L, 1) || lua_toboolean(L, 1));
+        return 0;
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         const glm::vec3 feet = khy::ScriptVM::toVec3(L, 1, spawn);

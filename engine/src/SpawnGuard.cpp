@@ -6,9 +6,14 @@
 #include "khy/Log.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
 
 namespace khy {
 
@@ -109,6 +114,23 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
     return out;
 }
 
+std::string checkFall(const RigidWorld& world, const glm::vec3& at, const SpawnGuardSettings& g) {
+    if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return "its position is not a number (the physics blew up)";
+    if (at.y < g.fallDeep) {
+        char b[96];
+        std::snprintf(b, sizeof(b), "below %.0f m", g.fallDeep);
+        return b;
+    }
+    if (at.y >= g.fallFloor) return {};
+    // Under the floor: fine only with static ground under it (a quarry, a basement, a level built low).
+    const RigidWorld::RayHit hit = world.raycast(at, glm::vec3(0.0f, -1.0f, 0.0f), g.fallGroundReach,
+                                                 [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
+    if (hit.hit) return {};
+    char b[128];
+    std::snprintf(b, sizeof(b), "below y %.1f with no ground under it within %.0f m (fell out of the level)", g.fallFloor, g.fallGroundReach);
+    return b;
+}
+
 namespace spawnguard {
 
 namespace {
@@ -123,6 +145,24 @@ void exitWithFailure() {
     std::fflush(stdout);
     std::_Exit(3);
 }
+
+// Counts a failure and arms the exit code (caller holds g_lock).
+void failLocked(const std::string& line) {
+    g_failures.push_back(line);
+    if (!g_exitArmed) {
+        g_exitArmed = true;
+        std::atexit(exitWithFailure);
+    }
+}
+
+struct Watched {
+    int id = 0;
+    std::string what, name;
+    WhereNow where;
+    bool allowed = false;
+};
+std::vector<Watched> g_watched;
+int g_nextWatch = 1;
 
 } // namespace
 
@@ -184,11 +224,7 @@ SpawnCheck guardWith(const RigidWorld& world, const SpawnShape& shape, const Spa
     const std::string line = shape.what + " '" + shape.name + "' at " + where(shape.centre - shape.rotation * glm::vec3(0.0f, shape.half.y, 0.0f)) + ": " + c.why;
     log::get("SpawnGuard")->error("bad spawn: {}", line);
     std::lock_guard<std::mutex> hold(g_lock);
-    g_failures.push_back(line);
-    if (!g_exitArmed) {
-        g_exitArmed = true;
-        std::atexit(exitWithFailure);
-    }
+    failLocked(line);
     return c;
 }
 } // namespace
@@ -201,6 +237,67 @@ void reset() {
     std::lock_guard<std::mutex> hold(g_lock);
     g_failures.clear();
     g_checked = 0;
+    g_watched.clear();
+}
+
+bool fallGuardOn() {
+    static const bool on = [] {
+        if (const char* v = dev::env("KHY_FALL_GUARD"); v && *v && v[0] == '0') return false;
+        return enabled();
+    }();
+    return on;
+}
+
+int watchFall(const std::string& what, const std::string& name, WhereNow where) {
+    if (!fallGuardOn() || !where) return 0;
+    std::lock_guard<std::mutex> hold(g_lock);
+    Watched w;
+    w.id = g_nextWatch++;
+    w.what = what;
+    w.name = name;
+    w.where = std::move(where);
+    g_watched.push_back(std::move(w));
+    return g_watched.back().id;
+}
+
+void forgetFall(int id) {
+    std::lock_guard<std::mutex> hold(g_lock);
+    g_watched.erase(std::remove_if(g_watched.begin(), g_watched.end(), [id](const Watched& w) { return w.id == id; }), g_watched.end());
+}
+
+void allowFall(int id, bool allowed) {
+    std::lock_guard<std::mutex> hold(g_lock);
+    for (Watched& w : g_watched)
+        if (w.id == id) w.allowed = allowed;
+}
+
+void checkFalls(const RigidWorld& world, uint64_t step, float stepSeconds) {
+    if (!fallGuardOn() || step % 6 != 0) return; // ten looks a second at 60 Hz: a fall of 5 m takes a second
+    static const SpawnGuardSettings use = [] {
+        SpawnGuardSettings g = settings();
+        if (const char* v = dev::env("KHY_FALL_FLOOR"); v && *v) g.fallFloor = static_cast<float>(std::atof(v)); // a level built lower
+        return g;
+    }();
+    std::lock_guard<std::mutex> hold(g_lock);
+    for (size_t i = 0; i < g_watched.size();) {
+        Watched& w = g_watched[i];
+        const std::optional<glm::vec3> at = w.where(world);
+        if (!at) { // gone (removed): nothing more to watch
+            g_watched.erase(g_watched.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        const std::string why = w.allowed ? std::string() : checkFall(world, *at, use);
+        if (why.empty()) {
+            ++i;
+            continue;
+        }
+        char t[64];
+        std::snprintf(t, sizeof(t), " at physics step %llu (%.2f s)", static_cast<unsigned long long>(step), static_cast<double>(step) * stepSeconds);
+        const std::string line = w.what + " '" + w.name + "' at " + where(*at) + t + ": " + why;
+        log::get("SpawnGuard")->error("fell: {}", line);
+        failLocked(line);
+        g_watched.erase(g_watched.begin() + static_cast<std::ptrdiff_t>(i)); // said once
+    }
 }
 
 } // namespace spawnguard

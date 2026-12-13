@@ -18,6 +18,7 @@
 #include "khy/EditorUi.h"
 
 #include "khy/Gui.h"
+#include "khy/SpawnGuard.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -87,6 +88,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     }
     const double beforeMs = lap.lapMs();
     m_world->step(ctx.fixedDt);
+    spawnguard::checkFalls(*m_world, ctx.tickIndex, ctx.fixedDt); // fall guard (khy/SpawnGuard.h, test runs only)
     // Where the step went (PF2c), in the benchmark report's parts.
     if (BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) {
         const RigidWorld::StepParts p = m_world->lastStepParts();

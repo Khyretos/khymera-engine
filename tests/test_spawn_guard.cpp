@@ -8,6 +8,9 @@
 
 #include <glm/gtc/quaternion.hpp>
 
+#include <cmath>
+#include <string>
+
 namespace {
 
 using khy::RigidWorld;
@@ -157,4 +160,23 @@ TEST(SpawnGuard, ARunNeedsRoomOnlyAsFarAsItGoes) {
     EXPECT_TRUE(khy::checkSpawn(w, p, khy::spawnguard::runSettings(base, 3.0f)).ok) << "a leg that ends 3 m ahead";
     EXPECT_FALSE(khy::checkSpawn(w, p, khy::spawnguard::runSettings(base, 7.0f)).ok) << "a leg through the wall still fails";
     EXPECT_FLOAT_EQ(khy::spawnguard::runSettings(base, 20.0f).clearAhead, base.runClear);
+}
+
+// The fall guard (KD, 13 Dec: a test flew a loader 141 m into the void and nothing said so). Under y -5 with no static
+// ground under it, or under -1000 m, a watched thing has fallen out of the level; a level built lower, with ground under
+// it, is fine, and a loose piece under it is not ground.
+TEST(SpawnGuard, AFallOutOfTheLevelIsSeenAndALowLevelIsNot) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });                                  // the street at y 0
+    box(w, { 100, -20.5f, 0 }, { 20, 0.5f, 20 });                                // a quarry floor at y -20
+    box(w, { -100, -30.0f, 0 }, { 1, 1, 1 }, RigidWorld::Motion::Dynamic);       // a loose crate falling too
+    const khy::SpawnGuardSettings g;
+    EXPECT_EQ(khy::checkFall(w, { 0, 1, 0 }, g), "") << "on the street";
+    EXPECT_EQ(khy::checkFall(w, { 60, -3, 0 }, g), "") << "under the street but above the floor: still in the air, not out";
+    EXPECT_EQ(khy::checkFall(w, { 100, -18, 0 }, g), "") << "in the quarry: ground under it";
+    const std::string out = khy::checkFall(w, { 60, -10, 0 }, g);
+    EXPECT_NE(out.find("no ground under it"), std::string::npos) << out;
+    EXPECT_NE(khy::checkFall(w, { -100, -10, 0 }, g), "") << "a loose crate under it is not ground";
+    EXPECT_NE(khy::checkFall(w, { 100, -1500, 0 }, g).find("below"), std::string::npos) << "far down, whatever is under it";
+    EXPECT_NE(khy::checkFall(w, { 0, std::nanf(""), 0 }, g), "") << "a position that is not a number";
 }

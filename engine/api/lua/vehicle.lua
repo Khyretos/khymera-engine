@@ -113,7 +113,7 @@ function vehicle.riderFit() end
 --- four or six wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run fall guard leaves it alone)}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end

@@ -25,6 +25,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <optional>
 #include <chrono>
 #include <cstdlib>
 #include <cctype>
@@ -512,6 +513,19 @@ void ScriptModule::bindVehicles() {
         }
         const RigidWorld::VehicleId made = rb->world().addVehicle(d);
         if (!made) return fail(L, "the physics engine could not make the vehicle");
+        // Fall guard (khy/SpawnGuard.h, test runs): watched while it lives, unless the script means it to fall ({mayFall = true}).
+        bool mayFall = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "mayFall");
+            mayFall = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        if (!mayFall)
+            spawnguard::watchFall("vehicle", asset, [made](const RigidWorld& w) -> std::optional<glm::vec3> {
+                const RigidWorld::BodyId body = w.vehicleBody(made);
+                if (body == RigidWorld::kNoBody || !w.exists(body)) return std::nullopt; // removed
+                return w.position(body);
+            });
         ScriptVehicle v;
         v.id = m_nextScriptVehicle++;
         v.source = m_vm->currentSource();

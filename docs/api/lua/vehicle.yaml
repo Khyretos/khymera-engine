@@ -25,7 +25,7 @@ functions:
   params:
   - {name: model, type: "string|InstanceId", doc: "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model"}
   - {name: pos, type: Vec, optional: true, doc: "Where its origin goes (a little above the ground); nil for a placed model"}
-  - {name: opts, type: table, optional: true, doc: "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough}"}
+  - {name: opts, type: table, optional: true, doc: "{yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run fall guard leaves it alone)}"}
   returns:
   - {name: id, type: integer, doc: "The vehicle, or nil"}
   - {name: why, type: string, doc: "Why not, when it is nil"}

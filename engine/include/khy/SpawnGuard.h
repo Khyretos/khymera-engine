@@ -14,12 +14,23 @@
 //
 // On in a test or filming run (dev::proofRun: KHY_QUIT_AT_FRAME, KHY_SCENARIO, KHY_SHOTS, an input tape, ...) or with
 // KHY_SPAWN_GUARD=1; KHY_SPAWN_GUARD=0 turns it off. Off in a game played by hand.
+//
+// Fall guard (13 Dec: a KD test flew a loader 141 m into the void and nothing said so: the checks above run only at
+// placement). For the whole run the player and every vehicle a script spawned are watched (spawnguard::checkFalls,
+// every 6th physics step): below `fallFloor` (y -5, KHY_FALL_FLOOR) with no static ground under it within
+// `fallGroundReach` (200 m), or below `fallDeep` (-1000 m) whatever is under it, the run fails like a bad spawn:
+// "fell: vehicle 'x' at (..) at physics step N (T s): ..." and exit code 3. A level that goes below -5 m is fine as long
+// as ground is under it. KHY_FALL_GUARD=0 turns only this part off; a scripted fall opts out per thing
+// (vehicle.spawn(..., {mayFall = true}), player.mayFall(true)).
 
 #include "khy/RigidWorld.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +55,9 @@ struct SpawnGuardSettings {
     float inset = 0.05f;      // m in from each side of its box for the room check (a touch is not a clash)
     float clearAhead = 2.0f;  // m in front of its box (at chest height) that must be free when it has a facing
     float runClear = 8.0f;    // m free along a scripted run (player.steer in a test run: about 2 s at a run, guardRun)
+    float fallFloor = -5.0f;        // m: below this with no ground under it, a watched thing has fallen out of the level
+    float fallGroundReach = 200.0f; // m down from it that static ground counts as under it
+    float fallDeep = -1000.0f;      // m: below this it has fallen, whatever is under it
     bool haveBounds = false;  // the map's bounds (KHY_SPAWN_BOUNDS), x and z only
     glm::vec2 boundsMin{ 0.0f }, boundsMax{ 0.0f };
 };
@@ -59,6 +73,9 @@ struct SpawnCheck {
 // The three checks on `world` as it is now. `ignore` (may be empty): bodies that are the spawned thing's own.
 SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& shape, const SpawnGuardSettings& settings,
                       const std::vector<RigidWorld::BodyId>& ignore = {});
+
+// The fall check for one thing now at `at`: "" when fine, else why it has fallen out of the level.
+std::string checkFall(const RigidWorld& world, const glm::vec3& at, const SpawnGuardSettings& settings);
 
 namespace spawnguard {
 
@@ -82,6 +99,20 @@ const std::vector<std::string>& failures();
 int checked();
 // For tests: forget the failures (an exit with 3 once armed stays armed).
 void reset();
+
+// The fall guard (see the top of this file). Where a watched thing is now, or nothing once it is gone (then it is dropped).
+using WhereNow = std::function<std::optional<glm::vec3>(const RigidWorld&)>;
+// Whether falls are checked in this run: enabled() and not KHY_FALL_GUARD=0.
+bool fallGuardOn();
+// Watches `what` '`name`' for the rest of the run (or until forgetFall): its id, 0 when the fall guard is off.
+int watchFall(const std::string& what, const std::string& name, WhereNow where);
+// Stops watching it.
+void forgetFall(int id);
+// A scripted fall: allowed = true leaves it unchecked until set back.
+void allowFall(int id, bool allowed);
+// Checks every watched thing in `world` (RigidBodyModule calls it after each physics step; it looks every 6th):
+// a fallen one is logged as an error "fell: ...", counted in failures() and dropped, and the run exits with 3.
+void checkFalls(const RigidWorld& world, uint64_t step, float stepSeconds);
 
 } // namespace spawnguard
 

@@ -666,6 +666,18 @@ functions:
     doc: true when they let go
   source: games/template/animation/PlayerModule.cpp:1055
   stability: experimental
+- name: mayFall
+  tip: A scripted fall the test-run fall guard leaves alone.
+  doc: |
+    In a test run the fall guard (khy/SpawnGuard.h) fails the run when the player drops below y -5 with no ground under it (fell out of the level). player.mayFall(true) before a fall that is meant (off a roof into nothing, a respawn test); player.mayFall(false) checks again. Nothing happens in a game played by hand.
+  params:
+  - name: allowed
+    type: boolean
+    optional: true
+    doc: true (the default) to allow the fall, false to check again
+  returns: []
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: motionReport
   tip: 'What the motion verifier found so far ("PASS: ..." or "FAIL: ...").'
   doc: |
