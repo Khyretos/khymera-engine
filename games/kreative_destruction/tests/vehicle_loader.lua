@@ -1,7 +1,8 @@
 -- vehicle_loader.lua (test, G443): the mini loader goes up the aanhanger's ramp, is strapped down, rides along behind the
--- pickup, and comes down the ramp at the other end. On the yard road (x 232..284 at z 14, B.yard.road: rule, vehicles on a
--- street or the yard only): the pickup at x 262 facing +x with the big aanhanger hitched behind it, the loader 6 m behind the
--- ramp's foot. The ramp out, the loader driven up to the deck's middle, out of it (strapped), the ramp in; the pickup drives
+-- pickup, and comes down the ramp at the other end. On town 1's yard avenue (rule: vehicles on a street or the yard only;
+-- between the cross street and the avenue's drempel, on town 1's ground; was the old yard road at z 14, which has no ground
+-- in town 1, BUILD batch 5): the pickup facing toward the cross street with the big aanhanger hitched behind it, the loader
+-- 6 m behind the ramp's foot. The ramp out, the loader driven up to the deck's middle, out of it (strapped), the ramp in; the pickup drives
 -- 15 m on along the road and stops; the ramp out, into the loader (straps off), backed down the ramp and 4 m on.
 -- TEST lines: where each stands, the loader on the deck and how far it moved on it during the drive, strapped, the end.
 -- KHY_OPTION_VEHICLE_LOADER=0 (the before): no straps; the loader slides about on the deck or falls off as the trailer moves.
@@ -12,6 +13,17 @@ local KIND = "Mini loader"
 local phase, at = "setup", 0
 local pid, tid, lid, T
 local onDeckAt -- the loader's place in the trailer's own space when it was strapped
+local PICKUP_Z, YAW = 512, 180 -- m along town 1's yard avenue (its own space: drempel 556, cross street 453.6); yaw 180: -z
+local TOW = 15 -- m the pickup tows the loaded aanhanger on
+local towFrom -- where the pickup was when it set off
+-- A place on town 1's yard avenue, `z` m along it in town 1's own space (levels/town1.layout.json), in the world.
+local function avenue(z)
+  local L = shared.town1 and shared.town1.layout
+  if not (L and L.origin and L.streets) then return nil end
+  for _, st in ipairs(L.streets) do
+    if st.id == "yard_avenue" then return Vec(L.origin[1] + st.points[1][1], 0, L.origin[3] + z) end
+  end
+end
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function yawVecs(yaw)
   local r = math.rad(yaw or 0)
@@ -33,14 +45,18 @@ hook.Add("Think", "zz_vehicle_loader", function()
   if f == 10 then
     S.yardAccess, S.vehicles = true, { pickup = true, trailer = "big" }
     shared.yard.enter()
+    local ids = shared.town1 and shared.town1.build and shared.town1.build()
+    log("town 1 built: %d houses", ids and #ids or -1)
     if shared.pickup.spawn then shared.pickup.spawn() end
   elseif f == 60 then
     pid, tid = shared.pickup.id(), shared.trailer.id()
     if not (pid and tid) then log("FAIL vehicle_loader: no pickup (%s) or aanhanger (%s)", tostring(pid), tostring(tid)) phase = "end" return end
     T = shared.balance.yard.trailer
-    -- on the yard road, facing along it
+    -- on town 1's yard avenue, facing along it
+    local at = avenue(PICKUP_Z)
+    if not at then log("FAIL vehicle_loader: no town 1 yard avenue") phase = "end" return end
     vehicle.unhitch(tid)
-    vehicle.reset(pid, Vec(262, 0.4, 14), 90)
+    vehicle.reset(pid, at + Vec(0, 0.4, 0), YAW)
     vehicle.drive(pid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 })
     local ok, why = vehicle.hitch(pid, tid)
     log("pickup at %s, aanhanger hitched again: %s %s", tostring(vehicle.state(pid).pos), tostring(ok), tostring(why or ""))
@@ -84,21 +100,25 @@ hook.Add("Think", "zz_vehicle_loader", function()
     end
   elseif phase == "tow" and f == at then
     local ok, why = shared.pickup.getIn({ drive = false })
+    towFrom = vehicle.state(pid).pos
     log("into the pickup: %s %s", tostring(ok), tostring(why or ""))
   elseif phase == "tow" and f > at then
     local ps, ts, ls = vehicle.state(pid), vehicle.state(tid), vehicle.state(lid)
     local l = toLocal(ts, ls.pos)
     local moved = Vec(l.x - onDeckAt.x, l.y - onDeckAt.y, l.z - onDeckAt.z):length()
-    if ps.pos.x < 277 then
+    local towed = towFrom and (ps.pos - towFrom):length() or 0
+    if towed < TOW then
       vehicle.drive(pid, { throttle = (ps.speed or 0) < 3 and 0.5 or 0, brake = 0, steer = 0 })
     else
       vehicle.drive(pid, { throttle = 0, brake = 1 })
     end
     if f % 30 == 0 then
-      log("f%d towing: pickup %s speed %.1f; loader %.2f m from where it was strapped on the deck", f, tostring(ps.pos), ps.speed or 0, moved)
+      log("f%d towing: pickup %s speed %.1f; loader %.2f m from where it was strapped on the deck (x %+.2f y %+.2f z %+.2f in the aanhanger's space; strapped %s, on the deck %s)",
+          f, tostring(ps.pos), ps.speed or 0, moved, l.x - onDeckAt.x, l.y - onDeckAt.y, l.z - onDeckAt.z,
+          tostring(shared.vehicleLoader and shared.vehicleLoader.strapped(KIND)), tostring(shared.vehicleLoader and shared.vehicleLoader.onDeck(KIND)))
       side(ts, -4, 4)
     end
-    if (ps.pos.x >= 277 and math.abs(ps.speed or 0) < 0.1) or f > at + 900 then
+    if (towed >= TOW and math.abs(ps.speed or 0) < 0.1) or f > at + 900 then
       shared.pickup.getOut()
       log("stopped at f%d: loader %.2f m from where it was strapped (on the deck %s)", f, moved, tostring(shared.vehicleLoader and shared.vehicleLoader.onDeck(KIND)))
       if moved > 0.25 and khy.option("vehicle_loader") ~= "0" then log("FAIL vehicle_loader: the loader moved on the deck while towed") end
