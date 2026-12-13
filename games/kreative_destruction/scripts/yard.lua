@@ -573,6 +573,7 @@ local function arriveAt()
   local a = arrive and W(arrive.pos) or (OFF + Vec(-30, 0, -62))
   return a, arrive and vec3((arrive.props or {}).facing, Vec(0, 0, -1)) or Vec(0, 0, -1)
 end
+yard.arriveAt = arriveAt -- where you stand coming in, and your facing (yard_intro.lua puts Leo there)
 -- Go to the yard: build it the first time; you stand at its arrive spot (by the pickup when you came in it)
 yard.enter = function(byPickup)
   if not S.yardAccess then

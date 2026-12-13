@@ -2,7 +2,7 @@
 -- house ('wisdom is not for sale'). He explains the yard: short on staff, run it alone or with friends, organize it how
 -- you want. Then 'here's your helmet, I forgot to give you that'").
 -- Once you are level B.yardIntro.level (2) and the foreman has left the first house (S.foremanGone), the first time you
--- are at the yard Leo stands by its computer (the foreman's model, helmet and grey beard), a cloud over him: "Hey, kid!".
+-- are at the yard Leo stands just in front of you as you come in (the foreman's model, helmet and grey beard), a cloud over him: "Hey, kid!".
 -- E by him starts his lines; E (or `lineSeconds`) moves each on. The last one hands you the helmet: it sits on your head
 -- from then on (S.helmet), and he waves you off to work. Saved: S.yardIntroDone, S.helmet. Hooks "YardIntro" (line n),
 -- "HelmetGiven". What you can edit: B.yardIntro (00_balance.lua): the level, where he stands, his model, the lines.
@@ -36,11 +36,16 @@ end
 local function spawnLeo()
   if leo.spot or not wanted() then return end
   local y = shared.yard
-  local c = y and y.computerAt and y.computerAt()
-  if not c then return end
-  leo.spot = c + (Y.offset or Vec(1.6, 0, 1.2))
-  local face = c - leo.spot
-  leo.yaw = math.deg(math.atan(face.x, face.z)) + (Y.turn or 160)
+  -- just in front of where you come in, facing you (Kees 13 Dec: "a solid 10 seconds" walk to the computer was too far)
+  local a, facing = nil, nil
+  if y and y.arriveAt then a, facing = y.arriveAt() end
+  if not a then return end
+  local fw = Vec(facing.x, 0, facing.z):normalized()
+  local side = Vec(fw.z, 0, -fw.x)
+  local off = Y.offset or Vec(0.4, 0, 2.6) -- (across, -, ahead of you)
+  leo.spot = a + side * off.x + fw * off.z
+  local face = a - leo.spot
+  leo.yaw = math.deg(math.atan(face.x, face.z)) + (Y.turn or 0)
   local path = A and A.path(Y.model or "SK_Chr_Builder_Male_01")
   local model = path and models.load(path)
   if model then
@@ -70,7 +75,7 @@ local function spawnLeo()
     print("yard_intro.lua: " .. tostring(Y.model) .. " is not on this machine: a yellow post stands in")
   end
   cloud(Y.call or "Hey, kid! Over here!")
-  print(("yard_intro.lua: Leo waits by the yard's computer at (%.0f, %.0f)"):format(leo.spot.x, leo.spot.z))
+  print(("yard_intro.lua: Leo waits at the yard's way in at (%.0f, %.0f)"):format(leo.spot.x, leo.spot.z))
 end
 hook.Add("YardBuilt", "yard_intro", spawnLeo)
 hook.Add("YardEntered", "yard_intro", spawnLeo)
