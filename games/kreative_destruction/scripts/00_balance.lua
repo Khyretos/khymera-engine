@@ -428,6 +428,10 @@ B.vehicles = {
 -- points and how near counts (reach m); bayYaw degrees it must face within `bayTurn`, standing (under `still` m/s).
 -- vehicles: by the yard catalogue's kind: `model` to drive (else `standIn`, the pickup), `bed`/`bedFloor`/`rear` where
 -- the crate goes (the pickup's when left out), the three steps' words. ESTIMATES (tune after you play).
+-- G437 (fleet.lua): a truck bought at the yard is a real vehicle you drive, beside the pickup. halfWidth/door: m beside
+-- and ahead of its middle where you get in and out (the pickup's when left out); camera: the chase camera while driving
+-- (the pickup's when left out); standIn: the body a truck whose own model doesn't drive yet borrows. ESTIMATES.
+B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
 B.certificates = {
   minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.5, 0.6), crateKg = 40, still = 0.4, turnSwing = 30, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,

@@ -1,0 +1,107 @@
+-- fleet.lua: the yard's trucks you buy, driven for real, while the pickup stays where you parked it (G437, Kees
+-- 2026-12-08 11:17: "several vehicles at once ... the pickup parked at the job while you fetch the container truck").
+-- yard.lua's bringOut asks here first: the kind's model from B.certificates.vehicles (the Synty truck) goes on the
+-- engine's vehicle physics in its bay; a model that doesn't drive yet gets the pickup's body as a stand-in (as the
+-- certificate run does), named for the truck. Each one: E at its driver's door gets in (the move keys drive, jump is the
+-- handbrake), E again gets out by the door; it parks (asleep) when it stands still (shared.parkWhenStill, G451); its sign
+-- says what it is and how to drive it. Only one is driven at a time (player.ride); every other one stays in the world.
+-- What you can edit: B.fleet (door, halfWidth, camera, standIn) in 00_balance.lua, the models in B.certificates.vehicles.
+-- KHY_OPTION_FLEET=0: the yard's old stand-in boxes instead (the before).
+
+local B, S = shared.balance, shared.state
+local A = shared.assets
+local F = B.fleet or {}
+local CB = B.certificates or {}
+local P = (B.yard or {}).pickup or {}
+local fleet = {} -- kind -> { id, kind, standIn, sign, memo }
+shared.fleet = { list = function() return fleet end }
+if khy.option("fleet") == "0" or not (vehicle and vehicle.spawn and player and player.ride) then return end
+
+local function pathOf(name) return A and A.path and A.path(name) or name end
+local function yawVecs(yaw)
+  local r = math.rad(yaw or 0)
+  return Vec(math.sin(r), 0, math.cos(r)), Vec(math.cos(r), 0, -math.sin(r))
+end
+local function riding(v) return player.riding and player.riding() == v.id end
+-- its driver's door: m beside and ahead of its middle (a stand-in is the pickup's body: the pickup's door)
+local function doorOf(v, st, out)
+  local fwd, left = yawVecs(st.yaw)
+  local half = v.standIn and (P.halfWidth or 1.05) or (F.halfWidth or P.halfWidth or 1.05)
+  local ahead = v.standIn and (P.door or 0.3) or (F.door or P.door or 0.3)
+  return st.pos + left * (half + out) + fwd * ahead, fwd
+end
+
+-- kind (the yard catalogue's, "Flatbed"), where (on the ground) and facing (yaw degrees): true, or false and why
+shared.fleet.spawn = function(kind, at, yaw)
+  if fleet[kind] then return false, "out already" end
+  local d = (CB.vehicles or {})[kind]
+  if not (d and d.model) then return false, "no model to drive" end
+  local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
+                                                                        bedWall = d.bedWall, mass = d.mass })
+  local standIn = false
+  if not id then -- its own model doesn't drive yet: the pickup's body, as the certificate run does
+    id, why = vehicle.spawn(pathOf(F.standIn or CB.standIn or "SK_Veh_Pickup_01"), at + Vec(0, 0.4, 0),
+                            { yaw = yaw or 0, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass })
+    standIn = true
+  end
+  if not id then return false, tostring(why) end
+  vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked in its bay
+  local v = { id = id, kind = kind, standIn = standIn, memo = {} }
+  v.sign = sign and sign.add and sign.add { pos = at + Vec(0, 3.2, 0), title = kind, text = "", reach = 25 }
+  fleet[kind] = v
+  print(("fleet.lua: the %s stands at (%.0f, %.0f)%s"):format(kind, at.x, at.z, standIn and " (the pickup's body stands in: its own model doesn't drive yet)" or ""))
+  hook.Run("FleetReady", kind, id)
+  return true
+end
+
+local since = 0
+local function getIn(v)
+  if carry and carry.held and carry.held() then carry.drop() end
+  vehicle.drive(v.id, { throttle = 0, brake = 0, steer = 0, handBrake = 0 })
+  local ok, why = player.ride(v.id, { camera = F.camera or P.camera })
+  if ok then
+    since = khy.time()
+    if player.cameraFade then v.fade = { player.cameraFade() }; player.cameraFade(false) end
+    print(("fleet.lua: you drive the %s"):format(v.kind))
+    hook.Run("FleetRide", v.kind, true)
+  end
+  return ok, why
+end
+local function getOut(v)
+  player.ride()
+  vehicle.drive(v.id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked where you left it
+  local st = vehicle.state(v.id)
+  if st and st.pos then
+    local door, fwd = doorOf(v, st, 0.7)
+    local ground = physics.raycast(door + Vec(0, 3, 0), Vec(0, -1, 0), 8)
+    player.teleport(ground and ground.pos or Vec(door.x, st.pos.y, door.z), fwd)
+  end
+  if v.fade and player.cameraFade then player.cameraFade(table.unpack(v.fade)); v.fade = nil end
+  print(("fleet.lua: you got out of the %s"):format(v.kind))
+  hook.Run("FleetRide", v.kind, false)
+end
+shared.fleet.getIn = function(kind) local v = fleet[kind]; if v then return getIn(v) end return false, "not out" end
+shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end
+shared.fleet.riding = function() for k, v in pairs(fleet) do if riding(v) then return k end end end
+
+hook.Add("Think", "fleet", function()
+  for kind, v in pairs(fleet) do
+    local st = vehicle.state(v.id)
+    if st and st.pos then
+      local on = riding(v)
+      if v.sign and sign then
+        sign.move(v.sign, st.pos + Vec(0, 3.2, 0))
+        sign.text(v.sign, kind, on and "" or "E at the door to drive")
+      end
+      if shared.parkWhenStill then shared.parkWhenStill(v.id, on, v.memo) end
+      if on then
+        if khy.time() - since > 0.3 and input.pressed("interact") then getOut(v) end
+      elseif shared.interact and not (player.riding and player.riding()) then
+        local door = doorOf(v, st, 0.5) + Vec(0, 1, 0)
+        local key = "fleet.drive." .. kind
+        shared.interact.offer(key, door, 2.4, "Drive the " .. kind:lower())
+        if shared.interact.pressed(key) then getIn(v) end
+      end
+    end
+  end
+end)

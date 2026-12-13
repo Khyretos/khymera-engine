@@ -216,6 +216,16 @@ local function spawnVehicle(entry)
     if not gg.used and (tonumber((gg.props or {}).level) or 1) <= S.yardLevel then garage = gg; break end
   end
   if not garage then return false, "every open bay is taken (more come with the yard levels)" end
+  -- G437: a truck you can drive (fleet.lua), facing out of its bay (+z), the pickup left where it stands
+  if shared.fleet and shared.fleet.spawn and kind ~= "Pickup" then
+    local ok = shared.fleet.spawn(kind, W(garage.pos), 0)
+    if ok then
+      garage.used = true
+      spawned[kind] = { kind = kind, fleet = true }
+      print(("yard.lua: the %s stands in %s, to drive"):format(kind, (garage.props or {}).name or "a bay"))
+      return true
+    end
+  end
   garage.used = true
   local bed = vec3(entry.bed, Vec(2, 0.2, 3))
   local col = vec3(entry.color, Vec(0.5, 0.5, 0.5))
@@ -676,14 +686,16 @@ hook.Add("Think", "yard", function(dt)
   end
   if not built then return end
   for _, v in pairs(spawned) do
-    local goal = v.tipped and v.tilt or 0
-    if v.tiltNow ~= goal then
-      local step = v.tiltSpeed * dt
-      v.tiltNow = v.tiltNow < goal and math.min(goal, v.tiltNow + step) or math.max(goal, v.tiltNow - step)
-      physics.motor(v.hinge, "position", v.tiltNow, v.tipForce)
+    if not v.fleet then -- (a truck to drive has its own: fleet.lua)
+      local goal = v.tipped and v.tilt or 0
+      if v.tiltNow ~= goal then
+        local step = v.tiltSpeed * dt
+        v.tiltNow = v.tiltNow < goal and math.min(goal, v.tiltNow + step) or math.max(goal, v.tiltNow - step)
+        physics.motor(v.hinge, "position", v.tiltNow, v.tipForce)
+      end
+      local kg, pay = load(v)
+      if sign and v.sign then sign.text(v.sign, v.kind, ("load %.0f / %.0f kg, pays about $%.2f sorted"):format(kg, v.capacity, pay)) end
     end
-    local kg, pay = load(v)
-    if sign and v.sign then sign.text(v.sign, v.kind, ("load %.0f / %.0f kg, pays about $%.2f sorted"):format(kg, v.capacity, pay)) end
   end
   for _, b in ipairs(binState) do
     if sign and b.sign then
