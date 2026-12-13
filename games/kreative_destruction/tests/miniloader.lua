@@ -1,6 +1,7 @@
 -- miniloader.lua (test, G444): buys the mini loader and the container truck at the yard, puts six broken boards and
 -- bricks on the ground ahead of the loader, drives it into them with the bucket low (scoop), raises the arms, puts the
--- container truck crosswise ahead of the bucket and holds fire at the top (dump), then backs off.
+-- container truck crosswise ahead of the bucket and holds fire at the top (dump), then backs off. All at the yard: the
+-- loader drives out of its bay (garage 1) onto the yard's own ground (yard.enter builds it), the truck waits in bay 2.
 -- TEST lines: the purchase, the bucket every 30 frames (arm 0..1, curl, kg), what was scooped, what was tipped and the kg
 -- that ended up inside the container (carry.inside over its box).
 -- tests/run.sh miniloader 1500
@@ -43,6 +44,7 @@ hook.Add("Think", "zz_miniloader", function()
     S.certificates = S.certificates or {}
     S.certificates[KIND], S.certificates[TRUCK] = true, true
     S.money = math.max(S.money or 0, 100000)
+    log("at the yard: %s", tostring(shared.yard.enter()))
     if shared.hauls and shared.hauls.left then S.hauls = (S.hauls or 0) + shared.hauls.left(TRUCK) end
   elseif f == 20 then
     local ok, why = shared.yard.bringOut(KIND)
@@ -52,10 +54,8 @@ hook.Add("Think", "zz_miniloader", function()
     local l, t = shared.fleet.list()[KIND], shared.fleet.list()[TRUCK]
     lid, tid = l and l.id, t and t.id
     if not (lid and tid) then log("no loader (%s) or truck (%s)", tostring(lid), tostring(tid)); phase = "done" return end
-    -- the truck out of the way for now, beside the loader's lane
     local st = vehicle.state(lid)
     home = st.pos
-    vehicle.reset(tid, st.pos + Vec(30, 0.6, 30), 0)
     log("loader at %s yaw %.0f (stand-in %s), model %s", tostring(st.pos), st.yaw or 0, tostring(l.standIn), tostring(B.certificates.vehicles[KIND].model))
   elseif f == 40 and phase == "setup" and lid then -- the rubble: 3 boards, 3 bricks on the ground 5 m ahead
     local st = vehicle.state(lid)
