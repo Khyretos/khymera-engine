@@ -12,6 +12,14 @@
 --   kd_reset             a fresh game now (also the engine's reset_progress, through the ResetProgress hook)
 --   kd_character [n]     play as character n (its own level, money, tools; G323), no n: which one plays
 --   kd_bake [file]       after the meteorite: the wreck baked to assets/baked/house_aftermath.json (G331, loaded at start after)
+-- G660 (Kees 13 Dec 06:06 NL: "so I can test any vehicle we add"):
+--   kd_vehicles          every vehicle in the yard's catalogue: out, locked or ready
+--   kd_vehicle <kind> [in]  that vehicle out at the yard, in its own bay (vehicle.spawn: the spawn guard checks it in test
+--                        runs): its certificate, hauls, money and yard level given first; "in": you drive it
+--   kd_item [id]         that tool owned and carried (no id: the list)
+--   scenario run vehicle_<kind> [s]  one per catalogue vehicle (vehicle_mini_loader, ...; KHY_SCENARIO=vehicle_flatbed:20):
+--                        at the yard, the vehicle out, you in it, the script drives it out of its bay and round a
+--                        circle at walking pace; "SCENARIO vehicle_<kind>" lines each second (metres, km/h, upright)
 local con = rawget(_G, "console")
 if type(con) ~= "table" or not con.command then return end
 local B = shared.balance
@@ -144,4 +152,120 @@ con.command("kd_character", "Play as character N: its own level, money and tools
   if not (shared.save and shared.save.character) then say("no saves in this build") return end
   local had = shared.save.character(n)
   say(("character %d: %s"):format(math.floor(n), had and "progress loaded" or "a fresh start"))
+end)
+
+-- ---- G660: vehicles and items ----
+local function slug(kind) return tostring(kind):lower():gsub("[^%w]+", "_") end
+local function catalogue() return shared.yard and shared.yard.catalogue or {} end
+local function findKind(name)
+  if not name or name == "" then return nil end
+  local want = slug(name)
+  for _, e in ipairs(catalogue()) do if slug(e.kind) == want then return e.kind end end
+end
+-- everything a vehicle waits on, given: the yard, its bays, its certificate, the hauls before it, its price
+local function readyFor(kind)
+  S.yardAccess = true
+  local top = 0
+  for _, y in ipairs(B.yardLevels or {}) do top = math.max(top, y.level or 0) end
+  S.yardLevel = math.max(S.yardLevel or 1, top)
+  S.certificates = S.certificates or {}
+  S.certificates[kind] = true
+  if shared.hauls and shared.hauls.left then S.hauls = (S.hauls or 0) + shared.hauls.left(kind) end
+  local price = shared.yard and shared.yard.priceOf and shared.yard.priceOf(kind) or 0
+  S.money = math.max(S.money or 0, price + 1000)
+end
+-- at the yard (its ground is built only then: G646), out in a bay, and in it when asked
+local function vehicleOut(kind, ride, opts)
+  if not (shared.yard and shared.yard.enter and shared.yard.bringOut) then return false, "no yard in this level" end
+  readyFor(kind)
+  local ok, why = shared.yard.enter()
+  if not ok then return false, why end
+  local out = shared.fleet and shared.fleet.list and shared.fleet.list()[kind]
+  if not out then
+    ok, why = shared.yard.bringOut(kind)
+    if not ok then return false, why end
+    out = shared.fleet and shared.fleet.list and shared.fleet.list()[kind]
+  end
+  if ride then
+    if not out then return false, "out, but not one you can drive (no fleet entry)" end
+    ok, why = shared.fleet.getIn(kind, opts)
+    if not ok then return false, why end
+  end
+  save()
+  return true, out
+end
+con.command("kd_vehicles", "Every vehicle in the yard's catalogue: out, locked or ready (kd_vehicle <kind> brings one out)", function()
+  local list = shared.fleet and shared.fleet.list and shared.fleet.list() or {}
+  local lines = {}
+  for _, e in ipairs(catalogue()) do
+    local C = shared.certificates
+    local state = list[e.kind] and "out" or (C and C.has and not C.has(e.kind)) and "no certificate" or "ready"
+    lines[#lines + 1] = ("%s (%s): %s"):format(e.kind, slug(e.kind), state)
+  end
+  return #lines > 0 and table.concat(lines, "\n") or "no yard catalogue in this level"
+end)
+con.command("kd_vehicle", "A vehicle out at the yard, everything it needs given: kd_vehicle <kind> [in] (kd_vehicles lists them)", function(args)
+  local words = {}
+  for i = 1, 8 do local w = word(args, i); if not w then break end; words[#words + 1] = w end
+  local ride = words[#words] == "in"
+  if ride then words[#words] = nil end
+  local kind = findKind(table.concat(words, " "))
+  if not kind then say("which one? kd_vehicles lists them (kd_vehicle mini_loader in)") return end
+  local ok, why = vehicleOut(kind, ride)
+  say(ok and ("the %s is out at the yard%s"):format(kind, ride and ", you drive it" or "") or ("no %s: %s"):format(kind, tostring(why)))
+end)
+con.command("kd_item", "A tool owned and carried: kd_item <id> (no id: the list)", function(args)
+  local id = word(args, 1)
+  local ids = {}
+  for _, t in ipairs(B.tools or {}) do
+    if t.id == id then
+      S.owned[t.id], S.tools[t.id] = true, true
+      hook.Run("ToolsChanged")
+      save()
+      say(("%s owned and on your hot bar"):format(t.name or t.id))
+      return
+    end
+    ids[#ids + 1] = t.id
+  end
+  say((id and ("no tool '%s'. "):format(id) or "") .. "tools: " .. table.concat(ids, ", "))
+end)
+
+-- one scenario per vehicle (G466's form): out at the yard, you in it, driven by the script round a circle
+local drive = nil -- {kind, id, t0, last, home, steps}
+hook.Add("Think", "devConsole.vehicleScenario", function()
+  if not drive then return end
+  local st = vehicle.state(drive.id)
+  if not (st and st.pos) then drive = nil return end
+  local t = khy.time() - drive.t0
+  local kmh = (st.speed or 0) * 3.6
+  -- 3 s straight out of its bay, then a circle to the left; held near 8 km/h (a walk's pace: room in the yard)
+  vehicle.drive(drive.id, { throttle = kmh < 8 and 0.5 or 0, brake = 0, steer = t > 3 and 0.45 or 0, handBrake = 0 })
+  if t - drive.last >= 1 then
+    drive.last = t
+    print(("SCENARIO vehicle_%s: t %.0f s, %.1f m from its bay, %.1f km/h, upright %.2f"):format(slug(drive.kind), t,
+          Vec(st.pos.x - drive.home.x, 0, st.pos.z - drive.home.z):length(), kmh, st.up and st.up.y or 1))
+  end
+end)
+local registered = {}
+local function addScenarios()
+  if not con.scenario then return end
+  for _, e in ipairs(catalogue()) do
+    local name = "vehicle_" .. slug(e.kind)
+    if not registered[name] then
+      registered[name] = true
+      local kind = e.kind
+      con.scenario(name, ("The %s out at the yard, driven round a circle (G660)"):format(kind), function()
+        local ok, out = vehicleOut(kind, true, { drive = false })
+        if not ok then return ("vehicle_%s: %s"):format(slug(kind), tostring(out)) end
+        local st = vehicle.state(out.id)
+        drive = { kind = kind, id = out.id, t0 = khy.time(), last = 0, home = st and st.pos or Vec(0, 0, 0) }
+        return ("vehicle_%s: the %s out and driven"):format(slug(kind), kind)
+      end)
+    end
+  end
+end
+-- (yard.lua loads after this file: its catalogue is read on the first frame, and again after a level change)
+hook.Add("Think", "devConsole.addScenarios", function()
+  addScenarios()
+  if next(registered) then hook.Remove("Think", "devConsole.addScenarios") end
 end)
