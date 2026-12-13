@@ -174,6 +174,8 @@ add_executable(khy_tests
     test_deplayout.cpp
     test_room_fit.cpp # khy/RoomFit.h: furniture fitted into rooms by their boxes
     test_walk_reach.cpp # khy/WalkReach.h: walk from the way in to every room and every piece used
+    test_dormancy.cpp # khy/Dormancy.h: a house is one static body until someone is near or hits it (G430)
+    test_street_plan.cpp # khy/StreetPlan.h: streets of houses, every one livable, numbers (G485)
     test_house_kit.cpp # khy/HouseKit.h: row of rijtjeshuizen, twee-onder-een-kap, villa; livable, layers and joints (G433)
     test_camera_fade_ease.cpp # khy/CameraFadeEase.h: the camera fade eased per script body, a fade group as a whole (G433c)
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)

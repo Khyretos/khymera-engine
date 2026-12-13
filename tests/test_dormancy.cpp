@@ -1,0 +1,167 @@
+// khy/Dormancy.h (G430/G487): houses stay one cheap static body until a player is near or hits them, then wake into their pieces
+// and go back to sleep when every player is far. The numbers compare 8 houses of test town (khy/StreetPlan.h) as all their pieces
+// against one static body each.
+#include "khy/Dormancy.h"
+#include "khy/RigidWorld.h"
+#include "khy/StreetPlan.h"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <cstdio>
+#include <vector>
+
+using khy::Dormancy;
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
+
+khy::RigidWorld::Settings single() {
+    khy::RigidWorld::Settings s;
+    s.threads = 0;
+    return s;
+}
+
+// A house piece as a body in the town (the house kit's local space turned by the placement's yaw, then moved).
+khy::RigidWorld::BodyDesc pieceBody(const khy::streetplan::Placement& p, const khy::housekit::Piece& piece, khy::RigidWorld::Motion motion) {
+    const float s = p.yaw > 1.0f ? -1.0f : 1.0f; // yaw 0 or pi
+    khy::RigidWorld::BodyDesc b;
+    b.shape = khy::RigidWorld::Shape::Box;
+    b.motion = motion;
+    b.halfExtents = glm::max(piece.size * 0.5f, glm::vec3(0.01f));
+    b.position = glm::vec3(p.origin.x + s * piece.pos.x, piece.pos.y, p.origin.y + s * piece.pos.z);
+    const glm::quat turn = p.yaw > 1.0f ? glm::angleAxis(3.14159265f, glm::vec3(0, 1, 0)) : glm::quat(1, 0, 0, 0);
+    b.rotation = turn * piece.rot;
+    return b;
+}
+
+} // namespace
+
+TEST(Dormancy, ABuildingWakesNearAHitOrAViewerAndSleepsWhenAllAreFar) {
+    Dormancy d({ 8.0f, 16.0f, 2.0f });
+    const int a = d.add({ 0, 0, 0 }, 10.0f);
+    const int b = d.add({ 100, 0, 0 }, 10.0f);
+    EXPECT_EQ(d.dormantCount(), 2u);
+    // A viewer 30 m from a's middle (20 m from its edge): nothing wakes.
+    std::vector<glm::vec3> v = { { 30, 0, 0 } };
+    EXPECT_TRUE(d.update(v, 0.1f).empty());
+    // 17 m from its middle = 7 m from its edge: a wakes (once), b stays.
+    v = { { 17, 0, 0 } };
+    auto ev = d.update(v, 0.1f);
+    ASSERT_EQ(ev.size(), 1u);
+    EXPECT_EQ(ev[0].id, a);
+    EXPECT_EQ(ev[0].change, Dormancy::Change::Wake);
+    EXPECT_EQ(d.state(a), Dormancy::State::Awake);
+    EXPECT_TRUE(d.update(v, 0.1f).empty()) << "no second wake";
+    // Moving between the wake and sleep distances (8..16 m): it stays awake, however long (the hysteresis).
+    v = { { 30, 0, 0 } }; // 20 m from the edge, beyond sleep distance: starts the clock
+    EXPECT_TRUE(d.update(v, 1.0f).empty());
+    v = { { 22, 0, 0 } }; // 12 m: between, the clock restarts
+    EXPECT_TRUE(d.update(v, 5.0f).empty());
+    EXPECT_EQ(d.state(a), Dormancy::State::Awake);
+    // Far for 2 s: asleep, nothing changed, so no new mesh is needed.
+    v = { { 40, 0, 0 } };
+    EXPECT_TRUE(d.update(v, 1.0f).empty());
+    ev = d.update(v, 1.1f);
+    ASSERT_EQ(ev.size(), 1u);
+    EXPECT_EQ(ev[0].change, Dormancy::Change::Sleep);
+    EXPECT_FALSE(ev[0].changed);
+    // A hit wakes it from anywhere, and the sleep after it asks for a new mesh.
+    d.touch(b);
+    v = { { 500, 0, 0 } };
+    ev = d.update(v, 0.1f);
+    ASSERT_EQ(ev.size(), 1u);
+    EXPECT_EQ(ev[0].id, b);
+    EXPECT_EQ(ev[0].change, Dormancy::Change::Wake);
+    d.update(v, 2.5f);
+    EXPECT_EQ(d.state(b), Dormancy::State::Dormant);
+}
+
+TEST(Dormancy, EveryPlayerCountsAndPiecesInMotionKeepItAwake) {
+    Dormancy d({ 8.0f, 16.0f, 1.0f });
+    const int a = d.add({ 0, 0, 0 }, 5.0f, true);
+    // Two players: one far, one near: it never sleeps; a player near wakes a dormant one too.
+    std::vector<glm::vec3> v = { { 200, 0, 0 }, { 10, 0, 0 } };
+    for (int i = 0; i < 10; ++i) EXPECT_TRUE(d.update(v, 1.0f).empty());
+    // Both far, but a piece still rolling: it stays awake until at rest.
+    v = { { 200, 0, 0 }, { -200, 0, 0 } };
+    d.setAtRest(a, false);
+    for (int i = 0; i < 10; ++i) EXPECT_TRUE(d.update(v, 1.0f).empty());
+    d.setAtRest(a, true);
+    d.markChanged(a);
+    d.update(v, 0.6f);
+    const auto ev = d.update(v, 0.6f);
+    ASSERT_EQ(ev.size(), 1u);
+    EXPECT_EQ(ev[0].change, Dormancy::Change::Sleep);
+    EXPECT_TRUE(ev[0].changed) << "a changed house is baked again when it sleeps";
+    // No players at all: awake ones sleep (a server with nobody on it).
+    Dormancy e;
+    const int x = e.add({ 0, 0, 0 }, 5.0f, true);
+    e.update({}, 3.0f);
+    EXPECT_EQ(e.state(x), Dormancy::State::Dormant);
+}
+
+TEST(Dormancy, TownOneAsOneBodyAHouseAgainstAllItsPieces) {
+    const khy::streetplan::Town town = khy::streetplan::sampleTown();
+    // Before: every piece of every house a body (asleep, as they rest when built).
+    khy::RigidWorld all(single());
+    const auto t0 = Clock::now();
+    size_t pieces = 0;
+    for (size_t i = 0; i < town.lots.size(); ++i) {
+        const khy::housekit::House h = khy::streetplan::houseFor(town, i);
+        for (const khy::housekit::Piece& p : h.pieces) {
+            const auto id = all.add(pieceBody(town.lots[i], p, khy::RigidWorld::Motion::Dynamic));
+            all.sleep(id);
+            ++pieces;
+        }
+    }
+    const double allBuildMs = msSince(t0);
+    const auto t1 = Clock::now();
+    for (int i = 0; i < 60; ++i) all.step(1.0f / 60.0f);
+    const double allStepMs = msSince(t1) / 60.0;
+    // After: a house is one static box over its footprint (the walls and roof, not the garden), 8 m high.
+    khy::RigidWorld dormant(single());
+    double dormantBuildMs = 0.0;
+    std::vector<glm::vec3> centres;
+    std::vector<float> radii;
+    for (size_t i = 0; i < town.lots.size(); ++i) {
+        const khy::streetplan::Placement& p = town.lots[i];
+        const khy::housekit::House h = khy::streetplan::houseFor(town, i);
+        const float s = p.yaw > 1.0f ? -1.0f : 1.0f;
+        const glm::vec2 a(p.origin.x + s * h.footprint.min.x, p.origin.y + s * h.footprint.min.y);
+        const glm::vec2 c(p.origin.x + s * h.footprint.max.x, p.origin.y + s * h.footprint.max.y);
+        const glm::vec2 lo = glm::min(a, c), hi = glm::max(a, c);
+        khy::RigidWorld::BodyDesc b;
+        b.shape = khy::RigidWorld::Shape::Box;
+        b.motion = khy::RigidWorld::Motion::Static;
+        b.halfExtents = glm::vec3((hi.x - lo.x) * 0.5f, 4.0f, (hi.y - lo.y) * 0.5f);
+        b.position = glm::vec3((lo.x + hi.x) * 0.5f, 4.0f, (lo.y + hi.y) * 0.5f);
+        const auto t2 = Clock::now();
+        dormant.add(b);
+        dormantBuildMs += msSince(t2);
+        centres.push_back(b.position);
+        radii.push_back(0.5f * glm::length(glm::vec2(hi.x - lo.x, hi.y - lo.y)));
+    }
+    const auto t3 = Clock::now();
+    for (int i = 0; i < 60; ++i) dormant.step(1.0f / 60.0f);
+    const double dormantStepMs = msSince(t3) / 60.0;
+    EXPECT_EQ(all.bodyCount(), pieces);
+    EXPECT_EQ(dormant.bodyCount(), town.lots.size());
+    EXPECT_LT(dormant.bodyCount() * 100, all.bodyCount());
+    std::printf("[dormancy] test town: all pieces %zu bodies, made in %.0f ms, a step %.3f ms | dormant %zu bodies (one static box a house), made in %.1f ms, a step %.3f ms\n",
+                all.bodyCount(), allBuildMs, allStepMs, dormant.bodyCount(), dormantBuildMs, dormantStepMs);
+    // A player walking down the street wakes only the houses near, never more than a few at a time.
+    Dormancy d({ 8.0f, 16.0f, 2.0f });
+    for (size_t i = 0; i < centres.size(); ++i) d.add(centres[i], radii[i]);
+    size_t mostAwake = 0;
+    for (float x = 0.0f; x <= 100.0f; x += 0.5f) {
+        const glm::vec3 v(x, 1.7f, 0.0f);
+        d.update({ &v, 1 }, 0.25f);
+        mostAwake = std::max(mostAwake, d.awakeCount());
+    }
+    EXPECT_GE(mostAwake, 1u);
+    EXPECT_LT(mostAwake, town.lots.size());
+    std::printf("[dormancy] a player walking down test town's street: at most %zu of %zu houses awake at once\n", mostAwake, town.lots.size());
+}

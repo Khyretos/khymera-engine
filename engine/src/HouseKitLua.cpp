@@ -1,4 +1,5 @@
 #include "khy/HouseKit.h"
+#include "khy/StreetPlan.h"
 
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
@@ -8,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <set>
 #include <system_error>
 
@@ -495,6 +498,64 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
         lua_setfield(L, -2, "routes");
+        return 1;
+    });
+    // house.layout{file = "town1"}: a town's layout file (levels/town1.layout.json) with each lot's livable verdict (G485).
+    vm.registerFunction("house", "layout", [writeFolder, readFolder](lua_State* L) {
+        const char* what = "house.layout";
+        luaL_checktype(L, 1, LUA_TTABLE);
+        const std::string file = ScriptVM::fieldString(L, 1, "file", "");
+        if (file.empty()) luaError(L, "%s: file = \"town1\" (levels/town1.layout.json in the game's folder)", what);
+        std::string path;
+        for (const auto* folder : { &writeFolder, &readFolder }) {
+            if (!*folder) continue;
+            const std::filesystem::path f = file.find('.') != std::string::npos ? std::filesystem::path(file) : std::filesystem::path((*folder)()) / "levels" / (file + ".layout.json");
+            std::error_code ec;
+            if (std::filesystem::exists(f, ec)) { path = f.generic_string(); break; }
+        }
+        if (path.empty()) luaError(L, "%s: no layout file \"%s\" (levels/%s.layout.json in the game's folder)", what, file.c_str(), file.c_str());
+        std::ifstream in(path);
+        std::stringstream text;
+        text << in.rdbuf();
+        streetplan::Town town;
+        std::string why;
+        if (!streetplan::parseLayout(text.str(), &town, &why)) luaError(L, "%s: %s: %s", what, path.c_str(), why.c_str());
+        const streetplan::Summary sum = streetplan::build(town);
+        lua_newtable(L);
+        lua_newtable(L);
+        for (size_t i = 0; i < town.lots.size(); ++i) {
+            const streetplan::Placement& p = town.lots[i];
+            const House h = streetplan::houseFor(town, i);
+            lua_newtable(L);
+            setString(L, "building", typeName(p.building.type));
+            setInt(L, "units", static_cast<lua_Integer>(h.unitRects.size()));
+            setInt(L, "seed", static_cast<lua_Integer>(h.params.seed));
+            setString(L, "street", p.streetId);
+            setNumber(L, "yaw", std::round(p.yaw * 180.0 / 3.14159265358979 * 1000.0) / 1000.0); // degrees, as the file gave them
+            pushFlat(L, p.origin);
+            lua_setfield(L, -2, "pos");
+            pushRect(L, p.plot);
+            lua_setfield(L, -2, "plot");
+            pushRect(L, p.ground);
+            lua_setfield(L, -2, "ground");
+            lua_pushboolean(L, h.report.ok() ? 1 : 0);
+            lua_setfield(L, -2, "livable");
+            setInt(L, "pieces", static_cast<lua_Integer>(h.pieces.size()));
+            lua_newtable(L); // what failed
+            if (!h.report.ok())
+                for (size_t k = 0; k < h.report.lines.size(); ++k) {
+                    lua_pushstring(L, h.report.lines[k].c_str());
+                    lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                }
+            lua_setfield(L, -2, "problems");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "lots");
+        setInt(L, "houses", sum.houses);
+        setInt(L, "homes", sum.homes);
+        setInt(L, "livable", sum.livable);
+        setInt(L, "overlaps", sum.overlaps);
+        setInt(L, "pieces", sum.pieces);
         return 1;
     });
 }
