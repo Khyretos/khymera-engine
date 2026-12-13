@@ -14,6 +14,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <span>
 #include <sstream>
 #include <system_error>
 #include <unordered_map>
@@ -224,7 +225,7 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         lua_pushinteger(L, lua_Integer(n));
         return 1;
     });
-    // breakable.bakeStatic(ids, file) -> triangles, pieces: the breakables as they are drawn now (a wrecked house with its
+    // breakable.bakeStatic(ids, file, ratio) -> triangles, pieces (ratio under 1: simplified to about that share of the triangles): the breakables as they are drawn now (a wrecked house with its
     // loose pieces) as one static OBJ in world space, flat colours, one mesh a colour (G430: a far or asleep house shown
     // without its bodies). nil, why when it could not.
     vm.registerFunction("breakable", "bakeStatic", [&sb](lua_State* L) {
@@ -251,7 +252,18 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
             lua_pushstring(L, "nothing drawn to bake (they are drawn on the frame after they are made)");
             return 2;
         }
-        const ModelData model = staticModel(tris);
+        ModelData model = staticModel(tris);
+        size_t trianglesOut = tris.size() / 3;
+        const float ratio = lua_isnoneornil(L, 3) ? 1.0f : float(luaL_checknumber(L, 3));
+        if (!(ratio > 0.0f && ratio <= 1.0f)) khy::luaError(L, "breakable.bakeStatic: ratio is above 0 and at most 1");
+        if (ratio < 1.0f) { // a far stand-in: simplified, the colours kept
+            const HlodItem item{ &model, glm::mat4(1.0f) };
+            HlodOptions o;
+            o.ratio = ratio;
+            HlodResult r = hlodBake(std::span<const HlodItem>(&item, 1), o);
+            trianglesOut = r.trianglesAfter;
+            model = std::move(r.model);
+        }
         const std::string folder = sb.writeFolder ? sb.writeFolder() : std::string();
         const std::filesystem::path file = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / name;
         std::string why;
@@ -260,7 +272,7 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
             lua_pushstring(L, why.c_str());
             return 2;
         }
-        lua_pushinteger(L, lua_Integer(tris.size() / 3));
+        lua_pushinteger(L, lua_Integer(trianglesOut));
         lua_pushinteger(L, lua_Integer(pieces));
         return 2;
     });

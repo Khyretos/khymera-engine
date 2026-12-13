@@ -19,9 +19,10 @@ breakable = {}
 --- them. They must have been drawn once (the frame after they are made).
 ---@param ids? table An id, a list of ids, or nil for every breakable
 ---@param file string A name inside the game's folder (no ..)
+---@param ratio? number Under 1: simplified to about that share of the triangles (a far stand-in, G487) (default 1)
 ---@return integer triangles Triangles written; nil when none
 ---@return integer pieces Pieces they came from (or why not, when triangles is nil)
-function breakable.bakeStatic(ids, file) end
+function breakable.bakeStatic(ids, file, ratio) end
 
 --- A ball (iron by default) that can be thrown at breakables. On Jolt it is round pieces that roll; on FEMFX (femfx = true) a soft ball.
 ---@param opts {pos?: Vec, radius?: number, velocity?: Vec, material?: string, femfx?: boolean, seed?: integer, arm?: number} The ball

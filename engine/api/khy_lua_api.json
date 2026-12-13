@@ -4382,7 +4382,7 @@
      "id": "lua:breakable.bakeStatic",
      "name": "bakeStatic",
      "qualified": "breakable.bakeStatic",
-     "signature": "breakable.bakeStatic(ids?, file) -> triangles, pieces",
+     "signature": "breakable.bakeStatic(ids?, file, ratio?) -> triangles, pieces",
      "tip": "Writes breakables as drawn now into one static OBJ, to show a house without its bodies.",
      "doc": "G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces\nwhere they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj\nadded). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of\nthem. They must have been drawn once (the frame after they are made).\n",
      "params": [
@@ -4396,6 +4396,13 @@
        "name": "file",
        "type": "string",
        "doc": "A name inside the game's folder (no ..)"
+      },
+      {
+       "name": "ratio",
+       "type": "number",
+       "optional": true,
+       "default": "1",
+       "doc": "Under 1: simplified to about that share of the triangles (a far stand-in, G487)"
       }
      ],
      "returns": [
@@ -4412,10 +4419,16 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:230"
+      "engine/src/ScriptBreakablesBake.cpp:231"
      ],
      "stability": "experimental",
-     "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\n"
+     "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 390
+      }
+     ]
     },
     {
      "id": "lua:breakable.ball",
@@ -4772,7 +4785,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 383
+       "line": 388
       }
      ]
     },
@@ -5409,7 +5422,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:270"
+      "engine/src/ScriptBreakablesBake.cpp:282"
      ],
      "stability": "experimental",
      "example": "local ids, ms = breakable.load(\"house_aftermath\", origin)\nhouse, slab = ids[1], ids[2]\n",
@@ -5559,7 +5572,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 377
+       "line": 382
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5847,7 +5860,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 384
+       "line": 400
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5893,7 +5906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:202"
+      "engine/src/ScriptBreakablesBake.cpp:203"
      ],
      "stability": "experimental",
      "example": "breakable.sleep(house)\nbreakable.save({ house, slab }, \"house_aftermath\")\n",
@@ -15396,7 +15409,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 370
+       "line": 374
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -15431,7 +15444,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 392
+       "line": 408
       }
      ]
     },
@@ -15462,7 +15475,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 401
+       "line": 436
       }
      ]
     },
@@ -15560,7 +15573,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 392
+       "line": 408
       }
      ]
     },
@@ -19737,7 +19750,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 486
+       "line": 520
       }
      ]
     }
@@ -26146,6 +26159,10 @@
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 557
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 361
       }
      ]
     },
@@ -52390,7 +52407,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 446
+       "line": 481
       }
      ]
     },

@@ -47,6 +47,8 @@ local T = (tune and tune.table) and tune.table("town1", {
   ROOF_JOIN = 0.2,    -- m: a roof slope is joined to the walls its box comes this near
   DORMANT_HOUSES = 0, -- 1: a house is built only while a player is near (G430: dormancy.*); far ones are one static model. 0: every house always built
   DORMANT_WAKE = 10,  -- m from a house's edge: it is built
+  FAR_RATIO = 0.25,   -- G487: a sleeping house far away is its static model simplified to this share of the triangles
+  FAR_SWAP = 70,      -- m from its edge: the simplified stand-in is shown (the full static model nearer; 10 m of slack both ways)
   DORMANT_SLEEP = 24, -- m from its edge: an untouched house is a static model again
   ROOF_THICK = 0.16,  -- m: a pitched roof slope (tiles, battens, insulation, boarding as one part)
 }, "Town 1") or {}
@@ -352,9 +354,12 @@ local function makeDormant(i, name, lot, plan)
   local h = houseOf[i]
   local st = shared.structures[name]
   local centre, radius = circleOf(h.parts, h.pos)
+  h.centre, h.radius = centre, radius
   h.box = nil
   local function showStatic()
     if h.model and not h.inst then h.inst = models.spawn(h.model, { pos = Vec(0, 0, 0), group = "Town 1/Dormant" }) end
+    if h.farModel and not h.farInst then h.farInst = models.spawn(h.farModel, { pos = Vec(0, 0, 0), group = "Town 1/Dormant far" }) models.visible(h.farInst, false) end
+    h.farShown = false
     if not h.box then
       local lo, hi
       for _, p in ipairs(h.parts) do
@@ -372,6 +377,7 @@ local function makeDormant(i, name, lot, plan)
       local id, why = spawnHouse(i)
       if not id then print(("town1.lua: house %s could not wake: %s"):format(name, tostring(why))) return end
       if h.inst then models.remove(h.inst) h.inst = nil end
+      if h.farInst then models.remove(h.farInst) h.farInst = nil end
       if h.box then physics.remove(h.box) h.box = nil end
       h.id, h.pieces0 = id, breakable.pieces(id)
       st.id, st.sleeping = id, nil
@@ -385,6 +391,11 @@ local function makeDormant(i, name, lot, plan)
         if not tris then return end -- not drawn yet: stays built, asked again at the next sleep
         h.model = models.load("hlod/" .. name .. ".obj")
         if not h.model then return end
+        if (T.FAR_RATIO or 1) < 1 then -- G487: the same house with fewer triangles, for when it is far
+          local far = breakable.bakeStatic({ h.id }, "hlod/" .. name .. "_far", T.FAR_RATIO)
+          h.farModel = far and models.load("hlod/" .. name .. "_far.obj") or nil
+          print(("town1.lua: %s static model %s triangles, far stand-in %s"):format(name, tostring(tris), tostring(far)))
+        end
       end
       breakable.remove(h.id)
       for k = #ids, 1, -1 do if ids[k] == h.id then table.remove(ids, k) end end
@@ -397,6 +408,25 @@ local function makeDormant(i, name, lot, plan)
     if h.id and id == h.id then dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
   end)
 end
+
+-- G487: sleeping houses show the simplified stand-in when far, the full static model when near (hysteresis 10 m).
+local function swapFar()
+  local me = player.position and player.position()
+  if not me then return end
+  for _, h in pairs(houseOf) do
+    if h.farInst and h.inst and h.centre then
+      local d = Vec(me.x - h.centre.x, 0, me.z - h.centre.z):length() - h.radius
+      local want = h.farShown and d > (T.FAR_SWAP or 70) - 10 or d > (T.FAR_SWAP or 70) + 10
+      if want ~= h.farShown then
+        h.farShown = want
+        models.visible(h.inst, not want)
+        models.visible(h.farInst, want)
+      end
+    end
+  end
+end
+local swapFrame = 0
+hook.Add("Think", "town1.far", function() swapFrame = swapFrame + 1 if swapFrame % 15 == 0 then swapFar() end end)
 
 local function build()
   if built then return ids end

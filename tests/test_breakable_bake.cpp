@@ -296,6 +296,11 @@ TEST(BreakableBake, BakeStaticWritesTheWreckAsDrawnAsOneObj) {
     }
     EXPECT_EQ(faces, drawn);
     EXPECT_LT(top, 3.5f) << "no vertex above the wall's top (3.25 m)";
+    // A far stand-in: fewer triangles, still written.
+    ASSERT_TRUE(s.vm.runString("far = breakable.bakeStatic({ wall }, 'hlod/wall_far', 0.3)", "level.lua")) << s.err();
+    EXPECT_LT(s.number("far"), double(drawn));
+    EXPECT_GT(s.number("far"), 0.0);
+    EXPECT_TRUE(std::filesystem::exists(std::filesystem::path(folder()) / "hlod" / "wall_far.obj"));
     // Names outside the game's folder are refused.
     ASSERT_FALSE(s.vm.runString("breakable.bakeStatic({ wall }, '../escape')", "level.lua"));
 }
