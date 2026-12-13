@@ -56,11 +56,23 @@ end
 
 if khy.option("roller") == "0" then return end
 
-local roll = { crushed = 0, blasts = 0, looks = 0, last = 0, own = 0, other = 0, woodUntil = 0 }
+local roll = { crushed = 0, blasts = 0, looks = 0, last = 0, own = 0, other = 0, woodUntil = 0, otherAt = {} }
 local function family(hit)
+  local fams = shared.materialFamily or {}
   local raw = shared.tools and shared.tools.materialAt and shared.tools.materialAt(hit)
-  if not raw then return nil end
-  return (shared.materialFamily or {})[raw] or raw
+  local fam = raw and (fams[raw] or raw)
+  if fam and (R.crushes or { wood = true })[fam] then return fam end
+  -- else maybe a piece of a structure we built, by the engine's own record (breakable.partOf): a board that fell or broke
+  -- off lies away from its part's spot, and shared.tools.materialAt then gives the ground's "stone" (BUILD on 6fd119ca7:
+  -- 948 of 4340 looks met "stone" and the roller stood still in the wooden house's rubble, 0.2 m past its middle)
+  if hit.body and breakable.partOf then
+    for _, st in pairs(shared.structures or {}) do
+      local k = st.id and st.parts and breakable.partOf(st.id, hit.body, hit.pos)
+      local part = k and st.parts[k]
+      if part and part.material then return fams[part.material] or part.material end
+    end
+  end
+  return fam
 end
 hook.Add("Think", "roller", function()
   local v = shared.fleet and shared.fleet.list and shared.fleet.list()[KIND]
@@ -97,7 +109,11 @@ hook.Add("Think", "roller", function()
       -- what it is already crushing: broken boards and bits of them may not say wood (shared.tools.materialAt); for
       -- `keep` s after a wood hit everything in front of the drum is crushed
       local crush = hit and (crushes[fam or ""] or now < roll.woodUntil)
-      if hit and not crush then roll.other, roll.otherFamily = roll.other + 1, tostring(fam) end
+      if hit and not crush then
+        roll.other, roll.otherFamily = roll.other + 1, tostring(fam)
+        roll.otherAt[h] = (roll.otherAt[h] or 0) + 1 -- by look height: the ground ahead shows on the lowest only
+        roll.otherLast = ("%s at %.2f m, %.1f m high"):format(tostring(fam), hit.distance or -1, hit.pos.y)
+      end
       if crush then
         if crushes[fam or ""] then roll.woodUntil = now + (R.keep or 1.0) end
         broken = broken + breakable.blast(hit.pos + f * 0.05, R.radius or 0.6, R.impulse or 40000, R.push or 1.5)
@@ -113,4 +129,5 @@ hook.Add("Think", "roller", function()
   end
 end)
 shared.roller.state = function() return { crushed = roll.crushed, blasts = roll.blasts, looks = roll.looks, own = roll.own,
-                                          other = roll.other, otherFamily = roll.otherFamily } end
+                                          other = roll.other, otherFamily = roll.otherFamily, otherAt = roll.otherAt,
+                                          otherLast = roll.otherLast } end

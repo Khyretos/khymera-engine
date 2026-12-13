@@ -82,7 +82,11 @@ hook.Add("Think", "zz_roller", function()
     if along(st.pos) > 8 or f - t0 > 2100 then
       vehicle.drive(vid, { throttle = 0, brake = 0, steer = 0, handBrake = 1 })
       local after, s = destroyed(), shared.roller.state()
-      log("looks: %d, %d hit the roller itself, %d hit something not crushed (last: %s)", s.looks or 0, s.own or 0, s.other or 0, tostring(s.otherFamily))
+      log("looks: %d, %d hit the roller itself, %d hit something not crushed (last: %s)", s.looks or 0, s.own or 0, s.other or 0, tostring(s.otherLast or s.otherFamily))
+      local by = {}
+      for h, n in pairs(s.otherAt or {}) do by[#by + 1] = ("%.2f m: %d"):format(h, n) end
+      table.sort(by)
+      log("not crushed by look height: %s", #by > 0 and table.concat(by, ", ") or "none")
       log("pass done %.1f m past the house after %d frames: %d bonds crushed in %d blasts; destroyed %s -> %s", along(st.pos), f - t0, s.crushed,
           s.blasts, pct(before), pct(after))
       if along(st.pos) <= 8 then log("FAIL roller: it did not get through the house (stopped %.1f m past its middle)", along(st.pos)) end
