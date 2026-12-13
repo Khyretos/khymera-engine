@@ -527,7 +527,9 @@ crosshairBody = function(person, sh)
   local dir = look:normalized()
   local from = eye + dir * (back / math.max(0.05, flat / look:length()) + 0.25)
   for t = 0, K.ARM + 0.8, 0.02 do
-    if shared.cb.touch(from + dir * t, 0.01, person.id) then return { pos = from + dir * t } end
+    -- (G244 r2: who and which part too; without them the aimed-part rule never came on, 2059f887c still 4/5)
+    local c = shared.cb.touch(from + dir * t, 0.01, person.id)
+    if c then return { pos = from + dir * t, who = c.who, zone = c.zone } end
   end
   return nil
 end
