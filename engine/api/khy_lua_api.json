@@ -19307,6 +19307,10 @@
       {
        "path": "games/chaos_buddies/scripts/town.lua",
        "line": 57
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 191
       }
      ]
     }
@@ -51878,6 +51882,10 @@
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 125
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 181
       }
      ]
     },
