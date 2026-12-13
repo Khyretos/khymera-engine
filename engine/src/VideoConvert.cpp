@@ -285,6 +285,9 @@ bool convertToWebm(const fs::path& from, const fs::path& to, std::string* why, c
             return progress(progressIn(readAll(prog)), total);
         });
         const std::string printed = readAll(log);
+        // G679: the length is read while FFmpeg runs, between waits; one that finished before a look found its "Duration:"
+        // line (a short clip, a busy computer: the test suite) left it 0 and the last progress said 0 of 0. Read it once more.
+        if (total <= 0.0) total = durationIn(printed);
         fs::remove(log, ec);
         fs::remove(prog, ec);
         if (code == 0) break;

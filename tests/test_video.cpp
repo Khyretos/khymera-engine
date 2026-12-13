@@ -5,6 +5,8 @@
 #include "khy/Platform.h"
 #include "khy/Video.h"
 
+#include "TestEnv.h"
+
 #include <gtest/gtest.h>
 
 #include <chrono>
@@ -112,7 +114,9 @@ TEST(Video, AVideoIsImportedAsItIsAndEncodedToAv1OnlyWhenAsked) {
     const std::string ffmpeg = video::ffmpegProgram();
     if (ffmpeg.empty()) GTEST_SKIP() << "no FFmpeg on this computer";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy-video-import-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path dir = khy_test::ownTemp("video-import"); // this process's own (G630: shards share the temp folder)
+    std::error_code gone;
+    fs::remove_all(dir, gone);
     const fs::path game = dir / "game", mp4 = dir / "clip.mkv";
     fs::create_directories(game);
     platform::ProcessSpec spec;
