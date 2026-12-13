@@ -1,6 +1,6 @@
--- G660 gate (console_commands.lua): every KD dev console command and one vehicle scenario per yard vehicle are
--- registered. Reads the engine's own lists ("help" and "scenario", console.run) and fails the run (a script error)
--- when one is missing. Then kd_vehicles is typed and its answer logged. Nothing is spawned.
+-- G660 gate (console_commands.lua): every KD dev console command, one vehicle scenario per yard vehicle and G673's
+-- container_haul are registered. Reads the engine's own lists ("help" and "scenario", console.run) and fails the run
+-- (a script error) when one is missing. Then kd_vehicles is typed and its answer logged. Nothing is spawned.
 -- tests/run.sh console_commands 120
 local f = 0
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
@@ -20,9 +20,10 @@ hook.Add("Think", "zz_console_commands", function()
   local help, missing = con.run("help"), {}
   for _, name in ipairs(WANT) do if not has(help, name) then missing[#missing + 1] = name end end
   local scen = con.run("scenario")
+  if not has(scen, "container_haul") then missing[#missing + 1] = "container_haul" end -- (G673)
   local n = 0
   for _, e in ipairs(shared.yard and shared.yard.catalogue or {}) do
-    local name = "vehicle_" .. tostring(e.kind):lower():gsub("[^%w]+", "_")
+    local name = "vehicle_" .. (tostring(e.kind):lower():gsub("[^%w]+", "_"))
     n = n + 1
     if not has(scen, name) then missing[#missing + 1] = name end
   end

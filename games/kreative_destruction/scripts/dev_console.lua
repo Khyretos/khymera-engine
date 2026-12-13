@@ -20,6 +20,10 @@
 --   scenario run vehicle_<kind> [s]  one per catalogue vehicle (vehicle_mini_loader, ...; KHY_SCENARIO=vehicle_flatbed:20):
 --                        at the yard, the vehicle out, you in it, the script drives it out of its bay and round a
 --                        circle at walking pace; "SCENARIO vehicle_<kind>" lines each second (metres, km/h, upright)
+--   scenario run container_haul [s]  G673 (KHY_SCENARIO=container_haul:30): the six-wheel container truck out at the
+--                        yard, six boards and bricks put in its container, driven out and round a circle with the load
+--                        riding along, stopped, got out of and unloaded; a side camera follows it (camera.hold, cleared
+--                        of walls); "SCENARIO container_haul" lines: what is in the container, metres, km/h
 local con = rawget(_G, "console")
 if type(con) ~= "table" or not con.command then return end
 local B = shared.balance
@@ -155,7 +159,7 @@ con.command("kd_character", "Play as character N: its own level, money and tools
 end)
 
 -- ---- G660: vehicles and items ----
-local function slug(kind) return tostring(kind):lower():gsub("[^%w]+", "_") end
+local function slug(kind) return (tostring(kind):lower():gsub("[^%w]+", "_")) end
 local function catalogue() return shared.yard and shared.yard.catalogue or {} end
 local function findKind(name)
   if not name or name == "" then return nil end
@@ -269,3 +273,88 @@ hook.Add("Think", "devConsole.addScenarios", function()
   addScenarios()
   if next(registered) then hook.Remove("Think", "devConsole.addScenarios") end
 end)
+
+-- ---- G673: the container truck driven with its container loaded, then unloaded (a film for BUILD on the PC) ----
+local haul = nil -- {id, t0, phase, last, home}
+local function containerKg(id)
+  if shared.container and shared.container.load then
+    local list, kg = shared.container.load()
+    return #(list or {}), kg or 0
+  end
+  return 0, 0
+end
+local function sideView(st)
+  if not (camera and camera.hold and st and st.pos) then return end
+  local r = math.rad(st.yaw or 0)
+  local fw, side = Vec(math.sin(r), 0, math.cos(r)), Vec(math.cos(r), 0, -math.sin(r))
+  local look = st.pos + fw * -1.0 + Vec(0, 1.6, 0) -- the container's middle, over the truck (outside its body)
+  local want = look + side * 10 - fw * 3 + Vec(0, 3.5, 0)
+  local eye = camera.clear and camera.clear(look, want, { radius = 0.4 }) or want
+  if (eye - look):length() < 0.5 * (want - look):length() then eye = want end -- (look point enclosed: miniloader.lua)
+  camera.hold(eye, look, { blend = 0.3 })
+end
+hook.Add("Think", "devConsole.containerHaul", function()
+  if not haul then return end
+  local st = vehicle.state(haul.id)
+  if not (st and st.pos) then print("SCENARIO container_haul: the truck is gone"); haul = nil return end
+  local t = khy.time() - haul.t0
+  local kmh = (st.speed or 0) * 3.6
+  sideView(st)
+  if haul.phase == "load" and t > 2 then
+    local n, kg = containerKg(haul.id)
+    print(("SCENARIO container_haul: loaded %d pieces, %.0f kg in the container"):format(n, kg))
+    local ok, why = shared.fleet.getIn("Container truck", { drive = false })
+    print(("SCENARIO container_haul: in the cab: %s %s"):format(tostring(ok), tostring(why or "")))
+    haul.phase, haul.home = "drive", st.pos
+  elseif haul.phase == "drive" then
+    -- 4 s straight out of the bay, then a circle to the left, held near 12 km/h; at 16 s it stops
+    vehicle.drive(haul.id, { throttle = kmh < 12 and 0.5 or 0, brake = 0, steer = t > 6 and 0.4 or 0, handBrake = 0 })
+    if t > 16 then haul.phase = "stop" end
+  elseif haul.phase == "stop" then
+    vehicle.drive(haul.id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- (brake = 1 at a stop reverses it)
+    if math.abs(st.speed or 0) < 0.3 and t > 18 then
+      shared.fleet.getOut()
+      local n, kg = containerKg(haul.id)
+      print(("SCENARIO container_haul: stopped and out, %d pieces, %.0f kg still in the container"):format(n, kg))
+      haul.phase = "unload"
+    end
+  elseif haul.phase == "unload" and t > 20 then
+    local put, kg = 0, 0
+    if shared.container and shared.container.unload then put, kg = shared.container.unload() end
+    print(("SCENARIO container_haul: unloaded %d pieces, %.0f kg behind it"):format(put, kg))
+    haul.phase = "done"
+  elseif haul.phase == "done" and t > 24 then
+    if camera and camera.release then camera.release() end
+    haul = nil
+    return
+  end
+  if t - haul.last >= 1 then
+    haul.last = t
+    local n, kg = containerKg(haul.id)
+    print(("SCENARIO container_haul: t %.0f s %s, %d pieces / %.0f kg in the container, %.1f m from its bay, %.1f km/h"):format(t,
+          haul.phase, n, kg, haul.home and Vec(st.pos.x - haul.home.x, 0, st.pos.z - haul.home.z):length() or 0, kmh))
+  end
+end)
+if con.scenario then
+  con.scenario("container_haul", "G673: the container truck loaded, driven round a circle, stopped and unloaded at the yard", function()
+    local kind = findKind("Container truck") or "Container truck"
+    local ok, out = vehicleOut(kind, false)
+    if not ok then return "container_haul: " .. tostring(out) end
+    local st = vehicle.state(out.id)
+    if not (st and st.pos and breakable and breakable.structure) then return "container_haul: no truck state or no breakables" end
+    -- six pieces in the container: three boards, three bricks, over its floor (B.certificates.vehicles' container)
+    local D = (B.certificates or {}).vehicles and B.certificates.vehicles[kind] or {}
+    local r = math.rad(st.yaw or 0)
+    local fw, side = Vec(math.sin(r), 0, math.cos(r)), Vec(math.cos(r), 0, -math.sin(r))
+    local mid = st.pos + fw * ((D.rear or -3.9) + (D.bed or 4.2) / 2) + Vec(0, (D.bedFloor or 1.15) + 0.3, 0)
+    for i = -1, 1 do
+      for k, part in ipairs({ { Vec(0.5, 0.04, 0.18), "wood" }, { Vec(0.22, 0.07, 0.11), "brick" } }) do
+        local at = mid + side * (i * 0.5) + fw * ((k - 1.5) * 0.9) + Vec(0, k * 0.1, 0)
+        local sid = breakable.structure { pos = at, ground = false, parts = { { pos = Vec(0, part[1].y / 2, 0), size = part[1], material = part[2], chunk = 0 } } }
+        if sid then breakable.release(sid, 1, Vec(0, 0, 0)) end
+      end
+    end
+    haul = { id = out.id, t0 = khy.time(), phase = "load", last = 0 }
+    return "container_haul: the container truck out at the yard, six pieces in its container"
+  end)
+end
