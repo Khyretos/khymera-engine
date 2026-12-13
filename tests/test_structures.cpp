@@ -7,6 +7,8 @@
 #include "khy/ScriptVM.h"
 #include "khy/Mesh.h"
 
+#include "TimingBudget.h"
+
 #include <lua.h>
 
 #include <gtest/gtest.h>
@@ -1159,20 +1161,27 @@ TEST(Structure, ThirtyTurnedFenceBoardsBondInMillisecondsBetweenTheSamePartsAsSq
     ASSERT_EQ(warmTurned.size(), 30u);
     (void)khy::makeStructure(warmTurned, { mat("wood") });
     (void)khy::makeStructure(warmSquare, { mat("wood") });
-    const std::vector<khy::StructurePart> turnedParts = fence(somewhere(), true), squareParts = fence(somewhere(), false);
-    const auto t0 = std::chrono::steady_clock::now();
-    const khy::RigidFracture turned = khy::makeStructure(turnedParts, { mat("wood") });
+    // Timed as the fastest of 3 builds, each somewhere new (so its bonds are found, not kept), and the limit loosened by
+    // how loaded this machine is just after (TimingBudget.h: it failed once in 6 parallel shards at 50 ms, 36 ms alone).
+    khy::RigidFracture turned;
+    const double turnedMs = khy_test::fastestRun(3, [&] {
+        const std::vector<khy::StructurePart> parts = fence(somewhere(), true);
+        const auto t0 = std::chrono::steady_clock::now();
+        turned = khy::makeStructure(parts, { mat("wood") });
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    });
+    const double slow = khy_test::machineSlownessNow(khy_test::kReferenceLoopMs); // under the same load, just after
+    const std::vector<khy::StructurePart> squareParts = fence(somewhere(), false);
     const auto t1 = std::chrono::steady_clock::now();
     const khy::RigidFracture square = khy::makeStructure(squareParts, { mat("wood") });
-    const auto t2 = std::chrono::steady_clock::now();
-    const double turnedMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-    const double squareMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
+    const double squareMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
     const auto turnedPairs = between(turned), squarePairs = between(square);
-    std::printf("[ G710 ] 30 fence boards: turned %.1f ms (%zu pieces, %zu part pairs bonded), square-on %.1f ms (%zu part pairs)\n",
-                turnedMs, turned.chunks.size(), turnedPairs.size(), squareMs, squarePairs.size());
+    const double limit = khy_test::timingLimitMs(50.0) * slow;
+    std::printf("[ G710 ] 30 fence boards: turned %.1f ms (%zu pieces, %zu part pairs bonded), square-on %.1f ms (%zu part pairs); limit %.0f ms (machine %.1fx)\n",
+                turnedMs, turned.chunks.size(), turnedPairs.size(), squareMs, squarePairs.size(), limit, slow);
     EXPECT_EQ(turnedPairs.size(), 40u) << "every rail end on its post: 20 rails x 2 ends";
     EXPECT_EQ(turnedPairs, squarePairs) << "turned or square-on, the same parts are bonded";
-    EXPECT_LT(turnedMs, 50.0) << "30 turned boards bond in milliseconds (were minutes in a town 1 garden)";
+    EXPECT_LT(turnedMs, limit) << "30 turned boards bond in milliseconds (were minutes in a town 1 garden)";
 }
 
 // G710: a turned part's outside is merged into rectangles square to its own axes, as a square-on part's is to the
