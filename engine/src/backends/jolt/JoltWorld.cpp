@@ -71,6 +71,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <deque>
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -413,8 +414,12 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         float kg = 0.0f;
         float tipCos = 0.0f; // the carrier tilted past this (cos of LoadOptions::tipDegrees): it all goes loose
         float jolt = 0.0f;   // LoadOptions::joltMps2: the carrier's speed changing faster than this shakes it loose (0 never)
-        JPH::Vec3 lastVelocity = JPH::Vec3::sZero(); // the carrier's, after the step before
+        // The carrier's velocity over the last kJoltWindow seconds (time, velocity), oldest first: the jolt rule measures
+        // the change over that time, so a 60 Hz step and a slow PC's 1/15 s step judge the same bump the same way.
+        std::deque<std::pair<float, JPH::Vec3>> recent;
+        float clock = 0.0f;
     };
+    static constexpr float kJoltWindow = 0.1f;
     std::unordered_map<BodyId, Load> loads;
     std::unordered_map<uint32_t, BodyId> loadedIn; // body (index and sequence) -> its carrier
     void carryLoads(float dt);                      // after each step
@@ -3127,16 +3132,22 @@ void JoltWorld::Impl::carryLoads(float dt) {
         // counts: a bed pushed up (a bump, the suspension taking the load's weight as it starts off) presses the load
         // into it, and one dropping falls no faster than the load. (G449: on a slow PC the pickup starting off bounced
         // 0.55 m/s up in one step, 33 m/s^2, and the load let go at 0.2 m/s.)
+        // G449 r3: the change is taken over the last 0.1 s, not one step. Per step, the rule was 0.2 m/s at 60 Hz but 0.8 m/s
+        // at a slow PC's 15 fps: the same ramp edge (0.61 m/s in one 1/60 step, Windows proof) shook the load loose at a fixed
+        // step and not in real time. Over 0.1 s it is 1.2 m/s on every machine; a crash (metres per second) still is one.
         const JPH::Vec3 velocity = bi.GetLinearVelocity(carrier);
-        const JPH::Vec3 change = load.lastVelocity - velocity;
-        load.lastVelocity = velocity;
+        load.clock += dt;
+        load.recent.emplace_back(load.clock, velocity);
+        while (load.recent.size() > 2 && load.recent[1].first <= load.clock - kJoltWindow) load.recent.pop_front();
+        const float span = std::max(load.clock - load.recent.front().first, kJoltWindow);
+        const JPH::Vec3 change = load.recent.front().second - velocity;
         const JPH::Vec3 gravity = system.GetGravity();
         const JPH::Vec3 up = gravity.LengthSq() > 1e-6f ? -gravity.Normalized() : JPH::Vec3::sAxisY();
         const JPH::Vec3 along = change - up * change.Dot(up);
-        if (load.jolt > 0.0f && dt > 0.0f && along.Length() > load.jolt * dt) {
+        if (load.jolt > 0.0f && dt > 0.0f && along.Length() > load.jolt * span) {
             const BodyId c = it->first;
-            log::get("Physics")->info("load: carrier {} jolted ({:.2f} m/s along the ground in {:.4f} s = {:.1f} m/s^2, over {:.0f}): {} bodies go loose",
-                                      c, along.Length(), dt, along.Length() / dt, load.jolt, load.bodies.size());
+            log::get("Physics")->info("load: carrier {} jolted ({:.2f} m/s along the ground in {:.3f} s = {:.1f} m/s^2, over {:.0f}): {} bodies go loose",
+                                      c, along.Length(), span, along.Length() / span, load.jolt, load.bodies.size());
             ++it;
             unload(c, glm::vec3(change.GetX(), change.GetY(), change.GetZ()));
             continue;
@@ -3216,7 +3227,8 @@ size_t JoltWorld::loadBodies(BodyId carrierId, std::span<const BodyId> bodies, c
     Impl::Load& load = m->loads[carrierId];
     load.tipCos = std::cos(glm::radians(glm::clamp(options.tipDegrees, 1.0f, 180.0f)));
     load.jolt = std::max(0.0f, options.joltMps2);
-    load.lastVelocity = bi.GetLinearVelocity(carrier);
+    load.recent.assign(1, { 0.0f, bi.GetLinearVelocity(carrier) });
+    load.clock = 0.0f;
     const JPH::RMat44 inv = bi.GetWorldTransform(carrier).InversedRotationTranslation();
     size_t taken = 0;
     float kg = 0.0f;

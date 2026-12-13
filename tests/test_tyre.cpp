@@ -699,3 +699,25 @@ TEST(VehicleLoad, ABumpUpKeepsTheLoad) {
         ASSERT_EQ(w.loadOf(body).bodies, crates.size()) << "let go at step " << i;
     }
 }
+
+// G449 r3 (Windows proof on 0640e51d8): a ramp edge took 0.61 m/s off the pickup along the ground in one 1/60 step. The rule
+// judged each step, so 60 Hz let the load go (over 0.2 m/s) while a slow PC's 1/15 s step kept it (under 0.8 m/s). It now
+// takes the change over 0.1 s: the same knock, the same verdict at any step; a real knock (3 m/s at once) still lets go.
+TEST(VehicleLoad, AKnockIsJudgedTheSameAtAnyFrameRate) {
+    for (const float dt : { 1.0f / 60.0f, 1.0f / 30.0f, 1.0f / 15.0f }) {
+        for (const float knock : { 0.6f, 3.0f }) {
+            RigidWorld w(single());
+            RigidWorld::VehicleId v = 0;
+            const std::vector<RigidWorld::BodyId> crates = crateRoof(w, v, 25);
+            const RigidWorld::BodyId body = w.vehicleBody(v);
+            for (int i = 0; i < 30; ++i) w.step(dt); // settled on its wheels
+            ASSERT_EQ(w.loadBodies(body, crates), crates.size());
+            for (int i = 0; i < 10; ++i) w.step(dt);
+            ASSERT_EQ(w.loadOf(body).bodies, crates.size()) << "standing still at dt " << dt;
+            w.addImpulse(body, glm::vec3(w.mass(body) * knock, 0.0f, 0.0f), glm::vec3(w.transform(body)[3]));
+            for (int i = 0; i < 20; ++i) w.step(dt);
+            if (knock < 1.0f) EXPECT_EQ(w.loadOf(body).bodies, crates.size()) << "a " << knock << " m/s knock at dt " << dt;
+            else EXPECT_EQ(w.loadOf(body).bodies, 0u) << "a " << knock << " m/s knock at dt " << dt;
+        }
+    }
+}
