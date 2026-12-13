@@ -34598,6 +34598,14 @@
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
        "line": 103
+      },
+      {
+       "path": "games/kreative_destruction/scripts/trailer.lua",
+       "line": 203
+      },
+      {
+       "path": "games/kreative_destruction/tests/two_hand_reach.lua",
+       "line": 20
       }
      ]
     },
@@ -50248,7 +50256,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 230
+       "line": 237
       },
       {
        "path": "games/kreative_destruction/tests/trailer_sizes.lua",
@@ -50609,7 +50617,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
-       "line": 217
+       "line": 224
       },
       {
        "path": "games/kreative_destruction/tests/trailer_tow.lua",
