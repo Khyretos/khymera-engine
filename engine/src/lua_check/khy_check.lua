@@ -44,6 +44,7 @@ local CODES = {
    K111 = {"warning", "Nothing in this loop changes its condition, so it never ends."},
    K112 = {"error", "A for loop with step 0 is an error in Lua."},
    K113 = {"error", "This function always calls itself: it can never finish."},
+   K114 = {"error", "rawget(_G, ...) of an engine table is nil in a script: use the name itself."},
    L011 = {"error", "Syntax error."},
    L111 = {"warning", "Sets a global inside a function; did you mean a local?"},
    L112 = {"warning", "Changes a field of a global that isn't defined."},
@@ -368,6 +369,15 @@ local function engine_checks(chstate, report, assigned_elsewhere)
       local tag = n.tag
       if tag == "Call" then
          local f = n[1]
+         -- K114: a script's environment inherits the engine tables (its metatable's
+         -- __index), so rawget(_G, "console") skips them and gives nil: every
+         -- kd_/cb_ console command once went unregistered without a word (G660, G689).
+         if is_id(f, "rawget") and (is_id(n[2], "_G") or is_id(n[2], "_ENV")) and n[3] and n[3].tag == "String"
+            and API.tables[n[3][1]] then
+            local tname = n[3][1]
+            at("K114", n, {msg = ("rawget(%s, \"%s\") is always nil in a script: the engine tables come from the "
+               .. "script's environment, not from _G itself; write %s"):format(n[2][1], tname, tname)})
+         end
          local tname, fname, key = api_index(f)
          local entry
          if tname then

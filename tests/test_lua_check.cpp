@@ -236,6 +236,27 @@ print(down, fine, alsoFine)
     EXPECT_EQ(find(ds, "K113", 5), nullptr) << dump(ds);
 }
 
+// G689 (Known mistakes #26): a script's environment inherits the engine tables, so
+// rawget(_G, "console") is nil and `if console then` never ran (no kd_/cb_ commands, G660).
+TEST(LuaCheck, RawgetOfAnEngineTableIsAnError) {
+    const auto ds = check(R"(
+local con = rawget(_G, "console")
+local p = rawget(_ENV, "physics")
+local mine = rawget(_G, "myOwnGlobal")
+local field = rawget({}, "console")
+local byName = console
+print(con, p, mine, field, byName)
+)");
+    const Diagnostic* d = find(ds, "K114", 2);
+    ASSERT_NE(d, nullptr) << dump(ds);
+    EXPECT_EQ(d->severity, Severity::Error);
+    EXPECT_NE(d->message.find("write console"), std::string::npos) << d->message;
+    EXPECT_NE(find(ds, "K114", 3), nullptr) << dump(ds);
+    EXPECT_EQ(find(ds, "K114", 4), nullptr) << "not an engine table\n" << dump(ds);
+    EXPECT_EQ(find(ds, "K114", 5), nullptr) << "not _G\n" << dump(ds);
+    EXPECT_EQ(find(ds, "K114", 6), nullptr) << dump(ds);
+}
+
 TEST(LuaCheck, OptionsStrictHintsIgnoreGlobals) {
     const std::string code = "local unused = 1\nprint(zork)\n";
     LuaCheckOptions o;

@@ -138,6 +138,7 @@ Each code below has a severity and a tip. The tip is the editor's tooltip, and `
 | `K111` | warning | A loop whose condition reads only locals that nothing in the loop changes. Once it starts, it never stops. Not reported when the condition reads a field, a call or `#t`, which can change without an assignment. | `while i < 10 do print(i) end` |
 | `K112` | error | A numeric `for` with step 0, which Lua stops with an error. | `for i = 1, 10, 0 do` |
 | `K113` | error | A function that calls itself before anything can stop it (no `if`, loop or `return` comes first), so it can never finish. | `local function f(n) return f(n - 1) end` |
+| `K114` | error | `rawget(_G, "console")` (or `_ENV`) for an engine table. A script's environment inherits the engine tables through its metatable, so `rawget` skips them and gives nil, and code behind `if console then` never runs (every KD and CB console command went unregistered this way, G660). Write the name itself. tools/ci/check_lua_engine_rawget.py scans the whole tree for it. | `local con = rawget(_G, "console")` |
 
 ### Runtime stops (R, from the ScriptVM)
 
