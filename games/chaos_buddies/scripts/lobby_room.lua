@@ -27,6 +27,11 @@ local ORIGIN = Vec(o[1], o[2], o[3])
 local COLOUR = {}
 for word, c in pairs(data.colours or {}) do COLOUR[word] = Vec(c[1], c[2], c[3]) end
 local GREY = Vec(0.55, 0.55, 0.55)
+-- G687: a prop whose model is missing stands in as a grey box only when it stands this low (m over the room's floor: on the
+-- floor); one higher (on a wall, a shelf, a table) is left out. data/lobby_rooms.json standInMaxY; -1 draws them all (before:
+-- KHY_OPTION_STAND_INS=all).
+local STAND_IN_MAX_Y = tonumber(data.standInMaxY) or 0.05
+if khy.option("stand_ins") == "all" then STAND_IN_MAX_Y = -1 end
 
 local built, shown = {}, nil
 local actors, walking = {}, nil -- the players' bodies in the room; the walk-out timeline
@@ -314,6 +319,7 @@ local function show(room)
       ladder = (not b.cut) and b or nil
     end
   end
+  local missing = 0 -- props whose model is not on this machine (a paid pack not installed)
   for _, e in ipairs(lv.entities) do
     local pr = e.props or {}
     if e.class == "prop" and pr.model then
@@ -329,7 +335,12 @@ local function show(room)
           local mat, r, g, bl = part:match("^%s*(%S+)%s+([%d%.]+)%s+([%d%.]+)%s+([%d%.]+)")
           if mat then pcall(models.color, inst, mat, Vec(tonumber(r), tonumber(g), tonumber(bl))) end
         end
+      elseif STAND_IN_MAX_Y >= 0 and e.pos.y > STAND_IN_MAX_Y then
+        -- G687 (Windows g681 shot: grey cubes in the air along the site office's walls): a missing poster, sign, shelf or clock
+        -- hung on a wall, or a console on a table, as a grey box floats there; left out (the art is decoration only)
+        missing = missing + 1
       else
+        missing = missing + 1
         local st = Vec(0.5, 0.5, 0.5) -- Stand: "x y z" metres (the side panel's text) or {x, y, z}
         if type(pr.stand) == "table" then st = Vec(pr.stand[1] or 0.5, pr.stand[2] or 0.5, pr.stand[3] or 0.5)
         elseif type(pr.stand) == "string" then
@@ -340,6 +351,10 @@ local function show(room)
                                           color = COLOUR[(pr.material or ""):lower()] or GREY }
       end
     end
+  end
+  if missing > 0 then
+    print(("lobby_room.lua: %s: %d props have no model on this machine (a pack not installed): grey stand-ins on the floor, none higher than %.2f m"):format(
+      name, missing, STAND_IN_MAX_Y))
   end
   local yaw, start = 0, nil
   local acts = {} -- AC: the level's activity spots (Kind activity), placed on the furniture in the editor

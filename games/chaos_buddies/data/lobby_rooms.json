@@ -1,5 +1,5 @@
 {
-  "_doc": "G153 lobby rooms (scripts/lobby_room.lua). rooms: the lobby's room choice -> the level made in the editor's Level panel (levels/<level>.level.json). origin: where the room stands in the world, far from the field. colours: a brush's Material word -> its colour (0-1 RGB); a word not here is grey. board: the map shown in miniature on the table (level, how much of the table it fills, the team pegs' height in metres). body: the mannequin the players stand in the room as. clips: idle, stretch, cheer and walk clip names (empty: the first clip whose name says stretch/cheer), walk speed m/s, seconds. line/lines: what they say on Start (per room).",
+  "_doc": "G153 lobby rooms (scripts/lobby_room.lua). rooms: the lobby's room choice -> the level made in the editor's Level panel (levels/<level>.level.json). origin: where the room stands in the world, far from the field. colours: a brush's Material word -> its colour (0-1 RGB); a word not here is grey. board: the map shown in miniature on the table (level, how much of the table it fills, the team pegs' height in metres). body: the mannequin the players stand in the room as. clips: idle, stretch, cheer and walk clip names (empty: the first clip whose name says stretch/cheer), walk speed m/s, seconds. line/lines: what they say on Start (per room). standInMaxY (G687): a prop whose model is not installed shows as a grey box only when it stands at most this many metres up (on the floor); higher ones (posters, signs, shelves on the walls) are left out; -1 shows all.",
   "origin": [
     0,
     0,
@@ -245,5 +245,6 @@
         "celebrat"
       ]
     }
-  ]
+  ],
+  "standInMaxY": 0.05
 }
