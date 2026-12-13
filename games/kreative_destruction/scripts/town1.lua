@@ -84,8 +84,10 @@ local CHIPS = { brick = true }
 -- What of a plan is built: walls, floors, lintels, the roof, the stairs, and (OPENING below) doors, window frames and
 -- panes joined to their walls. Rails, pools and water are left out.
 -- What of a plan's garden is drawn round the house (breakable through town1_props.lua, G677), and its colour by material.
-local GARDEN = { fence = { hedge = Vec(0.24, 0.42, 0.18), default = Vec(0.45, 0.33, 0.22) },
-                 shed = { default = Vec(0.5, 0.38, 0.26) }, shed_roof = { default = Vec(0.25, 0.25, 0.27) } }
+-- (wood browns raised: at 0.45/0.5 the fences and sheds read nearly black on the PC, BUILD on ea95a8fbd; town1_props.lua's
+-- garden materials carry the same colours)
+local GARDEN = { fence = { hedge = Vec(0.24, 0.42, 0.18), default = Vec(0.66, 0.48, 0.30) },
+                 shed = { default = Vec(0.70, 0.53, 0.35) }, shed_roof = { default = Vec(0.38, 0.38, 0.40) } }
 local skipped = {} -- roles left out, counted (the build line names them)
 local KEEP = { wall = true, party = true, inner = true, floor = true, lintel = true, roof = true, stair = true, gable = true }
 -- Doors, window frames and panes (G676): their own parts, each joined to the walls and lintels round its opening (loose,
