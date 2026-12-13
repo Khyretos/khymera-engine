@@ -728,8 +728,11 @@ void PlayerModule::registerLua() {
         const glm::vec3 feet = khy::ScriptVM::toVec3(L, 1, spawn);
         m_startCheckIn = -1; // placed by the script: this spot is the one to check
         // No look ahead here: a test often puts you facing a wall on purpose (KD sledge_wreck swings at it). A scripted run
-        // from here is checked by player.steer (8 m free).
-        guardSpawn(feet, glm::vec3(0.0f));
+        // from here is checked by player.steer (8 m free). A body that is down (setDown) is carried by the script, not
+        // spawned: a knocked-out player riding the parachute back in is moved every frame high over the ground, and was
+        // a "bad spawn, no ground" each frame (BUILD 92cc6a0dd vnitems: 167 of them, exit 3). Its landing is checked:
+        // the script stands it up (down false) before the last teleport (CB health.lua).
+        if (!m_down) guardSpawn(feet, glm::vec3(0.0f));
         m_loco->teleport(feet);
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
         if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot

@@ -38,8 +38,9 @@ local function chuteBack(who, person, base)
       if not (shared.cb.isDown and shared.cb.isDown(who)) then person.down(true); person.teleport(pos, gate and gate.out or nil) end
     end,
     onLand = function(pos)
-      person.teleport(pos, gate and gate.out or nil)
+      -- stood up first, so the engine's spawn guard checks the landing spot (it skips a body that is down, G577)
       if not (shared.cb.isDown and shared.cb.isDown(who)) then person.down(false) end
+      person.teleport(pos, gate and gate.out or nil)
       if shared.cb.protect then shared.cb.protect(who) end
       print(string.format("health: %s landed back at %.1f %.1f", who, pos.x, pos.z))
     end,
