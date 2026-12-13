@@ -561,7 +561,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 387
+       "line": 398
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
@@ -9501,7 +9501,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1321
+       "line": 1330
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -10099,7 +10099,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 730
+       "line": 731
       }
      ]
     },
@@ -10257,7 +10257,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 642
+       "line": 643
       }
      ]
     },
@@ -10344,7 +10344,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 719
+       "line": 720
       }
      ]
     },
@@ -10428,7 +10428,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 688
+       "line": 689
       }
      ]
     },
@@ -10495,7 +10495,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 651
+       "line": 652
       }
      ]
     }
@@ -34897,7 +34897,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
-       "line": 344
+       "line": 355
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -49006,7 +49006,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1345
+       "line": 1354
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -49412,7 +49412,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/_setup_lobby.lua",
-       "line": 70
+       "line": 73
       },
       {
        "path": "games/chaos_buddies/scripts/protect_look.lua",
