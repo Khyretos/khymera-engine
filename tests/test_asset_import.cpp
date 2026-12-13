@@ -1,4 +1,5 @@
 // Importing a file into a game's assets/ folder (khy/AssetImport.h).
+#include "TestEnv.h"
 #include "khy/AssetImport.h"
 
 #include <gtest/gtest.h>
@@ -15,7 +16,7 @@ using namespace khy::assetimport;
 
 namespace {
 fs::path scratch(const char* name) {
-    const fs::path d = fs::temp_directory_path() / ("khy_import_" + std::string(name));
+    const fs::path d = khy_test::tempRoot() / ("khy_import_" + std::string(name));
     fs::remove_all(d);
     fs::create_directories(d);
     return d;

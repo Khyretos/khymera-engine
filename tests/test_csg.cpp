@@ -1,5 +1,6 @@
 // Solid modelling (khy/Csg.h) and the level baker (bakeLevel, 158-39): joins and cuts keep the right volume, a cut
 // door makes a hole you can see through, and the baked model has a mesh per material.
+#include "TestEnv.h"
 #include "khy/Csg.h"
 #include "khy/Hlod.h"
 #include "khy/Level.h"
@@ -200,7 +201,7 @@ TEST(Csg, ABakedLevelSavesAsObjAndIsQuick) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     EXPECT_LT(ms, 2000.0) << report;
     EXPECT_GT(m.triangleCount(), 12u * 40u) << report;
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_csg_test" / "street.obj";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_csg_test" / "street.obj";
     std::string error;
     ASSERT_TRUE(hlodWriteObj(m, file, &error)) << error;
     std::ifstream in(file);

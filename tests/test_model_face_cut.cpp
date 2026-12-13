@@ -1,4 +1,5 @@
 // Faces cut out of a material into their own (khy/ModelFaceCut.h): a car's painted-on windows made their own glass.
+#include "TestEnv.h"
 #include "khy/ModelFaceCut.h"
 #include "khy/ModelCutDefaults.h"
 
@@ -136,7 +137,7 @@ TEST(ModelFaceCut, ProbeListsTheCellsMostFacesFirst) {
 // G448: a plain cut (a paint slot) draws the swatch's flat colour with no picture, so a paint colour shows as it is.
 TEST(ModelFaceCut, APlainCutTakesTheSwatchColourAndDropsThePicture) {
     // a 4 x 1 atlas: red | green | blue | white; the window quad (uv 0.6..0.61) sits in the blue texel
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_face_cut_plain.png";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_face_cut_plain.png";
     const unsigned char px[] = { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255 };
     ASSERT_NE(stbi_write_png(file.string().c_str(), 4, 1, 4, px, 16), 0);
     ModelData d = twoQuads();
@@ -161,7 +162,7 @@ TEST(ModelFaceCut, APlainCutTakesTheSwatchColourAndDropsThePicture) {
     EXPECT_TRUE(cuts.forModel("m")[0].plain);
     EXPECT_FALSE(cuts.fromJson(nlohmann::json::parse(R"({ "m": [ { "from": "A", "name": "B", "uv": [0, 0, 1, 1], "plain": 1 } ] })"), &why));
     ModelData e = twoQuads();
-    e.materials[0].albedoTexture = (std::filesystem::temp_directory_path() / "khy_no_such_picture.png").string();
+    e.materials[0].albedoTexture = (khy_test::tempRoot() / "khy_no_such_picture.png").string();
     EXPECT_EQ(cutFaces(e, cut), 2);
     EXPECT_TRUE(e.materials[1].albedoTexture.empty());
     EXPECT_EQ(e.materials[1].baseColor, glm::vec3(1.0f));

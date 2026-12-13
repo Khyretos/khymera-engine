@@ -1,5 +1,6 @@
 // Streamed terrain tiles (ENG-F78): khy::TerrainStream makes tiles on worker threads, they meet without seams,
 // and chunk detail follows the camera without the main thread cutting meshes.
+#include "TestEnv.h"
 #include "khy/Index.h"
 #include "khy/TerrainStream.h"
 
@@ -146,7 +147,7 @@ TEST(TerrainStream, ChunkDetailFollowsTheCameraOnWorkers) {
 }
 
 TEST(TerrainStream, ATileFileWinsOverTheNoise) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_terrain_stream_files";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_terrain_stream_files";
     std::filesystem::create_directories(dir);
     {
         Terrain flat(64.0f, 33, {});

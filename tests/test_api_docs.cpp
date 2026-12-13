@@ -1,4 +1,5 @@
 // The API as documentation (khy/ApiDocs.h): what the editor's Docs panel and F1 show.
+#include "TestEnv.h"
 #include "khy/ApiDocs.h"
 #include "khy/DesignDocs.h"
 
@@ -115,7 +116,7 @@ TEST(DesignDocs, APageLinkIsReadBesideThePageAndWebLinksAreLeft) {
 
 TEST(DesignDocs, PagesAreTheNotesThenTheDocsFolderWithTheirTitles) {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / "khy-designdocs-test";
+    const fs::path root = khy_test::tempRoot() / "khy-designdocs-test";
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root / "docs" / "systems");

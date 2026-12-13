@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Ktx2.h"
 #include "khy/TextureCache.h"
 #include "khy/TextureCompress.h"
@@ -61,7 +62,7 @@ TEST(TextureCache, FolderFollowsTheEnvironment) {
 // A cooked file comes out complete (all mips, the right format) and decodes
 // close to the picture it was made from.
 TEST(TextureCache, CooksInTheBackgroundToAWholeKtx2) {
-    const fs::path dir = fs::temp_directory_path() / "khy_texcache_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_texcache_test";
     fs::remove_all(dir);
     const uint32_t w = 64, h = 32;
     const std::vector<uint8_t> px = checker(w, h);
@@ -95,7 +96,7 @@ TEST(TextureCache, CooksInTheBackgroundToAWholeKtx2) {
 
 // Past the memory cap a job is dropped (cooked on a later start), never queued.
 TEST(TextureCache, RefusesJobsPastTheMemoryCap) {
-    const fs::path dir = fs::temp_directory_path() / "khy_texcache_cap";
+    const fs::path dir = khy_test::tempRoot() / "khy_texcache_cap";
     const size_t big = size_t(300) << 20; // more than the whole cap
     std::vector<uint8_t> huge(big);
     EXPECT_FALSE(khy::texcache::cookLater(khy::texcache::pathFor(dir.string(), 7, true), std::move(huge), 8192, 9600, true));

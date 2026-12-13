@@ -1,5 +1,6 @@
 // ENG-F19: Aseprite sprites read as saved (khy/AsepriteFile.h) and twod.aseprite.
 
+#include "TestEnv.h"
 #include "khy/AsepriteFile.h"
 #include "khy/Index.h"
 #include "khy/ScriptTwoD.h"
@@ -271,7 +272,7 @@ TEST(AsepriteFile, BrokenFilesAreRefusedNeverReadPast) {
 }
 
 TEST(AsepriteFile, LuaLoadsASheetWithItsTagsForAnimate) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("khy_ase_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const std::filesystem::path dir = khy_test::tempRoot() / ("khy_ase_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     std::filesystem::create_directories(dir);
     {
         const std::vector<uint8_t> k = knight();

@@ -1,4 +1,5 @@
 // Blockout levels (khy/Level.h): save/load, snapping, shapes, the problems list (leaks and missing things), .map import.
+#include "TestEnv.h"
 #include "khy/Level.h"
 
 #include <cmath>
@@ -69,7 +70,7 @@ TEST(Level, SavesAndLoadsAndSnaps) {
     l.brushes[0].material = "steel";
     l.brushes[1].shape = LevelShape::Wedge;
     l.brushes[1].yaw = 90;
-    const std::string file = (std::filesystem::temp_directory_path() / "khy_level_test.json").string();
+    const std::string file = (khy_test::tempRoot() / "khy_level_test.json").string();
     std::string why;
     ASSERT_TRUE(l.save(file, &why)) << why;
     Level back;

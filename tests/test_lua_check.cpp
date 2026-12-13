@@ -1,5 +1,6 @@
 // The Lua script checker (khy/LuaCheck.h, docs/LUA_CHECK.md).
 
+#include "TestEnv.h"
 #include "khy/LuaCheck.h"
 #include "khy/NodeGraph.h"
 #include "khy/PlayBlocks.h"
@@ -399,7 +400,7 @@ TEST(LuaCheck, HoverTextAndCodes) {
 }
 
 TEST(LuaCheck, FilesAndStamps) {
-    const auto dir = std::filesystem::temp_directory_path() / "khy_lua_check_test";
+    const auto dir = khy_test::tempRoot() / "khy_lua_check_test";
     std::filesystem::create_directories(dir);
     const auto file = dir / "a.lua";
     EXPECT_FALSE(fileStamp(file).exists);

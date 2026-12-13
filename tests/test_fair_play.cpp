@@ -1,6 +1,7 @@
 // Fog of war, game rules and Kreative DRM licences (docs/ANTI_CHEAT.md,
 // docs/DRM.md).
 
+#include "TestEnv.h"
 #include "khy/GameRules.h"
 #include "khy/Steps.h"
 #include "khy/License.h"
@@ -281,7 +282,7 @@ TEST(KreativeDrm, MachineIdsDifferPerGameAndFilesAreChecked) {
         EXPECT_EQ(a, lic::machineId("game.a"));
     }
     const auto keys = devKeys(1);
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / ("khy_license_" + std::to_string(std::random_device{}()) + ".json");
+    const std::filesystem::path file = khy_test::tempRoot() / ("khy_license_" + std::to_string(std::random_device{}()) + ".json");
     EXPECT_EQ(lic::verifyFile(file, keys.publicKey, "game.a").status, lic::Status::Malformed);
     lic::License l;
     l.game = "game.a";

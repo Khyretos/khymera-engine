@@ -1,6 +1,7 @@
 // The weapon form (khy/WeaponForm.h; Kees 2026-12-01, the weapon arts study): a style is a file with a guard and
 // four attacks; an attack is aimed where the fighter points; both hands stay on the weapon; the edge leads the
 // cut; the feet stand apart, never crossed or on one line, and a passing step carries the body one stance on.
+#include "TestEnv.h"
 #include "khy/WeaponForm.h"
 
 #include "khy/ProceduralAnim.h"
@@ -460,7 +461,7 @@ TEST(WeaponForm, AStyleWrittenReadsBackTheSameAndKeepsItsStory) {
     EXPECT_GE(styles, 7);
 
     // Saved over a file: the comment lines above its first brace stay, the rest is the style as it is now.
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_saved_style.form.json";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_test_saved_style.form.json";
     {
         std::ofstream out(file);
         out << "// The master's own words.\n// A second line.\n{ \"name\": \"old\" }\n";
@@ -481,7 +482,7 @@ TEST(WeaponForm, AStyleWrittenReadsBackTheSameAndKeepsItsStory) {
     EXPECT_EQ(back.name, "longsword_high_guard");
     EXPECT_LT(glm::length(back.guard.hand - glm::vec3(0.1f, -0.2f, 0.3f)), 1e-3f);
     // A YAML style is not written as JSON under its YAML name.
-    EXPECT_FALSE(khy::saveWeaponFormFile(std::filesystem::temp_directory_path() / "khy_test_saved_style.form.yml", d, &why));
+    EXPECT_FALSE(khy::saveWeaponFormFile(khy_test::tempRoot() / "khy_test_saved_style.form.yml", d, &why));
     std::error_code ec;
     std::filesystem::remove(file, ec);
 }

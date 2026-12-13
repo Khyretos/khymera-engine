@@ -3,6 +3,7 @@
 // the scene tree's grouping, and the log store behind Problems and Output
 // (khy/Log.h).
 
+#include "TestEnv.h"
 #include "khy/EditorShell.h"
 #include "khy/Log.h"
 
@@ -387,7 +388,7 @@ TEST(EditorShell, BlueprintLayoutIsNotKept) {
 
 TEST(EditorShell, TheLayoutIsKeptPerUserAndStartsFromTheProgramsOne) {
     // The layout was imgui.ini next to the program: shared by every user of the PC, and not writable in an install.
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "khy_layout_test";
+    const std::filesystem::path root = khy_test::tempRoot() / "khy_layout_test";
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root / "program", ec);
@@ -423,7 +424,7 @@ TEST(EditorShell, F2RenamesOnlyInAPanelWithTheKeyboard) {
 // The list keeps each folder until the editor says it wrote files (forget) or the folder's time on disk moves (look).
 TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_folder_list_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_folder_list_test";
     std::error_code ec;
     fs::remove_all(dir, ec);
     fs::create_directories(dir / "scripts" / "enemies");
@@ -463,7 +464,7 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
 // G100: Delete in the Files list moves the file to the game's bin, and undo puts it back; nothing outside the game goes.
 TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
     namespace fs = std::filesystem;
-    const fs::path game = fs::temp_directory_path() / "khy_trash_test" / "game";
+    const fs::path game = khy_test::tempRoot() / "khy_trash_test" / "game";
     const fs::path outside = game.parent_path() / "other.lua";
     std::error_code ec;
     fs::remove_all(game.parent_path(), ec);

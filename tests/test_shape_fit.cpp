@@ -1,5 +1,6 @@
 // Fitting a few convex parts to a mesh (task 183, khy/ShapeFit.h): the primitive's distance, and what the fit makes of a box, a cylinder, a cone,
 // two boxes side by side and a mesh that is not closed.
+#include "TestEnv.h"
 #include "khy/ShapeFit.h"
 
 #include <gtest/gtest.h>
@@ -229,7 +230,7 @@ TEST(ShapeFit, NoFittedPartReachesBelowTheModel) {
 // G376: fits kept on disk between starts (Chaos Buddies fitted five props on every start).
 TEST(ShapeFit, AFitKeptOnDiskComesBackTheSameAndAChangedModelFitsAgain) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy-fitcache-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy-fitcache-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(dir);
     fs::create_directories(dir);
     const std::string model = (dir / "post.obj").string(), file = (dir / "fits.bin").string();

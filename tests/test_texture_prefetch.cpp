@@ -19,7 +19,7 @@ namespace fs = std::filesystem;
 // PC n121 CB start: 1327 ms of models.load made textures on the main thread. A listed texture comes back decoded
 // (the same pixels as the file), an unlisted one is decoded by the caller, and the next start's list holds both.
 TEST(TexturePrefetch, TheLastStartsTexturesComeBackDecodedAndTheNextListHoldsWhatWasAsked) {
-    const fs::path dir = fs::temp_directory_path() / ("khy-texprefetch-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy-texprefetch-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(dir);
     fs::create_directories(dir);
     const unsigned char px[2 * 2 * 4] = { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 10, 20, 30, 40 };
@@ -56,7 +56,7 @@ TEST(TexturePrefetch, TheLastStartsTexturesComeBackDecodedAndTheNextListHoldsWha
 // queue (G474 follow-up: a breakable's pictures behind the load screen): files asked for now are decoded on workers and
 // taken decoded, also after an earlier start's list was finished; one already queued is not queued again; off: none.
 TEST(TexturePrefetch, QueuedFilesComeBackDecoded) {
-    const fs::path dir = fs::temp_directory_path() / ("khy-texqueue-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy-texqueue-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(dir);
     fs::create_directories(dir);
     const unsigned char px[2 * 2 * 4] = { 1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 13 };
@@ -93,7 +93,7 @@ TEST(TexturePrefetch, OffMeansNoList) {
 // queueWithMips (G474c, the phone's load): the worker also makes the mip chain, the same bytes buildMipChainRgba8 makes
 // on the main thread, for the colour space asked; take without a Mips still works; a plain queue makes none.
 TEST(TexturePrefetch, QueuedWithMipsComeBackWithTheirChain) {
-    const fs::path dir = fs::temp_directory_path() / ("khy-texmips-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy-texmips-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::remove_all(dir);
     fs::create_directories(dir);
     std::vector<unsigned char> px(8 * 4 * 4);

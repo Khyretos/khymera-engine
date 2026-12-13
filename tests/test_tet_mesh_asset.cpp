@@ -6,6 +6,7 @@
 // actual output while building this pipeline (not just assumed to
 // match).
 
+#include "TestEnv.h"
 #include "khy/TetMeshAsset.h"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -19,7 +20,7 @@ namespace {
 class TetMeshAssetTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "khy_tet_mesh_asset_test";
+        root = khy_test::tempRoot() / "khy_tet_mesh_asset_test";
         fs::remove_all(root);
         fs::create_directories(root);
     }

@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Application.h"
 #include "khy/DataFile.h"
 #include "khy/Mood.h"
@@ -226,7 +227,7 @@ TEST(Mood, EveryShippedMoodParsesAndUsesAFetchedSky) {
 // copy of its file; comments, order and every other field stay.
 TEST(Mood, SavingChangesOnlyTheEditedValues) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_mood_save_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_mood_save_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const fs::path from = dir / "test_mood.yaml";
@@ -261,7 +262,7 @@ TEST(Mood, SavingChangesOnlyTheEditedValues) {
 // a colour changed by less than one sRGB step is left as it was.
 TEST(Mood, SavingKeepsColoursAndFogShape) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_mood_colour_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_mood_colour_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const fs::path from = dir / "c.yaml";

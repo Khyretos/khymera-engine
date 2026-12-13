@@ -1,5 +1,6 @@
 // ENG-F19: the 2D toolkit's pure parts (khy/TwoD.h).
 
+#include "TestEnv.h"
 #include "khy/ScriptTwoD.h"
 #include "khy/ScriptVM.h"
 #include "khy/TwoD.h"
@@ -429,7 +430,7 @@ TEST(ScriptTwoD, NormalMapsTurnAndFlipWithTheSprite) {
 }
 
 TEST(ScriptTwoD, LuaNormalMapsAndLightHeights) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_two_d_normals";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_two_d_normals";
     std::filesystem::create_directories(dir);
     for (const char* f : { "rock.png", "rock_n.png" }) std::ofstream(dir / f) << "png";
     khy::ScriptVM vm;

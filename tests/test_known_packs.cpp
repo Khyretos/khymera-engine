@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/AssetCatalog.h"
 #include "khy/KnownPacks.h"
 #include "khy/SpriteCatalog.h"
@@ -18,7 +19,7 @@ void touch(const fs::path& p) {
 }
 
 fs::path freshDir(const char* name) {
-    fs::path root = fs::temp_directory_path() / name;
+    fs::path root = khy_test::tempRoot() / name;
     fs::remove_all(root);
     fs::create_directories(root);
     return root;

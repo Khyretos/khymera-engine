@@ -1,5 +1,6 @@
 // Task 209h: Break the City (games/break_the_city), the game made only from a process diagram, and the
 // mini-game launcher's list of such games (engine/src/ProjectList.h processGames).
+#include "TestEnv.h"
 #include "../engine/src/ProjectList.h"
 #include "khy/Process.h"
 #include "khy/ProcessRun.h"
@@ -98,7 +99,7 @@ TEST(BreakTheCity, TheClockWinsWhenTheCityStands) {
 }
 
 TEST(BreakTheCity, TheLauncherListsProcessGamesThatCanBeFinishedFirst) {
-    const fs::path root = fs::temp_directory_path() / ("khy_process_games_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path root = khy_test::tempRoot() / ("khy_process_games_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const fs::path src = fs::path(KHY_SOURCE_DIR) / "games/break_the_city";
     for (const char* name : { "zz_city", "aa_broken", "plain" }) {
         fs::create_directories(root / "games" / name);

@@ -1,6 +1,7 @@
 // The installer (task 158-40j, engine/src/Installer.h, docs/INSTALL.md): it copies a programs folder and its payload
 // into the folder picked, laid out as the manual says, and an update keeps what the person changed. Small fake
 // folders stand in for a download (KHY_INSTALL_PROGRAMS, KHY_INSTALL_PAYLOAD).
+#include "TestEnv.h"
 #include "Installer.h"
 
 #include <gtest/gtest.h>
@@ -48,7 +49,7 @@ void unsetEnv(const char* name) {
 class Installer : public ::testing::Test {
 protected:
     void SetUp() override {
-        m_root = fs::temp_directory_path() / ("khy-installer-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        m_root = khy_test::tempRoot() / ("khy-installer-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         const fs::path bin = m_root / "download" / "bin", payload = bin / "install";
         put(bin / "editor" / "khy_editor", "editor");
         put(bin / "runtime" / "shaders" / "a.spv", "spv");

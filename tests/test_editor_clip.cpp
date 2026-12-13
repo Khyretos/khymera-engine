@@ -1,5 +1,6 @@
 // The editor's clip viewer logic (khy/EditorClip.h): which clips a game's
 // files name, poses as model-space bones, mirrored, and picking a joint.
+#include "TestEnv.h"
 #include "khy/EditorClip.h"
 #include "khy/ModelAsset.h"
 
@@ -22,7 +23,7 @@ const std::vector<std::string> kClips = { "Armature|Idle_Loop", "Armature|Walk_L
 struct TempDir {
     std::filesystem::path path;
     TempDir() {
-        path = std::filesystem::temp_directory_path() / "khy_editor_clip_test";
+        path = khy_test::tempRoot() / "khy_editor_clip_test";
         std::filesystem::remove_all(path);
         std::filesystem::create_directories(path);
     }

@@ -5,6 +5,7 @@
 // at rest (the arm down) the blade stood straight down through the floor. Held in the palm the
 // blade points out past the thumb, and the floor guard turns it up about the handle when a pose
 // would still put an end under the feet (lying after a knockdown).
+#include "TestEnv.h"
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
 #include "khy/Equipment.h"
@@ -172,7 +173,7 @@ TEST(WeaponGrip, TheFloorGuardKeepsTheHeadingAndOnlyTurnsAsFarAsItMust) {
 }
 
 TEST(UnityModelFind, APackModelByItsNameInAnyFolder) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_find_test";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_find_test";
     fs::remove_all(root);
     const fs::path pack = root / "Polytope Studio - Low Poly Medieval Weapons";
     fs::create_directories(pack / "Assets/Polytope Studio/Lowpoly_Weapons/Models");
@@ -208,7 +209,7 @@ TEST(UnityModelFind, APackModelByItsNameInAnyFolder) {
 // Task 202 (PC batch 28): Polytope's meshes are PT_Sword_01_a, _b, _c (variant letters), and the finder
 // only took digits after the name, so the Synty sword stood in. The first variant is the default.
 TEST(UnityModelFind, AVariantLetterAfterTheNameIsFound) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_variant_test";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_variant_test";
     fs::remove_all(root);
     const fs::path models = root / "Low Poly Medieval Weapons" / "Assets/Polytope Studio/Lowpoly_Weapons/Models";
     fs::create_directories(models);

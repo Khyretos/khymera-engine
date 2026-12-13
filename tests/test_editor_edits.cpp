@@ -1,5 +1,6 @@
 // ED3: the live editor's undo stack and its saved placements (khy/EditorEdits.h).
 
+#include "TestEnv.h"
 #include "khy/EditorEdits.h"
 #include "khy/EditorIconNames.h"
 #include "khy/EditorIcons.h"
@@ -89,7 +90,7 @@ TEST(EditorEdits, APlacementComesApartAndBackTogether) {
 }
 
 TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_edits_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_edits_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides none;
@@ -181,7 +182,7 @@ TEST(EditorEdits, StoppingPlayPutsShownBack) {
 // Kees 2026-11-26: a model's own icon and colour, and a group's colour, are kept by Save; an icon is saved by its name
 // and every one of the 6000+ Tabler icons is found by it.
 TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_icons_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_icons_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;
@@ -211,7 +212,7 @@ TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
 
 // E9 and E10 (Kees's b68 review): nesting and scene cameras are kept with the scene; a loop typed into the file is cut.
 TEST(EditorEdits, ParentsAndSceneCamerasReadBackAndALoopIsCut) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_nesting_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_nesting_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;
@@ -248,7 +249,7 @@ TEST(EditorEdits, ParentsAndSceneCamerasReadBackAndALoopIsCut) {
 
 // G293: a child its parent character holds ("Held in" in the Inspector) is kept with the placed models; an empty one is not.
 TEST(EditorEdits, HeldInAHandReadsBackAndAnEmptyOneIsDropped) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_editor_held_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_held_test";
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;

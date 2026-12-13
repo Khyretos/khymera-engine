@@ -1,4 +1,5 @@
 // Prefab files (task 158-5, khy/Prefab.h): read, written back the same, refused with a reason, parts placed on a copy.
+#include "TestEnv.h"
 #include "khy/Prefab.h"
 
 #include <gtest/gtest.h>
@@ -89,7 +90,7 @@ TEST(Prefab, PartsFollowTheCopyItsTurnAndPlace) {
 }
 
 TEST(Prefab, TheLibraryReadsAFolderSeesChangesAndSaves) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_prefab_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_prefab_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     { std::ofstream(dir / "torch.prefab.json") << kTorch; }

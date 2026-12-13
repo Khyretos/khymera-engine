@@ -1,4 +1,5 @@
 // fsm.* in Lua (khy/ScriptStateMachine.h): state machines whose states run Lua functions.
+#include "TestEnv.h"
 #include "khy/LuaAux.h"
 #include "khy/NodeGraph.h"
 #include "khy/ScriptBehavior.h"
@@ -290,7 +291,7 @@ TEST(ScriptStateMachine, TheGuardRecipeRuns) {
 // fsm.create("name") with no fsm.define finds the editor's saved machine (<folder>/<name>.fsm.json), and a save while it
 // runs moves its machines onto the new arrows in the same state (coordinator 2026-11-28: the rival's plan editable live).
 TEST(ScriptStateMachine, ASavedMachineIsFoundByNameAndItsSavesArePickedUp) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_fsm_saved_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_fsm_saved_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "guard.fsm.json";
     std::filesystem::remove(file);

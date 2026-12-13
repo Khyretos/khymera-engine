@@ -3,6 +3,7 @@
 // differently-named folder) must not create a duplicate entry, and a
 // broken/missing manifest in the scan must not abort the whole scan.
 
+#include "TestEnv.h"
 #include "khy/MarketplaceIndex.h"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -21,7 +22,7 @@ void writeGameJson(const fs::path& folder, const std::string& id, const std::str
 class MarketplaceIndexTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "khy_marketplace_index_test";
+        root = khy_test::tempRoot() / "khy_marketplace_index_test";
         fs::remove_all(root);
         fs::create_directories(root);
     }

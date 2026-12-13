@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/RuntimeFolder.h"
 
 #include <gtest/gtest.h>
@@ -35,7 +36,7 @@ struct EnterRuntimeFolder : ::testing::Environment {
 struct TempTree {
     fs::path root;
     TempTree() {
-        root = fs::temp_directory_path() / ("khy_runtime_folder_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+        root = khy_test::tempRoot() / ("khy_runtime_folder_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
                                             ::testing::UnitTest::GetInstance()->current_test_info()->name());
         fs::remove_all(root);
         fs::create_directories(root);

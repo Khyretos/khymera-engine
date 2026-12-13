@@ -2,6 +2,7 @@
 // Valkey and PostgreSQL run when KHY_TEST_VALKEY / KHY_TEST_POSTGRES name
 // a server (e.g. valkey://127.0.0.1:6379); otherwise they're skipped.
 
+#include "TestEnv.h"
 #include "khy/storage/Store.h"
 #include "khy/storage/SqliteStore.h"
 #if KHY_ENABLE_POSTGRES
@@ -21,7 +22,7 @@ using namespace khy::storage;
 namespace {
 
 std::string tempDb(const std::string& name) {
-    const auto dir = std::filesystem::temp_directory_path() / "khy_storage_test";
+    const auto dir = khy_test::tempRoot() / "khy_storage_test";
     std::filesystem::create_directories(dir);
     const auto p = dir / name;
     for (const char* ext : { "", "-wal", "-shm" }) std::filesystem::remove(p.string() + ext);

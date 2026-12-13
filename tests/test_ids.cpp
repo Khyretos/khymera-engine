@@ -1,5 +1,6 @@
 // UUIDs for assets and things (task 234, docs/UUIDS.md): the id type, the .meta sidecars, the project's own id,
 // editor_placed.json's ids, and the ids in levels and scenes.
+#include "TestEnv.h"
 #include "khy/AssetIds.h"
 #include "khy/EditorEdits.h"
 #include "khy/Level.h"
@@ -34,7 +35,7 @@ void put(const fs::path& p, const std::string& text = "x") {
 
 struct TempProject {
     fs::path dir;
-    explicit TempProject(const char* name) : dir(fs::temp_directory_path() / (std::string("khy_ids_") + name)) {
+    explicit TempProject(const char* name) : dir(khy_test::tempRoot() / (std::string("khy_ids_") + name)) {
         fs::remove_all(dir);
         fs::create_directories(dir);
     }

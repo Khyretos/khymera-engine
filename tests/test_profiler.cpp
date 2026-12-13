@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Profiler.h"
 
 #include <gtest/gtest.h>
@@ -169,7 +170,7 @@ TEST(Profiler, EveryThreadGetsItsOwnNamedTrack) {
 TEST(Profiler, ACaptureStopsAfterItsFramesAndWritesItsFile) {
     namespace fs = std::filesystem;
     Profiler p;
-    const fs::path path = fs::temp_directory_path() / "khy_profiler_test.json";
+    const fs::path path = khy_test::tempRoot() / "khy_profiler_test.json";
     fs::remove(path);
     Profiler::CaptureOptions o;
     o.path = path.string();

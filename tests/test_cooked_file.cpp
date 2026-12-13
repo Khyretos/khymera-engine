@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/CookedFile.h"
 
 #include <SDL3/SDL.h>
@@ -53,7 +54,7 @@ TEST(CookedFile, AnotherBuildsArtIsRefused) {
 }
 
 TEST(CookedFile, ReadAssetFileReadsPlainAndCookedAndTraces) {
-    const fs::path dir = fs::temp_directory_path() / "khy_cooked_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_cooked_test";
     fs::create_directories(dir);
     const std::vector<uint8_t> plain = { 1, 2, 3, 4, 5 };
     std::vector<uint8_t> c;

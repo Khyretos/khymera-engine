@@ -1,6 +1,7 @@
 // The anti-cheat building blocks (docs/ANTI_CHEAT.md): per-role server
 // authority, input sanity checks, sealed game data, shipping builds.
 
+#include "TestEnv.h"
 #include "khy/DevTools.h"
 #include "khy/Steps.h"
 #include "khy/InputSanity.h"
@@ -307,7 +308,7 @@ namespace {
 struct TempDir {
     std::filesystem::path path;
     TempDir() {
-        path = std::filesystem::temp_directory_path() / ("khy_seal_test_" + std::to_string(std::random_device{}()));
+        path = khy_test::tempRoot() / ("khy_seal_test_" + std::to_string(std::random_device{}()));
         std::filesystem::create_directories(path / "scripts");
     }
     ~TempDir() {

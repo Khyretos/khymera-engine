@@ -1,6 +1,7 @@
 // The crowd demo's wild edge (demos/crowd_demo/src/Wildlife.h, docs/WILDLIFE.md):
 // the species file, the ring round the town, and a day of the animals on
 // khy::ai with no renderer (pure CPU, deterministic).
+#include "TestEnv.h"
 #include "TimingBudget.h"
 #include "Wildlife.h"
 #include "khy/Text.h"
@@ -182,7 +183,7 @@ TEST(Wildlife, TheSpeciesFileReads) {
     EXPECT_NE(wolf->model.find("Malbers"), std::string::npos);
     EXPECT_EQ(wildActionOf("howl"), khy::CrowdAction::Count);
     // A wrong key is an error, not silently dropped.
-    const std::string bad = (std::filesystem::temp_directory_path() / "khy_wild_bad.json").string();
+    const std::string bad = (khy_test::tempRoot() / "khy_wild_bad.json").string();
     {
         std::ofstream o(bad);
         o << R"({"species":[{"id":"x","actions":{"howl":["a"]}}]})";
@@ -350,7 +351,7 @@ TEST(Wildlife, EveryDrawnAnimalIsWritten) {
 // soucouyant run of 2026-11-08 drew only 7 of 17 species because each of
 // these threw "contains no triangle meshes" and took its animal with it.
 TEST(Wildlife, AClipFileWithNoMeshLoadsItsTake) {
-    const fs::path dir = fs::temp_directory_path() / "khy_wild_clip_file";
+    const fs::path dir = khy_test::tempRoot() / "khy_wild_clip_file";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const char* oldCache = std::getenv("KHY_MODEL_CACHE");

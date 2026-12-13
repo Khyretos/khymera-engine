@@ -1,6 +1,7 @@
 // The RHI's graphics pipeline (docs/plans/rhi.md, R1h): the state a pipeline is
 // made from reads the same in Vulkan's words as it did when Pipeline.cpp held it.
 
+#include "TestEnv.h"
 #include "ShaderUtils.h"
 #include "khy/rhi/GraphicsPipeline.h"
 #include "VulkanCommandList.h"
@@ -117,7 +118,7 @@ TEST(RhiGraphicsPipeline, ViewportAndScissorAreDynamicAndAStencilTestAddsItsThre
 }
 
 TEST(RhiGraphicsPipeline, ASpirvFileBecomesItsWords) {
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_r1h_words.spv").string();
+    const std::string path = (khy_test::tempRoot() / "khy_r1h_words.spv").string();
     const uint32_t words[] = { 0x07230203u, 0x00010000u, 0xdeadbeefu };
     {
         std::ofstream f(path, std::ios::binary);
@@ -132,7 +133,7 @@ TEST(RhiGraphicsPipeline, ASpirvFileBecomesItsWords) {
 
 TEST(RhiGraphicsPipeline, ASpirvFileThatIsMissingOrNotWholeWordsThrows) {
     EXPECT_THROW(loadSpirv("/nonexistent/khy_r1h.spv"), std::runtime_error);
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_r1h_odd.spv").string();
+    const std::string path = (khy_test::tempRoot() / "khy_r1h_odd.spv").string();
     {
         std::ofstream f(path, std::ios::binary);
         f.write("abcde", 5);

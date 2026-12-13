@@ -3,6 +3,7 @@
 // link's socket and requests (engine/src/live/LiveServer.h,
 // engine/src/modules/LiveLinkModule.h).
 
+#include "TestEnv.h"
 #include "../engine/src/ExportStatus.h"
 #include "../engine/src/ProjectList.h"
 #include "khy/GameManifest.h"
@@ -49,7 +50,7 @@ std::string readAll(const fs::path& p) {
 }
 
 struct TempRepo {
-    fs::path root = fs::temp_directory_path() / ("khy_projects_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::path root = khy_test::tempRoot() / ("khy_projects_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     TempRepo() {
         fs::create_directories(root / "engine" / "include" / "khy");
         fs::create_directories(root / "bin" / "engine"); // a build folder has demos/, games/ and engine/ too: not the repo
@@ -241,7 +242,7 @@ TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
 
 // An install's games/template is what New project copies ("Starter Game"), not one of the person's games.
 TEST(Projects, AnInstallDoesNotListItsStarterTemplate) {
-    const fs::path root = fs::temp_directory_path() / "khy_projects_installed";
+    const fs::path root = khy_test::tempRoot() / "khy_projects_installed";
     fs::remove_all(root);
     write(root / ".khy-install", "{}");
     write(root / "games" / "template" / "game.json", R"({"id":"t","title":"Starter Game"})");
@@ -289,7 +290,7 @@ TEST(Projects, AnInstallIsTheEnginesFolderToo) {
 
 TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
     TempRepo repo;
-    const fs::path build = fs::temp_directory_path() / ("khy_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path build = khy_test::tempRoot() / ("khy_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     write(build / "CMakeCache.txt", "# cache\nCMAKE_HOME_DIRECTORY:INTERNAL=" + repo.root.string() + "\n");
     fs::create_directories(build / "bin" / "editor");
     EXPECT_EQ(projects::findRepo(build / "bin" / "editor"), repo.root);
@@ -300,14 +301,14 @@ TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
 TEST(Projects, APackageFindsItsBundledGamesNextToThePrograms) {
     // A download's folder: the programs (editor/, games/ with the built games) and the installer's payload in install/,
     // no source folder and no KHY_REPO (coordinator 2026-11-25: a packaged editor listed "0 games").
-    const fs::path pkg = fs::temp_directory_path() / ("khy_pkg_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path pkg = khy_test::tempRoot() / ("khy_pkg_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(pkg / "editor");
     write(pkg / "games" / "climb_race", "program");
     write(pkg / "install" / "games" / "climb_race" / "game.json", "{}");
     write(pkg / "install" / "AGENT-RULES.md", "rules");
     EXPECT_EQ(projects::findRepo(pkg / "editor"), pkg / "install");
     // install_layout.py's own layout: the programs in bin/, the games beside it.
-    const fs::path out = fs::temp_directory_path() / ("khy_out_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path out = khy_test::tempRoot() / ("khy_out_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(out / "bin" / "editor");
     write(out / "games" / "template" / "game.json", "{}");
     write(out / "AGENT-RULES.md", "rules");
@@ -322,7 +323,7 @@ TEST(Projects, APackageFindsItsBundledGamesNextToThePrograms) {
 // install/ payload, and the game's folder as a last way in.
 TEST(Projects, TheAssistantsToolsAreFoundFromTheEditorsOwnFolder) {
     const auto unique = [](const char* what) {
-        return fs::temp_directory_path() / (std::string(what) + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        return khy_test::tempRoot() / (std::string(what) + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     };
     const char* had = std::getenv("KHY_REPO");
     const std::string keep = had ? had : "";
@@ -721,7 +722,7 @@ TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
 // the engine folder, and the editor read it from its own working folder: "can't read ... No such file or directory".
 TEST(AgentLink, AnAiToolsFileIsFoundFromTheProjectOrTheEngineFolderAboveIt) {
     namespace fs = std::filesystem;
-    const fs::path engine = fs::temp_directory_path() / ("khy_resolve_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const fs::path engine = khy_test::tempRoot() / ("khy_resolve_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const fs::path game = engine / "games" / "jumper";
     fs::create_directories(game / "scripts");
     std::ofstream(game / "scripts" / "player_jump.lua") << "-- jump\n";

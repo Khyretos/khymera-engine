@@ -1,4 +1,5 @@
 // Background scene loads (ENG-F64): the file and model parsing that khy::prepareScene does off the main thread.
+#include "TestEnv.h"
 #include "khy/BackgroundJobs.h"
 #include "khy/RigidWorld.h"
 #include "khy/SceneLoader.h"
@@ -16,7 +17,7 @@ namespace {
 struct Folder {
     fs::path root;
     Folder() {
-        root = fs::temp_directory_path() / ("khy_scene_prepare_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+        root = khy_test::tempRoot() / ("khy_scene_prepare_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
                                             ::testing::UnitTest::GetInstance()->current_test_info()->name());
         fs::remove_all(root);
         fs::create_directories(root / "models");

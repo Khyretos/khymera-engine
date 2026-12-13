@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Application.h"
 #include "khy/EngineSettings.h"
 #include "khy/HardwareTarget.h"
@@ -290,7 +291,7 @@ TEST(EngineSettings, InequalityOperator) {
 }
 
 TEST(EngineSettings, FileRoundTripAndMissingFile) {
-    auto path = (std::filesystem::temp_directory_path() / "khy_settings_test.json").string();
+    auto path = (khy_test::tempRoot() / "khy_settings_test.json").string();
     EngineSettings s;
     s.graphics.fieldOfView = 100.0f;
     ASSERT_TRUE(khy::saveSettingsFile(s, path));
@@ -305,7 +306,7 @@ TEST(EngineSettings, FileRoundTripAndMissingFile) {
 }
 
 TEST(EngineSettings, CorruptFileFallsBackToDefaults) {
-    auto path = (std::filesystem::temp_directory_path() / "khy_settings_corrupt.json").string();
+    auto path = (khy_test::tempRoot() / "khy_settings_corrupt.json").string();
     { std::ofstream(path) << "{{{"; }
     std::string error;
     EXPECT_EQ(khy::loadSettingsFile(path, &error), EngineSettings{});

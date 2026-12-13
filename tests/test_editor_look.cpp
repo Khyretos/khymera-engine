@@ -1,6 +1,7 @@
 // The editor's Lighting panel sums (khy/EditorLook.h) and the mood file it
 // saves (khy/Mood.h saveMoodChanges: the sky, fog colour, look and LUT),
 // and the mood row's title in the Inspector and the status bar.
+#include "TestEnv.h"
 #include "khy/ColorLut.h"
 #include "khy/Index.h"
 #include "khy/EditorLook.h"
@@ -27,7 +28,7 @@ namespace fs = std::filesystem;
 
 struct TempDir {
     fs::path path;
-    explicit TempDir(const char* name) : path(fs::temp_directory_path() / name) {
+    explicit TempDir(const char* name) : path(khy_test::tempRoot() / name) {
         fs::remove_all(path);
         fs::create_directories(path);
     }

@@ -3,6 +3,7 @@
 // from the packs' material files, animals that can roam, clip roles by
 // name, and the converted particle effects.
 
+#include "TestEnv.h"
 #include "UnityStore.h"
 
 #include <gtest/gtest.h>
@@ -32,7 +33,7 @@ void touch(const fs::path& p, const std::string& text = "x") {
 // A small library laid out like Kees's: a polyperfect-style animal pack,
 // a MalberS-style one, a humanoid clip pack and an effects-only pack.
 fs::path makeLibrary() {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store";
     fs::remove_all(root);
     const fs::path pp = root / "Low Poly Animated Animals" / "Assets" / "polyperfect" / "Meshes" / "Animals";
     touch(pp / "Wolf" / "SKM_Wolf_Animations.fbx");
@@ -120,7 +121,7 @@ TEST(UnityStore, TexturesComeFromThePacksMaterials) {
 }
 
 TEST(UnityStore, AnAnimalNoPrefabNamesWearsTheTextureCalledLikeIt) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_camel";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_camel";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     touch(pack / "Assets" / "Meshes" / "Camel" / "SKM_Camel_Dromedary_Animations.fbx");
@@ -192,7 +193,7 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
 TEST(UnityStore, APersonsClipPackIsNoAnimal) {
     // Kevin Iglesias' pack has <...>/Human Animations/Models beside
     // .../Animations, like a MalberS animal.
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_people";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_people";
     fs::remove_all(root);
     const fs::path human = root / "Human Basic Motions FREE" / "Assets" / "Kevin Iglesias" / "Human Animations";
     touch(human / "Models" / "HumanM_Model.fbx");
@@ -305,7 +306,7 @@ TEST(UnityStore, OneOfEachLookOfAnAnimal) {
 }
 
 TEST(UnityStore, ScalesAModelAsUnityImportsIt) {
-    const fs::path dir = fs::temp_directory_path() / "khy_unity_store_scale";
+    const fs::path dir = khy_test::tempRoot() / "khy_unity_store_scale";
     fs::remove_all(dir);
     touch(dir / "SKM_Pig.fbx.meta", "fileFormatVersion: 2\nModelImporter:\n  meshes:\n    globalScale: 10\n    useFileScale: 1\n");
     touch(dir / "Plain.fbx.meta", "fileFormatVersion: 2\n");
@@ -347,7 +348,7 @@ TEST(UnityStore, ScalesAModelAsUnityImportsIt) {
 }
 
 TEST(UnityStore, APrefabDressesEachPart) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_parts";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_parts";
     fs::remove_all(root);
     const fs::path pack = root / "Poly Art Animal Forest Set";
     touch(pack / "Boar" / "Boar.FBX");
@@ -442,7 +443,7 @@ TEST(UnityStore, FacesTheWrongWayAreTurnedRound) {
 }
 
 TEST(UnityStore, ReadsTheMocapIndexAndSkipsEmptyPacks) {
-    const fs::path dir = fs::temp_directory_path() / "khy_unity_store_index";
+    const fs::path dir = khy_test::tempRoot() / "khy_unity_store_index";
     fs::remove_all(dir);
     touch(dir / "cmu-mocap-index-text.rtf",
           "{\\rtf1\\ansi{\\fonttbl\\f0\\fswiss Helvetica;}\\f0\\pard\n01_01\\tab playground - forward jumps, turn around\\par\n"
@@ -458,7 +459,7 @@ TEST(UnityStore, ReadsTheMocapIndexAndSkipsEmptyPacks) {
 }
 
 TEST(UnityStore, APrefabLookDressesTheModel) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_looks";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_looks";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     touch(pack / "Bear" / "SKM_Bear_Rig.fbx");
@@ -477,7 +478,7 @@ TEST(UnityStore, APrefabLookDressesTheModel) {
 // Task 137: the polyperfect tiger's clip file wore another texture. Its
 // material ("tiger") is found the way Unity's importer finds it.
 TEST(UnityStore, AMaterialIsFoundTheWayUnityFindsIt) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_search";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_search";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     const std::string animals = "Assets/polyperfect/Meshes/Animals/";
@@ -539,7 +540,7 @@ TEST(UnityStore, AMaterialIsFoundTheWayUnityFindsIt) {
 // Task 137: Unity draws an Opaque material whole; its texture's alpha (often
 // smoothness) cut the giraffe's spots and the elephant's face out.
 TEST(UnityStore, OpaqueMaterialsCutNoHoles) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_alpha";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_alpha";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     touch(pack / "Giraffe" / "SKM_Giraffe_Animations.fbx");
@@ -585,7 +586,7 @@ TEST(UnityStore, MaterialNamesCompareLikeTheirFiles) {
 // fit the texture its prefab gives (faces came out black, read as holes).
 // An animal draws the mesh its prefab draws; the clips come from the clip file.
 TEST(UnityStore, AnAnimalDrawsTheMeshItsPrefabDraws) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_prefab_mesh";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_prefab_mesh";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     const fs::path animals = pack / "Assets" / "polyperfect" / "Meshes" / "Animals";
@@ -629,7 +630,7 @@ TEST(UnityStore, AnAnimalDrawsTheMeshItsPrefabDraws) {
 // sidecar handed it from another model in the folder (the female elephant
 // wore the male's texture).
 TEST(UnityStore, APrefabVariantsLookComesBeforeASiblingsSkin) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_variant";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_variant";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     touch(pack / "Elephant" / "SKM_Elephant_Female_Rig.fbx");
@@ -655,7 +656,7 @@ TEST(UnityStore, APrefabVariantsLookComesBeforeASiblingsSkin) {
 // file and none "default": a dark one is not the meadow's pick (the horse
 // wore the black one, first by name, and read as a shadow).
 TEST(UnityStore, AColourVariantPicksADarkLookLast) {
-    const fs::path root = fs::temp_directory_path() / "khy_unity_store_colours";
+    const fs::path root = khy_test::tempRoot() / "khy_unity_store_colours";
     fs::remove_all(root);
     const fs::path pack = root / "Low Poly Animated Animals";
     touch(pack / "Horse" / "SKM_Horse_Rig.fbx");

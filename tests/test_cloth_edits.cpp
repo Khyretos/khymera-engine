@@ -1,6 +1,7 @@
 // The editor's Cloth panel underneath (khy/ClothEdits.h, RigidWorld's tool
 // calls): saved tunes by name, the C++ it copies, a live retune that keeps
 // the cloth where it is, the clipping count, and the worlds the panel lists.
+#include "TestEnv.h"
 #include "khy/ClothEdits.h"
 #include "khy/LiveWatch.h"
 #include "khy/RigidWorld.h"
@@ -78,7 +79,7 @@ TEST(ClothEdits, AFileFromBeforeAFieldKeepsThePresetsValue) {
 }
 
 TEST(ClothEdits, SavedAndLoadedThroughAFileAndAMissingFileIsNoEdits) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_cloth_edits_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_cloth_edits_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = khy::ClothEdits::fileIn(dir);
     std::filesystem::remove(file);

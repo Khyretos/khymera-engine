@@ -1,6 +1,7 @@
 // The editor's node graph view (khy/EditorGraph.h): where graphs come from,
 // how nodes are laid out, what the mouse is on, and the canvas. Plain logic,
 // no window.
+#include "TestEnv.h"
 #include "khy/EditorGraph.h"
 #include "khy/PlayScript.h"
 
@@ -27,7 +28,7 @@ const NodeLibrary& library() {
 }
 
 std::filesystem::path tempDir(const char* name) {
-    const std::filesystem::path d = std::filesystem::temp_directory_path() / "khy_editor_graph" / name;
+    const std::filesystem::path d = khy_test::tempRoot() / "khy_editor_graph" / name;
     std::filesystem::remove_all(d);
     std::filesystem::create_directories(d);
     return d;

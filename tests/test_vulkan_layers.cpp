@@ -3,6 +3,7 @@
 // it, and the machine's broken install is one info line, never a warning in
 // the editor's Problems.
 
+#include "TestEnv.h"
 #include "khy/Log.h"
 #include "VulkanDevice.h"
 #include "Buffer.h"
@@ -51,7 +52,7 @@ bool layerListed(const char* name) {
 class BrokenLayer {
 public:
     BrokenLayer() {
-        m_dir = std::filesystem::temp_directory_path() / ("khy-broken-layer-" + std::to_string(::getpid()));
+        m_dir = khy_test::tempRoot() / ("khy-broken-layer-" + std::to_string(::getpid()));
         std::filesystem::create_directories(m_dir);
         std::ofstream(m_dir / "broken_layer.json") << R"({
   "file_format_version": "1.2.0",

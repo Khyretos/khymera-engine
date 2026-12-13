@@ -1,5 +1,6 @@
 // ENG-F19: LDtk levels (khy/LdtkMap.h) and twod.ldtk.
 
+#include "TestEnv.h"
 #include "khy/LdtkMap.h"
 #include "khy/ScriptTwoD.h"
 #include "khy/ScriptVM.h"
@@ -125,7 +126,7 @@ class TwoDLdtk : public ::testing::Test {
 protected:
     std::filesystem::path dir;
     void SetUp() override {
-        dir = std::filesystem::temp_directory_path() / ("khy_ldtk_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+        dir = khy_test::tempRoot() / ("khy_ldtk_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
                                                       ::testing::UnitTest::GetInstance()->current_test_info()->name());
         std::filesystem::create_directories(dir / "art");
         std::filesystem::create_directories(dir / "project");

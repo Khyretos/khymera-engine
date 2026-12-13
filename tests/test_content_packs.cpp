@@ -1,6 +1,7 @@
 // Content packs: DLC and mods (docs/MODDING.md): pack.json, discovery,
 // load order, the layered mount, and what a multiplayer session compares.
 
+#include "TestEnv.h"
 #include "khy/ContentPacks.h"
 
 #include <gtest/gtest.h>
@@ -25,7 +26,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("khy_packs_" + std::to_string(rd()) + std::to_string(rd()));
+        path = khy_test::tempRoot() / ("khy_packs_" + std::to_string(rd()) + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {

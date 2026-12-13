@@ -1,6 +1,7 @@
 // The editor's Hair panel underneath (khy/HairEdits.h, RigidWorld's tool
 // calls): saved tunes by name, the C++ it copies, a live retune that keeps
 // the strands where they are.
+#include "TestEnv.h"
 #include "khy/HairEdits.h"
 #include "khy/LiveWatch.h"
 #include "khy/RigidWorld.h"
@@ -75,7 +76,7 @@ TEST(HairEdits, AFileFromBeforeAFieldKeepsTheDefault) {
 }
 
 TEST(HairEdits, SavedAndLoadedThroughAFileAndAMissingFileIsNoEdits) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_hair_edits_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_hair_edits_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = khy::HairEdits::fileIn(dir);
     std::filesystem::remove(file);

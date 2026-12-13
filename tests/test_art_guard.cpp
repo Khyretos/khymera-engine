@@ -2,6 +2,7 @@
 // kit tag files (task 171, docs/KITS.md) pass, real art is still refused.
 // Before the fix the guard's '*polygon*' and '*/SourceFiles/*' rules stopped
 // every package on runtime/assets/kits/POLYGON_Dungeon.kit.json.
+#include "TestEnv.h"
 #include <gtest/gtest.h>
 #include <algorithm>
 #include <cstdlib>
@@ -47,7 +48,7 @@ int guard(const fs::path& stage, std::string* out, const char* mode = "") {
 struct Stage {
     fs::path dir;
     explicit Stage(const char* name) {
-        dir = fs::temp_directory_path() / ("khy_art_guard_" + std::to_string(getpid())) / name;
+        dir = khy_test::tempRoot() / ("khy_art_guard_" + std::to_string(getpid())) / name;
         fs::create_directories(dir);
         write(dir / "runtime/assets/kits/POLYGON_Dungeon.kit.json", kKitHead);
         write(dir / "runtime/assets/kits/POLYGON_City_SourceFiles.kit.json", kKitHead);
@@ -121,7 +122,7 @@ TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
         EXPECT_EQ(out.find("POLYGON_Dungeon.kit.json"), std::string::npos) << "a real kit file was refused: " << out;
     }
     std::error_code ec;
-    fs::remove_all(fs::temp_directory_path() / ("khy_art_guard_" + std::to_string(getpid())), ec);
+    fs::remove_all(khy_test::tempRoot() / ("khy_art_guard_" + std::to_string(getpid())), ec);
 }
 // Impostor cards (khy_impostor, ./khy bake) are pictures of the packs' models: a private art package (--cooked) carries them
 // as it carries the models, a public package refuses them (Kees, 8 Dec).
@@ -163,7 +164,7 @@ TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
         " m.looks_like_paid_art('games/biomes/POLYGON_X.impostor.png',True),\n"
         " m.looks_like_paid_art('assets/synty/POLYGON_X/Textures/a.png',True)]\n"
         "sys.exit(0 if all(ok) else 1+ok.index(False))\n";
-    const fs::path file = fs::temp_directory_path() / ("khy_apk_cards_" + std::to_string(getpid()) + ".py");
+    const fs::path file = khy_test::tempRoot() / ("khy_apk_cards_" + std::to_string(getpid()) + ".py");
     write(file, py);
     const int st = std::system(("python3 -I '" + file.string() + "' > /dev/null 2>&1").c_str());
     std::error_code ec;
@@ -175,7 +176,7 @@ TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
 TEST(ArtGuard, PackageShTakesThePrivateFlag) {
     const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/package.sh";
     if (!fs::exists(script)) GTEST_SKIP() << "no source tree";
-    const fs::path log = fs::temp_directory_path() / ("khy_pkg_private_" + std::to_string(getpid()) + ".txt");
+    const fs::path log = khy_test::tempRoot() / ("khy_pkg_private_" + std::to_string(getpid()) + ".txt");
     // Both calls lack the required arguments, so the script must refuse them with exit code 1 (G502: the result is used).
     auto run = [&](const char* args) {
         const int st = std::system(("bash '" + script.string() + "' " + args + " > '" + log.string() + "' 2>&1").c_str());
@@ -194,7 +195,7 @@ TEST(ArtGuard, PackageShTakesThePrivateFlag) {
 TEST(ArtGuard, PruneRemovesCardsTheSourceNoLongerHas) {
     const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/prune_cards.cmake";
     if (!fs::exists(script) || std::system("cmake --version > /dev/null 2>&1") != 0) GTEST_SKIP() << "no source tree or no cmake";
-    const fs::path root = fs::temp_directory_path() / ("khy_prune_" + std::to_string(getpid()));
+    const fs::path root = khy_test::tempRoot() / ("khy_prune_" + std::to_string(getpid()));
     write(root / "src/POLYGON_A__SM_Tree.impostor.json", "{}");
     write(root / "dst/POLYGON_A__SM_Tree.impostor.json", "{}");
     write(root / "dst/SM_Tree.impostor.json", "{}"); // another pack's, from an older bake

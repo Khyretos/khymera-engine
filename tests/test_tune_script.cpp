@@ -1,5 +1,6 @@
 // Game settings scripts declare and the editor edits (khy/TuneScript.h, gap G6): tune.flag, tune.number, tuning.json.
 
+#include "TestEnv.h"
 #include "khy/TuneScript.h"
 
 #include <gtest/gtest.h>
@@ -23,7 +24,7 @@ namespace fs = std::filesystem;
 
 namespace {
 fs::path freshFolder(const char* name) {
-    const fs::path dir = fs::temp_directory_path() /
+    const fs::path dir = khy_test::tempRoot() /
                          (std::string(name) + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(dir);
     return dir;

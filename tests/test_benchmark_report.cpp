@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/BenchmarkReport.h"
 
 #include <gtest/gtest.h>
@@ -51,7 +52,7 @@ TEST(BenchmarkReport, TextIsReadable) {
 }
 
 TEST(BenchmarkReport, WritesBothFilesWithSafeNames) {
-    auto dir = std::filesystem::temp_directory_path() / "khy_bench_test";
+    auto dir = khy_test::tempRoot() / "khy_bench_test";
     std::filesystem::remove_all(dir);
     std::string base = sample().writeFiles(dir.string(), "20260101_120000", "my host/../x");
     ASSERT_FALSE(base.empty());

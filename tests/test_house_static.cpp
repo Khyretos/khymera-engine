@@ -1,4 +1,5 @@
 // khy/HouseStatic.h (G430): a house's pieces as one static model, for the dormant look of a house nobody is near.
+#include "TestEnv.h"
 #include "khy/HouseStatic.h"
 #include "khy/ScriptVM.h"
 
@@ -61,7 +62,7 @@ TEST(HouseStatic, BakedWhereTheLotIsTurnedAndSimplifiedForFar) {
 }
 
 TEST(HouseStatic, HousePlanBakeWritesTheObjAndRefusesBadNames) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_static_lua";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_house_static_lua";
     std::filesystem::create_directories(dir);
     ScriptVM vm;
     const std::string folder = dir.string();

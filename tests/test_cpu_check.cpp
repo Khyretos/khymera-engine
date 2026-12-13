@@ -2,6 +2,7 @@
 // build was compiled for gets a plain message, not "illegal instruction".
 // The real thing, on an emulated old CPU, is in the hand-off sheet
 // (qemu-x86_64 -cpu Westmere); these hold the parts that need no emulator.
+#include "TestEnv.h"
 #include "khy/CpuCheck.h"
 #include <gtest/gtest.h>
 #include <cstdio>
@@ -121,7 +122,7 @@ std::string slurp(const std::filesystem::path& p) {
 TEST(CpuCheck, TheStartUpPathReadsTheEnvironmentAndShowsTheWindow) {
     if (builtFeatures() == 0) GTEST_SKIP() << "a baseline x86-64 build needs nothing";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy_cpu_check_" + std::to_string(getpid()));
+    const fs::path dir = khy_test::tempRoot() / ("khy_cpu_check_" + std::to_string(getpid()));
     fs::create_directories(dir);
     const fs::path got = dir / "zenity-args.txt";
     {
@@ -159,7 +160,7 @@ namespace {
 // given codes. Returns which ones ran ("zenity", "kdialog", one per line).
 std::string dialogsShownWhenZenityExits(int zenityExit, int* programExit) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy_cpu_check_107d_" + std::to_string(getpid()) + "_" + std::to_string(zenityExit));
+    const fs::path dir = khy_test::tempRoot() / ("khy_cpu_check_107d_" + std::to_string(getpid()) + "_" + std::to_string(zenityExit));
     fs::create_directories(dir);
     const fs::path ran = dir / "ran.txt";
     for (const char* tool : {"zenity", "kdialog"}) {

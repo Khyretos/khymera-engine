@@ -3,6 +3,7 @@
 // failures, tampering, the relay's rules, and a whole join by code over
 // this machine's UDP, direct and relayed.
 
+#include "TestEnv.h"
 #include "khy/net/NetSession.h"
 #include "khy/Steps.h"
 #include "khy/net/Relay.h"
@@ -32,7 +33,7 @@ using namespace khy::net;
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("khy_relay_test_" + std::string(name));
+    const auto dir = khy_test::tempRoot() / ("khy_relay_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();

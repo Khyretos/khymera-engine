@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/CookedFile.h"
 #include "khy/SoundLibrary.h"
 #include "khy/WavFile.h"
@@ -114,7 +115,7 @@ TEST(SoundLibrary, EventPartsFromNames) {
 }
 
 TEST(SoundLibrary, LoadsAYamlFileWithPathsBesideIt) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_sound_library_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_sound_library_test";
     std::filesystem::create_directories(dir);
     {
         std::ofstream f(dir / "sound_events.yaml");
@@ -165,7 +166,7 @@ TEST(SoundLibrary, CreditsAndFilesForARelease) {
 // never files anyone can lift out; Shapeforms says so in as many words).
 // The engine must play a cooked sound like a plain one.
 TEST(SoundLibrary, ACookedSoundPlaysLikeAPlainOne) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_cooked_sound_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_cooked_sound_test";
     std::filesystem::create_directories(dir);
     std::vector<float> tone(4800);
     for (size_t i = 0; i < tone.size(); ++i) tone[i] = 0.5f * std::sin(static_cast<float>(i) * 0.06f);

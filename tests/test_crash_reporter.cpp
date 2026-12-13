@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/CrashReporter.h"
 #include "khy/Log.h"
 
@@ -36,7 +37,7 @@ namespace fs = std::filesystem;
 namespace {
 
 fs::path freshFolder(const char* name) {
-    const fs::path dir = fs::temp_directory_path() / name;
+    const fs::path dir = khy_test::tempRoot() / name;
     fs::remove_all(dir);
     fs::create_directories(dir);
     return dir;

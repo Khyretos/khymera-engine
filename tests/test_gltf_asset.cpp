@@ -1,6 +1,7 @@
 // glTF 2.0 import (engine/src/GltfAsset.cpp): files are written here from
 // scratch (JSON + binary buffers), so every value checked is known.
 
+#include "TestEnv.h"
 #include "khy/CookedFile.h"
 #include "khy/ModelAsset.h"
 
@@ -26,7 +27,7 @@ using nlohmann::json;
 namespace {
 
 fs::path tempDir(const char* name) {
-    fs::path d = fs::temp_directory_path() / name;
+    fs::path d = khy_test::tempRoot() / name;
     fs::remove_all(d);
     fs::create_directories(d);
     return d;

@@ -1,6 +1,7 @@
 // C++ hot reload (khy/HotModule.h, task 74b): a module in a library is swapped for its rebuilt version and keeps its
 // state; a broken build is refused and the old one keeps running. The two builds of tests/hot/hot_counter.cpp stand
 // for "before" and "after an edit" (step 1, then step 10).
+#include "TestEnv.h"
 #include "khy/HotModule.h"
 
 #include <gtest/gtest.h>
@@ -18,7 +19,7 @@ using namespace khy;
 namespace {
 
 std::filesystem::path scratch() {
-    const auto dir = std::filesystem::temp_directory_path() / "khy_hot_test";
+    const auto dir = khy_test::tempRoot() / "khy_hot_test";
     std::filesystem::create_directories(dir);
     return dir;
 }

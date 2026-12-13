@@ -1,6 +1,7 @@
 // The game test harness (ENG-F69, khy/TestHarness.h): tapes, shot plans,
 // fixed frame time and picture comparison.
 
+#include "TestEnv.h"
 #include "khy/InputDevices.h"
 #include "backends/sdl/TestHarness.h"
 
@@ -170,7 +171,7 @@ TEST(TestHarness, BadTapesSayWhy) {
 }
 
 TEST(TestHarness, TapeFilesRoundTrip) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "khy_test_harness.tape";
+    const std::filesystem::path path = khy_test::tempRoot() / "khy_test_harness.tape";
     InputTape tape;
     tape.record(1, keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
     ASSERT_TRUE(tape.save(path.string()));
@@ -199,7 +200,7 @@ TEST(TestHarness, ShotPlans) {
 // Task 122e: a long tour's 3800 shot paths are more than one environment variable may hold
 // (128 KiB on Linux, "Argument list too long"): KHY_SHOTS=@<file> reads the list from a file.
 TEST(TestHarness, ShotPlansFromAFile) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "khy_shot_list_test.txt";
+    const std::filesystem::path path = khy_test::tempRoot() / "khy_shot_list_test.txt";
     std::string list;
     for (int f = 3; f < 11400; f += 3) list += std::to_string(f) + ":/media/development/Software/khymera-engine/showcase/route/png/" + std::to_string(f) + ".png,";
     ASSERT_GT(list.size(), 131072u); // past MAX_ARG_STRLEN: it could not go in the variable
@@ -235,7 +236,7 @@ ShotWriter::Shot testShot(const std::filesystem::path& dir, int i, uint32_t size
 
 TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
     for (int threads : { 0, 1, 3 }) {
-        const std::filesystem::path dir = std::filesystem::temp_directory_path() / ("khy_shot_writer_" + std::to_string(threads));
+        const std::filesystem::path dir = khy_test::tempRoot() / ("khy_shot_writer_" + std::to_string(threads));
         std::filesystem::remove_all(dir);
         ShotWriter w(threads);
         EXPECT_EQ(w.threads(), threads);
@@ -257,7 +258,7 @@ TEST(TestHarness, ShotWriterPacksEveryPictureBeforeFinishReturns) {
 // Task 133e: a .ppm shot with the deep copy is a 16-bit PPM (ffmpeg makes a 10-bit video of it), and
 // without it an 8-bit one.
 TEST(TestHarness, ShotWriterWritesPpmSixteenBitsWhenDeep) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_shot_writer_ppm";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_shot_writer_ppm";
     std::filesystem::remove_all(dir);
     EXPECT_TRUE(ShotWriter::deepPath("a/b/f00001.ppm"));
     EXPECT_FALSE(ShotWriter::deepPath("a/b/f00001.png"));
@@ -289,7 +290,7 @@ TEST(TestHarness, ShotWriterWritesPpmSixteenBitsWhenDeep) {
 
 TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
     // One large picture takes the writer tens of milliseconds; handing it over must not.
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_shot_writer_hand";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_shot_writer_hand";
     std::filesystem::remove_all(dir);
     ShotWriter w(1);
     ShotWriter::Shot big = testShot(dir, 0, 1024);
@@ -307,14 +308,14 @@ TEST(TestHarness, ShotWriterHandsOverWithoutPackingOnTheCaller) {
 
 TEST(TestHarness, ShotWriterCountsAFileItCannotWrite) {
     // A folder that can't be made on any platform: one inside a file (/proc/... could be made on Windows: C:/proc).
-    const std::filesystem::path blocker = std::filesystem::temp_directory_path() / "khy_shot_writer_blocker";
+    const std::filesystem::path blocker = khy_test::tempRoot() / "khy_shot_writer_blocker";
     std::filesystem::remove_all(blocker);
     std::ofstream(blocker) << "a file, not a folder\n";
     ShotWriter w(1);
     ShotWriter::Shot s = testShot(blocker / "sub", 0);
     w.write(std::move(s));
     ShotWriter::Shot empty;
-    empty.path = (std::filesystem::temp_directory_path() / "khy_shot_writer_empty.png").string();
+    empty.path = (khy_test::tempRoot() / "khy_shot_writer_empty.png").string();
     w.write(std::move(empty)); // no pixels
     w.finish();
     EXPECT_EQ(w.saved(), 0u);

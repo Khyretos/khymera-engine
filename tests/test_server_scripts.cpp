@@ -2,6 +2,7 @@
 // sv_ scripts run headless, what they spawn reaches every client, and
 // net.send works both ways, over a loopback network.
 
+#include "TestEnv.h"
 #include "khy/RigidWorld.h"
 #include "khy/Steps.h"
 #include "khy/ScriptBreakables.h"
@@ -32,7 +33,7 @@ using namespace khy::net;
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("khy_scripts_test_" + std::string(name));
+    const auto dir = khy_test::tempRoot() / ("khy_scripts_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();

@@ -1,4 +1,5 @@
 // Editing a game process: automatic layout, checked and undoable changes (khy/ProcessEdit.h).
+#include "TestEnv.h"
 #include "khy/ProcessEdit.h"
 
 #include <gtest/gtest.h>
@@ -107,7 +108,7 @@ TEST(ProcessEdit, SavesAndOpensTheSameDiagram) {
     e.unlink(0);
     e.link("start", t);
     e.link(t, "win");
-    const auto file = std::filesystem::temp_directory_path() / "khy_test_process_edit.json";
+    const auto file = khy_test::tempRoot() / "khy_test_process_edit.json";
     std::string error;
     ASSERT_TRUE(e.save(file.string(), &error)) << error;
     EXPECT_FALSE(e.changed());

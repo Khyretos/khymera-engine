@@ -2,6 +2,7 @@
 // leaderboards, the directory, and the dedicated server over a loopback
 // network.
 
+#include "TestEnv.h"
 #include "khy/server/CrashInbox.h"
 #include "khy/Steps.h"
 #include "khy/server/CrashUploader.h"
@@ -44,7 +45,7 @@ using namespace khy::server;
 namespace {
 
 std::string tempDir(const char* name) {
-    const auto dir = std::filesystem::temp_directory_path() / ("khy_server_test_" + std::string(name));
+    const auto dir = khy_test::tempRoot() / ("khy_server_test_" + std::string(name));
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     return dir.string();

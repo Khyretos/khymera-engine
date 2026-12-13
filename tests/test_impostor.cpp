@@ -1,4 +1,5 @@
 // Impostors (ENG-F62): the offline baker's frames, layout and files.
+#include "TestEnv.h"
 #include "khy/Impostor.h"
 
 #include <gtest/gtest.h>
@@ -94,7 +95,7 @@ TEST(Impostor, BakingIsTheSameEveryTime) {
 }
 
 TEST(Impostor, FilesAreWrittenAndFoundAgain) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_impostor_files";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_impostor_files";
     std::filesystem::create_directories(dir / "impostors");
     khy::ImpostorBakeOptions o;
     o.frames = 4;
@@ -114,7 +115,7 @@ TEST(Impostor, FilesAreWrittenAndFoundAgain) {
 // G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): a card says how many of its
 // materials were baked with their picture, so a game can leave out a card baked without the pictures it draws with.
 TEST(Impostor, ACardSaysHowManyMaterialsWereBakedWithTheirPicture) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_impostor_textured";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_impostor_textured";
     std::filesystem::create_directories(dir);
     khy::ImpostorBakeOptions o;
     o.frames = 2;
@@ -141,7 +142,7 @@ TEST(Impostor, TheCardNameCarriesThePackSoTwoPacksCanShareAModelName) {
     EXPECT_NE(khy::impostorName("assets/synty/A/SM_Env_Bush_01.fbx"), khy::impostorName("assets/synty/B/SM_Env_Bush_01.fbx"));
     EXPECT_EQ(khy::impostorName("games/my_game/models/SM_Crate.fbx"), "SM_Crate"); // not a pack: the stem, as before
     // Found by the pack's name; the other pack's card is not taken.
-    const fs::path dir = fs::temp_directory_path() / "khy_impostor_pack_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_impostor_pack_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const khy::ModelData model = cube();

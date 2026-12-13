@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/MeshLod.h"
 #include "khy/Sidekick.h"
 
@@ -62,7 +63,7 @@ TEST(Sidekick, PartInAnotherGeometrySpaceIsMovedIntoTheFirst) {
 
 TEST(Sidekick, ReadsASkFileAndFindsItsParts) {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / "khy_sidekick_test";
+    const fs::path root = khy_test::tempRoot() / "khy_sidekick_test";
     fs::remove_all(root);
     fs::create_directories(root / "Resources" / "Meshes" / "Outfits");
     fs::create_directories(root / "Characters" / "Gob" / "Textures");

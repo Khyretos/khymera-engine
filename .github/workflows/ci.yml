@@ -69,6 +69,10 @@ jobs:
         run: python3 -W error tools/ci/check_vma_usage.py
       - name: The VMA check finds an old value and passes the AUTO ones
         run: python3 -W error tools/ci/test_check_vma_usage.py
+      - name: No test uses the plain temp folder (shards and repeat runs share it; tests/TestEnv.h tempRoot)
+        run: python3 -W error tools/ci/check_test_temp.py
+      - name: The test temp check finds the plain temp folder and passes tempRoot
+        run: python3 -W error tools/ci/test_check_test_temp.py
       - name: A patch that makes a head file as new, or rewrites over half of one, is refused (G699, Known mistake 30)
         run: python3 -W error tools/ci/test_check_patch_new_files.py
       - name: The row check finds a row inside a range or list and none for a free row (G700)

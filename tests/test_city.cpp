@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/City.h"
 
 #include <gtest/gtest.h>
@@ -119,7 +120,7 @@ TEST(City, SavesAndLoads) {
     City c = town();
     c.grow();
     c.setStyle(0, Style::Shops);
-    const auto file = std::filesystem::temp_directory_path() / "khy_city_test.json";
+    const auto file = khy_test::tempRoot() / "khy_city_test.json";
     std::string error;
     ASSERT_TRUE(c.save(file, &error)) << error;
     City back;

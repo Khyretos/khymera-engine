@@ -1,5 +1,6 @@
 // ENG-F19: Tiled maps (khy/TiledMap.h) and twod.tiled (khy::ScriptTwoD).
 
+#include "TestEnv.h"
 #include "khy/ScriptTwoD.h"
 #include "khy/ScriptVM.h"
 #include "khy/TiledMap.h"
@@ -194,7 +195,7 @@ class TwoDTiled : public ::testing::Test {
 protected:
     std::filesystem::path dir;
     void SetUp() override {
-        dir = std::filesystem::temp_directory_path() / ("khy_tiled_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
+        dir = khy_test::tempRoot() / ("khy_tiled_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + "_" +
                                                       ::testing::UnitTest::GetInstance()->current_test_info()->name());
         std::filesystem::create_directories(dir);
         for (const auto& [name, text] : files()) std::ofstream(dir / name, std::ios::binary) << text;
@@ -276,7 +277,7 @@ TEST_F(TwoDTiled, MapsStayInsideTheGamesFolder) {
 // An isometric map: diamonds 32 x 16 px (a unit wide), tiles 32 x 32 px standing on them.
 TEST(TwoDIsometric, DiamondsAreDrawnFromTheTopRowAndObjectsFollow) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy_iso_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy_iso_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::create_directories(dir);
     std::ofstream(dir / "tiles.png", std::ios::binary) << "not drawn in tests";
     std::ofstream(dir / "iso.tmx") << R"(<map orientation="isometric" width="2" height="2" tilewidth="32" tileheight="16">
@@ -314,7 +315,7 @@ TEST(TwoDIsometric, DiamondsAreDrawnFromTheTopRowAndObjectsFollow) {
 // grid cells) do not. A layer with `solid = true` collides; the grid itself is not turned.
 TEST(TwoDIsometric, SolidDiamondsAreShapesAtThePicturesPlace) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / ("khy_isosolid_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    const fs::path dir = khy_test::tempRoot() / ("khy_isosolid_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
     fs::create_directories(dir);
     std::ofstream(dir / "tiles.png", std::ios::binary) << "not drawn in tests";
     std::ofstream(dir / "iso.tmx") << R"(<map orientation="isometric" width="2" height="2" tilewidth="32" tileheight="16">

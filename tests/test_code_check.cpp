@@ -167,7 +167,7 @@ TEST(EditorLsp, ClangdLive) {
     const std::string clangd = lsp::findProgram("clangd", "KHY_CLANGD");
     if (clangd.empty()) GTEST_SKIP() << "clangd is not installed";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_lsp_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_lsp_test";
     fs::create_directories(dir);
     const fs::path file = dir / "a.cpp";
     const std::string text = "struct Player { void jump(); void jog(); };\nint main() { Player p; p.j; undefinedThing(); }\n";
@@ -208,7 +208,7 @@ TEST(EditorLsp, LuaLanguageServerLive) {
     const std::string luals = lsp::findProgram("lua-language-server", "KHY_LUA_LS");
     if (luals.empty()) GTEST_SKIP() << "lua-language-server is not installed";
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_luals_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_luals_test";
     fs::create_directories(dir);
     const fs::path file = dir / "a.lua";
     const std::string text = "local crate = physics.box(Vec(0, 2, 0))\nundefinedThing(crate)\n";
@@ -250,7 +250,7 @@ TEST(EditorLsp, LuaLanguageServerLive) {
 // clangd's database is found in any build*/ folder, not only build/ (the PC builds in build-release), newest first.
 TEST(Lsp, FindsTheCompileDatabaseInAnyBuildFolder) {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / "khy_lsp_compile_db";
+    const fs::path root = khy_test::tempRoot() / "khy_lsp_compile_db";
     fs::remove_all(root);
     fs::create_directories(root / "build");
     EXPECT_EQ(khy::lsp::compileDatabaseDir(root.string()), "");

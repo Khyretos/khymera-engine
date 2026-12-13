@@ -1,5 +1,6 @@
 // Scene wires (khy/Wires.h): an output reaches an input along a wire, after its delay, once or always; unknown
 // inputs fall through to the owner; the set saves and loads; it reads back as Lua.
+#include "TestEnv.h"
 #include "khy/Wires.h"
 
 #include <gtest/gtest.h>
@@ -96,7 +97,7 @@ TEST(Wires, SavedLoadedAndReadBackAsLua) {
     set.wires.push_back(wire("pad", "onEnter", "door", "open", 1.5f));
     set.wires.back().once = true;
     set.wires.push_back(wire("pad", "onLeave", "door", "close"));
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_wires_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_wires_test";
     std::filesystem::create_directories(dir);
     const std::string file = (dir / "wires.json").string();
     std::string why;

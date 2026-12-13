@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/DevTools.h"
 #include "khy/Steps.h"
 #include "khy/LuaAux.h"
@@ -757,7 +758,7 @@ TEST(ScriptStore, MistakesAreScriptErrorsNotCrashes) {
 }
 
 TEST(ScriptStore, KeepsSavesInAFileAcrossRuns) {
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_script_store.db").string();
+    const std::string path = (khy_test::tempRoot() / "khy_script_store.db").string();
     for (const char* ext : { "", "-wal", "-shm" }) std::filesystem::remove(path + ext);
     {
         ScriptVM vm;
@@ -1133,7 +1134,7 @@ TEST(ScriptProfile, LuaZonesAreTimedAndListedByTheLastFrame) {
 TEST(ScriptProfile, ACaptureNamesEachScriptsTime) {
     khy::ScriptVM vm;
     khy::Profiler::CaptureOptions options;
-    options.path = (std::filesystem::temp_directory_path() / "khy_script_zone_trace.json").string();
+    options.path = (khy_test::tempRoot() / "khy_script_zone_trace.json").string();
     std::string error;
     ASSERT_TRUE(khy::Profiler::get().startCapture(options, &error)) << error;
     ASSERT_TRUE(vm.runString(R"(

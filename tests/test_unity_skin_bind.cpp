@@ -4,6 +4,7 @@
 // its Root_M stands 3 m away and its spine is bent, while both files bound
 // their skins to the same skeleton. Both files are small ASCII FBX 6.1
 // files written here, loaded through the real loader (ufbx).
+#include "TestEnv.h"
 #include "UnityStore.h"
 #include "khy/Text.h"
 
@@ -43,7 +44,7 @@ void setEnv(const char* name, const std::string& value) {
 struct Scratch {
     fs::path dir;
     std::string oldCache;
-    explicit Scratch(const char* name) : dir(fs::temp_directory_path() / name) {
+    explicit Scratch(const char* name) : dir(khy_test::tempRoot() / name) {
         fs::remove_all(dir);
         fs::create_directories(dir);
         if (const char* c = std::getenv("KHY_MODEL_CACHE")) oldCache = c;

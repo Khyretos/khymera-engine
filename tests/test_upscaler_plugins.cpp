@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/UpscalerPlugins.h"
 
 #include <gtest/gtest.h>
@@ -14,7 +15,7 @@ namespace fs = std::filesystem;
 namespace {
 
 fs::path freshDir(const char* name) {
-    const fs::path dir = fs::temp_directory_path() / (std::string("khy_upscaler_test_") + name);
+    const fs::path dir = khy_test::tempRoot() / (std::string("khy_upscaler_test_") + name);
     std::error_code ec;
     fs::remove_all(dir, ec);
     fs::create_directories(dir);
@@ -29,7 +30,7 @@ void install(const char* fixture, const fs::path& dir) {
 
 TEST(UpscalerPlugins, NoFolderOrNoFileChangesNothing) {
     EXPECT_TRUE(khy::scanUpscalerPlugins("").empty());
-    EXPECT_TRUE(khy::scanUpscalerPlugins((fs::temp_directory_path() / "khy_no_such_upscalers_folder").string()).empty());
+    EXPECT_TRUE(khy::scanUpscalerPlugins((khy_test::tempRoot() / "khy_no_such_upscalers_folder").string()).empty());
     const fs::path dir = freshDir("empty");
     std::ofstream(dir / "notes.txt") << "not a library";
     EXPECT_TRUE(khy::scanUpscalerPlugins(dir.string()).empty()) << "only .so/.dll/.dylib files are looked at";

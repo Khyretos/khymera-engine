@@ -1,5 +1,6 @@
 // Project tilemaps (ScriptTwoDProject.cpp): the 2D panel's Tile picture and New tilemap, kept in twod_project.json.
 
+#include "TestEnv.h"
 #include "khy/ScriptTwoD.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/EditorModule.h"
@@ -23,7 +24,7 @@ namespace {
 struct Project {
     fs::path root;
     Project() {
-        root = fs::temp_directory_path() / ("khy_twod_project_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
+        root = khy_test::tempRoot() / ("khy_twod_project_" + std::to_string(reinterpret_cast<uintptr_t>(this)));
         fs::remove_all(root);
         fs::create_directories(root / "scripts");
         fs::create_directories(root / "assets");

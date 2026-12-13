@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Localization.h"
 
 #include <gtest/gtest.h>
@@ -361,7 +362,7 @@ TEST(Localization, ReportsWhatATranslatorMissedOrBroke) {
 
 TEST(Localization, LoadsAFolderAndReportsTheBadFiles) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_locale_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_locale_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     std::ofstream(dir / "en.json") << kEnglish;

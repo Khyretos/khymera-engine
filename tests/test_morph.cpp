@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Morph.h"
 #include "khy/ModelAsset.h"
 
@@ -150,7 +151,7 @@ TEST(Morph, ReadsGltfMorphTargetsWithTheirNamesAndDefaultWeights) {
       "nodes": [{"mesh":0}],
       "scenes": [{"nodes":[0]}], "scene": 0
     })";
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_morph_test.gltf";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_morph_test.gltf";
     std::ofstream(file) << json;
     const ModelData model = khy::loadModel(file.string());
     ASSERT_FALSE(model.meshes.empty());
@@ -206,7 +207,7 @@ TEST(Morph, ReadsAClipsWeightsChannelByTargetName) {
                       "channels":[{"sampler":0,"target":{"node":0,"path":"weights"}}]}],
       "scenes": [{"nodes":[0]}], "scene": 0
     })";
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_morph_clip_test.gltf";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_morph_clip_test.gltf";
     std::ofstream(file) << json;
     const ModelData model = khy::loadModel(file.string());
     std::filesystem::remove(file);

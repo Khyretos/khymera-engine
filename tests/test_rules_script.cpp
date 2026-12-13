@@ -1,6 +1,7 @@
 // The game's rules in Lua, in the node graph and from game_rules.json
 // (khy/RulesScript.h, issue #59): the same khy::GameRules a server checks.
 
+#include "TestEnv.h"
 #include "khy/GameRules.h"
 #include "khy/NodeGraph.h"
 #include "khy/RulesScript.h"
@@ -32,7 +33,7 @@ TEST(GameRulesRemove, TakesAwayByName) {
 }
 
 TEST(RulesScript, GameRulesFileLoads) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_rules_file_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_rules_file_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     ScriptRules rules;

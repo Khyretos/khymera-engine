@@ -1,5 +1,6 @@
 // The AI core (khy/ai/*, docs/AI.md): steering, senses, utility
 // decisions, navmesh paths and whole-world scenarios on the farm species.
+#include "TestEnv.h"
 #include "khy/Orders.h"
 #include "khy/Steps.h"
 #include "khy/ai/AiWorld.h"
@@ -673,7 +674,7 @@ TEST(AiSpecies, JsonAndYamlRoundTrip) {
         ASSERT_TRUE(speciesFromJson(speciesToJson(withActions), copy, &error)) << error;
         EXPECT_EQ(speciesToJson(copy), speciesToJson(withActions));
     }
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_ai_species_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_ai_species_test";
     std::filesystem::create_directories(dir);
     {
         std::ofstream f(dir / "wolf.yml");
@@ -918,7 +919,7 @@ TEST(AiLearning, SameExamplesAndSeedSameNetwork) {
 
 TEST(AiLearning, SavesAndLoadsAsJsonOrYaml) {
     const LearnedPolicy p = taughtXY(5);
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_ai_learning";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_ai_learning";
     std::filesystem::create_directories(dir);
     for (const char* name : { "policy.json", "policy.yml" }) {
         std::string error;

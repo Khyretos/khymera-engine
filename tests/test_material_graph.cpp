@@ -1,4 +1,5 @@
 // Material graphs (task 220b, khy/MaterialGraph.h): nodes, the checker, baking, tiling and the files written.
+#include "TestEnv.h"
 #include "khy/MaterialGraph.h"
 
 #include <gtest/gtest.h>
@@ -178,7 +179,7 @@ TEST(MaterialGraph, JsonKeepsTheKindAndReadsBack) {
 }
 
 TEST(MaterialGraph, WriteMapsWritesPngsTheMtlAndAPreview) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_matgraph_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_matgraph_test";
     std::filesystem::remove_all(dir);
     const matgraph::Maps m = matgraph::bake(brickWall(), 32);
     EXPECT_EQ(m.physical, "brick");

@@ -1,6 +1,7 @@
 // Lua's video.record writes only inside the game's folder or "user://" (this user's recordings folder), only a .webm
 // (security, 2026-11-28: any absolute path let a script or a mod overwrite files anywhere).
 
+#include "TestEnv.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <gtest/gtest.h>
@@ -16,7 +17,7 @@ namespace {
 struct Folders {
     fs::path base, project, recordings;
     Folders() {
-        base = fs::temp_directory_path() / ("khy-video-path-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+        base = khy_test::tempRoot() / ("khy-video-path-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
         project = base / "game";
         recordings = base / "recordings";
         fs::create_directories(project);

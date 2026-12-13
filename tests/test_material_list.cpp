@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/MaterialList.h"
 
 #include "khy/AssetCatalog.h"
@@ -59,7 +60,7 @@ khy::MaterialList parsed() {
 }
 
 fs::path tempDir(const char* name) {
-    fs::path d = fs::temp_directory_path() / name;
+    fs::path d = khy_test::tempRoot() / name;
     fs::remove_all(d);
     fs::create_directories(d);
     return d;

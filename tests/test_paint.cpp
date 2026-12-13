@@ -1,4 +1,5 @@
 // Paint (G448, khy/Paint.h): slot names, the colour each slot takes, the JSON kept by the editor's Save.
+#include "TestEnv.h"
 #include "khy/EditorEdits.h"
 #include "khy/Paint.h"
 
@@ -73,7 +74,7 @@ TEST(Paint, BadJsonIsRefusedWithWhyAndLeavesThePaintAlone) {
 }
 
 TEST(Paint, EditorSaveKeepsOneCopysPaintAndAnAssetsPaint) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_test_paint";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_test_paint";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "editor_placed.json";
     khy::EditorOverrides out;

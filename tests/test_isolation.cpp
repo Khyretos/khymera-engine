@@ -194,7 +194,7 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
     fs::path program = fs::current_path() / "khy_iso_guard_program";
     {
         std::error_code tec;
-        const fs::path tmp = fs::weakly_canonical(fs::temp_directory_path(), tec), here = fs::weakly_canonical(program, tec);
+        const fs::path tmp = fs::weakly_canonical(fs::temp_directory_path(), tec), here = fs::weakly_canonical(program, tec); // system temp: the engine allows this folder itself
         const std::string t = tmp.generic_string(), h = here.generic_string();
         if (h.compare(0, t.size(), t) == 0) program = fs::current_path().root_path() / "khy_iso_guard_program";
     }
@@ -226,7 +226,7 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
     EXPECT_NE(why.find("outside the project"), std::string::npos) << why;
     EXPECT_FALSE(isolation::refusedWrites().empty());
     // The temp folder is the user's own (dumps, renders made by tools); a folder named on the command line is allowed.
-    EXPECT_TRUE(isolation::checkWrite(fs::temp_directory_path() / "khy_dump.txt"));
+    EXPECT_TRUE(isolation::checkWrite(fs::temp_directory_path() / "khy_dump.txt")); // system temp: the engine allows this folder itself
     isolation::allowWritesIn(program / "shots");
     EXPECT_TRUE(isolation::checkWrite(program / "shots" / "a.png"));
     EXPECT_FALSE(isolation::checkWrite(program / "a.png"));

@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Thumbnails.h"
 #include "khy/AnimRig.h"
 
@@ -61,7 +62,7 @@ TEST(Thumbnails, FramingSurvivesEmptyOrBrokenBounds) {
 
 TEST(Thumbnails, CacheFileChangesWithTheAssetAndStaysInItsPackFolder) {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "khy_thumb_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_thumb_test";
     fs::remove_all(dir);
     fs::create_directories(dir);
     const std::string asset = (dir / "SM_Prop_Crate_01.fbx").string();

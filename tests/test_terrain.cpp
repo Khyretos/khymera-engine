@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Index.h"
 #include "khy/Steps.h"
 #include "khy/RigidWorld.h"
@@ -231,7 +232,7 @@ TEST(Terrain, DrawnHeightIsTheCoarseMeshesOwnSurface) {
 }
 
 TEST(Terrain, LoadsAGreyscaleImage) {
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_terrain_test.png";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_terrain_test.png";
     // A left-to-right ramp, black to white.
     std::vector<uint8_t> px(size_t{64} * 64);
     for (int y = 0; y < 64; ++y)
@@ -515,7 +516,7 @@ TEST(Terrain, SaveAndLoadKeepTheSculptingAndPaint) {
     t.layers[3].color = glm::vec3(0.2f, 0.2f, 0.21f);
     t.autoRock = false;
     t.rockSlope = 51.0f;
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain.kkterrain";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_test_terrain.kkterrain";
     ASSERT_TRUE(t.save(file));
     std::string error;
     const std::unique_ptr<khy::Terrain> back = khy::Terrain::load(file, &error);
@@ -772,7 +773,7 @@ TEST(Terrain, HolesTakeAwayTheTrianglesRoundThemAndSurviveASave) {
     t.layers[2].scale = 2.5f;
     t.layers[2].tint = glm::vec3(0.9f, 0.8f, 0.7f);
     t.layers[2].roughness = 0.4f;
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain_holes.kkterrain";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_test_terrain_holes.kkterrain";
     ASSERT_TRUE(t.save(file));
     std::string error;
     const std::unique_ptr<khy::Terrain> back = khy::Terrain::load(file, &error);
@@ -794,7 +795,7 @@ TEST(Terrain, FilesFromBeforeHolesStillLoad) {
     const int32_t n = 9;
     const float size = 8.0f, rockSlope = 40.0f;
     const glm::vec3 corner(-4.0f, 1.0f, -4.0f);
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "khy_test_terrain_v1.kkterrain";
+    const std::filesystem::path file = khy_test::tempRoot() / "khy_test_terrain_v1.kkterrain";
     {
         std::ofstream f(file, std::ios::binary);
         auto put = [&](const void* p, size_t bytes) { f.write(static_cast<const char*>(p), std::streamsize(bytes)); };

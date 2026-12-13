@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "TestFolders.h"
 #include <gtest/gtest.h>
 
@@ -66,7 +67,7 @@ TEST(GitRepo, LogLinesSplitOnTheUnitSeparator) {
 
 TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     if (!git::available()) GTEST_SKIP() << "no git program here";
-    const fs::path dir = fs::temp_directory_path() / "khy_git_repo_test";
+    const fs::path dir = khy_test::tempRoot() / "khy_git_repo_test";
     khy_test::removeTree(dir);
     fs::create_directories(dir / "scripts");
     fs::create_directories(dir / ".khy");
@@ -104,7 +105,7 @@ TEST(GitRepo, StatusInsideABiggerRepositoryKeepsToTheFoldersOwnFiles) {
 // A game inside the engine's repository (games/<name>): its changes, diffs, history and commits are its folder's only.
 TEST(GitRepo, AGameInsideTheEnginesRepositoryHasGitOnItsOwnFolder) {
     if (!git::available()) GTEST_SKIP() << "no git program here";
-    const fs::path repo = fs::temp_directory_path() / "khy_git_inside_test";
+    const fs::path repo = khy_test::tempRoot() / "khy_git_inside_test";
     khy_test::removeTree(repo);
     fs::create_directories(repo / "games" / "duel" / "scripts");
     fs::create_directories(repo / "games" / "tennis");

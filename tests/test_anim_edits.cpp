@@ -1,6 +1,7 @@
 // Clip edits (khy/AnimEdits.h): fixes, trims and joint limits laid over a
 // clip when AnimationSet samples it, the editor_animation.json file, the
 // checker, and the edits reaching a named player (khy/LiveWatch.h).
+#include "TestEnv.h"
 #include "khy/AnimCompress.h"
 #include "khy/Parse.h"
 #include "khy/AnimEdits.h"
@@ -97,7 +98,7 @@ TEST(AnimEdits, FileRoundTripsAndKeepsWhatItHadWhenDamaged) {
     c.fixes.push_back(f);
     e.limits["lowerarm_l"] = khy::JointLimit{ 150.0f, 90.0f, true };
 
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_anim_edits_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_anim_edits_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = khy::AnimEdits::fileIn(dir);
     EXPECT_EQ(file.filename(), "editor_animation.json");

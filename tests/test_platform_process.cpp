@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/Platform.h"
 
 #include <gtest/gtest.h>
@@ -17,7 +18,7 @@ namespace {
 // start replaces the first run's text.
 TEST(PlatformProcess, OutputGoesToTheNamedFileErrorsIncluded) {
     namespace fs = std::filesystem;
-    const fs::path file = fs::temp_directory_path() / "khy_process_output_test.log";
+    const fs::path file = khy_test::tempRoot() / "khy_process_output_test.log";
     std::error_code ec;
     fs::remove(file, ec);
     for (const char* word : { "first", "second" }) {

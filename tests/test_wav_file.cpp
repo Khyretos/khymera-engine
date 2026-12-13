@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/AudioMixer.h"
 #include "khy/WavFile.h"
 
@@ -21,7 +22,7 @@ uint32_t le32(const std::vector<unsigned char>& b, size_t at) {
     return uint32_t(b[at]) | uint32_t(b[at + 1]) << 8 | uint32_t(b[at + 2]) << 16 | uint32_t(b[at + 3]) << 24;
 }
 int16_t le16s(const std::vector<unsigned char>& b, size_t at) { return int16_t(uint16_t(b[at] | b[at + 1] << 8)); }
-std::string tempPath(const char* name) { return (std::filesystem::temp_directory_path() / name).string(); }
+std::string tempPath(const char* name) { return (khy_test::tempRoot() / name).string(); }
 } // namespace
 
 TEST(WavFile, WritesA16BitPcmHeaderAndClippedSamples) {

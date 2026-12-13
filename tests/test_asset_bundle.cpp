@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/AssetBundle.h"
 #include "khy/CookedFile.h"
 
@@ -18,7 +19,7 @@ namespace {
 
 struct Folder {
     fs::path root;
-    explicit Folder(const char* name) : root(fs::temp_directory_path() / (std::string("khy_bundle_") + name)) {
+    explicit Folder(const char* name) : root(khy_test::tempRoot() / (std::string("khy_bundle_") + name)) {
         fs::remove_all(root);
         fs::create_directories(root);
     }

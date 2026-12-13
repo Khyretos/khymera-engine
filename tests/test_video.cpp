@@ -188,7 +188,7 @@ TEST(Video, AVideoIsImportedAsItIsAndEncodedToAv1OnlyWhenAsked) {
 TEST(Video, ARecordingPlaysBackWithItsPicturesSoundAndTimes) {
     namespace fs = std::filesystem;
     ASSERT_TRUE(video::recordingAvailable());
-    const fs::path file = fs::temp_directory_path() / ("khy-record-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".webm");
+    const fs::path file = khy_test::tempRoot() / ("khy-record-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".webm");
     std::string err;
     video::RecordOptions o;
     o.fps = 30;
@@ -247,7 +247,7 @@ TEST(Video, ARecordingPlaysBackWithItsPicturesSoundAndTimes) {
 
 TEST(Video, ARecordingRefusesATinyPicture) {
     std::string err;
-    EXPECT_FALSE(video::Recorder::start(std::filesystem::temp_directory_path() / "khy-tiny.webm", 32, 32, {}, &err));
+    EXPECT_FALSE(video::Recorder::start(khy_test::tempRoot() / "khy-tiny.webm", 32, 32, {}, &err));
     EXPECT_NE(err.find("64"), std::string::npos) << err;
 }
 #endif

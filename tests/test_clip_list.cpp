@@ -2,6 +2,7 @@
 // (<file>.khy-clips.json, the frame ranges a Unity pack cuts its takes into).
 // The test file is a small ASCII FBX 6.1 written here: the same old format
 // as the CMU mocap library in the Unity store packs.
+#include "TestEnv.h"
 #include "khy/ModelAsset.h"
 #include "khy/Text.h"
 
@@ -34,7 +35,7 @@ void setEnv(const char* name, const std::string& value) {
 struct Scratch {
     fs::path dir;
     std::string oldCache;
-    explicit Scratch(const char* name) : dir(fs::temp_directory_path() / name) {
+    explicit Scratch(const char* name) : dir(khy_test::tempRoot() / name) {
         fs::remove_all(dir);
         fs::create_directories(dir);
         if (const char* v = std::getenv("KHY_MODEL_CACHE")) oldCache = v;

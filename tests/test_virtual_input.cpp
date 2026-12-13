@@ -1,5 +1,6 @@
 // Task 231: two games switch the virtual keyboard on through their own game.json, and keys pressed on it by pointer land in a real
 // text field (the in-game code editor), headless: no window, no pad, no UI page.
+#include "TestEnv.h"
 #include "khy/BuildCommit.h"
 #include "khy/EditorGraph.h"
 #include "khy/GameManifest.h"
@@ -20,7 +21,7 @@ namespace fs = std::filesystem;
 
 namespace {
 fs::path tempFolder(const std::string& name) {
-    fs::path dir = fs::temp_directory_path() / ("khy_vinput_" + name);
+    fs::path dir = khy_test::tempRoot() / ("khy_vinput_" + name);
     fs::remove_all(dir);
     fs::create_directories(dir);
     return dir;

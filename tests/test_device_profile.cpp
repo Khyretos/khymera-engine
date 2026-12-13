@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/CrashGuard.h"
 #include "khy/DeviceProfile.h"
 #include "khy/HardwareTarget.h"
@@ -12,7 +13,7 @@ using namespace khy;
 
 namespace {
 fs::path freshDir(const char* name) {
-    const fs::path d = fs::temp_directory_path() / name;
+    const fs::path d = khy_test::tempRoot() / name;
     fs::remove_all(d);
     fs::create_directories(d);
     return d;

@@ -1,6 +1,7 @@
 // JSON and YAML data files, interchangeably (khy/DataFile.h): the same
 // value from either, and the newest file winning when both exist.
 
+#include "TestEnv.h"
 #include "khy/ContentPacks.h"
 #include "khy/DataFile.h"
 #include "khy/EngineSettings.h"
@@ -29,7 +30,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("khy_datafile_" + std::to_string(rd()) + std::to_string(rd()));
+        path = khy_test::tempRoot() / ("khy_datafile_" + std::to_string(rd()) + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {

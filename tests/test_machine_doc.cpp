@@ -1,4 +1,5 @@
 // MachineDoc (task 158-36): a state machine as a file the editor edits, checks and saves.
+#include "TestEnv.h"
 #include "khy/MachineDoc.h"
 
 #include <gtest/gtest.h>
@@ -124,7 +125,7 @@ TEST(MachineDoc, SavesAndLoadsTheSameMachine) {
     ASSERT_EQ(d.addState("", "Patrol"), "");
     ASSERT_EQ(d.addTransition("Idle", "go", "Patrol"), "");
     ASSERT_EQ(d.setAnim("Patrol", "Walk"), "");
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_machine_doc_test.fsm.json").string();
+    const std::string path = (khy_test::tempRoot() / "khy_machine_doc_test.fsm.json").string();
     std::string error;
     ASSERT_TRUE(d.save(path, error)) << error;
     EXPECT_FALSE(d.dirty());

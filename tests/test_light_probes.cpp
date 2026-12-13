@@ -2,6 +2,7 @@
 // analytic scenes: open sky, a floor, a roof, a sunlit red wall, a probe
 // inside a solid.
 
+#include "TestEnv.h"
 #include "khy/LightProbes.h"
 #include "khy/ModelAsset.h"
 #include "khy/ProbeMeshScene.h"
@@ -266,7 +267,7 @@ TEST(LightProbes, SaveAndLoadGiveTheSameProbes) {
     s.rays = 64;
     const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.5f) } };
     const LightProbeGrid g = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.7f, 0.8f, 1.0f)), s);
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probes.kkprobes").string();
+    const std::string path = (khy_test::tempRoot() / "khy_test_probes.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));
@@ -350,7 +351,7 @@ TEST(LightProbes, TheSunShareIsSavedAndOldFilesLoadWithout) {
     s.rays = 64;
     const std::vector<Box> floor = { { glm::vec3(-50, -1, -50), glm::vec3(50, 0, 50), glm::vec3(0.5f) } };
     const LightProbeGrid g = LightProbeGrid::bake(sceneOf(floor, glm::vec3(0.1f), glm::vec3(3.0f), glm::vec3(0, 1, 0)), s);
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probe_shares.kkprobes").string();
+    const std::string path = (khy_test::tempRoot() / "khy_test_probe_shares.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));
@@ -464,7 +465,7 @@ TEST(LightProbes, VisibilityKeepsTheYardsLightOutOfTheRoom) {
 TEST(LightProbes, TheDistancesAreSavedAndOldFilesLoadWithout) {
     const ProbeScene scene = sceneOf(roomBesideYard(), glm::vec3(0.0f), glm::vec3(5.0f), glm::vec3(1.0f, 1.0f, 0.0f));
     const LightProbeGrid g = LightProbeGrid::bake(scene, roomGrid());
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_test_probe_depth.kkprobes").string();
+    const std::string path = (khy_test::tempRoot() / "khy_test_probe_depth.kkprobes").string();
     ASSERT_TRUE(g.save(path));
     LightProbeGrid back;
     ASSERT_TRUE(back.load(path));

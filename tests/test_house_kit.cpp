@@ -1,5 +1,6 @@
 // khy/HouseKit.h (G433): a row of rijtjeshuizen, a twee-onder-een-kap and a villa with real proportions, livable: from the
 // street a person walks to every room, stair, fixture, the garden, the shed and the brandgang (Kees 2026-12-08).
+#include "TestEnv.h"
 #include "khy/HouseKit.h"
 #include "khy/ScriptVM.h"
 
@@ -431,7 +432,7 @@ TEST(HouseKit, ParamsFileRoundTrip) {
     p.headroom = 1.9f;
     EXPECT_EQ(paramsPath("/g", "town1_row"), "/g/houses/town1_row.house.json");
     EXPECT_EQ(paramsPath("/g", "x/y.json"), "/g/x/y.json");
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_kit_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_house_kit_test";
     std::filesystem::create_directories(dir);
     const std::string path = (dir / "a.house.json").string();
     ASSERT_TRUE(saveParams(p, path, &why)) << why;
@@ -442,7 +443,7 @@ TEST(HouseKit, ParamsFileRoundTrip) {
 
 // house.plan from Lua: the same house as C++, its pieces with quats, the report, routes; a file's params; bad input refused.
 TEST(HouseKit, LuaPlan) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_house_kit_lua";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_house_kit_lua";
     std::filesystem::create_directories(dir / "houses");
     Params saved;
     saved.type = Type::Villa;

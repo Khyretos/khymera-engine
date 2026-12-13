@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/CookedFile.h"
 #include "khy/Isolation.h"
 #include "khy/ModelAsset.h"
@@ -37,7 +38,7 @@ void setEnv(const char* name, const std::string& value) {
 struct CacheFolder {
     fs::path dir;
     std::string old;
-    explicit CacheFolder(const char* name) : dir(fs::temp_directory_path() / name) {
+    explicit CacheFolder(const char* name) : dir(khy_test::tempRoot() / name) {
         fs::remove_all(dir);
         if (const char* v = std::getenv("KHY_MODEL_CACHE")) old = v;
         setEnv("KHY_MODEL_CACHE", dir.string());
@@ -152,7 +153,7 @@ Connections:  {
 // file points (assets/Textures), "second" holds it in the pack's own Textures folder.
 struct TwoCopies {
     fs::path root, first, second, firstModel, secondModel, firstTexture, secondTexture;
-    explicit TwoCopies(const char* name) : root(fs::temp_directory_path() / name) {
+    explicit TwoCopies(const char* name) : root(khy_test::tempRoot() / name) {
         fs::remove_all(root);
         first = root / "export" / "runtime";
         second = root / "game";
@@ -294,7 +295,7 @@ TEST(ModelCache, OnlyPlainFbxIsCached) {
 // options: the cached file keeps only what the model file said.
 TEST(ModelCache, HitResolvesTexturesHere) {
     CacheFolder cache("khy_model_cache_textures");
-    const fs::path dir = fs::temp_directory_path() / "khy_model_cache_textures_pack";
+    const fs::path dir = khy_test::tempRoot() / "khy_model_cache_textures_pack";
     fs::remove_all(dir);
     fs::create_directories(dir / "Textures");
     std::ofstream(dir / "Textures" / "Atlas_01.png") << "png";
@@ -368,7 +369,7 @@ TEST(Isolation, AModelCachedFromAnotherCopyReadsNothingFromThatFolder) {
 // there, even when the file exists; a copy of it among the model's own textures is used instead.
 TEST(ModelCache, APathOutOfTheModelsOwnFoldersIsNotFollowed) {
     CacheFolder cache("khy_model_cache_outside");
-    const fs::path root = fs::temp_directory_path() / "khy_model_cache_outside_art";
+    const fs::path root = khy_test::tempRoot() / "khy_model_cache_outside_art";
     fs::remove_all(root);
     const fs::path model = root / "game" / "assets" / "pack" / "FBX" / "wall.fbx";
     const fs::path outside = root / "elsewhere" / "Stone.png";

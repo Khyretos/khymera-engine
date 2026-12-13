@@ -1,4 +1,5 @@
 // HLOD baking (khy/Hlod.h, task 72b).
+#include "TestEnv.h"
 #include "khy/Hlod.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -130,7 +131,7 @@ TEST(Hlod, AnAtlasGivesEachMaterialACellAndJoinsTheParts) {
 }
 
 TEST(Hlod, AnAtlasKeepsTheTextureAndScalesItToTheCell) {
-    const std::filesystem::path png = std::filesystem::temp_directory_path() / "khy_hlod_atlas_tex.png";
+    const std::filesystem::path png = khy_test::tempRoot() / "khy_hlod_atlas_tex.png";
     const unsigned char pixels[4 * 4] = { 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255 }; // 2x2: red green / blue white
     ASSERT_NE(stbi_write_png(png.string().c_str(), 2, 2, 4, pixels, 8), 0);
     khy::ModelData a = gridModel(1, "tex");
@@ -147,7 +148,7 @@ TEST(Hlod, AnAtlasKeepsTheTextureAndScalesItToTheCell) {
     EXPECT_EQ(px(1, 1)[1], 0);
     EXPECT_EQ(px(6, 1)[1], 255) << "top right is green";
     EXPECT_EQ(px(1, 6)[2], 255) << "bottom left is blue";
-    const std::filesystem::path out = std::filesystem::temp_directory_path() / "khy_hlod_atlas_out.png";
+    const std::filesystem::path out = khy_test::tempRoot() / "khy_hlod_atlas_out.png";
     std::string err;
     ASSERT_TRUE(khy::hlodWriteAtlas(r, out, &err)) << err;
     EXPECT_EQ(r.model.materials.back().albedoTexture, out.string());
@@ -159,7 +160,7 @@ TEST(Hlod, ObjWrittenCanBeRead) {
     const khy::ModelData a = gridModel(4, "stone");
     std::vector<khy::HlodItem> items = { { &a, glm::mat4(1.0f) } };
     const khy::HlodResult r = khy::hlodBake(items, { .ratio = 1.0f });
-    const std::filesystem::path f = std::filesystem::temp_directory_path() / "khy_hlod_test" / "cell.obj";
+    const std::filesystem::path f = khy_test::tempRoot() / "khy_hlod_test" / "cell.obj";
     std::string err;
     ASSERT_TRUE(khy::hlodWriteObj(r.model, f, &err)) << err;
     EXPECT_TRUE(std::filesystem::is_regular_file(f));
@@ -173,8 +174,8 @@ TEST(Hlod, ObjWrittenCanBeRead) {
 // (the loader reads map_Kd from the OBJ's folder, so "/media/..." became "hlod/media/...": the 72f PC run).
 TEST(Hlod, ATextureFromElsewhereIsCopiedBesideTheObj) {
     namespace fs = std::filesystem;
-    const fs::path src = fs::temp_directory_path() / "khy_hlod_leafsrc";
-    const fs::path dir = fs::temp_directory_path() / "khy_hlod_leafout";
+    const fs::path src = khy_test::tempRoot() / "khy_hlod_leafsrc";
+    const fs::path dir = khy_test::tempRoot() / "khy_hlod_leafout";
     fs::remove_all(dir);
     fs::create_directories(src);
     const unsigned char px[4] = { 40, 160, 40, 255 };

@@ -1,5 +1,6 @@
 // Interactions (task 158-6, khy/Interactions.h): the file read and written back, refused with a reason,
 // shapes placed on a turned copy, inside tests for boxes and planes, the table re-read when the file changes.
+#include "TestEnv.h"
 #include "khy/Interactions.h"
 #include "khy/ObjectPose.h"
 #include "khy/RiderPose.h"
@@ -143,7 +144,7 @@ TEST(Interactions, ShapesFollowATurnedCopyAndKnowWhatIsInside) {
 }
 
 TEST(Interactions, TheTableReadsTheFileSeesChangesAndSaves) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_interactions_test";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_interactions_test";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "interactions.json";

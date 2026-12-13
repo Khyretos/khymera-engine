@@ -1,5 +1,6 @@
 // terrain.* from Lua with a physics world: collision bodies, saving, erosion,
 // rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
+#include "TestEnv.h"
 #include "khy/RigidWorld.h"
 #include "khy/Text.h"
 #include "khy/ScriptTerrain.h"
@@ -34,7 +35,7 @@ khy::RigidWorld::Settings single() {
 struct InTempDir {
     std::filesystem::path before = std::filesystem::current_path();
     std::filesystem::path dir;
-    explicit InTempDir(const char* name) : dir(std::filesystem::temp_directory_path() / name) {
+    explicit InTempDir(const char* name) : dir(khy_test::tempRoot() / name) {
         std::filesystem::remove_all(dir);
         std::filesystem::create_directories(dir);
         std::filesystem::current_path(dir);

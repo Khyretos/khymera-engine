@@ -16,7 +16,7 @@ namespace {
 struct OwnCache : ::testing::Environment {
     void SetUp() override {
         if (const char* v = std::getenv("KHY_MODEL_CACHE"); v && *v) return; // the runner chose one
-        khy_test::setEnv("KHY_MODEL_CACHE", (fs::temp_directory_path() / "khy_tests_cache" / "models").string());
+        khy_test::setEnv("KHY_MODEL_CACHE", (khy_test::tempRoot() / "khy_tests_cache" / "models").string());
     }
 };
 [[maybe_unused]] ::testing::Environment* const g_ownCache = ::testing::AddGlobalTestEnvironment(new OwnCache);

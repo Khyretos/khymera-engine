@@ -1,4 +1,5 @@
 // khy/StreetPlan.h (G485): many houses along streets, each facing its street, every one livable, with numbers.
+#include "TestEnv.h"
 #include "khy/StreetPlan.h"
 #include "khy/ScriptVM.h"
 
@@ -115,7 +116,7 @@ TEST(StreetPlan, LotsOnTopOfEachOtherAreCountedAndBadFilesRefused) {
 }
 
 TEST(StreetPlan, HouseLayoutInLuaGivesTheLotsWithTheirVerdict) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "khy_street_plan_lua";
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_street_plan_lua";
     std::filesystem::create_directories(dir / "levels");
     std::ofstream(dir / "levels" / "t.layout.json") << kLayout;
     khy::ScriptVM vm;

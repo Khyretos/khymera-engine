@@ -1,3 +1,4 @@
+#include "TestEnv.h"
 #include "khy/HardwareTarget.h"
 #include "khy/Platform.h"
 
@@ -196,7 +197,7 @@ TEST(HardwareTarget, OverridesComeFirst) {
 }
 
 TEST(HardwareTarget, GamesAddAndTuneTargetsFromDataFiles) {
-    const auto dir = std::filesystem::temp_directory_path() / "khy_test_hardware_target";
+    const auto dir = khy_test::tempRoot() / "khy_test_hardware_target";
     std::filesystem::create_directories(dir);
     const auto file = dir / "targets.yml";
     {

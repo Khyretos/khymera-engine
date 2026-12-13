@@ -4,6 +4,7 @@
 // is_number(). Every spelling reads; a bad value is an error with the file
 // and line, never a silent 0.
 
+#include "TestEnv.h"
 #include "khy/DataFile.h"
 #include "khy/EngineSettings.h"
 #include "khy/Mood.h"
@@ -36,7 +37,7 @@ struct TempDir {
     fs::path path;
     TempDir() {
         std::random_device rd;
-        path = fs::temp_directory_path() / ("khy_numbers_" + std::to_string(rd()));
+        path = khy_test::tempRoot() / ("khy_numbers_" + std::to_string(rd()));
         fs::create_directories(path);
     }
     ~TempDir() {

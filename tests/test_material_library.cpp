@@ -1,4 +1,5 @@
 // The shared materials (khy/MaterialLibrary.h, task 220): built in, read from data, used by structures and Lua.
+#include "TestEnv.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/RigidBreakables.h"
 #include "khy/RigidFracture.h"
@@ -109,7 +110,7 @@ TEST(MaterialLibrary, GamesAddAndChangeMaterialsAsData) {
     EXPECT_FALSE(lib.add(nlohmann::json::parse(R"({ "x": { "like": "cheese" } })"), &error));
 
     // A YAML file, and back to the built-in ones.
-    const auto file = std::filesystem::temp_directory_path() / "khy_materials_test.yml";
+    const auto file = khy_test::tempRoot() / "khy_materials_test.yml";
     std::ofstream(file) << "foam:\n  label: Foam\n  density: 30\n  breaks: tear\n";
     ASSERT_TRUE(lib.load(file, &error)) << error;
     EXPECT_FLOAT_EQ(lib.find("foam")->density, 30.0f);
