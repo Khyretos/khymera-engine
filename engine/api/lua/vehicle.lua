@@ -123,16 +123,18 @@ function vehicle.spawn(model, pos, opts) end
 ---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}
 function vehicle.state(id) end
 
---- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
----@param trailer integer The trailer
-function vehicle.unhitch(trailer) end
-
---- A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto its deck rides along as the trailer is towed (G443). onto nil takes the straps off and wakes it, to drive off. vehicle.state's strappedTo says what it is on.
+--- A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto
+--- its deck rides along as the trailer is towed (G443). onto nil takes the straps off and wakes it, to drive off.
+--- vehicle.state's strappedTo says what it is on.
 ---@param id integer The vehicle strapped down
 ---@param onto? integer The vehicle it goes onto; nil takes the straps off
 ---@return boolean ok true when done
 ---@return string why Why not (the same vehicle, a circle of straps, the physics engine)
 function vehicle.strap(id, onto) end
+
+--- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
+---@param trailer integer The trailer
+function vehicle.unhitch(trailer) end
 
 --- Each piece moves on as the vehicle did, plus push (a dump out of the back). Nothing loaded is 0.
 ---@param id integer The vehicle
