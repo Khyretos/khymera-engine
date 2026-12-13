@@ -103,6 +103,8 @@ shared.cb.stagger = function(who, from, push, why, noFall)
   local k = math.min((push or 3) * (K.stagger_share or 0.45), noFall and RULES.SHOT_MAX or K.stagger_max or 4.2)
   local r = ragdoll.hit(body, me + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = noFall and 1 or nil })
   local reaction = r and r.reaction or "none"
+  -- (online: the same push on this body as the other PCs draw it, online.lua "cb.ko")
+  if shared.cb.netKO then shared.cb.netKO(who, Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = noFall and 1 or nil }) end
   print(string.format("knockout: %s takes %s: %s (%.1f m/s at the %s)", who, tostring(why), reaction, k, r and r.part or "?"))
   if reaction == "fall" and not noFall then
     person.down(true)
@@ -132,13 +134,14 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   -- From high on the chest and a little up (CB 2026-11-26): the body tips back over its feet as it flies, the
   -- limbs a beat behind the struck part (the push is that part's velocity change), instead of sliding flat.
   -- The hit first: if it fails, the player is never left down with nothing to stand them up again.
-  local ok, why2 = pcall(ragdoll.hit, body, me + Vec(0, K.hit_height or 1.55, 0),
-    dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0), { fall = true, from = from })
+  local shove = dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0)
+  local ok, why2 = pcall(ragdoll.hit, body, me + Vec(0, K.hit_height or 1.55, 0), shove, { fall = true, from = from })
   if not ok then
     print("knockout.lua: could not knock " .. who .. " down (" .. tostring(why2) .. ")")
     bodies[who] = nil
     return false
   end
+  if shared.cb.netKO then shared.cb.netKO(who, Vec(0, K.hit_height or 1.55, 0), shove, { fall = true, from = from }) end
   if shared.cb.dropCarried then shared.cb.dropCarried(who, dir * 2 + Vec(0, 2, 0)) end
   if person.loseGrip then person.loseGrip() end
   person.down(true)

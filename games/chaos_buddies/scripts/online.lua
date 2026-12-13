@@ -38,7 +38,7 @@
 --   drones     the host's, ten times a second ("cb.drones"); a joiner draws them and asks the host to launch or
 --              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
 --   the match  the host's map, seed, teams, rules and colours ("cb.setup"); a joiner whose match differs loads the host's.
--- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up).
+--   knock-outs a knocked-out or staggered player's push, put on their body's ragdoll on every other PC ("cb.ko").
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 if not cbnet or not net then return end
@@ -339,6 +339,42 @@ shared.cb.netPerson = function(who)
   end
   return p
 end
+-- A Vec inside a table arrives as a plain table: a Vec again.
+local function vec(v)
+  if type(v) ~= "table" then return v end
+  local x, y, z = tonumber(v.x or v[1]), tonumber(v.y or v[2]), tonumber(v.z or v[3])
+  if x and y and z then return Vec(x, y, z) end
+  return v
+end
+-- Knocked out or staggered (knockout.lua): the same push goes to the other PCs ("cb.ko"), which put it on this player's
+-- body there in its own powered ragdoll, so everyone sees the fall and the getting up [theory: the pose is simulated on
+-- each PC from the same push, so it is close, not exact; the body's feet still follow this PC's]
+shared.cb.netKO = function(who, at, push, opts)
+  if replaying or not online() then return end
+  local slot = who == "p2" and 1 or (who == "p1" and 0 or nil)
+  if not slot then return end
+  net.send("cb.ko", { at = at, push = push, fall = opts and opts.fall or nil, brace = opts and opts.brace or nil,
+    from = opts and opts.from or nil, by = myId(slot) })
+end
+local koBodies = {} -- remote body instance -> true once it has a ragdoll here
+local function friendKO(by, data)
+  local at, push = vec(data.at), vec(data.push)
+  if not (ragdoll and type(at) == "table" and tonumber(at.x) and type(push) == "table" and tonumber(push.x)) then return end
+  for _, r in ipairs(cbnet.remotes()) do
+    if r.id == by and r.body and r.pos then
+      if not koBodies[r.body] or not pcall(ragdoll.info, r.body) then
+        local ok = ragdoll.add(r.body, { mass = 75, tuning = "knockout" })
+        if not ok then print("online: no ragdoll for friend " .. tostring(by)); return end
+        koBodies[r.body] = true
+      end
+      local from = vec(data.from)
+      local ok, why = pcall(ragdoll.hit, r.body, r.pos + at, push,
+        { fall = data.fall == true or nil, brace = tonumber(data.brace), from = (type(from) == "table" and tonumber(from.x)) and from or nil })
+      print(string.format("online: friend %d %s%s", by, data.fall and "is knocked out" or "staggers", ok and "" or (" (" .. tostring(why) .. ")")))
+      return
+    end
+  end
+end
 -- a joiner's order for one of the host's buddies (ally.lua giveOrderNet): the host gives it
 shared.cb.netAllyOrder = function(pid, id, order, extra)
   if not online() then return end
@@ -380,13 +416,7 @@ timer.Create("cb.online.crates", 0.1, 0, function()
     end
   end
 end)
--- A Vec inside a table arrives as a plain table: a Vec again.
-local function vec(v)
-  if type(v) ~= "table" then return v end
-  local x, y, z = tonumber(v.x or v[1]), tonumber(v.y or v[2]), tonumber(v.z or v[3])
-  if x and y and z then return Vec(x, y, z) end
-  return v
-end
+-- (vec: a Vec inside a table arrives as a plain table, above)
 local function unpackN(t)
   local out = {}
   for i = 1, t.n or #t do out[i] = vec(t[i]) end
@@ -526,6 +556,8 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     print(string.format("online: friend %d %s%s", by, v and ("drives the " .. v.key) or "is out of the vehicle", ok and "" or (" (" .. tostring(why) .. ")")))
   elseif name == "cb.vwreck" and vehicles() and tonumber(data.n) then
     vehicles().wreck(tonumber(data.n))
+  elseif name == "cb.ko" and by then
+    friendKO(by, data)
   elseif name == "cb.body" and type(data.key) == "string" and by then
     showBody(by, data.key)
   elseif name == "cb.arms" and type(data.clips) == "table" then
