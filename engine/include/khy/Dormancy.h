@@ -61,8 +61,12 @@ public:
     size_t awakeCount() const;
     // How many buildings are dormant now.
     size_t dormantCount() const;
+    // Whether a point is within `reach` of the building's edge (a blast's reach).
+    bool near(int id, const glm::vec3& point, float reach) const;
     // The settings.
     const Config& config() const { return m_config; }
+    // Changes the settings (the sleep distance is kept above the wake distance).
+    void setConfig(Config config);
 
 private:
     struct Entry {

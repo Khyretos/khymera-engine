@@ -34,6 +34,7 @@
 #include "khy/ScriptTimeline.h"
 #include "khy/ScriptParts.h"
 #include "khy/ScriptWires.h"
+#include "khy/ScriptDormancy.h"
 #include "khy/ScriptZones.h"
 #include "khy/ScriptWeather.h"
 #include "khy/ScriptCombat.h"
@@ -1359,6 +1360,7 @@ private:
     ScriptStateMachine m_fsm;                 // fsm.* (khy/ScriptStateMachine.h)
     ScriptParts m_things;                     // thing.*: things made of parts
     ScriptWires m_wires;                      // wire.* (khy/ScriptWires.h, docs/WIRES.md)
+    ScriptDormancy m_dormancy;                // dormancy.* (khy/ScriptDormancy.h, G430)
     ScriptZones m_zones;                      // zone.* (khy/ScriptZones.h, docs/ZONES.md)
     ScriptProcess m_process;                  // process.* (khy/ScriptProcess.h, docs/PROCESS.md)
     ScriptTimeline m_timeline;                // timeline.* (khy/ScriptTimeline.h)

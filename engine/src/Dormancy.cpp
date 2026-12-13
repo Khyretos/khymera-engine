@@ -5,10 +5,19 @@
 
 namespace khy {
 
-Dormancy::Dormancy(Config config) : m_config(config) {
+Dormancy::Dormancy(Config config) { setConfig(config); }
+
+void Dormancy::setConfig(Config config) {
+    m_config = config;
     m_config.wakeDistance = std::max(m_config.wakeDistance, 0.0f);
     m_config.sleepDistance = std::max(m_config.sleepDistance, m_config.wakeDistance + 1.0f); // never flicker at the edge
     m_config.settleSeconds = std::max(m_config.settleSeconds, 0.0f);
+}
+
+bool Dormancy::near(int id, const glm::vec3& point, float reach) const {
+    if (id < 0 || static_cast<size_t>(id) >= m_entries.size() || !m_entries[static_cast<size_t>(id)].alive) return false;
+    const Entry& e = m_entries[static_cast<size_t>(id)];
+    return glm::length(point - e.centre) - e.radius <= reach;
 }
 
 int Dormancy::add(const glm::vec3& centre, float radius, bool awake) {

@@ -400,6 +400,7 @@ void ScriptModule::init(Application& app) {
         m_timeline.release(source);
         m_process.release(source);
         m_zones.release(source);
+        m_dormancy.release(source);
         m_wires.release(source);
         m_things.release(source);
         m_music.release(source);
@@ -681,6 +682,7 @@ void ScriptModule::init(Application& app) {
     m_timeline.setFolder(m_dir);
     m_timeline.bind(*m_vm);
     m_zones.bind(*m_vm);
+    m_dormancy.bind(*m_vm);
     m_wires.bind(*m_vm, m_zones);
     m_process.setFolder(gameFolder()); // process.gpmn.json sits next to game.json
     m_process.bind(*m_vm, m_zones); // after the wires: it listens to the zones as well
@@ -2796,6 +2798,11 @@ void ScriptModule::update(const UpdateContext& ctx) {
         collectZoneSubjects(subjects);
         m_zones.tracked(*m_vm, subjects);
         m_zones.update(ctx.dt, *m_vm, subjects);
+    }
+    if (m_dormancy.size() > 0) { // dormant buildings wake near the player (G430)
+        std::vector<glm::vec3> viewers;
+        if (m_playerFeet) viewers.push_back(m_playerFeet());
+        m_dormancy.update(ctx.dt, *m_vm, viewers);
     }
     syncPartWires();
     m_wires.update(ctx.dt, *m_vm, m_zones);                // wires: delayed sends, zones as things

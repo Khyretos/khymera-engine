@@ -3,6 +3,8 @@
 // against one static body each.
 #include "khy/Dormancy.h"
 #include "khy/RigidWorld.h"
+#include "khy/ScriptDormancy.h"
+#include "khy/ScriptVM.h"
 #include "khy/StreetPlan.h"
 
 #include <gtest/gtest.h>
@@ -10,6 +12,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <lua.h>
 #include <vector>
 
 using khy::Dormancy;
@@ -165,4 +168,43 @@ TEST(Dormancy, TownOneAsOneBodyAHouseAgainstAllItsPieces) {
     EXPECT_GE(mostAwake, 1u);
     EXPECT_LT(mostAwake, town.lots.size());
     std::printf("[dormancy] a player walking down test town's street: at most %zu of %zu houses awake at once\n", mostAwake, town.lots.size());
+}
+
+TEST(Dormancy, TheLuaApiCallsWakeAndSleepAndCountsBuildings) {
+    khy::ScriptVM vm;
+    khy::ScriptDormancy d;
+    d.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+      log = ""
+      dormancy.config { wake = 8, sleep = 16, settle = 1 }
+      a = dormancy.add { pos = Vec(0, 0, 0), radius = 10,
+        wake = function(id) log = log .. "W" .. id .. " " end,
+        sleep = function(id, changed) log = log .. "S" .. id .. (changed and "c" or "") .. " " end }
+      b = dormancy.add { pos = Vec(200, 0, 0), radius = 10, wake = function(id) log = log .. "W" .. id .. " " end }
+      before = dormancy.state(a)
+      bad = tostring(pcall(dormancy.touch, 99))
+      badRadius = tostring(pcall(dormancy.add, { radius = -1 }))
+    )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    auto str = [&](const char* name) {
+        vm.pushEnv("console");
+        lua_getfield(vm.state(), -1, name);
+        std::string s = lua_isstring(vm.state(), -1) ? lua_tostring(vm.state(), -1) : "";
+        lua_pop(vm.state(), 2);
+        return s;
+    };
+    EXPECT_EQ(str("before"), "dormant");
+    EXPECT_EQ(str("bad"), "false");
+    EXPECT_EQ(str("badRadius"), "false");
+    const glm::vec3 near(15.0f, 0, 0);
+    d.update(0.1f, vm, { &near, 1 });
+    EXPECT_EQ(str("log"), "W0 ") << "a (the first building, id 0) wakes once, with its id";
+    ASSERT_TRUE(vm.runString("touchedFar = dormancy.touchAt(Vec(200, 0, 0), 5); awake, dormant = dormancy.counts(); counts = awake .. '/' .. dormant", "console"));
+    EXPECT_EQ(str("touchedFar"), "1");
+    EXPECT_EQ(str("counts"), "1/1");
+    const glm::vec3 far(500.0f, 0, 0);
+    d.update(0.1f, vm, { &far, 1 }); // b wakes from the touch
+    d.update(1.5f, vm, { &far, 1 }); // a sleeps (nothing changed)
+    d.update(1.5f, vm, { &far, 1 }); // b sleeps (it was touched, so changed; it has no sleep function)
+    EXPECT_NE(str("log").find("S"), std::string::npos);
+    d.release("");
 }

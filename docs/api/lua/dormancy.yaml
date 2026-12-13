@@ -1,0 +1,100 @@
+table: dormancy
+module: ''
+tip: Buildings that stay one static mesh until a player is near or something hits them.
+doc: |
+  Dormancy (G430, khy/Dormancy.h): a town of breakable houses cannot keep every piece and joint of every house in the
+  world. Register each house with dormancy.add; it starts dormant (the game shows one static mesh and a simple collider).
+  When any player comes within the wake distance of its edge, or dormancy.touch / touchAt says it was hit, the engine
+  calls its `wake` function: the game builds the pieces (house.plan, breakable.structure, or breakable.load of a baked
+  wreck). When every player is beyond the sleep distance for the settle time and the pieces are at rest (dormancy.rest),
+  it calls `sleep(id, changed)`: the game bakes the changed state back (breakable.save) and shows the static mesh again.
+  Per player: one near player is enough to wake it, all must be far to sleep it. The wake distance is shorter than the sleep
+  distance, so a player at the edge does not make it flicker.
+functions:
+- name: add
+  tip: Adds a building, dormant unless awake = true; returns its id.
+  doc: A building at pos with a radius (m) kept clear of near players. wake and sleep are functions the engine calls.
+  params:
+  - {name: spec, type: table, doc: "{pos = Vec, radius = m, awake = false, wake = function(id), sleep = function(id, changed)}"}
+  returns: [{name: id, type: integer, doc: "The building's id"}]
+  errors: ["radius is 0 to 1000 m"]
+  example: |
+    local house = dormancy.add { pos = Vec(20, 0, 10), radius = 12, wake = function(id) buildPieces(id) end,
+                                 sleep = function(id, changed) if changed then bake(id) end showStatic(id) end }
+  source: engine/src/ScriptDormancy.cpp:10
+  stability: experimental
+- name: remove
+  tip: Forgets a building.
+  doc: Takes the building away (its functions are not called again).
+  params: [{name: id, type: integer, doc: "From dormancy.add"}]
+  returns: []
+  errors: ["no building N"]
+  example: dormancy.remove(house)
+  source: engine/src/ScriptDormancy.cpp:35
+  stability: experimental
+- name: touch
+  tip: "A blow or a blast on a building: it wakes at the next frame, whoever is near."
+  doc: Also marks it changed, so it is baked again when it sleeps.
+  params: [{name: id, type: integer, doc: "From dormancy.add"}]
+  returns: []
+  errors: ["no building N"]
+  example: dormancy.touch(house)
+  source: engine/src/ScriptDormancy.cpp:44
+  stability: experimental
+- name: touchAt
+  tip: Touches every building within reach of a point (a blast); returns how many.
+  doc: A building is touched when the point is within reach m of its edge.
+  params:
+  - {name: pos, type: Vec, doc: "Where"}
+  - {name: reach, type: number, optional: true, doc: "m beyond the edge (default 0)"}
+  returns: [{name: n, type: integer, doc: "Buildings touched"}]
+  example: dormancy.touchAt(hit.pos, 3)
+  source: engine/src/ScriptDormancy.cpp:50
+  stability: experimental
+- name: changed
+  tip: "Its pieces moved or broke by themselves (a fire, a collapse): bake it again when it sleeps."
+  doc: Sets the changed flag that sleep() reports.
+  params: [{name: id, type: integer, doc: "From dormancy.add"}]
+  returns: []
+  errors: ["no building N"]
+  example: dormancy.changed(house)
+  source: engine/src/ScriptDormancy.cpp:60
+  stability: experimental
+- name: rest
+  tip: Says whether all the building's pieces are at rest; it does not go to sleep while they are not.
+  doc: Default true.
+  params:
+  - {name: id, type: integer, doc: "From dormancy.add"}
+  - {name: atRest, type: boolean, doc: "True when nothing of it moves"}
+  returns: []
+  errors: ["no building N"]
+  example: dormancy.rest(house, breakable.flying() == 0)
+  source: engine/src/ScriptDormancy.cpp:64
+  stability: experimental
+- name: state
+  tip: "\"awake\" or \"dormant\"."
+  doc: Whether the building's pieces exist now.
+  params: [{name: id, type: integer, doc: "From dormancy.add"}]
+  returns: [{name: state, type: string, doc: "awake or dormant"}]
+  errors: ["no building N"]
+  example: if dormancy.state(house) == "awake" then end
+  source: engine/src/ScriptDormancy.cpp:69
+  stability: experimental
+- name: counts
+  tip: How many buildings are awake and dormant.
+  doc: Awake first, then dormant.
+  params: []
+  returns: [{name: awake, type: integer, doc: "Awake"}, {name: dormant, type: integer, doc: "Dormant"}]
+  example: local awake, dormant = dormancy.counts()
+  source: engine/src/ScriptDormancy.cpp:75
+  stability: experimental
+- name: config
+  tip: Sets the wake and sleep distances and the settle time.
+  doc: wake and sleep are metres from a building's edge (sleep is kept above wake), settle is seconds.
+  params:
+  - {name: spec, type: table, doc: "{wake = 8, sleep = 16, settle = 2}: any of them"}
+  returns: []
+  errors: ["wake and sleep are 0 to 1000 m, settle is 0 to 600 s"]
+  example: dormancy.config { wake = 10, sleep = 25 }
+  source: engine/src/ScriptDormancy.cpp:81
+  stability: experimental

@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1254,
+  "functions": 1263,
   "tables_shown": 62,
-  "tables": 107
+  "tables": 108
  },
  "chapters": [
   {
@@ -2724,6 +2724,7 @@
   ],
   "dep": [],
   "door": [],
+  "dormancy": [],
   "editor": [
    "example:cookbook/recipes/editing"
   ],
@@ -4442,6 +4443,7 @@
   "coop",
   "dep",
   "door",
+  "dormancy",
   "fastener",
   "gen",
   "graph",
