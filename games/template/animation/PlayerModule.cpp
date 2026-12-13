@@ -2017,7 +2017,9 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             // carrying on a pad, B is a grip (crouchKeyBlocked); the keyboard's C still crouches
             const bool padBlocked = m_crouchKeyBlocked && m_input->promptStyle(inputPlayer) != khy::PromptStyle::Keyboard;
             // player.still (a menu has the pad): the press that closes it (CB's shop: pad B) is not also a crouch
-            if (!padBlocked && !m_controlsTaken) m_crouchToggle = !m_crouchToggle;
+            // 229a: Settings > Controls "Crouch" Hold: crouched while held (InputMap::holdsToggle).
+            const bool hold = in.holdsToggle("crouch");
+            if (!padBlocked && !m_controlsTaken) m_crouchToggle = hold ? c : !m_crouchToggle;
         }
         updatePosture(li, dt);
     }

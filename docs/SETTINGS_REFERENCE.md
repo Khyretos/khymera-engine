@@ -1339,6 +1339,23 @@ How strongly the controller shakes (0 = off).
 
 ### BOTH
 
+#### Crouch
+
+Press once to crouch and again to stand, or stay crouched only while the button is held.
+
+| | |
+|---|---|
+| Key | `controls.crouchMode` |
+| Kind | one of the choices below |
+| Default | `"toggle"` |
+| Needs | any computer the engine runs on |
+| Lua | `settings.set("controls.crouchMode", "toggle")` |
+
+| Value | Shown as | Needs |
+|---|---|---|
+| `toggle` | Toggle | - |
+| `hold` | Hold | - |
+
 #### Invert up and down
 
 Pushing up looks down, like a plane's stick.

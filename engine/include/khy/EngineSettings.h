@@ -211,6 +211,9 @@ struct EngineSettings {
         // turns for a turn of the controller (1 = 120 degrees a second of controller is a full stick push).
         std::string gyroAim = "off";
         float gyroSpeed = 1.0f;
+        // Crouch (229a, Kees 2026-11-24): "toggle" (the default: one press crouches, the next stands) or
+        // "hold" (crouched while the button is held). InputMap::PlayerFeel::holdToggles.
+        std::string crouchMode = "toggle";
         // action name -> SDL key name (SDL_GetKeyName / SDL_GetKeyFromName)
         std::map<std::string, std::string> keyBindings = {
             {"move_forward", "W"}, {"move_back", "S"}, {"move_left", "A"}, {"move_right", "D"},

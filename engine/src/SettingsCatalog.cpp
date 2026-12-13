@@ -427,6 +427,8 @@ std::vector<SettingInfo> build() {
     b.slider("controls.vibration", "Controller vibration", "How strongly the controller shakes (0 = off).", KHY_FIELD(controls.vibration), 0.0f, 1.5f,
              0.25f, "%.2fx");
     b.group("BOTH");
+    b.choice("controls.crouchMode", "Crouch", "Press once to crouch and again to stand, or stay crouched only while the button is held.",
+             KHY_FIELD(controls.crouchMode), { "toggle", "hold" }, { "Toggle", "Hold" });
     b.toggle("controls.invertY", "Invert up and down", "Pushing up looks down, like a plane's stick.", KHY_FIELD(controls.invertY));
     b.toggle("controls.invertX", "Invert left and right", "Pushing right turns the view left.", KHY_FIELD(controls.invertX));
 
@@ -768,6 +770,7 @@ InputMap::PlayerFeel playerFeelFrom(const EngineSettings& s) {
                 : s.controls.gyroAim == "aim"  ? InputMap::GyroAim::WhileAiming
                                                : InputMap::GyroAim::Off;
     f.gyroSpeed = s.controls.gyroSpeed;
+    if (s.controls.crouchMode == "hold") f.holdToggles.push_back("crouch");
     return f;
 }
 

@@ -427,6 +427,54 @@ TEST(SettingsCatalog, GyroAimTurnsTheViewOnlyWhenTheSettingSaysSo) {
     EXPECT_EQ(map.axis2("look.rate"), glm::vec2(0.0f)) << "drift under 0.75 degrees a second is still";
 }
 
+// 229a (Kees 2026-11-24): Settings > Controls "Crouch": Toggle (the default) or Hold. The engine binds crouch
+// as a Toggle trigger; with Hold it is held only while the button is down.
+TEST(SettingsCatalog, CrouchTogglesOrHoldsAsTheSettingSays) {
+    EngineSettings s;
+    EXPECT_EQ(s.controls.crouchMode, "toggle") << "toggle by default";
+    EXPECT_TRUE(khy::playerFeelFrom(s).holdToggles.empty());
+    s.controls.crouchMode = "sideways";
+    s.sanitize();
+    EXPECT_EQ(s.controls.crouchMode, "toggle");
+    s.controls.crouchMode = "hold";
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).controls.crouchMode, "hold") << "saved and read back";
+
+    khy::InputMap map;
+    map.defineAction({ "crouch", "Crouch", "Movement" });
+    khy::Binding c;
+    c.action = "crouch";
+    c.source = { khy::SourceKind::Key, 0, 6, 0 };
+    c.trigger = khy::Trigger::Toggle;
+    map.addBinding(c);
+    FakeState state;
+    double t = 0.0;
+    auto press = [&](bool down) {
+        state.set(khy::SourceKind::Key, 6, down ? 1.0f : 0.0f);
+        map.update(state, t += 1.0 / 60.0);
+    };
+    // Toggle: a press and let go crouches, the next stands.
+    press(true);
+    press(false);
+    EXPECT_TRUE(map.held("crouch")) << "toggle: crouched after one press";
+    press(true);
+    press(false);
+    EXPECT_FALSE(map.held("crouch")) << "toggle: standing after the second";
+
+    map.setPlayerFeel(khy::playerFeelFrom(s));
+    EXPECT_TRUE(map.holdsToggle("crouch"));
+    EXPECT_FALSE(map.holdsToggle("jump"));
+    press(true);
+    EXPECT_TRUE(map.held("crouch")) << "hold: crouched while down";
+    EXPECT_TRUE(map.pressed("crouch"));
+    press(true);
+    EXPECT_TRUE(map.held("crouch"));
+    press(false);
+    EXPECT_FALSE(map.held("crouch")) << "hold: standing once let go";
+    press(true);
+    press(false);
+    EXPECT_FALSE(map.held("crouch")) << "hold: a tap leaves no crouch behind";
+}
+
 // ---- the game's own settings, through the shared menu (no window needed)
 
 TEST(SettingsCatalog, GamesAddTheirOwnSettings) {

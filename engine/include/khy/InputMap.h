@@ -240,12 +240,17 @@ public:
         bool invertY = false;
         GyroAim gyroAim = GyroAim::Off;
         float gyroSpeed = 1.0f;
+        // Actions whose Toggle bindings act while held instead (229a: Settings > Controls "Crouch" Hold):
+        // held while the source is down, fired on the press, no state left after the release.
+        std::vector<std::string> holdToggles;
         bool operator==(const PlayerFeel&) const = default;
     };
     // Sets how the controls feel: sensitivity, deadzones and so on.
     void setPlayerFeel(const PlayerFeel& feel) { m_feel = feel; }
     // How the controls feel.
     const PlayerFeel& playerFeel() const { return m_feel; }
+    // Whether the player set `action`'s Toggle bindings to act while held (PlayerFeel::holdToggles).
+    bool holdsToggle(const std::string& action) const;
     // What a binding's dead zone and press point are with the player's feel.
     float deadzoneOf(const Binding& b) const;
     // The press point: the player's trigger point for a pad trigger, else the binding's own.

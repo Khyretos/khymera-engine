@@ -234,6 +234,12 @@ void InputMap::update(const InputState& state, double now) {
             heldOut[i] = fired[i];
             break;
         case Trigger::Toggle:
+            if (holdsToggle(b.action)) { // 229a: the player's "hold" for this action
+                r.toggled = down;
+                fired[i] = rising;
+                heldOut[i] = down;
+                break;
+            }
             if (rising) {
                 r.toggled = !r.toggled;
                 fired[i] = r.toggled;
@@ -363,6 +369,10 @@ void InputMap::update(const InputState& state, double now) {
         t.restedFor = 0.0;
     }
     m_lastUpdate = now;
+}
+
+bool InputMap::holdsToggle(const std::string& action) const {
+    return std::find(m_feel.holdToggles.begin(), m_feel.holdToggles.end(), action) != m_feel.holdToggles.end();
 }
 
 void InputMap::setToggleRelease(const std::string& action, const std::string& axis, float seconds) {
