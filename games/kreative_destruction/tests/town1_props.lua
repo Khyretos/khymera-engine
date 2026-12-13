@@ -266,6 +266,9 @@ hook.Add("Think", "zz_town1_props", function()
     print(("TEST far: %d awake, %d broken kept, %d woken, %d back to static; wake %.2f ms avg, %.2f worst")
       :format(r.awake, r.broken, r.woken, r.slept, r.wakeMs, r.worstWakeMs))
     if r.slept == 0 then print("TEST FAIL town1_props: no whole prop went back to static") end
+    local hb = 0
+    for _, n in pairs(houseBreaks) do hb = hb + n end
+    if not before and hb > 0 then print(("TEST FAIL town1_props: %d break(s) of town 1 houses nobody hit"):format(hb)) end
     cost("60 m off, the props asleep")
   elseif f == done + 210 then
     print("TEST town1_props done")

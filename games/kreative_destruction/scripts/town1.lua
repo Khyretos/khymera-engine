@@ -58,6 +58,10 @@ local T = (tune and tune.table) and tune.table("town1", {
   PAVEMENT = 1.5,     -- m of pavement either side of a road (no plot may cover it)
   KERB = 0.12,        -- m: the pavement's top over the grass
   ROOF_JOIN = 0.2,    -- m: a roof slope is joined to the walls its box comes this near
+  STURDINESS = 3,     -- x the materials' weight limits of a house (breakable.structure sturdiness; hits break it as
+                      -- before): at 1 the engine's stress solver, spread over the frames, found houses overloaded
+                      -- under their own weight and broke them with nobody near (BUILD on ce0370951: row_1 f925, semi_6
+                      -- f1012, semi_5 f1020, row_3 f1117, row_4 f1356, no tool hit). KHY_OPTION_TOWN1_STURDY=0: 1 (before)
   DORMANT_HOUSES = 0, -- 1: a house is built only while a player is near (G430: dormancy.*); far ones are one static model. 0: every house always built
   FAR_RATIO = 0.25,   -- G487: a sleeping house far away is its static model simplified to this share of the triangles
   FAR_SWAP = 70,      -- m from its edge: the simplified stand-in is shown (the full static model nearer; 10 m of slack both ways)
@@ -482,7 +486,9 @@ end
 local houseOf = {}
 local function spawnHouse(i)
   local h = houseOf[i]
-  local id, why = breakable.structure { pos = h.pos, parts = h.parts, ground = true, exact = true, fracture = true, cell = 0.08 }
+  local sturdy = khy.option("town1_sturdy") == "0" and 1 or (T.STURDINESS or 3)
+  local id, why = breakable.structure { pos = h.pos, parts = h.parts, ground = true, exact = true, fracture = true, cell = 0.08,
+                                        sturdiness = sturdy }
   if id and shared.onWallLayers then shared.onWallLayers(id) end -- the camera fade may fade it
   return id, why
 end
