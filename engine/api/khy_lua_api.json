@@ -10378,7 +10378,7 @@
      "name": "shot",
      "qualified": "cbnet.shot",
      "signature": "cbnet.shot(name) -> asked",
-     "tip": "Saves the next frame as a PNG in the folder KHY_NETCHECK_SHOTS names (the 2-PC run's pictures).",
+     "tip": "Saves the next frame as a PNG in KHY_NETCHECK_SHOTS' folder (the 2-PC run's pictures).",
      "doc": "The file is <KHY_NETCHECK_SHOTS>/<name>.png; without that folder nothing is saved and it answers false. The log\nsays \"online: picture <path>\" once the file is written. scripts/zz_netcheck.lua takes the waiting screen and the\nlobby with it.\n",
      "params": [
       {
