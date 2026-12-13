@@ -357,6 +357,16 @@ B.park = { seconds = 1.5, speed = 0.05 }
 -- past `tip` degrees or a crash changes its speed faster than `jolt` m/s^2 (it spills), and when you get out (so you
 -- can pick it up or tip it at the skip). on = false: the pieces ride loose, as before.
 B.load = { on = true, tip = 25, jolt = 12 }
+-- G439 speed bumps (drempels) on the road out of town 1 (speedbumps.lua; Kees 8 Dec 11:17: "the load bounces out, a
+-- cargo cap as an upgrade"): `at` each bump's middle on the road, yaw the way you drive over it (degrees), width m
+-- across. Two wedges `height` m high, `length` m long in all, `lift` m over the ground (on the road's tiles). Over
+-- safeKmh a carried load is shaken loose: it jumps `kick` m/s up and lags `lag` m/s back, scaled from 0 at safeKmh to
+-- all at fullKmh; what lands back in the bed rides as one load again after `settle` s. net: the cargo net at the yard's
+-- repair bay (price $, offset m from the bay). ESTIMATES (tune after you play; the phone cost: tests/speedbumps.lua).
+B.speedBumps = { height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
+                 color = Vec(0.92, 0.75, 0.1),
+                 at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
+                 net = { price = 250, offset = Vec(-3.0, 1.0, 1.2) } }
 -- G448 your company's colours (Kees 8 Dec 11:42: "3 colours plus basic decals, no big system"): the scheme painted on
 -- your pickup and aanhanger (vehicle.paint on the paint slots model_cuts.json cuts: the pickup's body = main, its
 -- bumpers, sills and roof bar = secondary; the aanhanger's sides = main, its rims and frame = secondary). `paint` the
@@ -803,7 +813,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.
