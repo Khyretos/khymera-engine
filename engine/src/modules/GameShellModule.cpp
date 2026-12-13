@@ -1626,9 +1626,12 @@ void GameShellModule::buildPage() {
     m_fitDirty = true;
     if (ui::Element e = m_doc.find("brand")) e.setMarkup(escapeRmlText(m_brand));
     // G650: which build this is (khy/BuildCommit.h), red when the play-games stamp names another commit.
+    // In a proof run (or on a wrong stamp) the debug overlay already draws the line over every frame, menu included:
+    // the menu leaves its own empty so the two don't sit on top of each other.
     if (ui::Element e = m_doc.find("build")) {
-        e.setMarkup(escapeRmlText(buildStamp().line()));
-        e.setClass("wrong", buildStamp().mismatch);
+        const bool overlay = buildStampOnScreen();
+        e.setMarkup(overlay ? std::string() : escapeRmlText(buildStamp().line()));
+        e.setClass("wrong", !overlay && buildStamp().mismatch);
     }
     if (ui::Element e = m_doc.find("title")) e.setMarkup(escapeRmlText(title));
     if (ui::Element e = m_doc.find("subtitle")) {
