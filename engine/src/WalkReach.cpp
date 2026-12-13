@@ -1,3 +1,4 @@
+// Credit: see khy/WalkReach.h.
 // WalkReach: can a person walk from the way in to every room and every piece they use (khy/WalkReach.h). Written
 // anew; the ideas are cited in the header.
 #include "khy/WalkReach.h"

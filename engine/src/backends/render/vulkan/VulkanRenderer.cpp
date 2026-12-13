@@ -1,3 +1,4 @@
+// Credit: see khy/Smaa.h (SMAA); FXAA: see shaders/fxaa.comp.
 #include "VulkanPipeline.h"
 #include "VulkanRenderer.h"
 #include "VulkanCommandList.h"

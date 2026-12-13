@@ -17,8 +17,8 @@
 //
 // probeUvCells lists where a material's faces sit on the atlas, to find the window's rectangle without the file
 // (KHY_UV_PROBE=<part of the model's name> logs it as the model loads).
-// Learned from (ideas only): Unity's and Godot's submesh-per-material import, and selecting faces by UV island in
-// Blender's UV editor.
+// Learned from: Unity's and Godot's submesh-per-material import, and selecting faces by UV island in Blender's UV
+// editor. Credit: idea only (nothing copied).
 #include "khy/ModelAsset.h"
 
 #include <nlohmann/json_fwd.hpp>

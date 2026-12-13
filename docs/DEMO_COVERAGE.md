@@ -89,49 +89,49 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | Demo | Has | Stand-in | n/a | Missing | Modules in game.json |
 |---|---|---|---|---|---|
-| audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
-| battle_test | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
+| audio_demo | 9 of 40 | 1 | 0 | 30 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls, DayNight |
+| battle_test | 11 of 40 | 0 | 0 | 29 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
 | break_the_city | 8 of 40 | 0 | 0 | 32 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
-| chaos_buddies | 22 of 40 | 0 | 0 | 18 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, Network, Online, AssetWarning, Thumbnails |
-| character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
-| climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
-| cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
+| chaos_buddies | 22 of 40 | 0 | 0 | 18 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, LocalPlayers, Versus, Network, Online, AssetWarning, Thumbnails |
+| character_creator | 6 of 40 | 0 | 0 | 34 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats, DayNight |
+| climb_race | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell, DayNight |
+| cloth_demo | 9 of 40 | 1 | 0 | 30 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls, DayNight |
 | command_kit | 3 of 40 | 0 | 0 | 37 |  |
 | cookbook | 5 of 40 | 0 | 0 | 35 |  |
 | crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, LoadingBar, DebugControl, Stats, DemoControls |
 | destruction_demo | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls, AssetWarning, Thumbnails |
-| duel | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning |
+| duel | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning, DayNight |
 | dungeon_demo | 21 of 40 | 0 | 0 | 19 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
-| farm_demo | 9 of 40 | 0 | 0 | 31 | Models, Input, Farm, Scripts, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
+| farm_demo | 11 of 40 | 0 | 0 | 29 | Models, Input, Farm, Scripts, Audio, DemoPanel, GameShell, Stats, UI, DemoControls, DayNight |
 | first_lua_game (runs inside showcase) | 31 of 40 | 0 | 0 | 9 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Callout, Interaction, Voice |
-| flying_demo | 12 of 40 | 0 | 0 | 28 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
-| goblin_horde | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning |
-| jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, Carry, Cart, AssetWarning, Thumbnails, VirtualInput |
+| flying_demo | 14 of 40 | 0 | 0 | 26 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls, DayNight |
+| goblin_horde | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning, Scripts |
+| jiggle_demo | 9 of 40 | 0 | 0 | 31 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls, DayNight |
+| kreative_destruction | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Callout, Audio, Scripts, Player, Stats, GameShell, Carry, Cart, AssetWarning, Thumbnails, VirtualInput |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
-| particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
-| party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
+| particles_demo | 7 of 40 | 0 | 0 | 33 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, DayNight |
+| party | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud, DayNight |
 | pet_companion | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Pet, Stats, GameShell |
 | physics_theory | 6 of 40 | 0 | 0 | 34 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, PhysicsTheory, DebugDraw, Stats, DemoControls |
 | platoon | 14 of 40 | 0 | 0 | 26 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Platoon, Stats, DemoPanel, GameShell |
-| procedural_demo | 9 of 40 | 0 | 0 | 31 | Settings, RigidBodies, OrbitCamera, ProceduralDemo, Stats, Audio, DemoPanel, GameShell, Input, UI, DemoControls |
-| racing | 14 of 40 | 1 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Racing, Stats, GameShell, Physics |
+| procedural_demo | 11 of 40 | 0 | 0 | 29 | Settings, RigidBodies, OrbitCamera, ProceduralDemo, Stats, Audio, DemoPanel, GameShell, Input, UI, DemoControls, DayNight |
+| racing | 16 of 40 | 1 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Racing, Stats, GameShell, Physics, DayNight |
 | ragdoll_demo | 12 of 40 | 0 | 0 | 28 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, DebugControl, Stats |
-| retarget_proof | 7 of 40 | 0 | 0 | 33 | RetargetProof, AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, AssetWarning |
-| rollback_fight | 7 of 40 | 1 | 0 | 32 | Settings, Input, Models, UI, GameShell, Audio, RollbackFight, Stats |
-| ropes_demo | 8 of 40 | 0 | 0 | 32 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, DebugControl, Stats |
-| sandbox | 17 of 40 | 0 | 0 | 23 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI |
+| retarget_proof | 9 of 40 | 0 | 0 | 31 | RetargetProof, AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, AssetWarning, DayNight |
+| rollback_fight | 9 of 40 | 1 | 0 | 30 | Settings, Input, Models, UI, GameShell, Audio, RollbackFight, Stats, DayNight |
+| ropes_demo | 10 of 40 | 0 | 0 | 30 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, DebugControl, Stats, DayNight |
+| sandbox | 19 of 40 | 0 | 0 | 21 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI, DayNight |
 | scribble_dungeon | 6 of 40 | 0 | 0 | 34 | Settings, Input, UI, Audio, Scripts, GameShell |
-| sea_demo | 14 of 40 | 0 | 0 | 26 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
+| sea_demo | 16 of 40 | 0 | 0 | 24 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls, DayNight |
 | showcase | 31 of 40 | 0 | 0 | 9 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Callout, Interaction, Voice |
-| surf_demo | 11 of 40 | 0 | 0 | 29 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Voice, Scripts, VoiceHud, DebugControl, Stats |
-| template | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InputScreen, InGameCode, VirtualInput, AssetWarning |
-| tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud, AssetWarning |
-| two_d_demo (runs inside template) | 7 of 40 | 1 | 0 | 32 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InputScreen, InGameCode, VirtualInput, AssetWarning |
-| voxel_demo | 19 of 40 | 0 | 0 | 21 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
-| walk_demo | 21 of 40 | 0 | 0 | 19 | Settings, Input, DemoControls, RigidBodies, Models, UI, Interaction, GameShell, Audio, Scripts, Player, DebugControl, DebugDraw, Stats |
-| water_demo | 6 of 40 | 0 | 0 | 34 | WaterDemo, RigidBodies, OrbitCamera, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
+| surf_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Voice, Scripts, VoiceHud, DebugControl, Stats, DayNight |
+| template | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InputScreen, InGameCode, VirtualInput, AssetWarning, DayNight, LocalPlayers |
+| tennis | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud, AssetWarning, DayNight |
+| two_d_demo (runs inside template) | 9 of 40 | 1 | 0 | 30 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InputScreen, InGameCode, VirtualInput, AssetWarning, DayNight, LocalPlayers |
+| voxel_demo | 19 of 40 | 0 | 0 | 21 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats, DayNight |
+| walk_demo | 22 of 40 | 0 | 0 | 18 | Settings, Input, DemoControls, RigidBodies, Models, UI, Interaction, GameShell, Audio, Scripts, Player, DebugControl, DebugDraw, Stats, DayNight |
+| water_demo | 8 of 40 | 0 | 0 | 32 | WaterDemo, RigidBodies, OrbitCamera, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls, DayNight |
 | wfc_demo | 19 of 40 | 0 | 0 | 21 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | worlds_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, WorldsCity, Player, DebugControl, Stats |
 
@@ -139,24 +139,24 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | System | Demos that have it | What counts |
 |---|---|---|
-| Animated characters (`anim`) | 21 of 45 | characters that play real animation clips (khy::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
-| Volumetric clouds (`clouds`) | 16 of 45 | the 3D clouds of the living sky (sky.cloudVolume above 0) |
+| Animated characters (`anim`) | 20 of 45 | characters that play real animation clips (khy::Animator, AnimPlayer, playAnimation, the BigCrowd module's baked clips) |
+| Volumetric clouds (`clouds`) | 37 of 45 | the 3D clouds of the living sky (sky.cloudVolume above 0; the DayNight module's game.json "dayNight" clouds) |
 | Destruction (`destruction`) | 15 of 45 | things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table) |
 | Sound (`sound`) | 37 of 45 | the Audio module: physics impacts, the mood's background sound, 3D sound |
 | Music (`music`) | 6 of 45 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
 | Weather (`weather`) | 11 of 45 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
 | Sky and mood (`sky`) | 40 of 45 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
-| Day and night (`clock`) | 16 of 45 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
+| Day and night (`clock`) | 38 of 45 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table, the DayNight module) |
 | Cloth (`cloth`) | 2 of 45 | cloth on soft bodies: capes, flags, clothes (khy::Cloth, Garment) |
 | Hair (`hair`) | 3 of 45 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 8 of 45 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
 | Particle effects (`particles`) | 17 of 45 | fire, smoke, sparks, dust, explosions (ParticleEffects, ParticleLibrary, the Lua fx table) |
 | Rigid bodies (`rigid`) | 30 of 45 | Jolt rigid bodies and collision (the RigidBodies module) |
 | Soft bodies (`soft`) | 9 of 45 | FEMFX soft bodies and jiggle physics (the Physics module, JigglePhysics) |
-| NPCs and AI (`npcs`) | 10 of 45 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
-| Crowds (`crowd`) | 3 of 45 | hundreds of people at once (the BigCrowd module, LifeSim) |
+| NPCs and AI (`npcs`) | 9 of 45 | characters that think and find their way (AiWorld, NavMesh, behaviour scripts) |
+| Crowds (`crowd`) | 2 of 45 | hundreds of people at once (the BigCrowd module, LifeSim) |
 | Movement set (`movement`) | 8 of 45 | walk, run, vault, mantle and climb with matched clips (Locomotion, Mantle, Climber) |
-| IK and procedural animation (`ik`) | 13 of 45 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
+| IK and procedural animation (`ik`) | 12 of 45 | feet and hands that reach for the world, creatures that walk without clips (CharacterIk, ProceduralAnim) |
 | Ragdolls (`ragdoll`) | 7 of 45 | bodies that fall as physics (khy::Ragdoll) |
 | People and faces (`people`) | 5 of 45 | made people: the character creator, outfits, faces and morphs (CharacterCreator, PeopleLibrary, Outfit, FaceRig) |
 | Terrain (`terrain`) | 9 of 45 | hills, valleys and ground you can shape (khy::Terrain, the Lua terrain table) |
@@ -166,8 +166,8 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Bounce light (`gi`) | 4 of 45 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
 | Decals and dents (`decals`) | 11 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 45 | cars with tyres, engines and gears (khy::Vehicle) |
-| Combat (`combat`) | 6 of 45 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
-| Items in hand (`items`) | 15 of 45 | things a character holds or carries (Equipment, Inventory) |
+| Combat (`combat`) | 5 of 45 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
+| Items in hand (`items`) | 14 of 45 | things a character holds or carries (Equipment, Inventory) |
 | Rooms, steps and engines (`acoustics`) | 11 of 45 | sound made by the place and the motion: room reverb, footsteps, synthesized hits and engines (RoomAcoustics, ReverbZones, Footsteps, ImpactSynth, EngineSound) |
 | Voice chat (`voice`) | 5 of 45 | players talking to each other (the Voice module) |
 | UI (`ui`) | 43 of 45 | RmlUi screens and HUD (the UI module) |
@@ -176,8 +176,8 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Controller (`input`) | 43 of 45 | keyboard, mouse and controller through the action map (the Input module) |
 | Rumble (`haptics`) | 5 of 45 | controller rumble (Haptics, rumble calls) |
 | Save game (`saves`) | 11 of 45 | progress, scores or setups kept between runs (SaveSlots, SqliteStore, datafile::saveFile, the Lua store and saves tables) |
-| Lua scripts (`lua`) | 23 of 45 | game rules in Lua that reload while it runs (the Scripts module) |
-| Split screen and lobby (`local`) | 11 of 45 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
+| Lua scripts (`lua`) | 24 of 45 | game rules in Lua that reload while it runs (the Scripts module) |
+| Split screen and lobby (`local`) | 12 of 45 | several players on one screen and the shared start menu (Viewports, the Lobby module) |
 | Online play (`online`) | 13 of 45 | play over the network (the Network module, rollback netcode) |
 
 ## Table: Characters
@@ -186,7 +186,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 |---|---|---|---|---|---|---|---|
 | <!-- keys --> | `anim` | `cloth` | `hair` | `movement` | `ik` | `ragdoll` | `people` |
 | audio_demo | stand-in | no | no | no | no | no | no |
-| battle_test | yes | no | no | no | yes | no | no |
+| battle_test | yes | no | no | no | no | no | no |
 | biomes | no | no | no | no | no | no | no |
 | break_the_city | no | no | no | no | no | no | no |
 | chaos_buddies | no | no | no | no | no | no | no |
@@ -204,7 +204,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | flying_demo | no | no | no | no | no | no | no |
 | goblin_horde | yes | no | no | no | yes | yes | no |
 | jiggle_demo | yes | no | yes | no | no | no | no |
-| kreative_destruction | yes | no | no | no | no | no | no |
+| kreative_destruction | no | no | no | no | no | no | no |
 | melt_demo | no | no | no | no | no | no | no |
 | particles_demo | no | no | no | no | no | no | no |
 | party | yes | no | no | no | no | no | no |
@@ -236,49 +236,49 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Demo | Volumetric clouds | Weather | Sky and mood | Day and night | Water | Terrain | Fog and ground mist | Wind on plants |
 |---|---|---|---|---|---|---|---|---|
 | <!-- keys --> | `clouds` | `weather` | `sky` | `clock` | `water` | `terrain` | `fog` | `wind` |
-| audio_demo | no | no | yes | no | no | no | no | no |
+| audio_demo | yes | no | yes | yes | no | no | no | no |
 | battle_test | yes | no | yes | yes | no | no | no | no |
 | biomes | stand-in | yes | yes | yes | yes | yes | no | yes |
 | break_the_city | no | no | no | no | no | no | no | no |
 | chaos_buddies | yes | yes | yes | yes | no | yes | no | yes |
-| character_creator | no | no | yes | no | no | no | no | no |
-| climb_race | no | no | yes | no | no | no | no | no |
-| cloth_demo | no | no | yes | no | no | no | no | yes |
+| character_creator | yes | no | yes | yes | no | no | no | no |
+| climb_race | yes | no | yes | yes | no | no | no | no |
+| cloth_demo | yes | no | yes | yes | no | no | no | yes |
 | command_kit | no | no | no | no | no | no | no | no |
 | cookbook | yes | no | yes | yes | no | no | no | no |
 | crowd_demo | yes | yes | yes | yes | yes | yes | no | yes |
 | destruction_demo | yes | yes | yes | yes | no | yes | no | yes |
-| duel | no | no | yes | no | no | no | no | no |
+| duel | yes | no | yes | yes | no | no | no | no |
 | dungeon_demo | no | no | yes | no | no | no | yes | no |
-| farm_demo | no | no | yes | no | no | yes | no | no |
+| farm_demo | yes | no | yes | yes | no | yes | no | no |
 | first_lua_game | yes | yes | yes | yes | yes | no | yes | yes |
-| flying_demo | no | no | yes | no | no | no | no | no |
+| flying_demo | yes | no | yes | yes | no | no | no | no |
 | goblin_horde | yes | no | yes | yes | no | no | no | no |
-| jiggle_demo | no | no | yes | no | no | no | no | no |
+| jiggle_demo | yes | no | yes | yes | no | no | no | no |
 | kreative_destruction | no | yes | yes | yes | no | yes | no | no |
 | melt_demo | no | no | yes | no | yes | no | no | no |
-| particles_demo | no | no | yes | no | no | no | no | no |
-| party | no | no | yes | no | no | no | no | no |
+| particles_demo | yes | no | yes | yes | no | no | no | no |
+| party | yes | no | yes | yes | no | no | no | no |
 | pet_companion | yes | no | yes | yes | no | no | no | no |
 | physics_theory | no | no | no | no | no | no | no | no |
 | platoon | yes | no | yes | yes | no | no | no | no |
-| procedural_demo | no | no | yes | no | no | no | no | no |
-| racing | no | no | yes | no | no | no | no | no |
+| procedural_demo | yes | no | yes | yes | no | no | no | no |
+| racing | yes | no | yes | yes | no | no | no | no |
 | ragdoll_demo | yes | no | yes | yes | no | no | no | no |
-| retarget_proof | no | no | yes | no | no | no | no | no |
-| rollback_fight | no | no | yes | no | no | no | no | no |
-| ropes_demo | no | no | yes | no | no | no | no | no |
-| sandbox | no | no | yes | no | no | no | no | no |
+| retarget_proof | yes | no | yes | yes | no | no | no | no |
+| rollback_fight | yes | no | yes | yes | no | no | no | no |
+| ropes_demo | yes | no | yes | yes | no | no | no | no |
+| sandbox | yes | no | yes | yes | no | no | no | no |
 | scribble_dungeon | no | no | no | no | no | no | no | no |
-| sea_demo | no | no | yes | no | yes | no | no | yes |
+| sea_demo | yes | no | yes | yes | yes | no | no | yes |
 | showcase | yes | yes | yes | yes | yes | no | yes | yes |
-| surf_demo | no | no | yes | no | no | no | no | no |
+| surf_demo | yes | no | yes | yes | no | no | no | no |
 | template | yes | no | yes | yes | no | no | no | no |
-| tennis | no | no | yes | no | no | no | no | no |
-| two_d_demo | no | no | no | no | no | no | no | no |
+| tennis | yes | no | yes | yes | no | no | no | no |
+| two_d_demo | yes | no | no | yes | no | no | no | no |
 | voxel_demo | yes | yes | yes | yes | no | yes | yes | yes |
-| walk_demo | yes | yes | yes | no | no | yes | yes | yes |
-| water_demo | no | no | yes | no | yes | no | no | no |
+| walk_demo | yes | yes | yes | yes | no | yes | yes | yes |
+| water_demo | yes | no | yes | yes | yes | no | no | no |
 | wfc_demo | yes | yes | yes | no | no | no | yes | no |
 | worlds_demo | yes | yes | yes | yes | yes | yes | yes | yes |
 
@@ -441,7 +441,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 |---|---|---|---|---|
 | <!-- keys --> | `npcs` | `crowd` | `combat` | `items` |
 | audio_demo | no | no | no | no |
-| battle_test | no | no | yes | yes |
+| battle_test | no | no | no | no |
 | biomes | yes | no | no | no |
 | break_the_city | no | no | no | no |
 | chaos_buddies | yes | no | no | yes |
@@ -459,7 +459,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | flying_demo | no | no | no | no |
 | goblin_horde | yes | no | yes | no |
 | jiggle_demo | no | no | no | no |
-| kreative_destruction | yes | yes | no | yes |
+| kreative_destruction | no | no | no | yes |
 | melt_demo | no | no | no | no |
 | particles_demo | no | no | no | no |
 | party | no | no | no | no |
@@ -508,7 +508,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | farm_demo | yes | yes | no | yes | no | no | yes | no | no |
 | first_lua_game | yes | yes | yes | yes | no | yes | yes | yes | yes |
 | flying_demo | yes | yes | yes | yes | no | no | no | yes | yes |
-| goblin_horde | yes | yes | yes | yes | no | no | no | yes | yes |
+| goblin_horde | yes | yes | yes | yes | no | no | yes | yes | yes |
 | jiggle_demo | yes | yes | no | yes | no | no | no | no | no |
 | kreative_destruction | yes | yes | yes | yes | no | yes | yes | no | no |
 | melt_demo | yes | yes | no | yes | no | no | no | no | no |
@@ -528,7 +528,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sea_demo | yes | yes | yes | yes | no | no | no | yes | yes |
 | showcase | yes | yes | yes | yes | no | yes | yes | yes | yes |
 | surf_demo | yes | yes | yes | yes | no | no | yes | no | yes |
-| template | yes | yes | yes | yes | no | no | yes | no | no |
+| template | yes | yes | yes | yes | no | no | yes | yes | no |
 | tennis | yes | yes | yes | yes | no | no | no | yes | yes |
 | two_d_demo | yes | yes | yes | yes | no | no | yes | no | no |
 | voxel_demo | yes | yes | yes | yes | yes | yes | yes | no | no |
@@ -543,12 +543,12 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### audio_demo
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 - Stand-in, Animated characters: the footsteps walker is a plain box (0.4 x 1.8 x 0.3 m) that slides back and forth
 
 ### battle_test
 
-- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### biomes
 
@@ -565,15 +565,15 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### character_creator
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Sound, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Sound, Music, Weather, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### climb_race
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Lua scripts.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Lua scripts.
 
 ### cloth_demo
 
-- Missing: Volumetric clouds, Destruction, Sound, Music, Weather, Day and night, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Destruction, Sound, Music, Weather, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 - Stand-in, Animated characters: the Cape scene's runner is a set of capsules moved by code, with no clips
 
 ### command_kit
@@ -594,7 +594,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### duel
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### dungeon_demo
 
@@ -602,7 +602,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### farm_demo
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Split screen and lobby, Online play.
 
 ### first_lua_game
 
@@ -610,19 +610,19 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### flying_demo
 
-- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Items in hand, Voice chat, Rumble, Save game, Lua scripts.
+- Missing: Animated characters, Music, Weather, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Items in hand, Voice chat, Rumble, Save game, Lua scripts.
 
 ### goblin_horde
 
-- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Movement set, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Movement set, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game.
 
 ### jiggle_demo
 
-- Missing: Volumetric clouds, Destruction, Sound, Music, Weather, Day and night, Cloth, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Destruction, Sound, Music, Weather, Cloth, Water, Particle effects, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### kreative_destruction
 
-- Missing: Volumetric clouds, Music, Cloth, Hair, Water, Soft bodies, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Rumble, Split screen and lobby, Online play.
+- Missing: Animated characters, Volumetric clouds, Music, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Fog and ground mist, Wind on plants, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Rumble, Split screen and lobby, Online play.
 
 ### melt_demo
 
@@ -630,11 +630,11 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### particles_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Music, Weather, Cloth, Hair, Water, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### party
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rumble, Save game, Lua scripts.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rumble, Save game, Lua scripts.
 
 ### pet_companion
 
@@ -650,11 +650,11 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### procedural_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### racing
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Combat, Items in hand, Voice chat, Rumble, Lua scripts.
+- Missing: Animated characters, Destruction, Music, Weather, Cloth, Hair, Water, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Combat, Items in hand, Voice chat, Rumble, Lua scripts.
 - Stand-in, Decals and dents: skid marks and pressed dents are the game's own strips and creases (Damage.cpp), not the engine's Decals and Dents
 
 ### ragdoll_demo
@@ -663,20 +663,20 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### retarget_proof
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Menus, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### rollback_fight
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Rigid bodies, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby.
 - Stand-in, Animated characters: the fighters are eleven boxes each, posed from whole-number state so rollback stays exact
 
 ### ropes_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 
 ### sandbox
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Crowds, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Music, Weather, Cloth, Hair, Water, Crowds, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### scribble_dungeon
 
@@ -684,7 +684,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### sea_demo
 
-- Missing: Animated characters, Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts.
+- Missing: Animated characters, Music, Weather, Cloth, Hair, Rigid bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Lamps, Bounce light, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Lua scripts.
 
 ### showcase
 
@@ -692,19 +692,19 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### surf_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Rumble, Save game, Split screen and lobby.
+- Missing: Animated characters, Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Rumble, Save game, Split screen and lobby.
 
 ### template
 
-- Missing: Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
 
 ### tennis
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Day and night, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Movement set, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Rumble, Save game, Lua scripts.
+- Missing: Destruction, Music, Weather, Cloth, Hair, Water, Particle effects, NPCs and AI, Crowds, Movement set, Ragdolls, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Rumble, Save game, Lua scripts.
 
 ### two_d_demo
 
-- Missing: Volumetric clouds, Destruction, Music, Weather, Sky and mood, Day and night, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
+- Missing: Destruction, Music, Weather, Sky and mood, Cloth, Hair, Water, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Rumble, Save game, Split screen and lobby, Online play.
 - Stand-in, Animated characters: the hero is a 2D body moved by code (twod.body), with no clips
 
 ### voxel_demo
@@ -713,11 +713,11 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### walk_demo
 
-- Missing: Animated characters, Day and night, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Split screen and lobby, Online play.
+- Missing: Animated characters, Cloth, Hair, Water, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Bounce light, Vehicles, Combat, Rooms, steps and engines, Voice chat, Split screen and lobby, Online play.
 
 ### water_demo
 
-- Missing: Animated characters, Volumetric clouds, Destruction, Sound, Music, Weather, Day and night, Cloth, Hair, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Animated characters, Destruction, Sound, Music, Weather, Cloth, Hair, Particle effects, Soft bodies, NPCs and AI, Crowds, Movement set, IK and procedural animation, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Items in hand, Rooms, steps and engines, Voice chat, Saved settings, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### wfc_demo
 

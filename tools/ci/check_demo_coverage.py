@@ -63,8 +63,8 @@ SYSTEMS = [
      "the BigCrowd module's baked clips)",
      ["BigCrowd"], r"\bAnimator\b|\bAnimPlayer\b|playAnimation\(|khy/ai/Clips\.h|\banim\.\w+\("),
     ("clouds", "World", "Volumetric clouds",
-     "the 3D clouds of the living sky (sky.cloudVolume above 0)",
-     [], r"cloudVolume"),
+     "the 3D clouds of the living sky (sky.cloudVolume above 0; the DayNight module's game.json \"dayNight\" clouds)",
+     ["DayNight"], r"cloudVolume"),
     ("destruction", "Physics", "Destruction",
      "things that break into pieces, dent, melt or get cut (Breakables, RigidBreakables, "
      "RigidFracture, FracturePattern, MeltVolume, FEMFX fracture, the Lua breakable table)",
@@ -83,8 +83,8 @@ SYSTEMS = [
      "a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set)",
      [], r"setMood\(|\bmood\.set\("),
     ("clock", "World", "Day and night",
-     "a clock that moves the sun and the stars (ScriptClock, the Lua clock table)",
-     [], r"ScriptClock|\bclock\.\w+\(|khy/DayNight\.h"),
+     "a clock that moves the sun and the stars (ScriptClock, the Lua clock table, the DayNight module)",
+     ["DayNight"], r"ScriptClock|\bclock\.\w+\(|khy/DayNight\.h"),
     ("cloth", "Characters", "Cloth",
      "cloth on soft bodies: capes, flags, clothes (khy::Cloth, Garment)",
      [], r"khy/Cloth(Gpu)?\.h|khy/Garment\.h|khy/HumanClothes\.h|khy/VrmClothes\.h"),
@@ -215,7 +215,8 @@ def folder_files(folder, kinds=SOURCE):
     out = []
     for where, _, files in sorted(os.walk(folder)):
         for f in sorted(files):
-            if f.endswith(kinds) and f != "game.json":
+            # zz_*.lua: proof-only scripts (they run only with a KHY_OPTION_PROOF), not what the game does
+            if f.endswith(kinds) and f != "game.json" and not (f.startswith("zz_") and f.endswith(".lua")):
                 out.append(os.path.join(where, f))
     return out
 
@@ -242,14 +243,17 @@ def shared_files(game):
 
 
 class Demo:
-    def __init__(self, name, modules, files, host=""):
+    def __init__(self, name, modules, files, host="", day_night=None):
         self.name, self.modules, self.files, self.host = name, modules, files, host
+        self.day_night = day_night or {}  # game.json "dayNight": the DayNight module's options
         self.text = None
 
     def evidence(self, key):
         """Why this demo has the system: a list of short reasons, empty for none."""
         _, _, _, _, modules, pattern = SYSTEMS[KEYS.index(key)]
-        found = [f"game.json lists the {m} module" for m in modules if m in self.modules]
+        found = [f"game.json lists the {m} module" for m in modules if m in self.modules
+                 # the DayNight module draws volumetric clouds unless game.json "dayNight" says clouds 0 (G247)
+                 and not (key == "clouds" and m == "DayNight" and not self.day_night.get("clouds", 1))]
         if pattern:
             if self.text is None:
                 self.text = [(p, read_source(p)) for p in self.files]
@@ -275,16 +279,17 @@ def load_demos(notes):
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8") as f:
-            modules = json.load(f).get("modules", [])
+            data = json.load(f)
+        modules = data.get("modules", [])
         files = folder_files(game_dir(game)) + shared_files(game)
-        demos[game] = Demo(game, modules, files)
+        demos[game] = Demo(game, modules, files, day_night=data.get("dayNight"))
     # Games made only of scripts run inside another demo's program.
     for game, how in sorted(notes.get("hosted", {}).items()):
         host = demos[how["host"]]
         files = folder_files(game_dir(game))
         if how.get("with_host_files"):  # the host's own scene and scripts run too
             files += host.files
-        demos[game] = Demo(game, host.modules, files, how["host"])
+        demos[game] = Demo(game, host.modules, files, how["host"], host.day_night)
     return dict(sorted(demos.items()))
 
 

@@ -187,6 +187,7 @@ from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/
 | `./khy demo retarget_proof` | Animation retargeting on real clips |
 | `./khy demo rmlui` | Game menus, inventory and HUD |
 | `./khy demo sea` | Ships on an open sea |
+| `./khy demo surf` | Surfing with friends on waves that come in sets |
 | [two_d_demo](demos/two_d_demo/README.md) | The 2D toolkit, in Lua only: its page says how to run it |
 | `./khy demo unity_import` | Unity Asset Store packs as the engine reads them |
 | `./khy demo voxel` | Voxel worlds you dig and build in |

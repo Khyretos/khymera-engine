@@ -1,3 +1,4 @@
+// Credit: see shaders/fxaa.comp.
 #include "FxaaPass.h"
 #include "QueueWait.h"
 

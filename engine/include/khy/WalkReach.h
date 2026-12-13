@@ -1,5 +1,7 @@
 #pragma once
 
+// Learned from: shortest walks on the grid, Dijkstra 1959 ("A note on two problems in connexion with graphs"); solids
+// grown by the walker's radius as Recast cuts a navmesh (Mononen 2009, recastnavigation, zlib; idea only, written anew).
 // WalkReach: can a person walk from the way in to every room and to every piece they would use? (Kees 2026-12-06: "you
 // should be able to get to all the places walking ... drawing a line with the width of the character ... if you put a bed,
 // I should be able to get to the bed and lie on the bed ... If there is a night table next to the bed, it should not

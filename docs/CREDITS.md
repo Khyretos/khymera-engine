@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**270 files cited, 8 still to trace** (the list is in
+**277 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -495,6 +495,19 @@ understanding of hierarchical system structures"); Gansner et al. 1993 ("A techn
 drawing directed graphs", the network-simplex and median ideas); Eppstein's lecture notes on
 layered drawing; Steward 1981 (the design structure matrix). Plan:
 /research/puzzle-dependency-graphs.md section 5.
+```
+
+## `engine/include/khy/DesignDocs.h`
+
+```text
+A piece of a Markdown line: plain text, or a link's text with where it goes. Links are [text](target "title"),
+[text](<a target with spaces>), a picture inside a sentence ![alt](file) (its alt text, linking the file) and
+<https://...>. A [ with no ](...) after it stays text.
+```
+
+```text
+Where a picture a page names is on disk: beside the page (or under it), or the path itself when absolute. Empty for a
+web address (http://, https://, data:), which the editor does not fetch.
 ```
 
 ## `engine/include/khy/DistanceMap.h`
@@ -1381,6 +1394,33 @@ When a check fails the next seed is tried. Pure CPU, no GPU, no window.
 ```text
 pragma once
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
+```
+
+## `engine/include/khy/ModelFaceCut.h`
+
+```text
+pragma once
+Cutting faces out of a model's material into a material of their own (a car's windows painted into the body's
+atlas): the faces whose texture corners all lie in a rectangle of the atlas (and, when given, whose middle is in a
+box in the model's space) move to a new mesh part with a new material, a copy of the one they came from under a
+new name. That material can then be drawn see-through (ModelModule::setMaterialAlpha, Lua models.materialAlpha),
+so the window shows what is behind it. The model file is never written: the cut is made as the model loads, from
+the game's model_cuts.json:
+
+  { "POLYGON_Construction/SK_Veh_Pickup_01": [
+      { "from": "PolygonConstruction_Texture_01_A", "name": "Window", "uv": [0.52, 0.10, 0.56, 0.14] } ] }
+
+  "box": [[x0, y0, z0], [x1, y1, z1]] (optional) keeps the cut to that part of the model (metres, model space).
+  "plain": true (optional) draws the new material as one flat colour, the swatch's own (the atlas at the rectangle's
+  middle), with no picture: a paint slot (khy/Paint.h, "Paint"/"Paint2"...) then shows the paint's colour as it is,
+  not multiplied by the atlas (G448). Its other maps go too. The picture is read once for all the plain cuts of a
+  load (CutPictures); one that can't be read leaves it white.
+
+probeUvCells lists where a material's faces sit on the atlas, to find the window's rectangle without the file
+(KHY_UV_PROBE=<part of the model's name> logs it as the model loads).
+Learned from: Unity's and Godot's submesh-per-material import, and selecting faces by UV island in Blender's UV
+editor. Credit: idea only (nothing copied).
+include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/ModelMaterialOverrides.h`
@@ -2623,6 +2663,27 @@ Learned from, written anew (nothing copied):
   see khy/ImpactFracture.h (Mueller, Chentanez, Kim 2013).
 ```
 
+## `engine/include/khy/VoxelLod.h`
+
+```text
+pragma once
+VoxelLod: smooth voxel ground meshed coarser far away, without cracks where a coarse block meets a
+finer one (docs/PROCEDURAL_WORLDS.md phase P2, docs/VOXELS.md "Far ground").
+
+The Transvoxel algorithm (Eric Lengyel, "Voxel-Based Terrain for Real-Time Virtual Simulations",
+2010, https://transvoxel.org/): a block at level `lod` reads every 2^lod-th point, so it has 1/8
+the cells of the level below per step. Its regular cells use Lengyel's modified marching cubes
+(his tables, MIT: engine/src/TransvoxelTables.inc). On a side that meets a block one level finer,
+a thin slab of transition cells joins the coarse cells to the fine side's points: the fine side
+gets exactly the vertices the finer block makes there, and the coarse cells next to that side are
+pulled in by `transitionWidth` to make room (his section 4.4). Two blocks that meet share every
+vertex bit for bit, the same as Isosurface's chunks do.
+
+Pure function of the field's samples (no renderer, no physics): tests/test_voxel_lod.cpp.
+include "khy/Isosurface.h"
+include "khy/VoxelField.h"
+```
+
 ## `engine/include/khy/VoxelTets.h`
 
 ```text
@@ -2632,6 +2693,8 @@ Closest point to p on triangle (a, b, c) (Ericson, Real-Time Collision Detection
 ## `engine/include/khy/WalkReach.h`
 
 ```text
+Learned from: shortest walks on the grid, Dijkstra 1959 ("A note on two problems in connexion with graphs"); solids
+grown by the walker's radius as Recast cuts a navmesh (Mononen 2009, recastnavigation, zlib; idea only, written anew).
 WalkReach: can a person walk from the way in to every room and to every piece they would use? (Kees 2026-12-06: "you
 should be able to get to all the places walking ... drawing a line with the width of the character ... if you put a bed,
 I should be able to get to the bed and lie on the bed ... If there is a night table next to the bed, it should not
@@ -2986,6 +3049,14 @@ Two channels, the pair every action game needs:
               a late one is useless, the next one supersedes it)
 ```
 
+## `engine/include/khy/rhi/GraphicsPipeline.h`
+
+```text
+PF10: cut-out leaves tested with a hashed (noise) threshold instead of a plain 0.5 test, at one sample per pixel (Wyman and
+McGuire 2017). Baked into the Vulkan scene pipelines made afterwards, so call it before any module makes one. The noise
+only settles under TAA or FSR 2. Other backends ignore it.
+```
+
 ## `engine/include/khy/storage/SqliteStore.h`
 
 ```text
@@ -3132,6 +3203,19 @@ octaves, beer-powder; and Hillaire's energy-conserving step (Frostbite, "Physica
 sky, atmosphere and cloud rendering", 2016), so the look holds at any step count.
 Returns the light the clouds send this way (rgb) and how much of what is behind gets through (a).
 `pixel`: where the march starts within its first step comes from it (interleaved gradient noise).
+```
+
+## `engine/shaders/cmaa.comp`
+
+```text
+version 450
+Morphological edge smoothing in one compute pass (PF10, an option beside SMAA and FXAA).
+The idea is CMAA (Intel, "Conservative Morphological Anti-Aliasing", Filip Strugar, 2014/2018): find the colour edges,
+follow each edge along its run, look at how the run ends (a step up, a step down), and blend each pixel by the area a
+straight line through the run would cover. It only changes pixels next to a real edge and leaves the rest alone.
+This is our own short one-pass version written from that idea: L- and Z-shapes are smoothed; single-pixel runs and
+U-shapes are left alone (the full CMAA2 handles more shapes with more passes).
+Credit: Strugar, "Conservative Morphological Anti-Aliasing 2.0", Intel 2018.
 ```
 
 ## `engine/shaders/contact_shadows.glsl`
@@ -3300,6 +3384,13 @@ the shapes boil upwards as cloudLife.x moves on, storms build tall towers.
 Not on the GL tier (KHY_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
 the noise is made for Vulkan only): there the clouds stay the flat layer.
 ifndef KHY_GL_TIER
+```
+
+## `engine/shaders/model_main.glsl`
+
+```text
+PF10 hashed alpha: a different threshold in every pixel (interleaved gradient noise, Jimenez 2014), so a
+texel of alpha a is kept in a share a of the pixels; TAA averages the share back into a soft edge.
 ```
 
 ## `engine/shaders/motion_blur.glsl`
@@ -3471,7 +3562,8 @@ repeating texture makes.
 Shared by terrain.frag (every pixel, every frame), terrain_vt_bake.frag
 (once per virtual texture page, ENG-F09) and terrain_vt.frag (its steep
 ground). The includer declares controlMap, layer0..3 and a push block `pc`
-that starts like khy::TerrainLook's TerrainPush:
+that starts like khy::TerrainLook's TerrainPush. With TERRAIN_VERTEX_WEIGHTS defined the includer sets a global
+vec4 terrainVertexWeights instead of reading the control map. The push block:
   vec4 area;    corner x, corner z, size in metres, samples per side
   vec4 scale;   metres per repeat, per layer
   vec4 tint[4]; rgb: multiplies the texture; w: roughness
@@ -4572,6 +4664,7 @@ include "khy/modules/AudioModule.h"
 include "khy/modules/DayNightModule.h"
 include "khy/modules/UiModule.h"
 include "khy/modules/EditorModule.h"
+include "khy/UpscalerPlugins.h"
 ```
 
 ## `engine/src/modules/EditorAiUi.cpp`
@@ -4856,6 +4949,15 @@ What changes on the way:
   winding (the device swaps the front face).
 ```
 
+## `engine/src/ui/Ring.cpp`
+
+```text
+Learned from (idea only, nothing copied): the usual way to draw an anti-aliased stroke without multisampling, as in
+Dear ImGui's AddPolyline (https://github.com/ocornut/imgui, imgui_draw.cpp): a band of full colour with a thin fringe
+on each side that fades to transparent.
+include "khy/ui/Ring.h"
+```
+
 ## Files that use an idea credited elsewhere
 
 - `engine/include/khy/AnimPlayer.h`: see `khy/Inertialization.h`
@@ -4896,7 +4998,6 @@ What changes on the way:
 - `engine/shaders/ground_mist_bake.comp`: see `khy/GroundMist.h`
 - `engine/shaders/hair_common.glsl`: see `khy/CameraRig.h`
 - `engine/shaders/impostor_card.frag`: see `src/LodChain.cpp`
-- `engine/shaders/model_main.glsl`: see `src/LodChain.cpp`
 - `engine/shaders/mpm_bodies.comp`: see `khy/MpmWater.h`
 - `engine/shaders/mpm_common.glsl`: see `khy/MpmWater.h`
 - `engine/shaders/mpm_g2p.comp`: see `khy/MpmWater.h`
@@ -4991,6 +5092,7 @@ What changes on the way:
 - `engine/src/VolumetricFog.cpp`: see `khy/VolumetricFog.h`
 - `engine/src/VoronoiFracture.cpp`: see `khy/VoronoiFracture.h`
 - `engine/src/VoxelTets.cpp`: see `khy/VoxelTets.h`
+- `engine/src/WalkReach.cpp`: see `khy/WalkReach.h`
 - `engine/src/WfcModels.cpp`: see `khy/WfcModels.h`
 - `engine/src/WfcRecipe.cpp`: see `khy/Wfc.h`
 - `engine/src/WorldSigns.cpp`: see `khy/WorldSigns.h`
@@ -5017,6 +5119,7 @@ What changes on the way:
 - `engine/src/backends/render/vulkan/ContactShadowPass.cpp`: see `contact_shadows.glsl`
 - `engine/src/backends/render/vulkan/DofPass.cpp`: see `khy/Smaa.h`
 - `engine/src/backends/render/vulkan/DofPass.h`: see `khy/Smaa.h`
+- `engine/src/backends/render/vulkan/FxaaPass.cpp`: see `shaders/fxaa.comp`
 - `engine/src/backends/render/vulkan/FxaaPass.h`: see `shaders/fxaa.comp`
 - `engine/src/backends/render/vulkan/GroundMistBake.h`: see `khy/GroundMist.h`
 - `engine/src/backends/render/vulkan/HiZOcclusion.cpp`: see `khy/HiZ.h`
@@ -5034,6 +5137,7 @@ What changes on the way:
 - `engine/src/backends/render/vulkan/TextureStreaming.cpp`: see `khy/TextureStreaming.h`
 - `engine/src/backends/render/vulkan/VirtualTexture.cpp`: see `VirtualTexture.h`
 - `engine/src/backends/render/vulkan/VolumetricFogPass.h`: see `khy/VolumetricFog.h`
+- `engine/src/backends/render/vulkan/VulkanRenderer.cpp`: see `khy/Smaa.h`
 - `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `khy/Smaa.h`
 - `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `khy/ShadowMap.h`
 - `engine/src/backends/sdl/InputDevices.cpp`: see `khy/Random.h`
