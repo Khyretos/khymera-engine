@@ -12,6 +12,14 @@
 --   vehicle     your team's truck or bike
 --   legendary   the gold circle where it lands (at the rim, pointing the way, when it is off the map)
 -- Tunables: Inspector > Game settings > Minimap.
+-- (BUILD 2059f887c: after a match the minimap stayed drawn over the lobby) the maps the last load opened are closed
+-- first, whichever scene this is: a reload into the lobby's menu scene returns below and opens none
+if shared.cb and shared.cb.minimapDocs then
+  for _, d in ipairs(shared.cb.minimapDocs) do
+    if ui.valid and ui.valid(d) then ui.close(d) end
+  end
+  shared.cb.minimapDocs = nil
+end
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet
 
 shared.cb = shared.cb or {}
@@ -184,6 +192,8 @@ local function viewOf(pid)
   if not v then
     v = { doc = ui.open(HTML), shown = {}, pg = {}, big = false, seen = {} }
     views[pid] = v
+    shared.cb.minimapDocs = shared.cb.minimapDocs or {}
+    table.insert(shared.cb.minimapDocs, v.doc)
     if staticHtml then ui.rml(v.doc, "static", staticHtml) end
     if blocksHtml then ui.rml(v.doc, "blocks", blocksHtml) end
     for _, h in ipairs(houses) do h.k = nil end -- (the new map gets each building's colour on the next pass)
@@ -363,7 +373,8 @@ local function drawFor(pid, person, mates)
     prop("vw", "width", string.format("%.2f%%", w * 100))
     prop("vw", "height", string.format("%.2f%%", h * 100))
   end
-  if not (person and person.playing and person.playing()) or shared.cb.over or (shared.cb.inShop and shared.cb.inShop(pid)) then
+  if not (person and person.playing and person.playing()) or shared.cb.over or shared.cb.inSetup
+    or (shared.cb.inMenu and shared.cb.inMenu()) or (shared.cb.inShop and shared.cb.inShop(pid)) then
     show("rim", false)
     return
   end
