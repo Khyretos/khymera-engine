@@ -215,7 +215,9 @@ local function road(a, b, width)
   local mid = (a + b) * 0.5
   local yaw = math.deg(math.atan(d.x, d.z))
   physics.box { pos = Vec(mid.x, (T.FLOOR_Y or -0.25) + (T.ROAD_LIFT or 0.02), mid.z), size = Vec(width, 0.5, len + width * 0.5), yaw = yaw,
-                color = Vec(0.62, 0.62, 0.64), material = M.Stone or 0, static = true }
+                -- G353 before (KHY_OPTION_ROAD_TILES=0): our own black road, as the old yard road had (pickup.lua); a light
+                -- grey box alone read about 90% the same as the tiles (BUILD on 2059f887c: invalid as proof)
+                color = khy.option("road_tiles") == "0" and Vec(0.22, 0.22, 0.24) or Vec(0.62, 0.62, 0.64), material = M.Stone or 0, static = true }
   -- a pavement either side, a kerb's height up (G645: the town was brick boxes on flat grass)
   local pw, kerb = T.PAVEMENT or 1.5, T.KERB or 0.12
   local side = Vec(d.z, 0, -d.x) / len
