@@ -375,6 +375,11 @@ PartKey partKey(const StructurePart& part, float cell, const StructureOptions& o
 constexpr size_t kKeptParts = 4096;
 std::mutex g_keptLock;
 std::map<PartKey, RigidFracture> g_kept;
+// When each kept part was last asked for or cut in this run (g_keptLock): a full file is written again with the
+// ones used last (G7xx, Windows 13 Dec: at its 256 MB cap the file only stopped growing, so every start cut town 1's
+// gardens again, 2.4 s a garden).
+std::map<PartKey, uint64_t> g_lastUse;
+uint64_t g_useTick = 0;
 
 // KHY_STRUCTURE_KEEP=0 (developer builds): nothing kept, every build cuts again (the before of a load-time comparison).
 bool keepingParts() {
@@ -408,10 +413,19 @@ std::string partsFile() {
     return (std::filesystem::path(models).parent_path() / "structure-parts.bin").string();
 }
 
+// The engine the kept files were made by: its commit, and when built from no git tree ("unknown") or with changes
+// ("+changes") also when this file was compiled, so another build of it never reads the old pieces (Windows 13 Dec: a
+// file from an older "unknown" build matched the new one's header, loaded nothing and was kept for ever).
+std::string cutterStamp() {
+    std::string commit = khy::buildCommit();
+    if (commit == "unknown" || commit.find('+') != std::string::npos) commit += std::string(" ") + __DATE__ + " " + __TIME__;
+    return commit;
+}
+
 std::string partsHeader() {
     std::string h(kPartsMagic, sizeof kPartsMagic);
     h.append(reinterpret_cast<const char*>(&kPartsVersion), sizeof kPartsVersion);
-    const std::string commit = khy::buildCommit();
+    const std::string commit = cutterStamp();
     const uint32_t n = uint32_t(commit.size());
     h.append(reinterpret_cast<const char*>(&n), sizeof n);
     h += commit;
@@ -493,6 +507,15 @@ bool readPart(PartReader& r, PartKey& key, RigidFracture& f) {
     return true;
 }
 
+// A part the reader takes back (readPart's limits): one past them was written and then stopped every later read.
+bool partFitsFile(const RigidFracture& f) {
+    constexpr size_t kList = size_t(1) << 20;
+    if (f.chunks.size() > (size_t(1) << 16) || f.bonds.size() > kList) return false;
+    for (const RigidFracture::Chunk& c : f.chunks)
+        if (c.hull.size() > kList || c.crackFaces.size() > kList || c.crackFaceNeighbour.size() > kList || c.outerFaces.size() > kList) return false;
+    return true;
+}
+
 // Once, before the first lookup: what earlier starts cut (g_keptLock held by the caller).
 void loadKeptFromDisk() {
     static bool done = false;
@@ -515,14 +538,28 @@ void loadKeptFromDisk() {
     }
     PartReader r{ bytes.data() + header.size(), bytes.data() + bytes.size() };
     int n = 0;
+    const char* good = r.p; // the end of the last whole record
+    bool torn = false;
     while (r.p < r.end && g_kept.size() < kKeptParts) {
         PartKey key;
         RigidFracture f;
-        if (!readPart(r, key, f)) break;
+        if (!readPart(r, key, f)) {
+            torn = true;
+            break;
+        }
+        good = r.p;
         g_kept.emplace(key, std::move(f));
         ++n;
     }
     if (n) log::get("Breakables")->info("structure: {} cut part(s) kept from earlier starts ({})", n, file);
+    // A record that can't be read (torn by two games writing, or one the reader refuses) ends the read: whatever is past it
+    // can never be read again, so it is cut off, and a file with nothing readable starts over (it was only appended to).
+    if (torn && bytes.size() == size_t(size)) {
+        const size_t keep = size_t(good - bytes.data());
+        if (n == 0) std::filesystem::remove(file, ec);
+        else std::filesystem::resize_file(file, keep, ec);
+        log::get("Breakables")->info("structure: kept parts file {} unreadable after {} part(s): {}", file, n, n == 0 ? "started over" : "cut there");
+    }
 }
 
 // After a build: the parts it cut, added to the file.
@@ -536,14 +573,52 @@ void keepOnDisk(const std::vector<std::pair<PartKey, const RigidFracture*>>& cut
     const size_t have = fresh ? 0 : size_t(std::filesystem::file_size(file, ec));
     PartWriter w;
     if (fresh) w.b = partsHeader();
-    // up to the cap, whole records only: what doesn't fit is cut again next time, the file is never thrown away for it
+    // up to the cap, whole records only (and only ones the reader takes back)
+    bool full = false;
     for (const auto& [key, f] : cut) {
+        if (!partFitsFile(*f)) continue;
         const size_t before = w.b.size();
         writePart(w, key, *f);
         if (have + w.b.size() > keptPartsBytes()) {
             w.b.resize(before);
+            full = true;
             break;
         }
+    }
+    // Full: once a run, the file is written again with the parts used last (asked for or cut in this run, newest first),
+    // up to the cap; parts no start has used lately go. (Before, a full file stopped growing and everything cut after it
+    // was cut again at every start.)
+    static std::atomic<bool> rewritten{ false };
+    if (full && !rewritten.exchange(true)) {
+        std::vector<std::pair<uint64_t, PartKey>> used;
+        PartWriter all;
+        all.b = partsHeader();
+        {
+            std::lock_guard lock(g_keptLock);
+            for (const auto& [key, tick] : g_lastUse) used.emplace_back(tick, key);
+            std::sort(used.begin(), used.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+            for (const auto& [tick, key] : used) {
+                const auto it = g_kept.find(key);
+                if (it == g_kept.end() || !partFitsFile(it->second)) continue;
+                const size_t before = all.b.size();
+                writePart(all, key, it->second);
+                if (all.b.size() > keptPartsBytes()) {
+                    all.b.resize(before);
+                    break;
+                }
+            }
+        }
+        const std::string tmp = file + ".new";
+        {
+            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+            out.write(all.b.data(), std::streamsize(all.b.size()));
+            if (!out) return;
+        }
+        std::filesystem::remove(file, ec);
+        std::filesystem::rename(tmp, file, ec);
+        log::get("Breakables")->info("structure: kept parts file full, written again with the {} part(s) used last ({} MB)", used.size(),
+                                     all.b.size() >> 20);
+        return;
     }
     if (w.b.size() <= (fresh ? partsHeader().size() : 0)) return; // nothing fits
     std::ofstream out(file, std::ios::binary | std::ios::app);
@@ -556,14 +631,19 @@ std::optional<RigidFracture> keptPart(const PartKey& key) {
     loadKeptFromDisk();
     const auto it = g_kept.find(key);
     if (it == g_kept.end()) return std::nullopt;
+    g_lastUse[key] = ++g_useTick;
     return it->second;
 }
 
 void keepPart(const PartKey& key, const RigidFracture& f) {
     if (!keepingParts()) return;
     std::lock_guard lock(g_keptLock);
-    if (g_kept.size() >= kKeptParts) g_kept.clear();
+    if (g_kept.size() >= kKeptParts) {
+        g_kept.clear();
+        g_lastUse.clear();
+    }
     g_kept.emplace(key, f);
+    g_lastUse[key] = ++g_useTick;
 }
 
 // ---- kept bonds between parts (CB start, G376): the bonds a structure's parts make with each other (faces that lie
@@ -583,7 +663,7 @@ std::string bondsFile() {
 std::string bondsHeader() {
     std::string h(kBondsMagic, sizeof kBondsMagic);
     h.append(reinterpret_cast<const char*>(&kBondsVersion), sizeof kBondsVersion);
-    const std::string commit = khy::buildCommit();
+    const std::string commit = cutterStamp();
     const uint32_t n = uint32_t(commit.size());
     h.append(reinterpret_cast<const char*>(&n), sizeof n);
     h += commit;
