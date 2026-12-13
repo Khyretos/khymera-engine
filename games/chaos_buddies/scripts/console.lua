@@ -1,4 +1,4 @@
--- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
+-- luacheck: read globals cb cbnet (the game's own table, src/ChaosData.cpp; cbnet: src/Online.cpp, nil without it)
 -- console.lua: Chaos Buddies test commands for the dev console (G347, engine console.command; docs/SCRIPTING.md).
 -- Open the console and type one (help lists them):
 --   cb_god [p1|p2]       infinite health on or off for that player (p1 when left out)
@@ -15,6 +15,10 @@
 --                        ride it once it is down
 --   scenario run vehicle_<key> [s]  one per vehicle in data/items.json (KHY_SCENARIO=vehicle_motorbike:20): dropped,
 --                        ridden, driven round a circle by the script; "SCENARIO vehicle_<key>" lines each second
+-- G693 (Kees 13 Dec CBTEAM1, test-only):
+--   cb_team [team|off]   the match starts again with player 1 on that team (its crates, buddies and score go with it;
+--   cb_base [team|off]   the rival takes red when you take blue); off: red again. No word: the teams there are. Never
+--                        online (refused there, and hosting drops it); shipping builds have no console, so no command.
 -- Nothing here runs unless someone types it; without the engine's console the file does nothing.
 
 -- (read through _G: a tree without the console module still checks clean)
@@ -95,6 +99,26 @@ console.command("cb_win", "The round ends now: player 1's team wins", function()
   end
   say(p.team .. " wins the round")
 end)
+
+-- ---- G693: player 1's team, for tests ----
+local function teamCmd(args)
+  local want = word(args, 1)
+  local bases, have = shared.cb.bases or {}, {}
+  for team in pairs(bases) do have[#have + 1] = team end
+  table.sort(have)
+  local now = (p1() and p1().team) or "red"
+  if not want then return say("player 1 plays " .. now .. "; teams here: " .. table.concat(have, ", ") .. " (cb_team <team>, off = red)") end
+  if cbnet and cbnet.state and select(2, cbnet.state()) then return say("cb_team is for tests: never in an online match") end
+  if want == "off" then want = "red" end
+  if not bases[want] then return say("no " .. want .. " base on this map; teams here: " .. table.concat(have, ", ")) end
+  if not (cb and cb.restart) then return say("no match restart here") end
+  shared.cb.testTeam = want ~= "red" and want or nil
+  say("player 1 plays " .. want .. " from the next match: it starts again now")
+  print("CBTEAM " .. now .. " -> " .. want .. " (match restarts)")
+  cb.restart()
+end
+console.command("cb_team", "Player 1's team, the match starts again (tests): cb_team [team|off]", teamCmd)
+console.command("cb_base", "The same as cb_team: cb_base [team|off]", teamCmd)
 
 -- ---- G660: items and vehicles ----
 local items = shared.cb.file and shared.cb.file("items") or {}
@@ -185,4 +209,4 @@ if console.scenario then
   end
 end
 
-print("console.lua: test commands cb_god, cb_crates, cb_money, cb_sandbox, cb_rival, cb_win, cb_items, cb_item, cb_vehicle")
+print("console.lua: test commands cb_god, cb_crates, cb_money, cb_sandbox, cb_rival, cb_win, cb_items, cb_item, cb_vehicle, cb_team, cb_base")

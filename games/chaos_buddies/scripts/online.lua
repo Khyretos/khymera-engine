@@ -1,4 +1,4 @@
--- luacheck: read globals cbnet (src/Online.cpp; nil in a build without it)
+-- luacheck: read globals cbnet cb (src/Online.cpp; nil in a build without it. cb: src/ChaosData.cpp)
 -- online.lua: Chaos Buddies with a friend on another PC (src/Online.h, docs/NETWORKING.md).
 --
 -- Host: Play > Host online on the title menu, or KHY_NET=host. Join: "Join <name>" on the title
@@ -321,6 +321,12 @@ hook.Add("Think", "cb.online", function()
       shared.cb.people.p1.team = "red"
       friends = false
       print("online: offline again")
+    elseif shared.cb.testTeam then
+      -- G693: cb_team is for tests, never online: the match starts again on red
+      shared.cb.testTeam = nil
+      print("online: hosting; cb_team's test team dropped, the match starts again on the red team")
+      cb.restart()
+      return
     else
       print("online: hosting; you play the red team")
     end

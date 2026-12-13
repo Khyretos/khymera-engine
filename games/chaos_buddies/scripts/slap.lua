@@ -1047,7 +1047,7 @@ end
 -- too (Kees 2026-11-25 15:32: "explosions and collateral damage are for
 -- everyone, not just enemies"; D48).
 local function teamOf(who)
-  if who == "rival" then return "blue" end
+  if who == "rival" then return (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue") end
   -- an ally (ally_<team>) or an extra CPU enemy (cpu_<team>_<n>, ally.lua)
   local t = type(who) == "string" and (who:match("^ally_(%a+)$") or who:match("^cpu_(%a+)_%d+$"))
   if t then return t end

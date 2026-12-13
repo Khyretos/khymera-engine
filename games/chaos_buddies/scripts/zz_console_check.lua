@@ -3,7 +3,7 @@
 -- with console.run); a missing one is a script error, so the run fails. Nothing is spawned. Off otherwise. Run 10 s:
 --   KHY_OPTION_PROOF=console
 if (khy.option and khy.option("proof")) ~= "console" then return end
-local WANT = { "cb_god", "cb_crates", "cb_money", "cb_sandbox", "cb_rival", "cb_win", "cb_items", "cb_item", "cb_vehicle" }
+local WANT = { "cb_god", "cb_crates", "cb_money", "cb_sandbox", "cb_rival", "cb_win", "cb_items", "cb_item", "cb_vehicle", "cb_team", "cb_base" }
 local function has(list, name)
   for line in tostring(list):gmatch("[^\n]+") do
     if line == name or line:sub(1, #name + 1) == name .. " " then return true end

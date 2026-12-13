@@ -42,7 +42,7 @@ end)
 local function teamOf(id)
   local p = shared.cb.people and shared.cb.people[id]
   if p then return p.team end
-  if id == "rival" then return "blue" end
+  if id == "rival" then return (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue") end
   return nil
 end
 local lastOn = {} -- team -> { who, at }: the last blast on that team's base

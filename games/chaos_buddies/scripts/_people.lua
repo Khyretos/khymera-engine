@@ -53,8 +53,12 @@ local function sawPress(a)
   if input.pressed(a) then byPad[a] = padDepth(a) >= PAD_DOWN and "pad" or nil; return true end
   return false
 end
+-- G693 (Kees 13 Dec CBTEAM1): the console's cb_team (console.lua) picks player 1's team for the next match, kept in
+-- shared.cb.testTeam over cb.restart; nil = red, the before. The rival plays blue, or red when player 1 plays blue.
+shared.cb = shared.cb or {}
+shared.cb.rivalTeam = function() return shared.cb.testTeam == "blue" and "red" or "blue" end
 local p1 = {
-  id = "p1", team = "red", n = 1,
+  id = "p1", team = shared.cb.testTeam or "red", n = 1,
   playing = function() return player ~= nil end,
   pos = function() return player.position() end,
   facing = function() return player.facing() end,

@@ -371,7 +371,7 @@ local function enemies(a)
       end
     end)
   end
-  local r = isFoe(a.team, "blue") and shared.cb.rival and shared.cb.rival()
+  local r = isFoe(a.team, (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")) and shared.cb.rival and shared.cb.rival()
   if r and r.pos and r.pos.y > -50 then list[#list + 1] = { id = "rival", pos = r.pos, carrying = r.carrying, kind = "rival" } end
   for _, other in pairs(allies) do
     if isFoe(a.team, other.team) and not other.out then list[#list + 1] = { id = other.id, pos = other.pos, carrying = other.held ~= nil, kind = "ally" } end
@@ -778,7 +778,8 @@ do
         shared.cb.each(function(p) people[p.team] = (people[p.team] or 0) + 1 end)
         for team in pairs(shared.cb.bases) do teams[#teams + 1] = team end
         table.sort(teams)
-        drops = teamFill(size, people, rival and bases.blue and not people.blue and "blue" or nil, teams)
+        local rt = (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue") -- (G693)
+        drops = teamFill(size, people, rival and bases[rt] and not people[rt] and rt or nil, teams)
         i = 0
         local per = {}
         for _, d in ipairs(drops) do per[d.team] = (per[d.team] or 0) + 1 end
@@ -1432,7 +1433,7 @@ hook.Add("CbSlap", "cb.ally", function(from, dir, push, _, reach, who, how)
   if not (from and dir and reach) then return end
   local aiSlap = who == "rival" or (type(who) == "string" and (who:sub(1, 5) == "ally_" or who:sub(1, 4) == "cpu_"))
   for _, a in pairs(allies) do
-    if who ~= a.id and not (who == "rival" and a.team == "blue") then
+    if who ~= a.id and not (who == "rival" and a.team == (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")) then
       local struck
       if aiSlap and how and how.hits then struck = how.hits[a.id] -- an AI slap names its one target
       else struck = (how and how.hits and how.hits[a.id]) or inCone(a, from, dir, reach, 0.4) end

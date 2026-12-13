@@ -800,8 +800,15 @@ shared.cb.rayParts = function(from, dir, maxDist, evenGone)
   return { pos = from + dir * bestT, normal = bestN, part = bestS.part, team = bestS.team, distance = bestT, inside = best == "inside" }
 end
 
--- The player is on the red team for the MVP (the rival AI is blue, D15).
-if player and player.teleport and shared.cb.bases.red then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
+-- The player is on the red team for the MVP (the rival AI is blue, D15); cb_team (G693, tests) picks another for a match
+local p1 = shared.cb.people and shared.cb.people.p1
+if p1 and not shared.cb.bases[p1.team] then
+  print(string.format("arena: no %s base on this map: player 1 plays red", tostring(p1.team)))
+  p1.team, shared.cb.testTeam = "red", nil
+end
+local myBase = shared.cb.bases[p1 and p1.team or "red"] or shared.cb.bases.red
+if player and player.teleport and myBase then player.teleport(myBase.spawn, myBase.gate.out) end -- facing the gate
+if p1 and p1.team ~= "red" then print("arena: player 1 plays the " .. p1.team .. " team (cb_team, a test)") end
 
 print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, red wall %d parts", LEVEL, #order, frameMat, #shared.cb.bases.red.parts, #shared.cb.bases.red.wall.parts))
 

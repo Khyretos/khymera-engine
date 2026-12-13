@@ -1447,7 +1447,7 @@ local function sledgeLands(person, it, at, wall, dir, x)
   end
   shared.cb.each(function(other) consider(other.id, other.pos(), nil) end)
   local r = shared.cb.rival and shared.cb.rival()
-  if r and r.pos and r.pos.y > -50 then consider("rival", r.pos, "blue") end
+  if r and r.pos and r.pos.y > -50 then consider("rival", r.pos, (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")) end
   for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do consider(a.id, a.pos, a.team) end
   if victim then
     local chest = victimAt + Vec(0, 1.0, 0)

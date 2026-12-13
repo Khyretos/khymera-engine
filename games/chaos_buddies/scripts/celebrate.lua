@@ -47,7 +47,7 @@ hook.Add("MatchOver", "cb.celebrate", function(winner)
   end)
   local buddies = {}
   for _, a in ipairs(shared.cb.buddiesOf and shared.cb.buddiesOf(winner) or {}) do if not a.out then buddies[#buddies + 1] = a end end
-  local rivalWins = shared.cb.rival and shared.cb.rival() ~= nil and winner == "blue"
+  local rivalWins = shared.cb.rival and shared.cb.rival() ~= nil and winner == (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")
   local n = #winners + #buddies + (rivalWins and 1 or 0)
   party = { winner = winner, people = {}, next = 0 }
   local i = 0

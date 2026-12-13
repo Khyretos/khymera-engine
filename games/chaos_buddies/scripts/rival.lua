@@ -56,7 +56,8 @@ local RIVAL = {
 local crateData = shared.cb.file("crates") or {}
 RIVAL.carry = (crateData.carry_speed or {})[2] or RIVAL.carry
 
-local ME, FOE = "blue", "red"
+local ME = (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue") -- (G693: red when cb_team put player 1 on blue)
+local FOE = ME == "blue" and "red" or "blue"
 local home, enemy = bases[ME], bases[FOE]
 -- ---------------------------------------------------------------- navmesh (navmesh.lua builds it and its walls)
 local blockers = shared.cb.navBlockers
