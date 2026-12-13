@@ -76,7 +76,9 @@ def check_device(device, package, commit):
     if len(want) < 7:
         return f"'{commit}' is not a commit"
     games = 0
-    for n in adb(device, "unzip", "-Z1", base, "'lib/*.so'").split():
+    # Android's unzip (toybox) has no -Z1: take the names from the listing's last column.
+    listing = adb(device, "unzip", "-l", base)
+    for n in [w for w in listing.split() if w.startswith("lib/") and w.endswith(".so")]:
         def count(pattern):
             found = adb(device, f"unzip -p {base} {n} | grep -a -c -E '{pattern}'").strip()
             return int(found) if found.isdigit() else 0
