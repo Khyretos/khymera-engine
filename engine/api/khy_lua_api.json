@@ -33868,6 +33868,10 @@
        "line": 1169
       },
       {
+       "path": "games/chaos_buddies/scripts/zz_jumpfollow.lua",
+       "line": 22
+      },
+      {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
        "line": 520
       },
