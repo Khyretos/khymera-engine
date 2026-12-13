@@ -20,15 +20,14 @@ for x in "$HERE"/*; do
   [ "$n" = scripts ] || [ "$n" = tests ] || ln -s "$x" "$T/$n"
 done
 cp "$HERE/tests/$NAME.lua" "$T/scripts/zz_test.lua"
-# The tests built on the plank hut (nails at known places) need it instead of the level's Synty shed.
+# Every test runs on the game's own shed (G635: the Synty-plank shed, building_shed.lua; the plank hut is gone from them).
 ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
       "KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$(cd "$HERE/../.." && pwd)/assets/animations}") # UAL1/UAL2: no stand-in poses
 case "$NAME" in
-  sledge_shed) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01 KHY_OPTION_GIVE=sledge) ;;
-  shed_model) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01) ;;
-  crowbar_pry) ENVS+=(KHY_OPTION_HUT_MODEL=none KHY_OPTION_GIVE=crowbar) ;;
-  hold_run|impact_feel|save_progress) ;;
-  *) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;;
+  sledge_shed) ENVS+=(KHY_OPTION_GIVE=sledge) ;;
+  shed_model) ENVS+=(KHY_OPTION_SHED=cut) ;; # the small Synty shed cut into its parts
+  crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
+  *) ;;
 esac
 cd "$ROOT"
 env "${ENVS[@]}" tools/check_game kreative_destruction --frames "$FRAMES" --seconds 3000 --scripts "$T/scripts" --log "$T/log.txt" "$@" | tee "$T/out.txt" | grep -E 'TEST|^OK|FAILED|rror' || true

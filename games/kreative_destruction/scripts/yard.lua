@@ -471,7 +471,10 @@ local function buildRepairBay()
   local p = W(repairBay.pos)
   local name = (repairBay.props or {}).name or "Repair bay"
   physics.box { pos = p + Vec(0, 0.01, 0), size = Vec(4.5, 0.02, 7.5), color = Vec(0.3, 0.42, 0.55), static = true }
-  physics.box { pos = p + Vec(-3.0, 0.6, -2.2), size = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15), static = true } -- the tool chest
+  -- the tool chest: the Synty tool cabinet (G635 list, Kees 2026-12-13 "Synty assets everywhere"); a red box without the pack
+  if shared.place then
+    shared.place("SM_Prop_ToolCabinet_01", p + Vec(-3.0, 0, -2.2), 0, { pack = "POLYGON_Town", stand = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15) })
+  end
   if sign and sign.add then sign.add { pos = p + Vec(-3.0, 2.2, -2.2), title = name, text = "E: repair your pickup", reach = 25 } end
   yard.repairAt = function() return p, repairBay.yaw or 90 end
   useSpot { pos = p + Vec(-3.0, 1.0, -1.5), size = Vec(1.0, 1.2, 0.6), name = name, reach = 2.5,

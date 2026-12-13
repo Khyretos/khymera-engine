@@ -25,7 +25,11 @@ end
 hook.Add("Think", "zz_vacuum", function()
   f = f + 1
   if f == 40 then
-    local nail = shared.hut and shared.hut.nails and shared.hut.nails[1]
+    -- a nail on the front wall, so he stands outside it in the open (G635: any wall's nail stood him in the shed)
+    local nail
+    for _, n in ipairs(shared.hut and shared.hut.nails or {}) do
+      if n.out and n.out.z > 0.5 and n.pos.y > 0.6 and n.pos.y < 1.4 then nail = n; break end
+    end
     local at = nail and nail.pos or Vec(0, 1.2, 0)
     player.teleport(at + Vec(0, 0, 4), Vec(0, 0, -1))
     print(("TEST blast: %d bonds"):format(breakable.blast(at, 0.9, 6000, 2)))

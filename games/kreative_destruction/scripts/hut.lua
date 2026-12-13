@@ -280,10 +280,11 @@ local hutModel = HUT.model and models and models.load and models.load(HUT.model)
 local synty = hutModel ~= nil -- the Synty shed (cut or modular), not the plank hut: its inside follows B.shed
 local hutPos = site.hut
 if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostring(HUT.model) .. " (is its Synty pack installed?): the plain plank hut instead") end
--- The garden shed: the Synty shed's own pieces, each board, post, trim, hinge and roof strip its own part wearing its
--- share of the model (building.lua), so it looks exactly like the Synty shed (Kees 2026-11-30 18:17). KHY_OPTION_SHED=
--- modular: the shed of separate Construction planks, beams and iron sheets instead (building_shed.lua).
-local modular = hutModel and shared.modularShedParts and khy.option and khy.option("shed") == "modular"
+-- The garden shed (G635, Kees 2026-12-13: "make the shed with the Synty assets, but bigger ... the same planks"): the
+-- shed of separate Construction planks, beams and iron sheets, B.shed's size (building_shed.lua). KHY_OPTION_SHED=cut:
+-- the small Synty shed's own pieces instead, each board, post, trim, hinge and roof strip its own part wearing its share
+-- of the model (building.lua, Kees 2026-11-30 18:17).
+local modular = hutModel and shared.modularShedParts and not (khy.option and khy.option("shed") == "cut")
 if modular then
   local mp, mn = shared.modularShedParts()
   if mp then
