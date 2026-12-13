@@ -330,6 +330,11 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- body already in the blind arc's way, shoulder to the arc's hit point and on to the fingertips, is where the palm
   -- goes and waits, as a crosshair on it does. Nothing is aimed for you: only what the swing passes through. 0: before.
   PATH_TOUCH = 1,
+  -- (G244, BUILD 92cc6a0dd slap trace: a close tap aimed at the face touched the chest on its way up at +633 ms, the
+  -- hand got to the face at +717 ms, and the slap counted on the chest) 1: aimed at one part of a body, the palm
+  -- passing another part of that body on its way is kept, as a finger touch is, and the slap lands where it was aimed
+  -- if the palm gets there before its wait at the point ends; else the part it passed. 0: the first part touched.
+  AIMED_ZONE = 1,
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
 
@@ -569,6 +574,7 @@ local function aimSweep(person, sw)
           sw.hitR = math.max(0.3, d)
           sw.hitUp = math.max(-0.35, math.min(0.35, off.y))
           sw.pointed = hit.pos
+          sw.pointedAt = { who = hit.who, zone = hit.zone }
         end
       end
     end
@@ -671,7 +677,7 @@ local function swingStep(person, st, dt)
     -- the point follows what the crosshair is on while the hand waits (the face moves: an idle sways the head, a
     -- push moves the body); off every body, the last point stays
     local now = crosshairBody(person, sh)
-    if now then sw.pointed = now.pos end
+    if now then sw.pointed, sw.pointedAt = now.pos, { who = now.who, zone = now.zone } end
     -- waiting at the face: straight from the shoulder as it is drawn now (the body is still turning into the slap;
     -- the arc's point, worked out from where the shoulder was, stayed 15 cm short: cloud slap test 2026-12-01)
     -- and it presses on in while nothing is touched, up to 8 cm in 0.2 s: the cloud's hits landed with the hand bone
@@ -774,7 +780,22 @@ local function swingStep(person, st, dt)
     -- pointed at a face, the fingers often get there first on the way in: that is kept, and the palm still has till
     -- the end of its wait at the face to land the full slap (with the turn that extends the reach, the cloud's taps
     -- became finger slaps at +29 ticks, 2026-12-02)
-    if c and c.fingers and sw.pointed and sw.t < (sw.holdEnd or (sw.hitAt + 0.35)) then sw.fingerC = sw.fingerC or c; c = nil end
+    -- (G244: a touch on the aimed part replaces one kept from a part passed on the way)
+    local aim = sw.pointedAt
+    local function keep(t)
+      local old = sw.fingerC
+      if not old or (aim and old.zone ~= aim.zone and t.zone == aim.zone and t.who == aim.who) then sw.fingerC = t end
+    end
+    if c and c.fingers and sw.pointed and sw.t < (sw.holdEnd or (sw.hitAt + 0.35)) then keep(c); c = nil end
+    -- (G244) the palm on its way past another part of the body it is aimed at: kept, it goes on to the aimed part
+    if c and not c.fingers and (K.AIMED_ZONE or 0) ~= 0 and aim and aim.zone and c.who == aim.who and c.zone ~= aim.zone
+      and sw.t < (sw.holdEnd or (sw.hitAt + 0.35)) then
+      if not sw.fingerC and khy.option and khy.option("proof") then
+        print(string.format("slap: %s palm passed %s's %s on the way to the %s: goes on", person.id, tostring(c.who),
+          tostring(c.zone), tostring(aim.zone)))
+      end
+      keep(c); c = nil
+    end
     local wall = not c and sw.palmLanded and sw.wallHit or nil
     -- swept past, touched nothing (a hand on its way onto a wall gets a little longer to land)
     -- (a fingertip already on the wall: the palm gets its 0.15 s to land; PC 2026-12-01, a tap touched 0.03 s before
