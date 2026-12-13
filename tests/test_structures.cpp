@@ -1213,3 +1213,19 @@ TEST(Structure, ATurnedBoardsOutsideIsMergedLikeASquareOnOne) {
     std::printf("[ G710 ] turned board: %zu outside corners in %zu pieces (unmerged about %zu)\n", corners, turned.chunks.size(), voxelFaces);
     EXPECT_LT(corners * 2, voxelFaces) << "merged into rectangles";
 }
+
+// A build says how much it took from the kept cuts (13 Dec f520: a first start's 92 ms tree cut and a later start's
+// kept one were read as the profiler's cost): the first build of a new part cuts it, the next takes it kept.
+TEST(Structure, ABuildSaysWhichPartsItTookFromTheKeptCuts) {
+    std::random_device rd;
+    khy::StructurePart p;
+    p.size = glm::vec3(1.0f + float(rd() % 100000) * 1e-5f, 0.6f, 0.4f); // a size no earlier run cut
+    p.chunk = 0.3f;
+    p.seed = 9;
+    const khy::RigidFracture first = khy::makeStructure({ p }, { mat("stone") });
+    const khy::RigidFracture again = khy::makeStructure({ p }, { mat("stone") });
+    EXPECT_EQ(first.partsKept, 0u);
+    EXPECT_FALSE(first.bondsKept);
+    EXPECT_EQ(again.partsKept, 1u);
+    EXPECT_TRUE(again.bondsKept);
+}

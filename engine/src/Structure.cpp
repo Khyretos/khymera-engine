@@ -935,6 +935,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     const uint64_t bondKey = bondsKey(given, parts, givenOf, out, cellOf, options);
     const size_t bondsInside = out.bonds.size();
     const bool bondsKept = keptBonds(bondKey, out.bonds);
+    out.partsKept = uint32_t(keptCount.load());
+    out.bondsKept = bondsKept;
     if (!bondsKept) {
         // Bonds between boxes: each outside triangle of a piece of one box,
         // lying on the shared face, is bonded to the piece of the other box

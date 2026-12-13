@@ -94,6 +94,11 @@ struct RigidFracture {
     std::vector<uint32_t> partOfChunk;
     // Per part given (StructurePart::touching): 1 = only touches its neighbours, holds by joints alone.
     std::vector<uint8_t> partTouching;
+    // makeStructure: how many of its (sliced) parts it took from the cuts kept from before (structure-parts.bin), not
+    // cut again, and whether its bonds were kept too. A first start cuts them all (a town tree 92 ms, ~0 once kept: it
+    // read as the profiler's cost, 13 Dec f520), so breakable.structure's log line says it.
+    uint32_t partsKept = 0;
+    bool bondsKept = false;
     // The part piece `chunk` came from, UINT32_MAX when it isn't a structure's.
     uint32_t partOf(uint32_t chunk) const;
     std::vector<std::vector<uint32_t>> bondsOfChunk; // bond indices per chunk

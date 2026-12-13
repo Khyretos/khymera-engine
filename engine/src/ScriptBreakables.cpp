@@ -1148,10 +1148,15 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const glm::vec3 at = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)) + modelCentre;
         const auto addStart = std::chrono::steady_clock::now();
         const size_t chunkCount = f.chunks.size();
+        const uint32_t partsKept = f.partsKept;
+        const bool bondsKept = f.bondsKept;
         const uint32_t id = makeStructure(std::move(f), at, ro, std::move(colors), src);
-        khy::log::get("Breakables")->info("structure: {} piece(s) into the world in {:.0f} ms ({} parts: looks {:.0f} ms, cut {:.0f} ms)",
+        // Whether the cut came from the kept parts: a first start (or KHY_STRUCTURE_KEEP=0, or a new build) cuts every
+        // part, a later start reads them back, so two runs' ms only compare with the same kept counts.
+        khy::log::get("Breakables")->info("structure: {} piece(s) into the world in {:.0f} ms ({} parts: looks {:.0f} ms, cut {:.0f} ms; "
+                                          "{} part cut(s) kept from before, bonds {})",
                                      chunkCount, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - addStart).count(),
-                                     parts.size(), lookMs, cutMs);
+                                     parts.size(), lookMs, cutMs, partsKept, bondsKept ? "kept" : "found");
         if (id && allGlass)
             for (Item& i : m_items)
                 if (i.id == id) i.glass = true;
