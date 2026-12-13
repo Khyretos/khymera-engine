@@ -12,6 +12,7 @@
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
 
+#include <string_view>
 #include <glm/glm.hpp>
 
 #include <algorithm>
@@ -213,12 +214,17 @@ void LocalPlayersModule::updateViews() {
         return;
     }
     views.resize(static_cast<size_t>(n));
+    // KHY_VIEW_CUTOUT=nearest: every view takes the cutout of the player nearest its camera, as before G614 (proof films)
+    static const bool nearest = [] {
+        const char* e = khy::dev::env("KHY_VIEW_CUTOUT");
+        return e && std::string_view(e) == "nearest";
+    }();
     size_t v = 0;
     for (int i = 0; i < m_max && v < views.size(); ++i) {
         if (!in(i)) continue;
         views[v].camera = m_players[static_cast<size_t>(i)]->camera();
         views[v].rect = view(i);
-        views[v].cutout = m_players[static_cast<size_t>(i)]->inputPlayer; // its own walls cut away, not the nearest player's (G614)
+        views[v].cutout = nearest ? -1 : m_players[static_cast<size_t>(i)]->inputPlayer; // its own walls cut away, not the nearest player's (G614)
         ++v;
     }
     m_lastViews = n;

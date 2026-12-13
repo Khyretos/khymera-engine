@@ -19,6 +19,8 @@ In split screen each view cuts away the walls in front of its own player (G614):
 the view's player (its `Lighting::cutouts` index, `PlayerModule::inputPlayer`; the template's `LocalPlayersModule`
 sets it). A view that names nobody, such as a picture-in-picture, uses the player nearest its camera. Before, every
 view took the nearest player's circle, so a friend standing near your camera got the hole in your view.
+`KHY_VIEW_CUTOUT=nearest` brings that old choice back for before/after films;
+`tools/split_cutout/record_g614.sh` films four players behind a walled square both ways.
 
 `share` is 0.8 by default (Kees 2026-11-26: "if the wall suddenly occupies 100% of the screen, you need to
 restore 80% of the visibility"). The circle's rim fades smoothly, so its edge is soft.
