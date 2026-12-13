@@ -16,6 +16,7 @@ local B = shared.balance
 B.vehicleLoader = B.vehicleLoader or {
   kinds = { ["Mini loader"] = true }, -- the fleet vehicles (B.certificates.vehicles) the trailer carries
   slack = 0.3,                        -- m past the deck's sides and ends the loader's middle may stand and still be on it
+  above = 0,                          -- m over the trailer's middle (its own space) the loader's middle must be: up, not under
 }
 local VL = B.vehicleLoader
 local strapped = {} -- kind -> trailer id
@@ -35,7 +36,10 @@ local function toLocal(st, p)
   local r = math.rad(st.yaw or 0)
   return Vec(d.x * math.cos(r) - d.z * math.sin(r), d.y, d.x * math.sin(r) + d.z * math.cos(r))
 end
--- Is this fleet vehicle's middle over the trailer's deck, up on it?
+-- Is this fleet vehicle's middle over the trailer's deck, up on it? Also where it is in the trailer's space (the log).
+-- (Was: up more than half bedFloor, 0.43 m. BUILD on 2059f887c: the loader parked on the deck's middle stood 0.3 m up
+-- in the trailer's space, so it was never strapped (strapped nil) and slid about as the pickup set off. On the ramp it
+-- is behind the deck's rear end, which the z test already leaves out.)
 local function onDeck(kind)
   local v = shared.fleet.list()[kind]
   local tid = shared.trailer.id()
@@ -44,7 +48,7 @@ local function onDeck(kind)
   local T, s = deck(), VL.slack or 0.3
   local l = toLocal(ts, vs.pos)
   local rear, bed = T.rear or -6.4, T.bed or 4.4
-  return math.abs(l.x) < (T.halfWidth or 1.05) + s and l.z > rear - s and l.z < rear + bed + s and l.y > (T.bedFloor or 0.86) * 0.5
+  return math.abs(l.x) < (T.halfWidth or 1.05) + s and l.z > rear - s and l.z < rear + bed + s and l.y > (VL.above or 0), l
 end
 
 hook.Add("FleetRide", "vehicle_loader", function(kind, on)
@@ -61,7 +65,11 @@ hook.Add("FleetRide", "vehicle_loader", function(kind, on)
     return
   end
   local tid = shared.trailer.id()
-  if tid and onDeck(kind) then
+  local on, l = onDeck(kind)
+  if tid and not on and l then
+    print(("vehicle_loader.lua: the %s is not on the deck: x %.2f y %.2f z %.2f in the aanhanger's space"):format(kind, l.x, l.y, l.z))
+  end
+  if tid and on then
     local ok, why = vehicle.strap(v.id, tid)
     if ok then
       strapped[kind] = tid
