@@ -100,12 +100,69 @@ end)
 
 timer.Create("cb.netcheck.summary", 10, 0, function()
   local parts = {}
-  for _, e in ipairs({ "me-as-they-see-me", "them-as-I-see-them", "meter", "crates", "standing" }) do
+  for _, e in ipairs({ "me-as-they-see-me", "them-as-I-see-them", "meter", "crates", "standing", "buddies", "drones", "vehicles" }) do
     local t = tally[e]
     parts[#parts + 1] = string.format("%s %d/%d", e, t and t.pass or 0, t and t.total or 0)
   end
   print("netcheck summary: " .. table.concat(parts, ", "))
 end)
+-- ------------------------------------------------------------------ buddies, drones, vehicles
+-- Their own message ("cb.netcheck2", "id x z;..." per element): where each one is on this PC. Each one the friend has
+-- must be here too, within MOVER_M (they move: the list is up to 0.1 s old plus the smoothing).
+local MOVER_M = 1.5
+local function line(map)
+  local out = {}
+  for id, at in pairs(map or {}) do out[#out + 1] = string.format("%s %.2f %.2f", tostring(id), at[1], at[2]) end
+  table.sort(out)
+  return table.concat(out, ";")
+end
+local function vehiclesShown()
+  local VN, out = shared.cb.netVehicles, {}
+  if not (VN and vehicle) then return out end
+  for _, v in ipairs(VN.landed()) do
+    local ok, st = pcall(vehicle.state, v.id)
+    if v.nid and ok and st and st.pos then out[v.nid] = { st.pos.x, st.pos.z } end
+  end
+  return out
+end
+local function movers()
+  return { by = cbnet.playerId(0),
+    bud = line(shared.cb.netAllies and shared.cb.netAllies.shown()),
+    drn = line(shared.cb.netDrones and shared.cb.netDrones.shown()),
+    veh = line(vehiclesShown()) }
+end
+timer.Create("cb.netcheck.send2", 1, 0, function()
+  local _, on = cbnet.state()
+  if on then net.send("cb.netcheck2", movers()) end
+end)
+local function parse(text)
+  local out, n = {}, 0
+  for id, x, z in tostring(text or ""):gmatch("(%S+) (%S+) (%S+)") do
+    x, z = tonumber(x), tonumber(z)
+    if x and z then out[id] = { x, z }; n = n + 1 end
+  end
+  return out, n
+end
+hook.Add("NetMessage", "cb.netcheck2", function(name, data)
+  if name ~= "cb.netcheck2" or type(data) ~= "table" then return end
+  local here = movers()
+  local who = tonumber(data.by) or -1
+  for _, e in ipairs({ { "buddies", "bud" }, { "drones", "drn" }, { "vehicles", "veh" } }) do
+    local theirs, nThem = parse(data[e[2]])
+    local mine, nMe = parse(here[e[2]])
+    if nThem > 0 or nMe > 0 then
+      local worst, missing = 0, {}
+      for id, at in pairs(theirs) do
+        local m = mine[id]
+        if m then worst = math.max(worst, math.sqrt((m[1] - at[1]) ^ 2 + (m[2] - at[2]) ^ 2)) else missing[#missing + 1] = id end
+      end
+      verdict(e[1], nThem == nMe and #missing == 0 and worst <= MOVER_M,
+        string.format("friend %d has %d, here %d, missing here: %s, worst gap %.2f m", who, nThem, nMe,
+          #missing > 0 and table.concat(missing, ",") or "none", worst))
+    end
+  end
+end)
+
 -- ------------------------------------------------------------------ autoplay (KHY_OPTION_NETCHECK=auto)
 -- Seconds after the first friend shows up; every step prints "netcheck action: ..." so the two films line up.
 --   3  both walk 3 m in 1 m steps (each PC moves only its own player)
@@ -113,7 +170,11 @@ end)
 --  17  each opens the shop and closes it again 2 s later; 20 each orders a grenade (the joiner's goes to the host)
 --  24  each sets off a C4 on the other team's wall (the host breaks both: standing must match on both PCs)
 --  28  the joiner walks beside the host and slaps; 31 the host slaps back
---  36  the host blows the blue house down: both PCs show the match over
+--  34  the host summons a buddy for each team (both PCs must show both, "buddies")
+--  38  each launches its team's drone (the joiner's goes through the host, "drones"); 42 the joiner's follows it
+--  45  the host drops a motorbike for blue (in blue's parking bay or garage); 52 the joiner gets on; 54 it drives
+--      3 s forward, steering a little ("vehicles": the host's copy follows the joiner's); 60 the joiner gets off
+--  64  the host blows the blue house down: both PCs show the match over
 if MODE == "auto" then
   local startAt, done = nil, {}
   local function me() return shared.cb.people and shared.cb.people.p1 end
@@ -201,7 +262,48 @@ if MODE == "auto" then
       if shared.cb.slapAs then shared.cb.slapAs("p1", 0.1) end
       act("host slaps back")
     end)
-    once("demolish", 36, t, function()
+    once("buddies", 34, t, function()
+      if not (host and shared.cb.summon) then return end
+      act(string.format("host summons a buddy for red (%s) and for blue (%s)", tostring(shared.cb.summon("red", "ally")),
+        tostring(shared.cb.summon("blue", "ally"))))
+    end)
+    once("drone", 38, t, function()
+      local ok, why = false, "no drones"
+      if shared.cb.launchDrone then ok, why = shared.cb.launchDrone(p.team, p.pos() + Vec(0, 2, 0), "p1") end
+      act(string.format("launch the %s drone: %s %s", p.team, tostring(ok), tostring(why or "")))
+    end)
+    once("dronefollow", 42, t, function()
+      if host then return end
+      act("the joiner's drone told to follow: " .. tostring(shared.cb.droneOrder and shared.cb.droneOrder(p.team, "follow", "p1")))
+    end)
+    once("vehicle", 45, t, function()
+      if not (host and shared.cb.dropVehicle) then return end
+      local b = shared.cb.bases and shared.cb.bases.blue
+      if b then shared.cb.dropVehicle("blue", "motorbike", b.pad.centre); act("host drops a motorbike for blue") end
+    end)
+    local function blueBike()
+      local VN = shared.cb.netVehicles
+      for _, v in ipairs(VN and VN.landed() or {}) do if v.team == "blue" and v.key == "motorbike" and not v.dead then return v end end
+    end
+    once("geton", 52, t, function()
+      if host then return end
+      local v = blueBike()
+      if v and shared.cb.rideVehicle then shared.cb.rideVehicle(v) end
+      act("the joiner gets on the blue motorbike: " .. tostring(v ~= nil))
+    end)
+    once("drive", 54, t, function()
+      if host then return end
+      shared.cb.autoDrive = { throttle = 0.6, steer = 0.2, till = khy.time() + 3 }
+      act("the joiner drives 3 s")
+    end)
+    once("getoff", 60, t, function()
+      if host then return end
+      local VN = shared.cb.netVehicles
+      local v = VN and VN.driving()
+      if v and player.ride then player.ride() end
+      act("the joiner gets off: " .. tostring(v ~= nil))
+    end)
+    once("demolish", 64, t, function()
       if not host then return end
       local b = shared.cb.bases and shared.cb.bases.blue
       if not (b and b.parts) then return end

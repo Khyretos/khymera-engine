@@ -321,6 +321,13 @@ shared.cb.netDrones = {
       shared.cb.droneOrder(team, order, who, at and nearCrate(at) or nil)
     end
   end,
+  -- what this PC shows (the real ones on the host, the drawn ones on a joiner): team -> {x, z} (zz_netcheck.lua)
+  shown = function()
+    local out = {}
+    for team, d in pairs(drones) do out[team] = { d.pos.x, d.pos.z } end
+    for team, p in pairs(puppets) do out[team] = { p.pos.x, p.pos.z } end
+    return out
+  end,
   -- a joiner: its own drones go (once, when it joins)
   dropLocal = function()
     for team, d in pairs(drones) do

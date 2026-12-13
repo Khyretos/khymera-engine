@@ -1779,6 +1779,13 @@ shared.cb.netAllies = {
     end
     return out
   end,
+  -- what this PC shows (the real ones on the host, the puppets on a joiner): id -> {x, z} (zz_netcheck.lua)
+  shown = function()
+    local out = {}
+    for id, a in pairs(allies) do if a.inst and not a.out then out[id] = { a.pos.x, a.pos.z } end end
+    for id, p in pairs(puppets) do out[id] = { p.pos.x, p.pos.z } end
+    return out
+  end,
   -- a joiner: its own buddies go (once, when it joins)
   dropLocal = function() dropAllLocal(); print("ally: joined online: this PC's own buddies go, the host's show") end,
   -- a joiner: the host's list

@@ -145,6 +145,7 @@ startDrop = function(d)
 end
 
 shared.cb.dropVehicle = function(team, key, at)
+  if shared.cb.hostDecides then print("vehicles.lua: online, the host drops the vehicles"); return end
   local it = items[key]
   if not it then print('vehicles.lua: no item ' .. tostring(key)); return end
   local base = bases[team]
@@ -556,6 +557,8 @@ hook.Add("Think", "cb.vehicles", function(dt)
     -- down kept the truck accelerating after RT was let go (Kees 9 Dec 21:59, the same as R2 never letting go)
     local gas = math.max(pedal("fire"), math.max(0, my or 0))
     local back = math.max(pedal("aim"), math.max(0, -(my or 0)))
+    local auto = shared.cb.autoDrive -- (zz_netcheck.lua's unattended 2-PC run: a few seconds of gas and steer, no pad)
+    if auto and khy.time() < (auto.till or 0) then gas, back, mx = auto.throttle or 0, 0, auto.steer or 0 end
     local speed = s.speed or 0
     local throttle, brake = gas, 0
     if back > 0.05 then
