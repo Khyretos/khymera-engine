@@ -3,12 +3,12 @@
 -- Every street and park tree (425 of them) and every lot's garden (its fences, hedges and shed) is registered with
 -- dormancy.add. Dormant it is what town1.lua always drew: the Synty tree as a plain model instance with an invisible
 -- static trunk box, the garden's pieces as static boxes in their colours. When a player comes within the wake distance
--- (Inspector > Game settings > Town 1 props, WAKE) or a tool hits near it (ToolHit -> dormancy.touchAt), it is swapped
+-- (dormancy's, shared with the houses: 8 m) or a tool hits near it (ToolHit -> dormancy.touchAt), it is swapped
 -- for a breakable.structure that looks the same:
 --   - a tree: a trunk part (wood, chunked, anchored on the ground) and a crown part on it, both cut out of the tree's own
 --     model at the size it was spawned at (part cut scale), so nothing pops; chop the trunk and the crown comes down.
 --   - a garden: one structure of its pieces (fence boards, hedge, shed, shed roof) in materials of the same colours.
--- When every player is past the sleep distance for SETTLE s, a prop that is still whole goes back to its static form;
+-- When every player is past the sleep distance for the settle time (16 m, 2 s), a prop that is still whole goes back to its static form;
 -- a broken one keeps its pieces, put to sleep where they lie (breakable.sleep; a sleeping piece costs no physics step).
 --
 -- town1.lua hands each tree and garden here (shared.town1Props.tree / .garden); without this file, or with
@@ -17,10 +17,9 @@
 if khy.option and khy.option("town_props") == "static" then return end
 if not (dormancy and dormancy.add and breakable and breakable.structure and physics and physics.box) then return end
 
+-- The wake and sleep distances are dormancy's, shared with town 1's houses (one setting for the whole game: engine 8 m wake,
+-- 16 m sleep, 2 s settle; town1.lua's DORMANT_WAKE / DORMANT_SLEEP set them when its houses are dormant too).
 local P = (tune and tune.table) and tune.table("town1props", {
-  WAKE = 8,            -- m from a prop's edge: a player this near makes it breakable
-  SLEEP = 16,          -- m: all players this far for SETTLE s puts a whole prop back to its static form
-  SETTLE = 2,          -- s
   CROWN_FROM = 0.35,   -- share of a tree's height where its crown part starts (the trunk part is below it)
   TRUNK_CHUNK = 0.45,  -- m: a trunk breaks into pieces this big (0: one piece)
   CROWN_CHUNK = 0,     -- m: the crown (0: comes down whole)
@@ -30,8 +29,6 @@ local P = (tune and tune.table) and tune.table("town1props", {
   SHED_CHUNK = 0.6,
   TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
 }, "Town 1 props") or {}
-
-dormancy.config { wake = P.WAKE or 8, sleep = P.SLEEP or 16, settle = P.SETTLE or 2 }
 
 -- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
 local MAT = { fence = "town1_fence", hedge = "town1_hedge", shed = "town1_shed", shed_roof = "town1_shed_roof", leaves = "town1_leaves" }
