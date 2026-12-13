@@ -1,5 +1,5 @@
 {
- "comment": "Town 1, layout v8 (Kees approved 8 Dec 11:43; docs/design/town1-layout.md). Metres in the town's own space: x east, z south (the page's down), (0,0) the ring road's outer north-west corner; the game places it at `origin`. streets/lots are read by khy::streetplan (in-order: building, units, seed, pos = the house kit origin at the front wall corner, yaw 0 = front faces -z, 180 = +z, street); the rest is KD's own content. ESTIMATES: tune after a drive. origin: the yard avenue's far end (local 450, 790) lands on the yard's offset (300, 180).",
+ "comment": "Town 1, layout v8 (Kees approved 8 Dec 11:43; docs/design/town1-layout.md). Metres in the town's own space: x east, z south (the page's down), (0,0) the ring road's outer north-west corner; the game places it at `origin`. streets/lots are read by khy::streetplan (in-order: building, units, seed, pos = the house kit origin at the front wall corner, yaw 0 = front faces -z, 180 = +z, street); the rest is KD's own content. Each lot's front garden (house.plan plot: row 7.5, semi 10, villa 12 m) ends 0.5 m behind a 1.5 m pavement. ESTIMATES: tune after a drive. origin: the yard avenue's far end (local 450, 790) lands on the yard's offset (300, 180).",
  "version": 8,
  "origin": [
   -150,
@@ -206,7 +206,7 @@
    "seed": 1,
    "pos": [
     95.5,
-    142.2
+    138.7
    ],
    "yaw": 180,
    "street": "row_north",
@@ -218,7 +218,7 @@
    "seed": 2,
    "pos": [
     95.5,
-    160.2
+    163.7
    ],
    "yaw": 0,
    "street": "row_north",
@@ -230,7 +230,7 @@
    "seed": 3,
    "pos": [
     95.5,
-    315.0
+    311.5
    ],
    "yaw": 180,
    "street": "row_south",
@@ -242,7 +242,7 @@
    "seed": 4,
    "pos": [
     95.5,
-    333.0
+    336.5
    ],
    "yaw": 0,
    "street": "row_south",
@@ -254,7 +254,7 @@
    "seed": 5,
    "pos": [
     649.1,
-    153.0
+    147.0
    ],
    "yaw": 180,
    "street": "semi_street"
@@ -265,7 +265,7 @@
    "seed": 6,
    "pos": [
     762.3,
-    153.0
+    147.0
    ],
    "yaw": 180,
    "street": "semi_street"
@@ -276,7 +276,7 @@
    "seed": 7,
    "pos": [
     685.8,
-    321.8
+    317.8
    ],
    "yaw": 180,
    "street": "villa_lane",
@@ -288,7 +288,7 @@
    "seed": 7,
    "pos": [
     685.8,
-    347.8
+    351.8
    ],
    "yaw": 0,
    "street": "villa_lane",

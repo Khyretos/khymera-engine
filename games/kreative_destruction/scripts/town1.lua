@@ -1,5 +1,5 @@
 -- town1.lua: town 1, the beginner town (G645, G422 layout v8: Kees approved 8 Dec 11:43, docs/design/town1-layout.md).
--- Built from levels/town1.layout.json (its Lua copy 00_town1_layout.lua, made by tools/town1_layout_lua.py): the ring
+-- Built from levels/town1.layout.json, read with the engine's house.layout (StreetPlan, G485): the ring
 -- road, the house streets and the yard avenue with the Synty road tiles, the car-free park with its lake and
 -- speeltuin, the drempels, and 18 homes from the engine's house kit (house.plan, G433): 12 rijtjeshuizen in rows of 3,
 -- 4 twee-onder-een-kap homes in 2 buildings and 2 villas facing each other. Each building is one breakable structure:
@@ -8,8 +8,24 @@
 --
 -- town.lua calls shared.town1.build() / .start() in place of its old placeholder town (KHY_OPTION_TOWN_LAYOUT=old: the
 -- old one, the before). What you can edit: the layout JSON (where everything is), T below (how it is built).
-local L = shared.town1Layout
-if not L or not (house and house.plan) or not (breakable and breakable.structure) then return end
+if not (house and house.plan and house.layout) or not (breakable and breakable.structure) then return end
+-- The layout: house.layout reads the file and checks every lot's house (livable, lots overlapping); `data` is the file as
+-- written (the streets, the park, the drempels: the game's own keys). Read when the town is first wanted, not at load:
+-- it makes every house to check it (185 ms in a cloud run), and most levels never go to town 1.
+local L, O
+local function ensure()
+  if L then return L end
+  local town = house.layout { file = "town1" }
+  L = town and town.data
+  if not (L and L.lots and L.streets) then print("town1.lua: no town 1 layout (levels/town1.layout.json)") L = nil return nil end
+  for i, lot in ipairs(town.lots or {}) do
+    if not lot.livable then print(("town1.lua: lot %d (%s) is not livable: %s"):format(i, lot.building, tostring((lot.problems or {})[1]))) end
+  end
+  if (town.overlaps or 0) > 0 then print(("town1.lua: WARNING: %d pairs of lots overlap (levels/town1.layout.json)"):format(town.overlaps)) end
+  O = Vec(L.origin[1], L.origin[2], L.origin[3])
+  if shared.town1 then shared.town1.layout = L end
+  return L
+end
 
 -- Tunables (editor-first: Inspector > Game settings > Town 1).
 local T = (tune and tune.table) and tune.table("town1", {
@@ -18,13 +34,19 @@ local T = (tune and tune.table) and tune.table("town1", {
   FLOOR_Y = -0.25,    -- the road floor boxes' middle (0.5 m thick, top at 0)
   ROAD_LIFT = 0.02,   -- the road boxes' tops this far over the grass (G628: two tops at one height fight in stripes)
   TILE_LIFT = 0.03,   -- the Synty road tiles' tops over their road box
-  LAKE_DEPTH = 1.6,   -- m
+  LAKE_LEVEL = 0.03,  -- m: the lake's surface over the grass
+  LAKE_SIDES = 32,    -- the oval shore's sides
   BUMP_HEIGHT = 0.08, -- m: a drempel's top over the road
-  BUMP_LENGTH = 2.4,  -- m along the road
+  BUMP_LENGTH = 2.4,  -- m along the road (the bar spans the road's width, yellow, as a Dutch verkeersdrempel)
+  TREE_STEP = 16,     -- m between street trees along the house streets, the yard avenue and the cross road
+  TREE_SET = 1.4,     -- m from the pavement's outer edge to a street tree
+  PARK_TREES = 36,    -- trees round the park's lake and speeltuin
+  TREE_SCALE_MIN = 0.85, TREE_SCALE_MAX = 1.25,
+  PAVEMENT = 1.5,     -- m of pavement either side of a road (no plot may cover it)
+  KERB = 0.12,        -- m: the pavement's top over the grass
   ROOF_JOIN = 0.2,    -- m: a roof slope is joined to the walls its box comes this near
   ROOF_THICK = 0.16,  -- m: a pitched roof slope (tiles, battens, insulation, boarding as one part)
 }, "Town 1") or {}
-local O = Vec(L.origin[1], L.origin[2], L.origin[3])
 local function at(p, y) return O + Vec(p[1], y or 0, p[2]) end -- the layout's (x, z) in the world
 
 local MATERIAL = { brick = "brick", calcium_silicate = "brick", gypsum_block = "drywall", plaster = "drywall", concrete = "concrete",
@@ -33,7 +55,11 @@ local MATERIAL = { brick = "brick", calcium_silicate = "brick", gypsum_block = "
 local CHIPS = { brick = true }
 -- What of a plan is built: walls, floors, lintels, the roof and the stairs. Window frames, panes, doors, rails, fences
 -- and hedges are left out for now (loose in their openings they fell and knocked the villas' fronts down, cloud t1e).
-local KEEP = { wall = true, party = true, inner = true, floor = true, lintel = true, roof = true, stair = true }
+-- What of a plan's garden is drawn round the house (not breakable yet), and its colour by material.
+local GARDEN = { fence = { hedge = Vec(0.24, 0.42, 0.18), default = Vec(0.45, 0.33, 0.22) },
+                 shed = { default = Vec(0.5, 0.38, 0.26) }, shed_roof = { default = Vec(0.25, 0.25, 0.27) } }
+local skipped = {} -- roles left out, counted (the build line names them)
+local KEEP = { wall = true, party = true, inner = true, floor = true, lintel = true, roof = true, stair = true, gable = true }
 
 local function quatRotate(q, v) -- v turned by q {x, y, z, w}
   local qx, qy, qz, qw = q.x, q.y, q.z, q.w
@@ -47,7 +73,7 @@ end
 local function partsOf(plan)
   local groups, order, parts = {}, {}, {}
   for _, p in ipairs(plan.pieces or {}) do
-    if not KEEP[p.role] then goto skip end
+    if not KEEP[p.role] then skipped[p.role] = (skipped[p.role] or 0) + 1; goto skip end
     local mat = MATERIAL[p.material] or "stone"
     local q = p.quat or { x = 0, y = 0, z = 0, w = 1 }
     local flat = math.abs(q.x) < 0.01 and math.abs(q.z) < 0.01
@@ -129,6 +155,7 @@ local function onLot(parts, yaw)
 end
 
 local built, ids = false, {}
+local NAMES = { row = "Rijtjeshuizen", semi = "Twee-onder-een-kap", villa = "Villa" } -- the sign over each building
 local M = audio and audio.materials and audio.materials() or {}
 
 local function road(a, b, width)
@@ -139,6 +166,14 @@ local function road(a, b, width)
   local yaw = math.deg(math.atan(d.x, d.z))
   physics.box { pos = Vec(mid.x, (T.FLOOR_Y or -0.25) + (T.ROAD_LIFT or 0.02), mid.z), size = Vec(width, 0.5, len + width * 0.5), yaw = yaw,
                 color = Vec(0.62, 0.62, 0.64), material = M.Stone or 0, static = true }
+  -- a pavement either side, a kerb's height up (G645: the town was brick boxes on flat grass)
+  local pw, kerb = T.PAVEMENT or 1.5, T.KERB or 0.12
+  local side = Vec(d.z, 0, -d.x) / len
+  for _, sgn in ipairs({ -1, 1 }) do
+    local c = mid + side * (sgn * (width / 2 + pw / 2))
+    physics.box { pos = Vec(c.x, kerb - 0.25, c.z), size = Vec(pw, 0.5, len), yaw = yaw, color = Vec(0.74, 0.72, 0.68),
+                  material = M.Stone or 0, static = true }
+  end
   -- the Synty road tiles down straight, square runs (the arcs keep the plain box)
   local axisX, axisZ = math.abs(d.z) < 0.01, math.abs(d.x) < 0.01
   local R = (shared.balance.yard or {}).roadTiles or { model = "SM_Env_Road_01", width = 5 }
@@ -152,8 +187,136 @@ local function road(a, b, width)
   return 0
 end
 
+-- G645: no lot on a street. A plot (house.plan's plot: the house, its front and back gardens) turned onto its lot must
+-- stay clear of every street's road box (width + the pavement either side). Returns the problems, one line each.
+local function plotRect(plan, lot) -- a plot turned onto its lot: x0, x1, z0, z1 in the layout's metres
+  local pl = plan.plot or plan.footprint
+  local lo, hi = pl.min, pl.max
+  local flip = math.floor((lot.yaw or 0) + 0.5) % 360 == 180
+  local x0, x1 = flip and -hi.x or lo.x, flip and -lo.x or hi.x
+  local z0, z1 = flip and -hi.z or lo.z, flip and -lo.z or hi.z
+  local px, pz = lot.pos[1], lot.pos[2]
+  return px + x0, px + x1, pz + z0, pz + z1
+end
+
+local function lotsOffStreets(built)
+  local bad = {}
+  local pave = T.PAVEMENT or 1.5
+  for _, b in ipairs(built) do
+    local x0, x1, z0, z1 = plotRect(b.plan, b.lot)
+    for _, s in ipairs(L.streets or {}) do
+      local half = (s.width or 6) / 2 + pave
+      for i = 1, #s.points - 1 do
+        local a, c = s.points[i], s.points[i + 1]
+        local sx0, sx1 = math.min(a[1], c[1]) - half, math.max(a[1], c[1]) + half
+        local sz0, sz1 = math.min(a[2], c[2]) - half, math.max(a[2], c[2]) + half
+        if x0 < sx1 and x1 > sx0 and z0 < sz1 and z1 > sz0 then
+          bad[#bad + 1] = ("%s's plot (x %.1f..%.1f, z %.1f..%.1f) is on %s"):format(b.name, x0, x1, z0, z1, s.id)
+        end
+      end
+    end
+  end
+  return bad
+end
+
+-- Trees (see build). Returns how many stand.
+local TREE_STREETS = { row_north = true, row_south = true, semi_street = true, villa_lane = true, yard_avenue = true, cross = true,
+                       west_local = true, east_local = true }
+local function treesFor(builtLots)
+  local S = (shared.balance.scenery or {}).trees or {}
+  local names = S.models or { "SM_Env_Tree_01" }
+  local trunk = S.trunk or Vec(0.35, 3.0, 0.35)
+  local A = shared.assets
+  local loaded = {}
+  local seed = 645
+  local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+  local pave = T.PAVEMENT or 1.5
+  local function free(x, z)
+    for _, b in ipairs(builtLots) do
+      local x0, x1, z0, z1 = plotRect(b.plan, b.lot)
+      if x > x0 - 1 and x < x1 + 1 and z > z0 - 1 and z < z1 + 1 then return false end
+    end
+    for _, s in ipairs(L.streets or {}) do
+      local half = (s.width or 6) / 2 + pave + 0.6
+      for i = 1, #s.points - 1 do
+        local a, c = s.points[i], s.points[i + 1]
+        if x > math.min(a[1], c[1]) - half and x < math.max(a[1], c[1]) + half and z > math.min(a[2], c[2]) - half and z < math.max(a[2], c[2]) + half then
+          return false
+        end
+      end
+    end
+    local P = L.park
+    if P and P.lake then
+      local ex, ez = (x - P.lake.centre[1]) / (P.lake.radius[1] + 4), (z - P.lake.centre[2]) / (P.lake.radius[2] + 4)
+      if ex * ex + ez * ez < 1 then return false end
+    end
+    if P and P.speeltuin then
+      local r = P.speeltuin.radius + 2
+      if (x - P.speeltuin.centre[1]) ^ 2 + (z - P.speeltuin.centre[2]) ^ 2 < r * r then return false end
+    end
+    return true
+  end
+  local n = 0
+  local function tree(x, z)
+    local name = names[1 + math.floor(rnd() * #names) % #names]
+    local scale = (T.TREE_SCALE_MIN or 0.85) + rnd() * ((T.TREE_SCALE_MAX or 1.25) - (T.TREE_SCALE_MIN or 0.85))
+    local yaw = rnd() * 360
+    if loaded[name] == nil then
+      local path = A and A.path and A.path(name)
+      loaded[name] = (path and models and models.load(path)) or false
+    end
+    local w = at({ x, z })
+    local m = loaded[name]
+    if m then
+      local lo = models.bounds(m)
+      models.spawn(m, { pos = Vec(w.x, lo and -lo.y * scale or 0, w.z), yaw = yaw, scale = scale, group = "Town1/Trees" })
+      physics.box { pos = Vec(w.x, trunk.y / 2, w.z), size = trunk, static = true, visible = false }
+    else -- no pack: the same size as boxes
+      physics.box { pos = Vec(w.x, 1.6 * scale, w.z), size = Vec(0.35, 3.2, 0.35) * scale, static = true, color = Vec(0.4, 0.29, 0.18),
+                    material = M.Wood or 0 }
+      physics.box { pos = Vec(w.x, 4.4 * scale, w.z), size = Vec(3.2, 3.0, 3.2) * scale, yaw = yaw, static = true,
+                    color = Vec(0.25, 0.45, 0.2), material = M.Wood or 0 }
+    end
+    n = n + 1
+  end
+  local step, set = T.TREE_STEP or 16, T.TREE_SET or 1.4
+  for _, s in ipairs(L.streets or {}) do
+    if TREE_STREETS[s.id] then
+      local off = (s.width or 6) / 2 + pave + set
+      for i = 1, #s.points - 1 do
+        local a, c = s.points[i], s.points[i + 1]
+        local dx, dz = c[1] - a[1], c[2] - a[2]
+        local len = math.sqrt(dx * dx + dz * dz)
+        if len > 1 then
+          local ux, uz = dx / len, dz / len
+          for d = step / 2, len - step / 2, step do
+            for _, sg in ipairs({ -1, 1 }) do
+              local x, z = a[1] + ux * d + uz * off * sg, a[2] + uz * d - ux * off * sg
+              if free(x, z) then tree(x, z) end -- (its own street's box ends 0.8 m short of it)
+            end
+          end
+        end
+      end
+    end
+  end
+  local P = L.park
+  if P and P.lake then
+    local k = 0
+    for i = 1, (T.PARK_TREES or 36) * 4 do
+      if k >= (T.PARK_TREES or 36) then break end
+      local a = rnd() * 2 * math.pi
+      local rr = 1.25 + rnd() * 0.9
+      local x = P.lake.centre[1] + math.cos(a) * P.lake.radius[1] * rr
+      local z = P.lake.centre[2] + math.sin(a) * P.lake.radius[2] * rr
+      if x > P.min[1] + 3 and x < P.max[1] - 3 and z > P.min[2] + 3 and z < P.max[2] - 3 and free(x, z) then tree(x, z); k = k + 1 end
+    end
+  end
+  return n
+end
+
 local function build()
   if built then return ids end
+  if not ensure() then return ids end
   built = true
   shared.structures = shared.structures or {}
   -- the ground: flat grass over the whole town (the land is 400 m; most of town 1 lies past it)
@@ -169,57 +332,146 @@ local function build()
   for _, s in ipairs(L.streets or {}) do
     for i = 1, #s.points - 1 do tiles = tiles + road(at(s.points[i]), at(s.points[i + 1]), s.width or 6) end
   end
-  -- drempels: a low hump across the road (loose load bounces; G439)
+  -- drempels: a yellow hump across the whole road, turned to the street it sits on (loose load bounces; G439)
+  local bumps = 0
   for _, b in ipairs(L.drempels or {}) do
-    physics.box { pos = at(b, (T.BUMP_HEIGHT or 0.08) / 2), size = Vec(T.BUMP_LENGTH or 2.4, T.BUMP_HEIGHT or 0.08, T.BUMP_LENGTH or 2.4),
+    local best, bw, by = math.huge, 6, 0
+    for _, s in ipairs(L.streets or {}) do
+      for i = 1, #s.points - 1 do
+        local a, c = s.points[i], s.points[i + 1]
+        local dx, dz = c[1] - a[1], c[2] - a[2]
+        local l2 = dx * dx + dz * dz
+        if l2 > 0.01 then
+          local t = math.max(0, math.min(1, ((b[1] - a[1]) * dx + (b[2] - a[2]) * dz) / l2))
+          local ex, ez = a[1] + dx * t - b[1], a[2] + dz * t - b[2]
+          local d2 = ex * ex + ez * ez
+          if d2 < best then best, bw, by = d2, s.width or 6, math.deg(math.atan(dx, dz)) end
+        end
+      end
+    end
+    local h = T.BUMP_HEIGHT or 0.08
+    physics.box { pos = at(b, h / 2), size = Vec(bw, h, T.BUMP_LENGTH or 2.4), yaw = by,
                   color = Vec(0.95, 0.78, 0.3), material = M.Stone or 0, static = true }
+    bumps = bumps + 1
   end
   -- the park: its lake (the yard pond's water) and the speeltuin's sand
   local P = L.park
   if P and P.lake and water and water.lake then
+    -- water.lake is square: a square over the whole oval, and a ring of grass round the oval over its corners, so the
+    -- lake reads as the page's oval (its shore an N-sided polygon)
     local c = at(P.lake.centre)
-    water.lake { x = c.x, z = c.z, size = math.min(P.lake.radius[1], P.lake.radius[2]) * 2, depth = T.LAKE_DEPTH or 1.6 }
+    local rx, rz = P.lake.radius[1], P.lake.radius[2]
+    local size = 2 * math.max(rx, rz) + 2
+    local level = T.LAKE_LEVEL or 0.03
+    water.lake { x = c.x, z = c.z, size = size, level = level, wind = 1 }
+    -- wide enough to reach the square's corners from the nearest shore, no wider (it would cover the roads by the park)
+    local n, wide = math.floor(T.LAKE_SIDES or 32), size / 2 * math.sqrt(2) - math.min(rx, rz) + 4
+    for k = 0, n - 1 do
+      local a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+      local p0 = Vec(c.x + rx * math.cos(a0), 0, c.z + rz * math.sin(a0))
+      local p1 = Vec(c.x + rx * math.cos(a1), 0, c.z + rz * math.sin(a1))
+      local mid, d = (p0 + p1) * 0.5, p1 - p0
+      local out = Vec(d.z, 0, -d.x); out = out / out:length()
+      if out:dot(mid - c) < 0 then out = out * -1 end
+      local box = mid + out * (wide / 2)
+      physics.box { pos = Vec(box.x, level + 0.02 - 0.25, box.z), size = Vec(d:length() * 1.5, 0.5, wide), yaw = math.deg(math.atan(d.x, d.z)) + 90,
+                    color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true }
+    end
   end
   if P and P.speeltuin then
-    local c = at(P.speeltuin.centre, 0.01)
+    local c = at(P.speeltuin.centre, 0.06) -- over the lake's grass ring (top 0.05)
     physics.box { pos = c, size = Vec(P.speeltuin.radius * 1.6, 0.04, P.speeltuin.radius * 1.6), color = Vec(0.86, 0.78, 0.55),
                   material = M.Sand or M.Stone or 0, static = true }
   end
+  -- the park's footpath (light paving) and fietspad (red asphalt, as Dutch cycle paths), over the lake's grass ring
+  -- (its top 0.05; two tops at one height fight in stripes)
+  for key, look in pairs({ footpath = { 2.0, Vec(0.78, 0.74, 0.66) }, fietspad = { 2.5, Vec(0.62, 0.3, 0.26) } }) do
+    local line = P and P[key]
+    for i = 1, #(line or {}) - 1 do
+      local a, b = at(line[i]), at(line[i + 1])
+      local d = b - a
+      if d:length() > 0.1 then
+        local mid = (a + b) * 0.5
+        physics.box { pos = Vec(mid.x, 0.06 - 0.25, mid.z), size = Vec(look[1], 0.5, d:length() + look[1]), yaw = math.deg(math.atan(d.x, d.z)),
+                      color = look[2], material = M.Stone or 0, static = true }
+      end
+    end
+  end
   -- the homes
-  local homes = 0
+  local homes, count, builtLots = 0, {}, {}
   for i, lot in ipairs(L.lots or {}) do
     local plan = house.plan { type = lot.building, units = lot.units, seed = lot.seed }
     if plan and plan.pieces then
       local parts = onLot(partsOf(plan), lot.yaw)
       local pos = at(lot.pos)
       local id, why = breakable.structure { pos = pos, parts = parts, ground = true, exact = true, fracture = true, cell = 0.08 }
+      -- the garden round it: the plan's fences and hedges, its garden shed (static boxes for now: the house is the job)
+      local flip = math.floor((lot.yaw or 0) + 0.5) % 360 == 180
+      for _, pc in ipairs(plan.pieces) do
+        if GARDEN[pc.role] then
+          local pp = flip and Vec(-pc.pos.x, pc.pos.y, -pc.pos.z) or pc.pos
+          local q = pc.quat or { x = 0, y = 0, z = 0, w = 1 }
+          if flip then q = { x = q.z, y = q.w, z = -q.x, w = -q.y } end -- turned 180 degrees about y: (0,1,0,0) * q
+          physics.box { pos = pos + pp, size = pc.size, quat = q, static = true, material = M.Wood or 0,
+                        color = GARDEN[pc.role][pc.material] or GARDEN[pc.role].default }
+        end
+      end
       if id then
         ids[#ids + 1] = id
         if shared.onWallLayers then shared.onWallLayers(id) end -- the camera fade may fade it
         local name = ("town1_%s_%d"):format(lot.building, i)
         shared.structures[name] = { id = id, origin = pos, parts = parts, lot = lot, plan = plan }
+        builtLots[#builtLots + 1] = { name = name, lot = lot, plan = plan }
         homes = homes + (lot.units or 1)
+        -- on the medal list (job.lua G431: its % over it, bronze/silver/gold) and the town map (G432, by its kind)
+        local HL = shared.balance.houses and shared.balance.houses.list
+        if HL then
+          count[lot.building] = (count[lot.building] or 0) + 1
+          local title = (NAMES[lot.building] or lot.building) .. " " .. count[lot.building]
+          HL[#HL + 1] = { key = name, name = title, signUp = (plan.storeys or 2) * 2.9 + 3.5, kind = lot.building }
+        end
         if plan.report and not plan.report.ok then print(("town1.lua: %s is not livable: %s"):format(name, table.concat(plan.report.lines or {}, "; "))) end
       else
         print(("town1.lua: lot %d (%s) could not be built: %s"):format(i, lot.building, tostring(why)))
       end
     end
   end
+  -- trees: street trees down the house streets, the yard avenue and the cross road (not on a plot, a street or the
+  -- park), and a ring of them round the park's lake. Synty trees (B.scenery.trees.models); a pack missing -> a trunk and
+  -- a crown as boxes of the same size (cloud runs). The trunk is a box you bump into.
+  local treeCount = treesFor(builtLots)
   if shared.bladesKeepOutRefresh then shared.bladesKeepOutRefresh() end
-  print(("town1.lua: town 1 stands (layout v%s): %d homes in %d buildings, %d road tiles"):format(tostring(L.version), homes, #ids, tiles))
+  for _, line in ipairs(lotsOffStreets(builtLots)) do print("town1.lua: WARNING: " .. line) end
+  local left = {}
+  for role, n in pairs(skipped) do left[#left + 1] = role .. " " .. n end
+  table.sort(left)
+  print(("town1.lua: town 1 stands (layout v%s): %d homes in %d buildings, %d road tiles, %d drempels, %d trees; left out: %s"):format(tostring(L.version), homes, #ids,
+    tiles, bumps, treeCount, table.concat(left, ", ")))
   return ids
 end
 
--- Where you arrive: on the yard avenue, just inside the town, facing in.
+-- Where you arrive (G645 r2, BUILD 13 Dec: from the old entry on the yard avenue you saw no houses): on the first row
+-- street, west of the first row (the lot marked first), looking down the street along both rows.
 local function start()
-  for _, s in ipairs(L.streets or {}) do
-    if s.id == "yard_avenue" then
-      local a, b = at(s.points[1]), at(s.points[2])
-      local d = (a - b); d = d / d:length()
-      return a - d * 30 + Vec(2.5, 0, 0), d
+  if not ensure() then return nil end
+  local first
+  for _, lot in ipairs(L.lots or {}) do if lot.first then first = lot break end end
+  first = first or (L.lots or {})[1]
+  if first then
+    for _, s in ipairs(L.streets or {}) do
+      if s.id == first.street then
+        local a, b = s.points[1], s.points[#s.points]
+        local dx, dz = b[1] - a[1], b[2] - a[2]
+        local len = math.sqrt(dx * dx + dz * dz)
+        local ux, uz = dx / len, dz / len
+        -- back along the street from the lot, 22 m, on the street's right half
+        local t = (first.pos[1] - a[1]) * ux + (first.pos[2] - a[2]) * uz - 22
+        local px, pz = a[1] + ux * t - uz * 1.5, a[2] + uz * t + ux * 1.5
+        return at({ px, pz }), Vec(ux, 0, uz)
+      end
     end
   end
   return at({ L.size[1] / 2, L.size[2] }), Vec(0, 0, -1)
 end
 
-shared.town1 = { build = build, start = start, ids = function() return ids end, layout = L }
+shared.town1 = { build = build, start = start, ids = function() return ids end, layout = nil } -- layout: the file, once built

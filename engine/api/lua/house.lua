@@ -21,9 +21,11 @@ house = {}
 --- wall's corner) stands; yaw 0 faces the front toward -z, 180 toward +z; seed 0 or none gets one made from the lot's place.
 --- The result: lots = a list of {building, units, seed (the one used), street, yaw, pos, plot, ground (rects {min, max}), livable,
 --- problems (the report lines when it is not livable), pieces (how many pieces its house is made of)}, and houses, homes,
---- livable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces.
+--- livable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces, and
+--- data = the file itself as a Lua table (the streets, the lots as written, and the game's own keys), so a game reads its
+--- whole town from this one call.
 ---@param spec table {file = "town1"}: levels/town1.layout.json in the game folder, or a path with a dot
----@return table town {lots, houses, homes, livable, overlaps, pieces}
+---@return table town {lots, houses, homes, livable, overlaps, pieces, data}
 function house.layout(spec) end
 
 --- spec: {type = "row" | "semi" | "villa" (also "rijtjeshuis", "twee-onder-een-kap"), units (row only, 1 to 12, 3),

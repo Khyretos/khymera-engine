@@ -83,6 +83,7 @@ hook.Add("Think", "zz_trailer_tow", function()
     if f % 60 == 0 then
       local tt = vehicle.state(tid)
       local _, kg = shared.trailer.load()
+      kg = kg + (tt.load or 0) -- G449: towed, the bed's pieces are one load (vehicle.state .load), not loose
       print(("TEST f%d pickup %s speed %.1f, trailer %s hitched %s, gap %.3f m, turned %.0f deg, load %.1f kg"):format(f, tostring(st.pos),
         st.speed or 0, tostring(tt.pos), tostring(tt.towedBy), g, turn or 0, kg))
     end

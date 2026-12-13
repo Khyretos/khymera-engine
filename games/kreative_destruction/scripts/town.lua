@@ -132,7 +132,9 @@ end
 local function enter()
   build()
   local st, facing, side = TOWN.start, TOWN.facing, Vec(9, 0, 0)
-  if newTown() then st, facing = shared.town1.start(); side = Vec(facing.z, 0, -facing.x) * 9 end
+  local p1, f1
+  if newTown() then p1, f1 = shared.town1.start() end
+  if p1 then st, facing = p1, f1; side = Vec(facing.z, 0, -facing.x) * 9 end
   player.teleport(st, facing)
   if shared.kit and shared.kit.moveTo then
     if newTown() then shared.kit.moveTo(st + side + facing * 2, st - side + facing * 2) else shared.kit.moveTo(TOWN.computer, TOWN.skip) end

@@ -19533,7 +19533,7 @@
      "qualified": "house.layout",
      "signature": "house.layout(spec) -> town",
      "tip": "Reads a town's layout file and says, per lot, whether its house is livable.",
-     "doc": "A town layout file (levels/<name>.layout.json, G485): the streets as polylines and the lots, each a house of the house\nkit (khy/StreetPlan.h). Every lot's house is generated and checked with the livable rule (as house.plan does), so a\ngame places the houses itself, at the lot's pos and yaw, from house.plan{type = lot.building, units = lot.units,\nseed = lot.seed}. Keys of the file this does not know (a park, a lake, speed bumps) are the game's own and are ignored.\nFile: {\"streets\": [{\"id\": \"ring\", \"width\": 8, \"points\": [[x, z], ...]}], \"lots\": [{\"building\": \"row\" | \"semi\" | \"villa\",\n\"units\": 3, \"seed\": 7, \"pos\": [x, z], \"yaw\": degrees, \"street\": \"ring\"}]}. pos is where the house kit's origin (its front\nwall's corner) stands; yaw 0 faces the front toward -z, 180 toward +z; seed 0 or none gets one made from the lot's place.\nThe result: lots = a list of {building, units, seed (the one used), street, yaw, pos, plot, ground (rects {min, max}), livable,\nproblems (the report lines when it is not livable), pieces (how many pieces its house is made of)}, and houses, homes,\nlivable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces.\n",
+     "doc": "A town layout file (levels/<name>.layout.json, G485): the streets as polylines and the lots, each a house of the house\nkit (khy/StreetPlan.h). Every lot's house is generated and checked with the livable rule (as house.plan does), so a\ngame places the houses itself, at the lot's pos and yaw, from house.plan{type = lot.building, units = lot.units,\nseed = lot.seed}. Keys of the file this does not know (a park, a lake, speed bumps) are the game's own and are ignored.\nFile: {\"streets\": [{\"id\": \"ring\", \"width\": 8, \"points\": [[x, z], ...]}], \"lots\": [{\"building\": \"row\" | \"semi\" | \"villa\",\n\"units\": 3, \"seed\": 7, \"pos\": [x, z], \"yaw\": degrees, \"street\": \"ring\"}]}. pos is where the house kit's origin (its front\nwall's corner) stands; yaw 0 faces the front toward -z, 180 toward +z; seed 0 or none gets one made from the lot's place.\nThe result: lots = a list of {building, units, seed (the one used), street, yaw, pos, plot, ground (rects {min, max}), livable,\nproblems (the report lines when it is not livable), pieces (how many pieces its house is made of)}, and houses, homes,\nlivable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces, and\ndata = the file itself as a Lua table (the streets, the lots as written, and the game's own keys), so a game reads its\nwhole town from this one call.\n",
      "params": [
       {
        "name": "spec",
@@ -19545,12 +19545,12 @@
       {
        "name": "town",
        "type": "table",
-       "doc": "{lots, houses, homes, livable, overlaps, pieces}"
+       "doc": "{lots, houses, homes, livable, overlaps, pieces, data}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/HouseKitLua.cpp:536"
+      "engine/src/HouseKitLua.cpp:566"
      ],
      "stability": "experimental",
      "example": "local t = house.layout { file = \"town1\" }\nfor i, lot in ipairs(t.lots) do\n  if not lot.livable then print(\"lot\", i, lot.problems[1]) end\nend\n",
@@ -19559,6 +19559,12 @@
       "no layout file",
       "the layout is not a JSON object",
       "lot N: building is \"row\", \"semi\" or \"villa\""
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/town1.lua",
+       "line": 18
+      }
      ]
     },
     {
@@ -19584,7 +19590,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/HouseKitLua.cpp:195"
+      "engine/src/HouseKitLua.cpp:225"
      ],
      "stability": "experimental",
      "example": "local h = house.plan { type = \"row\", units = 3, seed = 7 }\nprint(h.width, h.depth, h.report.ok, #h.pieces)\nfor _, p in ipairs(h.pieces) do\n  physics.box { pos = Vec(20, 0, 0) + p.pos, size = p.size, quat = p.quat, static = true }\nend\n",
@@ -19610,7 +19616,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 191
+       "line": 403
       }
      ]
     }
@@ -50387,7 +50393,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/trailer_tow.lua",
-       "line": 96
+       "line": 97
       }
      ]
     },
@@ -52259,7 +52265,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 181
+       "line": 366
       }
      ]
     },

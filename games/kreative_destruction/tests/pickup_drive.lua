@@ -62,6 +62,7 @@ hook.Add("Think", "zz_pickup_drive", function()
     end
     if f % 60 == 0 then
       local _, kg = shared.pickup.load()
+      kg = kg + (st.load or 0) -- G449: while you ride, the bed's pieces are one load (vehicle.state .load), not loose
       print(("TEST f%d at %s yaw %.0f speed %.1f m/s, leg %d, load %.1f kg"):format(f, tostring(st.pos), st.yaw, st.speed or 0, leg, kg))
     end
     if f == 1780 then

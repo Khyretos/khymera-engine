@@ -315,6 +315,7 @@ B.townMap = { width = 720, height = 460, margin = 12, maxParts = 900, range = 15
   advice = { shed = "Claw hammer, crowbar: thin planks and nails",
              house = "Sledge, crowbar, breaker: brick, beams, a roof",
              row = "Sledge, crowbar: brick walls, light roof beams",
+             semi = "Sledge, crowbar, breaker: brick, a concrete floor, a bigger roof",
              villa = "Jackhammer, grinder, C4: concrete, steel, many rooms",
              default = "Sledge and crowbar to start" } }
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
