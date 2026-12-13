@@ -275,6 +275,7 @@ local function setupKey(setup, paints)
   for _, k in ipairs(keys) do out[#out + 1] = k .. "=" .. tostring(setup[k]) end
   return table.concat(out, ",") .. "|" .. table.concat(paints or {}, ".")
 end
+shared.cb.netMatchKey = function() return setupKey(plainSetup(), paintsNow()) end -- (zz_netcheck.lua: the same on both PCs)
 timer.Create("cb.online.setup", 1, 0, function()
   if not (online() and isHost()) then return end
   net.send("cb.setup", { s = plainSetup(), p = paintsNow(), by = myId(0) })
