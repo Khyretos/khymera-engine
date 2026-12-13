@@ -4,12 +4,18 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -75,9 +81,55 @@ public class GameActivity extends SDLActivity {
         // Behind the game black, not the theme's white: what shows for a frame while the keyboard opens or the
         // screen turns (G412, phone n111: a white band at the top with the keyboard up).
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+        darkSystemBars();
         addLabel();
         // TalkBack reads the game's menus (KhyAccessibility, docs/ACCESSIBILITY.md "Android").
         KhyAccessibility.install(mSurface);
+    }
+
+    // G424 (phone n114: with the keyboard up a white band covers the top, the keyboard app's status bar background): the
+    // status and navigation bars black and dark-themed, and the status bar hidden again whenever the insets change (the
+    // keyboard opening brings it back on some phones). A band the keyboard app paints in its own window stays its own:
+    // no app can repaint another app's window. KHY_DARK_BARS=0 in the "env" extra leaves the bars alone (the before).
+    @SuppressWarnings("deprecation") // the bar colours (deprecated at API 35, still drawn below it) and the API 28-29 flags
+    private void darkSystemBars() {
+        String off = System.getenv("KHY_DARK_BARS");
+        if ("0".equals(off)) {
+            return;
+        }
+        Window w = getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(Color.BLACK);
+        w.setNavigationBarColor(Color.BLACK);
+        final View decor = w.getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            final WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                c.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.statusBars());
+            }
+            decor.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    if (c != null && insets.isVisible(WindowInsets.Type.statusBars())) {
+                        c.hide(WindowInsets.Type.statusBars());
+                    }
+                    return v.onApplyWindowInsets(insets);
+                }
+            });
+        } else {
+            decor.setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener() {
+                @Override
+                public void onSystemUiVisibilityChange(int visibility) {
+                    if ((visibility & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
+                        decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                    }
+                }
+            });
+        }
     }
 
     // A small name tag in the bottom-left corner, over the game (an Android
