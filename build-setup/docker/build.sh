@@ -42,6 +42,9 @@ linux)
 		"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" \
 		${KHY_VERSION_NAME:+"-DKHY_VERSION_NAME=$KHY_VERSION_NAME"} "${extra[@]}"
 	cmake --build "$bld" -j "$jobs" "${only[@]}"
+	# G650: which commit these programs are, for refresh-playable.sh and the films.
+	mkdir -p "$bld/bin"
+	echo "$(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo unknown) $(date -Is)" > "$bld/bin/build-stamp.txt"
 	built_one || true
 	if [ "${RUN_TESTS:-1}" = "1" ]; then (cd "$bld/bin" && ./tests/khy_tests --gtest_brief=1); fi
 	rm -rf "$out" && mkdir -p "$out"

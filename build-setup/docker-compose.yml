@@ -17,6 +17,8 @@ services:
   linux:
     build: { context: docker, dockerfile: linux.Dockerfile }
     image: khy-build-linux
+    mem_limit: 24g
+    memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     mem_limit: 24g
     memswap_limit: 24g
@@ -25,6 +27,8 @@ services:
   windows:
     build: { context: docker, dockerfile: windows.Dockerfile }
     image: khy-build-windows
+    mem_limit: 24g
+    memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     mem_limit: 24g
     memswap_limit: 24g
@@ -33,6 +37,8 @@ services:
   android:
     build: { context: docker, dockerfile: android.Dockerfile }
     image: khy-build-android
+    mem_limit: 24g
+    memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
     mem_limit: 24g
     memswap_limit: 24g
@@ -41,4 +47,6 @@ services:
   appimage:
     build: { context: docker, dockerfile: appimage.Dockerfile }
     image: khy-build-appimage
+    mem_limit: 24g
+    memswap_limit: 24g
     volumes: [ "..:/src" ]
