@@ -169,6 +169,8 @@ jobs:
         run: python3 -W error tools/ci/check_lua_engine_rawget.py
       - name: The engine-table rawget check finds one and leaves other rawgets alone
         run: python3 -W error tools/ci/test_check_lua_engine_rawget.py
+      - name: Every generated file (Lua API index, C++ names, search index, icon names) is what its generator makes, never hand-edited (G695)
+        run: python3 -W error tools/ci/check_generated.py
       - name: No deprecated VMA memory-usage value (task 115)
         run: python3 -W error tools/ci/check_vma_usage.py
       - name: The VMA check finds an old value and passes the AUTO ones

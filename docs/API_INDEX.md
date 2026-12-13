@@ -16,6 +16,16 @@ Both indexes are made from the code itself, so they can't fall behind it.
 
 ## Lua: how it is made
 
+**Never edit the generated files by hand** (`engine/api/khy_lua_api.json`, `engine/api/lua/*.lua`,
+`engine/api/khy_examples.json`, `engine/src/CodeCppApi.cpp`, `engine/src/CodeApiNames.cpp`,
+`engine/src/modules/EditorSearchIndex.inc`, `engine/src/EditorIconNames.cpp`): the index records each binding's source
+line, so any C++ edit near a binding changes it. After a change, regenerate them all and check them in with it:
+
+```sh
+python3 tools/ci/check_generated.py --fix   # remakes every generated file (cloud, PC or CI: no build needed)
+python3 tools/ci/check_generated.py         # the gate (CI, BUILD on intake): fails on any drift or hand edit (G695)
+```
+
 ```sh
 python3 tools/api_index/lua_index.py            # writes engine/api/khy_lua_api.json and engine/api/lua/*.lua
 python3 tools/api_index/lua_index.py --check    # CI: fails when they are out of date or a doc is wrong
