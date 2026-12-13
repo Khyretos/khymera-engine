@@ -14,6 +14,8 @@ local K = tune.table("celebrate", {
   CAM_BACK_M = 9,      -- m the camera stands off the centre
   CAM_UP_M = 3.5,      -- m over the ground
   CHEER_EVERY_S = 2.4, -- s between a player's cheers (each clip plays once)
+  START_S = 0.1,       -- s after the match ends: every other MatchOver hook has run (ally.lua stops the buddies)
+  WHOLE_BODY = 1,      -- 1: the cheer moves the whole body (legs too); 0: from the chest up, as a strike
 }, "Win celebration")
 shared.cb.celebrateClips = {
   win = { "Dance_Loop", "Celebration", "Yes" },
@@ -39,8 +41,7 @@ local party = nil -- { winner, people = {id -> "win" | "lose"}, next }
 pcall(camera.release, 0)
 if shared.cb.each then shared.cb.each(function(p) if p.still then p.still(false) end end) end
 
-hook.Add("MatchOver", "cb.celebrate", function(winner)
-  if K.ON ~= 1 then return end
+local function start(winner)
   local winners, others = {}, {}
   shared.cb.each(function(p)
     if p.playing() then if p.team == winner then winners[#winners + 1] = p else others[#others + 1] = p end end
@@ -49,7 +50,7 @@ hook.Add("MatchOver", "cb.celebrate", function(winner)
   for _, a in ipairs(shared.cb.buddiesOf and shared.cb.buddiesOf(winner) or {}) do if not a.out then buddies[#buddies + 1] = a end end
   local rivalWins = shared.cb.rival and shared.cb.rival() ~= nil and winner == (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")
   local n = #winners + #buddies + (rivalWins and 1 or 0)
-  party = { winner = winner, people = {}, next = 0 }
+  party = { winner = winner, people = {}, next = 0, said = {} }
   local i = 0
   for _, p in ipairs(winners) do
     i = i + 1
@@ -79,6 +80,12 @@ hook.Add("MatchOver", "cb.celebrate", function(winner)
   pcall(camera.hold, c + away * K.CAM_BACK_M + Vec(0, K.CAM_UP_M, 0), c + Vec(0, 1.0, 0), { blend = 1.0 })
   print(string.format("celebrate: %s wins: %d cheering in the centre (%d players, %d buddies%s), %d others", winner, n, #winners,
     #buddies, rivalWins and ", the rival" or "", #others))
+end
+-- G584 (BUILD 92cc6a0dd vnui: "two figures standing still, no cheering"): hook order is not fixed, so ally.lua's
+-- MatchOver (stop every buddy) could run after allyCelebrate and undo it. The party starts a moment later instead.
+hook.Add("MatchOver", "cb.celebrate", function(winner)
+  if K.ON ~= 1 then return end
+  timer.Simple(K.START_S, function() start(winner) end)
 end)
 
 hook.Add("Think", "cb.celebrate", function()
@@ -88,6 +95,13 @@ hook.Add("Think", "cb.celebrate", function()
   party.next = now + K.CHEER_EVERY_S
   for id, how in pairs(party.people) do
     local p = shared.cb.people and shared.cb.people[id]
-    if p and p.strike then pcall(p.strike, shared.cb.celebrateClips[how], { rate = 1.0 }) end
+    if p and p.strike then
+      local ok, played = pcall(p.strike, shared.cb.celebrateClips[how], { rate = 1.0, mask = K.WHOLE_BODY == 1 and { "pelvis" } or nil })
+      if not party.said[id] then
+        party.said[id] = true
+        -- one line a person: a body without any of the clips stands still, and this says so
+        print(string.format("celebrate: %s %s: %s", id, how, (ok and played) and "playing" or ("no clip played (" .. table.concat(shared.cb.celebrateClips[how], ", ") .. ")")))
+      end
+    end
   end
 end)
