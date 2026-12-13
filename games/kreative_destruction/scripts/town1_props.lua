@@ -148,7 +148,9 @@ local function build(did)
   -- 2.3 s on the Windows PC, where 375 exact house parts take 13 ms (KHY_STRUCTURE_KEEP=0). Wood splits along its grain
   -- only in exact cuts. P.GARDEN_EXACT = 0: the voxel cut (the before).
   local exact = p.kind ~= "tree" and (P.GARDEN_EXACT or 1) ~= 0 and not (khy.option and khy.option("gardenexact") == "0")
+  if profile and profile.push then profile.push("town1_props build " .. p.kind) end
   local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true, exact = exact }
+  if profile and profile.pop then profile.pop() end
   if not id then
     print(("town1_props.lua: %s %d stays static: %s"):format(p.kind, did, tostring(why)))
     return
@@ -182,14 +184,24 @@ local function sleep(did)
   unqueue(did) -- asleep again before its turn: it was never built
   local p = props[did]
   if not p or not p.id then return end
+  -- (profile zones: HARD's f520 profile on 3a5106556 put 124 ms inside this script with no structure built; a sleep
+  -- here, removing a breakable and laying the static boxes, is the other native work it does)
   if breakable.pieces(p.id) <= (p.wholePieces or 1) then -- whole: back to the static form
+    if profile and profile.push then profile.push("town1_props sleep: remove " .. p.kind) end
     breakable.remove(p.id)
+    if profile and profile.pop then profile.pop() end
     p.id = nil
+    if profile and profile.push then profile.push("town1_props sleep: static " .. p.kind) end
     p.static = p.kind == "tree" and treeStatic(p) or gardenStatic(p)
+    if profile and profile.pop then profile.pop() end
     stats.slept = stats.slept + 1
+    print(("town1_props.lua: %s %d back to static"):format(p.kind, did))
   else
     p.broken = true
+    if profile and profile.push then profile.push("town1_props sleep: breakable.sleep " .. p.kind) end
     breakable.sleep(p.id)
+    if profile and profile.pop then profile.pop() end
+    print(("town1_props.lua: %s %d asleep broken"):format(p.kind, did))
   end
 end
 
