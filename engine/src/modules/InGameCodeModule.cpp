@@ -189,8 +189,7 @@ void InGameCodeModule::setGameInput(bool on) {
 void InGameCodeModule::show(bool on) {
     if (on == m_shown) return;
     m_shown = on;
-    // A real keyboard gives typed letters as text events only while the window asks for text input.
-    if (m_app) m_app->window().setTextInput(on);
+    syncTextInput();
     setGameInput(on ? false : true);
     if (on) {
         refreshFiles();
@@ -207,6 +206,18 @@ void InGameCodeModule::show(bool on) {
         if (m_doc) m_doc.hide();
         if (auto* v = m_app->getModule<VirtualInputModule>()) v->showKeyboard(false);
     }
+}
+
+bool InGameCodeModule::wantsTextInput() const { return m_shown && (graphOpen() || (!m_listFocus && !m_open.empty())); }
+
+void InGameCodeModule::syncTextInput() {
+    // A real keyboard gives typed letters as text events only while the window asks for text input. Asked only where
+    // there is text to type (G638): with it on over the file list, a pad press opened the on-screen keyboard by itself
+    // (VirtualInputModule takes text input for a text field), and the keyboard took the D-pad from the list.
+    const bool want = wantsTextInput();
+    if (!m_app || want == m_textInput) return;
+    m_textInput = want;
+    m_app->window().setTextInput(want);
 }
 
 bool InGameCodeModule::open(const std::string& file) {
@@ -470,7 +481,9 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
         m_started = true;
         // show() before the first frame (from main()) ran before init: the window and the controls are reachable only now.
         if (m_shown) {
-            m_app->window().setTextInput(true);
+            m_app->window().setTextInput(false); // known state: then on only where there is text to type
+            m_textInput = false;
+            syncTextInput();
             setGameInput(false);
         }
     }
@@ -505,6 +518,7 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
             step(m_held);
         }
     }
+    syncTextInput(); // the list was left or picked again (G638)
     if (graphOpen()) updateGraph(ctx.dt);
     if (m_clock < m_watchRuntimeUntil && !m_open.empty()) collectRuntime();
     // Typing: check again a moment after the last change.

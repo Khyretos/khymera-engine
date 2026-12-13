@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 93
+   "count": 95
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 562,
+ "count": 564,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -931,6 +931,7 @@
    "camera/first-person-eyes-sit-over-the-chest-front"
   ],
   "230": [
+   "editor/in-game-editor-asks-for-text-only-where-typed",
    "editor/in-game-editor-opens-node-graphs-on-a-pad"
   ],
   "234": [
@@ -1225,6 +1226,9 @@
   ],
   "G627": [
    "editor/every-inspector-section-from-a-description"
+  ],
+  "G638": [
+   "editor/in-game-editor-asks-for-text-only-where-typed"
   ],
   "M2": [
    "feel/game-vision"
@@ -8932,6 +8936,30 @@
    "source": "thread lesson file editor/phase2/lesson.md",
    "path": "editor/handles-over-a-running-game.md",
    "words": 387
+  },
+  {
+   "id": "editor/in-game-editor-asks-for-text-only-where-typed",
+   "title": "The in-game editor's file list opened the on-screen keyboard on a pad press",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G638",
+    "230"
+   ],
+   "tags": [
+    "editor",
+    "in-game",
+    "input",
+    "pad"
+   ],
+   "what": "With a controller, the in-game editor's file list popped the on-screen keyboard up by itself, and the keyboard then took the D-pad, so the list could not be walked.",
+   "why": "The editor asked the window for text input for as long as it showed. VirtualInputModule reads text input plus a pad press as a text field waiting for a pad, and opens the keyboard.",
+   "how": "InGameCodeModule::wantsTextInput() is true only for an open file with the cursor in it, or an open graph; syncTextInput() sets the window's text input from it each frame and on show/hide.",
+   "purpose": "Text input on means somewhere to type; the list is walked with the pad, keys type only in the text.",
+   "path": "editor/in-game-editor-asks-for-text-only-where-typed.md",
+   "words": 18
   },
   {
    "id": "editor/in-game-editor-opens-node-graphs-on-a-pad",

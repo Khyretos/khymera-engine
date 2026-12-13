@@ -72,6 +72,9 @@ public:
     bool save();
     // Opens a node graph file (a .graph.json) in the node editor; false (and status() says why) when it can't be read.
     bool openGraphPath(const std::string& path);
+    // True where there is text to type (an open file with the cursor in it, or a graph): the window asks for text input
+    // only then, so the file list never opens the on-screen keyboard by itself on a pad press (G638).
+    bool wantsTextInput() const;
     // Whether a graph is open (the list and the text wait behind it).
     bool graphOpen() const { return !m_graphFile.empty(); }
     // The open graph (empty when none).
@@ -120,10 +123,13 @@ private:
     bool graphPad(PadButton button, bool down);
     // Once a frame while a graph is open: the pad's pointer and view, the editor, its changes.
     void updateGraph(float dt);
+    // Asks the window for text input only while there is text to type: the open file (not the list) or a graph (G638).
+    void syncTextInput();
 
     Application* m_app = nullptr;
     ui::Document m_doc;
     bool m_shown = false, m_luaBound = false, m_listFocus = true, m_gameWasOn = true;
+    bool m_textInput = false; // the window asks for text input now (syncTextInput)
     std::vector<std::string> m_files;
     size_t m_selected = 0;
     std::string m_open;

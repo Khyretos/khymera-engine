@@ -190,3 +190,26 @@ TEST(InGameCode, ANodeGraphOpensSavesAndGoesBackOnAPad) {
     EXPECT_NE(editor.status().find("Cannot read broken.graph.json"), std::string::npos) << editor.status();
     EXPECT_FALSE(editor.graphOpen());
 }
+
+// G638: the in-game editor asks for text input only where there is text to type, so a pad press over the file list
+// doesn't open the on-screen keyboard by itself.
+TEST(InGameCode, OnlyTheOpenFileAndAGraphAskForText) {
+    const fs::path dir = tempFolder("text");
+    std::ofstream(dir / "game.lua", std::ios::binary) << "local x = 1\n";
+    std::ofstream(dir / "door.graph.json", std::ios::binary) << khy::editor::exampleGraphs().front().graph.toJson();
+    InGameCodeModule editor;
+    EXPECT_FALSE(editor.wantsTextInput()) << "hidden";
+    editor.show(true);
+    EXPECT_FALSE(editor.wantsTextInput()) << "the file list has nothing to type into";
+    ASSERT_TRUE(editor.openPath((dir / "game.lua").string())) << editor.status();
+    EXPECT_TRUE(editor.wantsTextInput()) << "the open file";
+    InputEvent esc;
+    esc.type = EventType::KeyDown;
+    esc.key = Key::Escape;
+    editor.onInput(esc); // back to the list
+    EXPECT_FALSE(editor.wantsTextInput()) << "back on the list";
+    ASSERT_TRUE(editor.openPath((dir / "door.graph.json").string())) << editor.status();
+    EXPECT_TRUE(editor.wantsTextInput()) << "a graph's values are typed";
+    editor.closeGraph();
+    EXPECT_FALSE(editor.wantsTextInput());
+}
