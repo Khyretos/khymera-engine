@@ -1220,12 +1220,54 @@ end
 shared.cb.boom = boom -- the rival sets off its C4 with it
 -- What a boom looks and sounds like (it.fx, it.blast_impulse), with no damage: online.lua plays
 -- a friend's here.
+-- CB's blast effect (BUILD 92cc6a0dd vnbugs 24-33 s: after a C4 a big dark square-edged smoke blotch on screen for
+-- ~3 s). The engine's "demolition" smoke puffs are up to 2.5 m wide, the second layer near-black at 0.7, and a puff has
+-- no depth fade, so where one cuts the ground or a wall it ends in a hard straight edge [theory; engine soft particles
+-- are their own row]. Here the same effect with its smoke sliding along the world (collide: no puff sunk into the
+-- ground or a wall), smaller and the dark layer lighter. Tunables: Inspector > Game settings > Blast smoke;
+-- ON 0 = the engine's "demolition" (the before).
+local BLAST = tune.table("blastFx", {
+  ON = 1,
+  SMOKE_R = 0.6,       -- x the engine's puff radius
+  DARK_OPACITY = 0.35, -- the dark smoke layer (engine 0.7)
+  DUST_OPACITY = 0.45, -- the light dust layer (engine 0.6)
+}, "Blast smoke")
+local blastMade, blastAs = false, nil
+local function blastName()
+  if BLAST.ON ~= 1 or not (fx and fx.define) then return "demolition" end
+  local now = string.format("%g %g %g", BLAST.SMOKE_R, BLAST.DARK_OPACITY, BLAST.DUST_OPACITY)
+  if blastAs == now then return blastMade and "cb_blast" or "demolition" end
+  blastAs = now
+  local r = BLAST.SMOKE_R
+  blastMade = fx.define("cb_blast", {
+    description = "CB's demolition charge: the engine's, with its smoke sliding along the world, smaller and lighter",
+    layers = {
+      { kind = "glow", count = 6, speed = { 0, 0.5 }, spread = 180, colors = { { 30, 26, 20 } }, radius = { 1.4, 2.0 }, growth = 1.5, life = { 0.08, 0.14 } },
+      { kind = "glow", count = 50, speed = { 2, 7 }, spread = 180, jitter = 0.3, colors = { { 14, 7, 2.5 } }, colorEnd = { 3, 0.6, 0.1 },
+        radius = { 0.6, 1.1 }, growth = 1.4, life = { 0.35, 0.75 }, drag = 4, rise = 2 },
+      { kind = "ring", count = 1, speed = { 0, 0 }, flat = true, colors = { { 7, 4, 2 } }, radius = { 0.3, 0.3 }, growth = 20,
+        life = { 0.5, 0.5 }, thickness = 0.22 },
+      { kind = "spark", collide = true, count = 70, speed = { 8, 20 }, spread = 80, colors = { { 9, 4.2, 1.2 } }, radius = { 0.015, 0.03 },
+        life = { 0.5, 1.3 }, drag = 0.5, rise = -9.81, stretch = 0.05 },
+      { kind = "flake", collide = true, count = 45, speed = { 5, 14 }, spread = 70,
+        colors = { { 0.45, 0.38, 0.34 }, { 0.3, 0.27, 0.25 }, { 0.2, 0.18, 0.16 } },
+        radius = { 0.04, 0.11 }, life = { 2.5, 3.5 }, drag = 0.25, rise = -9.81, spin = { -10, 10 }, flip = { -12, 12 }, shape = "shard" },
+      { kind = "smoke", collide = true, count = 30, delay = 0.05, speed = { 2, 5 }, spread = 85, jitter = 0.5, colors = { { 0.62, 0.58, 0.52 } },
+        brightness = 0.12, radius = { 0.6 * r, 1.0 * r }, growth = 1.6, opacity = BLAST.DUST_OPACITY, life = { 2.5, 3.5 }, drag = 2.2, rise = 0.2 },
+      { kind = "smoke", collide = true, count = 24, delay = 0.15, speed = { 0.8, 2.5 }, spread = 60, up = true, jitter = 0.5,
+        colors = { { 0.1, 0.09, 0.08 } }, colorEnd = { 0.4, 0.4, 0.4 }, brightness = 0.15, radius = { 0.6 * r, 1.0 * r }, growth = 1.5,
+        opacity = BLAST.DARK_OPACITY, life = { 3.5, 5 }, drag = 1.4, rise = 1.1 },
+    },
+  }) and true or false
+  if not blastMade then print("items.lua: cb_blast not made, the engine's demolition plays") end
+  return blastMade and "cb_blast" or "demolition"
+end
 shared.cb.boomFx = function(pos, it)
   local explosive = not it.fx and it.blast_impulse >= 1e6 -- a charge, a grenade or a rocket (the hammer passes fx)
   if explosive then
     -- an explosion (Kees 2026-11-24): the demolition effect (fireball, chunks, dust; batch 35, else
     -- the plain explosion), a flash that lights the scene, the bang and the rubble falling after it
-    if fx and not fx.play("demolition", pos, { scale = 1.3 }) then fx.play("explosion", pos) end
+    if fx and not fx.play(blastName(), pos, { scale = 1.3 }) then fx.play("explosion", pos) end
     local flash = light and light.flash
     if flash then flash { pos = pos + Vec(0, 0.5, 0), color = Vec(1, 0.8, 0.55), intensity = 14, range = 18, seconds = 0.4 } end
     if audio then
