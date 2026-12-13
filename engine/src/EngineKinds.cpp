@@ -284,8 +284,8 @@ const KindDesc& bodyKind() {
             described("velocity", "Velocity", FT::Vec3, glm::vec3(0.0f), "How fast it moves.", 0.0, 0.0, "m/s"),
             described("spin", "Spin", FT::Vec3, glm::vec3(0.0f), "How fast it turns, per axis.", 0.0, 0.0, "rad/s"),
             described("mass", "Mass", FT::Float, 0.0, "How heavy it is. Static and kinematic bodies have none (they can't be pushed).", 0.0, 0.0, "kg"),
-            described("friction", "Friction", FT::Float, double(d.friction), "How much it grips what it slides on: 0 is ice, 1 is rubber.", 0.0, 2.0),
-            described("bounce", "Bounce", FT::Float, double(d.restitution), "How much it bounces back: 0 is a sandbag, 1 a rubber ball.", 0.0, 1.0),
+            described("friction", "Friction", FT::Float, double(d.friction), "How much it grips what it slides on: 0 is ice, 1 is rubber.", 0.0, 2.0, "", 0.01),
+            described("bounce", "Bounce", FT::Float, double(d.restitution), "How much it bounces back: 0 is a sandbag, 1 a rubber ball.", 0.0, 1.0, "", 0.01),
             described("surface", "Surface number", FT::Int, int64_t(d.material),
                       "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust. What it is "
                       "made of is under Made of.",
@@ -414,7 +414,7 @@ const KindDesc& materialKind() {
             described("cellSpread", "Per-cell strength", FT::Float, double(d.cellSpread),
                       "How much stronger or weaker each piece is than the rest (0 to 0.9): higher, and a wall gives at its weak spots first instead of "
                       "all at once.",
-                      0.0, 0.9, "", 0.002),
+                      0.0, 0.9, "", 0.01),
             breaks,
             described("piece", "Piece size", FT::Float, double(d.piece), "About how big the pieces it breaks into are.", 0.02, 5.0, "m", 0.01),
             described("grain", "Grain", FT::Float, double(d.grain), "Wood: its pieces are this many times longer along the grain than across. 1 = no grain.",
