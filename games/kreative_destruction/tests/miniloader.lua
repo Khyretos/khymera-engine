@@ -38,6 +38,9 @@ end
 -- eye sat inside the yard's garages and the truck in bay 2, the frames black; ahead is the open tarmac it drives onto).
 -- Dump: 6 m off its left and 2 m back, 4.5 m up, looking at the bucket's lip over the container (down into it).
 -- Each eye goes through camera.clear from where it looks: anything solid in between pulls it in, never inside a model.
+-- When it keeps under half the way, the look point itself is inside something (the dump's is over the container, inside
+-- the truck's box: BUILD cdf42c8e9 kept 0.1 m of 7, the frames dark inside the truck) and the wanted eye is used as is
+-- (that spot filmed the dump with the driver in view on b97e6b78c).
 local function sideCamera(st, ahead, eyeUp, eyeSide, eyeBack, lookUp)
   if not (camera and camera.hold and st and st.pos) then return end
   local fw = fwdOf(st)
@@ -46,6 +49,7 @@ local function sideCamera(st, ahead, eyeUp, eyeSide, eyeBack, lookUp)
   local look = at + Vec(0, lookUp, 0)
   local want = at + side * eyeSide - fw * eyeBack + Vec(0, eyeUp, 0)
   local eye = camera.clear and camera.clear(look, want, { radius = 0.4 }) or want
+  if (eye - look):length() < 0.5 * (want - look):length() then eye = want end
   camera.hold(eye, look, { blend = 0.6 })
   log("side camera at %s on %s (%.1f m of the %.1f m wanted)", tostring(eye), tostring(at), (eye - look):length(), (want - look):length())
 end
