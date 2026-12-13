@@ -34633,7 +34633,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 109
+       "line": 111
       }
      ]
     },
@@ -49752,7 +49752,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
-       "line": 57
+       "line": 58
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_care.lua",
