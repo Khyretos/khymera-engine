@@ -885,49 +885,141 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         // their shared frame (the fast face grid below); only parts turned differently take the any-angle face search.
         auto sameTurn = [&](size_t a, size_t b) { return std::abs(glm::dot(parts[a].rotation, parts[b].rotation)) > 0.999999f; };
         auto reach = [&](size_t k) { return 0.5f * glm::length(parts[k].size); };
+        // The any-angle search below looks at a pair of faces only when their boxes meet (G710: a 30-part garden of
+        // turned boards took 172-194 s on the main thread with every face against every face). Per part, made when
+        // first asked for: each outside triangle's normal and a box round it, padded by how far the other face may
+        // be projected (near + a fifth of its longest edge: their normals are within 11.5 degrees), in a grid.
+        // The pairs found are the ones the full scan found, visited in the same order, so the bonds are the same.
+        struct AnyFace {
+            glm::vec3 n;      // unit, outward
+            glm::vec3 lo, hi; // the triangle's box, padded
+            uint32_t chunk;
+            uint32_t at;      // its first corner in the chunk's outerFaces
+        };
+        struct AnyGrid {
+            bool made = false;
+            std::vector<AnyFace> faces; // by chunk, then by triangle: the scan's order
+            glm::vec3 lo{ 0.0f }, cell{ 1.0f };
+            glm::ivec3 dim{ 1 };
+            std::vector<std::vector<uint32_t>> cells;
+        };
+        const float anyNear = 1e-3f + 0.25f * cellOf;
+        std::vector<float> chunkReach(out.chunks.size(), -1.0f);
+        auto reachOfChunk = [&](uint32_t c) {
+            if (chunkReach[c] < 0.0f) {
+                float r = 0.0f;
+                for (const glm::vec3& q : out.chunks[c].hull) r = std::max(r, glm::length(q - out.chunks[c].centre));
+                chunkReach[c] = r;
+            }
+            return chunkReach[c];
+        };
+        std::vector<AnyGrid> anyGrids(parts.size());
+        auto anyGridOf = [&](size_t p) -> const AnyGrid& {
+            AnyGrid& g = anyGrids[p];
+            if (g.made) return g;
+            g.made = true;
+            glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+            for (uint32_t c = first[p]; c < first[p + 1]; ++c) {
+                const std::vector<glm::vec3>& f = out.chunks[c].outerFaces;
+                for (size_t t = 0; t + 2 < f.size(); t += 3) {
+                    const glm::vec3 n = glm::cross(f[t + 1] - f[t], f[t + 2] - f[t]);
+                    const float l = glm::length(n);
+                    if (l < 1e-12f) continue;
+                    const float edge = std::max({ glm::length(f[t + 1] - f[t]), glm::length(f[t + 2] - f[t + 1]), glm::length(f[t] - f[t + 2]) });
+                    const float pad = anyNear + 0.2f * edge;
+                    AnyFace a;
+                    a.n = n / l;
+                    a.lo = glm::min(glm::min(f[t], f[t + 1]), f[t + 2]) - pad;
+                    a.hi = glm::max(glm::max(f[t], f[t + 1]), f[t + 2]) + pad;
+                    a.chunk = c;
+                    a.at = uint32_t(t);
+                    lo = glm::min(lo, a.lo);
+                    hi = glm::max(hi, a.hi);
+                    g.faces.push_back(a);
+                }
+            }
+            if (g.faces.empty()) return g;
+            const glm::vec3 span = glm::max(hi - lo, glm::vec3(1e-3f));
+            const float side = std::max(std::cbrt(span.x * span.y * span.z / float(g.faces.size())) * 2.0f, 1e-3f);
+            g.dim = glm::clamp(glm::ivec3(glm::ceil(span / side)), glm::ivec3(1), glm::ivec3(64));
+            g.lo = lo;
+            g.cell = span / glm::vec3(g.dim);
+            g.cells.assign(size_t(g.dim.x) * size_t(g.dim.y) * size_t(g.dim.z), {});
+            for (uint32_t k = 0; k < g.faces.size(); ++k) {
+                const glm::ivec3 a = glm::clamp(glm::ivec3(glm::floor((g.faces[k].lo - lo) / g.cell)), glm::ivec3(0), g.dim - 1);
+                const glm::ivec3 b = glm::clamp(glm::ivec3(glm::floor((g.faces[k].hi - lo) / g.cell)), glm::ivec3(0), g.dim - 1);
+                for (int z = a.z; z <= b.z; ++z)
+                    for (int y = a.y; y <= b.y; ++y)
+                        for (int x = a.x; x <= b.x; ++x) g.cells[(size_t(z) * size_t(g.dim.y) + size_t(y)) * size_t(g.dim.x) + size_t(x)].push_back(k);
+            }
+            return g;
+        };
+        std::vector<uint32_t> anySeen, anyFound; // the grid's faces met for this face of mine (stamp), in scan order
+        uint32_t anyStamp = 0;
         for (size_t i = 0; i < parts.size(); ++i)
             for (size_t j = i + 1; j < parts.size(); ++j) {
                 if (sameTurn(i, j)) continue;
                 if (glm::length(parts[i].centre - parts[j].centre) > reach(i) + reach(j) + 1e-3f + 0.25f * cellOf) continue; // far apart
                 // A turned part: its pieces' outer faces against the other's, wherever two lie on each other facing
                 // opposite ways (Müller 2013 §3: coplanar faces with opposite normals), bonded by how much they overlap.
-                const float near = 1e-3f + 0.25f * cellOf;
+                const float near = anyNear;
+                const AnyGrid& theirs = anyGridOf(j);
+                if (theirs.faces.empty()) continue;
+                anySeen.assign(theirs.faces.size(), 0);
+                anyStamp = 0;
                 std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined;
                 std::map<std::pair<uint32_t, uint32_t>, glm::vec3> facing; // area x my face's way out (a -> b)
-                for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
-                    for (uint32_t cb = first[j]; cb < first[j + 1]; ++cb) {
-                        // Far apart: no faces to look at.
-                        const RigidFracture::Chunk& A = out.chunks[ca];
-                        const RigidFracture::Chunk& B = out.chunks[cb];
-                        float ra = 0.0f, rb = 0.0f;
-                        for (const glm::vec3& q : A.hull) ra = std::max(ra, glm::length(q - A.centre));
-                        for (const glm::vec3& q : B.hull) rb = std::max(rb, glm::length(q - B.centre));
-                        if (glm::length(A.centre - B.centre) > ra + rb + near) continue;
-                        const std::vector<glm::vec3>& fa = A.outerFaces;
-                        const std::vector<glm::vec3>& fb = B.outerFaces;
-                        for (size_t s = 0; s + 2 < fa.size(); s += 3) {
-                            glm::vec3 na = glm::cross(fa[s + 1] - fa[s], fa[s + 2] - fa[s]);
-                            const float la = glm::length(na);
-                            if (la < 1e-12f) continue;
-                            na /= la;
-                            for (size_t t = 0; t + 2 < fb.size(); t += 3) {
-                                glm::vec3 nb = glm::cross(fb[t + 1] - fb[t], fb[t + 2] - fb[t]);
-                                const float lb = glm::length(nb);
-                                if (lb < 1e-12f || glm::dot(na, nb / lb) > -0.98f) continue;
-                                if (std::abs(glm::dot(fb[t] - fa[s], na)) > near) continue;
-                                // Theirs onto my face's plane, then what of mine lies over it.
-                                glm::vec3 q[3];
-                                for (int k = 0; k < 3; ++k) q[k] = fb[t + size_t(k)] - na * glm::dot(fb[t + size_t(k)] - fa[s], na);
-                                const std::vector<glm::vec3> o = overlapOnTriangle({ fa[s], fa[s + 1], fa[s + 2] }, q[0], q[1], q[2]);
-                                const float area = polygonArea(o);
-                                if (area <= 1e-10f) continue;
-                                auto& [sum, at] = joined[{ ca, cb }];
-                                sum += area;
-                                at += polygonCentre(o) * area;
-                                facing[{ ca, cb }] += na * area;
-                            }
+                for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca) {
+                    const RigidFracture::Chunk& A = out.chunks[ca];
+                    const std::vector<glm::vec3>& fa = A.outerFaces;
+                    for (size_t s = 0; s + 2 < fa.size(); s += 3) {
+                        glm::vec3 na = glm::cross(fa[s + 1] - fa[s], fa[s + 2] - fa[s]);
+                        const float la = glm::length(na);
+                        if (la < 1e-12f) continue;
+                        na /= la;
+                        const glm::vec3 lo = glm::min(glm::min(fa[s], fa[s + 1]), fa[s + 2]) - near;
+                        const glm::vec3 hi = glm::max(glm::max(fa[s], fa[s + 1]), fa[s + 2]) + near;
+                        const glm::ivec3 a(glm::floor((lo - theirs.lo) / theirs.cell)), b(glm::floor((hi - theirs.lo) / theirs.cell));
+                        if (b.x < 0 || b.y < 0 || b.z < 0 || a.x >= theirs.dim.x || a.y >= theirs.dim.y || a.z >= theirs.dim.z) continue;
+                        const glm::ivec3 a0 = glm::max(a, glm::ivec3(0)), b0 = glm::min(b, theirs.dim - 1);
+                        if (++anyStamp == 0) { // wrapped: start the stamps again
+                            std::fill(anySeen.begin(), anySeen.end(), 0u);
+                            anyStamp = 1;
+                        }
+                        anyFound.clear();
+                        for (int z = a0.z; z <= b0.z; ++z)
+                            for (int y = a0.y; y <= b0.y; ++y)
+                                for (int x = a0.x; x <= b0.x; ++x)
+                                    for (uint32_t k : theirs.cells[(size_t(z) * size_t(theirs.dim.y) + size_t(y)) * size_t(theirs.dim.x) + size_t(x)]) {
+                                        if (anySeen[k] == anyStamp) continue;
+                                        anySeen[k] = anyStamp;
+                                        const AnyFace& f = theirs.faces[k];
+                                        if (f.lo.x > hi.x || f.lo.y > hi.y || f.lo.z > hi.z || f.hi.x < lo.x || f.hi.y < lo.y || f.hi.z < lo.z) continue;
+                                        if (glm::dot(na, f.n) > -0.98f) continue;
+                                        anyFound.push_back(k);
+                                    }
+                        std::sort(anyFound.begin(), anyFound.end()); // the scan's order: by their piece, then triangle
+                        for (uint32_t k : anyFound) {
+                            const AnyFace& f = theirs.faces[k];
+                            const uint32_t cb = f.chunk;
+                            // Far apart: no faces to look at (as the scan's piece test).
+                            if (glm::length(A.centre - out.chunks[cb].centre) > reachOfChunk(ca) + reachOfChunk(cb) + near) continue;
+                            const std::vector<glm::vec3>& fb = out.chunks[cb].outerFaces;
+                            const size_t t = f.at;
+                            if (std::abs(glm::dot(fb[t] - fa[s], na)) > near) continue;
+                            // Theirs onto my face's plane, then what of mine lies over it.
+                            glm::vec3 q[3];
+                            for (int m = 0; m < 3; ++m) q[m] = fb[t + size_t(m)] - na * glm::dot(fb[t + size_t(m)] - fa[s], na);
+                            const std::vector<glm::vec3> o = overlapOnTriangle({ fa[s], fa[s + 1], fa[s + 2] }, q[0], q[1], q[2]);
+                            const float area = polygonArea(o);
+                            if (area <= 1e-10f) continue;
+                            auto& [sum, at] = joined[{ ca, cb }];
+                            sum += area;
+                            at += polygonCentre(o) * area;
+                            facing[{ ca, cb }] += na * area;
                         }
                     }
+                }
                 for (const auto& [pair, val] : joined) {
                     RigidFracture::Bond b;
                     b.a = pair.first; // a part's pieces come before a later part's: a < b

@@ -12,11 +12,13 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <map>
 #include <random>
+#include <set>
 #include <vector>
 
 namespace {
@@ -1103,4 +1105,72 @@ TEST(Structure, BondsBetweenPartsKeptForTheNextBuildAreTheSameBonds) {
         between += found.partOfChunk[x.a] != found.partOfChunk[x.b];
     }
     EXPECT_GT(between, 3); // slab on both columns, the brace's join
+}
+
+// G710 (Kees: "Application not responding" near town 1): a garden's fence boards were handed in turned (rails turned a
+// quarter round against the posts), and parts turned differently were bonded by every piece's outer faces against every
+// other's: 30 garden parts took 172-194 s on the main thread. The search now only looks at faces whose boxes meet. The
+// same fence built square-on (the face grid) must give bonds between the same parts, and the turned one bonds quickly.
+TEST(Structure, ThirtyTurnedFenceBoardsBondInMillisecondsBetweenTheSamePartsAsSquareOn) {
+    std::random_device rd;
+    auto fence = [](const glm::vec3& at, bool turned) {
+        std::vector<khy::StructurePart> parts;
+        for (int k = 0; k < 10; ++k) { // posts, square to the world
+            khy::StructurePart post;
+            post.size = glm::vec3(0.2f, 1.2f, 0.2f);
+            post.centre = at + glm::vec3(float(k), 0.6f, 0.0f);
+            post.chunk = 0.15f;
+            post.seed = uint32_t(1 + k);
+            parts.push_back(post);
+        }
+        auto rail = [&](float x, float y, float z, uint32_t seed) {
+            khy::StructurePart r;
+            r.chunk = 0.15f;
+            r.seed = seed;
+            r.centre = at + glm::vec3(x, y, z);
+            if (turned) { // a board along its own z, turned a quarter round to run along x
+                r.size = glm::vec3(0.02f, 0.1f, 0.9f);
+                r.rotation = glm::quat(glm::vec3(0.0f, glm::half_pi<float>(), 0.0f));
+            } else {
+                r.size = glm::vec3(0.9f, 0.1f, 0.02f);
+            }
+            parts.push_back(r);
+        };
+        for (int k = 0; k < 9; ++k) { // two rails on the front of every gap, 5 cm of each end on a post's face, 10 cm apart
+            rail(float(k) + 0.5f, 0.9f, 0.11f, uint32_t(100 + k));
+            rail(float(k) + 0.5f, 0.3f, 0.11f, uint32_t(200 + k));
+        }
+        rail(0.5f, 0.9f, -0.11f, 300u); // and two on the back of the first
+        rail(0.5f, 0.3f, -0.11f, 301u);
+        return parts;
+    };
+    auto between = [](const khy::RigidFracture& f) {
+        std::set<std::pair<uint32_t, uint32_t>> pairs;
+        for (const auto& b : f.bonds) {
+            const uint32_t pa = f.partOfChunk[b.a], pb = f.partOfChunk[b.b];
+            if (pa != pb) pairs.insert({ std::min(pa, pb), std::max(pa, pb) });
+        }
+        return pairs;
+    };
+    // Somewhere no earlier run built it (bonds are kept for the same parts in the same places); the first build of each
+    // cuts the boards into pieces, kept, so the timed build below is the bonding.
+    auto somewhere = [&] { return glm::vec3(float(rd() % 100000) * 0.01f, 0.0f, float(rd() % 100000) * 0.01f); };
+    const std::vector<khy::StructurePart> warmTurned = fence(somewhere(), true), warmSquare = fence(somewhere(), false);
+    ASSERT_EQ(warmTurned.size(), 30u);
+    (void)khy::makeStructure(warmTurned, { mat("wood") });
+    (void)khy::makeStructure(warmSquare, { mat("wood") });
+    const std::vector<khy::StructurePart> turnedParts = fence(somewhere(), true), squareParts = fence(somewhere(), false);
+    const auto t0 = std::chrono::steady_clock::now();
+    const khy::RigidFracture turned = khy::makeStructure(turnedParts, { mat("wood") });
+    const auto t1 = std::chrono::steady_clock::now();
+    const khy::RigidFracture square = khy::makeStructure(squareParts, { mat("wood") });
+    const auto t2 = std::chrono::steady_clock::now();
+    const double turnedMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    const double squareMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
+    const auto turnedPairs = between(turned), squarePairs = between(square);
+    std::printf("[ G710 ] 30 fence boards: turned %.1f ms (%zu pieces, %zu part pairs bonded), square-on %.1f ms (%zu part pairs)\n",
+                turnedMs, turned.chunks.size(), turnedPairs.size(), squareMs, squarePairs.size());
+    EXPECT_EQ(turnedPairs.size(), 40u) << "every rail end on its post: 20 rails x 2 ends";
+    EXPECT_EQ(turnedPairs, squarePairs) << "turned or square-on, the same parts are bonded";
+    EXPECT_LT(turnedMs, 50.0) << "30 turned boards bond in milliseconds (were minutes in a town 1 garden)";
 }
