@@ -30,7 +30,7 @@ namespace {
 
 constexpr const char* kCharacter = "chaos"; // a player's body (a RemoteBody here)
 constexpr float kSnap = 2.5f;               // further off than this: jump there
-constexpr float kAwayBelow = -20.0f;        // a friend's PC put them below this: away (its menu scene parks the body)
+constexpr float kAwayBelow = -1.5f;         // a friend under every floor here (fields stand on y 0): away, the copy waits
 constexpr float kApart = 0.8f;              // two bodies' feet at least this far apart
 
 // The yaw a NetPlayerState carries (degrees, 0 = -Z, Locomotion::facingYaw's convention).
@@ -293,8 +293,10 @@ void OnlineModule::drive(int body, khy::Locomotion::Input& in) {
     if (b->isRiding()) return; // in a vehicle (cbnet.ride): the seat carries the body, the vehicle follows its driver
     khy::Locomotion& loco = *b->locomotion();
     const khy::net::NetPlayerState& st = r->state;
-    // The host in its menu scene (Back to the lobby between matches) parks its body far under its lobby room: here
-    // that is no place, so the body waits where it stood (CB 2-PC run on 07d288a7a: "Remote 1" fell out of the level)
+    // The host in its menu scene (Back to the lobby between matches) parks its body far under its lobby room, and on the
+    // way it drops through the empty scene for a moment: here that is no place, so the body waits where it stood (CB
+    // 2-PC runs 07d288a7a and 6bd17ecb5: "Remote 1" fell out of the level at 0, -5.9, 6). A real fall off the world's
+    // edge waits at the edge until the friend's own respawn (bounds.lua, under y -6) puts them back.
     if (st.position.y < kAwayBelow) return;
     const glm::vec3 err = st.position - b->position();
     if ((glm::length(err) > kSnap || (st.flags & khy::net::kPlayerTeleported)) && clearOfOthers(st.position, b)) {

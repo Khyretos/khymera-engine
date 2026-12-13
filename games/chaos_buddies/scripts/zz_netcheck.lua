@@ -20,6 +20,26 @@ local STAND = 0.05 -- share of the structure's volume
 shared.cb = shared.cb or {}
 shared.cb.netcheckTally = shared.cb.netcheckTally or {}
 local tally = shared.cb.netcheckTally
+-- Change moments (2-PC run on 6bd17ecb5: the last misses were single samples at the join, the next match's load and the
+-- win): for SETTLE_S after this PC's load, after a friend's load (its "cb.netcheck2" says how long ago) and after a
+-- friend first shows up, the two PCs are mid-change and nothing is compared; "netcheck SKIP" says so once.
+local SETTLE_S = 3
+local loadedAt = khy.time()
+local friendLoadAt, friendSeenAt = {}, {}
+local skipSaid = {}
+local function settlingNow(who)
+  local now = khy.time()
+  friendSeenAt[who] = friendSeenAt[who] or now
+  local why = (now - loadedAt < SETTLE_S and "this PC loaded") or (friendLoadAt[who] and now - friendLoadAt[who] < SETTLE_S
+    and "the friend loaded") or (now - friendSeenAt[who] < SETTLE_S and "the friend just showed up") or nil
+  if why and not skipSaid[why .. who] then
+    skipSaid[why .. who] = true
+    print(string.format("netcheck SKIP: %s (%d s: nothing compared)", why, SETTLE_S))
+  elseif not why then
+    skipSaid = {}
+  end
+  return why ~= nil
+end
 local function verdict(element, ok, text)
   local t = tally[element] or { pass = 0, total = 0 }
   tally[element] = t
@@ -86,6 +106,7 @@ hook.Add("NetMessage", "cb.netcheck", function(name, data)
   if name ~= "cb.netcheck" or type(data) ~= "table" then return end
   local mine = snapshot()
   local who = tonumber(data.by) or -1
+  if settlingNow(who) then return end
   local meSettling = settling("me", mine.x, mine.z)
   local themSettling = tonumber(data.x) and tonumber(data.z) and settling("friend" .. who, tonumber(data.x), tonumber(data.z))
   -- my body on their screen
@@ -149,7 +170,8 @@ local function movers()
   return { by = cbnet.playerId(0),
     bud = line(shared.cb.netAllies and shared.cb.netAllies.shown()),
     drn = line(shared.cb.netDrones and shared.cb.netDrones.shown()),
-    veh = line(vehiclesShown()), mk = shared.cb.netMatchKey and shared.cb.netMatchKey() or "" }
+    veh = line(vehiclesShown()), mk = shared.cb.netMatchKey and shared.cb.netMatchKey() or "",
+    age = math.floor((khy.time() - loadedAt) * 10) / 10 }
 end
 timer.Create("cb.netcheck.send2", 1, 0, function()
   local _, on = cbnet.state()
@@ -172,13 +194,30 @@ end
 -- the friend PC's frame (9 to 14 fps there) plus the trip, not a wrong place.
 local LATE_S = 0.25
 local shownAt = {} -- {t, bud = {id -> {x, z}}, drn, veh}
+-- (a friend's line is up to a second old, from its own clock: a buddy that just landed, a vehicle that just went, one
+-- that just jumped is not compared for CHANGE_S)
+local CHANGE_S = 1.5
+local setChangedAt, moverJumpAt = {}, {}
 local nextSample = 0
 hook.Add("Think", "cb.netcheck.shown", function()
   local now = khy.time()
   if now < nextSample then return end
   nextSample = now + 0.05
   local m = movers()
-  shownAt[#shownAt + 1] = { t = now, bud = parse(m.bud), drn = parse(m.drn), veh = parse(m.veh) }
+  local sample = { t = now, bud = parse(m.bud), drn = parse(m.drn), veh = parse(m.veh) }
+  -- when the set here last changed (one came or went) and when each one last jumped (a teleport: the win's cheer)
+  for _, key in ipairs({ "bud", "drn", "veh" }) do
+    local last = shownAt[#shownAt] and shownAt[#shownAt][key]
+    if last then
+      for id, at in pairs(sample[key]) do
+        local was = last[id]
+        if not was then setChangedAt[key] = now
+        elseif math.sqrt((at[1] - was[1]) ^ 2 + (at[2] - was[2]) ^ 2) > JUMP_M then moverJumpAt[key .. id] = now end
+      end
+      for id in pairs(last) do if not sample[key][id] then setChangedAt[key] = now end end
+    end
+  end
+  shownAt[#shownAt + 1] = sample
   while #shownAt > 0 and now - shownAt[1].t > LATE_S do table.remove(shownAt, 1) end
 end)
 local function nearestGap(key, id, at, nowAt)
@@ -196,6 +235,8 @@ hook.Add("NetMessage", "cb.netcheck2", function(name, data)
   if name ~= "cb.netcheck2" or type(data) ~= "table" then return end
   local here = movers()
   local who = tonumber(data.by) or -1
+  if tonumber(data.age) then friendLoadAt[who] = khy.time() - tonumber(data.age) end
+  if settlingNow(who) then return end
   local sameMatch = tostring(data.mk) == here.mk
   verdict("match", sameMatch, sameMatch and string.format("friend %d's map, rules and colours are this PC's (%s)", who, here.mk)
     or string.format("friend %d's map, rules and colours differ from this PC's: %s", who,
@@ -205,11 +246,13 @@ hook.Add("NetMessage", "cb.netcheck2", function(name, data)
     local mine, nMe = parse(here[e[2]])
     if nThem == 0 and nMe == 0 and expectAt[e[1]] and khy.time() >= expectAt[e[1]] then
       verdict(e[1], false, string.format("friend %d has none and here none, but the run made some", who))
-    elseif nThem > 0 or nMe > 0 then
+    elseif (nThem > 0 or nMe > 0) and not (nThem ~= nMe and khy.time() - (setChangedAt[e[2]] or -100) < CHANGE_S) then
       local worst, missing = 0, {}
       for id, at in pairs(theirs) do
         local m = mine[id]
-        if m then worst = math.max(worst, nearestGap(e[2], id, at, m) or 0) else missing[#missing + 1] = id end
+        local jumped = khy.time() - (moverJumpAt[e[2] .. id] or -100) < CHANGE_S
+        if m and not jumped then worst = math.max(worst, nearestGap(e[2], id, at, m) or 0)
+        elseif not m and khy.time() - (setChangedAt[e[2]] or -100) >= CHANGE_S then missing[#missing + 1] = id end
       end
       verdict(e[1], nThem == nMe and #missing == 0 and worst <= MOVER_M,
         string.format("friend %d has %d, here %d, missing here: %s, worst gap %.2f m (nearest in the last 0.25 s here)", who, nThem, nMe,
@@ -291,7 +334,9 @@ if MODE == "auto" then
           target = path[walking.corner]
         end
         local d = Vec(target.x - here.x, 0, target.z - here.z)
-        if d:length() > 0.2 then player.steer(d * (1 / d:length())) else player.steer(nil) end
+        -- (upTo: only the way to the next corner must be free; the spawn guard's 8 m look ahead met the house's walls on
+        -- 6bd17ecb5, 35 "faces a wall ahead" lines on the host)
+        if d:length() > 0.2 then player.steer(d * (1 / d:length()), { upTo = d:length() }) else player.steer(nil) end
       end
     end
     once("crates", 8, t, function()
