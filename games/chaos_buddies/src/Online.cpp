@@ -578,9 +578,9 @@ void OnlineModule::registerLua() {
         m_scriptPlaced = true;
         return 0;
     });
-    // cbnet.shot(name) -> true when asked: a PNG of the next frame at $KHY_NETCHECK_SHOTS/<name>.png (the 2-PC run's
-    // pictures of the waiting screen and the lobby, scripts/zz_netcheck.lua; a screen recorder there filmed white).
-    // false without that folder; name: letters, digits, - and _ only.
+    // cbnet.shot(name) -> true when asked: the next frame as a PNG in $KHY_NETCHECK_SHOTS.
+    // The file is <name>.png (name: letters, digits, - and _ only); the 2-PC run's pictures of the waiting screen and the
+    // lobby (scripts/zz_netcheck.lua; a screen recorder there filmed white). false without that folder.
     vm.registerFunction("cbnet", "shot", [this](lua_State* L) {
         size_t len = 0;
         const char* name = luaL_checklstring(L, 1, &len);
