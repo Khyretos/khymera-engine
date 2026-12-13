@@ -7609,6 +7609,10 @@
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
        "line": 87
+      },
+      {
+       "path": "games/kreative_destruction/tests/miniloader.lua",
+       "line": 48
       }
      ]
     },
@@ -33869,7 +33873,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_jumpfollow.lua",
-       "line": 22
+       "line": 67
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -50152,7 +50156,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
-       "line": 112
+       "line": 117
       }
      ]
     },
