@@ -62,6 +62,7 @@ const std::vector<Layer>& layers() {
           { { "On", "The stair gait on or off.", 0, 0, nullptr, "stairs.on" },
             { "Risers for a flight", "Risers in a row before it is a flight of stairs.", 1, 6, nullptr, "stairs.minRisers" },
             { "Deepest tread (m)", "A tread deeper than this ends the flight.", 0.2f, 2.0f, "%.2f", "stairs.maxTread" },
+            { "Step down at most (m/s)", "Down a flight, coming in no faster than this the feet step tread by tread and the walk slows to their pace; faster runs on the clip's legs. 0 = never.", 0.0f, 8.0f, "%.1f", "stairs.downHold" },
             { "Standing reach", "On stairs the hips go up until the standing legs are this straight.", 0.9f, 1.0f, "%.3f", "stairStandReach" },
             { "Hips higher at most (m)", "On stairs, the hips above the clip's at most.", 0.0f, 0.4f, "%.2f", "stairMaxRaise" } } },
         { "Lean", "The body leans into speeding up, slowing down and turns.", "engine/src/animation/procedural/CharacterIk.cpp",

@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <string>
 #include <vector>
 
 // khy::StairGait (task 122i) on walk_demo's stairs: nine steps of 0.2 m, 0.4 m deep,
@@ -53,14 +55,20 @@ struct Walk {
     float worstInside = 0.0f;   // m a sole point went under the ground under it
     bool activeAtEnd = true;
     bool wasActive = false;
+    float fastestHeld = 0.0f;   // m/s: the body's quickest on the flight while the gait held it down (downHold)
+    std::string worstAt;        // where worstInside was: the frame, the foot, the sole point, the body (a failed check prints it)
     StairGait::Stats stats;
 };
 
 // Walks the body at `speed` up (dir -1) or down (dir +1) the stairs for `seconds`; while the
-// gait is off the feet follow a clip-like walk (a step every 0.45 m).
-Walk walk(float speed, float dir, float seconds) {
+// gait is off the feet follow a clip-like walk (a step every 0.45 m). With `downHold` (Settings::downHold) the body is held,
+// as a game's controller holds it, to the gait's speedLimit while the gait steps it down (holdingDown). `runUp`: m more of
+// floor before the flight, so the gait's eased pace (m_speed, from 0 at the first frame) has caught up with the body before
+// the first riser comes within reach: with none, the pace read about 0 there, so a 1.6 m/s body was never taken for a jog.
+Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float runUp = 0.0f) {
     StairGait g;
     auto& s = g.settings();
+    s.downHold = downHold;
     s.ankleHeight = 0.08f;
     s.legLength = 0.88f;
     s.hipHeight = 0.95f;
@@ -72,7 +80,7 @@ Walk walk(float speed, float dir, float seconds) {
         hit = glm::vec3(top.x, h, top.z);
         return true;
     };
-    float z = dir < 0.0f ? kZ0 + 1.5f : kZ0 - kDepth * float(kCount) - 1.4f;
+    float z = dir < 0.0f ? kZ0 + 1.5f + runUp : kZ0 - kDepth * float(kCount) - 1.4f - runUp;
     // (the left foot on the body's left whichever way it walks: facing +z the right is -x; set the other way the feet started
     // crossed, which the gait now lets go of, 2026-12-02)
     glm::vec3 ankles[2] = {glm::vec3(0.1f * dir, 0.08f + heightAt(z), z), glm::vec3(-0.1f * dir, 0.08f + heightAt(z), z - 0.3f * dir)};
@@ -83,9 +91,11 @@ Walk walk(float speed, float dir, float seconds) {
     const float dt = 1.0f / 60.0f;
     const int frames = static_cast<int>(seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
-        z += dir * speed * dt;
+        const float v = g.holdingDown() && g.speedLimit() > 0.0f ? std::min(speed, g.speedLimit()) : speed;
+        if (g.holdingDown() && treadAt(z) >= 1 && treadAt(z) < kCount) w.fastestHeld = std::max(w.fastestHeld, v); // (on the flight: off its foot the floor's depth sets the limit)
+        z += dir * v * dt;
         const glm::vec3 body(0.0f, heightAt(z), z);
-        g.update(body, glm::vec3(0.0f, 0.0f, dir * speed), glm::vec3(0.0f, 0.0f, dir), ankles, true, ground, dt);
+        g.update(body, glm::vec3(0.0f, 0.0f, dir * v), glm::vec3(0.0f, 0.0f, dir), ankles, true, ground, dt);
         if (g.active()) {
             w.wasActive = true;
             for (int i = 0; i < 2; ++i) {
@@ -95,7 +105,17 @@ Walk walk(float speed, float dir, float seconds) {
                 for (float along : {-s.heelBack, 0.0f, s.toeFront}) {
                     const float pz = ft.at.z + dir * along;
                     const float sole = ft.at.y - s.ankleHeight - ft.heel; // the heel's lift is the ankle's, the ball stays down
-                    w.worstInside = std::max(w.worstInside, heightAt(pz) - sole);
+                    const float in = heightAt(pz) - sole;
+                    if (in > w.worstInside) {
+                        w.worstInside = in;
+                        char buf[512];
+                        std::snprintf(buf, sizeof buf,
+                                      "frame %d foot %d point %+.2f (z %.3f, tread %d, ground %.3f, sole %.3f) planted %d t %.2f heel %.3f "
+                                      "landDrop %.3f floor %.3f; body z %.3f (tread %d) at %.2f m/s, limit %.2f, holding %d",
+                                      f, i, along, pz, treadAt(pz), heightAt(pz), sole, ft.planted ? 1 : 0, ft.t, ft.heel, ft.landDrop, ft.floor, z,
+                                      treadAt(z), v, g.speedLimit(), g.holdingDown() ? 1 : 0);
+                        w.worstAt = buf;
+                    }
                 }
                 if (ft.planted && !planted[i]) {
                     ++w.landings;
@@ -147,6 +167,28 @@ TEST(StairGait, WalkDownOneTreadPerFoot) {
     for (int p : w.past) EXPECT_GE(p, 1);
     EXPECT_LT(w.worstInside, 0.015f);
     EXPECT_FALSE(w.activeAtEnd);
+}
+
+// G405 (KD base_steps, 8352c710c): down a flight faster than the gait follows (tread x maxCadenceDown: 1.0 m/s here) is a
+// jog, the clip's legs; every pace a player has was past it, so no walk down was ever stepped. Settings::downHold: a body coming
+// in no faster than it is stepped tread by tread and held to the gait's pace; faster is still a jog; 0 (the default) as before.
+// (Each walk comes in from 3 m off the flight at its full pace, as a player does: BUILD's gate b30fd5278 started 1.4 m off, where
+// the gait's pace had not caught up and every walk was stepped, downHold or not.)
+TEST(StairGait, DownHoldStepsAWalkDownAndLeavesAFasterOneAJog) {
+    const float runUp = 3.0f;
+    const Walk plain = walk(1.6f, 1.0f, 9.0f, 0.0f, runUp);
+    EXPECT_FALSE(plain.wasActive) << "downHold 0: a walk down past the gait's pace is a jog, as before";
+    const Walk held = walk(1.6f, 1.0f, 9.0f, 2.0f, runUp);
+    ASSERT_TRUE(held.wasActive) << "downHold 2 m/s: a 1.6 m/s walk down is stepped";
+    EXPECT_GE(held.landings, 8) << "tread by tread";
+    EXPECT_EQ(held.changesOfFoot, held.landings - 1) << "one foot at a time, left and right in turn";
+    for (int p : held.past) EXPECT_GE(p, 1);
+    EXPECT_LT(held.worstInside, 0.015f) << "no sole into a riser; worst at " << held.worstAt;
+    EXPECT_GT(held.fastestHeld, 0.0f);
+    EXPECT_LE(held.fastestHeld, kDepth * StairGait::Settings{}.maxCadenceDown + 1e-3f) << "held to the gait's pace";
+    EXPECT_FALSE(held.activeAtEnd) << "on the floor at the foot the clip has the feet again";
+    const Walk sprint = walk(3.0f, 1.0f, 6.0f, 2.0f, runUp);
+    EXPECT_FALSE(sprint.wasActive) << "faster than downHold: still a jog";
 }
 
 // 2026-11-29 (Kees on the web demo: "when he does a step, he clips through the steps"): the starter game's stairs, 25 cm

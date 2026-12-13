@@ -1865,6 +1865,7 @@ const std::vector<CharacterIk::SettingField>& CharacterIk::settingFields() {
         { "stairs.on", nullptr, [](Settings& s) { return &s.stairs.on; }, nullptr },
         { "stairs.minRisers", nullptr, nullptr, [](Settings& s) { return &s.stairs.minRisers; } },
         { "stairs.maxTread", [](Settings& s) { return &s.stairs.maxTread; }, nullptr, nullptr },
+        { "stairs.downHold", [](Settings& s) { return &s.stairs.downHold; }, nullptr, nullptr },
         { "stairStandReach", [](Settings& s) { return &s.stairStandReach; }, nullptr, nullptr },
         { "stairMaxRaise", [](Settings& s) { return &s.stairMaxRaise; }, nullptr, nullptr },
         { "stairDropFade", nullptr, [](Settings& s) { return &s.stairDropFade; }, nullptr },

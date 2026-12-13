@@ -11,9 +11,12 @@
 -- difference of its height; the old jumbling legs show as big jolts) and player.footSlide.
 -- The film: a camera held at the steps' side (PC 13 Dec: the chase camera was blocked by the office), the feet seen
 -- across; KHY_OPTION_G346_CAM=chase keeps the gameplay camera. "base_steps: side camera at ..." says where it stands.
+-- G405 (stairs down: the stair gait steps a walk or run down, KD editor_procedural.json "stairs.downHold"):
+--   KHY_FIXED_DT=60 KHY_STAIR_TRACE=1 KHY_SCENARIO=base_steps:20 ./kreative_destruction                    (after)
+--   KHY_STAIR_DOWN_HOLD=0 KHY_FIXED_DT=60 KHY_STAIR_TRACE=1 KHY_SCENARIO=base_steps:20 ./kreative_destruction (before: the clip's legs down)
 if not console then return end
 
-local G = { startOut = 2.2, upFrames = 360, turnFrames = 60, downFrames = 300, sideM = 4.5, sideUpM = 0.5, fov = 55 }
+local G = { startOut = 2.2, upFrames = 360, turnFrames = 60, downFrames = 300, sideM = 5.5, sideUpM = 0.8, fov = 60 }
 local run
 
 local function bone(name)
@@ -83,8 +86,16 @@ console.scenario("base_steps", "Up the base office's steps, turn, down again, fe
   -- the side camera: square to the way up, level with the knees' middle of the flight, looking at its middle
   if khy.option("g346_cam") ~= "chase" and camera and camera.hold then
     local look = Vec((from.x + door.x) / 2, (from.y + door.y) / 2 + 0.7, (from.z + door.z) / 2)
-    local eye = look + Vec(-dir.z, 0, dir.x) * G.sideM + Vec(0, G.sideUpM, 0)
-    if camera.clear then eye = camera.clear(look, eye, { radius = 0.3, rays = 6 }) or eye end
+    -- Either side of the flight, whichever keeps more of its distance clear (G405 film 8352c710c: the left side's eye was cut
+    -- to 1.8 m by the fence and the body filled the frame, head and feet cut off).
+    local eye, best = nil, -1
+    for _, side in ipairs({ 1, -1 }) do
+      local want = look + Vec(-dir.z, 0, dir.x) * (G.sideM * side) + Vec(0, G.sideUpM, 0)
+      local got = camera.clear and camera.clear(look, want, { radius = 0.3, rays = 6 }) or want
+      local kept = (got - look):length()
+      print(("base_steps: side %d keeps %.2f of %.2f m"):format(side, kept, G.sideM))
+      if kept > best then eye, best = got, kept end
+    end
     camera.hold(eye, look, { fov = G.fov, blend = 0 })
     run.held = true
     print(("base_steps: side camera at %.2f %.2f %.2f looking at %.2f %.2f %.2f"):format(eye.x, eye.y, eye.z, look.x, look.y, look.z))

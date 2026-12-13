@@ -4,8 +4,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace khy {
+
+float StairGait::downHold() const {
+    static const float env = [] { const char* e = std::getenv("KHY_STAIR_DOWN_HOLD"); return e && *e ? std::max(0.0f, static_cast<float>(std::atof(e))) : -1.0f; }();
+    return env >= 0.0f ? env : m_s.downHold;
+}
 
 namespace {
 // m past the centre of mass a settle step lands, on the other side of it from the standing foot (the feet then straddle it).
@@ -176,7 +182,7 @@ int StairGait::treadAt(float s) const {
 }
 
 // The highest ground under the sole (heel to toe) of an ankle at `ankle`: the toe probe.
-float StairGait::floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok) const {
+float StairGait::floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok, float heelShare) const {
     float best = -1e9f;
     bool any = false;
     // (the heel sample 0.3 of the way in from the heel's end: a heel hanging 1-2 cm over the riser's edge behind it was lifted 13 cm
@@ -184,7 +190,8 @@ float StairGait::floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const 
     // (and the toe sample 2.5 cm in from the tip: a toe 2 cm past the planned tread's end, the sampled edge being off by a ray's width,
     // lifted the landing foot 17 cm over the tread until the landing, then dropped it in one frame; stairs-1 f162, 550 m/s^2)
     const float toe = m_s.toeFront - 0.025f;
-    const float at[3] = { -0.7f * m_s.heelBack, 0.5f * (toe - 0.7f * m_s.heelBack), toe };
+    const float heel = -std::clamp(heelShare, 0.0f, 1.0f) * m_s.heelBack;
+    const float at[3] = { heel, 0.5f * (toe + heel), toe };
     for (float s : at) {
         const glm::vec3 p = ankle + dir * s;
         glm::vec3 hit;
@@ -218,7 +225,10 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // (and two only where two treads are no longer than maxTwoTreads: the walk_demo's 0.4 m treads two at a time at a run were
     // 0.8 m lunges, the foot landing 0.8 m ahead of the standing one, the hips down to half of standing, the stairs proof 2026-11-30)
     const int most = 2.0f * depth > m_s.maxTwoTreads ? 1 : treadsUp(std::abs(m_treads[static_cast<size_t>(nextTread)].y - m_treads[static_cast<size_t>(frontTread)].y));
-    if (m_down) m_speedLimit = depth * m_s.maxCadenceDown; // (past it: a jump or a vault, not a step)
+    // (past it: a jump or a vault, not a step). Down, by the flight's tread depth, not the next tread's: the last step lands on
+    // the floor at the foot, whose depth (clamped 0.6) let a body held to it (downHold) speed up to 1.5 m/s on a 1.0 m/s flight
+    // (BUILD gate b30fd5278, G405 test: fastestHeld 1.5).
+    if (m_down) m_speedLimit = m_flightDepth * m_s.maxCadenceDown;
     else {
         const float full = most == 1 ? depth * m_s.maxCadenceSingle : 2.0f * depth * m_s.maxCadence;
         m_speedLimit = std::max(full * m_s.upPaceShare, std::min(full, m_s.upPaceFloor));
@@ -226,7 +236,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // Up, the step is timed for the pace the body will keep on the flight, not the run it comes in with: the controller holds
     // the body to speedLimit (2026-11-29, a sprint onto the starter's stairs: the first foot landed timed for 3.9 m/s, the body
     // then slowed to the flight's 1.3 and sat back 45 cm behind that foot, hips low, a squat on the first tread).
-    if (!m_down) speed = std::min(speed, m_speedLimit);
+    if (!m_down || downHold() > 0.0f) speed = std::min(speed, m_speedLimit); // (down: held to it, Settings::downHold)
     int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, most);
     // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
     if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
@@ -509,6 +519,8 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             // Just turned (0.6 s), the body is still slow and the gait holds it to its steps' pace: the player's wish decides.
             const float pace = m_sinceTurn < 0.6f ? std::max(m_speed, ilen) : m_speed;
             m_jog = limit > 0.0f && pace > limit * 1.05f;
+            // Down, a pace the controller is to hold back to the gait's (Settings::downHold) is stepped, not jogged.
+            if (m_down && downHold() > 0.0f && pace <= downHold()) m_jog = false;
             if (m_jog) m_jogDir = m_dir;
             if (m_jog) m_active = false; // (at the head of the flight: both feet go back to the clip, eased out, as if it had never come on)
         }
@@ -742,7 +754,14 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         const glm::vec3 ahead = glm::length(moving) > 1e-3f ? glm::normalize(moving) * std::min(soon, left) : glm::vec3(0.0f);
         bool ok = false, okHere = false;
         // where it is (the heel still over the higher tread, going down) and a little ahead (the toe)
-        const float under = std::max(floorUnder(at + ahead, m_dir, ground, &ok), floorUnder(at, m_dir, ground, &okHere));
+        // G405 r3 (BUILD trace g405r2-trace.txt, held walk down at 1.0 m/s, frame 210): the swing came down as its heel sample
+        // (30% in from the heel's end) passed the tread's edge behind it, while the heel's last 2 cm were still over that tread:
+        // 3.6 cm of sole into its nosing for a frame. Going down, before the landing (t under 0.85), the heel's end itself is
+        // looked at where the foot is now: the foot stays up until all of it has left the edge, then comes down eased
+        // (probeLift, liftSpeed). The 30% inset stays for the landing and for a planted heel hanging over an edge behind it
+        // (stairs-2 f244-250: lifted 13 cm, then set down in one frame).
+        const float heelShare = (m_down && f.t < 0.85f) ? 1.0f : 0.7f;
+        const float under = std::max(floorUnder(at + ahead, m_dir, ground, &ok), floorUnder(at, m_dir, ground, &okHere, heelShare));
         ok = ok || okHere;
         const float least = under + m_s.ankleHeight + (f.t < 0.85f ? 0.5f * m_s.clearance : 0.0f);
         const float want = f.t < 0.999f ? std::max({ 0.0f, ok ? least - at.y : 0.0f, envNeed - at.y }) : 0.0f;

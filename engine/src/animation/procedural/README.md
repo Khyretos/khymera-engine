@@ -76,6 +76,7 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/khy/Character
 | `stairs.on` | true | The stair gait (env `KHY_STAIR_GAIT=0` turns it off) |
 | `stairs.minRisers` | 2 | Risers in a row before it is a flight of stairs |
 | `stairs.maxTread` | 1.0 m | A tread deeper than this ends the flight |
+| `stairs.downHold` | 0 m/s | Down a flight, a body coming in no faster than this is stepped tread by tread and held to the gait's pace (0 = every pace past it is a jog on the clip's legs; KHY_STAIR_DOWN_HOLD overrides) |
 | `stairStandReach` | 0.985 | On stairs, the hips go up until the standing legs are this straight |
 | `steady.on` | true | Held items: the steady arm and the weight shift |
 | `steady.halfLife` / `heavyHalfLife` | 0.25 / 0.6 s | How slowly a light / heavy item's hand follows the clip's average |

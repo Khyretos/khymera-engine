@@ -90,6 +90,12 @@ public:
         float captureMargin = -0.3f;
         float catchUpSpeed = 0.8f; // m/s
         float maxCadenceDown = 2.5f; // the most steps a second the gait follows down stairs, a tread a step; faster is a jog (the clip's legs). At 3.4 the feet fell 0.5 m behind the body (walk16 film: the trailing foot flicked to hip height)
+        // m/s: down a flight, a body coming in no faster than this is stepped tread by tread and held to the gait's pace (speedLimit:
+        // maxCadenceDown a tread a step) instead of jogged on the clip's legs. 0 = every pace past the gait's is a jog (before G405).
+        // G405 (KD base_steps trace, 8352c710c): on 0.32 m treads the gait's pace is 0.8 m/s, under every pace a player has (walk 1.6,
+        // the controller's stair floor 1.1), so the stairs down were always the clip's legs: the swing foot level over the treads, the
+        // trailing one held on the tread above, up to 0.44 m over the body's floor. KHY_STAIR_DOWN_HOLD=<m/s> overrides it (0: before).
+        float downHold = 0.0f;
         // m a step may rise at most going up: two treads a step only where two risers are no higher (2026-11-29, Kees on
         // the starter's 25 cm risers: two at a time was a 50 cm lunge, the hips low behind the front foot, "it doesn't look
         // for the balance"). A person runs up 17 cm stairs two at a time (34 cm), steep ones one at a time.
@@ -182,6 +188,10 @@ public:
     int treadsUp(float riser) const { return riser > 0.0f && 2.0f * riser > m_s.maxStepRise + 1e-3f ? 1 : 2; }
     // True while a jog down has the stair gait stand aside (the clip's legs and the foot probes carry it).
     bool jogging() const { return m_jog; }
+    // Down a flight stepped by the gait at its own pace (Settings::downHold): the controller holds the body to speedLimit.
+    bool holdingDown() const { return m_down && m_active && !m_jog && downHold() > 0.0f; }
+    // Settings::downHold, or KHY_STAIR_DOWN_HOLD when set.
+    float downHold() const;
     bool active() const { return m_active; }
     // Handing the feet back to the clip (off the stairs, a jump, switched off).
     bool fadingOut() const { return m_fadingOut; }
@@ -222,7 +232,8 @@ public:
 private:
     void profile(const glm::vec3& origin, const glm::vec3& dir, const Ground& ground);
     int treadAt(float s) const;
-    float floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok) const;
+    // heelShare: how far back toward the heel's end the heel sample is (0.7: 30% in from it; 1: the heel's end)
+    float floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok, float heelShare = 0.7f) const;
     bool planStep(int i, float speed, bool force = false);
 
     Settings m_s;

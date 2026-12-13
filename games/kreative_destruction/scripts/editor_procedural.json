@@ -1,3 +1,4 @@
 {
-  "stairDropFade": false
+  "stairDropFade": false,
+  "stairs.downHold": 4.5
 }
