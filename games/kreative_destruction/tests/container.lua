@@ -4,6 +4,7 @@
 -- All of it at the yard (its own ground, open tarmac south of the garages; a second barrow is put there for the test):
 -- never in town, where the truck would land in the meteor house and the hut's boards.
 -- TEST lines: the lock before and after, the barrow's height every 30 frames, kg in the container, what unloading put down.
+-- The film is shot from a side camera on the ramp once the push starts (camera.hold), released 2 s after unloading.
 -- tests/run.sh container 1500
 local f = 0
 local S = shared.state
@@ -30,6 +31,18 @@ local function yardBarrow()
   end
   shared.carts[#shared.carts + 1] = nb
   return nb
+end
+-- the proof's side camera (BUILD 0640e51d8: from behind the player the barrow hid in every frame): 7 m off the
+-- barrow's way, 4.5 m up (over the container's wall, so the tray shows inside it), looking at the middle of the way
+local function sideCamera()
+  if not (camera and camera.hold and way and c) then return end
+  local from = cart.state(c.id).pos
+  local mid = (from + way[#way]) * 0.5
+  local v = Vec(way[#way].x - from.x, 0, way[#way].z - from.z)
+  local side = Vec(v.z, 0, -v.x):normalized()
+  local eye = mid + side * 7 + Vec(0, 4.5, 0)
+  camera.hold(eye, mid + Vec(0, 1.2, 0), { blend = 0.6 })
+  log("side camera at %s on the ramp (way %.1f m)", tostring(eye), v:length())
 end
 local function cardOf(kind)
   for _, k in ipairs(shared.certificates and shared.certificates.cards and shared.certificates.cards() or {}) do
@@ -97,6 +110,7 @@ hook.Add("Think", "zz_container", function()
   elseif f == 110 and c and way then
     log("took the handles: %s", tostring(shared.cartUse()))
     startY = cart.state(c.id).pos.y
+    sideCamera()
     phase, leg = "push", 1
   elseif phase == "push" then
     local st = cart.state(c.id)
@@ -128,6 +142,9 @@ hook.Add("Think", "zz_container", function()
     log("in the container: %d pieces, %.0f kg of %d", #list, kg, shared.container.capacity())
     local put, ukg = shared.container.unload()
     log("unloaded: %d pieces, %.0f kg", put, ukg)
+    phase, at = "show", f
+  elseif phase == "show" and f - at >= 120 then -- 2 s on what was put down, then the gameplay camera back
+    if camera and camera.release then camera.release() end
     phase = "done"
   end
 end)

@@ -3,7 +3,8 @@
 -- container truck crosswise ahead of the bucket and holds fire at the top (dump), then backs off. All at the yard: the
 -- loader drives out of its bay (garage 1) onto the yard's own ground (yard.enter builds it), the truck waits in bay 2.
 -- TEST lines: the purchase, the bucket every 30 frames (arm 0..1, curl, kg), what was scooped, what was tipped and the kg
--- that ended up inside the container (carry.inside over its box).
+-- that ended up inside the container (carry.inside over its box), whether you ride it (the driver). Filmed from side
+-- cameras on the loader's left (camera.hold): one on the scoop, one on the dump.
 -- tests/run.sh miniloader 1500
 local f = 0
 local S = shared.state
@@ -30,6 +31,18 @@ local function inContainer()
   local n, kg = 0, 0
   for _, p in ipairs(carry.inside(lo, hi) or {}) do n, kg = n + 1, kg + p.mass end
   return n, kg
+end
+-- the proof's side cameras (BUILD 0640e51d8: from behind the loader the bucket and the cab's driver did not show).
+-- Scoop: 7 m off the loader's left (the driver's side, model +x), 2.2 m up, on the middle of its 8 m creep. Dump: 6 m
+-- off its left and 2 m back, 4.5 m up, looking at the bucket's lip over the container (down into it).
+local function sideCamera(st, ahead, eyeUp, eyeSide, eyeBack, lookUp)
+  if not (camera and camera.hold and st and st.pos) then return end
+  local fw = fwdOf(st)
+  local side = Vec(fw.z, 0, -fw.x)
+  local at = st.pos + fw * ahead
+  local eye = at + side * eyeSide - fw * eyeBack + Vec(0, eyeUp, 0)
+  camera.hold(eye, at + Vec(0, lookUp, 0), { blend = 0.6 })
+  log("side camera at %s on %s", tostring(eye), tostring(at))
 end
 hook.Add("LoaderScooped", "zz_miniloader", function(n, kg) log("scooped: %d pieces, %.0f kg in the bucket", n, kg) end)
 hook.Add("LoaderTipped", "zz_miniloader", function(kg) log("tipped: %.0f kg out of the bucket", kg) end)
@@ -68,6 +81,10 @@ hook.Add("Think", "zz_miniloader", function()
     end
     -- (drive = false: the test drives it; with your keys in charge the throttle below did nothing, BUILD 13 Dec: 0.3 m)
     log("getIn: %s", tostring(shared.fleet.getIn(KIND, { drive = false })))
+    -- the driver: player.ride seats a copy of your body on the loader's seat (VehicleRider); riding() says it took
+    log("riding the loader: %s (riding %s, loader %s)", tostring(player.riding and player.riding() == lid),
+        tostring(player.riding and player.riding()), tostring(lid))
+    sideCamera(st, 4, 2.2, 7, 0, 0.6)
     shared.miniLoader.hold { down = true }
     phase, t0 = "scoop", f
   elseif phase == "scoop" then -- creep ahead through the pile, the bucket on the ground
@@ -93,6 +110,7 @@ hook.Add("Think", "zz_miniloader", function()
       local side = Vec(fw.z, 0, -fw.x)
       local truckAt = mid - side * ((T.rear or -3.9) + (T.bed or 4.2) * 0.5)
       vehicle.reset(tid, Vec(truckAt.x, st.pos.y + 0.6, truckAt.z), math.deg(math.atan(side.x, side.z)))
+      sideCamera(st, (b.ahead or L.ahead or 1.7) + 0.5, 4.5, 6, 2, 1.6)
       phase, t0 = "place", f
     end
   elseif phase == "place" and f - t0 > 90 then
@@ -106,6 +124,7 @@ hook.Add("Think", "zz_miniloader", function()
     local n, kg = inContainer()
     log("after the dump: container holds %d pieces, %.0f kg; bucket %.0f kg", n, kg, shared.miniLoader.state().kg)
     shared.miniLoader.hold {}
+    if camera and camera.release then camera.release() end
     phase = "done" -- (you stay in the loader: getting out by its door put you on the truck's roof, BUILD 13 Dec)
   end
   if phase ~= "done" and phase ~= "setup" and f % 30 == 0 then
