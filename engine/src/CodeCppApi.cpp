@@ -9113,7 +9113,7 @@ constexpr ApiEntry kEntries[] = {
     { "PadPointer", "struct khy::PadPointer", "A stick-driven pointer, in window points.", "khy/PadPointer.h" },
     { "PadPointerSettings", "struct khy::PadPointerSettings", "A controller as a pointer (Simple mode on a gamepad): the left stick moves a cursor, so every drag-and-click in the palette and the world works the same as w...", "khy/PlayBlocks.h" },
     { "PadPress", "struct khy::PadPress", "---- the editor on a controller (task 79, EditorPadUi.cpp)", "khy/modules/EditorModule.h" },
-    { "PadRelease", "struct khy::PadRelease", "", "khy/modules/InputModule.h" },
+    { "PadRelease", "struct khy::PadRelease", "A scripted tap: the button of that pad to let go at time at.", "khy/modules/InputModule.h" },
     { "PadRemoved", "khy::EventType::PadRemoved", "One of khy::EventType: The kinds of input event: quit, key, text, mouse, pad, touch and so on.", "khy/InputEvent.h" },
     { "padShown", "bool padShown() const { return m_pad; }", "", "khy/modules/VirtualInputModule.h" },
     { "padsMuted", "bool padsMuted() const { return m_padsMuted; }", "True while setPadsMuted(true) holds.", "khy/InputDevices.h" },

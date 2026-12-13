@@ -277,6 +277,7 @@ private:
     struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = float(kScriptTapSeconds); int pad = 0; };
     bool m_padScriptWarned = false;
     std::vector<PadStep> m_padScript; // KHY_VIRTUAL_PAD_SCRIPT, in time order
+    // A scripted tap: the button of that pad to let go at time at.
     struct PadRelease { double at = 0.0; int button = 0, pad = 0; };
     std::vector<PadRelease> m_padReleases; // scripted taps still to let go
     // KHY_VIRTUAL_TOUCH_SCRIPT: fingers pushed as SDL events.
