@@ -343,6 +343,7 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   PRESS_BACK_M = 0.02, -- m the press goes back from where the fingertip touched
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
+local TRACE_CLEAR = khy.option and khy.option("slap_test") == "trace" -- (G244 r5: the follow-through clear, a line a frame)
 
 -- The body and the arm move together (2026-11-28, "the body should move with the arm"):
 -- the arc is always placed round the body's own shoulder, as the body faces NOW. Letting go
@@ -851,7 +852,26 @@ local function swingStep(person, st, dt)
     local struck = sw.hit and sw.contact and sw.contact.who
     if struck and (K.FOLLOW_CLEAR_M or 0) > 0 then
       local k = math.min(1, (sw.t - (sw.hitT or sw.t)) / 0.1)
+      local before = pushed
       pushed = shared.cb.pushOut(pushed, K.SKIN_OFF + K.FOLLOW_CLEAR_M * k, { struck })
+      -- (G244 r5, coordinator 13 Dec: r3 and r4 left the trace byte-identical) a line a frame in the slap test's trace
+      -- run, so the run shows whether this is reached and how far it moves the hand's aim
+      if TRACE_CLEAR then
+        local drawnNow = person.bone and person.bone("hand_r")
+        -- and how far the struck head has moved since the hit (its hit reaction can bring the head onto the hand)
+        local head
+        for _, box in ipairs(shared.cb.hurtboxes and shared.cb.hurtboxes(struck) or {}) do
+          if box.zone == "head" then head = (box.a + box.b) * 0.5 end
+        end
+        sw.headAtHit = sw.headAtHit or head
+        print(string.format("SLAPCLEAR FOLLOW_CLEAR active: t %.3f (hit at %.3f), struck %s %s, k %.2f, aim moved %.3f m, drawn hand %.3f m from the aim, head moved %.3f m since the hit",
+          sw.t, sw.hitT or -1, tostring(struck), tostring(sw.contact.zone), k, (pushed - before):length(),
+          drawnNow and (drawnNow - pushed):length() or -1, (head and sw.headAtHit) and (head - sw.headAtHit):length() or -1))
+      end
+    elseif TRACE_CLEAR and sw.hit and not sw.clearSaid then
+      sw.clearSaid = true
+      print(string.format("SLAPCLEAR FOLLOW_CLEAR not active: hit %s, contact %s, FOLLOW_CLEAR_M %s", tostring(sw.hit),
+        sw.contact and (tostring(sw.contact.who) .. " " .. tostring(sw.contact.zone)) or "none", tostring(K.FOLLOW_CLEAR_M)))
     end
     -- the hand stopped on someone's skin: whose, and where it stops (the touch below counts the drawn hand there)
     sw.skin = nil
