@@ -5917,6 +5917,7 @@ constexpr ApiEntry kEntries[] = {
     { "holds", "const std::vector<ClimbHold>& holds() const { return m_holds; }", "The holds.", "khy/ClimbWall.h" },
     { "holdsNear", "void holdsNear(const glm::vec3& p, float radius, std::vector<int>& out) const", "Holds within `radius` of p.", "khy/ClimbWall.h" },
     { "holdSteady", "void holdSteady(Side side, float itemKg)", "This frame, the hand holds something of `itemKg` kg (Settings::Steady): the arm stops swinging with the walk, the hand held steady like a gimbal, the body le...", "khy/CharacterIk.h" },
+    { "holdsToggle", "bool holdsToggle(const std::string& action) const", "Whether the player set `action`'s Toggle bindings to act while held (PlayerFeel::holdToggles).", "khy/InputMap.h" },
     { "holdStyleKey", "void holdStyleKey(CombatantId id, const WeaponFormKey* key)", "Holds fighter `id`'s weapon in this key of its style (a copy), or lets it move again (null).", "khy/ScriptCombat.h" },
     { "holdWeight", "void holdWeight(float w) { m_hold = w; }", "The share of the feet still the gait's (CharacterIk, per foot): fading out never goes under it while the body moves on, so no standing foot is mixed with the...", "khy/StairGait.h" },
     { "hole", "Rect hole(const glm::vec3& at, float radius, bool cut = true)", "---- holes (ENG-F76): cave mouths, tunnels, wells, a basement.", "khy/Terrain.h" },
