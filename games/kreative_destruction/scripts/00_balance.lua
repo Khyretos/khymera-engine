@@ -391,12 +391,13 @@ B.yardIntro = { level = 2, givesPickup = true, toYardSeconds = 3, helmetLine = 5
                           "And these are the keys to that old pickup. It has seen better days... fix it up as you go. You'll be at this a long time: our gift to you.",
                           "The wheelbarrow's already on it. Grab your tools at the base and go knock down your first house. See you, kid." } }
 -- G444 the mini loader's bucket (miniloader.lua): size (across, wall height, depth m), plate thickness, colour; how far
--- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in); how low and high the arms take
+-- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in; 1.7 sat in the loader's own nose
+-- and held it still, BUILD 13 Dec); how low and high the arms take
 -- its floor's underside (m over the ground: low -0.05 leaves its top flush with the ground so rubble slides in, high
 -- clears the container's sides at about 2.4 m), raiseSeconds bottom to top; the curl (degrees): scoop on the ground (the
 -- lip a little down), hold while carrying, dump at the top with fire held, curlSpeed deg/s; tip: past this the load falls
 -- out; scoopUnder (arm 0..1) and scoopEvery s for scooping. ESTIMATES.
-B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 1.7,
+B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 2.4,
                  aheadStandIn = 3.3, low = -0.05, high = 2.9, raiseSeconds = 2.2, scoop = 2, hold = -8, dump = 60,
                  curlSpeed = 70, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2 }
 -- on = false until the phone physics cost is measured (G439 ships only at <= 2 ms there); KHY_OPTION_SPEED_BUMPS=1 turns them on.
@@ -501,7 +502,9 @@ B.fleet = { halfWidth = 1.25, door = 1.6, standIn = "SK_Veh_Pickup_01" }
 -- its middle, floor and wall m up). ramp: like the pickup's planks, laid at the container's back while it stands still;
 -- dump: m behind the ramp's foot where E "Unload" at the yard puts the load down. ESTIMATES (tune after you play).
 B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0, reach = 2.4,
-                     ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02 } }
+                     -- ramp: up to the tailgate's top (the bed has a tailgate, as the pickup's: the barrow stops at its
+                     -- edge and tips over it, BUILD 13 Dec: rolled at the floor's height it stuck against it)
+                     ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02, toTop = true } }
 B.certificates = {
   minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.59, 0.6), crateKg = 40, crateModel = "POLYGON_Construction/SM_Prop_Crate_01", still = 0.4, turnSwing = 30, noteSeconds = 3.5, turnTime = 4,
   course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
@@ -512,7 +515,9 @@ B.certificates = {
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
     ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
-    ["Container truck"] = { model = "SK_Veh_Truck_01_DumpsterTray", bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 1.2,
+    -- (BUILD 13 Dec: SK_Veh_Truck_01_DumpsterTray does not drive on the engine's vehicle physics, it came out as the
+    -- pickup stand-in: the plain Synty truck drives, its container drawn by the engine round the bed in bedColor)
+    ["Container truck"] = { model = "SK_Veh_Truck_01", bedColor = Vec(0.18, 0.42, 0.26), bedWidth = 2.1, bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 0.7,
                             halfWidth = 1.1, about = "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp." },
   },
 }

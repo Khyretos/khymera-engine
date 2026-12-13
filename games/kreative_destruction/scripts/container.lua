@@ -65,7 +65,7 @@ local function inside(st)
   local list, kg = {}, 0
   for _, p in ipairs(carry.inside(st.pos - Vec(reach, 1, reach), st.pos + Vec(reach, 5, reach))) do
     local l = toLocal(st, p.pos)
-    if math.abs(l.x) < (D.halfWidth or 1.1) and l.z >= REAR and l.z <= REAR + LEN and l.y > FLOOR - 0.3
+    if math.abs(l.x) < (D.halfWidth or 1.1) and l.z >= REAR + 0.15 and l.z <= REAR + LEN and l.y > FLOOR - 0.3
        and l.y < FLOOR + (D.bedWall or 1.2) + 1 then
       list[#list + 1] = p
       kg = kg + p.mass
@@ -99,7 +99,7 @@ local function rampLay(st)
   local tail = st.pos + fwd * REAR
   local hit = physics.raycast(tail - fwd * 1.5 + Vec(0, 3, 0), Vec(0, -1, 0), 8)
   local ground = hit and hit.pos.y or st.pos.y
-  local rise = st.pos.y + FLOOR + (R.over or 0.02) - ground
+  local rise = st.pos.y + FLOOR + (R.toTop ~= false and (D.bedWall or 0.7) or 0) + (R.over or 0.02) - ground
   local len = rise / (R.slope or 0.36)
   local width = R.width or 1.4
   local mid = tail - fwd * (len / 2 + (R.gap or 0.05))
@@ -116,7 +116,7 @@ local function rampLay(st)
   end
   ramp = list
   ramp.foot = tail - fwd * (len + (R.gap or 0.05))
-  print(("container.lua: the ramp is down (%.2f m up to the container's floor over %.2f m)"):format(rise, len))
+  print(("container.lua: the ramp is down (%.2f m up to the container's %s over %.2f m)"):format(rise, R.toTop ~= false and "tailgate" or "floor", len))
   return true
 end
 
@@ -152,6 +152,7 @@ shared.container.unload = function() local _, st = truck(); if st then return un
 shared.container.rampLay = function() local _, st = truck(); if st then return rampLay(st) end return false end
 shared.container.rampUp = rampUp
 shared.container.ramp = function() return ramp ~= nil end
+shared.container.rampFoot = function() return ramp and ramp.foot end -- tests
 
 -- fleet.lua asks before you drive it (guard): not over its capacity; the ramp comes up and the load rides along.
 -- note: its sign's line while it stands.

@@ -105,12 +105,13 @@ hook.Add("Think", "zz_miniloader", function()
     local n, kg = inContainer()
     log("after the dump: container holds %d pieces, %.0f kg; bucket %.0f kg", n, kg, shared.miniLoader.state().kg)
     shared.miniLoader.hold {}
-    shared.fleet.getOut()
-    phase = "done"
+    phase = "done" -- (you stay in the loader: getting out by its door put you on the truck's roof, BUILD 13 Dec)
   end
   if phase ~= "done" and phase ~= "setup" and f % 30 == 0 then
     local b = shared.miniLoader.state()
-    if b then log("f%d %s: arm %.2f, curl %.0f, %.0f kg, ground y %.2f, bucket floor y %.2f", f, phase, b.h, b.curl, b.kg,
-                  b.groundY or -99, b.floor and physics.position(b.floor).y or -99) end
+    local st = lid and vehicle.state(lid)
+    if b then log("f%d %s: arm %.2f, curl %.0f, %.0f kg, ground y %.2f, bucket floor y %.2f; loader %.1f m out, %.1f km/h", f, phase,
+                  b.h, b.curl, b.kg, b.groundY or -99, b.floor and physics.position(b.floor).y or -99,
+                  (st and home) and (st.pos - home):length() or -1, st and (st.speed or 0) * 3.6 or 0) end
   end
 end)

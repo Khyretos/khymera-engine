@@ -37,7 +37,8 @@ shared.fleet.spawn = function(kind, at, yaw)
   local d = (CB.vehicles or {})[kind]
   if not (d and d.model) then return false, "no model to drive" end
   local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
-                                                                        bedWall = d.bedWall, mass = d.mass })
+                                                                        bedWall = d.bedWall, bedWidth = d.bedWidth,
+                                                                        bedColor = d.bedColor, mass = d.mass })
   local standIn = false
   -- (why it doesn't: BUILD 13 Dec saw the container truck's SK_Veh_Truck_01_DumpsterTray come out as the stand-in)
   if not id then print(("fleet.lua: the %s's own model %s doesn't drive: %s"):format(kind, d.model, tostring(why))) end

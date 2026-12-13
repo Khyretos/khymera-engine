@@ -13,6 +13,7 @@ local D = B.certificates.vehicles[KIND] or {}
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local c, tid, phase, way, leg, at = nil, nil, "setup", nil, 1, 0
+local stuck = nil -- {d, f}: the last leg's best distance and when
 -- a barrow on the yard's open tarmac (yard space (-4, -88), facing +x: 8 m clear of the tipper bin, 10 m south of the
 -- garages), drawn with the town barrow's model; wheelbarrow.lua pushes it as any of shared.carts
 local function yardBarrow()
@@ -68,7 +69,7 @@ hook.Add("Think", "zz_container", function()
     local st = cart.state(c.id)
     local fwd = flat(st.forward)
     local R = B.containerTruck.ramp or {}
-    local rampLen = ((D.bedFloor or 1.15) + 0.4) / (R.slope or 0.36)
+    local rampLen = ((D.bedFloor or 1.15) + (R.toTop ~= false and (D.bedWall or 0.7) or 0) + 0.4) / (R.slope or 0.36)
     local mid = st.pos + fwd * (2.0 + rampLen - (D.rear or -3.9))
     vehicle.reset(tid, Vec(mid.x, st.pos.y + 0.6, mid.z), math.deg(math.atan(fwd.x, fwd.z)))
     log("truck %s put at %s, model %s (stand-in %s)", tostring(tid), tostring(mid), tostring(D.model), tostring(v.standIn))
@@ -85,8 +86,9 @@ hook.Add("Think", "zz_container", function()
     local r = math.rad(st.yaw or 0)
     local tfwd = Vec(math.sin(r), 0, math.cos(r))
     local rear = st.pos + tfwd * (D.rear or -3.9)
-    local inner = st.pos + tfwd * ((D.rear or -3.9) + (D.bed or 4.2) * 0.55)
-    way = { rear - tfwd * 5.0, rear - tfwd * 0.5, inner }
+    -- up the ramp to the tailgate's top edge (the barrow stops there, CartModule) and tip it over into the container
+    local foot = shared.container.rampFoot and shared.container.rampFoot() or (rear - tfwd * 5.5)
+    way = { foot - tfwd * 1.5, rear - tfwd * 0.2 }
     log("barrow in the tray: %d pieces; container floor y %.2f", #shared.cartLoad(c), st.pos.y + (D.bedFloor or 1.15))
     local mid = shared.cartGripMid(c)
     local bf = flat(cart.state(c.id).pos - mid)
@@ -99,6 +101,11 @@ hook.Add("Think", "zz_container", function()
     local to = way[leg]
     local d = Vec(to.x - st.pos.x, 0, to.z - st.pos.z)
     if d:length() < 0.6 then leg = leg + 1 end
+    -- at the top edge the barrow stops (CartModule: the ground drops away): no headway for 1 s on the last leg = there
+    if leg == #way then
+      if not stuck or d:length() < stuck.d - 0.05 then stuck = { d = d:length(), f = f } end
+      if f - stuck.f > 60 then leg = leg + 1 end
+    end
     if f % 30 == 0 then log("push f%d: barrow y %.2f, leg %d, %.1f m to go, %d pieces in the tray", f, st.pos.y, leg, d:length(), #shared.cartLoad(c)) end
     if not way[leg] or f > 1100 then
       player.steer(nil)
