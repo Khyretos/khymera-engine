@@ -209,6 +209,7 @@ float scrollY() { return ImGui::GetScrollY(); }
 float scrollMaxY() { return ImGui::GetScrollMaxY(); }
 void setScrollY(float y) { ImGui::SetScrollY(y); }
 void setScrollHereY(float r) { ImGui::SetScrollHereY(r); }
+bool isItemVisible() { return ImGui::IsItemVisible(); }
 bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags) {
     return ImGui::BeginViewportSideBar(name, ImGui::GetMainViewport(), ImGuiDir(dir), size, windowFlags);
 }
@@ -797,7 +798,18 @@ void closeCurrentPopup() { ImGui::CloseCurrentPopup(); }
 bool isPopupOpen(const char* id, int f) { return ImGui::IsPopupOpen(id, f); }
 // Every tooltip wraps its text at a reading width (32 font sizes, VS Code's hover width), so a long one never
 // runs off the screen (docs/editor-ui-guidelines.md rule 7).
-static float tooltipWrap() { return ImGui::GetFontSize() * 32.0f; }
+// G618: and never wider than the panel it belongs to, so a tooltip of a narrow panel at the screen's edge (the Inspector)
+// stays over that panel instead of reaching past its left side.
+float tooltipTextWidth(float wanted) {
+    const float fs = ImGui::GetFontSize();
+    const ImGuiWindow* w = ImGui::GetCurrentContext() ? ImGui::GetCurrentWindowRead() : nullptr;
+    if (!w || (w->Flags & ImGuiWindowFlags_Tooltip)) return wanted; // already inside a tooltip: as asked
+    const ImGuiWindow* panel = w->RootWindow ? w->RootWindow : w;
+    // The tooltip's own padding and border (TooltipLook) on both sides.
+    const float room = panel->Size.x - 2.0f * (std::round(fs * 0.95f) + std::max(1.0f, std::round(fs * 0.09f)));
+    return std::max(fs * 12.0f, std::min(wanted, room));
+}
+static float tooltipWrap(float width) { return ImGui::GetCursorPosX() + width; }
 // Room to breathe and a soft edge for every tooltip (Kees 2026-11-27: "it's very tight, give it breathing room, rounded
 // borders"). The window reads these while it begins, so they are popped straight after.
 struct TooltipLook {
@@ -816,15 +828,17 @@ struct TooltipLook {
     TooltipLook& operator=(const TooltipLook&) = delete;
 };
 bool beginTooltip() {
+    const float width = tooltipTextWidth(ImGui::GetFontSize() * 32.0f);
     const TooltipLook look;
     if (!ImGui::BeginTooltip()) return false;
-    ImGui::PushTextWrapPos(tooltipWrap());
+    ImGui::PushTextWrapPos(tooltipWrap(width));
     return true;
 }
 bool beginItemTooltip() {
+    const float width = tooltipTextWidth(ImGui::GetFontSize() * 32.0f);
     const TooltipLook look;
     if (!ImGui::BeginItemTooltip()) return false;
-    ImGui::PushTextWrapPos(tooltipWrap());
+    ImGui::PushTextWrapPos(tooltipWrap(width));
     return true;
 }
 void endTooltip() {
@@ -832,9 +846,10 @@ void endTooltip() {
     ImGui::EndTooltip();
 }
 static void tooltipText(const char* fmt, va_list args) {
+    const float width = tooltipTextWidth(ImGui::GetFontSize() * 32.0f);
     const TooltipLook look;
     if (!ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None)) return;
-    ImGui::PushTextWrapPos(tooltipWrap());
+    ImGui::PushTextWrapPos(tooltipWrap(width));
     ImGui::TextV(fmt, args);
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();

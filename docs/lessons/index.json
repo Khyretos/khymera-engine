@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 91
+   "count": 93
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 560,
+ "count": 562,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1216,6 +1216,12 @@
   ],
   "G617": [
    "editor/markdown-links-are-their-text-and-open"
+  ],
+  "G618": [
+   "editor/tooltips-stay-over-their-panel"
+  ],
+  "G619": [
+   "editor/docs-list-follows-a-link"
   ],
   "G627": [
    "editor/every-inspector-section-from-a-description"
@@ -8538,6 +8544,27 @@
    "words": 253
   },
   {
+   "id": "editor/docs-list-follows-a-link",
+   "title": "A link to a page lower in Docs left its lit row scrolled out of the list",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G619"
+   ],
+   "tags": [
+    "editor",
+    "docs"
+   ],
+   "what": "Docs > Game: a link on a page opened a page further down the list; the row lit up but stayed out of sight, so the list didn't show which page was open.",
+   "why": "The list only scrolled by hand; following a link changed the picked page without telling the list.",
+   "how": "Following a page link sets DocsViewState::revealPage; the list scrolls the lit row to its middle once (gui::setScrollHereY) when gui::isItemVisible says it is out of view.",
+   "purpose": "The list always shows where you are, like an editor's file tree revealing the open file.",
+   "path": "editor/docs-list-follows-a-link.md",
+   "words": 21
+  },
+  {
    "id": "editor/editor-read-every-project-file-each-frame",
    "title": "The editor read every project.json several times a frame to find its own project",
    "area": "editor",
@@ -10338,6 +10365,28 @@
    "purpose": "The UI view shows the UI, never a panel half over it.",
    "path": "editor/the-ui-page-stays-in-front.md",
    "words": 8
+  },
+  {
+   "id": "editor/tooltips-stay-over-their-panel",
+   "title": "A narrow panel's tooltip reached past the panel's left side",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G618"
+   ],
+   "tags": [
+    "editor",
+    "tooltip",
+    "imgui"
+   ],
+   "what": "Inspector > The game > Vendor upscalers: the header's help wrapped at 32 font sizes, wider than the Inspector docked at the screen's right edge, so ImGui pushed it left and it hung over the Performance panel.",
+   "why": "Every tooltip wrapped at one reading width, whatever the width of the panel it belonged to.",
+   "how": "gui::tooltipTextWidth(wanted) caps the wrap at the owning panel's width minus the tooltip's padding and border (never under 12 font sizes). beginTooltip, beginItemTooltip, setTooltip and ui::tip's drawTip ask it before the tooltip begins.",
+   "purpose": "A tooltip reads as part of the panel it explains; ImGui's clamp to the screen then keeps it over that panel.",
+   "path": "editor/tooltips-stay-over-their-panel.md",
+   "words": 15
   },
   {
    "id": "editor/tree-shows-where-it-is",

@@ -428,7 +428,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (91)
+### editor (93)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -455,6 +455,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [Ctrl+plus in the code grew the whole editor](editor/code-view-has-its-own-zoom.md) | fix | G546 | Zooming while reading code scaled every panel, menu and button. |
 | [The demo panel's live readouts showed as a word-wrapped column while the panel was hidden](editor/demo-panel-live-text-showed-unplaced.md) | fix | rule | PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view. |
+| [A link to a page lower in Docs left its lit row scrolled out of the list](editor/docs-list-follows-a-link.md) | fix | G619 | Docs > Game: a link on a page opened a page further down the list; the row lit up but stayed out of sight, so the list didn't show which page was open. |
 | [The editor read every project.json several times a frame to find its own project](editor/editor-read-every-project-file-each-frame.md) | fix | rule | Editor.renderUi made 7651 allocations (2.1 MB) a frame in voxel_demo on the PC, 7831 (2.7 MB) in the cloud: more than every other module together. |
 | [The UI view said an engine page had no source file](editor/engine-made-pages-show-their-cpp-source.md) | fix | G600 | Picking the lobby page (khy_lobby.rml) in the UI view said 'Made in code with no file', and a hidden element said its box was 0dp x 0dp. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
@@ -495,6 +496,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The editor on its own, started on a game, shows the launcher and says why](editor/the-plain-editor-sends-a-game-to-its-own-program.md) | fix | G351 | The panel audit (EP-7): khy_editor started with KHY_PROJECT_DIR on Kreative Destruction ran none of its scripts and showed an empty scene with no word why. |
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The UI tab's page stays in front of the panels docked in the middle](editor/the-ui-page-stays-in-front.md) | fix | G289 | A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it. |
+| [A narrow panel's tooltip reached past the panel's left side](editor/tooltips-stay-over-their-panel.md) | fix | G618 | Inspector > The game > Vendor upscalers: the header's help wrapped at 32 font sizes, wider than the Inspector docked at the screen's right edge, so ImGui pushed it left and it hung over the Performance panel. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The UI view's screen frame showed no game and no pages: painted over and hidden](editor/ui-view-frame-was-painted-over.md) | fix | G289 | In the UI view with a screen picked (1920 x 1080 monitor, shown at 30%), the frame showed black with only the element outlines: the game and its scaled pages were not visible (Kees 7 Dec, tennis). |
 | [UI view styles were bare text boxes and its source could not be edited](editor/ui-view-style-fields-drag-and-pick.md) | fix | G545 | Every style (left, width, font-weight, text-align ...) was a text box to type in; the Source was grey text with no colours and no way to edit. |

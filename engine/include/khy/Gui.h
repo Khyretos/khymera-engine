@@ -765,6 +765,8 @@ float scrollY(); // how far the current window is scrolled down
 float scrollMaxY(); // how far it can be scrolled down
 void setScrollY(float y); // scrolls the current window to y
 void setScrollHereY(float centerRatio = 0.5f); // scrolls so the cursor sits at that share of the window's height (0.5: the middle)
+// True when the last item is in its window's visible area (not scrolled away or clipped off).
+bool isItemVisible();
 
 // A bar along one edge of the screen (activity bar, status bar): Dir::Left, Dir::Down... Pair with end().
 [[nodiscard]] bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags);
@@ -1089,6 +1091,9 @@ void closeCurrentPopup();
 // True while the popup `id` is open.
 bool isPopupOpen(const char* id, int popupFlags = 0);
 
+// The widest a tooltip's text may run (G618): `wanted`, or less when the panel being drawn is narrower, so the tooltip
+// stays over its own panel (never under 12 font sizes). Call it before the tooltip begins.
+float tooltipTextWidth(float wanted);
 // Starts a tooltip next to the mouse: draw any widgets in it, then endTooltip(). True when it is shown.
 bool beginTooltip();
 // A tooltip for the last widget, only while it is hovered long enough; true then (call endTooltip()).

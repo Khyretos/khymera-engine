@@ -800,9 +800,10 @@ void splitTip(std::string& name, std::string& text) {
 // Every editor tooltip (Kees 2026-11-27: "start with the icon and then the name and then below the explanation, and give
 // it breathing room"): the icon in a chip, the name with its key beside it, and what it does under them.
 void drawTip(ImFont* iconFont, const char* glyph, std::string_view name, std::string_view text, std::string_view shortcut) {
+    const float width = gui::tooltipTextWidth(ImGui::GetFontSize() * 24.0f); // kept over its own panel (G618)
     if (!gui::beginTooltip()) return;
     const float fs = ImGui::GetFontSize();
-    const float left = ImGui::GetCursorPosX(), wrap = left + fs * 24.0f;
+    const float left = ImGui::GetCursorPosX(), wrap = left + width;
     // Its own spacing: a caller with a tight layout (the activity bar) doesn't squeeze its tooltip.
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(std::round(fs * 0.5f), std::round(fs * 0.45f)));
     const bool chip = glyph && *glyph;
