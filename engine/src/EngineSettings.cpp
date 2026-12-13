@@ -406,7 +406,10 @@ bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {
 }
 
 uint32_t liteShadingBits(const EngineSettings::Graphics& g) {
-    uint32_t bits = g.leanShading ? (2048u | 4096u) : 0u; // lean surfaces (2048) and the lean sky (4096) stand on their own
+    // Lean surfaces (2048) and the lean sky (4096) stand on their own. G495: the lean sky skips the sky shader's cloud march, so
+    // with 3D clouds on it wiped them out (2.0% of the picture, 13% of pixels at Ultra, walk_demo); with flat clouds it costs
+    // 0.5%. It comes with lean surfaces only while the clouds are flat (cloudVolume 0, every phone preset).
+    uint32_t bits = g.leanShading ? (2048u | (g.cloudVolume <= 0.0f ? 4096u : 0u)) : 0u;
     if (!g.liteShading) return bits;
     if (g.cloudShadows <= 0.0f) bits |= 2u;
     if (!g.contactShadows && g.shadowRays == "off") bits |= 4u;

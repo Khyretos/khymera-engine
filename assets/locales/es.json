@@ -134,7 +134,7 @@
     "Texture filtering": "Filtrado de texturas",
     "Sharper ground and walls seen at a slant. Costs a little on a phone, which starts at 2x. Restart.": "Suelo y paredes más nítidos en ángulo. Cuesta un poco en un móvil, que empieza en 2x. Reinicio.",
     "Loose broken pieces": "Trozos rotos sueltos",
-    "Leaves normal maps and shine textures out of the surfaces: a few percent less GPU time, flatter detail up close. Restart.": "Quita los mapas normales y las texturas de brillo de las superficies: unos puntos menos de GPU, menos detalle de cerca. Reinicio.",
+    "Leaves out normal maps and shine textures: a few percent less GPU time, flatter detail up close. With flat clouds, a simpler sky. Restart.": "Quita los mapas normales y las texturas de brillo: unos puntos menos de GPU, menos detalle de cerca. Con nubes planas, un cielo más simple. Reinicio.",
     "The most loose broken bits at once; past it the oldest bit lying still turns to dust. Progress is the same. 0 = 600. Phone: 250.": "El máximo de trozos rotos sueltos a la vez; pasado eso, el más antiguo quieto se vuelve polvo. El progreso es igual. 0 = 600. Móvil: 250.",
     "Leaves normal maps, specular smoothing and shine textures out of the surface shaders: a few percent less GPU time, flatter fine detail up close. Restart.": "Deja fuera de los shaders de superficie los mapas de normales, el suavizado especular y las texturas de brillo: unos puntos porcentuales menos de GPU, menos detalle fino de cerca. Reinicio.",
     "Lamp highlights": "Brillo de las lámparas",

@@ -499,7 +499,7 @@ The glossy shine of lamps on surfaces. Off with lite shading leaves it out of th
 
 #### Lean surfaces
 
-Leaves normal maps and shine textures out of the surfaces: a few percent less GPU time, flatter detail up close. Restart.
+Leaves out normal maps and shine textures: a few percent less GPU time, flatter detail up close. With flat clouds, a simpler sky. Restart.
 
 | | |
 |---|---|

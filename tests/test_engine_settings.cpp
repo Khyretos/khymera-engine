@@ -113,10 +113,13 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     EXPECT_FALSE(s.graphics.leanShading);
     const uint32_t withoutLean = khy::liteShadingBits(s.graphics);
     s.graphics.leanShading = true;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), withoutLean | 2048u | 4096u); // (4096: the lean sky)
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), withoutLean | 2048u) << "3D clouds on: no lean sky, it would wipe them out (G495)";
+    s.graphics.cloudVolume = 0.0f;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), withoutLean | 2048u | 4096u); // flat clouds: the lean sky (4096) comes too
     EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.leanShading);
     s.graphics.liteShading = false;
     EXPECT_EQ(khy::liteShadingBits(s.graphics), 2048u | 4096u) << "lean surfaces stand without lite shading";
+    s.graphics.cloudVolume = 1.0f;
     s.graphics.leanShading = false;
     s.graphics.liteShading = true;
     // Fog: the ground mist code is left out only at groundMist 0, the volumetric grid only while volumetricFog is off.
