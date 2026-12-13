@@ -184,7 +184,8 @@ function api.garden(g)
     local s = pc.size
     local grain = (s.x >= s.y and s.x >= s.z) and "x" or (s.z >= s.y and "z" or "y")
     pieces[#pieces + 1] = { pos = pc.pos, size = s, quat = pc.quat, color = pc.color, physMaterial = pc.physMaterial,
-                            material = mat, chunk = chunk or 0.5, grain = grain }
+                            material = mat, chunk = chunk or 0.5, grain = grain,
+                            key = hedge and "hedge" or pc.role } -- what it is (tests/town1_props.lua), whatever MAT fell back to
     local w = g.pos + pc.pos
     local r = math.max(s.x, s.z) * 0.5
     lo, hi = Vec(math.min(lo.x, w.x - r), 0, math.min(lo.z, w.z - r)), Vec(math.max(hi.x, w.x + r), 0, math.max(hi.z, w.z + r))

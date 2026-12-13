@@ -4,6 +4,7 @@
 -- that each woke as a breakable (dormancy.state awake), hits it with a hammer-sized blast and checks it broke. Then
 -- takes the player 60 m off and checks the whole props went back to static and the broken ones kept their pieces.
 -- KHY_OPTION_TOWN_PROPS=static (the before): every prop static; the same hits break nothing ("TEST before" lines).
+-- Counts and picks at f510 (town1.lua plants the trees a frame after the build).
 -- --frames 1500; shots f600 tree, f760 fence, f920 hedge, f1080 shed (each the frame before its hit and 40 after).
 local f = 0
 local P -- shared.town1Props
@@ -26,7 +27,9 @@ local function cost(what)
     :format(what, frame or -1, worst or -1, name, avg, awake, dormant, physics.count()))
 end
 
--- The nearest tree to the player's start, and the first lot whose garden has a fence, a hedge and a shed.
+-- The nearest tree to the player's start, and the nearest fence, hedge and garden shed, each from whichever garden has
+-- it: no plot has both (house kit: a villa's plot is fenced by a hedge, every other plot by a timber fence), so asking
+-- one garden for all three found none (BUILD 13 Dec: "found 0 of 4 targets").
 local function pick()
   local start = player.position()
   local best, bestD
@@ -41,22 +44,23 @@ local function pick()
     -- stand on the side of the start (the street), not on a lot
     targets[#targets + 1] = { name = "tree", did = best, at = p.base + Vec(0, 1.0, 0), look = p.base + Vec(0, 2.5, 0), away = start - p.base }
   end
+  local near = {} -- key -> {did, at, mid, d}
   for did, p in pairs(P.props()) do
     if p.kind == "garden" then
-      local got = {}
       for _, pc in ipairs(p.pieces) do
-        local key = pc.material == "town1_hedge" and "hedge" or (pc.material == "town1_fence" and "fence")
-          or (pc.material == "town1_shed" and "shed") or nil
-        if key and not got[key] then got[key] = p.pos + pc.pos end
-      end
-      if got.fence and got.hedge and got.shed then
-        for _, key in ipairs({ "fence", "hedge", "shed" }) do
-          -- stand on the side away from the house (the lot's middle)
-          targets[#targets + 1] = { name = key, did = did, at = got[key], look = got[key], away = got[key] - p.pos }
+        local key = pc.key -- fence, hedge, shed or shed_roof (town1_props.lua api.garden)
+        if key == "fence" or key == "hedge" or key == "shed" then
+          local at = p.pos + pc.pos
+          local d = (at - start):length()
+          if not near[key] or d < near[key].d then near[key] = { did = did, at = at, mid = p.pos, d = d } end
         end
-        break
       end
     end
+  end
+  for _, key in ipairs({ "fence", "hedge", "shed" }) do
+    local n = near[key]
+    -- stand on the side away from the house (the lot's middle)
+    if n then targets[#targets + 1] = { name = key, did = n.did, at = n.at, look = n.at, away = n.at - n.mid } end
   end
 end
 
@@ -68,6 +72,9 @@ hook.Add("Think", "zz_town1_props", function()
     P = shared.town1Props
     if before then print("TEST before: KHY_OPTION_TOWN_PROPS=static, every prop static") end
     if not before and not P then print("TEST FAIL town1_props: no town1_props.lua") return end
+  elseif f == 510 then
+    -- town1.lua dresses the town (its trees) a frame after the build (timer.Simple(0), the 20M-instruction limit), so
+    -- the props are counted and picked here, not in the frame of enterTown (BUILD 13 Dec: "0 trees")
     if P then
       local r = P.report()
       print(("TEST props: %d trees, %d gardens, %d awake at the entry"):format(r.trees, r.gardens, r.awake))
