@@ -8,10 +8,14 @@
 --    5.5 s sprints back the other way;    7.3 s a jump held 0.5 s at the sprint, 8.5 s stops (about 8 m behind the start)
 --                                                                                     -> "JUMP at <t> s (sprint): ..."
 --   11.5 s the buddy told to follow (again every 3 s while it is over 6 m away)
---   12-27 s you run out and back along the same clear line (2.4 s a leg, then 0.6 s stood still)
---                                                                    -> "FOLLOW t <t> buddy <m> m away" every 0.5 s
+--   12-27 s out and back along the same clear line (2.4 s a leg, then 0.6 s stood still): two legs at a run, then
+--           three at a sprint (Windows f52693182: at a run alone a 5 m/s buddy keeps up with or without FOLLOW_MATCH, both
+--           3.1-3.2 m; at 8 m/s the rush tops out at 5.1 m/s and MATCH's at 6.4)
+--                                                     -> "FOLLOW t <t> buddy <m> m away (run|sprint)" every 0.5 s
 -- A JUMP line: length = flat metres from take-off to landing, height = the feet's top over the take-off, the seconds in
--- the air; a jump still in the air 3 s after the press says so ("JUMP ... no landing").
+-- the air, and where it landed against the take-off; a jump still in the air 3 s after the press says so ("JUMP ... no
+-- landing"). Landed = past the top the feet stop going down for 2 frames (Windows f52693182: "back within 3 cm of the
+-- take-off" read the sprint jump as 1.2 s in the air for a 0.74 m top, landing higher or on a slope kept it counting).
 -- Spawn guard (BUILD b97e6b78c: player 1 spawned inside the red base and ran into its wall, both jumps 0.00 m long):
 -- candidates out of the red gate (14, 22, 30 m), each with open sky over it (a ray down from 40 m lands under 1 m up)
 -- and the way with the most room of 16 at knee and chest height: 20 m clear ahead and 14 m behind, else the next one.
@@ -67,19 +71,27 @@ local function startJump(kind, t)
   player.jump({ hold = 0.5 })
   jump = { kind = kind, t = t, pressY = player.position().y }
 end
--- each frame of a jump: off when the feet are 3 cm over where it was pressed, landed when back within 3 cm after 0.1 s
+-- each frame of a jump: off when the feet are 3 cm over where it was pressed; landed when, falling seen, the feet go
+-- down less than 2 mm for 2 frames in a row (the first of them is the landing)
 local function followJump(t)
   local p = player.position()
   if not jump.off then
-    if p.y > jump.pressY + 0.03 then jump.off, jump.offAt, jump.top = p, t, p.y end
+    if p.y > jump.pressY + 0.03 then jump.off, jump.offAt, jump.top, jump.lastY = p, t, p.y, p.y end
   else
     jump.top = math.max(jump.top, p.y)
-    if t - jump.offAt > 0.1 and p.y < jump.off.y + 0.03 then
-      say("JUMP at %.2f s (%s): length %.2f m, height %.2f m, %.2f s in the air", jump.t, jump.kind, (flat(p) - flat(jump.off)):length(),
-          jump.top - jump.off.y, t - jump.offAt)
-      jump = nil
-      return
+    local falling = p.y < jump.lastY - 0.002
+    if falling then jump.fell, jump.still = true, nil
+    elseif jump.fell and t - jump.offAt > 0.1 then
+      if jump.still then
+        local land = jump.still
+        say("JUMP at %.2f s (%s): length %.2f m, height %.2f m, %.2f s in the air, landed %+.2f m against the take-off", jump.t,
+            jump.kind, (flat(land.p) - flat(jump.off)):length(), jump.top - jump.off.y, land.t - jump.offAt, land.p.y - jump.off.y)
+        jump = nil
+        return
+      end
+      jump.still = { p = p, t = t }
     end
+    jump.lastY = p.y
   end
   if t - jump.t > 3 then
     say("JUMP at %.2f s (%s): no landing 3 s after the press (off the ground %s, feet %.2f m over the press)", jump.t, jump.kind,
@@ -128,8 +140,9 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
     player.steer(nil); step = 6
   elseif step == 6 and t >= 12 and t < 27 then
     -- out and back along the clear line, a leg every 3 s (2.4 s running, 0.6 s stood): out first (from about 8 m behind)
-    local dir = math.floor((t - 12) / 3) % 2 == 0 and base or base * -1
-    if (t - 12) % 3 < 2.4 then player.steer(dir) else player.steer(nil) end
+    local leg = math.floor((t - 12) / 3)
+    local dir = leg % 2 == 0 and base or base * -1
+    if (t - 12) % 3 < 2.4 then player.steer(dir, leg >= 2 and { fast = true } or nil) else player.steer(nil) end
   elseif step == 6 and t >= 27 then
     player.steer(nil); step = 7
   end
@@ -145,6 +158,7 @@ hook.Add("Think", "cb.proof.jumpfollow", function()
   if step == 6 and t >= nextFollow and t < 27 then
     nextFollow = nextFollow + 0.5
     local d = nearestBuddy(me)
-    if d then say("FOLLOW t %.1f buddy %.1f m away", t, d) else say("FOLLOW t %.1f no buddy", t) end
+    local kind = math.floor((t - 12) / 3) >= 2 and "sprint" or "run"
+    if d then say("FOLLOW t %.1f buddy %.1f m away (%s)", t, d, kind) else say("FOLLOW t %.1f no buddy (%s)", t, kind) end
   end
 end)
