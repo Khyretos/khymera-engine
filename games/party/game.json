@@ -1,5 +1,5 @@
 {
-  "dayNight": { "hour": 17.5, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
+  "dayNight": { "hour": 17.5, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4, "keepMood": 1 },
   "id": "khy.party",
   "title": "Party",
   "description": "A party game show for friends: up to four on one screen, CPU beans and friends online. Dress your jelly bean, then race, jump, guess and shove through rounds of minigames (Obstacle Dash, Flaming Jump Rope, Glass Bridge, Mash Tug of War, Red Light Green Light, Falling Tiles, Sumo Ring, Hot Potato) for points and a place on the podium. Voice chat included.",
