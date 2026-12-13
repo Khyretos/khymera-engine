@@ -1159,6 +1159,7 @@ hook.Add("Think", "cb.hud.me", function()
     for i = 2, 4 do
       local q = people["p" .. i]
       local on = q and q.playing and q.playing() or false
+      on = on and not shared.cb.winShown -- (the win screen: no player panels, BUILD ce6bb5c11)
       prop("me" .. i, "display", on and "block" or "none")
       if not on then prop("bar" .. i, "display", "none") end
     end
@@ -1183,7 +1184,10 @@ hook.Add("Think", "cb.hud.me", function()
     if n == 1 then wasSplit = split end
     -- the item bar hides while your shop is open (Kees 9 Dec, phone film: the left column peeked out beside the sheet)
     local shopping = shared.cb.inShop and shared.cb.inShop(person.id)
-    if n >= 2 or shopping or last["bar" .. n .. ".display"] == "none" then prop("bar" .. n, "display", shopping and "none" or "block") end
+    -- (BUILD ce6bb5c11: the health, crate count and item bar stayed drawn over the win screen) off while it is up
+    local hide = shopping or shared.cb.winShown
+    if shared.cb.winShown then prop("me" .. n, "display", "none") end
+    if n >= 2 or hide or last["bar" .. n .. ".display"] == "none" then prop("bar" .. n, "display", hide and "none" or "block") end
     local slots = (proof and proof.slots) or (cbs.slots and cbs.slots(person.id)) or {}
     local crate = cbs.carriedBy and cbs.carriedBy(person.id) -- (none when crates.lua stopped: no arena)
     local using = nil -- the slot in your hand, if any
@@ -1280,10 +1284,12 @@ end)
 
 input.define("cb_again", "Play again (win screen)", "Return", "a")
 local over = false -- false, or the win screen's two lines
+shared.cb.winShown = nil -- (a new load: no win screen; it hides the player panels while up)
 local function showWin()
   ui.text(hud, "wintitle", over[1])
   ui.text(hud, "winline", over[2])
   ui.property(hud, "win", "display", "block")
+  shared.cb.winShown = true -- (the player panels hide, the Think above)
   over.at = over.at or khy.time()
 end
 -- the result pops: the title lands big (1.6 -> 1 with an overshoot), the rule grows under it, the line fades in
@@ -1310,6 +1316,7 @@ local overAt = nil
 local function toSetup()
   if not over then return end
   over, overAt = false, nil
+  shared.cb.winShown = nil
   ui.property(hud, "win", "display", "none")
   if shared.cb.openSetup then shared.cb.openSetup() else cb.restart() end
 end
