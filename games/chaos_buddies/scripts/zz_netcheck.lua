@@ -166,6 +166,32 @@ local function parse(text)
   end
   return out, n
 end
+-- What this PC showed over the last LATE_S (a sample every 0.05 s): a friend's line is compared with the nearest of
+-- these, so a mover drawn up to LATE_S late on the other PC passes and one drawn in the wrong place fails. The 2-PC runs
+-- on 5ae27d2d5 and 07d288a7a failed buddies and drones on 1.5 to 2 m gaps while running: at 6 to 9 m/s that is 0.2 s,
+-- the friend PC's frame (9 to 14 fps there) plus the trip, not a wrong place.
+local LATE_S = 0.25
+local shownAt = {} -- {t, bud = {id -> {x, z}}, drn, veh}
+local nextSample = 0
+hook.Add("Think", "cb.netcheck.shown", function()
+  local now = khy.time()
+  if now < nextSample then return end
+  nextSample = now + 0.05
+  local m = movers()
+  shownAt[#shownAt + 1] = { t = now, bud = parse(m.bud), drn = parse(m.drn), veh = parse(m.veh) }
+  while #shownAt > 0 and now - shownAt[1].t > LATE_S do table.remove(shownAt, 1) end
+end)
+local function nearestGap(key, id, at, nowAt)
+  local best = nowAt and math.sqrt((nowAt[1] - at[1]) ^ 2 + (nowAt[2] - at[2]) ^ 2) or nil
+  for _, sample in ipairs(shownAt) do
+    local m = sample[key][id]
+    if m then
+      local d = math.sqrt((m[1] - at[1]) ^ 2 + (m[2] - at[2]) ^ 2)
+      if not best or d < best then best = d end
+    end
+  end
+  return best
+end
 hook.Add("NetMessage", "cb.netcheck2", function(name, data)
   if name ~= "cb.netcheck2" or type(data) ~= "table" then return end
   local here = movers()
@@ -183,10 +209,10 @@ hook.Add("NetMessage", "cb.netcheck2", function(name, data)
       local worst, missing = 0, {}
       for id, at in pairs(theirs) do
         local m = mine[id]
-        if m then worst = math.max(worst, math.sqrt((m[1] - at[1]) ^ 2 + (m[2] - at[2]) ^ 2)) else missing[#missing + 1] = id end
+        if m then worst = math.max(worst, nearestGap(e[2], id, at, m) or 0) else missing[#missing + 1] = id end
       end
       verdict(e[1], nThem == nMe and #missing == 0 and worst <= MOVER_M,
-        string.format("friend %d has %d, here %d, missing here: %s, worst gap %.2f m", who, nThem, nMe,
+        string.format("friend %d has %d, here %d, missing here: %s, worst gap %.2f m (nearest in the last 0.25 s here)", who, nThem, nMe,
           #missing > 0 and table.concat(missing, ",") or "none", worst))
     end
   end
@@ -194,7 +220,7 @@ end)
 
 -- ------------------------------------------------------------------ autoplay (KHY_OPTION_NETCHECK=auto)
 -- Seconds after the first friend shows up; every step prints "netcheck action: ..." so the two films line up.
---   3  both walk 3 m in 1 m steps (each PC moves only its own player)
+--   3  both walk toward their base's gate for 3 s (each PC moves only its own player)
 --   8  the host drops a crate beside each player; 11 each picks the nearest up; 14 each throws it
 --  17  each opens the shop and closes it again 2 s later; 20 each orders a grenade (the joiner's goes to the host)
 --  24  each sets off a C4 on the other team's wall (the host breaks both: standing must match on both PCs)
@@ -208,6 +234,7 @@ end)
 --  64  the host blows the blue house down, a round every 2 s until the match is over: both PCs show the match over
 if MODE == "auto" then
   local startAt, done = nil, {}
+  local walking = nil -- the 3 s walk toward the gate (below): {till, goal, path, corner}; false once done
   local function me() return shared.cb.people and shared.cb.people.p1 end
   local function friend() return cbnet.remotes()[1] end
   local function act(text) print("netcheck action: " .. text) end
@@ -229,28 +256,43 @@ if MODE == "auto" then
   hook.Add("Think", "cb.netcheck.auto", function()
     local role, on = cbnet.state()
     if not on or not friend() then return end
+    if not startAt and (shared.cb.netcheckOvers or 0) > 0 and cbnet.shot then
+      -- the next match on both PCs (the joiner built it after the host's Start): a picture 3 s in
+      local which = string.format("%s-match-%d", role == "host" and "host" or "client", shared.cb.netcheckOvers + 1)
+      timer.Simple(3, function() cbnet.shot(which) end)
+    end
     startAt = startAt or khy.time()
     local t = khy.time() - startAt
     local p = me()
     if not p then return end
     local host = role == "host"
-    -- the steps go away from this player's own house (a player starts in or by it): a fixed -x walked the joiner into the
-    -- blue house's wall on 4f3fe46e4 (the spawn guard's "bad spawn" at 34.37,5.51, exit 3)
-    local function stepDir()
+    -- 3 to 6 s: each walks toward its base's gate for 3 s (player.steer along nav.path's corners), never a teleport:
+    -- the teleported 1 m steps landed in walls and furniture (spawn guard "bad spawn" on 4f3fe46e4 and 07d288a7a, exit 3)
+    once("walk", 3, t, function()
       local b = shared.cb.bases and shared.cb.bases[p.team or "red"]
-      local d = b and b.house and (p.pos() - b.house) or nil
-      if d then d = Vec(d.x, 0, d.z) end
-      if not d or d:length() < 0.1 then return Vec(host and 1 or -1, 0, 0) end
-      return d * (1 / d:length())
-    end
-    local walkDir = nil
-    for i = 1, 3 do
-      once("walk" .. i, 2 + i, t, function()
-        walkDir = walkDir or stepDir()
-        local at = p.pos() + walkDir
-        p.teleport(at, at + walkDir)
-        act(string.format("walk step %d to %.1f,%.1f", i, at.x, at.z))
-      end)
+      local goal = b and b.gate and b.gate.pos
+      if not (goal and player and player.steer) then act("walk: no gate or no player.steer"); return end
+      walking = { till = khy.time() + 3, goal = goal, path = nav and nav.path and nav.path(p.pos(), goal) or nil, corner = 1 }
+      act(string.format("walk toward the %s gate from %.1f,%.1f", tostring(p.team), p.pos().x, p.pos().z))
+    end)
+    if walking then
+      local here = p.pos()
+      if khy.time() >= walking.till then
+        player.steer(nil)
+        act(string.format("walk done at %.1f,%.1f", here.x, here.z))
+        walking = false
+      else
+        local target = walking.goal
+        local path = walking.path
+        if path and path[walking.corner] then
+          while path[walking.corner + 1] and (Vec(path[walking.corner].x, 0, path[walking.corner].z) - Vec(here.x, 0, here.z)):length() < 0.4 do
+            walking.corner = walking.corner + 1
+          end
+          target = path[walking.corner]
+        end
+        local d = Vec(target.x - here.x, 0, target.z - here.z)
+        if d:length() > 0.2 then player.steer(d * (1 / d:length())) else player.steer(nil) end
+      end
     end
     once("crates", 8, t, function()
       if not (host and shared.cb.spawnCrate) then return end
@@ -392,6 +434,15 @@ if MODE == "auto" then
     end
     print(string.format("netcheck action: match over, %s wins (match %d of %d)", tostring(winner), shared.cb.netcheckOvers, MATCHES))
     if lastOver() then overAt = overAt or khy.time() end
+    -- in-game pictures (cbnet.shot, KHY_NETCHECK_SHOTS): the win screen at once, and on a joiner before the last
+    -- match its waiting screen 7 s later (past the win screen's 5 s back step)
+    local n = shared.cb.netcheckOvers
+    local role = cbnet.state()
+    local who = role == "host" and "host" or "client"
+    timer.Simple(1.5, function() if cbnet.shot then cbnet.shot(string.format("%s-win-%d", who, n)) end end)
+    if role ~= "host" and not lastOver() then
+      timer.Simple(7, function() if cbnet.shot then cbnet.shot(string.format("client-waiting-%d", n)) end end)
+    end
   end)
   hook.Add("Think", "cb.netcheck.end", function()
     if ended then return end

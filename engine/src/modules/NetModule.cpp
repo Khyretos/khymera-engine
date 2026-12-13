@@ -461,6 +461,13 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     if (m_relayJoin) m_enet->onRaw = [this](const std::string& h, uint16_t p, const std::vector<uint8_t>& d) { if (m_relayJoin) m_relayJoin->onDatagram(h, p, d); };
     m_client = std::move(client);
     m_client->onEvent = [this](const net::GameEventMsg& e) {
+        if (e.kind == net::kEventLevelBreaksReset) {
+            // the host's level was built again: its earlier breaks belong to the old pieces (clearBreakables)
+            m_levelBreaksHeard.clear();
+            std::erase_if(m_pendingBreaks, [](const auto& kv) { return kv.first < kFirstSpawnId; });
+            log::get(name())->info("the host built its level again: its earlier breaks are forgotten");
+            return;
+        }
         if (e.kind == net::kEventServerMessage) {
             m_serverMessage.assign(e.payload.begin(), e.payload.end());
             log::get(name())->info("Server: {}", m_serverMessage);
@@ -800,6 +807,10 @@ void NetModule::clearBreakables() {
     }
     std::erase_if(m_pendingBreaks, [](const auto& kv) { return kv.first < kFirstSpawnId; });
     m_nextLevelBreakable = 0;
+    // Host: a new level (a new match) breaks from whole again; the joiners forget the old one's breaks, else their
+    // rebuild replays them onto the new pieces (same slots, same fracture seed: CB 2-PC run on 07d288a7a, the second
+    // match's bases stood at match 1's ruins on the joiner)
+    if (m_server) m_server->sendEvent(net::kEventLevelBreaksReset, {});
     // Client: the level is built again; the host's breaks heard so far wait for its breakables
     // (bindSpawnedBreakable), matched by fracture seed as ever.
     if (m_role == Role::Client)

@@ -183,6 +183,7 @@ NetBodyState interpolate(const Timeline<NetBodyState>& line, double time, double
 // Reserved event kinds (games use 0 .. 0xFEFF).
 constexpr uint16_t kEventBodiesReset = 0xFF00; // the replicated body set changed: forget old bodies
 constexpr uint16_t kEventServerMessage = 0xFF01; // a line from the server to show (its MOTD, "say"): UTF-8 text
+constexpr uint16_t kEventLevelBreaksReset = 0xFF02; // the host built its level breakables again (a new match): forget its earlier breaks
 
 // Who hears a voice (docs/NETWORKING.md "Voice"). The server decides, so
 // a player never gets voice they shouldn't, nor anyone's address.

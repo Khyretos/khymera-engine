@@ -227,11 +227,12 @@ timer.Create("cb.online.vehicles", 0.05, 0, function()
     net.send("cb.vride", { n = nid or nil, by = myId(0) })
   end
 end)
--- Buddies (Kees 13 Dec card): the host's list ten times a second, in parts like the crates' ("cb.allies"); a joiner
+-- Buddies (Kees 13 Dec card): the host's list twenty times a second (2-PC run 07d288a7a: ten left 1.5 m gaps at a
+-- run), in parts like the crates' ("cb.allies"); a joiner
 -- shows them as puppets (ally.lua shared.cb.netAllies)
 local PART_CHARS_A = 360 -- (a message holds about 500 bytes)
 local allySeq, allyIn = 0, nil
-timer.Create("cb.online.allies", 0.1, 0, function()
+timer.Create("cb.online.allies", 0.05, 0, function()
   local NA = shared.cb.netAllies
   if not (online() and isHost() and NA) then return end
   allySeq = allySeq % 1000 + 1
@@ -350,8 +351,8 @@ local function hostMatch(setup, paints)
     tostring(setup.bases), keyDiff(mine, key)))
   cb.restart()
 end
--- the host's drones, ten times a second (two short lines at most: one message)
-timer.Create("cb.online.drones", 0.1, 0, function()
+-- the host's drones, twenty times a second (two short lines at most: one message)
+timer.Create("cb.online.drones", 0.05, 0, function()
   local ND = shared.cb.netDrones
   if not (online() and isHost() and ND) then return end
   net.send("cb.drones", { l = table.concat(ND.list(), ";"), by = myId(0) })
@@ -414,7 +415,11 @@ shared.cb.netKO = function(who, at, push, opts)
   net.send("cb.ko", { at = at, push = push, fall = opts and opts.fall or nil, brace = opts and opts.brace or nil,
     from = opts and opts.from or nil, by = myId(slot) })
 end
-local koBodies = {} -- remote body instance -> when it was knocked down here (its ragdoll comes off once it stands)
+-- remote body instance -> when it was knocked down here (its ragdoll comes off once it stands). Kept in shared: a
+-- match's load (the next match 5 s after a knock-down at the end) forgot it, and that ragdoll stayed on the body.
+shared.cb.netKoBodies = shared.cb.netKoBodies or {}
+local koBodies = shared.cb.netKoBodies
+for body in pairs(koBodies) do koBodies[body] = -100 end -- (khy.time may start again with the load: off at the next look)
 local function friendKO(by, data)
   local at, push = vec(data.at), vec(data.push)
   if not (ragdoll and type(at) == "table" and tonumber(at.x) and type(push) == "table" and tonumber(push.x)) then return end

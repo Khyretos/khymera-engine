@@ -1771,7 +1771,7 @@ print(string.format("ally: ready (costs %d crates, %d hits to send it home, come
 
 -- Online (Kees 13 Dec card: buddies synced before the demo). The host's buddies are the only real ones: their brains run
 -- there. A joiner drops its own (they were made before it joined) and shows the host's as puppets, from the host's list
--- ten times a second (online.lua "cb.allies"): where each stands and faces, what it plays, its team's paint. Hits on
+-- twenty times a second (online.lua "cb.allies"): where each stands and faces, what it plays, its team's paint. Hits on
 -- them go to the host with the other hits ("cb.hook"); a puppet the list no longer has poofs.
 local ONCE = { shoot = function() return clips.Pistol_Shoot or clips.Punch_Jab end, slap = function() return clips.Melee_Hook or clips.Punch_Cross end,
   throw = function() return clips.Throw or clips.Punch_Cross end, flinch = function() return clips.Hit_Head or clips.Hit_Chest end,
@@ -1786,7 +1786,7 @@ local function dropAllLocal()
     allies[id] = nil
   end
 end
--- Online puppets (Kees 13 Dec: every element in sync): the host's lines come ten times a second. A puppet aims at where
+-- Online puppets (Kees 13 Dec: every element in sync): the host's lines come twenty times a second. A puppet aims at where
 -- the host's one is now, not where the last line had it: that line's place plus its speed (from the last two lines)
 -- times the line's age and the trip (LEAD_S), capped so a stop overshoots little. A jump of more than SNAP_M (a
 -- teleport: the win's cheer in the centre, a respawn) is taken at once, not slid across the field. (2-PC run on

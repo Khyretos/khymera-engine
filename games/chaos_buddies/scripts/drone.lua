@@ -292,7 +292,7 @@ hook.Add("CbBlast", "cb.drone", function(at, radius)
 end)
 
 -- Online (Kees 13 Dec card: the drone synced before the demo). The host flies every drone; its list goes to the joiners
--- ten times a second (online.lua "cb.drones"): where each is, which way it faces, what it does. A joiner draws them
+-- twenty times a second (online.lua "cb.drones"): where each is, which way it faces, what it does. A joiner draws them
 -- with the same model and hum, smoothed between lines; its launches and orders go to the host (shared.cb.netDroneAsk,
 -- online.lua "cb.dask"). Hits need nothing new: a joiner's slaps, swings, shots and blasts already run on the host.
 local function nearCrate(at)
@@ -303,7 +303,7 @@ local function nearCrate(at)
   end
   return best
 end
--- Online puppets (Kees 13 Dec: every element in sync): the host's lines come ten times a second. A puppet aims at where
+-- Online puppets (Kees 13 Dec: every element in sync): the host's lines come twenty times a second. A puppet aims at where
 -- the host's one is now, not where the last line had it: that line's place plus its speed (from the last two lines)
 -- times the line's age and the trip (LEAD_S), capped so a stop overshoots little. A jump of more than SNAP_M (a
 -- teleport: the win's cheer in the centre, a respawn) is taken at once, not slid across the field. (2-PC run on

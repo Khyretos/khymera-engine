@@ -19,7 +19,9 @@
 #include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <string>
 #include <typeindex>
 
 namespace chaos {
@@ -28,6 +30,7 @@ namespace {
 
 constexpr const char* kCharacter = "chaos"; // a player's body (a RemoteBody here)
 constexpr float kSnap = 2.5f;               // further off than this: jump there
+constexpr float kAwayBelow = -20.0f;        // a friend's PC put them below this: away (its menu scene parks the body)
 constexpr float kApart = 0.8f;              // two bodies' feet at least this far apart
 
 // The yaw a NetPlayerState carries (degrees, 0 = -Z, Locomotion::facingYaw's convention).
@@ -290,6 +293,9 @@ void OnlineModule::drive(int body, khy::Locomotion::Input& in) {
     if (b->isRiding()) return; // in a vehicle (cbnet.ride): the seat carries the body, the vehicle follows its driver
     khy::Locomotion& loco = *b->locomotion();
     const khy::net::NetPlayerState& st = r->state;
+    // The host in its menu scene (Back to the lobby between matches) parks its body far under its lobby room: here
+    // that is no place, so the body waits where it stood (CB 2-PC run on 07d288a7a: "Remote 1" fell out of the level)
+    if (st.position.y < kAwayBelow) return;
     const glm::vec3 err = st.position - b->position();
     if ((glm::length(err) > kSnap || (st.flags & khy::net::kPlayerTeleported)) && clearOfOthers(st.position, b)) {
         loco.teleport(st.position + glm::vec3(0.0f, 0.05f, 0.0f));
@@ -571,6 +577,31 @@ void OnlineModule::registerLua() {
         m_local[static_cast<size_t>(slot)].checkClear = true;
         m_scriptPlaced = true;
         return 0;
+    });
+    // cbnet.shot(name) -> true when asked: a PNG of the next frame at $KHY_NETCHECK_SHOTS/<name>.png (the 2-PC run's
+    // pictures of the waiting screen and the lobby, scripts/zz_netcheck.lua; a screen recorder there filmed white).
+    // false without that folder; name: letters, digits, - and _ only.
+    vm.registerFunction("cbnet", "shot", [this](lua_State* L) {
+        size_t len = 0;
+        const char* name = luaL_checklstring(L, 1, &len);
+        const char* dir = khy::dev::env("KHY_NETCHECK_SHOTS");
+        bool plain = len > 0 && len <= 64;
+        for (size_t i = 0; i < len && plain; ++i) {
+            const unsigned char c = static_cast<unsigned char>(name[i]);
+            plain = std::isalnum(c) || c == '-' || c == '_';
+        }
+        if (!plain) return luaL_error(L, "cbnet.shot: the name must be 1-64 letters, digits, - or _");
+        if (!dir || !*dir) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        const std::string path = std::string(dir) + "/" + std::string(name, len) + ".png";
+        const bool asked = m_app->saveScreenshot(path, [path](bool ok, const std::string& error) {
+            if (ok) khy::log::get("Online")->info("online: picture {}", path);
+            else khy::log::get("Online")->warn("online: picture {} not saved: {}", path, error);
+        });
+        lua_pushboolean(L, asked ? 1 : 0);
+        return 1;
     });
     vm.registerFunction("cbnet", "replicate", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);

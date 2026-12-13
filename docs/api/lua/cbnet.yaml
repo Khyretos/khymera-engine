@@ -166,6 +166,23 @@ functions:
   - 'cbnet.stepAside: slot 0 (player 1) or 1 (player 2)'
   source: games/chaos_buddies/src/Online.cpp:448
   stability: experimental
+- name: shot
+  tip: Saves the next frame as a PNG in the folder KHY_NETCHECK_SHOTS names (the 2-PC run's pictures).
+  doc: |
+    The file is <KHY_NETCHECK_SHOTS>/<name>.png; without that folder nothing is saved and it answers false. The log
+    says "online: picture <path>" once the file is written. scripts/zz_netcheck.lua takes the waiting screen and the
+    lobby with it.
+  params:
+  - name: name
+    type: string
+    doc: the file's name without .png (letters, digits, - and _)
+  returns:
+  - name: asked
+    type: boolean
+    doc: true when the picture was asked for
+  errors:
+  - 'cbnet.shot: the name must be 1-64 letters, digits, - or _'
+  stability: experimental
 - name: strike
   tip: Plays a swing on a friend's body's arms.
   doc: |

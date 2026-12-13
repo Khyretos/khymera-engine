@@ -332,6 +332,8 @@ if LOBBY then
     local role, on
     if cbnet and cbnet.state then role, on = cbnet.state() end
     if on and role == "host" then
+      -- (a picture of the lobby first: the host's lobby with no match HUD over it, cbnet.shot / KHY_NETCHECK_SHOTS)
+      timer.Simple(3, function() if cbnet.shot then cbnet.shot(string.format("host-lobby-%d", shared.cb.netcheckOvers or 0)) end end)
       timer.Simple(4, function()
         print(string.format("setup: netcheck: the host starts match %d of %d", (shared.cb.netcheckOvers or 0) + 1, wantMatches))
         cblobby.start()

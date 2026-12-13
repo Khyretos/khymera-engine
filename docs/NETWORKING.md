@@ -329,6 +329,9 @@ how a breakable is cut: its pieces are baked from a fracture seed
   own differs) gets every break heard so far again. Breaks that came while its
   own level stood there (another fracture seed) are kept for that, not dropped
   (task 181b).
+- A host that builds its level again (a new match: `clearBreakables()` on the
+  host) sends `kEventLevelBreaksReset`; joiners then forget the breaks heard so
+  far, so their own rebuild starts whole like the host's.
 - Leaving a game makes them break on their own again.
 
 Games call `replicateBreakable(handle)` for the level's breakables, in the
