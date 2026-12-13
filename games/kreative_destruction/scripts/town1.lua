@@ -35,7 +35,9 @@ local T = (tune and tune.table) and tune.table("town1", {
   ROAD_LIFT = 0.02,   -- the road boxes' tops this far over the grass (G628: two tops at one height fight in stripes)
   TILE_LIFT = 0.03,   -- the Synty road tiles' tops over their road box
   LAKE_LEVEL = 0.03,  -- m: the lake's surface over the grass
-  LAKE_SIDES = 32,    -- the oval shore's sides
+  LAKE_SIDES = 48,    -- the shore's sides
+  LAKE_WOBBLE = 0.12, -- the shore in and out of the page's oval, a share of its radius (0: the plain oval; G685, BUILD on
+                      -- 2059f887c: "a plain round lake")
   BUMP_HEIGHT = 0.08, -- m: a drempel's top over the road
   BUMP_LENGTH = 2.4,  -- m along the road (the bar spans the road's width, yellow, as a Dutch verkeersdrempel)
   PICKUP_AHEAD = 14,  -- m: your pickup is parked this far down the street from where you arrive, on your side of it
@@ -61,6 +63,12 @@ local T = (tune and tune.table) and tune.table("town1", {
   ROOF_THICK = 0.16,  -- m: a pitched roof slope (tiles, battens, insulation, boarding as one part)
 }, "Town 1") or {}
 local function at(p, y) return O + Vec(p[1], y or 0, p[2]) end -- the layout's (x, z) in the world
+-- The lake's shore at angle a (radians round its centre): a share of the page's oval radius, in and out in a few slow
+-- bays and points (fixed: the same lake every time), 1 - LAKE_WOBBLE .. 1 + LAKE_WOBBLE.
+local function lakeShape(a)
+  local w = T.LAKE_WOBBLE or 0.12
+  return 1 + w * (0.55 * math.sin(2 * a + 0.7) + 0.3 * math.sin(3 * a + 2.1) + 0.15 * math.sin(5 * a + 4.0))
+end
 
 local MATERIAL = { brick = "brick", calcium_silicate = "brick", gypsum_block = "drywall", plaster = "drywall", concrete = "concrete",
                    screed = "concrete", insulation = "drywall", timber = "wood", wood = "wood", pantile = "roofing",
@@ -310,7 +318,9 @@ local function treesFor(builtLots)
       end
     end
     if P and P.lake then
-      local ex, ez = (x - P.lake.centre[1]) / (P.lake.radius[1] + 4), (z - P.lake.centre[2]) / (P.lake.radius[2] + 4)
+      local dx, dz = x - P.lake.centre[1], z - P.lake.centre[2]
+      local sh = lakeShape(math.atan(dz / P.lake.radius[2], dx / P.lake.radius[1]))
+      local ex, ez = dx / (P.lake.radius[1] * sh + 4), dz / (P.lake.radius[2] * sh + 4)
       if ex * ex + ez * ez < 1 then return false end
     end
     if P and P.speeltuin then
@@ -456,7 +466,7 @@ local function treesFor(builtLots)
     for i = 1, (T.PARK_TREES or 36) * 4 do
       if k >= (T.PARK_TREES or 36) then break end
       local a = rnd() * 2 * math.pi
-      local rr = 1.25 + rnd() * 0.9
+      local rr = (1.25 + rnd() * 0.9) * lakeShape(a)
       local x = P.lake.centre[1] + math.cos(a) * P.lake.radius[1] * rr
       local z = P.lake.centre[2] + math.sin(a) * P.lake.radius[2] * rr
       if x > P.min[1] + 3 and x < P.max[1] - 3 and z > P.min[2] + 3 and z < P.max[2] - 3 and free(x, z) then tree(x, z); k = k + 1 end
@@ -619,15 +629,19 @@ local function build()
     -- lake reads as the page's oval (its shore an N-sided polygon)
     local c = at(P.lake.centre)
     local rx, rz = P.lake.radius[1], P.lake.radius[2]
-    local size = 2 * math.max(rx, rz) + 2
+    local w = T.LAKE_WOBBLE or 0.12
+    local size = 2 * math.max(rx, rz) * (1 + w) + 2
     local level = T.LAKE_LEVEL or 0.03
     water.lake { x = c.x, z = c.z, size = size, level = level, wind = 1 }
-    -- wide enough to reach the square's corners from the nearest shore, no wider (it would cover the roads by the park)
-    local n, wide = math.floor(T.LAKE_SIDES or 32), size / 2 * math.sqrt(2) - math.min(rx, rz) + 4
+    -- each piece of grass wide enough to reach the square's corners from its own bit of shore, no wider (it would cover
+    -- the roads by the park)
+    local n = math.floor(T.LAKE_SIDES or 48)
     for k = 0, n - 1 do
       local a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-      local p0 = Vec(c.x + rx * math.cos(a0), 0, c.z + rz * math.sin(a0))
-      local p1 = Vec(c.x + rx * math.cos(a1), 0, c.z + rz * math.sin(a1))
+      local s0, s1 = lakeShape(a0), lakeShape(a1)
+      local p0 = Vec(c.x + rx * s0 * math.cos(a0), 0, c.z + rz * s0 * math.sin(a0))
+      local p1 = Vec(c.x + rx * s1 * math.cos(a1), 0, c.z + rz * s1 * math.sin(a1))
+      local wide = size / 2 * math.sqrt(2) - math.min(rx, rz) * math.min(s0, s1) + 4
       local mid, d = (p0 + p1) * 0.5, p1 - p0
       local out = Vec(d.z, 0, -d.x); out = out / out:length()
       if out:dot(mid - c) < 0 then out = out * -1 end
