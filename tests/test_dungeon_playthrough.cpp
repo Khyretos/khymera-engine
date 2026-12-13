@@ -325,7 +325,7 @@ struct RealRun {
                 did = true;
                 break;
             }
-            if (!did) { log += "nothing left to do, at " + std::to_string(feet().x) + "," + std::to_string(feet().z) + "\n"; return false; }
+            if (!did) { log += "nothing left to do, at " + khy::floatText(feet().x) + "," + khy::floatText(feet().z) + "\n"; return false; }
         }
         return false;
     }
@@ -360,7 +360,7 @@ std::string playRooms(const gen::Layout& l) {
                     if (m.node != node) continue;
                     const bool in = reachable(seen, m);
                     if (m.kind == "slay-room") quota = std::max(quota, m.level);
-                    else if (m.kind == "enemy") { ++foes; foesReached += in; enemyAt += " (" + std::to_string(m.pos.x) + "," + std::to_string(m.pos.z) + ")"; }
+                    else if (m.kind == "enemy") { ++foes; foesReached += in; enemyAt += " (" + khy::floatText(m.pos.x) + "," + khy::floatText(m.pos.z) + ")"; }
                     else if (m.kind == "puzzle-torch") { ++torches; torchesReached += in; }
                     else if (m.kind == "plate") { ++plates; platesReached += in; }
                     else if (m.kind == "crate") { ++crates; cratesReached += in; }
@@ -386,7 +386,7 @@ std::string playRooms(const gen::Layout& l) {
     }
     for (const gen::Marker& m : l.markers)
         if ((m.kind == "chest" || m.kind == "reward" || m.kind == "prize") && !reachable(seen, m))
-            wrong += m.kind + " at " + std::to_string(m.pos.x) + "," + std::to_string(m.pos.z) + " cannot be reached\n";
+            wrong += m.kind + " at " + khy::floatText(m.pos.x) + "," + khy::floatText(m.pos.z) + " cannot be reached\n";
     return wrong;
 }
 

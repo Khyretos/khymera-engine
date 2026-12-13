@@ -1,6 +1,8 @@
 // Credit: original (finding a vehicle's wheels by the part names the art packs use).
 #include "khy/VehicleModel.h"
 
+#include "khy/Text.h"
+
 #include <glm/gtc/constants.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -245,7 +247,7 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
     const glm::vec3 size = body.hi - body.lo;
     const float back = tracks.back != 0.0f ? tracks.back : body.lo.z;
     const float front = tracks.front != 0.0f ? tracks.front : body.lo.z + 0.45f * size.z;
-    if (front - back < 0.4f) return fail("its tracks are under 0.4 m long (back " + std::to_string(back) + ", front " + std::to_string(front) + ")");
+    if (front - back < 0.4f) return fail("its tracks are under 0.4 m long (back " + khy::floatText(back) + ", front " + khy::floatText(front) + ")");
     const float gauge = tracks.gauge > 0.0f ? tracks.gauge : 0.85f * size.x;
     const float radius = std::clamp(tracks.radius > 0.0f ? tracks.radius : 0.3f, 0.05f, 0.25f * (front - back) + 0.05f);
     // In VehicleDesc order: front-left (+X), front-right, rear-left, rear-right; each an empty model (nothing drawn)

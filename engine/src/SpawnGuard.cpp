@@ -4,6 +4,7 @@
 
 #include "khy/DevTools.h"
 #include "khy/Log.h"
+#include "khy/Text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -38,8 +39,8 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
     // 3. the map
     if (g.haveBounds && (bottom.x < g.boundsMin.x || bottom.x > g.boundsMax.x || bottom.z < g.boundsMin.y || bottom.z > g.boundsMax.y)) {
         out.ok = false;
-        out.why = "outside the map (x " + std::to_string(g.boundsMin.x) + ".." + std::to_string(g.boundsMax.x) + ", z " + std::to_string(g.boundsMin.y) +
-                  ".." + std::to_string(g.boundsMax.y) + ")";
+        out.why = "outside the map (x " + khy::floatText(g.boundsMin.x) + ".." + khy::floatText(g.boundsMax.x) + ", z " + khy::floatText(g.boundsMin.y) +
+                  ".." + khy::floatText(g.boundsMax.y) + ")";
         return out;
     }
     // 1. ground: straight down from a little over its bottom (it may stand sunk a few cm), through its own bodies.

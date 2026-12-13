@@ -35,6 +35,7 @@
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/Text.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -2451,7 +2452,7 @@ bool EditorModule::studioWornGizmo(GizmoTarget& out) {
     out.save = [this, key] {
         auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
         const interact::Entry* e = sc ? sc->interactions().get(key) : nullptr;
-        auto one = [](const std::optional<float>& v) { return v ? std::to_string(*v) : std::string("-"); };
+        auto one = [](const std::optional<float>& v) { return v ? khy::floatText(*v) : std::string("-"); };
         return e ? one(e->worn.loopBelowTop) + " " + one(e->worn.out) : std::string("- -");
     };
     out.load = [this, key](const std::string& text) {

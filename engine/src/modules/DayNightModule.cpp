@@ -6,6 +6,7 @@
 #include "khy/Log.h"
 #include "khy/Mood.h"
 #include "khy/RuntimeFolder.h"
+#include "khy/Text.h"
 
 #include <nlohmann/json.hpp>
 
@@ -52,7 +53,7 @@ bool DayNightModule::parseOptions(const std::string& text, Options& out, std::st
         const nlohmann::json& v = j[k.key];
         const double x = v.is_boolean() ? (v.get<bool>() ? 1.0 : 0.0) : v.is_number() ? v.get<double>() : std::nan("");
         if (!std::isfinite(x) || x < double(k.least) || x > double(k.most)) {
-            if (error) *error = std::string("dayNight.") + k.key + " must be a number from " + std::to_string(k.least) + " to " + std::to_string(k.most);
+            if (error) *error = std::string("dayNight.") + k.key + " must be a number from " + khy::floatText(k.least) + " to " + khy::floatText(k.most);
             return false;
         }
         o.*(k.field) = float(x);

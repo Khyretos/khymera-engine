@@ -5,6 +5,7 @@
 #include "khy/Cloth.h"
 #include "khy/DistanceMap.h"
 #include "khy/RigidWorld.h"
+#include "khy/Text.h"
 
 #include <gtest/gtest.h>
 
@@ -1490,7 +1491,7 @@ TEST(DistanceMapBodies, RingsThatStartInsideEachOtherComeApart) {
             }
             const float after = deep();
             std::printf("[hooked start] %-8s %-58s %5.1f mm inside at the start, %5.1f mm after 5 s, fastest %.1f m/s%s\n", gravity ? "gravity" : "floating", st.name,
-                        double(before * 1000.0f), double(after * 1000.0f), double(fastest), freeAt >= 0.0f ? (", first free after " + std::to_string(freeAt).substr(0, 4) + " s").c_str() : ", never free");
+                        double(before * 1000.0f), double(after * 1000.0f), double(fastest), freeAt >= 0.0f ? (", first free after " + khy::floatText(freeAt).substr(0, 4) + " s").c_str() : ", never free");
             EXPECT_LT(after, 0.01f) << st.name << (gravity ? " (gravity)" : " (floating)");
         }
     }
