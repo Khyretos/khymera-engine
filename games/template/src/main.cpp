@@ -42,7 +42,18 @@ int main() {
         app.addModule<khy::InputModule>("input.json");       // rebindable controls
         // Jolt physics, except in a 2D project (game.json tag "2d", the 2D kits): its bodies are twod.body, and a
         // "Rigid bodies (Jolt)" panel with nothing in it only puzzled someone making a 2D game.
-        const khy::GameManifest project = khy::currentProjectManifest({});
+        // The project: KHY_PROJECT_DIR (the launcher), else the game folder of a KHY_SCRIPTS_DIR run (G269: a 2D Lua game's
+        // proof run, KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts, read no game.json, so it got Jolt and the unused 3D
+        // player, whose start spot over nothing stopped every test run on the spawn guard). ScriptModule takes the same
+        // folder (KHY_SCRIPTS_DIR, its gameFolder() one up).
+        std::string scriptsRun;
+        if (const char* d = khy::dev::env("KHY_SCRIPTS_DIR"); d && *d) {
+            std::filesystem::path dir(d);
+            if (!dir.has_filename()) dir = dir.parent_path(); // "games/x/scripts/"
+            std::error_code err;
+            if (std::filesystem::is_regular_file(dir.parent_path() / "game.json", err)) scriptsRun = dir.parent_path().string();
+        }
+        const khy::GameManifest project = khy::currentProjectManifest(scriptsRun);
         const bool twoD = std::find(project.tags.begin(), project.tags.end(), "2d") != project.tags.end();
         if (!twoD) app.addModule<khy::RigidBodyModule>();
         // Clouds and a day/night cycle when the game.json has a "dayNight" block (G247; nothing without one). Not in 2D.
