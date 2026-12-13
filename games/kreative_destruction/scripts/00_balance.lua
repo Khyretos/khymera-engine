@@ -411,6 +411,15 @@ B.miniDigger = { kind = "Mini digger", tip = Vec(0, 1.0, 2.7), order = { "bucket
                    breaker = { name = "Breaker", model = "SK_Veh_Excavator_02_Breaker_01", every = 0.18, reach = 1.9, down = 25,
                                radius = 0.35, impulse = 9000, push = 2, swing = 65, jab = 0.22, turn = 0 },
                  } }
+-- G446 the roller (design: "drive it over a wooden house and it is flat in one go"): driven as the fleet's trucks, on
+-- undrawn wheels under its drum and back wheels (vehicle.spawn tracks). roller.lua: while it rolls forward faster than
+-- minSpeed m/s, every `every` s it looks `reach` m ahead of its front end (`ahead` m from its middle) at each of
+-- `heights` m, across `width` m (`across` looks); what it meets that is one of `crushes` (a material family) takes a blast
+-- (radius, impulse, push): the walls go under the drum and what they held comes down. ESTIMATES: tune on the PC film.
+-- house: the test's wooden house (roller.lua shared.roller.woodenHouse): m, its boards' chunk m.
+B.roller = { kind = "Roller", ahead = 2.9, reach = 1.4, width = 2.6, across = 4, heights = { 0.4, 1.2, 2.0, 2.8 },
+             minSpeed = 0.3, every = 0.15, radius = 0.6, impulse = 40000, push = 1.5, crushes = { wood = true },
+             house = { width = 6.0, depth = 5.0, height = 2.6, wall = 0.12, panel = 1.0, roof = 0.08, chunk = 0.4 } }
 B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 2.4,
                  aheadStandIn = 3.3, low = -0.05, high = 2.9, raiseSeconds = 2.2, scoop = 2, hold = -8, dump = 60,
                  curlSpeed = 70, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2 }
@@ -531,6 +540,9 @@ B.certificates = {
     ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
     -- (G445: on tracks, vehicle.spawn's tracks: back/front m along it, gauge between them, radius of the end rollers;
     -- ESTIMATES from the kit's bounds, 4 m long arm and all, 1.18 m wide: tune on the PC)
+    -- (G446: its drum and back wheels as undrawn wheels, tracks; ESTIMATES from the kit's 6.5 x 3.7 m: tune on the PC)
+    Roller = { model = "SK_Veh_Roller_01", tracks = { back = -3.0, front = 2.8, gauge = 2.8, radius = 0.75 }, mass = 8000, steer = 35,
+               torque = 2500, about = "Heavy: drive it over a wooden house and the house is flat." },
     ["Mini digger"] = { model = "SK_Veh_Excavator_02", tracks = { back = -0.8, front = 0.95, gauge = 0.9, radius = 0.22 },
                         mass = 1800, steer = 45, torque = 600,
                         about = "On tracks: its bucket digs into a wall, its breaker smashes brick and slabs." },
