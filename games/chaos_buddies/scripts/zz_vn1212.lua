@@ -26,7 +26,7 @@
 --         says is a bubble with a tail over it (G558)                                                    [20-28]
 --   34 s  an enemy buddy slapped out by you; 38 s the scoreboard: you 1 kill (G589)                      [38-42]
 --   43 s  match over: your team in a ring in the centre cheering, the camera on them (G584)             [44-52]
--- KHY_OPTION_PROOF=vnitems (G580, G582, G583, G578, G556, G577, G572), 65 s, Ring, no rival:
+-- KHY_OPTION_PROOF=vnitems (G580, G582, G583, G578, G556, G577, G572), 75 s, Ring, no rival:
 --   KHY_OPTION_PROOF=vnitems KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0
 --    2 s  "explosion power x2.00"; a buddy summoned
 --    4 s  a pistol 1 m to your right, an smg 1.8 m ahead: the Take prompt on the smg (G582)                  [5-6]
@@ -34,7 +34,8 @@
 --   16 s  the buddy sent to attack bare-handed walks to a sledgehammer 3 m off and takes it (G578)        [16-23]
 --   24 s  a follow order, you 8 m ahead: at 31 s it stands about 2 m behind you (G556)                    [27-31]
 --   32 s  you knocked out: you come down by parachute in front of your gate (G577)                         [32-37]
---   40 s  an enemy buddy; 50 s every buddy out; 62 s yours 0, theirs 1 (one parachuted back) (G572)       [58-62]
+--   40 s  an enemy buddy; 50 s every buddy out; 58 s theirs parachutes back (8 s, ally.TEAM_BACK_S), lands ~66 s
+--         (26 m at 3.5 m/s); 72 s yours 0, theirs 1 (G572; BUILD 92cc6a0dd counted at 62 s, mid-air)          [58-72]
 -- KHY_OPTION_PROOF=vnfight (G567, G570, G573, G574, G568, G564, G575), 50 s, Ring with the rival:
 --   KHY_OPTION_PROOF=vnfight KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=1
 --    3 s  the rival parked 2 m ahead; a full charged slap on its body: "rival: stagger" (not knocked down)   [4-6]
@@ -702,12 +703,12 @@ if proofMode == "vnitems" then
       end
       say("every buddy slapped out (yours and theirs)")
       step = 9
-    elseif step == 9 and t > 62 then
+    elseif step == 9 and t > 72 then
       local mine, theirs = 0, 0
       for _, a in ipairs(s.allies and s.allies() or {}) do
         if a.team == me.team then mine = mine + 1 elseif a.team == foe then theirs = theirs + 1 end
       end
-      say("buddies after 12 s: yours %d (want 0, lost for good), the CPU team's %d (want 1, one came back)", mine, theirs)
+      say("buddies after 22 s: yours %d (want 0, lost for good), the CPU team's %d (want 1, one came back)", mine, theirs)
       step = 10
     end
   end)
