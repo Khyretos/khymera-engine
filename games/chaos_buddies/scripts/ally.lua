@@ -77,6 +77,11 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   FOLLOW_MOVING_MPS = 1.5,
   FOLLOW_LEAD_S = 0.35,
   FOLLOW_REGOAL_M = 0.6,
+  -- G692 round 3 (BUILD 0bcb45b9a: sprint legs mean 2.80 / 2.90 m, pass 2.5): the catch-up on top of your speed was the
+  -- run's (0.35 x, full at 1.5 m), so it settled ~0.8 m behind its spot. While you move: FOLLOW_MOVING_EXTRA x, full at
+  -- FOLLOW_MOVING_MATCH_M off its spot. 0.35 / 1.5 = round 2.
+  FOLLOW_MOVING_EXTRA = 1.0,
+  FOLLOW_MOVING_MATCH_M = 0.75,
   ATTACK_M = 160, -- an attack order goes after foes this close (PC check 10 Dec: at 60 m it often found none and went raiding)
   TAKE_STUCK_S = 4, -- s a buddy sent for an item may get no metre closer before it says it can't reach it
   PING_ATTACK_M = 18, -- an "attack here" ping (rings.lua): foes this near the ping, else it goes there and waits
@@ -1031,7 +1036,9 @@ local function decide(a)
       a.rush = behind > 0 and 1 + (K.FOLLOW_RUSH - 1) * math.min(1, behind / math.max(K.FOLLOW_RUSH_M, 0.1)) or 1
       if FOLLOW_MATCH and K.FOLLOW_MATCH ~= 0 and (behind > 0 or moving) and a.leadV then
         local own = FOLLOW_SPRINT and SPEED * (specOf(a).speed or 1) or SPEED -- (G692: the share of its own speed)
-        local share = a.leadV / own * (1 + K.FOLLOW_MATCH_EXTRA * math.min(1, math.max(0, behind) / math.max(K.FOLLOW_MATCH_M, 0.1)))
+        local extra, full = K.FOLLOW_MATCH_EXTRA, K.FOLLOW_MATCH_M
+        if moving then extra, full = K.FOLLOW_MOVING_EXTRA or extra, K.FOLLOW_MOVING_MATCH_M or full end -- (G692 r3)
+        local share = a.leadV / own * (1 + extra * math.min(1, math.max(0, behind) / math.max(full, 0.1)))
         local cap = FOLLOW_SPRINT and K.FOLLOW_MATCH_MAX or math.min(K.FOLLOW_MATCH_MAX, 2.0)
         a.rush = math.min(math.max(cap, K.FOLLOW_RUSH), math.max(a.rush, share))
       end
