@@ -473,6 +473,7 @@ TEST(RigidWorld, ACharacterWalksThroughSmallStonesAndStepsOntoABigBlock) {
     EXPECT_GT(through.moved, 0.1f) << "the feet push them aside";
     EXPECT_GT(kicked.moved, through.moved) << "kicked, they go further";
     EXPECT_GT(kicked.moved, 0.5f);
+    EXPECT_LT(kicked.stoneTop, 0.35f) << "kicked with a low hop, not launched (G540 r4: the lift was added every step in touch)";
     EXPECT_LT(solid.slowest, through.slowest) << "solid, they held the walk back";
     EXPECT_GT(block.highest, 0.15f) << "a big block is still stepped onto";
 }

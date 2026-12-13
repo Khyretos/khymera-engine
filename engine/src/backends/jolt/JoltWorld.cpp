@@ -2442,8 +2442,13 @@ void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
         const float want = speed * 1.2f * share;
         const float now = v.Dot(along);
         if (now >= want) continue;
-        b.SetLinearVelocity(v + along * (want - now) + JPH::Vec3(0.0f, 0.6f * share, 0.0f));
-        b.SetAngularVelocity(b.GetAngularVelocity() + along.Cross(JPH::Vec3::sAxisY()) * (-4.0f * share)); // tumbles forward
+        // the hop sets the upward speed, never adds to it: a piece in touch for several steps was lifted again each step and
+        // went up 2 m (G540 r3 follow-up, Kees: kicks that look fun, not pieces flying)
+        JPH::Vec3 kicked = v + along * (want - now);
+        kicked.SetY(std::max(v.GetY(), 0.6f * share));
+        b.SetLinearVelocity(kicked);
+        if (b.GetAngularVelocity().Length() < 6.0f) // tumbles forward (once: not spun up a step at a time)
+            b.SetAngularVelocity(b.GetAngularVelocity() + along.Cross(JPH::Vec3::sAxisY()) * (-4.0f * share));
         if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(k.mBodyB);
     }
 }
@@ -2451,7 +2456,7 @@ void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
 // G540: the small pieces the capsule walked through this step (RestingCharacters::OnContactValidate) are kicked by the
 // feet (Kees 13 Dec, r3: "the old way, where he actually kicks the little pieces to the side, looks more fun ... pieces
 // still kicked, but you're not stalled"): once a touch, on along the walk and out to the side they lie on, the lightest at
-// 1.3 x the walk + 2 m/s and the heaviest at half that, a hop and a forward tumble. The walk itself never stops for them.
+// 1.3 x the walk + 2 m/s and the heaviest at half that, a low hop and a forward tumble. The walk itself never stops for them.
 // passKick 0: only pushed aside along the ground (no lift, a roll, at most 0.9 x the walk). One already moving away that
 // fast is left alone, and a character standing still kicks nothing.
 void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
@@ -2494,8 +2499,10 @@ void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
         const JPH::Vec3 v = b.GetLinearVelocity();
         const float now = v.Dot(dir);
         if (now >= want) continue;
-        const float lift = kick > 0.0f ? std::min(1.8f * share * kick, 2.5f) : 0.0f;
-        b.SetLinearVelocity(v + dir * (want - now) + JPH::Vec3(0.0f, lift, 0.0f));
+        const float lift = kick > 0.0f ? std::min(1.0f * share * kick, 1.5f) : 0.0f; // a low hop: about 5 cm up
+        JPH::Vec3 kicked = v + dir * (want - now);
+        kicked.SetY(std::max(v.GetY(), lift)); // sets, never adds (see kickLoosePieces)
+        b.SetLinearVelocity(kicked);
         b.SetAngularVelocity(b.GetAngularVelocity() + dir.Cross(JPH::Vec3::sAxisY()) * (-(kick > 0.0f ? 4.0f * share * kick : 2.0f * want)));
         if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(id);
     }
