@@ -14,8 +14,11 @@
 --                                                     -> "FOLLOW t <t> buddy <m> m away (run|sprint)" every 0.5 s
 -- A JUMP line: length = flat metres from take-off to landing, height = the feet's top over the take-off, the seconds in
 -- the air, and where it landed against the take-off; a jump still in the air 3 s after the press says so ("JUMP ... no
--- landing"). Landed = past the top the feet stop going down for 2 frames (Windows f52693182: "back within 3 cm of the
--- take-off" read the sprint jump as 1.2 s in the air for a 0.74 m top, landing higher or on a slope kept it counting).
+-- landing"). Landed = falling, the feet's down speed drops by over 2 m/s in one frame (the ground stopped them; in the
+-- air gravity only ever adds down speed), or they stop going down for 2 frames. (Windows f52693182: "back within 3 cm of
+-- the take-off" read the sprint jump as 1.2 s in the air for a 0.74 m top; 8352c710c r3: "stopped going down" still read
+-- 1.37 s [theory: running on down a gentle slope after the landing reads as still falling, 3% at 8 m/s = 4 mm a frame].)
+-- KHY_OPTION_JUMP_TRACE=1: a "JUMPTRACE" line each frame of each jump (t, feet y, up speed, flat speed) to settle it.
 -- Spawn guard (BUILD b97e6b78c: player 1 spawned inside the red base and ran into its wall, both jumps 0.00 m long):
 -- candidates out of the red gate (14, 22, 30 m), each with open sky over it (a ray down from 40 m lands under 1 m up)
 -- and the way with the most room of 16 at knee and chest height: 20 m clear ahead and 14 m behind, else the next one.
@@ -25,6 +28,7 @@
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not (khy.option and khy.option("proof") == "jumpfollow") then return end
 
+local TRACE = khy.option("jump_trace") == "1"
 local AHEAD_M, BEHIND_M = 20, 14 -- clear room the run and the sprint back need (about 13 m out, then 21 m back)
 local t0, step, nextFollow, nextOrder = nil, 0, 12, 11.5
 local base, jump = nil, nil -- base: the clear way (flat); jump: the one being measured
@@ -71,15 +75,25 @@ local function startJump(kind, t)
   player.jump({ hold = 0.5 })
   jump = { kind = kind, t = t, pressY = player.position().y }
 end
--- each frame of a jump: off when the feet are 3 cm over where it was pressed; landed when, falling seen, the feet go
--- down less than 2 mm for 2 frames in a row (the first of them is the landing)
+-- each frame of a jump: off when the feet are 3 cm over where it was pressed; landed the frame the ground catches the
+-- fall (down speed over 1 m/s cut by over 2 m/s), else when, falling seen, the feet go down less than 2 mm for 2 frames
 local function followJump(t)
   local p = player.position()
   if not jump.off then
     if p.y > jump.pressY + 0.03 then jump.off, jump.offAt, jump.top, jump.lastY = p, t, p.y, p.y end
   else
     jump.top = math.max(jump.top, p.y)
-    local falling = p.y < jump.lastY - 0.002
+    local dt = t - (jump.lastT or t)
+    local vy = dt > 0 and (p.y - jump.lastY) / dt or 0
+    if TRACE and dt > 0 then
+      say("JUMPTRACE %s t %.3f y %.3f up %.2f m/s flat %.2f m/s", jump.kind, t, p.y - jump.off.y, vy,
+          (flat(p) - flat(jump.lastP or p)):length() / dt)
+    end
+    -- the ground caught them: falling, the down speed gone by over 2 m/s in one frame
+    local caught = jump.fell and jump.vy and jump.vy < -1 and vy - jump.vy > 2 and t - jump.offAt > 0.1
+    jump.lastT, jump.lastP, jump.vy = t, p, dt > 0 and vy or jump.vy
+    if caught then jump.still = { p = p, t = t } end
+    local falling = not caught and p.y < jump.lastY - 0.002
     if falling then jump.fell, jump.still = true, nil
     elseif jump.fell and t - jump.offAt > 0.1 then
       if jump.still then
@@ -89,7 +103,7 @@ local function followJump(t)
         jump = nil
         return
       end
-      jump.still = { p = p, t = t }
+      jump.still = jump.still or { p = p, t = t }
     end
     jump.lastY = p.y
   end
