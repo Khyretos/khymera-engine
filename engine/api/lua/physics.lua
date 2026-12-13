@@ -62,23 +62,6 @@ function physics.hull(opts) end
 ---@param point? Vec Where to push, world position (default its centre)
 function physics.impulse(body, v, point) end
 
---- The pieces (as carry.inside lists them, or body ids) leave the physics and ride where they lay on the body, as
---- vehicle.load's do: a static body moved by physics.setPosition and physics.setRotation carries them along (a
---- loader's bucket, G444). They go loose again on physics.unload, when the body tilts past tip degrees, in a crash
---- (a moving body's speed changing faster than jolt m/s^2), or when the body is removed.
----@param body BodyId A body this script made
----@param pieces table The pieces: a list of carry.inside pieces ({body = ...}) or body ids
----@param opts? table {tip, jolt}: degrees off upright that let it all go (default 25); m/s^2 of speed change that shakes it loose (default 12, 0 never)
----@return integer taken How many it took now
----@return number kg The whole load now
-function physics.load(body, pieces, opts) end
-
---- Each piece moves on as the body did, plus push (a dump). Nothing loaded is 0.
----@param body BodyId A body this script made
----@param push? Vec m/s added to every piece
----@return integer n How many went loose
-function physics.unload(body, push) end
-
 --- Joins body a to body b, or to the world when b is left out. Points and axes are in world
 --- space, as the bodies stand when it is made. See docs/SCRIPTING.md "Joints" for each type's
 --- fields. Returns nil and a reason when the joint can't be made.
