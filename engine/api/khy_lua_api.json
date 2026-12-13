@@ -5584,7 +5584,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 145
+       "line": 151
       }
      ]
     },
@@ -5872,7 +5872,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 171
+       "line": 177
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -6032,7 +6032,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 177
+       "line": 183
       }
      ]
     },
@@ -15445,7 +15445,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 182
+       "line": 188
       }
      ]
     },
@@ -15636,7 +15636,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 216
+       "line": 240
       }
      ]
     },
@@ -15701,7 +15701,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 265
+       "line": 271
       }
      ]
     }
