@@ -1,5 +1,5 @@
 {
   "footLock.lockInGlide": 0.1,
   "footLock.sideAlongTravel": true,
-  "stairDropFade": true
+  "stairDropFade": false
 }
