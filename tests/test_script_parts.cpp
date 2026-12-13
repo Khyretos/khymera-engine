@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -192,4 +193,28 @@ TEST(ScriptParts, ReloadingTheFileReplacesFileThingsAndKeepsScriptThings) {
     EXPECT_FALSE(f.things.reloadFile(file, &why));
     EXPECT_EQ(f.things.store().size(), before) << "a broken file changes nothing";
     std::filesystem::remove(file);
+}
+
+// Row 101: the cookbook recipe itself runs and builds its three kinds of object from parts, with a part added and one
+// removed while it runs, and the query by parts finds what can burn.
+TEST(ScriptParts, TheCookbookRecipeBuildsItsThreeKindsFromParts) {
+    std::ifstream in(std::string(KHY_SOURCE_DIR) + "/docs/cookbook/recipes/parts_kinds.lua");
+    ASSERT_TRUE(in) << "docs/cookbook/recipes/parts_kinds.lua";
+    const std::string code((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    Fixture f;
+    ASSERT_TRUE(f.run(code, "parts_kinds.lua")) << f.error();
+    const parts::Store& s = f.things.store();
+    ASSERT_EQ(s.size(), 3u);
+    const parts::ThingId lamp = s.find("lamp"), door = s.find("door"), barrel = s.find("barrel");
+    ASSERT_TRUE(lamp && door && barrel);
+    EXPECT_TRUE(s.hasPart(lamp, "transform") && s.hasPart(lamp, "light"));
+    EXPECT_FALSE(s.hasPart(lamp, "flammable"));
+    EXPECT_TRUE(s.hasPart(door, "zone") && s.hasPart(door, "flammable"));
+    EXPECT_FALSE(s.hasPart(door, "state")) << "the burning door stopped talking: a part removed while running";
+    EXPECT_TRUE(s.hasPart(barrel, "model") && s.hasPart(barrel, "body") && s.hasPart(barrel, "flammable"));
+    EXPECT_EQ(s.with({ "flammable", "transform" }).size(), 2u);
+    EXPECT_EQ(f.lights, 1);
+    EXPECT_EQ(f.models, 1);
+    EXPECT_EQ(f.bodiesMade, 1);
+    EXPECT_EQ(f.zones.set().size(), 1u);
 }

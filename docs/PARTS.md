@@ -40,7 +40,8 @@ thing.set(door, "flammable", "burn", 1)
 for _, id in ipairs(thing.query{"flammable", "zone"}) do ... end   -- everything that has both parts
 thing.remove(door, "flammable")
 ```
-`docs/cookbook/recipes/parts_kinds.lua` builds three kinds of object this way.
+`docs/cookbook/recipes/parts_kinds.lua` builds three kinds of object this way. The test `ScriptParts.TheCookbookRecipeBuildsItsThreeKindsFromParts` runs that file as it stands, and
+`Parts.TenThousandThingsAreQueriedFast` times a query over 10,000 things (about 0.2 ms in the cloud, against a 16.7 ms frame).
 
 ## Saving: `things.json`
 The Things panel's Save (Ctrl+S too) writes every thing and part to `<game>/scripts/things.json`; it loads again with the

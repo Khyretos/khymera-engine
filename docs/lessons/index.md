@@ -705,7 +705,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (32)
+### testing (33)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -722,6 +722,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Tests clean up and pick paths that work on Windows too](testing/tests-clean-up-on-windows-too.md) | fix | rule | 12 of 4472 khy_tests failed on the Windows native build (n76): mostly cleanup and path assumptions in the tests, two answers that differ by platform. |
 | [Tests read memory through khy::platform, never /proc, so they build on Windows](testing/tests-read-memory-through-the-engine.md) | fix | rule | The Windows native build (MSYS2 g++ 16.2) of khy_tests failed in test_collision_shapes.cpp: rssKb() read /proc/self/statm and called sysconf(_SC_PAGESIZE). |
 | [Under vsync, the p95 of frame intervals is not what the screen shows](testing/vsync-p95-is-not-what-the-screen-shows.md) | fix | 148d, 148c | The night street's bench said p95 19.5 ms (over 16.7) for weeks. A soucouyant trace showed every GPU frame at 14.2 ms (max 14.55) and the slow intervals always paired with a 13.8 ms one: 13.8 + 19.5 = two refreshes. The screen got a new picture at every refresh (1 repeat in 119 frames). |
+| [A recipe that a row's proof names is run by a test, not only compiled](testing/a-cookbook-recipe-is-run-not-only-compiled.md) | technique | 101 | Row 101's proof names the parts_kinds cookbook recipe, but Cookbook.EveryLuaRecipeCompiles only compiles it. A recipe could break at run time (a renamed thing.* call, a part kind gone) and every test would stay green. |
 | [A checker's 0 means nothing until you have seen it say 1](testing/a-checker-zero-means-nothing.md) | method | earlier | A validation tool reported 0 problems on one machine and 45 on another. |
 | [A fact written in many places, or a rule about repo files, gets a small CI check](testing/a-fact-written-in-many-places-gets-a-check.md) | method | 102e, 102f | check_cpp_standard.py makes the docs and website name the standard CMake builds with (C++20; they said C++17). check_no_addresses.py fails on a private network address in workflow and config files. |
 | [A local copy in place of a download hides the steps after it](testing/a-local-shortcut-hides-later-steps.md) | method | 102h | The cloud used a local model copy, so the packaging step's folder never existed there. |

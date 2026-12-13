@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 32
+   "count": 33
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 571,
+ "count": 572,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -155,6 +155,9 @@
   "99": [
    "editor/every-inspector-section-from-a-description",
    "editor/inspector-rows-from-the-description"
+  ],
+  "101": [
+   "testing/a-cookbook-recipe-is-run-not-only-compiled"
   ],
   "102": [
    "libraries/a-language-update-changes-user-scripts",
@@ -17378,6 +17381,28 @@
    "source": "thread lesson file quality/lesson-p3.md",
    "path": "testing/a-checker-zero-means-nothing.md",
    "words": 449
+  },
+  {
+   "id": "testing/a-cookbook-recipe-is-run-not-only-compiled",
+   "title": "A recipe that a row's proof names is run by a test, not only compiled",
+   "area": "testing",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "101"
+   ],
+   "tags": [
+    "cookbook",
+    "recipes",
+    "parts",
+    "tests"
+   ],
+   "what": "Row 101's proof names the parts_kinds cookbook recipe, but Cookbook.EveryLuaRecipeCompiles only compiles it. A recipe could break at run time (a renamed thing.* call, a part kind gone) and every test would stay green.",
+   "why": "Compiling a Lua file checks its syntax, not the API calls it makes or what they build.",
+   "how": "ScriptParts.TheCookbookRecipeBuildsItsThreeKindsFromParts reads docs/cookbook/recipes/parts_kinds.lua through KHY_SOURCE_DIR, runs it on the test fixture and checks the three things, their parts, the part added and the one removed, and the query.",
+   "path": "testing/a-cookbook-recipe-is-run-not-only-compiled.md",
+   "words": 10
   },
   {
    "id": "testing/a-fact-written-in-many-places-gets-a-check",
