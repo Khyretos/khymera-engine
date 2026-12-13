@@ -740,6 +740,10 @@ if proofMode == "vnfight" then
       s.rivalPark(me.pos() + ahead * 2, ahead * -1, 30)
       step = 1
     elseif step == 1 and t > 4 then
+      -- (G567, BUILD 92cc6a0dd: no knock-down logged) the rival's spawn protection (match.json spawn_protect_s 10 s from
+      -- the match's start) still on drops every slap in rival.lua hit(): lifted here, as a slap of its own would
+      say("rival protected %.1f s more: lifted", s.protectedFor and s.protectedFor("rival") or -1)
+      if s.attack then s.attack("rival") end
       slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
       step = 2
     elseif step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
@@ -749,7 +753,7 @@ if proofMode == "vnfight" then
         local side = Vec(-ahead.z, 0, ahead.x)
         pcall(camera.hold, r.pos + side * 4.5 + ahead * -1 + Vec(0, 1.6, 0), r.pos + Vec(0, 0.8, 0), { blend = 0.3 })
       end
-      slapRival(0.1, "head"); say("quick slap on the face %d", step - 1)
+      slapRival(0.1, "head"); say("quick slap on the face %d (rival protected %.1f s)", step - 1, s.protectedFor and s.protectedFor("rival") or -1)
       step = step + 1
     elseif step == 7 and t > 13 and not filmed567 then
       filmed567 = true

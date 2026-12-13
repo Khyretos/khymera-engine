@@ -34,6 +34,7 @@ local RULES = tune.table("knockoutRules", {
   SHOT_MAX = 1.2,     -- m/s at most a shot pushes the body (it stays standing)
 }, "Knock-downs")
 local headSlaps = {} -- who -> {times}
+shared.cb.shotMaxMps = function() return RULES.SHOT_MAX end -- (the rival's shot stagger too: rival.lua, G567)
 -- shared.cb.slapVerdict(who, how) -> why (text) when this slap on `who` drops them, else nil. how: CbSlap's (sweet, air,
 -- slide, zone, hits). Without hurt boxes (no zone known) the old rule: a sweet-spot, air or slide slap drops you.
 -- The rival and the buddies ask it too (rival.lua, ally.lua).

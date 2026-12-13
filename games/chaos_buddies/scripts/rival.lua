@@ -681,7 +681,7 @@ say("Fetching crates")
 -- ---------------------------------------------------------------- hits
 local function protected() return shared.cb.protectedFor and shared.cb.protectedFor("rival") > 0 end
 
-local function hit(push, from, big, at) -- at: where it was touched (a slap's palm), else nil
+local function hit(push, from, big, at, shot) -- at: where it was touched (a slap's palm), else nil; shot: never down (G567)
   if protected() then return end
   local dir = Vec(pos.x - from.x, 0, pos.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or facing() * -1
@@ -725,8 +725,10 @@ local function hit(push, from, big, at) -- at: where it was touched (a slap's pa
     end
     if ragdolled then
       local K = (shared.cb.file("match") or {}).knockout or {}
-      local k = math.min(push * (K.stagger_share or 0.45), K.stagger_max or 4.2)
-      local r = ragdoll.hit(inst, at or pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
+      -- a shot: a smaller push, braced, as a person's (knockout.lua stagger noFall; BUILD 92cc6a0dd vnfight: the shotgun's
+      -- full stagger laid it down, "got up after 1.3 s", and shots never ragdoll you, Kees 10 Dec 22:15)
+      local k = math.min(push * (K.stagger_share or 0.45), shot and (shared.cb.shotMaxMps and shared.cb.shotMaxMps() or 1.2) or K.stagger_max or 4.2)
+      local r = ragdoll.hit(inst, at or pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from, brace = shot and 1 or nil })
       if r and r.reaction ~= "braced" then
         knock = Vec(0, 0, 0)
         downAt = khy.time()
@@ -829,7 +831,7 @@ hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from, knock)
   if bh or (not inBoxes and (chest - closest):length() < 0.45) then
     if bh then closest = bh.at end
     if who and not protected() then grudge, grudgeUntil = who, khy.time() + RT.GRUDGE_S end
-    hit(knock or 3, at - dir * 2, false) -- (shots never drop it: G567, Kees 10 Dec 22:15)
+    hit(knock or 3, at - dir * 2, false, nil, true) -- (shots never drop it: G567, Kees 10 Dec 22:15)
     if shared.cb.hitFeedback then shared.cb.hitFeedback("rival", closest, from or (at - dir * 2), who, (knock or 3) / 8, bh ~= nil and bh.zone == "head") end
   end
 end)
