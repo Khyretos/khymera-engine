@@ -87,6 +87,11 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   -- bottom views' maps (BUILD splithud-4p: it ran under the bottom left map); minimap.CROSS_CLEAR keeps that map under it
   FEED_CROSS_Y = 58, -- dp under the middle of the window
   FEED_CROSS_SCALE = 0.6,
+  -- 2 views side by side (and any split where a view's map sits on the window's middle, at its right edge): the events
+  -- line goes under the top badges instead, this many dp below them (BUILD ff51062c9 2p: player 1's map covered it)
+  FEED_TOP_GAP = 8,
+  -- the stamina bolt's size, dp (Kees 13 Dec: yellow, as big as the health plus; tabler's bolt fills ~3/4 of it)
+  BOLT = 36,
 }, "HUD")
 local L, PIVOT_Y, BALL = 125, 10, 56          -- chain length, where it hangs from, the ball's size
 local LINKS, FLY, RAYS = 5, 8, 8
@@ -296,6 +301,7 @@ local function hudRmlRaw() return [[
   #yellowfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("yellow") or "#e6cc33") .. [[; }
   #feed { position: absolute; left: 50%; margin-left: -300dp; bottom: 188dp; width: 600dp; }
   #feed.cross { top: 50%; bottom: auto; margin-top: ]] .. HT.FEED_CROSS_Y .. [[dp; transform: scale(]] .. HT.FEED_CROSS_SCALE .. [[); transform-origin: 50% 0%; }
+  #feed.undertop { top: ]] .. string.format("%.1f", (BY + BR) * TOP * HT.SPLIT_TOP + HT.FEED_TOP_GAP) .. [[dp; bottom: auto; transform: scale(]] .. HT.FEED_CROSS_SCALE .. [[); transform-origin: 50% 0%; }
   .row { display: none; text-align: center; margin-top: 5dp; }
   /* no box (Kees 9 Dec 21:59 "nothing should be like a simple text box"): outlined letters behind a slanted accent stripe;
      a new line pops in big and settles (drawFeed scales it) */
@@ -345,8 +351,11 @@ local function hudRmlRaw() return [[
   /* Kees 13 Dec: "the thunder icon should be like yellow, and it should be bigger ... The stamina is just a bar": no
      number, the bolt as big as the health plus (28dp with its rim) */
   .stam { position: relative; height: 30dp; margin-top: 2dp; }
-  .sico { position: absolute; left: 10dp; top: 0; width: 30dp; height: 30dp; line-height: 30dp; font-size: 30dp;
-          text-align: center; color: #ffd400; font-effect: outline(2dp #1c1424); }
+  /* (.stam .sico: the shared .ti icon rule, later in the sheet, made it 17dp and white at the same specificity;
+     BUILD ff51062c9) */
+  .stam .sico { position: absolute; left: ]] .. string.format("%.1f", 25 - HT.BOLT / 2) .. [[dp; top: ]] .. string.format("%.1f", 15 - HT.BOLT / 2) .. [[dp;
+                width: ]] .. HT.BOLT .. [[dp; height: ]] .. HT.BOLT .. [[dp; line-height: ]] .. HT.BOLT .. [[dp; font-size: ]] .. HT.BOLT .. [[dp;
+                text-align: center; color: #ffd400; font-effect: outline(2dp #1c1424); }
   .sbar { position: absolute; left: 46dp; top: 9dp; width: 190dp; height: 10dp; background-color: #1c1424;
           border: 2dp #ffffff; border-radius: 3dp; transform: skewX(-12deg); }
   .sfill { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background-color: #ffd23a; border-radius: 1dp; }
@@ -355,7 +364,7 @@ local function hudRmlRaw() return [[
   body.old1213 .hpnum { left: 246dp; top: 0; width: auto; height: auto; line-height: 30dp; text-align: left; font-size: 24dp;
                         font-effect: outline(3dp #1c1424); }
   body.old1213 .stam { height: 22dp; }
-  body.old1213 .sico { left: 14dp; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp; color: #ffd23a; }
+  body.old1213 .stam .sico { left: 14dp; top: 0; width: 24dp; height: 22dp; line-height: 22dp; font-size: 20dp; color: #ffd23a; }
   body.old1213 .sbar { top: 5dp; }
   .bar { position: absolute; bottom: 22dp; left: 50%; width: 0; height: 84dp; }
   #bar2, #bar3, #bar4 { display: none; }
@@ -1114,7 +1123,20 @@ hook.Add("Think", "cb.hud.me", function()
   if slow then
     ui.class(hud, "top", "cross", stacked)
     ui.class(hud, "top", "split", split and not stacked)
-    ui.class(hud, "feed", "cross", split)
+    -- the events line: under the cross, unless a view's map sits there (2 views side by side: the left view's map is
+    -- at the window's middle), then under the top badges
+    local feedTop = false
+    if split and not OLD1213 and players and players.view then
+      for i = 1, 4 do
+        local q = (cbs.people or {})["p" .. i]
+        if q and q.playing and q.playing() then
+          local x, y, w, h = players.view(q.n or i)
+          if math.abs(x + w - 0.5) < 0.01 and math.abs(y + h / 2 - 0.5) < 0.1 then feedTop = true end
+        end
+      end
+    end
+    ui.class(hud, "feed", "cross", split and not feedTop)
+    ui.class(hud, "feed", "undertop", feedTop)
     crossNow = stacked
     splitNow = split and not stacked
     local people = cbs.people or {}
