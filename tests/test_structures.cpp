@@ -579,9 +579,12 @@ TEST(Structure, FlatFacesAreMergedIntoFewTrianglesWithTheSameSurface) {
         EXPECT_NEAR(glm::length(fm - fp), 0.0f, 1e-3f * ap) << "chunk " << chunk;
         std::printf("chunk %.1f: %zu triangles merged, %zu plain\n", double(chunk), tm, tp);
         if (chunk == 0.0f) {
+            // A part left whole is its box, never voxels, so merged or not it is two triangles a side.
             EXPECT_EQ(tm, 12u) << "one box: two triangles a side";
+            EXPECT_EQ(tp, 12u) << "whole, unmerged: still its box";
+        } else {
+            EXPECT_LT(tm * 2, tp) << "chunk " << chunk;
         }
-        EXPECT_LT(tm * 2, tp) << "chunk " << chunk;
     }
 }
 
@@ -1228,4 +1231,77 @@ TEST(Structure, ABuildSaysWhichPartsItTookFromTheKeptCuts) {
     EXPECT_FALSE(first.bondsKept);
     EXPECT_EQ(again.partsKept, 1u);
     EXPECT_TRUE(again.bondsKept);
+}
+
+// A part that stays whole (chunk 0: a tree's crown) is its box, not voxels: one piece, its six faces as 12 triangles,
+// its volume the box's, and built in milliseconds (KD f520, ea95a8fbd: a 4 x 5 x 4 m crown took 92 ms at a 10 cm cell).
+TEST(Structure, APartThatStaysWholeIsItsBoxNotVoxels) {
+    std::random_device rd;
+    khy::StructurePart trunk;
+    trunk.size = glm::vec3(0.4f, 3.0f, 0.4f);
+    trunk.centre = glm::vec3(float(rd() % 10000) * 0.01f, 1.5f, 0.0f);
+    trunk.chunk = 0.45f;
+    trunk.seed = 5;
+    khy::StructurePart crown;
+    crown.size = glm::vec3(4.0f, 5.0f, 4.0f);
+    crown.centre = trunk.centre + glm::vec3(0.0f, 1.5f + 2.5f, 0.0f);
+    crown.chunk = 0.0f;
+    crown.seed = 6;
+    const auto t0 = std::chrono::steady_clock::now();
+    const khy::RigidFracture f = khy::makeStructure({ trunk, crown }, { mat("wood"), mat("wood") });
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    size_t crownPieces = 0, crownTriangles = 0;
+    float crownVolume = 0.0f;
+    for (size_t c = 0; c < f.chunks.size(); ++c)
+        if (f.partOfChunk[c] == 1) {
+            ++crownPieces;
+            crownTriangles += f.chunks[c].outerFaces.size() / 3;
+            crownVolume += f.chunks[c].volume;
+        }
+    bool joined = false;
+    for (const auto& b : f.bonds) joined = joined || (f.partOfChunk[b.a] != f.partOfChunk[b.b]);
+    std::printf("[ whole part ] crown: %zu piece(s), %zu outside triangles, %.2f m3; tree built in %.1f ms\n", crownPieces,
+                crownTriangles, double(crownVolume), ms);
+    EXPECT_EQ(crownPieces, 1u);
+    EXPECT_EQ(crownTriangles, 12u) << "its six faces";
+    EXPECT_NEAR(crownVolume, 80.0f, 0.5f);
+    EXPECT_TRUE(joined) << "the crown is bonded to the trunk it stands on";
+    EXPECT_LT(ms, khy_test::timingLimitMs(40.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs));
+}
+
+// Two parts left whole, one on the other but shifted along so their faces overlap by a quarter: each face is two big
+// triangles, no middle of one lies on the other, and the bond still comes out by the overlap (0.5 x 1 m).
+TEST(Structure, TwoWholeBoxesHalfOverEachOtherAreBondedByTheirOverlap) {
+    std::random_device rd;
+    const glm::vec3 at(float(rd() % 100000) * 0.01f, 0.0f, 0.0f);
+    khy::StructurePart a;
+    a.size = glm::vec3(2.0f, 0.3f, 1.0f);
+    a.centre = at + glm::vec3(0.0f, 0.15f, 0.0f);
+    khy::StructurePart b = a;
+    b.centre = at + glm::vec3(1.5f, 0.45f, 0.0f);
+    const khy::RigidFracture f = khy::makeStructure({ a, b }, { mat("stone") });
+    ASSERT_EQ(f.chunks.size(), 2u);
+    ASSERT_EQ(f.bonds.size(), 1u);
+    EXPECT_NEAR(f.bonds[0].area, 0.5f, 0.01f);
+    EXPECT_NEAR(f.bonds[0].centre.x, at.x + 0.75f, 0.01f);
+    EXPECT_NEAR(std::fabs(f.bonds[0].normal.y), 1.0f, 1e-4f);
+}
+
+// A part held by the world and left whole (CB's footings) keeps the voxel cut and its bonds (BUILD 24e0bcc6a: as boxes
+// bonded by face overlap CB's houses came down less in the same smash); a loose one is its box.
+TEST(Structure, AnAnchoredWholePartKeepsItsVoxelCut) {
+    khy::StructurePart p;
+    p.size = glm::vec3(0.6f, 0.3f, 0.6f);
+    khy::StructureOptions plain;
+    plain.mergeFaces = false;
+    auto triangles = [&](const khy::StructurePart& part) {
+        const khy::RigidFracture f = khy::makeStructure({ part }, { mat("stone") }, plain);
+        size_t n = 0;
+        for (const auto& c : f.chunks) n += c.outerFaces.size() / 3;
+        EXPECT_EQ(f.chunks.size(), 1u);
+        return n;
+    };
+    EXPECT_EQ(triangles(p), 12u) << "loose: its box";
+    p.anchor = true;
+    EXPECT_GT(triangles(p), 12u) << "held by the world: voxels, as before";
 }

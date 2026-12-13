@@ -239,6 +239,12 @@ void mergeFlatFaces(std::vector<glm::vec3>& faces) {
 // planes half way to the other seeds. Pieces are convex solids with flat
 // faces: their crack faces are those planes, and two pieces are bonded
 // over the face they share.
+// A part left whole: chunk 0 and not held by the world. It is cut as its box (exactPart: 12 triangles), not voxels (a
+// town tree's 4 x 5 x 4 m crown at 10 cm: 40 000 voxels, 92 ms). Anchored ones (CB's footings) keep the voxel cut and its
+// bonds: as boxes bonded by face overlap their houses came down less in the same smash (blue 70-72% -> 66%, BUILD
+// 24e0bcc6a), and they never fall, so they cost only once.
+bool leftWhole(const StructurePart& part) { return part.chunk <= 0.0f && !part.anchor; }
+
 RigidFracture exactPart(const StructurePart& part, size_t maxPieces, float grain) {
     RigidFracture out;
     // Grain (wood): the cells are cut in a box squeezed `grain` times along the grain and stretched back after, so
@@ -367,7 +373,10 @@ struct PartKey {
 
 PartKey partKey(const StructurePart& part, float cell, const StructureOptions& options, float grain) {
     PartKey k;
-    k.f = { part.size.x, part.size.y, part.size.z, part.chunk, cell, options.shrink, options.exact ? grain : 0.0f, 0.0f, 0.0f };
+    // leftWhole: a loose chunk-0 part is cut as its box, an anchored one as voxels: the same size, two cuts (r3: the
+    // anchored build took the loose box kept just before it). Old kept records hold 0 there, the voxel cut's way.
+    k.f = { part.size.x, part.size.y, part.size.z, part.chunk, cell, options.shrink, options.exact ? grain : 0.0f,
+            !options.exact && leftWhole(part) ? 1.0f : 0.0f, 0.0f };
     k.u = { part.seed, uint32_t(options.maxPiecesPerPart), uint32_t(options.exact ? 1 + std::clamp(part.grainAxis, 0, 2) : 0) };
     return k;
 }
@@ -855,7 +864,10 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
             return;
         }
         RigidFracture& f = local[pi];
-        if (options.exact) {
+        // A part that stays one piece (chunk 0) is its box as it is: voxelizing it only to keep it whole cost a town tree's
+        // crown (a 4 x 5 x 4 m box at 10 cm, 40 000 voxels) 55 ms of cut and ~35 ms more bonding and merging its voxel
+        // faces (KD f520, ea95a8fbd: Structure.make 92 ms for a 2-part tree).
+        if (options.exact || leftWhole(part)) {
             f = exactPart(part, options.maxPiecesPerPart, pm.grain);
             // Pulled in a little, as makeRigidFracture does.
             for (RigidFracture::Chunk& c : f.chunks)
@@ -1184,7 +1196,10 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                     });
                 if (theirs.empty()) continue;
                 std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>> joined; // (mine, theirs) -> area, area x centre
-                if (options.exact) {
+                // A part left whole (chunk 0) is its box (cut above): its faces are two triangles a side, too big for the
+                // middle test below (two boxes side by side, half over each other, may have no middle on the other), so
+                // a pair with one is bonded by how much their faces overlap, as exact pieces are.
+                if (options.exact || leftWhole(parts[i]) || leftWhole(parts[j])) {
                     // Exact pieces: bonded by as much as their faces overlap.
                     for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
                         onPlane(ca, 1.0f, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
