@@ -398,6 +398,19 @@ B.yardIntro = { level = 2, givesPickup = true, toYardSeconds = 3, helmetLine = 5
 -- clears the container's sides at about 2.4 m), raiseSeconds bottom to top; the curl (degrees): scoop on the ground (the
 -- lip a little down), hold while carrying, dump at the top with fire held, curlSpeed deg/s; tip: past this the load falls
 -- out; scoopUnder (arm 0..1) and scoopEvery s for scooping. ESTIMATES.
+-- G445 the mini digger (town 1, level 1's part; the big excavator is level 3): driven as the fleet's trucks (fleet.lua),
+-- on tracks (vehicle.spawn tracks: B.certificates.vehicles["Mini digger"]). Its tools (minidigger.lua): fire held works
+-- the tool, aim switches it. tip: where the arm's end is at rest, m in its own axes (right, up, forward); each tool:
+-- model, every s between strikes, reach m from the tip along `down` degrees below forward, radius, impulse, push (as a
+-- hand tool's breakable.blast), swing degrees (the bucket's curl, the breaker's tilt), jab m (the breaker's chisel goes
+-- in and out), turn degrees about its own up (if the model faces the wrong way). ESTIMATES: tune on the PC film.
+B.miniDigger = { kind = "Mini digger", tip = Vec(0, 1.0, 2.7), order = { "bucket", "breaker" },
+                 tools = {
+                   bucket = { name = "Bucket", model = "SM_Veh_Excavator_02_Bucket_01", every = 1.1, reach = 1.8, down = 30,
+                              radius = 0.7, impulse = 26000, push = 5, swing = 110, turn = 0 },
+                   breaker = { name = "Breaker", model = "SK_Veh_Excavator_02_Breaker_01", every = 0.18, reach = 1.9, down = 25,
+                               radius = 0.35, impulse = 9000, push = 2, swing = 65, jab = 0.22, turn = 0 },
+                 } }
 B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 2.4,
                  aheadStandIn = 3.3, low = -0.05, high = 2.9, raiseSeconds = 2.2, scoop = 2, hold = -8, dump = 60,
                  curlSpeed = 70, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2 }
@@ -516,6 +529,11 @@ B.certificates = {
     ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
     ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
+    -- (G445: on tracks, vehicle.spawn's tracks: back/front m along it, gauge between them, radius of the end rollers;
+    -- ESTIMATES from the kit's bounds, 4 m long arm and all, 1.18 m wide: tune on the PC)
+    ["Mini digger"] = { model = "SK_Veh_Excavator_02", tracks = { back = -0.8, front = 0.95, gauge = 0.9, radius = 0.22 },
+                        mass = 1800, steer = 45, torque = 600,
+                        about = "On tracks: its bucket digs into a wall, its breaker smashes brick and slabs." },
     -- (look: SK_Veh_Truck_01_DumpsterTray is the hook-lift and container only, no wheels: drawn on the plain truck,
     -- which drives on its six wheels; lookTurn degrees if it doesn't line up; bedColor only without the look's art)
     ["Container truck"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpsterTray", lookTurn = 0,
