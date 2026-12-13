@@ -1,4 +1,4 @@
--- yard_intro.lua (test, G427): level 2, the foreman gone from the first house: at the yard Leo waits by the computer.
+-- yard_intro.lua (test, G427): level 2, the foreman gone from the first house: at the yard Leo waits 2.6 m in front of you.
 -- You walk up to him, press E, and E again for each line; the last one hands you the helmet. TEST lines: where he
 -- stands, each line and its frame, the helmet, done. tests/run.sh yard_intro 1400
 local f, S = 0, shared.state

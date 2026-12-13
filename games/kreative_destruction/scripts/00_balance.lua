@@ -372,10 +372,10 @@ B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pac
            lines = { wake = "07:00. Your first day on the new job.", dress = "Work clothes first.", wardrobe = "Get dressed",
                      dressed = "Overalls on. Boots on. (Pick your look later.)", door = "Go to work" } }
 -- G427 Leo shows you the yard (yard_intro.lua; LIST 13 Dec): at `level` (after the foreman left the first house) the first
--- time you are at the yard. Where he stands (m from the yard computer), the way he faces (degrees from facing it), his
+-- time you are at the yard. Where he stands (m from where you come in: across, -, ahead), the way he faces (degrees from facing you), his
 -- model and what he wears, the clips, how near you talk (reach m), the s a line stays, the call and the lines (the last
 -- one hands you `helmet`). ESTIMATES (words).
-B.yardIntro = { level = 2, offset = Vec(1.6, 0, 1.2), turn = 160, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
+B.yardIntro = { level = 2, offset = Vec(0.4, 0, 2.6), turn = 0, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
                 wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
                 idleClips = { "Idle_Loop" }, talkClips = { "Idle_Talking_Loop", "Idle_Loop" }, reach = 2.8, lineSeconds = 5,
                 call = "Hey, kid! Over here!",
