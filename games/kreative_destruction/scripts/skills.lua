@@ -129,6 +129,10 @@ local doc = ui.open([[
   #close { position: absolute; right: 14dp; top: 12dp; width: 80dp; height: 26dp; line-height: 26dp; text-align: center;
            border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
   #close:hover { background-color: #ffffff44; }
+  /* G432: the town map (townmap.lua), from here too (a pad has no M) */
+  #mapbtn { position: absolute; right: 104dp; top: 12dp; width: 100dp; height: 26dp; line-height: 26dp; text-align: center;
+            border-radius: 5dp; background-color: #2d6fb8; cursor: pointer; }
+  #mapbtn:hover { background-color: #3f86d4; }
   #nudge { position: absolute; left: 1%; top: 30%; font-size: 13dp; color: #ffcc44; display: none; }
   /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp, to about 65% down) and the work order
      sits right of it up top: the nudge goes under the game's view band (game.json hud.portraitView 0.3-0.7), left,
@@ -142,6 +146,7 @@ local doc = ui.open([[
   <div id="panel">
     <h1>Skills</h1>
     <div id="close">Close</div>
+    <div id="mapbtn">Town map</div>
     <div id="points"></div>
     <div id="houses"></div>
     <div id="tree"></div>
@@ -193,6 +198,10 @@ local function setOpen(on)
   if on then refresh() end
 end
 ui.onClick(doc, "close", function() setOpen(false) end)
+ui.onClick(doc, "mapbtn", function()
+  setOpen(false)
+  if shared.townMap then shared.townMap.open(true) end -- (opened in its own script's next Think)
+end)
 ui.show(doc, true)
 setOpen(false)
 

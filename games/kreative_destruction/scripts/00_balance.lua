@@ -305,8 +305,18 @@ B.houses = {
   bannerSeconds = 3.5, -- how long the medal banner stays up top
   medals = { { at = 0.5, name = "Bronze", color = "#d08a4a" }, { at = 0.75, name = "Silver", color = "#d8dce4" },
              { at = 0.9, name = "Gold", color = "#ffd84a" } },
-  list = { { key = "hut", name = "The shed", signUp = 4.2 }, { key = "meteorHouse", name = "The house", signUp = 7.0 } },
+  list = { { key = "hut", name = "The shed", signUp = 4.2, kind = "shed" },
+           { key = "meteorHouse", name = "The house", signUp = 7.0, kind = "house" } },
 }
+-- G432 (townmap.lua, M or the notebook's button): the blueprint of the town. width/height dp of the drawing, margin m
+-- round the buildings, maxParts drawn at most, range m from you a building may stand to be drawn; advice: what to bring, by a house's `kind` in B.houses.list (a villa is
+-- sturdier and needs more than a row house). ESTIMATES: tune after you play.
+B.townMap = { width = 720, height = 460, margin = 12, maxParts = 900, range = 150,
+  advice = { shed = "Claw hammer, crowbar: thin planks and nails",
+             house = "Sledge, crowbar, breaker: brick, beams, a roof",
+             row = "Sledge, crowbar: brick walls, light roof beams",
+             villa = "Jackhammer, grinder, C4: concrete, steel, many rooms",
+             default = "Sledge and crowbar to start" } }
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
 -- pick-up for a piece that would pay $0.00 (a crumb or a 0.01 kg splinter).
 B.payFor = function(mass, material, longest)
