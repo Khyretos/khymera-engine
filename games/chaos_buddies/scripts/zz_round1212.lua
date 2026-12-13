@@ -47,7 +47,7 @@ end
 -- of sight") [4-7]. 9 s: the rival parked 4 m to your side in the open: drawn again ("los: rival in sight") [10-13].
 -- 15 s: the rival 5 m behind you in the open: outside your facing cone and the camera's, not drawn [16-19].
 if mode == "los" then
-  local at, face
+  local at, face, nextLos
   hook.Add("Think", "cb.proof.round1212", function()
     local cb = shared.cb
     local me = cb and cb.people and cb.people.p1
@@ -86,6 +86,28 @@ if mode == "los" then
       say("rival parked behind the wall: %s, %.1f m on, %.2f m over your floor", park and "on the ground" or "NO ground spot found",
         park and d or 4.0, r and r.pos and (r.pos.y - at.y) or -99)
       step = 2
+    elseif step == 2 and t < 9 then
+      -- (coordinator 13 Dec: the proof must not hide a real see-through) each second while it is behind the wall: where
+      -- the rival is, whether the wall blocks your eyes' ray and the camera's ray to its head, and whether los.lua hides it.
+      -- On the ground with both rays blocked and los hidden, yet drawn in the film = a real see-through bug.
+      if t >= (nextLos or 0) then
+        nextLos = t + 1
+        local r = cb.rival and cb.rival()
+        if r and r.pos then
+          local head = r.pos + Vec(0, 1.6, 0)
+          local function blocked(from)
+            local d = head - from
+            local len = d:length()
+            if len < 0.6 then return false end
+            local hit = physics.raycast(from + d / len * 0.45, d / len, len - 0.45)
+            return hit ~= nil and hit.pos ~= nil and (hit.pos - from):length() < len - 0.3
+          end
+          local cam = camera and camera.position and camera.position()
+          say("los %.0f s: rival at %.1f %.1f %.1f (%.2f m over your floor), eye ray %s, camera ray %s, los %s", t, r.pos.x,
+            r.pos.y, r.pos.z, r.pos.y - at.y, blocked(me.pos() + Vec(0, 1.6, 0)) and "blocked" or "OPEN",
+            cam and (blocked(cam) and "blocked" or "OPEN") or "-", cb.losHidden and (cb.losHidden("rival") and "hides it" or "SHOWS it") or "-")
+        end
+      end
     elseif step == 2 and t > 9 then
       cb.rivalPark(at + Vec(face.z, 0, -face.x) * 4, face * -1, 6)
       say("rival parked beside you in the open")
