@@ -440,7 +440,7 @@ B.diggers = { B.miniDigger, B.excavator }
 -- `heights` m, across `width` m (`across` looks); what it meets that is one of `crushes` (a material family) takes a blast
 -- (radius, impulse, push): the walls go under the drum and what they held comes down. ESTIMATES: tune on the PC film.
 -- house: the test's wooden house (roller.lua shared.roller.woodenHouse): m, its boards' chunk m.
-B.roller = { kind = "Roller", ahead = 2.9, reach = 1.4, width = 2.6, across = 4, heights = { 0.4, 1.2, 2.0, 2.8 },
+B.roller = { kind = "Roller", ahead = 2.9, reach = 1.4, width = 2.6, across = 4, heights = { 0.15, 0.4, 1.2, 2.0, 2.8 }, keep = 1.0,
              minSpeed = 0.3, every = 0.15, radius = 0.6, impulse = 40000, push = 1.5, crushes = { wood = true },
              house = { width = 6.0, depth = 5.0, height = 2.6, wall = 0.12, panel = 1.0, roof = 0.08, chunk = 0.4 } }
 B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 2.4,

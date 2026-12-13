@@ -56,7 +56,7 @@ end
 
 if khy.option("roller") == "0" then return end
 
-local roll = { crushed = 0, blasts = 0, looks = 0, last = 0 }
+local roll = { crushed = 0, blasts = 0, looks = 0, last = 0, own = 0, other = 0, woodUntil = 0 }
 local function family(hit)
   local raw = shared.tools and shared.tools.materialAt and shared.tools.materialAt(hit)
   if not raw then return nil end
@@ -86,7 +86,20 @@ hook.Add("Think", "roller", function()
       -- (heights over its origin, the model's foot on the ground; B.roller.base m more if that sits higher)
       local from = front + rt * x + u * (h + (R.base or 0))
       local hit = physics.raycast(from, f, R.reach or 1.4)
-      if hit and crushes[family(hit) or ""] then
+      -- its own body first (the look starts just inside its nose): look on from past it (BUILD on 0bcb45b9a: the roller
+      -- stood 3 m off the wooden house's wall crushing nothing for 25 s)
+      if hit and st.body and hit.body == st.body then
+        roll.own = roll.own + 1
+        local past = hit.pos + f * 0.05
+        hit = physics.raycast(past, f, math.max(0.1, (R.reach or 1.4) - (past - from):length()))
+      end
+      local fam = hit and family(hit)
+      -- what it is already crushing: broken boards and bits of them may not say wood (shared.tools.materialAt); for
+      -- `keep` s after a wood hit everything in front of the drum is crushed
+      local crush = hit and (crushes[fam or ""] or now < roll.woodUntil)
+      if hit and not crush then roll.other, roll.otherFamily = roll.other + 1, tostring(fam) end
+      if crush then
+        if crushes[fam or ""] then roll.woodUntil = now + (R.keep or 1.0) end
         broken = broken + breakable.blast(hit.pos + f * 0.05, R.radius or 0.6, R.impulse or 40000, R.push or 1.5)
         roll.blasts = roll.blasts + 1
       end
@@ -99,4 +112,5 @@ hook.Add("Think", "roller", function()
     hook.Run("RollerCrushed", broken, roll.crushed)
   end
 end)
-shared.roller.state = function() return { crushed = roll.crushed, blasts = roll.blasts, looks = roll.looks } end
+shared.roller.state = function() return { crushed = roll.crushed, blasts = roll.blasts, looks = roll.looks, own = roll.own,
+                                          other = roll.other, otherFamily = roll.otherFamily } end
