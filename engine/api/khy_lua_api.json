@@ -4569,7 +4569,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1250",
+      "engine/src/ScriptBreakables.cpp:1251",
       "engine/src/modules/ScriptBindings.cpp:1884"
      ],
      "stability": "stable",
@@ -4913,7 +4913,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1328",
+      "engine/src/ScriptBreakables.cpp:1329",
       "engine/src/modules/ScriptBindings.cpp:1845"
      ],
      "stability": "stable",
@@ -5017,7 +5017,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1370",
+      "engine/src/ScriptBreakables.cpp:1371",
       "engine/src/modules/ScriptBindings.cpp:1899"
      ],
      "stability": "experimental",
@@ -5046,7 +5046,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1214"
+      "engine/src/ScriptBreakables.cpp:1215"
      ],
      "stability": "experimental",
      "examples": [
@@ -5078,7 +5078,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1228"
+      "engine/src/ScriptBreakables.cpp:1229"
      ],
      "stability": "experimental",
      "examples": [
@@ -5134,7 +5134,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1296",
+      "engine/src/ScriptBreakables.cpp:1297",
       "engine/src/modules/ScriptBindings.cpp:1795"
      ],
      "stability": "stable",
@@ -5584,7 +5584,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 153
+       "line": 162
       }
      ]
     },
@@ -5872,7 +5872,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 179
+       "line": 191
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -5984,7 +5984,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1178"
+      "engine/src/ScriptBreakables.cpp:1179"
      ],
      "stability": "experimental",
      "errors": [
@@ -6032,7 +6032,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 185
+       "line": 201
       }
      ]
     },
@@ -6065,7 +6065,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1195"
+      "engine/src/ScriptBreakables.cpp:1196"
      ],
      "stability": "experimental",
      "errors": [
@@ -6101,7 +6101,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1235"
+      "engine/src/ScriptBreakables.cpp:1236"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -6158,7 +6158,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1206"
+      "engine/src/ScriptBreakables.cpp:1207"
      ],
      "stability": "experimental",
      "errors": [
@@ -6352,7 +6352,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1187"
+      "engine/src/ScriptBreakables.cpp:1188"
      ],
      "stability": "experimental",
      "errors": [
@@ -6389,7 +6389,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1221"
+      "engine/src/ScriptBreakables.cpp:1222"
      ],
      "stability": "experimental",
      "examples": [
@@ -15445,7 +15445,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 190
+       "line": 209
       }
      ]
     },
@@ -15701,7 +15701,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 273
+       "line": 292
       }
      ]
     }
@@ -37784,6 +37784,10 @@
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 204
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1_props.lua",
+       "line": 153
       }
      ]
     },
@@ -37831,6 +37835,10 @@
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
        "line": 203
+      },
+      {
+       "path": "games/kreative_destruction/scripts/town1_props.lua",
+       "line": 151
       }
      ]
     },
