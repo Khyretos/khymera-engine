@@ -18,7 +18,7 @@
 -- Nothing here runs unless someone types it; without the engine's console the file does nothing.
 
 -- (read through _G: a tree without the console module still checks clean)
-local console = rawget(_G, "console")
+local console = console
 if not (console and console.command) then return end
 shared.cb = shared.cb or {}
 

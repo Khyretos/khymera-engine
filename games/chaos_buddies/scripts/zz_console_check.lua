@@ -14,7 +14,7 @@ local f = 0
 hook.Add("Think", "cb.proof.console", function()
   f = f + 1
   if f ~= 60 then return end
-  local con = rawget(_G, "console")
+  local con = console
   if not (con and con.run) then error("zz_console_check: no engine console in this build") end
   local help, missing = con.run("help"), {}
   for _, name in ipairs(WANT) do if not has(help, name) then missing[#missing + 1] = name end end

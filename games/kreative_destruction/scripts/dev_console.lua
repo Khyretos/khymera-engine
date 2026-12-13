@@ -24,7 +24,7 @@
 --                        yard, six boards and bricks put in its container, driven out and round a circle with the load
 --                        riding along, stopped, got out of and unloaded; a side camera follows it (camera.hold, cleared
 --                        of walls); "SCENARIO container_haul" lines: what is in the container, metres, km/h
-local con = rawget(_G, "console")
+local con = console
 if type(con) ~= "table" or not con.command then return end
 local B = shared.balance
 local S = shared.state

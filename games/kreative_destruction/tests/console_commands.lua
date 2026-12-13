@@ -15,7 +15,7 @@ end
 hook.Add("Think", "zz_console_commands", function()
   f = f + 1
   if f ~= 60 then return end
-  local con = rawget(_G, "console")
+  local con = console
   if not (con and con.run) then error("console_commands: no engine console in this build") end
   local help, missing = con.run("help"), {}
   for _, name in ipairs(WANT) do if not has(help, name) then missing[#missing + 1] = name end end
