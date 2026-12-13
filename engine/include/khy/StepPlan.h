@@ -20,6 +20,7 @@ namespace khy {
 // than about the same result twice.
 enum class StepMode : uint8_t { Fixed, Variable };
 
+// One frame's ticks (planSteps).
 struct StepPlan {
     uint32_t ticks = 0;     // simulation ticks this frame
     float tickDt = 0.0f;    // seconds each (before the time scale)
@@ -30,8 +31,11 @@ struct StepPlan {
 // The engine's own catch-up cap (G694: 2 made every game run at half speed at 15 fps; a tick that costs more than it
 // simulates still ends the frame's catch-up, Application::run).
 inline constexpr uint32_t kDefaultCatchUpSteps = 4;
+// The longest variable tick (s) unless the game says (game.json "physics": {"maxStep"}).
 inline constexpr float kDefaultMaxStep = 1.0f / 30.0f;
 
+// The ticks for one frame of `frameDt` s: fixed (accumulator carried, at most catchUp ticks of fixedDt) or variable
+// (up to catchUp ticks of at most maxStep). Pure, for Application::run and tests/test_step_plan.cpp.
 inline StepPlan planSteps(StepMode mode, float accumulator, float frameDt, float fixedDt, uint32_t catchUp, float maxStep) {
     StepPlan p;
     catchUp = std::max<uint32_t>(1u, catchUp);

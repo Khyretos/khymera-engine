@@ -1255,7 +1255,9 @@ public:
         m_stepMode = mode;
         m_maxStep = std::clamp(maxStep, 0.001f, 0.25f);
     }
+    // Fixed (the default) or variable ticks (setStepMode).
     StepMode stepMode() const { return m_stepMode; }
+    // The longest variable tick, seconds (setStepMode).
     float maxStep() const { return m_maxStep; }
     // The most fixed ticks one frame runs to catch up.
     uint32_t maxFixedStepsPerFrame() const { return m_maxFixedStepsPerFrame; }
