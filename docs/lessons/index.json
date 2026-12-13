@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 12
+   "count": 13
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 567,
+ "count": 568,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1238,6 +1238,9 @@
   ],
   "G638": [
    "editor/in-game-editor-asks-for-text-only-where-typed"
+  ],
+  "G675": [
+   "lighting/motion-vectors-use-the-scenes-own-position-sum"
   ],
   "M2": [
    "feel/game-vision"
@@ -12717,6 +12720,31 @@
    ],
    "path": "lighting/lamps-fade-with-distance.md",
    "words": 155
+  },
+  {
+   "id": "lighting/motion-vectors-use-the-scenes-own-position-sum",
+   "title": "A walking character tore into fragments under FSR 2 and 3",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-13",
+   "tasks": [
+    "G675"
+   ],
+   "tags": [
+    "rendering",
+    "upscaler",
+    "fsr",
+    "motion vectors",
+    "skinning",
+    "models"
+   ],
+   "what": "A mannequin walking (clip plus models.move) drew in torn pieces with the temporal upscalers (FSR 3.1 and FSR 2) and whole with FSR 1. It was worse the more it moved.",
+   "why": "The per-object motion pass is depth-tested (LESS_OR_EQUAL) against the scene's depth. It computed (viewProj*model)*position while model.vert computes viewProj*(model*position). The rounding differed, a share of the pixels failed the test and kept the camera's motion, and FSR reused the wrong history there.",
+   "how": "motion_objects.vert takes the model matrix and the jittered viewProj apart and does the scene's own sum. Both shaders declare invariant gl_Position. The push is 208 bytes; devices under that keep the camera's motion, as before.",
+   "purpose": "Moving, animated characters stay whole and sharp under the temporal upscalers.",
+   "path": "lighting/motion-vectors-use-the-scenes-own-position-sum.md",
+   "words": 53
   },
   {
    "id": "lighting/night-works-together",

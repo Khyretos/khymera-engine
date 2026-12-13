@@ -230,7 +230,12 @@ Python 3 or glslang) or a device where it fails to start. AMD builds FSR 2's
 shaders with a Windows-only tool; `tools/fsr2/gen_permutations.py` does it
 with glslang. Models draw their own motion into the motion vectors (ModelModule:
 where they were last frame, and skinned characters' last-frame vertices),
-so a character the camera follows stays sharp. Known limits: instanced
+so a character the camera follows stays sharp. That pass is depth-tested
+against the scene's depth, so its position must be the scene's own sum
+(`viewProj * (model * position)`, `invariant gl_Position` in both model.vert
+and motion_objects.vert): computed another way it failed the test on a share
+of the pixels and FSR tore a walking character into fragments (G675).
+Shared-pose crowd copies still get only their rigid motion. Known limits: instanced
 copies (scattered props) and swaying foliage only have the camera's
 motion; depth of field and motion blur are skipped while FSR 2 runs.
 `"auto"` (the default) picks FSR 3.1, then FSR 2, then FSR 1, the newest

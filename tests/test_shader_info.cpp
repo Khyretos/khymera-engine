@@ -3,6 +3,11 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
 using namespace khy;
 
 namespace {
@@ -77,4 +82,22 @@ TEST(ShaderInfo, StagesFromTheFileName) {
     EXPECT_EQ(shaderStage("bloom_down.comp"), "compute");
     EXPECT_EQ(shaderStage("model.vert"), "vertex");
     EXPECT_EQ(shaderStage("pbr_common.glsl"), "include");
+}
+
+// G675: the per-object motion vectors are drawn depth-tested against the scene's depth (LESS_OR_EQUAL). Their position
+// must be the scene's own sum, both invariant, or a share of the pixels fails the test, keeps the camera's motion, and
+// FSR 2/3 tears a walking, moving character into fragments.
+TEST(ShaderInfo, MotionVectorsLandOnTheSceneDepth) {
+    auto text = [](const char* name) {
+        std::ifstream in(std::filesystem::path(KHY_SOURCE_DIR) / "engine/shaders" / name);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const std::string scene = text("model.vert"), motion = text("motion_objects.vert");
+    ASSERT_FALSE(scene.empty());
+    ASSERT_FALSE(motion.empty());
+    EXPECT_NE(scene.find("invariant gl_Position"), std::string::npos);
+    EXPECT_NE(motion.find("invariant gl_Position"), std::string::npos);
+    EXPECT_NE(scene.find("vec4 worldPos = pc.model * vec4(inPosition, 1.0);"), std::string::npos);
+    EXPECT_NE(scene.find("gl_Position = lighting.viewProj * worldPos;"), std::string::npos);
+    EXPECT_NE(motion.find("pc.viewProj * (pc.model * vec4(inPosition, 1.0))"), std::string::npos);
 }

@@ -1639,7 +1639,8 @@ struct MotionInstancedPush {
     glm::vec4 windNow, windPrev;
 };
 struct MotionObjectPush {
-    glm::mat4 current;
+    glm::mat4 model;    // with viewProj: the scene's own sum, so its depth test passes everywhere (G675)
+    glm::mat4 viewProj;
     glm::mat4 previous;
     glm::vec4 jitter;
 };
@@ -1648,7 +1649,7 @@ struct MotionObjectPush {
 void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
     recordInstancedMotion(pass);
     if (m_singles.empty()) return;
-    // Pushes 144 bytes: devices that only give the guaranteed 128 keep the camera's motion.
+    // Pushes 208 bytes: devices that only give the guaranteed 128 keep the camera's motion.
     if (m_app->gpu().maxPushConstantBytes() < sizeof(MotionObjectPush)) return;
     if (!m_motionPipe || m_motionPassOf != pass.pass.handle) {
         PipelineConfig c;
@@ -1672,7 +1673,7 @@ void ModelModule::recordMotionVectors(const Renderer::ObjectMotionPass& pass) {
         if (!inst->deformed.empty()) continue; // deformed in world space by game code: no previous copy to compare
         const bool movedRigidly = inst->transform != inst->prevTransform;
         if (!movedRigidly && inst->skinned.empty()) continue; // still: the camera's motion is right
-        const MotionObjectPush push{ pass.jitteredViewProj * inst->transform, pass.previousViewProj * inst->prevTransform, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
+        const MotionObjectPush push{ inst->transform, pass.jitteredViewProj, pass.previousViewProj * inst->prevTransform, glm::vec4(pass.jitterNdc, 0.0f, 0.0f) };
         list.pushConstants(*m_motionPipe, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
         const LoadedModel& lm = *m_models[inst->model];
         size_t si = 0;

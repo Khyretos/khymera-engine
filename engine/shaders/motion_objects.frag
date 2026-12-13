@@ -4,7 +4,8 @@ layout(location = 0) in vec4 nowClip;
 layout(location = 1) in vec4 prevClip;
 layout(location = 0) out vec2 outMotion;
 layout(push_constant) uniform Push {
-    mat4 current;
+    mat4 model;
+    mat4 viewProj;
     mat4 previous;
     vec4 jitter;
 } pc;

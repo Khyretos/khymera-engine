@@ -33,6 +33,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     mat4 viewProj;
 } lighting;
 
+invariant gl_Position; // motion_objects.vert repeats this sum and must land on the same depth (G675)
 void main() {
     vec4 worldPos = pc.model * vec4(inPosition, 1.0);
     gl_Position = lighting.viewProj * worldPos;
