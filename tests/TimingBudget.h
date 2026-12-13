@@ -56,6 +56,22 @@ inline double machineSlowness(double referenceMs) {
     return std::clamp(loop / referenceMs, 1.0, kMaxSlowness);
 }
 
+// The same, measured again now instead of once per process: for a timing test that may run while the machine is loaded (4 shards, or
+// suite-repeat's parallel copies in WSL: Zones, SurfBreakers, SurfWave, Wildlife failed there, 13 Dec). Call it right after the
+// measured code, so the loop sees the same load the code did; a 2x slowdown of the code itself still fails.
+inline double machineSlownessNow(double referenceMs) {
+    return std::clamp(referenceLoopMs() / referenceMs, 1.0, kMaxSlowness);
+}
+
+// The fastest of `runs` calls of `once` (each returns its time, in any unit): what the code costs when nothing else takes the CPU; the slower runs
+// are other programs. Each timing test checks this, not one run.
+template <class F>
+double fastestRun(int runs, F&& once) {
+    double best = 1e30;
+    for (int run = 0; run < runs; ++run) best = std::min(best, static_cast<double>(once()));
+    return best;
+}
+
 // `releaseMs` in an optimised build; twelve times as much in Debug.
 constexpr double timingLimitMs(double releaseMs) {
 #ifdef NDEBUG

@@ -166,15 +166,20 @@ TEST(Zones, ThousandZonesCostLittle) {
     subjects.reserve(200);
     for (int i = 0; i < 200; ++i) subjects.push_back({ "body", uint32_t(i), { float(i) * 1.0f, 0.5f, float(i % 20) * 3.0f } });
     set.update(subjects);
-    const auto t0 = std::chrono::steady_clock::now();
+    // Fastest of 5 runs of 60 updates, against a limit scaled by the reference loop measured right after (TimingBudget.h): it failed
+    // in WSL suite-repeat under load (13 Dec) as one run against a fixed number.
     constexpr int kFrames = 60;
-    for (int f = 0; f < kFrames; ++f) {
-        for (auto& s : subjects) s.position.x += 0.1f;
-        set.update(subjects);
-    }
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / kFrames;
-    std::printf("[ zones ] 1000 zones, 200 things: %.3f ms per update\n", ms);
-    EXPECT_LT(ms, khy_test::timingLimitMs(4.0)) << "1.3 ms on a quiet machine; the margin is for a loaded one";
+    const double ms = khy_test::fastestRun(5, [&] {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int f = 0; f < kFrames; ++f) {
+            for (auto& s : subjects) s.position.x += 0.1f;
+            set.update(subjects);
+        }
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / kFrames;
+    });
+    const double slow = khy_test::machineSlownessNow(khy_test::kReferenceLoopMs);
+    std::printf("[ zones ] 1000 zones, 200 things: %.3f ms per update (fastest of 5), machine %.2fx the reference\n", ms, slow);
+    EXPECT_LT(ms, khy_test::timingLimitMs(4.0) * slow) << "1.3 ms on a quiet machine; the margin is for a loaded one";
 }
 
 TEST(ZoneEdits, SavedAndLoadedAndAppliedByName) {

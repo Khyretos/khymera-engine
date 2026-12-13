@@ -119,11 +119,13 @@ TEST(SurfWave, ABadSpotFileSaysWhy) {
 // G373's budget starts here: what the CPU side costs a frame (a surfer's board samples, the camera, foam spots).
 TEST(SurfWave, AHeightCostsMicroseconds) {
     const khy::SurfWaves w(khy::SurfSpot::standard());
-    const auto t0 = std::chrono::steady_clock::now();
     double sum = 0.0;
     const int n = 20000;
-    for (int i = 0; i < n; ++i) sum += w.height({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0 + i * 1e-4);
-    const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
+    const double us = khy_test::fastestRun(3, [&] { // fastest of 3 (a loaded machine, 13 Dec WSL)
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < n; ++i) sum += w.height({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0 + i * 1e-4);
+        return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
+    });
     const auto t1 = std::chrono::steady_clock::now();
     for (int i = 0; i < n / 10; ++i) sum += w.face({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0).height;
     const double faceUs = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t1).count() / (n / 10);
@@ -159,7 +161,7 @@ TEST(SurfWave, ABeachOfSurfersFitsTheWaveBudget) {
     std::printf("[ surf ] fastest run %.3f ms a frame, worst single frame %.3f ms (%.1f)\n", best, worstFrame, keep);
     // Machine-relative (G525): the 0.3 ms is the Deck's slice; the limit here is 0.25 ms (1.75x the cloud's 0.143 ms, so a 2x slowdown
     // fails) times how much slower than the cloud this CPU is by the reference loop (khy_test::machineSlowness, TimingBudget.h).
-    const double slow = khy_test::machineSlowness(khy_test::kReferenceLoopMs);
+    const double slow = khy_test::machineSlownessNow(khy_test::kReferenceLoopMs); // measured just after, under the same load (13 Dec WSL)
     std::printf("[ surf ] this machine is %.2fx the reference (loop %.3f ms vs %.3f ms), limit %.3f ms\n", slow, khy_test::referenceLoopMs(), khy_test::kReferenceLoopMs, khy_test::timingLimitMs(0.25) * slow);
     EXPECT_LT(best, khy_test::timingLimitMs(0.25) * slow);
 }
