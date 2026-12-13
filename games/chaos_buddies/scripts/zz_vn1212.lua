@@ -835,14 +835,50 @@ local items = shared.cb.file and shared.cb.file("items") or {}
 -- the second match of the run (G585): what is in the hands now
 if shared.cb.vnRestarted then
   local t0
+  local jump = {}
   hook.Add("Think", "cb.proof.vn1212", function()
     local me = shared.cb.people and shared.cb.people.p1
     if not (me and me.playing()) then return end
     t0 = t0 or khy.time()
-    if t0 and khy.time() - t0 > 3 then
+    local t = khy.time() - t0
+    if not jump.step and t > 3 then
       local h = shared.cb.itemHeld and shared.cb.itemHeld.p1
       say("new match %s: in p1's hand %s (want none)", tostring(cb and cb.match and cb.match()), h and h.key or "none")
-      t0 = math.huge
+      jump.step = 1
+    end
+    -- (G587, LIST 13 Dec: vnbugs had no jump step) sprint out of the own gate, hold jump, let go of the stick while
+    -- jump is still held: he stops (before the fix the run went on). Logged: metres moved 0.5-1.0 s after the release.
+    local b = shared.cb.bases and shared.cb.bases[me.team]
+    if jump.step == 1 and t > 4 then
+      if b and b.gate then
+        jump.out = b.gate.out
+        me.teleport(b.gate.pos + b.gate.out * 3, b.gate.out)
+        jump.step = 2
+      else
+        say("G587 jump step: no own base gate")
+        jump.step = 9
+      end
+    elseif jump.step == 2 and t > 5 then
+      if player.steer then player.steer(jump.out, { fast = true }) end
+      jump.step = 3
+    elseif jump.step == 3 and t > 6.2 then
+      if player.jump then player.jump { hold = 1.2 } end
+      jump.step = 4
+    elseif jump.step == 4 and t > 6.4 then
+      if player.steer then player.steer(nil) end
+      local load, kind = nil, nil
+      if player.jumpCharge then load, kind = player.jumpCharge() end
+      say("G587 stick let go with jump held (charge %s %s)", tostring(kind), load and string.format("%.2f", load) or "-")
+      jump.step = 5
+    elseif jump.step == 5 and t > 6.9 then
+      jump.from = me.pos()
+      jump.step = 6
+    elseif jump.step == 6 and t > 7.4 then
+      local at = me.pos()
+      local moved = (Vec(at.x, 0, at.z) - Vec(jump.from.x, 0, jump.from.z)):length()
+      say("G587 moved %.2f m from 0.5 to 1.0 s after the stick was let go, jump still held: %s", moved,
+        moved < 0.3 and "STOPS" or "RUNS ON")
+      jump.step = 9
     end
   end)
   return
