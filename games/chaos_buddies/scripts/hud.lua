@@ -1094,7 +1094,7 @@ local nextSlow = 0
 -- shared.cb.view; the map, minimap.lua, top right). One player: the page's own places (the phone's touch layout too),
 -- set back once if the screen was split before.
 local wasSplit = false
-local function pct(x) return string.format("%.2f%%", x * 100) end
+local function pctCss(x) return string.format("%.2f%%", x * 100) end
 -- how big player n's HUD is: 1 for the whole window, the square root of the view's share of it otherwise
 shared.cb.viewScale = function(n)
   local _, _, w, h = shared.cb.view(n)
@@ -1106,23 +1106,23 @@ local function layoutFor(n, split)
   local x, y, w, h = 0, 0, 1, 1
   if split then x, y, w, h = shared.cb.view(n) end
   local k = split and shared.cb.viewScale(n) or 1
-  local up = pct(1 - y - h)
+  local up = pctCss(1 - y - h)
   local scale = k < 0.999 and string.format("scale(%.3f)", k) or "none"
-  prop("me" .. n, "left", pct(x))
+  prop("me" .. n, "left", pctCss(x))
   prop("me" .. n, "margin-left", sdp(string.format("%.1fdp", 28 * k)))
   prop("me" .. n, "bottom", up)
   prop("me" .. n, "margin-bottom", sdp(string.format("%.1fdp", 22 * k)))
   prop("me" .. n, "transform", scale)
   prop("me" .. n, "transform-origin", "0% 100%")
-  prop("bar" .. n, "left", pct(x + w / 2))
+  prop("bar" .. n, "left", pctCss(x + w / 2))
   prop("bar" .. n, "bottom", up)
   prop("bar" .. n, "margin-bottom", sdp(string.format("%.1fdp", 22 * k)))
   prop("bar" .. n, "transform", scale)
   prop("bar" .. n, "transform-origin", "50% 100%")
-  prop("hurt" .. n, "left", pct(x))
-  prop("hurt" .. n, "top", pct(y))
-  prop("hurt" .. n, "width", pct(w))
-  prop("hurt" .. n, "height", pct(h))
+  prop("hurt" .. n, "left", pctCss(x))
+  prop("hurt" .. n, "top", pctCss(y))
+  prop("hurt" .. n, "width", pctCss(w))
+  prop("hurt" .. n, "height", pctCss(h))
 end
 hook.Add("Think", "cb.hud.me", function()
   refit()
