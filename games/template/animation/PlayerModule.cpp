@@ -726,9 +726,10 @@ void PlayerModule::registerLua() {
     });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         const glm::vec3 feet = khy::ScriptVM::toVec3(L, 1, spawn);
-        const glm::vec3 dir = khy::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
         m_startCheckIn = -1; // placed by the script: this spot is the one to check
-        guardSpawn(feet, std::isfinite(dir.x) && std::isfinite(dir.z) ? dir : (m_loco ? m_loco->facing() : glm::vec3(0.0f)));
+        // No look ahead here: a test often puts you facing a wall on purpose (KD sledge_wreck swings at it). A scripted run
+        // from here is checked by player.steer (8 m free).
+        guardSpawn(feet, glm::vec3(0.0f));
         m_loco->teleport(feet);
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
         if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot
