@@ -196,6 +196,13 @@ bool Application::startVulkan(const std::string& title) {
         // software rasteriser (min-spec), KHY_MSAA=n overrides both.
         EngineSettings saved = loadSettingsFile("settings.json", nullptr, targetDefaultSettings());
         saved.sanitize();
+        // G686: the frame cap and the rest of the budget from the saved settings too. A game's SettingsModule applies them
+        // again later; a program without one (the editor, demos) kept the hardware target's defaults ("frame cap 0").
+        {
+            EngineSettings budgetFrom = saved;
+            if (const char* all = dev::env("KHY_USE_EVERYTHING"); all && *all == '1') budgetFrom.performance.useEverything = true;
+            setResourceBudget(computeBudget(budgetFrom, usableCpuCount()));
+        }
         int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
         if (const char* env = dev::env("KHY_MSAA"); env && *env) msaa = std::max(1, khy::toInt(env));
         m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));

@@ -1,6 +1,12 @@
 #include "khy/ResourceGovernor.h"
 
+#include "TestEnv.h"
+
 #include <gtest/gtest.h>
+
+#include <filesystem>
+#include <fstream>
+#include <system_error>
 
 TEST(ResourceGovernor, LeavesRoomByDefault) {
     khy::EngineSettings s;
@@ -67,4 +73,20 @@ TEST(ResourceGovernor, ThePixelBudgetCapsThePictureWhateverThePanel) {
     EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(d)), d);
     EXPECT_FLOAT_EQ(khy::computeBudget(d, 4).pixelBudgetMpx, 0.93f);
     EXPECT_FLOAT_EQ(khy::settingsFromJson(R"({"performance": {"pixelBudgetMpx": -3}})").performance.pixelBudgetMpx, 0.0f);
+}
+
+// G686: the editor ran at about 55 fps with graphics.frameRateLimit 15 in settings.json ("frame cap 0"): only a game's
+// SettingsModule applied the saved settings to the budget. The engine now builds the starting budget from the saved file
+// (ApplicationVulkan, next to MSAA): the file's cap is the budget's cap, with vsync on or off.
+TEST(ResourceGovernor, TheSavedFrameCapIsTheStartingBudgetsCap) {
+    const std::filesystem::path file = khy_test::ownTemp("governor-cap") / "settings.json";
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream(file) << R"({ "graphics": { "frameRateLimit": 15, "vsync": true } })";
+    khy::EngineSettings saved = khy::loadSettingsFile(file.string(), nullptr, khy::EngineSettings{});
+    saved.sanitize();
+    EXPECT_FLOAT_EQ(khy::computeBudget(saved, 4).frameRateLimit, 15.0f);
+    saved.graphics.vsync = false;
+    EXPECT_FLOAT_EQ(khy::computeBudget(saved, 4).frameRateLimit, 15.0f);
+    std::error_code ec;
+    std::filesystem::remove_all(file.parent_path(), ec);
 }
