@@ -599,7 +599,10 @@ end
 hook.Add("Think", "cb.rings.draw", function()
   local cb = shared.cb
   local me = cb.people and cb.people.p1
-  local on = me and me.playing() and not cb.over and not cb.inSetup and not (cb.inShop and cb.inShop("p1"))
+  -- (BUILD 0bcb45b9a: the D-pad hint stayed over the lobby after "Back to the lobby": a proof run keeps the match
+  -- scene, and the lobby opens in it) off while the lobby is open
+  local lobby = cblobby and cblobby.isOpen and cblobby.isOpen()
+  local on = me and me.playing() and not cb.over and not cb.inSetup and not lobby and not (cb.inShop and cb.inShop("p1"))
   set("rw", "display", on and "block" or "none")
   if not on then return end
   local style = input.style and input.style() or "keyboard"

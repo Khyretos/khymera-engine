@@ -373,8 +373,11 @@ local function drawFor(pid, person, mates)
     prop("vw", "width", string.format("%.2f%%", w * 100))
     prop("vw", "height", string.format("%.2f%%", h * 100))
   end
+  -- (BUILD 0bcb45b9a: still over the lobby after "Back to the lobby" in a proof run: the match scene is kept and the
+  -- lobby opens in it, so the scene checks never came on) off while the lobby is open too
   if not (person and person.playing and person.playing()) or shared.cb.over or shared.cb.inSetup
-    or (shared.cb.inMenu and shared.cb.inMenu()) or (shared.cb.inShop and shared.cb.inShop(pid)) then
+    or (shared.cb.inMenu and shared.cb.inMenu()) or (cblobby and cblobby.isOpen and cblobby.isOpen())
+    or (shared.cb.inShop and shared.cb.inShop(pid)) then
     show("rim", false)
     return
   end
