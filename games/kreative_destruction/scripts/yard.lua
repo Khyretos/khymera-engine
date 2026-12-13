@@ -620,7 +620,15 @@ yard.trip = function(to)
   local moved, kg = 0, 0
   if v and townBed then moved, kg = carryLoad(v.centre, v.size, townBed.centre) end
   if shared.buildTown then shared.buildTown() end
-  player.teleport(TOWN_PICKUP.pos + Vec(0, 0, 2.4), Vec(0, 0, -1))
+  -- beside your pickup where it parks (town 1: on the street where you arrive, pickup.lua), else the old town's spot
+  local home, hy
+  if shared.pickup and shared.pickup.home then home, hy = shared.pickup.home() end
+  if home and not townBed then
+    local r = math.rad(hy or 0)
+    player.teleport(home + Vec(math.cos(r), 0, -math.sin(r)) * 2.4, Vec(math.sin(r), 0, math.cos(r)))
+  else
+    player.teleport(TOWN_PICKUP.pos + Vec(0, 0, 2.4), Vec(0, 0, -1))
+  end
   yard.here = false
   print(("yard.lua: drove to town with %d pieces, %.0f kg"):format(moved, kg))
   hook.Run("YardTrip", "town", moved, kg)

@@ -18,7 +18,18 @@ local bumps = shared.speedBumps.list
 local made = false
 local function build()
   if made then return end
+  -- Town 1 is the town (G645): its drempels (town1.lua builds them, yellow bars the road's width) are the bumps; the
+  -- old road's (SB.at) lie under town 1's ground. KHY_OPTION_TOWN_LAYOUT=old: the old road's, as before.
+  local t1 = shared.town1 and shared.town1.drempels and khy.option("town_layout") ~= "old" and shared.town1.drempels()
+  if t1 and #t1 == 0 then return end -- town 1 not built yet: its TownBuilt comes later
   made = true
+  if t1 then
+    for _, d in ipairs(t1) do
+      bumps[#bumps + 1] = { pos = d.pos, fwd = d.fwd, width = d.width, length = d.length, bodies = {}, last = {} }
+    end
+    print(("speedbumps.lua: town 1's %d drempels shake a load loose"):format(#bumps))
+    return
+  end
   local h, len = SB.height or 0.08, SB.length or 0.9
   for _, b in ipairs(SB.at or {}) do
     local yaw = b.yaw or 90
@@ -88,7 +99,7 @@ hook.Add("Think", "speedbumps", function()
         local d = st.pos - b.pos
         local along = d:dot(b.fwd)
         local across = Vec(d.x, 0, d.z) - b.fwd * along
-        if math.abs(along) < (SB.length or 0.9) / 2 + 0.3 and across:length() < b.width / 2 + 0.5 then
+        if math.abs(along) < (b.length or SB.length or 0.9) / 2 + 0.3 and across:length() < b.width / 2 + 0.5 then
           if now - (b.last[c.id] or -10) > 1.0 then hit(c, st, b) end
           b.last[c.id] = now
         end

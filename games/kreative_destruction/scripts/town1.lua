@@ -38,6 +38,8 @@ local T = (tune and tune.table) and tune.table("town1", {
   LAKE_SIDES = 32,    -- the oval shore's sides
   BUMP_HEIGHT = 0.08, -- m: a drempel's top over the road
   BUMP_LENGTH = 2.4,  -- m along the road (the bar spans the road's width, yellow, as a Dutch verkeersdrempel)
+  PICKUP_AHEAD = 14,  -- m: your pickup is parked this far down the street from where you arrive, on your side of it
+                      -- (its aanhanger behind it, 6.5 m with the drawbar, stays clear of where you stand)
   TREE_STEP = 16,     -- m between street trees along the house streets, the yard avenue and the cross road
   TREE_SET = 1.4,     -- m from the pavement's outer edge to a street tree
   PARK_TREES = 36,    -- trees round the park's lake and speeltuin
@@ -202,6 +204,7 @@ local function onLot(parts, yaw)
 end
 
 local built, ids = false, {}
+local drempels = {} -- the drempels as built: { pos, fwd (along the street), width, length } (speedbumps.lua)
 local NAMES = { row = "Rijtjeshuizen", semi = "Twee-onder-een-kap", villa = "Villa" } -- the sign over each building
 local M = audio and audio.materials and audio.materials() or {}
 
@@ -601,6 +604,9 @@ local function build()
     local h = T.BUMP_HEIGHT or 0.08
     physics.box { pos = at(b, h / 2), size = Vec(bw, h, T.BUMP_LENGTH or 2.4), yaw = by,
                   color = Vec(0.95, 0.78, 0.3), material = M.Stone or 0, static = true }
+    -- for speedbumps.lua (G439: a load shaken loose over it): where it is, along its street, how wide and long
+    local r = math.rad(by)
+    drempels[#drempels + 1] = { pos = at(b), fwd = Vec(math.sin(r), 0, math.cos(r)), width = bw, length = T.BUMP_LENGTH or 2.4 }
     bumps = bumps + 1
   end
   -- the park: its lake (the yard pond's water) and the speeltuin's sand
@@ -747,4 +753,13 @@ local function start()
   return at({ L.size[1] / 2, L.size[2] }), Vec(0, 0, -1)
 end
 
-shared.town1 = { build = build, start = start, ids = function() return ids end, layout = nil } -- layout: the file, once built
+-- Where your pickup is parked in town 1 (the old town's spot, B.yard.pickup, lies under town 1's far corner, off its
+-- streets): PICKUP_AHEAD m down the street from where you arrive, on the same side, facing along it. Returns pos, yaw.
+local function parking()
+  local p, f = start()
+  if not p then return nil end
+  return p + f * (T.PICKUP_AHEAD or 14), math.deg(math.atan(f.x, f.z))
+end
+
+shared.town1 = { build = build, start = start, parking = parking, drempels = function() return drempels end,
+                 ids = function() return ids end, layout = nil } -- layout: the file, once built

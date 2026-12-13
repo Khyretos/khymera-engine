@@ -168,12 +168,25 @@ shared.unloadBed = function(id)
   return vehicle.unload(id)
 end
 
+-- Town 1 is the town (G645; KHY_OPTION_TOWN_LAYOUT=old: the old placeholder): your pickup parks on its street where
+-- you arrive (shared.town1.parking), and its own streets run to the yard (the yard avenue), so the old town's road
+-- strips, verge and pond (B.yard.road, verge, pond) are not built: they would lie under town 1's ground.
+local function inTown1() return shared.town1 and shared.town1.parking and khy.option("town_layout") ~= "old" end
+local function home()
+  if inTown1() then
+    local p, yaw = shared.town1.parking()
+    if p then return p, yaw end
+  end
+  return P.pos or Vec(184, 0, 9), P.yaw or 90
+end
+shared.pickup.home = home
+
 local function spawn()
   if pk.id or pk.failed or not hasPickup() then return end
   local name = A and A.path(P.model or "SK_Veh_Pickup_01") or P.model
-  local at = P.pos or Vec(184, 0, 9)
-  buildRoad()
-  local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = P.yaw or 90, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass })
+  local at, yaw = home()
+  if not inTown1() then buildRoad() end
+  local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = yaw, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass })
   if not id then
     pk.failed = true
     print("pickup.lua: no pickup to drive (" .. tostring(why) .. "): the stand-in and its cut to the yard instead")
@@ -300,7 +313,8 @@ hook.Add("Think", "pickup", function()
   -- Fell off it all the same (over the verge's edge): back where it last stood on the ground
   local v = Y.verge
   if v and st.pos.y < (v.top or -0.35) - (v.fallBack or 15) then
-    vehicle.reset(pk.id, pk.safe and pk.safe.pos or P.pos, pk.safe and pk.safe.yaw or P.yaw)
+    local hp, hy = home()
+    vehicle.reset(pk.id, pk.safe and pk.safe.pos or hp, pk.safe and pk.safe.yaw or hy)
     print("pickup.lua: the pickup fell off the edge: back on the ground")
     return
   elseif (st.wheelsOnGround or 0) >= 4 then
