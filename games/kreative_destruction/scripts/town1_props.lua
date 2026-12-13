@@ -1,0 +1,207 @@
+-- town1_props.lua: town 1's trees, fences, hedges and garden sheds break and stay cheap (G677, on G430 dormancy).
+--
+-- Every street and park tree (425 of them) and every lot's garden (its fences, hedges and shed) is registered with
+-- dormancy.add. Dormant it is what town1.lua always drew: the Synty tree as a plain model instance with an invisible
+-- static trunk box, the garden's pieces as static boxes in their colours. When a player comes within the wake distance
+-- (Inspector > Game settings > Town 1 props, WAKE) or a tool hits near it (ToolHit -> dormancy.touchAt), it is swapped
+-- for a breakable.structure that looks the same:
+--   - a tree: a trunk part (wood, chunked, anchored on the ground) and a crown part on it, both cut out of the tree's own
+--     model at the size it was spawned at (part cut scale), so nothing pops; chop the trunk and the crown comes down.
+--   - a garden: one structure of its pieces (fence boards, hedge, shed, shed roof) in materials of the same colours.
+-- When every player is past the sleep distance for SETTLE s, a prop that is still whole goes back to its static form;
+-- a broken one keeps its pieces, put to sleep where they lie (breakable.sleep; a sleeping piece costs no physics step).
+--
+-- town1.lua hands each tree and garden here (shared.town1Props.tree / .garden); without this file, or with
+-- KHY_OPTION_TOWN_PROPS=static (the before), it builds them static as it always did.
+-- Proof: tests/town1_props.lua (hits a tree, a fence, a hedge and a shed; prints the counts and the ms).
+if khy.option and khy.option("town_props") == "static" then return end
+if not (dormancy and dormancy.add and breakable and breakable.structure and physics and physics.box) then return end
+
+local P = (tune and tune.table) and tune.table("town1props", {
+  WAKE = 8,            -- m from a prop's edge: a player this near makes it breakable
+  SLEEP = 16,          -- m: all players this far for SETTLE s puts a whole prop back to its static form
+  SETTLE = 2,          -- s
+  CROWN_FROM = 0.35,   -- share of a tree's height where its crown part starts (the trunk part is below it)
+  TRUNK_CHUNK = 0.45,  -- m: a trunk breaks into pieces this big (0: one piece)
+  CROWN_CHUNK = 0,     -- m: the crown (0: comes down whole)
+  LEAF_DENSITY = 120,  -- kg/m3 of the crown's box (its leaves and branches spread over its whole box)
+  FENCE_CHUNK = 0.5,   -- m: fence boards, the hedge and the shed break into pieces this big
+  HEDGE_CHUNK = 0.6,
+  SHED_CHUNK = 0.6,
+  TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
+}, "Town 1 props") or {}
+
+dormancy.config { wake = P.WAKE or 8, sleep = P.SLEEP or 16, settle = P.SETTLE or 2 }
+
+-- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
+local MAT = { fence = "town1_fence", hedge = "town1_hedge", shed = "town1_shed", shed_roof = "town1_shed_roof", leaves = "town1_leaves" }
+if materials and materials.define then
+  local ok, why = materials.define {
+    town1_fence = { like = "wood", label = "Garden fence", color = { 0.45, 0.33, 0.22 } },
+    town1_hedge = { like = "wood", label = "Hedge", density = 220, color = { 0.24, 0.42, 0.18 } },
+    town1_shed = { like = "wood", label = "Garden shed", color = { 0.5, 0.38, 0.26 } },
+    town1_shed_roof = { like = "wood", label = "Shed roof", color = { 0.25, 0.25, 0.27 } },
+    town1_leaves = { like = "wood", label = "Tree crown", density = P.LEAF_DENSITY or 120, color = { 0.25, 0.45, 0.2 } },
+  }
+  if not ok then print("town1_props.lua: materials: " .. tostring(why)) MAT = { fence = "wood", hedge = "wood", shed = "wood", shed_roof = "wood", leaves = "wood" } end
+  shared.materialFamily = shared.materialFamily or {}
+  for _, id in pairs(MAT) do shared.materialFamily[id] = "wood" end -- tools hit them as wood (sound, chips, rules)
+end
+
+local Y = Vec(0, 1, 0)
+local props = {}  -- by dormancy id: { kind, static = {bodies, inst}, id = breakable id, broken, ... }
+local stats = { trees = 0, gardens = 0, woken = 0, slept = 0, wakeMs = 0, worstWakeMs = 0 }
+
+local function now() return khy.time and khy.time() or 0 end
+-- q * v * q^-1 for a quat {x, y, z, w}
+local function turn(q, v)
+  local ux, uy, uz, w = q.x, q.y, q.z, q.w
+  local tx, ty, tz = 2 * (uy * v.z - uz * v.y), 2 * (uz * v.x - ux * v.z), 2 * (ux * v.y - uy * v.x)
+  return Vec(v.x + w * tx + (uy * tz - uz * ty), v.y + w * ty + (uz * tx - ux * tz), v.z + w * tz + (ux * ty - uy * tx))
+end
+
+-- The static forms (what town1.lua drew before G677).
+local function treeStatic(p)
+  local s = {}
+  if p.model then
+    s.inst = models.spawn(p.model, { pos = p.origin, yaw = p.yaw, scale = p.scale, group = "Town1/Trees" })
+    s.bodies = { physics.box { pos = p.base + Vec(0, p.trunk.y / 2, 0), size = p.trunk, static = true, visible = false } }
+  end
+  return s
+end
+local function gardenStatic(p)
+  local s = { bodies = {} }
+  for _, pc in ipairs(p.pieces) do
+    s.bodies[#s.bodies + 1] = physics.box { pos = p.pos + pc.pos, size = pc.size, quat = pc.quat, static = true,
+                                            material = pc.physMaterial, color = pc.color }
+  end
+  return s
+end
+local function clearStatic(p)
+  local s = p.static
+  if not s then return end
+  if s.inst and models.remove then models.remove(s.inst) end
+  if s.bodies and #s.bodies > 0 then physics.remove(s.bodies) end
+  p.static = nil
+end
+
+-- The breakable forms.
+local function treeParts(p)
+  local lo, hi, k = p.lo, p.hi, p.scale
+  local h = (hi.y - lo.y) * k
+  local y0 = h * (P.CROWN_FROM or 0.35)
+  local yaw = math.rad(p.yaw)
+  local right, fwd = Vec(math.cos(yaw), 0, -math.sin(yaw)), Vec(math.sin(yaw), 0, math.cos(yaw))
+  local function world(x, y, z) return right * x + Y * y + fwd * z end -- the tree's own axes, from its base
+  local mid = (lo + hi) * 0.5
+  -- the model's middle, from the base (the spawn puts its bottom on the ground: origin y = -lo.y * scale)
+  local cut = { pos = world(mid.x * k, (mid.y - lo.y) * k, mid.z * k), right = right, up = Y, scale = k }
+  return {
+    { pos = Vec(0, y0 / 2, 0), size = Vec(p.trunk.x, y0, p.trunk.z), right = right, up = Y, material = "wood", grain = "y",
+      chunk = P.TRUNK_CHUNK or 0.45, model = p.model, cut = cut },
+    { pos = world(mid.x * k, (y0 + h) / 2, mid.z * k), size = Vec((hi.x - lo.x) * k, h - y0, (hi.z - lo.z) * k), right = right, up = Y,
+      material = MAT.leaves, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 } },
+  }
+end
+local function gardenParts(p)
+  local parts = {}
+  for _, pc in ipairs(p.pieces) do
+    local q = pc.quat
+    parts[#parts + 1] = { pos = pc.pos, size = pc.size, right = turn(q, Vec(1, 0, 0)), up = turn(q, Vec(0, 1, 0)),
+                          material = pc.material, chunk = pc.chunk, grain = pc.grain }
+  end
+  return parts
+end
+
+local function wake(did)
+  local p = props[did]
+  if not p or p.id then return end -- broken earlier: its pieces are still there
+  local t0 = now()
+  local pos = p.kind == "tree" and p.base or p.pos
+  local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true }
+  if not id then
+    print(("town1_props.lua: %s %d stays static: %s"):format(p.kind, did, tostring(why)))
+    return
+  end
+  clearStatic(p)
+  p.id = id
+  local ms = (now() - t0) * 1000
+  stats.woken, stats.wakeMs = stats.woken + 1, stats.wakeMs + ms
+  if ms > stats.worstWakeMs then stats.worstWakeMs = ms end
+end
+
+local function sleep(did)
+  local p = props[did]
+  if not p or not p.id then return end
+  if breakable.pieces(p.id) <= 1 then -- whole: back to the static form
+    breakable.remove(p.id)
+    p.id = nil
+    p.static = p.kind == "tree" and treeStatic(p) or gardenStatic(p)
+    stats.slept = stats.slept + 1
+  else
+    p.broken = true
+    breakable.sleep(p.id)
+  end
+end
+
+local function register(p, radius)
+  local did = dormancy.add { pos = p.kind == "tree" and p.base or p.centre, radius = radius, wake = wake, sleep = sleep }
+  props[did] = p
+  return did
+end
+
+local api = {}
+-- A tree: model (models.load id, nil without the pack), lo/hi its bounds, origin (where it is spawned), base (on the
+-- ground under it), yaw (degrees), scale, trunk (Vec, the invisible box's size). Returns true when it is taken.
+function api.tree(t)
+  if not t.model then return false end -- no pack: town1.lua's box trees stay as they are
+  local p = { kind = "tree", model = t.model, lo = t.lo, hi = t.hi, origin = t.origin, base = t.base, yaw = t.yaw or 0,
+              scale = t.scale or 1, trunk = t.trunk }
+  p.static = treeStatic(p)
+  local r = math.max(t.hi.x - t.lo.x, t.hi.z - t.lo.z) * p.scale * 0.5
+  register(p, r)
+  stats.trees = stats.trees + 1
+  return true
+end
+-- A lot's garden: pos (the lot), pieces = {{role, material, pos (from the lot), size, quat, color, physMaterial}}.
+function api.garden(g)
+  if #g.pieces == 0 then return false end
+  local lo, hi = Vec(1e9, 0, 1e9), Vec(-1e9, 0, -1e9)
+  local pieces = {}
+  for _, pc in ipairs(g.pieces) do
+    local hedge = pc.role == "fence" and pc.material == "hedge"
+    local mat = hedge and MAT.hedge or MAT[pc.role] or MAT.fence
+    local chunk = hedge and P.HEDGE_CHUNK or (pc.role == "fence" and P.FENCE_CHUNK) or P.SHED_CHUNK
+    -- a board's grain runs along its longest side
+    local s = pc.size
+    local grain = (s.x >= s.y and s.x >= s.z) and "x" or (s.z >= s.y and "z" or "y")
+    pieces[#pieces + 1] = { pos = pc.pos, size = s, quat = pc.quat, color = pc.color, physMaterial = pc.physMaterial,
+                            material = mat, chunk = chunk or 0.5, grain = grain }
+    local w = g.pos + pc.pos
+    local r = math.max(s.x, s.z) * 0.5
+    lo, hi = Vec(math.min(lo.x, w.x - r), 0, math.min(lo.z, w.z - r)), Vec(math.max(hi.x, w.x + r), 0, math.max(hi.z, w.z + r))
+  end
+  local p = { kind = "garden", pos = g.pos, pieces = pieces, centre = (lo + hi) * 0.5 }
+  p.static = gardenStatic(p)
+  register(p, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5)
+  stats.gardens = stats.gardens + 1
+  return true
+end
+-- Counts for the log and the tests: trees, gardens, awake now, broken, woken / slept so far, wake ms (average, worst).
+function api.report()
+  local awake, broken = 0, 0
+  for _, p in pairs(props) do
+    if p.id then awake = awake + 1 end
+    if p.broken then broken = broken + 1 end
+  end
+  return { trees = stats.trees, gardens = stats.gardens, awake = awake, broken = broken, woken = stats.woken, slept = stats.slept,
+           wakeMs = stats.woken > 0 and stats.wakeMs / stats.woken or 0, worstWakeMs = stats.worstWakeMs }
+end
+-- The props (tests): dormancy id -> { kind, id (breakable, while awake), base / pos, broken }.
+function api.props() return props end
+shared.town1Props = api
+
+-- A tool hit near a dormant prop wakes it (a player is nearly always within WAKE already: this is for long reaches).
+hook.Add("ToolHit", "town1_props.touch", function(_, hit)
+  if hit and hit.pos then dormancy.touchAt(hit.pos, P.TOUCH_REACH or 0.6) end
+end)

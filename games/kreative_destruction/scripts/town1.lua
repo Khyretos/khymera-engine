@@ -58,7 +58,7 @@ local MATERIAL = { brick = "brick", calcium_silicate = "brick", gypsum_block = "
 local CHIPS = { brick = true }
 -- What of a plan is built: walls, floors, lintels, the roof and the stairs. Window frames, panes, doors, rails, fences
 -- and hedges are left out for now (loose in their openings they fell and knocked the villas' fronts down, cloud t1e).
--- What of a plan's garden is drawn round the house (not breakable yet), and its colour by material.
+-- What of a plan's garden is drawn round the house (breakable through town1_props.lua, G677), and its colour by material.
 local GARDEN = { fence = { hedge = Vec(0.24, 0.42, 0.18), default = Vec(0.45, 0.33, 0.22) },
                  shed = { default = Vec(0.5, 0.38, 0.26) }, shed_roof = { default = Vec(0.25, 0.25, 0.27) } }
 local skipped = {} -- roles left out, counted (the build line names them)
@@ -270,9 +270,15 @@ local function treesFor(builtLots)
     end
     local w = at({ x, z })
     local m = loaded[name]
-    if m then
-      local lo = models.bounds(m)
-      models.spawn(m, { pos = Vec(w.x, lo and -lo.y * scale or 0, w.z), yaw = yaw, scale = scale, group = "Town1/Trees" })
+    local lo, hi
+    if m then lo, hi = models.bounds(m) end
+    local origin = Vec(w.x, lo and -lo.y * scale or 0, w.z)
+    -- G677: town1_props.lua keeps it static until a player is near, then makes it a breakable tree
+    if m and lo and hi and shared.town1Props and shared.town1Props.tree { model = m, lo = lo, hi = hi, origin = origin, base = Vec(w.x, 0, w.z),
+                                                                       yaw = yaw, scale = scale, trunk = trunk } then
+      -- taken
+    elseif m then
+      models.spawn(m, { pos = origin, yaw = yaw, scale = scale, group = "Town1/Trees" })
       physics.box { pos = Vec(w.x, trunk.y / 2, w.z), size = trunk, static = true, visible = false }
     else -- no pack: the same size as boxes
       physics.box { pos = Vec(w.x, 1.6 * scale, w.z), size = Vec(0.35, 3.2, 0.35) * scale, static = true, color = Vec(0.4, 0.29, 0.18),
@@ -487,13 +493,20 @@ local function build()
       if not dormant then id, why = spawnHouse(i) end
       -- the garden round it: the plan's fences and hedges, its garden shed (static boxes for now: the house is the job)
       local flip = math.floor((lot.yaw or 0) + 0.5) % 360 == 180
+      local garden = {}
       for _, pc in ipairs(plan.pieces) do
         if GARDEN[pc.role] then
           local pp = flip and Vec(-pc.pos.x, pc.pos.y, -pc.pos.z) or pc.pos
           local q = pc.quat or { x = 0, y = 0, z = 0, w = 1 }
           if flip then q = { x = q.z, y = q.w, z = -q.x, w = -q.y } end -- turned 180 degrees about y: (0,1,0,0) * q
-          physics.box { pos = pos + pp, size = pc.size, quat = q, static = true, material = M.Wood or 0,
-                        color = GARDEN[pc.role][pc.material] or GARDEN[pc.role].default }
+          garden[#garden + 1] = { role = pc.role, material = pc.material, pos = pp, size = pc.size, quat = q, physMaterial = M.Wood or 0,
+                                  color = GARDEN[pc.role][pc.material] or GARDEN[pc.role].default }
+        end
+      end
+      -- G677: town1_props.lua keeps the garden static until a player is near, then makes it one breakable structure
+      if not (shared.town1Props and shared.town1Props.garden { pos = pos, pieces = garden }) then
+        for _, g in ipairs(garden) do
+          physics.box { pos = pos + g.pos, size = g.size, quat = g.quat, static = true, material = g.physMaterial, color = g.color }
         end
       end
       if id or dormant then
@@ -519,6 +532,10 @@ local function build()
   -- park), and a ring of them round the park's lake. Synty trees (B.scenery.trees.models); a pack missing -> a trunk and
   -- a crown as boxes of the same size (cloud runs). The trunk is a box you bump into.
   local treeCount = treesFor(builtLots)
+  if shared.town1Props then
+    local r = shared.town1Props.report()
+    print(("town1.lua: G677 props static until near: %d trees, %d gardens (KHY_OPTION_TOWN_PROPS=static: all static, the before)"):format(r.trees, r.gardens))
+  end
   if shared.bladesKeepOutRefresh then shared.bladesKeepOutRefresh() end
   for _, line in ipairs(lotsOffStreets(builtLots)) do print("town1.lua: WARNING: " .. line) end
   local left = {}
