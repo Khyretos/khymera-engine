@@ -411,6 +411,29 @@ B.miniDigger = { kind = "Mini digger", tip = Vec(0, 1.0, 2.7), order = { "bucket
                    breaker = { name = "Breaker", model = "SK_Veh_Excavator_02_Breaker_01", every = 0.18, reach = 1.9, down = 25,
                                radius = 0.35, impulse = 9000, push = 2, swing = 65, jab = 0.22, turn = 0 },
                  } }
+-- G445 rest: the level 3 excavator (Synty SK_Veh_Excavator_01, 10.5 m arm and all, 3.5 m wide): the mini digger's tools
+-- bigger, and three more. kind: what a tool does (minidigger.lua): bucket, breaker, ripper (rake m of bites `step` apart,
+-- down the face from where the tooth hooked in), bore (the auger and the drill: in where it touched, `depth` m deeper each
+-- bite up to `deepest`, the tool shown `show` m in, `turns` a second); scale: the tool model's size (the mini digger's
+-- attachments are its kit's, made for a 1.2 m wide machine). level: the yard's level that sells it (the catalogue's
+-- garage bays come in a later round). The ripper and the drill have no model in POLYGON_Construction: they borrow the
+-- breaker's (a single shank) until one is made. ESTIMATES: tune on the PC film.
+B.excavator = { kind = "Excavator", level = 3, tip = Vec(0, 1.8, 6.2), fxScale = 1.8,
+                order = { "bucket", "ripper", "breaker", "auger", "drill" },
+                tools = {
+                  bucket = { name = "Bucket", model = "SM_Veh_Excavator_01_Bucket_02", every = 1.6, reach = 3.2, down = 30,
+                             radius = 1.4, impulse = 90000, push = 6, swing = 110, turn = 0 },
+                  ripper = { kind = "ripper", name = "Ripper", model = "SK_Veh_Excavator_02_Breaker_01", scale = 2.4, every = 1.4,
+                             reach = 3.0, down = 20, rake = 2.0, step = 0.4, radius = 0.45, impulse = 40000, push = 3, swing = 45, turn = 0 },
+                  breaker = { name = "Breaker", model = "SK_Veh_Excavator_02_Breaker_01", scale = 2.4, every = 0.22, reach = 3.2, down = 25,
+                              radius = 0.6, impulse = 30000, push = 2, swing = 65, jab = 0.45, turn = 0 },
+                  auger = { kind = "bore", name = "Auger", model = "SK_Veh_Excavator_02_Auger_01", scale = 2.2, every = 0.5, reach = 3.4,
+                            down = 35, depth = 0.25, deepest = 2.0, show = 1.2, turns = 1.5, radius = 0.45, impulse = 22000, push = 1, turn = 0 },
+                  drill = { kind = "bore", name = "Rock drill", model = "SK_Veh_Excavator_02_Breaker_01", scale = 1.6, every = 0.2, reach = 3.2,
+                            down = 10, depth = 0.12, deepest = 2.4, show = 0.8, turns = 6, radius = 0.18, impulse = 14000, push = 0.5, turn = 0 },
+                } }
+-- every digger minidigger.lua runs
+B.diggers = { B.miniDigger, B.excavator }
 -- G446 the roller (design: "drive it over a wooden house and it is flat in one go"): driven as the fleet's trucks, on
 -- undrawn wheels under its drum and back wheels (vehicle.spawn tracks). roller.lua: while it rolls forward faster than
 -- minSpeed m/s, every `every` s it looks `reach` m ahead of its front end (`ahead` m from its middle) at each of
@@ -543,6 +566,10 @@ B.certificates = {
     -- (G446: its drum and back wheels as undrawn wheels, tracks; ESTIMATES from the kit's 6.5 x 3.7 m: tune on the PC)
     Roller = { model = "SK_Veh_Roller_01", tracks = { back = -3.0, front = 2.8, gauge = 2.8, radius = 0.75 }, mass = 8000, steer = 35,
                torque = 2500, about = "Heavy: drive it over a wooden house and the house is flat." },
+    -- (G445 rest: the level 3 excavator; ESTIMATES from the kit's bounds, 3.5 m wide, tracks under the 4.5 m cab body:
+    -- tune on the PC)
+    Excavator = { model = "SK_Veh_Excavator_01", tracks = { back = -3.2, front = 1.9, gauge = 2.7, radius = 0.5 }, mass = 20000,
+                  steer = 30, torque = 7000, about = "Level 3: bucket, ripper, breaker, auger and rock drill on a 20 t machine." },
     ["Mini digger"] = { model = "SK_Veh_Excavator_02", tracks = { back = -0.8, front = 0.95, gauge = 0.9, radius = 0.22 },
                         mass = 1800, steer = 45, torque = 600,
                         about = "On tracks: its bucket digs into a wall, its breaker smashes brick and slabs." },
