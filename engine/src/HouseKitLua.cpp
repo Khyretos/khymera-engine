@@ -1,4 +1,5 @@
 #include "khy/HouseKit.h"
+#include "khy/HouseStatic.h"
 #include "khy/StreetPlan.h"
 
 #include "khy/LuaAux.h"
@@ -267,6 +268,24 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             luaError(L, "%s: edits is a list of tables", what);
         }
         lua_pop(L, 1);
+        // bake = {file = "dormant/lot1", ratio = 0.3, pos = Vec, yaw = degrees}: the house as one static OBJ too (G430).
+        bool bake = false;
+        std::string bakeFile;
+        housestatic::Options bakeOptions;
+        glm::vec3 bakePos(0.0f);
+        float bakeYaw = 0.0f;
+        lua_getfield(L, 1, "bake");
+        if (lua_istable(L, -1)) {
+            bake = true;
+            const int at = lua_gettop(L);
+            bakeFile = ScriptVM::fieldString(L, at, "file", "");
+            bakeOptions.ratio = ScriptVM::fieldNumber(L, at, "ratio", 1.0f);
+            bakePos = ScriptVM::fieldVec3(L, at, "pos", glm::vec3(0.0f));
+            bakeYaw = ScriptVM::fieldNumber(L, at, "yaw", 0.0f) * 3.14159265f / 180.0f;
+            if (bakeFile.empty() || bakeFile.find("..") != std::string::npos) luaError(L, "%s: bake.file is a name like \"dormant/lot1\" (written as <name>.obj in the game's folder)", what);
+            if (!(bakeOptions.ratio > 0.0f && bakeOptions.ratio <= 1.0f)) luaError(L, "%s: bake.ratio is above 0 and at most 1", what);
+        }
+        lua_pop(L, 1);
         const House h = generate(p);
 
         lua_newtable(L);
@@ -498,6 +517,19 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
         lua_setfield(L, -2, "routes");
+        if (bake) {
+            const HlodResult r = housestatic::bake(h, bakeOptions, bakePos, bakeYaw);
+            std::string folder = writeFolder ? writeFolder() : std::string();
+            const std::filesystem::path file = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / (bakeFile + ".obj");
+            std::string why;
+            if (!hlodWriteObj(r.model, file, &why)) luaError(L, "%s: bake: %s", what, why.c_str());
+            lua_newtable(L);
+            setString(L, "file", bakeFile + ".obj");
+            setInt(L, "triangles", static_cast<lua_Integer>(r.trianglesAfter));
+            setInt(L, "trianglesBefore", static_cast<lua_Integer>(r.trianglesBefore));
+            setInt(L, "parts", static_cast<lua_Integer>(r.partsAfter));
+            lua_setfield(L, -2, "static");
+        }
         return 1;
     });
     // house.layout{file = "town1"}: a town's layout file (levels/town1.layout.json) with each lot's livable verdict (G485).

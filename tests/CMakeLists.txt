@@ -174,6 +174,7 @@ add_executable(khy_tests
     test_deplayout.cpp
     test_room_fit.cpp # khy/RoomFit.h: furniture fitted into rooms by their boxes
     test_walk_reach.cpp # khy/WalkReach.h: walk from the way in to every room and every piece used
+    test_house_static.cpp # khy/HouseStatic.h: a house's pieces as one static model, the dormant look (G430)
     test_dormancy.cpp # khy/Dormancy.h: a house is one static body until someone is near or hits it (G430)
     test_street_plan.cpp # khy/StreetPlan.h: streets of houses, every one livable, numbers (G485)
     test_house_kit.cpp # khy/HouseKit.h: row of rijtjeshuizen, twee-onder-een-kap, villa; livable, layers and joints (G433)

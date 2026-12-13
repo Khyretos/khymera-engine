@@ -50,7 +50,11 @@ function house.layout(spec) end
 --- types that tie the two where they touch; joints["*"] any other pair. routes: per storey of each home (and the plot),
 --- {name, unit, storey, toStairs, path = {Vec...} (corners of the walk, at the floor's height), stops = {room or area
 --- ids}}; toStairs: the walk from a storey's stairs' top to the foot of the stairs up to the attic.
----@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom, garage, carLength, carWidth, edits}
+--- bake = {file = "dormant/lot1", ratio = 0.3, pos = Vec, yaw = degrees} also writes the house as ONE static model (G430, the dormant
+--- look of a house nobody is near, see dormancy.*): every piece as boxes, the faces hidden inside walls and floors left out,
+--- one part a kind of material, moved to pos and turned yaw degrees (a layout lot's), simplified when ratio is under 1; written as
+--- <file>.obj (and .mtl) in the game's folder for models.load. The result then has static = {file, triangles, trianglesBefore, parts}.
+---@param spec table {type, units, seed, width, depth, storeyHeight, roofPitch, frontGarden, backGarden, brandgang, walkerRadius, roof, headroom, garage, carLength, carWidth, edits, bake}
 ---@return table house {type, roof, attic, width, depth, storeys, storeyHeight, mass, footprint, plot, frontDoors, rooms, walls, stairs, plotAreas, garage, bays, edits, editNotes, fixtures, pieces, materials, joints, report = {ok, unreached, targets, lines}, routes}
 function house.plan(spec) end
 
