@@ -32,6 +32,14 @@ function cbnet.remotes() end
 ---@return integer count How many are shared
 function cbnet.replicate(ids) end
 
+--- "male", "female", or a model from models.load with the mannequin's bones (a Human, shared.cb.humanModel).
+--- scripts/online.lua sends each PC's pick ("cb.body") and calls this for every friend.
+---@param id integer The friend's player id (cbnet.remotes)
+---@param body string|integer "male", "female" or a model id
+---@return boolean ok true when it is drawn so
+---@return string|nil why why not, when ok is false
+function cbnet.setBody(id, body) end
+
 --- The number is the script's own (online.lua: the item's place in the menu order, 0 nothing).
 ---@param kind integer 0..255
 ---@param flags? integer 8 bits of the script's own (default 0)
