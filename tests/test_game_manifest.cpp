@@ -3,6 +3,7 @@
 // interface, since parsing is cheap and this keeps the test exercising
 // the exact same code path a real scan does.
 
+#include "TestEnv.h"
 #include "khy/GameManifest.h"
 #include "khy/Layers.h"
 #include <gtest/gtest.h>
@@ -17,7 +18,10 @@ namespace {
 class GameManifestTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = fs::temp_directory_path() / "khy_game_manifest_test";
+        // Its own folder per test and per process (G630 rule): sharded runs ran every GameManifestTest in one
+        // /tmp/khy_game_manifest_test, so one shard's TearDown deleted another's game.json (Windows suite-repeat, 13 Dec).
+        const ::testing::TestInfo* info = ::testing::UnitTest::GetInstance()->current_test_info();
+        root = khy_test::ownTemp(std::string("game_manifest_") + info->name());
         fs::remove_all(root);
         fs::create_directories(root);
     }
@@ -229,7 +233,7 @@ TEST_F(GameManifestTest, TheLoadScreensTipsAreTheGamesOwn) {
 // manifest (and its "settings" defaults) was never read there.
 TEST(GameManifest, CurrentProjectFallsBackToTheMarketplaceCopy) {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / "khy_manifest_fallback";
+    const fs::path root = khy_test::ownTemp("manifest_fallback"); // G630: not shared with another shard
     fs::remove_all(root);
     fs::create_directories(root / "marketplace" / "zgame");
     fs::create_directories(root / "games" / "zgame" / "scripts");
