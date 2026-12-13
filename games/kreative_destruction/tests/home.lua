@@ -1,7 +1,7 @@
 -- home.lua (test, G426): the first morning, from the bed to the first job. The wake shot plays; then you walk to the
 -- wardrobe and press E, walk to the door and press E; on the street you walk up to the contractor and press E (his
 -- contract opens: intro.lua's "contract"). TEST lines: each step and its frame, where you stand, the view.
--- tests/run.sh home 1500 (the only test with the home on: run.sh sets KHY_OPTION_HOME=off for the rest).
+-- tests/run.sh home 1500 (it fires hook "PlayMode" as the menu's Play would; the only test with the home on: run.sh sets KHY_OPTION_HOME=off for the rest).
 local f = 0
 local B = shared.balance
 local phase, at = "wait", 0
@@ -19,6 +19,7 @@ hook.Add("Think", "zz_home", function()
   f = f + 1
   local H = shared.home
   if not H then return end
+  if f == 3 then hook.Run("PlayMode", "tutorial") end -- (tests skip the main menu: as if Play was picked)
   if phase == "wait" and H.step() == "dress" then phase, at = "wardrobe", f end
   if phase == "wardrobe" then
     local B2 = B.home or {}
