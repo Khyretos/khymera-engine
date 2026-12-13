@@ -1,14 +1,15 @@
--- speedbumps.lua (test, G439): the pickup with ~500 kg of loose bricks (24) in its bed drives the road out of town
+-- speedbumps.lua (test, G439): the pickup with 440 kg of loose bricks (16) in its bed drives the road out of town
 -- at KHY_OPTION_BUMP_KMH (70 by default) over the first speed bump (B.speedBumps.at[1]) and brakes after it.
 -- TEST lines: its speed coming up to the bump, what the bump shook loose, how many pieces are still in the bed and how
 -- many lie on the road once it has stopped, and the cost: the physics module's ms (profile.modules, average of 120
 -- frames) and the frame ms (profile.frame) loaded before the bump and 1 s and 2 s after it (the loose pieces).
 -- Runs: tests/run.sh speedbumps 2600 (1500 ends before the bump: the pickup starts 78 m back); KHY_OPTION_CARGO_NET=1 (the net: nothing comes loose); KHY_OPTION_BUMP_KMH=25
 -- (under the safe speed); KHY_OPTION_SPEED_BUMPS=0 (no bumps: the before).
+-- The bumps are off in the game until the phone cost is in (B.speedBumps.on = false); run.sh turns them on for this test.
 local f, S, O = 0, shared.state, 520
 local B = shared.balance
 local id, hitAt, stopAt = nil, nil, nil
-local N = 24
+local N = 16 -- 16 bricks of about 27 kg: 440 kg, under the pickup's 500 (24 were 660: "too heavy", it never drove off)
 local KMH = tonumber(khy.option("bump_kmh") or "") or 70
 local function piece(at, size, material)
   local s = breakable.structure { pos = at, ground = false, parts = { { pos = Vec(0, size.y / 2, 0), size = size, material = material, chunk = 0 } } }
@@ -56,13 +57,16 @@ hook.Add("Think", "zz_speedbumps", function()
   elseif f == O + 200 and id then
     local list, kg = shared.pickup.load()
     print(("TEST in the bed at rest: %d pieces, %.0f kg"):format(#list, kg))
-    print(("TEST got in: %s"):format(tostring(shared.pickup.getIn({ drive = false }))))
+    local ok, why = shared.pickup.getIn({ drive = false })
+    print(("TEST got in: %s %s; %.0f kg as one load"):format(tostring(ok), tostring(why or ""), vehicle.state(id).load or 0))
   elseif f > O + 200 and id then
     local st = vehicle.state(id)
     local bump = (B.speedBumps.at or {})[1]
     local past = bump and st.pos.x > bump.pos.x + 4
     local kmh = (st.speed or 0) * 3.6
-    local steer = math.max(-1, math.min(1, (st.pos.z - 14) * 0.3 + (((90 - st.yaw + 180) % 360) - 180) / -30))
+    -- holds the lane at z 14 heading +x (yaw 90); BUILD 13 Dec: the old gains (0.3, 1/30) swung it off the road to z 23
+    local yawError = ((90 - st.yaw + 180) % 360) - 180
+    local steer = math.max(-1, math.min(1, (st.pos.z - 14) * 0.08 - yawError / 40))
     if not past then
       vehicle.drive(id, { throttle = kmh < KMH and 1 or 0, brake = kmh > KMH + 4 and 0.4 or 0, steer = steer })
       if f % 30 == 0 then print(("TEST f%d: x %.1f, %.0f km/h"):format(f - O, st.pos.x, kmh)) end

@@ -385,13 +385,16 @@ B.yardIntro = { level = 2, offset = Vec(1.6, 0, 1.2), turn = 160, model = "SK_Ch
                           "Sort the scrap into the bins, crush it, and it pays. The trucks are in the garages.",
                           "Oh, and here's your helmet. I forgot to give you that." } }
 -- G444 the mini loader's bucket (miniloader.lua): size (across, wall height, depth m), plate thickness, colour; how far
--- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in), how low and high the arms take its
--- floor (m), raiseSeconds bottom to top; the curl (degrees): hold while carrying, dump at the top with fire held,
--- curlSpeed deg/s; tip: past this the load falls out; scoopUnder (arm 0..1) and scoopEvery s for scooping. ESTIMATES.
+-- ahead of the loader's middle it is (aheadStandIn: on the pickup's body standing in); how low and high the arms take
+-- its floor's underside (m over the ground: low -0.05 leaves its top flush with the ground so rubble slides in, high
+-- clears the container's sides at about 2.4 m), raiseSeconds bottom to top; the curl (degrees): scoop on the ground (the
+-- lip a little down), hold while carrying, dump at the top with fire held, curlSpeed deg/s; tip: past this the load falls
+-- out; scoopUnder (arm 0..1) and scoopEvery s for scooping. ESTIMATES.
 B.miniLoader = { kind = "Mini loader", size = Vec(1.7, 0.6, 0.8), thick = 0.06, color = Vec(0.95, 0.72, 0.1), ahead = 1.7,
-                 aheadStandIn = 3.3, low = 0.12, high = 2.6, raiseSeconds = 2.2, hold = -8, dump = 60, curlSpeed = 70, tip = 40,
-                 scoopUnder = 0.15, scoopEvery = 0.2 }
-B.speedBumps = { height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
+                 aheadStandIn = 3.3, low = -0.05, high = 2.9, raiseSeconds = 2.2, scoop = 2, hold = -8, dump = 60,
+                 curlSpeed = 70, tip = 40, scoopUnder = 0.15, scoopEvery = 0.2 }
+-- on = false until the phone physics cost is measured (G439 ships only at <= 2 ms there); KHY_OPTION_SPEED_BUMPS=1 turns them on.
+B.speedBumps = { on = false, height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
                  at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
                  net = { price = 250, offset = Vec(-3.0, 1.0, 1.2) } }

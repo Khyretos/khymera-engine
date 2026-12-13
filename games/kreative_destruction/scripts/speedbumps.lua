@@ -11,7 +11,8 @@
 local B, S = shared.balance, shared.state
 local SB = B.speedBumps or {}
 shared.speedBumps = { list = {}, hits = 0 }
-if khy.option("speed_bumps") == "0" or SB.on == false or not (vehicle and vehicle.unload) then return end
+local wanted = khy.option("speed_bumps")
+if wanted == "0" or (SB.on == false and wanted ~= "1") or not (vehicle and vehicle.unload) then return end
 
 local bumps = shared.speedBumps.list
 local made = false
