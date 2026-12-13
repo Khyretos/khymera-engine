@@ -2489,6 +2489,34 @@ glm::mat4 ScriptBreakables::pieceTransform(uint32_t item, uint32_t chunk) const 
     return it != m_meshes.end() && chunk < it->second.at.size() ? it->second.at[chunk] : glm::mat4(1.0f);
 }
 
+size_t ScriptBreakables::worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out) const {
+    size_t pieces = 0;
+    const auto take = [&](const ItemMesh& im) {
+        for (size_t c = 0; c < im.verts.size() && c < im.list.size(); ++c) {
+            if (im.list[c] == kNoList || im.verts[c].empty()) continue;
+            const bool moved = c < im.local.size() && im.local[c] && c < im.at.size();
+            const glm::mat4 m = moved ? im.at[c] : glm::mat4(1.0f);
+            const glm::mat3 n(m);
+            for (const Vertex& v : im.verts[c]) {
+                Vertex w = v;
+                if (moved) {
+                    w.position = glm::vec3(m * glm::vec4(v.position, 1.0f));
+                    w.normal = glm::normalize(n * v.normal);
+                }
+                out.push_back(w);
+            }
+            ++pieces;
+        }
+    };
+    if (ids.empty()) {
+        for (const auto& [id, im] : m_meshes) take(im);
+    } else {
+        for (const uint32_t id : ids)
+            if (const auto it = m_meshes.find(id); it != m_meshes.end()) take(it->second);
+    }
+    return pieces;
+}
+
 uint8_t ScriptBreakables::textureSlot(const std::string& path) const {
     if (path.empty() || (textureFound && !textureFound(path))) return 0;
     size_t t = 0;

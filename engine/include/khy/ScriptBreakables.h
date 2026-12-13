@@ -206,6 +206,10 @@ public:
     bool instancedPieces = false;
     // The matrix of piece `chunk` of breakable `item` as last drawn (identity when unknown).
     glm::mat4 pieceTransform(uint32_t item, uint32_t chunk) const;
+    // G430: the triangles of breakables `ids` (every one when empty) as they were last drawn, in world space (a triangle soup;
+    // pieces in their own space are moved by their matrix). Reads only what the drawing already made, changes nothing.
+    // Returns how many pieces gave triangles.
+    size_t worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out) const;
     // What each piece of every modelled breakable wears, found now on worker threads (ScriptModule calls it when the
     // scripts have started, behind the load screen) rather than on the first frame they are drawn (G474: KD's first
     // frame spent 4.9 s here).

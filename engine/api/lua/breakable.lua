@@ -13,6 +13,16 @@
 --- per script.
 breakable = {}
 
+--- G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces
+--- where they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj
+--- added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
+--- them. They must have been drawn once (the frame after they are made).
+---@param ids? table An id, a list of ids, or nil for every breakable
+---@param file string A name inside the game's folder (no ..)
+---@return integer triangles Triangles written; nil when none
+---@return integer pieces Pieces they came from (or why not, when triangles is nil)
+function breakable.bakeStatic(ids, file) end
+
 --- A ball (iron by default) that can be thrown at breakables. On Jolt it is round pieces that roll; on FEMFX (femfx = true) a soft ball.
 ---@param opts {pos?: Vec, radius?: number, velocity?: Vec, material?: string, femfx?: boolean, seed?: integer, arm?: number} The ball
 ---@return Handle|nil id The breakable's id

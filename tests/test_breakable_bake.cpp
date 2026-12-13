@@ -264,3 +264,38 @@ TEST(BreakableBake, CharIsKeptWhereTheFireWentAndLoadsBack) {
     for (const khy::Vertex& x : v) dark += x.color.r + x.color.g + x.color.b < 0.3f;
     EXPECT_GT(dark, 0u) << "some of it is drawn charred";
 }
+
+// G430: a wrecked wall written as one static OBJ gives the triangles the drawing makes, where the pieces lie.
+TEST(BreakableBake, BakeStaticWritesTheWreckAsDrawnAsOneObj) {
+    Scene s(folder());
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua")) << s.err();
+    s.step(70);
+    ASSERT_TRUE(s.vm.runString("assert(breakable.blast(Vec(-0.6, 1.0, 0.2), 2.0, 3000000, 6) > 0)", "level.lua")) << s.err();
+    s.step(150);
+    // Not drawn yet: nothing to write, and it says so.
+    ASSERT_TRUE(s.vm.runString("local n, why = breakable.bakeStatic(nil, 'hlod/none'); test.out(n == nil and #why > 0 and 1 or 0)", "level.lua")) << s.err();
+    EXPECT_EQ(s.probed, 1.0);
+    std::vector<khy::Vertex> v, gv;
+    std::vector<uint32_t> idx, gidx;
+    s.sb.appendMeshes(v, idx, gv, gidx); // drawn once
+    const size_t drawn = (v.size() + gv.size()) / 3;
+    ASSERT_GT(drawn, 12u);
+    ASSERT_TRUE(s.vm.runString("tris, pieces = breakable.bakeStatic({ wall }, 'hlod/wall_wreck')", "level.lua")) << s.err();
+    EXPECT_EQ(size_t(s.number("tris")), drawn);
+    EXPECT_GT(s.number("pieces"), 3.0);
+    const std::filesystem::path obj = std::filesystem::path(folder()) / "hlod" / "wall_wreck.obj";
+    ASSERT_TRUE(std::filesystem::exists(obj));
+    std::ifstream in(obj);
+    std::string line;
+    size_t faces = 0;
+    float top = -1e9f;
+    while (std::getline(in, line)) {
+        if (line.rfind("f ", 0) == 0) ++faces;
+        float x, y, z;
+        if (line.rfind("v ", 0) == 0 && std::sscanf(line.c_str(), "v %f %f %f", &x, &y, &z) == 3) top = std::max(top, y);
+    }
+    EXPECT_EQ(faces, drawn);
+    EXPECT_LT(top, 3.5f) << "no vertex above the wall's top (3.25 m)";
+    // Names outside the game's folder are refused.
+    ASSERT_FALSE(s.vm.runString("breakable.bakeStatic({ wall }, '../escape')", "level.lua"));
+}

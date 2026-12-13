@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1266,
-  "documented": 1258,
+  "functions": 1267,
+  "documented": 1259,
   "draft": 0,
   "missing": 8
  },
@@ -4379,6 +4379,45 @@
    "page": "docs/BREAKABLES.md",
    "functions": [
     {
+     "id": "lua:breakable.bakeStatic",
+     "name": "bakeStatic",
+     "qualified": "breakable.bakeStatic",
+     "signature": "breakable.bakeStatic(ids?, file) -> triangles, pieces",
+     "tip": "Writes breakables as drawn now into one static OBJ, to show a house without its bodies.",
+     "doc": "G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces\nwhere they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj\nadded). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of\nthem. They must have been drawn once (the frame after they are made).\n",
+     "params": [
+      {
+       "name": "ids",
+       "type": "table",
+       "optional": true,
+       "doc": "An id, a list of ids, or nil for every breakable"
+      },
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "A name inside the game's folder (no ..)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "triangles",
+       "type": "integer",
+       "doc": "Triangles written; nil when none"
+      },
+      {
+       "name": "pieces",
+       "type": "integer",
+       "doc": "Pieces they came from (or why not, when triangles is nil)"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptBreakablesBake.cpp:230"
+     ],
+     "stability": "experimental",
+     "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\n"
+    },
+    {
      "id": "lua:breakable.ball",
      "name": "ball",
      "qualified": "breakable.ball",
@@ -5358,7 +5397,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:182"
+      "engine/src/ScriptBreakablesBake.cpp:270"
      ],
      "stability": "experimental",
      "example": "local ids, ms = breakable.load(\"house_aftermath\", origin)\nhouse, slab = ids[1], ids[2]\n",
@@ -5838,7 +5877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:154"
+      "engine/src/ScriptBreakablesBake.cpp:202"
      ],
      "stability": "experimental",
      "example": "breakable.sleep(house)\nbreakable.save({ house, slab }, \"house_aftermath\")\n",

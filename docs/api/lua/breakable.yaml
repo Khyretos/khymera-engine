@@ -338,6 +338,23 @@ functions:
     breakable.sleep(house)
     breakable.save({ house, slab }, "house_aftermath")
   stability: experimental
+- name: bakeStatic
+  tip: Writes breakables as drawn now into one static OBJ, to show a house without its bodies.
+  doc: |
+    G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces
+    where they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj
+    added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
+    them. They must have been drawn once (the frame after they are made).
+  params:
+  - {name: ids, type: table, optional: true, doc: "An id, a list of ids, or nil for every breakable"}
+  - {name: file, type: string, doc: "A name inside the game's folder (no ..)"}
+  returns:
+  - {name: triangles, type: integer, doc: "Triangles written; nil when none"}
+  - {name: pieces, type: integer, doc: "Pieces they came from (or why not, when triangles is nil)"}
+  example: |
+    breakable.save({ house }, "house3_wreck")
+    local tris = breakable.bakeStatic({ house }, "hlod/house3_wreck")
+  stability: experimental
 - name: load
   tip: Puts a baked wreck back, asleep, piece for piece; much quicker than breaking it again.
   doc: |

@@ -16123,6 +16123,7 @@ constexpr ApiEntry kEntries[] = {
     { "worldStep", "void worldStep(const std::string& step)", "", "khy/modules/EditorModule.h" },
     { "WorldStreamer", "class khy::WorldStreamer", "Loads and unloads the cells around the focus points as they move.", "khy/WorldStream.h" },
     { "worldTick", "void worldTick()", "", "khy/modules/EditorModule.h" },
+    { "worldTriangles", "size_t worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out) const", "G430: the triangles of breakables `ids` (every one when empty) as they were last drawn, in world space (a triangle soup; pieces in their own space are moved ...", "khy/ScriptBreakables.h" },
     { "worn", "float worn(uint32_t object, uint32_t chunk) const", "", "khy/BulletDamage.h" },
     { "worn", "float worn(uint32_t tet) const { return tet < m_wear.size() ? m_wear[tet] : 0.0f; }", "", "khy/BreakGraph.h" },
     { "Worn", "struct interact::Worn", "Where the thing goes when the hands are needed (\"worn\" in the file): a hip or the back, and on a hip how it hangs and swings like keys on a ring.", "khy/Interactions.h" },

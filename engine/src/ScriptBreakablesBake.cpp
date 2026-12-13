@@ -1,5 +1,7 @@
 // ScriptBreakables::bake / unbake and Lua's breakable.save / breakable.load: a baked wreck (G331, khy/BreakableBake.h).
 #include "khy/BreakableBake.h"
+#include "khy/Hlod.h"
+#include "khy/ModelAsset.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/ScriptVM.h"
@@ -7,6 +9,8 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <cmath>
+#include <map>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -147,6 +151,50 @@ std::vector<uint32_t> loadWreckFile(ScriptBreakables& sb, const std::string& pat
     return ids;
 }
 
+
+namespace {
+// G430: the triangles `tris` (a soup, world space) as a model: one mesh a flat colour (rounded to 1/16), so an OBJ of a wrecked house stays small.
+ModelData staticModel(const std::vector<Vertex>& tris) {
+    ModelData out;
+    std::map<uint32_t, size_t> meshOf;
+    const auto q = [](float c) { return uint32_t(std::clamp(std::lround(c * 15.0f), 0l, 15l)); };
+    for (size_t i = 0; i + 2 < tris.size(); i += 3) {
+        const glm::vec3 col = (tris[i].color + tris[i + 1].color + tris[i + 2].color) / 3.0f;
+        const uint32_t key = q(col.x) << 8 | q(col.y) << 4 | q(col.z);
+        auto it = meshOf.find(key);
+        if (it == meshOf.end()) {
+            ModelMaterial m;
+            m.name = "c" + std::to_string(key);
+            m.baseColor = { float(q(col.x)) / 15.0f, float(q(col.y)) / 15.0f, float(q(col.z)) / 15.0f };
+            m.roughness = 0.85f;
+            out.materials.push_back(m);
+            ModelMesh mesh;
+            mesh.name = m.name;
+            mesh.material = uint32_t(out.materials.size() - 1);
+            out.meshes.push_back(std::move(mesh));
+            it = meshOf.emplace(key, out.meshes.size() - 1).first;
+        }
+        ModelMesh& mesh = out.meshes[it->second];
+        for (size_t k = 0; k < 3; ++k) {
+            ModelVertex v;
+            v.position = tris[i + k].position;
+            v.normal = tris[i + k].normal;
+            v.uv = tris[i + k].uv;
+            mesh.indices.push_back(uint32_t(mesh.vertices.size()));
+            mesh.vertices.push_back(v);
+        }
+    }
+    bool first = true;
+    for (const ModelMesh& mesh : out.meshes)
+        for (const ModelVertex& v : mesh.vertices) {
+            out.boundsMin = first ? v.position : glm::min(out.boundsMin, v.position);
+            out.boundsMax = first ? v.position : glm::max(out.boundsMax, v.position);
+            first = false;
+        }
+    return out;
+}
+} // namespace
+
 void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
     // breakable.save(ids, file) -> breakables written: the breakables `ids` (one id, a list, or nil for every one a
     // script made) and every crumb made from them, as they lie now, into `file` (a bare name: levels/<name>.json in the
@@ -175,6 +223,46 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         }
         lua_pushinteger(L, lua_Integer(n));
         return 1;
+    });
+    // breakable.bakeStatic(ids, file) -> triangles, pieces: the breakables as they are drawn now (a wrecked house with its
+    // loose pieces) as one static OBJ in world space, flat colours, one mesh a colour (G430: a far or asleep house shown
+    // without its bodies). nil, why when it could not.
+    vm.registerFunction("breakable", "bakeStatic", [&sb](lua_State* L) {
+        std::vector<uint32_t> ids;
+        if (lua_isinteger(L, 1)) ids.push_back(uint32_t(lua_tointeger(L, 1)));
+        else if (lua_istable(L, 1)) {
+            for (lua_Integer k = 1; k <= luaL_len(L, 1); ++k) {
+                lua_rawgeti(L, 1, k);
+                if (!lua_isinteger(L, -1)) khy::luaError(L, "breakable.bakeStatic: ids must be breakable ids");
+                ids.push_back(uint32_t(lua_tointeger(L, -1)));
+                lua_pop(L, 1);
+            }
+        } else if (!lua_isnoneornil(L, 1)) {
+            khy::luaError(L, "breakable.bakeStatic: an id, a list of ids or nil");
+        }
+        std::string name = luaL_checkstring(L, 2);
+        if (name.find("..") != std::string::npos || name.find(':') != std::string::npos || (!name.empty() && (name[0] == '/' || name[0] == '\\')))
+            khy::luaError(L, "breakable.bakeStatic: the name stays inside the game's folder");
+        if (name.size() < 4 || name.substr(name.size() - 4) != ".obj") name += ".obj";
+        std::vector<Vertex> tris;
+        const size_t pieces = sb.worldTriangles(ids, tris);
+        if (tris.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, "nothing drawn to bake (they are drawn on the frame after they are made)");
+            return 2;
+        }
+        const ModelData model = staticModel(tris);
+        const std::string folder = sb.writeFolder ? sb.writeFolder() : std::string();
+        const std::filesystem::path file = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / name;
+        std::string why;
+        if (!hlodWriteObj(model, file, &why)) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        lua_pushinteger(L, lua_Integer(tris.size() / 3));
+        lua_pushinteger(L, lua_Integer(pieces));
+        return 2;
     });
     // breakable.load(file, pos) -> { ids }, milliseconds: a baked wreck put back, asleep, piece for piece; the ids in
     // the order they were saved (the ones breakable.save was given first, then their crumbs). pos: where the first
