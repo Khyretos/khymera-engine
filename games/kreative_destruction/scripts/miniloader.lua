@@ -42,12 +42,24 @@ local function make(id, standIn)
   if standIn then bk.ahead = L.aheadStandIn or 3.3 end
   print(("miniloader.lua: the %s has its bucket (%.1f m wide, %.1f m ahead)"):format(KIND, S.x, bk.ahead))
 end
+-- the ground in front of the bucket (a ray down just past its lip, while it is low): low and high count from there, not
+-- from the loader's body (vehicle.state's pos is its body's middle, half a metre up: a floor "0.12 up" from it rode
+-- over the rubble and nothing ever came into it; BUILD 13 Dec: 0 kg scooped)
+local function probeGround(st)
+  if bk.groundY and bk.h > 0.3 then return bk.groundY end
+  local S = L.size or Vec(1.7, 0.6, 0.8)
+  local at = st.pos + rotate(st.yaw or 0, 0, Vec(0, 0, bk.ahead + S.z / 2 + 0.4))
+  local hit = physics.raycast(Vec(at.x, st.pos.y + 3, at.z), Vec(0, -1, 0), 8)
+  local mine = hit and (hit.body == bk.floor or hit.body == bk.back or hit.body == bk.left or hit.body == bk.right)
+  if hit and not mine then bk.groundY = hit.pos.y end
+  return bk.groundY or (st.pos.y - 0.5)
+end
 -- where the bucket's parts go for the loader standing at st (pos, yaw): the floor's middle, and the turn
 local function pose(st)
   local S = L.size or Vec(1.7, 0.6, 0.8)
   local t = L.thick or 0.06
-  local y = (L.low or 0.12) + bk.h * ((L.high or 2.6) - (L.low or 0.12))
-  local base = st.pos + rotate(st.yaw or 0, 0, Vec(0, y, bk.ahead))
+  local y = probeGround(st) + (L.low or -0.05) + bk.h * ((L.high or 2.9) - (L.low or -0.05))
+  local base = Vec(st.pos.x, y, st.pos.z) + rotate(st.yaw or 0, 0, Vec(0, 0, bk.ahead))
   local q = quatYawPitch(st.yaw or 0, bk.curl)
   local function at(l) return base + rotate(st.yaw or 0, bk.curl, l) end
   physics.setPosition(bk.floor, at(Vec(0, t / 2, 0)), q)
@@ -83,7 +95,8 @@ hook.Add("Think", "miniloader", function(dt)
   if up and bk.h < 1 then bk.h = math.min(1, bk.h + rate) end
   if down then bk.h = math.max(0, bk.h - rate) end
   local dumping = up and bk.h >= 1
-  local want = dumping and (L.dump or 60) or (L.hold or -8)
+  -- low, the lip a little down (L.scoop) so rubble slides over it; carrying, curled back (hold); at the top, dump
+  local want = dumping and (L.dump or 60) or (bk.h < (L.scoopUnder or 0.15) and (L.scoop or 2) or (L.hold or -8))
   local turn = (L.curlSpeed or 70) * dt
   bk.curl = bk.curl + math.max(-turn, math.min(turn, want - bk.curl))
   local base = pose(st)
@@ -107,7 +120,7 @@ hook.Add("Think", "miniloader", function(dt)
       local yaw = math.rad(st.yaw or 0)
       local across = d.x * math.cos(yaw) - d.z * math.sin(yaw)
       local ahead = d.x * math.sin(yaw) + d.z * math.cos(yaw)
-      if math.abs(across) < S.x / 2 and math.abs(ahead) < S.z / 2 and d.y > -0.1 and d.y < S.y + 0.3 and p.mass <= room then
+      if math.abs(across) < S.x / 2 and math.abs(ahead) < S.z / 2 and d.y > -0.15 and d.y < S.y + 0.3 and p.mass <= room then
         list[#list + 1] = p
         room = room - p.mass
       end
@@ -122,5 +135,5 @@ hook.Add("Think", "miniloader", function(dt)
     end
   end
 end)
-shared.miniLoader.state = function() return bk and { h = bk.h, curl = bk.curl, kg = bk.kg, floor = bk.floor } or nil end
+shared.miniLoader.state = function() return bk and { h = bk.h, curl = bk.curl, kg = bk.kg, floor = bk.floor, ahead = bk.ahead, groundY = bk.groundY } or nil end
 -- tests: set the arms and the curl without the keys

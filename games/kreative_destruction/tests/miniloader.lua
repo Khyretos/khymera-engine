@@ -87,7 +87,8 @@ hook.Add("Think", "zz_miniloader", function()
       shared.miniLoader.hold {} -- arms stay up (no down), the curl back to hold while it is placed
       local st = vehicle.state(lid)
       local fw = fwdOf(st)
-      local mid = st.pos + fw * ((L.ahead or 1.7) + 1.4)
+      -- its near side 0.5 m short of the bucket's lip: what tips out falls inside the container
+      local mid = st.pos + fw * ((b.ahead or L.ahead or 1.7) + 1.0)
       local side = Vec(fw.z, 0, -fw.x)
       local truckAt = mid - side * ((T.rear or -3.9) + (T.bed or 4.2) * 0.5)
       vehicle.reset(tid, Vec(truckAt.x, st.pos.y + 0.6, truckAt.z), math.deg(math.atan(side.x, side.z)))
@@ -109,6 +110,7 @@ hook.Add("Think", "zz_miniloader", function()
   end
   if phase ~= "done" and phase ~= "setup" and f % 30 == 0 then
     local b = shared.miniLoader.state()
-    if b then log("f%d %s: arm %.2f, curl %.0f, %.0f kg", f, phase, b.h, b.curl, b.kg) end
+    if b then log("f%d %s: arm %.2f, curl %.0f, %.0f kg, ground y %.2f, bucket floor y %.2f", f, phase, b.h, b.curl, b.kg,
+                  b.groundY or -99, b.floor and physics.position(b.floor).y or -99) end
   end
 end)

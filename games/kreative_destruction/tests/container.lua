@@ -99,10 +99,11 @@ hook.Add("Think", "zz_container", function()
     local to = way[leg]
     local d = Vec(to.x - st.pos.x, 0, to.z - st.pos.z)
     if d:length() < 0.6 then leg = leg + 1 end
-    if f % 30 == 0 then log("push f%d: barrow y %.2f, leg %d, %.1f m to go", f, st.pos.y, leg, d:length()) end
+    if f % 30 == 0 then log("push f%d: barrow y %.2f, leg %d, %.1f m to go, %d pieces in the tray", f, st.pos.y, leg, d:length(), #shared.cartLoad(c)) end
     if not way[leg] or f > 1100 then
       player.steer(nil)
-      log("at the end of the push: barrow %s (y %.2f), leg %d", tostring(st.pos), st.pos.y, leg)
+      log("at the end of the push: barrow %s (y %.2f), leg %d, %d pieces in the tray; container floor y %.2f", tostring(st.pos), st.pos.y, leg,
+          #shared.cartLoad(c), vehicle.state(tid).pos.y + (D.bedFloor or 1.15))
       shared.cartTip = true
       phase, at = "tip", f
       return
