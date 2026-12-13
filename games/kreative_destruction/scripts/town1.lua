@@ -36,8 +36,9 @@ local T = (tune and tune.table) and tune.table("town1", {
   TILE_LIFT = 0.03,   -- the Synty road tiles' tops over their road box
   LAKE_LEVEL = 0.03,  -- m: the lake's surface over the grass
   LAKE_SIDES = 48,    -- the shore's sides
-  LAKE_WOBBLE = 0.12, -- the shore in and out of the page's oval, a share of its radius (0: the plain oval; G685, BUILD on
-                      -- 2059f887c: "a plain round lake")
+  LAKE_WOBBLE = 0.24, -- the shore's bays: up to this share of the radius in from the page's oval (0: the plain oval; G685,
+                      -- BUILD on 2059f887c "a plain round lake", 0bcb45b9a at 0.12 "still reads as a circle")
+  LAKE_OUT = 0.4,     -- its points out, a share of the bays' depth (kept small: the fietspad passes 3 m off the north shore)
   BUMP_HEIGHT = 0.08, -- m: a drempel's top over the road
   BUMP_LENGTH = 2.4,  -- m along the road (the bar spans the road's width, yellow, as a Dutch verkeersdrempel)
   PICKUP_AHEAD = 14,  -- m: your pickup is parked this far down the street from where you arrive, on your side of it
@@ -64,10 +65,12 @@ local T = (tune and tune.table) and tune.table("town1", {
 }, "Town 1") or {}
 local function at(p, y) return O + Vec(p[1], y or 0, p[2]) end -- the layout's (x, z) in the world
 -- The lake's shore at angle a (radians round its centre): a share of the page's oval radius, in and out in a few slow
--- bays and points (fixed: the same lake every time), 1 - LAKE_WOBBLE .. 1 + LAKE_WOBBLE.
+-- bays and points (fixed: the same lake every time), 1 - LAKE_WOBBLE .. 1 + LAKE_WOBBLE * LAKE_OUT.
 local function lakeShape(a)
-  local w = T.LAKE_WOBBLE or 0.12
-  return 1 + w * (0.55 * math.sin(2 * a + 0.7) + 0.3 * math.sin(3 * a + 2.1) + 0.15 * math.sin(5 * a + 4.0))
+  local w = T.LAKE_WOBBLE or 0.24
+  local v = 0.55 * math.sin(2 * a + 0.7) + 0.3 * math.sin(3 * a + 2.1) + 0.15 * math.sin(5 * a + 4.0)
+  if v > 0 then v = v * (T.LAKE_OUT or 0.4) end
+  return 1 + w * v
 end
 
 local MATERIAL = { brick = "brick", calcium_silicate = "brick", gypsum_block = "drywall", plaster = "drywall", concrete = "concrete",
@@ -629,8 +632,7 @@ local function build()
     -- lake reads as the page's oval (its shore an N-sided polygon)
     local c = at(P.lake.centre)
     local rx, rz = P.lake.radius[1], P.lake.radius[2]
-    local w = T.LAKE_WOBBLE or 0.12
-    local size = 2 * math.max(rx, rz) * (1 + w) + 2
+    local size = 2 * math.max(rx, rz) * (1 + (T.LAKE_WOBBLE or 0.24) * (T.LAKE_OUT or 0.4)) + 2
     local level = T.LAKE_LEVEL or 0.03
     water.lake { x = c.x, z = c.z, size = size, level = level, wind = 1 }
     -- each piece of grass wide enough to reach the square's corners from its own bit of shore, no wider (it would cover
