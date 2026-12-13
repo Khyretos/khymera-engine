@@ -124,6 +124,8 @@ end
 
 -- What breaks of town 1's houses, and where the player is then (none of them is hit: anything here is a fault)
 local houseBreaks = {}
+local lastHit -- { pos, f } of the last tool hit
+hook.Add("ToolHit", "zz_town1_props.last", function(_, hit) if hit and hit.pos then lastHit = { pos = hit.pos, f = f } end end)
 hook.Add("Break", "zz_town1_props", function(id)
   for name, st in pairs(shared.structures or {}) do
     if type(name) == "string" and name:match("^town1_") and st.id == id then
@@ -132,6 +134,28 @@ hook.Add("Break", "zz_town1_props", function(id)
         local me = player.position()
         print(("TEST house break: %s (breakable %s) at f%d, the player at %s (in a house's box: %s)"):format(name, tostring(id), f,
           tostring(me), tostring(inHouse(me))))
+        -- what may have hit it (4495e0951 DORMANT=1: town1_row_1 broke at f925, 5 frames after the player left for the
+        -- hedge 580 m off, its garden's fence hit at about f820): the last tool hit, the props round it, the loose
+        -- pieces of other things inside its box
+        local b = houses()[name]
+        print(("TEST house break: last tool hit %s at f%s; the house's box %s .. %s"):format(tostring(lastHit and lastHit.pos),
+          tostring(lastHit and lastHit.f), tostring(b and b.lo), tostring(b and b.hi)))
+        local P = shared.town1Props
+        for _, pr in pairs(P and P.props and P.props() or {}) do
+          local at = pr.kind == "tree" and pr.base or pr.centre or pr.pos
+          if b and at and at.x > b.lo.x - 6 and at.x < b.hi.x + 6 and at.z > b.lo.z - 6 and at.z < b.hi.z + 6 then
+            print(("TEST house break: near it a %s at %s: breakable %s, broken %s"):format(pr.kind, tostring(at), tostring(pr.id), tostring(pr.broken)))
+          end
+        end
+        local n = 0
+        for _, pc in ipairs(b and carry and carry.inside and carry.inside(b.lo, b.hi + Vec(0, 2, 0)) or {}) do
+          local mat = tostring(pc.material)
+          -- (the props' materials are town1_*, the houses' are not; a tree's trunk is plain wood and does not show here)
+          if n < 6 and (mat:match("^town1_") or mat:match("^tool_")) then
+            n = n + 1
+            print(("TEST house break: inside its box a loose %s at %s"):format(mat, tostring(pc.pos)))
+          end
+        end
       end
       return
     end
