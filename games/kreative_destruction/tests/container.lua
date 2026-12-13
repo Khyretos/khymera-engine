@@ -1,6 +1,8 @@
 -- G436 (container.lua): the container truck. Locked before B.containerTruck.hauls hauls (the computer's card dark, no
 -- price, bringOut refused), open after the last one; bought, it is put behind the wheelbarrow, its ramp laid; three
 -- boards in the barrow, pushed up the ramp into the container and tipped there; then unloaded behind it with its kg.
+-- All of it at the yard (its own ground, open tarmac south of the garages; a second barrow is put there for the test):
+-- never in town, where the truck would land in the meteor house and the hut's boards.
 -- TEST lines: the lock before and after, the barrow's height every 30 frames, kg in the container, what unloading put down.
 -- tests/run.sh container 1500
 local f = 0
@@ -11,6 +13,22 @@ local D = B.certificates.vehicles[KIND] or {}
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local c, tid, phase, way, leg, at = nil, nil, "setup", nil, 1, 0
+-- a barrow on the yard's open tarmac (yard space (-4, -88), facing +x: 8 m clear of the tipper bin, 10 m south of the
+-- garages), drawn with the town barrow's model; wheelbarrow.lua pushes it as any of shared.carts
+local function yardBarrow()
+  local first = shared.carts and shared.carts[1]
+  if not first then return nil end
+  local at = ((B.yard or {}).offset or Vec(300, 0, 180)) + Vec(-4, 0.05, -88)
+  local C = B.cart or {}
+  local nb = { spot = { pos = at, yaw = 90 } }
+  nb.id = cart.spawn(at, 90, C.shape or (first.spot or {}).shape)
+  if first.inst and first.spot and first.spot.model and shared.assets then
+    local m = models.load(shared.assets.path(first.spot.model))
+    if m then nb.inst = models.spawn(m, { pos = at, yaw = 90, group = "site" }); nb.wheelAt = first.wheelAt end
+  end
+  shared.carts[#shared.carts + 1] = nb
+  return nb
+end
 local function cardOf(kind)
   for _, k in ipairs(shared.certificates and shared.certificates.cards and shared.certificates.cards() or {}) do
     if k.kind == kind then return k end
@@ -27,6 +45,7 @@ hook.Add("Think", "zz_container", function()
     S.certificates[KIND] = true
     S.money = math.max(S.money or 0, 100000)
     S.hauls = 0
+    log("at the yard: %s", tostring(shared.yard.enter()))
   elseif f == 20 then
     local card = cardOf(KIND)
     log("before: hauls %d, %d to go, card %s locked %s", shared.hauls.count(), shared.hauls.left(KIND),
@@ -43,7 +62,7 @@ hook.Add("Think", "zz_container", function()
     log("after: buy the %s: %s %s", KIND, tostring(ok), tostring(why))
     local v = shared.fleet and shared.fleet.list and shared.fleet.list()[KIND]
     tid = v and v.id
-    c = shared.carts and shared.carts[1]
+    c = yardBarrow()
     if not (tid and c) then log("no truck (%s) or no barrow (%s)", tostring(tid), tostring(c)); phase = "done"; return end
     -- the truck goes ahead of the barrow, its back to it
     local st = cart.state(c.id)
