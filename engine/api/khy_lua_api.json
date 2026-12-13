@@ -15324,7 +15324,7 @@
      "name": "changed",
      "qualified": "dormancy.changed",
      "signature": "dormancy.changed(id)",
-     "tip": "Its pieces moved or broke by themselves (a fire, a collapse): bake it again when it sleeps.",
+     "tip": "Its pieces moved or broke by themselves (a fire, a collapse): bake again when it sleeps.",
      "doc": "Sets the changed flag that sleep() reports.",
      "params": [
       {
@@ -15426,7 +15426,7 @@
      "name": "rest",
      "qualified": "dormancy.rest",
      "signature": "dormancy.rest(id, atRest)",
-     "tip": "Says whether all the building's pieces are at rest; it does not go to sleep while they are not.",
+     "tip": "Whether all the building's pieces are at rest; it does not go to sleep while they are not.",
      "doc": "Default true.",
      "params": [
       {

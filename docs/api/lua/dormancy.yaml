@@ -52,7 +52,7 @@ functions:
   source: engine/src/ScriptDormancy.cpp:50
   stability: experimental
 - name: changed
-  tip: "Its pieces moved or broke by themselves (a fire, a collapse): bake it again when it sleeps."
+  tip: "Its pieces moved or broke by themselves (a fire, a collapse): bake again when it sleeps."
   doc: Sets the changed flag that sleep() reports.
   params: [{name: id, type: integer, doc: "From dormancy.add"}]
   returns: []
@@ -61,7 +61,7 @@ functions:
   source: engine/src/ScriptDormancy.cpp:60
   stability: experimental
 - name: rest
-  tip: Says whether all the building's pieces are at rest; it does not go to sleep while they are not.
+  tip: Whether all the building's pieces are at rest; it does not go to sleep while they are not.
   doc: Default true.
   params:
   - {name: id, type: integer, doc: "From dormancy.add"}
