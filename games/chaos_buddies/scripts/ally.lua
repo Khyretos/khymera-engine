@@ -45,6 +45,8 @@ local K = tune.table("ally", { -- Inspector > Game settings > Ally (Kees 2026-12
   LOST_FOR_GOOD = 1, -- 1: a buddy sent packing stays gone (G572, Kees 10 Dec 22:21 "a dead body is a lost body"); 0: team buddies come back
   FOLLOW_M = 1.0, -- a follow order: it keeps within this of its spot round you (was 3: Kees 10 Dec 22:00 "five steps behind")
   FOLLOW_BACK_M = 2.0, -- how far behind you its spot is (G556: "about 2 m behind")
+  FOLLOW_STOP_M = 0.3, -- once on its way it walks on till this close to its spot, then waits till FOLLOW_M off again
+  -- (G556, BUILD 92cc6a0dd: it stopped as soon as it was within FOLLOW_M, 2.8 m from you; 1.0 = the before)
   -- Following, a buddy further than FOLLOW_M off its spot speeds up, to FOLLOW_RUSH x its speed once FOLLOW_RUSH_M further
   -- (13 Dec: the player runs 5 m/s since the run-speed card, a buddy 3.2: at 1x it fell 1.8 m behind every second).
   -- 1.6 x 3.2 = 5.1 m/s: it keeps up with a run; a sprint (8 m/s) still leaves it behind. FOLLOW_RUSH 1 is the before.
@@ -1020,9 +1022,11 @@ local function decide(a)
         local cap = FOLLOW_SPRINT and K.FOLLOW_MATCH_MAX or math.min(K.FOLLOW_MATCH_MAX, 2.0)
         a.rush = math.min(math.max(cap, K.FOLLOW_RUSH), math.max(a.rush, share))
       end
-      if flatDist(at, a.pos) > K.FOLLOW_M then
-        if not a.goal or flatDist(a.goal, at) > 1.5 then goTo(a, nav.nearest(at) or at) end
-      else stop(a) end
+      local off = flatDist(at, a.pos)
+      if off > K.FOLLOW_M or (a.followGoing and off > K.FOLLOW_STOP_M) then
+        a.followGoing = true
+        if not a.goal or flatDist(a.goal, at) > math.min(1.5, math.max(K.FOLLOW_STOP_M, off * 0.5)) then goTo(a, nav.nearest(at) or at) end
+      else a.followGoing = nil; stop(a) end
       return
     end
   end
