@@ -1,0 +1,184 @@
+-- home.lua: the first morning starts at home (G426, Kees 8 Dec: "wake up in bed, first person, walk to the closet
+-- (customization later, G429), walk out of the house, start the first job: 'hey, the new guy on the job'").
+-- A new game only, before intro.lua's contractor (who waits at the street as before). The steps (S.home):
+--   wake   the alarm: a shot from the pillow up at the ceiling, then sitting up looking into the room (you can't move)
+--   dress  first person, standing by the bed; E at the wardrobe puts the work clothes on (the looks to pick: G429)
+--   out    E at the door: the screen goes dark, you come out on the street by the contractor; the view is as before
+--   done   intro.lua's greet takes over
+-- The room is built far from the town (B.home.at, its own floor, walls and ceiling, a lamp): the bed and wardrobe are
+-- POLYGON_Town's (boxes stand in without them). Saved: S.homeDone. Hooks "HomeStep" (step) and "HomeDone".
+-- What you can edit: B.home (00_balance.lua): where the room is, its size, the models, the lines, the shot's seconds.
+-- KHY_OPTION_HOME=off (or KHY_OPTION_INTRO=off) skips it.
+
+local B, S, A = shared.balance, shared.state, shared.assets
+local SITE = shared.site or {}
+local H = B.home or {}
+local function introOff()
+  if khy.option("intro") == "off" or khy.option("home") == "off" then return true end
+  return S.homeDone or S.introDone or (S.money or 0) > 0 or (S.tutorial or 1) > 1
+end
+
+local step = introOff() and "done" or "wake"
+shared.home = { step = function() return step end, running = function() return step ~= "done" end }
+local poked = {} -- tests: shared.home.press(key)
+shared.home.press = function(key) poked[key] = true end
+
+-- the line at the bottom and the dark for going out the door
+local doc = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; }
+  div { display: block; }
+  #fade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-color: #000000; opacity: 0; }
+  #line { position: absolute; left: 20%; width: 60%; bottom: 14%; text-align: center; font-size: 24dp; color: #fff6e0;
+          font-effect: outline(2dp #1c1424); }
+  #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
+          font-effect: outline(2dp #1c1424); }
+</style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div></body></rml>]])
+local function line(text, hint)
+  ui.text(doc, "line", text or "")
+  ui.text(doc, "hint", hint or "")
+end
+ui.show(doc, step ~= "done")
+
+local room = {} -- world spots: bed, pillow, wardrobe, door, stand
+local function W(l) return (H.at or Vec(-300, 40, -300)) + l end
+local function place(name, at, yaw, box, colour)
+  local path = name and A and A.path(name, H.pack or "POLYGON_Town")
+  local m = path and models.load(path)
+  if m then
+    local lo = models.bounds(m)
+    models.spawn(m, { pos = at + Vec(0, -(lo and lo.y or 0), 0), yaw = yaw + (models.front(m) or 0), group = "home" })
+    -- (something to bump into: the model has no body)
+    physics.box { pos = at + Vec(0, box.y / 2, 0), size = box, static = true, visible = false } -- (box: world-aligned)
+  else
+    physics.box { pos = at + Vec(0, box.y / 2, 0), size = box, static = true, color = colour }
+    print(("home.lua: %s is not on this machine: a box stands in"):format(tostring(name)))
+  end
+end
+local built = false
+local function build()
+  if built then return end
+  built = true
+  local sz = H.size or Vec(5.5, 2.6, 4.5)
+  local wall, wc = 0.15, Vec(0.86, 0.83, 0.76)
+  physics.box { pos = W(Vec(0, -0.1, 0)), size = Vec(sz.x, 0.2, sz.z), static = true, color = Vec(0.55, 0.42, 0.3) }
+  physics.box { pos = W(Vec(0, sz.y + 0.1, 0)), size = Vec(sz.x, 0.2, sz.z), static = true, color = Vec(0.92, 0.92, 0.9) }
+  physics.box { pos = W(Vec(-sz.x / 2, sz.y / 2, 0)), size = Vec(wall, sz.y, sz.z), static = true, color = wc }
+  physics.box { pos = W(Vec(sz.x / 2, sz.y / 2, 0)), size = Vec(wall, sz.y, sz.z), static = true, color = wc }
+  physics.box { pos = W(Vec(0, sz.y / 2, -sz.z / 2)), size = Vec(sz.x, sz.y, wall), static = true, color = wc }
+  -- the front wall, the door in it (shut: E goes out)
+  local dx, dw = H.doorX or 1.4, 1.0
+  local leftW = (dx - dw / 2) + sz.x / 2
+  local rightW = sz.x / 2 - (dx + dw / 2)
+  physics.box { pos = W(Vec(-sz.x / 2 + leftW / 2, sz.y / 2, sz.z / 2)), size = Vec(leftW, sz.y, wall), static = true, color = wc }
+  physics.box { pos = W(Vec(sz.x / 2 - rightW / 2, sz.y / 2, sz.z / 2)), size = Vec(rightW, sz.y, wall), static = true, color = wc }
+  physics.box { pos = W(Vec(dx, 2.1 + (sz.y - 2.1) / 2, sz.z / 2)), size = Vec(dw, sz.y - 2.1, wall), static = true, color = wc }
+  physics.box { pos = W(Vec(dx, 1.05, sz.z / 2)), size = Vec(dw, 2.1, 0.06), static = true, color = Vec(0.45, 0.3, 0.18) }
+  physics.box { pos = W(Vec(dx + 0.35, 1.0, sz.z / 2 - 0.06)), size = Vec(0.12, 0.04, 0.06), static = true, color = Vec(0.8, 0.75, 0.5) }
+  room.door = W(Vec(dx, 1.1, sz.z / 2 - 0.4))
+  -- the bed along the back wall, the wardrobe on the right
+  -- (POLYGON_Town's single bed is 1.7 x 2.7 m, its head at -z)
+  local bed = W(Vec(-sz.x / 2 + 0.95, 0, -sz.z / 2 + 1.45))
+  place(H.bed or "SM_Prop_Bed_Single_01", bed, 0, Vec(1.7, 0.6, 2.7), Vec(0.35, 0.45, 0.7))
+  room.pillow = bed + Vec(0, 0.95, -1.0)
+  room.stand = bed + Vec(1.35, 0, 0.6)
+  local ward = W(Vec(sz.x / 2 - 0.45, 0, -sz.z / 2 + 0.9))
+  place(H.wardrobe or "SM_Prop_Wardrobe_01", ward, -90, Vec(0.6, 2.0, 1.2), Vec(0.5, 0.36, 0.22))
+  room.wardrobe = ward + Vec(-0.6, 1.1, 0)
+  if light and light.point then
+    light.point { pos = W(Vec(0, sz.y - 0.25, 0)), color = Vec(1.0, 0.88, 0.7), intensity = H.lamp or 4, range = 7 }
+  end
+end
+
+local clock, view0 = 0, nil
+local function go(to)
+  step, clock = to, 0
+  S.home = to
+  print("home.lua: " .. to)
+  hook.Run("HomeStep", to)
+end
+local function pressed(key)
+  if poked[key] then poked[key] = nil; return true end
+  return shared.interact and shared.interact.pressed(key)
+end
+local function start()
+  if step == "done" then return end
+  build()
+  local L = H.lines or {}
+  player.teleport(room.stand, Vec(0, 0, 1))
+  if player.still then player.still(true) end
+  if camera and camera.hold then
+    camera.hold(room.pillow, room.pillow + Vec(0, 2, 0.2), { blend = 0 })
+  end
+  line(L.wake or "07:00. Your first day on the new job.")
+  go("wake")
+end
+-- (on the first frames, not at Init: the level puts you at its start after the scripts load)
+local frames = 0
+hook.Add("Think", "home.start", function()
+  frames = frames + 1
+  if frames == (H.startFrame or 3) then start() end
+end)
+
+local fadeT, fadeDir = 0, 0
+hook.Add("Think", "home", function(dt)
+  dt = dt or 0.016
+  if fadeDir ~= 0 then
+    fadeT = math.max(0, math.min(1, fadeT + fadeDir * dt / (H.fade or 0.6)))
+    ui.property(doc, "fade", "opacity", ("%.2f"):format(fadeT))
+    if fadeDir < 0 and fadeT <= 0 then fadeDir = 0; ui.show(doc, false) end
+  end
+  if step == "done" then return end
+  clock = clock + dt
+  local L = H.lines or {}
+  local T = H.seconds or {}
+  if step == "wake" and frames >= (H.startFrame or 3) then
+    -- the ceiling, then sitting up: the room
+    if clock > (T.ceiling or 2.0) and clock - dt <= (T.ceiling or 2.0) and camera and camera.hold then
+      camera.hold(room.pillow + Vec(0.15, 0.1, 0.4), room.door, { blend = T.sitUp or 1.2 })
+    end
+    if clock > (T.ceiling or 2.0) + (T.sitUp or 1.2) + (T.look or 1.0) then
+      if camera and camera.release then camera.release() end
+      if player.still then player.still(false) end
+      view0 = player.view and player.view() or nil
+      if player.view then player.view("first", -8) end
+      line(L.dress or "Work clothes first.", "The wardrobe")
+      go("dress")
+    end
+  elseif step == "dress" then
+    if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, 2.0, L.wardrobe or "Get dressed") end
+    if pressed("home.wardrobe") then
+      hook.Run("HomeDressed")
+      line(L.dressed or "Overalls on. Boots on. (Pick your look later.)", "The door: off to work")
+      go("out")
+    end
+  elseif step == "out" then
+    if shared.interact then shared.interact.offer("home.door", room.door, 2.0, L.door or "Go to work") end
+    if pressed("home.door") and fadeDir == 0 then fadeDir, clock = 1, 0 end
+    if fadeDir > 0 and fadeT >= 1 then
+      local at = SITE.start or Vec(0, 0, 11)
+      player.teleport(at, SITE.startFacing or Vec(0, 0, -1))
+      if player.view then player.view(view0 or "third") end
+      line(nil)
+      fadeDir = -1
+      S.homeDone = true
+      go("done")
+      hook.Run("HomeDone")
+    end
+  end
+end)
+hook.Add("NewGame", "home", function()
+  if khy.option("intro") == "off" or khy.option("home") == "off" then return end
+  S.homeDone = nil
+  if step == "done" and frames >= (H.startFrame or 3) then step = "wake"; ui.show(doc, true); start() end
+end)
+hook.Add("TutorialSkipped", "home", function()
+  if step ~= "done" then
+    if camera and camera.release then camera.release() end
+    if player.still then player.still(false) end
+    line(nil); ui.show(doc, false)
+    S.homeDone = true
+    go("done")
+  end
+end)
+print("home.lua: " .. (step == "done" and "done before (or off)" or "a new game: you wake up at home"))

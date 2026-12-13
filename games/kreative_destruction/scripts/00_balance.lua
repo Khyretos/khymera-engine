@@ -363,6 +363,14 @@ B.load = { on = true, tip = 25, jolt = 12 }
 -- safeKmh a carried load is shaken loose: it jumps `kick` m/s up and lags `lag` m/s back, scaled from 0 at safeKmh to
 -- all at fullKmh; what lands back in the bed rides as one load again after `settle` s. net: the cargo net at the yard's
 -- repair bay (price $, offset m from the bay). ESTIMATES (tune after you play; the phone cost: tests/speedbumps.lua).
+-- G426 the first morning at home (home.lua; Kees 8 Dec: "wake up in bed in first person, walk to the closet, walk out of
+-- the house, start the first job"): the room `at` (far from the town, its own floor), size m, door x m from its middle,
+-- the bed and wardrobe models (pack), the lamp's intensity, the wake shot's seconds (the ceiling, sitting up, looking),
+-- the dark going out the door (fade s) and the lines. ESTIMATES (words, places).
+B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pack = "POLYGON_Town", bed = "SM_Prop_Bed_Single_01",
+           wardrobe = "SM_Prop_Wardrobe_01", lamp = 4, fade = 0.6, seconds = { ceiling = 2.0, sitUp = 1.2, look = 1.0 },
+           lines = { wake = "07:00. Your first day on the new job.", dress = "Work clothes first.", wardrobe = "Get dressed",
+                     dressed = "Overalls on. Boots on. (Pick your look later.)", door = "Go to work" } }
 B.speedBumps = { height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
                  at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
@@ -813,7 +821,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet", "homeDone" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.
