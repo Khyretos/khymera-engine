@@ -9160,7 +9160,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/container.lua",
-       "line": 26
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
@@ -9217,7 +9217,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/container.lua",
-       "line": 70
+       "line": 39
       },
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
@@ -35577,7 +35577,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:231"
+      "games/template/animation/LocalPlayers.cpp:232"
      ],
      "stability": "experimental",
      "examples": [
@@ -35604,7 +35604,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:247"
+      "games/template/animation/LocalPlayers.cpp:248"
      ],
      "stability": "experimental"
     },
@@ -35625,7 +35625,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:254"
+      "games/template/animation/LocalPlayers.cpp:255"
      ],
      "stability": "experimental"
     },
@@ -35646,7 +35646,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:236"
+      "games/template/animation/LocalPlayers.cpp:237"
      ],
      "stability": "experimental"
     },
@@ -35667,7 +35667,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:259"
+      "games/template/animation/LocalPlayers.cpp:260"
      ],
      "stability": "experimental"
     },
@@ -35709,7 +35709,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:241"
+      "games/template/animation/LocalPlayers.cpp:242"
      ],
      "stability": "experimental",
      "examples": [
@@ -50144,11 +50144,11 @@
       },
       {
        "path": "games/kreative_destruction/tests/container.lua",
-       "line": 75
+       "line": 88
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
-       "line": 95
+       "line": 112
       }
      ]
     },
