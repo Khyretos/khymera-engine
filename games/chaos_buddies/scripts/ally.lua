@@ -1786,6 +1786,25 @@ local function dropAllLocal()
     allies[id] = nil
   end
 end
+-- Online puppets (Kees 13 Dec: every element in sync): the host's lines come ten times a second. A puppet aims at where
+-- the host's one is now, not where the last line had it: that line's place plus its speed (from the last two lines)
+-- times the line's age and the trip (LEAD_S), capped so a stop overshoots little. A jump of more than SNAP_M (a
+-- teleport: the win's cheer in the centre, a respawn) is taken at once, not slid across the field. (2-PC run on
+-- 5ae27d2d5: gaps of 1.5 to 2.9 m while moving, and 30 m at match over from the cheer's teleport sliding.)
+local NET_LEAD_S, NET_AGE_MAX, NET_SNAP_M, NET_K = 0.06, 0.25, 4, 20
+local function netWant(p, x, y, z)
+  local now, new = khy.time(), Vec(x, y, z)
+  if p.want and (new - p.want):length() > NET_SNAP_M then
+    p.pos, p.vel = new, nil
+  elseif p.want and p.wantAt and now - p.wantAt > 0.02 and now - p.wantAt < 0.5 then
+    p.vel = (new - p.want) * (1 / (now - p.wantAt))
+  end
+  p.want, p.wantAt = new, now
+end
+local function netAim(p)
+  if not (p.vel and p.wantAt) then return p.want end
+  return p.want + p.vel * math.min(NET_AGE_MAX, khy.time() - p.wantAt + NET_LEAD_S)
+end
 shared.cb.netAllies = {
   -- host: one line per buddy (id team kind x y z yaw playing rate order hp n held title; the title's spaces as "_")
   list = function()
@@ -1832,7 +1851,8 @@ shared.cb.netAllies = {
           puppets[id] = p
           print(string.format("ally: the host's %s shows here (%s)", id, kind))
         end
-        p.want, p.wantYaw = Vec(x, y, z), yaw
+        netWant(p, x, y, z)
+        p.wantYaw = yaw
         p.order = order ~= "-" and order or nil
         p.hp, p.n, p.held = tonumber(hp) or HITS, tonumber(n), held == "1"
         p.title = (title or id):gsub("_", " ")
@@ -1858,10 +1878,10 @@ shared.cb.netAllies = {
   end,
 }
 hook.Add("Think", "cb.ally.puppets", function(dt)
-  local k = math.min(1, (dt or 0.016) * 12) -- about 80 ms behind the host's last word, smooth between its lines
+  local k = math.min(1, (dt or 0.016) * NET_K) -- smooth between the host's lines, toward where it is now (netAim)
   for _, p in pairs(puppets) do
     if p.want and p.inst then
-      p.pos = p.pos + (p.want - p.pos) * k
+      p.pos = p.pos + (netAim(p) - p.pos) * k
       local d = ((p.wantYaw - p.yaw + 540) % 360) - 180
       p.yaw = p.yaw + d * k
       models.move(p.inst, p.pos, p.yaw + FRONT)
