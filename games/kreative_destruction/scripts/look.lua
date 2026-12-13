@@ -270,6 +270,9 @@ look.fadeSeconds = function() return lampSeconds() end
 if clock and clock.start and L.clock then
   -- KHY_OPTION_START_HOUR=<h>: a test run starts at that hour (the sunset film).
   clock.start { hour = tonumber(khy.option("start_hour")) or L.clock.hour, dayLength = L.clock.dayLength, warmth = L.clock.warmth }
+  -- G611: little colour by moonlight (the grass stayed noon-green beside blue walls); KHY_OPTION_NIGHT_SAT=1 = the old look
+  local nightSat = tonumber(khy.option("night_sat") or "") or L.clock.nightSaturation
+  if nightSat and clock.nightSaturation then clock.nightSaturation(nightSat) end
   hook.Add("Dusk", "look.posts", function() setLights(true) end)
   hook.Add("Dawn", "look.posts", function() setLights(false) end)
   setLights(not clock.isDay(), true) -- a game that starts at night has them on at once
