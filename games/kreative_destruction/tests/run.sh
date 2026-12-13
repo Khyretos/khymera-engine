@@ -21,13 +21,13 @@ for x in "$HERE"/*; do
 done
 cp "$HERE/tests/$NAME.lua" "$T/scripts/zz_test.lua"
 # The tests built on the plank hut (nails at known places) need it instead of the level's Synty shed.
-ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 $([ "$NAME" = home ] || echo KHY_OPTION_HOME=off) "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
+ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 $([ "$NAME" = home ] || echo KHY_OPTION_HOME=off) $([ "$NAME" = yard_intro ] || echo KHY_OPTION_YARD_INTRO=off) "KHY_WINDOW=${KHY_RUN_WINDOW:-1280x720}"
       "KHY_ANIMATIONS_DIR=${KHY_ANIMATIONS_DIR:-$(cd "$HERE/../.." && pwd)/assets/animations}") # UAL1/UAL2: no stand-in poses
 case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01 KHY_OPTION_GIVE=sledge) ;;
   shed_model) ENVS+=(KHY_OPTION_HUT_MODEL=POLYGON_Town/SM_Bld_GardenShed_01) ;;
   crowbar_pry) ENVS+=(KHY_OPTION_HUT_MODEL=none KHY_OPTION_GIVE=crowbar) ;;
-  home) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;; # G426: the morning at home runs (every other test starts at the site)
+  home|yard_intro) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;; # G426: the morning at home runs (every other test starts at the site)
   hold_run|impact_feel|save_progress) ;;
   *) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;;
 esac

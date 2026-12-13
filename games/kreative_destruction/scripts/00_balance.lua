@@ -371,6 +371,19 @@ B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pac
            wardrobe = "SM_Prop_Wardrobe_01", lamp = 4, fade = 0.6, seconds = { ceiling = 2.0, sitUp = 1.2, look = 1.0 },
            lines = { wake = "07:00. Your first day on the new job.", dress = "Work clothes first.", wardrobe = "Get dressed",
                      dressed = "Overalls on. Boots on. (Pick your look later.)", door = "Go to work" } }
+-- G427 Leo shows you the yard (yard_intro.lua; LIST 13 Dec): at `level` (after the foreman left the first house) the first
+-- time you are at the yard. Where he stands (m from the yard computer), the way he faces (degrees from facing it), his
+-- model and what he wears, the clips, how near you talk (reach m), the s a line stays, the call and the lines (the last
+-- one hands you `helmet`). ESTIMATES (words).
+B.yardIntro = { level = 2, offset = Vec(1.6, 0, 1.2), turn = 160, model = "SK_Chr_Builder_Male_01", helmet = "SM_Chr_Attach_Helmet_01",
+                wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
+                idleClips = { "Idle_Loop" }, talkClips = { "Idle_Talking_Loop", "Idle_Loop" }, reach = 2.8, lineSeconds = 5,
+                call = "Hey, kid! Over here!",
+                lines = { "Remember me? Leo, from your first house. Wisdom is not for sale... but this yard needs a boss.",
+                          "We're short on staff. So it's yours to run.",
+                          "Run it alone, or bring your friends along. Organize it however you want.",
+                          "Sort the scrap into the bins, crush it, and it pays. The trucks are in the garages.",
+                          "Oh, and here's your helmet. I forgot to give you that." } }
 B.speedBumps = { height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
                  at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
@@ -819,7 +832,7 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
 B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
-                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet", "homeDone" },
+                    "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet", "homeDone", "yardIntroDone", "helmet" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot
            -- (slot, or slot_n); the profile carries over: the tutorial done once (tutorialDone), cosmetics, the
            -- character playing. Dev console: kd_character N.
