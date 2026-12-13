@@ -100,11 +100,14 @@ for _, id in ipairs({ "p1", "p2" }) do
   local person = shared.cb.people[id]
   local strike = person.strike
   person.strike = function(clips, opts)
-    strike(clips, opts)
+    -- (G584 r3, BUILD 0bcb45b9a: this wrap dropped strike's answer, so celebrate.lua read every cheer as "no clip played"
+    -- and also played the chest-up copy over the whole-body one) the answer is passed back
+    local played = strike(clips, opts)
     if online() and clips then
       net.send("cb.arms", { by = myId(person.n - 1), clips = type(clips) == "table" and clips or { clips },
         rate = opts and opts.rate or 1, mirror = opts and opts.mirror or false })
     end
+    return played
   end
 end
 
