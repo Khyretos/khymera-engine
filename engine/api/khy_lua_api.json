@@ -8261,7 +8261,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 220
+       "line": 224
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -8432,7 +8432,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 220
+       "line": 224
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -8490,7 +8490,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 112
+       "line": 116
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -30981,7 +30981,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 187
+       "line": 191
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -32080,7 +32080,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 232
+       "line": 236
       },
       {
        "path": "games/kreative_destruction/tests/barrow_hands.lua",
@@ -34017,7 +34017,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 226
+       "line": 230
       }
      ]
     },
@@ -40527,7 +40527,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 278
+       "line": 282
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
@@ -49073,7 +49073,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 149
+       "line": 153
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_care.lua",
@@ -49343,7 +49343,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 128
+       "line": 132
       }
      ]
     },
@@ -49607,7 +49607,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 267
+       "line": 271
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_care.lua",
@@ -49814,7 +49814,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 132
+       "line": 136
       }
      ]
     },
@@ -51472,7 +51472,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:418"
+      "engine/src/ScriptWater.cpp:426"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
@@ -51511,7 +51511,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:410"
+      "engine/src/ScriptWater.cpp:418"
      ],
      "stability": "stable"
     },
@@ -51610,7 +51610,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:259"
+      "engine/src/ScriptWater.cpp:267"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -51636,7 +51636,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 89
+       "line": 93
       }
      ]
     },
@@ -51657,7 +51657,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:428"
+      "engine/src/ScriptWater.cpp:436"
      ],
      "stability": "stable"
     },
@@ -51678,7 +51678,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:404"
+      "engine/src/ScriptWater.cpp:412"
      ],
      "stability": "stable",
      "examples": [
@@ -51791,7 +51791,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:338"
+      "engine/src/ScriptWater.cpp:346"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -51881,7 +51881,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:307"
+      "engine/src/ScriptWater.cpp:315"
      ],
      "stability": "stable",
      "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
@@ -51963,7 +51963,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:389"
+      "engine/src/ScriptWater.cpp:397"
      ],
      "stability": "stable",
      "errors": [
