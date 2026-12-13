@@ -8,7 +8,9 @@
 -- The room is built far from the town (B.home.at, its own floor, walls and ceiling, a lamp): the bed and wardrobe are
 -- POLYGON_Town's (boxes stand in without them). Saved: S.homeDone. Hooks "HomeStep" (step) and "HomeDone".
 -- What you can edit: B.home (00_balance.lua): where the room is, its size, the models, the lines, the shot's seconds.
--- KHY_OPTION_HOME=off (or KHY_OPTION_INTRO=off) skips it.
+-- KHY_OPTION_HOME=off (or KHY_OPTION_INTRO=off) skips it. It starts only when the player picks Play in the main menu
+-- (hook "PlayMode": the tutorial, or New game): a run straight into the game (KHY_MAIN_MENU=0: tools/check_game, every
+-- tests/run.sh scenario and film) never sees it. tests/home.lua plays it with hook.Run("PlayMode", "tutorial").
 
 local B, S, A = shared.balance, shared.state, shared.assets
 local SITE = shared.site or {}
@@ -18,7 +20,7 @@ local function introOff()
   return S.homeDone or S.introDone or (S.money or 0) > 0 or (S.tutorial or 1) > 1
 end
 
-local step = introOff() and "done" or "wake"
+local step = "done" -- "wake" once Play is picked (hook "PlayMode")
 shared.home = { step = function() return step end, running = function() return step ~= "done" end }
 local poked = {} -- tests: shared.home.press(key)
 shared.home.press = function(key) poked[key] = true end
@@ -113,11 +115,17 @@ local function start()
   line(L.wake or "07:00. Your first day on the new job.")
   go("wake")
 end
--- (on the first frames, not at Init: the level puts you at its start after the scripts load)
+-- (from the menu's Play, not at Init: the level puts you at its start after the scripts load)
 local frames = 0
-hook.Add("Think", "home.start", function()
-  frames = frames + 1
-  if frames == (H.startFrame or 3) then start() end
+hook.Add("Think", "home.start", function() frames = frames + 1 end)
+local function begin()
+  if step ~= "done" or introOff() then return end
+  step = "wake"
+  ui.show(doc, true)
+  start()
+end
+hook.Add("PlayMode", "home", function(mode)
+  if mode == "tutorial" or mode == "" then begin() end -- (New game: hook "NewGame" below, after save.lua's reset)
 end)
 
 local fadeT, fadeDir = 0, 0
@@ -170,7 +178,7 @@ end)
 hook.Add("NewGame", "home", function()
   if khy.option("intro") == "off" or khy.option("home") == "off" then return end
   S.homeDone = nil
-  if step == "done" and frames >= (H.startFrame or 3) then step = "wake"; ui.show(doc, true); start() end
+  begin()
 end)
 hook.Add("TutorialSkipped", "home", function()
   if step ~= "done" then
@@ -181,4 +189,4 @@ hook.Add("TutorialSkipped", "home", function()
     go("done")
   end
 end)
-print("home.lua: " .. (step == "done" and "done before (or off)" or "a new game: you wake up at home"))
+print("home.lua: " .. (introOff() and "done before (or off)" or "a new game: you wake up at home when Play is picked"))

@@ -39,6 +39,7 @@ hook.Add("Think", "zz_miniloader", function()
     S.vehicles = S.vehicles or {}
     S.vehicles.pickup = true
     S.yardAccess = true
+    S.yardLevel = math.max(S.yardLevel or 1, 6) -- three bays open (garages 1-3): the pickup, the loader, the truck
     S.certificates = S.certificates or {}
     S.certificates[KIND], S.certificates[TRUCK] = true, true
     S.money = math.max(S.money or 0, 100000)
@@ -56,7 +57,7 @@ hook.Add("Think", "zz_miniloader", function()
     home = st.pos
     vehicle.reset(tid, st.pos + Vec(30, 0.6, 30), 0)
     log("loader at %s yaw %.0f (stand-in %s), model %s", tostring(st.pos), st.yaw or 0, tostring(l.standIn), tostring(B.certificates.vehicles[KIND].model))
-  elseif f == 40 and lid then -- the rubble: 3 boards, 3 bricks on the ground 5 m ahead
+  elseif f == 40 and phase == "setup" and lid then -- the rubble: 3 boards, 3 bricks on the ground 5 m ahead
     local st = vehicle.state(lid)
     local fw = fwdOf(st)
     local side = Vec(fw.z, 0, -fw.x)
@@ -70,6 +71,7 @@ hook.Add("Think", "zz_miniloader", function()
     phase, t0 = "scoop", f
   elseif phase == "scoop" then -- creep ahead through the pile, the bucket on the ground
     local st = vehicle.state(lid)
+    if not (st and st.pos and home) then log("the loader is gone at f%d", f); phase = "done" return end
     local kmh = (st.speed or 0) * 3.6
     vehicle.drive(lid, { throttle = kmh < 5 and 0.6 or 0, brake = 0, steer = 0 })
     if (st.pos - home):length() > 8 or f - t0 > 400 then
@@ -80,6 +82,7 @@ hook.Add("Think", "zz_miniloader", function()
     end
   elseif phase == "raise" then
     local b = shared.miniLoader.state()
+    if not b then log("no bucket at f%d", f); phase = "done" return end
     if b.h >= 0.95 then -- the truck crosswise ahead of the bucket, then hold up to dump
       shared.miniLoader.hold {} -- arms stay up (no down), the curl back to hold while it is placed
       local st = vehicle.state(lid)

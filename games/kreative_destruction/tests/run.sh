@@ -6,7 +6,9 @@
 # to save pictures, or run the game itself with KHY_OPTION_SIDECAM=1 to watch it.
 set -euo pipefail
 NAME=${1:?test name, e.g. carry_walk}
-FRAMES=${2:-480}
+# The frames: the second argument, else the test's own "tests/run.sh <name> <frames>" line, else 480.
+OWN=$(grep -m1 -oE "tests/run.sh $NAME [0-9]+" "$(dirname "$0")/$NAME.lua" 2>/dev/null | grep -oE "[0-9]+$" || true)
+FRAMES=${2:-${OWN:-480}}
 shift $(( $# >= 2 ? 2 : 1 ))
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)

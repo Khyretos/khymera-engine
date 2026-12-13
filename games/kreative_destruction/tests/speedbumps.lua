@@ -3,7 +3,7 @@
 -- TEST lines: its speed coming up to the bump, what the bump shook loose, how many pieces are still in the bed and how
 -- many lie on the road once it has stopped, and the cost: the physics module's ms (profile.modules, average of 120
 -- frames) and the frame ms (profile.frame) loaded before the bump and 1 s and 2 s after it (the loose pieces).
--- Runs: tests/run.sh speedbumps 1500; KHY_OPTION_CARGO_NET=1 (the net: nothing comes loose); KHY_OPTION_BUMP_KMH=25
+-- Runs: tests/run.sh speedbumps 2600 (1500 ends before the bump: the pickup starts 78 m back); KHY_OPTION_CARGO_NET=1 (the net: nothing comes loose); KHY_OPTION_BUMP_KMH=25
 -- (under the safe speed); KHY_OPTION_SPEED_BUMPS=0 (no bumps: the before).
 local f, S, O = 0, shared.state, 520
 local B = shared.balance
