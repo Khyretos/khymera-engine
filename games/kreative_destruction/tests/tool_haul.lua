@@ -48,7 +48,8 @@ hook.Add("Think", "zz_tool_haul", function()
     local spot = shared.yardIntro.spot and shared.yardIntro.spot()
     if not spot or f < 60 then return end
     local d = Vec(spot.x - player.position().x, 0, spot.z - player.position().z)
-    if d:length() > 1.8 and f < 400 then player.steer(d:normalized()) return end
+    -- (upTo: only the way to Leo must be clear; he stands at its end: BUILD on 0bcb45b9a, 21 "faces a wall" bad spawns)
+    if d:length() > 1.8 and f < 400 then player.steer(d:normalized(), { upTo = math.max(0, d:length() - 1.2) }) return end
     player.steer(nil)
     if f % 30 == 0 then shared.yardIntro.press() end -- E for each of his lines
     if S.yardIntroDone then
@@ -96,7 +97,9 @@ hook.Add("Think", "zz_tool_haul", function()
       -- (out by the yard's south avenue gate, levels/yard.level.json (0, -96.5) = world (300, 83.5): lined up with it inside
       -- the yard first. The first point was (300, 180), the avenue's far end past the yard's north fence: the pickup
       -- steered straight at it into the fence and never left the yard, BUILD on 2059f887c.)
-      for _, p in ipairs({ Vec(300, 0, 100), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
+      -- (BUILD on 0bcb45b9a: straight from Leo at (266, 114) to (300, 100) it drove into the tipper bin at (282, 102.4) and
+      -- stopped there, the tools thrown out: round its north side first, between it and the repair bay (288, 120))
+      for _, p in ipairs({ Vec(290, 0, 111), Vec(300, 0, 103), Vec(300, 0, -156.4), Vec(156, 0, -156.4), Vec(156, 0, -458.8) }) do pts[#pts + 1] = p end
       local p, dir = shared.town1.start()
       pts[#pts + 1] = p and (p + dir * (h - p):dot(dir)) or Vec(h.x, 0, -458.8)
     else
