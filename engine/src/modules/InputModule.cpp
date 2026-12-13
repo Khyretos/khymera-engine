@@ -321,6 +321,13 @@ void InputModule::init(Application& app) {
             PadStep step;
             step.at = khy::toDouble(item.substr(0, colon).c_str());
             std::string control = item.substr(colon + 1);
+            // "pad3.a*2": on the third virtual pad (KHY_VIRTUAL_INPUT=pad,pad,pad: local players 2 to 4 in split-screen
+            // shots, CB demo 13 Dec); without it the first
+            if (control.rfind("pad", 0) == 0 && control.find('.') != std::string::npos) {
+                const size_t dot = control.find('.');
+                step.pad = std::max(0, static_cast<int>(khy::toDouble(control.substr(3, dot - 3).c_str())) - 1);
+                control = control.substr(dot + 1);
+            }
             const size_t eq = control.find('=');
             if (eq != std::string::npos) {
                 step.value = static_cast<float>(khy::toDouble(control.substr(eq + 1).c_str()));
@@ -412,19 +419,20 @@ void InputModule::playTouchScript(double now) {
 }
 
 void InputModule::playPadScript(double now) {
-    VirtualPad* pad = nullptr;
+    std::vector<VirtualPad*> pads; // the attached virtual gamepads, in the order they came in
     for (const Virtual& v : m_virtual)
-        if (v.pad && v.device) { pad = v.device.get(); break; }
-    if (!pad) {
+        if (v.pad && v.device) pads.push_back(v.device.get());
+    if (pads.empty()) {
         if (!m_padScriptWarned && now > 1.0) {
             m_padScriptWarned = true;
             log::get(name())->warn("KHY_VIRTUAL_PAD_SCRIPT: no virtual gamepad is attached (it needs /dev/uinput), so the script does nothing");
         }
         return;
     }
+    auto padAt = [&](int i) { return pads[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(pads.size()) - 1))]; };
     for (auto it = m_padReleases.begin(); it != m_padReleases.end();) {
-        if (now >= it->first) {
-            pad->setButton(static_cast<khy::PadButton>(it->second), false);
+        if (now >= it->at) {
+            padAt(it->pad)->setButton(static_cast<khy::PadButton>(it->button), false);
             it = m_padReleases.erase(it);
         } else {
             ++it;
@@ -433,9 +441,12 @@ void InputModule::playPadScript(double now) {
     size_t done = 0;
     for (; done < m_padScript.size() && m_padScript[done].at <= now; ++done) {
         const PadStep& s = m_padScript[done];
+        if (s.pad >= static_cast<int>(pads.size()))
+            log::get(name())->warn("KHY_VIRTUAL_PAD_SCRIPT: pad{} asked for, {} virtual pad(s) attached: the last one plays it", s.pad + 1, pads.size());
+        VirtualPad* pad = padAt(s.pad);
         if (s.button >= 0) {
             pad->setButton(static_cast<khy::PadButton>(s.button), true);
-            m_padReleases.emplace_back(now + double(s.hold), s.button);
+            m_padReleases.push_back({ now + double(s.hold), s.button, s.pad });
         } else {
             pad->setAxis(static_cast<khy::PadAxis>(s.axis), s.value); // the pad maps a trigger's 0..1 onto its axis
         }

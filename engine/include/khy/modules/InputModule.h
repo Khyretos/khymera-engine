@@ -241,7 +241,7 @@ public:
     // KHY_VIRTUAL_INPUT_LATE=<s>:<spec> plugs <spec> in <s> seconds in
     // (hot-plugging: "controller connected" prompts);
     // KHY_VIRTUAL_PAD_SCRIPT="3:back,3.6:dpad_down,4:leftx=1,5:leftx=0"
-    // plays presses on the first virtual pad (<seconds>:<button> taps it
+    // plays presses on the first virtual pad, or pad<N>.<control> on the N-th (<seconds>:<button> taps it
     // for 0.1 s, <seconds>:<button>*<hold> holds it that long;
     // <seconds>:<axis>=<value> sets leftx, lefty, rightx,
     // righty, lt or rt until
@@ -273,10 +273,12 @@ private:
     // Plays KHY_VIRTUAL_PAD_SCRIPT's steps that are due on the first virtual pad, and lets go of scripted taps.
     void playPadScript(double now);
     // One scripted pad step: when, which button or axis, the value and how long a tap holds.
-    struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = float(kScriptTapSeconds); };
+    // (pad: which virtual gamepad, from 0; "pad3.a" is 2)
+    struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = float(kScriptTapSeconds); int pad = 0; };
     bool m_padScriptWarned = false;
     std::vector<PadStep> m_padScript; // KHY_VIRTUAL_PAD_SCRIPT, in time order
-    std::vector<std::pair<double, int>> m_padReleases; // (time, button) of scripted taps
+    struct PadRelease { double at = 0.0; int button = 0, pad = 0; };
+    std::vector<PadRelease> m_padReleases; // scripted taps still to let go
     // KHY_VIRTUAL_TOUCH_SCRIPT: fingers pushed as SDL events.
     struct TouchStep { double at = 0.0; khy::EventType type = khy::EventType::None; uint64_t finger = 0; glm::vec2 pos{ 0.0f }; };
     std::vector<TouchStep> m_touchScript;
