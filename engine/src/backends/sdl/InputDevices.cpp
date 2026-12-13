@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -36,6 +37,26 @@ namespace {
 double nowSeconds() { return static_cast<double>(SDL_GetTicksNS()) * 1e-9; }
 
 float axisValue(Sint16 v) { return std::clamp(static_cast<float>(v) / 32767.0f, -1.0f, 1.0f); }
+constexpr float kRestAxis = 0.3f; // an axis this near 0 is at rest (Device::restGate)
+
+// Device::flightClass: SDL's own type for it, else its name (Thrustmaster T.16000M, a HOTAS, pedals, a wheel). Gamepads by
+// the same makers (Thrustmaster eSwap) keep being gamepads: the maker's name alone is not enough.
+bool isFlightClass(SDL_JoystickID id, const char* name) {
+    switch (SDL_GetJoystickTypeForID(id)) {
+    case SDL_JOYSTICK_TYPE_FLIGHT_STICK:
+    case SDL_JOYSTICK_TYPE_THROTTLE:
+    case SDL_JOYSTICK_TYPE_WHEEL:
+    case SDL_JOYSTICK_TYPE_GUITAR:
+    case SDL_JOYSTICK_TYPE_DRUM_KIT:
+    case SDL_JOYSTICK_TYPE_DANCE_PAD: return true;
+    default: break;
+    }
+    std::string n = name ? name : "";
+    std::transform(n.begin(), n.end(), n.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    for (const char* word : { "t.16000", "t.flight", "hotas", "flight stick", "flightstick", "throttle", "rudder", "pedal", "wheel", "yoke" })
+        if (n.find(word) != std::string::npos) return true;
+    return false;
+}
 
 std::string guidString(SDL_GUID guid) {
     char buf[33] = {};
@@ -466,7 +487,9 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
 #ifdef __EMSCRIPTEN__
     mapRawBrowserPad(id);
 #endif
-    if (SDL_IsGamepad(id)) {
+    // (KHY_FLIGHT_STICK_AS_PAD=1: as before, SDL's gamepad mapping for it is used)
+    d.flightClass = isFlightClass(id, SDL_GetJoystickNameForID(id)) && !dev::flag("KHY_FLIGHT_STICK_AS_PAD");
+    if (SDL_IsGamepad(id) && !d.flightClass) {
         d.gamepad = SDL_OpenGamepad(id);
         if (d.gamepad) d.joystick = SDL_GetGamepadJoystick(d.gamepad);
     }
@@ -493,11 +516,13 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
     d.buttons.assign(static_cast<size_t>(d.numButtons), 0);
     d.axes.assign(static_cast<size_t>(d.numAxes), 0.0f);
     d.hats.assign(static_cast<size_t>(d.numHats), 0);
+    d.joyButtonReady.assign(static_cast<size_t>(d.numButtons), 0);
     SDL_PropertiesID props = SDL_GetJoystickProperties(d.joystick);
     d.hasRumble = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
     d.hasLed = SDL_GetBooleanProperty(props, SDL_PROP_JOYSTICK_CAP_RGB_LED_BOOLEAN, false);
     d.isSteamVirtual = d.name.find("Steam Virtual") != std::string::npos || d.name.find("Steam Deck") != std::string::npos;
     d.isVirtual = SDL_IsJoystickVirtual(id);
+    d.restGate = !d.isVirtual; // (SDL's own virtual pads are the engine's tests and test switches: their presses are meant)
     d.padType = d.gamepad ? static_cast<int>(SDL_GetGamepadType(d.gamepad)) : static_cast<int>(SDL_GetGamepadTypeForID(id));
     if (d.gamepad) {
         const char* t = SDL_GetGamepadStringForType(static_cast<SDL_GamepadType>(d.padType));
@@ -848,9 +873,21 @@ void InputDevices::poll() {
         if (threaded) pollThreaded(d, active);
         else pollDirect(d, active);
         if (active) d.lastActivity = t;
+        markRest(d);
         if (d.gamepad && dev::flag("KHY_INPUT_LOG")) logPadChanges(d.sdlId, d.padButtons.data(), d.padButtons.size(), d.padAxes.data(), d.padAxes.size());
     }
     if (m_capture == CaptureStatus::Listening) captureTick();
+}
+
+// Device::restGate: each button seen up and each axis seen near rest from now on counts (deviceValue).
+void InputDevices::markRest(Device& d) {
+    if (!d.restGate) return;
+    for (size_t i = 0; i < d.padButtons.size(); ++i)
+        if (!d.padButtons[i]) d.padReady[i] = 1;
+    for (size_t i = 0; i < d.padAxes.size(); ++i)
+        if (std::abs(d.padAxes[i]) < kRestAxis) d.padAxisReady[i] = 1;
+    for (size_t i = 0; i < d.buttons.size() && i < d.joyButtonReady.size(); ++i)
+        if (!d.buttons[i]) d.joyButtonReady[i] = 1;
 }
 
 // The controls straight from SDL (no pad thread, or a virtual pad: PadReader::direct()).
@@ -1044,9 +1081,19 @@ float InputDevices::deviceValue(const Device& d, const InputSource& s) const {
         return d.mouseButtons[static_cast<size_t>(c)] || d.mouseTapped[static_cast<size_t>(c)] ? 1.0f : 0.0f;
     case SourceKind::MouseWheel: return c == 0 ? d.wheel.y : d.wheel.x;
     case SourceKind::MouseMotion: return c == 0 ? d.motion.x : d.motion.y;
-    case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? static_cast<float>(d.padButtons[static_cast<size_t>(c)]) : 0.0f;
-    case SourceKind::GamepadAxis: return c >= 0 && c < SDL_GAMEPAD_AXIS_COUNT ? d.padAxes[static_cast<size_t>(c)] : 0.0f;
-    case SourceKind::JoyButton: return c >= 0 && c < static_cast<int>(d.buttons.size()) ? static_cast<float>(d.buttons[static_cast<size_t>(c)]) : 0.0f;
+    // (Device::restGate: a control not yet seen up / at rest since the device came in reads 0)
+    case SourceKind::GamepadButton:
+        if (c < 0 || c >= SDL_GAMEPAD_BUTTON_COUNT || (d.restGate && !d.padReady[static_cast<size_t>(c)])) return 0.0f;
+        return static_cast<float>(d.padButtons[static_cast<size_t>(c)]);
+    case SourceKind::GamepadAxis:
+        if (c < 0 || c >= SDL_GAMEPAD_AXIS_COUNT || (d.restGate && !d.padAxisReady[static_cast<size_t>(c)])) return 0.0f;
+        return d.padAxes[static_cast<size_t>(c)];
+    case SourceKind::JoyButton: {
+        const size_t i = static_cast<size_t>(c);
+        if (c < 0 || i >= d.buttons.size() || (d.restGate && (i >= d.joyButtonReady.size() || !d.joyButtonReady[i]))) return 0.0f;
+        return static_cast<float>(d.buttons[i]);
+    }
+    // (a joystick's axes are not gated: a throttle or pedal rests at one end; menus and joining never read them)
     case SourceKind::JoyAxis: return c >= 0 && c < static_cast<int>(d.axes.size()) ? d.axes[static_cast<size_t>(c)] : 0.0f;
     case SourceKind::JoyHat: {
         const int hat = c / 4, dir = c % 4;

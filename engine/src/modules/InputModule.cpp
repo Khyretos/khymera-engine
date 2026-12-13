@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <atomic>
@@ -122,10 +123,17 @@ void InputModule::defineUiActions(InputMap& m) {
     m.addBinding(bind("ui.down", pad(khy::PadButton::DpadDown)));
     m.addBinding(bind("ui.left", pad(khy::PadButton::DpadLeft)));
     m.addBinding(bind("ui.right", pad(khy::PadButton::DpadRight)));
-    m.addBinding(bind("ui.up", padAxis(khy::PadAxis::LeftY, -1)));
-    m.addBinding(bind("ui.down", padAxis(khy::PadAxis::LeftY, 1)));
-    m.addBinding(bind("ui.left", padAxis(khy::PadAxis::LeftX, -1)));
-    m.addBinding(bind("ui.right", padAxis(khy::PadAxis::LeftX, 1)));
+    // the stick moves the menu only well past its middle (0.6; it lets go under 0.36, InputMap): a worn stick's drift
+    // never moves the highlight by itself (CB demo 13 Dec)
+    const struct { const char* action; khy::PadAxis axis; int8_t half; } sticks[] = {
+        { "ui.up", khy::PadAxis::LeftY, -1 }, { "ui.down", khy::PadAxis::LeftY, 1 },
+        { "ui.left", khy::PadAxis::LeftX, -1 }, { "ui.right", khy::PadAxis::LeftX, 1 },
+    };
+    for (const auto& st : sticks) {
+        Binding b = bind(st.action, padAxis(st.axis, st.half));
+        b.threshold = 0.6f;
+        m.addBinding(b);
+    }
     m.addBinding(bind("ui.accept", pad(khy::PadButton::South)));
     m.addBinding(bind("ui.back", pad(khy::PadButton::East)));
     m.addBinding(bind("ui.prev", pad(khy::PadButton::LeftShoulder)));

@@ -85,6 +85,16 @@ public:
         bool isSteamVirtual = false;   // Steam Input's virtual pad (the real device is hidden by Steam)
         bool isVirtual = false;        // SDL's virtual joystick (KHY_VIRTUAL_INPUT, tests)
         int padType = 0;               // SDL_GamepadType when opened (SDL_GAMEPAD_TYPE_UNKNOWN for a joystick)
+        // A flight stick, throttle, wheel, rudder or the like (CB demo 13 Dec: two resting Thrustmaster sticks moved the title
+        // menu and pressed Play / Quit on their own): never opened as a gamepad, so menus, joining and the default pad
+        // bindings ignore it; a player can still bind its buttons and axes, or pick it in a lobby that takes flight sticks.
+        bool flightClass = false;
+        // A real edge (same 13 Dec): a pad or joystick button counts once it was seen up, a pad axis once it was seen near
+        // rest (|v| < 0.3), since the device came in. A control held or off-centre from the start reads 0 until then.
+        bool restGate = false;
+        std::array<uint8_t, kPadButtons> padReady{};
+        std::array<uint8_t, kPadAxes> padAxisReady{};
+        std::vector<uint8_t> joyButtonReady;
         // State (joysticks/gamepads).
         std::vector<uint8_t> buttons;
         std::vector<float> axes;
@@ -253,6 +263,7 @@ private:
     // Opens a joystick or gamepad SDL reported (once).
     void openJoystick(uint32_t id);
     void pollDirect(Device& d, bool& active);   // the controls from SDL (main thread)
+    static void markRest(Device& d);            // Device::restGate: what has been seen up / at rest counts from now
     void pollThreaded(Device& d, bool& active); // the controls from PadReader's copy
     // Closes it and marks it disconnected.
     void closeJoystick(uint32_t id);

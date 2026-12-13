@@ -2235,7 +2235,8 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
             m_input->editTouch(false);
         return;
     }
-    if (e.type == khy::EventType::MouseMove) {
+    if (e.type == khy::EventType::MouseMove) m_mouseTravel = std::min(kHoverTravel * 4.0f, m_mouseTravel + std::abs(e.dx) + std::abs(e.dy));
+    if (e.type == khy::EventType::MouseMove && (e.fromTouch || m_mouseTravel >= kHoverTravel)) {
         m_mouseMoved = true;
         // RmlUi may have moved its hover before this module heard the motion: the row under it now.
         if (const UiModule* ui = m_doc ? m_app->getModule<UiModule>() : nullptr) onHover(ui->hovered());
@@ -2352,6 +2353,7 @@ void GameShellModule::onInput(const khy::InputEvent& e) {
 }
 
 void GameShellModule::input(float dt) {
+    m_mouseTravel = std::max(0.0f, m_mouseTravel - kHoverLeak * dt);
     if (!m_input || !m_capture.empty() || (hidden && hidden())) return;
     if (blockKeys && blockKeys()) return; // a tool over the game has the pad (the code editor)
     if (m_captureCooldown > 0.0f) {

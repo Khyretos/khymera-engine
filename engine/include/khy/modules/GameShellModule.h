@@ -528,6 +528,11 @@ private:
     bool m_warnedShown = false; // the "warned" class of the page (a device warning showing)
     int m_rescroll = 0;         // frames left to bring the focused row back into view after the menu changed height
     bool m_mouseMoved = false;    // this frame: the hint follows the mouse only when it moves
+    // How far the mouse went lately (px, leaking away at kHoverLeak px/s): a pointer that only jitters (a remote-play
+    // virtual mouse, CB demo 13 Dec) never takes the highlight; one moved on purpose does at kHoverTravel px
+    float m_mouseTravel = 0.0f;
+    static constexpr float kHoverTravel = 12.0f;
+    static constexpr float kHoverLeak = 40.0f;
     bool m_wide = false;          // the page is laid out full screen (wideMenu)
     std::string m_detailShown;
     bool m_openTouchEdit = false; // KHY_MAIN_MENU=touch: the touch layout editor

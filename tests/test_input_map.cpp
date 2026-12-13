@@ -526,3 +526,29 @@ TEST(InputMap, PadDepthFollowsTheTriggerAloneWhileAnotherBindingHolds) {
     EXPECT_FLOAT_EQ(r.map.state("fire").value, 1.0f); // a button action's value stays 0/1
 }
 } // namespace
+
+namespace {
+// CB demo 13 Dec (two resting flight sticks and a remote-play pad moved the title menu by themselves): a stick half used as
+// a button lets go at 60% of its press point, so a stick resting near the press point gives one press, not one a frame.
+TEST(InputMap, StickHalfAsAButtonLetsGoWellBelowItsPressPoint) {
+    Rig r;
+    r.map.defineAction({ "up", "Up" });
+    auto b = bind("up", axis(1, -1));
+    b.threshold = 0.6f;
+    r.map.addBinding(b);
+    int presses = 0;
+    for (float v : { -0.61f, -0.58f, -0.62f, -0.55f, -0.63f, -0.40f, -0.61f }) {
+        r.state.set(SourceKind::GamepadAxis, 1, v);
+        r.step();
+        presses += r.map.pressed("up") ? 1 : 0;
+    }
+    EXPECT_EQ(presses, 1);
+    EXPECT_TRUE(r.map.held("up"));
+    r.state.set(SourceKind::GamepadAxis, 1, -0.30f); // under 0.36: let go
+    r.step();
+    EXPECT_FALSE(r.map.held("up"));
+    r.state.set(SourceKind::GamepadAxis, 1, -0.65f);
+    r.step();
+    EXPECT_TRUE(r.map.pressed("up"));
+}
+} // namespace

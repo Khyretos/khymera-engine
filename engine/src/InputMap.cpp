@@ -166,7 +166,10 @@ void InputMap::update(const InputState& state, double now) {
         // An analog trigger lets go 0.05 below where it pressed, so a finger resting at the press point does not
         // flicker pressed / let go every frame (CB 9 Dec: R2 throws).
         const float press = thresholdOf(b);
-        const float point = isPadTrigger(b.source) && m_runtime[i].down ? std::max(0.01f, press - 0.05f) : press;
+        // A stick half used as a button lets go at 60% of its press point (CB demo 13 Dec: a drifting stick resting near the
+        // press point flicked a menu's highlight up and down on its own)
+        const bool stickHalf = b.source.kind == SourceKind::JoyAxis || isPadStick(b.source);
+        const float point = !m_runtime[i].down ? press : isPadTrigger(b.source) ? std::max(0.01f, press - 0.05f) : stickHalf ? press * 0.6f : press;
         rawActive[i] = b.source.isRelative() ? mag > 0.0f : b.source.isAnalog() ? mag >= point : mag >= 0.5f;
     }
     // Ctrl+E suppresses a plain E binding while Ctrl is down (Tarkov-style:
