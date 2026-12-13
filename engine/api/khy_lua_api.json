@@ -8889,7 +8889,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/tool_haul.lua",
-       "line": 78
+       "line": 79
       }
      ]
     },
@@ -15632,7 +15632,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 155
+       "line": 210
       }
      ]
     },
