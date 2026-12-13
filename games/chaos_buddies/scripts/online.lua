@@ -34,6 +34,8 @@
 --   vehicles   the host's drop on every PC, each copy following its driver's PC; friends sit in them ("cb.vdrop",
 --              "cb.vst", "cb.vride", "cb.vwreck"; vehicles.lua shared.cb.netVehicles).
 --   buddies    the host's, ten times a second ("cb.allies"); a joiner shows them as puppets (ally.lua).
+--   drones     the host's, ten times a second ("cb.drones"); a joiner draws them and asks the host to launch or
+--              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
 -- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
@@ -240,6 +242,26 @@ timer.Create("cb.online.allies", 0.1, 0, function()
   parts[#parts + 1] = table.concat(cur, ";")
   for i, text in ipairs(parts) do net.send("cb.allies", { s = allySeq, i = i, n = #parts, l = text, by = myId(0) }) end
 end)
+-- the host's drones, ten times a second (two short lines at most: one message)
+timer.Create("cb.online.drones", 0.1, 0, function()
+  local ND = shared.cb.netDrones
+  if not (online() and isHost() and ND) then return end
+  net.send("cb.drones", { l = table.concat(ND.list(), ";"), by = myId(0) })
+end)
+-- a joiner's launch or order for its team's drone: the host's to do
+shared.cb.netDroneAsk = function(kind, team, at, who, order)
+  if not online() then return end
+  net.send("cb.dask", { k = kind, team = team, at = at, who = who, o = order, by = myId(0) })
+end
+-- a friend on another PC, for a drone told to follow them: where their body stands here, and which way it faces
+shared.cb.netLead = function(who)
+  local id = type(who) == "string" and tonumber(who:match("^net(%d+)$"))
+  if not id then return nil end
+  for _, r in ipairs(cbnet.remotes()) do
+    if r.id == id then return r.pos, r.facing end
+  end
+  return nil
+end
 -- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
 local PART_CHARS = 360
 local crateSeq = 0
@@ -309,6 +331,23 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
       crateNet.carried(id, who, vec(data.pos) or Vec(0, 0, 0), tonumber(data.yaw) or 0)
     elseif shared.cb.order and type(data.team) == "string" and bases and bases[data.team] and type(data.key) == "string" then
       shared.cb.order(data.team, data.key)
+    end
+    return
+  end
+  if name == "cb.dask" then
+    if isHost() and shared.cb.netDrones and type(data.k) == "string" and type(data.team) == "string" then
+      local who = "net" .. tostring(by) -- (a joiner's player on this PC)
+      local at = vec(data.at)
+      if type(at) ~= "table" or not tonumber(at.x) then at = nil end
+      shared.cb.netDrones.ask(data.k, data.team, at, who, data.o)
+    end
+    return
+  end
+  if name == "cb.drones" then
+    if isClient() and shared.cb.netDrones and type(data.l) == "string" then
+      local lines = {}
+      for line in data.l:gmatch("[^;]+") do lines[#lines + 1] = line end
+      shared.cb.netDrones.follow(lines)
     end
     return
   end
@@ -425,6 +464,7 @@ hook.Add("Think", "cb.online", function()
       asJoiner(true)
       shared.cb.hostDecides = true
       if shared.cb.netAllies then shared.cb.netAllies.dropLocal() end -- the host's buddies show instead
+      if shared.cb.netDrones then shared.cb.netDrones.dropLocal() end -- and the host's drones
       local p = shared.cb.people.p1
       p.team = "blue"
       if bases and bases.blue then p.teleport(bases.blue.spawn, bases.blue.gate.out) end

@@ -80,7 +80,16 @@ local function hide(d)
   if d.box then physics.remove(d.box); d.box = nil end
 end
 
+local puppets = {} -- online, a joiner: team -> the host's drone as it shows here ({pos, yaw, state, inst|box, voice})
 shared.cb.launchDrone = function(team, from, who)
+  if shared.cb.hostDecides then -- a joiner online: the host flies every drone (end of this file); this PC asks it to
+    local p = puppets[team]
+    if p and p.state ~= "fall" then return false, "flying" end
+    if not shared.cb.netDroneAsk then return false, "offline" end
+    shared.cb.netDroneAsk("launch", team, from, who)
+    print(string.format("drone: asked the host to launch the %s drone", team))
+    return true
+  end
   local had = drones[team]
   if had and had.state ~= "fall" then return false, "flying" end
   if had then hide(had); drones[team] = nil end -- (still tumbling down: the new one goes up, the wreck goes)
@@ -108,6 +117,13 @@ end
 -- "home" (it waits over its pad), "follow" (it hovers over you).
 --   shared.cb.droneOrder(team, order, who, crate) -> true when that team has a drone to tell
 shared.cb.droneOrder = function(team, order, who, crate)
+  if shared.cb.hostDecides then -- a joiner online: the order goes to the host's drone (the crate by where it lies)
+    local p = puppets[team]
+    if not p or p.state == "fall" or not shared.cb.netDroneAsk then return false end
+    shared.cb.netDroneAsk("order", team, crate and crate.pos or nil, who, order)
+    print(string.format("drone: asked the host to tell the %s drone to %s", team, order))
+    return true
+  end
   local d = drones[team]
   if not d or d.state == "fall" then return false end
   d.order, d.leader = order, who
@@ -183,6 +199,10 @@ hook.Add("Tick", "cb.drone", function(dt)
         -- (PC check 10 Dec: right over you it was out of view) a few metres ahead of you, where your camera looks
         -- (and low: 6.5 m up it was still over the top of the picture) at FOLLOW_UP over your feet; over the pad at cruise
         local over = (lead and lead.playing()) and (lead.pos() + lead.facing() * 5) or nil
+        if not lead and d.order == "follow" and d.leader and shared.cb.netLead then -- (online: a friend on another PC)
+          local at, facing = shared.cb.netLead(d.leader)
+          if at then over = at + (facing or Vec(0, 0, 1)) * 5 end
+        end
         if over then flyTo(d, Vec(over.x, math.max(over.y + T.follow_up, 1.5), over.z), dt)
         else flyTo(d, Vec(base.pad.centre.x, CRUISE, base.pad.centre.z), dt) end
       end
@@ -269,6 +289,87 @@ hook.Add("CbMelee", "cb.drone", function(from, dir, reach)
 end)
 hook.Add("CbBlast", "cb.drone", function(at, radius)
   for _, d in pairs(drones) do if near(d, at, radius) then down(d, "a blast") end end
+end)
+
+-- Online (Kees 13 Dec card: the drone synced before the demo). The host flies every drone; its list goes to the joiners
+-- ten times a second (online.lua "cb.drones"): where each is, which way it faces, what it does. A joiner draws them
+-- with the same model and hum, smoothed between lines; its launches and orders go to the host (shared.cb.netDroneAsk,
+-- online.lua "cb.dask"). Hits need nothing new: a joiner's slaps, swings, shots and blasts already run on the host.
+local function nearCrate(at)
+  local best, bestD
+  for c in pairs(shared.cb.crates or {}) do
+    local dist = c.state == "rest" and (c.pos - at):length() or nil
+    if dist and dist < 1.5 and (not bestD or dist < bestD) then best, bestD = c, dist end
+  end
+  return best
+end
+shared.cb.netDrones = {
+  -- host: one line per drone (team x y z yaw state)
+  list = function()
+    local out = {}
+    for team, d in pairs(drones) do
+      out[#out + 1] = string.format("%s %.2f %.2f %.2f %.0f %s", team, d.pos.x, d.pos.y, d.pos.z, d.yaw or 0, d.state)
+    end
+    return out
+  end,
+  -- host: a joiner's launch or order (who: the joiner's player as this PC names it, "net<id>")
+  ask = function(kind, team, at, who, order)
+    if not bases[team] then return end
+    if kind == "launch" and at then
+      shared.cb.launchDrone(team, at, who)
+    elseif kind == "order" and type(order) == "string" then
+      shared.cb.droneOrder(team, order, who, at and nearCrate(at) or nil)
+    end
+  end,
+  -- a joiner: its own drones go (once, when it joins)
+  dropLocal = function()
+    for team, d in pairs(drones) do
+      if d.crate then d.crate.claimed = nil end
+      if d.target then d.target.claimed = nil end
+      hide(d)
+      drones[team] = nil
+    end
+  end,
+  -- a joiner: the host's list
+  follow = function(lines)
+    local seen = {}
+    for _, line in ipairs(lines) do
+      local team, x, y, z, yaw, state = line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
+      x, y, z, yaw = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw)
+      if team and x and y and z and yaw and bases[team] then
+        seen[team] = true
+        local p = puppets[team]
+        if not p then
+          p = { team = team, pos = Vec(x, y, z), yaw = yaw }
+          puppets[team] = p
+          print(string.format("drone: the host's %s drone shows here", team))
+        end
+        if p.state ~= "fall" and state == "fall" then
+          if fx then fx.play("sparks", p.pos) end
+          shared.cb.sfx("metal_hit", p.pos, 0.7, "Metal")
+        end
+        p.want, p.wantYaw, p.state = Vec(x, y, z), yaw, state
+      end
+    end
+    for team, p in pairs(puppets) do
+      if not seen[team] then
+        if fx and p.state == "fall" then fx.play("dust", p.pos, { scale = 0.6 }) end
+        hide(p)
+        puppets[team] = nil
+      end
+    end
+  end,
+}
+hook.Add("Think", "cb.drone.puppets", function(dt)
+  local k = math.min(1, (dt or 0.016) * 12)
+  for _, p in pairs(puppets) do
+    if p.want then
+      p.pos = p.pos + (p.want - p.pos) * k
+      p.yaw = p.yaw + (((p.wantYaw - p.yaw + 540) % 360) - 180) * k
+      look(p)
+      hum(p, p.state ~= "fall")
+    end
+  end
 end)
 
 print("drone: crate drones ready (one a team)")
