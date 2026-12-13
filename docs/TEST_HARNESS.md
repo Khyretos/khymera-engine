@@ -191,3 +191,11 @@ it, hardware GPUs are skipped with a warning and a software one (lavapipe: `VK_I
 Vulkan stops with a plain message and the engine goes on with the OpenGL tier. `KHY_PRESENT_CHECK=0` skips the check (try the GPU anyway).
 `KHY_PRESENT_CHECK=pretend` acts as if DRI3 were missing (tests; with `KHY_PRESENT_CHECK_CPU_IS_HARDWARE=1` the software GPU counts as
 hardware too). What was run: lavapipe on Xvfb (works), and the pretend modes (message, then OpenGL, no crash). Not run: a real RADV card.
+
+## The games' Lua tests as a gate stage
+
+`python3 tools/ci/game_lua_tests.py --bin build/bin` runs the KD and CB tests that prove a row by a log line alone
+(KD's `tests/run.sh` tests, CB's `KHY_OPTION_PROOF=` modes), headless, a fixed number of 1/60 s frames each, and prints
+one `PASS` or `FAIL <why>` line per test; exit 1 when any fails. Optional (about 9 minutes), run by BUILD on the PC
+next to khy_tests. `--list` names the tests, `--only a,b` runs some. A new test is one entry in its `TESTS` table: the
+run and a rule that reads the log.
