@@ -1174,3 +1174,33 @@ TEST(Structure, ThirtyTurnedFenceBoardsBondInMillisecondsBetweenTheSamePartsAsSq
     EXPECT_EQ(turnedPairs, squarePairs) << "turned or square-on, the same parts are bonded";
     EXPECT_LT(turnedMs, 50.0) << "30 turned boards bond in milliseconds (were minutes in a town 1 garden)";
 }
+
+// G710: a turned part's outside is merged into rectangles square to its own axes, as a square-on part's is to the
+// world's (a turned 2 cm board cut at 1 cm kept every voxel face: one piece of 43 200 corners took 4.2 s to mesh).
+// The same board turned 30 degrees has the same outside as square-on, turned.
+TEST(Structure, ATurnedBoardsOutsideIsMergedLikeASquareOnOne) {
+    khy::StructurePart board;
+    board.size = glm::vec3(0.9f, 0.1f, 0.02f);
+    board.centre = glm::vec3(3.0f, 1.0f, -2.0f);
+    board.chunk = 0.15f;
+    board.seed = 7;
+    const khy::RigidFracture square = khy::makeStructure({ board }, { mat("wood") });
+    board.rotation = glm::quat(glm::vec3(0.0f, glm::radians(30.0f), 0.0f));
+    const khy::RigidFracture turned = khy::makeStructure({ board }, { mat("wood") });
+    ASSERT_EQ(turned.chunks.size(), square.chunks.size());
+    size_t corners = 0;
+    for (size_t c = 0; c < square.chunks.size(); ++c) {
+        const auto& s = square.chunks[c].outerFaces;
+        const auto& t = turned.chunks[c].outerFaces;
+        ASSERT_EQ(t.size(), s.size()) << "piece " << c;
+        for (size_t k = 0; k < s.size(); ++k) {
+            const glm::vec3 want = board.rotation * (s[k] - board.centre) + board.centre;
+            EXPECT_LT(glm::length(t[k] - want), 1e-4f) << "piece " << c << " corner " << k;
+        }
+        corners += t.size();
+    }
+    // Unmerged, the board's outside alone is 2 triangles a 1 cm square: 2 x (90 x 10 + 90 x 2 + 10 x 2) squares.
+    const size_t voxelFaces = 2 * 3 * 2 * (90 * 10 + 90 * 2 + 10 * 2);
+    std::printf("[ G710 ] turned board: %zu outside corners in %zu pieces (unmerged about %zu)\n", corners, turned.chunks.size(), voxelFaces);
+    EXPECT_LT(corners * 2, voxelFaces) << "merged into rectangles";
+}

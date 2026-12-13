@@ -739,6 +739,11 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     std::vector<uint32_t> givenOf; // per sliced part: the part it was given as
     const std::vector<StructurePart> parts = sliceBending(given, materials, givenOf);
     std::vector<uint8_t> grainOf; // per piece: the way its part's grain runs
+    // A turned part's pieces' outside faces in its own frame, kept for the merge at the end (G710): merged in the world
+    // they never were (mergeFlatFaces merges faces square to the world's axes), so one piece of a turned 2 cm board,
+    // cut at 1 cm, kept every voxel face: 43 200 corners, 4.2 s for its first mesh on the main thread.
+    std::vector<std::vector<glm::vec3>> ownFrameFaces;
+    std::vector<uint32_t> partOfPiece; // per piece: its sliced part (for the turn back into the world after the merge)
     std::vector<uint32_t> first(parts.size() + 1, 0);
     float cellOf = options.cell;
     for (const StructurePart& part : parts) {
@@ -812,6 +817,8 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         const bool turned = std::abs(rot.w) < 0.999999f;
         auto place = [&](glm::vec3& p) { p = (turned ? rot * p : p) + part.centre; };
         for (RigidFracture::Chunk& c : f.chunks) {
+            ownFrameFaces.emplace_back(turned ? c.outerFaces : std::vector<glm::vec3>{});
+            partOfPiece.push_back(uint32_t(pi));
             for (glm::vec3& p : c.hull) place(p);
             for (glm::vec3& p : c.crackFaces) place(p);
             for (glm::vec3& p : c.outerFaces) place(p);
@@ -1177,7 +1184,18 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         out.minBondArea = 0.25f * areas[areas.size() / 2];
     }
     if (options.mergeFaces && !options.exact)
-        forEachPart(out.chunks.size(), [&](size_t k) { mergeFlatFaces(out.chunks[k].outerFaces); }); // each piece alone: on workers
+        forEachPart(out.chunks.size(), [&](size_t k) { // each piece alone: on workers
+            std::vector<glm::vec3>& own = ownFrameFaces[k];
+            if (own.empty()) {
+                mergeFlatFaces(out.chunks[k].outerFaces);
+                return;
+            }
+            // A turned part's piece: merged square to its own axes, then turned and moved into the world as it was.
+            const StructurePart& part = parts[partOfPiece[k]];
+            mergeFlatFaces(own);
+            for (glm::vec3& p : own) p = part.rotation * p + part.centre;
+            out.chunks[k].outerFaces = std::move(own);
+        });
     out.materials = std::move(materials);
     // A hit breaks a bond as easily as its weaker side. Per-cell strength (MaterialInfo::cellSpread): each bond is a
     // little stronger or weaker, the same every time for the same building, so a wall gives at its weak spots first.
