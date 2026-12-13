@@ -15,6 +15,8 @@ bin=${1:-$base/build-docker/linux/bin}
 bin=${bin%/}
 low="taskset -c 0-5 nice -n 19 ionice -c3"
 keep="--exclude=saves --exclude=save --exclude=logs --exclude=settings.json --exclude=imgui.ini --exclude=*_save.json --exclude=*_progress.json --exclude=*_lobby.json --exclude=*.log --exclude=*.db --exclude=climb_race_ghosts"
+# G745: test scripts (scripts/zz_*.lua, proof and measuring runs) never reach the playable folders
+tests="--exclude=zz_*.lua"
 for need in "$repo/.git" "$base" "$bin/runtime" "$bin/games"; do
     [ -e "$need" ] || { echo "missing: $need (repo $repo, builds $base, bin $bin)"; exit 2; }
 done
@@ -40,8 +42,13 @@ folder() { # FOLDER PROGRAM_PATH NAME
     rm -f "$1/runtime/api/lua/kke.lua"
     for d in api shaders ui scripts assets/branding assets/fonts "games/$3"; do
         [ -d "$bin/runtime/$d" ] || continue
-        mkdir -p "$1/runtime/$d" && $low rsync -a $keep "$bin/runtime/$d/" "$1/runtime/$d/"
+        mkdir -p "$1/runtime/$d" && $low rsync -a $keep $tests "$bin/runtime/$d/" "$1/runtime/$d/"
     done
+    # G745: the game's scripts as the build has them: a script the tree no longer has, or a zz_* test script an older copy
+    # left, goes (play-games ran 100 scripts for the tree's 98, zz_jitter.lua in every match)
+    if [ -d "$bin/runtime/games/$3/scripts" ]; then
+        $low rsync -a --delete --delete-excluded $tests "$bin/runtime/games/$3/scripts/" "$1/runtime/games/$3/scripts/"
+    fi
     cp "$bin/build-stamp.txt" "$1/build-stamp.txt"
     echo "  $1 <- $2 ($(git -C "$repo" log --oneline -1))"
 }
@@ -51,5 +58,58 @@ for d in textures decals; do
         $low rsync -a "$repo/games/kreative_destruction/assets/$d/" "$base/play-destruction/runtime/games/kreative_destruction/assets/$d/"
 done
 folder "$base/play-games/chaos_buddies" "$bin/games/chaos_buddies" chaos_buddies
+# G743: the pack art the game names (levels, scripts, data: the lobby rooms' 29 POLYGON_Office props), the pictures and
+# material lists of those packs, the sounds sound_events.yaml lists and the assets/animations files the sources name, from
+# the PC's art folders into play-games' runtime/assets (the folder above copies only the program, scripts and data, so a
+# model first used after the play-games folder was made stayed a grey stand-in)
+art() { # FOLDER GAME
+    [ -d "$1/runtime" ] || return 0
+    local packs=${KHY_ASSETS_DIR:-$repo/assets/synty} list
+    list=$(mktemp)
+    if ! python3 -I - "$repo" "$2" "$packs" >"$list" <<'PY'
+import re, sys
+from pathlib import Path
+repo, game, packs = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+sys.path.insert(0, str(repo / "tools" / "packaging"))
+import export_game as e  # noqa: E402
+if packs.is_dir():
+    models = e.referenced_art(game, packs) + e.gathered_art(game, packs)
+    for line in e.with_material_lists(packs, [str(p) for p in models + e.main_textures(models)]):
+        for root in (packs, packs.resolve()):  # a pack folder may be a link to another disk
+            try:
+                print("synty\t" + str(Path(line).relative_to(root)))
+                break
+            except ValueError:
+                continue
+sounds = repo / "assets" / "sounds"
+mapping = sounds / "sound_events.yaml"
+if mapping.is_file():
+    print("sounds\tsound_events.yaml")
+    for m in re.finditer(r"([^\"'\n:\[\],]+\.(?:wav|ogg|mp3|flac))", mapping.read_text(errors="replace"), re.I):
+        f = m.group(1).strip().lstrip("- ").strip()
+        if (sounds / f).is_file():
+            print("sounds\t" + f)
+for m in re.finditer(r"assets/animations/([^\"'\n]+?\.(?:fbx|glb|gltf))", e.game_sources(game), re.I):
+    if (repo / "assets" / "animations" / m.group(1)).is_file():
+        print("animations\t" + m.group(1))
+PY
+    then
+        echo "  art for $2: the list failed, play-games keeps the art it has"
+        rm -f "$list"
+        return 0
+    fi
+    local kind src n
+    for kind in synty sounds animations; do
+        case $kind in synty) src=$packs ;; *) src=$repo/assets/$kind ;; esac
+        n=$(awk -F'\t' -v k="$kind" '$1 == k' "$list" | wc -l)
+        [ "$n" -gt 0 ] && [ -d "$src" ] || continue
+        mkdir -p "$1/runtime/assets/$kind"
+        awk -F'\t' -v k="$kind" '$1 == k { print $2 }' "$list" | sort -u |
+            $low rsync -a --files-from=- "$src/" "$1/runtime/assets/$kind/"
+        echo "  art for $2: $n $kind file(s) from $src"
+    done
+    rm -f "$list"
+}
+art "$base/play-games/chaos_buddies" chaos_buddies
 folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruction_demo
 echo DONE
