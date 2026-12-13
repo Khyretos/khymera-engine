@@ -5563,7 +5563,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 136
+       "line": 133
       }
      ]
     },
@@ -5851,7 +5851,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 137
+       "line": 134
       },
       {
        "path": "games/showcase/scripts/range_breakables.lua",
@@ -6011,7 +6011,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 143
+       "line": 140
       }
      ]
     },
@@ -7671,7 +7671,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 94
+       "line": 87
       },
       {
        "path": "games/kreative_destruction/tests/miniloader.lua",
@@ -8863,8 +8863,8 @@
        "line": 59
       },
       {
-       "path": "games/kreative_destruction/tests/wreck_start.lua",
-       "line": 32
+       "path": "games/kreative_destruction/tests/tool_haul.lua",
+       "line": 78
       }
      ]
     },
@@ -8949,6 +8949,10 @@
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
        "line": 155
+      },
+      {
+       "path": "games/kreative_destruction/scripts/tool_haul.lua",
+       "line": 162
       },
       {
        "path": "games/kreative_destruction/scripts/vacuum.lua",
@@ -13539,7 +13543,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 73
+       "line": 70
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
@@ -15396,7 +15400,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 148
+       "line": 145
       }
      ]
     },
@@ -15459,10 +15463,6 @@
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
        "line": 401
-      },
-      {
-       "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 34
       }
      ]
     },
@@ -15662,7 +15662,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
-       "line": 206
+       "line": 203
       }
      ]
     }
@@ -33345,7 +33345,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 59
+       "line": 56
       }
      ]
     },
@@ -33851,8 +33851,8 @@
        "line": 69
       },
       {
-       "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 51
+       "path": "games/kreative_destruction/scripts/tool_haul.lua",
+       "line": 131
       }
      ]
     },
@@ -34818,10 +34818,6 @@
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 870
-      },
-      {
-       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
-       "line": 33
       }
      ]
     },
@@ -35793,13 +35789,7 @@
      "sources": [
       "games/template/animation/LocalPlayers.cpp:254"
      ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
-       "line": 29
-      }
-     ]
+     "stability": "experimental"
     },
     {
      "id": "lua:players.leave",
@@ -35862,13 +35852,7 @@
      "sources": [
       "games/template/animation/LocalPlayers.cpp:266"
      ],
-     "stability": "experimental",
-     "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
-       "line": 30
-      }
-     ]
+     "stability": "experimental"
     },
     {
      "id": "lua:players.view",
