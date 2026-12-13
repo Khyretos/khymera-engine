@@ -53,7 +53,7 @@ local doc = ui.open([[
     <div class="row"><span class="key"><prompt action="tool.1" label=""/></span><span id="str">Strength</span><div class="what">Harder swings, heavier pieces to carry</div></div>
     <div class="row"><span class="key"><prompt action="tool.2" label=""/></span><span id="spd">Speed</span><div class="what">Walk, run and swing faster</div></div>
     <div class="row"><span class="key"><prompt action="tool.3" label=""/></span><span id="sta">Stamina</span><div class="what">More swings before you rest</div></div>
-    <div class="close">L closes</div>
+    <div class="close" id="lvlclose"></div>
   </div>
 </body>
 </rml>]])
@@ -151,6 +151,12 @@ hook.Add("Think", "hud", function()
   prop("lvl", "left", book and "78%" or "50%")
   if open and S.points <= 0 then open = false end
   prop("lvl", "display", open and "block" or "none")
+  -- G232 (Kees 30 Nov: "stowable and reopenable to assign skill points later"): the panel says how it goes away with the
+  -- button of the device in hand (it said "L closes" on a pad too); points not spent stay, the note under the money
+  -- shows how to open it again
+  local closeRml = book and '<prompt action="skills.open" label="Put away, spend later"/>'
+    or '<prompt action="hud.levels" label="Put away, spend later"/>'
+  if open and shown.closeRml ~= closeRml then shown.closeRml = closeRml; ui.rml(doc, "lvlclose", closeRml) end
   if open then
     text("left", ("%d point%s left"):format(S.points, S.points == 1 and "" or "s"))
     text("str", ("Strength %d"):format(S.strength))
