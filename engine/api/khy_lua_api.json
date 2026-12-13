@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1253,
-  "documented": 1248,
+  "functions": 1254,
+  "documented": 1249,
   "draft": 0,
   "missing": 5
  },
@@ -19262,6 +19262,40 @@
    "doc": "The engine's house kit (khy/HouseKit.h, G433; docs/HOUSE_KIT.md), part of the general town-making system: a house\nis generated as data (rooms, walls with doors and windows, stairs, gardens, a shed, a brandgang, a pool) with real\nDutch proportions, its walls, floors and roof cut into their layers (brick, cavity insulation, calcium-silicate inner\nleaf, plaster; concrete and screed floors; pantiles on timber), each layer a box a game builds as it likes (breakable\npieces joined by the joint library, plain physics boxes, or models). Every house passes the livable check\n(khy/WalkReach.h): from the street a person 0.6 m across walks to every room, stair foot, fixture they use, the back\ngarden, the shed and the brandgang; the result and a walk-through route per storey come with the plan.\n",
    "functions": [
     {
+     "id": "lua:house.layout",
+     "name": "layout",
+     "qualified": "house.layout",
+     "signature": "house.layout(spec) -> town",
+     "tip": "Reads a town's layout file and says, per lot, whether its house is livable.",
+     "doc": "A town layout file (levels/<name>.layout.json, G485): the streets as polylines and the lots, each a house of the house\nkit (khy/StreetPlan.h). Every lot's house is generated and checked with the livable rule (as house.plan does), so a\ngame places the houses itself, at the lot's pos and yaw, from house.plan{type = lot.building, units = lot.units,\nseed = lot.seed}. Keys of the file this does not know (a park, a lake, speed bumps) are the game's own and are ignored.\nFile: {\"streets\": [{\"id\": \"ring\", \"width\": 8, \"points\": [[x, z], ...]}], \"lots\": [{\"building\": \"row\" | \"semi\" | \"villa\",\n\"units\": 3, \"seed\": 7, \"pos\": [x, z], \"yaw\": degrees, \"street\": \"ring\"}]}. pos is where the house kit's origin (its front\nwall's corner) stands; yaw 0 faces the front toward -z, 180 toward +z; seed 0 or none gets one made from the lot's place.\nThe result: lots = a list of {building, units, seed (the one used), street, yaw, pos, plot, ground (rects {min, max}), livable,\nproblems (the report lines when it is not livable), pieces (how many pieces its house is made of)}, and houses, homes,\nlivable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces.\n",
+     "params": [
+      {
+       "name": "spec",
+       "type": "table",
+       "doc": "{file = \"town1\"}: levels/town1.layout.json in the game folder, or a path with a dot"
+      }
+     ],
+     "returns": [
+      {
+       "name": "town",
+       "type": "table",
+       "doc": "{lots, houses, homes, livable, overlaps, pieces}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/HouseKitLua.cpp:504"
+     ],
+     "stability": "experimental",
+     "example": "local t = house.layout { file = \"town1\" }\nfor i, lot in ipairs(t.lots) do\n  if not lot.livable then print(\"lot\", i, lot.problems[1]) end\nend\n",
+     "errors": [
+      "file = \"town1\" (levels/town1.layout.json in the game's folder)",
+      "no layout file",
+      "the layout is not a JSON object",
+      "lot N: building is \"row\", \"semi\" or \"villa\""
+     ]
+    },
+    {
      "id": "lua:house.plan",
      "name": "plan",
      "qualified": "house.plan",
@@ -19284,7 +19318,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/HouseKitLua.cpp:191"
+      "engine/src/HouseKitLua.cpp:194"
      ],
      "stability": "experimental",
      "example": "local h = house.plan { type = \"row\", units = 3, seed = 7 }\nprint(h.width, h.depth, h.report.ok, #h.pieces)\nfor _, p in ipairs(h.pieces) do\n  physics.box { pos = Vec(20, 0, 0) + p.pos, size = p.size, quat = p.quat, static = true }\nend\n",

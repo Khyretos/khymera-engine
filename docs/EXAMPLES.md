@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/khy_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-75 examples call 276 of the engine's 1222 Lua functions, from 62 of its 105 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+75 examples call 276 of the engine's 1254 Lua functions, from 62 of its 107 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -215,6 +215,7 @@ so the gaps are plain to see.
 | `cb` | none yet: see its functions in the Lua API reference |
 | `cblobby` | none yet: see its functions in the Lua API reference |
 | `cbnet` | none yet: see its functions in the Lua API reference |
+| `cbplayers` | none yet: see its functions in the Lua API reference |
 | `character` | none yet: see its functions in the Lua API reference |
 | `charge` | none yet: see its functions in the Lua API reference |
 | `city` | none yet: see its functions in the Lua API reference |
@@ -255,10 +256,10 @@ so the gaps are plain to see.
 | `net` | [scores.lua](cookbook/recipes/net_scores/scores.lua), [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) |
 | `online` | none yet: see its functions in the Lua API reference |
 | `order` | [orders.lua](cookbook/recipes/orders.lua) |
-| `p2` | none yet: see its functions in the Lua API reference |
 | `physics` | [hello.lua](cookbook/recipes/hello.lua), [pyramid.lua](cookbook/recipes/pyramid.lua), [rain.lua](cookbook/recipes/rain.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua) ... |
 | `play` | [bat.lua](cookbook/recipes/play/bat.lua), [ouch.lua](cookbook/recipes/play/ouch.lua) |
 | `player` | [guard_states.lua](cookbook/recipes/guard_states.lua), [pet.lua](cookbook/recipes/pet.lua), [interaction_try.lua](cookbook/recipes/interaction_try.lua), [level_play.lua](cookbook/recipes/level_play.lua), [mist.lua](cookbook/recipes/mist.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
+| `players` | none yet: see its functions in the Lua API reference |
 | `portal` | [window_light.lua](cookbook/recipes/window_light.lua) |
 | `prefab` | none yet: see its functions in the Lua API reference |
 | `probes` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
@@ -276,6 +277,7 @@ so the gaps are plain to see.
 | `settings` | [settings_menu.lua](cookbook/recipes/settings_menu.lua) |
 | `shading` | [shading_rate.lua](cookbook/recipes/shading_rate.lua) |
 | `shapes` | none yet: see its functions in the Lua API reference |
+| `sight` | none yet: see its functions in the Lua API reference |
 | `sign` | none yet: see its functions in the Lua API reference |
 | `sky` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `slots` | none yet: see its functions in the Lua API reference |

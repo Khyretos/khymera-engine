@@ -12,6 +12,20 @@
 --- garden, the shed and the brandgang; the result and a walk-through route per storey come with the plan.
 house = {}
 
+--- A town layout file (levels/<name>.layout.json, G485): the streets as polylines and the lots, each a house of the house
+--- kit (khy/StreetPlan.h). Every lot's house is generated and checked with the livable rule (as house.plan does), so a
+--- game places the houses itself, at the lot's pos and yaw, from house.plan{type = lot.building, units = lot.units,
+--- seed = lot.seed}. Keys of the file this does not know (a park, a lake, speed bumps) are the game's own and are ignored.
+--- File: {"streets": [{"id": "ring", "width": 8, "points": [[x, z], ...]}], "lots": [{"building": "row" | "semi" | "villa",
+--- "units": 3, "seed": 7, "pos": [x, z], "yaw": degrees, "street": "ring"}]}. pos is where the house kit's origin (its front
+--- wall's corner) stands; yaw 0 faces the front toward -z, 180 toward +z; seed 0 or none gets one made from the lot's place.
+--- The result: lots = a list of {building, units, seed (the one used), street, yaw, pos, plot, ground (rects {min, max}), livable,
+--- problems (the report lines when it is not livable), pieces (how many pieces its house is made of)}, and houses, homes,
+--- livable (houses that passed), overlaps (pairs of lots whose ground overlaps: 0 when the layout is right), pieces.
+---@param spec table {file = "town1"}: levels/town1.layout.json in the game folder, or a path with a dot
+---@return table town {lots, houses, homes, livable, overlaps, pieces}
+function house.layout(spec) end
+
 --- spec: {type = "row" | "semi" | "villa" (also "rijtjeshuis", "twee-onder-een-kap"), units (row only, 1 to 12, 3),
 --- seed (sizes in the type's range, which way the first home faces), width, depth (one home, m; 0 = from the seed:
 --- row 5.1-5.7 x 8.5-10, semi 7-8 x 9-11, villa 12-15 x 10-14), storeyHeight (2.9 m floor to floor), roofPitch

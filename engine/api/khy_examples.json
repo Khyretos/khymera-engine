@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1222,
+  "functions": 1254,
   "tables_shown": 62,
-  "tables": 105
+  "tables": 107
  },
  "chapters": [
   {
@@ -2698,6 +2698,7 @@
   "cb": [],
   "cblobby": [],
   "cbnet": [],
+  "cbplayers": [],
   "character": [],
   "charge": [],
   "city": [],
@@ -2923,7 +2924,6 @@
   "order": [
    "example:cookbook/recipes/orders"
   ],
-  "p2": [],
   "physics": [
    "example:cookbook/recipes/hello",
    "example:cookbook/recipes/pyramid",
@@ -2997,6 +2997,7 @@
    "example:cookbook/recipes/rules",
    "example:cookbook/recipes/saves"
   ],
+  "players": [],
   "portal": [
    "example:cookbook/recipes/window_light"
   ],
@@ -3040,6 +3041,7 @@
    "example:cookbook/recipes/shading_rate"
   ],
   "shapes": [],
+  "sight": [],
   "sign": [],
   "sky": [
    "example:cookbook/recipes/living_sky",
@@ -4429,6 +4431,7 @@
   "cb",
   "cblobby",
   "cbnet",
+  "cbplayers",
   "character",
   "charge",
   "city",
@@ -4447,12 +4450,13 @@
   "impact",
   "materials",
   "online",
-  "p2",
+  "players",
   "prefab",
   "ragdoll",
   "rooms",
   "rulebook",
   "shapes",
+  "sight",
   "sign",
   "slots",
   "surf",
