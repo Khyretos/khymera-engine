@@ -400,6 +400,8 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
                          big = { name = "big aanhanger", cost = 600 },
                          kipper = { name = "kipper", cost = 1400, capacity = 500, tip = true, soon = true },
                        } },
+           -- G353: the Synty road tiles down the middle of each road strip (pickup.lua), the strip round them a light verge
+           roadTiles = { model = "SM_Env_Road_01", width = 5, lift = 0.03, color = Vec(0.62, 0.62, 0.64) },
            road = { { from = Vec(180, 0, 14), to = Vec(232, 0, 14), width = 6 }, { from = Vec(232, 0, 14), to = Vec(284, 0, 14), width = 8 }, { from = Vec(284, 0, 14), to = Vec(284, 0, 86), width = 8 } },
            verge = { from = Vec(198, 0, -20), to = Vec(370, 0, 150), top = -0.35, fallBack = 15 } }
 -- G438 (Kees 8 Dec 11:17: "no fuel: you look after your vehicle; drive into the lake or wreck it and you restore it at

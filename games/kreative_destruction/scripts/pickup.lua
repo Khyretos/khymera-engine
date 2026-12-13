@@ -45,7 +45,9 @@ local function buildRoad()
   if roadMade then return end
   roadMade = true
   local M = audio and audio.materials() or {}
-  for _, r in ipairs(Y.road or {}) do
+  local roads = Y.road or {}
+  local function axisX(r) local e = r.to - r.from; return math.abs(e.x) >= math.abs(e.z) end
+  for ri, r in ipairs(roads) do
     local d = r.to - r.from
     local len = Vec(d.x, 0, d.z):length()
     local alongX = math.abs(d.x) >= math.abs(d.z)
@@ -56,7 +58,31 @@ local function buildRoad()
     -- grass box (town.lua, top 0, z -33..17), which the first two strips lie on from z 10 to 17: the two tops fought
     -- in stripes. 2 cm up (a tyre or a foot doesn't notice), over the town road's floor box too (top 0.4 cm).
     local lift = Y.roadLift or 0.02
-    physics.box { pos = Vec(mid.x, -0.25 + lift, mid.z), size = size, color = Vec(0.22, 0.22, 0.24), material = M.Stone or 0, static = true }
+    -- G353 (Kees 6 Dec: "use the Synty road and pavement pieces ... instead of our own black pavement"): the Synty road
+    -- tiles down the strip's middle (B.yard.roadTiles: model, width, lift over the strip, as the town's road), the strip
+    -- round them the town road floor's light grey as the verge. KHY_OPTION_ROAD_TILES=0: the dark strip alone (before).
+    local T = Y.roadTiles
+    local tiled = T and T.model and shared.tileRow and khy.option("road_tiles") ~= "0"
+    physics.box { pos = Vec(mid.x, -0.25 + lift, mid.z), size = size, color = tiled and (T.color or Vec(0.62, 0.62, 0.64)) or Vec(0.22, 0.22, 0.24),
+      material = M.Stone or 0, static = true }
+    if tiled then
+      -- along the strip from its start to its end; where the next strip turns this one runs on over the corner and the
+      -- next starts past it (no two tiles on one spot: their tops would fight in stripes, G628)
+      local half = (T.width or 5) / 2
+      local prev, nxt = roads[ri - 1], roads[ri + 1]
+      local a = (alongX and math.min(r.from.x, r.to.x) or math.min(r.from.z, r.to.z))
+      local b = (alongX and math.max(r.from.x, r.to.x) or math.max(r.from.z, r.to.z))
+      local up = (alongX and (r.to.x >= r.from.x) or (r.to.z >= r.from.z))
+      local startCut = prev and axisX(prev) ~= alongX and half or 0 -- the corner is the previous strip's
+      local endRun = nxt and axisX(nxt) ~= alongX and half or 0 -- runs on over the corner
+      if up then a, b = a + startCut, b + endRun else a, b = a - endRun, b - startCut end
+      local from = alongX and Vec(a, lift, mid.z - half) or Vec(mid.x - half, lift, a)
+      local to = alongX and Vec(b, lift, mid.z + half) or Vec(mid.x + half, lift, b)
+      -- (a row rounds to whole tiles, so its last may reach a little into the next strip's first: every other strip 4 mm
+      -- higher, so the two never share a height)
+      local n = shared.tileRow(T.model, from, to, alongX and 0 or 90, (T.lift or 0.03) + (ri % 2) * 0.004)
+      print(("pickup.lua: road strip %.0f m: %d tiles of %s"):format(alongX and size.x or size.z, n, T.model))
+    end
     -- no grass blades through it where it lies on the land (look.lua)
     shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
     table.insert(shared.bladesKeepOutExtra, { lo = Vec(mid.x - size.x / 2, -1, mid.z - size.z / 2), hi = Vec(mid.x + size.x / 2, 1, mid.z + size.z / 2) })
