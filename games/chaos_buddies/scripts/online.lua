@@ -33,7 +33,8 @@
 --   doors      opening or shutting a base's door ("cb.door").
 --   vehicles   the host's drop on every PC, each copy following its driver's PC; friends sit in them ("cb.vdrop",
 --              "cb.vst", "cb.vride", "cb.vwreck"; vehicles.lua shared.cb.netVehicles).
--- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up), an ally (the host's only).
+--   buddies    the host's, ten times a second ("cb.allies"); a joiner shows them as puppets (ally.lua).
+-- Not yet shared: a knocked-out friend's ragdoll (their body stands still until they get up).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 if not cbnet or not net then return end
@@ -222,6 +223,23 @@ timer.Create("cb.online.vehicles", 0.05, 0, function()
     net.send("cb.vride", { n = nid or nil, by = myId(0) })
   end
 end)
+-- Buddies (Kees 13 Dec card): the host's list ten times a second, in parts like the crates' ("cb.allies"); a joiner
+-- shows them as puppets (ally.lua shared.cb.netAllies)
+local PART_CHARS_A = 360 -- (a message holds about 500 bytes)
+local allySeq, allyIn = 0, nil
+timer.Create("cb.online.allies", 0.1, 0, function()
+  local NA = shared.cb.netAllies
+  if not (online() and isHost() and NA) then return end
+  allySeq = allySeq % 1000 + 1
+  local parts, cur, size = {}, {}, 0
+  for _, line in ipairs(NA.list()) do
+    if size + #line + 1 > PART_CHARS_A and #cur > 0 then parts[#parts + 1] = table.concat(cur, ";"); cur, size = {}, 0 end
+    cur[#cur + 1] = line
+    size = size + #line + 1
+  end
+  parts[#parts + 1] = table.concat(cur, ";")
+  for i, text in ipairs(parts) do net.send("cb.allies", { s = allySeq, i = i, n = #parts, l = text, by = myId(0) }) end
+end)
 -- the host's crates, ten times a second; a joiner's arms, where its screen shows the crate
 local PART_CHARS = 360
 local crateSeq = 0
@@ -340,6 +358,20 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     mirroring = true
     shared.cb.door.set(data.team, data.open == true)
     mirroring = false
+  elseif name == "cb.allies" and shared.cb.netAllies and not isHost() then
+    local seq, i, n = tonumber(data.s), tonumber(data.i), tonumber(data.n)
+    if seq and i and n then
+      if not allyIn or allyIn.s ~= seq then allyIn = { s = seq, got = 0, parts = {} } end
+      if not allyIn.parts[i] then allyIn.parts[i] = tostring(data.l or ""); allyIn.got = allyIn.got + 1 end
+      if allyIn.got >= n then
+        local lines = {}
+        for k = 1, n do
+          for line in (allyIn.parts[k] or ""):gmatch("[^;]+") do lines[#lines + 1] = line end
+        end
+        shared.cb.netAllies.follow(lines)
+        allyIn = nil
+      end
+    end
   elseif name == "cb.vdrop" and vehicles() and tonumber(data.n) and type(data.key) == "string" then
     vehicles().drop(tonumber(data.n), tostring(data.team), data.key, vec(data.pos), tonumber(data.yaw), tonumber(data.ground))
   elseif name == "cb.vst" and vehicles() and tonumber(data.n) then
@@ -392,6 +424,7 @@ hook.Add("Think", "cb.online", function()
       -- a joiner plays blue: at the blue spawn, facing its gate, protected
       asJoiner(true)
       shared.cb.hostDecides = true
+      if shared.cb.netAllies then shared.cb.netAllies.dropLocal() end -- the host's buddies show instead
       local p = shared.cb.people.p1
       p.team = "blue"
       if bases and bases.blue then p.teleport(bases.blue.spawn, bases.blue.gate.out) end

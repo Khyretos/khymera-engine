@@ -689,6 +689,7 @@ local function boughtId(team, kind)
   return "ally_" .. team .. "_" .. kind
 end
 local function spawnAlly(team, at, extra, kind)
+  if shared.cb.hostDecides then return nil end -- a joiner online: the host's buddies show as puppets (end of this file)
   local K2 = KINDS[kind or "ally"] or KINDS.ally
   local a = {
     id = extra and ("cpu_" .. team .. "_" .. extra) or boughtId(team, kind), team = team, summoned = not extra,
@@ -716,6 +717,7 @@ shared.cb.canSummon = function(team, kind)
   return not allies[boughtId(team, kind)] and not pending[team .. "/" .. kind]
 end
 shared.cb.summon = function(team, kind, at)
+  if shared.cb.hostDecides then return false end -- (a joiner's order is the host's to deliver)
   if not KINDS[kind] or not shared.cb.canSummon(team, kind) then return false end
   if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end -- (navmesh.lua builds it; as there: a door fits)
   local pad = bases[team].pad
@@ -739,6 +741,7 @@ end
 
 -- Extra CPU enemies: dropped one after another onto the CPU base's pad once the match runs (not while the setup waits)
 local function dropEnemy(team, n)
+  if shared.cb.hostDecides then return end -- (the host drops them; they show here as its puppets)
   if not nav.ready() then nav.build { radius = 0.45, height = 1.8, dynamic = true, cell = 0.15 } end
   local pad = bases[team].pad
   local side = Vec(((n % 2) * 2 - 1) * (1 + n * 0.6), 0, 0)
@@ -1746,3 +1749,85 @@ shared.cb.droneCommand = droneCommand
 shared.cb.orderLists = { buddy = WHEEL, all = ALL_WHEEL, drone = DRONE_WHEEL }
 
 print(string.format("ally: ready (costs %d crates, %d hits to send it home, comes by parachute)", A.cost or 2, HITS))
+
+-- Online (Kees 13 Dec card: buddies synced before the demo). The host's buddies are the only real ones: their brains run
+-- there. A joiner drops its own (they were made before it joined) and shows the host's as puppets, from the host's list
+-- ten times a second (online.lua "cb.allies"): where each stands and faces, what it plays, its team's paint. Hits on
+-- them go to the host with the other hits ("cb.hook"); a puppet the list no longer has poofs.
+local ONCE = { shoot = function() return clips.Pistol_Shoot or clips.Punch_Jab end, slap = function() return clips.Melee_Hook or clips.Punch_Cross end,
+  throw = function() return clips.Throw or clips.Punch_Cross end, flinch = function() return clips.Hit_Head or clips.Hit_Chest end,
+  hop = function() return clips.Jump_Loop end }
+local puppets = {} -- id -> {inst, team, kind, pos, want, yaw, wantYaw, playing}
+local function dropAllLocal()
+  for id, a in pairs(allies) do
+    if a.inst then models.remove(a.inst) end
+    if a.sign then sign.remove(a.sign) end
+    if a.bubble then sign.remove(a.bubble) end
+    if a.capsule and character.valid(a.capsule) then character.remove(a.capsule) end
+    allies[id] = nil
+  end
+end
+shared.cb.netAllies = {
+  -- host: one line per buddy (id team kind x y z yaw playing rate)
+  list = function()
+    local out = {}
+    for id, a in pairs(allies) do
+      if a.inst and not a.out then
+        out[#out + 1] = string.format("%s %s %s %.2f %.2f %.2f %.0f %s %.2f", id, a.team, a.kind or "ally", a.pos.x, a.pos.y, a.pos.z,
+          a.yaw or 0, a.playing or "-", a.rate or 1)
+      end
+    end
+    return out
+  end,
+  -- a joiner: its own buddies go (once, when it joins)
+  dropLocal = function() dropAllLocal(); print("ally: joined online: this PC's own buddies go, the host's show") end,
+  -- a joiner: the host's list
+  follow = function(lines)
+    local seen = {}
+    for _, line in ipairs(lines) do
+      local id, team, kind, x, y, z, yaw, playing, rate = line:match("^(%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+) (%S+)$")
+      x, y, z, yaw, rate = tonumber(x), tonumber(y), tonumber(z), tonumber(yaw), tonumber(rate) or 1
+      if id and x and y and z and yaw then
+        seen[id] = true
+        local p = puppets[id]
+        if not p then
+          local spec = (KINDS[kind] or KINDS.ally).spec
+          p = { team = team, kind = kind, pos = Vec(x, y, z), yaw = yaw }
+          p.inst = body and models.spawn(body, { pos = p.pos, yaw = yaw + FRONT }) or nil
+          paint(p.inst, team, spec)
+          puppets[id] = p
+          print(string.format("ally: the host's %s shows here (%s)", id, kind))
+        end
+        p.want, p.wantYaw = Vec(x, y, z), yaw
+        if p.playing ~= playing and p.inst then
+          p.playing = playing
+          local once = ONCE[playing]
+          if once then
+            local c = once()
+            if c then models.play(p.inst, c, playing == "hop", 1.3) end
+          else
+            playOn(p.inst, playing, true, rate)
+          end
+        end
+      end
+    end
+    for id, p in pairs(puppets) do
+      if not seen[id] then
+        if fx and fx.play then fx.play("confetti", p.pos + Vec(0, 0.8, 0)) end
+        if p.inst then models.remove(p.inst) end
+        puppets[id] = nil
+      end
+    end
+  end,
+}
+hook.Add("Think", "cb.ally.puppets", function(dt)
+  local k = math.min(1, (dt or 0.016) * 12) -- about 80 ms behind the host's last word, smooth between its lines
+  for _, p in pairs(puppets) do
+    if p.want and p.inst then
+      p.pos = p.pos + (p.want - p.pos) * k
+      local d = ((p.wantYaw - p.yaw + 540) % 360) - 180
+      p.yaw = p.yaw + d * k
+      models.move(p.inst, p.pos, p.yaw + FRONT)
+    end
+  end
+end)
