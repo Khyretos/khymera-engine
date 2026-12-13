@@ -34732,6 +34732,10 @@
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
        "line": 870
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
+       "line": 33
       }
      ]
     },
@@ -35703,7 +35707,13 @@
      "sources": [
       "games/template/animation/LocalPlayers.cpp:254"
      ],
-     "stability": "experimental"
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:players.leave",
@@ -35766,7 +35776,13 @@
      "sources": [
       "games/template/animation/LocalPlayers.cpp:266"
      ],
-     "stability": "experimental"
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/zz_g614_walls.lua",
+       "line": 30
+      }
+     ]
     },
     {
      "id": "lua:players.view",
