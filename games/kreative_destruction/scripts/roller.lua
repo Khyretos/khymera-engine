@@ -66,7 +66,11 @@ hook.Add("Think", "roller", function()
   local v = shared.fleet and shared.fleet.list and shared.fleet.list()[KIND]
   if not v then return end
   local st = vehicle.state(v.id)
-  if not (st and st.pos) or (st.speed or 0) < (R.minSpeed or 0.3) then return end
+  if not (st and st.pos) then return end
+  -- rolling, or ridden and leaning on what stopped it: a roller held up by a wall went on crushing nothing at 0 m/s and
+  -- stood there (BUILD on 2059f887c: stopped 6.4 m short of the wooden house's middle, 5.2%)
+  local ridden = player.riding and player.riding() == v.id
+  if (st.speed or 0) < (R.minSpeed or 0.3) and not ridden then return end
   local now = khy.time()
   if now - roll.last < (R.every or 0.15) then return end
   roll.last = now
