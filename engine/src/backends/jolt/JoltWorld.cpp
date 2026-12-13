@@ -226,11 +226,31 @@ struct JoltWorld::Impl : public JPH::ContactListener {
             if (!system->GetBodyInterfaceNoLock().IsActive(k.mBodyB) || k.mLinearVelocity.Dot(k.mContactNormal) < 0.3f) io.mCanReceiveImpulses = false;
             if (auto it = settledUnder.find(ch); it != settledUnder.end() && it->second == k.mBodyB) io.mCanReceiveImpulses = false;
         }
+        // G540: small loose pieces the capsule walks through (CharacterDesc::passMass), and the ones it went through
+        // this step, pushed aside afterwards (pushPassedPieces).
+        struct Pass { float mass = 0.0f, height = 0.0f; std::vector<JPH::BodyID> passed; };
+        std::unordered_map<const JPH::CharacterVirtual*, Pass> pass;
+        bool OnContactValidate(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k) override {
+            if (k.mMotionTypeB != JPH::EMotionType::Dynamic || k.mCharacterB) return true;
+            const auto it = pass.find(ch);
+            if (it == pass.end() || it->second.mass <= 0.0f) return true;
+            JPH::BodyLockRead lock(system->GetBodyLockInterfaceNoLock(), k.mBodyB);
+            if (!lock.Succeeded()) return true;
+            const JPH::Body& b = lock.GetBody();
+            if (!b.IsDynamic() || b.GetObjectLayer() != Layers::kMoving) return true;
+            if (1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f) > it->second.mass) return true;
+            const JPH::AABox box = b.GetWorldSpaceBounds();
+            if (box.mMax.GetY() - box.mMin.GetY() > it->second.height) return true;
+            std::vector<JPH::BodyID>& v = it->second.passed;
+            if (std::find(v.begin(), v.end(), k.mBodyB) == v.end()) v.push_back(k.mBodyB);
+            return false; // walked through
+        }
         void OnContactAdded(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
         void OnContactPersisted(const JPH::CharacterVirtual* ch, const JPH::CharacterContact& k, JPH::CharacterContactSettings& io) override { quiet(ch, k, io); }
     } restingCharacters;
     void stepCharacter(Character& c, float dt);
     void kickLoosePieces(Character& c, const JPH::Vec3& move);
+    void pushPassedPieces(Character& c, const JPH::Vec3& move);
     JPH::Vec3 groundCarry(const JPH::CharacterVirtual& ch);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
@@ -1846,6 +1866,7 @@ RigidWorld::CharacterId JoltWorld::addCharacter(const CharacterDesc& d) {
     c.ch = new JPH::CharacterVirtual(&s, toJR(d.position), JPH::Quat::sIdentity(), 0, &m->system);
     m->restingCharacters.system = &m->system;
     c.ch->SetListener(&m->restingCharacters);
+    if (d.passMass > 0.0f) m->restingCharacters.pass[c.ch.GetPtr()] = { d.passMass, d.passHeight, {} };
     c.desc = d;
     c.drawFrom = d.position;
     if (d.solidToCharacters) {
@@ -1863,6 +1884,7 @@ void JoltWorld::removeCharacter(CharacterId id) {
     if (it->second.desc.solidToCharacters) m->solidCharacters.Remove(it->second.ch.GetPtr());
     m->restingCharacters.resting.erase(it->second.ch.GetPtr());
     m->restingCharacters.settledUnder.erase(it->second.ch.GetPtr());
+    m->restingCharacters.pass.erase(it->second.ch.GetPtr());
     m->characters.erase(it);
 }
 
@@ -2290,7 +2312,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
                                         current.GetZ(), v.GetX(), v.GetY(), v.GetZ(), launched ? 1 : 0, contacts);
         }
     }
-    if (grounded) kickLoosePieces(c, move);
+    if (grounded && c.desc.passMass <= 0.0f) kickLoosePieces(c, move);
     // Standing still (RestingCharacters): on the ground, not asked to move, not jumping or thrown, hardly moving.
     // Judged by what it is asked to do, not by its speed: standing on loose rubble against a barrel it creeps at
     // 0.1 m/s for as long as it stands (PC trace 2026-12-01). Only a real shove (over 0.5 m/s sideways against
@@ -2346,6 +2368,7 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
             ch.StickToFloor(eus.mStickToFloorStepDown, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery), system.GetDefaultLayerFilter(Layers::kQuery), bodies, {}, *temp);
     }
     if (onSleeper) ch.SetMass(mass); // after both moves: StickToFloor above is still this standing step
+    if (c.desc.passMass > 0.0f) pushPassedPieces(c, move);
     c.input.jump = false; // one jump per press
     if (!held.empty()) {
         // A held body is let go by a character that walks into it or lands on it; one that walks over it leaves it
@@ -2394,6 +2417,43 @@ void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
         b.SetLinearVelocity(v + along * (want - now) + JPH::Vec3(0.0f, 0.6f * share, 0.0f));
         b.SetAngularVelocity(b.GetAngularVelocity() + along.Cross(JPH::Vec3::sAxisY()) * (-4.0f * share)); // tumbles forward
         if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(k.mBodyB);
+    }
+}
+
+// G540: the small pieces the capsule walked through this step (RestingCharacters::OnContactValidate) are pushed aside
+// by the feet: along the ground, away from the legs and on along the walk, at most a little slower than the walk (the
+// lightest the fastest), no lift and only a roll. One already moving away that fast is left alone, and a character
+// standing still pushes nothing.
+void JoltWorld::Impl::pushPassedPieces(Character& c, const JPH::Vec3& move) {
+    auto it = restingCharacters.pass.find(c.ch.GetPtr());
+    if (it == restingCharacters.pass.end()) return;
+    std::vector<JPH::BodyID> passed;
+    passed.swap(it->second.passed);
+    const float speed = move.Length();
+    if (speed < 0.3f || passed.empty()) return;
+    const JPH::Vec3 along = move / speed;
+    const JPH::RVec3 feet = c.ch->GetPosition();
+    for (const JPH::BodyID& id : passed) {
+        JPH::BodyLockWrite lock(system.GetBodyLockInterface(), id);
+        if (!lock.Succeeded()) continue;
+        JPH::Body& b = lock.GetBody();
+        if (!b.IsDynamic()) continue;
+        JPH::Vec3 away = JPH::Vec3(b.GetCenterOfMassPosition() - feet);
+        away.SetY(0.0f);
+        const float d = away.Length();
+        if (d > c.desc.radius + 0.3f) continue; // only what is round the legs
+        away = d > 1e-4f ? away / d : along;
+        JPH::Vec3 dir = away + along;
+        dir.SetY(0.0f);
+        dir = dir.Length() > 1e-4f ? dir.Normalized() : along;
+        const float mass = 1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f);
+        const float want = speed * (0.9f - 0.5f * std::min(1.0f, mass / c.desc.passMass));
+        const JPH::Vec3 v = b.GetLinearVelocity();
+        const float now = v.Dot(dir);
+        if (now >= want) continue;
+        b.SetLinearVelocity(v + dir * (want - now));
+        b.SetAngularVelocity(b.GetAngularVelocity() + dir.Cross(JPH::Vec3::sAxisY()) * (-2.0f * want));
+        if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(id);
     }
 }
 

@@ -266,6 +266,9 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     cd.solidToCharacters = solidToCharacters;
     cd.smoothEdges = smoothEdges;
     if (const char* e = std::getenv("KHY_SMOOTH_EDGES"); e && *e) cd.smoothEdges = *e != '0';
+    cd.passMass = rubblePassMass;
+    cd.passHeight = rubblePassHeight;
+    if (const char* e = std::getenv("KHY_RUBBLE_PASS"); e && *e) cd.passMass = std::max(0.0f, static_cast<float>(std::atof(e)));
     m_player = m_rigid->world().addCharacter(cd);
     m_loco = std::make_unique<khy::Locomotion>(m_rigid->world(), m_player);
     // The shared interaction system (task 208): what is in reach is measured

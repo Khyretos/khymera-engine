@@ -55,7 +55,12 @@ int main() {
         // You start at the camp on the dunes, facing the ruins (-Z);
         // walk.lua puts the feet on the sand once the dunes are made.
         app.addModule<khy::DebugDrawModule>();                    // lines for PlayerModule::showSoles (KHY_SOLE_VIEW=1): how the feet find the ground
-        app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 2.0f, 18.0f);
+        auto& walker = app.addModule<starter::PlayerModule>();
+        walker.spawn = glm::vec3(0.0f, 2.0f, 18.0f);
+        // G540: over rubble, as Chaos Buddies (small pieces walked through and pushed aside, big ones stepped on)
+        walker.smoothEdges = true;
+        walker.rubbleGlide = true;
+        walker.rubblePassMass = 6.0f;
         starter::addLocalPlayers(app, 4); // up to 4 on this screen: players.join() or KHY_OPTION_PLAYERS=4 (no lobby here)
         app.addModule<khy::DebugControlModule>().setUiVisible(false); // F1 developer tools
         app.addModule<khy::StatsModule>();

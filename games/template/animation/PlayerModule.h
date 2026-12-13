@@ -80,6 +80,11 @@ public:
     // G540 (PlayerBody::Weight::rubbleGlide): the drawn body glides over rubble at the capsule's smoothed speed.
     // KHY_RUBBLE_GLIDE=0/1 overrides it.
     bool rubbleGlide = false;
+    // G540 (RigidWorld::CharacterDesc::passMass/passHeight): loose pieces up to this many kg and passHeight m high are
+    // walked through and pushed aside by the feet; bigger ones are stepped onto or over. 0: off. KHY_RUBBLE_PASS=0
+    // turns it off, KHY_RUBBLE_PASS=<kg> sets it, for A/B runs.
+    float rubblePassMass = 0.0f;
+    float rubblePassHeight = 0.16f;
     void start(const glm::vec3& at, float yaw = 0.0f);
     // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
     // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().

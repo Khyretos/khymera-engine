@@ -417,6 +417,60 @@ TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
     EXPECT_LT(heavy, 0.2f) << "the heavy block is stepped onto, not kicked";
 }
 
+// G540 (Kees 13 Dec: "he stumbles a lot upon the small pieces ... I don't even know why he kicks pieces away. Big pieces are
+// stepped over or on, smaller pieces can be kicked away"): with passMass a row of small stones in the way neither slows the
+// walk nor lifts the capsule; they are pushed aside along the ground, none thrown up. A big block is still stepped onto.
+TEST(RigidWorld, ACharacterWalksThroughSmallStonesAndStepsOntoABigBlock) {
+    struct Walk { float slowest = 1e9f, rise = 0.0f, highest = 0.0f, stoneTop = 0.0f, moved = 0.0f; };
+    auto walk = [](float passMass, float half, int stones) {
+        khy::RigidWorld w(single());
+        ground(w);
+        std::vector<khy::RigidWorld::BodyId> ids;
+        for (int i = 0; i < stones; ++i) {
+            khy::RigidWorld::BodyDesc d;
+            d.halfExtents = glm::vec3(half, half * 0.7f, half);
+            d.density = 2400.0f;
+            d.position = glm::vec3(1.0f + 0.35f * float(i), half * 0.7f, (i % 2 ? 0.08f : -0.08f));
+            ids.push_back(w.add(d));
+        }
+        for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+        khy::RigidWorld::CharacterDesc cd;
+        cd.position = glm::vec3(0.0f, 0.02f, 0.0f);
+        cd.passMass = passMass;
+        auto ch = w.addCharacter(cd);
+        khy::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(1.5f, 0.0f, 0.0f);
+        Walk r;
+        glm::vec3 last = w.characterPosition(ch);
+        for (int i = 0; i < 150; ++i) {
+            w.setCharacterInput(ch, in);
+            w.step(1.0f / 60.0f);
+            const glm::vec3 p = w.characterPosition(ch);
+            if (i > 20 && p.x < 1.0f + 0.35f * float(stones)) r.slowest = std::min(r.slowest, (p.x - last.x) * 60.0f);
+            r.rise = std::max(r.rise, p.y - last.y);
+            r.highest = std::max(r.highest, p.y);
+            last = p;
+            for (auto id : ids) r.stoneTop = std::max(r.stoneTop, w.position(id).y);
+        }
+        for (size_t k = 0; k < ids.size(); ++k) {
+            const glm::vec3 at = w.position(ids[k]);
+            r.moved = std::max(r.moved, glm::length(glm::vec2(at.x - (1.0f + 0.35f * float(k)), at.z - (k % 2 ? 0.08f : -0.08f))));
+        }
+        return r;
+    };
+    const Walk through = walk(6.0f, 0.06f, 8), solid = walk(0.0f, 0.06f, 8), block = walk(6.0f, 0.15f, 1);
+    std::printf("[ rubble pass ] small stones: slowest %.2f m/s (solid %.2f), most rise in a step %.1f cm (solid %.1f), stones up to %.2f m, "
+                "pushed up to %.2f m; big block: capsule up to %.2f m\n",
+                double(through.slowest), double(solid.slowest), double(through.rise * 100.0f), double(solid.rise * 100.0f), double(through.stoneTop),
+                double(through.moved), double(block.highest));
+    EXPECT_GT(through.slowest, 1.5f * 0.85f) << "the stones don't slow the walk";
+    EXPECT_LT(through.rise, 0.01f) << "nor lift the capsule";
+    EXPECT_LT(through.stoneTop, 0.2f) << "none is thrown up";
+    EXPECT_GT(through.moved, 0.1f) << "the feet push them aside";
+    EXPECT_LT(solid.slowest, through.slowest) << "solid, they held the walk back";
+    EXPECT_GT(block.highest, 0.15f) << "a big block is still stepped onto";
+}
+
 // Kees 2026-11-30 (Kreative Destruction: "launched infinitely far away to the top because I hit like a piece"): standing on a
 // loose piece that spins, the player took the piece's speed under its feet (Jolt's ground velocity) and was flung. A loose
 // piece carries the player at a walk's pace at most; a moving platform (kinematic) still carries it at its own speed.
