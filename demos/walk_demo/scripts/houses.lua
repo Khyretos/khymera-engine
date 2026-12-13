@@ -215,7 +215,7 @@ end
 local function upFlight(stair, mark)
   local flat = Vec(stair.top.x - stair.bottom.x, 0, stair.top.z - stair.bottom.z):normalized()
   steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.3), mark = mark .. " up" }
-  steps[#steps + 1] = { walk = world(stair.top + flat * 0.45) }
+  steps[#steps + 1] = { walk = world(stair.top + flat * 0.45), climb = true }
   return flat
 end
 do
@@ -226,7 +226,7 @@ do
   if stair and upper then
     local flat = Vec(stair.top.x - stair.bottom.x, 0, stair.top.z - stair.bottom.z):normalized()
     steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.3), mark = "stairs up" }
-    steps[#steps + 1] = { walk = world(stair.top + flat * 0.45) }
+    steps[#steps + 1] = { walk = world(stair.top + flat * 0.45), climb = true }
     for i, p in ipairs(upper.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "upstairs" or nil } end
     -- An attic (G482): along the landing to the foot of its stair, up, every place under the slopes where a person
     -- stands upright, down, and back along the landing to the top of the main stairs.
@@ -236,11 +236,11 @@ do
       local up = upFlight(atticStair, "attic stairs")
       for i, p in ipairs(atticWalk.path) do steps[#steps + 1] = { walk = world(p), mark = i == 1 and "attic" or nil } end
       steps[#steps + 1] = { walk = world(atticStair.top + up * 0.1), mark = "attic stairs down" }
-      steps[#steps + 1] = { walk = world(atticStair.bottom - up * 0.6) }
+      steps[#steps + 1] = { walk = world(atticStair.bottom - up * 0.6), climb = true }
       for i = #toAttic.path, 1, -1 do steps[#steps + 1] = { walk = world(toAttic.path[i]) } end
     end
     steps[#steps + 1] = { walk = world(stair.top + flat * 0.1), mark = "stairs down" }
-    steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.6) }
+    steps[#steps + 1] = { walk = world(stair.bottom - flat * 0.6), climb = true }
     -- And out the front door to the street.
     local door = b0.plan.frontDoors[unit]
     steps[#steps + 1] = { walk = world(door + Vec(0, 0, 0.9)), mark = "out" }
@@ -306,7 +306,10 @@ hook.Add("Think", "houses.frame", function(dt)
       if st > 20 then khy.log(string.format("houses: tour step %d not reached (stuck at %.2f, %.2f, %.2f)", si, pos.x, pos.y, pos.z)) end
       si, st = si + 1, 0
     else
-      player.steer(to:normalized(), { slow = true })
+      -- Only the way to the next point must be free (the spawn guard's run check, G649: without upTo a test run
+      -- wants 8 m free ahead, and every walk to a door or along a landing failed it). Up or down a flight nothing is
+      -- checked: the level look ahead meets the flight's own upper steps, or the stairwell's far wall.
+      player.steer(to:normalized(), { slow = true, upTo = s.climb and 0 or to:length() })
     end
   elseif s.wait then
     player.steer(nil)
