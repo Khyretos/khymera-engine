@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 569,
+ "count": 571,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1246,13 +1246,11 @@
   "G675": [
    "lighting/motion-vectors-use-the-scenes-own-position-sum"
   ],
-<<<<<<< HEAD
   "G682": [
    "controls/on-screen-keyboard-owns-the-pad-buttons"
-=======
+  ],
   "G691": [
    "process/run-check-credits-before-a-bundle"
->>>>>>> 3ae8a0bd9 (G691: credit blocks for the state machine files; check_credits passes again)
   ],
   "M2": [
    "feel/game-vision"
