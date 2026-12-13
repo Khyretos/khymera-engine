@@ -1102,54 +1102,73 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                                 });
                         });
                 } else {
-                // Their triangles in a grid over the shared face, so each of mine looks only at the few that can cover its
-                // middle (a wall's sheets on its studs: thousands of triangles a side, all against all took minutes). Each
-                // cell keeps them in the order given, so the first that covers it is the same one a scan of all finds.
-                glm::vec2 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
-                for (const Tri& t : theirs)
-                    for (const glm::vec2& q : t.p) {
-                        lo = glm::min(lo, q);
-                        hi = glm::max(hi, q);
+                using Joined = std::map<std::pair<uint32_t, uint32_t>, std::pair<float, glm::vec3>>;
+                // Each triangle of mine whose middle a triangle of `over` covers bonds my piece to that one (keyed (i's piece,
+                // j's piece) either way round: flip when mine are j's).
+                auto cover = [&](const std::vector<Tri>& over, uint32_t mineFirst, uint32_t mineLast, float mineFacing, bool flip, Joined& into) {
+                    // Their triangles in a grid over the shared face, so each of mine looks only at the few that can cover its
+                    // middle (a wall's sheets on its studs: thousands of triangles a side, all against all took minutes). Each
+                    // cell keeps them in the order given, so the first that covers it is the same one a scan of all finds.
+                    glm::vec2 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+                    for (const Tri& t : over)
+                        for (const glm::vec2& q : t.p) {
+                            lo = glm::min(lo, q);
+                            hi = glm::max(hi, q);
+                        }
+                    const float pad = 1e-3f;
+                    lo -= pad;
+                    hi += pad;
+                    const glm::vec2 span = glm::max(hi - lo, glm::vec2(1e-4f));
+                    const float cellSide = std::max(std::sqrt(span.x * span.y / float(over.size())) * 2.0f, 1e-3f);
+                    const int gx = std::clamp(int(std::ceil(span.x / cellSide)), 1, 512), gy = std::clamp(int(std::ceil(span.y / cellSide)), 1, 512);
+                    const glm::vec2 toCell(float(gx) / span.x, float(gy) / span.y);
+                    std::vector<std::vector<uint32_t>> grid(size_t(gx) * size_t(gy));
+                    auto cellOfPoint = [&](const glm::vec2& q) {
+                        return glm::ivec2(std::clamp(int((q.x - lo.x) * toCell.x), 0, gx - 1), std::clamp(int((q.y - lo.y) * toCell.y), 0, gy - 1));
+                    };
+                    for (uint32_t k = 0; k < over.size(); ++k) {
+                        const Tri& t = over[k];
+                        const glm::ivec2 a = cellOfPoint(glm::min(glm::min(t.p[0], t.p[1]), t.p[2]) - pad);
+                        const glm::ivec2 b = cellOfPoint(glm::max(glm::max(t.p[0], t.p[1]), t.p[2]) + pad);
+                        for (int y = a.y; y <= b.y; ++y)
+                            for (int x = a.x; x <= b.x; ++x) grid[size_t(y) * size_t(gx) + size_t(x)].push_back(k);
                     }
-                const float pad = 1e-3f;
-                lo -= pad;
-                hi += pad;
-                const glm::vec2 span = glm::max(hi - lo, glm::vec2(1e-4f));
-                const float cellSide = std::max(std::sqrt(span.x * span.y / float(theirs.size())) * 2.0f, 1e-3f);
-                const int gx = std::clamp(int(std::ceil(span.x / cellSide)), 1, 512), gy = std::clamp(int(std::ceil(span.y / cellSide)), 1, 512);
-                const glm::vec2 toCell(float(gx) / span.x, float(gy) / span.y);
-                std::vector<std::vector<uint32_t>> grid(size_t(gx) * size_t(gy));
-                auto cellOfPoint = [&](const glm::vec2& q) {
-                    return glm::ivec2(std::clamp(int((q.x - lo.x) * toCell.x), 0, gx - 1), std::clamp(int((q.y - lo.y) * toCell.y), 0, gy - 1));
+                    for (uint32_t ca = mineFirst; ca < mineLast; ++ca)
+                        onPlane(ca, mineFacing, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
+                            const glm::vec3 mid3 = (a + b + d) / 3.0f;
+                            const glm::vec2 m(mid3[u], mid3[v]);
+                            if (m.x < lo.x || m.y < lo.y || m.x > hi.x || m.y > hi.y) return;
+                            const float area = 0.5f * glm::length(glm::cross(b - a, d - a));
+                            const glm::ivec2 at = cellOfPoint(m);
+                            for (uint32_t k : grid[size_t(at.y) * size_t(gx) + size_t(at.x)]) {
+                                const Tri& t = over[k];
+                                // Barycentric test, a little generous so shared edges count.
+                                const glm::vec2 e0 = t.p[1] - t.p[0], e1 = t.p[2] - t.p[0], q = m - t.p[0];
+                                const float det = e0.x * e1.y - e0.y * e1.x;
+                                if (std::fabs(det) < 1e-12f) continue;
+                                const float s = (q.x * e1.y - q.y * e1.x) / det, r = (e0.x * q.y - e0.y * q.x) / det;
+                                if (s < -1e-4f || r < -1e-4f || s + r > 1.0001f) continue;
+                                auto& [sum, centre] = into[flip ? std::make_pair(t.chunk, ca) : std::make_pair(ca, t.chunk)];
+                                sum += area;
+                                centre += mid3 * area;
+                                break;
+                            }
+                        });
                 };
-                for (uint32_t k = 0; k < theirs.size(); ++k) {
-                    const Tri& t = theirs[k];
-                    const glm::ivec2 a = cellOfPoint(glm::min(glm::min(t.p[0], t.p[1]), t.p[2]) - pad);
-                    const glm::ivec2 b = cellOfPoint(glm::max(glm::max(t.p[0], t.p[1]), t.p[2]) + pad);
-                    for (int y = a.y; y <= b.y; ++y)
-                        for (int x = a.x; x <= b.x; ++x) grid[size_t(y) * size_t(gx) + size_t(x)].push_back(k);
-                }
+                cover(theirs, first[i], first[i + 1], 1.0f, false, joined);
+                // And the other way round (G710 r3): where the two meet on less than one of i's triangles (a fence rail's
+                // last 5 cm on a post cut at 10 cm), none of i's middles may lie on j, and the pieces were left unbonded.
+                // Pieces only j's triangles find are bonded by those; pieces both find keep i's area as before.
+                std::vector<Tri> mine;
                 for (uint32_t ca = first[i]; ca < first[i + 1]; ++ca)
                     onPlane(ca, 1.0f, [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& d) {
-                        const glm::vec3 mid3 = (a + b + d) / 3.0f;
-                        const glm::vec2 m(mid3[u], mid3[v]);
-                        if (m.x < lo.x || m.y < lo.y || m.x > hi.x || m.y > hi.y) return;
-                        const float area = 0.5f * glm::length(glm::cross(b - a, d - a));
-                        const glm::ivec2 at = cellOfPoint(m);
-                        for (uint32_t k : grid[size_t(at.y) * size_t(gx) + size_t(at.x)]) {
-                            const Tri& t = theirs[k];
-                            // Barycentric test, a little generous so shared edges count.
-                            const glm::vec2 e0 = t.p[1] - t.p[0], e1 = t.p[2] - t.p[0], q = m - t.p[0];
-                            const float det = e0.x * e1.y - e0.y * e1.x;
-                            if (std::fabs(det) < 1e-12f) continue;
-                            const float s = (q.x * e1.y - q.y * e1.x) / det, r = (e0.x * q.y - e0.y * q.x) / det;
-                            if (s < -1e-4f || r < -1e-4f || s + r > 1.0001f) continue;
-                            auto& [sum, centre] = joined[{ ca, t.chunk }];
-                            sum += area;
-                            centre += mid3 * area;
-                            break;
-                        }
+                        mine.push_back({ { glm::vec2(a[u], a[v]), glm::vec2(b[u], b[v]), glm::vec2(d[u], d[v]) }, ca });
                     });
+                if (!mine.empty()) {
+                    Joined back;
+                    cover(mine, first[j], first[j + 1], -1.0f, true, back);
+                    for (const auto& [pair, val] : back) joined.emplace(pair, val); // only where i's found none
+                }
                 }
                 glm::vec3 normal(0.0f);
                 normal[c.axis] = 1.0f;
