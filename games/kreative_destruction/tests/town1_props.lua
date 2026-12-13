@@ -66,6 +66,35 @@ local function pick()
   end
 end
 
+-- A spot for the player near `at` (Vec on the ground), `away` the side to try first: ground under it at street height (not
+-- a hedge's top or a shed's roof), nothing within 0.6 m round it at knee and chest height, and a clear line to `at`.
+-- BUILD on 2059f887c: 1 of 7 spawns bad (the spawn guard): 3 m straight out from a fence or hedge can be in the next
+-- garden's hedge, a bush or a wall.
+local function clear(c)
+  local down = physics.raycast(c + Vec(0, 2.5, 0), Vec(0, -1, 0), 3.5)
+  if not down or math.abs(down.pos.y) > 0.3 then return false end
+  for _, h in ipairs({ 0.4, 1.2 }) do
+    for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+      if physics.raycast(c + Vec(0, h, 0), d, 0.6) then return false end
+    end
+  end
+  return true
+end
+local function spotNear(at, away)
+  local a = Vec(away.x, 0, away.z)
+  local base = math.deg(math.atan(a.x, a.z))
+  for _, dist in ipairs({ 3, 4, 5, 6 }) do
+    for _, turn in ipairs({ 0, 45, -45, 90, -90, 135, -135, 180 }) do
+      local r = math.rad(base + turn)
+      local dir = Vec(math.sin(r), 0, math.cos(r))
+      local c = Vec(at.x, 0, at.z) + dir * dist
+      local line = physics.raycast(c + Vec(0, 1.0, 0), dir * -1, dist - 0.8) -- toward it: nothing else in between
+      if clear(c) and not line then return c, dir * -1 end
+    end
+  end
+  return nil
+end
+
 hook.Add("Think", "zz_town1_props", function()
   f = f + 1
   if f == 500 then
@@ -111,7 +140,12 @@ hook.Add("Think", "zz_town1_props", function()
     if into == 0 then
       local a = Vec(t.away.x, 0, t.away.z)
       a = a:length() > 0.1 and a:normalized() or Vec(1, 0, 0)
-      player.teleport(Vec(t.at.x, 0, t.at.z) + a * 3, a * -1)
+      local spot, facing = spotNear(t.at, a)
+      if spot then
+        player.teleport(spot, facing)
+      else
+        print("TEST " .. t.name .. ": no clear spot within 6 m, the player stays where it is")
+      end
       camera.hold(t.look + Vec(5, 2.5, 4), t.look)
     elseif into == 59 then
       local state = t.did and dormancy.state(t.did) or "-"
@@ -134,8 +168,10 @@ hook.Add("Think", "zz_town1_props", function()
   if f == done then
     cost("after the hits")
     camera.release()
-    local far = player.position() + Vec(0, 0, 60)
-    player.teleport(far, Vec(0, 0, 1))
+    -- off to the yard (a built, checked spot, far past the props' sleep distance); a straight 60 m from here could be
+    -- in a house or off town 1's ground
+    if shared.yard and shared.yard.enter then shared.yard.enter() end
+    print(("TEST far: the player at %s"):format(tostring(player.position())))
   elseif f == done + 200 and P then
     local r = P.report()
     print(("TEST far: %d awake, %d broken kept, %d woken, %d back to static; wake %.2f ms avg, %.2f worst")
