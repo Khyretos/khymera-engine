@@ -703,6 +703,7 @@ private:
         bool rubble = false; // on the debris layer now (Options::singlesAreDebris), until solidAfter
         float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
         uint8_t hangWakes = 0; // times woken with nothing under it (supportedSleep)
+        double hangWokeAt = 0.0; // m_time it was last woken so (after 3, it waits 10 s before the count starts again)
     };
     // A number no other object of any RigidBreakables has had (makeBody's hull keys).
     static uint64_t nextHullSerial();

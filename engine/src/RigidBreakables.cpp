@@ -1444,10 +1444,14 @@ void RigidBreakables::wakeHanging() {
     if (!supportedSleep) return;
     KHY_PROFILE_SCOPE("RigidBreakables.wakeHanging");
     constexpr size_t kPerStep = 16; // sleepers looked at each step, round the pieces in turn
+    // A piece woken 3 times rests for this long before it is tried again (G298, PC 13 Dec: KD's meteor house re-sleeps its
+    // wreck every frame for its first 3 s, which used up every hanging piece's 3 wakes, so 4 stayed in the air for good)
+    constexpr double kRetryAfter = 10.0;
     size_t index = 0, woken = 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue;
         for (Piece& p : o.bodies) {
+            if (p.hangWakes >= 3 && m_time - p.hangWokeAt >= kRetryAfter) p.hangWakes = 0;
             if (p.fixed || p.still || p.hangWakes >= 3) continue;
             const size_t i = index++;
             if (i < m_hangCursor || i >= m_hangCursor + kPerStep) continue;
@@ -1455,6 +1459,7 @@ void RigidBreakables::wakeHanging() {
             if (m_world.isActive(p.body) || m_world.mass(p.body) <= 0.0f || supported(o, p)) continue;
             m_world.addVelocity(p.body, glm::vec3(0.0f, -0.05f, 0.0f)); // wakes it; it falls
             ++p.hangWakes;
+            p.hangWokeAt = m_time;
             ++woken;
         }
     }
