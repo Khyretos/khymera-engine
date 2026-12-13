@@ -33,16 +33,21 @@ local function inContainer()
   return n, kg
 end
 -- the proof's side cameras (BUILD 0640e51d8: from behind the loader the bucket and the cab's driver did not show).
--- Scoop: 7 m off the loader's left (the driver's side, model +x), 2.2 m up, on the middle of its 8 m creep. Dump: 6 m
--- off its left and 2 m back, 4.5 m up, looking at the bucket's lip over the container (down into it).
+-- Scoop: ahead and to the left of the loader (the driver's side, model +x), 5 m off its line and 6 m past the middle
+-- of its 8 m creep, 2.5 m up, looking back at the bucket and the cab (BUILD b97e6b78c: 7 m straight off its left the
+-- eye sat inside the yard's garages and the truck in bay 2, the frames black; ahead is the open tarmac it drives onto).
+-- Dump: 6 m off its left and 2 m back, 4.5 m up, looking at the bucket's lip over the container (down into it).
+-- Each eye goes through camera.clear from where it looks: anything solid in between pulls it in, never inside a model.
 local function sideCamera(st, ahead, eyeUp, eyeSide, eyeBack, lookUp)
   if not (camera and camera.hold and st and st.pos) then return end
   local fw = fwdOf(st)
   local side = Vec(fw.z, 0, -fw.x)
   local at = st.pos + fw * ahead
-  local eye = at + side * eyeSide - fw * eyeBack + Vec(0, eyeUp, 0)
-  camera.hold(eye, at + Vec(0, lookUp, 0), { blend = 0.6 })
-  log("side camera at %s on %s", tostring(eye), tostring(at))
+  local look = at + Vec(0, lookUp, 0)
+  local want = at + side * eyeSide - fw * eyeBack + Vec(0, eyeUp, 0)
+  local eye = camera.clear and camera.clear(look, want, { radius = 0.4 }) or want
+  camera.hold(eye, look, { blend = 0.6 })
+  log("side camera at %s on %s (%.1f m of the %.1f m wanted)", tostring(eye), tostring(at), (eye - look):length(), (want - look):length())
 end
 hook.Add("LoaderScooped", "zz_miniloader", function(n, kg) log("scooped: %d pieces, %.0f kg in the bucket", n, kg) end)
 hook.Add("LoaderTipped", "zz_miniloader", function(kg) log("tipped: %.0f kg out of the bucket", kg) end)
@@ -84,7 +89,7 @@ hook.Add("Think", "zz_miniloader", function()
     -- the driver: player.ride seats a copy of your body on the loader's seat (VehicleRider); riding() says it took
     log("riding the loader: %s (riding %s, loader %s)", tostring(player.riding and player.riding() == lid),
         tostring(player.riding and player.riding()), tostring(lid))
-    sideCamera(st, 4, 2.2, 7, 0, 0.6)
+    sideCamera(st, 4, 2.5, 5, -6, 0.6)
     shared.miniLoader.hold { down = true }
     phase, t0 = "scoop", f
   elseif phase == "scoop" then -- creep ahead through the pile, the bucket on the ground

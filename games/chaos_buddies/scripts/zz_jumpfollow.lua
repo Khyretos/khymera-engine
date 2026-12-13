@@ -1,22 +1,67 @@
 -- luacheck: read globals cb
 -- zz_jumpfollow.lua: KHY_OPTION_PROOF=jumpfollow, the G631 (jump) and G632 (buddy follow) proof run, off otherwise.
 -- It stands in for BUILD's unnamed probe that wrote fu2.txt's JUMP and FOLLOW lines, so the before and after runs are
--- the same script in the head. Player 1 on the field, the times after the match starts:
---    2 s   runs ahead (player.steer); 3.8 s a jump held 0.5 s at the run     -> "JUMP at <t> s (run): ..."
---    6 s   sprints ahead;               7.8 s a jump held 0.5 s at the sprint -> "JUMP at <t> s (sprint): ..."
---   10 s   a ninja buddy summoned; 11.5 s told to follow you
---   12-27 s you run a 12 m square (2.4 s a side, then 0.6 s stood still) -> "FOLLOW t <t> buddy <m> m away" every 0.5 s
+-- the same script in the head. The times after the match starts:
+--    0.5 s player 1 put on open ground (the spawn guard below) facing the clear way; a ninja buddy summoned
+--    1.5 s runs that way (player.steer); 3.3 s a jump held 0.5 s at the run, 4.6 s stops (about 13 m out)
+--                                                                                     -> "JUMP at <t> s (run): ..."
+--    5.5 s sprints back the other way;    7.3 s a jump held 0.5 s at the sprint, 8.5 s stops (about 8 m behind the start)
+--                                                                                     -> "JUMP at <t> s (sprint): ..."
+--   11.5 s the buddy told to follow (again every 3 s while it is over 6 m away)
+--   12-27 s you run out and back along the same clear line (2.4 s a leg, then 0.6 s stood still)
+--                                                                    -> "FOLLOW t <t> buddy <m> m away" every 0.5 s
 -- A JUMP line: length = flat metres from take-off to landing, height = the feet's top over the take-off, the seconds in
--- the air; a jump still in the air 3 s after the press says so ("JUMP ... no landing"). Before/after: G631 r2 before is
--- KHY_OPTION_SQUAT_SPEED=0, G632 before is KHY_OPTION_FOLLOW_MATCH=0. Run 30 s:
+-- the air; a jump still in the air 3 s after the press says so ("JUMP ... no landing").
+-- Spawn guard (BUILD b97e6b78c: player 1 spawned inside the red base and ran into its wall, both jumps 0.00 m long):
+-- candidates out of the red gate (14, 22, 30 m), each with open sky over it (a ray down from 40 m lands under 1 m up)
+-- and the way with the most room of 16 at knee and chest height: 20 m clear ahead and 14 m behind, else the next one.
+-- "JUMPFOLLOW start ..." says where and how much room; "JUMPFOLLOW no open ground" stops the run (no JUMP lines).
+-- Before/after: G631 r2 before is KHY_OPTION_SQUAT_SPEED=0, G632 before is KHY_OPTION_FOLLOW_MATCH=0. Run 30 s:
 --   KHY_OPTION_PROOF=jumpfollow KHY_OPTION_RIVAL=0
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 if not (khy.option and khy.option("proof") == "jumpfollow") then return end
 
-local t0, step, nextFollow = nil, 0, 12
-local base, jump = nil, nil -- base: the way you faced at the start (flat); jump: the one being measured
+local AHEAD_M, BEHIND_M = 20, 14 -- clear room the run and the sprint back need (about 13 m out, then 21 m back)
+local t0, step, nextFollow, nextOrder = nil, 0, 12, 11.5
+local base, jump = nil, nil -- base: the clear way (flat); jump: the one being measured
 local function say(fmt, ...) print(string.format(fmt, ...)) end
 local function flat(v) return Vec(v.x, 0, v.z) end
+local function groundAt(p)
+  local hit = physics.raycast(Vec(p.x, 40, p.z), Vec(0, -1, 0), 80)
+  return hit and hit.pos and hit.pos.y or nil
+end
+-- metres clear from `at` along `dir` (flat), the nearer of a knee-high and a chest-high ray
+local function room(at, dir, upTo)
+  local best = upTo
+  for _, h in ipairs({ 0.4, 1.3 }) do
+    local hit = physics.raycast(at + Vec(0, h, 0), dir, upTo)
+    if hit and hit.distance then best = math.min(best, hit.distance) end
+  end
+  return best
+end
+local function openGround(me)
+  local red = shared.cb.bases and shared.cb.bases.red
+  local cands = {}
+  if red and red.gate then
+    local out = flat(red.gate.out):normalized()
+    for _, d in ipairs({ 14, 22, 30 }) do cands[#cands + 1] = flat(red.gate.pos) + out * d end
+  end
+  cands[#cands + 1] = flat(me.pos())
+  for _, c in ipairs(cands) do
+    local y = groundAt(c)
+    if y and y < 1 then
+      local at = Vec(c.x, y, c.z)
+      local bestDir, bestRoom = nil, -1
+      for i = 0, 15 do
+        local r = math.rad(i * 22.5)
+        local dir = Vec(math.sin(r), 0, math.cos(r))
+        local ahead, behind = room(at, dir, AHEAD_M + 5), room(at, dir * -1, BEHIND_M + 5)
+        if ahead >= AHEAD_M and behind >= BEHIND_M and ahead + behind > bestRoom then bestDir, bestRoom = dir, ahead + behind end
+      end
+      if bestDir then return at, bestDir, bestRoom end
+    end
+  end
+end
 local function startJump(kind, t)
   if shared.cb.rubbleGuard then shared.cb.rubbleGuard.jumped() end -- (a script's rise is not a throw: zz_round1212)
   player.jump({ hold = 0.5 })
@@ -56,37 +101,48 @@ end
 hook.Add("Think", "cb.proof.jumpfollow", function()
   local cb = shared.cb
   local me = cb and cb.people and cb.people.p1
-  if not (me and me.playing() and cb.summon and cb.buddiesOf and cb.giveOrder) or cb.inSetup then return end
+  if not (me and me.playing() and cb.summon and cb.buddiesOf and cb.giveOrder) or cb.inSetup or step < 0 then return end
   local now = khy.time()
   t0 = t0 or now
   local t = now - t0
-  if not base then base = flat(me.facing()):normalized() end
   if jump then followJump(t) end
-  if step == 0 and t > 2 then
-    player.steer(base); step = 1
-  elseif step == 1 and t > 3.8 then
-    startJump("run", t); step = 2
-  elseif step == 2 and t > 6 then
-    player.steer(base, { fast = true }); step = 3
-  elseif step == 3 and t > 7.8 then
-    startJump("sprint", t); step = 4
-  elseif step == 4 and t > 9.5 then
-    player.steer(nil); step = 5
-  elseif step == 5 and t > 10 then
-    say("FOLLOW summon ninja: %s", tostring(cb.summon(me.team, "ninja"))); step = 6
-  elseif step == 6 and t > 11.5 then
-    for _, a in ipairs(cb.buddiesOf(me.team)) do cb.giveOrder("p1", a, "follow", me) end
-    step = 7
-  elseif step == 7 and t >= 12 and t < 27 then
-    -- the square: a side every 3 s (2.4 s running, 0.6 s stood), each a quarter turn left of the last
-    local k = math.floor((t - 12) / 3)
-    local r = math.rad(90 * k)
-    local dir = Vec(base.x * math.cos(r) + base.z * math.sin(r), 0, base.z * math.cos(r) - base.x * math.sin(r))
+  if step == 0 and t > 0.5 then
+    local at, dir, clear = openGround(me)
+    if not at then say("JUMPFOLLOW no open ground with %d m clear ahead and %d m behind: no run", AHEAD_M, BEHIND_M); step = -1 return end
+    base = dir
+    player.teleport(at + Vec(0, 0.05, 0), dir)
+    say("JUMPFOLLOW start at %s facing %s, %.1f m clear along that line", tostring(at), tostring(dir), clear)
+    say("FOLLOW summon ninja: %s", tostring(cb.summon(me.team, "ninja")))
+    step = 1
+  elseif step == 1 and t > 1.5 then
+    player.steer(base); step = 2
+  elseif step == 2 and t > 3.3 then
+    startJump("run", t); step = 3
+  elseif step == 3 and t > 4.6 then
+    player.steer(nil); step = 35
+  elseif step == 35 and t > 5.5 then
+    player.steer(base * -1, { fast = true }); step = 4
+  elseif step == 4 and t > 7.3 then
+    startJump("sprint", t); step = 5
+  elseif step == 5 and t > 8.5 then
+    player.steer(nil); step = 6
+  elseif step == 6 and t >= 12 and t < 27 then
+    -- out and back along the clear line, a leg every 3 s (2.4 s running, 0.6 s stood): out first (from about 8 m behind)
+    local dir = math.floor((t - 12) / 3) % 2 == 0 and base or base * -1
     if (t - 12) % 3 < 2.4 then player.steer(dir) else player.steer(nil) end
-  elseif step == 7 and t >= 27 then
-    player.steer(nil); step = 8
+  elseif step == 6 and t >= 27 then
+    player.steer(nil); step = 7
   end
-  if step >= 7 and t >= nextFollow and t < 27 then
+  -- the follow order once it can be given (BUILD b97e6b78c: still under its chute at 11.5 s, it stood 10 m off till 21 s)
+  if step >= 6 and step < 7 and t >= nextOrder then
+    nextOrder = nextOrder + 3
+    local d = nearestBuddy(me)
+    if not d or d > 6 then
+      for _, a in ipairs(cb.buddiesOf(me.team)) do cb.giveOrder("p1", a, "follow", me) end
+      say("FOLLOW order at t %.1f (buddy %s m away)", t, d and string.format("%.1f", d) or "not down yet")
+    end
+  end
+  if step == 6 and t >= nextFollow and t < 27 then
     nextFollow = nextFollow + 0.5
     local d = nearestBuddy(me)
     if d then say("FOLLOW t %.1f buddy %.1f m away", t, d) else say("FOLLOW t %.1f no buddy", t) end
