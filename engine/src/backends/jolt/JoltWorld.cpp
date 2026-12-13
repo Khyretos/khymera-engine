@@ -79,6 +79,7 @@
 #include <climits>
 #include <chrono>
 #include <initializer_list>
+#include <iterator>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
