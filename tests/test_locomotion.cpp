@@ -1366,6 +1366,7 @@ struct JumpRun {
     float windup = 0.0f;       // s on the ground between the press and the take-off
     float peak = 0.0f;         // m the feet rose
     float distance = 0.0f;     // m along the ground from the press to the landing
+    float air = 0.0f;          // s from the take-off to the landing
     Locomotion::JumpKind kind = Locomotion::JumpKind::None;
     bool landed = false;
 };
@@ -1392,6 +1393,7 @@ JumpRun jumpWith(Course& c, Locomotion& loco, Locomotion::Input move, float hold
         if (off) r.peak = std::max(r.peak, c.feet().y - start.y);
         if (off && loco.landed()) {
             r.landed = true;
+            r.air = t - kDt - r.windup;
             break;
         }
     }
@@ -1469,6 +1471,32 @@ TEST(LocomotionJump, ARunningHoldBracesAndJumpsLongAndLow) {
         << "the brace step, then off (it does not wait to be let go)";
     EXPECT_LT(longJump.peak, skip.peak) << "flatter";
     EXPECT_GT(longJump.distance, skip.distance * 1.1f) << "and further";
+}
+
+// CB G631 r2 (PC 0640e51d8): with only a sprint leaping, a hold at a run was the standing squat (1.60 m on, 1.59 m up).
+// At squatMaxSpeed or faster it takes off as the moving jump: the speed kept, lower and further than that squat.
+TEST(LocomotionJump, ARunningHoldUnderTheLeapKeepsTheSpeedWithASquatSpeed) {
+    auto runHold = [](float squatMax) {
+        Course c;
+        c.spawn({ 0, 0.01f, 30 });
+        Locomotion loco(c.world, c.player);
+        loco.settings().windup = true;
+        loco.settings().longJumpMinSpeed = loco.settings().runSpeed + 0.5f; // only a sprint leaps
+        loco.settings().squatMaxSpeed = squatMax;
+        c.run(loco, forward(false), 1.5f); // up to run speed
+        return jumpWith(c, loco, forward(false), 0.5f);
+    };
+    const JumpRun squat = runHold(0.0f), moving = runHold(Locomotion::Settings{}.runSpeed * 0.5f);
+    EXPECT_EQ(squat.kind, Locomotion::JumpKind::Standing) << "0: as before";
+    EXPECT_EQ(moving.kind, Locomotion::JumpKind::Skip);
+    EXPECT_LT(moving.windup, Locomotion::Settings{}.holdAfter + 2.0f * kDt) << "off once it is a hold, no squat";
+    EXPECT_LT(moving.peak, squat.peak) << "not the squat's height";
+    // (r1 asked distance > 1.5x the squat's: soucouyant 4.32 vs 3.50 m. The squat goes far for its speed: about 25% longer
+    // in the air from 1.8x the height, and air steering lifts its 1.3 m/s to airSpeedMin 1.6. So the speed is checked.)
+    const float runSpeed = Locomotion::Settings{}.runSpeed;
+    EXPECT_GT(moving.distance, squat.distance) << "further";
+    EXPECT_GT(moving.distance / (moving.windup + moving.air), runSpeed * 0.9f) << "at the run's speed, press to landing";
+    EXPECT_LT(squat.distance / (squat.windup + squat.air), runSpeed * 0.75f) << "the squat stopped the feet";
 }
 
 TEST(LocomotionJump, WalkingOffAnEdgeWhileWindingUpStillJumps) {

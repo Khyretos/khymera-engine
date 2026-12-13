@@ -346,6 +346,12 @@ bool Locomotion::updateWindup(const Input& in, float dt) {
     // A tap becomes a hold: standing still (or slow), a squat; running fast, the brace step of a long jump.
     if (w.kind == JumpKind::Skip && in.upHeld && w.time >= s.holdAfter) {
         const bool running = m_speed >= s.longJumpMinSpeed;
+        if (!running && s.squatMaxSpeed > 0.0f && m_speed >= s.squatMaxSpeed) { // moving, under a leap: the run's jump
+            const float load = w.load;
+            w = Windup{};
+            jump(in, JumpKind::Skip, load);
+            return true;
+        }
         w.kind = running ? JumpKind::Long : JumpKind::Standing;
         w.time = 0.0f;
         w.length = running ? (s.longCharge ? s.longChargeTime : s.braceTime) : s.squatTime;

@@ -175,6 +175,10 @@ public:
         float squatBoost = 0.3f;       // a full squat goes up this much faster (share of jumpSpeed): about 1.7x as high
         float standingSlow = 6.0f;     // m/s^2: a standing wind-up stops the feet
         float longJumpMinSpeed = 4.5f; // m/s: a hold this fast on the ground is a running long jump
+        // m/s: a hold at least this fast but under longJumpMinSpeed takes off as the moving jump (a skip, the speed kept)
+        // instead of the standing squat, which stopped the feet and went 1.6 m up from a run (CB G631, PC 0640e51d8, once
+        // only a sprint leapt). 0: every hold under longJumpMinSpeed squats (as before).
+        float squatMaxSpeed = 0.0f;
         float braceTime = 0.2f;        // s: the brace step before the long jump
         float longJumpUp = 0.8f;       // the long jump goes up at this share of jumpSpeed (lower and flatter)
         float longJumpForward = 1.2f;  // and on at the run's speed times this (at most sprintSpeed times this)

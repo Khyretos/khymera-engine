@@ -503,6 +503,7 @@ struct JumpFeelSetting {
     float chargeBoost = -1.0f; // share of the take-off speed a full charge adds (0.3: about 1.7x as high)
     float tapS = -1.0f;        // s: let go sooner it is a tap (a small hop); held longer it charges
     float leapSpeed = -1.0f;   // m/s: moving this fast, jump is the forward leap
+    float squatSpeed = -1.0f;  // m/s: a hold at least this fast (under leapSpeed) is the moving jump, not the squat; 0 off
     float leapUp = -1.0f;      // the leap's take-off up, share of the jump's
     float leapForward = -1.0f; // the leap's speed on, times the run's
     float leapChargeS = -1.0f;   // s held running to the full leap (Locomotion longCharge on); below 0: the brace step
@@ -535,6 +536,7 @@ void PlayerModule::applyJumpFeel() {
     if (g_jumpFeel.chargeBoost >= 0.0f) ls.squatBoost = g_jumpFeel.chargeBoost;
     if (g_jumpFeel.tapS > 0.0f) ls.holdAfter = g_jumpFeel.tapS;
     if (g_jumpFeel.leapSpeed > 0.0f) ls.longJumpMinSpeed = g_jumpFeel.leapSpeed;
+    if (g_jumpFeel.squatSpeed >= 0.0f) ls.squatMaxSpeed = g_jumpFeel.squatSpeed;
     if (g_jumpFeel.leapUp > 0.0f) ls.longJumpUp = g_jumpFeel.leapUp;
     if (g_jumpFeel.leapForward > 0.0f) ls.longJumpForward = g_jumpFeel.leapForward;
     if (g_jumpFeel.leapChargeS > 0.0f) {
@@ -1214,7 +1216,7 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, m_controlsTaken);
         return 1;
     });
-    // player.jumpFeel([{height, rise, fall, shortHop, chargeS, chargeBoost, tapS, leapSpeed, leapUp, leapForward, leapChargeS,
+    // player.jumpFeel([{height, rise, fall, shortHop, chargeS, chargeBoost, tapS, leapSpeed, squatSpeed, leapUp, leapForward, leapChargeS,
     // leapChargeForward, leapChargeUp, skipS, chargeMoving, tapOnRelease}]) -> that
     // table now: the jump's height (m, held) and the gravity going up (button held), past the top, and going up with the
     // button let go; the charged jump (standing hold), the tap and the running leap. The height stays whatever rise is: a
@@ -1244,6 +1246,7 @@ void PlayerModule::registerLua() {
             num("chargeBoost", j.chargeBoost, 0.0f, 1.5f);
             num("tapS", j.tapS, 0.03f, 0.5f);
             num("leapSpeed", j.leapSpeed, 0.5f, 10.0f);
+            num("squatSpeed", j.squatSpeed, 0.0f, 10.0f);
             num("leapUp", j.leapUp, 0.2f, 2.0f);
             num("leapForward", j.leapForward, 0.5f, 3.0f);
             num("leapChargeS", j.leapChargeS, 0.1f, 3.0f);
@@ -1260,7 +1263,7 @@ void PlayerModule::registerLua() {
             g_jumpFeel = j;
             applyJumpFeel();
         }
-        lua_createtable(L, 0, 15);
+        lua_createtable(L, 0, 17);
         const auto& ls = m_loco ? m_loco->settings() : khy::Locomotion::Settings{};
         const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
         lua_pushnumber(L, ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(ls.riseGravity, 0.1f)));
@@ -1279,6 +1282,8 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "tapS");
         lua_pushnumber(L, ls.longJumpMinSpeed);
         lua_setfield(L, -2, "leapSpeed");
+        lua_pushnumber(L, ls.squatMaxSpeed);
+        lua_setfield(L, -2, "squatSpeed");
         lua_pushnumber(L, ls.longJumpUp);
         lua_setfield(L, -2, "leapUp");
         lua_pushnumber(L, ls.longJumpForward);

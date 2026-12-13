@@ -239,12 +239,12 @@ function player.jumpCharge() end
 --- the jump spends less time in the air. shortHop is the gravity going up once the button is let go (keep it at least
 --- rise, or a tap goes higher than a hold). chargeS is how long a standing hold takes to the deepest crouch, chargeBoost
 --- the share of take-off speed a full charge adds, tapS the press shorter than which it is a tap (a small hop), and moving
---- at leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward).
+--- at leapSpeed or faster a jump is the forward leap (leapUp of the jump's take-off, the run's speed times leapForward). A hold at squatSpeed or faster (under leapSpeed) takes off as the moving jump, the speed kept, not the standing squat (0: every slower hold squats).
 --- leapChargeS on makes the running hold a charged leap (further by leapChargeForward, higher by leapChargeUp at the full
 --- charge, off on the let-go); skipS is the tap's wind-up; chargeMoving = true winds up every jump on the move too (a
 --- hold charges), false takes off at once on the move; tapOnRelease = true makes a tap take off the moment it is let go. Fields left out keep their value. Chaos Buddies sets it from
 --- arena.lua's Inspector (arena.jump.*).
----@param feel? table {height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool, tapOnRelease = bool}: gravity times x; the standing charge, the tap and the running leap
+---@param feel? table {height = m, rise = x, fall = x, shortHop = x, chargeS = s, chargeBoost = share, tapS = s, leapSpeed = m/s, squatSpeed = m/s, leapUp = share, leapForward = x, leapChargeS = s, leapChargeForward = share, leapChargeUp = share, skipS = s, chargeMoving = bool, tapOnRelease = bool}: gravity times x; the standing charge, the tap and the running leap
 ---@return table feel {height, rise, fall, shortHop} now
 function player.jumpFeel(feel) end
 

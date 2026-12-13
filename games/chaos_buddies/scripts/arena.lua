@@ -912,6 +912,12 @@ local function applyJumpFeel()
     local leapSpeed = tonumber(khy.option("leap_speed") or "") or tune.number("arena.jump.leapSpeed", 0, 0, 10, "Leap speed",
                                   "Moving at least this fast (m/s), jump is the forward leap. 0: just over the run speed, so only a sprint leaps.")
     if leapSpeed <= 0 then leapSpeed = shared.cb.gameLeapSpeed or 5.5 end
+    -- G631 r2 (PC 0640e51d8: the run jump went 1.60 m on and 1.59 m up): held at a 5 m/s run, under the leap, it was the
+    -- standing squat, which stops the feet and goes up to 1.8x as high. At squatSpeed or faster it is the moving jump,
+    -- the speed kept [theory: about 0.95 m up again, flatter and shorter than the sprint's leap]. KHY_OPTION_SQUAT_SPEED=0
+    -- is the before.
+    local squatSpeed = tonumber(khy.option("squat_speed") or "") or tune.number("arena.jump.squatSpeed", 3, 0, 10, "Squat speed",
+                                   "Held while moving at least this fast (m/s), jump keeps the speed instead of the standing squat. 0: every slower hold squats.")
     local leapUp = tune.number("arena.jump.leapUp", 0.8, 0.3, 1.5, "Leap height",
                                "The leap's take-off up, share of a plain jump's (lower and flatter).")
     local leapFwd = tune.number("arena.jump.leapForward", 1.3, 0.8, 2.5, "Leap length",
@@ -930,12 +936,12 @@ local function applyJumpFeel()
     -- the wind-up's wait (PC check: let go at frame 3, off at frame 6)
     local tapOnRelease = tune.flag("arena.jump.tapOnRelease", true, "Tap jumps on let-go",
                                    "On: a tap jumps the moment you let go. Off: it waits for the tap time first.")
-    local key = string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %s", h, rise, fall, hop, chargeS, boost,
-                              leapSpeed, leapUp, leapFwd, tapS, leapChargeS, leapChargeFwd, leapChargeUp, tostring(tapOnRelease))
+    local key = string.format("%.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %s", h, rise, fall, hop, chargeS, boost,
+                              leapSpeed, squatSpeed, leapUp, leapFwd, tapS, leapChargeS, leapChargeFwd, leapChargeUp, tostring(tapOnRelease))
     if key ~= jumpSet then
         jumpSet = key
         player.jumpFeel({ height = h, rise = rise, fall = fall, shortHop = math.max(hop, rise), chargeS = chargeS,
-                          chargeBoost = boost, tapS = tapS, leapSpeed = leapSpeed, leapUp = leapUp, leapForward = leapFwd,
+                          chargeBoost = boost, tapS = tapS, leapSpeed = leapSpeed, squatSpeed = squatSpeed, leapUp = leapUp, leapForward = leapFwd,
                           leapChargeS = leapChargeS, leapChargeForward = leapChargeFwd, leapChargeUp = leapChargeUp,
                           skipS = tapS, chargeMoving = true, tapOnRelease = tapOnRelease and true or false })
     end
