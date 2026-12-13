@@ -54,10 +54,8 @@ local T = (tune and tune.table) and tune.table("town1", {
   KERB = 0.12,        -- m: the pavement's top over the grass
   ROOF_JOIN = 0.2,    -- m: a roof slope is joined to the walls its box comes this near
   DORMANT_HOUSES = 0, -- 1: a house is built only while a player is near (G430: dormancy.*); far ones are one static model. 0: every house always built
-  DORMANT_WAKE = 10,  -- m from a house's edge: it is built
   FAR_RATIO = 0.25,   -- G487: a sleeping house far away is its static model simplified to this share of the triangles
   FAR_SWAP = 70,      -- m from its edge: the simplified stand-in is shown (the full static model nearer; 10 m of slack both ways)
-  DORMANT_SLEEP = 24, -- m from its edge: an untouched house is a static model again
   ROOF_THICK = 0.16,  -- m: a pitched roof slope (tiles, battens, insulation, boarding as one part)
 }, "Town 1") or {}
 local function at(p, y) return O + Vec(p[1], y or 0, p[2]) end -- the layout's (x, z) in the world
@@ -570,7 +568,6 @@ local function build()
   if models and models.limit and models.limit() < (T.MODEL_LIMIT or 4000) then models.limit(math.floor(T.MODEL_LIMIT or 4000)) end
   built = true
   shared.structures = shared.structures or {}
-  if ((T.DORMANT_HOUSES or 0) > 0 or khy.option("dormant") == "1") and dormancy and dormancy.config then dormancy.config { wake = T.DORMANT_WAKE or 10, sleep = T.DORMANT_SLEEP or 24 } end
   -- the ground: flat grass over the whole town (the land is 400 m; most of town 1 lies past it)
   local W, H, mg = L.size[1], L.size[2], T.GROUND_MARGIN or 40
   local lo, hi = O + Vec(-mg, 0, -mg), O + Vec(W + mg, 0, H + 260)
