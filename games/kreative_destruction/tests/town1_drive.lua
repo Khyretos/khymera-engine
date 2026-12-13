@@ -14,8 +14,9 @@ hook.Add("Think", "zz_town1_drive", function()
   f = f + 1
   if f == 500 then
     if not (shared.enterTown and shared.town1) then print("TEST FAIL town1_drive: no town 1 here") return end
+    shared.enterTown() -- builds the town; its layout is read then (town1.lua reads it on the first build, G645 r2)
     L = shared.town1.layout
-    shared.enterTown()
+    if not L then print("TEST FAIL town1_drive: town 1 has no layout after enterTown") return end
     for _, leg in ipairs(LEGS) do
       local lo, hi = math.huge, -math.huge
       for _, lot in ipairs(L.lots) do
