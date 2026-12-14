@@ -230,6 +230,20 @@ TEST(ScriptLights, PastTheKeySlotsLightsGoToTheManyLights) {
     EXPECT_EQ(lighting.manyLights.size(), 1u);
 }
 
+TEST(ScriptLights, AManyLightKeepsItsInverseSquareFalloff) {
+    // G593 r5 (Windows 4e75014fb): street lamps past the key slots lit flat disks; inverse square was dropped there.
+    Lighting lighting;
+    ScriptLights sl;
+    for (int i = 2; i < Lighting::kMaxLights; ++i) sl.add(lighting, "a.lua", {});
+    ScriptLights::Desc lamp;
+    lamp.inverseSquare = true;
+    lamp.range = 11.0f;
+    const int slot = sl.add(lighting, "town.lua", lamp);
+    ASSERT_GE(slot, Lighting::kMaxLights);
+    EXPECT_TRUE(lighting.at(slot).inverseSquare);
+    EXPECT_FALSE(lighting.at(sl.add(lighting, "town.lua", {})).inverseSquare); // and a plain one stays plain
+}
+
 TEST(ScriptLights, ReleaseAllTakesOnlyThatScriptsLights) {
     Lighting lighting;
     ScriptLights sl;

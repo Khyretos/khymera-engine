@@ -37,6 +37,9 @@ int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& 
     l.color = desc.color;
     l.intensity = desc.intensity;
     l.range = desc.range > 0.0f ? desc.range : Lighting::kDefaultManyRange;
+    // G593 r5 (Windows 4e75014fb: still one broad lit road, no pool per post): the many lights kept the plain falloff
+    // whatever the script asked, so every street lamp and room light past the first 14 lit a flat disk to its range.
+    l.inverseSquare = desc.inverseSquare;
     const int slot = Lighting::kMaxLights + static_cast<int>(many);
     m_entries.push_back({slot, owner});
     return slot;

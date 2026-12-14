@@ -40,7 +40,11 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   -- G593 (be78b53e6 night film, one lit patch over the houses): 144 room lights without shadows each lit a flat 6.5 m
   -- disk, through their walls, onto the street round every house. ROOM_FALLOFF 1 = inverse square: the floor 2.4 m under
   -- the light gets about what it had (18 / (1 + 2.4^2) = 2.7 against 2.6), the street 6 m off a fifth of it. 2.6 with 0.
-  ROOM_LIGHT = 18,     -- its brightness
+  -- G593 r5: until 97edafbf0 the engine dropped inverse square for lights past its 14 key slots (ScriptLights many
+  -- lights), so nearly every room light still lit a flat disk (18 x 0.3 = 5.4 to the walls and the street). With it
+  -- working, 40 x 0.3 (daynight LAMP_SCALE) gives the floor 2.4 m under it 12 / 6.8 = 1.8 and the street 6 m off almost
+  -- none: rooms stay lit, the street is the posts'.
+  ROOM_LIGHT = 40,     -- its brightness
   ROOM_RANGE = 6.5,    -- m
   ROOM_FALLOFF = 1,
   ROOM_MIN_M2 = 4,     -- rooms smaller than this get none

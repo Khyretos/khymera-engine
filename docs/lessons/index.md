@@ -319,7 +319,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (19)
+### lighting (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -332,6 +332,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [CB floodlights and room lights fade with distance, so each lamp has its own pool](lighting/floods-and-room-lights-fade-too.md) | fix | G593 | CB at 21:00: the street was evenly white, and from above one hard-edged lit patch hid the lamp pools. Only the street lamps faded with distance; floodlights and 144 room lights still lit flat disks. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
+| [Lights past the 14 key slots keep the inverse-square falloff a script asks for](lighting/many-lights-keep-their-falloff.md) | fix | G593 | Windows proof on 4e75014fb at 21:00: the house fronts were fixed, but the road was still one broad lit area with no pool per post (road patch 124/255, brighter than r3). |
 | [Ground mist takes the lamps' light where it is, so it hides the far room](lighting/mist-takes-lamp-light-where-it-is.md) | fix | 178 | In the dungeon the mist made the light seem to reach farther: the room looked less mysterious with mist than without. It was thin, and each pixel's mist was lit by the lamps as seen from the middle of its ray. |
 | [A walking character tore into fragments under FSR 2 and 3](lighting/motion-vectors-use-the-scenes-own-position-sum.md) | fix | G675 | A mannequin walking (clip plus models.move) drew in torn pieces with the temporal upscalers (FSR 3.1 and FSR 2) and whole with FSR 1. It was worse the more it moved. |
 | [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |

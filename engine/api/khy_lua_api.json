@@ -6142,7 +6142,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 475
+       "line": 479
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -6349,7 +6349,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 471
+       "line": 475
       }
      ]
     },
@@ -20066,7 +20066,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 80
+       "line": 84
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
