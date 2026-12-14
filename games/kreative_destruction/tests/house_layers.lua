@@ -3,7 +3,7 @@
 -- --frames 300. One module of the front wall (the second from the left) is taken apart from the outside: the brick
 -- leaf, then the studs, plates and the steel lintel, then the plasterboard, each pushed off (breakable.release).
 -- TEST lines: the house's parts by material, what each step took off and the joints that let go.
--- Shots: f60 whole, f130 brick off, f200 studs and lintel off, f280 plasterboard off.
+-- Shots: f60 whole, f130 brick off, f200 studs and lintel off, f280 plasterboard off (camera off the module's corner, the ground in front in view).
 local f = 0
 local let = {}
 -- (G275, 15ad44dee: the brick leaf's peel let go 82 screws, 47 plaster, 27 nails too, and the later steps had none
@@ -13,7 +13,18 @@ local function matOf(i)
   local p = h and h.layout and type(i) == "number" and h.layout[i]
   return p and p.material or "?"
 end
-hook.Add("JointLetGo", "zz_layers", function(_, info, reason)
+-- (G275, be78b53e6: JointLetGo fires for every structure in the world (town 1's houses, the shed): their part numbers
+-- read against this house's layout gave the "drywall-plasterboard" lines in the brick step. Only this house's joints
+-- count now (its joint ids, taken when it is up), and each step says how many of the peeled layer's own joints let go.)
+local ours = {}   -- joint id -> true: the house's joints
+local layer = {}  -- joint id -> true: the joints of the parts the last step released
+local function jointsOf(id, part)
+  local ok, list = pcall(breakable.joints, id, part)
+  return ok and list or {}
+end
+hook.Add("JointLetGo", "zz_layers", function(j, info, reason)
+  local jid = (info and info.id) or j
+  if not ours[jid] then return end
   local a, b = matOf(info and info.a), matOf(info and info.b)
   if a > b then a, b = b, a end
   local k = ("%s %s (%s-%s)"):format(tostring(info and info.type), (tostring(reason):gsub(":.*", "")), a, b)
@@ -28,6 +39,7 @@ local function letText()
 end
 local function peel(mats, label)
   local h = shared.meteorHouse
+  layer = {}
   local G = shared.balance.meteorHouse
   local w, d = G.cols * G.grid, G.rows * G.grid
   local x0, x1 = -w / 2 + G.grid, -w / 2 + 2 * G.grid
@@ -36,7 +48,10 @@ local function peel(mats, label)
     if mats[p.material] and p.pos.x > x0 + 0.05 and p.pos.x < x1 - 0.05 and p.pos.z > d / 2 - 0.45 and p.pos.y < 3.0 then
       -- (G275, 15ad44dee: out at 1.6 m/s the brick leaf tore the studs and the plasterboard off with it; a layer is
       -- eased off, 0.6 m/s, so only its own joints let go)
-      breakable.release(h.id, i, Vec(0, 0.15, 0.6))
+      for _, jt in ipairs(jointsOf(h.id, i)) do layer[jt.id] = true end
+      -- (be78b53e6: eased off at 0.6 m/s the parts stayed where they stood and the 4 pictures matched; out at 1.5 m/s
+      -- they fall clear. The 15ad44dee "tore the layers behind" reading came from other structures' joints, above.)
+      breakable.release(h.id, i, Vec(0, 0.3, 1.5))
       n = n + 1
     end
   end
@@ -47,7 +62,13 @@ local function peel(mats, label)
   print(("TEST peel %s: %d parts off"):format(label, n))
 end
 local function settled(label)
+  local total, held = 0, 0
+  for jid in pairs(layer) do
+    total = total + 1
+    if breakable.joint_get(jid) then held = held + 1 end
+  end
   print(("TEST after peeling %s, joints let go: %s"):format(label, letText()))
+  print(("TEST %s: %d of its own joints, %d let go, %d still holding"):format(label, total, total - held, held))
 end
 hook.Add("Think", "zz_layers", function()
   f = f + 1
@@ -57,6 +78,10 @@ hook.Add("Think", "zz_layers", function()
   local d = G.rows * G.grid
   local x = -G.cols * G.grid / 2 + 1.5 * G.grid
   if f == 5 then
+    for _, jt in ipairs(jointsOf(h.id)) do ours[jt.id] = true end
+    local nj = 0
+    for _ in pairs(ours) do nj = nj + 1 end
+    print(("TEST house joints %d"):format(nj))
     local byMat = {}
     for _, p in ipairs(h.layout) do byMat[p.material] = (byMat[p.material] or 0) + 1 end
     local out = {}
@@ -84,7 +109,8 @@ hook.Add("Think", "zz_layers", function()
     print(("TEST player put out of the way at %s"):format(tostring(at)))
     player.teleport(at, Vec(0, 0, -1))
   end
-  if f >= 6 then camera.hold(h.pos + Vec(x + 1.2, 1.8, d / 2 + 3.4), h.pos + Vec(x, 1.3, d / 2 - 0.3), { blend = 0 }) end
+  -- (be78b53e6: the wall face filled the view; wider: the module and the ground in front where the layers land)
+  if f >= 6 then camera.hold(h.pos + Vec(x + 2.6, 2.2, d / 2 + 4.2), h.pos + Vec(x, 1.0, d / 2 + 0.6), { blend = 0 }) end
   if f == 70 then peel({ brick = true }, "brick leaf") end
   if f == 130 then settled("brick leaf") end
   if f == 200 then settled("studs, plates, lintel") end
