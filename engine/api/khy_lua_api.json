@@ -251,7 +251,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 127
+       "line": 135
       },
       {
        "path": "games/chaos_buddies/scripts/drone.lua",
@@ -7105,7 +7105,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 150
+       "line": 158
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
@@ -7188,7 +7188,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 188
+       "line": 196
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
@@ -7239,7 +7239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 179
+       "line": 187
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
@@ -7321,7 +7321,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 212
+       "line": 220
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -7376,7 +7376,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 152
+       "line": 160
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
@@ -8654,7 +8654,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 264
+       "line": 268
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -9515,7 +9515,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1434
+       "line": 1436
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -20923,7 +20923,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1352
+       "line": 1354
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -25014,7 +25014,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 140
+       "line": 148
       },
       {
        "path": "games/kreative_destruction/scripts/building.lua",
@@ -30574,7 +30574,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 105
+       "line": 113
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -30614,7 +30614,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 82
+       "line": 90
       }
      ]
     },
@@ -30823,7 +30823,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 108
+       "line": 116
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -31051,7 +31051,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 85
+       "line": 93
       }
      ]
     },
@@ -31753,7 +31753,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
-       "line": 157
+       "line": 165
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -33248,7 +33248,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 177
+       "line": 181
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -36372,7 +36372,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1236
+       "line": 1238
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -46495,7 +46495,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1346
+       "line": 1348
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -49226,7 +49226,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1458
+       "line": 1460
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -49694,7 +49694,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1164
+       "line": 1166
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -49820,7 +49820,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 165
+       "line": 168
       }
      ]
     },
