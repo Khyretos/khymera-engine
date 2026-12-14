@@ -1,0 +1,108 @@
+Kreative Kompas Engine benchmark, 2026-12-14 05:07:00
+Engine windows-native (0229251b21), Release build
+
+Machine
+  OS       Windows 10.0.19044
+  CPU      Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz, 4 threads
+  RAM      16312 MB
+  GPU      llvmpipe (LLVM 23.1.2, 256 bits) (cpu (software), 16312 MB)
+  Driver   llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2), Vulkan 1.4.354
+  Display  1920x1080 @ 60 Hz
+
+Demo                                        Result          FPS     1% low  p99 ms  Hitches  Warnings
+----------------------------------------------------------------------------------------------------
+Showcase: the course by autopilot           too slow        2.7     0.8     1227.1  1        0
+Showcase: stress test (300 crates, impacts) too slow        2.7     0.8     1217.3  1        0
+Physics: rigid bodies and soft bodies       too slow        13.9    4.0     205.7   13       0
+Melt: particle fluid                        too slow        6.2     1.7     242.3   0        0
+Jiggle: soft-body characters on tour        too slow        8.8     5.2     165.1   0        0
+Sea: ocean and floating bodies              too slow        11.9    2.9     143.1   0        0
+Audio: spatial sound tour                   too slow        7.4     4.4     218.5   0        0
+UI: RmlUi menus                             too slow        12.0    6.7     129.4   0        0
+UI: Dear ImGui panels                       too slow        17.3    7.9     98.1    1        0
+Sandbox: play mode                          too slow        18.0    8.4     107.0   8        0
+Synty scene                                 too slow        17.3    8.3     93.3    2        0
+Climb Race: a race with 3 CPU climbers      too slow        8.4     6.5     135.8   0        0
+Flying: six planes head-on at full speed, e~too slow        12.0    1.9     116.7   1        0
+Procedural animation: gaits, look-at, a rag~too slow        9.5     7.9     123.8   0        0
+Cloth: many sheets falling over balls       too slow        7.7     5.1     155.7   0        0
+Hair: strands in the wind                   too slow        0.1     0.1     8602.7  0        0
+Cloth and hair: all six scenes (14 s each)  too slow        1.8     0.3     1642.1  10       0
+Farm: AI animals, farmer on autopilot       too slow        16.4    14.4    68.9    0        0
+Pet companion: orders demo                  too slow        8.5     0.8     1287.6  7        0
+Platoon: squad orders demo                  too slow        4.5     2.7     364.3   0        0
+Duel: two bots fighting                     too slow        6.9     4.2     223.3   0        0
+Goblin horde: crowd AI and ragdolls, bot he~too slow        6.5     3.3     285.3   1        0
+Racing: worst case, 24 cars head-on at 108 ~too slow        3.9     1.3     781.4   15       0
+Tennis: busiest case, 100 people, 10 single~too slow        1.8     1.0     1026.8  0        0
+Tennis: busiest case, 100 people, 10 double~too slow        1.9     0.8     1200.1  1        0
+Cookbook: Lua recipes                       too slow        9.4     5.3     183.7   0        0
+
+Results: smooth = the slowest 1% of frames still >= 55 fps, playable >= 30, struggles >= 15, too slow below.
+The demos run uncapped (no vsync) to show what this machine can do.
+
+Details
+
+* Showcase: the course by autopilot: ok (normal exit)
+    hitch at 20.0 s: 1227.1 ms (usually 338.8), present took 1114.5 ms (usually 301.6 ms)
+
+* Showcase: stress test (300 crates, impacts): ok (normal exit)
+    hitch at 20.7 s: 1217.3 ms (usually 343.0), present took 1129.3 ms (usually 298.1 ms)
+
+* Physics: rigid bodies and soft bodies: ok (normal exit)
+    hitch at 0.9 s: 135.8 ms (usually 62.3), present took 134.5 ms (usually 65.0 ms); also this frame: window lost focus
+    hitch at 1.1 s: 205.7 ms (usually 73.6), present took 204.9 ms (usually 70.4 ms)
+    hitch at 1.4 s: 189.1 ms (usually 73.6), present took 187.4 ms (usually 80.0 ms)
+    hitch at 1.8 s: 202.0 ms (usually 76.9), present took 201.0 ms (usually 87.1 ms)
+    hitch at 2.2 s: 289.9 ms (usually 76.9), present took 289.1 ms (usually 91.6 ms)
+    ... 8 more hitch(es) in the .json
+
+* UI: Dear ImGui panels: ok (normal exit)
+    hitch at 5.3 s: 173.4 ms (usually 53.5), present took 172.9 ms (usually 57.8 ms)
+
+* Sandbox: play mode: ok (normal exit)
+    hitch at 2.3 s: 106.1 ms (usually 52.5), simulate took 29.7 ms (usually 0.6 ms), mostly Physics fixedUpdate() 29.6 ms
+    hitch at 8.3 s: 89.6 ms (usually 43.5), present took 78.5 ms (usually 52.3 ms)
+    hitch at 8.8 s: 107.0 ms (usually 43.5), present took 84.7 ms (usually 52.3 ms)
+    hitch at 10.0 s: 90.0 ms (usually 44.3), present took 89.6 ms (usually 52.7 ms)
+    hitch at 10.1 s: 117.7 ms (usually 44.4), present took 117.0 ms (usually 52.9 ms)
+    ... 3 more hitch(es) in the .json
+
+* Synty scene: ok (normal exit)
+    hitch at 11.1 s: 109.2 ms (usually 51.6), present took 106.6 ms (usually 55.4 ms)
+    hitch at 15.0 s: 156.3 ms (usually 55.7), present took 155.6 ms (usually 55.8 ms)
+
+* Flying: six planes head-on at full speed, every 7 s: ok (normal exit)
+    hitch at 6.4 s: 1318.8 ms (usually 72.6), present took 1256.5 ms (usually 79.8 ms)
+
+* Cloth and hair: all six scenes (14 s each): ok (normal exit)
+    hitch at 7.0 s: 870.1 ms (usually 398.1), simulate took 685.2 ms (usually 70.4 ms), mostly ClothDemo fixedUpdate() 685.0 ms
+    hitch at 8.7 s: 898.6 ms (usually 398.1), simulate took 724.8 ms (usually 121.6 ms), mostly ClothDemo fixedUpdate() 724.6 ms
+    hitch at 12.5 s: 845.8 ms (usually 407.3), simulate took 728.2 ms (usually 200.7 ms), mostly ClothDemo fixedUpdate() 728.0 ms
+    hitch at 15.8 s: 1284.1 ms (usually 428.1), simulate took 1141.6 ms (usually 245.1 ms), mostly ClothDemo fixedUpdate() 1141.1 ms
+    hitch at 18.3 s: 1642.1 ms (usually 442.6), simulate took 1163.8 ms (usually 297.9 ms), mostly ClothDemo fixedUpdate() 1163.6 ms
+    ... 5 more hitch(es) in the .json
+
+* Pet companion: orders demo: ok (normal exit)
+    hitch at 3.9 s: 240.5 ms (usually 77.2), present took 239.8 ms (usually 78.3 ms)
+    hitch at 9.3 s: 135.6 ms (usually 64.1), present took 134.7 ms (usually 75.1 ms)
+    hitch at 9.8 s: 154.9 ms (usually 63.8), present took 154.3 ms (usually 75.0 ms)
+    hitch at 11.4 s: 916.2 ms (usually 63.8), present took 915.2 ms (usually 76.5 ms)
+    hitch at 13.8 s: 1287.6 ms (usually 63.8), present took 1286.5 ms (usually 84.5 ms)
+    ... 2 more hitch(es) in the .json
+
+* Goblin horde: crowd AI and ragdolls, bot hero: ok (normal exit)
+    hitch at 8.9 s: 285.3 ms (usually 126.2), present took 284.4 ms (usually 128.2 ms)
+
+* Racing: worst case, 24 cars head-on at 108 km/h: ok (normal exit)
+    hitch at 6.9 s: 781.4 ms (usually 157.0), present took 745.2 ms (usually 129.7 ms)
+    hitch at 9.7 s: 373.7 ms (usually 166.4), present took 345.5 ms (usually 153.4 ms)
+    hitch at 10.1 s: 455.2 ms (usually 167.3), present took 437.5 ms (usually 157.9 ms)
+    hitch at 11.0 s: 627.4 ms (usually 167.3), present took 608.9 ms (usually 164.2 ms)
+    hitch at 12.3 s: 767.6 ms (usually 168.5), present took 705.2 ms (usually 174.1 ms)
+    ... 10 more hitch(es) in the .json
+
+* Tennis: busiest case, 100 people, 10 doubles matches: ok (normal exit)
+    hitch at 22.6 s: 1157.7 ms (usually 481.2), present took 1099.1 ms (usually 441.7 ms)
+
+Please send the file kke-benchmark-20261214_050700.json (the .json next to this one) and kke-benchmark-20261214_050700-shots.zip (its screenshots) back.
