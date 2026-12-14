@@ -479,6 +479,14 @@ bool PhysicsModule::wearPiece(ObjectHandle body, const glm::vec3& point, float s
     }
     // Worn through: it splits like an overloaded part, even asleep.
     if (broke && part.breakPending < 0) part.breakPending = 2;
+    static const bool wearLog = std::getenv("KHY_WEAR_LOG") != nullptr; // G257: why a worn plank does or does not split
+    if (wearLog) {
+        size_t chunkBorder = 0;
+        for (uint32_t bt : part.bakedTetOf)
+            if (b.graph.chunkOf(bt) == chunk && b.graph.isBorderTet(bt)) ++chunkBorder;
+        log::get("physics")->info("wearPiece share {:.2f}: chunk {} has {} border tets, newly broken {}, break pending {} (grace {}), part asleep {}", share, chunk, chunkBorder,
+                                  broke, part.breakPending, part.breakGrace, AMD::FmIsTetMeshSleeping(*part.tetMesh));
+    }
     return any;
 }
 

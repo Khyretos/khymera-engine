@@ -1717,6 +1717,11 @@ void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
             // stay held by the rest of their length (G257 r4, BUILD r3: 38 bonds broken, no piece off).
             static const float pieceJ = std::getenv("KHY_DESTRUCT_FEMFX_PIECE_J") ? khy::toFloat(std::getenv("KHY_DESTRUCT_FEMFX_PIECE_J"), 10000.0f) : 10000.0f;
             const bool loosened = pieceJ > 0.0f && femfx->wearPiece(khy::PhysicsModule::ObjectHandle(h.otherBody), h.point, std::clamp(h.energy / pieceJ, 0.0f, 1.0f));
+            // A plank worn loose only stays where it is (resting between its neighbours) unless something moves it: the grenade's
+            // blast pushes what comes loose (physicsBlast sees a part about to split and pushes its pieces again then); a bullet
+            // does the same, by its energy (KHY_DESTRUCT_FEMFX_PUSH m/s scales it).
+            static const float pushScale = std::getenv("KHY_DESTRUCT_FEMFX_PUSH") ? khy::toFloat(std::getenv("KHY_DESTRUCT_FEMFX_PUSH"), 1.0f) : 1.0f;
+            if (pushScale > 0.0f) femfx->physicsBlast(h.point, 0.6f, pushScale * std::clamp(1.0f + h.energy / 4000.0f, 1.0f, 5.0f));
             std::printf("[destruct] bullet in a FEMFX wall at %.2f %.2f %.2f: %.0f J, wear radius %.2f m strength %.2f: %zu bonds broken, plank worn %s\n", double(h.point.x),
                         double(h.point.y), double(h.point.z), double(h.energy), double(radius), double(strength), broke, loosened ? "yes" : "no");
         }
