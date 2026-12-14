@@ -266,7 +266,11 @@ bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
     const float chip = gui::calcTextSize("0-255").x + gui::style().framePadding.x * 2.0f + gap;
     const float rest = valueWidth() - chip - gap;
     const int mode = ui::colourNotation();
-    if (mode == 0) {
+    // G601 (PC 1100 px: Tint read "1.0(" in three cut boxes): too narrow for three whole numbers, the colour goes in one
+    // field (ui::colourEdit3 shows it as a hex code there, or the swatch alone) until the column is wide enough again.
+    const float box = (rest - swatch - gap * 3.0f) / 3.0f;
+    const bool threeFit = box >= gui::calcTextSize("0.00").x + gui::style().framePadding.x * 2.0f;
+    if (mode == 0 && threeFit) {
         changed = dragThree(v, rest - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
         gui::sameLine(0.0f, gap);
         const int flags = gui::ColorEditFlags::NoInputs | gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::Float |
@@ -278,7 +282,7 @@ bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
         // 0-255 numbers, or the hex code, in the picker's own field (the swatch opens the wheel as before).
         gui::setNextItemWidth(rest);
         changed = ui::colourEdit3("##pick", &v.x, hdr ? int(gui::ColorEditFlags::HDR) : 0);
-        grab.note(3, mode == 1 ? "red, green, blue from 0 to 255" : "#RRGGBB");
+        grab.note(3, mode == 1 ? "red, green, blue from 0 to 255" : mode == 2 || !threeFit ? "#RRGGBB" : "red, green, blue from 0 to 1");
     }
     gui::popId();
     return changed;

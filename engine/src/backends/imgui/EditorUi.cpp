@@ -725,6 +725,22 @@ int notationFlags() {
     }
 }
 
+// G601 (PC 1100 px: the Inspector's Tint read "1.0(" in three cut boxes): when the item's width can't show each number
+// whole, the colour reads as one hex box; when even that doesn't fit, the swatch alone (click it for the picker; its
+// tooltip has the numbers). The chosen notation comes back once the column is wide enough.
+int fitColourFlags(int flags, int channels) {
+    namespace F = gui::ColorEditFlags;
+    if (flags & (F::NoInputs | F::DisplayHex | F::DisplayHSV)) return flags;
+    const ImGuiStyle& st = ImGui::GetStyle();
+    const float boxes = ImGui::CalcItemWidth() - ImGui::GetFrameHeight() - st.ItemInnerSpacing.x; // the swatch takes the rest
+    const float perBox = (boxes - st.ItemInnerSpacing.x * float(channels - 1)) / float(channels);
+    const float wantBox = ImGui::CalcTextSize((flags & F::Uint8) ? "255" : "0.00").x + st.FramePadding.x * 2.0f;
+    if (perBox >= wantBox) return flags;
+    flags &= ~F::DisplayRGB;
+    const float wantHex = ImGui::CalcTextSize(channels == 4 ? "#FFFFFFFF" : "#FFFFFF").x + st.FramePadding.x * 2.0f;
+    return boxes >= wantHex ? (flags | F::DisplayHex) : (flags | F::NoInputs);
+}
+
 } // namespace
 
 void colourChip(bool alpha) {
@@ -738,7 +754,7 @@ void setColourNotation(int mode) { g_colourNotation = std::clamp(mode, 0, 2); }
 
 bool colourEdit3(const char* id, float* rgb, int extraFlags) {
     gui::pushId(id);
-    const bool changed = gui::colorEdit3("##field", rgb, notationFlags() | gui::ColorEditFlags::NoAlpha | gui::ColorEditFlags::NoOptions | extraFlags);
+    const bool changed = gui::colorEdit3("##field", rgb, fitColourFlags(notationFlags() | gui::ColorEditFlags::NoAlpha | gui::ColorEditFlags::NoOptions | extraFlags, 3));
     colourChip(false);
     gui::popId();
     return changed;
@@ -746,7 +762,7 @@ bool colourEdit3(const char* id, float* rgb, int extraFlags) {
 
 bool colourEdit4(const char* id, float* rgba, int extraFlags) {
     gui::pushId(id);
-    const bool changed = gui::colorEdit4("##field", rgba, notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::AlphaPreviewHalf | gui::ColorEditFlags::NoOptions | extraFlags);
+    const bool changed = gui::colorEdit4("##field", rgba, fitColourFlags(notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::AlphaPreviewHalf | gui::ColorEditFlags::NoOptions | extraFlags, 4));
     colourChip(true);
     gui::popId();
     return changed;
