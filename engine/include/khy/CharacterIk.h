@@ -179,6 +179,11 @@ public:
             // proof n109 at 26.97 s at 60 fps, 45.80 and 60.67 s at 15. At 30 and 25 neither fell.)
             float overFeet = 30.0f;
             float standingSpeed = 300.0f; // degrees/s: the hips turn no faster than this standing (0 = no limit)
+            // G119 round 5: the spine's and chest's part of the twist eased on a critically damped spring with this half-life
+            // (s, 0 = at once); the neck and head make up the rest, so the head still looks where the character faces. The facing turns at a fixed rate that starts and stops in one frame (W D S A taps): taken at
+            // once, the chest's yaw rate jumped with it and a gun held out in front (hand_r 0.4-0.5 m from the spine) jerked
+            // 60-120 m/s^2 past the twitch limit every tap (destruction_demo 9f0c6592f). KHY_TWIST_EASE overrides it.
+            float twistHalfLife = 0.05f;
             // How the twist is shared up the body (sums to 1: the head looks where the character faces).
             float spine = 0.15f, chest = 0.2f, upperChest = 0.2f, neck = 0.15f, head = 0.3f;
         } turn;
@@ -622,7 +627,7 @@ private:
     // Turn order.
     int m_neck = -1, m_head = -1, m_pelvis = -1;
     bool m_turning = false;
-    float m_hipsYaw = 0.0f, m_hipsYawVel = 0.0f, m_twist = 0.0f;
+    float m_hipsYaw = 0.0f, m_hipsYawVel = 0.0f, m_twist = 0.0f, m_chestTwist = 0.0f, m_chestTwistVel = 0.0f;
     float m_facingRun = 0.0f, m_facingLast = 0.0f; // degrees: the facing counted on round and round, and last frame's (turnTo)
     float m_feetYaw = 0.0f;  // degrees: the held feet's yaw (their Lock::yaw), standing (TurnOrder::overFeet)
     bool m_feetYawOk = false; // a foot is held and the body stands

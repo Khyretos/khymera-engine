@@ -401,7 +401,7 @@ void CharacterIk::reset() {
     for (SteadyHand& h : m_steady) h = SteadyHand{};
     m_steadyShift = glm::vec3(0.0f);
     m_turning = false;
-    m_twist = m_hipsYawVel = 0.0f;
+    m_twist = m_hipsYawVel = m_chestTwist = m_chestTwistVel = 0.0f;
     m_feetYawOk = false;
     m_standLeft = 0.0f;
     m_drawnOk = false;
@@ -606,7 +606,7 @@ float CharacterIk::turnTo(float facingYawDegrees, float dt, bool trail) {
     const Settings::TurnOrder& t = m_s.turn;
     if (!t.on || !trail) {
         m_turning = false;
-        m_twist = 0.0f;
+        m_twist = m_chestTwist = m_chestTwistVel = 0.0f;
         m_hipsYaw = facingYawDegrees;
         m_hipsYawVel = 0.0f;
         return facingYawDegrees;
@@ -655,6 +655,21 @@ float CharacterIk::turnTo(float facingYawDegrees, float dt, bool trail) {
         m_standLeft = std::max(0.0f, m_standLeft - dt);
     }
     m_twist = std::clamp(facing - m_hipsYaw, -t.maxTwist, t.maxTwist);
+    // G119 round 5: the spine's and chest's part eased (TurnOrder::twistHalfLife; KHY_TWIST_EASE overrides it, 0 = before).
+    static const float easeEnv = [] {
+        const char* e = std::getenv("KHY_TWIST_EASE");
+        return e && *e ? std::max(0.0f, float(std::atof(e))) : -1.0f;
+    }();
+    const float halfLife = easeEnv >= 0.0f ? easeEnv : t.twistHalfLife;
+    if (halfLife > 1e-4f && dt > 0.0f) {
+        const float y = 2.0f * 0.69314718f / halfLife;
+        const float off = m_chestTwist - m_twist, j1 = m_chestTwistVel + off * y, e = std::exp(-y * dt);
+        m_chestTwist = std::clamp(m_twist + e * (off + j1 * dt), -t.maxTwist, t.maxTwist);
+        m_chestTwistVel = e * (m_chestTwistVel - j1 * y * dt);
+    } else {
+        m_chestTwist = m_twist;
+        m_chestTwistVel = 0.0f;
+    }
     return m_hipsYaw;
 }
 
@@ -669,7 +684,7 @@ void CharacterIk::land(float speed) {
 }
 
 void CharacterIk::twistUp(const ModelData& rig, Pose& pose) {
-    if (!m_turning || std::abs(m_twist) < 0.05f) return;
+    if (!m_turning || (std::abs(m_twist) < 0.05f && std::abs(m_chestTwist) < 0.05f)) return;
     const Settings::TurnOrder& t = m_s.turn;
     const int bones[5] = { m_spine[0], m_spine[1], m_spine[2], m_neck, m_head };
     const float shares[5] = { t.spine, t.chest, t.upperChest, t.neck, t.head };
@@ -680,7 +695,14 @@ void CharacterIk::twistUp(const ModelData& rig, Pose& pose) {
     float radians[5];
     // The body's yaw is about world up; in the model's frame that is +Y
     // (the model stands on its feet), and a positive yaw turns left.
-    for (int i = 0; i < 5; ++i) radians[i] = glm::radians(m_twist) * shares[i] / total;
+    // (G119 round 5: the spine and chest take their share of the eased twist; the neck its share of the whole twist, and
+    // the head the rest, so the head ends where the character faces.)
+    float sum = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        radians[i] = glm::radians(i < 3 ? m_chestTwist : m_twist) * shares[i] / total;
+        if (bones[i] >= 0) sum += radians[i];
+    }
+    radians[4] = bones[4] >= 0 ? glm::radians(m_twist) - sum : 0.0f;
     turnBones(rig, pose, bones, radians, 5, glm::vec3(0, 1, 0));
 }
 

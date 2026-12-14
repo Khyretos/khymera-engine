@@ -238,6 +238,50 @@ TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
     EXPECT_LT(std::abs(ik.twistDegrees()), 0.2f);
 }
 
+// G119 round 5 (destruction_demo 9f0c6592f: W D S A every 6 frames, hand_r 60-120 m/s^2 past the twitch limit with a gun
+// held out): the facing turns at 600 deg/s that starts and stops in one frame; the chest's share of the twist eased
+// (TurnOrder::twistHalfLife) takes the jerk out of the hands, and the head still ends where the character faces.
+static float tapTurnHandJerk(float twistHalfLife, float* headOff) {
+    khy::CharacterIk ik(ual(), &ual());
+    ik.settings().turn.twistHalfLife = twistHalfLife;
+    khy::AnimationSet set(ual());
+    const int hand = bone("hand_r"), head = bone("head");
+    const float dt = 1.0f / 60.0f;
+    const float taps[4] = { 0.0f, -90.0f, 180.0f, 90.0f }; // W D S A
+    float yaw = 0.0f, worst = 0.0f;
+    glm::vec3 h1(0.0f), h2(0.0f);
+    const std::vector<glm::mat4> rest = khy::poseToModel(ual(), set.restPose());
+    for (int f = 0; f < 150; ++f) {
+        const float want = f < 120 ? taps[(f / 6) % 4] : 90.0f;
+        float d = std::fmod(want - yaw + 540.0f, 360.0f) - 180.0f;
+        yaw += std::clamp(d, -600.0f * dt, 600.0f * dt);
+        const float hips = ik.turnTo(yaw, dt);
+        Pose p = set.restPose();
+        const glm::mat4 toWorld = glm::rotate(glm::mat4(1.0f), glm::radians(hips), glm::vec3(0, 1, 0));
+        ik.apply(ual(), p, toWorld, floor0, glm::vec3(0.0f), dt);
+        const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
+        const glm::vec3 h(m[size_t(hand)][3]); // in the hips' frame: what the twist adds (the verifier takes the clip's own motion off)
+        if (f >= 2 && f < 120) worst = std::max(worst, glm::length(h - 2.0f * h1 + h2) / (dt * dt));
+        h2 = h1;
+        h1 = h;
+        if (f == 149 && headOff) {
+            glm::mat3 r(m[size_t(head)]), r0(rest[size_t(head)]);
+            *headOff = std::abs(std::fmod(yawOf(glm::quat_cast(r) * glm::inverse(glm::quat_cast(r0))) + hips - yaw + 540.0f, 360.0f) - 180.0f);
+        }
+    }
+    return worst;
+}
+
+TEST(AnimationWeight, TapTurnsDoNotJerkTheHands) {
+    NEED_UAL();
+    float headOn = 0.0f, headOff = 0.0f;
+    const float before = tapTurnHandJerk(0.0f, &headOff), after = tapTurnHandJerk(0.05f, &headOn);
+    std::printf("[ tapturn ] hand_r peak acceleration %.0f -> %.0f m/s^2; head off the facing at the end %.1f -> %.1f deg\n", double(before),
+                double(after), double(headOff), double(headOn));
+    EXPECT_LT(after, 0.7f * before);
+    EXPECT_LT(headOn, headOff + 1.0f); // the head where it was without the ease
+}
+
 TEST(AnimationWeight, ThePelvisDipsOnLandingAndComesBack) {
     NEED_UAL();
     khy::CharacterIk ik(ual(), &ual());
