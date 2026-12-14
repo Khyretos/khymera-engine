@@ -89,7 +89,9 @@ for i, e in ipairs(CARS) do
     local ok, id = pcall(models.load, p.model)
     if ok and id then model = id else print("material_site: car model " .. p.model .. " not loaded: " .. tostring(id)) end
   end
-  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = model, femfx = true }
+  -- On Jolt: FEMFX's breakable.box has no model (G257 r5, BUILD 18d740028: Muscle_01 loaded, yet the car was a plain dark
+  -- box, as femfx = true dropped the model). Jolt draws the model while whole and its pieces after.
+  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = model, femfx = false }
   local ok, why = pcall(breakable.box, args)
   if not ok then
     print("material_site: car " .. i .. " as a plain box: " .. tostring(why))
