@@ -14,6 +14,7 @@ local lo, hi, thrownKg, before = nil, nil, 0, {}
 -- (G281, 9f0c6592f: from 1.2 m out no hold landed down inside: the planned throw ended 2.16 m off the middle. The hold
 -- search now tries the next stand back or in when it finds no run of holds landing inside: 1.2, 1.6, 0.9, 2.0 m out.)
 local OUTS, tryN = { 1.2, 1.6, 0.9, 2.0 }, 1
+local lastYaw
 local lostAt, waited, plankAt, thrownAt
 -- what the thrown piece touches in its first second (hook "Contact": a, b, speed, pos)
 hook.Add("Contact", "zz_throw", function(c)
@@ -108,6 +109,18 @@ hook.Add("Think", "zz_throw", function()
   -- he faced along the skip, not into it. Something turned him after the f150 stand (since G240 r4 the hands turn with
   -- the piece on the way up [theory]); the plan throws the way he faces (carry.lua throwDir). He is turned to face the
   -- skip again just before the plan.)
+  -- (coordinator 14 Dec: what turned him? Run it once more with KHY_CARRY_PICK_TURN=0, G240 r4's pick-up turn off, as
+  -- the control.) His facing every 10 frames from the pick-up to the plan, and whenever it turns more than 2 deg in a frame.
+  do
+    local fc = player.facing()
+    if fc then
+      local yaw = math.deg(math.atan(fc.x, fc.z))
+      if f >= 60 and f <= 230 and (f % 10 == 0 or (lastYaw and math.abs((yaw - lastYaw + 180) % 360 - 180) > 2)) then
+        print(("TEST f%d facing yaw %.1f deg %s"):format(f, yaw, lastYaw and ("%+.1f"):format((yaw - lastYaw + 180) % 360 - 180) or ""))
+      end
+      lastYaw = yaw
+    end
+  end
   if f == 228 and carry.held() then
     local fc = player.facing()
     if fc and fc.z < 0.99 then
