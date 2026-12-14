@@ -479,28 +479,36 @@ void DebugUi::drawFps() {
 
 // The phone's readout (Kees 14 Dec 15:16: "an overlay on top of the normal UI ... a lot smaller ... not bigger than the
 // camera cutout ... no background, just the FPS ... small in a corner, and don't move the UI"): "60 FPS" in the text font,
-// in its band's colour, no box, a few pixels in from a corner (top left unless KHY_FPS_CORNER=tl|tr|bl|br): the top right
-// has the touch pause button and the top-edge buttons, the bottom corners the sticks, CB's upright menu buttons and the
-// action buttons, the top middle (upright) or a side's middle (on its side) the camera cutout; the top left holds only
-// pictures and notes (KD's money note starts 18 dp down, CB's map), no button. A one-pixel
-// dark edge under the letters keeps them readable on a bright sky; that is the letters' own edge, not a background.
-// Nothing makes room for it: fpsBoxBottom() is 0, so the game's HUD and menus stay where they are, pixel for pixel. The
-// frame time and the slowest frame are left out on screen; mode 2 shows the number only (the logs and reports have the
-// rest).
+// in its band's colour, no box, in the strip outside the safe area at the top: beside the camera cutout, where no game
+// HUD or touch control is (khy::fpsOverlaySpot, G804 r3: CB's map and KD's money card hold the top left, the pause
+// button the top right, the sticks and buttons the bottom corners). KHY_FPS_CORNER=tl|tr|bl|br puts it in a corner
+// instead, for a check. A one-pixel dark edge under the letters keeps them readable on a bright sky; that is the
+// letters' own edge, not a background. Nothing makes room for it: fpsBoxBottom() is 0, so the game's HUD and menus stay
+// where they are, pixel for pixel. The frame time and the slowest frame are left out on screen; mode 2 shows the number
+// only (the logs and reports have the rest).
 void DebugUi::drawFpsSmall(unsigned colour) {
     m_fpsBottom = 0.0f;
     ImFont* text = gui::imFont(ui::font(ui::Font::Ui));
-    const float size = text->LegacySize;
     const std::string label = (m_fps.fps() > 0.0f ? m_fps.fpsText() : std::string("--")) + " FPS";
-    const ImVec2 t = text->CalcTextSizeA(size, 1e9f, 0.0f, label.c_str());
+    const ImVec2 full = text->CalcTextSizeA(text->LegacySize, 1e9f, 0.0f, label.c_str());
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const float margin = std::max(4.0f, std::round(size * 0.25f));
-    const bool right = m_fpsSmallCorner[1] == 'r', bottom = m_fpsSmallCorner[0] == 'b';
-    // Kept off a rounded screen corner's curve as the big readout is (the safe area's inset, at most 3 margins).
-    const float inX = std::max(margin, std::min(right ? vp->Pos.x + vp->Size.x - (vp->WorkPos.x + vp->WorkSize.x) : vp->WorkPos.x - vp->Pos.x,
-                                                margin * 3.0f));
-    const ImVec2 at(std::round(right ? vp->Pos.x + vp->Size.x - inX - t.x : vp->Pos.x + inX),
-                    std::round(bottom ? vp->Pos.y + vp->Size.y - margin - t.y : vp->Pos.y + margin));
+    float size = text->LegacySize;
+    ImVec2 at;
+    if (m_fpsSmallCorner.empty()) {
+        // In the viewport's own points, the work rect being the safe area (beginFrame).
+        const FpsSpot spot = fpsOverlaySpot(vp->Size.x, vp->Size.y, vp->WorkPos.x - vp->Pos.x, vp->WorkPos.y - vp->Pos.y, vp->WorkSize.x,
+                                            vp->WorkSize.y, full.x, full.y);
+        size *= spot.scale;
+        at = ImVec2(vp->Pos.x + spot.x, vp->Pos.y + spot.y);
+    } else {
+        const float margin = std::max(4.0f, std::round(size * 0.25f));
+        const bool right = m_fpsSmallCorner[1] == 'r', bottom = m_fpsSmallCorner[0] == 'b';
+        // Kept off a rounded screen corner's curve as the big readout is (the safe area's inset, at most 3 margins).
+        const float inX = std::max(margin, std::min(right ? vp->Pos.x + vp->Size.x - (vp->WorkPos.x + vp->WorkSize.x) : vp->WorkPos.x - vp->Pos.x,
+                                                    margin * 3.0f));
+        at = ImVec2(std::round(right ? vp->Pos.x + vp->Size.x - inX - full.x : vp->Pos.x + inX),
+                    std::round(bottom ? vp->Pos.y + vp->Size.y - margin - full.y : vp->Pos.y + margin));
+    }
     ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
     dl->AddText(text, size, ImVec2(at.x + 1.0f, at.y + 1.0f), IM_COL32(0, 0, 0, 200), label.c_str());
     dl->AddText(text, size, at, colour, label.c_str());

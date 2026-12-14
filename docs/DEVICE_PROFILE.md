@@ -27,10 +27,12 @@ The `android` and `ios` targets start clean. The baseline device is a Xiaomi 230
   (a build with the developer tools, not `KHY_SHIPPING`), so a phone run always says whether it holds 60 or 30 (Kees 14 Dec). A release
   build starts it off; Settings > Graphics > "Frame rate on screen" turns it off or on in both (`phoneTestBuildShowsFps`, khy/HardwareTarget.h).
   On a phone the readout is a small overlay (Kees 14 Dec): "60 FPS" in the text font, its colour green, amber or red, no box, a few
-  pixels in from the top left corner (the top right has the pause button, the bottom corners the sticks and buttons), never
-  bigger than a camera cutout. It takes no room: nothing in the game's HUD or menus moves
+  in the strip outside the safe area at the top, beside the camera cutout (`khy::fpsOverlaySpot`): every game's HUD and the
+  touch controls keep inside the safe area, so the strip is free (CB's map and KD's money card at the top left, the pause button at the top
+  right). Upright it sits a quarter of the way across the cutout's band; on its side at the top, by the cutout's side. Never bigger than the
+  strip (80% of its height). It takes no room: nothing in the game's HUD or menus moves
   for it (`ui.fpsBox()` is 0, so the screen is pixel for pixel the same with it off apart from the number). The frame time and the
-  slowest frame stay off the phone's screen. On a PC, `KHY_FPS_SMALL=1` (and `KHY_FPS_CORNER=tl|tr|bl|br`) shows the same overlay.
+  slowest frame stay off the phone's screen. On a PC, `KHY_FPS_SMALL=1` shows the same overlay (`KHY_FPS_CORNER=tl|tr|bl|br` puts it in a corner instead).
 
 A player's saved `settings.json` always wins over the profile. A game changes the profile for its own tiers with `targets.json` (see
 `docs/PLATFORMS.md`), or the game.json `settings` overlay.

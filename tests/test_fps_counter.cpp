@@ -105,3 +105,29 @@ TEST(FpsCounter, SavingCannotSwallowAFrame) {
     EXPECT_NEAR(d.fps(), 60.0f, 0.5f);
     EXPECT_FALSE(d.saving());
 }
+
+// G804 r3: the phone's small readout goes in the strip outside the safe area at the top, where no HUD or touch control is.
+TEST(FpsCounter, PhoneOverlaySitsBesideTheCutoutOutsideTheSafeArea) {
+    // Upright 1080 x 2400, a 100 px cutout band at the top, the phone margin (27 px) elsewhere; "60 FPS" 90 x 36.
+    khy::FpsSpot up = khy::fpsOverlaySpot(1080, 2400, 27, 100, 1026, 2273, 90, 36);
+    EXPECT_FLOAT_EQ(up.scale, 1.0f);
+    EXPECT_LE(up.y + 36.0f * up.scale, 100.0f);   // inside the band, above the safe area (KD's money card, CB's map)
+    EXPECT_NEAR(up.x + 45.0f, 1080.0f * 0.25f, 1.0f); // a quarter across: clear of a cutout in the middle
+    EXPECT_GE(up.x, 27.0f);
+    // On its side 2400 x 1080, the cutout band (100 px) on the left, 27 px margin top and bottom.
+    khy::FpsSpot side = khy::fpsOverlaySpot(2400, 1080, 100, 27, 2273, 1026, 90, 36);
+    EXPECT_LE(side.y + 36.0f * side.scale, 27.0f); // in the top strip, above the safe area
+    EXPECT_GE(36.0f * side.scale, 10.0f);          // still readable
+    EXPECT_FLOAT_EQ(side.x, 100.0f);               // at the safe edge on the cutout's side
+    // The cutout on the right: the text ends at the safe area's right edge.
+    khy::FpsSpot other = khy::fpsOverlaySpot(2400, 1080, 27, 27, 2273, 1026, 90, 36);
+    EXPECT_FLOAT_EQ(other.x + 90.0f * other.scale, 2300.0f);
+    // No safe area at all (a desktop preview): the smallest size at the top, on the screen.
+    khy::FpsSpot pc = khy::fpsOverlaySpot(1920, 1080, 0, 0, 1920, 1080, 90, 36);
+    EXPECT_GE(pc.x, 0.0f);
+    EXPECT_FLOAT_EQ(pc.y, 0.0f);
+    // An empty safe area is the whole screen, the same as the desktop above.
+    khy::FpsSpot none = khy::fpsOverlaySpot(1920, 1080, 0, 0, 0, 0, 90, 36);
+    EXPECT_FLOAT_EQ(none.x, pc.x);
+    EXPECT_FLOAT_EQ(none.y, pc.y);
+}

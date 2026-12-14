@@ -71,4 +71,25 @@ FpsCounter::Mode FpsCounter::modeFrom(int value) {
     return static_cast<Mode>(std::clamp(value, 0, 2));
 }
 
+FpsSpot fpsOverlaySpot(float width, float height, float safeX, float safeY, float safeW, float safeH, float textW, float textH,
+                       float smallest) {
+    FpsSpot s;
+    if (width <= 0.0f || height <= 0.0f || textW <= 0.0f || textH <= 0.0f) return s;
+    if (safeW <= 0.0f || safeH <= 0.0f) { // no safe area given: the whole screen
+        safeX = safeY = 0.0f;
+        safeW = width;
+    }
+    const float top = std::max(0.0f, safeY);
+    const float left = std::max(0.0f, safeX), right = std::max(0.0f, width - (safeX + safeW));
+    s.scale = std::min(1.0f, std::max(top * 0.8f, std::min(smallest, textH)) / textH);
+    const float w = textW * s.scale, h = textH * s.scale;
+    s.y = std::max(0.0f, std::round((top - h) * 0.5f));
+    if (std::max(left, right) > top) // on its side: the cutout is in a side's band; start at the safe edge on that side
+        s.x = left >= right ? safeX : safeX + safeW - w;
+    else // upright (or no cutout): a quarter of the way across, beside a cutout in the middle
+        s.x = std::max(safeX, width * 0.25f - w * 0.5f);
+    s.x = std::round(std::clamp(s.x, 0.0f, std::max(0.0f, width - w)));
+    return s;
+}
+
 } // namespace khy

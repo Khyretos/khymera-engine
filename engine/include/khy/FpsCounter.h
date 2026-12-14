@@ -26,6 +26,22 @@
 
 namespace khy {
 
+// Where the phone's small readout goes (G804 r3, Kees 14 Dec: an overlay, no bigger than the camera cutout, moving
+// nothing): in the strip between the screen's top edge and the safe area (the system's insets and the phone profile's
+// margin, khy/UiProfile.h). Every game's HUD (RmlUi, laid out in the safe area) and the touch controls keep inside the
+// safe area, so the strip holds none of them: not KD's money card or CB's map at the top left, not the pause button at
+// the top right. Upright the strip is the camera cutout's band: the text sits a quarter of the way across, beside a
+// cutout in the middle. On its side the cutout is in a side's band: the text starts at the safe area's edge on that side
+// (the wider side band), in the top strip, by the cutout's corner. The text shrinks to 80% of the strip's height when
+// it is taller, never under `smallest` pixels. Pixels, y down; textW/textH at full size. An empty safe area (0 wide or
+// high) is the whole screen.
+struct FpsSpot {
+    float x = 0.0f, y = 0.0f; // the text's top left
+    float scale = 1.0f;       // of the full text size
+};
+FpsSpot fpsOverlaySpot(float width, float height, float safeX, float safeY, float safeW, float safeH, float textW, float textH,
+                       float smallest = 10.0f);
+
 // The frame-rate readout.
 class FpsCounter {
 // What the readout shows: off, the rate or more detail.
