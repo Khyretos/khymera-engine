@@ -37,15 +37,21 @@ local function letText()
   let = {}
   return #out > 0 and table.concat(out, ", ") or "none"
 end
--- the module's parts of these materials (the second module from the left of the front wall, up to 3.0 m)
-local function pick(mats)
+-- the module's parts of these materials (the second module from the left of the front wall, up to `top` m, 3.0 if nil)
+-- (G275, BUILD dfa439c21: with the release's hits kept quiet (releaseQuietReach) the same 34 joints of the studs, lintel
+-- and boards still let go, at f96 again, 26 frames after the peel: that is the stress solver's solve finishing over
+-- several steps (RigidBreakables::stepStress carries on until it converges), not a blow. The brick leaf was peeled only
+-- up to 3.0 m: the courses above the module then hung on the steel lintel, the lintel on its screws and brackets into
+-- the studs, and those gave under the bricks' weight. The brick leaf now comes off the module's whole height, so no
+-- brick is left hanging on the frame.)
+local function pick(mats, top)
   local h = shared.meteorHouse
   local G = shared.balance.meteorHouse
   local w, d = G.cols * G.grid, G.rows * G.grid
   local x0, x1 = -w / 2 + G.grid, -w / 2 + 2 * G.grid
   local out = {}
   for i, p in ipairs(h.layout) do
-    if mats[p.material] and p.pos.x > x0 + 0.05 and p.pos.x < x1 - 0.05 and p.pos.z > d / 2 - 0.45 and p.pos.y < 3.0 then
+    if mats[p.material] and p.pos.x > x0 + 0.05 and p.pos.x < x1 - 0.05 and p.pos.z > d / 2 - 0.45 and p.pos.y < (top or 3.0) then
       out[#out + 1] = i
     end
   end
@@ -61,7 +67,7 @@ end
 -- the frame, why and where, and what the released parts' bodies touch.)
 local stepOf = {} -- joint id -> the label of the first step whose parts it holds (counted on the standing house)
 local LAYERS = {
-  { mats = { brick = true }, label = "brick leaf" },
+  { mats = { brick = true }, label = "brick leaf", top = 1e9 },
   { mats = { timber = true, steel = true }, label = "studs, plates, lintel" },
   { mats = { plasterboard = true, drywall = true }, label = "plasterboard" },
 }
@@ -103,7 +109,7 @@ local function peel(k)
   -- this step's are read 60 frames on, just before the next; G275, BUILD 322e12fe7)
   letText()
   now = k
-  local parts = pick(L.mats)
+  local parts = pick(L.mats, L.top)
   for _, i in ipairs(parts) do
     for _, jt in ipairs(jointsOf(h.id, i)) do layer[jt.id] = true end
   end
@@ -152,7 +158,7 @@ hook.Add("Think", "zz_layers", function()
     print(("TEST house joints %d"):format(nj))
     for _, L in ipairs(LAYERS) do
       local n = 0
-      for _, i in ipairs(pick(L.mats)) do
+      for _, i in ipairs(pick(L.mats, L.top)) do
         for _, jt in ipairs(jointsOf(h.id, i)) do
           if not stepOf[jt.id] then stepOf[jt.id] = L.label; n = n + 1 end
         end
