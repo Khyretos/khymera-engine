@@ -22,8 +22,12 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   POSTS = 1,           -- 1: lamp posts along every street, on the pavements
   POST_EVERY_M = 12,   -- m between two posts along a street, sides taking turns (G593, Kees 10 Dec 22:54: "more street
                        -- lights ... light poles along every road"; was one at each end)
-  POST_LIGHT = 9,      -- its light's brightness
-  POST_RANGE = 16,     -- m
+  -- G593 r3 (BUILD 5d4b9a34d from above: the roads one evenly lit cross, no pool per pole): posts stand about 14 m from
+  -- their nearest neighbour (12 m along, sides taking turns) and 4.15 m tall; a 16 m range lit the road 15 m round each,
+  -- so every pool lay over the next two. 7.5 m reaches the road about 6 m round the pole: pools that touch, dark between.
+  -- Brighter to keep the light under the pole (9 at 16 m before; KHY_OPTION_G593=before).
+  POST_LIGHT = 14,     -- its light's brightness
+  POST_RANGE = 7.5,    -- m
   -- G593 (BUILD 15ad44dee: the street at 21:00 blown out white, from above one lit patch, no pools): 1 = the light fades
   -- with the square of the distance, bright under the lamp and dim between two, so each lamp has its own pool [theory]
   POST_FALLOFF = 1,
@@ -51,6 +55,8 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   STAIR_W = 1.0,   -- m wide
   ROOF_DROPS = 1,  -- 1: crates also come down on the roofs
 }, "Town")
+-- KHY_OPTION_G593=before: the posts and room lights before G593 (with daynight.lua's floods, moon and exposure: the be78b53e6 night)
+if khy.option("g593") == "before" then K.POST_LIGHT, K.POST_RANGE, K.ROOM_LIGHT, K.ROOM_FALLOFF = 9, 16, 2.6, 0 end
 local TURN = tonumber(khy.option("townturn")) or K.TURN -- (developer builds: KHY_OPTION_TOWNTURN for a film)
 local KIND = ({ "row", "semi", "villa" })[math.floor(K.KIND + 0.5)] or "semi"
 

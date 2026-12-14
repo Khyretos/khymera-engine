@@ -43,6 +43,11 @@ function clock.moonLight(scale) end
 ---@return number scale The scale now
 function clock.moonSky(scale) end
 
+--- At deep night the engine lifts the exposure to 2.2 so moonlit shapes read. A lamp-lit town washes out under it (its pools merge into one glow); a lower share keeps the night dark and the pools separate.
+---@param share? number 0..1.5; omit to read
+---@return number share The share now
+function clock.nightExposure(share) end
+
 ---
 function clock.nightSaturation() end
 

@@ -30,13 +30,18 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
   -- G593: the moon's share of the night (clock.moonLight; was 0.45 in code). The night exposure lifts it with the
   -- lamps, so a lower moon lets the pools show against the street [theory, KHY_OPTION_G593=before for the old look].
   MOON_LIGHT = 0.25,
+  -- G593 r3 (BUILD 5d4b9a34d: the 21:00 street still washed out): the engine lifts the exposure to 2.2 at deep night so
+  -- moonlit shapes read; on a lamp-lit street that lift merged the pools into one glow. Share of the lift kept
+  -- (clock.nightExposure; 1 = the engine's look): 0.4 gives about 1.5 at deep night.
+  NIGHT_EXPOSURE = 0.4,
 }, "Day and night")
 -- KHY_OPTION_G593=before: the old floodlights (flat 24 m disks) and moon, to compare on the same build
 if khy.option("g593") == "before" then
-  K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF, K.MOON_LIGHT = 7, 24, 0, 0.45
+  K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF, K.MOON_LIGHT, K.NIGHT_EXPOSURE = 7, 24, 0, 0.45, 1
 end
 local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE, falloff = K.FLOOD_FALLOFF }
 local moonNow = K.MOON_LIGHT
+local exposureNow = K.NIGHT_EXPOSURE
 local own = {} -- lamp id -> its own intensity (LAMP_SCALE is put on top, live from the Inspector)
 local flood = {} -- lamp id -> true for the floodlights (FLOOD_INTENSITY / FLOOD_RANGE)
 local street = {} -- lamp id -> true for the street lamps (STREET_SCALE in place of LAMP_SCALE)
@@ -60,6 +65,7 @@ if clock and clock.start and not client then
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
   if clock.moonLight then clock.moonLight(K.MOON_LIGHT) end
   if clock.moonSky then clock.moonSky(0.6) end
+  if clock.nightExposure then clock.nightExposure(K.NIGHT_EXPOSURE) end
 end
 
 -- Day and night as a player setting (G539, Settings > Game): the cycle, or always day, or always night
@@ -167,6 +173,10 @@ local function update()
   if not client and clock and clock.moonLight and K.MOON_LIGHT ~= moonNow then
     moonNow = K.MOON_LIGHT
     clock.moonLight(moonNow)
+  end
+  if not client and clock and clock.nightExposure and K.NIGHT_EXPOSURE ~= exposureNow then
+    exposureNow = K.NIGHT_EXPOSURE
+    clock.nightExposure(exposureNow)
   end
   if K.LAMP_SCALE ~= scaleNow or K.STREET_SCALE ~= streetNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range
     or K.FLOOD_FALLOFF ~= LAMP.falloff then

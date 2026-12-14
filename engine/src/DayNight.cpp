@@ -101,7 +101,7 @@ DayNight::Look DayNight::lookAt(float h) const {
         l.sky.ground = l.sky.horizon * 0.25f;
     }
     l.sky.sunGlow = along(kAt, kGlow, e);
-    l.exposure = along(kAt, kExposure, e);
+    l.exposure = 1.0f + (along(kAt, kExposure, e) - 1.0f) * std::clamp(nightExposure, 0.0f, 1.5f); // nightExposure: the lift kept
 
     const float sun = along(kAt, kSunIntensity, e);
     const float moonUp = smooth(-3.0f, -10.0f, e);

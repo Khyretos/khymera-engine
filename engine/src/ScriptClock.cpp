@@ -256,6 +256,13 @@ void ScriptClock::bind(ScriptVM& vm) {
         lua_pushnumber(L, static_cast<lua_Number>(m_clock.nightSaturation));
         return 1;
     });
+    // clock.nightExposure([share]) -> share: how much of the night's exposure lift (2.2 at deep night) is kept, 0 none (lamps
+    // and moon as they are) .. 1 the engine's look .. 1.5 (G593: CB's lamp-lit street washed out under the full lift)
+    vm.registerFunction("clock", "nightExposure", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_clock.nightExposure = std::clamp(float(luaL_checknumber(L, 1)), 0.0f, 1.5f);
+        lua_pushnumber(L, static_cast<lua_Number>(m_clock.nightExposure));
+        return 1;
+    });
     // clock.moonSky([scale]) -> scale: the moonlit sky's glow in the shadows, 0 none .. 1 .. 3
     vm.registerFunction("clock", "moonSky", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_clock.moonSky = std::clamp(float(luaL_checknumber(L, 1)), 0.0f, 3.0f);

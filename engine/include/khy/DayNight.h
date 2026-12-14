@@ -60,6 +60,9 @@ public:
     // Night light (task 133b, docs/MOODS.md "Moonlight"), each a scale: 0 = none, 1 = the engine's look, up to 3.
     float moonLight = 1.0f;        // the moon's light on the scene (lights[0] at night): its strength follows the phase
     float moonSky = 1.0f;          // the moonlit sky's glow: the soft blue fill in the shadows on a moonlit night
+    // How much of the night's exposure lift (2.2 at deep night) a game keeps: 1 = the engine's look, 0 = none (exposure 1).
+    // A lamp-lit street at night washes out under the full lift (G593, CB): its pools read as one even glow.
+    float nightExposure = 1.0f;
     // How much colour is left at night, 0 grey .. 1 the engine's look (no grading; the default). Eyes see little colour
     // by moonlight: a green field under a blue moon stays green in the light's maths and reads as day beside walls that go
     // blue (G611, Kreative Destruction). Below 1 the picture's saturation eases to this from dusk to deep night.
