@@ -2992,16 +2992,20 @@ void EditorModule::studioPanel() {
     bool iso = s.isolate;
     if (ui::toggle(tb::Focus2, "Isolate", &iso, "Hide every other model, the game's characters too, while you look (the level's blocks stay). Press it again, Clear or closing the Studio shows them again."))
         studioIsolate(iso);
-    gui::sameLine();
+    ui::sameLineIfFits(ui::buttonWidth(tb::Focus, "Frame")); // G754: the row wraps in a narrow panel (1280 x 720)
     if (ui::button(tb::Focus, "Frame", "Fly the free camera to the copy so it fills the view.")) studioFrame();
-    gui::sameLine();
+    ui::sameLineIfFits(ui::buttonWidth(tb::X, "Clear"));
     if (ui::button(tb::X, "Clear", "Take the copy off the stage.")) studioClear();
     gui::endDisabled();
-    gui::sameLine();
+    ui::sameLineIfFits(ui::buttonWidth(tb::PlayerRecord, "Motion Recorder"));
     if (ui::button(tb::PlayerRecord, "Motion Recorder", "What the game's code does to a pose (procedural legs, look-at, IK) is no clip: record the "
                                                          "character while you play, then scrub it, with the same clipping check."))
         m_rewindOpen = true;
-    if (!s.note.empty()) gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", s.note.c_str());
+    if (!s.note.empty()) { // G754: wrapped at the panel's edge ("Can't load <file>: why" ran off it at 1280 x 720)
+        gui::pushTextWrapPos(0.0f);
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "%s", s.note.c_str());
+        gui::popTextWrapPos();
+    }
 
     // Left: the library. Right: the player, the retarget and the clipping.
     const float leftW = std::max(em * 16.0f, gui::contentRegionAvail().x * 0.38f);

@@ -1083,6 +1083,10 @@ void codeLines(const std::string& path, const std::vector<std::string>& lines, b
     code::State state;
     std::vector<code::Span> spans;
     gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(0.0f, gui::style().itemSpacing.y));
+    // A line is drawn in pieces side by side, so it must not wrap (G759): inside a tooltip, whose wrap width is capped,
+    // every piece past the wrap edge wrapped on its own into a column one letter wide. Long lines run on (fileHead
+    // cuts them at 90 letters).
+    gui::pushTextWrapPos(-1.0f);
     for (const std::string& raw : lines) {
         std::string_view line = raw;
         if (diff) {
@@ -1118,6 +1122,7 @@ void codeLines(const std::string& path, const std::vector<std::string>& lines, b
         piece(at, text.size(), tokColour(code::Tok::Plain));
         if (!any) gui::textUnformatted(" ");
     }
+    gui::popTextWrapPos();
     gui::popStyleVar();
 }
 

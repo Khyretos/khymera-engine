@@ -586,6 +586,20 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         hi = uhi;
         return true;
     };
+    // G760 (PC 1bad4bd02: the guide card and its picked outline left the frame after Ctrl+J closed the bottom panel):
+    // KHY_UI_TAB_TRACE=1 logs, each time it changes, where the frame is and where the page's layout puts the picked part.
+    if (dev::env("KHY_UI_TAB_TRACE")) {
+        static std::string last;
+        glm::vec2 plo(0.0f), phi(0.0f);
+        if (s.picked) boxOf(s.picked, plo, phi);
+        char line[320];
+        std::snprintf(line, sizeof line, "ui tab: frame %.0f,%.0f %.0fx%.0f pts, game %ux%u px, ui origin %.0f,%.0f dp %.3f, picked %s %.0f,%.0f-%.0f,%.0f%s",
+                      double(view.x), double(view.y), double(view.z), double(view.w), frame.x, frame.y, double(origin.x), double(origin.y),
+                      double(dpRatio), s.picked ? label(s.picked).c_str() : "-", double(plo.x), double(plo.y), double(phi.x), double(phi.y),
+                      s.picked && !s.picked.visible() ? " (hidden)" : "");
+        if (line != last) log::get(name())->info("{}", line);
+        last = line;
+    }
     // In front of the panels docked in the middle (as the Code and Graph pages are): with NoBringToFrontOnFocus a docked
     // tab there (Problems, which comes forward on a warning) drew over the UI page, see-through (cloud picture 6 Dec).
     const int colFlags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoDocking |
@@ -939,7 +953,10 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             if (doc) gui::textDisabled("in %s", docLabel(doc).c_str());
             // Text, style and Add scroll in the upper part; Source keeps the lower part, always
             // in view (it fell below the fold on a 1080p window, 158-12 PC picture).
-            gui::beginChild("##uiedit", glm::vec2(0.0f, std::floor(gui::contentRegionAvail().y * 0.58f)), gui::ChildFlags::None);
+            // G760: a short column (the bottom panel open) left the Style list one row high under the box model; Source
+            // keeps its heading, Edit and a few lines, the rest goes to the upper part.
+            const float tall = gui::contentRegionAvail().y;
+            gui::beginChild("##uiedit", glm::vec2(0.0f, std::floor(std::max(tall * 0.58f, tall - fs * 7.5f))), gui::ChildFlags::None);
             if (!e.classes().empty()) {
                 gui::textDisabled("Classes");
                 gui::sameLine(fs * 5.5f);

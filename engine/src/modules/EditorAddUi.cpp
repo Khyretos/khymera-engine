@@ -433,10 +433,18 @@ void EditorModule::componentsInspector(const Item& item) {
                     p ? summary : nullptr);
     if (!sec) return;
 
+    // G761: a plain model a script placed can't be made a prefab copy here (addComponent says so): the button is greyed and
+    // says why, and the hint below tells the way that works, instead of promising "makes this model a prefab first".
+    const bool scriptPlaced = !p && !scripts->isEditorKey(scripts->placedKey(item.id));
     // + Add component first: a short Inspector (the Assistant docked below it) still shows it (falling-cube run, 2026-11-25).
-    if (ui::button(tb::Plus, "Add component", "Give it a rigid body, a collider, a trigger area, a script, breaking, a sound, player control, a follow camera, a chase or a spin. It goes on its prefab, "
-                                               "so every copy has it."))
+    gui::beginDisabled(scriptPlaced);
+    if (ui::button(tb::Plus, "Add component",
+                   scriptPlaced ? "A script places this model, so it can't take components here: make a prefab of it (Inspector > Prefab > Make prefab), "
+                                  "place a copy from Assets > Prefabs, and add components to that copy."
+                                : "Give it a rigid body, a collider, a trigger area, a script, breaking, a sound, player control, a follow camera, a chase or a spin. It goes on its prefab, "
+                                  "so every copy has it."))
         gui::openPopup("addComponent");
+    gui::endDisabled();
     if (p) gui::sameLine();
     // Open source: the prefab's file, and for a built-in shape the C++ that makes its mesh (read only).
     if (p) {
@@ -504,7 +512,10 @@ void EditorModule::componentsInspector(const Item& item) {
         ui::explain("Kind", "What it is to the game: Prop, Weapon, Tool, Interactable or Pickup. Only a Weapon or a Tool gets the grip and "
                             "forward hints. Kept as \"role\" in its prefab.");
     }
-    if (!p) {
+    if (scriptPlaced) {
+        ui::hint("Components belong to a prefab. A script places this model, so it can't take them here: make a prefab of it (Prefab > Make prefab), "
+                 "place a copy from Assets > Prefabs and add them to that copy, or give it a body in the script.");
+    } else if (!p) {
         ui::hint("Components belong to a prefab. + Add component makes this model a prefab first (prefabs/<name>.prefab.json), then adds it.");
     }
 

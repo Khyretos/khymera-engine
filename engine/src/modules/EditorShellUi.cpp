@@ -2595,10 +2595,6 @@ void EditorModule::statusBar() {
             flatButton(shownIcon(m_selected), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind), true);
         }
-        if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
-            gui::sameLine();
-            flatButton(tb::InfoCircle, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info), true);
-        }
         // Right: frame time against the budget, frame rate, renderer, game.
         const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
         char frame[64], rate[32], budget[220];
@@ -2622,6 +2618,24 @@ void EditorModule::statusBar() {
         const std::string stampLine = stamp ? buildStamp().line() : std::string();
         const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str()) +
                             (stamp ? width(tb::GitCommit, stampLine.c_str()) : 0.0f);
+        // The last action's message, in the room left of the right-hand items (G758: a long one drew over the frame rate,
+        // the renderer and the game): cut to fit with "...", the whole message in its tooltip.
+        if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
+            gui::sameLine();
+            const float room = gui::windowWidth() - right - st.windowPadding.x - gui::cursorPosX() - width(tb::InfoCircle, ""); // text room
+            std::string shown = m_status;
+            if (gui::calcTextSize(shown.c_str()).x > room) {
+                while (!shown.empty() && gui::calcTextSize((shown + "...").c_str()).x > room) {
+                    while (!shown.empty() && (static_cast<unsigned char>(shown.back()) & 0xC0) == 0x80) shown.pop_back(); // a whole UTF-8 letter
+                    if (!shown.empty()) shown.pop_back();
+                }
+                shown += "...";
+            }
+            const std::string tip = shown == m_status ? std::string("What the editor did last (saving, pausing on an error).")
+                                                      : "What the editor did last: " + m_status;
+            if (room > gui::calcTextSize("....").x)
+                flatButton(tb::InfoCircle, shown.c_str(), "Last action", tip.c_str(), ui::colour(ui::Colour::Info), true);
+        }
         gui::sameLine(std::max(gui::cursorPosX(), gui::windowWidth() - right - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
