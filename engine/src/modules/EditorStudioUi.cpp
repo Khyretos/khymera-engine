@@ -2965,7 +2965,9 @@ void EditorModule::studioPanel() {
     // The toolbar: who stands on the stage, and how the stage shows.
     ui::icon(tb::User, ui::colour(ui::Colour::Magenta));
     gui::sameLine();
-    gui::setNextItemWidth(em * 13.0f);
+    // G351 (PC 1200 px: Isolate cut at the column's edge): the list gives way to Isolate down to 8 em, then Isolate wraps.
+    const float isoW = ui::buttonWidth(tb::Focus2, "Isolate") + gui::style().itemSpacing.x;
+    gui::setNextItemWidth(std::clamp(gui::contentRegionAvail().x - isoW, em * 8.0f, em * 13.0f));
     const std::string current = s.instance ? s.label : (s.waitingFor.empty() ? std::string("Pick a character") : "Loading...");
     if (gui::beginCombo("##studiochar", current.c_str())) {
         std::vector<ModelModule::ModelId> seen;
@@ -2987,7 +2989,7 @@ void EditorModule::studioPanel() {
     }
     ui::explain("Character", "Who stands on the stage: a copy of a character in the scene, or of a file in the library (its Stage button). "
                              "The game's own character is never changed.");
-    gui::sameLine();
+    ui::sameLineIfFits(ui::buttonWidth(tb::Focus2, "Isolate"));
     gui::beginDisabled(!s.instance);
     bool iso = s.isolate;
     if (ui::toggle(tb::Focus2, "Isolate", &iso, "Hide every other model, the game's characters too, while you look (the level's blocks stay). Press it again, Clear or closing the Studio shows them again."))
