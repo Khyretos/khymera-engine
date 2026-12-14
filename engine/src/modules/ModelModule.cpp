@@ -58,6 +58,10 @@
 
 namespace khy {
 
+// The least share of its triangles a cut-out leaf part keeps in any level of detail (G109).
+constexpr float kLeafLodMinRatio = 0.7f;
+
+
 namespace {
 
 // An error's message, for the logs of optional pipelines that could not be made.
@@ -2713,7 +2717,16 @@ void ModelModule::ensureLods(LoadedModel& lm) {
     }
     const size_t slots = m_lodSwitch.size();
     for (GpuMesh& gm : lm.meshes) {
-        const std::vector<LodLevel> chain = modelcache::lodChain(lm.data.meshes[gm.meshIndex], m_lodSettings); // OPTIMIZATION.md #53
+        // G109: a cut-out leaf part is made of small separate cards; simplifying it to a third or less collapses them first
+        // and the crown thins out to bare branches at 100 m+ (BUILD's 130 m pictures, biomes and crowd_demo island). Its
+        // levels keep at least kLeafLodMinRatio of the triangles; the cards' own far look is the impostor.
+        const ModelMesh& source = lm.data.meshes[gm.meshIndex];
+        const bool leaves = source.foliage == FoliagePart::Leaves ||
+                            (source.material < lm.data.materials.size() && lm.data.materials[source.material].alphaTest);
+        LodSettings settings = m_lodSettings;
+        if (leaves)
+            for (float& r : settings.ratios) r = std::max(r, kLeafLodMinRatio);
+        const std::vector<LodLevel> chain = modelcache::lodChain(source, settings); // OPTIMIZATION.md #53
         if (chain.empty()) continue;
         for (const LodLevel& level : chain) {
             GpuLod lod;
