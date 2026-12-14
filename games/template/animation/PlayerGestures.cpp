@@ -306,9 +306,21 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     // bones, so the shoulders came 0.15 m less far than guessed; kireserver test 0.174 m off): each frame measures how
     // far the shoulders it posed still are from the points, past the arm (m_reachShort, below), and the next frame
     // bends or dips more by that; well inside reach it gives back, the knees first.
+    // r6 (BUILD a8252948f, r5 in: the hands 0.09-0.21 m off the bar in the game while this pose had them in reach): the
+    // body's own IK after the gestures (stand tall, the feet, the limits) moved the shoulders back up, so a shortfall
+    // measured on this pose said "there". The hands as they were DRAWN last frame (reportHand) count too: a low reach
+    // whose drawn hand is more than 3 cm off its point bends or dips on by that.
+    float drawnMiss = 0.0f;
+    for (int k = 0; k < 2; ++k) {
+        if (reachWs[k] < 0.99f) continue; // still easing in: the hand is on its way
+        const int i = std::clamp(m_reach[k].hand, 0, 1);
+        if (!m_haveDrawnHand[i] || m_reach[k].point.y >= feet.y + m_shoulderHeight) continue; // a reach up never bends the back
+        drawnMiss = std::max(drawnMiss, glm::length(m_drawnHand[i] - m_reach[k].point));
+    }
+    m_state.reachMiss = drawnMiss;
     float reachBow = 0.0f, reachDrop = 0.0f;
     if (reachW > 0.0f && m_s.reachBend > 0.0f) {
-        const float s = m_reachShort;
+        const float s = std::max(m_reachShort, drawnMiss > 0.03f ? drawnMiss - 0.02f : -1.0f);
         if (s > 0.005f) {
             if (m_reachBowNow < m_s.reachBend) m_reachBowNow += std::min(glm::degrees(s / 0.35f), 150.0f * dt);
             else m_reachDropNow = std::min(0.3f, m_reachDropNow + std::min(s, 0.8f * dt));

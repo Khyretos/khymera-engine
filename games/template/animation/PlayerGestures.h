@@ -83,6 +83,7 @@ public:
         float crouch = 0.0f;    // 0..1 (picking up)
         float reachBow = 0.0f;  // degrees the back bends for a reach the arms can't make upright (G516)
         float reachDrop = 0.0f; // m the pelvis dips for that reach, after the bend (G516; the body's stand-tall IK keeps it)
+        float reachMiss = 0.0f; // m the drawn hand of a low reach was off its point last frame (G516 r6; 0: none)
         bool picking = false;   // a pick-up is on
         bool locked = false;    // the feet should stay put (picking up)
         // A hand is on what it touches (the bottom of a pick-up, a box to

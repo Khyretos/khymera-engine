@@ -23,6 +23,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <utility>
 
 namespace {
 
@@ -278,6 +279,35 @@ TEST(PlayerGestures, ALowBarAheadBendsTheBackAndTheHandsGetOnIt) {
     EXPECT_GT(bentBow, 5.0f) << "the back bends toward the bar";
     EXPECT_LT(bent, upright) << "closer than standing upright";
     EXPECT_LT(bent, 0.05f) << "both hands on the bar (the PC test wants 0.05)";
+}
+
+// G516 r6 (BUILD a8252948f: in the game the hands stayed 0.09-0.21 m off the bar while the gestures' own pose had them
+// in reach: the body's IK after them stood the shoulders back up). The hands as drawn (reportHand) count: drawn short
+// of the bar, the body bends and dips on; drawn on it, it holds.
+TEST(PlayerGestures, ADrawnHandShortOfALowBarBendsFurther) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const glm::vec3 left(-0.12f, 0.75f, -0.55f), right(0.12f, 0.75f, -0.55f);
+    auto settle = [&](bool drawnShort) {
+        khy::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        g.settings().reachBend = 35.0f;
+        EXPECT_TRUE(g.reach(left, 0, 1.0f, 1.0f));
+        EXPECT_TRUE(g.reach(right, 1, 1.0f, 1.0f));
+        run(g, ik, corridor(0.0f), 0.9f, 0.0f);
+        // What the game drew: 0.15 m above each point (the shoulders stood back up), or on it.
+        const glm::vec3 off = drawnShort ? glm::vec3(0.0f, 0.15f, 0.0f) : glm::vec3(0.0f);
+        g.reportHand(0, left + off);
+        g.reportHand(1, right + off);
+        EXPECT_TRUE(g.reach(left, 0, 1.0f, 1.0f));
+        EXPECT_TRUE(g.reach(right, 1, 1.0f, 1.0f));
+        const float before = g.state().reachBow + 100.0f * g.state().reachDrop;
+        run(g, ik, corridor(0.0f), 0.3f, 0.0f);
+        return std::make_pair(before, g.state().reachBow + 100.0f * g.state().reachDrop);
+    };
+    const auto shortOf = settle(true), onIt = settle(false);
+    EXPECT_GT(shortOf.second, shortOf.first + 1.0f) << "drawn short: bends or dips on";
+    EXPECT_LE(onIt.second, onIt.first + 2.0f) << "drawn on the bar: holds";
 }
 
 // G242 (CB's slap): player.reach{palm = ...} lands the palm flat on a wall, not the knuckles or the hand's edge. Without
