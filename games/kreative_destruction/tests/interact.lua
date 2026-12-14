@@ -14,7 +14,9 @@ hook.Add("Think", "zz_interact", function()
   if not (fm and sh) then if f == 30 then print("TEST no foreman or computer") end return end
   if f == 30 then
     local mid = (fm + sh) * 0.5
-    player.teleport(Vec(mid.x, fm.y, mid.z), Vec(0, 0, -1))
+    -- 0.4 m back from the middle: there the spawn guard found him touching a body at head height 0.22 m toward +z
+    -- (BUILD 1bad4bd02: "stands inside another body ... touching at (-9.12, 1.93, -0.68)", he at z -0.90)
+    player.teleport(Vec(mid.x, fm.y, mid.z - 0.4), Vec(0, 0, -1))
     print(("TEST foreman %.1f m, computer %.1f m apart"):format(0, (fm - sh):length()))
   end
   local p = player.position()
@@ -23,13 +25,14 @@ hook.Add("Think", "zz_interact", function()
   -- (G746: BUILD on e9955afe5 saw the world go black, the HUD only, later in this run: the camera held at the player's
   -- eye for the whole 400 frames, inside the hut's dark corner or a wall. The eye is kept out of walls (a ray from the
   -- head), and the camera is given back after the last reading at f200.)
-  if f > 30 and f <= 200 then
+  -- (G746, BUILD 1bad4bd02: black for ~0.5 s again, right after the release at f201: the gameplay camera, given back
+  -- with no blend inside the office, came back from where it was left, in the wall, and pulled itself in over 0.5 s.
+  -- The camera is held to the run's end now; the film shows only the held view.)
+  if f > 30 then
     local head = p + Vec(0, 1.0, 0)
     local hit = physics.raycast(head, eye - head, 0.7)
     if hit then eye = head + (eye - head):normalized() * math.max(0, hit.distance - 0.15) end
     camera.hold(eye, look, { blend = 0 })
-  elseif f == 201 then
-    camera.release(0)
   end
   local w = shared.interact.winner()
   if f > 50 and f < 90 or f > 120 and f < 160 then
