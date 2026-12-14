@@ -147,7 +147,11 @@ hook.Add("Think", "zz_throw", function()
     local holds, ins = {}, {}
     for i = 0, 60 do
       local hold = 0.05 + i * 0.025
-      local _, _, landAt = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
+      -- (G281, 1b71ea8cb: every hold landed along +x at the stand's own z while he faced +z. carryThrowSpeed returns two
+      -- values, the speed and the charge, and as the last argument both went on: plan(speed, charge) aims where the
+      -- camera looks once there is a charge (carry.lua throwDir), and the camera looked along the skip. The throw itself,
+      -- carryThrow(speed), goes the way he faces. The plan now takes the speed alone, as the throw does.)
+      local _, _, landAt = shared.carryThrowPlan((shared.carryThrowSpeed(hold)))
       if i % 3 == 0 then print(("TEST hold %.2f s: %.1f m/s, lands at %s"):format(hold, shared.carryThrowSpeed(hold), tostring(landAt))) end
       -- (G281, 179adf965: the pick was the plan nearest the middle wherever it ended: 'lands at (9.000, 1.725, -1.994)',
       -- 0.2 m inside the near wall at rim height, and the held-across plank's near edge met the rim (contact y 1.83 at
