@@ -30,6 +30,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <unordered_map>
+#include <utility>
 
 namespace khy {
 
@@ -145,6 +147,11 @@ void NetModule::init(Application& app) {
     simulated.jitterMs = envFloat("KHY_NET_JITTER", 0.0f);
     simulated.lossPercent = envFloat("KHY_NET_LOSS", 0.0f);
     if (const char* r = std::getenv("KHY_NET_REPLAY"); r && *r && *r != '0') inputReplay = true;
+    // The Kontact lanes (G807): bodies as deltas, event batches at 30 or 60 a second, hits and dents from the host's contacts.
+    if (const char* d = std::getenv("KHY_NET_DELTAS"); d && *d) m_config.bodyDeltas = *d != '0';
+    if (const char* hz = std::getenv("KHY_NET_EVENT_HZ"); hz && *hz) m_config.eventHz = static_cast<uint16_t>(std::clamp(std::atoi(hz), 1, 120));
+    if (const char* h = std::getenv("KHY_NET_HITS"); h && *h) m_netHits = *h != '0';
+    if (const char* e = std::getenv("KHY_NET_DENT_EVERY"); e && *e) m_dentEvery = std::max(0, std::atoi(e));
     std::snprintf(m_nameInput, sizeof(m_nameInput), "%s", playerName.c_str());
     if (const char* d = std::getenv("KHY_DIRECTORIES"); d && *d) {
         directories.clear();
@@ -490,6 +497,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     m_client->onSpawn = [this](const net::SpawnMsg& m) { onSpawnMsg(m); };
     m_client->onDespawn = [this](uint16_t id) { onDespawnMsg(id); };
     m_client->onBreak = [this](const net::BreakMsg& m) { applyBreak(m); };
+    m_client->onEventBatch = [this](const net::EventBatchMsg& m) { onEventBatch(m); };
     m_client->onVoice = [this](const net::VoiceMsg& m) { for (const auto& l : m_voiceListeners) l(m); };
     m_client->onInputAck = [this](uint32_t tick, const net::NetPlayerState& s) {
         if (m_prediction) m_prediction->acknowledge(tick, s);
@@ -756,6 +764,81 @@ bool NetModule::isLocalPlayer(uint8_t playerId) const {
     for (const auto& [slot, g] : m_localGuests)
         if (m_server->localGuestId(static_cast<uint8_t>(slot)) == playerId) return true;
     return false;
+}
+
+bool NetModule::dentBody(uint16_t netId, const glm::vec3& centre, float radius) {
+    if (!m_server || !m_rigid) return false;
+    const auto it = m_bodies.find(netId);
+    if (it == m_bodies.end()) return false;
+    RigidWorld& w = m_rigid->world();
+    const glm::vec3 local = glm::inverse(w.rotation(it->second)) * (centre - w.position(it->second));
+    if (!w.dent(it->second, centre, radius)) return false;
+    m_server->batchDent({ netId, local, radius });
+    ++m_dentsSent;
+    return true;
+}
+
+void NetModule::batchHits() {
+    RigidWorld& w = m_rigid->world();
+    std::unordered_map<RigidWorld::BodyId, uint16_t> netOf;
+    netOf.reserve(m_bodies.size());
+    for (const auto& [id, b] : m_bodies) netOf[b] = id;
+    for (const RigidWorld::Contact& c : m_rigid->frameContacts()) {
+        if (c.speed < 1.0f) continue; // a touch, not a hit
+        for (const auto& [body, material] : { std::pair{ c.a, c.materialA }, std::pair{ c.b, c.materialB } }) {
+            const auto it = netOf.find(body);
+            if (it == netOf.end()) continue;
+            net::NetHit h;
+            h.body = it->second;
+            h.at = glm::inverse(w.rotation(body)) * (c.point - w.position(body));
+            h.impulse = c.speed * std::max(1.0f, w.mass(body));
+            h.material = static_cast<uint8_t>(std::min<uint32_t>(material, 255u));
+            m_server->batchHit(h);
+            ++m_hitsSent;
+            if (m_dentEvery > 0 && m_hitsSent % size_t(m_dentEvery) == 0) dentBody(it->second, c.point, 0.05f);
+        }
+    }
+}
+
+void NetModule::onEventBatch(const net::EventBatchMsg& m) {
+    m_hitsGot += m.hits.size();
+    m_dentsGot += m.dents.size();
+    if (!m_rigid) return;
+    RigidWorld& w = m_rigid->world();
+    for (const net::NetDent& d : m.dents) {
+        const auto it = m_bodies.find(d.body);
+        if (it == m_bodies.end()) continue;
+        // In the body's own space: the same place on our copy whatever its pose here.
+        const glm::vec3 centre = w.position(it->second) + w.rotation(it->second) * d.centre;
+        if (w.dent(it->second, centre, d.radius)) ++m_dentsApplied;
+    }
+    for (const net::BreakMsg& b : m.breaks) applyBreak(b);
+}
+
+void NetModule::logLanes(double t) {
+    if (!m_server && !m_client) return;
+    if (!m_config.bodyDeltas && !m_netHits && m_hitsGot == 0) return;
+    if (m_lanesLogAt < 0.0) {
+        m_lanesLogAt = t;
+        return;
+    }
+    if (t - m_lanesLogAt < 5.0) return;
+    const double span = t - m_lanesLogAt;
+    const size_t bodyBytes = m_server ? m_server->bodyDeltaBytes() : m_client->bodyDeltaBytes();
+    const size_t eventBytes = m_server ? m_server->eventBatchBytes() : m_client->eventBatchBytes();
+    if (m_server)
+        log::get(name())->info("[lanes] host: bodies {:.0f} B/s ({} bodies, deltas {}), events {:.0f} B/s at {} Hz, hits sent {}, dents sent {}, "
+                               "all up {:.1f} kbit/s",
+                               double(bodyBytes - m_lanesBodyBytes) / span, m_bodies.size(), m_config.bodyDeltas ? "on" : "off",
+                               double(eventBytes - m_lanesEventBytes) / span, m_config.eventHz, m_hitsSent, m_dentsSent, double(m_upKbps));
+    else
+        log::get(name())->info("[lanes] client: bodies {:.0f} B/s ({} bodies), events {:.0f} B/s, hits got {}, dents got {}, dents pressed {}, "
+                               "all down {:.1f} kbit/s",
+                               double(bodyBytes - m_lanesBodyBytes) / span, m_bodies.size(), double(eventBytes - m_lanesEventBytes) / span, m_hitsGot,
+                               m_dentsGot, m_dentsApplied, double(m_downKbps));
+    m_lanesBodyBytes = bodyBytes;
+    m_lanesEventBytes = eventBytes;
+    m_lanesLogAt = t;
 }
 
 uint16_t NetModule::replicateBody(RigidWorld::BodyId body) {
@@ -1174,6 +1257,7 @@ void NetModule::update(const UpdateContext& ctx) {
                 bodies.push_back(s);
             }
             m_server->setBodies(bodies);
+            if (m_netHits) batchHits();
         }
         pollBreaks();
         if (fogOfWar && m_visibility) {
@@ -1225,6 +1309,7 @@ void NetModule::update(const UpdateContext& ctx) {
             }
         }
     }
+    logLanes(t);
     // Panel bandwidth, once a second.
     if (t - m_statTime >= 1.0) {
         uint64_t sent = 0, received = 0;

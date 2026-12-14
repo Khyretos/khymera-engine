@@ -214,6 +214,10 @@ public:
     uint16_t replicateBody(RigidWorld::BodyId body);
     // The set changed (a level reset): forget them all, everywhere.
     void clearBodies();
+    // Host: presses a dent into replicated body `netId` here (RigidWorld::dent; `centre` world, m) and sends it, in the body's own
+    // space, with the other events of its net tick to every client, which presses it into its copy (Kontact lanes, G807). False:
+    // not the host, no such body, or the body takes no dents.
+    bool dentBody(uint16_t netId, const glm::vec3& centre, float radius);
     // Sends a game event: the host to every player, a client to the host; nothing offline.
     void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload);
     void relayEvent(const net::GameEventMsg& e); // host: pass a client's event on to the others
@@ -412,6 +416,20 @@ private:
     std::map<int, LocalGuest> m_localGuests; // slot -> another player on this screen
     std::vector<net::RemotePlayer> m_remote;
     std::map<uint16_t, RigidWorld::BodyId> m_bodies; // network id -> body
+    // The Kontact lanes (G807; docs/NETWORKING.md "Lanes"). KHY_NET_HITS=1: the host sends each hit on a replicated body (its
+    // contacts at >= 1 m/s) in the event batches; KHY_NET_DENT_EVERY=N: also dents the body at every Nth hit (5 cm). Counts for
+    // the 2-PC proof, logged every 5 s as "[lanes] ...".
+    bool m_netHits = false;
+    int m_dentEvery = 0;
+    size_t m_hitsSent = 0, m_dentsSent = 0, m_hitsGot = 0, m_dentsGot = 0, m_dentsApplied = 0;
+    double m_lanesLogAt = -1.0;
+    size_t m_lanesBodyBytes = 0, m_lanesEventBytes = 0; // at the last log
+    // Host: the frame's contacts on replicated bodies as hits (and dents) for the event batches.
+    void batchHits();
+    // Client: one net tick's events from the host (hits counted, dents pressed into our copies).
+    void onEventBatch(const net::EventBatchMsg& m);
+    // Every 5 s: bytes a second on the bodies and events lanes, hits and dents.
+    void logLanes(double t);
     uint16_t m_nextLevelBody = 0;
     // A replicated breakable: its handle, what breaks it here, and the borders already sent.
     struct NetBreakable {

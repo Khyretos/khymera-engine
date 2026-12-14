@@ -38,6 +38,10 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 | `KHY_NET_LOSS` | percent of unreliable packets dropped |
 | `KHY_NET_REPLAY` | `1`: host with input replay (competitive; see "Input replay") |
 | `KHY_NET_BROWSERS` | `0`: hosting doesn't listen for browser players (WebSocket on TCP, "Browser players") |
+| `KHY_NET_DELTAS` | `1`: host sends the bodies as deltas against each client's ack ("Lanes (Kontact, G807)") |
+| `KHY_NET_EVENT_HZ` | event batches a second, 1..120 (30) |
+| `KHY_NET_HITS` | `1`: host sends each hit on a replicated body (contacts at >= 1 m/s) in the event batches; both sides log "[lanes]" every 5 s |
+| `KHY_NET_DENT_EVERY` | `N`: with `KHY_NET_HITS`, every Nth hit also dents the body (5 cm), on the host and on every client |
 
 A host takes UDP port 27960, or the next free one up to 27975, so several
 hosts can run on one PC and the LAN search still finds all of them. Over
