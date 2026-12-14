@@ -11,7 +11,8 @@
 --   pN rides in the pickup (beside the driver / in the bed)" for all three; the camera holds over the pickup [12-18]
 -- KHY_OPTION_PROOF=gloveshop (G553), arena, no rival: 2 regular + 1 rare crate on your pad, gloves ordered at the
 --   computer (shared.cb.order, what the shop's Buy does): the crates leave the pad and the gloves come down in front
---   of it ("zz1214: pad before/after"); the shop's Fists tab shows the Gloves card [any time with the shop open]
+--   of it ("zz1214: pad before/after"), the camera over the pad [1-9]; then the shop opens on its Fists page with the
+--   Gloves card (shared.cb.shopTab) [10-13]
 -- KHY_OPTION_PROOF=lobbyflow (G153, G562, G563), KHY_OPTION_LOBBY=1 (no LEVEL: the lobby opens): every lobby row in
 --   the log; 3 s Map row to the next map (the lobby table changes, the camera looks down on it) [3-6]; 7 s Team size 3
 --   [7-8]; 9 s Start: the players and 3 buddies walk out of the door into the light [9-16]
@@ -38,10 +39,12 @@ if mode == "stamsprint" then
       player.teleport(Vec(-10, 0, 12), Vec(1, 0, 0))
       dir = Vec(1, 0, 0)
       step = 1
-    elseif step == 1 and t > 1 then player.steer(dir, { fast = true, toWall = true }); say("sprint"); step = 2
-    elseif step == 2 and t > 8 then player.steer(dir, { slow = true, toWall = true }); say("walk"); step = 3
-    elseif step == 3 and t > 12 then flipAt = t; say("sprint again"); step = 4
-    elseif step == 4 and t > 15 then player.steer(nil); say("stamsprint run done"); step = 5 end
+    -- the sprint button held while it sprints (stamina.lua's shared.cb.scriptSprint; BUILD 1bad4bd02: player.steer
+    -- fast holds no button, so the bar never drained)
+    elseif step == 1 and t > 1 then cb.scriptSprint = { p1 = true }; player.steer(dir, { fast = true, toWall = true }); say("sprint"); step = 2
+    elseif step == 2 and t > 8 then cb.scriptSprint = nil; player.steer(dir, { slow = true, toWall = true }); say("walk"); step = 3
+    elseif step == 3 and t > 12 then cb.scriptSprint = { p1 = true }; flipAt = t; say("sprint again"); step = 4
+    elseif step == 4 and t > 15 then cb.scriptSprint = nil; player.steer(nil); say("stamsprint run done"); step = 5 end
     -- back and forth along 20 m of the field every 2.5 s (a straight 7 s sprint reached the blue base)
     if (step == 2 or step == 4) and t >= (flipAt or 0) then
       flipAt = t + 2.5
@@ -86,10 +89,14 @@ if mode == "edge" then
       say("6 m inside the edge at %.1f %.1f (behind the %s base), walking out", edge.x, edge.z, me.team)
       step = 1
     elseif step == 1 and t > 2 then
+      -- the fall off the edge is the point of the run: the test-run fall guard leaves it alone (BUILD 1bad4bd02: the
+      -- wanted fall was counted as bad, exit 3); bounds.lua's respawn at the base is still checked
+      if player.mayFall then player.mayFall(true) end
       player.steer(out, { toWall = true })
       step = 2
     elseif step == 2 and t > 16 then
       player.steer(nil)
+      if player.mayFall then player.mayFall(false) end
       say("edge run done")
       step = 3
     end
@@ -160,6 +167,7 @@ if mode == "ride4" then
 end
 
 if mode == "gloveshop" then
+  local held = false
   hook.Add("Think", "cb.proof1214", function()
     local cb = shared.cb
     local me = cb and cb.people and cb.people.p1
@@ -176,7 +184,26 @@ if mode == "gloveshop" then
       step = 2
     elseif step == 2 and t > 9 then
       say("pad after: %d free; wearing %s", (cb.padInfo(me.team)), tostring(cb.wearing and cb.wearing("p1")))
+      if cb.openMenu then cb.openMenu(me, true) end
       step = 3
+    elseif step == 3 and t > 9.5 then
+      say("the shop open on the Fists page: %s", tostring(cb.shopTab and cb.shopTab(me, "Fists")))
+      step = 4
+    elseif step == 4 and t > 13 then
+      if cb.openMenu then cb.openMenu(me, false) end
+      say("gloveshop run done")
+      step = 5
+    end
+    -- BUILD 1bad4bd02 (SKIP: the camera never showed the pad): 0.5-9 s the camera holds over your pad, from the front
+    -- of it, so the crates leaving and the gloves coming down are in view; the shop (9-13 s) has its own view
+    local b = cb.bases and cb.bases[me.team]
+    if b and b.pad and b.pad.centre and t > 0.5 and t < 9 and camera and camera.hold then
+      local c, out = b.pad.centre, b.gate and b.gate.out or Vec(0, 0, 1)
+      pcall(camera.hold, Vec(c.x, 0, c.z) + Vec(out.x, 0, out.z) * 6 + Vec(0, 5, 0), Vec(c.x, 0.5, c.z), { blend = 0 })
+      held = true
+    elseif held and t >= 9 and camera and camera.release then
+      held = false
+      pcall(camera.release, 0)
     end
   end)
   print("zz_proof1214.lua: gloves bought with crates proof (G553)")

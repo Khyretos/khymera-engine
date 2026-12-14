@@ -1322,23 +1322,30 @@ if mode == "vehicle" then
   local red = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (me and red and shared.cb.dropVehicle and vehicle) then print("zz_proof.lua: vehicle proof needs vehicles.lua"); return end
   local clock, step, v, rodeAt = 0, 0, nil, nil -- game seconds (the cloud runs a few frames a second)
-  local released, maxLean = false, 0
+  local released, maxLean, leanLog = false, 0, 0
   local out = red.gate.out
   local side = Vec(-out.z, 0, out.x)
   hook.Add("Think", "cb.proof.vehicle", function(dt)
     clock = clock + math.min(dt or 0, 0.1)
     local now = clock
     -- G541: from the mount to getting off, a close chase camera off the bike's left side (BUILD e9955afe5: a rear
-    -- camera, and inside a wall at 2-3 s); camera.clear pulls it in front of walls
-    if v and rodeAt and step >= 3 and step < 6 and camera and camera.hold then
+    -- camera, and inside a wall at 2-3 s); camera.clear pulls it in front of walls. BUILD 1bad4bd02 ("most lean 0.0",
+    -- the camera inside the bike at times): the curve's step is 41, which "step < 6" left out, so the curve had no
+    -- camera and no lean reading; and camera.clear started at the rider, met the bike and the body, and pulled the eye
+    -- into them. Now the curve counts, and the clear test starts 1.2 m out to the bike's left, clear of it.
+    if v and rodeAt and ((step >= 3 and step < 6) or step == 41) and camera and camera.hold then
       local s = vehicle.state(v.id)
       local fwd = s.forward or Vec(math.sin(math.rad(s.yaw or 0)), 0, math.cos(math.rad(s.yaw or 0)))
       fwd = Vec(fwd.x, 0, fwd.z):normalized() -- (forward tips with the lean)
       local left = Vec(fwd.z, 0, -fwd.x)
       local look = s.pos + Vec(0, 0.8, 0)
       if step == 41 and s.lean and math.abs(s.lean) > math.abs(maxLean) then maxLean = s.lean end
+      if step == 41 and khy.time() >= (leanLog or 0) then
+        leanLog = khy.time() + 0.5
+        print(string.format("proof vehicle: curve lean %.1f deg, speed %.1f m/s, yaw %.0f", s.lean or 0, s.speed or 0, s.yaw or 0))
+      end
       local eye = s.pos + left * 3.5 - fwd * 2 + Vec(0, 1.4, 0)
-      if camera.clear then eye = camera.clear(look, eye, { radius = 0.3, rays = 6 }) or eye end
+      if camera.clear then eye = camera.clear(s.pos + left * 1.2 + Vec(0, 1.2, 0), eye, { radius = 0.3, rays = 6 }) or eye end
       camera.hold(eye, look, { blend = 0 })
     elseif step == 6 and camera and camera.release and not released then
       released = true
@@ -1356,7 +1363,10 @@ if mode == "vehicle" then
         step = 2
         local s = vehicle.state(v.id)
         print(string.format("proof vehicle: landed at %.1f %.1f %.1f, %d wheels on the ground", s.pos.x, s.pos.y, s.pos.z, s.wheelsOnGround or -1))
-        player.teleport(s.pos - out * 1.5, out)
+        -- beside it on its left, 1.6 m off its middle (BUILD 1bad4bd02: 1.5 m behind along the gate's way stood in the
+        -- bike when it landed turned, "stands inside another body")
+        local r = s.right and Vec(s.right.x, 0, s.right.z):normalized() or side
+        player.teleport(Vec(s.pos.x, s.pos.y, s.pos.z) - r * 1.6, out)
         player.view("third", -10, nil)
       end
     elseif step == 2 then

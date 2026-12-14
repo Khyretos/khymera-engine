@@ -479,12 +479,32 @@ hook.Add("Think", "cb.lobbyroom.board", function()
   if id == boardKey then return end
   local first = boardKey == nil
   boardKey = id
-  for _, b in ipairs(boardIds) do
-    pcall(physics.remove, b)
-    for k = #built, 1, -1 do if built[k] == b then table.remove(built, k) end end
+  local function clearBoard()
+    for _, b in ipairs(boardIds) do
+      pcall(physics.remove, b)
+      for k = #built, 1, -1 do if built[k] == b then table.remove(built, k) end end
+    end
+    boardIds = {}
   end
-  boardIds = {}
-  local n = board(here.tableAt + Vec(0, here.tableSize.y * 0.5, 0), here.tableSize, shared.cb.previewLevel(key, teams))
+  -- BUILD 1bad4bd02 (G562): after the Map row changed the table was bare, nobody pointed and the camera stayed: the
+  -- rebuild stopped half way (an error in this hook after the old board was taken away ends the hook for that key, so
+  -- nothing after it ran) [theory: no error line was in the proof notes]. Now the preview level and the board are
+  -- each tried apart; a failure is logged and the board falls back to the plain map file, then the point and the view.
+  local okL, level = pcall(shared.cb.previewLevel, key, teams)
+  if not okL or not level then
+    print(string.format("lobby_room.lua: no preview level for %s (%s): the map file", key, tostring(level)))
+    level = key
+  end
+  clearBoard()
+  local top = here.tableAt + Vec(0, here.tableSize.y * 0.5, 0)
+  local okB, n = pcall(board, top, here.tableSize, level)
+  if not okB or (n or 0) == 0 then
+    print(string.format("lobby_room.lua: the board of %s did not build (%s): the map file %s", tostring(level),
+      okB and "0 pieces" or tostring(n), key))
+    clearBoard()
+    okB, n = pcall(board, top, here.tableSize, key)
+    if not okB then print("lobby_room.lua: the map file did not build either: " .. tostring(n)); n = 0 end
+  end
   print(string.format("lobby_room.lua: the board shows %s with %d teams (%d pieces)", key, teams, n))
   if first then return end
   -- someone points at it, the camera looks down on the table

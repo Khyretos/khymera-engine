@@ -32,7 +32,10 @@ hook.Add("Think", "cb.stamina", function(dt)
       local v = Vec(here.x - was.x, 0, here.z - was.z):length() / dt
       speed[id] = (speed[id] or v) * 0.8 + v * 0.2
     end
-    local sprinting = person.held("sprint") and (speed[id] or 0) >= S.SPRINT_MPS and not tired[id]
+    -- shared.cb.scriptSprint[id]: a script's sprint (player.steer fast in a proof run) counts as the button held
+    -- (G575, BUILD 1bad4bd02: the proof sprinted at 8 m/s with no button down and the bar stayed full)
+    local button = person.held("sprint") or (shared.cb.scriptSprint and shared.cb.scriptSprint[id]) == true
+    local sprinting = button and (speed[id] or 0) >= S.SPRINT_MPS and not tired[id]
     if sprinting then
       left[id] = math.max(0, left[id] - S.DRAIN * dt)
       lastSprint[id] = now

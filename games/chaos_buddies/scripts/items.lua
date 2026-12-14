@@ -532,6 +532,19 @@ shared.cb.inShop = function(pid) return open[pid] ~= nil or khy.time() - (closed
 
 local openAsked = {} -- person -> on: another script's ask, done in this script's Think (its menu is this script's)
 shared.cb.openMenu = function(person, on) openAsked[person] = on and true or false end -- (zz_proof's shopbuy)
+-- shared.cb.shopTab(person, name): the open shop turns to that page, as a tab click does (zz_proof1214's gloveshop, G553:
+-- the Fists page with the Gloves card) -> true when the page is there and the shop is open
+shared.cb.shopTab = function(person, name)
+  if not (person and open[person.id]) then return false end
+  for k, t in ipairs(TABS) do
+    if t.name == name then
+      tabNow[person.n], picked[person.id] = k, 1
+      drawMenu(person)
+      return true
+    end
+  end
+  return false
+end
 for i = 1, math.min(10, MOST) do input.define("cb_order" .. i, "Computer: order item " .. i .. " of the page", orderKey(i)) end
 input.define("cb_menu_tab_prev", "Computer: previous page", "Q", "lb")
 input.define("cb_menu_tab_next", "Computer: next page", "R", "rb")
@@ -1747,6 +1760,9 @@ local function headAt(rec, it, p, yaw)
   if m then
     if not rec.inst then
       rec.inst = models.spawn(m, { pos = p })
+      -- never faded by the camera (G554, BUILD 1bad4bd02: the whirl's wheel at your right side is between the camera and
+      -- you, so the camera fade took the head away in most frames; it is held, like a tool in the hand)
+      if rec.inst and models.seeThrough then pcall(models.seeThrough, rec.inst, false) end
       if rec.inst and it.head_tint then models.tint(rec.inst, Vec(it.head_tint[1], it.head_tint[2], it.head_tint[3])) end
     end
     if rec.inst then models.move(rec.inst, p, yaw or 0, it.head_scale or 1) return rec end
@@ -1784,6 +1800,7 @@ local function chainAt(rec, a, b)
     local l = rec.links[i]
     if not l then
       l = models.spawn(linkModel, { pos = a })
+      if l and models.seeThrough then pcall(models.seeThrough, l, false) end -- (held: never faded, as the head above)
       rec.links[i] = l
     end
     if l then
