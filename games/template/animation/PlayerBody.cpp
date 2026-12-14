@@ -2251,6 +2251,12 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                     const khy::StairGait& sg = m_ik.stairGait();
                     line += fmt::format(" | gait L {:.4f} {:.4f} to {:.4f} {:.4f} R {:.4f} {:.4f} to {:.4f} {:.4f}", sg.foot(0).at.y, sg.foot(0).at.z, sg.foot(0).to.y,
                                         sg.foot(0).to.z, sg.foot(1).at.y, sg.foot(1).at.z, sg.foot(1).to.y, sg.foot(1).to.z);
+                    // G405 r5: the sole kept on top, per foot: lift, turn (deg) about which half, and each half's own need (m).
+                    for (int i = 0; i < 2; ++i) {
+                        const auto sd = static_cast<khy::CharacterIk::Side>(i);
+                        line += fmt::format(" {} soletop {:.4f} {:.1f} {} need {:.4f} {:.4f}", i == 0 ? "| L" : "R", m_ik.soleLift(sd),
+                                            glm::degrees(m_ik.solePitch(sd)), m_ik.solePivot(sd) == 0 ? "heel" : "ball", m_ik.soleRise(sd, 0), m_ik.soleRise(sd, 1));
+                    }
                 }
                 khy::log::get("Player")->info("{}", line);
                 static int stepsSeen = 0;

@@ -1968,8 +1968,16 @@ void CharacterIk::soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& t
         m_solePivot[i] = pivot;
         float pitchWant = 0.0f;
         if (span > 0.02f) pitchWant = std::asin(std::clamp((rise[1 - pivot] - rise[pivot]) / span, 0.0f, std::sin(m_s.soleMaxPitch)));
+        m_soleRise[i][0] = rise[0];
+        m_soleRise[i][1] = rise[1];
         follow(m_soleLift[i], rise[pivot]);
-        follow(m_solePitch[i], pitchWant);
+        // G405 r5: going down the stairs a turn up comes in over a few frames (a heel over the riser behind found by the cast turned the
+        // landing foot 33 degrees in one frame); down and off the stairs as before.
+        static const bool stairEase = !(std::getenv("KHY_STAIR_SOLE_EASE") && std::getenv("KHY_STAIR_SOLE_EASE")[0] == '0');
+        if (stairEase && m_s.soleStairTurnRate > 0.0f && dt > 0.0f && m_stair.weight() > 0.5f && m_stair.goingDown() && pitchWant > m_solePitch[i])
+            m_solePitch[i] = std::min(pitchWant, m_solePitch[i] + m_s.soleStairTurnRate * dt);
+        else
+            follow(m_solePitch[i], pitchWant);
         if (m_soleLift[i] < 1e-4f && m_solePitch[i] < 1e-4f) continue;
         const glm::quat footModel = rotationOf(world[end]);
         const glm::vec3 hip = positionOf(world[static_cast<size_t>(leg.upper)]), knee = positionOf(world[static_cast<size_t>(leg.lower)]);

@@ -193,6 +193,11 @@ public:
         float soleMaxLift = 0.08f;  // m
         float soleDropHalfLife = 0.05f; // s: coming back down when the lift is no longer needed (up is at once)
         float soleMaxPitch = 0.6f;  // rad: the foot turned about its lower half (heel or ball) at most this far
+        // G405 r5 (KD base_steps 7686a7b72 f595, walking down: the landing foot turned heel up 33 degrees about its ball in one
+        // frame, the ankle up 6.6 cm and forward 9, a 14.4 cm/frame^2 jolt; the heel fit of r4 never applied: the sole's heel
+        // is 0.062 m, under heelBack): going down the stair gait a standing foot's turn comes in no faster than this (rad/s; 0 = at
+        // once, as before; KHY_STAIR_SOLE_EASE=0 for an A/B run). Off the stairs and easing out: as before.
+        float soleStairTurnRate = 5.0f;
         // The pelvis dips on landing and on braking.
         struct Settle {
             bool on = true;
@@ -450,6 +455,11 @@ public:
     void setSoleCast(SoleCast cast) { m_soleCast = std::move(cast); }
     // The last frame's lift per foot (m, world), for the traces.
     float soleLift(Side s) const { return m_soleLift[s]; }
+    // G405 r5, for the traces: the last frame's turn of each foot about one half of its sole (rad), that half (0 heel, 1 ball),
+    // and how far up each half's own cast wanted it (m).
+    float solePitch(Side s) const { return m_solePitch[s]; }
+    int solePivot(Side s) const { return m_solePivot[s]; } // the half the turn is about: 0 heel, 1 ball
+    float soleRise(Side s, int half) const { return m_soleRise[s][half & 1]; } // m one half's cast wanted it up
     // The stair gait.
     const StairGait& stairGait() const { return m_stair; }
     float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame
@@ -560,6 +570,7 @@ private:
     float m_soleLift[2] = { 0.0f, 0.0f };
     float m_solePitch[2] = { 0.0f, 0.0f };
     int m_solePivot[2] = { 0, 0 }; // the half (0 heel, 1 ball) m_solePitch turns each foot about
+    float m_soleRise[2][2] = { { 0.0f, 0.0f }, { 0.0f, 0.0f } }; // per foot, per half: what the cast wanted (G405 r5 trace)
     // Keeps each sole flat on what it stands on: pitches the foot about heel or ball to the ground under it.
     void soleOnTop(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     BodyAvoidState m_avoid[2];
