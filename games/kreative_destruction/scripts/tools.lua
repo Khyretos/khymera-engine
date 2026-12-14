@@ -48,7 +48,11 @@ local function equip(id)
     -- The charged swing (Kees 2026-11-28): the tool's charge block (00_balance.lua), none = a plain swing.
     if player.charge then player.charge(t.charge) end
     if m then
-      player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support, kg = t.headMass + 1.0, low = t.low, restTilt = t.restTilt }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback; kg: head + ~1 kg handle
+      -- A small tool (00_balance.lua "SMALL AND BIG TOOLS": not twoHands, not big) rides the hand as the clips swing it.
+      local small = not (t.twoHands or t.big) and khy.option("small_tool_swing") ~= "0"
+      player.hold(m, { grip = t.grip, grab = true, twoHands = t.twoHands, support = t.support, kg = t.headMass + 1.0, low = t.low,
+                       restTilt = t.restTilt, armSwing = small }) -- D-51: the editor's grips (interactions.json) first, grip/support the fallback; kg: head + ~1 kg handle
+      print(("tools.lua: %s held %s"):format(t.id, small and "small: in the hand as the run swings it" or "big: its own hold"))
     else
       player.hold(nil)
     end

@@ -12,6 +12,11 @@ local B = {}
 -- One-handed tools swing with `clip` and are held at `grip` (of the handle's length, from its
 -- end). `twoHands` tools (D-43) are held at `grip` by the right hand and at `support` by the
 -- left (the end of the handle) and swing level (player.swing), the hips turning into it.
+-- SMALL AND BIG TOOLS (Kees 14 Dec 15:13: "small tools can have the regular running animation"; "if the tool is bigger
+-- than one hand, then it's probably a heavy tool, so it should be held in a particular way"): a tool that is neither
+-- `twoHands` nor `big` is small: it rides the hand where the idle, walk and run clips swing it (player.hold{armSwing}),
+-- no held-still carry pose. `big = true` marks a one-handed tool that is still too big for that (the hand breaker,
+-- held like a gun; the grinder): it keeps its own hold. KHY_OPTION_SMALL_TOOL_SWING=0: every tool held still, as before.
 -- The base numbers are a third under the measured hits of D-37, because the starting strength
 -- of 10 adds half (x1.5): a new player's claw hammer hits as D-37's 3,000 / 0.3 m.
 --
@@ -202,7 +207,7 @@ B.tools = {
     about = "Hold the trigger: small pieces and dust in front of it swirl into the bag (up to 20 kg). Stand by the skip to empty it and get paid." },
   { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
     headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
-    steel = false, grip = 0.15, shake = 0.04,
+    steel = false, grip = 0.15, shake = 0.04, big = true,
     about = "Held like a gun: hold the trigger and it chips brick and concrete where you aim, a bite at a time." },
   { id = "jackhammer", name = "Jackhammer", model = "SM_Tool_Concrete_Breaker_Jackhammer_01", price = 600, power = 3, kind = "breaker",
     headMass = 3.0, headSpeed = 5.0, impulse = 7000, radius = 0.4, push = 3, every = 0.15, hitAt = 0, reach = 1.9, stamina = 1,
@@ -210,7 +215,7 @@ B.tools = {
     about = "The big one, both hands: hold fire and it pounds floors and slabs to rubble." },
   { id = "grinder", name = "Steel saw (grinder)", model = "SM_Tool_Angle_Grinder_01", price = 400, power = 1, kind = "breaker",
     headMass = 0.5, headSpeed = 3.0, impulse = 3000, radius = 0.15, push = 0, every = 0.25, hitAt = 0, reach = 1.5, stamina = 0.8,
-    steel = true, grip = 0.1, shake = 0.02,
+    steel = true, grip = 0.1, shake = 0.02, big = true,
     about = "Cuts steel: hold the trigger on a post or a beam and it comes loose (brick or wood only slowly). Pick it up and sell it: steel pays best." },
   { id = "c4", name = "C4", model = "SM_Prop_C4_01", price = 800, power = 6, kind = "c4", charges = 4,
     headMass = 0.6, headSpeed = 0, impulse = 90000, radius = 2.0, push = 14, every = 0.5, hitAt = 0, reach = 2.0, stamina = 0,
