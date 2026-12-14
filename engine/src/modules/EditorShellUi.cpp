@@ -699,8 +699,11 @@ void EditorModule::togglePanelArea() {
     m_showProblems = m_showOutput = m_prefs.showPanel;
     if (!m_prefs.showPanel) {
         m_hiddenPanels.clear();
+        // Developer panels only: the game's own UI (UiModule's menus and HUD, playerUi) is not a panel. G760 (PC 179adf965):
+        // Ctrl+J hid it too, so it was no longer laid out; its origin stayed where the open panel had left the frame
+        // (284,174 against 284,276) and the UI view's guide card and picked outline were missing.
         for (Module* m : m_app->modules())
-            if (m != this && m->uiVisible()) {
+            if (m != this && !m->playerUi() && m->uiVisible()) {
                 m->setUiVisible(false);
                 m_hiddenPanels.push_back(m);
             }
@@ -862,9 +865,9 @@ void EditorModule::registerCommands() {
     });
     add("view.modulePanels", "View", "Toggle Module Panels", "", tb::Tool, "Show or hide every module's own developer panel (stats and switches).", [this] {
         bool any = false;
-        for (Module* m : m_app->modules()) any = any || (m != this && m->uiVisible());
+        for (Module* m : m_app->modules()) any = any || (m != this && !m->playerUi() && m->uiVisible());
         for (Module* m : m_app->modules())
-            if (m != this) m->setUiVisible(!any);
+            if (m != this && !m->playerUi()) m->setUiVisible(!any); // the game's own UI is not a module panel (G760)
     });
     // Bigger or smaller text and spacing, VS Code's Ctrl+= / Ctrl+- / Ctrl+0 (Settings > Text size).
     auto zoomBy = [this](float step) {

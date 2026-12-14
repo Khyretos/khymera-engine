@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (115)
+### editor (116)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -478,6 +478,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Animation and Assets views fill the middle with their own tools, the stage beside](editor/every-workspace-has-its-own-middle.md) | fix | G348, G351 | Kees 6 Dec: the Animation view showed the scene tree, the assets and the scene, the same as the Scene view, its tools closed in the bottom panel. The Assets view repeated Scene too. Built that way (82d00f3bd, Nov 23), not broken later. |
 | [An FBX in an animations folder showed no model when picked](editor/fbx-in-animations-folder-had-no-preview.md) | fix | G547 | Picking a UAL FBX in Project gave the Inspector only a table of meshes and bones, no picture, and the Asset panel kept saying No model picked; double-click found nothing in the Asset studio. |
 | [A floating editor panel showed the text and game behind it](editor/floating-panels-were-see-through.md) | fix | G519, G484 | The House kit panel, which opens floating, showed the Inspector's text and the game through it in every frame of HARD TASKS' G484 film; the red error note did the same. |
+| [Closing the editor's panel area never hides the game's own UI](editor/hiding-panels-never-hides-the-games-ui.md) | fix | G760 | In the UI view, after Ctrl+J closed the bottom panel, the guide card and its picked outline were missing; the trace showed the frame at 284,276 and the UI origin stuck at 284,174. |
 | [The in-game editor's file list opened the on-screen keyboard on a pad press](editor/in-game-editor-asks-for-text-only-where-typed.md) | fix | G638, 230 | With a controller, the in-game editor's file list popped the on-screen keyboard up by itself, and the keyboard then took the D-pad, so the list could not be walked. |
 | [The in-game editor could not show the game's node graphs or be used with a pad](editor/in-game-editor-opens-node-graphs-on-a-pad.md) | fix | 230 | The in-game code editor (task 230) listed only .lua scripts: a player could not read or change the game's node graphs from inside the game, and pointing at a graph's blocks needed a mouse. |
 | [Light and model Inspector rows were written twice by hand instead of described once](editor/inspector-rows-from-the-description.md) | fix | 99 | The Inspector's Light rows (position, colour, strength, range, shadows) and a model's Placement/Transform rows were hand-written, each twice (placed by a script, made by C++), with the tips, ranges and steps copied between them. |
