@@ -11,6 +11,9 @@ local function plank()
   end
 end
 local lo, hi, thrownKg, before = nil, nil, 0, {}
+-- (G281, 9f0c6592f: from 1.2 m out no hold landed down inside: the planned throw ended 2.16 m off the middle. The hold
+-- search now tries the next stand back or in when it finds no run of holds landing inside: 1.2, 1.6, 0.9, 2.0 m out.)
+local OUTS, tryN = { 1.2, 1.6, 0.9, 2.0 }, 1
 local lostAt, waited, plankAt, thrownAt
 -- what the thrown piece touches in its first second (hook "Contact": a, b, speed, pos)
 hook.Add("Contact", "zz_throw", function(c)
@@ -75,7 +78,7 @@ hook.Add("Think", "zz_throw", function()
     -- (G281, b302d76a4: from 2.0 m the arc's top came 1.5 m out, before the rim: the plank met the rim at 1.72 m on
     -- its way down and fell back outside, and every hold the plan tried ended on the near wall. From 1.2 m the rim
     -- comes while it still rises: a 4.7-5.4 m/s throw clears it by 0.3-0.6 m and lands mid-skip [hand maths].)
-    local out = 1.2
+    local out = OUTS[tryN]
     local from, facing = Vec(mid.x, 0, lo.z - out), Vec(0, 0, 1)
     -- (G281: from the west end it landed on the barrow walkway's deck (e9955afe5), from the east end on what stands past
     -- that end, 0.7-1 m out at 1.4 m high (1bad4bd02). The back, -z, long side has nothing in the way; the plank, end
@@ -153,6 +156,12 @@ hook.Add("Think", "zz_throw", function()
       bestOff = Vec(l.x - mid.x, 0, l.z - mid.z):length()
       print(("TEST plan: holds %.3f..%.3f s land down inside (%d of them), the middle one is used"):format(holds[runA].hold, holds[runB].hold, runB - runA + 1))
       if runB - runA < 2 then print("TEST plan: the run is under 3 holds long, no margin either side") end
+    end
+    if not runA and tryN < #OUTS then
+      tryN = tryN + 1
+      print(("TEST plan: no hold lands down inside from %.1f m out; the next stand, %.1f m out"):format(OUTS[tryN - 1], OUTS[tryN]))
+      f = 149 -- the stand again (f150), still holding the plank, and the plan again at f230
+      return
     end
     local speed = shared.carryThrowSpeed(bestHold)
     local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
