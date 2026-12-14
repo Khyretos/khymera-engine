@@ -28,7 +28,8 @@ ENVS=(KHY_OPTION_SAVE=off KHY_SKIP_INTRO=1 $([ "$NAME" = home ] || echo KHY_OPTI
 case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_GIVE=sledge) ;;
   shed_model) ENVS+=(KHY_OPTION_SHED=cut) ;; # the small Synty shed cut into its parts
-  crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
+  crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar KHY_OPTION_HUT_MODEL=none) ;; # G175: on the plank hut (its nails)
+  carry_throw) ENVS+=(KHY_OPTION_HUT_MODEL=none) ;; # G281: a wall plank of the plank hut
   fresh_start) ENVS+=(KHY_OPTION_SAVE=on) ;; # G354: it saves, and the next start reads it back or not
   intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;;
   home) ENVS+=(KHY_OPTION_HOME=on KHY_OPTION_INTRO=on) ;; # G426: the morning at home, then the contractor (G654: both off elsewhere)

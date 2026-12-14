@@ -69,15 +69,10 @@ hook.Add("Think", "zz_throw", function()
     -- 2026-11-30: a 2 m plank across the real 1.8 m-wide Synty skip lay on its rims)
     -- (from the back: the yard kit's plank ramp now leans on the skip's front, +z, and a throw from there lands on it)
     local from, facing = Vec(mid.x, 0, lo.z - 2.8), Vec(0, 0, 1)
-    if hi.x - lo.x > hi.z - lo.z then
-      -- a short end, the plank's front end clear of its wall: the one without the barrow walkway's deck (G344: the deck
-      -- stands against the skip's end nearest the barrow; BUILD e9955afe5 threw from the west end onto that deck, x 4.9)
-      local R = shared.cartRamp and shared.cartRamp()
-      local east = R and R.deck and R.deck.x < mid.x
-      if east then from, facing = Vec(hi.x + 3.4, 0, mid.z), Vec(-1, 0, 0)
-      else from, facing = Vec(lo.x - 3.4, 0, mid.z), Vec(1, 0, 0) end
-      print(("TEST throw from the %s end (walkway deck at %s)"):format(east and "east" or "west", tostring(R and R.deck)))
-    end
+    -- (G281: from the west end it landed on the barrow walkway's deck (e9955afe5), from the east end on what stands past
+    -- that end, 0.7-1 m out at 1.4 m high (1bad4bd02). The back, -z, long side has nothing in the way; the plank, end
+    -- first, goes in across the skip's 2.4 m width.)
+    print(("TEST throw from the back (-z) long side, %.1f m out"):format(2.8))
     print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
     player.teleport(from, facing)
   end
