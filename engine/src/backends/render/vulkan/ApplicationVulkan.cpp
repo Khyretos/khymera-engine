@@ -1394,6 +1394,18 @@ void Application::drawLoadFrame(bool force) {
 
 void Application::endLoadScreen() {
     if (!m_loadIntro) return;
+    // G324: KHY_LOAD_SCREEN_HOLD=<seconds> keeps the load screen up that long before the game starts (the last step's
+    // words, its percent and the tips turning), so a proof picture can be taken of it from outside: on a fast PC it
+    // is gone in well under a second. Up to 120 s; the window still answers.
+    if (const char* hold = dev::env("KHY_LOAD_SCREEN_HOLD"); hold && *hold) {
+        const double seconds = std::clamp(khy::toDouble(hold), 0.0, 120.0);
+        log::get("Loading")->info("load screen: held {:.1f} s (KHY_LOAD_SCREEN_HOLD)", seconds);
+        const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (std::chrono::steady_clock::now() < until) {
+            drawLoadFrame(false);
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+        }
+    }
     m_loadProgress.step(m_loadProgress.steps() ? m_loadProgress.steps() - 1 : 0);
     m_loadProgress.sub(1.0f);
     drawLoadFrame(true);

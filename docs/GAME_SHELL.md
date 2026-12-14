@@ -171,6 +171,8 @@ has loaded). Each module's share of the bar is how long it took last
 time (`khymera-engine/load-times/<title>.txt` in the user cache folder), so the bar runs
 evenly from the second start on. `KHY_LOAD_SCREEN=0` turns it off;
 benchmarks and the GL tier never show it.
+`KHY_LOAD_SCREEN_HOLD=<seconds>` (up to 120) keeps it up that long before
+the game starts, for a picture of it (G324).
 
 Under the bar, one tip at a time: the game's own from its game.json
 (`"loading": {"tips": [...], "tipSeconds": 4}`, the editor's Game settings >
