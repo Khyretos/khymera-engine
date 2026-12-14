@@ -12,7 +12,9 @@
 #include "khy/modules/InputModule.h"
 #include "khy/TextureStreaming.h"
 
+#include <cstdlib>
 #include <filesystem>
+#include <string>
 
 namespace khy {
 
@@ -24,6 +26,19 @@ void SettingsModule::init(Application& app) {
     if (!error.empty()) log::get(name())->info("{}", error);
     else log::get(name())->info("loaded settings from '{}'", std::filesystem::absolute(datafile::saveTarget(m_path)).generic_string());
     m_saved = m_settings;
+    // KHY_QUALITY=low|medium|high|ultra|phone: that quality preset for this run, whatever the file says (proof runs and A/B pictures with no
+    // hands; the Settings > Graphics > Quality row picks the same). Not written back unless the player saves.
+    if (const char* want = std::getenv("KHY_QUALITY"); want && *want) {
+        static const char* const kNames[kQualityPresetCount] = { "low", "medium", "high", "ultra", "phone" };
+        bool found = false;
+        for (int k = 0; k < kQualityPresetCount; ++k)
+            if (std::string(want) == kNames[k]) {
+                applyQualityPreset(m_settings, static_cast<QualityPreset>(k));
+                log::get(name())->info("KHY_QUALITY={}: the {} preset for this run", want, kNames[k]);
+                found = true;
+            }
+        if (!found) log::get(name())->warn("KHY_QUALITY={}: not low, medium, high, ultra or phone; ignored", want);
+    }
     apply();
     const auto& g = m_settings.graphics;
     if (g.waterFoam < 1.0f || g.waterShore < 1.0f)
