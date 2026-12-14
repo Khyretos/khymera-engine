@@ -35,6 +35,7 @@ CHECKS=(
   "used models tests|python3 -m unittest discover -s tools/project -p test_used_models.py"
   "lua and/or drops a value (K115)|python3 tools/ci/check_lua_and_multi.py"
   "lua and/or tests|python3 tools/ci/test_check_lua_and_multi.py"
+  "tools unittests|bash tools/ci/run_tools_unittests.sh"
 )
 
 run_all() { # dir -> one "name|0/1" line a check
