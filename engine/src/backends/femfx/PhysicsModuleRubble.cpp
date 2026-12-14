@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cfloat>
+#include <cstdlib>
 #include <vector>
 
 namespace khy {
@@ -402,8 +403,15 @@ size_t PhysicsModule::wearWithin(const glm::vec3& center, float radius, float st
     const glm::vec3 c = center / s;
     const float r = radius / s;
     size_t broken = 0;
+    // KHY_WEAR_LOG=1 (G257): what one call reached, to see why a hit breaks nothing.
+    static const bool wearLog = std::getenv("KHY_WEAR_LOG") != nullptr;
+    size_t seen = 0, skipped = 0, near = 0, borderNear = 0, partsNear = 0;
     for (auto& [bh, b] : m_breakables) {
-        if (b.follower || b.armPending) continue;
+        ++seen;
+        if (b.follower || b.armPending) {
+            ++skipped;
+            continue;
+        }
         const size_t before = b.graph.brokenBorderCount();
         const std::vector<ObjectHandle> parts = b.parts;
         for (ObjectHandle ph : parts) {
@@ -412,22 +420,28 @@ size_t PhysicsModule::wearWithin(const glm::vec3& center, float radius, float st
             SpawnedTet& part = *it->second;
             const AMD::FmTetMesh& mesh = *part.tetMesh;
             if (!boundsOverlap(toG(AMD::FmGetMinPosition(mesh)), toG(AMD::FmGetMaxPosition(mesh)), c - glm::vec3(r), c + glm::vec3(r))) continue;
+            ++partsNear;
             auto same = [&b, ph](uint32_t t) { return b.partOfTet[t] == ph; };
             bool broke = false;
             for (uint32_t t = 0; t < part.bakedTetOf.size(); ++t) {
                 const uint32_t bt = part.bakedTetOf[t];
                 if (!b.graph.isBorderTet(bt)) continue;
+                ++borderNear;
                 const AMD::FmTetVertIds ids = AMD::FmGetTetVertIds(mesh, t);
                 glm::vec3 mid(0.0f);
                 for (int k = 0; k < 4; ++k) mid += toG(AMD::FmGetVertPosition(mesh, ids.ids[k]));
                 const float d = glm::length(mid * 0.25f - c);
                 if (d > r) continue;
+                ++near;
                 broke |= b.graph.wear(bt, strength * (1.0f - 0.5f * d / r), same);
             }
             if (broke && part.breakPending < 0) part.breakPending = 2;
         }
         broken += b.graph.brokenBorderCount() - before;
     }
+    if (wearLog)
+        log::get("physics")->info("wearWithin at {:.2f} {:.2f} {:.2f} r {:.2f} strength {:.2f}: {} breakables ({} skipped as follower/arming), {} parts in reach, {} border tets seen, {} within r: {} bonds broken",
+                                  center.x, center.y, center.z, radius, strength, seen, skipped, partsNear, borderNear, near, broken);
     return broken;
 }
 
