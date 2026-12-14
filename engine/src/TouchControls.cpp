@@ -257,11 +257,17 @@ void TouchControls::setScreen(const glm::vec2& size, const ScreenRect& safe) {
 
 float TouchControls::shortSide() const { return std::max(1.0f, std::min(m_safe.w, m_safe.h)); }
 
+float TouchControls::lift(const TouchControl& c) const {
+    const bool low = c.anchor.y >= 1.0f && (c.kind == TouchControl::Kind::Stick || c.kind == TouchControl::Kind::Button);
+    return low && m_safe.h > m_safe.w ? m_portraitLift : 0.0f;
+}
+
 float TouchControls::radius(const TouchControl& c) const { return 0.5f * c.size * shortSide(); }
 
 glm::vec2 TouchControls::centre(const TouchControl& c) const {
     const glm::vec2 origin(m_safe.x, m_safe.y), extent(m_safe.w, m_safe.h);
     glm::vec2 p = origin + c.anchor * extent + c.offset * shortSide();
+    p.y -= lift(c) * shortSide();
     // Always whole on screen, whatever shape the screen turned to.
     const float r = radius(c);
     p.x = std::clamp(p.x, origin.x + r, std::max(origin.x + r, origin.x + extent.x - r));
@@ -500,6 +506,7 @@ void TouchControls::moveTo(TouchControl& c, const glm::vec2& centrePx) const {
     c.anchor = { third(rel.x), third(rel.y) };
     const glm::vec2 anchorPx = origin + c.anchor * extent;
     c.offset = (centrePx - anchorPx) / shortSide();
+    c.offset.y += lift(c);
     c.offset = (centre(c) - anchorPx) / shortSide(); // kept whole on screen
 }
 

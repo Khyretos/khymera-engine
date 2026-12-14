@@ -58,6 +58,9 @@ struct TouchLayoutOptions {
     // Small buttons in a row along the top edge, left of the pause button (Kees 2026-11-26: the item before and
     // after, the scene before and after, the camera view and the demo's menu without opening the whole menu).
     std::vector<std::string> small;
+    // Portrait screens: the sticks and the buttons anchored to the bottom stand this far higher (a fraction of the short side),
+    // for a game with its own bar along the bottom that the wide screen leaves free (G267: Platoon's command bar).
+    float portraitLift = 0.0f;
 };
 
 // The on-screen controls: a stick, buttons and a drag to look.
@@ -107,6 +110,8 @@ public:
 
     // ---- the screen, in pixels: the whole frame and its safe area
     void setScreen(const glm::vec2& size, const ScreenRect& safe);
+    // How far the bottom sticks and buttons stand higher on a portrait screen (TouchLayoutOptions::portraitLift).
+    void setPortraitLift(float lift) { m_portraitLift = lift; }
     // Where a control's centre is on screen, pixels (kept whole on screen).
     glm::vec2 centre(const TouchControl& c) const;
     // A control's radius in pixels (its size is in short sides of the screen).
@@ -209,6 +214,9 @@ private:
     std::vector<std::string> m_notOffered; // setOffered(action, false)
     glm::vec2 m_size{ 0.0f };
     ScreenRect m_safe;
+    float m_portraitLift = 0.0f;
+    // How far a control stands higher on a portrait screen (portraitLift), as a fraction of the short side.
+    float lift(const TouchControl& c) const;
     std::vector<Finger> m_fingers;
     std::vector<std::pair<std::string, bool>> m_edges; // button presses since the last apply, in order
     std::vector<std::string> m_heldAxes;               // Axis1D actions a button set last apply

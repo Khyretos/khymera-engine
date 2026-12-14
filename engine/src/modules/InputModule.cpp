@@ -562,6 +562,7 @@ void InputModule::updateTouch(double now) {
     if (!m_maps.empty() && m_maps[0]->actions().size() != m_touchActions) {
         m_touchActions = m_maps[0]->actions().size();
         m_touch.setDefaults(TouchControls::autoLayout(*m_maps[0], m_touchOptions));
+        m_touch.setPortraitLift(m_touchOptions.portraitLift);
         std::string shown;
         for (const TouchControl& c : m_touch.defaults())
             shown += std::string(shown.empty() ? "" : ", ") + TouchControls::kindName(c.kind) +
