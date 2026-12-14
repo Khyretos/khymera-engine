@@ -1853,6 +1853,8 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
     khy::RigidWorld& w = m_rigid->world();
     khy::RigidBreakables& rb = m_breakables->rigid();
     const float p = m_grenadePower;
+    std::printf("[destruct] grenade burst at %.2f %.2f %.2f (radius %.2f m, DemoBlast sent to the scripts)\n", double(at.x), double(at.y), double(at.z),
+                double(1.8f * std::sqrt(p))); // G257: where it went off, to compare with the site's walls (x -4, z -48)
     // The blast breaks joints round it and throws what came loose.
     rb.blast(at, 700.0f * p, 1.8f * std::sqrt(p), 5.0f * p);
     // G257 r7 (BUILD be78b53e6: the grenade left the material site's wood wall whole): the site's walls are the scripts'
