@@ -493,6 +493,10 @@ namespace {
 struct TurnLegs {
     float footCross = 1.0f, kneeCross = 1.0f, kneeOff = 0.0f, footWide = 0.0f;
     int footFrames = 0, kneeFrames = 0, bothStepping = 0;
+    // Gate 21 (G119: 0.329 m in pattern 3/5 at a run with the floor on and off alike): the clip's own feet across its own hips
+    // at the widest frame, and the widest frame itself (s, speed, which feet step), so the PC run says who widens the stance.
+    float clipWide = 0.0f, clipAtWidest = 0.0f, wideAt = 0.0f, wideSpeed = 0.0f;
+    int wideSteps = 0;
 };
 TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0, float sideFloor = -1.0f) {
     TurnLegs r;
@@ -548,17 +552,33 @@ TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0, float sideFlo
         move->setParameter(speed);
         player.update(dt);
         Pose p = player.pose();
+        auto level = [](glm::vec3 v) { v.y = 0.0f; return v; };
+        float clipFeet = 0.0f; // the clip's feet across the clip's hips, before the IK
+        {
+            const std::vector<glm::mat4> c = khy::poseToModel(ual(), p);
+            auto cp = [&](int b) { return glm::vec3(c[static_cast<size_t>(b)][3]); };
+            const glm::vec3 l = level(cp(thighL) - cp(thighR));
+            if (glm::length(l) > 1e-4f) clipFeet = glm::dot(level(cp(footL) - cp(footR)), glm::normalize(l));
+        }
         ik.apply(ual(), p, toWorld, floor0, vel, dt);
         const std::vector<glm::mat4> w = khy::poseToModel(ual(), p);
         auto wp = [&](int b) { return glm::vec3(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); };
-        auto level = [](glm::vec3 v) { v.y = 0.0f; return v; };
         const glm::vec3 hipsLeft = glm::normalize(level(wp(thighL) - wp(thighR)));
         const glm::vec3 hipsFwd(-hipsLeft.z, 0.0f, hipsLeft.x);
         const float feet = glm::dot(level(wp(footL) - wp(footR)), hipsLeft), knees = glm::dot(level(wp(calfL) - wp(calfR)), hipsLeft);
         const bool s0 = ik.footStepping(khy::CharacterIk::Left), s1 = ik.footStepping(khy::CharacterIk::Right);
         if (t < 1.0f) continue;
         r.footCross = std::min(r.footCross, feet);
-        if (speed >= 0.8f) r.footWide = std::max(r.footWide, feet); // going somewhere (a stop's stance is its own)
+        if (speed >= 0.8f) { // going somewhere (a stop's stance is its own)
+            r.clipWide = std::max(r.clipWide, clipFeet);
+            if (feet > r.footWide) {
+                r.footWide = feet;
+                r.clipAtWidest = clipFeet;
+                r.wideAt = t;
+                r.wideSpeed = speed;
+                r.wideSteps = (s0 ? 10 : 0) + (s1 ? 1 : 0);
+            }
+        }
         r.kneeCross = std::min(r.kneeCross, knees);
         r.footFrames += feet < 0.0f;
         r.kneeFrames += knees < 0.0f;
@@ -619,7 +639,12 @@ TEST(AnimationWeight, AFootNotHeldKeepsToItsOwnSideOnFastTurns) {
             EXPECT_GE(on.footCross, off.footCross - 0.005f) << pattern << " " << speed;
             // (gate 18: a run in pattern 3 or 5 is 0.33 wide with the floor; the clip alone may be as wide: no wider than without it)
             EXPECT_LE(on.footWide, std::max(0.30f, off.footWide + 0.005f)) << "no splay from the floor";
-            std::printf("[ legside ] widest %.3f -> %.3f m\n", double(off.footWide), double(on.footWide));
+            // G119 r7: no wider than the clip's own widest by more than both feet's slack (gate 23: 0.329 against the clip's 0.209)
+            EXPECT_LE(on.footWide, std::max(0.30f, on.clipWide + 0.10f)) << pattern << " " << speed << ": the stance splayed past the clip's";
+            std::printf("[ legside ] widest %.3f -> %.3f m; at the widest (floor on) %.2f s, %.2f m/s, stepping L%d R%d, the clip's feet there %.3f m; "
+                        "the clip's own widest %.3f m\n",
+                        double(off.footWide), double(on.footWide), double(on.wideAt), double(on.wideSpeed), on.wideSteps / 10, on.wideSteps % 10,
+                        double(on.clipAtWidest), double(on.clipWide));
         }
 }
 
