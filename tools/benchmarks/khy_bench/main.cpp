@@ -42,6 +42,7 @@
 #include "khy/VoronoiFracture.h"
 #include "khy/VoxelTets.h"
 #include "khy/net/BitStream.h"
+#include "khy/net/BodyDeltas.h"
 #if KHY_ENABLE_JOLT
 #include "khy/RigidWorld.h"
 #include "KontactHeap.h" // tests/: the Kontact heap (G806), shared with tests/test_kontact_bench.cpp
@@ -158,6 +159,36 @@ std::vector<Case> makeCases() {
             });
         } });
     }
+
+    // The Kontact bodies lane (G807, khy/net/BodyDeltas.h): one 30 Hz tick of 48 moving bodies written as deltas against the
+    // client's ack and read back (what a host pays per client and a phone per packet). The checksum is the packet's bytes.
+    cases.push_back({ "kontact_deltas_48", "Kontact: write and read one tick of 48 moving bodies as deltas (BodyDeltas)", 2000, [] {
+        struct Lane {
+            khy::net::BodyDeltaWriter w;
+            khy::net::BodyDeltaReader r;
+            std::vector<khy::net::NetBodyState> bodies;
+            uint32_t tick = 0;
+        };
+        auto lane = std::make_shared<Lane>();
+        Lcg rng{ 4242u };
+        for (int i = 0; i < 48; ++i) {
+            khy::net::NetBodyState b;
+            b.id = static_cast<uint16_t>(10 + 2 * i);
+            b.position = glm::vec3((rng.next() - 0.5f) * 20.0f, 1.0f + rng.next() * 3.0f, (rng.next() - 0.5f) * 20.0f);
+            lane->bodies.push_back(b);
+        }
+        return std::function<double()>([lane] {
+            ++lane->tick;
+            for (size_t i = 0; i < lane->bodies.size(); ++i) {
+                lane->bodies[i].position.x += 0.1f;
+                lane->bodies[i].rotation = glm::angleAxis(0.03f * static_cast<float>(lane->tick + i), glm::vec3(0.0f, 1.0f, 0.0f));
+            }
+            const std::vector<uint8_t> p = lane->w.write(lane->tick, lane->bodies);
+            lane->r.read(p.data(), p.size());
+            lane->w.ack(lane->r.newestTick());
+            return static_cast<double>(p.size());
+        });
+    } });
 
     // Cloth (khy/Cloth.h): sheets of cotton dropped over spheres on a
     // floor, re-dropped every 2 s so they never fall asleep. One sample =
