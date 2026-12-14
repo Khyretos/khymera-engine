@@ -28,8 +28,12 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   -- with the square of the distance, bright under the lamp and dim between two, so each lamp has its own pool [theory]
   POST_FALLOFF = 1,
   ROOM_LIGHTS = 1,     -- 1: a ceiling light in every room of every house
-  ROOM_LIGHT = 2.6,    -- its brightness
+  -- G593 (be78b53e6 night film, one lit patch over the houses): 144 room lights without shadows each lit a flat 6.5 m
+  -- disk, through their walls, onto the street round every house. ROOM_FALLOFF 1 = inverse square: the floor 2.4 m under
+  -- the light gets about what it had (18 / (1 + 2.4^2) = 2.7 against 2.6), the street 6 m off a fifth of it. 2.6 with 0.
+  ROOM_LIGHT = 18,     -- its brightness
   ROOM_RANGE = 6.5,    -- m
+  ROOM_FALLOFF = 1,
   ROOM_MIN_M2 = 4,     -- rooms smaller than this get none
   ROAD = 6.5, -- m from the middle of a road to the front of a house
   SQUARE = 9, -- m from the middle to a house's near side
@@ -476,7 +480,8 @@ for k = 0, 3 do
             local y = (room.storey or 0) * SH + SH - 0.5
             if y < roofY - 0.1 then
               shared.cb.addLamp(place(Vec((big.min.x + big.max.x) / 2, y, (big.min.z + big.max.z) / 2)),
-                { intensity = K.ROOM_LIGHT, range = K.ROOM_RANGE, color = Vec(1, 0.86, 0.62) })
+                { intensity = K.ROOM_LIGHT, range = K.ROOM_RANGE, color = Vec(1, 0.86, 0.62),
+                  inverseSquare = K.ROOM_FALLOFF == 1 })
               roomLights = roomLights + 1
             end
           end

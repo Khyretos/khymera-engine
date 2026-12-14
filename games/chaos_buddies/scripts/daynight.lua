@@ -20,10 +20,23 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
   -- G593 (322e12fe7 night film: no pools under the street lamps, the roads one even grey): the street lamps at 0.3 x 9
   -- were lost under the floodlights' and the night exposure's light. They take this scale instead of LAMP_SCALE.
   STREET_SCALE = 1,
-  FLOOD_INTENSITY = 7, -- the yard and centre floodlights (before LAMP_SCALE)
-  FLOOD_RANGE = 24, -- m
+  -- G593 (be78b53e6 night film: one hard-edged lit patch from above, the street evenly white): the floodlights shone
+  -- the engine's plain falloff, a flat disk 24 m wide with a hard rim, and their disks overlapped into one patch.
+  -- FLOOD_FALLOFF 1 = inverse square (as the street lamps, town.lua POST_FALLOFF): bright under the mast, a pool round
+  -- it. 130 x 0.3 / (1 + 6^2) = about 1.05 straight under a 6 m mast, as bright as the old 7 x 0.3 = 2.1 disk's half.
+  FLOOD_INTENSITY = 130, -- the yard and centre floodlights (before LAMP_SCALE); 7 with FLOOD_FALLOFF 0
+  FLOOD_RANGE = 30, -- m
+  FLOOD_FALLOFF = 1,
+  -- G593: the moon's share of the night (clock.moonLight; was 0.45 in code). The night exposure lifts it with the
+  -- lamps, so a lower moon lets the pools show against the street [theory, KHY_OPTION_G593=before for the old look].
+  MOON_LIGHT = 0.25,
 }, "Day and night")
-local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE }
+-- KHY_OPTION_G593=before: the old floodlights (flat 24 m disks) and moon, to compare on the same build
+if khy.option("g593") == "before" then
+  K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF, K.MOON_LIGHT = 7, 24, 0, 0.45
+end
+local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE, falloff = K.FLOOD_FALLOFF }
+local moonNow = K.MOON_LIGHT
 local own = {} -- lamp id -> its own intensity (LAMP_SCALE is put on top, live from the Inspector)
 local flood = {} -- lamp id -> true for the floodlights (FLOOD_INTENSITY / FLOOD_RANGE)
 local street = {} -- lamp id -> true for the street lamps (STREET_SCALE in place of LAMP_SCALE)
@@ -45,7 +58,7 @@ local START = tonumber(khy.option("hour") or "") or K.START_HOUR
 if clock and clock.start and not client then
   clock.start { hour = START, dayLength = K.DAY_SECONDS, moon = 0.5 }
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
-  if clock.moonLight then clock.moonLight(0.45) end
+  if clock.moonLight then clock.moonLight(K.MOON_LIGHT) end
   if clock.moonSky then clock.moonSky(0.6) end
 end
 
@@ -105,7 +118,8 @@ end
 local lamps = {}
 local failed = 0
 for _, s in ipairs(shared.cb.perfOff("lamps") and {} or spots) do
-  local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity * scaleNow, range = LAMP.range, shadows = true }
+  local id, why = light.point { pos = s.pos, color = LAMP.color, intensity = LAMP.intensity * scaleNow, range = LAMP.range, shadows = true,
+    inverseSquare = K.FLOOD_FALLOFF == 1 }
   if id then lamps[#lamps + 1] = id; own[id] = LAMP.intensity; flood[id] = true else failed = failed + 1; print("daynight: no light for " .. s.name .. ": " .. tostring(why)) end
 end
 
@@ -150,13 +164,18 @@ end
 local function update()
   placePending()
   -- the Inspector's LAMP_SCALE (or the floodlights' own) changed: every lamp again
-  if K.LAMP_SCALE ~= scaleNow or K.STREET_SCALE ~= streetNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range then
+  if not client and clock and clock.moonLight and K.MOON_LIGHT ~= moonNow then
+    moonNow = K.MOON_LIGHT
+    clock.moonLight(moonNow)
+  end
+  if K.LAMP_SCALE ~= scaleNow or K.STREET_SCALE ~= streetNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range
+    or K.FLOOD_FALLOFF ~= LAMP.falloff then
     scaleNow, streetNow = K.LAMP_SCALE, K.STREET_SCALE
-    LAMP.intensity, LAMP.range = K.FLOOD_INTENSITY, K.FLOOD_RANGE
+    LAMP.intensity, LAMP.range, LAMP.falloff = K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF
     for _, id in ipairs(lamps) do
       if flood[id] then
         own[id] = LAMP.intensity
-        light.set(id, { intensity = LAMP.intensity * scaleNow, range = LAMP.range })
+        light.set(id, { intensity = LAMP.intensity * scaleNow, range = LAMP.range, inverseSquare = LAMP.falloff == 1 })
       else
         light.set(id, { intensity = (own[id] or 3) * (street[id] and streetNow or scaleNow) })
       end

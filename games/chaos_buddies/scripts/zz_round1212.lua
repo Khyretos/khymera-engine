@@ -357,6 +357,34 @@ end
 
 -- the night lamps run
 if mode == "round1212lamps" then
+  -- G593 (BUILD be78b53e6 spawn guard: "bad spawn: player at (31.75, 0.15, 3.35): stands inside another body"): the
+  -- middle of house 1 can be a wall or the stairs. A spot is clear when no ray at knee, waist or head height meets
+  -- anything within 0.6 m of it, from it or from outside in, and floor lies under it (zz_proof.lua clearAt)
+  local function clearAt(p)
+    for _, y in ipairs({ 0.4, 1.0, 1.6 }) do
+      local c = Vec(p.x, p.y + y, p.z)
+      for k = 0, 7 do
+        local a = k * math.pi / 4
+        local d = Vec(math.sin(a), 0, math.cos(a))
+        if physics.raycast(c, d, 0.6) or physics.raycast(c + d * 0.9, d * -1, 0.9) then return false end
+      end
+    end
+    return physics.raycast(Vec(p.x, p.y + 0.3, p.z), Vec(0, -1, 0), 1.0) ~= nil
+  end
+  -- the clear spot nearest the house's middle that is still inside it (0.6 m in from its walls)
+  local function clearInside(h, y)
+    local mid = Vec(h.x, y, h.z)
+    if clearAt(mid) then return mid end
+    local hx, hz = h.w / 2 - 0.6, h.d / 2 - 0.6
+    for r = 0.5, 4, 0.5 do
+      for k = 0, 15 do
+        local a = k * math.pi / 8
+        local q = mid + Vec(math.sin(a), 0, math.cos(a)) * r
+        if math.abs(q.x - h.x) <= hx and math.abs(q.z - h.z) <= hz and clearAt(q) then return q end
+      end
+    end
+    return nil
+  end
   hook.Add("Think", "cb.proof.round1212", function()
     local cb = shared.cb
     local me = cb and cb.people and cb.people.p1
@@ -373,8 +401,15 @@ if mode == "round1212lamps" then
       say("by the street lamps at %.1f %.1f, hour %s", front.x, front.z, clock and clock.time and clock.time() or "?")
       step = 1
     elseif step == 1 and t > 10 and h then
-      me.teleport(Vec(h.x, 0.15, h.z), Vec(h.x + 1, 0, h.z))
-      say("inside house 1 at %.1f %.1f", h.x, h.z)
+      local spot = clearInside(h, 0.15)
+      if spot then
+        -- look at the middle of the room (along +x when the middle itself was clear, as before)
+        local moved = math.abs(spot.x - h.x) + math.abs(spot.z - h.z) > 0.1
+        me.teleport(spot, moved and Vec(h.x, 0, h.z) or Vec(h.x + 1, 0, h.z))
+        say("inside house 1 at %.1f %.1f (its middle %.1f %.1f)", spot.x, spot.z, h.x, h.z)
+      else
+        say("inside house 1: no clear spot on its ground floor, stayed on the street")
+      end
       step = 2
     elseif step == 2 and t > 16 then
       say("lamps run done")
