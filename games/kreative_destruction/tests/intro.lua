@@ -43,9 +43,24 @@ hook.Add("Think", "zz_intro", function()
     local front = shared.foreman.front or (shared.foreman.spot + Vec(0, 0, 2))
     local toHim = Vec(shared.foreman.spot.x - front.x, 0, shared.foreman.spot.z - front.z)
     player.teleport(front, toHim:length() > 0.01 and toHim:normalized() or Vec(0, 0, -1))
+    print(("TEST f%d the foreman's clip: %s"):format(f, tostring(shared.foreman.clip)))
+  end
+  -- (G767, BUILD 15ad44dee: the chase camera behind him showed the player's back, the foreman half hidden behind it.)
+  -- During the talk: a camera over the player's right shoulder, on the foreman's face, as a game's talk view.
+  if (st == "call" or st == "talk") and called then
+    local sp, front = shared.foreman.spot, shared.foreman.front or (shared.foreman.spot + Vec(0, 0, 2))
+    local to = Vec(sp.x - front.x, 0, sp.z - front.z)
+    to = to:length() > 0.01 and to:normalized() or Vec(0, 0, -1)
+    local right = Vec(-to.z, 0, to.x)
+    local head = front + Vec(0, 1.6, 0)
+    local want = front - to * 1.0 + right * 0.6 + Vec(0, 1.75, 0)
+    local hit = physics.raycast(head, (want - head):normalized(), (want - head):length())
+    if hit then want = head + (want - head):normalized() * math.max(0.2, hit.distance - 0.2) end -- kept out of a wall
+    camera.hold(want, sp + Vec(0, 1.1, 0), { blend = 0.1 })
   end
   if st == "talk" and f % 90 == 0 then shared.intro.press() end -- E through his lines (one more since the waiver, G315)
   if f == 2350 then
+    print(("TEST talk ended with the foreman's clip %s"):format(tostring(shared.foreman.clip)))
     print(("TEST end: steps %s, car got to x %.1f, step now %s, work order shown %s"):format(table.concat(seen, " > "),
       carX or -1, st, tostring(shared.foreman.cardShown())))
   end

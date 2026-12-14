@@ -127,8 +127,13 @@ local function clipNamed(short) return man.clips and man.clips[short] end
 local function playFirst(list, loop)
   for _, want in ipairs(list) do
     local full = clipNamed(want)
-    if full and man.inst then models.play(man.inst, full, loop ~= false); return want end
+    if full and man.inst then
+      models.play(man.inst, full, loop ~= false)
+      if shared.foreman then shared.foreman.clip = want end -- tests: what he plays (G767: seated or not)
+      return want
+    end
   end
+  if shared.foreman then shared.foreman.clip = "none of " .. table.concat(list, ", ") end
 end
 local function spawnForeman()
   if S.foremanGone then return end -- (he left after the tutorial: Kees 2026-12-06, "you will never see him again")
