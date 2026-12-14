@@ -38,7 +38,9 @@ local FOREMAN = {
   -- what he wears (Kees 12:56: "the base guy should have a helmet and grey beard"): POLYGON_Construction attachments,
   -- kept on his head bone each frame (the engine has no bone attach yet: placed by bone position and his yaw)
   wear = { { model = "SM_Chr_Attach_Helmet_01", bone = "head" }, { model = "SM_Chr_Attach_Beard_Grey_01", bone = "head" } },
-  chair = "SM_Prop_DiningChair_01", chairBack = 0.12, -- the chair under him (POLYGON_Town), m behind his feet
+  -- the chair under him, m behind his feet: the first of these the packs have (G767, be78b53e6: "reads as standing, no
+  -- chair": SM_Prop_DiningChair_01 is in no pack this project has (assets/MANIFEST.md), so no chair was ever placed)
+  chair = { "SM_Prop_Chair_Folding_01", "SM_Prop_Chair_Metal_01", "SM_Prop_Chair_Plastic_01" }, chairBack = 0.12,
   -- When the tutorial is done (Kees 13:04): he calls you over, says goodbye, walks to his truck and drives off; you never
   -- see him again (S.foremanGone).
   farewell = {
@@ -156,8 +158,13 @@ local function spawnForeman()
   local yaw = math.deg(math.atan(face.x, face.z)) -- 0 = +Z
   man.yaw = yaw
   -- his chair (Kees: "already sitting in the little base ... he will just remain sitting"), static: not for breaking
-  local cpath = FOREMAN.chair and A and A.path(FOREMAN.chair)
-  local cm = cpath and models.load(cpath)
+  local cm, cname
+  for _, name in ipairs(type(FOREMAN.chair) == "table" and FOREMAN.chair or { FOREMAN.chair }) do
+    local cpath = A and A.path(name)
+    cm = cpath and models.load(cpath)
+    if cm then cname = name; break end
+  end
+  print(("foreman.lua: his chair %s"):format(cname or "missing: none of the chairs is in the packs"))
   if cm then
     local clo = models.bounds(cm)
     man.chair = models.spawn(cm, { pos = Vec(spot.x, spot.y - (clo and clo.y or 0), spot.z) - Vec(math.sin(math.rad(yaw)), 0, math.cos(math.rad(yaw))) * FOREMAN.chairBack,
