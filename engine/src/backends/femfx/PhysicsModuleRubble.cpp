@@ -391,6 +391,13 @@ bool PhysicsModule::physicsWear(uint64_t body, const glm::vec3& point, float ene
     return wearPiece(ph, point, energy / spot);
 }
 
+size_t PhysicsModule::piecesApart() const {
+    size_t n = 0;
+    for (const auto& [bh, b] : m_breakables)
+        if (b.parts.size() > 1) n += b.parts.size() - 1;
+    return n;
+}
+
 PhysicsModule::ObjectHandle PhysicsModule::breakableOfPart(ObjectHandle part) const {
     for (const auto& [bh, b] : m_breakables)
         if (std::find(b.parts.begin(), b.parts.end(), part) != b.parts.end()) return bh;

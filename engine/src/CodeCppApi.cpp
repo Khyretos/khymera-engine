@@ -9578,6 +9578,7 @@ constexpr ApiEntry kEntries[] = {
     { "pieceIndex", "int pieceIndex(int bone) const", "The piece on this bone, or -1 when the bone has none.", "khy/BodyContact.h" },
     { "PieceRange", "struct khy::PieceRange", "One piece of a loose bucket: its run of vertices and the bounds of them in its own space (G472).", "khy/ScriptBreakables.h" },
     { "pieces", "static size_t pieces(const std::vector<uint32_t>& indices, size_t pointCount)", "How many separate pieces the faces make (joined by shared corner indices).", "khy/SolidGrid.h" },
+    { "piecesApart", "size_t piecesApart() const", "How many pieces the breakables have split into beyond their first, over every breakable (a whole one counts 0): the demo's \"pieces broken off\" counts FEMFX w...", "khy/modules/PhysicsModule.h" },
     { "PieceState", "struct khy::PieceState", "Each piece of the object on its own (one until it breaks; every part of a breakable): centre of mass, mean velocity, mass (kg, its vertices' masses) and the ...", "khy/modules/PhysicsModule.h" },
     { "pieceStates", "std::vector<PieceState> pieceStates(ObjectHandle handle) const", "Where each piece of a breakable is and how it moves.", "khy/modules/PhysicsModule.h" },
     { "pieceToughness", "float pieceToughness(const std::string& material)", "J per m^3 a piece of `material` takes before it crumbles (0: never: steel, iron, the ground).", "khy/BulletDamage.h" },

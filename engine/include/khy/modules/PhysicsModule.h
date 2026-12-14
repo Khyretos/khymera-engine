@@ -560,6 +560,9 @@ public:
     // G384, what Lua's breakable.hit and breakable.blast need on FEMFX (the Jolt side: RigidBreakables::crackHit, blast).
     // The breakable a part belongs to (kInvalidHandle: none, or not a part).
     ObjectHandle breakableOfPart(ObjectHandle part) const;
+    // How many pieces the breakables have split into beyond their first, over every breakable (a whole one counts 0): the demo's
+    // "pieces broken off" counts FEMFX walls with it (G257).
+    size_t piecesApart() const;
     // Wears the piece of `part` nearest `point` by `share` of what loosens it (1 = loose now; physicsWear in shares).
     bool wearPiece(ObjectHandle part, const glm::vec3& point, float share);
     // Wears every piece with a tet centre within `radius` of `center`: `strength` at the middle, less towards the edge

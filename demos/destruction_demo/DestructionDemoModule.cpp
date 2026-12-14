@@ -2022,6 +2022,10 @@ size_t DestructionDemoModule::piecesApart() const {
         const size_t b = m_breakables->rigid().bodyCount(id);
         if (b > 1) n += b - 1;
     }
+#if KHY_ENABLE_FEMFX
+    // The material site's walls are FEMFX breakables (G257): their splits count too.
+    if (const auto* femfx = m_app->getModule<khy::PhysicsModule>()) n += femfx->piecesApart();
+#endif
     return n;
 }
 
