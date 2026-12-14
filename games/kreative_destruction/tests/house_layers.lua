@@ -1,7 +1,7 @@
 -- house_layers.lua (test): the meteor house's wall layers peeled one by one for a picture (Kees 2026-12-06 23:07: "is a
 -- house actually made out of different materials and different layers, so you can peel them all?"). KHY_OPTION_METEOR=off,
 -- --frames 300. One module of the front wall (the second from the left) is taken apart from the outside: the brick
--- leaf, then the studs, plates and the steel lintel, then the plasterboard, each pushed off (breakable.release).
+-- leaf (and its window), then the studs, plates and the steel lintel, then the plasterboard, each pushed off (breakable.release).
 -- TEST lines: the house's parts by material, what each step took off and the joints that let go.
 -- Shots: f60 whole, f130 brick off, f200 studs and lintel off, f280 plasterboard off (camera off the module's corner, the ground in front in view).
 local f = 0
@@ -67,7 +67,12 @@ end
 -- the frame, why and where, and what the released parts' bodies touch.)
 local stepOf = {} -- joint id -> the label of the first step whose parts it holds (counted on the standing house)
 local LAYERS = {
-  { mats = { brick = true }, label = "brick leaf", top = 1e9 },
+  -- (G275, BUILD 97edafbf0 early lines: every early joint let go at f96-f101 in the brick step, starting at the steel
+  -- lintel's screws into the window frame (parts 33, 34, 36) and its brackets into the studs: the module's window was
+  -- in no layer, so with the bricks round it gone it hung on the lintel, tore it off its studs, and the boards screwed
+  -- to both went with them. The window comes out with the brick leaf, as it would when the outside of a wall is taken
+  -- off; the studs and plasterboard then hold only themselves.)
+  { mats = { brick = true, frame = true }, label = "brick leaf", top = 1e9 },
   { mats = { timber = true, steel = true }, label = "studs, plates, lintel" },
   { mats = { plasterboard = true, drywall = true }, label = "plasterboard" },
 }
