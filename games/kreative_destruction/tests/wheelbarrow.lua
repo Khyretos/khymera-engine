@@ -151,7 +151,22 @@ hook.Add("Think", "zz_barrow", function()
     else player.steer(R.out * -1) end
   elseif phase == "tip" then
     shared.cartTip = true
+    -- G335 (HARD's lean, hardtasks-g335-reach-lean): at full tip the body leans from the ankles to keep the hands on the
+    -- grips; the feet must not step meanwhile (HARD's risk note). From the tip's start: how far each foot moved, and the
+    -- hands to the grips at full tip (+90).
+    local fl, fr = player.bone("foot_l"), player.bone("foot_r")
+    if f == R.tipAt + 1 then R.foot0 = { fl, fr }; R.footMove = 0 end
+    if R.foot0 and fl and fr then
+      R.footMove = math.max(R.footMove, Vec(fl.x - R.foot0[1].x, 0, fl.z - R.foot0[1].z):length(), Vec(fr.x - R.foot0[2].x, 0, fr.z - R.foot0[2].z):length())
+    end
+    if f == R.tipAt + 90 then
+      local st = cart.state(c.id)
+      local hl, hr = player.bone("hand_l"), player.bone("hand_r")
+      log("full tip f%d: hands to grips %.2f / %.2f m, feet moved at most %.2f m since the tip began", f,
+        (hl - st.grips.left):length(), (hr - st.grips.right):length(), R.footMove or -1)
+    end
     if f == R.tipAt + 150 then
+      log("the feet moved at most %.2f m during the tip (%s)", R.footMove or -1, (R.footMove or 1) <= 0.10 and "no step" or "STEPPED")
       shared.cartTip = nil
       log("tipped: in the tray %d, new in the skip %d of 3", #shared.cartLoad(c), count(lo, hi) - inSkip0)
       -- G336 (Kees n89: let go while tipped, take it again, "it's permanently tipped"): let go at the tip, Use again
