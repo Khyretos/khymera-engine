@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "khy/DevTools.h"
+#include "khy/Log.h"
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -632,12 +633,16 @@ std::unique_ptr<GraphicsPipeline> GlDevice::createGraphicsPipeline(const Graphic
     // Units and binding points, in order: push constants, then the rest by kind.
     gl.UseProgram(p->program);
     GLuint nextUniform = 0, nextTexture = 0;
+    GLint pushBlockBytes = 0; // what the shaders' push block needs (G802)
     for (const CrossResource& r : cross.resources) {
         if (r.kind == CrossResource::Kind::PushConstants) {
             const GLuint index = gl.GetUniformBlockIndex(p->program, r.name.c_str());
             if (index == kInvalidIndex) continue; // optimised away
             gl.UniformBlockBinding(p->program, index, nextUniform);
             p->pushPoints.push_back(nextUniform++);
+            GLint bytes = 0;
+            gl.GetActiveUniformBlockiv(p->program, index, kUniformBlockDataSize, &bytes);
+            pushBlockBytes = std::max(pushBlockBytes, bytes);
         }
     }
     for (const CrossResource& r : cross.resources) {
@@ -673,6 +678,14 @@ std::unique_ptr<GraphicsPipeline> GlDevice::createGraphicsPipeline(const Graphic
     if (desc.pushConstantRange.size > 0 && !p->pushPoints.empty()) {
         // Uniform blocks are std140: at least 16-byte multiples.
         p->pushSize = (desc.pushConstantRange.offset + desc.pushConstantRange.size + 15u) & ~15u;
+        if (pushBlockBytes > 0 && static_cast<uint32_t>(pushBlockBytes) > p->pushSize) {
+            // G802: the sky pipeline's push range was 64 bytes and its block 80: the shader read its last vec4 past the bound range
+            // (undefined; clouds on in some runs and off in others). The range was wrong, the shader's block is the truth: cover it
+            // (zeros where nothing is pushed) and say so, so the pipeline's creator fixes its range.
+            log::get("GlDevice")->error("GL pipeline: the shaders' push block is {} bytes but its push range {}: widened (fix the pipeline's pushConstantRange)",
+                                        pushBlockBytes, p->pushSize);
+            p->pushSize = (static_cast<uint32_t>(pushBlockBytes) + 15u) & ~15u;
+        }
         gl.GenBuffers(1, &p->push);
         gl.BindBuffer(gl::kUniformBuffer, p->push);
         std::vector<uint8_t> zero(p->pushSize, 0);

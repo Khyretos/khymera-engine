@@ -51,6 +51,7 @@ inline constexpr GLenum kArrayBuffer = 0x8892, kElementArrayBuffer = 0x8893, kUn
 inline constexpr GLenum kStaticDraw = 0x88E4, kDynamicDraw = 0x88E8;
 inline constexpr GLenum kFragmentShader = 0x8B30, kVertexShader = 0x8B31, kCompileStatus = 0x8B81, kLinkStatus = 0x8B82, kInfoLogLength = 0x8B84;
 inline constexpr GLuint kInvalidIndex = 0xFFFFFFFFu;
+inline constexpr GLenum kUniformBlockDataSize = 0x8A40;
 inline constexpr GLenum kFramebuffer = 0x8D40, kReadFramebuffer = 0x8CA8, kDrawFramebuffer = 0x8CA9, kRenderbuffer = 0x8D41,
                         kColorAttachment0 = 0x8CE0, kDepthAttachment = 0x8D00, kDepthStencilAttachment = 0x821A,
                         kFramebufferComplete = 0x8CD5;
@@ -125,6 +126,7 @@ inline constexpr GLenum kMaxTextureImageUnits = 0x8872, kMaxUniformBufferBinding
     GL_FN(void, DeleteProgram, (GLuint program))                                                                         \
     GL_FN(void, UseProgram, (GLuint program))                                                                            \
     GL_FN(GLuint, GetUniformBlockIndex, (GLuint program, const GLchar* uniformBlockName))                                \
+    GL_FN(void, GetActiveUniformBlockiv, (GLuint program, GLuint uniformBlockIndex, GLenum pname, GLint * params))      \
     GL_FN(void, UniformBlockBinding, (GLuint program, GLuint uniformBlockIndex, GLuint uniformBlockBinding))             \
     GL_FN(GLint, GetUniformLocation, (GLuint program, const GLchar* name))                                               \
     GL_FN(void, Uniform1i, (GLint location, GLint v0))                                                                   \
