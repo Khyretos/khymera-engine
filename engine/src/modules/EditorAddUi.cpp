@@ -445,7 +445,8 @@ void EditorModule::componentsInspector(const Item& item) {
                                   "so every copy has it."))
         gui::openPopup("addComponent");
     gui::endDisabled();
-    if (p) gui::sameLine();
+    // G103 (PC 179adf965 at 1920x1080: "Shape code (C++)" cut off at the Inspector's right edge): the row wraps instead.
+    if (p) ui::sameLineIfFits(ui::buttonWidth(tb::FileCode, "Open source"));
     // Open source: the prefab's file, and for a built-in shape the C++ that makes its mesh (read only).
     if (p) {
         const std::string file = lib.fileOf(prefabName).string();
@@ -453,7 +454,7 @@ void EditorModule::componentsInspector(const Item& item) {
                                                      "components, as plain JSON. A change saved there shows here at once.").c_str()))
             openCode(file);
         if (!p->shape.empty()) {
-            gui::sameLine();
+            ui::sameLineIfFits(ui::buttonWidth(tb::Code, "Shape code (C++)"));
             if (ui::button(tb::Code, "Shape code (C++)", "Opens engine/src/ShapeMesh.cpp, the engine's code that makes this mesh from its size, "
                                                        "in the Code view, read only (it is the engine's, not the project's).")) {
                 const std::string cpp = docsRepoFile(shapes::sourceFile());
