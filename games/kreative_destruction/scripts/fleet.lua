@@ -67,7 +67,8 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
     local r = math.rad(yaw or 0)
     local d0 = (at + Vec(0, 0.4, 0)) - st.pos -- the model's origin from the body's position, in its own axes
     v.look = { inst = models.spawn(lookModel, { pos = at, yaw = (yaw or 0) + (d.lookTurn or 0), group = "fleet" }), turn = d.lookTurn or 0,
-               off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)) }
+               off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)),
+               tips = tray and d.lookTips and { back = d.tail or 3.2, up = d.bedFloor or 1.2 } or nil }
     print(("fleet.lua: the %s drawn with %s on it"):format(kind, d.look))
   end
   v.sign = sign and sign.add and sign.add { pos = at + Vec(0, 3.2, 0), title = kind, text = "", reach = 25 }
@@ -91,7 +92,17 @@ hook.Add("Think", "fleet.look", function()
         pos = st.pos + Vec(o.x * math.cos(r) + o.z * math.sin(r), o.y, -o.x * math.sin(r) + o.z * math.cos(r))
         y = (st.yaw or 0) + L.turn
       end
-      models.move(L.inst, pos, y)
+      local a = L.tips and vehicle.tip and vehicle.tip(v.id) or 0
+      if a > 0.05 then
+        -- (G305) the tray up `a` degrees about its hinge: the hinge stays, the look's forward turns up by a
+        local fw = Vec(math.sin(math.rad(y)), 0, math.cos(math.rad(y)))
+        local c, s = math.cos(math.rad(a)), math.sin(math.rad(a))
+        local fw2, up2 = fw * c + Vec(0, s, 0), Vec(0, c, 0) - fw * s
+        local hinge = pos - fw * L.tips.back + Vec(0, L.tips.up, 0)
+        models.aim(L.inst, hinge + fw2 * L.tips.back - up2 * L.tips.up, fw2, up2)
+      else
+        models.move(L.inst, pos, y)
+      end
     end
   end
 end)

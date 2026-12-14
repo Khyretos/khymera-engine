@@ -581,7 +581,12 @@ B.certificates = {
     -- parts named with it turn with the tray (the engine logs the part names when none or all match); tail: m from the
     -- truck's origin to its tail, where E tips it. ESTIMATES from the yard entries (bed 2.2 x 3.5 and 2.5 x 7): tune on the
     -- PC. The tilt and its speed are the yard level's vehicle entry's (tilt 45 / 50, tiltSpeed), edited in the editor.)
-    ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself.",
+    -- (G305, 18d740028: SK_Veh_Truck_01_DumpTray_01 has no wheel parts, so the pickup stood in and its bed never showed
+    -- the tilt. Now the truck drives (SK_Veh_Truck_01, six wheels as the container truck) with the dump tray drawn on it
+    -- as its look; lookTips: the look turns up with the tray about the hinge at the bed's back, `tail` m behind the
+    -- truck's origin and `bedFloor` m up. ESTIMATES: tune on the PC.)
+    ["Small tipper"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpTray_01", lookTurn = 0, lookTips = true,
+                         about = "Tips its load into the bin by itself.",
                          bed = 3.5, bedFloor = 1.2, bedWall = 0.6, bedWidth = 2.2, trayPart = "Tray", tail = 3.2 },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run.",
                         bed = 7.0, bedFloor = 1.3, bedWall = 0.8, bedWidth = 2.5, trayPart = "Tray", tail = 5.0 },
