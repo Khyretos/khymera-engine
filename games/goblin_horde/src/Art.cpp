@@ -66,6 +66,13 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     const char* base = khy::runtimeBasePath();
     const std::string exe = base ? base : "";
     m_packDir = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, exe);
+    // G768: KHY_ASSETS_DIR may name the folder that HOLDS assets/synty (the other games and demos find the packs from there
+    // too), not only the synty folder itself.
+    if (!m_packDir.empty()) {
+        std::error_code ec;
+        const std::filesystem::path inside = std::filesystem::path(m_packDir) / "synty";
+        if (std::filesystem::is_directory(inside, ec)) m_packDir = inside.string();
+    }
     if (!m_packDir.empty()) {
         khy::CatalogScanOptions only;
         only.onlyPacks = packs; // not the whole shared cache
