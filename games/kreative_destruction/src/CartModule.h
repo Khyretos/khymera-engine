@@ -105,6 +105,7 @@ private:
     static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
     static constexpr float kTipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
     static constexpr float kTipShort = 0.04f; // m: tipped, grips farther than this past his leaned reach and he steps in (G335)
+    static constexpr float kGripsTop = 1.9f; // highest the grips go over the ground under the feet: hands above the shoulders, not overhead (m)
     std::vector<Cart> m_carts;
     std::vector<khy::RigidWorld::BodyBox> m_near;
     struct Rider {

@@ -150,6 +150,10 @@ void CartModule::placePushed(Cart& c, float dt) {
     } else {
         hands.y += std::clamp(c.tip, 0.0f, 1.0f) * std::clamp(c.tipGround - underFeet, 0.0f, kTipRiseMax);
     }
+    // (G334, 18d740028: tipUp 1.75 m plus a wheel up to kTipRiseMax higher put the grips 2.75 m over the ground, and
+    // the hands went with them: arms straight up over the head at the walkway.) The grips go no higher than a
+    // person's hands reach, kGripsTop over the ground under the feet; the barrow stands that much less steep.
+    hands.y = std::min(hands.y, underFeet + kGripsTop);
     // Tipping, a barrow turns over its wheel: the steeper it stands the nearer the wheel comes to the hands, so the hands
     // reach forward (at most m_tipReach m) to keep the wheel where it stood, and past that he steps up behind it; else it
     // rolled 1.4 m back from the tailgate.
