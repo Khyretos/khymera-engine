@@ -108,6 +108,8 @@ public:
     // The coming batch as one encoded message (no MessageType byte), emptied out of the waiting events; empty when nothing waits.
     // The next tick is due 1/hz after `now` (or after the last tick, when that keeps the rate without drifting).
     std::vector<uint8_t> take(uint32_t tick, double now);
+    // The same as a message: false (and `out` empty) when nothing waits. take() is this, encoded.
+    bool takeMsg(uint32_t tick, double now, EventBatchMsg& out);
     // Reads an encoded batch back. False when it is damaged.
     static bool read(const uint8_t* data, size_t size, EventBatchMsg& out);
 

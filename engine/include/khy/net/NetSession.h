@@ -1,6 +1,8 @@
 #pragma once
 
 #include "khy/net/Authority.h"
+#include "khy/net/BodyDeltas.h"
+#include "khy/net/EventBatch.h"
 #include "khy/net/InputReplay.h"
 #include "khy/net/Protocol.h"
 #include "khy/net/Transport.h"
@@ -77,6 +79,10 @@ struct NetConfig {
     bool dedicated = false;         // server: no player of its own (khy_server), all slots for clients
     bool inputReplay = false;       // server: players send inputs and the server moves them (the client learns it at Welcome)
     uint16_t tickHz = 60;           // server: input ticks per second under inputReplay
+    // Server: bodies go to each client as deltas against what it acked (BodyDeltas, khy/net/BodyDeltas.h; Kontact lanes G807)
+    // instead of whole in the snapshots. Every body the client may see goes, changed ones only: no per-packet body budget.
+    bool bodyDeltas = false;
+    uint16_t eventHz = 30;          // server: event batches (batchHit, batchDent, batchBreak) a second, 1..120
 };
 
 // How far a player may move between two of its states (server check).
@@ -258,6 +264,18 @@ public:
     size_t voiceRelayed() const { return m_voiceRelayed; }
     // Spawned objects kept for players who join later.
     size_t spawnCount() const { return m_spawns.size(); }
+    // A hit, dent or break for every client, sent with the others of its net tick in one EventBatch (NetConfig::eventHz).
+    void batchHit(const NetHit& h) { m_batch.hit(h); }
+    // A dent for every client (in the body's own space), batched like batchHit.
+    void batchDent(const NetDent& d) { m_batch.dent(d); }
+    // A break for every client, batched like batchHit (not kept for late joiners: breakBorders does that).
+    void batchBreak(const BreakMsg& b) { m_batch.brk(b); }
+    // Bytes sent so far on the bodies lane as deltas (NetConfig::bodyDeltas), to all clients.
+    size_t bodyDeltaBytes() const { return m_bodyDeltaBytes; }
+    // Bytes sent so far as event batches (each batch counted once, whatever the number of clients), and how many batches.
+    size_t eventBatchBytes() const { return m_eventBatchBytes; }
+    // Event batches sent so far.
+    size_t eventBatches() const { return m_eventBatches; }
 
     // Call every frame with the time.
     void update(double now);
@@ -380,6 +398,7 @@ private:
         InputQueue inputs;            // input replay
         uint32_t ackTick = 0;         // input replay: the input the state is after
         bool ackPending = false;
+        BodyDeltaWriter bodyDeltas;   // NetConfig::bodyDeltas: what this client holds, against its BodyAck
     };
     Client* byPeer(PeerId peer);                  // the connection (slot 0)
     // The guest in slot `slot` (1..) on connection `peer` that has its id, or null.
@@ -427,6 +446,10 @@ private:
     std::map<uint16_t, SpawnMsg> m_spawns;  // persistent ones, for late joiners
     std::map<uint16_t, BreakSet> m_breaks;
     size_t m_refusedMoves = 0, m_refusedEvents = 0;
+    uint32_t m_bodyTick = 0;           // BodyDeltas ticks: +1 each snapshot round
+    EventBatcher m_batch;
+    uint32_t m_batchTick = 0;
+    size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0, m_eventBatches = 0;
     bool m_running = false, m_started = false;
     double m_now = 0.0, m_start = 0.0, m_nextSnapshot = 0.0;
     std::string m_hostName, m_hostCharacter;
@@ -539,6 +562,11 @@ public:
     std::function<void(const BreakMsg&)> onBreak;              // break your copy along these borders
     std::function<void(const VoiceMsg&)> onVoice;              // someone's voice for us (speaker = their id)
     std::function<void(uint32_t tick, const NetPlayerState&)> onInputAck; // input replay: our player after our input `tick`
+    std::function<void(const EventBatchMsg&)> onEventBatch;    // one net tick's hits, dents and breaks from the host
+
+    // Bytes received so far on the bodies lane as deltas, and as event batches.
+    size_t bodyDeltaBytes() const { return m_bodyDeltaBytes; }
+    size_t eventBatchBytes() const { return m_eventBatchBytes; }
 
     // The server's session clock (NetServer::sessionTime) at our time `now`, from the snapshots' send times; -1 until
     // the first one arrived. What waves, music and anything else everyone must see the same way are computed from.
@@ -586,6 +614,8 @@ private:
     // Asks the server for a guest's id (once, while connected).
     void askGuest(uint8_t slot, Guest& g);
     std::map<uint16_t, Timeline<NetBodyState>> m_bodies;
+    BodyDeltaReader m_bodyReader;      // BodyDeltas from the server
+    size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0;
     size_t m_badPackets = 0;
     bool m_inputReplay = false;
     uint16_t m_tickHz = 60;

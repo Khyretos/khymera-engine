@@ -15,6 +15,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <random>
 #include <set>
@@ -308,6 +309,19 @@ TEST(NetProtocol, FuzzedPacketsNeverCrashTheDecoders) {
             ++accepted;
             EXPECT_LE(br->borders.size(), kMaxBordersPerBreak);
         }
+        if (auto eb = decode<EventBatchMsg>(MessageType::EventBatch, d, n)) { // G807
+            ++accepted;
+            EXPECT_LE(eb->hits.size(), kMaxBatchHits);
+            EXPECT_LE(eb->breaks.size(), kMaxBatchBreaks);
+        }
+        if (auto bd = decode<BodyDeltasMsg>(MessageType::BodyDeltas, d, n)) {
+            ++accepted;
+            BodyDeltaReader reader; // never crashes on whatever it holds
+            (void)reader.read(bd->data.data(), bd->data.size());
+        }
+        accepted += decode<BodyAckMsg>(MessageType::BodyAck, d, n).has_value();
+        BodyDeltaReader raw;
+        (void)raw.read(d, n);
     }
     EXPECT_GT(accepted, 0u); // some flips land in don't-care bits: still valid messages
 }
@@ -1346,4 +1360,61 @@ TEST(NetSession, ABodyPutSomewhereElseJumpsThereAndAFastOneStillSlides) {
     rocket.push(1.0, a);
     rocket.push(1.05, b);
     EXPECT_NEAR(interpolate(rocket, 1.025, 0.1).position.x, 15.0f, 0.01f) << "half way: it slides";
+}
+
+TEST(NetSession, BodiesAsDeltasAndEventBatchesReachAClientThroughLoss) {
+    // The Kontact lanes (G807): bodies as deltas against the client's ack, a net tick's hits and dents in one reliable batch.
+    NetConfig cfg;
+    cfg.bodyDeltas = true;
+    cfg.eventHz = 60;
+    Match m(1, cfg);
+    m.net.conditions = { 40.0f, 10.0f, 10.0f, 0.0f }; // 40 ms +-10, 10% loss
+    std::vector<EventBatchMsg> got;
+    m.clients[0]->onEventBatch = [&](const EventBatchMsg& b) { got.push_back(b); };
+    m.run(1.0);
+    ASSERT_EQ(m.clients[0]->status(), NetClient::Status::Connected);
+    std::vector<NetBodyState> bodies(48);
+    auto place = [&](double t) {
+        for (size_t i = 0; i < bodies.size(); ++i) {
+            bodies[i].id = static_cast<uint16_t>(10 + 2 * i);
+            bodies[i].position = glm::vec3(static_cast<float>(i) + static_cast<float>(t), 1.0f, 0.0f); // 1 m/s along x
+            bodies[i].rotation = glm::angleAxis(static_cast<float>(t), glm::vec3(0.0f, 1.0f, 0.0f));
+        }
+        m.server.setBodies(bodies);
+    };
+    const size_t bytes0 = m.server.bodyDeltaBytes();
+    size_t hitsSent = 0;
+    const double start = m.now;
+    for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, 3.0, 1.0 / 60.0)) {
+        place(m.now);
+        for (int k = 0; k < 2; ++k) { // two hits a frame (a heap landing)
+            NetHit h;
+            h.body = static_cast<uint16_t>(10 + 2 * (hitsSent % 48));
+            h.at = glm::vec3(0.1f, 0.2f, 0.3f);
+            h.impulse = 5.0f + static_cast<float>(hitsSent % 7);
+            m.server.batchHit(h);
+            ++hitsSent;
+        }
+        if (hitsSent % 40 == 0) m.server.batchDent({ 12, glm::vec3(0.0f, 0.5f, 0.0f), 0.1f });
+        m.step();
+    }
+    const double seconds = m.now - start;
+    const size_t bytes = m.server.bodyDeltaBytes() - bytes0;
+    m.run(1.0); // the last batches resent through the loss
+    size_t hitsGot = 0, dentsGot = 0;
+    for (const EventBatchMsg& b : got) {
+        hitsGot += b.hits.size();
+        dentsGot += b.dents.size();
+    }
+    std::printf("[ lanes ] 48 bodies as deltas: %.0f bytes/s (%.0f a snapshot at 30 Hz); %zu hits in %zu batches, %.0f bytes/s\n",
+                static_cast<double>(bytes) / seconds, static_cast<double>(bytes) / (seconds * 30.0), hitsSent, m.server.eventBatches(),
+                static_cast<double>(m.server.eventBatchBytes()) / seconds);
+    EXPECT_EQ(hitsGot, hitsSent) << "every hit, once";
+    EXPECT_EQ(dentsGot, hitsSent / 40);
+    EXPECT_LE(m.server.eventBatches(), static_cast<size_t>(60.0 * seconds) + 2) << "one batch a net tick";
+    EXPECT_LE(static_cast<double>(bytes) / (seconds * 30.0), 460.0) << "48 moving bodies in <= 450 bytes a snapshot (+ the message head)";
+    EXPECT_EQ(m.clients[0]->bodyIds().size(), 48u);
+    NetBodyState b;
+    ASSERT_TRUE(m.clients[0]->body(14, m.now, b));
+    EXPECT_NEAR(b.position.x, 2.0f + static_cast<float>(m.now - 1.0), 0.5f) << "where it was a few frames ago (it stopped moving a second ago)";
 }

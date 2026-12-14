@@ -819,8 +819,11 @@ checked against the host's bodies, then its result goes out on the world-changes
 
 Status: the body delta codec and its loopback test (48 bodies, 450 bytes, 1 mm, 10% loss) are in, and so is the event batch
 (`khy/net/EventBatch.h`: a net tick's hits, dents in the body's own space and breaks in one message, 30 or 60 a second; dents give
-the same map in any order). Next: carrying both in the sessions (a protocol version bump, the ack in the client's packets), then a
-2-PC run with bytes per second and matching hits and dents.
+the same map in any order). Both ride in the sessions since protocol 11: `NetConfig::bodyDeltas` sends the bodies as a
+`BodyDeltas` message per snapshot (the client answers each with a `BodyAck`; velocity is taken from two states on the client), and
+`NetServer::batchHit` / `batchDent` / `batchBreak` go out as one reliable `EventBatch` per net tick (`NetConfig::eventHz`, 30 by
+default); clients get them in `NetClient::onEventBatch`. `bodyDeltaBytes()` and `eventBatchBytes()` on both sides count the bytes.
+Next: a 2-PC run in a game with bytes per second and matching hits and dents.
 
 ## Not yet
 

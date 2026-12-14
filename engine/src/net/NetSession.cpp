@@ -115,6 +115,7 @@ void sendMsg(ITransport& t, PeerId peer, Channel ch, MessageType type, Msg msg) 
 
 NetServer::NetServer(ITransport& transport, const NetConfig& config) : m_transport(transport), m_config(config) {
     m_config.maxPlayers = std::clamp<size_t>(m_config.maxPlayers, 1, kMaxPlayers);
+    m_batch.setRate(m_config.eventHz);
 }
 
 NetServer::~NetServer() { stop(); }
@@ -583,6 +584,10 @@ void NetServer::receive(Client& c, const NetEvent& e) {
             bad(c, "input");
         }
         break;
+    case MessageType::BodyAck:
+        if (auto m = decode<BodyAckMsg>(*type, e.data.data(), e.data.size())) c.bodyDeltas.ack(m->tick); // an unknown tick changes nothing
+        else bad(c, "body ack");
+        break;
     case MessageType::Voice:
         if (auto m = decode<VoiceMsg>(*type, e.data.data(), e.data.size())) {
             if (m_now - c.voiceWindow >= 1.0) { c.voiceWindow = m_now; c.voiceInWindow = 0; }
@@ -685,8 +690,19 @@ void NetServer::update(double now) {
     if (now >= m_nextSnapshot) {
         const double interval = 1.0 / std::max<uint16_t>(1, m_config.snapshotHz);
         m_nextSnapshot = std::max(m_nextSnapshot + interval, now);
+        ++m_bodyTick;
         for (Client& c : m_clients)
             if (c.id && c.slot == 0 && c.peer != kNoPeer) sendSnapshot(c);
+    }
+    // One net tick's hits, dents and breaks in one reliable message to everyone (Kontact lanes, G807).
+    if (m_batch.due(now)) {
+        EventBatchMsg batch;
+        if (m_batch.takeMsg(++m_batchTick, now, batch)) {
+            const std::vector<uint8_t> data = encode(MessageType::EventBatch, batch);
+            m_eventBatchBytes += data.size();
+            ++m_eventBatches;
+            broadcastReliable(data, -1);
+        }
     }
 }
 
@@ -767,6 +783,28 @@ void NetServer::sendSnapshot(Client& c) {
         budget -= budget * 6 / 10 - left;
     } else {
         budget -= allPlayers;
+    }
+    if (m_config.bodyDeltas) {
+        // The bodies lane on its own (G807): every body this client may see, only what changed since its ack.
+        std::vector<NetBodyState> seen;
+        seen.reserve(m_bodies.size());
+        for (const NetBodyState& b : m_bodies) {
+            if (!m_bodyGroups.empty()) {
+                const auto g = m_bodyGroups.find(b.id);
+                if (!sees(c, g == m_bodyGroups.end() ? 0 : g->second)) continue;
+            }
+            seen.push_back(b);
+        }
+        BodyDeltasMsg d{ s.serverTimeMs, c.bodyDeltas.write(m_bodyTick, seen) };
+        m_transport.send(c.peer, Channel::Unreliable, encode(MessageType::Snapshot, s));
+        const std::vector<uint8_t> data = encode(MessageType::BodyDeltas, d);
+        m_bodyDeltaBytes += data.size();
+        m_transport.send(c.peer, Channel::Unreliable, data);
+        if (c.ackPending) {
+            sendMsg(m_transport, c.peer, Channel::Unreliable, MessageType::InputAck, InputAckMsg{ c.ackTick, c.accepted });
+            c.ackPending = false;
+        }
+        return;
     }
     std::vector<std::pair<float, const NetBodyState*>> order;
     order.reserve(m_bodies.size());
@@ -1091,6 +1129,32 @@ void NetClient::receive(const NetEvent& e) {
     case MessageType::Voice:
         if (auto m = decode<VoiceMsg>(*type, d, n)) {
             if (m->speaker != m_playerId && onVoice) onVoice(*m);
+        } else ++m_badPackets;
+        break;
+    case MessageType::BodyDeltas:
+        if (auto m = decode<BodyDeltasMsg>(*type, d, n)) {
+            m_bodyDeltaBytes += n;
+            const uint32_t before = m_bodyReader.newestTick();
+            if (!m_bodyReader.read(m->data.data(), m->data.size())) break; // its baseline is gone: the next one will do
+            const uint32_t tick = m_bodyReader.newestTick();
+            // Ack every packet read, so the server's baseline moves on (an older one acks the newest held: the same tick again).
+            sendMsg(m_transport, m_server, Channel::Unreliable, MessageType::BodyAck, BodyAckMsg{ tick });
+            if (tick == before) break; // a late one: the bodies it carried are already past
+            const double t = m->serverTimeMs / 1000.0;
+            m_clock.observe(t, m_now);
+            for (NetBodyState b : m_bodyReader.bodies()) {
+                Timeline<NetBodyState>& line = m_bodies[b.id];
+                // No velocity on the wire: from the last state, when it is recent.
+                if (!line.empty() && t > line.newestTime() && t - line.newestTime() < 0.5)
+                    b.velocity = b.sleeping ? glm::vec3(0.0f) : (b.position - line.newest().position) / float(t - line.newestTime());
+                line.push(t, b);
+            }
+        } else ++m_badPackets;
+        break;
+    case MessageType::EventBatch:
+        if (auto m = decode<EventBatchMsg>(*type, d, n)) {
+            m_eventBatchBytes += n;
+            if (onEventBatch) onEventBatch(*m);
         } else ++m_badPackets;
         break;
     case MessageType::Snapshot:
