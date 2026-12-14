@@ -96,6 +96,7 @@ private:
         bool fresh = true;
         khy::ModelModule::ModelId holding = 0;
         khy::ModelModule::InstanceId tinted = 0; // the body given its team's colour
+        glm::vec3 tintedMain{-1.0f};             // and that colour (the host's colours can come after: paint again)
     };
     struct Local {
         uint8_t held = 0, flags = 0;
@@ -136,6 +137,8 @@ private:
     float m_placeWait = 0.0f;
     khy::ModelModule::InstanceId m_tintedSelf = 0;
     bool m_selfBlue = false;
+    glm::vec3 m_selfMain{-1.0f};
+    glm::vec3 sideMain(bool blue) const; // the team's main colour now (Versus), or -1s without Versus
     static constexpr uint8_t kHostId = 0; // the host's own player is id 0 (khy/net/NetSession.h): its body is red here
     std::string m_shownCode; // the join code the lobby shows ("" none)
     bool m_logErrors = false;

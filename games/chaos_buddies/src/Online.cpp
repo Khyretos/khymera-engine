@@ -186,21 +186,37 @@ void OnlineModule::paintSide(khy::ModelModule& models, khy::ModelModule::Instanc
     chaos::paintTeam(models, body, blue);
 }
 
+glm::vec3 OnlineModule::sideMain(bool blue) const {
+    glm::vec3 main(-1.0f), trim(-1.0f);
+    if (auto* versus = m_app->getModule<VersusModule>()) versus->teamColours(blue ? 1 : 0, main, trim);
+    return main;
+}
+
+// Each body in its side's colours; painted again when the body or the colour changed: a joiner takes the host's colours
+// (cblobby.setNetTeams) after the friend's body was first painted in this PC's own (CB 2-PC run 6bd17ecb5: the host's
+// body stood red at the win on the joiner's screen while the host's team is Green; run f4983b9d1 happened in order).
 void OnlineModule::tintTeams(bool online) {
     auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
     const bool blue = online && m_net->role() == khy::NetModule::Role::Client;
-    if (const auto me = m_player->bodyInstance(); me && (me != m_tintedSelf || blue != m_selfBlue)) {
-        paintSide(*models, me, blue);
-        m_tintedSelf = me;
-        m_selfBlue = blue;
+    if (const auto me = m_player->bodyInstance(); me) {
+        const glm::vec3 main = sideMain(blue);
+        if (me != m_tintedSelf || blue != m_selfBlue || main != m_selfMain) {
+            paintSide(*models, me, blue);
+            m_tintedSelf = me;
+            m_selfBlue = blue;
+            m_selfMain = main;
+        }
     }
     for (auto& [id, r] : m_remotes) {
         if (r.body < 0) continue;
         const auto inst = m_bodies[static_cast<size_t>(r.body)]->bodyInstance();
-        if (!inst || inst == r.tinted) continue;
+        if (!inst) continue;
+        const glm::vec3 main = sideMain(id != kHostId);
+        if (inst == r.tinted && main == r.tintedMain) continue;
         paintSide(*models, inst, id != kHostId);
         r.tinted = inst;
+        r.tintedMain = main;
     }
 }
 
