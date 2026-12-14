@@ -4845,7 +4845,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 794
+       "line": 801
       },
       {
        "path": "games/kreative_destruction/tests/wreck_bake.lua",
@@ -5447,7 +5447,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 873
+       "line": 880
       }
      ]
     },
@@ -5599,7 +5599,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 776
+       "line": 783
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -5840,7 +5840,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 940
+       "line": 947
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5887,7 +5887,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 875
+       "line": 882
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -5948,7 +5948,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 868
+       "line": 875
       }
      ]
     },
@@ -6051,7 +6051,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 712
+       "line": 719
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -8438,7 +8438,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 264
+       "line": 273
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -8605,7 +8605,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 264
+       "line": 273
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -23197,7 +23197,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 541
+       "line": 548
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -31364,7 +31364,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 957
+       "line": 964
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -33143,7 +33143,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 269
+       "line": 278
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -38996,7 +38996,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 655
+       "line": 662
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -41828,7 +41828,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 315
+       "line": 324
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -49353,7 +49353,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 853
+       "line": 860
       }
      ]
     },
@@ -51340,7 +51340,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 291
+       "line": 300
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
