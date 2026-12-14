@@ -62,6 +62,15 @@ struct BreakableOwnTriangle {
     uint32_t from = 0;
 };
 
+// G678 guard: how much of an outer face's edge (one triangle `a, b, c`, outward) the model's own triangles in the piece
+// outline, 0..1: the length of their edges that lie in the face's plane (within 2 cm) over the face triangle, over the
+// triangle's perimeter. A face the model is cut through or ends at (a wall cut out of a Synty shed at its part's box, a
+// board whose ends the model leaves open) is outlined by the model's side surfaces (~0.5-1); a face the model barely
+// touches (a tree crown's bounding box, its leaf cards meeting it at a corner) is not (~0). An uncovered face of a whole
+// part's piece is filled only when this is at least kOutlinedFace: only true openings are capped.
+float outlinedShare(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const std::vector<BreakableOwnTriangle>& own);
+constexpr float kOutlinedFace = 0.25f;
+
 // A piece of a capped part (breakable.structure part caps = true): its outer faces (triangle numbers) that no triangle of
 // its model lies on (a board's top, bottom and ends, which a Synty wall leaves out), and the model triangle whose
 // picture those faces and its broken faces wear (UINT32_MAX: none, they stay plain). KD 2026-12-04.

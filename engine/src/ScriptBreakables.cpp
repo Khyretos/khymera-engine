@@ -347,7 +347,9 @@ std::vector<BreakableOwnTriangle> modelInsidePiece(const TriangleBvh& model, con
 // lie on: a Synty board's ends and edges, or a piece of the wood between a wall's two skins. A face counts as covered
 // where model surface facing its way runs within 2 cm of it (a board's carved lines); a face only partly covered is
 // moved `in` metres inside, under the model, so the model still shows where it is.
-std::vector<glm::vec3> uncoveredFaces(const std::vector<glm::vec3>& faces, const std::vector<BreakableOwnTriangle>& own, float in) {
+// `outlinedOnly` (a whole part's piece, G678): an uncovered face is kept only where the model outlines it (outlinedShare).
+std::vector<glm::vec3> uncoveredFaces(const std::vector<glm::vec3>& faces, const std::vector<BreakableOwnTriangle>& own, float in,
+                                      bool outlinedOnly = false) {
     constexpr float kNear = 0.02f;
     std::vector<glm::vec3> out;
     for (size_t i = 0; i + 2 < faces.size(); i += 3) {
@@ -372,6 +374,7 @@ std::vector<glm::vec3> uncoveredFaces(const std::vector<glm::vec3>& faces, const
             }
         }
         if (covered == 4) continue;
+        if (outlinedOnly && outlinedShare(faces[i], faces[i + 1], faces[i + 2], own) < kOutlinedFace) continue;
         const glm::vec3 shift = covered > 0 ? -n * in : glm::vec3(0.0f);
         for (size_t k = i; k < i + 3; ++k) out.push_back(faces[k] + shift);
     }
@@ -1951,6 +1954,29 @@ bool ScriptBreakables::pieceTreesFromEnvironment() {
     return !(v && std::string(v) == "0");
 }
 
+float outlinedShare(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const std::vector<BreakableOwnTriangle>& own) {
+    constexpr float kNear = 0.02f;
+    const glm::vec3 n0 = glm::cross(b - a, c - a);
+    const float area2 = glm::length(n0);
+    const float perimeter = glm::distance(a, b) + glm::distance(b, c) + glm::distance(c, a);
+    if (area2 < 1e-10f || perimeter < 1e-6f) return 0.0f;
+    const glm::vec3 n = n0 / area2;
+    // within the face triangle, grown by kNear (an edge along the face's own edge counts)
+    const auto inside = [&](const glm::vec3& p) { return glm::distance(p, closestPointOnTriangle(p, a, b, c)) <= kNear; };
+    float length = 0.0f;
+    for (const BreakableOwnTriangle& o : own)
+        for (int k = 0; k < 3; ++k) {
+            const glm::vec3& p = o.p[k];
+            const glm::vec3& q = o.p[(k + 1) % 3];
+            if (std::abs(glm::dot(p - a, n)) > kNear || std::abs(glm::dot(q - a, n)) > kNear) continue; // not in the plane
+            if (!inside(p) || !inside(q) || !inside(0.5f * (p + q))) continue;
+            length += glm::distance(p, q);
+        }
+    // (an edge two model triangles share is counted twice: a seam's outline is drawn by one side triangle per edge, so
+    // the share is capped at 1 rather than halved)
+    return std::min(1.0f, length / perimeter);
+}
+
 // G678: a piece that is still the whole of its part (the part's only piece as built, not cut by a hit) is no cut through
 // its model, so none of its faces are an opening to fill: it shows its model alone. A town tree's crown (chunk 0, its
 // box 4-8 m) is leaves on cards that cover almost none of the box, and filling the uncovered faces drew it as a dark
@@ -1984,7 +2010,11 @@ void ScriptBreakables::findPieceLook(const Item& item, const RigidFracture& f, I
         KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
         im.ownDone[c] = 1;
         im.own[c] = modelInsidePiece(model, faces, f.chunks[c].crackFaces, trees);
-        if (partKindOf(item, f, c) == 1 && !wholeModelledPart(f, c)) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
+        // (A whole part's piece still caps the faces its model is cut through or open at: a wall cut out of a Synty shed at
+        // its part's box (part.cut), a board whose ends the model leaves out; only faces the model does not outline, such as
+        // a crown's box sides between its leaf cards, stay unfilled. Without that the shed's chunk-0 walls and beams showed
+        // see-through slits at their cut ends once apart.)
+        if (partKindOf(item, f, c) == 1) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f, wholeModelledPart(f, c));
     }
 }
 

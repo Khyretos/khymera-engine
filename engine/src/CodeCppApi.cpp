@@ -9005,6 +9005,7 @@ constexpr ApiEntry kEntries[] = {
     { "outline", "[[nodiscard]] std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings = 3)", "The part's outline for a wireframe: `rings` cross-sections from one end to the other, each a closed loop of points in the mesh's space.", "khy/ShapeFit.h" },
     { "outline", "std::vector<Item> outline() const", "The list of things in the scene, for the outline.", "khy/modules/EditorModule.h" },
     { "Outline", "struct khy::logo::Outline", "A flat outline: one simple polygon, counter-clockwise, not closed (the last point connects back to the first).", "khy/LogoMesh.h" },
+    { "outlinedShare", "float outlinedShare(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const std::vector<BreakableOwnTriangle>& own)", "G678 guard: how much of an outer face's edge (one triangle `a, b, c`, outward) the model's own triangles in the piece outline, 0..1: the length of their edge...", "khy/ScriptBreakables.h" },
     { "outlines", "std::vector<std::vector<glm::vec2>> outlines(int id) const", "A body's outlines as drawn or debugged: convex polygons in the world (circles and capsules as 16-sided ones). For tests and the overlay.", "khy/RigidWorld2D.h" },
     { "OutOfMemory", "khy::Kind::OutOfMemory", "One of khy::Kind: What went wrong: an error, a script that ran too long, no memory left or a bad yield.", "khy/ScriptVM.h" },
     { "OutOfTown", "khy::LifeJob::OutOfTown", "works somewhere else: off on the bus in the morning", "khy/LifeSim.h" },

@@ -455,3 +455,32 @@ TEST(BreakableBuckets, PicturesFromAnItemOnHoldOnlyTheLaterOnes) {
     EXPECT_EQ(s.sb.itemCount(), 2u);
     EXPECT_EQ(s.sb.pictures(first), s.sb.pictures()); // the same pictures, all of them from the second one
 }
+
+// G678 guard: a whole part's piece fills only the faces its model really is open at. A board model with its four long
+// sides but no ends (as a Synty wall plank, or a wall cut out of a whole shed at its part's box) outlines its end face:
+// that face is capped. A crown's bounding box, its leaf card meeting a side at one corner, is not outlined: no green box
+// side. An untouched face is 0.
+TEST(BreakableBuckets, OnlyFacesTheModelIsOpenAtAreOutlined) {
+    using khy::BreakableOwnTriangle;
+    // A board 0.2 x 0.05 across, 1 m long along z (z 0..1), its four long sides as triangles, no end faces.
+    const float w = 0.1f, h = 0.025f;
+    const glm::vec3 c[4] = { { -w, -h, 0.0f }, { w, -h, 0.0f }, { w, h, 0.0f }, { -w, h, 0.0f } };
+    std::vector<BreakableOwnTriangle> board;
+    for (int k = 0; k < 4; ++k) {
+        const glm::vec3 a0 = c[k], b0 = c[(k + 1) % 4];
+        const glm::vec3 a1 = a0 + glm::vec3(0, 0, 1), b1 = b0 + glm::vec3(0, 0, 1);
+        board.push_back({ { a0, b0, b1 }, 0 });
+        board.push_back({ { a0, b1, a1 }, 0 });
+    }
+    // The end face at z = 0, outward -z, as two triangles of the part's box (the box as wide as the board).
+    const float share0 = khy::outlinedShare(c[0], c[3], c[2], board);
+    const float share1 = khy::outlinedShare(c[0], c[2], c[1], board);
+    EXPECT_GE(share0, khy::kOutlinedFace) << "the board's open end is outlined by its sides: capped";
+    EXPECT_GE(share1, khy::kOutlinedFace);
+
+    // A 6 m crown box; one leaf card 1 m across whose corner just meets the box's side at x = 3.
+    const std::vector<BreakableOwnTriangle> card{ { { glm::vec3(3.0f, 2.0f, 0.0f), glm::vec3(2.2f, 2.6f, 0.3f), glm::vec3(2.3f, 1.5f, -0.4f) }, 0 } };
+    const glm::vec3 s0(3.0f, -3.0f, -3.0f), s1(3.0f, 3.0f, -3.0f), s2(3.0f, 3.0f, 3.0f);
+    EXPECT_LT(khy::outlinedShare(s0, s1, s2, card), khy::kOutlinedFace) << "a crown's side its leaves only touch: not filled";
+    EXPECT_EQ(khy::outlinedShare(s0, s1, s2, {}), 0.0f);
+}
