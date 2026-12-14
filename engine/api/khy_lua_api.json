@@ -1068,7 +1068,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4372"
+      "engine/src/modules/ScriptBindings.cpp:4374"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1147,7 +1147,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4388"
+      "engine/src/modules/ScriptBindings.cpp:4390"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -3527,7 +3527,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1282
+       "line": 1284
       }
      ]
     },
@@ -4076,7 +4076,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 796
+       "line": 798
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -4593,7 +4593,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 780
+       "line": 782
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -4785,7 +4785,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1175
+       "line": 1177
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -7898,7 +7898,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1005
+       "line": 1007
       }
      ]
     },
@@ -8124,7 +8124,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1000
+       "line": 1002
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -8179,7 +8179,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 784
+       "line": 786
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -13875,7 +13875,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1431
+       "line": 1433
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -13928,7 +13928,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1572
+       "line": 1574
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -13979,7 +13979,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1419
+       "line": 1421
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -14035,7 +14035,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1699
+       "line": 1701
       }
      ]
     },
@@ -14067,7 +14067,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1708
+       "line": 1710
       }
      ]
     },
@@ -14106,7 +14106,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1701
+       "line": 1703
       }
      ]
     },
@@ -14133,7 +14133,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1688
+       "line": 1690
       }
      ]
     },
@@ -14160,7 +14160,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1111
+       "line": 1113
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -14191,7 +14191,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1111
+       "line": 1113
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -14228,7 +14228,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1717
+       "line": 1719
       }
      ]
     },
@@ -14255,7 +14255,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1205
+       "line": 1207
       }
      ]
     }
@@ -15498,7 +15498,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1050
+       "line": 1052
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -18582,7 +18582,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1281
+       "line": 1283
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -18703,7 +18703,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 779
+       "line": 781
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -18803,7 +18803,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 758
+       "line": 760
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -18849,7 +18849,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 795
+       "line": 797
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -20937,7 +20937,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 739
+       "line": 741
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -22427,7 +22427,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 755
+       "line": 757
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -22579,7 +22579,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1259
+       "line": 1261
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -23561,7 +23561,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4109"
+      "engine/src/modules/ScriptBindings.cpp:4111"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -23590,7 +23590,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4118"
+      "engine/src/modules/ScriptBindings.cpp:4120"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -23612,7 +23612,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4070"
+      "engine/src/modules/ScriptBindings.cpp:4072"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -23664,7 +23664,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4090"
+      "engine/src/modules/ScriptBindings.cpp:4092"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -23723,7 +23723,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4127"
+      "engine/src/modules/ScriptBindings.cpp:4129"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -23745,14 +23745,14 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4076"
+      "engine/src/modules/ScriptBindings.cpp:4078"
      ],
      "stability": "stable",
      "example": "mist.off()",
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 702
+       "line": 704
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -23790,7 +23790,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4082"
+      "engine/src/modules/ScriptBindings.cpp:4084"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -23801,7 +23801,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1356
+       "line": 1358
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -23967,8 +23967,8 @@
          "name": "lampsAlong",
          "type": "boolean",
          "optional": true,
-         "default": "true",
-         "doc": "Lamps light the mist where it is along each view ray: a tight glow round each lamp, far mist stays dark. false: once at the middle of the ray's stretch (the look before G178)"
+         "default": "false",
+         "doc": "For dark places. Lamps light the mist where it is along each view ray: a tight glow round each lamp, far mist stays dark, and the mist has no light of its own (no fog colour or sun). false (the default, for outdoor mist): lit by the sky's fog colour and the sun, the lamps once at the middle of the ray's stretch"
         },
         {
          "name": "lampGlow",
@@ -23976,6 +23976,13 @@
          "optional": true,
          "default": "1",
          "doc": "How strongly the lamps light the mist (0..4, 1 the engine's)"
+        },
+        {
+         "name": "lampReach",
+         "type": "number",
+         "optional": true,
+         "default": "1.5",
+         "doc": "With lampsAlong: metres round a lamp that it lights the mist (it fades to nothing there); past it the mist only hides, toward black"
         }
        ]
       }
@@ -23988,7 +23995,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4036"
+      "engine/src/modules/ScriptBindings.cpp:4037"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -24003,7 +24010,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/room_air.lua",
-       "line": 122
+       "line": 130
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -24052,7 +24059,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4098"
+      "engine/src/modules/ScriptBindings.cpp:4100"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -25409,7 +25416,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1381
+       "line": 1383
       },
       {
        "path": "demos/dungeon_demo/scripts/prefab_show.lua",
@@ -25779,7 +25786,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 735
+       "line": 737
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -28621,7 +28628,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1187
+       "line": 1189
       }
      ]
     },
@@ -28719,7 +28726,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1328
+       "line": 1330
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -28750,7 +28757,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1285
+       "line": 1287
       }
      ]
     },
@@ -28835,7 +28842,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1037
+       "line": 1039
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -28866,7 +28873,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1112
+       "line": 1114
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -28903,7 +28910,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1043
+       "line": 1045
       }
      ]
     },
@@ -28944,7 +28951,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1319
+       "line": 1321
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -28975,7 +28982,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1042
+       "line": 1044
       }
      ]
     },
@@ -29007,7 +29014,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1033
+       "line": 1035
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -29040,7 +29047,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1197
+       "line": 1199
       }
      ]
     },
@@ -33023,7 +33030,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1492
+       "line": 1494
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
@@ -33606,7 +33613,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1506
+       "line": 1508
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -34107,7 +34114,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 936
+       "line": 938
       },
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
@@ -34190,7 +34197,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 731
+       "line": 733
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -34693,7 +34700,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1449
+       "line": 1451
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -35514,7 +35521,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1537
+       "line": 1539
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -35962,11 +35969,11 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 801
+       "line": 803
       },
       {
        "path": "demos/dungeon_demo/scripts/room_air.lua",
-       "line": 94
+       "line": 99
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -36424,7 +36431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4190"
+      "engine/src/modules/ScriptBindings.cpp:4192"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -36463,7 +36470,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4234"
+      "engine/src/modules/ScriptBindings.cpp:4236"
      ],
      "stability": "stable",
      "examples": [
@@ -36490,7 +36497,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4225"
+      "engine/src/modules/ScriptBindings.cpp:4227"
      ],
      "stability": "stable",
      "errors": [
@@ -37037,7 +37044,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4151"
+      "engine/src/modules/ScriptBindings.cpp:4153"
      ],
      "stability": "stable",
      "examples": [
@@ -37071,7 +37078,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4146"
+      "engine/src/modules/ScriptBindings.cpp:4148"
      ],
      "stability": "stable"
     },
@@ -37213,7 +37220,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4171"
+      "engine/src/modules/ScriptBindings.cpp:4173"
      ],
      "stability": "stable"
     },
@@ -37266,7 +37273,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4156"
+      "engine/src/modules/ScriptBindings.cpp:4158"
      ],
      "stability": "stable"
     },
@@ -38597,7 +38604,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 711
+       "line": 713
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -38646,7 +38653,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 716
+       "line": 718
       }
      ]
     }
@@ -38693,7 +38700,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4268"
+      "engine/src/modules/ScriptBindings.cpp:4270"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -38721,7 +38728,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4284"
+      "engine/src/modules/ScriptBindings.cpp:4286"
      ],
      "stability": "stable",
      "examples": [
@@ -38748,7 +38755,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4258"
+      "engine/src/modules/ScriptBindings.cpp:4260"
      ],
      "stability": "stable"
     },
@@ -38769,7 +38776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4254"
+      "engine/src/modules/ScriptBindings.cpp:4256"
      ],
      "stability": "stable",
      "examples": [
@@ -38796,7 +38803,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4297"
+      "engine/src/modules/ScriptBindings.cpp:4299"
      ],
      "stability": "stable",
      "examples": [
@@ -38834,7 +38841,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4241"
+      "engine/src/modules/ScriptBindings.cpp:4243"
      ],
      "stability": "stable",
      "errors": [
@@ -40629,7 +40636,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/room_air.lua",
-       "line": 120
+       "line": 125
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -42500,7 +42507,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 765
+       "line": 767
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -42578,7 +42585,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 769
+       "line": 771
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -42677,7 +42684,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1582
+       "line": 1584
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
@@ -54360,7 +54367,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4301"
+      "engine/src/modules/ScriptBindings.cpp:4303"
      ],
      "stability": "stable",
      "examples": [

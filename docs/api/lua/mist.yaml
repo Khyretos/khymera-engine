@@ -40,8 +40,9 @@ functions:
     - {name: heaviness, type: number, optional: true, default: "1", doc: "How heavy it moves (0..3): 0 quick and sloshing like a liquid, 1 mist pushed by the wind (slower to get going, softer, creeps back), 2 heavier still"}
     - {name: steps, type: number, optional: true, default: "8", doc: "Steps along each view ray when drawing (1..16): fewer is cheaper on the GPU, coarser"}
     - {name: detail, type: number, optional: true, default: "2", doc: "Drawn cells per map cell along each side (1..4): how finely the resting pattern is drawn"}
-    - {name: lampsAlong, type: boolean, optional: true, default: "true", doc: "Lamps light the mist where it is along each view ray: a tight glow round each lamp, far mist stays dark. false: once at the middle of the ray's stretch (the look before G178)"}
+    - {name: lampsAlong, type: boolean, optional: true, default: "false", doc: "For dark places. Lamps light the mist where it is along each view ray: a tight glow round each lamp, far mist stays dark, and the mist has no light of its own (no fog colour or sun). false (the default, for outdoor mist): lit by the sky's fog colour and the sun, the lamps once at the middle of the ray's stretch"}
     - {name: lampGlow, type: number, optional: true, default: "1", doc: "How strongly the lamps light the mist (0..4, 1 the engine's)"}
+    - {name: lampReach, type: number, optional: true, default: "1.5", doc: "With lampsAlong: metres round a lamp that it lights the mist (it fades to nothing there); past it the mist only hides, toward black"}
   returns: [{type: boolean, doc: "true"}]
   example: mist.set{thickness = 1.4, coverage = 0.75}
 - name: "off"

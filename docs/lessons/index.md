@@ -319,13 +319,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (15)
+### lighting (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dented vehicle body vanished when shadows were off](lighting/a-dented-body-vanished-with-shadows-off.md) | fix | G598 | With vehicle dents on, a bike's body stopped drawing and only its wheels showed; the bike beside it, never hit, vanished too. |
 | [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
+| [Mist in a dark place has no light of its own: it hides, and lamps light only what is near](lighting/dark-mist-has-no-light-of-its-own.md) | fix | 178 | The 178 mist (r1) measured brighter than no mist on the PC: far third 18.3 vs 5.8, middle 82 vs 30. The full room was a flat tan haze with a hard straight edge across the back wall. |
 | [CB floodlights and room lights fade with distance, so each lamp has its own pool](lighting/floods-and-room-lights-fade-too.md) | fix | G593 | CB at 21:00: the street was evenly white, and from above one hard-edged lit patch hid the lamp pools. Only the street lamps faded with distance; floodlights and 144 room lights still lit flat disks. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |

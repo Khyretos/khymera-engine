@@ -78,8 +78,12 @@ struct GroundMistSettings {
     // How the lamps light it (G178, Kees 14 Dec: the dungeon's mist made the torches' light "reach farther"). lampsAlong:
     // each step takes the lamps' light where it is, so a lamp glows in a tight halo and far mist stays dark; false = the
     // lamps read once at the middle of the stretch (the look before). lampGlow scales the lamps' light in the mist.
-    bool lampsAlong = true;
+    // Off by default: outdoor mist keeps its sky colour and sun (a dark place turns it on, as the dungeon does).
+    bool lampsAlong = false;
     float lampGlow = 1.0f;
+    // With lampsAlong the mist has no light of its own (no fog colour, no sun: it only hides, toward black) and a lamp
+    // lights only the mist within lampReach metres of it (178 r2, PC 5d4b9a34d: brighter than no mist across the room).
+    float lampReach = 1.5f;
 };
 
 // Low mist that moves out of the way of things.

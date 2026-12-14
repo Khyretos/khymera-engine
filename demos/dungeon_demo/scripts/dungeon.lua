@@ -696,7 +696,9 @@ local function applyMist()
       -- G178 (Kees 14 Dec: the mist made the light reach farther, the room looked less mysterious than without it): a thick
       -- knee-high bank (0.55 m, 1.4 per metre: about three quarters gone in one metre of it) that swallows the far floor
       -- and the feet of the far walls, lit by the torches only where it is (lampsAlong): a tight glow round each flame.
-      mist.set { thickness = 0.55, density = 1.4, coverage = 0.8, drift = 0.05, base = 0, lampsAlong = true, lampGlow = 0.8 }
+      -- r2 (PC 5d4b9a34d: brighter than no mist, a tan haze): lampsAlong also means the mist has no light of its own, it only
+      -- hides; a flame lights the mist within 1.5 m of it. room_air.lua sets each room's height and density.
+      mist.set { thickness = 0.55, density = 1.2, coverage = 0.8, drift = 0.05, base = 0, lampsAlong = true, lampGlow = 0.6, lampReach = 1.5 }
     end
   else
     mist.off()

@@ -42,7 +42,11 @@ end
 local HEIGHT = { full = 2.2, knee = 0.6, wisps = 0.35 }
 -- G178 (Kees 14 Dec: wants a visible low layer): corridors and plain rooms keep a shin-high bank, knee rooms knee to thigh.
 -- MIST=old: the heights before (wisps 0.12 m hardly showed).
-if opt("mist") == "old" then HEIGHT = { full = 2.2, knee = 0.5, wisps = 0.12 } end
+-- 178 r2 (PC 5d4b9a34d: in the full room a flat haze with a hard straight edge across the back wall): a tall bank is
+-- thinner per metre, so looking along it the far wall fades out over its lower half instead of ending in a line; low
+-- banks stay dense. nil: dungeon.lua's density (MIST=old).
+local DENSITY = { full = 0.45, knee = 1.0, wisps = 1.2 }
+if opt("mist") == "old" then HEIGHT, DENSITY = { full = 2.2, knee = 0.5, wisps = 0.12 }, nil end
 
 -- How misty a room is, from its tags and how hard it is: "full", "knee" or "wisps".
 local function airOf(n)
@@ -76,6 +80,7 @@ end
 
 local mistOff = opt("mist") == "0"
 local thick, lastAir = HEIGHT.wisps, nil
+local dense = DENSITY and DENSITY.wisps
 local show = opt("air_show") == "1"
 local showAt, showI = 0, 0
 local stayAir, stayAt = opt("air_room"), 0
@@ -118,6 +123,12 @@ hook.Add("Think", "roomair.frame", function(dt)
     say(string.format("in %s: %s mist, %.2f m", rm and ("room " .. rm.node) or "a corridor", air, HEIGHT[air]))
   end
   if mistOff or not settings.get("dungeon.mist") then return end
-  thick = thick + (HEIGHT[air] - thick) * (1 - math.exp(-2.0 * math.max(dt, 0)))
-  mist.set { thickness = thick }
+  local ease = 1 - math.exp(-2.0 * math.max(dt, 0))
+  thick = thick + (HEIGHT[air] - thick) * ease
+  if DENSITY then
+    dense = dense + (DENSITY[air] - dense) * ease
+    mist.set { thickness = thick, density = dense }
+  else
+    mist.set { thickness = thick }
+  end
 end)

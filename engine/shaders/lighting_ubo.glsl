@@ -84,7 +84,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 mistGrid;          // the drawn grid (binding 26): xy = its corner (world x, z), z = drawn cells per metre, w = drawn cells per side
     vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = the lamps' glow in it, lit per step (0: once, at the stretch's middle)
     vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, khy::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
-    vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
+    vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y), z = a lamp's reach in the per-step mist (m)
     vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone), z = inside it at the middle, w = 0 the old cut, 1 + the rim's amount for the camera fade
     vec4 toon;              // toon light (khy::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
 } lighting;
@@ -880,11 +880,17 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
         hidden += w;
         sunlit += w * sun;
         if (lampGlow > 0.0) {
+            // 178 r2 (PC 5d4b9a34d: the per-step mist still lit 14 m of room, brighter than no mist): a lamp lights only the mist
+            // within its reach (mistSlab.z, 1.5 m), falling to nothing at its edge on top of the inverse square.
             vec3 at = (p0 + p1) * 0.5;
+            float reach = max(lighting.mistSlab.z, 0.05);
             for (int i = 1; i < MAX_LIGHTS; ++i) {
                 float intensity = lighting.lights[i].colorIntensity.a;
                 if (intensity <= 0.0 || lighting.lights[i].directionOrPosition.w < 0.5) continue;
-                lampsAlong += w * lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, at);
+                float d = length(lighting.lights[i].directionOrPosition.xyz - at);
+                if (d >= reach) continue;
+                float k = 1.0 - d / reach;
+                lampsAlong += w * lighting.lights[i].colorIntensity.rgb * intensity * (k * k / (1.0 + d * d));
             }
         }
         through *= t;
@@ -909,7 +915,9 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
         }
         lamps *= hidden;
     }
-    vec3 scattered = base * (0.35 * hidden + 0.65 * sunlit) + sunLight * sunlit + lamps;
+    // With lampGlow (the per-step mist) the mist has no light of its own: no fog colour, no sun, only what it hides
+    // (darker, toward black) and the lamps' halos (178 r2: the fog colour and sun terms lifted the whole room to a tan haze).
+    vec3 scattered = lampGlow > 0.0 ? lamps : base * (0.35 * hidden + 0.65 * sunlit) + sunLight * sunlit + lamps;
     return color * through + scattered;
 #endif
 }
