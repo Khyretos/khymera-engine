@@ -81,6 +81,18 @@ public:
         // body: a breakable's pieces while they still hold together
         // (khy::RigidBreakables). Mass and inertia from all of them. At most 4096.
         std::vector<std::vector<glm::vec3>> parts;
+        // A Compound's primitive parts, with or instead of `parts`: boxes, balls and capsules each placed in body space,
+        // cheaper to touch than the same shape as a hull (no support-point walk; the Kontact bench G806 and the shape cook
+        // khy/ShapeCook.h give a model's collision as boxes). Not with partRefs.
+        struct Primitive {
+            Shape shape = Shape::Box;          // Box, Sphere or Capsule
+            glm::vec3 centre{0.0f};            // in body space
+            glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
+            glm::vec3 halfExtents{0.5f};       // Box
+            float radius = 0.5f;               // Sphere, Capsule
+            float halfHeight = 0.5f;           // Capsule: half the cylinder part, along its own y
+        };
+        std::vector<Primitive> primitives;
         // Compound, instead of parts: each part's points by pointer (kept alive by the caller during add()) and a key
         // that names that part's hull for good (a breakable's piece never changes shape). The hulls are then found
         // again by key, not by hashing and comparing their points, and the points aren't copied or kept (CB soak

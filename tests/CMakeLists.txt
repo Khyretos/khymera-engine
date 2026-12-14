@@ -45,6 +45,7 @@ add_executable(khy_tests
     test_shape_fit.cpp
     test_solid_grid.cpp # khy::SolidGrid, open meshes filled from the outside (G815)
     test_shape_cook.cpp # khy::shapecook, a model's collision from its mesh (G816)
+    test_kontact_bench.cpp # the Kontact heap: 200 trays as wraps, boxes, capsules, the map, cooked parts (G806)
     test_script_voxels.cpp
     test_terrain_stream.cpp
     test_impostor.cpp

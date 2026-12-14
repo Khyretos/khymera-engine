@@ -44,6 +44,7 @@
 #include "khy/net/BitStream.h"
 #if KHY_ENABLE_JOLT
 #include "khy/RigidWorld.h"
+#include "KontactHeap.h" // tests/: the Kontact heap (G806), shared with tests/test_kontact_bench.cpp
 #endif
 #if KHY_ENABLE_LUA
 #include "khy/ScriptVM.h"
@@ -133,6 +134,30 @@ std::vector<Case> makeCases() {
             return double(w->activeBodyCount());
         });
     } });
+
+    // The Kontact heap (G806, tests/KontactHeap.h): 200 open trays dropped into a heap, each tray one of six collision shapes (one
+    // wrap, five wraps, ten boxes, ten capsules, the distance map, the shape cook's parts). One sample = one 60 Hz step; 600 samples
+    // cover the fall, the heap forming and settling (the median is the heap's typical step, p95 its busiest). One thread, so the
+    // same case on a phone (khy_bench built for Android, run by adb) says what one of its cores pays.
+    struct KontactCase { const char* name; const char* what; kontact_heap::Kind kind; };
+    static const KontactCase kKontact[] = {
+        { "kontact_heap_wrap1_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each one convex wrap (1 thread)", kontact_heap::Kind::Wrap1 },
+        { "kontact_heap_wraps5_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each five convex pieces (1 thread)", kontact_heap::Kind::Wraps5 },
+        { "kontact_heap_boxes10_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each ten boxes (1 thread)", kontact_heap::Kind::Boxes10 },
+        { "kontact_heap_capsules10_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each ten capsules (1 thread)", kontact_heap::Kind::Capsules10 },
+        { "kontact_heap_map_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each its distance map (1 thread)", kontact_heap::Kind::Map },
+        { "kontact_heap_cooked_200", "Kontact: one 60 Hz step of a heap of 200 open trays, each the shape cook's parts (1 thread)", kontact_heap::Kind::Cooked },
+    };
+    for (const KontactCase& kc : kKontact) {
+        const kontact_heap::Kind k = kc.kind;
+        cases.push_back({ kc.name, kc.what, 600, [k] {
+            auto h = std::make_shared<kontact_heap::Heap>(kontact_heap::heap(k, 200, 0));
+            return std::function<double()>([h] {
+                h->world->step(1.0f / 60.0f);
+                return double(h->world->activeBodyCount());
+            });
+        } });
+    }
 
     // Cloth (khy/Cloth.h): sheets of cotton dropped over spheres on a
     // floor, re-dropped every 2 s so they never fall asleep. One sample =

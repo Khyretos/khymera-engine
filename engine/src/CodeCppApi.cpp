@@ -10074,6 +10074,7 @@ constexpr ApiEntry kEntries[] = {
     { "previewStyleAttack", "bool previewStyleAttack(CombatantId id, SwingFrom from, float speed = 1.0f)", "Shows fighter `id`'s attack from `from` once, the style alone (no hit is made), `speed` times as fast as a light attack (0.25: slow motion).", "khy/ScriptCombat.h" },
     { "previewVideo", "bool previewVideo(const std::string& path, std::string* error = nullptr)", "Opens the video player on a .webm (AV1): its first picture, Play/Pause, Stop, Loop, a time bar, its sound.", "khy/modules/EditorModule.h" },
     { "previous", "const std::string& previous() const { return m_previous; }", "The weather it left (while changing), and how far the change is, 0..1 (1 when not changing).", "khy/Weather.h" },
+    { "Primitive", "struct khy::Primitive", "A Compound's primitive parts, with or instead of `parts`: boxes, balls and capsules each placed in body space, cheaper to touch than the same shape as a hull...", "khy/RigidWorld.h" },
     { "print", "void print(const std::string& text)", "one or more lines", "khy/DevConsole.h" },
     { "printed", "uint64_t printed() const { return m_printed; }", "Lines printed since the start (the log keeps the last ones): the difference across a call is what it printed.", "khy/DevConsole.h" },
     { "PrintScreen", "khy::Key::PrintScreen", "One of khy::Key: A keyboard key, named like SDL's keys (A, Enter, F1...). Unknown means none.", "khy/InputKeys.h" },

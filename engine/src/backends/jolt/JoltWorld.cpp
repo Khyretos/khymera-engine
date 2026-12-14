@@ -838,7 +838,8 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         // sub-shape id on it, of 32).
         const bool keyed = !d.partRefs.empty();
         const size_t count = keyed ? d.partRefs.size() : d.parts.size();
-        if (count == 0 || count > 4096 || (keyed && d.partKeys.size() != count)) return kNoBody;
+        if ((count == 0 && (keyed || d.primitives.empty())) || count + d.primitives.size() > 4096 || (keyed && (d.partKeys.size() != count || !d.primitives.empty())))
+            return kNoBody;
         JPH::StaticCompoundShapeSettings s;
         const float radius = std::clamp(d.hullRadius, 0.0f, 0.05f);
         if (keyed) {
@@ -871,6 +872,26 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
                 m->partHulls.emplace(key, Impl::PartHull{ part, radius, d.density, hull });
             }
             s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), hull.GetPtr());
+        }
+        // Boxes, balls and capsules placed in the body (BodyDesc::primitives): each its own Jolt shape, no hull.
+        for (const BodyDesc::Primitive& p : d.primitives) {
+            JPH::ShapeRefC part;
+            if (p.shape == Shape::Box) {
+                const glm::vec3 half = glm::max(p.halfExtents, glm::vec3(0.01f));
+                JPH::BoxShapeSettings b(toJ(half), std::min(0.05f, 0.5f * glm::min(glm::min(half.x, half.y), half.z)));
+                b.mDensity = d.density;
+                part = fromSettings(b);
+            } else if (p.shape == Shape::Sphere) {
+                JPH::SphereShapeSettings b(std::max(0.005f, p.radius));
+                b.mDensity = d.density;
+                part = fromSettings(b);
+            } else if (p.shape == Shape::Capsule) {
+                JPH::CapsuleShapeSettings b(std::max(0.005f, p.halfHeight), std::max(0.005f, p.radius));
+                b.mDensity = d.density;
+                part = fromSettings(b);
+            }
+            if (!part) return kNoBody;
+            s.AddShape(toJ(p.centre), toJ(glm::normalize(p.rotation)), part.GetPtr());
         }
         shape = fromSettings(s);
         break;

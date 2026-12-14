@@ -2,6 +2,7 @@
 # engine library only for its pure-logic code; it never opens a window.
 add_executable(khy_bench khy_bench/main.cpp)
 target_link_libraries(khy_bench PRIVATE khy_engine)
+target_include_directories(khy_bench PRIVATE ${CMAKE_SOURCE_DIR}/tests) # KontactHeap.h: the Kontact heap (G806)
 
 # The benchmark anyone can run (docs/BENCHMARKS.md "Benchmark for
 # everyone"): plays every demo next to it and writes one results file.
