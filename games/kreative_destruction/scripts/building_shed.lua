@@ -26,6 +26,7 @@ B.shed = B.shed or {
                       -- top row with nothing behind its nails, which fell off by itself)
   ridge = 2.95,       -- m, the ridge beam's top (the 3.4 m shed's pitch kept on the wider span)
   post = 0.17,        -- m, a post's and a plate's square
+  shoe = 0.03,        -- m, the steel shoe under each post on the slab (held by the world; the post is bonded to it, G431)
   postEvery = 1.6,    -- m: a wall longer than this between posts gets posts in between (the boards nailed to each)
   board = { height = 0.24375, thick = 0.05, gap = 0.004 }, -- the boards: 8 rows up to the door's top
   door = { left = -0.447, right = 0.475, top = 1.95, planks = 3 },
@@ -221,6 +222,24 @@ function shared.modularShedParts()
         nail(top + down * (slope * t) + Vec(0, 0, zz) + normal * S.roof.thick, id, normal, "screw")
         nail(top + down * 0.05 + Vec(0, 0, zz) + normal * S.roof.thick, id, normal, "screw")
       end
+    end
+  end
+  -- G431 (BUILD 97edafbf0 house_medals: 4 of 17 posts never came down; hits at their feet and middles broke 0 bonds and
+  -- they stayed held): a post standing on the ground was held by the world itself (anchor), and a hit does not free
+  -- an anchored piece, so a post with nothing left round it stood for good and the job never closed. Each such post
+  -- now stands on a steel post shoe (S.shoe m tall, its own part, held by the world); the post is bonded to the shoe
+  -- like any part to another, so the sledge at its foot breaks it off and it falls. (Same turn as the post: square
+  -- boxes bond the fast way.)
+  local shoe = S.shoe or 0.03
+  for i = 1, #parts do
+    local q = parts[i]
+    if q.anchor and q.material == "wood" and q.size.z > 1.0 then
+      local foot = q.pos.y - q.size.z / 2
+      q.anchor = false
+      q.pos = Vec(q.pos.x, q.pos.y + shoe / 2, q.pos.z)
+      q.size = Vec(q.size.x, q.size.y, q.size.z - shoe)
+      parts[#parts + 1] = { pos = Vec(q.pos.x, foot + shoe / 2, q.pos.z), size = Vec(q.size.x, q.size.y, shoe), right = q.right,
+                            up = q.up, material = "steel", chunk = 0, anchor = true }
     end
   end
   return parts, nails
