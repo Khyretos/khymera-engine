@@ -9138,7 +9138,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:552"
+      "games/kreative_destruction/src/CartModule.cpp:580"
      ],
      "stability": "experimental",
      "examples": [
@@ -9176,7 +9176,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:450"
+      "games/kreative_destruction/src/CartModule.cpp:478"
      ],
      "stability": "experimental",
      "examples": [
@@ -9211,7 +9211,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:541"
+      "games/kreative_destruction/src/CartModule.cpp:569"
      ],
      "stability": "experimental",
      "examples": [
@@ -9256,7 +9256,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:394"
+      "games/kreative_destruction/src/CartModule.cpp:422"
      ],
      "stability": "experimental",
      "examples": [
@@ -9305,7 +9305,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:515"
+      "games/kreative_destruction/src/CartModule.cpp:543"
      ],
      "stability": "experimental",
      "examples": [
@@ -9357,7 +9357,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:501"
+      "games/kreative_destruction/src/CartModule.cpp:529"
      ],
      "stability": "experimental",
      "examples": [
@@ -9388,7 +9388,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CartModule.cpp:505"
+      "games/kreative_destruction/src/CartModule.cpp:533"
      ],
      "stability": "experimental",
      "examples": [

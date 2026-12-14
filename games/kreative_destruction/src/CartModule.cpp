@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 #include <typeindex>
 
@@ -50,6 +51,17 @@ RigidWorld::BodyId CartModule::pushedBodyNow() const {
         if (c.pushing) return c.body;
     return RigidWorld::kNoBody;
 }
+
+namespace {
+// KHY_WHEEL_CLIMB=0: the wheel stands on whatever is under it, however high (before G336's barrel stack fix).
+bool wheelClimbOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_WHEEL_CLIMB");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
+} // namespace
 
 glm::vec3 CartModule::axleLocal(const Shape& s) { return { 0.0f, s.wheelR - s.floorY, s.wheelAhead - s.trayAhead }; }
 
@@ -158,6 +170,12 @@ void CartModule::placePushed(Cart& c, float dt) {
     // reach forward (at most m_tipReach m) to keep the wheel where it stood, and past that he steps up behind it; else it
     // rolled 1.4 m back from the tailgate.
     const float toWheel = c.tip > 0.01f ? glm::dot(c.tipWheel - hands, c.heading) : 0.0f;
+    // A side ahead of the wheel (a stack of barrels, a wall's foot): the wheel rolls up at most kWheelClimb over the ground
+    // it stood on, and stops at anything higher, as at an edge. (G336, BUILD b302d76a4 f840: pushed into the yard's barrel
+    // stack, the ray under the wheel met the barrels' top and the barrow stood on them, 1.16 m up in one step, grips 2 m up.)
+    // Not while tipped: tipping rolls the wheel on over the rim it stopped at.
+    const bool climbLimit = c.tip <= 0.01f && wheelClimbOn();
+    const float wheelTop = (c.lastAxleSet ? c.lastAxle.y - s.wheelR : underFeet) + kWheelClimb;
     float back = 0.0f, ahead = 0.0f, axleY = 0.0f;
     for (int round = 0; round < 3; ++round) {
         ahead = c.tip > 0.01f ? std::clamp(toWheel - lh, 0.0f, m_tipReach) : 0.0f;
@@ -168,6 +186,16 @@ void CartModule::placePushed(Cart& c, float dt) {
             while (b < lh + ahead && groundAt(wheelAt - c.heading * b) < underFeet - kEdgeDrop) b += 0.02f;
             back += b;
             ground = groundAt(wheelAt - c.heading * b);
+        }
+        if (climbLimit && ground > wheelTop) {
+            if (round < 2) {
+                ground = wheelTop - kWheelClimb; // (the tilt of the rounds before: as on the ground it stood on)
+            } else {
+                float b = 0.0f;
+                while (b < lh + ahead && groundAt(wheelAt - c.heading * b) > wheelTop) b += 0.02f;
+                back += b;
+                ground = std::min(groundAt(wheelAt - c.heading * b), wheelTop);
+            }
         }
         axleY = ground + s.wheelR;
         // (Tipped it may stand almost on end over the wheel: a dump goes as far as the hands lift it.)

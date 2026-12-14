@@ -93,6 +93,7 @@ private:
     static constexpr float kMaxSpin = 5.0f;  // rad/s it is turned at most
     static constexpr float kLiftTime = 0.6f; // s the grips take to come up when taken
     static constexpr float kEdgeDrop = 0.35f; // m: ground this far under the feet ahead of the wheel is an edge it stops at
+    static constexpr float kWheelClimb = 0.3f; // m: the most the wheel rolls up in one step (a kerb, a deck's edge); higher is a side it stops at
     static constexpr float kSolid = 0.08f;   // m: the floor and sides are at least this thick, outward
     static constexpr float kBodyTurn = 0.7f; // pushing, the body turns at this share of the cart's turn (it keeps up)
     static constexpr float kGuard = 40.0f;   // N s: lighter knocks by the cart break nothing
