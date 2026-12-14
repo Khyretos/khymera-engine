@@ -282,6 +282,27 @@ TEST(AnimationWeight, TapTurnsDoNotJerkTheHands) {
     EXPECT_LT(headOn, headOff + 1.0f); // the head where it was without the ease
 }
 
+// G405 r4: the stair gait keeps the sole's own heel end off a riser: heelBack is at least as far as the fitted sole reaches
+// behind the ankle (KD base_steps f595: the heel in the tread above, the foot turned heel up 33 degrees at the plant).
+TEST(AnimationWeight, TheStairGaitsHeelIsTheSolesHeel) {
+    NEED_UAL();
+    khy::CharacterIk ik(ual(), &ual());
+    const khy::CharacterIk::Sole& sole = ik.sole(khy::CharacterIk::Left);
+    ASSERT_TRUE(sole.valid);
+    khy::AnimationSet set(ual());
+    const std::vector<glm::mat4> m = khy::poseToModel(ual(), set.restPose());
+    const glm::vec3 ankle(m[size_t(bone("foot_l"))][3]), fwd = khy::modelForward(ual());
+    float back = 0.0f;
+    for (size_t k = 0; k < sole.points.size(); ++k) {
+        glm::vec3 q = ik.solePoint(khy::CharacterIk::Left, static_cast<int>(k), m) - ankle;
+        q.y = 0.0f;
+        back = std::max(back, -glm::dot(q, fwd));
+    }
+    std::printf("[ heel ] the sole reaches %.3f m behind the ankle; the stair gait's heelBack %.3f m\n", double(back), double(ik.settings().stairs.heelBack));
+    EXPECT_GE(ik.settings().stairs.heelBack, std::min(back, 0.15f) - 0.005f);
+    EXPECT_LE(ik.settings().stairs.heelBack, 0.15f);
+}
+
 TEST(AnimationWeight, ThePelvisDipsOnLandingAndComesBack) {
     NEED_UAL();
     khy::CharacterIk ik(ual(), &ual());

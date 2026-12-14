@@ -210,6 +210,22 @@ CharacterIk::CharacterIk(const ModelData& rig, const ModelData* skinned, const S
                 }
             st.ballLength = std::clamp(glm::length(d), 0.05f, 0.25f);
         }
+        // G405 r4 (KD base_steps 1b71ea8cb f595, walking down held to the gait): the foot planted with its ankle where the gait
+        // put it, but the heel's end of the mesh's sole was further behind the ankle than heelBack (0.07): it was in the
+        // tread above, and soleOnTop turned the foot heel up 33 degrees about the ball at once, the ankle up 6.6 cm in a frame
+        // (worst left jolt 14.35 cm/f^2 against 7.88 with the hold off). The gait now keeps the sole's own heel end off the
+        // riser: heelBack from the fitted sole, as toeFront comes from the rig (never shorter). KHY_STAIR_HEEL_FIT=0 = before.
+        static const bool heelFit = !(std::getenv("KHY_STAIR_HEEL_FIT") && std::getenv("KHY_STAIR_HEEL_FIT")[0] == '0');
+        if (heelFit && m_sole[Left].valid) {
+            const glm::vec3 ankle = positionOf(rest[static_cast<size_t>(m_leg[Left].end)]);
+            float back = 0.0f;
+            for (size_t k = 0; k < m_sole[Left].points.size(); ++k) {
+                glm::vec3 q = glm::vec3(rest[static_cast<size_t>(m_sole[Left].bones[k])] * glm::vec4(m_sole[Left].points[k], 1.0f)) - ankle;
+                q.y = 0.0f;
+                back = std::max(back, -glm::dot(q, m_forward));
+            }
+            if (back > st.heelBack) st.heelBack = std::min(back, 0.15f);
+        }
     }
     // The balls of the feet (task 122b: a standing foot rolls over its ball).
     m_ball[Left] = findBone(rig, "ball_l");
