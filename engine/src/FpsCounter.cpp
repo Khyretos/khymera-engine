@@ -81,13 +81,26 @@ FpsSpot fpsOverlaySpot(float width, float height, float safeX, float safeY, floa
     }
     const float top = std::max(0.0f, safeY);
     const float left = std::max(0.0f, safeX), right = std::max(0.0f, width - (safeX + safeW));
+    const float band = std::max(left, right);
+    if (band > top) {
+        // On its side (G804 r4, CB a8252948f: in the top strip the text sat on CB's map, 8 dp from the top left, as a
+        // phone held sideways has next to no strip at the top): inside the cutout's own side band, at its bottom end, the
+        // screen's corner (Kees: small, in a corner). No game HUD and no touch control uses the band (they keep inside
+        // the safe area), so its bottom end is free; the safe area's bottom keeps it off the rounded corner's curve.
+        // Shrunk to fit 80% of the band's width, never under `smallest` pixels high.
+        s.scale = std::min(1.0f, std::max(std::min(smallest, textH) / textH, band * 0.8f / textW));
+        const float w = textW * s.scale, h = textH * s.scale;
+        s.x = left >= right ? std::max(0.0f, (left - w) * 0.5f) : safeX + safeW + std::max(0.0f, (right - w) * 0.5f);
+        const float safeBottom = safeH > 0.0f ? std::max(0.0f, safeY) + safeH : height;
+        s.y = std::round(std::clamp(safeBottom - h, 0.0f, std::max(0.0f, height - h)));
+        s.x = std::round(std::clamp(s.x, 0.0f, std::max(0.0f, width - w)));
+        return s;
+    }
+    // Upright (or no cutout): in the top strip, a quarter of the way across, beside a cutout in the middle.
     s.scale = std::min(1.0f, std::max(top * 0.8f, std::min(smallest, textH)) / textH);
     const float w = textW * s.scale, h = textH * s.scale;
     s.y = std::max(0.0f, std::round((top - h) * 0.5f));
-    if (std::max(left, right) > top) // on its side: the cutout is in a side's band; start at the safe edge on that side
-        s.x = left >= right ? safeX : safeX + safeW - w;
-    else // upright (or no cutout): a quarter of the way across, beside a cutout in the middle
-        s.x = std::max(safeX, width * 0.25f - w * 0.5f);
+    s.x = std::max(safeX, width * 0.25f - w * 0.5f);
     s.x = std::round(std::clamp(s.x, 0.0f, std::max(0.0f, width - w)));
     return s;
 }

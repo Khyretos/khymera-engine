@@ -114,14 +114,21 @@ TEST(FpsCounter, PhoneOverlaySitsBesideTheCutoutOutsideTheSafeArea) {
     EXPECT_LE(up.y + 36.0f * up.scale, 100.0f);   // inside the band, above the safe area (KD's money card, CB's map)
     EXPECT_NEAR(up.x + 45.0f, 1080.0f * 0.25f, 1.0f); // a quarter across: clear of a cutout in the middle
     EXPECT_GE(up.x, 27.0f);
-    // On its side 2400 x 1080, the cutout band (100 px) on the left, 27 px margin top and bottom.
+    // On its side 2400 x 1080, the cutout band (100 px) on the left, 27 px margin top and bottom (r4: in the top strip
+    // the text sat on CB's map, 8 dp from the top left).
     khy::FpsSpot side = khy::fpsOverlaySpot(2400, 1080, 100, 27, 2273, 1026, 90, 36);
-    EXPECT_LE(side.y + 36.0f * side.scale, 27.0f); // in the top strip, above the safe area
-    EXPECT_GE(36.0f * side.scale, 10.0f);          // still readable
-    EXPECT_FLOAT_EQ(side.x, 100.0f);               // at the safe edge on the cutout's side
-    // The cutout on the right: the text ends at the safe area's right edge.
+    EXPECT_LE(side.x + 90.0f * side.scale, 100.0f); // inside the band, left of the safe area: no HUD there
+    EXPECT_GE(36.0f * side.scale, 10.0f);           // still readable
+    EXPECT_NEAR(side.y + 36.0f * side.scale, 1053.0f, 1.0f); // the band's bottom end: the corner, on the safe bottom
+    // No strip at the top at all (fullscreen sideways): still in the band.
+    khy::FpsSpot flat = khy::fpsOverlaySpot(2400, 1080, 100, 0, 2300, 1080, 90, 36);
+    EXPECT_LE(flat.x + 90.0f * flat.scale, 100.0f);
+    EXPECT_NEAR(flat.y + 36.0f * flat.scale, 1080.0f, 1.0f);
+    // The cutout on the right: inside the right band.
     khy::FpsSpot other = khy::fpsOverlaySpot(2400, 1080, 27, 27, 2273, 1026, 90, 36);
-    EXPECT_FLOAT_EQ(other.x + 90.0f * other.scale, 2300.0f);
+    EXPECT_GE(other.x, 2300.0f);
+    EXPECT_LE(other.x + 90.0f * other.scale, 2400.0f);
+    EXPECT_NEAR(other.y + 36.0f * other.scale, 1053.0f, 1.0f);
     // No safe area at all (a desktop preview): the smallest size at the top, on the screen.
     khy::FpsSpot pc = khy::fpsOverlaySpot(1920, 1080, 0, 0, 1920, 1080, 90, 36);
     EXPECT_GE(pc.x, 0.0f);
