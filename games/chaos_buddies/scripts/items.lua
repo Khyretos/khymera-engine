@@ -1253,8 +1253,11 @@ shared.cb.boom = boom -- the rival sets off its C4 with it
 -- ON 0 = the engine's "demolition" (the before).
 local BLAST = tune.table("blastFx", {
   ON = 1,
-  SMOKE_R = 0.6,       -- x the engine's puff radius
-  DARK_OPACITY = 0.35, -- the dark smoke layer (engine 0.7)
+  -- (BUILD 322e12fe7 G721 PARTIAL: a faint dark straight-edged wedge at 28 s: a puff slid against a wall is cut by it
+  -- along a straight line (smoke has no soft edge where it meets the world); smaller and fainter dark puffs: 0.6 -> 0.45,
+  -- 0.35 -> 0.2)
+  SMOKE_R = 0.45,      -- x the engine's puff radius
+  DARK_OPACITY = 0.2,  -- the dark smoke layer (engine 0.7)
   DUST_OPACITY = 0.45, -- the light dust layer (engine 0.6)
 }, "Blast smoke")
 local blastMade, blastAs = false, nil

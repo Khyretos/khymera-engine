@@ -252,6 +252,10 @@ local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings
   -- m: as long as the arm goes, a tap too (G566, Kees 10 Dec 22:12: "the slap should always try to reach its maximum length";
   -- only a target nearer than that holds it back, below); a tap was cut short at 0.52 (Kees 2026-12-01)
   hitR      = { 0.66, 0.66 },
+  -- 1: with nobody under the crosshair the hit point is put the drawn arm's full length from the drawn shoulder, so the
+  -- arm is straight at the hit (BUILD 322e12fe7 G566 FAIL: "sweeps bent across the chest; never straight": 0.66 m from
+  -- the guessed shoulder is short of the arm from the drawn one); 0: the arc's own radius as before
+  straight  = 1,
   hitUp     = 0.18,               -- m above the shoulder (face height) when the crosshair isn't known
   followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
   followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
@@ -612,6 +616,20 @@ local function aimSweep(person, sw)
           end
           break
         end
+      end
+    end
+  end
+  if not sw.pointed and ARC.straight == 1 then
+    local ua, arm = armOf(person, sh)
+    local to = arcPoint(sh, f, r, sw.hitDeg, sw.hitR, sw.hitUp) - ua
+    local len = to:length()
+    if len > 0.05 and len < arm then
+      local off = (ua + to * (arm / len)) - sh -- (the wrist the whole arm out, the same way)
+      sw.hitDeg = math.max(-32, math.min(30, math.deg(math.atan(off:dot(r), off:dot(f)))))
+      sw.hitR = Vec(off.x, 0, off.z):length()
+      sw.hitUp = math.max(-0.35, math.min(0.35, off.y))
+      if khy.option and khy.option("proof") then
+        print(string.format("slap: %s arm straight at the hit: %.2f m out (the arc gave %.2f)", person.id, arm, len))
       end
     end
   end

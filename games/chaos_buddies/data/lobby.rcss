@@ -26,3 +26,12 @@
 .site .row.start.focused { background-color: #e03a2e; color: #ffffff; }
 .site #hint { padding: 5dp 0; background-color: #1b1b1bd8; color: #f4c430; bottom: 0; }
 .site .toast { background-color: #f4c430; color: #1b1b1b; border-radius: 0; border: 3dp #1b1b1b; border-left-width: 8dp; font-weight: bold; }
+
+/* a phone held upright (BUILD a06b61f67 phone: the settings were a 22.5% wide column, one word a line, off the top):
+   your card the whole width and as tall as the screen allows, the empty "Press A to join" cards hidden (a phone has no
+   pads to join with); the cards' left is set on each card, so only the first (yours) is moved by this */
+@media (orientation: portrait) {
+  #cards { top: 7%; bottom: 6%; height: auto; }
+  .site .card { width: 100%; }
+  .site .card.empty { display: none; }
+}
