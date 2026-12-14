@@ -59,6 +59,7 @@ struct SpawnGuardSettings {
     float inset = 0.05f;      // m in from each side of its box for the room check (a touch is not a clash)
     float clearAhead = 2.0f;  // m in front of its box (at chest height) that must be free when it has a facing
     float runClear = 8.0f;    // m free along a scripted run (player.steer in a test run: about 2 s at a run, guardRun)
+    float stepUp = 0.45f;     // m: a face ahead no higher than this over the ground before it is a step (stairs, a kerb), not a wall
     float fallFloor = -5.0f;        // m: below this with no ground under it, a watched thing has fallen out of the level
     float fallGroundReach = 200.0f; // m down from it that static ground counts as under it
     float fallDeep = -1000.0f;      // m: below this it has fallen, whatever is under it

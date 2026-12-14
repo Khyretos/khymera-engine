@@ -110,17 +110,39 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
         const glm::vec3 dir = glm::normalize(flat);
         const glm::vec3 from = s.centre + up * (0.3f * s.half.y);
         const float front = std::max(s.half.x, s.half.z);
-        const RigidWorld::RayHit wall = world.raycast(from, dir, front + g.clearAhead, [&](RigidWorld::BodyId id, RigidWorld::Motion m) {
-            return !ignored(ignore, id) && m != RigidWorld::Motion::Kinematic;
-        });
-        if (wall.hit) {
+        const auto through = [&](RigidWorld::BodyId id, RigidWorld::Motion m) { return !ignored(ignore, id) && m != RigidWorld::Motion::Kinematic; };
+        // G172 (walk_demo's stairs proof, 15ad44dee: 734 "faces a wall" on every run up the stone stairs): a flight ahead is
+        // not a wall. Where the ray meets a face whose top is at most stepUp over the ground just before it (a riser, a kerb,
+        // a ramp), it goes on from that much higher, so a wall at the head of the flight is still met.
+        glm::vec3 at = from;
+        float left = front + g.clearAhead, gone = 0.0f;
+        for (int k = 0; k < 64 && left > 0.0f; ++k) {
+            const RigidWorld::RayHit wall = world.raycast(at, dir, left, through);
+            if (!wall.hit) break;
+            float rise = -1.0f;
+            if (g.stepUp > 0.0f) {
+                const RigidWorld::RayHit before = world.raycast(wall.point - dir * 0.03f, -up, 3.0f, through);
+                // (the face's top is at or over where the ray met it: looked for only between there and stepUp over it, so a
+                // tall wall, which this probe starts inside, is never read as a step by the floor under it)
+                const glm::vec3 over = wall.point + dir * 0.03f + up * (g.stepUp + 0.05f);
+                const RigidWorld::RayHit top = world.raycast(over, -up, g.stepUp + 0.06f, through);
+                if (before.hit && top.hit && top.distance > 1e-3f) rise = (over.y - top.distance) - (wall.point.y - before.distance);
+            }
+            if (rise >= -0.01f && rise <= g.stepUp) { // a step up: on over it
+                const float on = wall.distance + 0.03f;
+                at += dir * on + up * std::max(0.0f, rise);
+                left -= on;
+                gone += on;
+                continue;
+            }
             char b[160];
-            std::snprintf(b, sizeof(b), "faces a wall %.1f m ahead (body %u at %s): it would walk straight into it", std::max(0.0f, wall.distance - front),
+            std::snprintf(b, sizeof(b), "faces a wall %.1f m ahead (body %u at %s): it would walk straight into it", std::max(0.0f, gone + wall.distance - front),
                           static_cast<unsigned>(wall.body), where(wall.point).c_str());
             out.ok = false;
             out.clash = wall.body;
             out.clashPoint = wall.point;
             out.why = b;
+            break;
         }
     }
     return out;

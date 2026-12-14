@@ -162,6 +162,35 @@ TEST(SpawnGuard, ARunNeedsRoomOnlyAsFarAsItGoes) {
     EXPECT_FLOAT_EQ(khy::spawnguard::runSettings(base, 20.0f).clearAhead, base.runClear);
 }
 
+// G172 (walk_demo's stairs proof on 15ad44dee: 734 "faces a wall" lines on the runs up the stone stairs): the look ahead met
+// a riser at chest height. A flight is walked up, not into: a run toward stairs passes; a wall at the head of the flight within
+// the run's reach still fails.
+TEST(SpawnGuard, StairsAheadAreNoWallButAWallAtTheirHeadIs) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    for (int k = 1; k <= 8; ++k) { // 0.2 m risers, 0.3 m treads, front edges from x = 4 back to 1.9, the flight's top on to x = -3
+        const float front = 4.0f - 0.3f * float(k - 1);
+        box(w, { 0.5f * (front - 3.0f), 0.1f * float(k), 0 }, { 0.5f * (front + 3.0f), 0.1f * float(k), 1.0f });
+    }
+    khy::SpawnShape p;
+    p.what = "scripted run";
+    p.name = "Player";
+    const RigidWorld::CharacterDesc body;
+    p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    p.centre = glm::vec3(6.0f, p.half.y, 0);
+    p.facing = glm::vec3(-1, 0, 0); // up the flight
+    const khy::SpawnGuardSettings run = khy::spawnguard::runSettings(khy::SpawnGuardSettings{});
+    const khy::SpawnCheck up = khy::checkSpawn(w, p, run);
+    EXPECT_TRUE(up.ok) << up.why;
+    khy::SpawnGuardSettings old = run;
+    old.stepUp = 0.0f;
+    EXPECT_FALSE(khy::checkSpawn(w, p, old).ok) << "stepUp 0: every face is a wall (before G172)";
+    box(w, { -1.0f, 2.6f, 0 }, { 0.15f, 2.5f, 3.0f }); // a wall on the flight's top, 1 m past its last riser
+    const khy::SpawnCheck walled = khy::checkSpawn(w, p, run);
+    EXPECT_FALSE(walled.ok);
+    EXPECT_NE(walled.why.find("faces a wall"), std::string::npos) << walled.why;
+}
+
 // The fall guard (KD, 13 Dec: a test flew a loader 141 m into the void and nothing said so). Under y -5 with no static
 // ground under it, or under -1000 m, a watched thing has fallen out of the level; a level built lower, with ground under
 // it, is fine, and a loose piece under it is not ground.
