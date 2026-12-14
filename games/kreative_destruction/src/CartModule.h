@@ -104,6 +104,7 @@ private:
     static constexpr float kStandMass = 150.0f; // kg: a dynamic body at least this heavy holds the wheel up (a trailer)
     static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
     static constexpr float kTipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
+    static constexpr float kTipShort = 0.04f; // m: tipped, grips farther than this past his leaned reach and he steps in (G335)
     std::vector<Cart> m_carts;
     std::vector<khy::RigidWorld::BodyBox> m_near;
     struct Rider {

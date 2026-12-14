@@ -5,6 +5,7 @@ local f = 0
 local c, R, lo, hi
 local boards = {}
 local phase = "load"
+local lastLoad = nil -- G344: the tray count last frame
 local inSkip0 = 0
 local worstHand, lastFar, toldWorst -- the hands on the grips: the worst gap, the last far frame logged
 local function count(a, b)
@@ -14,6 +15,18 @@ local function count(a, b)
 end
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 -- the barrow's nose down from level, degrees (its forward axis below the horizon); tipping raises it
+-- G344 (BUILD 322e12fe7: the wheel came at the walkway's foot 0.9 m off its middle, passed it, swung round to come back,
+-- and climbed the bottom flight on its side edge, 0.44 m off; the feet beside the flight stopped at x 7.24 for 600
+-- frames, and it was tipped on the ground beside the skip): the wheel follows the line from `a` to `b`, aiming `ahead` m
+-- up the line from where it is level with it, never past `b`, so it closes onto the middle line instead of cutting in.
+local function pursue(wheel, a, b, ahead)
+  local ab = Vec(b.x - a.x, 0, b.z - a.z)
+  local len = ab:length()
+  if len < 0.01 then return Vec(b.x - wheel.x, 0, b.z - wheel.z) end
+  local u = ab * (1 / len)
+  local t = math.max(0, math.min(len, Vec(wheel.x - a.x, 0, wheel.z - a.z):dot(u) + ahead))
+  return Vec(a.x + u.x * t - wheel.x, 0, a.z + u.z * t - wheel.z)
+end
 local function pitch()
   local fw = cart.state(c.id).forward
   return math.deg(math.asin(math.max(-1, math.min(1, -fw.y))))
@@ -33,6 +46,15 @@ hook.Add("Think", "zz_barrow", function()
     inSkip0 = count(lo, hi)
   end
   if not c then return end
+  -- G344 (BUILD 322e12fe7: 'in the tray 0' at the tip): where each board leaves the tray
+  if f > 110 and phase ~= "done" and phase ~= "regrab" then
+    local n = #shared.cartLoad(c)
+    if lastLoad and n < lastLoad then
+      log("f%d %s: a board left the tray (%d -> %d), cart at %s up %s speed %.2f", f, phase, lastLoad, n,
+        tostring(cart.state(c.id).pos), tostring(cart.state(c.id).up), cart.state(c.id).speed)
+    end
+    lastLoad = n
+  end
   if f == 40 then -- three boards dropped into the tray
     local p = cart.state(c.id).pos
     for i = 1, 3 do
@@ -63,16 +85,23 @@ hook.Add("Think", "zz_barrow", function()
     if not R.line then
       local perp = Vec(run.z, 0, -run.x)
       if Vec(me.x - R.foot.x, 0, me.z - R.foot.z):dot(perp) < 0 then perp = perp * -1 end
-      R.line = { R.foot - run * 3.5 + perp * 2.0, R.foot - run * 2.5, R.foot }
+      -- (G344, 322e12fe7: 3.5 m back and 2 m out, then 2.5 m back left a 90 degree turn in 2.5 m; the wheel overshot
+      -- the foot by 0.9 m) 5 m back and 1.5 m out, then 4 m back: the last 4 m run straight along the flight's line
+      R.line = { R.foot - run * 5.0 + perp * 1.5, R.foot - run * 4.0, R.foot }
       R.lineAt = 1
     end
     local st = cart.state(c.id)
     local aim = R.line[R.lineAt]
     local d = Vec(aim.x - st.wheel.x, 0, aim.z - st.wheel.z)
-    if d:length() < 0.5 and R.lineAt < #R.line then
+    local toFoot = d:length()
+    local pastFoot = R.lineAt == #R.line and Vec(st.wheel.x - R.foot.x, 0, st.wheel.z - R.foot.z):dot(run) > 0
+    if R.lineAt == #R.line then d = pursue(st.wheel, R.line[#R.line - 1], R.foot, 1.0) end
+    if pastFoot then
+      phase = "up"; log("at the ramp's foot f%d (wheel past it, %.2f m off its line), in the tray %d", f, toFoot, #shared.cartLoad(c))
+    elseif toFoot < 0.5 and R.lineAt < #R.line then
       R.lineAt = R.lineAt + 1
       log("lined up %d of %d f%d, in the tray %d", R.lineAt - 1, #R.line - 1, f, #shared.cartLoad(c))
-    elseif d:length() < 0.5 then
+    elseif toFoot < 0.5 then
       phase = "up"; log("at the ramp's foot f%d, in the tray %d, pushing %s", f, #shared.cartLoad(c), tostring(shared.pushingCart()))
     elseif f > 900 then phase = "up"; log("did not reach the ramp's foot by f900: me %s", tostring(me))
     else player.steer(d:normalized(), { upTo = d:length() }) end
@@ -90,7 +119,11 @@ hook.Add("Think", "zz_barrow", function()
       log("leg %d of %d f%d, wheel y %.2f", R.leg, #R.path, f, st.wheel.y)
     end
     local d = Vec(to.x - me.x, 0, to.z - me.z)
-    if R.leg < #(R.path or {}) then d = Vec(to.x - st.wheel.x, 0, to.z - st.wheel.z) end
+    if R.leg < #(R.path or {}) then
+      d = Vec(to.x - st.wheel.x, 0, to.z - st.wheel.z)
+      -- up a flight (from a foot to the landing above): along its middle line (G344, see pursue)
+      if R.path and (R.leg - 1) % 2 == 1 then d = pursue(st.wheel, R.path[R.leg - 1], to, 1.0) end
+    end
     -- at a landing the feet go onto it before the barrow turns (from the flight below, the turn swings them off its side)
     -- (R.path: the foot, then per landing its middle and the foot of the flight above, then the deck's side and the deck;
     -- a landing's middle is at an even place)
@@ -121,6 +154,9 @@ hook.Add("Think", "zz_barrow", function()
     local held = me.y > R.top - 0.05 and R.lastMe and (me - R.lastMe):length() < 0.01
     R.lastMe = me
     if d:length() < 0.3 or held or f > 1600 then
+      if not held and d:length() >= 0.3 then
+        log("FAIL did not get up the walkway by f1600: feet at %.2f m (deck %.2f m), leg %d of %d", me.y, R.top or -1, R.leg, #(R.path or {}))
+      end
       player.steer(nil); phase = "turn"; R.turnAt = f
       log("on the deck f%d at %s, height %.2f, in the tray %d", f, tostring(me), me.y, #shared.cartLoad(c))
       -- turn where the barrow has room: the deck's back half, on its middle (turned where it came on, at the deck's
@@ -158,6 +194,11 @@ hook.Add("Think", "zz_barrow", function()
     -- hands to the grips at full tip (+90).
     local fl, fr = player.bone("foot_l"), player.bone("foot_r")
     if f == R.tipAt + 1 then R.foot0 = { fl, fr }; R.footMove = 0 end
+    -- (G335 r2: he may step in behind it while the grips are past his leaned reach; from full tip on, the feet stay)
+    if f == R.tipAt + 90 then R.footFull = { fl, fr }; R.footStill = 0 end
+    if R.footFull and fl and fr then
+      R.footStill = math.max(R.footStill, Vec(fl.x - R.footFull[1].x, 0, fl.z - R.footFull[1].z):length(), Vec(fr.x - R.footFull[2].x, 0, fr.z - R.footFull[2].z):length())
+    end
     if R.foot0 and fl and fr then
       R.footMove = math.max(R.footMove, Vec(fl.x - R.foot0[1].x, 0, fl.z - R.foot0[1].z):length(), Vec(fr.x - R.foot0[2].x, 0, fr.z - R.foot0[2].z):length())
     end
@@ -173,6 +214,7 @@ hook.Add("Think", "zz_barrow", function()
     end
     if f == R.tipAt + 150 then
       log("the feet moved at most %.2f m during the tip (%s)", R.footMove or -1, (R.footMove or 1) <= 0.10 and "no step" or "STEPPED")
+      log("from full tip on the feet moved at most %.2f m (%s)", R.footStill or -1, (R.footStill or 1) <= 0.10 and "planted" or "STEPPED")
       shared.cartTip = nil
       log("tipped: in the tray %d, new in the skip %d of 3", #shared.cartLoad(c), count(lo, hi) - inSkip0)
       -- G336 (Kees n89: let go while tipped, take it again, "it's permanently tipped"): let go at the tip, Use again

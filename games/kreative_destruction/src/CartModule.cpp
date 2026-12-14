@@ -201,7 +201,9 @@ void CartModule::placePushed(Cart& c, float dt) {
         }
     }
     hands += c.heading * (ahead - back);
-    const bool walk = c.tip > 0.01f && toWheel - lh > m_tipReach + 0.05f;
+    // ...and while the grips stand past what his arms reach with the body leaned (G335, HARD r2: full-tip grips ~2.03 m
+    // from the ankles are at the edge of reach at any lean; BUILD 322e12fe7 hands 13-18 cm off): he steps in behind it.
+    const bool walk = c.tip > 0.01f && (toWheel - lh > m_tipReach + 0.05f || player->handsShort() > kTipShort);
     if (walk != c.tipWalk) {
         c.tipWalk = walk;
         player->steer(walk ? std::optional<glm::vec3>(c.heading) : std::nullopt, true);
