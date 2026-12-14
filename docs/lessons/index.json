@@ -1286,6 +1286,7 @@
    "editor/the-build-line-goes-in-the-status-bar"
   ],
   "G754": [
+   "editor/animation-panel-row-wraps-when-narrow",
    "editor/studio-tabs-show-icons-when-narrow",
    "editor/studio-toolbar-wraps-in-a-narrow-panel"
   ],
@@ -1297,6 +1298,7 @@
   ],
   "G760": [
    "editor/the-game-ui-follows-a-moved-view-the-same-frame",
+   "editor/the-ui-tab-sets-the-game-area-it-draws",
    "editor/ui-view-style-list-keeps-room"
   ],
   "G761": [
@@ -8527,6 +8529,28 @@
    "words": 18
   },
   {
+   "id": "editor/animation-panel-row-wraps-when-narrow",
+   "title": "The Animation panel's Check motion button was cut off at 1280 x 720",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G754"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "narrow"
+   ],
+   "what": "BUILD g43 on b302d76a4 at 1280x720: the Animation panel's top row (Player, Freeze, speed, reset, Check motion) ran past the panel; Check motion was cut.",
+   "why": "Every item of the row went on the same line whatever the panel's width.",
+   "how": "EditorAnimUi: Freeze and Check motion use sameLineIfFits, so they start a new line when there's no room.",
+   "purpose": "Every control of the Animation panel is whole in a small window.",
+   "path": "editor/animation-panel-row-wraps-when-narrow.md",
+   "words": 15
+  },
+  {
    "id": "editor/any-character-holds-an-item-by-its-grip",
    "title": "Any character holds an item in a hand by its grip, set in the Inspector",
    "area": "editor",
@@ -10849,6 +10873,28 @@
    "purpose": "The UI view shows the UI, never a panel half over it.",
    "path": "editor/the-ui-page-stays-in-front.md",
    "words": 8
+  },
+  {
+   "id": "editor/the-ui-tab-sets-the-game-area-it-draws",
+   "title": "G760 again: the UI origin stayed at y 214 while the UI tab's frame sat at 370",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G760"
+   ],
+   "tags": [
+    "ui",
+    "editor",
+    "frame-order"
+   ],
+   "what": "BUILD g43 on b302d76a4, with the same-frame follow fix in: after Ctrl+J closed the bottom panel, the UI tab's frame moved to y 370 but the trace's UI origin stayed at 214 for the whole time the panel was closed.",
+   "why": "Not found from the code alone: the shell sets the game area from the same uiTabViewport() call, yet the UI kept the old place. The page that draws the frame never set the area itself.",
+   "how": "EditorUiTab: right after uiTabViewport(), the page sets the game area to the frame it draws (when it differs) and calls UiModule::followGameArea(). KHY_UI_TAB_TRACE lines now also give the game area, so a rerun shows which of the two was stale.",
+   "purpose": "The rect a UI is drawn in comes from the code that draws it.",
+   "path": "editor/the-ui-tab-sets-the-game-area-it-draws.md",
+   "words": 19
   },
   {
    "id": "editor/tooltips-stay-over-their-panel",

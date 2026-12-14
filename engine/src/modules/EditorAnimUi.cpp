@@ -339,7 +339,7 @@ void EditorModule::animationPanel() {
                           "in the scene shows its player.");
     if (a.player) {
         AnimPlayer& p = *a.player;
-        gui::sameLine();
+        ui::sameLineIfFits(ui::buttonWidth(tb::PlayerPause, "Freeze"));
         bool frozen = a.frozen;
         ui::pushIconTint(ui::colour(frozen ? ui::Colour::Warn : ui::Colour::Info));
         if (ui::toggle(tb::PlayerPause, "Freeze", &frozen, "Freeze",
@@ -368,7 +368,7 @@ void EditorModule::animationPanel() {
         gui::endDisabled();
         // The body's motion check (khy/MotionVerifier.h), when the game gives one (the starter player does).
         if (const watch::MotionCheck* check = watch::motionCheck(p)) {
-            gui::sameLine();
+            ui::sameLineIfFits(ui::buttonWidth(tb::Flask, "Check motion")); // PC 1280 x 720: it was cut at the panel's edge
             bool on = check->on();
             ui::pushIconTint(ui::colour(on ? ui::Colour::Warn : ui::Colour::Info));
             if (ui::toggle(tb::Flask, "Check motion", &on, "Check motion",

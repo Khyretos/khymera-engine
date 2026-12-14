@@ -545,6 +545,19 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     }
     if (s.fieldsFor && s.fieldsFor != s.picked) s.fieldsFor = nullptr;
     const glm::vec4 view = uiTabViewport(area);
+    // G760 (PC b302d76a4: after Ctrl+J closed the bottom panel the frame sat at y 370 while the UI's origin stayed at 214):
+    // the game's area is the frame this page draws, set from it here, and the UI placed there at once (UiModule::followGameArea).
+    if (uiModule && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
+        const glm::uvec2 px = m_app->frameSize();
+        const float sx = float(px.x) / gui::displaySize().x, sy = float(px.y) / gui::displaySize().y;
+        const ScreenRect r{ std::round(view.x * sx), std::round(view.y * sy), std::round(view.z * sx), std::round(view.w * sy) };
+        const std::optional<ScreenRect>& now = m_app->gameArea();
+        if (!now || now->x != r.x || now->y != r.y || now->w != r.w || now->h != r.h) {
+            m_sceneRect = r;
+            m_app->setGameArea(r);
+        }
+        uiModule->followGameArea();
+    }
     // The side columns grow with the panel (rule 1) between a readable minimum and a cap; the frame keeps the rest.
     const float left = std::floor(std::clamp(area.z * 0.22f, fs * 13.0f, fs * 22.0f)), right = std::floor(std::clamp(area.z * 0.26f, fs * 16.0f, fs * 26.0f));
     const glm::uvec2 frame = m_app->frameSize();
@@ -592,9 +605,11 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         static std::string last;
         glm::vec2 plo(0.0f), phi(0.0f);
         if (s.picked) boxOf(s.picked, plo, phi);
-        char line[320];
-        std::snprintf(line, sizeof line, "ui tab: frame %.0f,%.0f %.0fx%.0f pts, game %ux%u px, ui origin %.0f,%.0f dp %.3f, picked %s %.0f,%.0f-%.0f,%.0f%s",
-                      double(view.x), double(view.y), double(view.z), double(view.w), frame.x, frame.y, double(origin.x), double(origin.y),
+        char line[360];
+        const std::optional<ScreenRect>& ga = m_app->gameArea();
+        std::snprintf(line, sizeof line, "ui tab: frame %.0f,%.0f %.0fx%.0f pts, game %ux%u px, area %.0f,%.0f, ui origin %.0f,%.0f dp %.3f, picked %s %.0f,%.0f-%.0f,%.0f%s",
+                      double(view.x), double(view.y), double(view.z), double(view.w), frame.x, frame.y, ga ? double(ga->x) : -1.0, ga ? double(ga->y) : -1.0,
+                      double(origin.x), double(origin.y),
                       double(dpRatio), s.picked ? label(s.picked).c_str() : "-", double(plo.x), double(plo.y), double(phi.x), double(phi.y),
                       s.picked && !s.picked.visible() ? " (hidden)" : "");
         if (line != last) log::get(name())->info("{}", line);
