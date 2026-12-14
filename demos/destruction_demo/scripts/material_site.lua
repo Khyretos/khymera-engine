@@ -51,11 +51,11 @@ local function build(i)
   if made[i] then breakable.remove(made[i]) made[i] = nil end
   local w = BAYS[i][7] and nums(BAYS[i][7]) or {}
   local sz = (#w == 3) and Vec(w[1], w[2], w[3]) or WALL.size
-  -- FEMFX only for iron, the one that bends (G384: Jolt is the default for breakable.box where a scene doesn't ask).
-  -- (G257 r4, BUILD 18d740028: with every wall on FEMFX a grenade wore 7 pieces loose but the wall stood on looking
-  -- whole, and breakable.standing, Jolt only, refused the walls: the proof read "standing -1.00 of -1.00 m3". On Jolt
-  -- the freed pieces fall out of the wall and standing says how much is left.)
-  local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i, femfx = b[2] == "iron" }
+  -- femfx = true: the site shows FEMFX bending, and FEMFX draws each material's picture on the wall.
+  -- (G257 r6, BUILD b302d76a4: r4 put the walls on Jolt, whose pieces came out flat colour, and Jolt's standing counts
+  -- only pieces held to an anchor, so a free wall read "standing 0.00 of 2.64 m3". Back on FEMFX; the proof log gives
+  -- each wall's piece count, 1 whole.)
+  local id = breakable.box { pos = Vec(bayX(i), sz.y / 2, SITE_Z), size = sz, material = b[2], seed = i, femfx = true }
   made[i] = id
   shared.yardMaterials = shared.yardMaterials or {}
   shared.yardMaterials[id] = b[2]
@@ -211,12 +211,12 @@ end
 
 -- KHY_OPTION_PROOF=site (G257 PC proof): the camera over the bay row from the yard side; 2 s every wall whole, each bay's
 -- sign readable [2-4]; 5 s a charge on the face of every wall: each breaks its own way ("site: <bay> blast: N bonds,
--- standing X of Y m3") [5-9]; 10 s each bay's button pressed (what E does: the button's restore): every wall back whole
--- ("site: <bay> wall put back, standing Y of Y m3"; iron, on FEMFX: "N pieces (FEMFX)") [11-13]; 14 s "site run done".
+-- N pieces (FEMFX)", N > 1) [5-9]; 10 s each bay's button pressed (what E does: the button's restore): every wall back whole
+-- ("site: <bay> wall put back, 1 piece (FEMFX)") [11-13]; 14 s "site run done".
 if khy.option and khy.option("proof") == "site" then
   local t0, step = nil, 0
   local function say(fmt, ...) print("site: " .. string.format(fmt, ...)) end
-  -- m3 standing and made with; a FEMFX wall (iron) has no standing: its piece count instead, as "N pieces"
+  -- m3 standing and made with (Jolt); a FEMFX wall has no standing: its piece count instead, as "N pieces (FEMFX)"
   local function standing(i)
     local ok, s, total = pcall(breakable.standing, made[i])
     if ok then return string.format("standing %.2f of %.2f m3", s, total) end
