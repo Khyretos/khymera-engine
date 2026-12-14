@@ -1661,6 +1661,10 @@ void PlayerModule::carryHulls(std::vector<khy::GripSurface::Hull> boxLocal) {
     if (m_mannequin) m_mannequin->carryHulls(std::move(boxLocal));
 }
 
+void PlayerModule::carryDrawnBox(const glm::mat4& box) {
+    if (m_mannequin) m_mannequin->carryDrawnBox(box);
+}
+
 glm::vec3 PlayerModule::facing() const { return m_loco ? m_loco->facing() : glm::vec3(0.0f, 0.0f, -1.0f); }
 
 

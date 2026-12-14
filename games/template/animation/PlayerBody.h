@@ -387,6 +387,7 @@ public:
         m_carryBox = box;
         if (box && m_models && m_instance != 0) m_carryBoxLocal = glm::inverse(m_models->transform(m_instance)) * *box;
         else m_carryBoxLocal.reset();
+        if (!box) m_carryDrawnLocal.reset();
         if (!box) m_carryContact = false;
         m_carryHalf = half;
         m_carryKg = kg;
@@ -975,6 +976,12 @@ public:
     float carryClear(int side) const { return m_clearOut[side == 0 ? 0 : 1]; }
     // The carried piece's chunks as convex hulls in its box's frame: what the fingers bend onto (carryFingers).
     void carryHulls(std::vector<khy::GripSurface::Hull> boxLocal) { m_carryHulls = std::move(boxLocal); }
+    // G240 r3: where the carried piece is drawn (world; its box's frame, as carryHulls): the hands' surface, their "hand in
+    // piece" measure and the clearance go by it. carryBox is where the piece should be, and after the pick-up the piece
+    // eases onto it for a while (BUILD be78b53e6: 10-15 cm off, the palms on the drawn face read 50 mm "in" the wanted box).
+    void carryDrawnBox(const glm::mat4& box) {
+        if (m_models && m_instance != 0) m_carryDrawnLocal = glm::inverse(m_models->transform(m_instance)) * box;
+    }
 private:
     glm::vec3 m_surfaceFix[2]{};
     float m_clearOut[2]{};   // G240: carryClear()
@@ -986,6 +993,8 @@ private:
     glm::vec3 m_faceOut[2]{};
     bool m_faceOutSet[2]{ false, false };
     std::vector<khy::GripSurface::Hull> m_carryHulls;
+    std::optional<glm::mat4> m_carryDrawnLocal; // G240 r3: carryDrawnBox, in the body's frame (moved with it as carryBox is)
+    glm::mat4 carrySurfaceBox() const;           // the drawn box (world) when known, else carryBox
     CarryClearance m_carryClear;
     // Kees 2026-11-29 ("the thumbs are still pointing up, they're not really aligning themselves"): a carrying hand's
     // thumb is brought in beside the index finger, this many degrees off the fingers, before it closes on the piece.

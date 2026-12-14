@@ -429,6 +429,8 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         midAt += (right * d.x + glm::vec3(0.0f, d.y, 0.0f) + f * d.z) * chestFollow;
     }
     const glm::vec3 midNow = glm::vec3(bodyNow * glm::vec4(p.localMid, 1.0f));
+    // G240 r3: the piece's box where it is drawn (its middle, its turn), for the hands' surface (PlayerBody::carryDrawnBox)
+    glm::mat4 drawnBox = glm::translate(glm::mat4(1.0f), midNow) * glm::mat4_cast(m_world->rotation(m_held));
     // The pick-up: the hands to where it lies first, then up with it (no flying up into the arms).
     bool bending = false;
     if (m_pickT >= 0.0f) {
@@ -508,6 +510,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         // the body's own origin from its middle
         const glm::vec3 origin = mid - rot * p.localMid;
         m_world->setTransform(m_held, origin, rot);
+        drawnBox = glm::translate(glm::mat4(1.0f), mid) * glm::mat4_cast(rot);
         // The drawn faces against the palms: the nearest point of the piece's faces to each palm's skin. The piece is moved
         // by the two misses' common part (onto both palms), and each hand is told its own part (its next target moves
         // onto the face). What is left is the gap as drawn: Kees's rule, 1 cm at most.
@@ -597,6 +600,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     boxWant[3] = glm::vec4(midAt, 1.0f);
     player->carryHands(m_hands);
     player->carryBox(boxWant, h, p.mass);
+    player->carryDrawnBox(drawnBox);
     m_armsOn = true;
     if (const char* e = std::getenv("KHY_CARRY_LOG"); e && e[0] == '1') {
         m_logClock += ctx.dt;

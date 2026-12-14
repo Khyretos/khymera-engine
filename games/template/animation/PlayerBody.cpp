@@ -2913,11 +2913,19 @@ glm::vec3 PlayerBody::carryClearOut(int side) const {
 // G155 (Kees 2026-11-28: "the hands are fists"): carrying a piece, each hand opens (the fingers at rest) and its
 // fingers close only until they touch the piece (khy::wrapFingers on its box): flat under a board, round its edge
 // where they pass it. After the arm IK, on the pose as it will be drawn.
+glm::mat4 PlayerBody::carrySurfaceBox() const {
+    // KHY_CARRY_DRAWN=0: the box where the piece should be, as before G240 r3
+    static const bool off = std::getenv("KHY_CARRY_DRAWN") && std::getenv("KHY_CARRY_DRAWN")[0] == '0';
+    if (m_carryDrawnLocal && !off && m_models && m_instance != 0) return m_models->transform(m_instance) * *m_carryDrawnLocal;
+    return *m_carryBox;
+}
+
 khy::GripSurface PlayerBody::carrySurface(bool world) const {
     const glm::mat4 toModel = world ? glm::mat4(1.0f) : glm::inverse(m_models->transform(m_instance));
     khy::GripSurface surface;
+    const glm::mat4 drawn = carrySurfaceBox(); // G240 r3: where the piece is drawn
     if (!m_carryHulls.empty()) { // the piece's own chunks (G163), moved with the box
-        const glm::mat4 m = toModel * *m_carryBox;
+        const glm::mat4 m = toModel * drawn;
         const glm::mat3 r(m);
         for (const khy::GripSurface::Hull& h : m_carryHulls) {
             khy::GripSurface::Hull mh;
@@ -2926,7 +2934,7 @@ khy::GripSurface PlayerBody::carrySurface(bool world) const {
         }
     } else {
         khy::GripSurface::Box b;
-        b.frame = toModel * *m_carryBox;
+        b.frame = toModel * drawn;
         b.half = m_carryHalf;
         surface.boxes.push_back(b);
     }
@@ -5029,6 +5037,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_palmFix[0] = m_palmFix[1] = m_surfaceFix[0] = m_surfaceFix[1] = glm::vec3(0.0f);
         m_faceOutSet[0] = m_faceOutSet[1] = false;
         m_carryHulls.clear();
+        m_carryDrawnLocal.reset();
         m_clearOut[0] = m_clearOut[1] = 0.0f;
         m_handDepth[0] = m_handDepth[1] = 0.0f;
         m_palmDrawnSet[0] = m_palmDrawnSet[1] = false;

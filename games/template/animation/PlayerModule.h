@@ -243,6 +243,8 @@ public:
     bool carryContact(glm::mat4& box, glm::vec3 slotInBox[2], glm::vec3 palm[2], bool* slides = nullptr, glm::vec3* palmOut = nullptr) const;
     void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox);
     void carryHulls(std::vector<khy::GripSurface::Hull> boxLocal);
+    // G240 r3: where the carried piece is drawn this frame (world, its box's frame): PlayerBody::carryDrawnBox.
+    void carryDrawnBox(const glm::mat4& box);
     // Where the player stands (the feet) and which way the body faces
     // (flat, unit length): for C++ that puts things near the player, the
     // way Lua uses player.position() and player.facing(). After init().
