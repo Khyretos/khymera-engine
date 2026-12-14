@@ -18,7 +18,9 @@
         .item:hover, .item.focused { padding-left: 32dp; color: #ffffff; border-left-color: #ffcf5c;
                                      decorator: linear-gradient(90deg, #3a4a86ee, #3a4a8600); }
         .item .value { float: right; color: #ffffff; font-size: 15dp; margin-top: 1dp; white-space: nowrap; }
-        #menu.wrap .item .value { white-space: normal; text-align: right; }
+        /* A value too wide for its row goes on its own line under the label (G848: in the Chaos Buddies skin "Frame rate on screen" sat
+           under its selector, the value floated above the label). */
+        #menu.wrap .item .value { float: none; display: block; white-space: normal; text-align: right; margin-top: 4dp; }
         .item .value img { font-size: 14dp; }
         /* A choice (DemoPanelModule::stepperRml): two real buttons around the picked option and
            where it is in the list ("2/4"); the focused row's buttons light up for Left/Right. */
