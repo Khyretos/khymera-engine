@@ -39,7 +39,10 @@ do
   end
 end
 
-local HEIGHT = { full = 2.2, knee = 0.5, wisps = 0.12 }
+local HEIGHT = { full = 2.2, knee = 0.6, wisps = 0.35 }
+-- G178 (Kees 14 Dec: wants a visible low layer): corridors and plain rooms keep a shin-high bank, knee rooms knee to thigh.
+-- MIST=old: the heights before (wisps 0.12 m hardly showed).
+if opt("mist") == "old" then HEIGHT = { full = 2.2, knee = 0.5, wisps = 0.12 } end
 
 -- How misty a room is, from its tags and how hard it is: "full", "knee" or "wisps".
 local function airOf(n)

@@ -82,7 +82,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
                             // y = water foam, z = wet shores and shallows (khy::Lighting::water, 0..1), w unused
     // Ground mist (khy::GroundMist, groundMistAlong below; mistGrid.w = 0: none).
     vec4 mistGrid;          // the drawn grid (binding 26): xy = its corner (world x, z), z = drawn cells per metre, w = drawn cells per side
-    vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
+    vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = the lamps' glow in it, lit per step (0: once, at the stretch's middle)
     vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, khy::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
     vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone), z = inside it at the middle, w = 0 the old cut, 1 + the rim's amount for the camera fade
@@ -861,6 +861,11 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
     // The light is the same along the stretch except the sun's shadow, so the steps only add up how
     // much the mist hides (hidden) and how much of that the sun lights (sunlit); the light comes after.
     float through = 1.0, hidden = 0.0, sunlit = 0.0;
+    // G178 (Kees 14 Dec: "as if the mist makes the light reach farther"): the lamps read once at the stretch's middle lit the
+    // mist in front of a far wall with a torch's light from metres away. Per step (mistShape.w > 0) each bit of mist takes the
+    // lamps' light where it is, so a torch glows in a tight halo and the far room stays dark behind the mist.
+    float lampGlow = lighting.mistShape.w;
+    vec3 lampsAlong = vec3(0.0);
     for (int s = 0; s < steps; ++s) {
         vec3 p0 = ro + rd * (t0 + step * float(s)), p1 = p0 + rd * step;
         float sigma = groundMistAverage(p0, p1);
@@ -874,6 +879,14 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
         float w = through * (1.0 - t);
         hidden += w;
         sunlit += w * sun;
+        if (lampGlow > 0.0) {
+            vec3 at = (p0 + p1) * 0.5;
+            for (int i = 1; i < MAX_LIGHTS; ++i) {
+                float intensity = lighting.lights[i].colorIntensity.a;
+                if (intensity <= 0.0 || lighting.lights[i].directionOrPosition.w < 0.5) continue;
+                lampsAlong += w * lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, at);
+            }
+        }
         through *= t;
         if (through < 0.003) break;
     }
@@ -886,12 +899,17 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
     vec3 sunLight = lighting.lights[0].colorIntensity.rgb * glow * dot(base, vec3(0.2126, 0.7152, 0.0722));
     vec3 mid = ro + rd * (0.5 * (t0 + t1));
     vec3 lamps = vec3(0.0);
-    for (int i = 1; i < MAX_LIGHTS; ++i) {
-        float intensity = lighting.lights[i].colorIntensity.a;
-        if (intensity <= 0.0 || lighting.lights[i].directionOrPosition.w < 0.5) continue;
-        lamps += lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, mid) * (1.0 / (4.0 * 3.14159265));
+    if (lampGlow > 0.0) {
+        lamps = lampsAlong * (lampGlow / (4.0 * 3.14159265)); // already weighted by each step's share
+    } else {
+        for (int i = 1; i < MAX_LIGHTS; ++i) {
+            float intensity = lighting.lights[i].colorIntensity.a;
+            if (intensity <= 0.0 || lighting.lights[i].directionOrPosition.w < 0.5) continue;
+            lamps += lighting.lights[i].colorIntensity.rgb * intensity * lightFalloff(i, mid) * (1.0 / (4.0 * 3.14159265));
+        }
+        lamps *= hidden;
     }
-    vec3 scattered = base * (0.35 * hidden + 0.65 * sunlit) + sunLight * sunlit + lamps * hidden;
+    vec3 scattered = base * (0.35 * hidden + 0.65 * sunlit) + sunLight * sunlit + lamps;
     return color * through + scattered;
 #endif
 }

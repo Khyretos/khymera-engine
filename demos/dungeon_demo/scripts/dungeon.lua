@@ -18,6 +18,7 @@
 --   HELD_TORCH=<piece>  carry another POLYGON_Dungeon piece as the torch (default: the wall torches' own)
 --   FLAME=top        the flames on the torch heads' rims, 8 cm up, as before task 133k (default: in the head)
 --   MIST=0           no mist in the hall (to weigh what it costs)
+--   MIST=old         the mist before G178 (thin, lit once per ray: it carried the torches' light across the hall)
 --   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
 --   LIT=1            the torch in hand and every light lit where you start, any LAYOUT (pictures of dark rooms)
 --   CAM=<shot>       the camera follows one close shot all the time, with the tour too (task 133j):
@@ -689,7 +690,14 @@ if not ok then khy.log("dungeon: bounce light: " .. tostring(why)) end
 local mistOff = opt("mist") == "0"
 local function applyMist()
   if settings.get("dungeon.mist") and not mistOff then
-    mist.set { thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0 }
+    if opt("mist") == "old" then
+      mist.set { thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0, lampsAlong = false, lampGlow = 1 }
+    else
+      -- G178 (Kees 14 Dec: the mist made the light reach farther, the room looked less mysterious than without it): a thick
+      -- knee-high bank (0.55 m, 1.4 per metre: about three quarters gone in one metre of it) that swallows the far floor
+      -- and the feet of the far walls, lit by the torches only where it is (lampsAlong): a tight glow round each flame.
+      mist.set { thickness = 0.55, density = 1.4, coverage = 0.8, drift = 0.05, base = 0, lampsAlong = true, lampGlow = 0.8 }
+    end
   else
     mist.off()
   end

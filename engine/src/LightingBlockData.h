@@ -80,7 +80,7 @@ struct LightingUBOData {
     glm::vec4 cloudImage;        // x = 1: the cloud pass drew this frame's clouds, yz = 1 / the scene's size, w = history kept
     glm::vec4 cloudGlow;         // x = the sunset glow under the clouds
     glm::vec4 mistGrid;          // ground mist (khy::GroundMist): the drawn grid, xy = its corner, z = drawn cells per metre, w = per side (0 = none)
-    glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
+    glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = lamps' glow per step (0: once at the middle)
     glm::vec4 cutout;            // the camera cutout (khy::Lighting::cutouts, the one nearest the camera): xyz = the player's middle, w = radius (0 = none)
     glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y)
     glm::vec4 cutoutView;        // the wide see-through circle (khy::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is, z = how see-through inside the circle (Lighting::CameraCutout::inner), w = 1 for the camera fade (Lighting::seeThroughBlend: no pattern)

@@ -4031,7 +4031,8 @@ void ScriptModule::bindWindow() {
     // speed it drifts at, 0.5), turbulence, swirl, slump (how fast shoved mist rolls back),
     // heaviness (how heavy it moves: 0 quick like a liquid, 1 mist pushed by the wind, up to 3); and how
     // finely it is drawn: steps (steps along each view ray, 1..16), detail (drawn cells per map
-    // cell, 1..4).
+    // cell, 1..4); and how the lamps light it: lampsAlong (true: each step where it is, a tight halo;
+    // false: once at the stretch's middle, the look before G178), lampGlow (0..4, 1 the engine's).
     vm.registerFunction("mist", "set", [this](lua_State* L) {
         GroundMistSettings s = m_app->groundMist() ? m_app->groundMist()->settings() : GroundMistSettings{};
         if (lua_istable(L, 1)) {
@@ -4055,6 +4056,8 @@ void ScriptModule::bindWindow() {
             s.heaviness = std::clamp(ScriptVM::fieldNumber(L, 1, "heaviness", s.heaviness), 0.0f, 3.0f);
             s.drawSteps = static_cast<int>(std::clamp(ScriptVM::fieldNumber(L, 1, "steps", static_cast<float>(s.drawSteps)), 1.0f, 16.0f));
             s.drawDetail = static_cast<uint32_t>(std::clamp(ScriptVM::fieldNumber(L, 1, "detail", static_cast<float>(s.drawDetail)), 1.0f, 4.0f));
+            s.lampsAlong = ScriptVM::fieldBool(L, 1, "lampsAlong", s.lampsAlong);
+            s.lampGlow = std::clamp(ScriptVM::fieldNumber(L, 1, "lampGlow", s.lampGlow), 0.0f, 4.0f);
         }
         GroundMist& mist = m_app->enableGroundMist(s);
         if (m_mistOnTerrain) mist.setGround(mistGround());

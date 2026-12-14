@@ -267,7 +267,8 @@ void LightingBuffer::writeGroundMist(glm::vec4 (&mist)[4]) {
     push[2] = glm::vec4(m_mist->driftOffset(), m_mist->changeOffset());
     push[3] = glm::vec4(static_cast<float>(side), drawnPerMetre, 0.0f, 0.0f);
     mist[0] = glm::vec4(origin, drawnPerMetre, static_cast<float>(side));
-    mist[1] = glm::vec4(s.thickness, s.density * m_mistAmount, static_cast<float>(s.drawSteps), 0.0f);
+    mist[1] = glm::vec4(s.thickness, s.density * m_mistAmount, static_cast<float>(s.drawSteps),
+                        s.lampsAlong ? std::max(s.lampGlow, 1e-4f) : 0.0f); // w: lamps per step and their glow (0: once, the look before)
     mist[3] = glm::vec4(low - 0.05f, high + s.thickness * GroundMist::kMostMist + 0.05f, 0.0f, 0.0f);
 }
 

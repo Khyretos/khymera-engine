@@ -75,6 +75,11 @@ struct GroundMistSettings {
     // numbers instead of working the pattern out again (lighting_ubo.glsl groundMistAlong).
     uint32_t drawDetail = 2;   // drawn cells per map cell along each side (1..4; 2 = 25 cm cells on the default map)
     int drawSteps = 8;         // steps along each view ray through the mist (1..16): fewer = cheaper, coarser
+    // How the lamps light it (G178, Kees 14 Dec: the dungeon's mist made the torches' light "reach farther"). lampsAlong:
+    // each step takes the lamps' light where it is, so a lamp glows in a tight halo and far mist stays dark; false = the
+    // lamps read once at the middle of the stretch (the look before). lampGlow scales the lamps' light in the mist.
+    bool lampsAlong = true;
+    float lampGlow = 1.0f;
 };
 
 // Low mist that moves out of the way of things.
