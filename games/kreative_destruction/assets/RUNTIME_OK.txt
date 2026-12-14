@@ -1,0 +1,2 @@
+# Run-time asset names that are not baked on purpose (tools/ci/check_bake_complete.py): "file.lua: prefix  # why".
+tests/shape_cook.lua: POLYGON_Construction/  # G816 cook test: loose-folder fallback when shared.assets has no path; its 5 models are named in full in the same file
