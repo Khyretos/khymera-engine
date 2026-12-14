@@ -162,10 +162,14 @@ local doc = ui.open([[
 -- The money note (hud.lua) is top left, 272 dp wide, lower still under the frame-rate readout; on a phone's screen 35%
 -- from the left is inside it. There the banner goes right of the middle, clear of the money note and of the pause
 -- button in the top right corner (TouchControls: 6% in, 9% big).
+-- (BUILD a06b61f67, MEDALPHONE: at left 48%, 36% wide its right end slid under the work order note: foreman.lua
+-- #order_note is top right, 24 dp in, 336 dp wide; hud.lua #money_note is top left, 20 dp in, 272 dp wide. Both are
+-- sized in dp, so the banner is too: from 20 dp past the money note to 12 dp short of the work order, that gap wide.)
 if ui.profile and ui.profile() == "phone" then
-  ui.property(doc, "medal", "left", "48%")
-  ui.property(doc, "medal", "width", "36%")
-  print("job.lua: phone: the medal banner sits at left 48%, 36% wide, clear of the money note")
+  ui.property(doc, "medal", "left", "312dp")
+  ui.property(doc, "medal", "right", "372dp")
+  ui.property(doc, "medal", "width", "auto")
+  print("job.lua: phone: the medal banner sits between the money note and the work order (left 312dp, right 372dp)")
 end
 
 local open = false
