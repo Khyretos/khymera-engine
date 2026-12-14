@@ -3232,7 +3232,16 @@ void EditorModule::studioPanel() {
         }
         if (tab(1, tb::HandGrab, "Holding", "How the body holds a thing: the grip, the bones kept still, the arm's pose, and where an item sits when worn.")) {
             gui::beginChild("##studiohold");
-            studioHoldSection();
+            if (!studio().rig) {
+                // G831 (Windows 1b71ea8cb: the tab was blank with no character picked: Hold in hand needs its skeleton, and a
+                // game without data/items.json has no Items section either)
+                gui::pushTextWrapPos(0.0f);
+                gui::textDisabled("Pick a character (top left) or open a file in the library and press Stage. Then put a thing from the "
+                                  "scene in its hand here and play a clip to see how the arm carries it.");
+                gui::popTextWrapPos();
+            } else {
+                studioHoldSection();
+            }
             studioItemsSection();
             gui::endChild();
             gui::endTabItem();
