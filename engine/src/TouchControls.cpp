@@ -163,6 +163,8 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
     static const struct { glm::vec2 offset; float size; } kArc[] = {
         { { -0.13f, -0.12f }, 0.17f }, { { -0.33f, -0.085f }, 0.14f }, { { -0.11f, -0.33f }, 0.14f },
         { { -0.30f, -0.27f }, 0.14f }, { { -0.50f, -0.08f }, 0.13f }, { { -0.10f, -0.52f }, 0.13f },
+        // a 7th (maxButtons 7; CB's phone HUD, Kees 2026-12-14): beside the 6th, over the 4th
+        { { -0.30f, -0.47f }, 0.12f },
     };
     static const struct { glm::vec2 offset; float size; } kAbove[] = {
         { { -0.12f, -0.46f }, 0.13f }, { { -0.30f, -0.46f }, 0.13f }, { { -0.12f, -0.63f }, 0.12f }, { { -0.30f, -0.63f }, 0.12f },

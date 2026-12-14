@@ -6,6 +6,9 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -472,6 +475,42 @@ TEST(TouchControls, TheSmallRowSitsAlongTheTopClearOfPauseAndEachOther) {
         for (size_t i = 0; i < top.size(); ++i)
             for (size_t j = i + 1; j < top.size(); ++j)
                 EXPECT_GT(glm::length(top[i].first - top[j].first), top[i].second + top[j].second) << i << " and " << j << " overlap";
+    }
+}
+
+// CB's phone HUD (Kees 2026-12-14): seven buttons beside the stick (maxButtons 7), upright with the stick and buttons
+// raised for a row of menu buttons under the stick (portraitLift 0.10) and on its side: all on the screen, none over
+// another or over the stick.
+TEST(TouchControls, SevenButtonsBesideTheStickFitUprightRaisedAndOnItsSide) {
+    khy::InputMap m = characterMap();
+    const std::vector<std::string> seven = { "b1", "b2", "b3", "b4", "b5", "b6", "b7" };
+    for (const std::string& a : seven) m.defineAction({ a, a, "Game" });
+    khy::TouchLayoutOptions o;
+    o.buttons = seven;
+    o.maxButtons = 7;
+    TouchControls t;
+    t.setDefaults(TouchControls::autoLayout(m, o));
+    t.setPortraitLift(0.10f);
+    for (glm::vec2 size : { glm::vec2(1080, 2400), glm::vec2(2400, 1080) }) {
+        t.setScreen(size, { 0.0f, 0.0f, size.x, size.y });
+        std::vector<std::pair<glm::vec2, float>> round;
+        int buttons = 0;
+        for (const TouchControl& c : t.layout()) {
+            if (c.kind == TouchControl::Kind::Look || c.kind == TouchControl::Kind::Pause) continue;
+            const glm::vec2 p = t.centre(c);
+            const float rad = t.radius(c);
+            EXPECT_GE(p.x - rad, -0.01f) << c.action;
+            EXPECT_LE(p.x + rad, size.x + 0.01f) << c.action;
+            EXPECT_GE(p.y - rad, -0.01f) << c.action;
+            EXPECT_LE(p.y + rad, size.y + 0.01f) << c.action;
+            if (c.kind == TouchControl::Kind::Button) ++buttons;
+            round.emplace_back(p, rad);
+        }
+        EXPECT_EQ(buttons, 7);
+        for (size_t i = 0; i < round.size(); ++i)
+            for (size_t j = i + 1; j < round.size(); ++j)
+                EXPECT_GT(glm::length(round[i].first - round[j].first), round[i].second + round[j].second)
+                    << i << " and " << j << " overlap at " << size.x << " x " << size.y;
     }
 }
 

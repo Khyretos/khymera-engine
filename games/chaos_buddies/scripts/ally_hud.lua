@@ -16,6 +16,10 @@ local PIC_FROM = tune.number("allyHud.picFrom", 0.42, 0, 0.9, "Buddy portrait: l
 local PIC_W = tune.number("allyHud.picWidth3", 100, 40, 400, "Buddy portrait zoom (dp)", "How wide the buddy's picture is drawn behind the card's window: bigger is closer.")
 local PIC_TOP = tune.number("allyHud.picTop3", -6, -200, 50, "Buddy portrait up/down (dp)", "Moves the picture in the card's window: lower numbers show more of the body, less above the head.")
 local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards on a phone: bottom edge (% of screen)", "Phone portrait: how far up the buddy cards sit (above health and crates).")
+-- the phone column (hud.lua phoneHud, Kees 14 Dec 15:55: map, item bar, buddies, crates, health, stick): the cards just
+-- over health and crates, in dp from the bottom (0: TOUCH_BOTTOM's % as before)
+local TOUCH_BOTTOM_DP = tune.number("allyHud.touchBottomDp", 284, 0, 1200, "Buddy cards on a phone: bottom edge (dp)",
+  "Phone portrait: dp from the bottom to the buddy cards (over health and crates, hud.lua Phone HUD). 0: the % above.")
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
 local MAX = 3
@@ -73,11 +77,13 @@ local doc = ui.open(string.format([[
   .bub { display: none; position: absolute; left: -6dp; bottom: 148dp; width: 120dp; padding: 3dp 6dp; border-radius: 10dp;
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
   @media (orientation: portrait) {
-    body.touch #allies { left: 8dp; bottom: %d%%; }
+    body.touch #allies { left: 8dp; bottom: %s; }
   }
 </style></head>
 <body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s</div></body></rml>]],
-  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W, TOUCH_BOTTOM, table.concat(cards)))
+  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
+  (TOUCH_BOTTOM_DP > 0 and khy.option("phone_hud") ~= "0") and (math.floor(TOUCH_BOTTOM_DP) .. "dp") or (math.floor(TOUCH_BOTTOM) .. "%"),
+  table.concat(cards)))
 -- the drone's picture: the whole drone in the middle of its window, a little high (Kees 10 Dec: "not centered ... move the
 -- drone a little bit up so you can see the front"); the buddies' pictures are zoomed on the body, the drone's is not
 local DRONE_W = tune.number("allyHud.dronePicWidth", 70, 30, 200, "Drone portrait size (dp)", "How big the drone's picture is in its card's window.")

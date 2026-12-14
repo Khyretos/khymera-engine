@@ -407,6 +407,16 @@ shared.cb.ringProof = {
   aimSpot = function() return aimSpot(shared.cb.people.p1) end,
 }
 
+-- The phone's menu buttons (hud.lua phoneHud, Kees 14 Dec 15:55: a phone has no D-pad): a tap asks for what the D-pad
+-- would do; done in this script's frame (the ring's page and handles are this script's). kind: "buddies", "emotes",
+-- "map" or "ping" (a tap pings where you look; again with the ping ring open closes it).
+local taps = {}
+shared.cb.ringTap = function(kind) taps[#taps + 1] = kind end
+-- what is open now, for the buttons' highlight: "buddies" (its orders too), "emotes", "pings", "map" or nil
+shared.cb.ringKind = function()
+  if ring then return ring.kind == "orders" and "buddies" or ring.kind end
+  return map.open and "map" or nil
+end
 local BUTTON = { buddies = "cb_ring_buddies", items = "cb_ring_items", emotes = "cb_ring_emotes", orders = "cb_ring_buddies", pings = "cb_ping" }
 hook.Add("Think", "cb.rings", function(dt)
   local cb = shared.cb
@@ -415,6 +425,7 @@ hook.Add("Think", "cb.rings", function(dt)
   local off = cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) or not person.playing()
     or (cb.inShop and cb.inShop("p1")) or (cb.inVehicle and cb.inVehicle("p1")) or (cb.isDown and cb.isDown("p1"))
   if off then
+    taps = {}
     if ring then close(person, "busy") end
     if map.open then setMap(person, false) end
     downAt = nil
@@ -433,6 +444,17 @@ hook.Add("Think", "cb.rings", function(dt)
   if person.pressed("cb_map") then
     if ring then close(person, "map") end
     setMap(person, not map.open)
+  end
+  local tapped = taps
+  taps = {}
+  for _, kind in ipairs(tapped) do
+    if kind == "buddies" or kind == "emotes" then toggle(kind)
+    elseif kind == "map" then
+      if ring then close(person, "map") end
+      setMap(person, not map.open)
+    elseif kind == "ping" then
+      if ring and ring.kind == "pings" then close(person, "button") else ping(person, "look", aimSpot(person)) end
+    end
   end
   if person.pressed("cb_ping") then
     if ring and ring.kind == "pings" then close(person, "button"); downUsed = true

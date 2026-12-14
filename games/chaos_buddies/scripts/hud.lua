@@ -238,6 +238,22 @@ local COL_SLOT = tune.number("hud.itemColumn.slot", 56, 36, 80, "Phone item bar:
 local COL_BOTTOM = tune.number("hud.itemColumn.bottom", 21, 10, 70, "Phone health and items: bottom edge (% of screen)", "How far up from the bottom health, crates and the item row sit (above the stick).")
 local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Phone health and items: distance from left edge (dp)", "Gap between the screen edge and health.")
 local COL_TOP = tune.number("hud.itemColumn.top", 30, 0, 80, "Phone item bar: top edge (% of screen)", "How far down the left column of items starts (KD's tool bar: 30%).")
+-- The phone column (Kees 14 Dec 15:55, playing on the phone): top to bottom down the left edge a smaller map, the item
+-- bar, the buddies, the crates, health and stamina, the stick, and under the stick 4 small buttons for the menus a pad
+-- opens with its D-pad (buddy ring, emote ring, map, ping), which a phone had no way to open. Portrait; a phone on its
+-- side keeps its layout and gets the 4 buttons above the stick. ON = 0 (or KHY_OPTION_PHONE_HUD=0): the layout before.
+local PH = tune.table("phoneHud", {
+  ON = 1,
+  MAP_DP = 110,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
+  GAP = 8,                -- dp between the map, the item bar and the badges
+  HEALTH_BOTTOM_DP = 176, -- dp from the bottom to health and crates (over the stick, raised for the menu buttons)
+  FEED_BOTTOM_DP = 420,   -- dp from the bottom to the event list (over the buddy cards, allyHud.touchBottomDp)
+  MENU_SIZE = 44,         -- dp: one menu button
+  MENU_LEFT = 10,         -- dp from the left edge
+  MENU_BOTTOM = 8,        -- dp from the bottom, upright (under the stick: the stick stands higher, Versus.cpp portraitLift)
+  MENU_SIDE_BOTTOM = 36,  -- % of the screen from the bottom, on its side (over the stick)
+}, "Phone HUD")
+local PHONE = PH.ON == 1 and khy.option("phone_hud") ~= "0"
 local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone health: width (dp)", "Room health and crates take; the item row starts right of it.")
 
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
@@ -473,7 +489,20 @@ local function hudRmlRaw() return [[
     /* the event list right above that band, off the middle; hidden while a banner is up (announce.lua) */
     body.touch.col #feed { top: auto; bottom: %COLFEED%; left: 3%; right: 3%; width: auto; margin-left: 0; }
     body.touch.col #feed .row { text-align: right; }
+    /* the phone column (PH): the item bar under the map, health and crates over the raised stick, the events over the cards */
+    body.touch.col.ph #bar1 { top: %COLPHTOP%dp; }
+    body.touch.col.ph #me1 { bottom: %COLPHME%dp; }
+    body.touch.col.ph #feed { bottom: %COLPHFEED%dp; }
+    body.touch.ph #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
   }
+  /* the menu buttons (PH): a picture from POLYGON Icons, else a line icon; a tap opens what the D-pad would */
+  #menus { display: none; position: absolute; left: %COLPHMLEFT%dp; bottom: %COLPHMSIDE%%; height: %COLPHMS%dp; }
+  body.touch.ph #menus { display: block; }
+  .mb { display: inline-block; position: relative; width: %COLPHMS%dp; height: %COLPHMS%dp; margin-right: 8dp; border-radius: %COLPHMR%dp;
+        background-color: #1c1424c0; border: 2dp #ffffff; text-align: center; font-family: tabler-icons; font-size: 22dp;
+        line-height: %COLPHMI%dp; color: #ffffff; }
+  .mb.on { border-color: #ffcc44; background-color: #4a3a10d0; }
+  .mb img { width: %COLPHMI%dp; height: %COLPHMI%dp; }
 ]] .. sdp([[
   @media (orientation: landscape) {
     body.touch #me1 { bottom: auto; top: 10dp; }
@@ -505,17 +534,29 @@ local function hudRmlRaw() return [[
     <div class="row" id="feedrow1"><div class="pill" id="feed1"></div></div>
   </div>
   ]] .. sdp(meRml(1) .. meRml(2) .. meRml(3) .. meRml(4) .. barRml(1) .. barRml(2) .. barRml(3) .. barRml(4)) .. [[
+  <div id="menus" data-hud="menus" data-hud-label="Menu buttons"><div class="mb" id="mbbud">&#xEBF2;</div><div class="mb" id="mbemo">&#xEAF7;</div><div class="mb" id="mbmap">&#xEAE9;</div><div class="mb" id="mbping">&#xEAE8;</div></div>
   <div id="cnote"><span id="cnoteico"></span><span id="cnotetext"></span></div>
   <div id="win"><div id="wintitle"></div><div id="winrule"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
 </rml>]] end
+-- The phone map's top (dp): under the base badges (the same as shared.cb.scoresBottomDp with one view)
+local function phoneMapTop() return (BY + BR) * K + PH.GAP end
+-- for minimap.lua: where the map goes on a phone held upright (nil: where it always was)
+shared.cb.phoneMap = function()
+  if not PHONE then return nil end
+  return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP }
+end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
   local step = COL_SLOT + 4 + 6 -- slot + its two borders + a gap
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
     COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
     COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 4), COLH = tostring(step * 3), COLTOP = COL_TOP .. "%",
-    COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4) }))
+    COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4),
+    COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
+    COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
+    COLPHMSIDE = tostring(PH.MENU_SIDE_BOTTOM), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2),
+    COLPHMI = tostring(PH.MENU_SIZE - 6) }))
 end
 local hud = ui.open(hudRml())
 ui.class(hud, "top", "four", FOUR)
@@ -1050,6 +1091,10 @@ local function picOf(it)
 end
 shared.cb.picOf = picOf -- the computer menu and the wheel use the same pictures
 local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap slot's picture
+-- the phone's menu buttons (PH): their pictures from POLYGON Icons and what each opens (rings.lua shared.cb.ringKind)
+local MENU_PICS = { mbbud = "POLYGON_Icons/SM_Icon_Network_Group_01", mbemo = "POLYGON_Icons/SM_Icon_Chat_01",
+                    mbmap = "POLYGON_Icons/SM_Icon_Pin_01", mbping = "POLYGON_Icons/SM_Icon_ExclamationMark_01" }
+local MENU_KIND = { mbbud = "buddies", mbemo = "emotes", mbmap = "map", mbping = "pings" }
 -- the slots' kind pictures (top right): fist, tool, melee weapon, gun
 local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrench_01" },
               melee = { model = "POLYGON_Construction/SM_Tool_Hammer_Sledge" }, gun = { model = "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01" } }
@@ -1087,6 +1132,7 @@ local function underFps() end
 local function touchLayout(style)
   if hud then
     ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN)
+    ui.class(hud, "hudbody", "ph", PHONE)
     ui.class(hud, "hudbody", "old1213", OLD1213)
   end
   underFps(true)
@@ -1095,6 +1141,10 @@ end
 local function slotClicks()
   for _, s in ipairs({ { "hand1", "hand" }, { "tool1", "tool" }, { "weap1", "weapon" } }) do
     ui.onClick(hud, s[1], function() if shared.cb.useSlot then shared.cb.useSlot("p1", s[2]) end end)
+  end
+  -- the menu buttons: what the D-pad opens (rings.lua does it in its own frame)
+  for _, m in ipairs({ { "mbbud", "buddies" }, { "mbemo", "emotes" }, { "mbmap", "map" }, { "mbping", "ping" } }) do
+    ui.onClick(hud, m[1], function() if shared.cb.ringTap then shared.cb.ringTap(m[2]) end end)
   end
 end
 slotClicks()
@@ -1211,13 +1261,30 @@ hook.Add("Think", "cb.hud.me", function()
     set("handkey" .. n, keys.slapKey)
     set("handcount" .. n, crate and "crate" or "")
     ui.class(hud, "hand" .. n, "on", (crate or not using) and true or false)
-    -- the slap's picture: the drawn white hand for bare hands; the gloves' picture only while gloves are worn (G553:
-    -- gloves are a shop item; the boxing glove on bare hands read as an old fist on the PC, coordinator 14 Dec)
+    -- the slap's picture: the boxing glove, always (Kees 14 Dec 15:55: "the white fist icon is not the standard slap
+    -- icon ... the slap icon is the boxing glove icon"; the white hand of 14 Dec 02:00 is gone), the worn gloves' own
+    -- picture while gloves are worn; the drawn hand only until the picture is ready
     local wornKey = shared.cb.wearing and shared.cb.wearing(person.id)
-    local glove = wornKey and picOf(items[wornKey] or GLOVE)
+    local glove = picOf((wornKey and items[wornKey]) or GLOVE)
     local inner = glove and string.format('<img src="%s"/>', rmlAttr(glove)) or HAND
     local hk = "handpic" .. n
     if last[hk] ~= inner then last[hk] = inner; ui.rml(hud, hk, inner) end
+    -- the menu buttons' pictures (POLYGON Icons, Kees 14 Dec: "use those icons ... for the wheels"), player 1's own; a
+    -- line icon stays until a picture is ready or when the pack is missing
+    if n == 1 and PHONE then
+      for id, model in pairs(MENU_PICS) do
+        local pic = picOf({ model = model })
+        if pic then
+          local html = string.format('<img src="%s"/>', rmlAttr(pic))
+          if last[id] ~= html then last[id] = html; ui.rml(hud, id, html) end
+        end
+      end
+      local open = shared.cb.ringKind and shared.cb.ringKind() or nil
+      for id, kind in pairs(MENU_KIND) do
+        local on = open == kind
+        if last[id .. ".on"] ~= on then last[id .. ".on"] = on; ui.class(hud, id, "on", on) end
+      end
+    end
     -- the crate counter: crates free to spend on your pad; ordered ones (yellow) and the pad's room
     if cbs.padInfo and person.team then
       local free, _, max = cbs.padInfo(person.team)

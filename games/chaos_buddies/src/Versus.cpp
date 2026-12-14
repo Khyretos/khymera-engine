@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <string_view>
 #include <typeindex>
@@ -90,7 +91,18 @@ void VersusModule::init(khy::Application& app) {
         m_input->commitDefaults();
         moveInteract();
         khy::TouchLayoutOptions touch;
-        touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
+        // The phone HUD (Kees 2026-12-14 15:55, playing on the phone): a 6th button at the bottom, Drop (pad Y, which a
+        // phone had no way to press), so Put away moves up the column and Set off C4 (shown only with C4 in hand) takes
+        // the 7th slot; held upright, the stick and the buttons stand 0.10 of the screen's width higher, for the 4 menu
+        // buttons under the stick (scripts/hud.lua phoneHud). KHY_OPTION_PHONE_HUD=0: the layout before (a before picture).
+        const char* phoneHud = std::getenv("KHY_OPTION_PHONE_HUD");
+        if (phoneHud && std::string_view(phoneHud) == "0") {
+            touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
+        } else {
+            touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_drop", "cb_stow", "cb_detonate" };
+            touch.maxButtons = 7;
+            touch.portraitLift = 0.10f;
+        }
         m_input->setTouchLayout(touch);
     }
     khy::Lobby& l = m_lobby->lobby();

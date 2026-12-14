@@ -82,6 +82,11 @@ for i = 1, PINGS do pool[#pool + 1] = string.format('<div class="pg" id="pg%d"><
 pool[#pool + 1] = '<div id="me2">&#xF2C8;</div>'
 
 -- one map a player (Kees 10 Dec 17:01: "each player should have their own HUD ... the map ... was shared"): in split
+-- the phone's place for the map (hud.lua, loaded before this script; a stand-in that is never switched on without it)
+local PHONE = shared.cb.phoneMap and shared.cb.phoneMap() or nil
+local PHONE_ON = PHONE ~= nil
+PHONE = PHONE or { top = 0, left = 0, size = 1 }
+local PHONE_OUTER = SIZE + 8 + 6 -- dp: the map's outer box (as OUTER below)
 -- screen (G517, up to 4) each map sits in the top right corner of its player's view (#vw, placed by players.view(n))
 local HTML = string.format([[
 <rml><head><style>
@@ -90,6 +95,13 @@ local HTML = string.format([[
   /* one ring (Kees 10 Dec: "does not look like a continuous circle"): #rim holds #mm, so the dark edge and the white
      ring share one centre; each radius is its own box's outer half, so both are true circles */
   #vw { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; }
+  /* the phone held upright (hud.lua phoneHud, Kees 14 Dec 15:55: "top left, minimap, smaller"): #ph shrinks to a box at
+     the top left, under the badges, and the map (placed in it as always, its middle at the box's right middle) scales
+     down from the box's left top; on its side, or with the big map open, #ph is the whole view again */
+  #ph { position: absolute; left: 0; top: 0; width: 100%%; height: 100%%; }
+  @media (orientation: portrait) {
+    #ph.on { top: %.1fdp; width: %.1fdp; height: %ddp; transform: scale(%.3f); transform-origin: %.1fdp 0dp; }
+  }
   #rim { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; border-radius: %ddp; border: 3dp #1c1424; }
   #mm { position: absolute; left: 0; top: 0; width: %ddp; height: %ddp; border-radius: %ddp; overflow: hidden;
         background-color: #20301ed9; border: 4dp #ffffff; }
@@ -143,8 +155,9 @@ local HTML = string.format([[
     #rim.big { transform: scale(%.2f); transform-origin: 50%% 50%%; }
   }
 </style></head>
-<body><div id="vw"><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
-<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></div></body></rml>]],
+<body><div id="vw"><div id="ph"><div id="rim"><div id="mm"><div id="mmw"><div id="mmo"><div id="blocks"></div><div id="static"></div><div id="base">&#xEAC1;</div>%s<div id="lg"></div></div></div>
+<div id="lgarrow"></div><div id="me">&#xF2C8;</div><div id="cur">&#xEC3E;</div></div>%s</div></div></div></body></rml>]],
+  PHONE.top, PHONE.left + PHONE_OUTER + K.RIGHT, PHONE_OUTER, PHONE.size / PHONE_OUTER, PHONE.left,
   math.floor(K.TOP), math.floor(K.RIGHT), SIZE + 8, SIZE + 8, R + 7, SIZE, SIZE, R + 4, R, R, R, R, (SIZE + 8) // 2, (SIZE + 8) // 2, K.BIG,
   K.BIG * 0.65, table.concat(pool), table.concat(chevrons))
 local doc, shownState, pgIcon, seen -- the view being drawn (viewOf)
@@ -387,6 +400,9 @@ local function drawFor(pid, person, mates)
   -- the big map (rings.lua, D-pad right): the whole map round its middle, north up, shrunk by zoom into the same circle
   local big = shared.cb.mapOpen and shared.cb.mapOpen(pid) or false
   if v.big ~= big then v.big = big; ui.class(doc, "rim", "big", big) end
+  -- a phone, one view, the small map: the top left box (#ph.on, upright only: the page's own media rule)
+  local ph = PHONE_ON and not big and w >= 0.999 and h >= 0.999 and input.style and input.style() == "touch" or false
+  if v.ph ~= ph then v.ph = ph; ui.class(doc, "ph", "on", ph) end
   -- where: the big map in the middle (its class), else the view's top right corner, scaled with the view's HUD
   local k = not big and (w < 0.999 or h < 0.999) and shared.cb.viewScale and shared.cb.viewScale(person.n) or 1
   local top, mid = -OUTER / 2 * k, not OLD1213
