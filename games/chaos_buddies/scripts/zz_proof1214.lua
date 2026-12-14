@@ -128,7 +128,7 @@ if mode == "edge" then
 end
 
 if mode == "doors" then
-  local v, gar, out, into, side, lever = nil, nil, nil, nil, nil, nil
+  local v, gar, out, into, side, lever, toDoor = nil, nil, nil, nil, nil, nil, nil
   local function hold(eye, at) if camera and camera.hold then pcall(camera.hold, eye, at, { blend = 0 }) end end
   hook.Add("Think", "cb.proof1214", function()
     local cb = shared.cb
@@ -142,7 +142,11 @@ if mode == "doors" then
       into, side = out * -1, Vec(-out.z, 0, out.x)
       lever = cb.garage.leverAt(team)
       local floor = gar.pos.y - gar.size.y / 2
-      player.teleport(Vec(lever.x, floor + 0.1, lever.z) + into * 1.8, out) -- (1.8: clear of a prop the lever stands on)
+      -- (1.8: clear of a prop the lever stands on; and 1 m toward the door, out of the camera's line to the lever: BUILD
+      -- 4e75014fb G835, the lever was seen through your own faded body)
+      toDoor = Vec(gar.pos.x - lever.x, 0, gar.pos.z - lever.z)
+      toDoor = toDoor:length() > 0.1 and toDoor:normalized() or side
+      player.teleport(Vec(lever.x, floor + 0.1, lever.z) + into * 1.8 + toDoor * 1.0, out)
       cb.dropVehicle(team, khy.option("vkey") or "pickup_truck", b.pad.centre)
       -- the drone up too, so the buddy cards, the drone's (4) and the vehicle's (5, while you drive) are on screen
       -- together [11-16] (Kees 14 Dec 16:02 portraits)
@@ -192,7 +196,10 @@ if mode == "doors" then
     local floor = gar.pos.y - gar.size.y / 2
     if step <= 3 then
       -- inside, behind you at the lever: the lever and the garage door in one view
-      hold(lever + into * 3.2 - side * 1.5 + Vec(0, 1.2, 0), Vec(gar.pos.x, floor + 1.3, gar.pos.z))
+      -- (from the lever's far side, away from the door and from you: nothing between the camera and the lever; looking
+      -- between the lever and the door's middle)
+      local mid = (lever + Vec(gar.pos.x, floor + 1.3, gar.pos.z)) * 0.5
+      hold(lever + into * 2.4 - toDoor * 1.6 + Vec(0, 0.8, 0), mid)
     elseif step <= 7 then
       -- outside the gate, off to the side: the door rolling up and the pickup coming through it
       hold(Vec(gar.pos.x, floor, gar.pos.z) + out * 9 + side * 5 + Vec(0, 3, 0), Vec(gar.pos.x, floor + 1.2, gar.pos.z))

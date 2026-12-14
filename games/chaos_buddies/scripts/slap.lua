@@ -1074,7 +1074,9 @@ hook.Add("Think", "cb.slap", function(dt)
         person.speed(1)
         if person.id == "p1" and player.steer then player.steer(nil) end
       elseif person.id == "p1" and player.steer and khy.time() < st.missUntil - 0.25 then
-        player.steer(st.stumble, { slow = true }) -- the stumble (player 1; player 2 is only slowed)
+        -- the stumble (player 1; player 2 is only slowed). upTo: a stumble goes under a metre, so only that much must be
+        -- free (BUILD 4e75014fb G566: a miss with a wall 2 m off the stumble's way was 3 spawn-guard errors, run exit 3)
+        player.steer(st.stumble, { slow = true, upTo = 1.0 })
       end
     end
     if (shared.cb.isDown and shared.cb.isDown(person.id)) or (shared.cb.inShop and shared.cb.inShop(person.id))

@@ -774,6 +774,10 @@ if proofMode == "vnitems" then
   return
 end
 if proofMode == "vnfight" then
+  -- G566 (Kees 10 Dec 22:12: the arm goes out straight to its full reach): the rival this far ahead for the real slap,
+  -- on the blind arc's line from the right shoulder (hitDeg -15 crosses the middle ~0.75 m out) inside the arm's reach
+  local G566_AHEAD = tune.number("proof.g566Ahead", 0.95, 0.6, 1.6, "Proof G566: rival distance (m)",
+    "zz_vn1212 vnfight: how far ahead the rival stands for the filmed charged slap.")
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, gold, crate = nil, 0, nil, nil
   local filmed567 = false
@@ -796,30 +800,35 @@ if proofMode == "vnfight" then
         { sweet = charge > 0.9, charge = charge, hits = { rival = true }, zone = zone, at = r and r.pos + Vec(0, zone == "head" and 1.65 or 1.2, 0) })
     end
     if step == 0 and t > 3 then
-      s.rivalPark(me.pos() + ahead * 2, ahead * -1, 30)
+      -- G566 first, before the hook slap below knocks the rival away (BUILD 4e75014fb: the real slap at 5.5 s swung at
+      -- a rival already 4 m off, "a miss"): the rival in the arm's way, G566_AHEAD m ahead, the slap aimed at it
+      -- (proofAim: the side camera's look would aim it sideways), filmed from the side [4.2-6.5]
+      s.rivalPark(me.pos() + ahead * G566_AHEAD, ahead * -1, 30)
+      say("G566: the rival parked %.2f m ahead", G566_AHEAD)
       step = 1
-    elseif step == 1 and t > 4 then
+      g566 = 1
+    elseif g566 == 1 and t > 4.2 then
+      if s.attack then s.attack("rival") end -- (its spawn protection lifted, as the hook slap below does)
+      s.proofAim = ahead
+      g566 = 2
+      if s.slapAs then s.slapAs("p1", 1.2) end
+      local rr = s.rival()
+      say("G566: a real charged slap, held 1.2 s, the rival %.2f m ahead", rr and Vec(rr.pos.x - me.pos().x, 0, rr.pos.z - me.pos().z):length() or -1)
+    elseif step == 1 and t > 6.6 then
       -- (G567, BUILD 92cc6a0dd: no knock-down logged) the rival's spawn protection (match.json spawn_protect_s 10 s from
       -- the match's start) still on drops every slap in rival.lua hit(): lifted here, as a slap of its own would
       say("rival protected %.1f s more: lifted", s.protectedFor and s.protectedFor("rival") or -1)
       if s.attack then s.attack("rival") end
       slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
       step = 2
-      g566 = 1
-    elseif g566 == 1 and t > 5.5 then
-      -- G566 (Kees 10 Dec 22:12: the arm goes out straight to its full reach; LIST 14 Dec: the slap above is a hook, no
-      -- arm moves): a real charged slap of yours (1.2 s held, let go at ~6.7 s) at the rival 2 m ahead, filmed from
-      -- the side 5.5-8 s [5.5-8]
-      g566 = 2
-      if s.slapAs then s.slapAs("p1", 1.2) end
-      say("G566: a real charged slap, held 1.2 s, the rival 2 m ahead")
     end
-    if g566 == 2 and t < 8 and camera and camera.hold then
+    if g566 == 2 and t < 6.5 and camera and camera.hold then
       local side = Vec(-ahead.z, 0, ahead.x)
       local p = me.pos()
       pcall(camera.hold, p + ahead * 1.0 + side * 4.5 + Vec(0, 1.5, 0), p + ahead * 1.0 + Vec(0, 1.3, 0), { blend = 0 })
-    elseif g566 == 2 and t >= 8 then
+    elseif g566 == 2 and t >= 6.5 then
       g566 = 3
+      s.proofAim = nil
       if camera and camera.release then pcall(camera.release) end
     end
     if step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then

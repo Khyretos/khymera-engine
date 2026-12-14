@@ -18,7 +18,7 @@ local K = tune.table("garage", {
   -- door model drops in here; one that won't load falls back to the shop shutter / light switch
   MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Large_GarageDoor_01",
   LEVER_MODEL = "POLYGON_Generic/SM_Gen_Prop_Lever_01",
-  LEVER_H = 0.45, -- m tall the lever is drawn
+  LEVER_H = 0.6, -- m tall the lever is drawn (0.45 -> 0.6, BUILD 4e75014fb G835: the throw hardly showed)
   LEVER_YAW = 0, -- degrees more turn, if the lever's front faces the wall
   LEVER_OUT = 0.5, -- m from the wall's middle into the base
   -- Kees 14 Dec 16:02: "Your garage panel should be on the left side ... on top of the prop that you see, right on the
@@ -30,7 +30,7 @@ local K = tune.table("garage", {
   PROP_MAX_H = 2.0, -- m: a top higher than this is a wall's, not a prop's
   -- G835 (BUILD G789 close shot: the handle stayed put between open and shut): the lever leans LEVER_TILT degrees one
   -- way while the door is shut and the other way while it is open, thrown in LEVER_S seconds about its foot
-  LEVER_TILT = 30,
+  LEVER_TILT = 50, -- (30 -> 50, BUILD 4e75014fb G835 PARTIAL: "the knob moves only a little")
   LEVER_S = 0.3,
 }, "Garage")
 local OLD_SHUTTER, OLD_LEVER = "POLYGON_Shops/SM_Bld_Wall_Shutter_03", "POLYGON_Town/SM_Prop_Lightswitch_01"
@@ -198,6 +198,14 @@ hook.Add("Think", "cb.garage", function(dt)
       local step = (dt or 0.016) / math.max(0.05, K.LEVER_S)
       lv.t = g.open and math.min(1, lv.t + step) or math.max(0, lv.t - step)
       leverPose(g)
+      if lv.t == 0 or lv.t == 1 then
+        -- (G835: how far the top of the lever went, for the proof; its lean is +-LEVER_TILT about the foot)
+        local a = math.rad(K.LEVER_TILT * (2 * lv.t - 1))
+        local top = lv.foot + (Vec(0, math.cos(a), 0) + lv.z * math.sin(a)) * K.LEVER_H
+        print(string.format("garage: the %s lever thrown %s: its top at %.2f %.2f %.2f%s", team, g.open and "open" or "shut", top.x, top.y, top.z,
+          lv.lastTop and string.format(", %.2f m from before", (top - lv.lastTop):length()) or ""))
+        lv.lastTop = top
+      end
     end
     if g.moving then
       local step = (dt or 0.016) / math.max(0.2, K.ROLL_S)
