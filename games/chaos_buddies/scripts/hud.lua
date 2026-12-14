@@ -240,8 +240,10 @@ local COL_LEFT = tune.number("hud.itemColumn.left", 8, 0, 60, "Phone health and 
 local COL_TOP = tune.number("hud.itemColumn.top", 30, 0, 80, "Phone item bar: top edge (% of screen)", "How far down the left column of items starts (KD's tool bar: 30%).")
 -- The phone column (Kees 14 Dec 15:55, playing on the phone): top to bottom down the left edge a smaller map, the item
 -- bar, the buddies, the crates, health and stamina, the stick, and under the stick 4 small buttons for the menus a pad
--- opens with its D-pad (buddy ring, emote ring, map, ping), which a phone had no way to open. Portrait; a phone on its
--- side keeps its layout and gets the 4 buttons above the stick. ON = 0 (or KHY_OPTION_PHONE_HUD=0): the layout before.
+-- opens with its D-pad (buddy ring, emote ring, map, ping), which a phone had no way to open. On its side (SIDE_*) the
+-- same column, smaller: map, item bar, buddies, then the stick; a phone on its side is about 390 dp tall, too short for
+-- crates, health and the buttons under the stick as well, so those two stand right of the stick at the bottom (health
+-- low, the 4 buttons over it). ON = 0 (or KHY_OPTION_PHONE_HUD=0): the layout before.
 local PH = tune.table("phoneHud", {
   ON = 1,
   MAP_DP = 110,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
@@ -251,7 +253,12 @@ local PH = tune.table("phoneHud", {
   MENU_SIZE = 44,         -- dp: one menu button
   MENU_LEFT = 10,         -- dp from the left edge
   MENU_BOTTOM = 8,        -- dp from the bottom, upright (under the stick: the stick stands higher, Versus.cpp portraitLift)
-  MENU_SIDE_BOTTOM = 36,  -- % of the screen from the bottom, on its side (over the stick)
+  -- on its side
+  SIDE_MAP_DP = 88,       -- the map's size (dp across), top left
+  SIDE_BAR_SCALE = 0.6,   -- the item bar (a row) under the map, this size
+  SIDE_HEALTH_LEFT = 150, -- dp from the left edge to crates and health, right of the stick at the bottom
+  SIDE_HEALTH_BOTTOM = 8, -- dp from the bottom
+  SIDE_MENU_BOTTOM = 116, -- dp from the bottom to the 4 menu buttons (over health, same left)
 }, "Phone HUD")
 local PHONE = PH.ON == 1 and khy.option("phone_hud") ~= "0"
 local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone health: width (dp)", "Room health and crates take; the item row starts right of it.")
@@ -496,7 +503,12 @@ local function hudRmlRaw() return [[
     body.touch.ph #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
   }
   /* the menu buttons (PH): a picture from POLYGON Icons, else a line icon; a tap opens what the D-pad would */
-  #menus { display: none; position: absolute; left: %COLPHMLEFT%dp; bottom: %COLPHMSIDE%%; height: %COLPHMS%dp; }
+  #menus { display: none; position: absolute; left: %COLPHSLEFT%dp; bottom: %COLPHSMENU%dp; height: %COLPHMS%dp; }
+  /* on its side (PH SIDE_*): the item bar a smaller row under the map, crates and health right of the stick */
+  @media (orientation: landscape) {
+    body.touch.ph #bar1 { top: %COLPHSBTOP%dp; bottom: auto; left: %COLPHSBLEFT%dp; transform: scale(%COLPHSBS%); transform-origin: 0dp 0dp; }
+    body.touch.ph #me1 { top: auto; bottom: %COLPHSHB%dp; left: %COLPHSLEFT%dp; }
+  }
   body.touch.ph #menus { display: block; }
   .mb { display: inline-block; position: relative; width: %COLPHMS%dp; height: %COLPHMS%dp; margin-right: 8dp; border-radius: %COLPHMR%dp;
         background-color: #1c1424c0; border: 2dp #ffffff; text-align: center; font-family: tabler-icons; font-size: 22dp;
@@ -541,10 +553,10 @@ local function hudRmlRaw() return [[
 </rml>]] end
 -- The phone map's top (dp): under the base badges (the same as shared.cb.scoresBottomDp with one view)
 local function phoneMapTop() return (BY + BR) * K + PH.GAP end
--- for minimap.lua: where the map goes on a phone held upright (nil: where it always was)
+-- for minimap.lua: where the map goes on a phone, upright and on its side (nil: where it always was)
 shared.cb.phoneMap = function()
   if not PHONE then return nil end
-  return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP }
+  return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP }
 end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
@@ -555,7 +567,10 @@ local function hudRml()
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4),
     COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
     COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
-    COLPHMSIDE = tostring(PH.MENU_SIDE_BOTTOM), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2),
+    COLPHSLEFT = tostring(PH.SIDE_HEALTH_LEFT), COLPHSMENU = tostring(PH.SIDE_MENU_BOTTOM), COLPHSHB = tostring(PH.SIDE_HEALTH_BOTTOM),
+    COLPHSBTOP = string.format("%.1f", PH.GAP + PH.SIDE_MAP_DP + PH.GAP), COLPHSBS = string.format("%.2f", PH.SIDE_BAR_SCALE),
+    -- (the row's box is 0 wide at its middle, its slots 137 dp each way at HUD size S: its left edge on the column)
+    COLPHSBLEFT = string.format("%.1f", COL_LEFT + 137 * S * PH.SIDE_BAR_SCALE), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2),
     COLPHMI = tostring(PH.MENU_SIZE - 6) }))
 end
 local hud = ui.open(hudRml())

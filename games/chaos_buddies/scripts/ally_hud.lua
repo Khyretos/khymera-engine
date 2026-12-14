@@ -20,6 +20,11 @@ local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards 
 -- over health and crates, in dp from the bottom (0: TOUCH_BOTTOM's % as before)
 local TOUCH_BOTTOM_DP = tune.number("allyHud.touchBottomDp", 284, 0, 1200, "Buddy cards on a phone: bottom edge (dp)",
   "Phone portrait: dp from the bottom to the buddy cards (over health and crates, hud.lua Phone HUD). 0: the % above.")
+-- on its side (hud.lua Phone HUD SIDE_*): the cards under the map and the item bar, smaller, over the stick
+local SIDE_TOP_DP = tune.number("allyHud.sideTopDp", 162, 0, 900, "Buddy cards on a phone on its side: top edge (dp)",
+  "Phone on its side: dp from the top to the buddy cards (under the map and the item bar). 0: where they were.")
+local SIDE_SCALE = tune.number("allyHud.sideScale", 0.6, 0.3, 1, "Buddy cards on a phone on its side: size",
+  "Phone on its side: the cards' size (the screen is about 390 dp tall: map, item bar, cards and the stick share it).")
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
 local MAX = 3
@@ -79,10 +84,14 @@ local doc = ui.open(string.format([[
   @media (orientation: portrait) {
     body.touch #allies { left: 8dp; bottom: %s; }
   }
+  %s
 </style></head>
 <body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s</div></body></rml>]],
   LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
   (TOUCH_BOTTOM_DP > 0 and khy.option("phone_hud") ~= "0") and (math.floor(TOUCH_BOTTOM_DP) .. "dp") or (math.floor(TOUCH_BOTTOM) .. "%"),
+  (SIDE_TOP_DP > 0 and khy.option("phone_hud") ~= "0") and string.format(
+    "@media (orientation: landscape) { body.touch #allies { left: 8dp; top: %ddp; bottom: auto; transform: scale(%.2f); transform-origin: 0dp 0dp; } }",
+    math.floor(SIDE_TOP_DP), SIDE_SCALE) or "",
   table.concat(cards)))
 -- the drone's picture: the whole drone in the middle of its window, a little high (Kees 10 Dec: "not centered ... move the
 -- drone a little bit up so you can see the front"); the buddies' pictures are zoomed on the body, the drone's is not
