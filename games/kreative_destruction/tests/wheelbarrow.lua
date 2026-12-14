@@ -13,6 +13,11 @@ local function count(a, b)
   return n
 end
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
+-- the barrow's nose down from level, degrees (its forward axis below the horizon); tipping raises it
+local function pitch()
+  local fw = cart.state(c.id).forward
+  return math.deg(math.asin(math.max(-1, math.min(1, -fw.y))))
+end
 hook.Add("Think", "zz_barrow", function()
   f = f + 1
   if f == 10 then shared.look.setHour(13) end
@@ -141,13 +146,25 @@ hook.Add("Think", "zz_barrow", function()
     R.lastMe = me
     if (held and f > R.edgeAt + 10) or f > R.edgeAt + 120 then
       player.steer(nil); phase = "tip"; R.tipAt = f
-      log("at the rim f%d, cart at %s", f, tostring(cart.state(c.id).pos))
+      R.pitch0 = pitch() -- held, not tipped: the angle the regrab must come back to (G336)
+      log("at the rim f%d, cart at %s, pitch held %.1f deg", f, tostring(cart.state(c.id).pos), R.pitch0)
     else player.steer(R.out * -1) end
   elseif phase == "tip" then
     shared.cartTip = true
     if f == R.tipAt + 150 then
       shared.cartTip = nil
       log("tipped: in the tray %d, new in the skip %d of 3", #shared.cartLoad(c), count(lo, hi) - inSkip0)
+      -- G336 (Kees n89: let go while tipped, take it again, "it's permanently tipped"): let go at the tip, Use again
+      log("let go while tipped f%d: pitch %.1f deg (held %.1f)", f, pitch(), R.pitch0 or 0)
+      shared.cartLetGo()
+      phase = "regrab"; R.letAt = f
+    end
+  elseif phase == "regrab" then
+    if f == R.letAt + 30 then shared.cartTake(c); log("taken again f%d", f) end
+    if f == R.letAt + 60 then -- 0.5 s after the grab
+      local off = math.abs(pitch() - (R.pitch0 or 0))
+      log("0.5 s after the grab: pitch %.1f deg, %.1f deg from held level", pitch(), off)
+      log("%s barrow level after regrab (<= 5 deg)", off <= 5 and "PASS" or "FAIL")
       shared.cartUse()
       phase = "done"
     end
