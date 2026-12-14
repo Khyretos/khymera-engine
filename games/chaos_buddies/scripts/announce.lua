@@ -1,6 +1,8 @@
 -- announce.lua: a big banner across the top for everyone (2026-11-30). The first use: a legendary crate
 -- dropping (crates.lua, data/crates.json tiers "announce").
---   shared.cb.announce(title, line, colour)   colour: a Vec (0..2 per channel, as the crate tints)
+--   shared.cb.announce(title, line, colour, icon)   colour: a Vec (0..2 per channel, as the crate tints); icon: a model
+--   (a POLYGON Icons model name), drawn as a picture over the title (G801, Kees 14 Dec: POLYGON Icons for the
+--   notifications); left out, announce.ICON
 -- It pops in, stays SHOW seconds, fades out over FADE; a new one replaces the old. A chime plays with it
 -- (the engine's own synthesized metal ring: the game has no fanfare sound yet).
 -- KHY_OPTION_ANNOUNCE_TEST=1 shows one 2 s in (for pictures); =s shows it s seconds in.
@@ -11,6 +13,8 @@ shared.cb = shared.cb or {}
 local K = tune.table("announce", { -- Inspector > Game settings > Announcements (Kees 2026-12-06 editor-first)
   SHOW = 3.5,
   FADE = 1.0,
+  ICON = "POLYGON_Icons/SM_Icon_Megaphone_01", -- the picture over a banner that names none ("": none)
+  ICON_DP = 56, -- its size
 }, "Announcements")
 
 local banner = ui.open([[
@@ -22,6 +26,8 @@ local banner = ui.open([[
      rule under the title that grows out from the middle */
   #box { display: none; position: absolute; top: 210dp; left: 50%; margin-left: -330dp; width: 660dp; padding: 6dp 20dp 8dp 20dp;
          text-align: center; }
+  #aico { display: none; margin: 0 auto 2dp auto; width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
+  #aico img { width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
   #title { font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
   #rule { margin: 2dp auto 0 auto; width: 60%; height: 4dp; background-color: #ffc640; border-radius: 2dp; }
   #line { font-size: 22dp; font-weight: bold; color: #f2eee6; margin-top: 6dp; font-effect: outline(3dp #1c1424); }
@@ -46,7 +52,7 @@ local banner = ui.open([[
     #gold { top: 250dp; transform: scale(0.7); }
   }
 </style></head>
-<body><div id="box"><div id="title"></div><div id="rule"></div><div id="line"></div></div>
+<body><div id="box"><div id="aico"></div><div id="title"></div><div id="rule"></div><div id="line"></div></div>
 <div id="gold"><div id="rays"><div class="ray" style="transform: rotate(0deg);"></div><div class="ray" style="transform: rotate(30deg);"></div><div class="ray" style="transform: rotate(60deg);"></div><div class="ray" style="transform: rotate(90deg);"></div><div class="ray" style="transform: rotate(120deg);"></div><div class="ray" style="transform: rotate(150deg);"></div><div class="ray" style="transform: rotate(180deg);"></div><div class="ray" style="transform: rotate(210deg);"></div><div class="ray" style="transform: rotate(240deg);"></div><div class="ray" style="transform: rotate(270deg);"></div><div class="ray" style="transform: rotate(300deg);"></div><div class="ray" style="transform: rotate(330deg);"></div></div><div id="gcrate"></div><div id="gtitle"></div><div id="gline"></div></div></body>
 </rml>]])
 
@@ -59,7 +65,17 @@ end
 
 -- (only this script may change its page: other scripts call shared.cb.announce, which queues it for Think)
 local queued = nil
-local function show(title, line, colour)
+local iconWant, iconShown = nil, nil -- the banner's picture: the model asked for, the one on the page now
+-- the picture once hud.lua's picOf has drawn it (the first ask returns nil while it is drawn): tried every frame it shows
+local function putIcon()
+  if iconShown == iconWant then return end
+  local pic = iconWant and iconWant ~= "" and shared.cb.picOf and shared.cb.picOf({ model = iconWant })
+  if iconWant and iconWant ~= "" and not pic then return end
+  iconShown = iconWant
+  ui.rml(banner, "aico", pic and string.format('<img src="%s"/>', pic) or "")
+  ui.property(banner, "aico", "display", pic and "block" or "none")
+end
+local function show(title, line, colour, icon)
   colour = colour or Vec(1, 0.8, 0.2)
   -- the tint can go past 1 (it brightens the model): scale it back into a colour for the words
   local top = math.max(colour.x, colour.y, colour.z, 0.001)
@@ -69,6 +85,10 @@ local function show(title, line, colour)
   ui.property(banner, "title", "color", hex(c))
   ui.property(banner, "rule", "background-color", hex(c))
   ui.property(banner, "box", "display", "block")
+  iconWant = icon or K.ICON
+  iconShown = false -- (asked again: a new banner)
+  ui.property(banner, "aico", "display", "none")
+  putIcon()
   if ui.front then ui.front(banner) end -- over the HUD (n130 phone: the base scores' houses were drawn over it)
   ui.property(banner, "box", "opacity", "1")
   -- the event list gets it once the banner is gone (phone n108, 7 Dec: the list's line sat right above the banner,
@@ -82,7 +102,7 @@ local function show(title, line, colour)
   end
   print("announce: " .. tostring(title) .. " - " .. tostring(line))
 end
-shared.cb.announce = function(title, line, colour) queued = { title, line, colour } end
+shared.cb.announce = function(title, line, colour, icon) queued = { title, line, colour, icon } end
 
 -- G416 (phone n109: "LEGENDARY CRATE INCOMING!" over the base scores and the wrecking ball): the banner and the gold
 -- crate start under the scores as hud.lua has them now (shared.cb.scoresBottomDp, the HUD size counts), a gap of
@@ -107,9 +127,10 @@ hook.Add("Think", "cb.announce", function()
   if queued then
     local q = queued
     queued = nil
-    show(q[1], q[2], q[3])
+    show(q[1], q[2], q[3], q[4])
   end
   if not shownAt then return end
+  putIcon()
   local age = khy.time() - shownAt
   -- a little pop over the first 0.25 s: it grows into its size, never past it (n136 phone: at 1.25x the title ran off
   -- both edges of a phone held upright while it popped)

@@ -213,6 +213,51 @@ end
 -- 16:49: "look at an item and tell him, hey, use this item"): TAKE an item (it keeps one it can use), BRING a cart or
 -- a vehicle (it pushes or drives it to you)
 local THING_ICON = { item = "&#xF091;", cart = "&#xEAFF;", vehicle = "&#xEBBB;" }
+
+-- G801 (Kees 14 Dec: "the polygon icons ... use those icons as well for notifications and the wheels ... colored ones"):
+-- each entry's coloured POLYGON Icons picture (hud.lua's shared.cb.picOf draws it once), by what the entry does; the
+-- line icon stays while the picture is drawn, and for good when the pack is missing or the entry has none here
+local PIC_ORDER = {
+  fetch = "POLYGON_Icons/SM_Icon_Chest_01",
+  take = "POLYGON_Icons/SM_Icon_Pointer_02",
+  haul = "POLYGON_Icons/SM_Icon_Car_01",
+  defend = "POLYGON_Icons/SM_Icon_Shield_01",
+  stay = "POLYGON_Icons/SM_Icon_Stopwatch_01",
+  follow = "POLYGON_Icons/SM_Icon_RunningMan_01",
+  drop = "POLYGON_Icons/SM_Icon_Eject_01",
+  attack = "POLYGON_Icons/SM_Icon_Crosshair_01",
+  control = "POLYGON_Icons/SM_Icon_Controller_01",
+  crates = "POLYGON_Icons/SM_Icon_Chest_01",
+}
+local PIC_PING = {
+  look = "POLYGON_Icons/SM_Icon_MagnifyingGlass_01",
+  attack = "POLYGON_Icons/SM_Icon_Crosshair_01",
+  defend = "POLYGON_Icons/SM_Icon_Shield_01",
+  get = "POLYGON_Icons/SM_Icon_Pointer_02",
+  come = "POLYGON_Icons/SM_Icon_RunningMan_01",
+  danger = "POLYGON_Icons/SM_Icon_Exclamation_01",
+}
+local PIC_WORD = {
+  DANCE = "POLYGON_Icons/SM_Icon_MusicNote_01",
+  TAUNT = "POLYGON_Icons/SM_Icon_Megaphone_01",
+  ["HELP!"] = "POLYGON_Icons/SM_Icon_Medical_01",
+  ["GO GO GO"] = "POLYGON_Icons/SM_Icon_Fast_Forward_01",
+  WAIT = "POLYGON_Icons/SM_Icon_Stopwatch_01",
+  THANKS = "POLYGON_Icons/SM_Icon_ThumbsUp_01",
+  EVERYONE = "POLYGON_Icons/SM_Icon_Network_Group_01",
+  DRONE = "POLYGON_Icons/SM_Icon_Plane_01",
+  FISTS = "POLYGON_Icons/SM_Icon_Boxing_01",
+  GLOVES = "POLYGON_Icons/SM_Icon_Boxing_01",
+  ["PUT AWAY"] = "POLYGON_Icons/SM_Icon_Chest_02",
+  ["TAKE OUT"] = "POLYGON_Icons/SM_Icon_Chest_02",
+  DROP = "POLYGON_Icons/SM_Icon_Eject_01",
+}
+local function entryIcon(e)
+  local name = (e.order and PIC_ORDER[e.order]) or (e.ping and PIC_PING[e.ping]) or PIC_WORD[e.word or ""]
+  local pic = name and shared.cb.picOf and shared.cb.picOf({ model = name })
+  if pic then return string.format('<img src="%s"/>', pic) end
+  return e.icon or ""
+end
 local function orderEntries(who, a, team, thing)
   local lists = shared.cb.orderLists or {}
   local src = who == "drone" and lists.drone or who == "all" and lists.all or lists.buddy or {}
@@ -548,6 +593,7 @@ local doc = ui.open(string.format([[
   .re { display: none; position: absolute; width: 130dp; margin-left: -65dp; margin-top: -26dp; text-align: center; }
   .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
         border: 3dp #f4f4f0; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
+  .ri img { width: 40dp; height: 40dp; margin-top: 4dp; } /* a POLYGON Icons picture (G801) */
   .rl { font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
@@ -691,7 +737,7 @@ hook.Add("Think", "cb.rings.draw", function()
         local a = math.rad((i - 1) * 360 / n)
         set(id, "left", string.format("%ddp", math.floor(math.sin(a) * K.RADIUS + 0.5)))
         set(id, "top", string.format("%ddp", math.floor(-math.cos(a) * K.RADIUS + 0.5)))
-        rml("ri" .. i, e.icon or "")
+        rml("ri" .. i, entryIcon(e))
         -- a long word goes on two lines (PC check 12 Dec: "BRING HAND CART" ran into TAKE CONTROL beside it): the
         -- first word over the rest
         local word = esc(e.word or "")
