@@ -371,7 +371,16 @@ local function gateParts(g, door, parts)
   local h = ghi.y - glo.y
   -- the leaf on the low side is the garage door (garage.lua: a Synty shutter that rolls up with a lever): no wall part
   local garage
-  if d0 - a0 > 0.05 then garage = { pos = at((a0 + d0) / 2, glo.y + h / 2), size = size(d0 - a0, h), alongX = alongX } end
+  -- G788 (BUILD dfa439c21 PARTIAL: with the garage rolled up, the person door stood alone in one wide opening): a post
+  -- between the garage door and the person door, so the small door has wall on both sides (arena.gatePost m, 0: none)
+  local post = tune.number("arena.gatePost", 0.35, 0, 1, "Gate: post between the garage and the person door (m)",
+    "The wall piece between the roll-up garage door and the small person door; 0: none (the garage reaches the door)")
+  if d0 - a0 > 0.05 + post then
+    if post > 0 then add(at(d0 - post / 2, glo.y + h / 2), size(post, h)) end
+    garage = { pos = at((a0 + d0 - post) / 2, glo.y + h / 2), size = size(d0 - post - a0, h), alongX = alongX }
+  elseif d0 - a0 > 0.05 then
+    garage = { pos = at((a0 + d0) / 2, glo.y + h / 2), size = size(d0 - a0, h), alongX = alongX }
+  end
   if a1 - d1 > 0.05 then add(at((d1 + a1) / 2, glo.y + h / 2), size(a1 - d1, h)) end
   if ghi.y - dhi.y > 0.05 then add(at((d0 + d1) / 2, (dhi.y + ghi.y) / 2), size(d1 - d0, ghi.y - dhi.y)) end
   return garage
