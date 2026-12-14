@@ -1195,13 +1195,13 @@ hook.Add("Think", "cb.hud.me", function()
     set("handkey" .. n, keys.slapKey)
     set("handcount" .. n, crate and "crate" or "")
     ui.class(hud, "hand" .. n, "on", (crate or not using) and true or false)
-    -- the slap's picture: a red boxing glove (drawn hand until the picture is ready)
-    local glove = picOf(GLOVE)
-    if glove then
-      local inner = string.format('<img src="%s"/>', rmlAttr(glove))
-      local k = "handpic" .. n
-      if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
-    end
+    -- the slap's picture: the drawn white hand for bare hands; the gloves' picture only while gloves are worn (G553:
+    -- gloves are a shop item; the boxing glove on bare hands read as an old fist on the PC, coordinator 14 Dec)
+    local wornKey = shared.cb.wearing and shared.cb.wearing(person.id)
+    local glove = wornKey and picOf(items[wornKey] or GLOVE)
+    local inner = glove and string.format('<img src="%s"/>', rmlAttr(glove)) or HAND
+    local hk = "handpic" .. n
+    if last[hk] ~= inner then last[hk] = inner; ui.rml(hud, hk, inner) end
     -- the crate counter: crates free to spend on your pad; ordered ones (yellow) and the pad's room
     if cbs.padInfo and person.team then
       local free, _, max = cbs.padInfo(person.team)
