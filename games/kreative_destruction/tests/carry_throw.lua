@@ -116,16 +116,23 @@ hook.Add("Think", "zz_throw", function()
     -- no assist (Kees 11:49: "a little puzzling and skill"): the player holds as long as it takes; here the hold
     -- whose arc ends nearest the skip's middle
     local mid = (lo + hi) * 0.5
-    local bestHold, bestOff = nil, 1e9
+    local bestHold, bestOff, bestInside = nil, 1e9, false
     for i = 0, 60 do
       local hold = 0.05 + i * 0.025
       local _, _, landAt, _, assisted = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
-      if i % 6 == 0 then print(("TEST hold %.2f s: %.1f m/s, lands at %s"):format(hold, shared.carryThrowSpeed(hold), tostring(landAt))) end
-      if landAt then
+      if i % 3 == 0 then print(("TEST hold %.2f s: %.1f m/s, lands at %s"):format(hold, shared.carryThrowSpeed(hold), tostring(landAt))) end
+      -- (G281, 179adf965: the pick was the plan nearest the middle wherever it ended: 'lands at (9.000, 1.725, -1.994)',
+      -- 0.2 m inside the near wall at rim height, and the held-across plank's near edge met the rim (contact y 1.83 at
+      -- z -2.12) and fell outside. Only a landing down inside, 0.7 m in from the near wall and under 1.4 m over the
+      -- skip's foot, counts; the nearest to the middle of those.)
+      local inside = landAt and landAt.z > lo.z + 0.7 and landAt.z < hi.z - 0.3 and landAt.x > lo.x + 0.3 and landAt.x < hi.x - 0.3
+        and landAt.y < lo.y + 1.4
+      if landAt and (inside or not bestInside) then
         local off = Vec(landAt.x - mid.x, 0, landAt.z - mid.z):length()
-        if off < bestOff then bestHold, bestOff = hold, off end
+        if (inside and not bestInside) or off < bestOff then bestHold, bestOff, bestInside = hold, off, inside end
       end
     end
+    if not bestInside then print("TEST plan: no hold lands down inside the skip from here (the nearest is used)") end
     local speed = shared.carryThrowSpeed(bestHold)
     local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
     print(("TEST plan: held %.2f s, assisted %s, lands at %s, %.2f m off the middle"):format(bestHold, tostring(assisted), tostring(landAt), bestOff))
@@ -160,7 +167,10 @@ hook.Add("Think", "zz_throw", function()
     local mid = (lo + hi) * 0.5
     local fw = player.facing()
     local side = Vec(-fw.z, 0, fw.x)
-    camera.hold(me - fw * 3.0 + side * 2.0 + Vec(0, 3.4, 0), Vec(mid.x, 0.8, mid.z), { blend = 0 })
+    -- (179adf965: "side camera is not a side view": it stood 3 m behind him. Now 4.5 m out to his side, level with the
+    -- gap between him and the skip, so the arc over the near rim is seen from the side)
+    local between = Vec((me.x + mid.x) * 0.5, 1.4, (me.z + mid.z) * 0.5)
+    camera.hold(between + side * 4.5 + Vec(0, 0.6, 0), between, { blend = 0 })
   end
   -- the thrown piece's path (every 4 frames from the throw until the check)
   if body and (thrownAt or 0) > 0 and f > thrownAt and f <= 380 and ((f - thrownAt) % 4 == 0 or f - thrownAt < 4) then
