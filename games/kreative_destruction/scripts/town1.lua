@@ -161,6 +161,19 @@ local function partsOf(plan)
     wb[#wb + 1] = { k, w.pos.x - hx, w.pos.x + hx, w.pos.y - hy, w.pos.y + hy, w.pos.z - hz, w.pos.z + hz }
   end
   local J = OPENING_JOIN
+  local ob = {} -- the openings added so far, as wb
+  local rb = {} -- the roof slopes' world boxes (turned parts: the box round them), as wb
+  for k = 1, roofs do
+    local r = parts[k]
+    local rx, ry, rz = 0, 0, 0
+    if r.right and r.up then
+      local fwd = r.right:cross(r.up)
+      for _, a in ipairs({ { r.right, r.size.x }, { r.up, r.size.y }, { fwd, r.size.z } }) do
+        rx, ry, rz = rx + math.abs(a[1].x) * a[2] / 2, ry + math.abs(a[1].y) * a[2] / 2, rz + math.abs(a[1].z) * a[2] / 2
+      end
+    else rx, ry, rz = r.size.x / 2, r.size.y / 2, r.size.z / 2 end
+    rb[#rb + 1] = { k, r.pos.x - rx, r.pos.x + rx, r.pos.y - ry, r.pos.y + ry, r.pos.z - rz, r.pos.z + rz }
+  end
   for _, p in ipairs(openings) do
     local q = p.quat
     local turned = q and math.abs(math.abs(q.y) - 0.7071) < 0.02
@@ -173,12 +186,29 @@ local function partsOf(plan)
       local b = wb[i]
       if b[2] < x1 and b[3] > x0 and b[4] < y1 and b[5] > y0 and b[6] < z1 and b[7] > z0 then joins[#joins + 1] = b[1] end
     end
+    -- G676 (BUILD e9955afe5: "pane (touches nothing) 3"): a pane set in its frame, clear of the wall's cut, touches only
+    -- the frame: the openings already added (frames come before panes) count too, then the roof slopes' boxes (a roof
+    -- window)
+    if #joins == 0 then
+      for i = 1, #ob do
+        local b = ob[i]
+        if b[2] < x1 and b[3] > x0 and b[4] < y1 and b[5] > y0 and b[6] < z1 and b[7] > z0 then joins[#joins + 1] = b[1] end
+      end
+    end
+    if #joins == 0 then
+      for i = 1, #rb do
+        local b = rb[i]
+        if b[2] < x1 and b[3] > x0 and b[4] < y1 and b[5] > y0 and b[6] < z1 and b[7] > z0 then joins[#joins + 1] = b[1] end
+      end
+    end
     if #joins > 0 then
       parts[#parts + 1] = { pos = p.pos, size = turned and Vec(sx, sy, sz) or p.size, joins = joins,
                             material = MATERIAL[p.material] or (p.role == "door" and "wood") or "frame" }
+      ob[#ob + 1] = { #parts, px - sx / 2, px + sx / 2, py - sy / 2, py + sy / 2, pz - sz / 2, pz + sz / 2 }
     else
       local why = p.role .. " (touches nothing)"
       skipped[why] = (skipped[why] or 0) + 1
+      print(("town1.lua: %s at (%.2f, %.2f, %.2f) size (%.2f, %.2f, %.2f) touches nothing: left out"):format(p.role, px, py, pz, sx, sy, sz))
     end
   end
   -- A slope only touches the walls along an edge, so it held by nothing and slid off (the semis and villas, cloud run
