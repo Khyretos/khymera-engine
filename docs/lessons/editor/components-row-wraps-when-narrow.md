@@ -5,7 +5,7 @@ area: editor
 kind: fix
 status: queued
 date: 2026-12-14
-tasks: [G103]
+tasks: [G779, G103]
 tags: [editor, inspector, narrow, buttons]
 what: "At 1920x1080 the Inspector's Components row cut 'Shape code (C++)' off at the right edge ('Shape o...')."
 why: "Add component, Open source and Shape code sat on one row with plain sameLine, whatever the Inspector's width."
