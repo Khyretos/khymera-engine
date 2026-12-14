@@ -25,9 +25,33 @@ hook.Add("Think", "zz_medal_start", function()
       if x and h.key == "meteorHouse" then print(("TEST f%d the house: by volume %.1f%% down (as built), uprights up %d of %d"):format(f, x.byVolume * 100, x.up, x.of)) end
     end
   end
+  -- (G795, BUILD dfa439c21: the blast at the house's middle broke 145 bonds, but in the meteor's crater: the standing
+  -- volume stayed 40.9% down, so nothing that stood came down and the sign rightly stayed 0%. The player's first hits
+  -- now go where the house still stands: a heavy tool's blow (0.6 m) at the foot and the middle of each upright that
+  -- stood at the job's start (job.lua startDown), and one 2 m blast at the first of them.)
   if f == 1000 then
     local mh = shared.meteorHouse
-    if mh and mh.pos then print(("TEST f%d a blast in the house (the player's first hits): %d bonds"):format(f, breakable.blast(mh.pos + Vec(0, 1.2, 0), 2.0, 200000, 3))) end
+    local s = shared.job and shared.job.startDown and shared.job.startDown.meteorHouse
+    local st = s and s.standing or {}
+    if mh and mh.id then
+      local left, all = breakable.standing(mh.id)
+      print(("TEST f%d standing before the hits: %.2f of %.2f m3; %d uprights stood at the start"):format(f, left or 0, all or 0, #st))
+    end
+    local n = 0
+    for _, u in ipairs(st) do
+      for _, at in ipairs({ Vec(u.at.x, u.at.y - u.h * 0.5 + 0.25, u.at.z), u.at }) do
+        n = n + breakable.blast(at + Vec(u.half + 0.3, 0, 0), 0.6, 300000, 3)
+      end
+    end
+    if st[1] then n = n + breakable.blast(st[1].at, 2.0, 200000, 3) end
+    print(("TEST f%d the player's first hits on the %d uprights still up: %d bonds"):format(f, #st, n))
+  end
+  if f == 1060 then
+    local mh = shared.meteorHouse
+    if mh and mh.id then
+      local left, all = breakable.standing(mh.id)
+      print(("TEST f%d standing after the hits: %.2f of %.2f m3"):format(f, left or 0, all or 0))
+    end
   end
   if f == 1290 then
     local early = {}

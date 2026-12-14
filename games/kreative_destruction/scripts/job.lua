@@ -218,18 +218,24 @@ local function fromStart(key, name, id)
   local s = startDown[key]
   if not s then
     local _, _, vol = phases(id)
-    local up = nil
+    local up, standing = nil, nil
     if vol > 0.01 then
       local _
-      _, up = uprightsDown(id)
+      _, up, _, standing = uprightsDown(id)
     end
-    s = { vol = vol, up = up }
+    -- standing: the uprights up at the start ({ part, at, h, half } each; tests hit them as a player's first blows)
+    s = { vol = vol, up = up, standing = standing, best = 0 }
     startDown[key] = s
     print(("job.lua: %s starts the job %d%% down already%s%s: %% down and medals count from there (G795)"):format(name,
       math.floor(vol * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or "",
       up and (", %d uprights still up"):format(up) or ""))
   end
-  return phases(id, s)
+  -- (G431, BUILD dfa439c21: the shed's sign went from 35.3% down back to 23.5%: the uprights are seen by rays, and two
+  -- posts behind loose planks counted again once the planks were carried off. What is down stays down on the sign and
+  -- for the medals: the most it has read.)
+  local down, rec = phases(id, s)
+  s.best = math.max(s.best or 0, down)
+  return s.best, rec
 end
 job.startDown = startDown
 
