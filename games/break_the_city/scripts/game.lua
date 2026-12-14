@@ -132,7 +132,7 @@ local function makeCity(settings)
   local rows, result
   for try = 0, tries - 1 do
     rows = streetMap(rng(seed + try))
-    result = rulebook.check(rows, { start = { x = 1, y = 1 }, finish = { x = GRID, y = GRID }, book = book, name = "Break the City streets" })
+    result = rulebook.check(rows, { start = { 1, 1 }, finish = { GRID, GRID }, book = book, name = "Break the City streets" })
     if result.ok then
       print(string.format("Break the City: city from seed %d (try %d) passes the book '%s'", seed + try, try + 1, book))
       break

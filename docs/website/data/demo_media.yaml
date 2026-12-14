@@ -144,3 +144,6 @@ ropes-demo:
 surf-demo:
   banner: media/demos/surf-demo.webp
   synty: false
+break-the-city:
+  banner: media/demos/break-the-city.webp
+  synty: false
