@@ -32,6 +32,11 @@ local function loadOr(want, old)
 end
 local shutter, shutterName = loadOr(K.MODEL, OLD_SHUTTER)
 local lever, leverName = loadOr(K.LEVER_MODEL, OLD_LEVER)
+-- On the walls' layer (G787/G788 PARTIAL on c9a3839a9: a model with no layer counts as an item for the camera fade,
+-- player.cameraFadeItems 0.75, and the door drew see-through like glass whenever it was near the line to you): the
+-- door is part of its wall, so it fades only as the wall round it does (a clear circle round you, the rest half)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 local garages = {} -- team -> {base, open, t (0 shut .. 1 open), body, inst, button}
 
 local function label(g) return g.open and "Close garage" or "Open garage" end
@@ -96,7 +101,7 @@ for team, base in pairs(bases) do
   if base.garage and shutter then
     local g = { team = team, base = base, open = false, t = 0 }
     garages[team] = g
-    g.inst = models.spawn(shutter, { pos = base.garage.pos, yaw = 0 })
+    g.inst = models.spawn(shutter, { pos = base.garage.pos, yaw = 0, layers = WALLS })
     if g.inst and shutterName == OLD_SHUTTER then pcall(models.texture, g.inst, "textures/steel_plain.png") end -- (plain steel: the Shops atlas gives it brick)
     put(g)
     wall(g, true)

@@ -60,6 +60,11 @@ local function dress(d, centre, size, yaw)
   local c = (mn + mx) * 0.5
   models.move(d.inst, centre - turnDir(Vec(c.x * scale.x, c.y * scale.y, c.z * scale.z), turn), turn, scale)
 end
+-- On the walls' layer (G787/G788 PARTIAL on c9a3839a9: a model with no layer counts as an item for the camera fade,
+-- player.cameraFadeItems 0.75, and the door drew see-through like glass whenever it was near the line to you): the
+-- door is part of its wall, so it fades only as the wall round it does (a clear circle round you, the rest half)
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 local doors = {} -- team -> {base, open, body, button}
 
 local function label(d) return d.open and "Close door" or "Open door" end
@@ -128,7 +133,13 @@ for team, base in pairs(bases) do
   else
   local d = { team = team, base = base, open = false }
   doors[team] = d
-  if doorModel then d.inst = models.spawn(doorModel, { pos = base.door.pos }) end
+  if doorModel then
+    d.inst = models.spawn(doorModel, { pos = base.door.pos, layers = WALLS })
+    -- (what the model is made of, for a PC run: a door model that is only its frame shows few pieces)
+    local mn, mx = models.bounds(doorModel)
+    local pieces = models.islands and #(models.islands(doorModel) or {}) or -1
+    print(string.format("door: %s %.2f x %.2f x %.2f m, %d pieces", K.MODEL, mx.x - mn.x, mx.y - mn.y, mx.z - mn.z, pieces))
+  end
   -- placed a moment after loading: the rival's navmesh is built from the
   -- static bodies there at load time, and a door baked into it would stay
   -- shut for paths even when open (rival.lua blocks your shut door itself)
