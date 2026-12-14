@@ -5529,7 +5529,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 75
+       "line": 77
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -6145,7 +6145,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 90
+       "line": 97
       },
       {
        "path": "games/kreative_destruction/tests/excavator.lua",
@@ -8654,7 +8654,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 239
+       "line": 264
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -8847,6 +8847,10 @@
        "line": 96
       },
       {
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 77
+      },
+      {
        "path": "games/kreative_destruction/scripts/skip.lua",
        "line": 134
       },
@@ -8861,10 +8865,6 @@
       {
        "path": "games/kreative_destruction/tests/carry_pickup.lua",
        "line": 21
-      },
-      {
-       "path": "games/kreative_destruction/tests/carry_throw.lua",
-       "line": 24
       }
      ]
     },
@@ -33248,7 +33248,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 160
+       "line": 177
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -49820,7 +49820,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 148
+       "line": 165
       }
      ]
     },
