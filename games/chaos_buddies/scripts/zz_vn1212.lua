@@ -546,6 +546,7 @@ end
 if proofMode == "vnworld" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step = nil, 0
+  local sideHeld = false
   hook.Add("Think", "cb.proof.vnworld", function()
     local s = shared.cb
     local me = s and s.people and s.people.p1
@@ -553,6 +554,19 @@ if proofMode == "vnworld" then
     local now = khy.time()
     t0 = t0 or now
     local t = now - t0
+    -- G554 (BUILD e9955afe5: the camera behind you; the chain's first link at the fist can't be judged): 12-22 s a
+    -- close side view on your right hand, where the wheel turns
+    if t > 12 and t < 22 and camera and camera.hold then
+      local f = me.facing()
+      f = Vec(f.x, 0, f.z):normalized()
+      local right = Vec(-f.z, 0, f.x)
+      local p = me.pos()
+      pcall(camera.hold, p + right * 3.2 + f * 0.6 + Vec(0, 1.4, 0), p + right * 0.5 + Vec(0, 1.2, 0), { blend = 0 })
+      sideHeld = true
+    elseif sideHeld and t >= 22 and camera and camera.release then
+      sideHeld = false
+      pcall(camera.release)
+    end
     if step == 0 and t > 2 then
       local x, z
       if s.baseAt then x, z = s.baseAt(me.team, -30, 0) end
@@ -620,6 +634,13 @@ if proofMode == "vnui" then
       R.run()
       say("DANCE picked: a bubble over you")
       step = 3
+      -- G557 (BUILD e9955afe5: no bubble seen 9-16 s from behind you): 3 s a camera in front of you, a little over your
+      -- head, so the bubble (2.35 m over your feet, 3 s) is in the middle of the frame and not over your own body
+      local f = me.facing()
+      f = Vec(f.x, 0, f.z):normalized()
+      local p = me.pos()
+      if camera and camera.hold then pcall(camera.hold, p + f * 3.5 + Vec(0, 2.0, 0), p + Vec(0, 2.0, 0), { blend = 0 }) end
+      timer.Simple(3, function() if camera and camera.release then pcall(camera.release) end end)
     elseif step == 3 and t > 13 then
       say("buddy summoned: %s", tostring(s.summon(me.team, "ally")))
       local r = s.rival()
@@ -886,6 +907,7 @@ end
 
 local t0, step = nil, 0
 local buddy, crate = nil, nil
+local held721 = false
 hook.Add("Think", "cb.proof.vn1212", function()
   local s = shared.cb
   local me = s and s.people and s.people.p1
@@ -896,6 +918,17 @@ hook.Add("Think", "cb.proof.vn1212", function()
   local ahead = me.facing()
   ahead = Vec(ahead.x, 0, ahead.z):normalized()
   local b = s.bases and s.bases[me.team]
+  -- G721 (BUILD e9955afe5: no C4 blast in the 24-33 s pictures): 17.5-31 s the camera is held behind and over you,
+  -- looking 6 m ahead where the C4s go off (18, 21 and 26 s); KHY_OPTION_BLAST_FX=0 is the before (engine smoke)
+  if t > 17.5 and t < 31 and camera and camera.hold then
+    local side = Vec(-ahead.z, 0, ahead.x)
+    local p = me.pos()
+    pcall(camera.hold, p - ahead * 4 + side * 2.5 + Vec(0, 3.2, 0), p + ahead * 6 + Vec(0, 0.8, 0), { blend = 0 })
+    held721 = true
+  elseif held721 and t >= 31 and camera and camera.release then
+    held721 = false
+    pcall(camera.release)
+  end
   if step == 0 and t > 2 and b then
     local out = b.gate and b.gate.out or Vec(1, 0, 0)
     local stand = (b.gate and b.gate.pos or me.pos()) + out * 14

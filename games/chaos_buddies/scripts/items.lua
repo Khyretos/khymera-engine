@@ -1242,7 +1242,8 @@ local BLAST = tune.table("blastFx", {
 }, "Blast smoke")
 local blastMade, blastAs = false, nil
 local function blastName()
-  if BLAST.ON ~= 1 or not (fx and fx.define) then return "demolition" end
+  -- (KHY_OPTION_BLAST_FX=0: the engine's smoke, the before of G721's pictures)
+  if BLAST.ON ~= 1 or khy.option("blast_fx") == "0" or not (fx and fx.define) then return "demolition" end
   local now = string.format("%g %g %g", BLAST.SMOKE_R, BLAST.DARK_OPACITY, BLAST.DUST_OPACITY)
   if blastAs == now then return blastMade and "cb_blast" or "demolition" end
   blastAs = now

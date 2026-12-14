@@ -1322,11 +1322,28 @@ if mode == "vehicle" then
   local red = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (me and red and shared.cb.dropVehicle and vehicle) then print("zz_proof.lua: vehicle proof needs vehicles.lua"); return end
   local clock, step, v, rodeAt = 0, 0, nil, nil -- game seconds (the cloud runs a few frames a second)
+  local released, maxLean = false, 0
   local out = red.gate.out
   local side = Vec(-out.z, 0, out.x)
   hook.Add("Think", "cb.proof.vehicle", function(dt)
     clock = clock + math.min(dt or 0, 0.1)
     local now = clock
+    -- G541: from the mount to getting off, a close chase camera off the bike's left side (BUILD e9955afe5: a rear
+    -- camera, and inside a wall at 2-3 s); camera.clear pulls it in front of walls
+    if v and rodeAt and step >= 3 and step < 6 and camera and camera.hold then
+      local s = vehicle.state(v.id)
+      local fwd = s.forward or Vec(math.sin(math.rad(s.yaw or 0)), 0, math.cos(math.rad(s.yaw or 0)))
+      fwd = Vec(fwd.x, 0, fwd.z):normalized() -- (forward tips with the lean)
+      local left = Vec(fwd.z, 0, -fwd.x)
+      local look = s.pos + Vec(0, 0.8, 0)
+      if step == 41 and s.lean and math.abs(s.lean) > math.abs(maxLean) then maxLean = s.lean end
+      local eye = s.pos + left * 3.5 - fwd * 2 + Vec(0, 1.4, 0)
+      if camera.clear then eye = camera.clear(look, eye, { radius = 0.3, rays = 6 }) or eye end
+      camera.hold(eye, look, { blend = 0 })
+    elseif step == 6 and camera and camera.release and not released then
+      released = true
+      camera.release(0)
+    end
     if step == 0 and now >= 1 then
       step = 1
       local pad = red.pad.centre
@@ -1347,14 +1364,23 @@ if mode == "vehicle" then
       shared.cb.rideVehicle(v) -- what its Ride button's E does
       rodeAt = now
     elseif step == 3 and now - rodeAt >= 1 then
+      -- G541/G748 (BUILD e9955afe5: a straight ride, and at ~4 s you stood on the bike in a T-pose): the proof got off
+      -- and on again in one frame (player.ride() then player.ride(id)), and vehicles.lua's own driving overwrote its
+      -- throttle. Now you stay on from the Ride button and vehicles.lua drives from shared.cb.autoDrive: 2 s straight
+      -- out, then 4 s in a curve (steer 0.6), so the lean shows
       step = 4
-      player.ride() -- on again without the keys, the proof drives
-      player.ride(v.id, { drive = false })
-      vehicle.drive(v.id, { throttle = 0.6, steer = 0 })
-    elseif step == 4 and now - rodeAt >= 7 then
+      shared.cb.autoDrive = { throttle = 0.6, steer = 0, till = khy.time() + 2 }
+      print(string.format("proof vehicle: riding %s, straight out", tostring(player.riding and player.riding())))
+    elseif step == 4 and now - rodeAt >= 3 then
+      step = 41
+      shared.cb.autoDrive = { throttle = 0.6, steer = 0.6, till = khy.time() + 4 }
+      print("proof vehicle: the curve")
+    elseif step == 41 and now - rodeAt >= 7 then
       step = 5
       local s = vehicle.state(v.id)
+      shared.cb.autoDrive = { throttle = 0, steer = 0, till = khy.time() + 2 }
       vehicle.drive(v.id, { throttle = 0, brake = 1 })
+      print(string.format("proof vehicle: the curve's most lean %.1f deg (+ right), fallen %s", maxLean, tostring(s.fallen)))
       print(string.format("proof vehicle: rode to %.1f %.1f %.1f at %.1f m/s, wheels on the ground %d, the player at %.1f %.1f %.1f",
         s.pos.x, s.pos.y, s.pos.z, s.speed, s.wheelsOnGround or -1, player.position().x, player.position().y, player.position().z))
     elseif step == 5 and now - rodeAt >= 9 then

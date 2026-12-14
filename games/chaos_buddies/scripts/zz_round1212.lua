@@ -109,9 +109,30 @@ if mode == "los" then
         end
       end
     elseif step == 2 and t > 9 then
-      cb.rivalPark(at + Vec(face.z, 0, -face.x) * 4, face * -1, 6)
-      say("rival parked beside you in the open")
+      -- (BUILD e9955afe5: no "in sight" line: the fixed spot 4 m to one side can be behind another wall) the first spot
+      -- 3.5-6 m to either side your eyes' ray reaches at head height
+      local eye = me.pos() + Vec(0, 1.6, 0)
+      local spot, why = nil, "none clear"
+      for _, d in ipairs({ 4, 3.5, 5, 6 }) do
+        for _, sgn in ipairs({ 1, -1 }) do
+          local want = at + Vec(face.z, 0, -face.x) * (d * sgn)
+          local to = want + Vec(0, 1.6, 0) - eye
+          if not spot and not physics.raycast(eye, to:normalized(), to:length()) then spot, why = want, string.format("%.1f m, side %d", d, sgn) end
+        end
+      end
+      cb.rivalPark(spot or (at + Vec(face.z, 0, -face.x) * 4), face * -1, 6)
+      say("rival parked beside you in the open (%s)", why)
       step = 3
+    elseif step == 3 and t < 15 and t >= (nextLos or 0) then
+      -- each second beside you: your eyes' ray to its head and what los.lua says (OPEN + hides it = a real bug)
+      nextLos = t + 1
+      local r = cb.rival and cb.rival()
+      if r and r.pos then
+        local eye = me.pos() + Vec(0, 1.6, 0)
+        local to = r.pos + Vec(0, 1.6, 0) - eye
+        say("los %.0f s beside: eye ray %s, los %s", t, physics.raycast(eye, to:normalized(), math.max(0.1, to:length() - 0.3)) and "blocked" or "OPEN",
+          cb.losHidden and (cb.losHidden("rival") and "hides it" or "SHOWS it") or "-")
+      end
     elseif step == 3 and t > 15 then
       cb.rivalPark(at - face * 5, face, 6)
       say("rival parked behind you")
