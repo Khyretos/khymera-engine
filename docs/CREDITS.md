@@ -2261,7 +2261,7 @@ plain part already fits it (a box stays a box).
 How it works: the mesh is filled into a grid (a ray through each column counts the surfaces it crosses). The deepest spot that no part covers yet
 seeds a part: its region's main axes give the box, then a coordinate search moves, sizes, turns, rounds and tapers it to cover the solid and spill
 as little as possible. Its voxels are taken away and the next seed is looked for in what is left, until enough is covered. A mesh with holes or
-open sides has no inside to fill: it gives no parts. Pure maths: no renderer, no physics (tests/test_shape_fit.cpp).
+open sides is filled from the outside instead (khy::SolidGrid, G815): what the faces shut in is its solid. Pure maths: no renderer, no physics (tests/test_shape_fit.cpp).
 include <glm/glm.hpp>
 include <glm/gtc/quaternion.hpp>
 ```

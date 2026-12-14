@@ -15989,7 +15989,7 @@ constexpr ApiEntry kEntries[] = {
     { "WaterBodyLink", "class khy::WaterBodyLink", "Floats a RigidWorld's bodies in a khy::MpmWater: every step, the bodies in the tank go to the water as boxes (spheres, capsules and hulls as their bounds), a...", "khy/WaterBodyLink.h" },
     { "WaterLook", "struct khy::WaterLook", "How much of the water's edge is drawn (the player's graphics.waterFoam and graphics.waterShore, SettingsModule sets them): foam along shores and in bends, an...", "khy/Application.h" },
     { "WaterMask", "struct khy::WaterMask", "A place the water is not drawn: the inside of a boat's hull, so waves don't show through its deck or bottom (khy::OceanRenderer::setMasks).", "khy/OceanRenderer.h" },
-    { "watertight", "static bool watertight(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices)", "True when the mesh is closed by where its corners are (each edge shared by exactly two faces once corners at the same place to 0.1 mm are counted as one): a ...", "khy/SolidGrid.h" },
+    { "watertight", "static bool watertight(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices)", "True when the mesh is closed by where its corners are (each edge shared by an even number of faces, two per closed piece, once corners at the same place to 0...", "khy/SolidGrid.h" },
     { "wave", "int64_t wave() const { return m_wave; }", "the wave under the board (-1: none)", "khy/SurfRider.h" },
     { "Wave", "khy::Gait::Wave", "one leg at a time, back to front along each side (slow insects, spiders)", "khy/ProceduralAnim.h" },
     { "waves", "const SurfWaves& waves() const { return m_waves; }", "The surf spot's waves.", "khy/ScriptSurf.h" },
