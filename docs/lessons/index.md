@@ -436,7 +436,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (119)
+### editor (120)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -472,6 +472,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [A script's hover preview wrapped long lines into one-letter columns](editor/code-pieces-never-wrap.md) | fix | G759 | BUILD on 1bad4bd02: hovering a .lua file in Files showed its lines broken into columns one letter wide. |
 | [Ctrl+plus in the code grew the whole editor](editor/code-view-has-its-own-zoom.md) | fix | G546 | Zooming while reading code scaled every panel, menu and button. |
+| [Inspector Components row wraps its buttons instead of cutting the last one off](editor/components-row-wraps-when-narrow.md) | fix | G779, G103 | At 1920x1080 the Inspector's Components row cut 'Shape code (C++)' off at the right edge ('Shape o...'). |
 | [The Assistant's dock button sat past the panel's edge](editor/count-every-button-in-a-row.md) | fix | G764 | BUILD on 1bad4bd02: the AI Assistant panel's header row ran past the panel at 1920x1080 and 2560x1440, so the Dock button (G141) was off-screen. |
 | [The demo panel's live readouts showed as a word-wrapped column while the panel was hidden](editor/demo-panel-live-text-showed-unplaced.md) | fix | rule | PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view. |
 | [A link to a page lower in Docs left its lit row scrolled out of the list](editor/docs-list-follows-a-link.md) | fix | G619 | Docs > Game: a link on a page opened a page further down the list; the row lit up but stayed out of sight, so the list didn't show which page was open. |

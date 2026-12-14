@@ -5261,7 +5261,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/house_layers.lua",
-       "line": 68
+       "line": 123
       }
      ]
     },
@@ -5526,6 +5526,10 @@
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
        "line": 345
+      },
+      {
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 75
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -6141,7 +6145,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 41
+       "line": 90
       },
       {
        "path": "games/kreative_destruction/tests/excavator.lua",
@@ -8429,7 +8433,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 121
+       "line": 136
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -8596,7 +8600,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 121
+       "line": 136
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -8650,7 +8654,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 147
+       "line": 203
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -8905,7 +8909,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/house_medals.lua",
-       "line": 59
+       "line": 73
       },
       {
        "path": "games/kreative_destruction/tests/salvage.lua",
@@ -33046,7 +33050,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 126
+       "line": 141
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -33205,7 +33209,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 93
+       "line": 149
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -41670,7 +41674,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 166
+       "line": 183
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -51092,11 +51096,11 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 95
+       "line": 105
       },
       {
        "path": "games/kreative_destruction/tests/tipper.lua",
-       "line": 48
+       "line": 27
       }
      ]
     },
@@ -51176,7 +51180,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 148
+       "line": 163
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",

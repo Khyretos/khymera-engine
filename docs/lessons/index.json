@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 119
+   "count": 120
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 606,
+ "count": 608,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1062,6 +1062,9 @@
   "G102": [
    "testing/a-rule-inside-a-module-gets-its-own-test"
   ],
+  "G103": [
+   "editor/components-row-wraps-when-narrow"
+  ],
   "G105": [
    "physics/a-script-moved-kinematic-body-moves-its-model"
   ],
@@ -1331,6 +1334,9 @@
   ],
   "G764": [
    "editor/count-every-button-in-a-row"
+  ],
+  "G779": [
+   "editor/components-row-wraps-when-narrow"
   ],
   "G782": [
    "editor/empty-path-tooltip-says-the-box-is-empty"
@@ -8880,6 +8886,30 @@
    "kees": "I press control plus and the whole UI is scaled; I would like a code editor toolbar where you can just scale things in there.",
    "path": "editor/code-view-has-its-own-zoom.md",
    "words": 20
+  },
+  {
+   "id": "editor/components-row-wraps-when-narrow",
+   "title": "Inspector Components row wraps its buttons instead of cutting the last one off",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G779",
+    "G103"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "narrow",
+    "buttons"
+   ],
+   "what": "At 1920x1080 the Inspector's Components row cut 'Shape code (C++)' off at the right edge ('Shape o...').",
+   "why": "Add component, Open source and Shape code sat on one row with plain sameLine, whatever the Inspector's width.",
+   "how": "EditorAddUi: Open source and Shape code (C++) use sameLineIfFits with their own button widths, so a narrow Inspector puts them on the next row.",
+   "purpose": "No Inspector button is cut off at any window size.",
+   "path": "editor/components-row-wraps-when-narrow.md",
+   "words": 18
   },
   {
    "id": "editor/count-every-button-in-a-row",
