@@ -110,7 +110,8 @@ local function finish()
 end
 
 -- How much of a house is gone (0..1); the hut when no id is given.
-local function measure(id)
+-- around: the box its loose pieces are looked for in (lo, hi); the site's when not given.
+local function measure(id, aroundLo, aroundHi)
   id = id or hutId
   local standing, total = breakable.standing(id)
   if not total or total <= 0 then return 0 end
@@ -121,7 +122,7 @@ local function measure(id)
   local function inSkip(p)
     return lo and hi and p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and p.z >= lo.z and p.z <= hi.z
   end
-  for _, pc in ipairs(carry.inside(SITE_LO, SITE_HI)) do
+  for _, pc in ipairs(carry.inside(aroundLo or SITE_LO, aroundHi or SITE_HI)) do
     if pc.object == id and not inSkip(pc.pos) and (not shared.carryWorth or shared.carryWorth(pc)) then left = left + (pc.volume or 0) end
   end
   return math.max(0, math.min(1, 1 - left / total))
@@ -155,7 +156,14 @@ local function measureHouses()
   for _, h in ipairs(houses) do
     local st = shared.structures and shared.structures[h.key]
     if st and st.id then h.id = st.id end -- a dormant house (town1.lua, G430) is built again under a new id
-    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
+    -- (G770, BUILD 15ad44dee: Villa 1 went 60% then 75% down while the pickup only drove past on the road: town 1
+    -- lies outside the site's box, so every loose piece of a town house, a pane or a board lying where it fell, counted
+    -- as gone. A house's loose pieces are looked for round its own origin, B.houses.around m.)
+    local o, r = st and st.origin, H.around or 30
+    if o and o.x >= SITE_LO.x and o.x <= SITE_HI.x and o.z >= SITE_LO.z and o.z <= SITE_HI.z then o = nil end -- on the site: its box
+    local lo = o and Vec(o.x - r, o.y - 5, o.z - r)
+    local hi = o and Vec(o.x + r, o.y + 30, o.z + r)
+    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id, lo, hi) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
     if n > had then
