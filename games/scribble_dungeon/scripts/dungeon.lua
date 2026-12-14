@@ -87,7 +87,8 @@ local function build(n)
   say("lives", lives)
 end
 
-local current = math.min(GAME.startLevel or 1, #levels)
+-- KHY_OPTION_LEVEL=<n> starts on level n (a proof of a later level without playing to it).
+local current = math.min(tonumber(khy.option and khy.option("level") or "") or GAME.startLevel or 1, #levels)
 local function respawn()
   lives = lives - 1
   if lives <= 0 then
