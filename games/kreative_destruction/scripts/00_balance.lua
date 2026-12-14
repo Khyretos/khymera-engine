@@ -126,7 +126,10 @@ B.cart = {
   shape = { tray = Vec(0.66, 0.03, 0.90), side = 0.34, wall = 0.025, floorY = 0.52, trayAhead = 0.0, wheelR = 0.19,
             wheelAhead = 0.62, legsX = 0.22, legsAt = -0.30, gripX = 0.36, gripY = 0.835, gripAt = -0.82, density = 300,
             friction = 0.8, frontLean = 0.29, tipFriction = 0.02 },
-  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.75, tipReach = 0.6, turn = 180, slow = 0.8, reach = 1.1,
+  -- G335 (BUILD e9955afe5: hands 41-48 cm off the grips at full tip): the hands' target at full tip stood handleAhead +
+  -- tipReach = 1.0 m ahead of the feet and 1.75 m up, past an arm's reach from the shoulder (~0.65 m). tipReach 0.15:
+  -- past that he steps up behind it (CartModule's walk), the grips ~0.6 m from the shoulder. (0.6: the before.)
+  handleUp = 1.0, handleAhead = 0.42, tipUp = 1.75, tipReach = 0.15, turn = 180, slow = 0.8, reach = 1.1,
   -- The ramp beside the skip's long side: up to its rim (+ over m), a deck landing m along it and deckWide m out at the
   -- top, the slope width m wide rising slope m per m
   -- top. at = "end" (K5, Kees 2026-12-03): a plank walkway square out from the skip's short end instead: a deck endDeck m
