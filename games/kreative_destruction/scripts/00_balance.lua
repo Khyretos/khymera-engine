@@ -576,8 +576,14 @@ B.certificates = {
   steps = { "Drive through the three gates", "Carry the crate in the bed to the orange square", "Park in the bay and stop" },
   vehicles = {
     Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
-    ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself." },
-    ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run." },
+    -- (G305: the tippers' beds, m: bed long at the back, its floor's top, its walls, inside width; trayPart: the model's
+    -- parts named with it turn with the tray (the engine logs the part names when none or all match); tail: m from the
+    -- truck's origin to its tail, where E tips it. ESTIMATES from the yard entries (bed 2.2 x 3.5 and 2.5 x 7): tune on the
+    -- PC. The tilt and its speed are the yard level's vehicle entry's (tilt 45 / 50, tiltSpeed), edited in the editor.)
+    ["Small tipper"] = { model = "SK_Veh_Truck_01_DumpTray_01", about = "Tips its load into the bin by itself.",
+                         bed = 3.5, bedFloor = 1.2, bedWall = 0.6, bedWidth = 2.2, trayPart = "Tray", tail = 3.2 },
+    ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run.",
+                        bed = 7.0, bedFloor = 1.3, bedWall = 0.8, bedWidth = 2.5, trayPart = "Tray", tail = 5.0 },
     -- (G447: level 3; ESTIMATES from the kit's bounds: the loader 9.4 m long and 2.8 m wide on its four wheels, the
     -- bulldozer 8.6 m by 4.5 m on tracks: tune on the PC)
     ["Wheel loader"] = { model = "SK_Veh_Loader_01", mass = 15000, steer = 35, torque = 5000,

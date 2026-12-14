@@ -219,7 +219,7 @@ local function spawnVehicle(entry)
   if not garage then return false, "every open bay is taken (more come with the yard levels)" end
   -- G437: a truck you can drive (fleet.lua), facing out of its bay (+z), the pickup left where it stands
   if shared.fleet and shared.fleet.spawn and kind ~= "Pickup" then
-    local ok = shared.fleet.spawn(kind, W(garage.pos), 0)
+    local ok = shared.fleet.spawn(kind, W(garage.pos), 0, { tilt = tonumber(entry.tilt), tiltSpeed = tonumber(entry.tiltSpeed) }) -- (G305)
     if ok then
       garage.used = true
       spawned[kind] = { kind = kind, fleet = true }

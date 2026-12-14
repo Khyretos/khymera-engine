@@ -32,17 +32,23 @@ local function doorOf(v, st, out)
 end
 
 -- kind (the yard catalogue's, "Flatbed"), where (on the ground) and facing (yaw degrees): true, or false and why
-shared.fleet.spawn = function(kind, at, yaw)
+-- opts (G305): { tilt = degrees, tiltSpeed = deg/s } from the yard level's vehicle entry (levels/yard.level.json
+-- "vehicle" props tilt and tiltSpeed, edited in the editor's Level panel): a tilt above 0 gives the truck a tipping tray
+-- (vehicle.spawn tray, the engine's), its model's parts named with B.certificates.vehicles[kind].trayPart ("Tray") turn with it
+shared.fleet.spawn = function(kind, at, yaw, opts)
   if fleet[kind] then return false, "out already" end
   local d = (CB.vehicles or {})[kind]
   if not (d and d.model) then return false, "no model to drive" end
   -- d.look: a model of the same rig drawn on the body (the container truck's SK_Veh_Truck_01_DumpsterTray: the hook
   -- arms, legs and the container, no wheels of their own, G673); without it on this machine the bed is drawn in bedColor
   local lookModel = d.look and models.load(pathOf(d.look))
+  local tilt = tonumber(opts and opts.tilt) or 0
+  local tray = tilt > 0 and { tilt = math.max(1, math.min(80, tilt)), speed = tonumber(opts.tiltSpeed) or 8, part = d.trayPart or "Tray" } or nil
   local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
                                                                         bedWall = d.bedWall, bedWidth = d.bedWidth,
                                                                         bedColor = not lookModel and d.bedColor or nil, mass = d.mass,
-                                                                        tracks = d.tracks, steer = d.steer, torque = d.torque }) -- (G445: a digger's tracks)
+                                                                        tracks = d.tracks, steer = d.steer, torque = d.torque, -- (G445: a digger's tracks)
+                                                                        tray = tray })
   local standIn = false
   -- (why it doesn't: BUILD 13 Dec saw the container truck's SK_Veh_Truck_01_DumpsterTray come out as the stand-in)
   if not id then print(("fleet.lua: the %s's own model %s doesn't drive: %s"):format(kind, d.model, tostring(why))) end
@@ -53,7 +59,7 @@ shared.fleet.spawn = function(kind, at, yaw)
   end
   if not id then return false, tostring(why) end
   vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked in its bay
-  local v = { id = id, kind = kind, standIn = standIn, memo = {} }
+  local v = { id = id, kind = kind, standIn = standIn, memo = {}, tray = tray and not standIn and tray or nil, tail = d.tail or 3.2 }
   if lookModel and not standIn then
     local st = vehicle.state(id)
     local r = math.rad(yaw or 0)
@@ -123,6 +129,17 @@ local function getOut(v)
   print(("fleet.lua: you got out of the %s"):format(v.kind))
   hook.Run("FleetRide", v.kind, false)
 end
+-- G305: the tray up (on) or down; its load goes loose first (vehicle.load carried it as one), so it slides off the back
+local function tip(v, on)
+  if not (v.tray and vehicle.tip) then return false, "no tray" end
+  if on and vehicle.unload then vehicle.unload(v.id) end
+  vehicle.tip(v.id, on)
+  v.tipped = on
+  print(("fleet.lua: the %s's tray %s"):format(v.kind, on and "goes up" or "comes down"))
+  return true
+end
+shared.fleet.tip = function(kind, on) local v = fleet[kind]; if v then return tip(v, on) end return false, "not out" end
+shared.fleet.trayAngle = function(kind) local v = fleet[kind]; return v and v.tray and vehicle.tip and vehicle.tip(v.id) or nil end
 shared.fleet.getIn = function(kind, opts) local v = fleet[kind]; if v then return getIn(v, opts) end return false, "not out" end
 shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end
 shared.fleet.riding = function() for k, v in pairs(fleet) do if riding(v) then return k end end end
@@ -145,6 +162,12 @@ hook.Add("Think", "fleet", function()
         local key = "fleet.drive." .. kind
         shared.interact.offer(key, door, 2.4, "Drive the " .. kind:lower())
         if shared.interact.pressed(key) then getIn(v) end
+        if v.tray then -- E at its tail: the tray up or down (G305), standing still
+          local fwd = st.forward or Vec(0, 0, 1)
+          local tkey = "fleet.tip." .. kind
+          shared.interact.offer(tkey, st.pos - fwd * v.tail + Vec(0, 1, 0), 2.4, v.tipped and "Lower the tray" or "Tip the tray")
+          if shared.interact.pressed(tkey) and math.abs(st.speed or 0) < 0.3 then tip(v, not v.tipped) end
+        end
       end
     end
   end
