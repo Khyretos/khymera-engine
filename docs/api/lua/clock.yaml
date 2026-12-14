@@ -107,7 +107,7 @@ functions:
   returns: [{name: scale, type: number, doc: "The scale now"}]
   example: clock.moonSky(0.5)
 - name: nightExposure
-  tip: Reads or sets how much of the night's exposure lift is kept (0 none, 1 the engine's, to 1.5).
+  tip: Reads or sets how much of the night's exposure lift is kept (0 none, 1 the engine's).
   doc: At deep night the engine lifts the exposure to 2.2 so moonlit shapes read. A lamp-lit town washes out under it (its pools merge into one glow); a lower share keeps the night dark and the pools separate.
   params: [{name: share, type: number, optional: true, doc: "0..1.5; omit to read"}]
   returns: [{name: share, type: number, doc: "The share now"}]
