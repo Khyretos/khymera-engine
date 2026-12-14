@@ -17,6 +17,9 @@ hook.Add("Think", "zz_truck_out", function()
     end
   end
   if f >= 20 and f < 80 then camera.hold(shared.uteSpot.pos + Vec(0, 22, 6), shared.uteSpot.pos, { blend = 0 }) end
+  -- (G746: the f60 shot shows a figure on the road: the player at the game's start spot, before f80 puts them in the
+  -- base; from above a standing figure is a dot with a long shadow. Said in the log so the picture can be read.)
+  if f == 60 then print(("TEST f60 the player at %s, riding %s"):format(tostring(player.position()), tostring(player.riding and player.riding()))) end
   if f == 80 then
     S.tutorial = #F.steps + 3
     player.teleport(F.spot + Vec(0, 0, 1.5), Vec(0, 0, -1))

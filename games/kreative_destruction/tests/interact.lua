@@ -20,7 +20,17 @@ hook.Add("Think", "zz_interact", function()
   local p = player.position()
   local eye = p + Vec(0, 1.6, 0)
   local look = (f < 100) and fm + Vec(0, 1.3, 0) or (f < 170) and sh + Vec(0, 1.0, 0) or ((fm + sh) * 0.5 + Vec(0, 1.2, 0))
-  if f > 30 then camera.hold(eye, look, { blend = 0 }) end
+  -- (G746: BUILD on e9955afe5 saw the world go black, the HUD only, later in this run: the camera held at the player's
+  -- eye for the whole 400 frames, inside the hut's dark corner or a wall. The eye is kept out of walls (a ray from the
+  -- head), and the camera is given back after the last reading at f200.)
+  if f > 30 and f <= 200 then
+    local head = p + Vec(0, 1.0, 0)
+    local hit = physics.raycast(head, eye - head, 0.7)
+    if hit then eye = head + (eye - head):normalized() * math.max(0, hit.distance - 0.15) end
+    camera.hold(eye, look, { blend = 0 })
+  elseif f == 201 then
+    camera.release(0)
+  end
   local w = shared.interact.winner()
   if f > 50 and f < 90 or f > 120 and f < 160 then
     if last and w ~= last then flips = flips + 1 end
