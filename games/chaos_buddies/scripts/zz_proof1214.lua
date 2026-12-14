@@ -333,6 +333,11 @@ if mode == "lobbyflow" then
   hook.Add("Think", "cb.proof1214", function()
     if not (cblobby and cblobby.set and cblobby.options) then return end
     local t = clock()
+    -- (it runs in the menu scene now, as players use the lobby: the title menu may be up first) the lobby itself
+    if step == 0 and cblobby.isOpen and not cblobby.isOpen() and cblobby.open and t > 0.5 then
+      cblobby.open()
+      say("lobby opened (scene %s)", tostring(shared.cb and shared.cb.scene))
+    end
     if step == 0 and t > 1 then
       for id, v in pairs(cblobby.options() or {}) do say("lobby row %s = %s", tostring(id), tostring(v)) end
       step = 1

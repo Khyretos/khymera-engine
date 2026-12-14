@@ -534,12 +534,15 @@ local openAsked = {} -- person -> on: another script's ask, done in this script'
 shared.cb.openMenu = function(person, on) openAsked[person] = on and true or false end -- (zz_proof's shopbuy)
 -- shared.cb.shopTab(person, name): the open shop turns to that page, as a tab click does (zz_proof1214's gloveshop, G553:
 -- the Fists page with the Gloves card) -> true when the page is there and the shop is open
+-- (BUILD b302d76a4: 251 errors "ui.text: 24 is not a document this script opened": drawMenu ran in the caller's script,
+-- and the menu is this script's. The page turns here at once; the drawing waits for this script's Think.)
+local redrawAsked = {} -- person -> true: draw their menu in this script's Think
 shared.cb.shopTab = function(person, name)
   if not (person and open[person.id]) then return false end
   for k, t in ipairs(TABS) do
     if t.name == name then
       tabNow[person.n], picked[person.id] = k, 1
-      drawMenu(person)
+      redrawAsked[person] = true
       return true
     end
   end
@@ -914,6 +917,7 @@ end
 local stickWas = {} -- person id -> the way the stick pointed last frame (one card per push)
 hook.Add("Think", "cb.items.menu", function()
   for person, on in pairs(openAsked) do openAsked[person] = nil; setOpen(person, on) end
+  for person in pairs(redrawAsked) do redrawAsked[person] = nil; if open[person.id] then drawMenu(person) end end
   shared.cb.each(function(person)
     -- player 2's E at a spot (player 1's goes through the engine button), and
     -- anyone's E or pad Y at their computer: opens it (closing is below)

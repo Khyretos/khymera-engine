@@ -62,8 +62,12 @@ shared.cb.newSeed = newSeed
 -- KHY_OPTION_SETUP=0, or no title menu up at the first load (KHY_MAIN_MENU=0, benchmarks).
 local function sceneNow()
   local opt = khy.option or function() return nil end
-  if not LOBBY or opt("proof") or opt("hudproof") or opt("setup") == "0" then return "match" end
+  -- (G562, BUILD b302d76a4: the table bare about 3 s after the Map row changed: the lobby flow proof ran in the match
+  -- scene, where a Map change loads the whole match again; players change the map in the menu scene, where it does not)
+  local lobbyProof = opt("proof") == "lobbyflow"
+  if not LOBBY or (opt("proof") and not lobbyProof) or opt("hudproof") or opt("setup") == "0" then return "match" end
   if shared.cb.toMatch then shared.cb.toMatch = nil; return "match" end -- Start: the walk out of the room ended
+  if lobbyProof then return "menu" end
   -- Back to the lobby and Pause > Main menu are the menu scene even when a test forced the match at the start
   -- (KHY_OPTION_LEVEL, KHY_OPTION_SCENE=match): those built the field and its HUD under the lobby (4f3fe46e4 2-PC run)
   if shared.cb.reopenLobby then return "menu" end -- the win screen's "Back to the lobby"

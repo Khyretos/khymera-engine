@@ -1322,7 +1322,7 @@ if mode == "vehicle" then
   local red = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (me and red and shared.cb.dropVehicle and vehicle) then print("zz_proof.lua: vehicle proof needs vehicles.lua"); return end
   local clock, step, v, rodeAt = 0, 0, nil, nil -- game seconds (the cloud runs a few frames a second)
-  local maxLean, leanLog = 0, 0
+  local maxLean, leanLog, offLogged = 0, 0, false
   local out = red.gate.out
   local side = Vec(-out.z, 0, out.x)
   -- BUILD 18d740028 (bad spawn at the start, "stands inside another body" 1.5 m up at -39.8 5.1): a spot is clear when
@@ -1435,8 +1435,15 @@ if mode == "vehicle" then
         s.pos.x, s.pos.y, s.pos.z, s.speed, s.wheelsOnGround or -1, player.position().x, player.position().y, player.position().z))
     elseif step == 5 and now - rodeAt >= 9 then
       step = 6
-      player.ride()
-      print(string.format("proof vehicle: got off at %.1f %.1f %.1f", player.position().x, player.position().y, player.position().z))
+      -- (BUILD b302d76a4: you stood in the air beside the bike: player.ride() alone skipped vehicles.lua's exit spot and
+      -- left it thinking you still rode) the game's own get-off, as Y does
+      if shared.cb.getOffAs then shared.cb.getOffAs() else player.ride() end
+    elseif step == 6 and now - rodeAt >= 9.6 and not offLogged then
+      offLogged = true
+      local p = player.position()
+      local g = physics.raycast(p + Vec(0, 0.3, 0), Vec(0, -1, 0), 5)
+      print(string.format("proof vehicle: got off at %.1f %.1f %.1f, feet %.2f m over the ground, riding %s", p.x, p.y, p.z,
+        g and g.pos and (p.y - g.pos.y) or -1, tostring(player.riding and player.riding())))
     end
   end)
   print("zz_proof.lua: vehicle proof")

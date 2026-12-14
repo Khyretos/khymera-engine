@@ -95,6 +95,8 @@ local function rideButton(v)
 end
 -- Player 1 gets on (what its Ride button does; proofs call it too).
 shared.cb.rideVehicle = function(v) pending = v end
+local offAsked = false
+shared.cb.getOffAs = function() offAsked = true end -- (zz_proof's vehicle: what Y does, in this script's frame)
 
 -- A spot inside the base, behind the garage door, where the vehicle's whole footprint is bare floor with nothing
 -- standing in it (rays down from high, and across at knee and roof height); nearest the door first, then to the sides.
@@ -290,6 +292,15 @@ local function exitSpot(v, side)
   if s.forward then fwd = Vec(s.forward.x, 0, s.forward.z):normalized() end
   local mid = Vec(s.pos.x, s.pos.y + 0.9, s.pos.z)
   local tries = { right * side * (half + out), right * -side * (half + out), fwd * -(halfLen + out), fwd * (halfLen + out) }
+  -- (G541, BUILD b302d76a4: in a wall corner all four were blocked and you were put 2.2 m over the side, standing in the
+  -- air) then the corners between them and further out, before the drop from above
+  for _, k in ipairs({ 1.5, 2.2 }) do
+    for _, a in ipairs({ right * side + fwd * -1, right * -side + fwd * -1, right * side + fwd, right * -side + fwd }) do
+      tries[#tries + 1] = Vec(a.x, 0, a.z):normalized() * ((half + halfLen) * 0.5 + out * k)
+    end
+    tries[#tries + 1] = right * side * (half + out * k)
+    tries[#tries + 1] = right * -side * (half + out * k)
+  end
   for _, off in ipairs(tries) do
     local d = off:length()
     local dir = off * (1 / d)
@@ -300,6 +311,7 @@ local function exitSpot(v, side)
       return Vec(mid.x + off.x, up.pos.y + 0.05, mid.z + off.z), face
     end
   end
+  print(string.format("vehicles.lua: no clear ground round the %s to get off onto: over its side, dropping clear", tostring(v.key)))
   return Vec(mid.x, mid.y + 2.2, mid.z) + right * side * (half + out), nil -- (boxed in: over the side, dropping clear)
 end
 
@@ -571,7 +583,9 @@ hook.Add("Think", "cb.vehicles", function(dt)
     riding.braking = (brake > 0.3 or input.held("jump")) and math.abs(speed) > 3
   end
   -- Y (or E) gets off: clear of the vehicle, a unit out from its side
-  if riding and khy.time() - (riding.since or 0) > 0.3 and (input.pressed("cb_ride") or input.pressed("interact")) then
+  local offNow = offAsked
+  offAsked = false
+  if riding and khy.time() - (riding.since or 0) > 0.3 and (offNow or input.pressed("cb_ride") or input.pressed("interact")) then
     local v = riding
     vehicle.drive(v.id, { throttle = 0, brake = 1, steer = 0, handBrake = 1 })
     player.ride()
