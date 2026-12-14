@@ -46,7 +46,7 @@
 #include "khy/RulesScript.h"
 #include "khy/TuneScript.h"
 #include "khy/ScriptVM.h"
-#include "khy/Vehicle.h"
+#include "khy/VehicleModel.h"
 #include "khy/ai/AiWorld.h"
 #include "khy/ai/Crowd.h"
 #include "khy/Mods.h"
@@ -841,6 +841,7 @@ private:
         struct ShownBox {
             glm::vec3 center{0.0f}, halfExtents{0.0f}, color{0.5f};
             bool gate = false; // the tailgate's: folds down with the ramp
+            bool tray = false; // on a tipper's tray: turns up with it (vehicle.tip)
         };
         std::vector<ShownBox> shownWalls;
         // vehicle.spawn ramp (G490, Kees 8 Dec 19:31 "always give it a ramp"): a board stowed under the deck that slides
@@ -860,6 +861,17 @@ private:
             glm::mat4 board(float at) const;
             glm::mat4 gate(float at) const;
         } ramp;
+        // vehicle.spawn tray (G305, a tipper): its bed's floor and walls turn up about the bed's back edge (vehicle.tip),
+        // the model's tray parts drawn with them. 0 tilt: none.
+        struct Tray {
+            float tilt = 0.0f;                  // degrees up when tipped
+            float speed = 8.0f;                 // degrees a second
+            float force = 0.0f;                 // kept for the game (vehicle.state); the turn is set, any load goes up
+            float angle = 0.0f;                 // now
+            bool up = false;                    // where it is going
+            VehicleTray parts;                  // the boxes that turn and the hinge (khy/VehicleModel.h)
+            ModelModule::InstanceId mesh = 0;   // the model's parts named tray, drawn turned (0: none found)
+        } tray;
         float scale = 1.0f;                  // vehicle.spawn scale: its model drawn this size, its parts' places and sizes too
         std::vector<VehicleDesc::Box> boxes; // its chassis as made; the tailgate's box is left out while the ramp is out
         int gateBox = -1;

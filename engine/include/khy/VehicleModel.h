@@ -89,6 +89,22 @@ std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, 
 // The physics for a model taken apart: its wheels where the art has them, a chassis box above the wheels' middles.
 VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOptions& options = {});
 
+// A tipper's tray (vehicle.spawn tray, G305 KD tipper): its bed's floor and walls turned up about a hinge across the
+// bed's back edge, so what lies in it slides out backwards. Body space; it turns about +x, its front rising.
+struct VehicleTray {
+    std::vector<int> boxes; // the VehicleDesc boxes that turn with it: the bed's floor and its walls
+    int gate = -1;          // its rearmost wall (the tailgate): left out while the tray is up, so the load slides out
+    glm::vec3 hinge{0.0f};  // on the bed's back edge, at the turning floor's underside
+};
+// The tray of a vehicle described with a bed (describeVehicle, options.bed > 0): the bed's floor (the box before its first
+// wall) and its walls. A truck's bed floor is a block down to the chassis: it is split into the block under it, which
+// stays, and a floor `floorThick` m thick on top that turns. False (d unchanged) when it has no bed.
+bool makeVehicleTray(VehicleDesc& d, VehicleTray& out, float floorThick = 0.08f);
+// The turn of the tray `degrees` up, in body space: a body space point on the tray goes to turn * point.
+glm::mat4 vehicleTrayTurn(const VehicleTray& tray, float degrees);
+// `boxes` (as made) with the tray `degrees` up; its tailgate left out from 1 degree up.
+std::vector<VehicleDesc::Box> tiltedVehicleBoxes(const std::vector<VehicleDesc::Box>& boxes, const VehicleTray& tray, float degrees);
+
 // A vehicle's glass (G670): the materials whose name says glass or window, any case ("Glass", "Window" (a
 // model_cuts.json cut), "PolygonCity_Glass_01"). vehicle.spawn draws them see-through at kVehicleGlassAlpha unless
 // the game's alpha = {...} names them or glass = false; glass = <number> sets that alpha instead.

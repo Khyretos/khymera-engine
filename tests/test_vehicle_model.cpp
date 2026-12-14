@@ -773,3 +773,81 @@ TEST(VehicleModel, ItsGlassIsTheMaterialsNamedGlassOrWindow) {
     EXPECT_GT(khy::kVehicleGlassAlpha, 0.0f);
     EXPECT_LT(khy::kVehicleGlassAlpha, 1.0f);
 }
+
+// A tipper's tray (vehicle.spawn tray, G305): the bed's floor and walls turn up about the bed's back edge, the tailgate
+// left out, and 960 kg of loose blocks in the bed slide out behind it (KD's tipper test: at least 80% in the bin).
+TEST(VehicleModel, ATippersTrayTurnsUpAndItsLoadSlidesOutBehind) {
+    khy::VehicleModelParts truck;
+    truck.wheels.resize(4);
+    truck.centres = { { 1.0f, 0.5f, 2.2f }, { -1.0f, 0.5f, 2.2f }, { 1.0f, 0.5f, -1.6f }, { -1.0f, 0.5f, -1.6f } };
+    truck.radius = { 0.5f, 0.5f, 0.5f, 0.5f };
+    truck.width = { 0.3f, 0.3f, 0.3f, 0.3f };
+    truck.boundsMin = { -1.2f, 0.3f, -3.0f };
+    truck.boundsMax = { 1.2f, 2.6f, 3.4f };
+    khy::VehicleModelOptions o;
+    o.bed = 3.6f;
+    o.bedFloor = 1.2f;
+    o.bedWall = 0.6f;
+    o.mass = 8000.0f;
+    khy::VehicleDesc d = khy::describeVehicle(truck, o);
+    const size_t made = d.boxes.size();
+    khy::VehicleTray tray;
+    ASSERT_TRUE(khy::makeVehicleTray(d, tray));
+    ASSERT_EQ(d.boxes.size(), made + 1) << "the bed's block split into the part under it and a turning floor";
+    ASSERT_GE(tray.boxes.size(), 4u) << "floor, two sides, tailgate";
+    ASSERT_GE(tray.gate, 0);
+    const khy::VehicleDesc::Box& floor = d.boxes[static_cast<size_t>(tray.boxes.front())];
+    EXPECT_NEAR(floor.center.y + floor.halfExtents.y, 1.2f, 1e-3f) << "the floor's top where the bed's was";
+    EXPECT_NEAR(tray.hinge.z, floor.center.z - floor.halfExtents.z, 1e-4f) << "the hinge on its back edge";
+    // Turned 50 degrees: the floor's front edge goes up, its back edge stays on the hinge; the tailgate is left out.
+    const std::vector<khy::VehicleDesc::Box> up = khy::tiltedVehicleBoxes(d.boxes, tray, 50.0f);
+    EXPECT_EQ(up.size(), d.boxes.size() - 1);
+    const glm::vec3 front = glm::vec3(khy::vehicleTrayTurn(tray, 50.0f) * glm::vec4(0.0f, tray.hinge.y, tray.hinge.z + 2.0f, 1.0f));
+    EXPECT_NEAR(front.y - tray.hinge.y, 2.0f * std::sin(glm::radians(50.0f)), 1e-3f);
+    EXPECT_EQ(khy::tiltedVehicleBoxes(d.boxes, tray, 0.0f).size(), d.boxes.size()) << "down: the tailgate is there";
+
+    khy::RigidWorld::Settings settings;
+    settings.threads = 0;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(100.0f, 0.5f, 100.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    d.position = glm::vec3(0.0f, 0.1f, 0.0f);
+    const auto v = w.addVehicle(d);
+    khy::VehicleInput hold;
+    hold.handBrake = 1.0f;
+    w.setVehicleInput(v, hold);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    // 24 blocks of 40 kg in the bed, 0.3 m, in two layers
+    const glm::mat4 at = w.transform(w.vehicleBody(v));
+    std::vector<khy::RigidWorld::BodyId> load;
+    for (int k = 0; k < 24; ++k) {
+        khy::RigidWorld::BodyDesc b;
+        b.halfExtents = glm::vec3(0.15f);
+        b.mass = 40.0f;
+        const glm::vec3 local(-0.6f + 0.4f * float(k % 4), 1.4f + 0.35f * float(k / 12), tray.hinge.z + 0.6f + 0.45f * float((k / 4) % 3));
+        b.position = glm::vec3(at * glm::vec4(local, 1.0f));
+        load.push_back(w.add(b));
+    }
+    for (int i = 0; i < 90; ++i) w.step(1.0f / 60.0f); // settle in the bed
+    const float hingeZ = glm::vec3(w.transform(w.vehicleBody(v)) * glm::vec4(tray.hinge, 1.0f)).z;
+    auto behind = [&] {
+        int n = 0;
+        for (auto b : load) n += w.position(b).z < hingeZ ? 1 : 0;
+        return n;
+    };
+    EXPECT_EQ(behind(), 0) << "loaded: everything in the bed";
+    float angle = 0.0f;
+    for (int i = 0; i < 60 * 9; ++i) { // up at 8 degrees a second to 50, then 2.75 s more
+        angle = std::min(50.0f, angle + 8.0f / 60.0f);
+        w.setVehicleBoxes(v, khy::tiltedVehicleBoxes(d.boxes, tray, angle));
+        w.step(1.0f / 60.0f);
+    }
+    const int out = behind();
+    std::printf("[ tipper ] tray at %.0f degrees: %d of %zu blocks (%d kg of 960) out behind\n", double(angle), out, load.size(), out * 40);
+    EXPECT_GE(out * 40, 768) << "at least 80% of 960 kg slid out";
+    EXPECT_GT((w.rotation(w.vehicleBody(v)) * glm::vec3(0, 1, 0)).y, 0.95f) << "the truck stays on its wheels";
+}

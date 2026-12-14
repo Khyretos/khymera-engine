@@ -4,6 +4,8 @@
 #include "khy/Text.h"
 
 #include <glm/gtc/constants.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <glm/trigonometric.hpp>
 
 #include <algorithm>
@@ -406,6 +408,64 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
         d.wheels.push_back(w);
     }
     return d;
+}
+
+bool makeVehicleTray(VehicleDesc& d, VehicleTray& out, float floorThick) {
+    // The bed's floor is the box just before its first wall (describeVehicle: a truck's cab, floor, walls; a trailer's
+    // deck, walls, drawbar).
+    int firstWall = -1;
+    for (size_t i = 0; i < d.boxes.size(); ++i)
+        if (d.boxes[i].wall) {
+            firstWall = static_cast<int>(i);
+            break;
+        }
+    if (firstWall < 1) return false;
+    const int floor = firstWall - 1;
+    VehicleDesc::Box& f = d.boxes[static_cast<size_t>(floor)];
+    const float top = f.center.y + f.halfExtents.y, bottom = f.center.y - f.halfExtents.y;
+    const float thick = std::max(0.02f, floorThick);
+    if (top - bottom > thick + 0.02f) { // a block down to the chassis: the part under the turning floor stays
+        VehicleDesc::Box under = f;
+        under.center.y = 0.5f * (bottom + top - thick);
+        under.halfExtents.y = 0.5f * (top - thick - bottom);
+        f.center.y = top - 0.5f * thick;
+        f.halfExtents.y = 0.5f * thick;
+        d.boxes.push_back(under); // after the rest: the indices found so far stay
+    }
+    VehicleDesc::Box& fl = d.boxes[static_cast<size_t>(floor)];
+    out = VehicleTray{};
+    out.hinge = glm::vec3(0.0f, fl.center.y - fl.halfExtents.y, fl.center.z - fl.halfExtents.z);
+    out.boxes.push_back(floor);
+    float gateZ = 1e9f;
+    for (size_t i = 0; i < d.boxes.size(); ++i) {
+        if (!d.boxes[i].wall) continue;
+        out.boxes.push_back(static_cast<int>(i));
+        if (d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, out.gate = static_cast<int>(i);
+    }
+    return true;
+}
+
+glm::mat4 vehicleTrayTurn(const VehicleTray& tray, float degrees) {
+    // About +x by minus the angle: a point ahead of the hinge (z > 0 from it) goes up.
+    return glm::translate(glm::mat4(1.0f), tray.hinge) * glm::rotate(glm::mat4(1.0f), -glm::radians(degrees), glm::vec3(1.0f, 0.0f, 0.0f)) *
+           glm::translate(glm::mat4(1.0f), -tray.hinge);
+}
+
+std::vector<VehicleDesc::Box> tiltedVehicleBoxes(const std::vector<VehicleDesc::Box>& boxes, const VehicleTray& tray, float degrees) {
+    std::vector<VehicleDesc::Box> out;
+    out.reserve(boxes.size());
+    const glm::quat turn = glm::angleAxis(-glm::radians(degrees), glm::vec3(1.0f, 0.0f, 0.0f));
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const bool onTray = std::find(tray.boxes.begin(), tray.boxes.end(), static_cast<int>(i)) != tray.boxes.end();
+        if (onTray && static_cast<int>(i) == tray.gate && degrees >= 1.0f) continue; // the tailgate swings open
+        VehicleDesc::Box b = boxes[i];
+        if (onTray) {
+            b.center = tray.hinge + turn * (b.center - tray.hinge);
+            b.rotation = turn * b.rotation;
+        }
+        out.push_back(b);
+    }
+    return out;
 }
 
 std::vector<int> vehicleGlassMaterials(const std::vector<ModelMaterial>& materials) {

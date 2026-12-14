@@ -115,21 +115,21 @@ function vehicle.riderFit() end
 --- arcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;
 --- fallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),
 --- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
---- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),
+--- hide (list of words: parts whose names have one in them are left out, such as a flat trailer's "Ramp"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), tray (a tipper's: {tilt (degrees up, 50), speed (degrees a second, 8), force (kept for the game), part (the model's parts whose names have this in them turn with the tray, "tray")}: the bed's floor and walls turn up about the bed's back edge when vehicle.tip says so, the tailgate swinging open so the load slides out; needs bed, not with ramp), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),
 --- alpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),
 --- seeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),
 --- trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,
 --- four or six wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run fall guard leaves it alone)}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run fall guard leaves it alone)}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, parked, load, loadPieces, body, fallen, lean}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, parked, load, loadPieces, body, fallen, lean}
 function vehicle.state(id) end
 
 --- A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto
@@ -140,6 +140,16 @@ function vehicle.state(id) end
 ---@return boolean ok true when done
 ---@return string why Why not (the same vehicle, a circle of straps, the physics engine)
 function vehicle.strap(id, onto) end
+
+--- For a vehicle spawned with tray = {...} (G305). on true: the bed's floor and walls turn up about the bed's back edge
+--- to the tray's tilt at its speed, the tailgate swinging open, so what lies in the bed slides out behind; the model's
+--- tray parts turn with them. on false lowers it and shuts the tailgate. Leave out `on` to only read the angle.
+--- vehicle.state's tray says it too. Gives nil and the reason when it has no tray.
+---@param id integer The vehicle
+---@param on? boolean true up, false down; nil only reads
+---@return number angle The tray's angle now (degrees up), or nil
+---@return string why Why not, when it is nil
+function vehicle.tip(id, on) end
 
 --- It stays where it is and rolls freely. A trailer that isn't hitched is left as it is.
 ---@param trailer integer The trailer

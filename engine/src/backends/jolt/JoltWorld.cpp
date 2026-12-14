@@ -2834,7 +2834,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         for (const VehicleDesc::Box& b : d.boxes) {
             const glm::vec3 half = glm::max(b.halfExtents, glm::vec3(0.02f));
             const float rounding = std::min(0.05f, 0.5f * std::min(half.x, std::min(half.y, half.z)));
-            parts.AddShape(toJ(b.center), JPH::Quat::sIdentity(), new JPH::BoxShapeSettings(toJ(half), rounding));
+            parts.AddShape(toJ(b.center), toJ(glm::normalize(b.rotation)), new JPH::BoxShapeSettings(toJ(half), rounding));
         }
         JPH::ShapeSettings::ShapeResult r = parts.Create();
         if (!r.HasError()) shape = r.Get();
@@ -3517,7 +3517,7 @@ bool JoltWorld::setVehicleBoxes(VehicleId id, const std::vector<VehicleDesc::Box
     for (const VehicleDesc::Box& b : boxes) { // as addVehicle builds them
         const glm::vec3 half = glm::max(b.halfExtents, glm::vec3(0.02f));
         const float rounding = std::min(0.05f, 0.5f * std::min(half.x, std::min(half.y, half.z)));
-        parts.AddShape(toJ(b.center), JPH::Quat::sIdentity(), new JPH::BoxShapeSettings(toJ(half), rounding));
+        parts.AddShape(toJ(b.center), toJ(glm::normalize(b.rotation)), new JPH::BoxShapeSettings(toJ(half), rounding));
     }
     const JPH::ShapeSettings::ShapeResult made = parts.Create();
     if (made.HasError()) return false;

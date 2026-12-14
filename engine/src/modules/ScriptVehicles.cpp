@@ -243,7 +243,8 @@ void ScriptModule::updateVehicles(float dt) {
         }
         // Parked (G451): asleep where it was drawn last; only a ramp still on its way is stepped
         const bool rampMoving = v.ramp.length > 0.0f && (v.ramp.out ? v.ramp.t < 1.0f : v.ramp.t > 0.0f);
-        if (rb->world().vehicleParked(v.vehicle) && !rampMoving) continue;
+        const bool trayMoving = v.tray.tilt > 0.0f && v.tray.angle != (v.tray.up ? v.tray.tilt : 0.0f);
+        if (rb->world().vehicleParked(v.vehicle) && !rampMoving && !trayMoving) continue;
         // G438 dents: pressed into the drawn body when a hit lands (not every frame): the vertices near the hit move in along
         // the push, the most at the point itself, fading out over a radius that grows with the depth.
         // OFF unless KHY_VEHICLE_DENTS=1: with it the drawn body disappears in the cloud (the deformed draw is not reached), under study.
@@ -280,8 +281,19 @@ void ScriptModule::updateVehicles(float dt) {
             }
         }
         const glm::mat4 drawn = glm::scale(glm::mat4(1.0f), glm::vec3(v.scale)); // vehicle.spawn scale
-        models->setTransform(v.body, rb->world().transform(rb->world().vehicleBody(v.vehicle)) * drawn);
+        const glm::mat4 bodyAt = rb->world().transform(rb->world().vehicleBody(v.vehicle));
+        models->setTransform(v.body, bodyAt * drawn);
         if (v.ramp.length > 0.0f) stepRamp(v, *rb);
+        if (v.tray.tilt > 0.0f) { // a tipper's tray on its way up or down (vehicle.tip): its boxes turned, its parts drawn so
+            ScriptVehicle::Tray& tr = v.tray;
+            const float goal = tr.up ? tr.tilt : 0.0f;
+            if (tr.angle != goal) {
+                const float step = tr.speed * std::clamp(m_dt, 0.0f, 0.1f);
+                tr.angle = tr.angle < goal ? std::min(goal, tr.angle + step) : std::max(goal, tr.angle - step);
+                rb->world().setVehicleBoxes(v.vehicle, tiltedVehicleBoxes(v.boxes, tr.parts, tr.angle));
+            }
+            if (tr.mesh) models->setTransform(tr.mesh, bodyAt * vehicleTrayTurn(tr.parts, tr.angle) * drawn);
+        }
         if (!rb->world().vehicleState(v.vehicle, state)) continue;
         for (size_t i = 0; i < v.wheels.size() && i < state.wheels.size(); ++i) {
             // A bent wheel (G438) toes out as far as it is bent (about 20 degrees at most).
@@ -368,6 +380,7 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
     models->remove(v.body);
+    if (v.tray.mesh) models->remove(v.tray.mesh);
     for (ModelModule::InstanceId w : v.wheels) models->remove(w);
     if (v.from && models->instanceModel(v.from)) models->setVisible(v.from, true);
 }
@@ -385,7 +398,7 @@ void ScriptModule::bindVehicles() {
         if (!v) khy::luaError(L, "%s: there is no vehicle %d", what, id);
         return *v;
     };
-    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, scale, trailer, hide, alpha, glass, tracks}]) -> id, or nil + why
+    // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, glass, tracks}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
     vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
@@ -490,6 +503,28 @@ void ScriptModule::bindVehicles() {
             lua_pop(L, 1);
         }
         VehicleDesc d = describeVehicle(parts, o);
+        // tray = {tilt, speed, force, part} (G305, a tipper): its bed's floor and walls turn up `tilt` degrees (50) about
+        // the bed's back edge at `speed` degrees a second (8) when vehicle.tip says so, the tailgate swinging open, so the
+        // load slides out; the model's parts whose names have `part` in them ("tray") turn with them. Not with a ramp.
+        ScriptVehicle::Tray tray;
+        std::string trayPart;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "tray");
+            if (lua_istable(L, -1)) {
+                const int at = lua_gettop(L);
+                tray.tilt = optNumber(L, at, "tilt", 50.0f, 1.0f, 80.0f);
+                tray.speed = optNumber(L, at, "speed", 8.0f, 0.5f, 90.0f);
+                tray.force = optNumber(L, at, "force", 0.0f, 0.0f, 1.0e9f);
+                lua_getfield(L, at, "part");
+                trayPart = lua_isstring(L, -1) ? lua_tostring(L, -1) : "tray";
+                lua_pop(L, 1);
+                if (!makeVehicleTray(d, tray.parts)) {
+                    lua_pop(L, 1);
+                    return fail(L, "a tray needs a bed (vehicle.spawn bed = m)");
+                }
+            }
+            lua_pop(L, 1);
+        }
         // G541: an arcade motorcycle ({arcade = true, fallOnlyOver = N s, leanRate = 1/s}; khy::VehicleDesc::arcade).
         if (lua_istable(L, 3) && d.maxLeanDegrees > 0.0f) {
             lua_getfield(L, 3, "arcade");
@@ -535,10 +570,11 @@ void ScriptModule::bindVehicles() {
         v.towed = d.towed;
         v.scale = scale;
         v.boxes = d.boxes;
+        v.tray = tray;
         float gateZ = 1e9f; // a trailer's tailgate: its rearmost side
         for (size_t i = 0; d.towed && i < d.boxes.size(); ++i)
             if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
-        if (lua_istable(L, 3) && d.towed && !d.boxes.empty()) {
+        if (lua_istable(L, 3) && d.towed && !d.boxes.empty() && v.tray.tilt <= 0.0f) {
             lua_getfield(L, 3, "ramp");
             if (lua_istable(L, -1)) {
                 const int at = lua_gettop(L);
@@ -577,19 +613,22 @@ void ScriptModule::bindVehicles() {
                     const VehicleDesc::Box& b = d.boxes[bi];
                     if (!b.wall) continue;
                     const bool gate = static_cast<int>(bi) == v.gateBox && v.ramp.length > 0.0f; // folds down with the ramp
+                    const std::vector<int>& turning = v.tray.parts.boxes; // or turns up with a tipper's tray
+                    const bool onTray = v.tray.tilt > 0.0f && std::find(turning.begin(), turning.end(), static_cast<int>(bi)) != turning.end();
                     const float bottom = b.center.y - b.halfExtents.y - skirt, top = b.center.y + b.halfExtents.y;
                     const glm::vec3 c(b.center.x, 0.5f * (bottom + top), b.center.z), h(b.halfExtents.x, 0.5f * (top - bottom), b.halfExtents.z);
-                    v.shownWalls.push_back({ c, h, color, gate });
+                    v.shownWalls.push_back({ c, h, color, gate, onTray });
                     // its rim: a little proud of the wall on both faces
                     const glm::vec3 rh = glm::vec3(h.x + (h.x < h.z ? 0.012f : 0.0f), rimH, h.z + (h.z < h.x ? 0.012f : 0.0f));
-                    v.shownWalls.push_back({ glm::vec3(c.x, top - rimH, c.z), rh, rim, gate });
+                    v.shownWalls.push_back({ glm::vec3(c.x, top - rimH, c.z), rh, rim, gate, onTray });
                     lo = glm::min(lo, c - h);
                     hi = glm::max(hi, c + h);
                 }
                 if (lo.x < hi.x) // a post at each corner, deck edge to rim
                     for (const float x : { lo.x + post, hi.x - post })
                         for (const float z : { lo.z + post, hi.z - post })
-                            v.shownWalls.push_back({ glm::vec3(x, 0.5f * (lo.y + hi.y), z), glm::vec3(post + 0.01f, 0.5f * (hi.y - lo.y), post + 0.01f), rim, false });
+                            v.shownWalls.push_back({ glm::vec3(x, 0.5f * (lo.y + hi.y), z), glm::vec3(post + 0.01f, 0.5f * (hi.y - lo.y), post + 0.01f), rim, false,
+                                                     v.tray.tilt > 0.0f });
             }
             lua_pop(L, 1);
         }
@@ -607,16 +646,43 @@ void ScriptModule::bindVehicles() {
         v.asset = asset;
         v.from = from;
         if (from) v.fromAt = models->transform(from);
-        const std::string key = "vehicle/" + asset + (hidden.empty() ? std::string() : "#hide" + hidden) + (parts.tracked ? "#tracks" : "");
+        // The tray's parts of the model (tray part): a model of their own, drawn turned with the tray. Every part or none
+        // named so: nothing split (a model named after its tray, "DumpTray", has that word in every part's name), said.
+        ModelData trayModel;
+        std::string trayKey;
+        if (v.tray.tilt > 0.0f && !trayPart.empty()) {
+            std::string word = trayPart;
+            std::transform(word.begin(), word.end(), word.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            auto named = [&word](const ModelMesh& m) {
+                std::string n = m.name;
+                std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+                return n.find(word) != std::string::npos;
+            };
+            const size_t found = static_cast<size_t>(std::count_if(parts.body.meshes.begin(), parts.body.meshes.end(), named));
+            if (found > 0 && found < parts.body.meshes.size()) {
+                trayModel = parts.body; // its materials and textures
+                std::erase_if(trayModel.meshes, [&](const ModelMesh& m) { return !named(m); });
+                std::erase_if(parts.body.meshes, named);
+                trayKey = "#tray|" + word;
+            } else {
+                std::string names;
+                for (const ModelMesh& m : parts.body.meshes) names += (names.empty() ? "" : ", ") + m.name;
+                log::get("Scripts")->info("vehicle.spawn {}: {} of its {} part(s) are named \"{}\", so no model part turns with the tray (its parts: {})",
+                                          asset, found, parts.body.meshes.size(), trayPart, names);
+            }
+        }
+        const std::string key = "vehicle/" + asset + (hidden.empty() ? std::string() : "#hide" + hidden) + (parts.tracked ? "#tracks" : "") + trayKey;
         auto modelFor = [models](const std::string& k, ModelData&& m) {
             if (const ModelModule::ModelId had = models->find(k)) return had;
             return models->add(std::move(m), k);
         };
         const ModelModule::ModelId bodyModel = modelFor(key + "#body", std::move(parts.body));
         v.body = models->spawn(bodyModel);
+        if (!trayModel.meshes.empty()) v.tray.mesh = models->spawn(modelFor(key + "#tray", std::move(trayModel)));
         // Paint (G448): the placed model's (the editor's Surfaces > Paint), else the one kept for its asset, onto the body
         if (Paint p = from ? models->paint(from) : Paint{}; !p.empty()) models->setPaint(v.body, p);
         else if (auto kept = m_placed.assetPaints.find(asset); kept != m_placed.assetPaints.end()) models->setPaint(v.body, resolvedPaint(kept->second));
+        if (v.tray.mesh && !models->paint(v.body).empty()) models->setPaint(v.tray.mesh, models->paint(v.body)); // the tray painted alike
         // alpha = {Glass = 0.35, ...}: those materials of the body see-through (models.materialAlpha): windows
         std::vector<int> named; // materials the game's alpha set
         if (lua_istable(L, 3)) {
@@ -738,6 +804,10 @@ void ScriptModule::bindVehicles() {
         if (v.ramp.length > 0.0f) { // 0 stowed .. 1 down (vehicle.ramp)
             lua_pushnumber(L, static_cast<lua_Number>(v.ramp.t));
             lua_setfield(L, -2, "ramp");
+        }
+        if (v.tray.tilt > 0.0f) { // degrees up (vehicle.tip)
+            lua_pushnumber(L, static_cast<lua_Number>(v.tray.angle));
+            lua_setfield(L, -2, "tray");
         }
         lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
         lua_setfield(L, -2, "parked");
@@ -1007,6 +1077,18 @@ void ScriptModule::bindVehicles() {
             v.ramp.out = out;
         }
         lua_pushnumber(L, static_cast<lua_Number>(v.ramp.t));
+        return 1;
+    });
+    // vehicle.tip(id [, on]) -> the tray's angle now (degrees), or nil + why: on true tips it up (vehicle.spawn tray's tilt,
+    // at its speed), false lowers it (G305).
+    vm.registerFunction("vehicle", "tip", [this, fail](lua_State* L) {
+        const int id = static_cast<int>(luaL_checkinteger(L, 1));
+        auto it = std::find_if(m_scriptVehicles.begin(), m_scriptVehicles.end(), [&](const ScriptVehicle& v) { return v.id == id; });
+        if (it == m_scriptVehicles.end()) khy::luaError(L, "vehicle.tip: there is no vehicle %d", id);
+        ScriptVehicle& v = *it;
+        if (v.tray.tilt <= 0.0f) return fail(L, "it has no tray (vehicle.spawn tray = {...})");
+        if (!lua_isnoneornil(L, 2)) v.tray.up = lua_toboolean(L, 2) != 0;
+        lua_pushnumber(L, static_cast<lua_Number>(v.tray.angle));
         return 1;
     });
     // vehicle.remove(id)

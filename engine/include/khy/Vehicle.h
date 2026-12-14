@@ -73,6 +73,7 @@ struct VehicleDesc {
         glm::vec3 center{0.0f};
         glm::vec3 halfExtents{0.5f};
         bool wall = false; // a load bed's side, tailgate or headboard (vehicle.spawn bedColor draws these)
+        glm::quat rotation{ 1.0f, 0.0f, 0.0f, 0.0f }; // turned about its centre (a tipper's tray tipped up: VehicleTray)
     };
     std::vector<Box> boxes;
     glm::vec3 position{0.0f};
