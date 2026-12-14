@@ -41,9 +41,9 @@ hook.Add("Think", "zz_barrow_ramp", function()
       print(("TEST at the top of the push: barrow %s (y %.2f), leg %d"):format(tostring(st.pos), st.pos.y, leg))
       return
     end
-    player.steer(d:normalized())
+    player.steer(d:normalized(), { upTo = d:length() }) -- the way ends there (spawn guard look ahead, BUILD 1bad4bd02)
   elseif phase == "back" then
-    player.steer(from * -1)
+    player.steer(from * -1, { upTo = 2.5 }) -- 2 s backing down the flight
     if (f - at) % 15 == 0 then
       print(("TEST back f+%d: barrow turned %.0f, body %.0f, forward-vs-heading %.0f, y %.2f, tip %s"):format(f - at,
         deg(heading(st), from), deg(flat(player.facing()), from), deg(flat(st.forward), heading(st)), st.pos.y, tostring(st.tip)))

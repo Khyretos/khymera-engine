@@ -21,6 +21,8 @@ end
 hook.Add("Think", "zz_barrow", function()
   f = f + 1
   if f == 10 then shared.look.setHour(13) end
+  -- (steer upTo: the way ends at the next point, so the spawn guard's look ahead stops there; toWall: up to the skip's
+  -- rim on purpose. BUILD 1bad4bd02: 689 "faces a wall" lines with the default 8 m look ahead)
   if f == 20 then
     c = shared.carts and shared.carts[1]
     R = shared.cartRamp and shared.cartRamp()
@@ -73,7 +75,7 @@ hook.Add("Think", "zz_barrow", function()
     elseif d:length() < 0.5 then
       phase = "up"; log("at the ramp's foot f%d, in the tray %d, pushing %s", f, #shared.cartLoad(c), tostring(shared.pushingCart()))
     elseif f > 900 then phase = "up"; log("did not reach the ramp's foot by f900: me %s", tostring(me))
-    else player.steer(d:normalized()) end
+    else player.steer(d:normalized(), { upTo = d:length() }) end
   elseif phase == "up" then
     -- along the walkway (G344: flights with 90 degree landings), point by point (R.path), the barrow ahead of the feet
     R.leg = R.leg or 2
@@ -127,11 +129,11 @@ hook.Add("Think", "zz_barrow", function()
       -- limit; its wheel stops at the lip, over the skip). player.stand's turn on the spot never finished with the
       -- barrow held ("turning" for 300 frames, 99 degrees off square): 0 of 3 landed in the skip.
       player.steer(nil)
-    else player.steer(d:normalized()) end
+    else player.steer(d:normalized(), { upTo = d:length() }) end
   elseif phase == "turn" then
     local fw0 = cart.state(c.id).forward
     local off0 = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw0.x, 0, fw0.z):normalized():dot(R.out * -1)))))
-    if off0 > 8 and f <= R.turnAt + 300 then player.steer(R.out * -1)
+    if off0 > 8 and f <= R.turnAt + 300 then player.steer(R.out * -1, { toWall = true })
     else
       local stood = off0 <= 8 and "there" or "timed out"
       player.steer(nil); phase = "edge"; R.edgeAt = f; R.lastMe = nil
@@ -148,7 +150,7 @@ hook.Add("Think", "zz_barrow", function()
       player.steer(nil); phase = "tip"; R.tipAt = f
       R.pitch0 = pitch() -- held, not tipped: the angle the regrab must come back to (G336)
       log("at the rim f%d, cart at %s, pitch held %.1f deg", f, tostring(cart.state(c.id).pos), R.pitch0)
-    else player.steer(R.out * -1) end
+    else player.steer(R.out * -1, { toWall = true }) end
   elseif phase == "tip" then
     shared.cartTip = true
     -- G335 (HARD's lean, hardtasks-g335-reach-lean): at full tip the body leans from the ankles to keep the hands on the
