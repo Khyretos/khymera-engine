@@ -650,6 +650,7 @@ void DestructionDemoModule::loadScene(int scene) {
         m_crane.yaw = 180.0f;
         m_crane.reach = 5.0f; // the ball hangs beside the building: run the trolley out to swing it in
         m_crane.ropeLength = 11.0f;
+        m_crane.ropeJib = 0.0f; // let out again for Synty's jib in updateCrane (144d r3)
         const glm::vec3 tip = m_crane.mast + glm::vec3(-m_crane.reach, m_crane.height, 0.0f);
         khy::RigidWorld::BodyDesc t;
         t.shape = khy::RigidWorld::Shape::Sphere;
@@ -955,9 +956,15 @@ void DestructionDemoModule::updateCrane(float dt) {
             m_crane.reach = std::clamp(glm::length(glm::vec2(want.x, want.z)), 4.0f, 18.0f);
         }
         const float down = m_inCrane ? (held("fire") ? 1.0f : 0.0f) - (held("aim") ? 1.0f : 0.0f) : 0.0f;
-        if (down != 0.0f) {
+        // 144d r3 (BUILD 18d740028: the swing passed over the building): Synty's jib lifts the trolley m_craneJibDrop
+        // (5.8 m) above the boxes' boom, and the 11 m rope then held the ball 13.8 m up, over the 9.75 m roof. The rope
+        // is let out by the same, so the ball hangs where it hung under the boxes' crane (8 m up, before the 3rd floor).
+        const float jib = m_craneLook.have ? m_craneJibDrop : 0.0f;
+        const float jibDown = jib - m_crane.ropeJib;
+        if (down != 0.0f || std::fabs(jibDown) > 1e-4f) {
             // A new rope length: the joint again, longer or shorter.
-            const float len = std::clamp(m_crane.ropeLength + down * 2.0f * dt, 3.0f, m_crane.height - 1.0f);
+            m_crane.ropeJib = jib;
+            const float len = std::clamp(m_crane.ropeLength + jibDown + down * 2.0f * dt, 3.0f, m_crane.height + jib - 1.0f);
             if (std::fabs(len - m_crane.ropeLength) > 1e-4f) {
                 m_crane.ropeLength = len;
                 w.removeJoint(m_crane.rope);
@@ -985,7 +992,10 @@ void DestructionDemoModule::updateCrane(float dt) {
         const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
         const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
         const float span = glm::length(bottom - top);
-        if (m_crane.links.empty() ? m_sceneTime > 0.3f : span - m_crane.chainSpan > 0.3f) buildCraneChain();
+        // (r3: and only once the ball hangs still, not while it drops the rope let out for the jib: BUILD 18d740028
+        // laid it 7 times in 0.12 s as the ball fell.)
+        const bool still = glm::length(w.velocity(m_crane.ball)) < 0.5f;
+        if (still && (m_crane.links.empty() ? m_sceneTime > 0.3f : span - m_crane.chainSpan > 0.3f)) buildCraneChain();
     }
     // The trolley itself moves in fixedUpdate (moveTrolley), not here.
 }
@@ -1721,8 +1731,22 @@ void DestructionDemoModule::rebuildMeshes() {
     for (auto b : m_crates) khy::appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
     for (const Post& p : m_statics) khy::appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
     // The crane's chain (144d), with the boxes and with Synty's crane alike: dark steel links.
-    for (khy::RigidWorld::BodyId l : m_crane.links)
-        khy::appendBox(v, idx, w.transform(l), glm::vec3(0.05f, m_crane.linkHalf, 0.05f), glm::vec3(0.18f, 0.18f, 0.2f));
+    // (r3, BUILD 18d740028: drawn as solid 0.1 m bars end to end they read as one smooth cable.) Each link is an open
+    // ring: two side bars and two end bars round a hole, a little longer than its capsule so it hooks into the next,
+    // and every other link turned a quarter round the chain, as real chain links hang.
+    for (size_t k = 0; k < m_crane.links.size(); ++k) {
+        const glm::mat4 linkAt = w.transform(m_crane.links[k]);
+        const glm::vec3 steel(0.18f, 0.18f, 0.2f);
+        constexpr float kBar = 0.018f, kWide = 0.065f; // half the bar's thickness, half the ring's width (m)
+        const float half = m_crane.linkHalf * 1.18f;
+        const glm::vec3 across = k % 2 == 0 ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f);
+        const glm::vec3 sideHalf = glm::vec3(kBar, half, kBar);
+        const glm::vec3 endHalf = across * kWide + glm::vec3(kBar, 0.0f, kBar) * (glm::vec3(1.0f) - across) + glm::vec3(0.0f, kBar, 0.0f);
+        for (const float sign : { -1.0f, 1.0f }) {
+            khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), across * (kWide - kBar) * sign), sideHalf, steel);
+            khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, (half - kBar) * sign, 0.0f)), endHalf, steel);
+        }
+    }
     if (m_crane.trolley != khy::RigidWorld::kNoBody && !m_craneLook.have) {
         // Mast, boom (and its counter-jib), trolley and rope, in crane yellow (Synty's crane when the pack is in).
         const glm::vec3 yellow(0.85f, 0.65f, 0.1f);

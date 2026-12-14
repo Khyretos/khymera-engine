@@ -376,6 +376,7 @@ private:
         float linkHalf = 0.0f;     // m, half a link's length end to end
         float chainLength = 0.0f;  // m, the rope length the chain was laid for
         float chainSpan = 0.0f;    // m, trolley to the ball's top when the chain was laid
+        float ropeJib = 0.0f;      // m of rope let out for Synty's higher jib (the ball hangs where the boxes' crane had it)
     } m_crane;
     bool m_craneChainOn = true;
     // Lays the chain along the rope as it hangs now (again after the rope is let down or pulled up).
