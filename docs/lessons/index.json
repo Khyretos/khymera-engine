@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 105
+   "count": 107
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 38
+   "count": 39
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 588,
+ "count": 591,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -671,7 +671,8 @@
    "animation/hits-push-bodies-and-parries-push-back"
   ],
   "178": [
-   "testing/a-dark-level-proof-lights-it-first"
+   "testing/a-dark-level-proof-lights-it-first",
+   "testing/a-missing-mood-names-where-it-looked"
   ],
   "179": [
    "animation/hits-push-bodies-and-parries-push-back",
@@ -1064,6 +1065,9 @@
   "G109": [
    "world/far-cards-are-baked-with-the-textures-the-game-uses"
   ],
+  "G114": [
+   "testing/a-missing-mood-names-where-it-looked"
+  ],
   "G119": [
    "animation/a-fast-spin-steps-round-after-the-hips"
   ],
@@ -1280,6 +1284,7 @@
    "editor/the-build-line-goes-in-the-status-bar"
   ],
   "G754": [
+   "editor/studio-tabs-show-icons-when-narrow",
    "editor/studio-toolbar-wraps-in-a-narrow-panel"
   ],
   "G758": [
@@ -1289,6 +1294,7 @@
    "editor/code-pieces-never-wrap"
   ],
   "G760": [
+   "editor/the-game-ui-follows-a-moved-view-the-same-frame",
    "editor/ui-view-style-list-keeps-room"
   ],
   "G761": [
@@ -10281,6 +10287,29 @@
    "words": 24
   },
   {
+   "id": "editor/studio-tabs-show-icons-when-narrow",
+   "title": "G754: the Studio's tab row showed \"Cl\" between scroll arrows at 1280 x 720",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G754"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "narrow",
+    "tabs"
+   ],
+   "what": "BUILD on 18d740028 at 1280x720: the Animation Studio's toolbar wrapped (G754), but its Clips/Holding/Object/Interactions tab row in the narrow player column showed one clipped label, \"Cl\", and the Clipping toggle sat past the edge.",
+   "why": "The tab labels were icon plus name at any width, and the Clipping toggle always went on the Bones toggle's line.",
+   "how": "EditorStudioUi: when the four names don't fit the column the tabs show their icons only (the name stays in each tooltip); the Clipping toggle uses sameLineIfFits.",
+   "purpose": "Every Studio tab can be told apart and clicked in a narrow window.",
+   "path": "editor/studio-tabs-show-icons-when-narrow.md",
+   "words": 16
+  },
+  {
    "id": "editor/studio-toolbar-wraps-in-a-narrow-panel",
    "title": "The Animation Studio's toolbar and note ran off the panel at 1280x720",
    "area": "editor",
@@ -10676,6 +10705,29 @@
    "purpose": "Watching a folder for changes: never trust its time alone; compare what it holds.",
    "path": "editor/the-files-list-compares-names-not-only-the-folder-time.md",
    "words": 30
+  },
+  {
+   "id": "editor/the-game-ui-follows-a-moved-view-the-same-frame",
+   "title": "G760: the game UI drew one frame at the old place after a bottom panel toggle",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G760"
+   ],
+   "tags": [
+    "ui",
+    "rmlui",
+    "editor",
+    "frame-order"
+   ],
+   "what": "BUILD trace on 18d740028 (KHY_UI_TAB_TRACE=1): at every bottom-panel toggle the UI origin was last frame's view rect, so the game's UI and the UI tab's picked outline sat at the old place for one frame.",
+   "why": "UiModule places its context from Application::gameArea() in its renderUi, which runs before the editor's renderUi moves the game area (setGameArea) for the same frame.",
+   "how": "UiModule::placeContext() holds the placing (origin, size, dp ratio); the editor calls UiModule::followGameArea() right after setGameArea. A move only shifts the origin; a new size or dp ratio lays the context out again (one extra RmlUi Update, only on that frame).",
+   "purpose": "A UI drawn by one module in a rect another module sets the same frame is placed after the rect is set.",
+   "path": "editor/the-game-ui-follows-a-moved-view-the-same-frame.md",
+   "words": 21
   },
   {
    "id": "editor/the-plain-editor-sends-a-game-to-its-own-program",
@@ -17801,6 +17853,30 @@
    "source": "job sheet TEST-102h-licence.md",
    "path": "testing/a-local-shortcut-hides-later-steps.md",
    "words": 88
+  },
+  {
+   "id": "testing/a-missing-mood-names-where-it-looked",
+   "title": "Dungeon proof logged \"no mood called 'dungeon'\" with no clue where it looked",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "178",
+    "G114"
+   ],
+   "tags": [
+    "proof",
+    "mood",
+    "dungeon",
+    "logging"
+   ],
+   "what": "BUILD on 18d740028: dungeon_demo logged \"no mood called 'dungeon'\" though demos/dungeon_demo/moods/dungeon.yaml exists since 13 Nov. The run's game folder (the parent of its scripts folder) had no moods/, so it was a scripts-only or stale copy, but the line didn't say which folder.",
+   "why": "loadMood's error listed the moods it could find, never the folders it searched, so a wrong game folder looked like a missing file.",
+   "how": "Mood.cpp loadMood: the error now says \"no mood called 'x' in <game>/moods, moods, assets/moods\". The missing mood is not why the rooms are black: the dungeon mood itself has no sun and no fill, so the default look is brighter; the black frames are the unlit lamps (KHY_OPTION_LIT).",
+   "purpose": "A wrong game folder in a proof run shows in its first warning line.",
+   "path": "testing/a-missing-mood-names-where-it-looked.md",
+   "words": 19
   },
   {
    "id": "testing/a-reactive-effect-needs-proof-it-was-reached",

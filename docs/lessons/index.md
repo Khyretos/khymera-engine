@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (105)
+### editor (107)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -497,6 +497,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Every right-click menu has room around its rows, so no letter touches the edge](editor/right-click-menus-have-room.md) | fix | rule | Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows. |
 | [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KHY_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
 | [A long status-bar message drew over the frame rate and the game's name](editor/status-message-fits-its-room.md) | fix | G758 | BUILD's G290 picture on 1bad4bd02: 'The game was quit: back in the editor...' ran over 60 fps, Vulkan and the game item. |
+| [G754: the Studio's tab row showed "Cl" between scroll arrows at 1280 x 720](editor/studio-tabs-show-icons-when-narrow.md) | fix | G754 | BUILD on 18d740028 at 1280x720: the Animation Studio's toolbar wrapped (G754), but its Clips/Holding/Object/Interactions tab row in the narrow player column showed one clipped label, "Cl", and the Clipping toggle sat past the edge. |
 | [The Animation Studio's toolbar and note ran off the panel at 1280x720](editor/studio-toolbar-wraps-in-a-narrow-panel.md) | fix | G754 | BUILD's G157 run on e9955afe5 at 1280x720: Motion Recorder and the 'Can't load ...' note were cut at the panel's edge. |
 | [Suggest parts marked a wheelbarrow's long handles as turning levers](editor/suggest-parts-long-handles-stay-fixed.md) | fix | G157 | On a wheelbarrow, the Animations screen's Suggest parts made handle_l and handle_r Animated (turning about their top like a lever), next to the wheel: the very example the screen was made for came out wrong. |
 | [A system picked in Systems showed nothing useful in the Inspector](editor/systems-inspector-says-what-a-system-does.md) | fix | G551 | Picking Input or RigidBodies in Systems gave only its name, start order and a Panel shown tick (ticked, though Input has no panel). |
@@ -508,6 +509,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The build line drew over the editor's status bar: it is now the bar's last item](editor/the-build-line-goes-in-the-status-bar.md) | fix | G747, G703, G650 | In a proof run with the editor open, the build stamp (G650) drew on top of the status bar's last item, the game's name: both unreadable (Windows picture G296-ui-no-files-948658599.png, row 158 audit fault 1). |
 | [The editor opens at 1920 x 1080, or what the screen offers](editor/the-editor-opens-at-1080p.md) | fix | G124 | Kees 27 Nov: the editor should start at 1080p unless he changed it. It did, but the size was worked out inline in the window code, with no test to show it. |
 | [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
+| [G760: the game UI drew one frame at the old place after a bottom panel toggle](editor/the-game-ui-follows-a-moved-view-the-same-frame.md) | fix | G760 | BUILD trace on 18d740028 (KHY_UI_TAB_TRACE=1): at every bottom-panel toggle the UI origin was last frame's view rect, so the game's UI and the UI tab's picked outline sat at the old place for one frame. |
 | [The editor on its own, started on a game, shows the launcher and says why](editor/the-plain-editor-sends-a-game-to-its-own-program.md) | fix | G351 | The panel audit (EP-7): khy_editor started with KHY_PROJECT_DIR on Kreative Destruction ran none of its scripts and showed an empty scene with no word why. |
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The UI tab's page stays in front of the panels docked in the middle](editor/the-ui-page-stays-in-front.md) | fix | G289 | A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it. |
@@ -715,7 +717,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (38)
+### testing (39)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -724,6 +726,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
 | [Row 178's mist tour filmed black: the rule book's rooms are dark until lit](testing/a-dark-level-proof-lights-it-first.md) | fix | 178 | BUILD on 322e12fe7: the AIR_SHOW room tour (LAYOUT=gen) logged every room's mist right, but all 18 lights were off and every frame was black. |
 | [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
+| [Dungeon proof logged "no mood called 'dungeon'" with no clue where it looked](testing/a-missing-mood-names-where-it-looked.md) | fix | 178, G114 | BUILD on 18d740028: dungeon_demo logged "no mood called 'dungeon'" though demos/dungeon_demo/moods/dungeon.yaml exists since 13 Nov. The run's game folder (the parent of its scripts folder) had no moods/, so it was a scripts-only or stale copy, but the line didn't say which folder. |
 | [G102's script-off case could not tick: its rules lived only inside ScriptModule](testing/a-rule-inside-a-module-gets-its-own-test.md) | fix | G102 | LIST could not tick G102: 949f08fb0 (taking the Script component off gives camera.hold back) had no test, so merge plus gate proved nothing about it. |
 | [A proof click hit the editor's copy question instead of the panel](testing/answer-the-copy-question-where-it-opens.md) | fix | G157 | BUILD's G157 proof run on e9955afe5 stopped at 'no Pivot field on the new animation': the 'Make your own copy?' box was open over the Animations panel. |
 | [A fixed-step benchmark counts game seconds, so it measures the part of the game play does](testing/harness-measures-the-same-game.md) | fix | 159b | After 159, walk_demo under profile.sh (KHY_FIXED_DT=60) still ran about 20% slower than in play (307.8 against 384.1 fps; record 2.68 against 2.12 ms, simulate 0.16 against 0.06 ms). |
