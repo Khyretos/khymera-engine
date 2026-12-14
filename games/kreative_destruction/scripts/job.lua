@@ -141,6 +141,16 @@ local doc = ui.open([[
   </div>
 </body></rml>]])
 
+-- The medal banner on a phone (coordinator 14 Dec, phone 5d4b9a34d: "Bronze medal!" sat partly behind the money card).
+-- The money note (hud.lua) is top left, 272 dp wide, lower still under the frame-rate readout; on a phone's screen 35%
+-- from the left is inside it. There the banner goes right of the middle, clear of the money note and of the pause
+-- button in the top right corner (TouchControls: 6% in, 9% big).
+if ui.profile and ui.profile() == "phone" then
+  ui.property(doc, "medal", "left", "48%")
+  ui.property(doc, "medal", "width", "36%")
+  print("job.lua: phone: the medal banner sits at left 48%, 36% wide, clear of the money note")
+end
+
 local open = false
 local function setOpen(on)
   open = on
