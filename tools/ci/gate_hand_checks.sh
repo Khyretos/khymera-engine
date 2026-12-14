@@ -12,7 +12,8 @@
 # comment ratchet (gen_cpp_api.py --ratchet), std includes (check_std_includes.py), Lua formats (check_lua_formats.py)
 # the credits checker's own tests, the complete-art bake check (G121) with its tests, and the manual as a book (book.py
 # --strict, as .forgejo/workflows/docs.yml builds the website: a doc without a SUMMARY.md chapter or a link to nowhere
-# fails here, G786). Python only: no build, seconds each.
+# fails here, G786), the overlay pass's sRGB switch (check_overlay_encoding.py, the darker logo of 14 Dec) and the logo
+# colour checker's tests. Python only: no build, seconds each.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BASE="${1:-}"
@@ -25,6 +26,8 @@ CHECKS=(
   "std includes|python3 tools/ci/check_std_includes.py"
   "lua formats|python3 tools/ci/check_lua_formats.py"
   "credits tests|python3 tools/ci/test_check_credits.py"
+  "overlay encoding|python3 tools/ci/check_overlay_encoding.py"
+  "logo colours tests|python3 tools/ci/test_check_logo_colours.py"
   "bake complete (G121)|python3 tools/ci/check_bake_complete.py"
   "bake complete tests|python3 tools/ci/test_check_bake_complete.py"
   'docs book (book.py --strict)|d="$(mktemp -d)"; python3 tools/docs_site/book.py "$d" --strict; r=$?; rm -rf "$d"; exit $r'

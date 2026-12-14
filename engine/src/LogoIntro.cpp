@@ -81,6 +81,8 @@ LogoIntro::LogoIntro(Application& app) : m_app(app) {
     backdrop.depthTestEnable = false;
     backdrop.depthWriteEnable = false;
     backdrop.pushConstantRange = { stages, 0, sizeof(BackdropPush) };
+    // A UNORM target (a 10-bit swapchain) gets sRGB-encoded colour from the shaders: the logo exactly as the kit has it.
+    backdrop.fragmentConstants = { app.renderer().outputEncodesSrgb() ? 0u : 1u };
     m_backdrop = std::make_unique<Pipeline>(app.gpu(), pass, "shaders/logo_backdrop.vert.spv", "shaders/logo_backdrop.frag.spv", backdrop);
     PipelineConfig overlay = backdrop;
     overlay.blendEnable = true;

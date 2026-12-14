@@ -15,6 +15,16 @@ layout(push_constant) uniform BackdropPush {
 
 layout(location = 0) out vec4 outColor;
 
+// The target is UNORM (a 10-bit swapchain, Renderer::outputEncodesSrgb() false): write sRGB-encoded colour, as the
+// tone map, RmlUi and ImGui do. Without it the brand colours went out linear and read darker (Kees 14 Dec:
+// "a darker tint of the Kreative Kompas logo"; #F39420 showed as #E54C04, #5C398E as about #1B0A45).
+layout(constant_id = 0) const bool kTargetEncoded = false;
+
+vec3 linearToSrgb(vec3 c) {
+    c = clamp(c, 0.0, 1.0);
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
 vec3 srgbToLinear(vec3 c) {
     return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
@@ -43,7 +53,7 @@ void main() {
         float run = fract(pc.params.x * 0.6);
         fill += vec3(0.22) * exp(-pow((u - run * pc.mode.y) * 18.0, 2.0)) * step(u, pc.mode.y);
         vec3 c = u <= pc.mode.y ? fill : track;
-        outColor = vec4(c, inside * pc.params.z);
+        outColor = vec4(kTargetEncoded ? linearToSrgb(c) : c, inside * pc.params.z);
         return;
     }
     if (pc.mode.x > 0.5) {
@@ -60,5 +70,5 @@ void main() {
     // A touch of noise against banding on dark colours.
     float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     color += (noise - 0.5) / 4096.0;
-    outColor = vec4(color, 1.0);
+    outColor = vec4(kTargetEncoded ? linearToSrgb(color) : color, 1.0);
 }
