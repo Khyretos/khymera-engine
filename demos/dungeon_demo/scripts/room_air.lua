@@ -9,6 +9,8 @@
 -- the next room too, and louder inside.
 --
 -- Option (developer builds, KHY_OPTION_AIR_SHOW=1): teleports through every room, one a second, and logs "room air: ..." lines.
+-- Option KHY_OPTION_AIR_ROOM=full|knee|wisps (proof pictures, row 178): after 1 s, goes to the first room with that air and
+-- stays there, so a film's frames all show one kind of room (logs "room air: stay: room N (kind) is full").
 
 local rawOpt = khy.option or function() return nil end
 local function opt(k)
@@ -73,9 +75,29 @@ local mistOff = opt("mist") == "0"
 local thick, lastAir = HEIGHT.wisps, nil
 local show = opt("air_show") == "1"
 local showAt, showI = 0, 0
+local stayAir, stayAt = opt("air_room"), 0
+if stayAir and not HEIGHT[stayAir] then say("AIR_ROOM must be full, knee or wisps, not " .. tostring(stayAir)) stayAir = nil end
 
 hook.Add("Think", "roomair.frame", function(dt)
   local pos = player.position()
+  if stayAir then
+    stayAt = stayAt + dt
+    if stayAt >= 1.0 then
+      local want = stayAir
+      stayAir = nil -- once: the player is free to walk from there
+      local found = false
+      for _, rm in ipairs(rooms) do
+        if rm.air == want then
+          player.teleport(rm.centre + Vec(0, 0.1, 0))
+          pos = rm.centre
+          say(string.format("stay: room %d (%s) is %s", rm.node, r.nodes[rm.node].kind, rm.air))
+          found = true
+          break
+        end
+      end
+      if not found then say("stay: no room with " .. want .. " air in this dungeon") end
+    end
+  end
   if show then
     showAt = showAt + dt
     if showAt >= 1.0 and showI < #rooms then
