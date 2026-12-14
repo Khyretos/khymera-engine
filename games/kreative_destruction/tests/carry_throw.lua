@@ -1,6 +1,6 @@
 -- carry_throw.lua: throwing a carried plank into the skip (Kees 2026-11-30: "hold E to throw into the container with an arc",
 -- "it's too hard to get pieces in, too high"). Runs on the plank hut (KHY_OPTION_HUT_MODEL=none), --frames 400. A wall
--- plank is freed and picked up, it is turned end first (R) and he is put 2.8 m from the skip facing it and holds the throw as long as
+-- plank is freed and picked up, it is held across and he is put 2.0 m from the skip's back long side facing it and holds the throw as long as
 -- it takes to land mid-skip. TEST lines: a tap is a drop (no speed), a 60 ms hold a lob, the full charge the plank's
 -- fastest (its weight, his strength, never past 5 m); no assist (B.carry.throw.assist 0); the plank came to rest in the skip.
 local f, body = 0, nil
@@ -59,8 +59,10 @@ hook.Add("Think", "zz_throw", function()
   end -- the whole pick-up, as E does it (walks up first)
   if f == 145 then print(("TEST pick up: %s (after waiting %d updates for the walk-up)"):format(tostring(carry.held() ~= nil), waited or 0)) end
   if f == 165 then
-    -- a 2 m plank goes in end first (Kees 11:49: "thrown in a specific way"): R turns it along the facing
-    print("TEST turned end first: " .. tostring(carry.turn(true)))
+    -- (G281, 18d740028: end first from the back side, the 2 m plank had to come down inside the skip's 2.4 m width:
+    -- it came to rest on the near rim, and the arc seen from behind was a short hook. Thrown from the back long side it
+    -- goes in held across, lying along the skip's 4.7 m length: the specific way for this side.)
+    print("TEST held across (lies along the skip's length when it lands)")
   end
   if f == 150 then
     lo, hi = shared.economy.bounds()
@@ -68,11 +70,14 @@ hook.Add("Think", "zz_throw", function()
     -- end first the plank reaches 2.3 m ahead: further back than across. Along the skip's long side (PC check
     -- 2026-11-30: a 2 m plank across the real 1.8 m-wide Synty skip lay on its rims)
     -- (from the back: the yard kit's plank ramp now leans on the skip's front, +z, and a throw from there lands on it)
-    local from, facing = Vec(mid.x, 0, lo.z - 2.8), Vec(0, 0, 1)
+    -- (G281, 18d740028: from 2.8 m every arc met the near wall or its rim; from 2.0 m a 5-6 m/s throw clears the
+    -- 1.8 m rim and comes down mid-skip)
+    local out = 2.0
+    local from, facing = Vec(mid.x, 0, lo.z - out), Vec(0, 0, 1)
     -- (G281: from the west end it landed on the barrow walkway's deck (e9955afe5), from the east end on what stands past
     -- that end, 0.7-1 m out at 1.4 m high (1bad4bd02). The back, -z, long side has nothing in the way; the plank, end
     -- first, goes in across the skip's 2.4 m width.)
-    print(("TEST throw from the back (-z) long side, %.1f m out"):format(2.8))
+    print(("TEST throw from the back (-z) long side, %.1f m out"):format(out))
     print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
     player.teleport(from, facing)
   end
@@ -151,7 +156,10 @@ hook.Add("Think", "zz_throw", function()
     end
     local q = body and carry.piece(body)
     if q then print(("TEST the thrown plank lies at %s (skip %s .. %s)"):format(tostring(q.pos), tostring(lo), tostring(hi))) end
-    print(("TEST thrown: %.1f kg thrown, %.1f kg of new pieces in the skip, in it %s"):format(thrownKg, newKg,
-      tostring(newKg > thrownKg * 0.9)))
+    -- (G281, 18d740028 said "in it true" with the plank lying on the near rim 1.86 m up: in it = down inside, its
+    -- middle under 1.4 m over the skip's foot)
+    local low = not q or q.pos.y < lo.y + 1.4
+    print(("TEST thrown: %.1f kg thrown, %.1f kg of new pieces in the skip, in it %s%s"):format(thrownKg, newKg,
+      tostring(newKg > thrownKg * 0.9 and low), low and "" or " (it lies on the rim)"))
   end
 end)
