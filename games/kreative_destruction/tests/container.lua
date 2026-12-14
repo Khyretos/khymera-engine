@@ -14,6 +14,7 @@ local D = B.certificates.vehicles[KIND] or {}
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function flat(v) return Vec(v.x, 0, v.z):normalized() end
 local c, tid, phase, way, leg, at = nil, nil, "setup", nil, 1, 0
+local R0 -- G673: where the truck stood before its drive
 local stuck = nil -- {d, f}: the last leg's best distance and when
 local startY = nil -- the barrow's height when the push starts
 -- a barrow on the yard's open tarmac (yard space (-4, -88), facing +x: 8 m clear of the tipper bin, 10 m south of the
@@ -147,6 +148,22 @@ hook.Add("Think", "zz_container", function()
     phase, at = "show", f
   elseif phase == "show" and f - at >= 120 then -- 2 s on what was put down, then the gameplay camera back
     if camera and camera.release then camera.release() end
-    phase = "done"
+    -- G673 (BUILD 322e12fe7, PARTIAL: "this run does not drive it"): get in and drive it 6 m on, slowly, the ramp up
+    local ok, why = shared.fleet.getIn(KIND, { drive = false })
+    log("got in the %s: %s %s", KIND, tostring(ok), tostring(why or ""))
+    R0 = vehicle.state(tid).pos
+    phase, at = ok and "drive" or "done", f
+  elseif phase == "drive" then
+    local st = vehicle.state(tid)
+    local moved = Vec(st.pos.x - R0.x, 0, st.pos.z - R0.z):length()
+    if moved < 6 and f - at < 360 then
+      vehicle.drive(tid, { throttle = 0.5, brake = 0, steer = 0, handBrake = 0 })
+      if (f - at) % 60 == 0 then log("driving f%d: %.1f m on, %.1f m/s", f, moved, st.speed or 0) end
+    else
+      vehicle.drive(tid, { throttle = 0, brake = 1, steer = 0, handBrake = 1 })
+      log("%s the %s drove %.1f m on its own wheels (stand-in %s)", moved >= 5 and "PASS" or "FAIL", KIND, moved,
+        tostring((shared.fleet.list()[KIND] or {}).standIn))
+      phase = "done"
+    end
   end
 end)
