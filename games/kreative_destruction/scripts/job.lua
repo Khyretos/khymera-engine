@@ -72,7 +72,12 @@ local function upStanding(id, u)
     for _, d in ipairs(SIDES) do
       local from = c + d * (u.half + 0.6)
       local hit = physics.raycast(from, d * -1, 0.65 + u.half)
-      if hit and hit.body and breakable.partOf(id, hit.body, hit.pos) == u.part then hit1 = true; break end
+      -- (G431, BUILD 1b71ea8cb: posts whose bonds were all gone, 0 bonds to break, still read as standing: a loose post
+      -- stood on its foot. Standing is held up in the house, as breakable.standing counts it: not a loose piece.)
+      if hit and hit.body and not (carry.piece and carry.piece(hit.body)) and breakable.partOf(id, hit.body, hit.pos) == u.part then
+        hit1 = true
+        break
+      end
     end
     both = both and hit1
   end
@@ -85,19 +90,31 @@ local function uprightsDown(id)
   for _, u in ipairs(list) do if upStanding(id, u) then up = up + 1; standing[#standing + 1] = u end end
   return 1 - up / #list, up, #list, standing
 end
--- Phase 1: the share of a house no longer standing; phase 2: the share of it processed.
-local function phases(id)
+-- Phase 1: the share of a house no longer standing; phase 2: the share of it processed. With `start` ({vol, up}: its
+-- share down by volume and its uprights up when the job started, G795) both count from there: 0 at the start, 1 when
+-- all that stood then is down. Third: the share down by volume from the house as built.
+local function phases(id, start)
   local standing, total = breakable.standing(id)
-  if not total or total <= 0 then return 0, 0 end
+  if not total or total <= 0 then return 0, 0, 0 end
   local byVolume = math.max(0, math.min(1, 1 - standing / total))
+  local s0 = start and start.vol or 0
+  local volFrom = s0 >= 0.999 and 1 or math.max(0, math.min(1, (byVolume - s0) / (1 - s0)))
   -- (rays only for a house half down or more: below that the volume is the lower count anyway; town 1's 20 houses with
   -- their studs would be thousands of rays twice a second)
+  -- (G795, BUILD 1b71ea8cb: the meteor house stayed at 0% after a blast that broke 145 bonds: its wreck's start was
+  -- taken by volume alone, then the uprights' share, counted from the house as built, came in at half down by volume
+  -- and stayed under it. Now the uprights count from those that stood at the start too.)
   local byUprights, up, n, standing = 1, 0, 0, {}
-  if byVolume >= 0.5 then byUprights, up, n, standing = uprightsDown(id) end
+  if volFrom >= 0.5 then
+    local _
+    _, up, n, standing = uprightsDown(id)
+    local up0 = start and start.up or n
+    byUprights = up0 > 0 and math.max(0, math.min(1, 1 - up / up0)) or 1
+  end
   job.uprights = job.uprights or {}
   -- standing: the uprights still up, { part, at (world middle), h, half } each (tests and the HUD can point at them)
   job.uprights[id] = { up = up, of = n, byVolume = byVolume, standing = standing }
-  return math.min(byVolume, byUprights), math.max(0, math.min(1, (processed[id] or 0) / total))
+  return math.min(volFrom, byUprights), math.max(0, math.min(1, (processed[id] or 0) / total)), byVolume
 end
 job.phases = phases
 
@@ -183,24 +200,32 @@ end
 -- wreck counted.) % down and the medals count from where a house stood when the job started: its share down then is
 -- its start (taken once the meteor's wreck has settled, MeteorDown, for the house it strikes; at its first measure for
 -- the others), and what is down now counts as the share of what was still up then: 0% at the start, 100% when all of it is down.
-local startDown = {} -- by house key (the hut's job: "job") -> its share down when the job started
+local startDown = {} -- by house key (the hut's job: "hut") -> { vol = its share down by volume, up = its uprights up } at the job's start
 local struck = false -- the meteor's wreck has settled (or no meteor comes)
 hook.Add("MeteorDown", "job.start", function() struck = true end)
 local function meteorComing(key)
   local mh = shared.meteorHouse
   return key == "meteorHouse" and mh and not mh.smashed and not struck and khy.option("meteor") ~= "off"
 end
--- down: the phases() share; nil while the house waits for the meteor (nothing counts before it has fallen)
-local function fromStart(key, name, down)
+-- phases() of house `id` counted from the job's start (its first measure, or the meteor's settled wreck): down, recycled;
+-- nil while the house waits for the meteor (nothing counts before it has fallen)
+local function fromStart(key, name, id)
   if meteorComing(key) then return nil end
-  if not startDown[key] then
-    startDown[key] = down
-    print(("job.lua: %s starts the job %d%% down already%s: %% down and medals count from there (G795)"):format(name,
-      math.floor(down * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or ""))
+  local s = startDown[key]
+  if not s then
+    local _, _, vol = phases(id)
+    local up = nil
+    if vol > 0.01 then
+      local _
+      _, up = uprightsDown(id)
+    end
+    s = { vol = vol, up = up }
+    startDown[key] = s
+    print(("job.lua: %s starts the job %d%% down already%s%s: %% down and medals count from there (G795)"):format(name,
+      math.floor(vol * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or "",
+      up and (", %d uprights still up"):format(up) or ""))
   end
-  local s0 = startDown[key]
-  if s0 >= 0.999 then return 1 end
-  return math.max(0, math.min(1, (down - s0) / (1 - s0)))
+  return phases(id, s)
 end
 job.startDown = startDown
 
@@ -276,8 +301,8 @@ local function measureHouses()
     -- piece of a town house outside the site's box counted as gone. Now phase 1 counts only what no longer stands and
     -- phase 2 only what was processed: a pane lying where it fell is neither.)
     if st and st.sleeping then h.gone, h.recycled = 0, 0 else -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
-      local down, rec = phases(h.id)
-      h.gone, h.recycled = fromStart(h.key, h.name, down) or 0, rec
+      local gone, rec = fromStart(h.key, h.name, h.id)
+      h.gone, h.recycled = gone or 0, rec or 0
     end
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
@@ -325,9 +350,8 @@ hook.Add("Think", "job", function(dt)
   clock = 0
   measureHouses()
   if job.done then return end
-  local down
-  down, job.recycled = phases(hutId)
-  job.down = fromStart("hut", "The shed", down) or 0 -- (G795) from where the shed stood when the job started
+  local down, rec = fromStart("hut", "The shed", hutId) -- (G795) from where the shed stood when the job started
+  job.down, job.recycled = down or 0, rec or 0
   job.gone = job.down
   if job.down >= doneAt and job.recycled >= recycledAt then finish() end
 end)

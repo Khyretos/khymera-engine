@@ -16,8 +16,14 @@ hook.Add("Think", "zz_medal_start", function()
   f = f + 1
   if f % 120 == 0 then
     local s = shared.job and shared.job.startDown or {}
-    print(("TEST f%d down: %s; started at: house %s, shed %s"):format(f, line(), s.meteorHouse and ("%.1f%%"):format(s.meteorHouse * 100) or "-",
-      s.hut and ("%.1f%%"):format(s.hut * 100) or "-"))
+    print(("TEST f%d down: %s; started at: house %s, shed %s"):format(f, line(),
+      s.meteorHouse and ("%.1f%% (%s uprights up)"):format(s.meteorHouse.vol * 100, tostring(s.meteorHouse.up)) or "-",
+      s.hut and ("%.1f%%"):format(s.hut.vol * 100) or "-"))
+    local u = shared.job and shared.job.uprights
+    for _, h in ipairs(shared.houses and shared.houses.list or {}) do
+      local x = u and h.id and u[h.id]
+      if x and h.key == "meteorHouse" then print(("TEST f%d the house: by volume %.1f%% down (as built), uprights up %d of %d"):format(f, x.byVolume * 100, x.up, x.of)) end
+    end
   end
   if f == 1000 then
     local mh = shared.meteorHouse
@@ -31,7 +37,10 @@ hook.Add("Think", "zz_medal_start", function()
     local all = {}
     for _, m in ipairs(medals) do all[#all + 1] = ("f%d %s"):format(m.f, m.text) end
     print(("TEST medals: %s"):format(#all > 0 and table.concat(all, ", ") or "none"))
-    local ok = #early == 0 and downAt ~= nil
+    -- (coordinator 14 Dec: % down counts from the job's start AND still moves up afterwards)
+    local rose = h and (h.gone or 0) > 0.005
+    if not rose then print("TEST FAIL medal_start: the house's % down did not rise after the blast") end
+    local ok = #early == 0 and downAt ~= nil and rose
     print(("TEST %s medal_start: meteor down %s, medals before the first hit: %s; the house now %.1f%% down"):format(ok and "PASS" or "FAIL",
       downAt and ("at f" .. downAt) or "never (no strike: run with the meteor on)", #early > 0 and table.concat(early, ", ") or "none", h and (h.gone or 0) * 100 or -1))
   end
