@@ -305,6 +305,7 @@ set(ENGINE_SOURCES
     src/net/TransportRegistry.cpp
     src/net/NetSession.cpp
     src/net/BodyDeltas.cpp
+    src/net/EventBatch.cpp
     src/net/InputReplay.cpp
     src/net/ScriptSpawns.cpp
     src/net/SecureTransport.cpp

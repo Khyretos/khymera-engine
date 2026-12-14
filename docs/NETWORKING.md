@@ -817,9 +817,10 @@ and the bodies lane pulls it toward the host's state when a packet arrives; a lo
 longer, never a stall. The lanes "merge, diverge and converge" through the server: it is the only place they meet (a hit event is
 checked against the host's bodies, then its result goes out on the world-changes lane to everyone).
 
-Status: the body delta codec and its loopback test (48 bodies, 450 bytes, 1 mm, 10% loss) are in; carrying it in `Snapshot`
-(a protocol version bump, the ack in the client's packets) and the event batching are next, then a 2-PC run with bytes per second
-and matching hits and dents.
+Status: the body delta codec and its loopback test (48 bodies, 450 bytes, 1 mm, 10% loss) are in, and so is the event batch
+(`khy/net/EventBatch.h`: a net tick's hits, dents in the body's own space and breaks in one message, 30 or 60 a second; dents give
+the same map in any order). Next: carrying both in the sessions (a protocol version bump, the ack in the client's packets), then a
+2-PC run with bytes per second and matching hits and dents.
 
 ## Not yet
 
