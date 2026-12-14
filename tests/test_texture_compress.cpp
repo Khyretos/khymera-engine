@@ -167,3 +167,20 @@ TEST(TextureCompress, AstcCookedImageWritesAndReadsBack) {
     const std::vector<uint8_t> chain = khy::toRgba8Chain(back);
     EXPECT_GT(psnr(src.data(), chain.data(), size_t(w) * h, 3), 28.0) << "the decode fallback gives the picture back";
 }
+
+// G461: the phone package cooks colour pictures at 6x6 and data and normal pictures (not sRGB) at 4x4 (khy_texcook --astc=auto);
+// the 4x4 linear cook writes the 4x4 Unorm format, reads back and decodes.
+TEST(TextureCompress, AstcFourByFourLinearCookIsTheFormatForDataAndNormals) {
+    const uint32_t w = 64, h = 32;
+    const std::vector<uint8_t> src = card(w, h);
+    const khy::ktx2::Image image = khy::cookAstc(src.data(), w, h, false, 4, 10.0f, 2);
+    EXPECT_EQ(image.pixelFormat, khy::ktx2::kAstc4x4Unorm);
+    const std::vector<uint8_t> file = khy::ktx2::write(image);
+    khy::ktx2::Image back;
+    std::string error;
+    ASSERT_TRUE(khy::ktx2::read(file.data(), file.size(), back, &error)) << error;
+    EXPECT_FALSE(khy::ktx2::isSrgb(back.pixelFormat));
+    EXPECT_EQ(khy::ktx2::astcBlock(back.pixelFormat), 4u);
+    const std::vector<uint8_t> chain = khy::toRgba8Chain(back);
+    EXPECT_GT(psnr(src.data(), chain.data(), size_t(w) * h, 3), 30.0);
+}
