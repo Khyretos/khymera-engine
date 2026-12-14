@@ -5,7 +5,7 @@
 -- B.toolHaul.to = "base": the old way, the yard road out and over the land to the tutorial site's office. TEST lines: the shed, each tool
 -- picked up and put in the bed, "loaded", the drive every 120 frames, each tool out, done, and the belt at the end.
 -- KHY_OPTION_TOOL_HAUL=0 (the before): the tools stay on your belt when Leo gives the keys ("TEST before" line).
--- tests/run.sh tool_haul 8000 (run.sh sets KHY_OPTION_YARD_INTRO=1). Shots: f700 the shed's bench, f900 the bed loaded,
+-- tests/run.sh tool_haul 11500 (run.sh sets KHY_OPTION_YARD_INTRO=1). Shots: f700 the shed's bench, f900 the bed loaded,
 -- f1500 on the avenue, f3000 and f4500 on town 1's roads, the house when it gets there (TEST at the house), the last tool out.
 local f, S = 0, shared.state
 local phase, at, k = "setup", 0, 0
@@ -162,7 +162,9 @@ hook.Add("Think", "zz_tool_haul", function()
         local g = physics.raycast(st.pos + Vec(0, 2, 0), Vec(0, -1, 0), 6)
         log("f%d ground under the pickup at y %s (wheels on the ground %s)", f, g and ("%.2f"):format(g.pos.y) or "none", tostring(st.wheelsOnGround))
       end
-      if f > at + 6000 then log("FAIL tool_haul: did not reach the first house by f%d (at %s)", f, tostring(st.pos)) phase = "end" end
+      -- (G662, BUILD 322e12fe7: the whole way driven clean, but at f+6000 it was on the last leg at x 113, 168 m short of
+      -- the first house at x -54.5: the limit, not the drive. The way is ~880 m at 4-12 m/s: 10000 frames.)
+      if f > at + 10000 then log("FAIL tool_haul: did not reach the first house by f%d (at %s)", f, tostring(st.pos)) phase = "end" end
     else
       vehicle.drive(id, { throttle = 0, brake = 1, handBrake = 1 })
       if math.abs(st.speed or 0) < 0.2 then
