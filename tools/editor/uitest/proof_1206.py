@@ -1072,7 +1072,12 @@ def g157_barrow(ed, out, game):
             type_into(c, by_tip(c, "Where it is, in the thing")[-3 + k], v)
     calm(c)
     c.shot("C-grips-set")
-    c.click("Make interaction")
+    # Make interaction sits under the Slots' Add row, below the column's fold once two slots are open: scroll to it.
+    make = reveal(c, lambda: [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "Make interaction"])
+    if not make:
+        items_dump(ed, c.dir, "missing-make")
+        raise Missing("no Make interaction under Slots (scrolled the Object column down and up)")
+    ed.click(make[0])
     c.settle()
     calm(c)
     c.shot("C-made-interaction")
