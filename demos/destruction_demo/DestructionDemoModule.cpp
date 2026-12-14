@@ -1197,12 +1197,48 @@ Lattice latticeOf(const khy::ModelData& m) {
     if (L.ok()) L.post = std::max(0.08f, 0.15f * std::min(L.hi.x - L.lo.x, L.hi.y - L.lo.y));
     return L;
 }
-// How high the posts run: the lowest and highest vertex at the lattice's corners.
-WideBody postsOf(const khy::ModelData& m, const Lattice& L) {
-    WideBody b;
+// How high the posts run (r9). r8 took the lowest and highest vertex at the lattice's corners, and the platform's floor
+// (cut round the lattice, so it has vertices right at the corners) 1.7 m past the posts' end counted: on dfa439c21 every
+// section stood 1.7 m up, and r8's own corner check said so (1726.9 mm of sky). Now: at each corner, the heights the
+// mesh's triangles there cover, joined where they touch; the longest unbroken run is that corner's post (a thin floor
+// or a bolt is a run of its own, centimetres long). The lattice's ends are where all four posts are: the highest of
+// their bottoms, the lowest of their tops. `runs` (for the log) gets each corner's post.
+WideBody postsOf(const khy::ModelData& m, const Lattice& L, std::string* runs = nullptr) {
+    std::array<std::vector<glm::vec2>, 4> cover;
     for (const khy::ModelMesh& mesh : m.meshes)
-        for (const khy::ModelVertex& v : mesh.vertices)
-            if (L.cornerOf(glm::vec2(v.position.x, v.position.z)) >= 0) { b.lo = std::min(b.lo, v.position.y); b.hi = std::max(b.hi, v.position.y); }
+        for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+            glm::vec3 p[3];
+            int corner = -1;
+            bool bad = false;
+            for (int c = 0; c < 3; ++c) {
+                const uint32_t idx = mesh.indices[t + size_t(c)];
+                if (idx >= mesh.vertices.size()) { bad = true; break; }
+                p[c] = mesh.vertices[idx].position;
+                if (corner < 0) corner = L.cornerOf(glm::vec2(p[c].x, p[c].z));
+            }
+            if (bad || corner < 0) continue;
+            cover[size_t(corner)].push_back(glm::vec2(std::min({ p[0].y, p[1].y, p[2].y }), std::max({ p[0].y, p[1].y, p[2].y })));
+        }
+    WideBody b;
+    float lo = -1e9f, hi = 1e9f;
+    for (int k = 0; k < 4; ++k) {
+        std::vector<glm::vec2>& c = cover[size_t(k)];
+        if (c.empty()) return b; // a corner with no post: not a lattice
+        std::sort(c.begin(), c.end(), [](const glm::vec2& a, const glm::vec2& z) { return a.x < z.x; });
+        glm::vec2 best(0.0f, -1.0f), run = c.front();
+        for (const glm::vec2& iv : c) {
+            if (iv.x <= run.y + 0.002f) run.y = std::max(run.y, iv.y);
+            else {
+                if (run.y - run.x > best.y - best.x) best = run;
+                run = iv;
+            }
+        }
+        if (run.y - run.x > best.y - best.x) best = run;
+        lo = std::max(lo, best.x);
+        hi = std::min(hi, best.y);
+        if (runs) *runs += fmt::format("{}corner {} post y {:.3f}..{:.3f}", runs->empty() ? "" : ", ", k, double(best.x), double(best.y));
+    }
+    if (hi > lo) { b.lo = lo; b.hi = hi; }
     return b;
 }
 // For the log, so a picture can be read against the mesh: the section's height in runs of alike slices, each "y0-y1:
@@ -1295,7 +1331,8 @@ void DestructionDemoModule::showCraneModels() {
             // The section's body (r8): how high its four corner posts run; a platform, its railings, a ladder or a bolt
             // aren't the posts.
             const Lattice lattice = latticeOf(*sec);
-            const WideBody body = lattice.ok() ? postsOf(*sec, lattice) : WideBody{};
+            std::string postRuns;
+            const WideBody body = lattice.ok() ? postsOf(*sec, lattice, &postRuns) : WideBody{};
             // The top's foot: the lowest slice over the mast (within a section's width of the slewing axis) that reaches
             // across as much as the piece usually does there (the slewing ring), not a cab or platform that hangs lower
             // beside it, nor a thin rod.
@@ -1316,9 +1353,9 @@ void DestructionDemoModule::showCraneModels() {
                 m_craneLook.latticeLo = lattice.lo;
                 m_craneLook.latticeHi = lattice.hi;
                 m_craneLook.latticePost = lattice.post;
-                khy::log::get(name())->info("crane: section lattice x {:.3f}..{:.3f} z {:.3f}..{:.3f} m (posts looked for {:.2f} m in from each corner), posts y {:.3f}..{:.3f}; slices (L lattice, W platform/railings, n ladder/bolts only, - empty): {}",
+                khy::log::get(name())->info("crane: section lattice x {:.3f}..{:.3f} z {:.3f}..{:.3f} m (posts looked for {:.2f} m in from each corner), posts y {:.3f}..{:.3f} ({}); slices (L lattice, W platform/railings, n ladder/bolts only, - empty): {}",
                                             double(lattice.lo.x), double(lattice.hi.x), double(lattice.lo.y), double(lattice.hi.y), double(lattice.post),
-                                            double(body.lo), double(body.hi), sliceProfile(*sec, lattice));
+                                            double(body.lo), double(body.hi), postRuns, sliceProfile(*sec, lattice));
                 m_craneLook.topFootY = foot.lo;
                 m_craneLook.topFootMiddle = 0.5f * (fLo + fHi);
                 m_craneLook.measured = true;
