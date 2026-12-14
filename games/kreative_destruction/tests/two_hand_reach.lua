@@ -10,7 +10,12 @@ hook.Add("Think", "zz_two_hand_reach", function()
   if f == 400 then
     me, fw = player.position(), player.facing()
     local side = Vec(-fw.z, 0, fw.x)
-    local mid = me + fw * 0.45 + Vec(0, 0.85, 0)
+    -- (G516, BUILD 1bad4bd02: the hands 0.15-0.26 m short of a bar 0.45 m ahead at 0.85 m: that is about an arm's full
+    -- length from the shoulder, and the hammer in the right hand. The tool is put away (both hands on the bar), and the
+    -- bar comes where hands hang holding one: 0.35 m ahead, 0.9 m up. Over 0.05 m off here is
+    -- the arm IK's (HARD).)
+    if player.stow then player.stow(true) end
+    local mid = me + fw * 0.35 + Vec(0, 0.9, 0)
     L, R = mid - side * 0.12, mid + side * 0.12
     bar = physics.box { pos = mid, size = Vec(math.abs(side.x) * 0.6 + 0.04, 0.04, math.abs(side.z) * 0.6 + 0.04), static = true,
                         color = Vec(0.8, 0.2, 0.1) }
