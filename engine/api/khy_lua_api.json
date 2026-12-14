@@ -10065,7 +10065,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:572"
+      "games/chaos_buddies/src/Online.cpp:588"
      ],
      "stability": "experimental"
     },
@@ -10118,7 +10118,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:486"
+      "games/chaos_buddies/src/Online.cpp:502"
      ],
      "stability": "experimental",
      "examples": [
@@ -10153,7 +10153,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:431"
+      "games/chaos_buddies/src/Online.cpp:447"
      ],
      "stability": "experimental",
      "examples": [
@@ -10188,7 +10188,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:443"
+      "games/chaos_buddies/src/Online.cpp:459"
      ],
      "stability": "experimental",
      "examples": [
@@ -10233,7 +10233,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:608"
+      "games/chaos_buddies/src/Online.cpp:624"
      ],
      "stability": "experimental",
      "examples": [
@@ -10276,7 +10276,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:553"
+      "games/chaos_buddies/src/Online.cpp:569"
      ],
      "stability": "stable",
      "examples": [
@@ -10319,7 +10319,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:535"
+      "games/chaos_buddies/src/Online.cpp:551"
      ],
      "stability": "stable",
      "examples": [
@@ -10360,7 +10360,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:436"
+      "games/chaos_buddies/src/Online.cpp:452"
      ],
      "stability": "experimental",
      "errors": [
@@ -10396,7 +10396,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:586"
+      "games/chaos_buddies/src/Online.cpp:602"
      ],
      "stability": "experimental",
      "errors": [
@@ -10435,7 +10435,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:425"
+      "games/chaos_buddies/src/Online.cpp:441"
      ],
      "stability": "experimental",
      "examples": [
@@ -10484,7 +10484,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:576"
+      "games/chaos_buddies/src/Online.cpp:592"
      ],
      "stability": "experimental",
      "errors": [
@@ -10551,7 +10551,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:508"
+      "games/chaos_buddies/src/Online.cpp:524"
      ],
      "stability": "experimental",
      "errors": [
