@@ -26,10 +26,15 @@
 --   stands behind it, you drive it (Ride), the lever opens the door and the pickup rolls out as the door goes up, the
 --   camera outside the gate [11-16]; off again, you open the small person door (E) and walk out through it [18-24].
 --   "zz1214: doors" lines name each step and the models loaded ("garage:"/"door:" lines say when one fell back)
+-- KHY_OPTION_PROOF=hipsback (G576, Kees 10 Dec 22:23: the tools not really on the hips, the SMG on the back), arena, no
+--   rival: on the open field, a pistol (right hip) and a C4 (left hip), both put away, the camera behind you at hip
+--   height: standing [3-6], walking away from it [6-11] (they ride the hips, no gap, no float); 12 s an SMG instead of
+--   the pistol, put away: on the back, the C4 still on the hip [13-15], walking [15-19]. "zz1214: hipsback" lines name
+--   what is held and what is put away
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() and khy.option("proof") ~= "lobbyflow" then return end
 local mode = khy.option and khy.option("proof")
 if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" and mode ~= "spots"
-  and mode ~= "seeoverlap" and mode ~= "doors" then return end
+  and mode ~= "seeoverlap" and mode ~= "doors" and mode ~= "hipsback" then return end
 local function say(fmt, ...) print("zz1214: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
 local function clock()
@@ -73,6 +78,53 @@ if mode == "stamsprint" then
     end
   end)
   print("zz_proof1214.lua: stamina sprint proof (G575)")
+  return
+end
+
+if mode == "hipsback" then
+  local dir = Vec(1, 0, 0)
+  local function bagLine()
+    local b = shared.cb.itemBag and shared.cb.itemBag.p1 or {}
+    return string.format("weapon %s, tool %s, active %s, put away %s", b.weapon and b.weapon.key or "-", b.tool and b.tool.key or "-",
+      tostring(b.active), tostring(b.stowed))
+  end
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.equip and cb.useSlot) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 then
+      player.teleport(Vec(-10, 0, 12), dir) -- the open field between the bases (as stamsprint)
+      step = 1
+    elseif step == 1 and t > 1 then
+      cb.equip(me, "pistol")
+      cb.equip(me, "c4")
+      cb.useSlot("p1", "hand") -- both put away: pistol on the right hip, C4 on the left
+      say("hipsback: pistol and C4 put away (%s)", bagLine())
+      step = 2
+    elseif step == 2 and t > 6 then
+      player.steer(dir, { slow = true, toWall = true }); say("hipsback: walking away from the camera"); step = 3
+    elseif step == 3 and t > 11 then
+      player.steer(nil); step = 4
+    elseif step == 4 and t > 12 then
+      cb.equip(me, "smg")
+      cb.useSlot("p1", "hand")
+      say("hipsback: an SMG instead, put away: on the back (%s)", bagLine())
+      step = 5
+    elseif step == 5 and t > 15 then
+      player.steer(dir, { slow = true, toWall = true }); say("hipsback: walking with the SMG on the back"); step = 6
+    elseif step == 6 and t > 19 then
+      player.steer(nil)
+      if camera and camera.release then pcall(camera.release) end
+      say("hipsback done")
+      step = 7
+    end
+    if step >= 2 and step <= 6 and camera and camera.hold then -- behind you, a little to the right, at hip height
+      local p = me.pos()
+      pcall(camera.hold, p - dir * 2.2 + Vec(-dir.z, 0, dir.x) * 0.5 + Vec(0, 1.2, 0), p + Vec(0, 0.95, 0), { blend = 0 })
+    end
+  end)
+  print("zz_proof1214.lua: hips and back proof (G576)")
   return
 end
 

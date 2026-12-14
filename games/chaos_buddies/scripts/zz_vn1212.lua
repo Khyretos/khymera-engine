@@ -369,9 +369,39 @@ if proofMode == "g603" then
   print("zz_vn1212.lua: G603 night look proof (KHY_OPTION_LEVEL=ring KHY_OPTION_RIVAL=0)")
   return
 end
+-- (G538, G570, BUILD 4e75014fb: the stairs and the base's walls hid the aim pose and the rival) an open spot on your
+-- base's field, out of its gate: ground under it and a clear line from a camera 7 m to its side, on either side. Returns
+-- the spot, the way out of the gate and the side the camera stands on (+1 right, -1 left), or nil (no gate, all blocked).
+local function fieldSpot(team)
+  local b = shared.cb.bases and shared.cb.bases[team]
+  local g = b and b.gate
+  if not (g and g.pos and g.out) then return nil end
+  local out = Vec(g.out.x, 0, g.out.z):normalized()
+  local right = Vec(-out.z, 0, out.x)
+  for _, d in ipairs({ 12, 16, 20, 9 }) do
+    local p = Vec(g.pos.x, 0, g.pos.z) + out * d
+    local hit = physics.raycast(Vec(p.x, (g.pos.y or 0) + 20, p.z), Vec(0, -1, 0), 40)
+    if hit and hit.pos then
+      local at = Vec(p.x, hit.pos.y, p.z)
+      for _, side in ipairs({ -1, 1 }) do
+        local cam = at + out * 3 + right * (7 * side) + Vec(0, 2.5, 0)
+        local look = at + Vec(0, 1, 0) - cam
+        if not physics.raycast(cam, look:normalized(), look:length() - 0.6) then
+          print(string.format("zzvn: field spot %d m out of the %s gate at %.1f %.1f %.1f, the camera on the %s", d, team,
+            at.x, at.y, at.z, side > 0 and "right" or "left"))
+          return at, out, side
+        end
+      end
+    end
+  end
+  print("zzvn: no open field spot out of the " .. tostring(team) .. " gate: staying where you are")
+  return nil
+end
+
 if proofMode == "g538" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, base, ahead, right, crate = nil, 0, nil, nil, nil, nil
+  local camSide = -1 -- the side camera's side: -1 left (as before), +1 right
   local function aimAt(spot)
     local eye = base + Vec(0, 1.6, 0)
     shared.cb.testAim = function() return eye, (spot - eye):normalized() end
@@ -384,12 +414,16 @@ if proofMode == "g538" then
     t0 = t0 or now
     local t = now - t0
     s.proofAim = s.proofAim or {}
-    if step == 0 and t > 2 then
+    if step == 0 and t > 1 then
+      local at, out, side = fieldSpot(me.team)
+      if at then me.teleport(at, out); camSide = side end
+      step = 0.5
+    elseif step == 0.5 and t > 2 then
       base = me.pos()
       local f = me.facing()
       ahead = Vec(f.x, 0, f.z):normalized()
       right = Vec(-ahead.z, 0, ahead.x)
-      if camera and camera.hold then pcall(camera.hold, base + ahead * 3 + right * -7 + Vec(0, 2.5, 0), base + Vec(0, 1, 0), { blend = 0.5 }) end
+      if camera and camera.hold then pcall(camera.hold, base + ahead * 3 + right * (7 * camSide) + Vec(0, 2.5, 0), base + Vec(0, 1, 0), { blend = 0.5 }) end
       s.equip(me, "pistol")
       aimAt(base + right * 12 + Vec(0, 1.4, 0))
       s.proofAim.p1 = true
@@ -782,6 +816,7 @@ if proofMode == "vnfight" then
   local t0, step, gold, crate = nil, 0, nil, nil
   local filmed567 = false
   local g566 = 0 -- G566: 1 waiting, 2 slapping and filmed, 3 done
+  local moved, camSide, faceParked = false, 1, false -- (G570) out on the field first; the cameras' side; rival back for the face slaps
   hook.Add("Think", "cb.proof.vnfight", function()
     local s = shared.cb
     local me = s and s.people and s.people.p1
@@ -792,6 +827,11 @@ if proofMode == "vnfight" then
     local ahead = me.facing()
     ahead = Vec(ahead.x, 0, ahead.z):normalized()
     local r = s.rival()
+    if not moved and t > 1 then
+      moved = true
+      local at, out, side = fieldSpot(me.team)
+      if at then me.teleport(at, out); camSide = side end
+    end
     local function slapRival(charge, zone)
       local from = me.pos() + Vec(0, 1.1, 0)
       local dir = r and (r.pos - me.pos()) or ahead
@@ -823,7 +863,7 @@ if proofMode == "vnfight" then
       step = 2
     end
     if g566 == 2 and t < 6.5 and camera and camera.hold then
-      local side = Vec(-ahead.z, 0, ahead.x)
+      local side = Vec(-ahead.z, 0, ahead.x) * camSide
       local p = me.pos()
       pcall(camera.hold, p + ahead * 1.0 + side * 4.5 + Vec(0, 1.5, 0), p + ahead * 1.0 + Vec(0, 1.3, 0), { blend = 0 })
     elseif g566 == 2 and t >= 6.5 then
@@ -831,13 +871,20 @@ if proofMode == "vnfight" then
       s.proofAim = nil
       if camera and camera.release then pcall(camera.release) end
     end
+    if step == 2 and not faceParked and t > 7.6 then
+      -- (G570, BUILD 4e75014fb: the body slap at 6.6 s staggered the rival 4 m off, against a wall, out of the picture)
+      -- back 2 m in front of you for the face slaps
+      faceParked = true
+      s.rivalPark(me.pos() + ahead * 2, ahead * -1, 30)
+      say("G570: the rival parked 2 m ahead again for the face slaps")
+    end
+    if step >= 2 and step <= 7 and t >= 8 and t < 13 and camera and camera.hold and r then
+      -- (PC round 2: the knock-down was only in the log) a side view that follows the rival from the 1st face slap till
+      -- 13 s, so the stagger and the 5th slap's drop are in the film [8-13]
+      local side = Vec(-ahead.z, 0, ahead.x) * camSide
+      pcall(camera.hold, r.pos + side * 4.5 + ahead * -1 + Vec(0, 1.6, 0), r.pos + Vec(0, 0.8, 0), { blend = t < 8.2 and 0.3 or 0 })
+    end
     if step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
-      -- (PC round 2: the knock-down was only in the log) a side view on the rival from the 1st face slap till 13 s,
-      -- so the 5th slap's drop is in the film [8-13]
-      if step == 2 and camera and camera.hold and r then
-        local side = Vec(-ahead.z, 0, ahead.x)
-        pcall(camera.hold, r.pos + side * 4.5 + ahead * -1 + Vec(0, 1.6, 0), r.pos + Vec(0, 0.8, 0), { blend = 0.3 })
-      end
       slapRival(0.1, "head"); say("quick slap on the face %d (rival protected %.1f s)", step - 1, s.protectedFor and s.protectedFor("rival") or -1)
       step = step + 1
     elseif step == 7 and t > 13 and not filmed567 then
@@ -1043,8 +1090,18 @@ hook.Add("Think", "cb.proof.vn1212", function()
     local a = buddy
     if crate and a then
       me.teleport(me.pos(), crate.pos)
+      -- (G560, BUILD 4e75014fb: "Grab what? Point at it." at 36 s, the camera's ray passed beside the crate) the order
+      -- aims at the crate itself, the way you point at it (a test aim, _people.lua), then the aim goes back to the camera
+      local eye = camera.position()
+      s.testAim = function() return eye, (crate.pos - eye):normalized() end
       s.giveOrder("p1", a, "take", me)
-      say("buddy %s sent for the crate at %.1f %.1f", a.id, crate.pos.x, crate.pos.z)
+      s.testAim = nil
+      if a.crate ~= crate then -- still not: give it the crate outright, so the lift is filmed; the log says why
+        say("g560: pointing missed the crate (order %s, %s): the crate given outright", tostring(a.order),
+          string.format("%.1f m away", (crate.pos - me.pos()):length()))
+        s.giveOrder("p1", a, "take", me, { crate = crate })
+      end
+      say("buddy %s sent for the crate at %.1f %.1f (%s)", a.id, crate.pos.x, crate.pos.z, a.crate == crate and "fetching it" or "not fetching")
     else
       say("no buddy (%s) or crate (%s)", tostring(a), tostring(crate))
     end

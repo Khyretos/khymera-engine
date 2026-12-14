@@ -1727,7 +1727,18 @@ shared.cb.giveOrder = function(pid, a, order, person, pick, at)
       if a.unreachable then a.unreachable[crate] = nil end
       order = "fetch"
       print(string.format("ally: %s sent %s for the crate at %.1f %.1f", pid, a.id, crate.pos.x, crate.pos.z))
-    elseif not it then say(a, line("noItem")); return end
+    elseif not it then
+      say(a, line("noItem"))
+      local free, onPads = 0, 0 -- (G560: why nothing was found)
+      for c in pairs(shared.cb.crates or {}) do
+        if c.state == "rest" or c.state == "stack" then
+          if onPad(a.team, c.pos) then onPads = onPads + 1 else free = free + 1 end
+        end
+      end
+      print(string.format("ally: %s's take order for %s: nothing pointed at (%d resting crates off the pad, %d on it)", pid, a.id,
+        free, onPads))
+      return
+    end
   end
   if order == "take" then
     local it = pick or (pid == "p1" and shared.cb.focusedPickup and shared.cb.focusedPickup())
