@@ -221,6 +221,9 @@ const ProfileMove kProfileMoves[] = {
     { "android", 4, "performance", "maxLivePieces", 0.0 },   { "ios", 4, "performance", "maxLivePieces", 0.0 },
     // Revision 6 (G461): the phone filters textures at 2x, not 8x.
     { "android", 5, "graphics", "anisotropy", 8 },           { "ios", 5, "graphics", "anisotropy", 8 },
+    // Revision 7 (G804): a phone test build (developer tools in) shows the frame rate; a file that still has it off as written moves
+    // to the build's default (on in a test build, off in a release build, so a release build moves nothing).
+    { "android", 6, "graphics", "fpsCounter", 0 },           { "ios", 6, "graphics", "fpsCounter", 0 },
 };
 
 bool sameValue(const nlohmann::json& a, const nlohmann::json& b) {

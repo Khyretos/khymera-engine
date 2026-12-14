@@ -52,6 +52,11 @@ int loadHardwareTargetsFile(const std::string& path, std::string* error = nullpt
 // EngineSettings{} with the target's overrides applied and sanitized.
 EngineSettings settingsForTarget(const HardwareTarget& target);
 
+// True when the target starts with the frame-rate readout on (graphics.fpsCounter 1): a phone or tablet (android, ios) in a
+// build with the developer tools (a test or private build; not KHY_SHIPPING), unless the target's own settings name
+// fpsCounter. settingsForTarget applies it.
+bool phoneTestBuildShowsFps(const HardwareTarget& target);
+
 // Which target this device is, and why (for the log).
 struct TargetChoice {
     const HardwareTarget* target = nullptr; // never null from chooseHardwareTarget()

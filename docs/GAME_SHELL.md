@@ -28,7 +28,8 @@ same with a **controller**, the **keyboard** and the **mouse**.
   it is plugged in, full screen or not. Lua: `window.displays()` lists them
   (name, width, height, refresh, scale, primary), `window.display(n)`
   moves there, `window.fullscreen(on)`.
-- **Frame rate on screen** (`graphics.fpsCounter`, khy/FpsCounter.h): Off,
+- **Frame rate on screen** (`graphics.fpsCounter`, khy/FpsCounter.h; on from the start in a phone
+  test build, off in a release build: DEVICE_PROFILE.md): Off,
   Frames a second, or With frame time. One big number at the top left of
   every game and demo, over its menus too: green while the frame holds 60,
   amber from 30, red under. It is the average of the last half second,

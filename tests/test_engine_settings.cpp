@@ -1,5 +1,6 @@
 #include "TestEnv.h"
 #include "khy/Application.h"
+#include "khy/DevTools.h"
 #include "khy/EngineSettings.h"
 #include "khy/HardwareTarget.h"
 #include "khy/LightingBlock.h"
@@ -626,4 +627,26 @@ TEST(EngineSettings, CatchUpStepsAreTheGamesUnlessChosen) {
     EXPECT_EQ(khy::settingsFromJson(R"({"gameplay": {"maxPhysicsStepsPerFrame": 3}})").gameplay.maxPhysicsStepsPerFrame, 3);
     EXPECT_EQ(khy::settingsFromJson(R"({"gameplay": {"catchUpSteps": 2}})").gameplay.maxPhysicsStepsPerFrame, 2);
     EXPECT_NE(khy::settingsToJson(EngineSettings{}).find("\"catchUpSteps\""), std::string::npos);
+}
+
+// Revision 7: a phone test build (developer tools in) starts with the frame-rate readout on; a release build (KHY_SHIPPING)
+// starts it off. A file still off as written moves to the build's default; one turned off on revision 7 stays off.
+TEST(EngineSettings, PhoneTestBuildsShowTheFrameRate) {
+    const bool test = khy::dev::kEnabled;
+    for (const char* name : { "android", "ios" }) {
+        EXPECT_EQ(khy::phoneTestBuildShowsFps(*khy::findHardwareTarget(name)), test) << name;
+        EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget(name)).graphics.fpsCounter, test ? 1 : 0) << name;
+    }
+    EXPECT_FALSE(khy::phoneTestBuildShowsFps(*khy::findHardwareTarget("desktop")));
+    EXPECT_EQ(khy::settingsForTarget(*khy::findHardwareTarget("desktop")).graphics.fpsCounter, 0);
+    const khy::EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_GE(phone.profileRevision, 7);
+    EXPECT_EQ(khy::settingsFromJson(R"({"profileRevision": 6, "graphics": {"fpsCounter": 0}})", phone).graphics.fpsCounter, test ? 1 : 0);
+    EXPECT_EQ(khy::settingsFromJson(R"({"profileRevision": 7, "graphics": {"fpsCounter": 0}})", phone).graphics.fpsCounter, 0); // chosen
+    EXPECT_EQ(khy::settingsFromJson(R"({"profileRevision": 6, "graphics": {"fpsCounter": 2}})", phone).graphics.fpsCounter, 2);
+    // A game's own phone tier that names fpsCounter keeps its value.
+    khy::HardwareTarget own = *khy::findHardwareTarget("android");
+    own.settings = R"({ "graphics": { "fpsCounter": 0 } })";
+    EXPECT_FALSE(khy::phoneTestBuildShowsFps(own));
+    EXPECT_EQ(khy::settingsForTarget(own).graphics.fpsCounter, 0);
 }

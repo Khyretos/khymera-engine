@@ -23,6 +23,13 @@ The `android` and `ios` targets start clean. The baseline device is a Xiaomi 230
 - render scale 0.7 (0.75 on iOS), 60 fps cap, UI 1.5x
 - no shadows (1024-pixel tiles if turned on), no contact shadows, no bounced light (`instantBounce`, `globalIllumination`), no volumetric fog, flat clouds (`cloudVolume` 0, no cloud shadows), no SMAA (2x MSAA stays),
   no TAA, no bloom, no depth of field, no motion blur
+- the frame-rate readout on (`graphics.fpsCounter` 1) in a phone **test build**: KD, CB and the demos as BUILD makes them for the phone
+  (a build with the developer tools, not `KHY_SHIPPING`), so a phone run always says whether it holds 60 or 30 (Kees 14 Dec). A release
+  build starts it off; Settings > Graphics > "Frame rate on screen" turns it off or on in both (`phoneTestBuildShowsFps`, khy/HardwareTarget.h).
+  On a phone the readout is a small overlay (Kees 14 Dec): "60 FPS" in the text font, its colour green, amber or red, no box, a few
+  pixels in from the top right corner, never bigger than a camera cutout. It takes no room: nothing in the game's HUD or menus moves
+  for it (`ui.fpsBox()` is 0, so the screen is pixel for pixel the same with it off apart from the number). The frame time and the
+  slowest frame stay off the phone's screen. On a PC, `KHY_FPS_SMALL=1` (and `KHY_FPS_CORNER=tl|tr|bl|br`) shows the same overlay.
 
 A player's saved `settings.json` always wins over the profile. A game changes the profile for its own tiers with `targets.json` (see
 `docs/PLATFORMS.md`), or the game.json `settings` overlay.

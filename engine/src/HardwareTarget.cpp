@@ -2,6 +2,7 @@
 #include "khy/HardwareTarget.h"
 
 #include "khy/DataFile.h"
+#include "khy/DevTools.h"
 
 #include <nlohmann/json.hpp>
 
@@ -55,11 +56,11 @@ std::vector<HardwareTarget> builtinTargets() {
         { "android", "Android phone/tablet",
           "Vulkan phones and tablets (the mobile profile, baseline: Adreno 730): the 3D view drawn at 720p (0.93 Mpx, whatever the panel; Unreal's Android default is the same) and brought up with a plain bilinear upscale, no shadows (1024 shadow tiles if turned on), no contact shadows, bounced light, volumetric fog, bloom, depth of field or motion blur, 60 fps cap (30 is the least a phone should reach, not the goal; lower it in Settings to save heat and battery), UI 50% larger.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "shadows": false, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false, "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "leanShading": true, "anisotropy": 2, "groundMist": 0, "lampHighlights": false, "surfaceDecals": false, "weatherSurfaces": 0, "cloudVolume": 0, "cloudShadows": 0, "upscaler": "bilinear", "frameRateLimit": 60, "uiScale": 1.5 },
-               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 6 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 7 },
         { "ios", "iPhone/iPad",
           "iOS and iPadOS through MoltenVK: same tier as Android: 3D view at 720p (0.93 Mpx), bilinear upscale, 60 fps cap.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "shadows": false, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false, "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "leanShading": true, "anisotropy": 2, "groundMist": 0, "lampHighlights": false, "surfaceDecals": false, "weatherSurfaces": 0, "cloudVolume": 0, "cloudShadows": 0, "upscaler": "bilinear", "frameRateLimit": 60, "uiScale": 1.5 },
-               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 6 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 7 },
         { "web", "Web browser",
           "The web export (docs/WEB.md): WebGL2 through the GL tier, on whatever GPU the browser was given, often a laptop's: "
           "1024 shadow tiles, no fps cap (the browser paces frames to the display).", 60.0f,
@@ -137,6 +138,10 @@ int loadHardwareTargetsFile(const std::string& path, std::string* error) {
     return added;
 }
 
+bool phoneTestBuildShowsFps(const HardwareTarget& target) {
+    return dev::kEnabled && (target.name == "android" || target.name == "ios") && target.settings.find("\"fpsCounter\"") == std::string::npos;
+}
+
 EngineSettings settingsForTarget(const HardwareTarget& target) {
     EngineSettings s;
     if (!target.settings.empty()) {
@@ -148,6 +153,11 @@ EngineSettings settingsForTarget(const HardwareTarget& target) {
             s = EngineSettings{};
         }
     }
+    // Phone test builds show the frame rate (Kees 14 Dec 15:13: "always show the FPS on the phones ... I don't know if it's
+    // actually running on 30 or 60"): on a phone or tablet, in a build with the developer tools (KD, CB and the demos as
+    // BUILD makes them for the phone), the readout starts on. A release build (KHY_SHIPPING) starts it off; Settings >
+    // "Frame rate on screen" turns it off or on in both, and a game's targets.json that names fpsCounter wins.
+    if (phoneTestBuildShowsFps(target)) s.graphics.fpsCounter = 1;
     s.profile = target.name;
     s.profileRevision = target.revision;
     return s;

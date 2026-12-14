@@ -90,7 +90,8 @@ public:
     // The frame-rate readout (khy/FpsCounter.h): 0 off, 1 the number, 2 with the
     // frame time and the slowest frame. Drawn top left over everything, also
     // while the panels are hidden and in shipping builds. KHY_FPS=0/1/2 wins
-    // over what the settings say.
+    // over what the settings say. A phone build draws it as a small overlay instead: the number alone, no box, top
+    // right, taking no room (drawFpsSmall; KHY_FPS_SMALL=0/1, KHY_FPS_CORNER=tl|tr|bl|br for a PC check).
     void setFpsCounter(int mode);
     // G650: the build's commit over every frame of a filmed or test run (khy/BuildCommit.h buildStampOnScreen).
     void drawBuildStamp();
@@ -101,7 +102,8 @@ public:
     void addFrameSaving(double seconds) { m_savingPending += seconds; }
     // Where the readout's box ends, as a fraction of the window's height (0 when it's off):
     // what a panel in the top left corner keeps under (DemoPanelModule).
-    float fpsBoxBottom() const { return m_fpsMode > 0 ? m_fpsBottom : 0.0f; }
+    // The small overlay (phones, KHY_FPS_SMALL=1) takes no room: 0.
+    float fpsBoxBottom() const { return m_fpsMode > 0 && !m_fpsSmall ? m_fpsBottom : 0.0f; }
     // The readout's top-left corner in pixels (the live editor puts it in its scene view,
     // where the game is drawn); a negative x puts it back in the window's corner.
     void setFpsCorner(float x, float y) {
@@ -111,6 +113,7 @@ public:
 
 private:
     void drawFps();
+    void drawFpsSmall(unsigned colour); // the phone's overlay: the number in a corner, no box, takes no room
     void draw(rhi::CommandList* list); // the GL tier: no list
     void newPlatformFrame(); // the window's size, the clock, the mouse leaving, the pointer's look, text input
     Window* m_window = nullptr;
@@ -125,6 +128,8 @@ private:
     int m_fpsMode = 0;
     int m_fpsEnv = -1;        // KHY_FPS, -1 when unset
     float m_fpsBottom = 0.0f;
+    bool m_fpsSmall = false;            // the small overlay: phone builds, KHY_FPS_SMALL=0/1 overrides
+    std::string m_fpsSmallCorner = "tr"; // KHY_FPS_CORNER=tl|tr|bl|br
     float m_fpsCornerX = -1.0f, m_fpsCornerY = 0.0f; // setFpsCorner
     double m_savingPending = 0.0; // added since ImGui last read its clock
     float m_savingFrame = 0.0f;   // the part inside this frame's io.DeltaTime

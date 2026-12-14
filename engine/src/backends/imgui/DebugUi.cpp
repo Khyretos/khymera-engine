@@ -26,6 +26,9 @@
 #include <unordered_map>
 #include <vector>
 #include <backends/imgui_impl_opengl3.h>
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
 
 #include <array>
 #include <chrono>
@@ -34,6 +37,13 @@ namespace khy {
 
 
 namespace {
+
+// A phone or tablet build: the frame-rate readout is the small overlay there (DebugUi::drawFps).
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+constexpr bool kPhoneBuild = true;
+#else
+constexpr bool kPhoneBuild = false;
+#endif
 
 // Both backends: ImGui's context, docking, the scale and the palette.
 void setupContext(Window& window, bool targetEncoded) {
@@ -214,6 +224,12 @@ DebugUi::DebugUi(Window& window, bool targetEncoded, const std::function<std::un
     m_linear = !targetEncoded;
     if (const char* v = dev::env("KHY_FPS"); v && *v) m_fpsEnv = static_cast<int>(FpsCounter::modeFrom(khy::toInt(v)));
     if (m_fpsEnv >= 0) m_fpsMode = m_fpsEnv;
+    m_fpsSmall = kPhoneBuild;
+    if (const char* v = dev::env("KHY_FPS_SMALL"); v && *v) m_fpsSmall = khy::toInt(v) != 0;
+    if (const char* v = dev::env("KHY_FPS_CORNER"); v && *v) {
+        const std::string c = v;
+        if (c == "tl" || c == "tr" || c == "bl" || c == "br") m_fpsSmallCorner = c;
+    }
     m_window = &window;
     setupContext(window, targetEncoded);
     setupPlatform();
@@ -420,6 +436,10 @@ void DebugUi::drawFps() {
     case FpsCounter::Band::Fair: colour = lin(0.98f, 0.75f, 0.14f, 1.0f); break; // amber
     default: colour = lin(0.97f, 0.44f, 0.44f, 1.0f); break;                      // red
     }
+    if (m_fpsSmall && m_fpsCornerX < 0.0f) {
+        drawFpsSmall(colour);
+        return;
+    }
     ImFont* big = gui::imFont(ui::font(ui::Font::Big));
     ImFont* small = gui::imFont(ui::font(ui::Font::Heading));
     ImFont* text = gui::imFont(ui::font(ui::Font::Ui));
@@ -455,6 +475,29 @@ void DebugUi::drawFps() {
     // "FPS" on the number's baseline.
     dl->AddText(small, smallSize, ImVec2(p.x + n.x + gap, p.y + (big->GetFontBaked(bigSize)->Ascent - small->GetFontBaked(smallSize)->Ascent)), lin(0.85f, 0.88f, 0.93f, 1.0f), "FPS");
     if (!detail.empty()) dl->AddText(text, textSize, ImVec2(p.x, p.y + n.y), lin(0.80f, 0.84f, 0.90f, 1.0f), detail.c_str());
+}
+
+// The phone's readout (Kees 14 Dec 15:16: "an overlay on top of the normal UI ... a lot smaller ... not bigger than the
+// camera cutout ... no background, just the FPS ... small in a corner, and don't move the UI"): "60 FPS" in the text font,
+// in its band's colour, no box, a few pixels in from a corner (top right unless KHY_FPS_CORNER=tl|tr|bl|br). A one-pixel
+// dark edge under the letters keeps them readable on a bright sky; that is the letters' own edge, not a background.
+// Nothing makes room for it: fpsBoxBottom() is 0, so the game's HUD and menus stay where they are, pixel for pixel. The
+// frame time and the slowest frame are left out on screen; mode 2 shows the number only (the logs and reports have the
+// rest).
+void DebugUi::drawFpsSmall(unsigned colour) {
+    m_fpsBottom = 0.0f;
+    ImFont* text = gui::imFont(ui::font(ui::Font::Ui));
+    const float size = text->LegacySize;
+    const std::string label = (m_fps.fps() > 0.0f ? m_fps.fpsText() : std::string("--")) + " FPS";
+    const ImVec2 t = text->CalcTextSizeA(size, 1e9f, 0.0f, label.c_str());
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const float margin = std::max(4.0f, std::round(size * 0.25f));
+    const bool right = m_fpsSmallCorner[1] == 'r', bottom = m_fpsSmallCorner[0] == 'b';
+    const ImVec2 at(std::round(right ? vp->Pos.x + vp->Size.x - margin - t.x : vp->Pos.x + margin),
+                    std::round(bottom ? vp->Pos.y + vp->Size.y - margin - t.y : vp->Pos.y + margin));
+    ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
+    dl->AddText(text, size, ImVec2(at.x + 1.0f, at.y + 1.0f), IM_COL32(0, 0, 0, 200), label.c_str());
+    dl->AddText(text, size, at, colour, label.c_str());
 }
 
 // G650: "build <commit>" at the bottom right of every frame of a filmed or test run (khy/BuildCommit.h), so a film or a
