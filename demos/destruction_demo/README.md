@@ -130,6 +130,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KHY_DESTRUCT_CRANE=m/s` | Run the crane's trolley out by itself |
 | `KHY_DESTRUCT_CAB=1` | In the crane's cab from the start, the camera turning slowly round it (pictures of the third-person crane camera) |
 | `KHY_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it). The ball hangs before the middle of a brick panel, and the camera films that wall from the side, close in, so the crater shows (task 144c) |
+| `KHY_DESTRUCT_CHAIN=0/1` | The wrecking ball on a chain of steel links (on by default, task 144d) or, at 0, on the old plain wire (before/after pictures) |
 | `KHY_DESTRUCT_HITCAM=0` | With `KHY_DESTRUCT_SWING`: keep the normal camera instead of the one on the side the ball hits (`KHY_DESTRUCT_VIEW` also wins over it) |
 | `KHY_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
 | `KHY_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |

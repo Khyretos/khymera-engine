@@ -367,7 +367,19 @@ private:
         float reach = 9.0f;      // m, the trolley out along the boom
         float ropeLength = 11.0f;
         float lastDust = -1.0f;
+        // 144d: the ball hangs on a chain of links (capsules tied end to end by ball joints, colliding with the
+        // world), from the trolley to the top of the ball. The rope joint above still carries the ball's weight
+        // (2.5 t against links of a few kg: links alone would stretch, as in ropes_demo). KHY_DESTRUCT_CHAIN=0: the
+        // old plain wire.
+        std::vector<khy::RigidWorld::BodyId> links;
+        std::vector<khy::RigidWorld::JointId> linkJoints;
+        float linkHalf = 0.0f;     // m, half a link's length end to end
+        float chainLength = 0.0f;  // m, the rope length the chain was laid for
     } m_crane;
+    bool m_craneChainOn = true;
+    // Lays the chain along the rope as it hangs now (again after the rope is let down or pulled up).
+    void buildCraneChain();
+    void clearCraneChain();
     // Synty's tower crane (POLYGON_Construction SM_Bld_Crane_*, the wrecking ball from SK_Veh_Crane_01): drawn on the
     // crane's bodies every frame; without the pack the yellow boxes stay (showCraneModels).
     struct CraneLook {

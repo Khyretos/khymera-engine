@@ -184,6 +184,7 @@ void DestructionDemoModule::init(khy::Application& app) {
         m_exactCut = m_fractureOn; // "before": the old voxel cut too, unless KHY_DESTRUCT_EXACT says
     }
     if (const char* e = std::getenv("KHY_DESTRUCT_EXACT")) m_exactCut = khy::toInt(e) != 0;
+    if (const char* e = std::getenv("KHY_DESTRUCT_CHAIN")) m_craneChainOn = khy::toInt(e) != 0; // 0: the old wire (144d before)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(khy::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -306,6 +307,7 @@ void DestructionDemoModule::clearScene() {
     m_marks.clear();
     if (m_shots) m_shots->clear();
     m_hits = 0;
+    clearCraneChain();
     if (m_crane.rope) w.removeJoint(m_crane.rope);
     if (m_crane.ball != khy::RigidWorld::kNoBody) w.remove(m_crane.ball);
     if (m_crane.trolley != khy::RigidWorld::kNoBody) w.remove(m_crane.trolley);
@@ -673,6 +675,7 @@ void DestructionDemoModule::loadScene(int scene) {
         j.min = 0.0f;
         j.max = m_crane.ropeLength - m_craneBallRadius;
         m_crane.rope = w.addJoint(j);
+        buildCraneChain();
     } else if (m_scene == kStreet) {
         // A stretch of street right in front of you: asphalt on gravel on packed soil.
         addStreet(glm::vec3(0.0f, 0.0f, 4.2f)); // you start at its edge, the breaker on it
@@ -970,8 +973,76 @@ void DestructionDemoModule::updateCrane(float dt) {
                 m_crane.rope = w.addJoint(j);
             }
         }
+        // The chain follows the rope: laid again every 0.25 m let down or pulled up, and once more when the reel stops.
+        if (!m_crane.links.empty() && std::fabs(m_crane.ropeLength - m_crane.chainLength) > (down != 0.0f ? 0.25f : 1e-3f))
+            buildCraneChain();
     }
     // The trolley itself moves in fixedUpdate (moveTrolley), not here.
+}
+
+void DestructionDemoModule::clearCraneChain() {
+    if (!m_rigid) return;
+    khy::RigidWorld& w = m_rigid->world();
+    for (khy::RigidWorld::JointId j : m_crane.linkJoints) w.removeJoint(j);
+    m_crane.linkJoints.clear();
+    for (khy::RigidWorld::BodyId b : m_crane.links) w.remove(b);
+    m_crane.links.clear();
+}
+
+// 144d (Kees 2026-11-14: "it's probably a ball on a chain"): steel links, each a capsule, tied end to end by ball joints
+// from the trolley down to the top of the ball, laid along the line between them as it is now. Neighbours don't
+// collide (they overlap at the joint); the links do hit the building and the rubble.
+void DestructionDemoModule::buildCraneChain() {
+    clearCraneChain();
+    if (!m_craneChainOn || !m_rigid || m_crane.trolley == khy::RigidWorld::kNoBody || m_crane.ball == khy::RigidWorld::kNoBody) return;
+    khy::RigidWorld& w = m_rigid->world();
+    const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
+    const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+    const float len = glm::length(bottom - top);
+    m_crane.chainLength = m_crane.ropeLength;
+    if (len < 0.5f) return;
+    constexpr float kLinkRadius = 0.05f, kLinkMass = 4.0f, kLinkLength = 0.32f;
+    const glm::vec3 dir = (bottom - top) / len;
+    const int n = std::clamp(int(std::lround(len / kLinkLength)), 4, 64);
+    const float step = len / float(n);
+    m_crane.linkHalf = step * 0.5f;
+    // The turn from straight down to dir (a capsule lies along its y).
+    const glm::vec3 axis = glm::cross(glm::vec3(0.0f, -1.0f, 0.0f), dir);
+    const float cosA = std::clamp(-dir.y, -1.0f, 1.0f);
+    const glm::quat turn = glm::length(axis) < 1e-5f ? (cosA > 0.0f ? glm::quat(1.0f, 0.0f, 0.0f, 0.0f) : glm::angleAxis(glm::pi<float>(), glm::vec3(1.0f, 0.0f, 0.0f)))
+                                                     : glm::angleAxis(std::acos(cosA), glm::normalize(axis));
+    khy::RigidWorld::BodyId prev = m_crane.trolley;
+    for (int i = 0; i < n; ++i) {
+        const glm::vec3 at = top + dir * (step * float(i));
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Capsule;
+        d.radius = kLinkRadius;
+        d.halfHeight = std::max(0.01f, step * 0.5f - kLinkRadius);
+        d.mass = kLinkMass;
+        d.position = at + dir * (step * 0.5f);
+        d.rotation = turn;
+        d.friction = 0.4f;
+        d.restitution = 0.05f;
+        const khy::RigidWorld::BodyId link = w.add(d);
+        if (link == khy::RigidWorld::kNoBody) break;
+        khy::RigidWorld::JointDesc j;
+        j.type = khy::RigidWorld::JointType::Ball;
+        j.a = prev;
+        j.b = link;
+        j.anchor = at;
+        j.collide = false;
+        if (const khy::RigidWorld::JointId id = w.addJoint(j)) m_crane.linkJoints.push_back(id);
+        m_crane.links.push_back(link);
+        prev = link;
+    }
+    if (m_crane.links.empty()) return;
+    khy::RigidWorld::JointDesc j;
+    j.type = khy::RigidWorld::JointType::Ball;
+    j.a = m_crane.links.back();
+    j.b = m_crane.ball;
+    j.anchor = top + dir * (step * float(m_crane.links.size()));
+    j.collide = false;
+    if (const khy::RigidWorld::JointId id = w.addJoint(j)) m_crane.linkJoints.push_back(id);
 }
 
 // Synty's tower crane on the crane's bodies (POLYGON_Construction, Kees 2026-11-26: "use the crane of the construction
@@ -984,7 +1055,13 @@ void DestructionDemoModule::showCraneModels() {
     if (!m_craneLook.tried) {
         m_craneLook.tried = true;
         auto* scripts = m_app->getModule<khy::ScriptModule>();
-        auto load = [scripts](const char* name) { return scripts ? scripts->loadAsset(std::string("POLYGON_Construction/") + name) : khy::ModelModule::ModelId(0); };
+        // 144d (BUILD e9955afe5 showed the boxes): each piece that does not load says which and why.
+        auto load = [this, scripts](const char* name) {
+            std::string why;
+            const khy::ModelModule::ModelId id = scripts ? scripts->loadAsset(std::string("POLYGON_Construction/") + name, &why) : khy::ModelModule::ModelId(0);
+            if (!id) khy::log::get(this->name())->info("crane: POLYGON_Construction/{} not loaded: {}", name, why.empty() ? std::string("no script module") : why);
+            return id;
+        };
         m_craneLook.section = load("SM_Bld_Crane_Section_01");
         m_craneLook.top = load("SM_Bld_Crane_Top_01");
         m_craneLook.slide = load("SM_Bld_Crane_Slide_01");
@@ -1037,7 +1114,11 @@ void DestructionDemoModule::showCraneModels() {
     const float s = m_craneBallRadius / kBallRadius;
     if (!m_craneLook.ballInst) m_craneLook.ballInst = models->spawn(m_craneLook.ball);
     models->setTransform(m_craneLook.ballInst, hang * glm::scale(glm::mat4(1.0f), glm::vec3(s)));
-    if (m_craneLook.wire) {
+    if (m_craneLook.wire && !m_crane.links.empty() && m_craneLook.wireInst) {
+        models->remove(m_craneLook.wireInst); // the links are the chain now (144d)
+        m_craneLook.wireInst = 0;
+    }
+    if (m_craneLook.wire && m_crane.links.empty()) {
         const glm::vec3 chain = at + up * (kChainTop * s);
         const float len = glm::length(tip - chain);
         if (!m_craneLook.wireInst) m_craneLook.wireInst = models->spawn(m_craneLook.wire);
@@ -1626,6 +1707,9 @@ void DestructionDemoModule::rebuildMeshes() {
     idx.clear();
     for (auto b : m_crates) khy::appendBox(v, idx, w.transform(b), glm::vec3(0.25f), glm::vec3(0.62f, 0.45f, 0.28f));
     for (const Post& p : m_statics) khy::appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
+    // The crane's chain (144d), with the boxes and with Synty's crane alike: dark steel links.
+    for (khy::RigidWorld::BodyId l : m_crane.links)
+        khy::appendBox(v, idx, w.transform(l), glm::vec3(0.05f, m_crane.linkHalf, 0.05f), glm::vec3(0.18f, 0.18f, 0.2f));
     if (m_crane.trolley != khy::RigidWorld::kNoBody && !m_craneLook.have) {
         // Mast, boom (and its counter-jib), trolley and rope, in crane yellow (Synty's crane when the pack is in).
         const glm::vec3 yellow(0.85f, 0.65f, 0.1f);
@@ -1641,7 +1725,7 @@ void DestructionDemoModule::rebuildMeshes() {
         const glm::vec3 top = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
         const glm::vec3 d = tip - top;
         const float len = glm::length(d);
-        if (len > 1e-3f) {
+        if (len > 1e-3f && m_crane.links.empty()) {
             const glm::vec3 y = d / len;
             const glm::vec3 x = glm::normalize(glm::cross(y, std::fabs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
             glm::mat4 m(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(glm::cross(x, y), 0.0f), glm::vec4((tip + top) * 0.5f, 1.0f));
