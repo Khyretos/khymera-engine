@@ -31,6 +31,7 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -65,6 +66,35 @@ glm::mat4 ScriptModule::ScriptVehicle::Ramp::gate(float at) const {
 #if KHY_ENABLE_JOLT
 
 namespace {
+
+// G670 (BUILD 4e75014fb: riders in 7 Synty cabs could not be seen): a part named glass or window drawn with a material
+// that is not glass (POLYGON_Construction's SK_Veh_*_Glass parts use the pack's atlas) gets its own copy of that
+// material, named "<material> Glass", so vehicleGlassMaterials finds it and vehicle.spawn draws it see-through like
+// any glass. Returns how many parts moved.
+int glassPartsOwnMaterial(ModelData& data) {
+    auto lower = [](std::string n) {
+        std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return n;
+    };
+    const std::vector<int> glass = vehicleGlassMaterials(data.materials);
+    std::vector<int> copyOf(data.materials.size(), -1);
+    int moved = 0;
+    for (ModelMesh& m : data.meshes) {
+        const std::string n = lower(m.name);
+        if (n.find("glass") == std::string::npos && n.find("window") == std::string::npos) continue;
+        if (m.material >= copyOf.size() || std::find(glass.begin(), glass.end(), static_cast<int>(m.material)) != glass.end()) continue;
+        int& copy = copyOf[m.material];
+        if (copy < 0) {
+            ModelMaterial g = data.materials[m.material];
+            g.name += " Glass";
+            data.materials.push_back(std::move(g));
+            copy = static_cast<int>(data.materials.size()) - 1;
+        }
+        m.material = static_cast<uint32_t>(copy);
+        ++moved;
+    }
+    return moved;
+}
 
 float optNumber(lua_State* L, int table, const char* key, float fallback, float lo, float hi) {
     if (!lua_istable(L, table)) return fallback;
@@ -430,6 +460,8 @@ void ScriptModule::bindVehicles() {
             // size 0 (vmaCreateBuffer "Vulkan error (-3)" in vehicle.spawn with the Synty pickup, PC run 12 Dec).
             std::erase_if(data.meshes, [](const ModelMesh& m) { return m.indices.empty(); });
         }
+        if (const int moved = glassPartsOwnMaterial(data); moved > 0)
+            log::get("Scripts")->info("vehicle.spawn {}: {} glass part(s) drawn with the atlas get their own see-through material", asset, moved);
         // hide = {"Ramp", ...}: parts whose names have any of these in them are left out (a flat trailer's ramps, stowed
         // when it carries debris instead of a machine). A different set gives a different key, so both can be out.
         std::string hidden;
