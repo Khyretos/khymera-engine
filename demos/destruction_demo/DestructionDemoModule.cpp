@@ -996,7 +996,13 @@ void DestructionDemoModule::updateCrane(float dt) {
     // crane has stood 0.3 s, and again if the trolley ends up more than 0.3 m further from the ball than it was laid for.
     if (m_craneChainOn && m_crane.ball != khy::RigidWorld::kNoBody) {
         const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
-        const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+        // (r5, BUILD 5d4b9a34d: a short rod beside the chain above the ball, ending in the air.) The chain ended at the
+        // physics ball's own top, which turns with the ball, while Synty's ball is drawn hanging toward the trolley with
+        // its shank (that rod) on top: the two parted. The chain now hooks onto the shank's top; with the boxes' ball,
+        // onto the ball's top toward the trolley.
+        const glm::vec3 centre = glm::vec3(w.transform(m_crane.ball)[3]);
+        const glm::vec3 toTop = glm::length(top - centre) > 1e-3f ? glm::normalize(top - centre) : glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::vec3 bottom = m_craneLook.have ? m_craneLook.chainTop : centre + toTop * m_craneBallRadius;
         const float span = glm::length(bottom - top);
         // (r3: and only once the ball hangs still, not while it drops the rope let out for the jib: BUILD 18d740028
         // laid it 7 times in 0.12 s as the ball fell.)
@@ -1141,6 +1147,7 @@ void DestructionDemoModule::showCraneModels() {
     const glm::vec3 x = glm::normalize(glm::cross(up, std::fabs(up.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
     const glm::mat4 hang(glm::vec4(x, 0.0f), glm::vec4(up, 0.0f), glm::vec4(glm::cross(x, up), 0.0f), glm::vec4(at, 1.0f));
     const float s = m_craneBallRadius / kBallRadius;
+    m_craneLook.chainTop = at + up * (kChainTop * s); // the chain hooks on here (rebuildMeshes)
     if (!m_craneLook.ballInst) m_craneLook.ballInst = models->spawn(m_craneLook.ball);
     models->setTransform(m_craneLook.ballInst, hang * glm::scale(glm::mat4(1.0f), glm::vec3(s)));
     if (m_craneLook.wire && !m_crane.links.empty() && m_craneLook.wireInst) {
@@ -1753,9 +1760,17 @@ void DestructionDemoModule::rebuildMeshes() {
     if (m_craneChainOn && m_crane.trolley != khy::RigidWorld::kNoBody && m_crane.ball != khy::RigidWorld::kNoBody &&
         !m_crane.links.empty()) {
         const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
-        const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+        // (r5, BUILD 5d4b9a34d: a short rod beside the chain above the ball, ending in the air.) The chain ended at the
+        // physics ball's own top, which turns with the ball, while Synty's ball is drawn hanging toward the trolley with
+        // its shank (that rod) on top: the two parted. The chain now hooks onto the shank's top; with the boxes' ball,
+        // onto the ball's top toward the trolley.
+        const glm::vec3 centre = glm::vec3(w.transform(m_crane.ball)[3]);
+        const glm::vec3 toTop = glm::length(top - centre) > 1e-3f ? glm::normalize(top - centre) : glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::vec3 bottom = m_craneLook.have ? m_craneLook.chainTop : centre + toTop * m_craneBallRadius;
         const float span = glm::length(bottom - top);
-        const float rope = std::max(span, m_crane.ropeLength - m_craneBallRadius);
+        // as long as the rope from the trolley to the ball's centre, less what the shank (or the ball) takes of it
+        const float below = m_craneLook.have ? glm::length(m_craneLook.chainTop - centre) : m_craneBallRadius;
+        const float rope = std::max(span, m_crane.ropeLength - below);
         const float sag = span > 0.1f ? std::min(rope * 0.5f, std::sqrt(std::max(0.0f, 3.0f * span * (rope - span) / 8.0f))) : 0.0f;
         const auto along = [&](float t) { return glm::mix(top, bottom, t) - glm::vec3(0.0f, sag * 4.0f * t * (1.0f - t), 0.0f); };
         constexpr float kPitch = 0.22f;                  // m from one link's middle to the next's

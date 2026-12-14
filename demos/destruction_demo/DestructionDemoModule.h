@@ -386,6 +386,7 @@ private:
     // crane's bodies every frame; without the pack the yellow boxes stay (showCraneModels).
     struct CraneLook {
         bool tried = false, have = false;
+        glm::vec3 chainTop{ 0.0f }; // world: the top of the Synty ball's shank, where the drawn chain ends (144d r5)
         khy::ModelModule::ModelId section = 0, top = 0, slide = 0, wire = 0, ball = 0;
         std::vector<khy::ModelModule::InstanceId> sections;
         khy::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
