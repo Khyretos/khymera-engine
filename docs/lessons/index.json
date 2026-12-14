@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 109
+   "count": 113
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 39
+   "count": 40
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 593,
+ "count": 598,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -137,6 +137,9 @@
   ],
   "60c": [
    "testing/a-release-build-checks-citations-too"
+  ],
+  "62": [
+   "editor/a-shortcut-the-menu-shows-is-bound"
   ],
   "96": [
    "effects/reactive-means-visible-motion",
@@ -672,7 +675,8 @@
   ],
   "178": [
    "testing/a-dark-level-proof-lights-it-first",
-   "testing/a-missing-mood-names-where-it-looked"
+   "testing/a-missing-mood-names-where-it-looked",
+   "testing/a-proof-film-stays-in-the-room-it-proves"
   ],
   "179": [
    "animation/hits-push-bodies-and-parries-push-back",
@@ -1103,6 +1107,9 @@
    "animation/machine-regions-name-their-animation-layer",
    "process/run-check-credits-before-a-bundle"
   ],
+  "G169": [
+   "editor/clip-viewer-bones-fly-scroll-and-let-go"
+  ],
   "G231": [
    "controls/a-controller-types-on-the-on-screen-keyboard"
   ],
@@ -1159,6 +1166,7 @@
   ],
   "G348": [
    "editor/a-panel-first-drawn-later-is-checked-then",
+   "editor/a-shortcut-the-menu-shows-is-bound",
    "editor/every-workspace-has-its-own-middle"
   ],
   "G349": [
@@ -8361,6 +8369,30 @@
    "words": 36
   },
   {
+   "id": "editor/a-shortcut-the-menu-shows-is-bound",
+   "title": "Row 62: F1 in the Code view did nothing, and Docs opened hidden behind the code",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "62",
+    "G348"
+   ],
+   "tags": [
+    "editor",
+    "shortcuts",
+    "docking",
+    "docs"
+   ],
+   "what": "Windows PC on e9955afe5: Help > Docs on This said F1, but F1 showed nothing; the menu item opened a Docs tab whose page stayed behind the Code page. The same old-layout fault as G348 also left the Assets view's Asset panel over the middle.",
+   "why": "The shortcut table had Shift+F1 (manual) but no plain F1 row for docs.help. G348's first-draw check listed five panels by hand, so Docs, Asset, Timeline and the other bottom panels an old layout had left in the game's own node stayed there, under the Code page or over a view's middle.",
+   "how": "EditorShellUi shortcuts: { 0, F1, docs.help }. G348's check moved to EditorViews.cpp (bottomPanelsOutOfTheMiddle) and walks viewWindows(): every bottom panel (middle false) found in the central node the first frame it exists goes in with Problems; the middle tools stay where toolPage() docks them.",
+   "purpose": "Every key a menu shows runs its command, and no bottom panel can hide in the middle.",
+   "path": "editor/a-shortcut-the-menu-shows-is-bound.md",
+   "words": 46
+  },
+  {
    "id": "editor/a-structures-joints-show-in-the-scene",
    "title": "A structure's joints show in the scene and are picked there",
    "area": "editor",
@@ -8665,6 +8697,29 @@
    "purpose": "Every three-number field keeps its axis colour and never hides part of its own value.",
    "path": "editor/axis-letter-only-where-it-clears-the-number.md",
    "words": 48
+  },
+  {
+   "id": "editor/clip-viewer-bones-fly-scroll-and-let-go",
+   "title": "G169: Clip Viewer bones didn't fly or scroll, its overlay stayed, Docs hid tools",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G169"
+   ],
+   "tags": [
+    "editor",
+    "animation",
+    "docking",
+    "layout"
+   ],
+   "what": "BUILD g45 on b302d76a4: a Bones list pick didn't fly the camera; a joint clicked in the view wasn't scrolled to in the list; the bone overlay stayed after leaving the Clip Viewer; the timeline was 55 px at 1920x1080; Docs docked beside the Scene view filled the Animation view.",
+   "why": "Fly-to-bone existed only in the Studio (studioFrameBone). The Clip Viewer's 'visible' flag was only cleared by its own panel, which isn't drawn outside its view. Three fixed columns beside the stage left the timeline the remainder. Docs beside the Scene view lives in the game's own node, which the Animation view's tools share.",
+   "how": "EditorClipUi: clipFrameBone on a list pick; scrollToBone on a scene pick; clipLeftView (from viewPanels) lets go of the pose and the overlay; narrow, the timeline goes full width on top with clips and side tabs under it. EditorViews: Docs in the middle node isn't drawn outside the scene views (and is no longer moved by the G348 check); showDocs elsewhere moves it to the bottom panel.",
+   "purpose": "The Clip Viewer works like the Studio and leaves nothing behind; a docked Docs never hides a view.",
+   "path": "editor/clip-viewer-bones-fly-scroll-and-let-go.md",
+   "words": 30
   },
   {
    "id": "editor/code-outside-the-code-view-is-coloured",
@@ -17970,6 +18025,29 @@
    "purpose": "A wrong game folder in a proof run shows in its first warning line.",
    "path": "testing/a-missing-mood-names-where-it-looked.md",
    "words": 19
+  },
+  {
+   "id": "testing/a-proof-film-stays-in-the-room-it-proves",
+   "title": "Row 178: the mist A/B couldn't tell knee rooms, the air show passes each room in a second",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "178"
+   ],
+   "tags": [
+    "proof",
+    "dungeon",
+    "mist",
+    "recipe"
+   ],
+   "what": "BUILD g44 on b302d76a4: the MIST=0 vs on A/B showed clear haze at 2.5 s and only faint after; the AIR_SHOW tour moves room to room every second (the mist takes about a second to settle), so no frame was known to be a settled knee room.",
+   "why": "The air show was made for log lines, not pictures: each room is on screen for one second, mid-change, and frames don't say which room they show.",
+   "how": "room_air.lua: KHY_OPTION_AIR_ROOM=full|knee|wisps goes to the first room with that air after 1 s and stays (log 'stay: room N ... is knee'). The recipe films A/B per kind of room, shots after 3 s.",
+   "purpose": "A proof picture shows one settled state the row is about.",
+   "path": "testing/a-proof-film-stays-in-the-room-it-proves.md",
+   "words": 24
   },
   {
    "id": "testing/a-reactive-effect-needs-proof-it-was-reached",

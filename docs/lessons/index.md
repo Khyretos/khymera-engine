@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (109)
+### editor (113)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -450,6 +450,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A panel says what it is in one line; the long steps open on request](editor/a-panel-says-what-it-is-in-one-line.md) | fix | G351 | The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |
 | [In the UI tab a pick outlines what is drawn; the UI view has no Files side bar](editor/a-pick-outlines-what-is-drawn.md) | fix | rule | Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing. |
+| [Row 62: F1 in the Code view did nothing, and Docs opened hidden behind the code](editor/a-shortcut-the-menu-shows-is-bound.md) | fix | 62, G348 | Windows PC on e9955afe5: Help > Docs on This said F1, but F1 showed nothing; the menu item opened a Docs tab whose page stayed behind the Code page. The same old-layout fault as G348 also left the Assets view's Asset panel over the middle. |
 | [A structure's joints show in the scene and are picked there](editor/a-structures-joints-show-in-the-scene.md) | fix | G326 | Kees 6 Dec (via the coordinator): the nails and plaster holding a house could not be seen or picked in the editor, only made in Lua. |
 | [A thing in the scene tree goes by its name, its file in the tip](editor/a-thing-in-the-scene-tree-goes-by-its-name.md) | fix | G351 | The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used. |
 | [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |
@@ -461,6 +462,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Asset studio's Textures listed a heading for every empty folder](editor/asset-textures-listed-empty-folders.md) | fix | G548 | Textures showed each folder's bare name (textures, models, Textures, Textures ...) as grey text, also folders with no picture, so a game with many packs read as the same word twenty times with nothing to click. |
 | [Assistant: a cut read said it was whole, and a promised script was never written](editor/assistant-cut-reads-and-promised-scripts.md) | fix | G454 | PC n130, qwen3.5:9b on a CB design page: the assistant called spawn protection and ordering missing (both exist) and ended on 'I'll write a new script' with no file. The Say tooltip covered the answer all turn. |
 | [Narrow X/Y/Z fields drew the axis letter over the number's unit](editor/axis-letter-only-where-it-clears-the-number.md) | fix | G601 | In a narrow X/Y/Z field (the Object tab docked narrow) the faint X, Y or Z sat on top of the m of '-0.295 m'. |
+| [G169: Clip Viewer bones didn't fly or scroll, its overlay stayed, Docs hid tools](editor/clip-viewer-bones-fly-scroll-and-let-go.md) | fix | G169 | BUILD g45 on b302d76a4: a Bones list pick didn't fly the camera; a joint clicked in the view wasn't scrolled to in the list; the bone overlay stayed after leaving the Clip Viewer; the timeline was 55 px at 1920x1080; Docs docked beside the Scene view filled the Animation view. |
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [A script's hover preview wrapped long lines into one-letter columns](editor/code-pieces-never-wrap.md) | fix | G759 | BUILD on 1bad4bd02: hovering a .lua file in Files showed its lines broken into columns one letter wide. |
 | [Ctrl+plus in the code grew the whole editor](editor/code-view-has-its-own-zoom.md) | fix | G546 | Zooming while reading code scaled every panel, menu and button. |
@@ -721,7 +723,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (39)
+### testing (40)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -731,6 +733,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Row 178's mist tour filmed black: the rule book's rooms are dark until lit](testing/a-dark-level-proof-lights-it-first.md) | fix | 178 | BUILD on 322e12fe7: the AIR_SHOW room tour (LAYOUT=gen) logged every room's mist right, but all 18 lights were off and every frame was black. |
 | [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
 | [Dungeon proof logged "no mood called 'dungeon'" with no clue where it looked](testing/a-missing-mood-names-where-it-looked.md) | fix | 178, G114 | BUILD on 18d740028: dungeon_demo logged "no mood called 'dungeon'" though demos/dungeon_demo/moods/dungeon.yaml exists since 13 Nov. The run's game folder (the parent of its scripts folder) had no moods/, so it was a scripts-only or stale copy, but the line didn't say which folder. |
+| [Row 178: the mist A/B couldn't tell knee rooms, the air show passes each room in a second](testing/a-proof-film-stays-in-the-room-it-proves.md) | fix | 178 | BUILD g44 on b302d76a4: the MIST=0 vs on A/B showed clear haze at 2.5 s and only faint after; the AIR_SHOW tour moves room to room every second (the mist takes about a second to settle), so no frame was known to be a settled knee room. |
 | [G102's script-off case could not tick: its rules lived only inside ScriptModule](testing/a-rule-inside-a-module-gets-its-own-test.md) | fix | G102 | LIST could not tick G102: 949f08fb0 (taking the Script component off gives camera.hold back) had no test, so merge plus gate proved nothing about it. |
 | [A proof click hit the editor's copy question instead of the panel](testing/answer-the-copy-question-where-it-opens.md) | fix | G157 | BUILD's G157 proof run on e9955afe5 stopped at 'no Pivot field on the new animation': the 'Make your own copy?' box was open over the Animations panel. |
 | [A fixed-step benchmark counts game seconds, so it measures the part of the game play does](testing/harness-measures-the-same-game.md) | fix | 159b | After 159, walk_demo under profile.sh (KHY_FIXED_DT=60) still ran about 20% slower than in play (307.8 against 384.1 fps; record 2.68 against 2.12 ms, simulate 0.16 against 0.06 ms). |
