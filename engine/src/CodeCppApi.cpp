@@ -4968,6 +4968,7 @@ constexpr ApiEntry kEntries[] = {
     { "fps", "float fps() const { return m_fps; }", "0 until half a second has passed", "khy/FpsCounter.h" },
     { "Fps", "khy::Mode::Fps", "\"60 FPS\"", "khy/FpsCounter.h" },
     { "FpsCounter", "class khy::FpsCounter", "The frame-rate readout.", "khy/FpsCounter.h" },
+    { "fpsReadoutLine", "std::string fpsReadoutLine(int mode, int envMode, int setting, bool phone, bool devTools, bool small)", "The log line that says whether the readout is on and why (G804, Kees 14 Dec: always on in phone test builds, and a run's log must show it): \"frame-rate reado...", "khy/FpsCounter.h" },
     { "FpsSpot", "struct khy::FpsSpot", "Where the phone's small readout goes (G804 r3, Kees 14 Dec: an overlay, no bigger than the camera cutout, moving nothing): in the strip between the screen's ...", "khy/FpsCounter.h" },
     { "fpsText", "std::string fpsText() const", "\"60\", \"144\", \"7\": the number as drawn (rounded, no decimals).", "khy/FpsCounter.h" },
     { "fraction", "float fraction() const", "The real fraction of the whole start, 0..1.", "khy/LoadProgress.h" },

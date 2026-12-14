@@ -6,6 +6,15 @@
 
 namespace khy {
 
+std::string fpsReadoutLine(int mode, int envMode, int setting, bool phone, bool devTools, bool small) {
+    std::string s = std::string("frame-rate readout ") + (mode > 0 ? "on" : "off");
+    if (mode > 0) s += small ? " (small overlay)" : " (box top left)";
+    s += envMode >= 0 ? ": KHY_FPS=" + std::to_string(envMode) : ": settings graphics.fpsCounter " + std::to_string(setting);
+    if (phone) s += devTools ? "; phone test build (developer tools): starts on" : "; phone release build (KHY_SHIPPING): starts off";
+    else s += devTools ? "; desktop test build (developer tools): starts as the settings say" : "; desktop release build (KHY_SHIPPING): starts as the settings say";
+    return s;
+}
+
 void FpsCounter::frame(float seconds, float savingSeconds) {
     if (!(seconds > 0.0f) || !std::isfinite(seconds)) return;
     // Frame saving is taken out before anything else. A frame can't cost nothing: if the

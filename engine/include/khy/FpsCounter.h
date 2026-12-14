@@ -42,6 +42,11 @@ struct FpsSpot {
 FpsSpot fpsOverlaySpot(float width, float height, float safeX, float safeY, float safeW, float safeH, float textW, float textH,
                        float smallest = 10.0f);
 
+// The log line that says whether the readout is on and why (G804, Kees 14 Dec: always on in phone test builds, and a
+// run's log must show it): "frame-rate readout on (small overlay): KHY_FPS=1; phone test build (developer tools):
+// starts on". mode is what is shown (0 off), envMode KHY_FPS (-1 unset), setting graphics.fpsCounter.
+std::string fpsReadoutLine(int mode, int envMode, int setting, bool phone, bool devTools, bool small);
+
 // The frame-rate readout.
 class FpsCounter {
 // What the readout shows: off, the rate or more detail.

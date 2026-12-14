@@ -127,6 +127,7 @@ private:
     FpsCounter m_fps;
     int m_fpsMode = 0;
     int m_fpsEnv = -1;        // KHY_FPS, -1 when unset
+    int m_fpsLogged = -1;     // the mode the log last named (fpsReadoutLine), -1: none yet
     float m_fpsBottom = 0.0f;
     bool m_fpsSmall = false;            // the small overlay: phone builds, KHY_FPS_SMALL=0/1 overrides
     std::string m_fpsSmallCorner;       // KHY_FPS_CORNER=tl|tr|bl|br; empty: the strip beside the cutout (fpsOverlaySpot)

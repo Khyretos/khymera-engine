@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 using khy::FpsCounter;
 
 TEST(FpsCounter, ShowsNothingBeforeHalfASecond) {
@@ -137,4 +139,17 @@ TEST(FpsCounter, PhoneOverlaySitsBesideTheCutoutOutsideTheSafeArea) {
     khy::FpsSpot none = khy::fpsOverlaySpot(1920, 1080, 0, 0, 0, 0, 90, 36);
     EXPECT_FLOAT_EQ(none.x, pc.x);
     EXPECT_FLOAT_EQ(none.y, pc.y);
+}
+
+// G804: the log says whether the readout is on and why, so a phone proof run shows it.
+TEST(FpsCounter, TheLogLineSaysOnOrOffAndWhy) {
+    const std::string phoneTest = khy::fpsReadoutLine(1, -1, 1, /*phone=*/true, /*devTools=*/true, /*small=*/true);
+    EXPECT_EQ(phoneTest, "frame-rate readout on (small overlay): settings graphics.fpsCounter 1; phone test build (developer tools): starts on");
+    const std::string phoneRelease = khy::fpsReadoutLine(0, -1, 0, true, false, true);
+    EXPECT_EQ(phoneRelease, "frame-rate readout off: settings graphics.fpsCounter 0; phone release build (KHY_SHIPPING): starts off");
+    const std::string forcedOff = khy::fpsReadoutLine(0, 0, 1, true, true, true);
+    EXPECT_NE(forcedOff.find("readout off: KHY_FPS=0"), std::string::npos);
+    const std::string desktop = khy::fpsReadoutLine(2, -1, 2, false, true, false);
+    EXPECT_NE(desktop.find("on (box top left)"), std::string::npos);
+    EXPECT_NE(desktop.find("desktop test build"), std::string::npos);
 }

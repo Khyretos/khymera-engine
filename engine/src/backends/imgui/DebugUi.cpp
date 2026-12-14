@@ -417,6 +417,10 @@ void DebugUi::draw(rhi::CommandList* list) {
 
 void DebugUi::setFpsCounter(int mode) {
     m_fpsMode = m_fpsEnv >= 0 ? m_fpsEnv : static_cast<int>(FpsCounter::modeFrom(mode));
+    // Said at the start and on every change, so a proof run's log shows the readout's state and why (G804).
+    if (m_fpsMode != m_fpsLogged)
+        log::get("Fps")->info("{}", fpsReadoutLine(m_fpsMode, m_fpsEnv, mode, kPhoneBuild, dev::kEnabled, m_fpsSmall));
+    m_fpsLogged = m_fpsMode;
 }
 
 // The frame-rate readout: a big number and "FPS", green / amber / red, on a dark
