@@ -125,9 +125,9 @@
    ],
    "yaw": 0.0,
    "props": {
-    "model": "assets/synty/POLYGON_Prototype/FBX/SM_Veh_Car_Sports_01.fbx",
+    "model": "POLYGON_City_SourceFiles/SM_Veh_Car_Muscle_01",
     "material": "iron",
-    "size": "2 1.4 4.4"
+    "size": "2.42 1.49 5.64"
    }
   },
   {
@@ -152,6 +152,16 @@
     "cell": "0.05",
     "board_thick": "0.06"
    }
+  },
+  {
+   "class": "info_player_start",
+   "pos": [
+    0,
+    0,
+    -38
+   ],
+   "yaw": 180.0,
+   "props": {}
   }
  ]
 }

@@ -79,8 +79,20 @@ end
 for i, e in ipairs(CARS) do
   local p, c = e.props or {}, nums((e.props or {}).size or "2 1.4 4.4")
   local sz = Vec(c[1] or 2, c[2] or 1.4, c[3] or 4.4)
-  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = p.model, femfx = true }
-  if not pcall(breakable.box, args) then args.model = nil breakable.box(args) end
+  -- breakable.box takes the id models.load gives, not a path (G257, BUILD 1bad4bd02: the car was missing; the level held a
+  -- file path, the box refused it). The level's model is a pack name (POLYGON_City_SourceFiles/SM_Veh_Car_Muscle_01).
+  local model
+  if type(p.model) == "string" and p.model ~= "" and models and models.load then
+    local ok, id = pcall(models.load, p.model)
+    if ok and id then model = id else print("material_site: car model " .. p.model .. " not loaded: " .. tostring(id)) end
+  end
+  local args = { pos = Vec(e.pos.x, sz.y / 2, e.pos.z), size = sz, material = p.material or "iron", seed = 100 + i, model = model, femfx = true }
+  local ok, why = pcall(breakable.box, args)
+  if not ok then
+    print("material_site: car " .. i .. " as a plain box: " .. tostring(why))
+    args.model = nil
+    breakable.box(args)
+  end
 end
 
 -- The sign shows its name, what it does and its strength: a world sign (sign.add) hung at the board, so the text

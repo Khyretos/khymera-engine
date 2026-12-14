@@ -459,7 +459,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 199
+       "line": 211
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -4589,7 +4589,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 225
+       "line": 237
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -5223,7 +5223,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 149
+       "line": 161
       },
       {
        "path": "games/kreative_destruction/scripts/02_joints.lua",
@@ -5437,7 +5437,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 175
+       "line": 187
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -5925,7 +5925,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 170
+       "line": 182
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -6314,7 +6314,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 146
+       "line": 158
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -7593,7 +7593,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 101
+       "line": 113
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -41393,7 +41393,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 91
+       "line": 103
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
