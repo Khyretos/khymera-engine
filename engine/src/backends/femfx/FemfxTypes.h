@@ -5,12 +5,22 @@
 #include "FemfxHandles.h"
 #include "khy/modules/PhysicsModule.h"
 
+#include <cstdlib>
+
 #if KHY_ENABLE_FEMFX
 
 namespace khy {
 
 struct PhysicsModule::ContactReport {
     std::vector<AMD::FmCollisionReportDistanceContact> contacts;
+};
+
+// A blast that wore a breakable part (wearWithin) while its split was still pending: the push it gave the whole
+// part is soaked up by the stiff part within the ticks before the split, so splitBreakablePart gives it again to the
+// pieces that come loose (G257). In FEMFX units, as physicsBlast works in them.
+struct FemfxPendingBlast {
+    glm::vec3 center{0.0f};
+    float radius = 0.0f, speed = 0.0f;
 };
 
 struct PhysicsModule::SpawnedTet {
@@ -99,7 +109,18 @@ struct PhysicsModule::SpawnedTet {
     int breakPending = -1;  // >= 0: overloaded, splits in this many ticks
     int breakWaited = 0;    // steps this part waited to split (PhysicsModule::setBreaksPerStep)
     uint64_t bornTick = 0;  // for the debris budget (oldest goes first)
+    // Blasts that wore this part (wearWithin) while its split was still pending (FemfxPendingBlast, G257).
+    std::vector<FemfxPendingBlast> pendingBlasts;
 };
+
+// KHY_FEMFX_BLAST_LOOSE=0: a blast's push is not given again to the pieces it wore loose (the way before G257).
+inline bool blastLooseOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_FEMFX_BLAST_LOOSE");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 
 } // namespace khy
 

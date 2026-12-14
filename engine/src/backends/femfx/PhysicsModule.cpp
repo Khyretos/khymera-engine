@@ -14,6 +14,7 @@
 #include "khy/BenchRecorder.h"
 #include "khy/DevTools.h"
 #include "khy/Profiler.h"
+#include "khy/PhysicsWorld.h"
 
 #include "khy/Gui.h"
 #include "khy/GameManifest.h"
@@ -888,6 +889,30 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnBreakablePart(ObjectHandle bh, c
     return h;
 }
 
+// A blast that wore the part a piece came from gives that piece its push again (the stiff part soaked up the
+// first one before the split): a worn-loose piece flies out of the wall instead of sitting in its hole (G257).
+static bool pushLoosePiece(AMD::FmScene* scene, AMD::FmTetMesh* mesh, const std::vector<FemfxPendingBlast>& blasts) {
+    if (!scene || !mesh) return false;
+    bool any = false;
+    const uint32_t verts = AMD::FmGetNumVerts(*mesh);
+    for (uint32_t i = 0; i < verts; ++i) {
+        const AMD::FmVector3 at = AMD::FmGetVertPosition(*mesh, i);
+        const AMD::FmVector3 was = AMD::FmGetVertVelocity(*mesh, i);
+        glm::vec3 vel(was.x, was.y, was.z);
+        bool hit = false;
+        for (const FemfxPendingBlast& p : blasts) {
+            const glm::vec3 dv = blastVelocity(p.center, p.radius, p.speed, glm::vec3(at.x, at.y, at.z));
+            if (glm::dot(dv, dv) <= 0.0f) continue;
+            vel = blastedVelocity(vel, dv);
+            hit = true;
+        }
+        if (!hit) continue;
+        AMD::FmSetVertVelocity(scene, mesh, i, AMD::FmInitVector3(vel.x, vel.y, vel.z)); // wakes it
+        any = true;
+    }
+    return any;
+}
+
 // Ticks a freshly split part can't break again (why: updateBreakables()).
 constexpr int kBreakGrace = 8;
 
@@ -898,6 +923,8 @@ void PhysicsModule::splitBreakablePart(ObjectHandle bh, ObjectHandle ph) {
     const std::vector<uint32_t> tets = pit->second->bakedTetOf; // copy: the part goes away below
     auto groups = b.graph.groups(tets, [&](uint32_t t) { return b.partOfTet[t] == ph; });
     pit->second->breakPending = -1;
+    const std::vector<FemfxPendingBlast> blasts = std::move(pit->second->pendingBlasts);
+    pit->second->pendingBlasts.clear();
     if (groups.size() < 2) return; // cracked, but still one piece
     {
         const AMD::FmVector3 lo = AMD::FmGetMinPosition(*pit->second->tetMesh), hi = AMD::FmGetMaxPosition(*pit->second->tetMesh);
@@ -908,10 +935,18 @@ void PhysicsModule::splitBreakablePart(ObjectHandle bh, ObjectHandle ph) {
         e.size = std::max({hi.x - lo.x, hi.y - lo.y, hi.z - lo.z}) * m_renderScale;
         m_frameBreaks.push_back(e);
     }
-    for (const auto& g : groups) {
-        ObjectHandle h = spawnBreakablePart(bh, g, ph, glm::vec3(0.0f));
-        if (h != kInvalidHandle) m_objects[h]->breakGrace = kBreakGrace;
+    // The biggest piece is what is left standing; the rest came loose.
+    size_t biggest = 0;
+    for (size_t g = 1; g < groups.size(); ++g)
+        if (groups[g].size() > groups[biggest].size()) biggest = g;
+    size_t thrown = 0;
+    for (size_t g = 0; g < groups.size(); ++g) {
+        ObjectHandle h = spawnBreakablePart(bh, groups[g], ph, glm::vec3(0.0f));
+        if (h == kInvalidHandle) continue;
+        m_objects[h]->breakGrace = kBreakGrace;
+        if (g != biggest && !blasts.empty()) thrown += pushLoosePiece(fm(m_scene), m_objects[h]->tetMesh, blasts) ? 1 : 0;
     }
+    if (thrown) log::get(name())->info("breakable {}: blast threw {} loose pieces out", bh, thrown);
     ++b.breaks;
     removeObject(ph);
     log::get(name())->info("breakable {} split: {} broken borders, now {} pieces", bh, b.graph.brokenBorderCount(), b.parts.size());

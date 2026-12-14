@@ -286,6 +286,9 @@ size_t PhysicsModule::physicsBlast(const glm::vec3& center, float radius, float 
             if (!piece) continue;
             glm::vec3 lo = toG(AMD::FmGetMinPosition(*piece)), hi = toG(AMD::FmGetMaxPosition(*piece));
             if (!boundsOverlap(lo, hi, c - glm::vec3(r), c + glm::vec3(r))) continue;
+            // Worn by this blast and splitting in a tick or two: its loose pieces get the push again then (G257).
+            if (obj->breakable != kInvalidHandle && obj->breakPending >= 0 && obj->tetMesh == piece && obj->pendingBlasts.size() < 8 && blastLooseOn())
+                obj->pendingBlasts.push_back({c, r, v});
             // Per vertex, so a blast next to a wall bends and cracks it
             // rather than moving it as one.
             bool any = false;
