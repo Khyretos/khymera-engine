@@ -565,8 +565,10 @@ hook.Add("Menu", "cb.hud", function(open) menuOpen = open and true or false; sho
 local function lobbyMouse(free) if player and player.freeMouse then player.freeMouse(free) end end
 hook.Add("CbLobbyOpen", "cb.hud", function() lobbyOpen = true; showHud(); lobbyMouse(true) end)
 -- the match's rule, said once in the feed as the players walk out (the clock only shows the time, or the infinity sign)
+local ruleSaid = false
 local function sayRule()
   if not shared.cb.feed then return end
+  ruleSaid = true
   if shared.cb.sandbox then
     shared.cb.feed(string.format("Sandbox: no winner, no clock. A base %d%% down stands again", WIN))
     return
@@ -576,6 +578,20 @@ local function sayRule()
     or string.format("No time limit: a base %d%% demolished is out, the last one standing wins", WIN))
 end
 hook.Add("CbLobbyWalkedOut", "cb.hud", function() lobbyOpen = false; showHud(); sayRule(); lobbyMouse(false) end)
+-- a match that starts with no lobby (a level chosen at the start, KHY_OPTION_LEVEL, or the match setup's Start) never
+-- walks out, so the rule was never said (G154, BUILD e9955afe5: no rule line in the first 2 s of map 1): it is said
+-- 2 s into the match unless a lobby, the menu or the setup is up
+local ruleAt = khy.time() + 2.0
+hook.Add("Think", "cb.hud.rule", function()
+  if ruleSaid or khy.time() < ruleAt then return end
+  if lobbyOpen or menuOpen or shared.cb.inSetup or (shared.cb.inMenu and shared.cb.inMenu())
+    or (cblobby and cblobby.isOpen and cblobby.isOpen()) then
+    ruleAt = khy.time() + 0.5
+    return
+  end
+  sayRule()
+  hook.Remove("Think", "cb.hud.rule")
+end)
 
 local function pct(v) return math.floor(v * 100 + 0.5) end
 

@@ -13,12 +13,14 @@
 --   computer (shared.cb.order, what the shop's Buy does): the crates leave the pad and the gloves come down in front
 --   of it ("zz1214: pad before/after"), the camera over the pad [1-9]; then the shop opens on its Fists page with the
 --   Gloves card (shared.cb.shopTab) [10-13]
+-- KHY_OPTION_PROOF=spots (G565), Ring, no rival: from 2 s the camera stands 15 m over each crate spawn spot in turn,
+--   1.5 s each ("zz1214: spot N of M: <name> at x z"), so every logged spot is seen with its concrete pad [2 + 1.5 s each]
 -- KHY_OPTION_PROOF=lobbyflow (G153, G562, G563), KHY_OPTION_LOBBY=1 (no LEVEL: the lobby opens): every lobby row in
 --   the log; 3 s Map row to the next map (the lobby table changes, the camera looks down on it) [3-6]; 7 s Team size 3
 --   [7-8]; 9 s Start: the players and 3 buddies walk out of the door into the light [9-16]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() and khy.option("proof") ~= "lobbyflow" then return end
 local mode = khy.option and khy.option("proof")
-if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" then return end
+if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" and mode ~= "spots" then return end
 local function say(fmt, ...) print("zz1214: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
 local function clock()
@@ -207,6 +209,38 @@ if mode == "gloveshop" then
     end
   end)
   print("zz_proof1214.lua: gloves bought with crates proof (G553)")
+  return
+end
+
+if mode == "spots" then
+  -- G565 (BUILD e9955afe5: about 9 pads could be counted from 110 m up, 12 spots logged; the close pictures of the
+  -- rest needed a run each): every spot from close by in one run
+  local spots, k, nextAt = nil, 0, 2
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    if not (cb and cb.crateSpots) or cb.inSetup then return end
+    local t = clock()
+    if t < nextAt then return end
+    spots = spots or cb.crateSpots()
+    if #spots == 0 then
+      if t > 10 then say("no crate spots made"); hook.Remove("Think", "cb.proof1214") end
+      nextAt = t + 0.5
+      return
+    end
+    k = k + 1
+    if k > #spots then
+      if camera and camera.release then pcall(camera.release, 0) end
+      say("spots run done: %d spots shown", #spots)
+      hook.Remove("Think", "cb.proof1214")
+      return
+    end
+    local sp = spots[k]
+    local p = sp.pos
+    if camera and camera.hold then pcall(camera.hold, Vec(p.x, 15, p.z + 4), Vec(p.x, 0, p.z), { blend = 0 }) end
+    say("spot %d of %d: %s at %.1f %.1f", k, #spots, tostring(sp.team), p.x, p.z)
+    nextAt = t + 1.5
+  end)
+  print("zz_proof1214.lua: crate spawn spots proof (G565)")
   return
 end
 
