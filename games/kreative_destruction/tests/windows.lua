@@ -4,6 +4,7 @@
 local f = 0
 local function hold(from, at) camera.hold(from, at, { blend = 0 }) end
 local win
+local before -- the glass at f164, just before the hit
 hook.Add("Think", "zz_windows", function()
   f = f + 1
   local H = shared.meteorHouse
@@ -25,10 +26,20 @@ hook.Add("Think", "zz_windows", function()
   if f >= 6 and f < 80 then hold(H.pos + Vec(-4, 3.5, 15), H.pos + Vec(0, 2, 0)) end
   if f >= 80 and f < 120 then hold(win + Vec(-1.2, 0.3, 2.6), win) end
   if f >= 120 and f < 160 then hold(win + Vec(0.8, 0.1, -3.2), win + Vec(0, 0, 4)) end
+  if f == 164 then
+    local gs = shared.structures.meteorHouseGlass
+    before = { panes = #gs.parts, pieces = breakable.pieces(gs.id) }
+  end
   if f == 165 then print(("TEST blast broke %s bonds"):format(tostring(breakable.blast(win, 0.6, 20000, 3)))) end
   if f >= 160 then hold(win + Vec(-1.2, 0.3, 2.6), win) end
-  if f == 230 then
+  -- (the readout was at f230 while the recipe runs 220 frames: it never printed, BUILD on 948658599)
+  if f == 210 and before then
     local gs = shared.structures.meteorHouseGlass
-    print(("TEST after the hit: glass pieces %s"):format(tostring(breakable.pieces and breakable.pieces(gs.id))))
+    local panes, pieces = #gs.parts, breakable.pieces(gs.id)
+    local shards = pieces - before.pieces
+    print(("TEST after the hit: panes %d -> %d, glass pieces %d -> %d (%d shards)"):format(before.panes, panes, before.pieces, pieces, shards))
+    if panes ~= before.panes then print("TEST FAIL windows: the pane count changed (a second window?)") end
+    if shards <= 0 then print("TEST FAIL windows: the hit made no shards") end
+    if panes == before.panes and shards > 0 then print("TEST PASS windows: one window, broken into shards") end
   end
 end)
