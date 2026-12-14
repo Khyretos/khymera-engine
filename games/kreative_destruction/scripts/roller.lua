@@ -88,6 +88,14 @@ hook.Add("Think", "roller", function()
   roll.last = now
   local f, u, rt = st.forward or Vec(0, 0, 1), st.up or Vec(0, 1, 0), st.right or Vec(1, 0, 0)
   local front = st.pos + f * ((R.ahead or 2.9) - 0.5) -- (from just inside its nose: a wall touching it is seen)
+  -- Its own physics body (G446, BUILD 322e12fe7: every look at 1.2, 2.0 and 2.8 m met "stone at 0.00 m", 316 each: they
+  -- start inside its own cab, st.body being the model copy, so the house's upper walls were never crushed and held it
+  -- 6.4 m short at 35%): the body a ray straight down onto its roof meets, taken once per roller.
+  if roll.selfFor ~= v.id then
+    local top = physics.raycast(st.pos + u * 6, u * -1, 5.5)
+    roll.selfFor, roll.self = v.id, top and top.body or nil
+    print(("roller.lua: its own body %s (roof hit at %s)"):format(tostring(roll.self), tostring(top and top.pos)))
+  end
   local k, w = math.max(2, R.across or 4), R.width or 2.6
   local crushes = R.crushes or { wood = true }
   local broken = 0
@@ -100,10 +108,16 @@ hook.Add("Think", "roller", function()
       local hit = physics.raycast(from, f, R.reach or 1.4)
       -- its own body first (the look starts just inside its nose): look on from past it (BUILD on 0bcb45b9a: the roller
       -- stood 3 m off the wooden house's wall crushing nothing for 25 s)
-      if hit and st.body and hit.body == st.body then
+      local function own(h) return h and ((st.body and h.body == st.body) or (roll.self and h.body == roll.self)) end
+      if own(hit) then
         roll.own = roll.own + 1
-        local past = hit.pos + f * 0.05
-        hit = physics.raycast(past, f, math.max(0.1, (R.reach or 1.4) - (past - from):length()))
+        -- (inside its own body a ray meets it again at 0 m: step on 5 cm at a time until out of it, within the reach)
+        local reach = R.reach or 1.4
+        while own(hit) and (hit.pos - from):length() < reach do
+          local past = hit.pos + f * 0.05
+          hit = physics.raycast(past, f, math.max(0.05, reach - (past - from):length()))
+        end
+        if own(hit) then hit = nil end
       end
       -- (24fe71f5e: stepping out of every look that starts inside a body also stepped past the wooden wall the nose is
       -- pressed into: 92 blasts against 2208, stood 5.8 m short. Reverted to the check above until vehicle.state gives
