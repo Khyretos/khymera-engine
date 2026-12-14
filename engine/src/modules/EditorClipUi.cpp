@@ -63,6 +63,7 @@ struct ClipViewState {
     bool has = false;
     std::string clipName; // the shown clip, by name (a set made again keeps the pick)
     bool madeTall = false; // the panel was made taller once because the timeline had no room (a 1080p window)
+    int laidOut = -1;      // the narrow layout's last list height, logged when it changes (G794)
     int clip = -1;
     float frame = 0.0f;   // the playhead, in frames on the clip as made
     bool playing = true, loop = true, mirror = false, onCharacter = true, original = false, bones = true, inTrim = true;
@@ -140,6 +141,11 @@ struct ClipViewState {
 };
 
 namespace {
+
+// A row of the clip list (G794): the text and a little room, as a list's rows are, not a button's frame height; the
+// narrow layout counts its room from the same numbers.
+float clipRowHeight() { return gui::fontSize() + gui::style().framePadding.y; }
+constexpr float kClipRowGap = 2.0f; // px between two rows
 
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
@@ -766,17 +772,27 @@ void EditorModule::clipPanel() {
         // G169 (PC 1920 x 1080, the Clip Viewer beside the stage): three columns left the timeline 55 px. Narrow, the
         // timeline takes the whole width on top and the clips and the side tabs share the rest under it.
         // (Windows 5d4b9a34d: the bone list showed about 3 rows while an empty timeline kept about 200 px): no clip
-        // picked, the timeline keeps a few lines for its message; with one, the lists under it keep at least 9 rows of
-        // names: G794 (Windows 1b71ea8cb, 6 names with the bottom panel open) counted the filter box, the two headings and
-        // Look again among the 9, so the room is 9 names plus those 3.5 lines; a loaded clip's timeline keeps 6 lines (its
-        // ruler, a lane and the curve), so a short panel gives the names what is left.
+        // picked, the timeline keeps a few lines for its message; with one, it keeps its transport, ruler, marks and one
+        // lane, and the lists under it get room for the filter, a heading and 9 names. G794 (Windows dfa439c21, a 580 px
+        // panel showed 6 names): that room was counted in frame heights, but a name row was a frame height plus the item
+        // spacing (39 px for 30) and the timeline kept 6 frame heights; now the rows are list rows (clipRowHeight, 2 px
+        // apart) and the room is counted from the same numbers clipList and clipTimeline draw with.
         const float fh = gui::frameHeight();
+        const float pitch = clipRowHeight() + kClipRowGap;
+        const float listNeed = fh + spacing.y /* filter */ + fh + kClipRowGap /* heading */ + pitch * 9.0f /* names */ + spacing.y;
+        const float timeMin = c.clip < 0 ? fh * 3.0f : fh * 1.0f + spacing.y + fh * (1.25f + 1.0f + 0.9f) /* transport, ruler, marks, a lane */;
         const float wantTime = c.clip < 0 ? fh * 3.0f : std::max(h * 0.45f, std::min(h, fh * 12.0f) - spacing.y);
-        const float timeH = std::floor(std::min(wantTime, std::max(c.clip < 0 ? fh * 3.0f : fh * 6.0f, h - fh * 12.5f - spacing.y)));
+        const float timeH = std::floor(std::min(wantTime, std::max(timeMin, h - listNeed - spacing.y)));
         gui::beginChild("##cliptime", glm::vec2(0, timeH), gui::ChildFlags::None);
         clipTimeline();
         gui::endChild();
         const float lowH = std::max(gui::frameHeight() * 4.0f, h - timeH - spacing.y);
+        if (const int key = int(lowH); key != c.laidOut) { // the computed room, for a PC check (G794)
+            c.laidOut = key;
+            const int names = int(std::floor((lowH - (fh + spacing.y) - (fh + kClipRowGap)) / pitch));
+            log::get(name())->info("clip viewer narrow: panel {:.0f} px, timeline {:.0f}, lists {:.0f} = filter, heading and {} name rows of {:.0f} px",
+                                   double(h), double(timeH), double(lowH), std::max(0, names), double(pitch));
+        }
         gui::beginChild("##cliplist", glm::vec2(std::floor((wide - spacing.x) * 0.45f), lowH), gui::ChildFlags::None);
         clipList();
         gui::endChild();
@@ -818,6 +834,9 @@ void EditorModule::clipList() {
         ((u && !u->empty()) || c.seen.count(set.clipName(i)) ? used : other).push_back(i);
     }
     gui::beginChild("##clips", glm::vec2(0, 0), gui::ChildFlags::None);
+    // List rows, 2 px apart (G794: a frame height and the full item spacing each showed 6 names in a 580 px panel).
+    const float rowH = clipRowHeight();
+    gui::pushStyleVar(gui::StyleVar::ItemSpacing, glm::vec2(gui::style().itemSpacing.x, kClipRowGap));
     auto rows = [&](const std::vector<int>& list) {
         for (int i : list) {
             const std::string& name = set.clipName(i);
@@ -828,7 +847,7 @@ void EditorModule::clipList() {
             gui::pushId(i);
             const bool sel = i == c.clip;
             const glm::vec2 at = gui::cursorScreenPos();
-            if (gui::selectable("##row", sel, gui::SelectableFlags::AllowOverlap, glm::vec2(0, gui::frameHeight()))) pickClip(i);
+            if (gui::selectable("##row", sel, gui::SelectableFlags::AllowOverlap, glm::vec2(0, rowH))) pickClip(i);
             ui::hasTip(); // its name, length, where the game names it (below)
             if (gui::isItemHovered(gui::HoveredFlags::ForTooltip) && gui::beginTooltip()) {
                 gui::textUnformatted(name.c_str());
@@ -848,7 +867,7 @@ void EditorModule::clipList() {
             }
             // The row: an icon by what it is, the name, then its badges.
             gui::DrawList dl = gui::windowDrawList();
-            const float y = at.y + (gui::frameHeight() - fs) * 0.5f;
+            const float y = at.y + (rowH - fs) * 0.5f;
             const bool cycle = lower(name).find("loop") != std::string::npos;
             const ui::Utf8 icon = ui::utf8(cycle ? tb::RefreshDot : tb::PlayerPlay);
             dl.addText(glm::vec2(at.x + 2.0f, y), ui::colour(seen ? ui::Colour::Good : cycle ? ui::Colour::Teal : ui::Colour::Orange), icon.s);
@@ -904,6 +923,7 @@ void EditorModule::clipList() {
         rows(other);
         gui::treePop();
     }
+    gui::popStyleVar();
     gui::dummy(glm::vec2(0, fs * 0.2f));
     if (ui::button(tb::Refresh, "Look again", "Looks through the game's files again for the clips they name (after you changed a script)."))
         c.scanWanted = true;

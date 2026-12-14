@@ -171,7 +171,11 @@ std::vector<int> findClips(const AnimationSet& set, const std::string& query) {
     }
     std::vector<int> out;
     for (size_t i = 0; i < set.clipCount(); ++i) {
-        const std::string name = lower(set.clipName(int(i)));
+        // The name as the lists show it: after the rig's "Armature|" (G839, Windows dfa439c21: "a" kept Idle_Loop and
+        // ClimbUp_1m, every clip's full name starting "Armature|").
+        const std::string& full = set.clipName(int(i));
+        const size_t bar = full.find_last_of('|');
+        const std::string name = lower(bar == std::string::npos ? full : full.substr(bar + 1));
         if (std::all_of(words.begin(), words.end(), [&](const std::string& w) { return name.find(w) != std::string::npos; })) out.push_back(int(i));
     }
     std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return lower(set.clipName(a)) < lower(set.clipName(b)); });

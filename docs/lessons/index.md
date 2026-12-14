@@ -440,7 +440,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (126)
+### editor (127)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -482,6 +482,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Ctrl+plus in the code grew the whole editor](editor/code-view-has-its-own-zoom.md) | fix | G546 | Zooming while reading code scaled every panel, menu and button. |
 | [Inspector Components row wraps its buttons instead of cutting the last one off](editor/components-row-wraps-when-narrow.md) | fix | G779, G103 | At 1920x1080 the Inspector's Components row cut 'Shape code (C++)' off at the right edge ('Shape o...'). |
 | [The Assistant's dock button sat past the panel's edge](editor/count-every-button-in-a-row.md) | fix | G764 | BUILD on 1bad4bd02: the AI Assistant panel's header row ran past the panel at 1920x1080 and 2560x1440, so the Dock button (G141) was off-screen. |
+| [A list's room is counted in the rows it draws, not in frame heights](editor/count-list-room-in-the-rows-it-draws.md) | fix | G794, G839 | Windows dfa439c21: a 580 px narrow Clip Viewer with a clip picked showed 6 clip names, not the 9 promised; and Filter clips 'a' kept Idle_Loop and ClimbUp_1m. |
 | [The demo panel's live readouts showed as a word-wrapped column while the panel was hidden](editor/demo-panel-live-text-showed-unplaced.md) | fix | rule | PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view. |
 | [A link to a page lower in Docs left its lit row scrolled out of the list](editor/docs-list-follows-a-link.md) | fix | G619 | Docs > Game: a link on a page opened a page further down the list; the row lit up but stayed out of sight, so the list didn't show which page was open. |
 | [The editor read every project.json several times a frame to find its own project](editor/editor-read-every-project-file-each-frame.md) | fix | rule | Editor.renderUi made 7651 allocations (2.1 MB) a frame in voxel_demo on the PC, 7831 (2.7 MB) in the cloud: more than every other module together. |

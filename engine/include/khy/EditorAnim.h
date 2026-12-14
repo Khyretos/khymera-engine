@@ -83,7 +83,8 @@ struct PlaneRange {
 // The range of a mixer's plane around a parameter.
 PlaneRange mixerPlane(const std::vector<glm::vec2>& points, glm::vec2 parameter, bool polar);
 
-// The clips of a set whose names have every word of `query` in them (any case), by name.
+// The clips of a set whose names have every word of `query` in them (any case), by name. The name is the part after a
+// rig's "Armature|", as the lists show it.
 std::vector<int> findClips(const AnimationSet& set, const std::string& query);
 
 // The events players fired, newest last, at most `capacity`.

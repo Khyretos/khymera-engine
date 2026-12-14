@@ -193,6 +193,22 @@ TEST(EditorAnim, FindClipsMatchesEveryWordAnyCaseSortedByName) {
     EXPECT_TRUE(khy::editor::findClips(set, "swim").empty());
 }
 
+TEST(EditorAnim, FindClipsLooksOnlyAtTheNameAfterTheRig) {
+    // G839 (Windows dfa439c21): "a" kept Idle_Loop and ClimbUp_1m, whose full names start with the rig's "Armature|".
+    // The fixture's five clips (model() above): Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Punch_Jab, Walk_Back_Loop.
+    khy::ModelData m = model();
+    for (khy::ModelAnimation& a : m.animations) a.name = "Armature|" + a.name;
+    khy::AnimationSet set(m);
+    const auto a = khy::editor::findClips(set, "a");
+    ASSERT_EQ(a.size(), 3u); // Punch_Jab, Walk_Back_Loop, Walk_Loop: the ones with an "a" of their own
+    EXPECT_EQ(set.clipName(a[0]), "Armature|Punch_Jab");
+    EXPECT_EQ(set.clipName(a[1]), "Armature|Walk_Back_Loop");
+    EXPECT_EQ(set.clipName(a[2]), "Armature|Walk_Loop");
+    EXPECT_EQ(khy::editor::findClips(set, "o").size(), 4u); // not Punch_Jab
+    EXPECT_TRUE(khy::editor::findClips(set, "armature").empty());
+    EXPECT_EQ(khy::editor::findClips(set, "walk loop").size(), 2u);
+}
+
 TEST(EditorAnim, EventLogKeepsTheNewestAndCountsItsOwnTime) {
     khy::editor::AnimEventLog log(3);
     std::vector<khy::AnimPlayer::Fired> fired = { { 1, "move", "step", false }, { 1, "move", "end", true } };
