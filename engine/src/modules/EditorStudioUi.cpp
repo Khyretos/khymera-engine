@@ -3216,7 +3216,9 @@ void EditorModule::studioPanel() {
     }();
     if (gui::beginTabBar("##studiotabs")) {
         auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
-            const std::string label = std::string(ui::utf8(icon).s) + (tabIconsOnly && s.tab != i ? std::string() : std::string("  ") + name) + "##st" + std::to_string(i);
+            const std::string label = std::string(ui::utf8(icon).s) + (tabIconsOnly && s.tab != i ? std::string() : std::string("  ") + name) + "###st" + std::to_string(i);
+            // ### (G351, Windows 5d4b9a34d: Object couldn't be opened when narrow): the label changes once a tab opens (its
+            // name shows), and with ## the label is part of the id, so the clicked tab got a new id and lost the click.
             const bool want = s.wantTab == i;
             const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
             ui::itemTip("%s: %s", name, tip);

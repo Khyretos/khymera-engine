@@ -2646,16 +2646,28 @@ void EditorModule::statusBar() {
                 flatButton(tb::InfoCircle, shown.c_str(), "Last action", tip.c_str(), ui::colour(ui::Colour::Info), true);
         }
         // After the last item on the left (cursorPosX is already the next line's start here), or at their own place.
-        gui::sameLine(std::max(gui::itemRectMax().x - gui::windowPos().x + st.itemSpacing.x, gui::windowWidth() - right - st.windowPadding.x));
+        // Narrow bar (Windows 5d4b9a34d, 1100-1200 px: the build stamp ran off the right edge): the right items that don't fit
+        // after the left ones give way, the renderer first, then the frame rate, then the game's name; the frame time and a
+        // proof run's build stamp always stay.
+        const float leftEnd = gui::itemRectMax().x - gui::windowPos().x + st.itemSpacing.x;
+        float rightNow = right;
+        const auto fits = [&] { return leftEnd + rightNow <= gui::windowWidth() - st.windowPadding.x; };
+        bool showRenderer = true, showRate = true, showGame = true;
+        if (!fits()) { showRenderer = false; rightNow -= width(tb::Cpu, renderer); }
+        if (!fits()) { showRate = false; rightNow -= width(tb::Gauge, rate); }
+        if (!fits()) { showGame = false; rightNow -= width(tb::DeviceGamepad2, game.c_str()); }
+        gui::sameLine(std::max(leftEnd, gui::windowWidth() - rightNow - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
-        gui::sameLine();
-        flatButton(tb::Gauge, rate, "Frame rate", "How many frames the game drew per second, averaged over the last second: higher is smoother. Green means it keeps the frame budget you set in Settings, red means it is over.", ui::colour(ui::Colour::Slate), true);
-        gui::sameLine();
-        flatButton(tb::Cpu, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
-                   ui::colour(ui::Colour::Cyan), true);
-        gui::sameLine();
-        flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange), true);
+        if (showRate) gui::sameLine();
+        if (showRate) flatButton(tb::Gauge, rate, "Frame rate", "How many frames the game drew per second, averaged over the last second: higher is smoother. Green means it keeps the frame budget you set in Settings, red means it is over.", ui::colour(ui::Colour::Slate), true);
+        if (showRenderer) {
+            gui::sameLine();
+            flatButton(tb::Cpu, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
+                       ui::colour(ui::Colour::Cyan), true);
+        }
+        if (showGame) gui::sameLine();
+        if (showGame) flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange), true);
         if (stamp) {
             gui::sameLine();
             flatButton(tb::GitCommit, stampLine.c_str(), "Build",
