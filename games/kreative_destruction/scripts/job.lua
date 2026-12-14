@@ -81,9 +81,9 @@ end
 local function uprightsDown(id)
   local list = uprightsOf(id)
   if #list == 0 or not (physics.raycast and breakable.partOf) then return 1, 0, 0 end
-  local up = 0
-  for _, u in ipairs(list) do if upStanding(id, u) then up = up + 1 end end
-  return 1 - up / #list, up, #list
+  local up, standing = 0, {}
+  for _, u in ipairs(list) do if upStanding(id, u) then up = up + 1; standing[#standing + 1] = u end end
+  return 1 - up / #list, up, #list, standing
 end
 -- Phase 1: the share of a house no longer standing; phase 2: the share of it processed.
 local function phases(id)
@@ -92,10 +92,11 @@ local function phases(id)
   local byVolume = math.max(0, math.min(1, 1 - standing / total))
   -- (rays only for a house half down or more: below that the volume is the lower count anyway; town 1's 20 houses with
   -- their studs would be thousands of rays twice a second)
-  local byUprights, up, n = 1, 0, 0
-  if byVolume >= 0.5 then byUprights, up, n = uprightsDown(id) end
+  local byUprights, up, n, standing = 1, 0, 0, {}
+  if byVolume >= 0.5 then byUprights, up, n, standing = uprightsDown(id) end
   job.uprights = job.uprights or {}
-  job.uprights[id] = { up = up, of = n, byVolume = byVolume }
+  -- standing: the uprights still up, { part, at (world middle), h, half } each (tests and the HUD can point at them)
+  job.uprights[id] = { up = up, of = n, byVolume = byVolume, standing = standing }
   return math.min(byVolume, byUprights), math.max(0, math.min(1, (processed[id] or 0) / total))
 end
 job.phases = phases

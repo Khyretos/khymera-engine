@@ -47,6 +47,22 @@ hook.Add("Think", "zz_house_medals", function()
     local at = o + spots[(k % #spots) + 1]
     print(("TEST blast %d (more): %d bonds at %s"):format(4 + k, breakable.blast(at, 3.0, 300000, 4), tostring(at)))
   end
+  -- (G431, BUILD 9f0c6592f: 6 of the shed's 17 uprights never fell, so the run never got past 64.7% down: the rounds
+  -- above aim at the walls' middles and the roof, 3 m wide, and a post standing on its own between them takes too little
+  -- of a blast that far off. job.lua's upright check was right: the picture shows those posts up. So, as a player does
+  -- with the sledgehammer, every 2 s from O+400 each upright still up gets a hit at its foot and one at its middle: a
+  -- blast the size of a heavy tool's (0.6 m), from 0.3 m beside it.)
+  if not done and f >= O + 400 and (f - O - 400) % 120 == 60 and shared.job and shared.job.uprights then
+    local u = shared.job.uprights[hut.id]
+    for _, s in ipairs(u and u.standing or {}) do
+      local n = 0
+      local foot = Vec(s.at.x, s.at.y - s.h * 0.5 + 0.25, s.at.z)
+      for _, at in ipairs({ foot, s.at }) do -- its foot (a quarter of a metre up), its middle
+        n = n + breakable.blast(at + Vec(s.half + 0.3, 0, 0), 0.6, 300000, 3)
+      end
+      print(("TEST hit an upright still up (part %d, %.1f m, at %s): %d bonds"):format(s.part, s.h, tostring(s.at), n))
+    end
+  end
   -- from O+180: a loose piece picked up and put down over the skip every 4 frames (carry.pickUp / carry.place, as
   -- tests/salvage.lua), the skip paid out every 120 frames (a paid piece is gone)
   if f == O + 170 then
