@@ -103,7 +103,18 @@ hook.Add("Think", "zz_throw", function()
     end
     player.teleport(from, facing)
   end
-  if f == 151 or f == 200 or f == 229 then print(("TEST f%d holding %s"):format(f, tostring(carry.held() ~= nil))) end
+  if f == 151 or f == 200 or f == 229 then print(("TEST f%d holding %s, facing %s"):format(f, tostring(carry.held() ~= nil), tostring(player.facing()))) end
+  -- (G281, 9f0c6592f: every hold landed along +x at the stand's own z, 'lands at (9.68 .. 11.54, ..., -3.054)': at the plan
+  -- he faced along the skip, not into it. Something turned him after the f150 stand (since G240 r4 the hands turn with
+  -- the piece on the way up [theory]); the plan throws the way he faces (carry.lua throwDir). He is turned to face the
+  -- skip again just before the plan.)
+  if f == 228 and carry.held() then
+    local fc = player.facing()
+    if fc and fc.z < 0.99 then
+      print(("TEST f%d he faced %s: turned to face the skip (0, 0, 1) again"):format(f, tostring(fc)))
+      player.teleport(player.position(), Vec(0, 0, 1))
+    end
+  end
   if f == 230 and not carry.held() then print("TEST plan: nothing held, no throw"); f = 231 end
   if f == 230 then
     local tap = shared.carryThrowSpeed(0.03)
