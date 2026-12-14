@@ -81,6 +81,14 @@ local surfCamAt = Vec(tune.number("surf.camX", 32, -200, 300, "Surf cam x", "Whe
 local surfCamLook = Vec(tune.number("surf.lookX", 0, -200, 300, "Surf cam looks at x", "The point the beach camera looks at"), 1,
                         tune.number("surf.lookZ", 10, -300, 300, "Surf cam looks at z", "The point the beach camera looks at"))
 local watching = nil -- a player id, a bot as "bot<n>", or "cam"
+-- Proof runs (developer builds, docs/TEST_HARNESS.md): KHY_OPTION_SURFWATCH=<0..16> starts watching as surf.watch does
+-- (16: the surf cam, the V key's beach view, so a film needs no key press: G369/G370); KHY_OPTION_SURFLOG=1 logs each
+-- wave as its peel starts ("surf wave <index> breaks at <t> s, <gap> s after the last, height <m>"), so sets of 4 and
+-- the lull between them can be counted from the log as well as the film (G369).
+local proofWatch = khy and khy.option and tonumber(khy.option("SURFWATCH") or "")
+if proofWatch then watchAtStart = math.max(0, math.min(16, math.floor(proofWatch))) end
+local proofLog = khy and khy.option and khy.option("SURFLOG") == "1"
+local loggedWave, lastBreak = -1, nil
 if watchAtStart == 16 then watching = "cam" elseif watchAtStart > 0 then watching = "bot" .. watchAtStart end
 local others = {}     -- the other players' looks, by player id
 
@@ -136,6 +144,16 @@ local function chase(pos, headingDeg)
 end
 
 hook.Add("Think", "surf_beach", function(dt)
+  if proofLog then
+    for _, c in ipairs(surf.crests()) do
+      if c.index > loggedWave and c.breaksAt <= surf.time() then
+        loggedWave = c.index
+        print(string.format("surf wave %d breaks at %.1f s, %s after the last, height %.2f m", c.index, c.breaksAt,
+          lastBreak and string.format("%.1f s", c.breaksAt - lastBreak) or "first", c.height))
+        lastBreak = c.breaksAt
+      end
+    end
+  end
   -- A friend who joins learns their player id only once connected (0 at the start, the host's): then they move to their
   -- own spot and colour (G372 Windows ea95a8fbd: both started on the host's spot, inside each other, same board colour).
   local id = net.playerId and net.playerId() or 0
