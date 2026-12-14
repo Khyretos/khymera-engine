@@ -325,6 +325,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     reachBow = m_reachBowNow * reachW;
     reachDrop = m_reachDropNow * reachW;
     m_state.reachBow = reachBow;
+    m_state.reachDrop = reachDrop;
 
     // ---- the spine: the slope's lean, the squeeze's turn, the pick-up's bow, the reach's turn, the balance's sway.
     float lean = 0.0f;

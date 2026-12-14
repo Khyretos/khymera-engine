@@ -4771,6 +4771,10 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     {
         khy::CharacterIk::Settings::StandTall& tall = m_ik.settings().tall;
         tall.height = m_restPelvisY; // as tall as straight legs: the standing legs decide how tall
+        // G516 r5 (BUILD 179adf965: hands 0.12-0.18 m off the drawbar in the game, the unit test passing): a low far reach
+        // dips the pelvis after the back's bend (Gestures), and this stand-tall stood it straight back up, so in the game
+        // only the bend was left (the unit test's IK has no stand-tall). Stand as tall less that dip.
+        tall.height = std::max(0.3f, tall.height - m_gestures.state().reachDrop);
         float w = st == State::Ground && !(clipFeet && contactOn) ? 1.0f - std::clamp(m_gestures.state().crouch, 0.0f, 1.0f) : 0.0f;
         if (w > 0.0f) {
             const glm::vec3 base(bodyToWorld[3]);
