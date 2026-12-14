@@ -1703,6 +1703,19 @@
   "web": ""
  },
  {
+  "id": "surf-demo",
+  "folder": "surf_demo",
+  "kind": "plus",
+  "title": "Khymera Surf",
+  "summary": "Surf with friends: waves come in sets, stand up and peel along their crest, the same for every player because each computes them from the shared clock. Paddle out, catch one, pop up, carve along the shoulder and try not to get caught by the lip. Online, hang out on the beach and in the lineup and talk with nearby voice chat; V watches another surfer. The spot and the board are files the editor's Surf spot view edits live.",
+  "intro": "Surf with friends on breaking waves (S-1207, G369-G373; docs/SURF.md).",
+  "try": [],
+  "controls": null,
+  "packs": [],
+  "program": "surf_demo",
+  "web": ""
+ },
+ {
   "id": "voxel-demo",
   "folder": "voxel_demo",
   "kind": "plus",
@@ -2538,8 +2551,8 @@
   "folder": "scribble_dungeon",
   "kind": "plus",
   "title": "Scribble Dungeon",
-  "summary": "In progress: the game of manual lesson 5, one dungeon in three views. Only its project folder so far; nothing to play yet.",
-  "intro": "The game of Lesson 5: one dungeon game in three views.",
+  "summary": "A small 2D platformer in three short levels: collect the coins, stomp or dodge the enemies, mind the spikes and reach the door. Levels are text in levels.lua.",
+  "intro": "A small 2D platformer, three short levels (G269, Zoë's dungeon): collect the coins, stomp or dodge the enemies, mind the spikes, reach the door. It is written in Lua only, like the 2D cave demo.",
   "try": [],
   "controls": null,
   "packs": [],

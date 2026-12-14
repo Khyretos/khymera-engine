@@ -132,3 +132,15 @@ wfc-demo:
 procedural-demo:
   banner: media/demos/procedural-demo.webp
   synty: false
+battle-test:
+  banner: media/demos/battle-test.webp
+  synty: false
+physics-theory:
+  banner: media/demos/physics-theory.webp
+  synty: false
+ropes-demo:
+  banner: media/demos/ropes-demo.webp
+  synty: false
+surf-demo:
+  banner: media/demos/surf-demo.webp
+  synty: false

@@ -328,7 +328,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .btn-disabled:hover { transform: none; }
 
 /* Feature pages */
-.feature-page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.feature-page { --accent: var(--accent-brand); display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .feature-aside { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--accent-brand); border-radius: var(--radius); padding: 22px 24px; }
 .feature-aside h2 { font-size: 1.4rem; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
 .feature-aside h2:not(:first-child) { margin-top: 24px; }

@@ -32,7 +32,8 @@
 <section class="stats">
   <div class="wrap stats-grid">
     {{ range hugo.Data.stats }}
-    <div class="stat reveal"><span class="stat-value" data-count="{{ .value }}">{{ .value }}</span><span class="stat-suffix">{{ .suffix }}</span><span class="stat-label">{{ .label }}</span></div>
+    {{ $v := .value }}{{ if eq (.count | default "") "demos" }}{{ $v = len hugo.Data.demos }}{{ end }}
+    <div class="stat reveal"><span class="stat-value" data-count="{{ $v }}">{{ $v }}</span><span class="stat-suffix">{{ .suffix }}</span><span class="stat-label">{{ .label }}</span></div>
     {{ end }}
   </div>
 </section>
