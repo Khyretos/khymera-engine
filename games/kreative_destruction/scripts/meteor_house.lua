@@ -137,7 +137,7 @@ B.meteorHouse = B.meteorHouse or {
   -- `reach` m by the time the flames are out (B.burn.seconds + fade), each piece up to `amount` (0..1, charcoal). Then
   -- it is put to sleep and saved to H.baked, char and all. The game itself never burns: it loads that file (no
   -- meteorite, no fire). `quick`: s the fire stands in a quick bake (KHY_OPTION_BAKE_QUICK=1, cloud tests).
-  bakeFire = { start = 4.0, reach = 10.0, amount = 0.95, every = 0.5, quick = 6 },
+  bakeFire = { start = 4.0, reach = 10.0, amount = 0.95, every = 0.5, quick = 6, outBy = 30 },
   -- the triangle under each end of the roof: from the wall's top (base) to under the ridge (top) in rows this high;
   -- the roof's underside is at `eave` over the wall and rises `slope` m per m in (POLYGON_Town's angled roof)
   verge = { width = 0.28, thick = 0.22 },
@@ -816,7 +816,13 @@ shared.meteorHouse.charFrom = function(at)
     if t < stands then return end
     if khy.option("bake_quick") == "1" then
       if shared.burn and shared.burn.stopAll then shared.burn.stopAll() end -- out now (a quick bake)
-    elseif shared.burn and shared.burn.count and shared.burn.count() > 0 then return end -- the last flames
+    elseif shared.burn and shared.burn.count and shared.burn.count() > 0 then
+      -- the last flames, out by F.outBy s after it stood its time (G766, BUILD 322e12fe7: 2 fires still burning at the
+      -- run's end, no bake saved): what still burns then is put out, as a crew would
+      if t < stands + (F.outBy or 30) then return end
+      print(("meteor_house.lua: %d fires still burn %.0f s after the bake's fire time: put out"):format(shared.burn.count(), t - stands))
+      if shared.burn.stopAll then shared.burn.stopAll() end
+    end
     total = total + charAll(ground, F.reach or 9, F.amount or 0.9)
     hook.Remove("Think", "meteorHouse.bakeFire")
     local burnt = breakable.char(id)
