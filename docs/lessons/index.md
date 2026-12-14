@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (116)
+### editor (117)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -464,6 +464,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Assistant: games/<project>/x for a project outside games/ is the project's own x](editor/assistant-games-path-of-an-outside-project.md) | fix | G286 | Asked to add notes/hello.md, the Opus assistant wrote games/proj/notes/hello.md, which landed in <project>/games/proj/notes/hello.md: the project sits outside the engine's games/ folder. |
 | [Assistant History lists the open conversation too and deletes one at a time](editor/assistant-history-lists-the-open-one-and-deletes-one.md) | fix | G287, G133 | With two conversations, the assistant's History listed only one: the open one was left out. The only way to delete was 'Delete old conversations', all of them at once. |
 | [Narrow X/Y/Z fields drew the axis letter over the number's unit](editor/axis-letter-only-where-it-clears-the-number.md) | fix | G601 | In a narrow X/Y/Z field (the Object tab docked narrow) the faint X, Y or Z sat on top of the m of '-0.295 m'. |
+| [Clip Viewer toolbar wraps instead of overlapping; the tree eye hides code-made models](editor/clip-toolbar-wraps-and-code-models-hide.md) | fix | G169 | At 1920x1080 the Clip Viewer's Taller panel icon was drawn over the Bones button text. Player #1's eye in the scene tree was greyed and did nothing, while its tooltip spoke of hiding a script-placed model. |
 | [G169: Clip Viewer bones didn't fly or scroll, its overlay stayed, Docs hid tools](editor/clip-viewer-bones-fly-scroll-and-let-go.md) | fix | G169 | BUILD g45 on b302d76a4: a Bones list pick didn't fly the camera; a joint clicked in the view wasn't scrolled to in the list; the bone overlay stayed after leaving the Clip Viewer; the timeline was 55 px at 1920x1080; Docs docked beside the Scene view filled the Animation view. |
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [A script's hover preview wrapped long lines into one-letter columns](editor/code-pieces-never-wrap.md) | fix | G759 | BUILD on 1bad4bd02: hovering a .lua file in Files showed its lines broken into columns one letter wide. |

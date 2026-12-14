@@ -672,25 +672,25 @@ void EditorModule::clipPanel() {
     ui::explain("Character", "Whose clips to show. A game's own player shows here once it names it with its clips (khy::watch::add with its "
                              "AnimationSet and rig); models a script animates show by name.");
     if (c.has) {
-        gui::sameLine();
+        ui::sameLineIfFits(ui::buttonWidth(tb::User, "On the character")); // G169: a narrow panel wraps the row, never clips it
         ui::pushIconTint(ui::colour(c.onCharacter ? ui::Colour::Good : ui::Colour::Mist));
         ui::toggle(tb::User, "On the character", &c.onCharacter, "Play it on the character",
                    "The character in the game takes the clip's pose at the playhead, where it stands, in the game's light. Off gives it back "
                    "to the game.");
         ui::popIconTint();
-        gui::sameLine();
+        ui::sameLineIfFits(ui::buttonWidth(tb::FileDiff, "Original"));
         ui::pushIconTint(ui::colour(c.original ? ui::Colour::Warn : ui::Colour::Mist));
         ui::toggle(tb::FileDiff, "Original", &c.original, "The clip as made",
                    "Shows the clip without its trim, fixes and held limits, to compare. Off: as the game plays it now.");
         ui::popIconTint();
-        gui::sameLine();
+        ui::sameLineIfFits(ui::buttonWidth(tb::Hierarchy2, "Bones"));
         ui::pushIconTint(ui::colour(c.bones ? ui::Colour::Lime : ui::Colour::Mist));
         ui::toggle(tb::Hierarchy2, "Bones", &c.bones, "Draw the bones",
                    "The skeleton over the model in the scene view: left cyan, right magenta, the middle lime, the picked bone orange with its x y "
                    "z, a bone past its limit red. Click a joint to pick it.");
         ui::popIconTint();
     }
-    gui::sameLine();
+    ui::sameLineIfFits(gui::frameHeight() * 3.0f); // the bar, Save and Back to saved stay together
     gui::textDisabled("|");
     gui::sameLine();
     const bool dirty = clipEditsDirty();
@@ -714,7 +714,10 @@ void EditorModule::clipPanel() {
         clipEditStep("Clip edits: back to saved", before);
     }
     gui::endDisabled();
-    gui::sameLine(ui::contentRight() - gui::frameHeight());
+    // At the right edge when the row leaves room for it; on a row of its own otherwise (G169, PC 179adf965 at 1920x1080: a
+    // fixed sameLine(right) drew it over the Bones button's text when the toolbar already reached the edge).
+    const float tallX = ui::contentRight() - gui::frameHeight();
+    if (gui::itemRectMax().x - gui::windowPos().x + fs * 0.4f <= tallX) gui::sameLine(tallX);
     bool tall = m_tallPanel;
     if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##cliptall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);

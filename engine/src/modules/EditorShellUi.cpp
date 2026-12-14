@@ -3334,16 +3334,23 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::sameLine(ui::contentRight() - side);
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const bool scriptPlaced = m_app->getModule<ScriptModule>() && !m_app->getModule<ScriptModule>()->placedKey(item->id).empty();
-            gui::beginDisabled(!scriptPlaced);
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
+            // G169 (PC 179adf965): Player #1's eye was greyed and did nothing while its tip spoke of hiding. A model the game's
+            // code makes is hidden for this run (setItemHidden's C++ path, as Delete does); the game may show it again.
             if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye",
-                               scriptPlaced ? "Show or hide this model (one undo step, kept by Save)." : "The game's code shows or hides this one, so the eye only reads its state here; when a script placed a model, the eye hides it.")) {
-                PlacedOverride p = decomposePlacement(models->transform(item->id));
-                p.tint = models->instanceTint(item->id);
-                p.visible = !shown;
-                placeModel(item->id, p);
+                               scriptPlaced ? "Show or hide this model (one undo step, kept by Save)."
+                                            : shown ? "Hide this model for this run (one undo step). The game's code makes it, so Save doesn't keep "
+                                                      "this, and the game may show it again."
+                                                    : "Show this model again.")) {
+                if (scriptPlaced) {
+                    PlacedOverride p = decomposePlacement(models->transform(item->id));
+                    p.tint = models->instanceTint(item->id);
+                    p.visible = !shown;
+                    placeModel(item->id, p);
+                } else {
+                    setItemHidden(*item, shown);
+                }
             }
-            gui::endDisabled();
             gui::popStyleColor();
         }
         // Double-click opens, it never renames (Kees 2026-11-26: "double click as like something to open something");
