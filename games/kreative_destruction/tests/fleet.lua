@@ -6,6 +6,7 @@ local S = shared.state
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
 local function where(id) local st = id and vehicle.state(id); return st and st.pos and tostring(st.pos) or "gone" end
 local pid, tid
+local failed = false
 local tStart -- the flatbed's spot in its bay
 hook.Add("Think", "zz_fleet", function()
   f = f + 1
@@ -46,19 +47,27 @@ hook.Add("Think", "zz_fleet", function()
   elseif f == 200 and tid then
     log("into the flatbed: %s", tostring(shared.fleet.getIn("Flatbed")))
   elseif f > 200 and f < 380 and tid then
-    vehicle.drive(tid, { throttle = 0.5, steer = 0, brake = 0, handBrake = 0 })
+    vehicle.drive(tid, { throttle = 0.8, steer = 0, brake = 0, handBrake = 0 })
+    -- (G308, BUILD 1bad4bd02: it moved 0.3 m in 3 s: what holds it, every half second: where, how fast, what is ahead)
+    if f % 30 == 0 then
+      local st = vehicle.state(tid)
+      local fw = st and st.forward or Vec(0, 0, 1)
+      local hit = st and physics.raycast(st.pos + Vec(0, 1.0, 0) + fw * 3.0, fw, 6)
+      log("flatbed f%d at %s speed %.2f m/s, ahead: %s", f, where(tid), st and (st.speed or 0) or -1,
+        hit and ("body %s at %s"):format(tostring(hit.body), tostring(hit.pos)) or "nothing within 6 m")
+    end
   elseif f == 380 and tid then
     shared.fleet.getOut()
     log("left the flatbed at %s; the pickup still at %s", where(tid), where(pid))
     local out = tStart and (vehicle.state(tid).pos - tStart):length() or 0
     log("the flatbed drove %.1f m out of its bay", out)
-    if out < 5 then log("FAIL fleet: the flatbed did not drive out of its bay (%.1f m)", out) end
+    if out < 5 then failed = true; log("FAIL fleet: the flatbed did not drive out of its bay (%.1f m)", out) end
   elseif f == 400 and pid then
     log("into the pickup again: %s", tostring(shared.pickup.getIn()))
   elseif f == 460 then
     log("both in the world: pickup %s, flatbed %s, riding %s", where(pid), where(tid), tostring(player.riding and player.riding()))
     if pid then shared.pickup.getOut() end
     local a, b = pid and vehicle.state(pid), tid and vehicle.state(tid)
-    if a and b and a.pos and b.pos and a.pos.y > -0.5 and b.pos.y > -0.5 then log("PASS fleet: both vehicles out and on the ground") end
+    if a and b and a.pos and b.pos and a.pos.y > -0.5 and b.pos.y > -0.5 and not failed then log("PASS fleet: both vehicles out and on the ground") end
   end
 end)
