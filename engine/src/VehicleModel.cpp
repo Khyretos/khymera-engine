@@ -80,6 +80,21 @@ void gripsOf(const std::vector<const ModelMesh*>& parts, float middle, float hal
     reach = std::max(0.15f, out / float(n) - 0.01f);
 }
 
+// No seat part and no steering wheel (G670, BUILD be78b53e6: the mini loader's, cherry picker's and excavators' riders
+// sat on the body outside the cab): the cab is where the glass is. Its windows' middle, the hips this far under their
+// lowest edge (a seated adult's sill is at the chest). False when the model has no glass.
+constexpr float kSeatBelowGlass = 0.55f;
+bool glassSeat(const std::vector<ModelMesh>& meshes, const std::vector<ModelMaterial>& materials, float floorY, glm::vec3& seat) {
+    std::vector<bool> isGlass(materials.size(), false);
+    for (int m : vehicleGlassMaterials(materials)) isGlass[static_cast<size_t>(m)] = true;
+    Bounds glass;
+    for (const ModelMesh& m : meshes)
+        if (m.material < isGlass.size() && isGlass[m.material]) glass.add(m);
+    if (glass.empty()) return false;
+    seat = glm::vec3(glass.middle().x, std::max(floorY + 0.3f, glass.lo.y - kSeatBelowGlass), glass.middle().z);
+    return true;
+}
+
 } // namespace
 
 // A vehicle built along X: its body is longer along X than along Z, or (a truck whose cab hangs over) its wheels lie
@@ -207,7 +222,9 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         // front, so the body's middle put the rider behind the cab, outside it; BUILD 15ad44dee)
         out.seat = glm::vec3(handle.middle().x, std::max(body.lo.y, handle.middle().y - kSeatBelowWheel),
                              handle.middle().z - kSeatBehindWheel);
-    else // the driver, left of the middle
+    else if (glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) {
+        // (a cab with levers, not a wheel: under its windows)
+    } else // the driver, left of the middle
         out.seat = glm::vec3(0.25f * (body.hi.x - body.lo.x), body.lo.y + 0.4f * (body.hi.y - body.lo.y), body.middle().z);
     if (!handle.empty()) {
         out.hasHandle = true;
@@ -275,7 +292,8 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
     out.hitch = glm::vec3(body.middle().x, body.lo.y + radius + 0.1f, back - 0.05f);
     out.drawbar = glm::vec3(body.middle().x, body.lo.y + radius, front);
     if (!seat.empty()) out.seat = driverSeat(seatParts, seat);
-    else out.seat = glm::vec3(0.0f, body.lo.y + 0.4f * size.y, 0.5f * (back + front)); // a digger's seat: in the cab's middle
+    else if (!glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) // (G670: under the cab's windows)
+        out.seat = glm::vec3(0.0f, body.lo.y + 0.4f * size.y, 0.5f * (back + front)); // a digger's seat: in the cab's middle
     return true;
 }
 

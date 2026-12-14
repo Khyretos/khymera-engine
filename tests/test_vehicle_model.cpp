@@ -86,6 +86,36 @@ TEST(VehicleModel, NoSeatPartTheDriverSitsBehindTheSteeringWheel) {
     EXPECT_NEAR(parts.seat.z, 1.95f, 1e-4f) << "0.4 m behind it, in the cab, not the body's middle (-0.5)";
 }
 
+// G670 (BUILD be78b53e6: the mini loader's, cherry picker's and excavators' riders sat on the body outside the cab): no
+// seat part and no steering wheel, the driver sits under the cab's glass, at its middle, 0.55 m under its lowest edge.
+TEST(VehicleModel, NoSeatNoWheelTheDriverSitsUnderTheCabsGlass) {
+    khy::ModelData loader;
+    loader.materials.resize(2);
+    loader.materials[0].name = "PolygonConstruction_Mat";
+    loader.materials[1].name = "Glass";
+    khy::ModelMesh glass = box("Loader_Cab_Glass", { -0.7f, 1.6f, -1.2f }, { 0.1f, 2.4f, -0.4f });
+    glass.material = 1;
+    loader.meshes = { box("Loader", { -0.9f, 0.4f, -2.0f }, { 0.9f, 2.5f, 2.0f }), glass,
+                      box("Loader_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
+                      box("Loader_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }),
+                      box("Loader_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
+                      box("Loader_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(loader, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, -0.3f, 1e-4f) << "under the glass, not left of the body's middle";
+    EXPECT_NEAR(parts.seat.y, 1.05f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, -0.8f, 1e-4f) << "in the cab at the back, not the body's middle";
+
+    khy::ModelData digger = loader; // tracked: the same rule (no turn: longer along Z)
+    digger.meshes.resize(2);
+    khy::VehicleTracks tracks;
+    tracks.back = -1.8f, tracks.front = 1.8f, tracks.gauge = 1.6f, tracks.radius = 0.3f;
+    ASSERT_TRUE(khy::splitTrackedModel(digger, tracks, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, -0.3f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, -0.8f, 1e-4f);
+}
+
 // G673: POLYGON_Construction's SK_Veh_Truck_01 has six wheels (fl fr, ml mr, rl rr): three axles, front first, left
 // before right; the front axle steers, the middle and rear axles drive.
 TEST(VehicleModel, AThreeAxleTrucksFrontSteersAndItsMiddleAndRearDrive) {
