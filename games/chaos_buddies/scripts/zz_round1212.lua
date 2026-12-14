@@ -82,6 +82,10 @@ if mode == "los" then
         if not park then d = d + 0.5 end
       end
       cb.rivalPark(park or (at + face * 4.0), face * -1, 6)
+      -- (LIST 14 Dec, 15ad44dee "los 3 s ... eye ray blocked, camera ray blocked, los SHOWS it": that line came the same
+      -- frame as the park, before los.lua's next check of the rival (every 0.15 s, 0.2 s fade): its answer was still the
+      -- one from where the rival stood before, in the open) the first los line comes 0.5 s after a park
+      nextLos = t + 0.5
       local r = cb.rival and cb.rival()
       say("rival parked behind the wall: %s, %.1f m on, %.2f m over your floor", park and "on the ground" or "NO ground spot found",
         park and d or 4.0, r and r.pos and (r.pos.y - at.y) or -99)
@@ -111,27 +115,32 @@ if mode == "los" then
     elseif step == 2 and t > 9 then
       -- (BUILD e9955afe5: no "in sight" line: the fixed spot 4 m to one side can be behind another wall) the first spot
       -- 3.5-6 m to either side your eyes' ray reaches at head height
+      -- (LIST 14 Dec, 15ad44dee: the rival beside you stood high on the corner wall: rivalPark puts it on the navmesh
+      -- point nearest the spot, which there was not on your floor) the spot must be its own navmesh point at your
+      -- floor's height, and your eyes' ray must reach that point's head height; then on the side away from the wall
       local eye = me.pos() + Vec(0, 1.6, 0)
       local spot, why = nil, "none clear"
-      for _, d in ipairs({ 4, 3.5, 5, 6 }) do
+      for _, d in ipairs({ 3, 3.5, 4, 2.5, 5, 6 }) do
         for _, sgn in ipairs({ 1, -1 }) do
-          local want = at + Vec(face.z, 0, -face.x) * (d * sgn)
-          local to = want + Vec(0, 1.6, 0) - eye
-          if not spot and not physics.raycast(eye, to:normalized(), to:length()) then spot, why = want, string.format("%.1f m, side %d", d, sgn) end
+          for _, back in ipairs({ 0, 1.5 }) do -- (or a step back from the wall)
+            local want = at + Vec(face.z, 0, -face.x) * (d * sgn) - face * back
+            local n = nav and nav.nearest and nav.nearest(want) or want
+            if not spot and n and Vec(n.x - want.x, 0, n.z - want.z):length() < 0.7 and math.abs(n.y - at.y) < 0.5 then
+              local to = n + Vec(0, 1.6, 0) - eye
+              if not physics.raycast(eye, to:normalized(), math.max(0.1, to:length() - 0.3)) then
+                spot, why = n, string.format("%.1f m, side %d, %.1f m back", d, sgn, back)
+              end
+            end
+          end
         end
       end
       besideAt = spot or (at + Vec(face.z, 0, -face.x) * 4)
       cb.rivalPark(besideAt, face * -1, 6)
-      say("rival parked beside you in the open (%s)", why)
+      nextLos = t + 0.5
+      local r = cb.rival and cb.rival()
+      say("rival parked beside you in the open (%s): at %.1f %.1f %.1f, %.2f m over your floor", why,
+        r and r.pos and r.pos.x or 0, r and r.pos and r.pos.y or 0, r and r.pos and r.pos.z or 0, r and r.pos and (r.pos.y - at.y) or -99)
       step = 3
-    elseif step == 3 and t < 15 and t < (nextLos or 0) then
-      -- (G621, BUILD 322e12fe7: "in sight, los SHOWS it" but the spot beside you was out of the camera's view) 9-15 s a
-      -- held view from behind you and off the far side, so you and the rival beside you are both in frame
-      if besideAt and camera and camera.hold then
-        local mid = (at + besideAt) * 0.5
-        local across = Vec(besideAt.x - at.x, 0, besideAt.z - at.z):normalized()
-        pcall(camera.hold, mid - face * 5 - across * 1.5 + Vec(0, 2.4, 0), mid + Vec(0, 1.0, 0), { blend = 0 })
-      end
     elseif step == 3 and t < 15 and t >= (nextLos or 0) then
       -- each second beside you: your eyes' ray to its head and what los.lua says (OPEN + hides it = a real bug)
       nextLos = t + 1
@@ -142,7 +151,7 @@ if mode == "los" then
         say("los %.0f s beside: eye ray %s, los %s", t, physics.raycast(eye, to:normalized(), math.max(0.1, to:length() - 0.3)) and "blocked" or "OPEN",
           cb.losHidden and (cb.losHidden("rival") and "hides it" or "SHOWS it") or "-")
       end
-    elseif step == 3 and t > 15 then
+    elseif step == 3 and t >= 15 then
       if camera and camera.release then pcall(camera.release, 0) end
       cb.rivalPark(at - face * 5, face, 6)
       say("rival parked behind you")
@@ -150,6 +159,13 @@ if mode == "los" then
     elseif step == 4 and t > 20 then
       say("los run done")
       step = 5
+    end
+    -- (G621: 322e12fe7 the spot beside you out of view; 15ad44dee the hold skipped the frame of each los line) 9-15 s,
+    -- every frame: a view from behind you, level with your heads, wide enough for both of you
+    if step == 3 and t < 15 and besideAt and camera and camera.hold then
+      local mid = (at + besideAt) * 0.5
+      local apart = Vec(besideAt.x - at.x, 0, besideAt.z - at.z):length()
+      pcall(camera.hold, mid - face * (3.5 + apart * 0.6) + Vec(0, 1.7, 0), mid + Vec(0, 1.0, 0), { blend = 0 })
     end
   end)
   print("zz_round1212.lua: line of sight proof (G507)")
