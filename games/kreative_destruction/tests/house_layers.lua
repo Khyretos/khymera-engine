@@ -6,8 +6,17 @@
 -- Shots: f60 whole, f130 brick off, f200 studs and lintel off, f280 plasterboard off.
 local f = 0
 local let = {}
+-- (G275, 15ad44dee: the brick leaf's peel let go 82 screws, 47 plaster, 27 nails too, and the later steps had none
+-- left. Which parts each joint held, by material, says whether the push tore the layers behind with it.)
+local function matOf(i)
+  local h = shared.meteorHouse
+  local p = h and h.layout and type(i) == "number" and h.layout[i]
+  return p and p.material or "?"
+end
 hook.Add("JointLetGo", "zz_layers", function(_, info, reason)
-  local k = tostring(info and info.type) .. " " .. tostring(reason):gsub(":.*", "")
+  local a, b = matOf(info and info.a), matOf(info and info.b)
+  if a > b then a, b = b, a end
+  local k = ("%s %s (%s-%s)"):format(tostring(info and info.type), (tostring(reason):gsub(":.*", "")), a, b)
   let[k] = (let[k] or 0) + 1
 end)
 local function letText()
@@ -25,7 +34,9 @@ local function peel(mats, label)
   local n = 0
   for i, p in ipairs(h.layout) do
     if mats[p.material] and p.pos.x > x0 + 0.05 and p.pos.x < x1 - 0.05 and p.pos.z > d / 2 - 0.45 and p.pos.y < 3.0 then
-      breakable.release(h.id, i, Vec(0, 0.4, 1.6))
+      -- (G275, 15ad44dee: out at 1.6 m/s the brick leaf tore the studs and the plasterboard off with it; a layer is
+      -- eased off, 0.6 m/s, so only its own joints let go)
+      breakable.release(h.id, i, Vec(0, 0.15, 0.6))
       n = n + 1
     end
   end
@@ -52,7 +63,26 @@ hook.Add("Think", "zz_layers", function()
     for m, n in pairs(byMat) do out[#out + 1] = m .. " " .. n end
     table.sort(out)
     print(("TEST house parts %d: %s"):format(#h.layout, table.concat(out, ", ")))
-    player.teleport(h.pos + Vec(x + 3, 0, d / 2 + 6), Vec(0, 0, -1))
+    -- (G275, 15ad44dee: 6 m out in front he stood inside a body at (7.41, 1.06, 0.11), the spawn guard failed the run.
+    -- He is only out of the way here: the first spot 6-12 m out in front, 3 m to either side, with floor under it and
+    -- 0.5 m clear round it at knee, chest and head height.)
+    local at
+    for _, out in ipairs({ 6, 8, 10, 12 }) do
+      for _, side in ipairs({ 3, -3, 6, -6 }) do
+        local c = h.pos + Vec(x + side, 0, d / 2 + out)
+        local ok = physics.raycast(c + Vec(0, 1.0, 0), Vec(0, -1, 0), 1.3) ~= nil
+        for _, hh in ipairs({ 0.4, 1.0, 1.7 }) do
+          for _, dir in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+            if ok and physics.raycast(c + Vec(0, hh, 0), dir, 0.5) then ok = false end
+          end
+        end
+        if ok then at = c; break end
+      end
+      if at then break end
+    end
+    at = at or h.pos + Vec(x + 3, 0, d / 2 + 6)
+    print(("TEST player put out of the way at %s"):format(tostring(at)))
+    player.teleport(at, Vec(0, 0, -1))
   end
   if f >= 6 then camera.hold(h.pos + Vec(x + 1.2, 1.8, d / 2 + 3.4), h.pos + Vec(x, 1.3, d / 2 - 0.3), { blend = 0 }) end
   if f == 70 then peel({ brick = true }, "brick leaf") end
