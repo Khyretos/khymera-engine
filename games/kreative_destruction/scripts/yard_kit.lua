@@ -21,6 +21,9 @@ local doc = ui.open([[
   .row { display: block; height: 22dp; }
   .key { display: inline-block; width: 18dp; font-weight: bold; color: #ffd84a; }
   .held { color: #7fd8ff; }
+  /* upright (a tall window, khy-portrait): the bar is centred and nine slots fill the width, so the box steps up over it
+     (bar 18dp up + 58dp slots + borders = 80dp; it covered slots 8 and 9, G840 upright shot dfa439c21) */
+  .khy-portrait #kit { bottom: 88dp; }
   body.touch #kit { display: none; } /* a phone has no 9 and 0 keys; the box sat over the touch buttons */
 </style></head>
 <body id="body"><div id="kit"></div></body></rml>]])

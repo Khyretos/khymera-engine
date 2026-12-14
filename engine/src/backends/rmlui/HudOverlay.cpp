@@ -224,7 +224,14 @@ void HudOverlay::update(const glm::vec2& screen, bool editing, const glm::vec2& 
             m_doc->Hide();
         }
     }
-    if (m_editing) drawEditor(screen, viewBand);
+    // G840: a game page shown or focused after the editor opened rose over it (the order note's tape lay over the
+    // "Work order" name chip, upright shot dfa439c21), and the touch buttons pull themselves up every frame: the editor
+    // goes back on top whenever it is not the top page (it updates after the touch overlay, UiModule::update).
+    if (m_editing) {
+        const int n = m_context->GetNumDocuments();
+        if (n > 0 && m_context->GetDocument(n - 1) != m_doc) m_doc->PullToFront();
+        drawEditor(screen, viewBand);
+    }
 }
 
 void HudOverlay::drawEditor(const glm::vec2& screen, const glm::vec2& viewBand) {
