@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 101
+   "count": 97
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 582,
+ "count": 578,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1270,20 +1270,8 @@
   "G747": [
    "editor/the-build-line-goes-in-the-status-bar"
   ],
-  "G754": [
-   "editor/studio-toolbar-wraps-in-a-narrow-panel"
-  ],
-  "G758": [
-   "editor/status-message-fits-its-room"
-  ],
-  "G759": [
-   "editor/code-pieces-never-wrap"
-  ],
-  "G760": [
-   "editor/ui-view-style-list-keeps-room"
-  ],
-  "G761": [
-   "editor/add-component-says-why-when-it-cant"
+  "G764": [
+   "editor/count-every-button-in-a-row"
   ],
   "M2": [
    "feel/game-vision"
@@ -8417,27 +8405,6 @@
    "words": 36
   },
   {
-   "id": "editor/add-component-says-why-when-it-cant",
-   "title": "Add component promised a prefab for a script-placed model, then refused",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-14",
-   "tasks": [
-    "G761"
-   ],
-   "tags": [
-    "editor",
-    "layout"
-   ],
-   "what": "BUILD on 1bad4bd02: a code-placed model's Inspector said '+ Add component makes this model a prefab first', and every pick from the menu only said it can't.",
-   "why": "addComponent refuses models a script places (no editor key to swap for a prefab copy), but the button and hint did not ask the same question.",
-   "how": "componentsInspector: scriptPlaced = no prefab and not an editor key; the button is greyed with the way that works in its tooltip, and the hint says it too.",
-   "purpose": "The Inspector never offers what the click then refuses.",
-   "path": "editor/add-component-says-why-when-it-cant.md",
-   "words": 17
-  },
-  {
    "id": "editor/add-script-on-a-script-placed-model-said-nothing",
    "title": "Add Script on a model the game's code places did nothing on screen",
    "area": "editor",
@@ -8604,27 +8571,6 @@
    "words": 34
   },
   {
-   "id": "editor/code-pieces-never-wrap",
-   "title": "A script's hover preview wrapped long lines into one-letter columns",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-14",
-   "tasks": [
-    "G759"
-   ],
-   "tags": [
-    "editor",
-    "layout"
-   ],
-   "what": "BUILD on 1bad4bd02: hovering a .lua file in Files showed its lines broken into columns one letter wide.",
-   "why": "codeLines draws a line as coloured pieces side by side; a tooltip pushes a capped wrap width (G618), and every piece that started past that edge wrapped on its own.",
-   "how": "codeLines pushes no wrapping (pushTextWrapPos(-1)) for its lines; fileHead already cuts them at 90 letters.",
-   "purpose": "Code previews read as code in tooltips, Source Control diffs and the UI view.",
-   "path": "editor/code-pieces-never-wrap.md",
-   "words": 11
-  },
-  {
    "id": "editor/code-view-has-its-own-zoom",
    "title": "Ctrl+plus in the code grew the whole editor",
    "area": "editor",
@@ -8645,6 +8591,28 @@
    "kees": "I press control plus and the whole UI is scaled; I would like a code editor toolbar where you can just scale things in there.",
    "path": "editor/code-view-has-its-own-zoom.md",
    "words": 20
+  },
+  {
+   "id": "editor/count-every-button-in-a-row",
+   "title": "The Assistant's dock button sat past the panel's edge",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G764"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "assistant"
+   ],
+   "what": "BUILD on 1bad4bd02: the AI Assistant panel's header row ran past the panel at 1920x1080 and 2560x1440, so the Dock button (G141) was off-screen.",
+   "why": "The model box takes the row's width minus a counted number of buttons. History (G133) was added to the row later but not to the count, so the row was one button too wide.",
+   "how": "EditorAssistantUi: count 6 buttons (5 popped out), and every button after New uses sameLineIfFits so a miscount wraps instead of hiding a button.",
+   "purpose": "Every header button of the Assistant is on screen at any panel width.",
+   "path": "editor/count-every-button-in-a-row.md",
+   "words": 18
   },
   {
    "id": "editor/data-driven-picture-blocks",
@@ -10160,48 +10128,6 @@
    "words": 47
   },
   {
-   "id": "editor/status-message-fits-its-room",
-   "title": "A long status-bar message drew over the frame rate and the game's name",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-14",
-   "tasks": [
-    "G758"
-   ],
-   "tags": [
-    "editor",
-    "layout"
-   ],
-   "what": "BUILD's G290 picture on 1bad4bd02: 'The game was quit: back in the editor...' ran over 60 fps, Vulkan and the game item.",
-   "why": "The message was drawn before the right-hand items were measured, at its full width; the right items then took max(cursor, their own place), so both drew on the same pixels.",
-   "how": "EditorShellUi statusBar: measure the right items first, cut the message to the room left with '...', the whole message in its tooltip.",
-   "purpose": "The status bar never has two items on top of each other.",
-   "path": "editor/status-message-fits-its-room.md",
-   "words": 24
-  },
-  {
-   "id": "editor/studio-toolbar-wraps-in-a-narrow-panel",
-   "title": "The Animation Studio's toolbar and note ran off the panel at 1280x720",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-14",
-   "tasks": [
-    "G754"
-   ],
-   "tags": [
-    "editor",
-    "layout"
-   ],
-   "what": "BUILD's G157 run on e9955afe5 at 1280x720: Motion Recorder and the 'Can't load ...' note were cut at the panel's edge.",
-   "why": "The toolbar used sameLine for every button and the note was drawn unwrapped.",
-   "how": "Isolate/Frame/Clear/Motion Recorder go on the next row when they don't fit (sameLineIfFits); the note wraps at the panel's edge.",
-   "purpose": "The Studio works at 1280x720.",
-   "path": "editor/studio-toolbar-wraps-in-a-narrow-panel.md",
-   "words": 14
-  },
-  {
    "id": "editor/suggest-parts-long-handles-stay-fixed",
    "title": "Suggest parts marked a wheelbarrow's long handles as turning levers",
    "area": "editor",
@@ -10833,27 +10759,6 @@
    "kees": "Everything that is a number should be draggable; double-clicking selects it to edit. Everything with limited values should be a drop-down.",
    "path": "editor/ui-view-style-fields-drag-and-pick.md",
    "words": 2
-  },
-  {
-   "id": "editor/ui-view-style-list-keeps-room",
-   "title": "The UI view's Style list was one row high with the bottom panel open",
-   "area": "editor",
-   "kind": "fix",
-   "status": "queued",
-   "date": "2026-12-14",
-   "tasks": [
-    "G760"
-   ],
-   "tags": [
-    "editor",
-    "layout"
-   ],
-   "what": "BUILD on 1bad4bd02: with the bottom panel open, the picked element's Style list showed one row under the box model; after Ctrl+J the guide card also left the game frame.",
-   "why": "The upper part took a fixed 58% of a short column, the box model ate most of it. The card's cause is not known from the code: no run in the cloud.",
-   "how": "Upper part = max(58%, column - 7.5 lines) so Source keeps its heading and a few lines. KHY_UI_TAB_TRACE=1 logs the frame, the UI origin and the picked box whenever they change, for the card.",
-   "purpose": "The Style list is usable with the bottom panel open; the card's cause is found from one PC log.",
-   "path": "editor/ui-view-style-list-keeps-room.md",
-   "words": 20
   },
   {
    "id": "editor/where-a-tool-hangs-is-dragged-in-the-scene",

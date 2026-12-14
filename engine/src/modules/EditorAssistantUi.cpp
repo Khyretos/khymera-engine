@@ -927,10 +927,12 @@ void EditorModule::assistantPanel() {
     gui::dock::Window self;
     const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
     if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
-    // One row (Kees): New, Undo, Settings, Reload, and the Dock menu when it is in the editor (Pop out is in that menu),
-    // counted so none is cut off (Pop out as a sixth button showed 18 of its 31 px at 1920x1080). Only a panel too
-    // narrow for the model's name beside them puts the buttons under it.
-    const float buttonsW = (s.alone ? 4.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    // One row (Kees): New, Undo, History, Settings, Reload, and the Dock menu when it is in the editor (Pop out is in that
+    // menu), counted so none is cut off (Pop out as a sixth button showed 18 of its 31 px at 1920x1080). Only a panel too
+    // narrow for the model's name beside them puts the buttons under it. G764: History (G133) came in uncounted, so the
+    // model box left room for one button too few and the Dock button (G141) sat past the panel's edge; each button after
+    // New also goes to the next line if it still would not fit.
+    const float buttonsW = (s.alone ? 5.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
     const bool twoRows = gui::contentRegionAvail().x - buttonsW < fs * 4.0f;
     gui::setNextItemWidth(twoRows ? -1.0f : gui::contentRegionAvail().x - buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
@@ -960,7 +962,7 @@ void EditorModule::assistantPanel() {
         s.spentTokens = 0.0;
         s.spentUsd = 0.0f;
     }
-    gui::sameLine();
+    ui::sameLineIfFits(gui::frameHeight());
     gui::beginDisabled(running);
     if (ui::iconButton(tb::ArrowBackUp, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
                                                "and files it made are removed.")) {
@@ -984,7 +986,7 @@ void EditorModule::assistantPanel() {
     }
     gui::endDisabled();
     if (running) ui::tip("Undo waits for the answer to end (or Stop): it is still changing files.");
-    gui::sameLine();
+    ui::sameLineIfFits(gui::frameHeight());
     // Earlier conversations (G133): every chat is saved as it goes (.khy/assistant/chat.json); New conversation keeps
     // the old one beside it. Here they are listed, carried on, or deleted.
     if (ui::iconButton(tb::History, "history", "Earlier conversations: carry one on, or delete the old ones. The open "
@@ -1025,7 +1027,7 @@ void EditorModule::assistantPanel() {
         }
         gui::endPopup();
     }
-    gui::sameLine();
+    ui::sameLineIfFits(gui::frameHeight());
     if (ui::iconButton(tb::Settings, "config", "Assistant settings: how many steps a task may take, a spending cap, and the config file."))
         gui::openPopup("assistantSettings");
     if (gui::beginPopup("assistantSettings")) {
@@ -1050,10 +1052,10 @@ void EditorModule::assistantPanel() {
             }
         gui::endPopup();
     }
-    gui::sameLine();
+    ui::sameLineIfFits(gui::frameHeight());
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
     if (!s.alone) {
-        gui::sameLine();
+        ui::sameLineIfFits(gui::frameHeight());
         // Where it docks (G141): under the Inspector (where the layout puts it), or a column of its own on the right or
         // left, as Visual Studio Code's secondary side bar; or a window of its own. Dragging the tab onto an edge works too.
         if (ui::iconButton(tb::LayoutSidebarRight, "dockmenu",
