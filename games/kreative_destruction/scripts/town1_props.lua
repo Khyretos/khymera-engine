@@ -23,7 +23,12 @@ local P = (tune and tune.table) and tune.table("town1props", {
   CROWN_FROM = 0.35,   -- share of a tree's height where its crown part starts (the trunk part is below it)
   TRUNK_CHUNK = 0.45,  -- m: a trunk breaks into pieces this big (0: one piece)
   CROWN_CHUNK = 0,     -- m: the crown (0: comes down whole)
-  LEAF_DENSITY = 120,  -- kg/m3 of the crown's box (its leaves and branches spread over its whole box)
+  -- kg/m3 of the crown's box (its leaves and branches spread over its whole box). G676 (BUILD e9955afe5, town1_look: a
+  -- crown lying as a big dark green box by the road): at 120 a big tree's crown box (8 x 5 x 8 m) weighed ~38 t on its
+  -- trunk and the stress solver broke it under its own weight, nobody near (as town 1's houses at sturdiness 1). 15: a
+  -- big crown ~5 t, a real tree's.
+  LEAF_DENSITY = 15,
+  TREE_STURDY = 3,     -- x the materials' weight limits of a woken tree (breakable.structure sturdiness, as town1.lua's houses)
   FENCE_CHUNK = 0.5,   -- m: fence boards, the hedge and the shed break into pieces this big
   HEDGE_CHUNK = 0.6,
   SHED_CHUNK = 0.6,
@@ -142,7 +147,8 @@ local function build(did)
   -- only in exact cuts. P.GARDEN_EXACT = 0: the voxel cut (the before).
   local exact = p.kind ~= "tree" and (P.GARDEN_EXACT or 1) ~= 0 and not (khy.option and khy.option("gardenexact") == "0")
   if profile and profile.push then profile.push("town1_props build " .. p.kind) end
-  local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true, exact = exact }
+  local id, why = breakable.structure { pos = pos, parts = p.kind == "tree" and treeParts(p) or gardenParts(p), ground = true, exact = exact,
+                                        sturdiness = p.kind == "tree" and (P.TREE_STURDY or 1) or nil }
   if profile and profile.pop then profile.pop() end
   if not id then
     print(("town1_props.lua: %s %d stays static: %s"):format(p.kind, did, tostring(why)))
