@@ -18,6 +18,7 @@
 --   HELD_TORCH=<piece>  carry another POLYGON_Dungeon piece as the torch (default: the wall torches' own)
 --   FLAME=top        the flames on the torch heads' rims, 8 cm up, as before task 133k (default: in the head)
 --   MIST=0           no mist in the hall (to weigh what it costs)
+--   MIST=on          the mist although the setting is off (it is off by default since 14 Dec)
 --   MIST=old         the mist before G178 (thin, lit once per ray: it carried the torches' light across the hall)
 --   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
 --   LIT=1            the torch in hand and every light lit where you start, any LAYOUT (pictures of dark rooms)
@@ -481,7 +482,9 @@ settings.add { key = "dungeon.reach", kind = "slider", min = 5, max = 16, step =
                label = "Torch reach", hint = "How far the torch's light goes." }
 settings.add { key = "dungeon.flicker", kind = "slider", min = 0, max = 2, step = 0.25, default = 1, format = "%.2fx",
                label = "Flame flicker", hint = "How much the flames flicker (0: a steady light)." }
-settings.add { key = "dungeon.mist", kind = "toggle", default = true,
+-- Off by default (Kees 14 Dec 13:34 NL: of none / old / new mist, the dungeon looks best with none; mist belongs to a later cave
+-- and dungeon ambience row). The mist code, MIST=old and the setting stay for that row.
+settings.add { key = "dungeon.mist", kind = "toggle", default = false,
                label = "Mist in the hall", hint = "A low mist on the hall's floor that parts round you." }
 settings.add { key = "dungeon.lampShadows", kind = "slider", min = 0, max = 3, step = 1, default = 2, format = "%.0f",
                label = "Wall torch shadows", hint = "How many of the lit wall torches nearest you cast shadows." }
@@ -688,8 +691,11 @@ if not ok then khy.log("dungeon: bounce light: " .. tostring(why)) end
 
 -- MIST=0 leaves it off whatever the setting says (to weigh its GPU cost, task 133h).
 local mistOff = opt("mist") == "0"
+-- MIST=on (the r2 mist) or MIST=old: mist whatever the setting says, now that it is off by default (pictures for the later row)
+local mistForced = opt("mist") == "on" or opt("mist") == "old"
+local function mistWanted() return (mistForced or settings.get("dungeon.mist")) and not mistOff end
 local function applyMist()
-  if settings.get("dungeon.mist") and not mistOff then
+  if mistWanted() then
     if opt("mist") == "old" then
       mist.set { thickness = 0.3, density = 0.35, coverage = 0.5, drift = 0.05, base = 0, lampsAlong = false, lampGlow = 1 }
     else
@@ -1355,7 +1361,7 @@ local function onlineFrame(_, now)
         dropRemoteFlame(f)
         remoteFlames[p.id] = nil
       end
-      if settings.get("dungeon.mist") and not mistOff then mist.push(p.pos + Vec(0, 0.4, 0), 0.5, p.facing * 1.2) end
+      if mistWanted() then mist.push(p.pos + Vec(0, 0.4, 0), 0.5, p.facing * 1.2) end
     end
   end
   for id, f in pairs(remoteFlames) do
@@ -1664,7 +1670,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
   end
 
   -- You part the mist as you walk through it.
-  if settings.get("dungeon.mist") and not mistOff then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
+  if mistWanted() then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
 
   -- Task 133j: one line that says what is on after 4 s, so a run can show MIST=0 leaves the
   -- torch's shadow rays on (the PC measured no-mist 2.52 ms against no-rays 2.49).
@@ -1672,7 +1678,7 @@ hook.Add("Think", "dungeon.frame", function(dt)
     reported = true
     local i = rays.info()
     khy.log(string.format("dungeon: at 4 s: mist %s, shadow rays %s, torch shadows %s, ray pass %.2f ms%s",
-      (settings.get("dungeon.mist") and not mistOff) and "on" or "off", tostring(rays.shadows()), mode, i.ms or 0,
+      (mistWanted()) and "on" or "off", tostring(rays.shadows()), mode, i.ms or 0,
       (i.ms or 0) > 0 and "" or " (KHY_SHADOW_RAY_TIMING=1 times it)"))
   end
 
@@ -1739,5 +1745,5 @@ hook.Add("Think", "dungeon.partner", function()
   end
   doorsAndGems(0, pos, 1)
   if controls.pressed("reset") and not spar then coop.teleport(spots.S[1].pos + Vec(0, 0.1, 1.2)) end
-  if settings.get("dungeon.mist") and not mistOff then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
+  if mistWanted() then mist.push(pos + Vec(0, 0.4, 0), 0.5, facing * 1.2) end
 end)

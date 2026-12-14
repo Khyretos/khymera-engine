@@ -122,7 +122,8 @@ hook.Add("Think", "roomair.frame", function(dt)
     lastAir = air
     say(string.format("in %s: %s mist, %.2f m", rm and ("room " .. rm.node) or "a corridor", air, HEIGHT[air]))
   end
-  if mistOff or not settings.get("dungeon.mist") then return end
+  local forced = opt("mist") == "on" or opt("mist") == "old" -- (dungeon.lua: mist although the setting is off)
+  if mistOff or not (forced or settings.get("dungeon.mist")) then return end
   local ease = 1 - math.exp(-2.0 * math.max(dt, 0))
   thick = thick + (HEIGHT[air] - thick) * ease
   if DENSITY then
