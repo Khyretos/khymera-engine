@@ -920,13 +920,20 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             // half a wall panel fell out round a 0.6 m hole (2026-11-25, crackHit).
             // The same for the crumbs such a piece broke into in the air (ScriptBreakables::crumble: a new object made
             // from it, passOnBurst): their blows on the rim freed half a concrete panel (PC b39, destruction demo).
+            // A part let go whole (releasePart) rubbing what it was bonded to is no blow to either side (releaseQuiet); the
+            // rub is noted, so it stays quiet while it goes on (releaseQuietMax).
+            if (other != RigidWorld::kNoBody && m_owner.count(other) && m_owner.at(other) == ownId) {
+                bool whole = false;
+                for (Bursting& u : m_bursting)
+                    if (u.whole && (u.body == mine || u.body == other)) {
+                        u.touched = m_time;
+                        whole = true;
+                    }
+                if (whole) continue;
+            }
             if (other != RigidWorld::kNoBody && m_owner.count(other) &&
                 (m_owner.at(other) == ownId || (m_objects.count(m_owner.at(other)) && m_objects.at(m_owner.at(other)).from == ownId)) &&
                 std::any_of(m_bursting.begin(), m_bursting.end(), [other](const Bursting& u) { return u.body == other; }))
-                continue;
-            // A part let go whole (releasePart) rubbing what it was bonded to is no blow to itself either (releaseQuiet).
-            if (other != RigidWorld::kNoBody && m_owner.count(other) && m_owner.at(other) == ownId &&
-                std::any_of(m_bursting.begin(), m_bursting.end(), [mine](const Bursting& u) { return u.whole && u.body == mine; }))
                 continue;
             if (c.speed < o.options.minHitSpeed) continue; // settling, not a hit (Options::minHitSpeed)
             const float m1 = m_world.mass(mine);
@@ -1005,6 +1012,8 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         Bursting& u = m_bursting[k];
         u.left -= dt;
         u.quiet -= dt;
+        // a part let go whole that still rubs its object stays quiet (left counts down from 0: -left is its age)
+        if (u.whole && u.quiet <= 0.0f && m_time - u.touched < 0.1 && -u.left < releaseQuietMax) u.quiet = 1e-3f;
         if ((u.left <= 0.0f && u.quiet <= 0.0f) || m_owner.find(u.body) == m_owner.end()) {
             m_bursting[k] = m_bursting.back();
             m_bursting.pop_back();
@@ -2420,7 +2429,7 @@ std::vector<RigidBreakables::BodyId> RigidBreakables::releasePart(ObjectId id, u
         }
         if (glm::dot(push, push) > 0.0f) m_world.addVelocity(p.body, push);
         // It leaves rubbing the faces it was bonded to: for releaseQuiet s that is no blow to either side (no push kept up).
-        if (releaseQuiet > 0.0f) m_bursting.push_back({ p.body, glm::vec3(0.0f), 0.0f, 0.0f, releaseQuiet, true });
+        if (releaseQuiet > 0.0f) m_bursting.push_back({ p.body, glm::vec3(0.0f), 0.0f, 0.0f, releaseQuiet, true, m_time });
         out.push_back(p.body);
     }
     return out;

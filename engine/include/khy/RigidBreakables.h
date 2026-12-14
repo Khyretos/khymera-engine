@@ -616,6 +616,10 @@ public:
     // to fall (a caved roof) still hits what it lands on: 0.25 s is 0.37 m at 1.5 m/s, 0.3 m of free fall.
     // 0 = they are blows.
     float releaseQuiet = 0.25f;
+    // ... and it stays quiet past that while it still rubs its object (touched in the last 0.1 s), up to this long (s):
+    // a peeled brick leaf's brick over a window slid along the lintel and dropped off it 0.43 s after it was let go, and
+    // that rub broke the lintel's screws and brackets (G275, 9f0c6592f).
+    float releaseQuietMax = 1.0f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -875,6 +879,7 @@ private:
         float speed, left;
         float quiet = 0.0f;
         bool whole = false; // a part let go whole (releasePart): its own hits on its object are no blows either
+        double touched = 0.0; // a whole part: when it last rubbed its own object (m_time)
     };
     std::vector<Bursting> m_bursting;
     std::vector<DebrisHit> m_debrisHits;
