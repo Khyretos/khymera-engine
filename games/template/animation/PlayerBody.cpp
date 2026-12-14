@@ -2158,7 +2158,6 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
             m_stance.feed(foot, down, dt);
             glm::vec3 balCom(0.0f);
             const glm::vec3 balFwd = measureBalance(drawn, toWorld, foot, down, loco.facing(), loco.groundSpeed(), dt, &balCom);
-            m_ik.setCentreOfMass(balCom); // (next frame's stair gait settles its feet round it)
             // Task 122c: the walk's height, knees and soles.
             auto ground = [&world](const glm::vec3& from, glm::vec3& hit) {
                 const khy::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);
@@ -2246,6 +2245,13 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
                                             glm::degrees(std::atan2(glm::dot(trunk, side), trunk.y)));
                     }
                 }
+                // G405: where the stair gait wants each ankle (world y, z), beside where it was drawn ("a" above): a landing that
+                // pops shows whether the gait's target or a later layer (the sole kept on top, the reach) moved the foot.
+                {
+                    const khy::StairGait& sg = m_ik.stairGait();
+                    line += fmt::format(" | gait L {:.4f} {:.4f} to {:.4f} {:.4f} R {:.4f} {:.4f} to {:.4f} {:.4f}", sg.foot(0).at.y, sg.foot(0).at.z, sg.foot(0).to.y,
+                                        sg.foot(0).to.z, sg.foot(1).at.y, sg.foot(1).at.z, sg.foot(1).to.y, sg.foot(1).to.z);
+                }
                 khy::log::get("Player")->info("{}", line);
                 static int stepsSeen = 0;
                 const khy::StairGait& sg = m_ik.stairGait();
@@ -2319,10 +2325,8 @@ static float outsideHull(glm::vec2 p, std::vector<glm::vec2> pts) {
     return inside ? 0.0f : best;
 }
 
-glm::vec3 PlayerBody::measureBalance(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld, const glm::vec3 (&ball)[2], const bool (&down)[2],
-                                     const glm::vec3& facing, float speed, float dt, glm::vec3* comOut) {
+glm::vec3 PlayerBody::bodyCentreOfMass(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld) const {
     static const int pelvisBone = boneNamed(m_rig, "pelvis"), chestBone = boneNamed(m_rig, "spine_03"), headBone = boneNamed(m_rig, "head");
-    static const int ankleBone[2] = { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "foot_r") };
     const auto at = [&](int b) { return b >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(b)][3]) : glm::vec3(toWorld[3]); };
     // The centre of mass from every segment by its share of the body's mass (Winter, Biomechanics and Motor Control of Human
     // Movement, table 4.1: head and neck 0.081, trunk 0.497, upper arm 0.028, forearm 0.016, hand 0.006, thigh 0.100, leg
@@ -2346,6 +2350,15 @@ glm::vec3 PlayerBody::measureBalance(const std::vector<glm::mat4>& drawn, const 
         mass += segMass[k];
     }
     com = mass > 0.5f ? com / mass : 0.5f * at(pelvisBone) + 0.35f * at(chestBone) + 0.15f * at(headBone);
+    return com;
+}
+
+glm::vec3 PlayerBody::measureBalance(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld, const glm::vec3 (&ball)[2], const bool (&down)[2],
+                                     const glm::vec3& facing, float speed, float dt, glm::vec3* comOut) {
+    static const int pelvisBone = boneNamed(m_rig, "pelvis");
+    static const int ankleBone[2] = { boneNamed(m_rig, "foot_l"), boneNamed(m_rig, "foot_r") };
+    const auto at = [&](int b) { return b >= 0 ? glm::vec3(toWorld * drawn[static_cast<size_t>(b)][3]) : glm::vec3(toWorld[3]); };
+    const glm::vec3 com = bodyCentreOfMass(drawn, toWorld);
     if (comOut) *comOut = com;
     // The pelvis's own forward as drawn (the controller's facing turns at once; the body follows at the hips' pace).
     if (m_restModel.empty() && m_set) m_restModel = khy::poseToModel(m_rig, m_set->restPose());
@@ -5222,6 +5235,12 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     }
     poseOnHolds(pose, dt); // off the rock: the arms and legs let go of the holds
     if (m_statsOn || m_popLog) m_drawn = pose;
+    // The centre of mass as drawn, for next frame's stair gait (it settles its feet round it and stops a step the body has
+    // stopped under). G405 (BUILD g39 on 15ad44dee): it was only measured with KHY_ANIM_STATS=1, so the stats switch changed
+    // the walk: without it the gait had no centre of mass, both feet stood on the steps for 35 frames while the body walked
+    // down, and the hips sank 57 cm. Now every frame on the ground, as the stats run had it.
+    if (loco.state() == State::Ground && m_ballBone[0] >= 0 && m_ballBone[1] >= 0 && m_crawl.state().weight <= 0.01f)
+        m_ik.setCentreOfMass(bodyCentreOfMass(khy::poseToModel(m_rig, pose), m_models->transform(m_instance)));
     verifyFrame(loco, world, pose, dt);
     khy::poseToLocals(pose, *locals);
     placeHeld(pose);

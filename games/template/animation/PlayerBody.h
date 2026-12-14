@@ -932,6 +932,8 @@ private:
     Balance m_balance;
     float m_balanceStill = 0.0f; // s both feet down and the body still
     std::vector<glm::mat4> m_restModel; // the rest pose in model space (the pelvis's turn as drawn)
+    // The body's centre of mass (world) from its segments as drawn (Winter's shares), `toWorld` the model's place.
+    glm::vec3 bodyCentreOfMass(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld) const;
     // Measures m_balance from the pose as drawn (model space), the balls and which feet are down; returns the pelvis's forward.
     glm::vec3 measureBalance(const std::vector<glm::mat4>& drawn, const glm::mat4& toWorld, const glm::vec3 (&ball)[2], const bool (&down)[2],
                              const glm::vec3& facing, float speed, float dt, glm::vec3* com);
