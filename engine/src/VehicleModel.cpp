@@ -88,10 +88,55 @@ bool glassSeat(const std::vector<ModelMesh>& meshes, const std::vector<ModelMate
     std::vector<bool> isGlass(materials.size(), false);
     for (int m : vehicleGlassMaterials(materials)) isGlass[static_cast<size_t>(m)] = true;
     Bounds glass;
-    for (const ModelMesh& m : meshes)
-        if (m.material < isGlass.size() && isGlass[m.material]) glass.add(m);
+    // (a glass material, or a part named so: POLYGON_Construction's SK_Veh_*_Glass parts use the pack's atlas, not a
+    // glass material, so 90c59844e6 found none; BUILD dfa439c21 seat lines)
+    for (const ModelMesh& m : meshes) {
+        const std::string name = lower(m.name);
+        if ((m.material < isGlass.size() && isGlass[m.material]) || name.find("glass") != std::string::npos ||
+            name.find("window") != std::string::npos)
+            glass.add(m);
+    }
     if (glass.empty()) return false;
     seat = glm::vec3(glass.middle().x, std::max(floorY + 0.3f, glass.lo.y - kSeatBelowGlass), glass.middle().z);
+    return true;
+}
+
+// No seat part and no steering wheel, but joysticks (G670, BUILD dfa439c21: Synty's mini loader, bulldozer and cherry
+// picker have "Joystick" parts and no seat): the operator's hands are on them, so the hips are this far under the
+// lowest one's foot and this far behind their middle. Only the joysticks within kJoystickGroup of the lowest count (a
+// cherry picker has more up in its cage).
+constexpr float kSeatBelowJoystick = 0.20f;
+constexpr float kSeatBehindJoystick = 0.25f;
+constexpr float kJoystickGroup = 1.2f;
+bool joystickSeat(const std::vector<ModelMesh>& meshes, float floorY, glm::vec3& seat) {
+    std::vector<Bounds> sticks;
+    for (const ModelMesh& m : meshes)
+        if (lower(m.name).find("joystick") != std::string::npos) {
+            Bounds b;
+            b.add(m);
+            if (!b.empty()) sticks.push_back(b);
+        }
+    if (sticks.empty()) return false;
+    const auto low = std::min_element(sticks.begin(), sticks.end(), [](const Bounds& a, const Bounds& b) { return a.lo.y < b.lo.y; });
+    const glm::vec3 at = low->middle();
+    Bounds group;
+    for (const Bounds& b : sticks)
+        if (glm::length(b.middle() - at) <= kJoystickGroup) group.add(b.lo), group.add(b.hi);
+    seat = glm::vec3(group.middle().x, std::max(floorY + 0.3f, group.lo.y - kSeatBelowJoystick), group.middle().z - kSeatBehindJoystick);
+    return true;
+}
+
+// A digger with no seat, wheel, joystick or glass part, only its turning upper body ("Top", G670: Synty's excavators):
+// the cab is the left (+X) front of it; the hips this far over its foot, a quarter of its width in from its left side
+// and a quarter of its length back from its front.
+constexpr float kSeatOverTop = 0.45f;
+bool topSeat(const std::vector<ModelMesh>& meshes, glm::vec3& seat) {
+    Bounds top;
+    for (const ModelMesh& m : meshes)
+        if (lower(m.name).find("top") != std::string::npos) top.add(m);
+    if (top.empty()) return false;
+    const glm::vec3 size = top.hi - top.lo;
+    seat = glm::vec3(top.hi.x - 0.25f * size.x, top.lo.y + kSeatOverTop, top.hi.z - 0.25f * size.z);
     return true;
 }
 
@@ -222,7 +267,9 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         // front, so the body's middle put the rider behind the cab, outside it; BUILD 15ad44dee)
         out.seat = glm::vec3(handle.middle().x, std::max(body.lo.y, handle.middle().y - kSeatBelowWheel),
                              handle.middle().z - kSeatBehindWheel);
-    else if (glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) {
+    else if (joystickSeat(out.body.meshes, body.lo.y, out.seat)) {
+        // (no wheel: behind its joysticks)
+    } else if (glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) {
         // (a cab with levers, not a wheel: under its windows)
     } else // the driver, left of the middle
         out.seat = glm::vec3(0.25f * (body.hi.x - body.lo.x), body.lo.y + 0.4f * (body.hi.y - body.lo.y), body.middle().z);
@@ -266,8 +313,12 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
         out.body.meshes.push_back(std::move(part));
         body.add(out.body.meshes.back());
     }
-    for (const ModelMesh& m : out.body.meshes)
-        if (lower(m.name).find("seat") != std::string::npos) seat.add(m), seatParts.push_back(&m);
+    Bounds wheel; // (a roller has a steering wheel and tracks: G670, BUILD dfa439c21)
+    for (const ModelMesh& m : out.body.meshes) {
+        const std::string name = lower(m.name);
+        if (name.find("seat") != std::string::npos) seat.add(m), seatParts.push_back(&m);
+        if (name.find("steering") != std::string::npos) wheel.add(m);
+    }
     out.turned = turn;
     out.tracked = true;
     out.body.boundsMin = body.lo;
@@ -292,7 +343,13 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
     out.hitch = glm::vec3(body.middle().x, body.lo.y + radius + 0.1f, back - 0.05f);
     out.drawbar = glm::vec3(body.middle().x, body.lo.y + radius, front);
     if (!seat.empty()) out.seat = driverSeat(seatParts, seat);
-    else if (!glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) // (G670: under the cab's windows)
+    else if (!wheel.empty()) // behind its steering wheel, as a car's
+        out.seat = glm::vec3(wheel.middle().x, std::max(body.lo.y, wheel.middle().y - kSeatBelowWheel), wheel.middle().z - kSeatBehindWheel);
+    else if (joystickSeat(out.body.meshes, body.lo.y, out.seat)) {
+        // (behind its joysticks)
+    } else if (glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) {
+        // (G670: under the cab's windows)
+    } else if (!topSeat(out.body.meshes, out.seat))
         out.seat = glm::vec3(0.0f, body.lo.y + 0.4f * size.y, 0.5f * (back + front)); // a digger's seat: in the cab's middle
     return true;
 }

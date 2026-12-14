@@ -116,6 +116,57 @@ TEST(VehicleModel, NoSeatNoWheelTheDriverSitsUnderTheCabsGlass) {
     EXPECT_NEAR(parts.seat.z, -0.8f, 1e-4f);
 }
 
+// G670 (BUILD dfa439c21 seat lines): Synty's construction vehicles name their windows "*_Glass" on the pack's atlas
+// material, have "Joystick" parts instead of a seat, or (the excavators) only a turning "Top"; a roller has a steering
+// wheel and tracks. Each puts the driver in the cab.
+TEST(VehicleModel, JoysticksGlassPartsTopsAndATrackedWheelSeatTheDriverInTheCab) {
+    khy::ModelData loader;
+    loader.materials.resize(1);
+    loader.materials[0].name = "PolygonConstruction_Texture_01_A";
+    const std::vector<khy::ModelMesh> wheels = { box("Loader_Wheel_fl", { 0.75f, 0.0f, 0.9f }, { 1.0f, 0.7f, 1.6f }),
+                                                 box("Loader_Wheel_fr", { -1.0f, 0.0f, 0.9f }, { -0.75f, 0.7f, 1.6f }),
+                                                 box("Loader_Wheel_rl", { 0.75f, 0.0f, -1.6f }, { 1.0f, 0.7f, -0.9f }),
+                                                 box("Loader_Wheel_rr", { -1.0f, 0.0f, -1.6f }, { -0.75f, 0.7f, -0.9f }) };
+    // a glass PART (no glass material): under it
+    loader.meshes = { box("Loader", { -0.9f, 0.4f, -2.0f }, { 0.9f, 2.5f, 2.0f }), box("Loader_Glass", { -0.7f, 1.6f, -1.2f }, { 0.1f, 2.4f, -0.4f }) };
+    loader.meshes.insert(loader.meshes.end(), wheels.begin(), wheels.end());
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(loader, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, -0.3f, 1e-4f) << "under the glass part";
+    EXPECT_NEAR(parts.seat.y, 1.05f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, -0.8f, 1e-4f);
+
+    // joysticks beside the seat (and one up in a cage, left out): behind and under the low pair
+    loader.meshes.push_back(box("Loader_Joystick_01", { -0.4f, 1.2f, 0.0f }, { -0.3f, 1.5f, 0.1f }));
+    loader.meshes.push_back(box("Loader_Joystick_02", { 0.3f, 1.2f, 0.0f }, { 0.4f, 1.5f, 0.1f }));
+    loader.meshes.push_back(box("Loader_Joystick_03", { 0.0f, 5.0f, 3.0f }, { 0.1f, 5.3f, 3.1f }));
+    ASSERT_TRUE(khy::splitVehicleModel(loader, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, 0.0f, 1e-4f) << "between the joysticks, before the glass";
+    EXPECT_NEAR(parts.seat.y, 1.0f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, -0.2f, 1e-4f) << "behind them; the cage's joystick is not counted";
+
+    khy::VehicleTracks tracks;
+    tracks.back = -1.8f, tracks.front = 1.8f, tracks.gauge = 1.6f, tracks.radius = 0.3f;
+    // an excavator: only its turning top; the cab is its left (+X) front
+    khy::ModelData digger;
+    digger.materials = loader.materials;
+    digger.meshes = { box("Digger", { -1.0f, 0.0f, -2.0f }, { 1.0f, 1.0f, 2.0f }), box("Digger_Top", { -1.2f, 1.0f, -1.5f }, { 1.2f, 2.5f, 2.5f }) };
+    ASSERT_TRUE(khy::splitTrackedModel(digger, tracks, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, 0.6f, 1e-4f);
+    EXPECT_NEAR(parts.seat.y, 1.45f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, 1.5f, 1e-4f);
+
+    // a roller: tracks and a steering wheel; behind the wheel
+    khy::ModelData roller;
+    roller.materials = loader.materials;
+    roller.meshes = { box("Roller", { -1.0f, 0.0f, -2.0f }, { 1.0f, 2.0f, 2.0f }), box("Roller_SteeringW", { 0.2f, 1.5f, 0.5f }, { 0.6f, 1.7f, 0.6f }) };
+    ASSERT_TRUE(khy::splitTrackedModel(roller, tracks, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, 0.4f, 1e-4f);
+    EXPECT_NEAR(parts.seat.y, 1.15f, 1e-4f);
+    EXPECT_NEAR(parts.seat.z, 0.15f, 1e-4f);
+}
+
 // G673: POLYGON_Construction's SK_Veh_Truck_01 has six wheels (fl fr, ml mr, rl rr): three axles, front first, left
 // before right; the front axle steers, the middle and rear axles drive.
 TEST(VehicleModel, AThreeAxleTrucksFrontSteersAndItsMiddleAndRearDrive) {
