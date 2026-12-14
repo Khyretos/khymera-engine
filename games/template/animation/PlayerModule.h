@@ -234,6 +234,9 @@ public:
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f);
     // The hands take the carried piece again where it is now (carry.turn turned it).
     void carryRegrip();
+    // G240 r8: while it is picked up, its turn (world) as it will be held: the hands take it where they will hold it,
+    // on it as it lies (PlayerBody::carryHoldTurn). nullopt the rest of the time.
+    void carryHoldTurn(const std::optional<glm::quat>& turn);
     void carryHands(int n);
     khy::RigidWorld::CharacterId character() const { return m_player; } // its capsule (RigidWorld::setCharacterIgnore)
     glm::vec3 carryFace(int side) const; // the face of the carried piece a hand holds, out of it (world); 0 when none // 1: the right hand only (at the side), 2: both arms

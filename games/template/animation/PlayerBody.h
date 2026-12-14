@@ -385,6 +385,7 @@ public:
     }
     void carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half = glm::vec3(0.0f), float kg = 0.0f) {
         m_carryBox = box;
+        if (!box) m_carryHoldTurn.reset();
         if (box && m_models && m_instance != 0) m_carryBoxLocal = glm::inverse(m_models->transform(m_instance)) * *box;
         else m_carryBoxLocal.reset();
         if (!box) m_carryDrawnLocal.reset();
@@ -392,6 +393,11 @@ public:
         m_carryHalf = half;
         m_carryKg = kg;
     }
+    // G240 r8: while a piece is being picked up it lies turned (on its edge, tilted) and turns to how it will be held
+    // first. `turn` (world): the piece's turn as it will be held. The hands' places on it are then chosen on the piece as
+    // it will be held (palms under a flat plank) and put where those places are on it as it lies now, so they ride it
+    // through the turn. Nothing: chosen on the box as given (the carry itself, before).
+    void carryHoldTurn(const std::optional<glm::quat>& turn) { m_carryHoldTurn = turn; }
     // Where a hand goes on the carried box this frame (world), for the box's own placement and the tests.
     // G163: this frame's grip slots, in the carried box's own frame (`box`, world, as the hands were posed to it), and where the
     // palms really are (world), after the arm IK and the fingers. False when no carry was posed this frame.
@@ -944,6 +950,7 @@ private:
     bool m_pushHave = false;
     std::optional<glm::mat4> m_pickBox;
     std::optional<glm::mat4> m_carryBox;   // carryBox(): the piece carried in both arms
+    std::optional<glm::quat> m_carryHoldTurn; // carryHoldTurn(): its turn as it will be held, while it is picked up (G240 r8)
     glm::vec3 m_carryHalf{0.0f};
     float m_carryBow = 0.0f;       // degrees the back bows to a carried piece that is still low (the pick-up)
     float m_carryBowFrom = 0.75f;  // m: its middle under this over the feet starts the bow

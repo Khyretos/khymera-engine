@@ -75,6 +75,21 @@ bool stepInOn() {
     }();
     return on;
 }
+// G240 r8 (BUILD a8252948f: 300 lines of fingers 10-36 mm in the plank at the pick-up, r6 + r7 in): the plank stood on
+// its 0.4 m edge. The hands' slots were chosen on it as it stood ("flat and wide: from under"), so under its bottom edge in
+// the ground: the palms stopped 15-65 cm short ("up anyway") and the plank then turned flat through the fingers. Now
+// (1) the slots are chosen on the piece turned as it will be held and ride it as it lies (PlayerBody::carryHoldTurn), and
+// (2) of the two ways round its length to lie flat, it turns the one that brings the face the palms go under toward the
+// player first (a person tips a standing plank toward them onto their palms): kPickFaceWeigh per radian of extra turn.
+// KHY_CARRY_PICK_FACE=0: r7.
+constexpr float kPickFaceWeigh = 1.0f;
+bool pickFaceOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_CARRY_PICK_FACE");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 // The shortest turn taking unit vector a onto unit vector b.
 glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
     const float d = glm::dot(a, b);
@@ -367,6 +382,10 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
     const glm::vec3 right = glm::cross(f, up);
     const glm::mat4 bodyNow = m_world->transform(m_held);
+    // The nearer way round to the carry is taken from as it lay while it is picked up (G240 r8: the way chosen at the
+    // start, below, stays the same as it turns); after that from as it is.
+    const bool pickFace = m_pickT >= 0.0f && pickFaceOn() && pickTurnOn() && turnFirstOn();
+    const glm::mat4 wayFrom = pickFace ? glm::mat4(glm::mat3_cast(m_pickRot)) : bodyNow;
     const glm::vec3& h = p.localHalf;
     int longest = 0, thinnest = 0;
     for (int k = 1; k < 3; ++k) {
@@ -376,7 +395,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     if (longest == thinnest) thinnest = (longest + 1) % 3; // a cube: any two
     const int middle = 3 - longest - thinnest;
     glm::mat3 want(1.0f);
-    const glm::vec3 nowLong = glm::vec3(bodyNow[longest]), nowThin = glm::vec3(bodyNow[thinnest]);
+    const glm::vec3 nowLong = glm::vec3(wayFrom[longest]), nowThin = glm::vec3(wayFrom[thinnest]);
     // Across the body, or end first along the facing (carry.turn: Kees 2026-11-30, "big planks should be thrown in a
     // specific way, a little puzzling and skill to get as much in as possible").
     const bool underArm = m_hands == 2 && m_grip == 3 && m_side != 0; // under the arm: along the body, on edge
@@ -437,7 +456,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                 const int which[3] = { longest, middle, thinnest };
                 for (int n = 0; n < 3; ++n) {
                     const glm::vec3 way = place.way[n];
-                    want[which[n]] = glm::dot(glm::vec3(bodyNow[which[n]]), way) >= 0.0f ? way : -way; // the nearer way round
+                    want[which[n]] = glm::dot(glm::vec3(wayFrom[which[n]]), way) >= 0.0f ? way : -way; // the nearer way round
                 }
                 if (glm::dot(glm::cross(want[0], want[1]), want[2]) < 0.0f) want[thinnest] = -want[thinnest]; // not a mirror
                 midAt = place.middle + glm::vec3(0.0f, lift, 0.0f);
@@ -445,6 +464,38 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             }
         }
     }
+    if (pickFace) {
+        // G240 r8: which way round its length it turns, chosen once: the face that goes down (the palms under it) toward
+        // the player as it lies, against the extra turn.
+        if (m_pickFlip < 0) {
+            glm::vec3 toward = (m_pickApproach >= 0.0f ? m_pickSpot : player->position()) - m_pickFrom;
+            toward.y = 0.0f;
+            toward = glm::length(toward) > 1e-3f ? glm::normalize(toward) : -f;
+            const glm::mat3 lay = glm::mat3_cast(m_pickRot);
+            const auto score = [&](const glm::mat3& w) {
+                int down = 0; // the local axis that goes most up or down
+                for (int k = 1; k < 3; ++k)
+                    if (std::abs(w[k].y) > std::abs(w[down].y)) down = k;
+                const glm::vec3 bottomNow = lay[down] * (w[down].y > 0.0f ? -1.0f : 1.0f); // that face as it lies, outward
+                glm::quat q = glm::quat_cast(w) * glm::inverse(m_pickRot);
+                if (q.w < 0.0f) q = -q;
+                const float turnAng = 2.0f * std::acos(std::clamp(q.w, -1.0f, 1.0f));
+                return glm::dot(bottomNow, toward) * kPickFaceWeigh - turnAng;
+            };
+            glm::mat3 other = want;
+            other[middle] = -other[middle];
+            other[thinnest] = -other[thinnest];
+            const float keep = score(want), flip = score(other);
+            m_pickFlip = flip > keep + 0.1f ? 1 : 0;
+            khy::log::get("Carry")->info("carry pick-up: turns {} way round its length (face under it toward you {:.2f} vs {:.2f})",
+                                         m_pickFlip ? "the other" : "the nearer", double(flip), double(keep));
+        }
+        if (m_pickFlip == 1) {
+            want[middle] = -want[middle];
+            want[thinnest] = -want[thinnest];
+        }
+    }
+    player->carryHoldTurn(pickFace ? std::optional<glm::quat>(glm::normalize(glm::quat_cast(want))) : std::nullopt);
     glm::quat err = glm::quat_cast(want) * glm::inverse(m_world->rotation(m_held));
     if (err.w < 0.0f) err = -err;
     const float angle = 2.0f * std::acos(std::clamp(err.w, -1.0f, 1.0f));
@@ -497,6 +548,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             m.y = 0.0f;
             khy::log::get("Carry")->info("carry pick-up: walked {:.2f} s to it, {:.2f} m off its middle", double(m_pickApproach), double(glm::length(m)));
             m_pickApproach = -1.0f;
+            if (pickFaceOn()) player->carryRegrip(); // the hands' places chosen again where he now stands (G240 r8)
             if (m_pickLow) {
                 player->setCrouch(true);
                 m_pickBent = true;
@@ -790,6 +842,7 @@ void CarryModule::registerLua() {
             m_pickFrom = p.mid;
             m_pickRot = m_world->rotation(body);
             m_pickTurn = -1.0f;
+            m_pickFlip = -1;
             m_pickUp = m_pickHeld = 0.0f;
             m_pickWaitLogged = false;
             m_pickBent = false;

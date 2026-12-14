@@ -1645,6 +1645,10 @@ void PlayerModule::carryRegrip() {
     if (m_mannequin) m_mannequin->carryRegrip();
 }
 
+void PlayerModule::carryHoldTurn(const std::optional<glm::quat>& turn) {
+    if (m_mannequin) m_mannequin->carryHoldTurn(turn);
+}
+
 void PlayerModule::carryBox(const std::optional<glm::mat4>& box, const glm::vec3& half, float kg) {
     if (m_mannequin) m_mannequin->carryBox(box, half, kg);
 }

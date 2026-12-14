@@ -143,6 +143,7 @@ private:
     float m_pickUp = 0.0f;           // G240 r6: 0..1 how far up it has come (only with the palms on their slots)
     float m_pickHeld = 0.0f;         // s it waited low for the palms (kPickHandsWait at most)
     bool m_pickWaitLogged = false;
+    int m_pickFlip = -1;             // G240 r8: turns the other way round its length (1) or the nearer (0); -1: not chosen yet
     float m_pickApproach = -1.0f;    // G240 r7: s walked toward it so far (-1: not walking to it)
     bool m_pickLow = false;          // it lies low: bent down to once walked to
     glm::vec3 m_pickSpot{0.0f}, m_pickFace{0.0f, 0.0f, -1.0f}; // where he stands to take it, facing it (G240 r7)
