@@ -8,6 +8,7 @@
 #include "khy/Level.h"
 #include "khy/Animator.h"
 #include "khy/CameraRig.h"
+#include "khy/CameraCutout.h"
 #include "khy/Capabilities.h"
 #include "khy/Random.h"
 #include "khy/CharacterIk.h"
@@ -26,6 +27,9 @@
 #include <set>
 #include <string>
 #include <vector>
+
+// The collision-layer bit the fort's pieces carry for the camera's see-through (ModelModule::setLayers, G768).
+constexpr uint32_t kSeeThroughLayer = 1u << 5;
 
 namespace khy::ui {
 class Page;

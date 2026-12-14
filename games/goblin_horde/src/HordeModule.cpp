@@ -392,7 +392,8 @@ void HordeModule::placeFort(bool& hideWalls, bool& hidePines, bool& hideProps) {
         t = glm::rotate(t, glm::radians(yawDeg), glm::vec3(0.0f, 1.0f, 0.0f));
         t = glm::scale(t, glm::vec3(scale));
         t = glm::translate(t, glm::vec3(-mid.x, -lo.y, -mid.z));
-        m_models->spawn(id, t);
+        const khy::ModelModule::InstanceId inst = m_models->spawn(id, t);
+        if (inst) m_models->setLayers(inst, kSeeThroughLayer); // the camera fades it when it stands between camera and hero
     };
     khy::Rng rng(21);
     for (const khy::LevelEntity& e : m_fort.entities) {
@@ -882,7 +883,7 @@ void HordeModule::updateCameras(float dt) {
         // Follows the player where it's drawn (between physics steps).
         h->rig.update(dt, heroFeet(*h), probe, cam);
         // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
-        m_app->lighting().cutouts[static_cast<size_t>(std::clamp(h->slot, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = h->rig.cutout();
+        khy::showThroughWalls(m_app->lighting(), h->slot, h->rig);
         cam.farPlane = 200.0f;
         h->camera = cam;
     }

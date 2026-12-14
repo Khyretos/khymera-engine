@@ -161,6 +161,12 @@ void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
     h.rig.settings.pivotHeight = 1.7f;
     h.rig.settings.shoulderOffset = 0.0f;
     h.rig.settings.fovDegrees = 60.0f;
+    // G768: what stands between the camera and the hero (the fort's Synty walls, pillars and tower) fades, never cut in a
+    // pattern; only the fort's pieces (kSeeThroughLayer) may fade, never the goblins or the hero.
+    h.rig.settings.seeThrough = true;
+    h.rig.settings.seeThroughBlend = true;
+    h.rig.settings.cutoutInner = 0.75f; // semi-transparent: the piece and the hero both still read (Kees 2026-12-06)
+    h.rig.settings.seeThroughLayers = kSeeThroughLayer;
     h.rig.pitch = -18.0f;
     h.rig.yaw = 180.0f;
     dressHero(h);
