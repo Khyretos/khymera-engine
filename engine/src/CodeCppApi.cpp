@@ -6009,6 +6009,7 @@ constexpr ApiEntry kEntries[] = {
     { "House", "struct housekit::House", "A generated house: its homes' rooms, walls, stairs, plot, fixtures, the pieces to build and the livable check.", "khy/HouseKit.h" },
     { "houseFor", "housekit::House houseFor(const Town& town, size_t lot)", "The house kit's House for a placement (its seed made from the town's when the building has none).", "khy/StreetPlan.h" },
     { "housePanel", "void housePanel()", "View > House kit (G433): the engine's house generator (khy/HouseKit.h): its parameters, a plan per storey, the livable check; saved to houses/<name>.house.js...", "khy/modules/EditorModule.h" },
+    { "houseStep", "bool houseStep(const std::string& id)", "KHY_EDITOR_RUN steps for the House kit's changes by hand: house.pick=storey:a:b, house.grow=a|b, house.open, house.close, house.door, house.nodoor, house.kin...", "khy/modules/EditorModule.h" },
     { "houseView", "HouseViewState& houseView() const", "The House kit panel's state.", "khy/modules/EditorModule.h" },
     { "hover", "Hover hover()", "what is under the mouse now", "khy/UiProbe.h" },
     { "hover", "std::string hover(Lang lang, std::string_view text, size_t offset)", "The tooltip for the word at `offset` (a byte in `text`): a Lua engine function's signature and doc, a C++ engine name's signature and doc.", "khy/CodeCheck.h" },

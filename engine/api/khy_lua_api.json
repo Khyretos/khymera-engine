@@ -20371,7 +20371,7 @@
       },
       {
        "path": "demos/surf_demo/scripts/surf_beach.lua",
-       "line": 141
+       "line": 150
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -28349,7 +28349,7 @@
      "examples": [
       {
        "path": "demos/surf_demo/scripts/surf_beach.lua",
-       "line": 150
+       "line": 159
       }
      ]
     },
@@ -28439,7 +28439,7 @@
      "examples": [
       {
        "path": "demos/surf_demo/scripts/surf_beach.lua",
-       "line": 179
+       "line": 188
       }
      ]
     },
@@ -35445,7 +35445,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
-       "line": 309
+       "line": 312
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -43009,7 +43009,7 @@
      "examples": [
       {
        "path": "demos/surf_demo/scripts/surf_beach.lua",
-       "line": 162
+       "line": 171
       }
      ]
     },
@@ -43084,7 +43084,7 @@
      "examples": [
       {
        "path": "demos/surf_demo/scripts/surf_beach.lua",
-       "line": 154
+       "line": 163
       }
      ]
     },
