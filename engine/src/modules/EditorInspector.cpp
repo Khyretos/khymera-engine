@@ -1200,8 +1200,13 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
         fit += gui::frameHeight() + gui::style().itemSpacing.x * 2.0f + gui::style().cellPadding.x * 2.0f; // its kind icon and the gaps
         const float labelW = std::max(std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) * fs, std::min(fit, gui::contentRegionAvail().x * 0.5f));
         const glm::vec2 tableTop = gui::cursorScreenPos();
-        if (gui::beginTable("props", 2, gui::TableFlags::SizingFixedFit)) {
-            gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, labelW);
+        // G601 (PC 322e12fe7, 1100 px window): a narrow Inspector left the values a sliver beside the names: Position read
+        // "-0." and "0.0" and Z was pushed off the panel. Too narrow for three numbers beside the names, each name goes on
+        // its own line above its value, and the value has the panel's whole width (one column: the second cell of a row is
+        // the next row's).
+        const bool stacked = gui::contentRegionAvail().x - labelW < fs * 11.0f;
+        if (gui::beginTable(stacked ? "propsStacked" : "props", stacked ? 1 : 2, gui::TableFlags::SizingFixedFit)) {
+            if (!stacked) gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, labelW);
             gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch);
             for (size_t index : rows) {
                 const Prop& p = list[index];
@@ -1403,23 +1408,25 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 gui::popId();
             }
             gui::endTable();
-            // The line between the names and the values: drag it to make the names column wider or narrower.
+            // The line between the names and the values: drag it to make the names column wider or narrower (stacked: none).
             const glm::vec2 tableEnd = gui::cursorScreenPos();
-            const float lineX = tableTop.x + labelW + gui::style().cellPadding.x;
-            gui::setCursorScreenPos(glm::vec2(lineX - 3.0f, tableTop.y));
-            gui::invisibleButton("##labelSplit", glm::vec2(6.0f, std::max(1.0f, tableEnd.y - tableTop.y)));
-            const bool hot = gui::isItemHovered() || gui::isItemActive();
-            if (hot) gui::setMouseCursor(gui::Cursor::ResizeEW);
-            if (gui::isItemActive()) {
-                m_prefs.labelColumn = std::clamp(m_prefs.labelColumn + gui::mouseDelta().x / fs, 3.0f, 30.0f);
-                m_labelColumnDragged = true;
-            } else if (m_labelColumnDragged && !gui::isMouseDown(khy::MouseButton::Left)) {
-                m_labelColumnDragged = false;
-                editor::savePrefs(m_prefs); // remembered for the next start
+            if (!stacked) {
+                const float lineX = tableTop.x + labelW + gui::style().cellPadding.x;
+                gui::setCursorScreenPos(glm::vec2(lineX - 3.0f, tableTop.y));
+                gui::invisibleButton("##labelSplit", glm::vec2(6.0f, std::max(1.0f, tableEnd.y - tableTop.y)));
+                const bool hot = gui::isItemHovered() || gui::isItemActive();
+                if (hot) gui::setMouseCursor(gui::Cursor::ResizeEW);
+                if (gui::isItemActive()) {
+                    m_prefs.labelColumn = std::clamp(m_prefs.labelColumn + gui::mouseDelta().x / fs, 3.0f, 30.0f);
+                    m_labelColumnDragged = true;
+                } else if (m_labelColumnDragged && !gui::isMouseDown(khy::MouseButton::Left)) {
+                    m_labelColumnDragged = false;
+                    editor::savePrefs(m_prefs); // remembered for the next start
+                }
+                if (hot) gui::windowDrawList().addLine(glm::vec2(lineX, tableTop.y), glm::vec2(lineX, tableEnd.y), ui::colour(ui::Colour::Lilac), 2.0f);
+                ui::explain("Column line", "Drag it left or right: the names column gets narrower or wider, in every section. The editor remembers it.");
+                gui::setCursorScreenPos(tableEnd);
             }
-            if (hot) gui::windowDrawList().addLine(glm::vec2(lineX, tableTop.y), glm::vec2(lineX, tableEnd.y), ui::colour(ui::Colour::Lilac), 2.0f);
-            ui::explain("Column line", "Drag it left or right: the names column gets narrower or wider, in every section. The editor remembers it.");
-            gui::setCursorScreenPos(tableEnd);
         }
         ui::endSection();
         gui::popId();

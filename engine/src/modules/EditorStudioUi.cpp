@@ -3008,8 +3008,14 @@ void EditorModule::studioPanel() {
     }
 
     // Left: the library. Right: the player, the retarget and the clipping.
-    const float leftW = std::max(em * 16.0f, gui::contentRegionAvail().x * 0.38f);
-    gui::beginChild("##studiolib", glm::vec2(leftW, 0.0f), gui::ChildFlags::Borders);
+    // G351 (PC 322e12fe7, 1200 px window): side by side in a narrow panel, the library kept 16 em and the player column
+    // shrank to one word a line, its tabs (Object) behind scroll arrows. The player keeps at least 22 em; when the panel
+    // can't give both, the library goes above it, a third of the height, and the player gets the whole width.
+    const float wide = gui::contentRegionAvail().x;
+    const bool stackedLib = wide < em * 36.0f;
+    const float leftW = stackedLib ? 0.0f : std::clamp(wide * 0.38f, em * 14.0f, wide - em * 22.0f);
+    const float libH = stackedLib ? std::floor(std::max(em * 8.0f, gui::contentRegionAvail().y * 0.33f)) : 0.0f;
+    gui::beginChild("##studiolib", glm::vec2(leftW, libH), gui::ChildFlags::Borders);
     {
         gui::setNextItemWidth(-1.0f);
         gui::inputTextWithHint("##studiofilter", "Search files and clips", s.filter);
@@ -3181,7 +3187,7 @@ void EditorModule::studioPanel() {
         }
     }
     gui::endChild();
-    gui::sameLine();
+    if (!stackedLib) gui::sameLine();
     gui::beginChild("##studioplayer", glm::vec2(0.0f, 0.0f));
     // One editor, four tabs (Kees 2026-11-30, like Unreal's animation editor): the clip on the stage is checked and fixed
     // (Clips), a thing is held (Holding), a thing moves and is sat on (Object), and what it is to the game (Interactions).

@@ -2523,6 +2523,30 @@ void EditorModule::statusBar() {
         const glm::vec2 wp = gui::windowPos();
         if (alarm) gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f), ui::colour(ui::Colour::Bad));
         gui::setCursorPosY(alarm ? 2.0f : 0.0f);
+        // Right: frame time against the budget, frame rate, renderer, game; measured first, so the items on the left can
+        // give way to them in a narrow window (G601: they drew over each other at 1100 px).
+        const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
+        char frame[64], rate[32], budget[220];
+        std::snprintf(frame, sizeof frame, "%.1f / %.1f ms", double(ms), double(m_prefs.budgetMs));
+        std::snprintf(rate, sizeof rate, "%.0f fps", double(gui::framerate()));
+        std::snprintf(budget, sizeof budget,
+                      "This frame took %.1f ms of its %.1f ms budget (%.0f fps). Green: under 80%% of it. Amber: under the budget. Red: over it. "
+                      "Click to change the budget in Settings.",
+                      double(ms), double(m_prefs.budgetMs), double(1000.0f / m_prefs.budgetMs));
+        const std::string game = gameName(app);
+        const char* renderer = app.glTier() ? "OpenGL" : "Vulkan";
+        const gui::Style& st = gui::style();
+        auto width = [&](ui::Icon ic, const char* t) {
+            ui::pushFont(ui::fontFor(ic.set));
+            const float w = gui::calcTextSize(ui::utf8(ic).s).x + st.itemInnerSpacing.x + gui::calcTextSize(t).x + st.framePadding.x * 2.0f + st.itemSpacing.x;
+            gui::popFont();
+            return w;
+        };
+        // G747 (G703): a proof run's build line goes in the bar as its last item, not drawn over the game's name.
+        const bool stamp = buildStampOnScreen();
+        const std::string stampLine = stamp ? buildStamp().line() : std::string();
+        const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str()) +
+                            (stamp ? width(tb::GitCommit, stampLine.c_str()) : 0.0f);
         // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
         const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
                                                    "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");
@@ -2580,8 +2604,12 @@ void EditorModule::statusBar() {
         }
         // G142: who hears the keys, said where you look, as Unity's Game view focus and Godot's running-game window. Editing,
         // the game hears nothing (talk to the assistant, type, fly the camera); Play hands it the keys and mouse.
+        // G601: in a narrow window the left items give way to the right ones: the room left after the last item.
+        auto roomLeft = [&] { return gui::windowWidth() - right - st.windowPadding.x - (gui::itemRectMax().x - gui::windowPos().x + st.itemSpacing.x); };
+        const char* keysLong = m_gameInput ? "Playing: the game has the keys" : "Editing: the game hears no keys";
+        const char* keysLabel = width(tb::Keyboard, keysLong) <= roomLeft() ? keysLong : m_gameInput ? "Playing" : "Editing";
         gui::sameLine();
-        if (flatButton(tb::Keyboard, m_gameInput ? "Playing: the game has the keys" : "Editing: the game hears no keys",
+        if (flatButton(tb::Keyboard, keysLabel,
                        m_gameInput ? "Play: the game gets the keys and the mouse" : "Edit: keys and mouse stay in the editor",
                        m_gameInput ? "Click (or Ctrl+G) to edit again: the game stops hearing the keys and the mouse, and lets go of any key it held."
                                    : "The game keeps running but hears no keys, mouse or pad, so typing to the assistant or in a panel never moves it. Click (or Ctrl+G) to play it here, F5 to play it in the whole window.",
@@ -2590,34 +2618,11 @@ void EditorModule::statusBar() {
             if (m_gameInput) startPlaying();
         }
         if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
-        if (m_hasSelection && m_tab != Tab::Code) {
+        if (m_hasSelection && m_tab != Tab::Code && width(shownIcon(m_selected), selectedTitle().c_str()) <= roomLeft()) { // the Inspector names it too
             gui::sameLine();
             flatButton(shownIcon(m_selected), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind), true);
         }
-        // Right: frame time against the budget, frame rate, renderer, game.
-        const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
-        char frame[64], rate[32], budget[220];
-        std::snprintf(frame, sizeof frame, "%.1f / %.1f ms", double(ms), double(m_prefs.budgetMs));
-        std::snprintf(rate, sizeof rate, "%.0f fps", double(gui::framerate()));
-        std::snprintf(budget, sizeof budget,
-                      "This frame took %.1f ms of its %.1f ms budget (%.0f fps). Green: under 80%% of it. Amber: under the budget. Red: over it. "
-                      "Click to change the budget in Settings.",
-                      double(ms), double(m_prefs.budgetMs), double(1000.0f / m_prefs.budgetMs));
-        const std::string game = gameName(app);
-        const char* renderer = app.glTier() ? "OpenGL" : "Vulkan";
-        const gui::Style& st = gui::style();
-        auto width = [&](ui::Icon ic, const char* t) {
-            ui::pushFont(ui::fontFor(ic.set));
-            const float w = gui::calcTextSize(ui::utf8(ic).s).x + st.itemInnerSpacing.x + gui::calcTextSize(t).x + st.framePadding.x * 2.0f + st.itemSpacing.x;
-            gui::popFont();
-            return w;
-        };
-        // G747 (G703): a proof run's build line goes in the bar as its last item, not drawn over the game's name.
-        const bool stamp = buildStampOnScreen();
-        const std::string stampLine = stamp ? buildStamp().line() : std::string();
-        const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str()) +
-                            (stamp ? width(tb::GitCommit, stampLine.c_str()) : 0.0f);
         // The last action's message, in the room left of the right-hand items (G758: a long one drew over the frame rate,
         // the renderer and the game): cut to fit with "...", the whole message in its tooltip.
         if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
@@ -2636,7 +2641,8 @@ void EditorModule::statusBar() {
             if (room > gui::calcTextSize("....").x)
                 flatButton(tb::InfoCircle, shown.c_str(), "Last action", tip.c_str(), ui::colour(ui::Colour::Info), true);
         }
-        gui::sameLine(std::max(gui::cursorPosX(), gui::windowWidth() - right - st.windowPadding.x));
+        // After the last item on the left (cursorPosX is already the next line's start here), or at their own place.
+        gui::sameLine(std::max(gui::itemRectMax().x - gui::windowPos().x + st.itemSpacing.x, gui::windowWidth() - right - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
         gui::sameLine();
