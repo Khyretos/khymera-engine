@@ -7,6 +7,7 @@
 
 #include "khy/Gui.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <numeric>
 #include <string>
@@ -159,11 +160,24 @@ void StatsModule::renderUi() {
     gui::separator();
     gui::text("Modules, CPU (avg / worst of %d frames)", Profiler::kWindow);
     const double frameMs = std::max(0.001, profiler.averageFrameMs());
-    for (const Profiler::ModuleStat& s : profiler.moduleStats(8)) {
+    // G829 (Windows 1b71ea8cb: ".20 / 426.00 ms", the biggest value ran past its 120 px bar and lost its first digit): the
+    // bars are as wide as the widest label of the list, 120 px at least.
+    const auto barWidth = [](const std::vector<Profiler::ModuleStat>& list) {
+        float w = 120.0f;
+        for (const Profiler::ModuleStat& s : list) {
+            char label[64];
+            std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
+            w = std::max(w, gui::calcTextSize(label).x + gui::style().framePadding.x * 4.0f);
+        }
+        return std::ceil(w);
+    };
+    const std::vector<Profiler::ModuleStat> cpu = profiler.moduleStats(8);
+    const float cpuBarW = barWidth(cpu);
+    for (const Profiler::ModuleStat& s : cpu) {
         if (s.avgMs < 0.005) break;
         char label[64];
         std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
-        gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / frameMs)), glm::vec2(120, 0), label);
+        gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / frameMs)), glm::vec2(cpuBarW, 0), label);
         gui::sameLine();
         gui::textUnformatted(s.name.c_str());
     }
@@ -173,11 +187,12 @@ void StatsModule::renderUi() {
         gui::separator();
         gui::text("Passes, GPU (avg / worst of %d frames)", Profiler::kWindow);
         const double gpuFrame = std::max(0.001, static_cast<double>(m_app->glTier() ? 0.0f : m_app->renderer().lastGpuFrameTimeMs()));
+        const float gpuBarW = barWidth(gpu);
         for (const Profiler::ModuleStat& s : gpu) {
             if (s.avgMs < 0.005) break;
             char label[64];
             std::snprintf(label, sizeof(label), "%.2f / %.2f ms", s.avgMs, s.maxMs);
-            gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / gpuFrame)), glm::vec2(120, 0), label);
+            gui::progressBar(static_cast<float>(std::min(1.0, s.avgMs / gpuFrame)), glm::vec2(gpuBarW, 0), label);
             gui::sameLine();
             gui::textUnformatted(s.name.size() > 5 ? s.name.c_str() + 5 : s.name.c_str()); // without "gpu: "
         }
