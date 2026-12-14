@@ -20,8 +20,6 @@ services:
     mem_limit: 24g
     memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
-    mem_limit: 24g
-    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "linux" ]
   windows:
@@ -30,8 +28,6 @@ services:
     mem_limit: 24g
     memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
-    mem_limit: 24g
-    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "windows" ]
   android:
@@ -40,8 +36,6 @@ services:
     mem_limit: 24g
     memswap_limit: 24g
     entrypoint: [ "/src/build-setup/docker/build.sh" ]
-    mem_limit: 24g
-    memswap_limit: 24g
     volumes: [ "..:/src" ]
     command: [ "android" ]
   appimage:
