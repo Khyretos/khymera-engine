@@ -1118,6 +1118,40 @@ void DestructionDemoModule::showCraneModels() {
             }
         }
     }
+    // 144d r6 (Kees 14 Dec: "the tower itself looks like loose pieces together ... gaps between the building blocks"):
+    // the sections were stacked 6.891 m apart and the top set at the boom's height, both typed by hand, with the
+    // section's own middle wherever its origin put it. The pieces' real bounds decide now.
+    if (!m_craneLook.measured && m_craneLook.section && m_craneLook.top) {
+        const khy::ModelData* sec = models->model(m_craneLook.section);
+        const khy::ModelData* top = models->model(m_craneLook.top);
+        if (sec && top) {
+            glm::vec3 lo(1e9f), hi(-1e9f);
+            for (const khy::ModelMesh& mesh : sec->meshes)
+                for (const khy::ModelVertex& v : mesh.vertices) { lo = glm::min(lo, v.position); hi = glm::max(hi, v.position); }
+            // The top's foot: its lowest point over the mast (within a section's width of the slewing axis), not a
+            // cab or platform that hangs lower beside it.
+            const glm::vec2 half = 0.5f * glm::vec2(hi.x - lo.x, hi.z - lo.z);
+            auto overMast = [&](const glm::vec3& p) { return std::fabs(p.x) <= half.x + 0.05f && std::fabs(p.z) <= half.y + 0.05f; };
+            float foot = 1e9f;
+            for (const khy::ModelMesh& mesh : top->meshes)
+                for (const khy::ModelVertex& v : mesh.vertices)
+                    if (overMast(v.position)) foot = std::min(foot, v.position.y);
+            glm::vec2 fLo(1e9f), fHi(-1e9f);
+            for (const khy::ModelMesh& mesh : top->meshes)
+                for (const khy::ModelVertex& v : mesh.vertices)
+                    if (overMast(v.position) && v.position.y < foot + 0.3f) { fLo = glm::min(fLo, glm::vec2(v.position.x, v.position.z)); fHi = glm::max(fHi, glm::vec2(v.position.x, v.position.z)); }
+            if (hi.y - lo.y > 0.5f && foot < 1e8f && fLo.x < 1e8f) {
+                m_craneLook.sectionMin = lo;
+                m_craneLook.sectionMax = hi;
+                m_craneLook.topFootY = foot;
+                m_craneLook.topFootMiddle = 0.5f * (fLo + fHi);
+                m_craneLook.measured = true;
+                khy::log::get(name())->info("crane: section measured {:.3f} m tall (was typed 6.891), {:.2f} x {:.2f} m, middle ({:.3f}, {:.3f}); top's foot at y {:.3f}, middle ({:.3f}, {:.3f}), {:.2f} x {:.2f} m",
+                                            double(hi.y - lo.y), double(hi.x - lo.x), double(hi.z - lo.z), double(0.5f * (lo.x + hi.x)), double(0.5f * (lo.z + hi.z)),
+                                            double(foot), double(m_craneLook.topFootMiddle.x), double(m_craneLook.topFootMiddle.y), double(fHi.x - fLo.x), double(fHi.y - fLo.y));
+            }
+        }
+    }
     const bool can = m_craneLook.section && m_craneLook.top && m_craneLook.ball;
     if (!can || m_crane.trolley == khy::RigidWorld::kNoBody || m_crane.ball == khy::RigidWorld::kNoBody) {
         hideCraneModels();
@@ -1126,13 +1160,40 @@ void DestructionDemoModule::showCraneModels() {
     m_craneLook.have = true;
     khy::RigidWorld& w = m_rigid->world();
     constexpr float kSection = 6.891f, kBallRadius = 0.751f, kChainTop = 1.953f, kWire = 6.853f;
-    const int n = std::max(1, int(std::ceil(m_crane.height / kSection)));
-    const float foot = m_crane.height - float(n) * kSection; // the lowest section a little into the ground
-    while (int(m_craneLook.sections.size()) < n) m_craneLook.sections.push_back(models->spawn(m_craneLook.section));
-    for (int i = 0; i < n; ++i)
-        models->setTransform(m_craneLook.sections[size_t(i)], glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, foot + float(i) * kSection, 0.0f)));
     // model +z along the boom: (cos yaw, 0, sin yaw) is the rotation by 90 - yaw degrees about y
     const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f - m_crane.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
+    // The sections: each one's bottom on the one below's top (its measured height apart), the highest one's top at the
+    // top piece's foot, and each one's middle under the foot's middle (turned with the top, which slews round it: the
+    // foot's middle is on the slewing axis only if Synty made it so, so it is turned the same way here).
+    const bool fit = m_craneLook.measured;
+    const float pitch = fit ? m_craneLook.sectionMax.y - m_craneLook.sectionMin.y : kSection;
+    const float stackTop = m_crane.height + (fit ? m_craneLook.topFootY : 0.0f); // world y of the top's foot, over the mast
+    const int n = std::max(1, int(std::ceil(stackTop / pitch)));
+    const glm::vec3 footMiddle = fit ? glm::vec3(turn * glm::vec4(m_craneLook.topFootMiddle.x, 0.0f, m_craneLook.topFootMiddle.y, 0.0f)) : glm::vec3(0.0f);
+    const glm::vec3 sectionMiddle = fit ? 0.5f * glm::vec3(m_craneLook.sectionMin.x + m_craneLook.sectionMax.x, 0.0f, m_craneLook.sectionMin.z + m_craneLook.sectionMax.z) : glm::vec3(0.0f);
+    while (int(m_craneLook.sections.size()) < n) m_craneLook.sections.push_back(models->spawn(m_craneLook.section));
+    for (int i = 0; i < n; ++i) {
+        const float bottom = stackTop - float(n - i) * pitch; // the lowest one a little into the ground
+        const glm::vec3 origin = m_crane.mast + footMiddle - sectionMiddle + glm::vec3(0.0f, bottom - (fit ? m_craneLook.sectionMin.y : 0.0f), 0.0f);
+        models->setTransform(m_craneLook.sections[size_t(i)], glm::translate(glm::mat4(1.0f), origin));
+    }
+    // The gap check (the proof): section to section and the highest section to the top's foot, from the placed bounds.
+    if (fit && !m_craneLook.gapLogged) {
+        m_craneLook.gapLogged = true;
+        float worst = 0.0f;
+        for (int i = 1; i < n; ++i) {
+            const float below = glm::vec3(models->transform(m_craneLook.sections[size_t(i - 1)])[3]).y + m_craneLook.sectionMax.y;
+            const float above = glm::vec3(models->transform(m_craneLook.sections[size_t(i)])[3]).y + m_craneLook.sectionMin.y;
+            worst = std::max(worst, std::fabs(above - below));
+        }
+        const float lastTop = glm::vec3(models->transform(m_craneLook.sections[size_t(n - 1)])[3]).y + m_craneLook.sectionMax.y;
+        const float toTop = std::fabs((m_crane.mast.y + m_crane.height + m_craneLook.topFootY) - lastTop);
+        const glm::vec3 lastMiddle = glm::vec3(models->transform(m_craneLook.sections[size_t(n - 1)])[3]) + sectionMiddle;
+        const float offAxis = glm::length(glm::vec2(lastMiddle.x - (m_crane.mast.x + footMiddle.x), lastMiddle.z - (m_crane.mast.z + footMiddle.z)));
+        const bool ok = worst <= 0.002f && toTop <= 0.002f && offAxis <= 0.002f;
+        khy::log::get(name())->info("crane: tower gaps: {} sections, section to section {:.1f} mm, mast to top {:.1f} mm, middle off the top's foot {:.1f} mm: {}",
+                                    n, double(worst * 1000.0f), double(toTop * 1000.0f), double(offAxis * 1000.0f), ok ? "PASS" : "FAIL");
+    }
     if (!m_craneLook.topInst) m_craneLook.topInst = models->spawn(m_craneLook.top);
     models->setTransform(m_craneLook.topInst, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height, 0.0f)) * turn);
     const glm::vec3 tip = glm::vec3(w.transform(m_crane.trolley)[3]);

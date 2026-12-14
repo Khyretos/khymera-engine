@@ -389,6 +389,12 @@ private:
         glm::vec3 chainTop{ 0.0f }; // world: the top of the Synty ball's shank, where the drawn chain ends (144d r5)
         khy::ModelModule::ModelId section = 0, top = 0, slide = 0, wire = 0, ball = 0;
         std::vector<khy::ModelModule::InstanceId> sections;
+        // 144d r6: measured from the meshes (not typed): a section's bounds, and the top piece's foot (its lowest y and
+        // the middle of what is within 0.3 m of it), so the sections stack flush and under the top's foot.
+        glm::vec3 sectionMin{ 0.0f }, sectionMax{ 0.0f };
+        float topFootY = 0.0f;
+        glm::vec2 topFootMiddle{ 0.0f };
+        bool measured = false, gapLogged = false;
         khy::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
     } m_craneLook;
     float m_craneJibDrop = 0.0f; // m from the mast's top up to where the trolley runs (Synty's jib; 0 with the boxes)
