@@ -34,6 +34,15 @@ hook.Add("Think", "zz_house_medals", function()
     local k = (f - O) / 30
     print(("TEST blast %d: %d bonds"):format(k, breakable.blast(o + Vec(-1.2 + k * 0.8, 1.2, 0), 2.5, 200000, 4)))
   end
+  -- (G431, BUILD 1bad4bd02: it stopped at 76%, silver: what still stood was bonded, not loose; three blasts were not
+  -- enough for the bigger G635 shed.) Every 4 s from O+400 while the job is open: another blast round the shed, its
+  -- walls in turn and the roof, so what stands comes loose for the skip.
+  if not done and f >= O + 400 and (f - O) % 240 == 0 then
+    local k = (f - O - 400) / 240
+    local spots = { Vec(-1.8, 1.0, 1.2), Vec(1.8, 1.0, 1.2), Vec(-1.8, 1.0, -1.2), Vec(1.8, 1.0, -1.2), Vec(0, 2.3, 0), Vec(0, 0.6, 0) }
+    local at = o + spots[(k % #spots) + 1]
+    print(("TEST blast %d (more): %d bonds at %s"):format(4 + k, breakable.blast(at, 3.0, 300000, 4), tostring(at)))
+  end
   -- from O+180: a loose piece picked up and put down over the skip every 4 frames (carry.pickUp / carry.place, as
   -- tests/salvage.lua), the skip paid out every 120 frames (a paid piece is gone)
   if f == O + 170 then
