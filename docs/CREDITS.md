@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**282 files cited, 5 still to trace** (the list is in
+**283 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4163,6 +4163,12 @@ https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_c
 setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
 (https://docs.unity3d.com/Manual/class-QualitySettings.html).
 include "khy/SettingsCatalog.h"
+```
+
+## `engine/src/ShapeCook.cpp`
+
+```text
+Closest point on a triangle (Ericson, "Real-Time Collision Detection", 5.1.5).
 ```
 
 ## `engine/src/ShellTets.cpp`
