@@ -118,8 +118,9 @@ for l in "$base"/play-games/chaos_buddies/lib*.so*; do
     [ -e "$l" ] && [ ! -e "$base/play-games/goblin_horde/$(basename "$l")" ] && [ -d "$base/play-games/goblin_horde" ] && cp -a "$l" "$base/play-games/goblin_horde/"
 done || true
 folder "$base/play-games/goblin_horde" "$bin/games/goblin_horde" goblin_horde
-# its monsters, heroes and waves (runtime/data) and its fort (runtime/levels) sit beside games/, not in it
-for d in data levels; do
+# its monsters, heroes and waves (runtime/data), its fort (runtime/levels) and the engine's own assets (moods, key
+# pictures, fonts) sit beside games/, not in it
+for d in data levels textures assets; do
     [ -d "$base/play-games/goblin_horde" ] && [ -d "$bin/runtime/$d" ] && mkdir -p "$base/play-games/goblin_horde/runtime/$d" && $low rsync -a $keep "$bin/runtime/$d/" "$base/play-games/goblin_horde/runtime/$d/"
 done || true
 art "$base/play-games/goblin_horde" goblin_horde
