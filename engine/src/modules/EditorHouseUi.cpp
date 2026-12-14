@@ -9,6 +9,7 @@
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
 #include "khy/HouseKit.h"
+#include "khy/Log.h"
 #include "khy/RuntimeFolder.h"
 
 #include <glm/glm.hpp>
@@ -306,6 +307,54 @@ void byHandSection(HouseViewState& v, bool* changed) {
 }
 
 } // namespace
+
+// KHY_EDITOR_RUN steps for the changes by hand (G484 proof: a PC run picks and presses without the mouse, then shoots):
+// "house.pick=1:bedroom2:bedroom3" (storey, the room clicked in, the one across the wall), "house.grow=a" / "=b" (10 cm
+// into the other), "house.open", "house.close", "house.door", "house.nodoor", "house.kind=study" (the first picked),
+// "house.undo". Each builds the house again and logs the change and the livable check, as the panel's buttons do.
+bool EditorModule::houseStep(const std::string& id) {
+    HouseViewState& v = houseView();
+    if (!v.built) rebuild(v);
+    const std::string arg = id.find('=') == std::string::npos ? std::string() : id.substr(id.find('=') + 1);
+    if (id.rfind("house.pick=", 0) == 0) {
+        const size_t c1 = arg.find(':'), c2 = c1 == std::string::npos ? c1 : arg.find(':', c1 + 1);
+        if (c1 == std::string::npos) return false;
+        v.pickStorey = std::atoi(arg.substr(0, c1).c_str());
+        v.pickA = arg.substr(c1 + 1, c2 == std::string::npos ? std::string::npos : c2 - c1 - 1);
+        v.pickB = c2 == std::string::npos ? std::string() : arg.substr(c2 + 1);
+        v.storey = std::clamp(v.pickStorey, 0, v.house.levels() - 1);
+        log::get("Editor")->info("house: picked {} | {} (storey {})", v.pickA, v.pickB, v.pickStorey);
+        return true;
+    }
+    if (id == "house.undo") {
+        if (v.params.edits.empty()) return false;
+        v.params.edits.pop_back();
+    } else {
+        if (v.pickStorey < 0 || v.pickA.empty()) return false;
+        housekit::Edit e;
+        e.storey = v.pickStorey;
+        e.a = v.pickA;
+        e.b = v.pickB;
+        if (id == "house.grow=a" || id == "house.grow=b") {
+            e.op = housekit::Edit::Op::Move;
+            e.by = id == "house.grow=a" ? 0.1f : -0.1f;
+        } else if (id == "house.open") e.op = housekit::Edit::Op::Open;
+        else if (id == "house.close") e.op = housekit::Edit::Op::Close;
+        else if (id == "house.door") e.op = housekit::Edit::Op::Door;
+        else if (id == "house.nodoor") e.op = housekit::Edit::Op::NoDoor;
+        else if (id.rfind("house.kind=", 0) == 0) {
+            e.op = housekit::Edit::Op::Kind;
+            e.kind = arg;
+        } else return false;
+        if (e.op != housekit::Edit::Op::Kind && e.b.empty()) return false; // the buttons need two rooms
+        addEdit(v, e);
+    }
+    rebuild(v);
+    log::get("Editor")->info("house: {} -> {} change(s){}{}; livable {} of {} reached", id, v.params.edits.size(),
+                             v.params.edits.empty() ? "" : ", last: ", v.params.edits.empty() ? std::string() : editLine(v.params.edits.back()),
+                             v.house.report.targets - v.house.report.unreached, v.house.report.targets);
+    return true;
+}
 
 HouseViewState& EditorModule::houseView() const {
     if (!m_houseView) m_houseView = std::make_shared<HouseViewState>();

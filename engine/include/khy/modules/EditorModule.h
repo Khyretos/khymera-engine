@@ -796,6 +796,9 @@ private:
     void showHouse();
     // The House kit panel's state.
     HouseViewState& houseView() const;
+    // KHY_EDITOR_RUN steps for the House kit's changes by hand: house.pick=storey:a:b, house.grow=a|b, house.open, house.close,
+    // house.door, house.nodoor, house.kind=k, house.undo (EditorHouseUi.cpp).
+    bool houseStep(const std::string& id);
     void wiresOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // each wire as a line between its things in the scene view
     void wiresStep(WiresViewState& v, ScriptModule& scripts); // KHY_EDITOR_WIRES_STEP (EditorWiresUi.cpp)
     WiresViewState& wiresView() const;
