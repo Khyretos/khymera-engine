@@ -44,7 +44,28 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
   local lookModel = d.look and models.load(pathOf(d.look))
   local tilt = tonumber(opts and opts.tilt) or 0
   local tray = tilt > 0 and { tilt = math.max(1, math.min(90, tilt)), speed = tonumber(opts.tiltSpeed) or 8, part = d.trayPart or "Tray" } or nil
-  local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
+  -- (G305, BUILD 5d4b9a34d: at 90 degrees the drawn tray floated over the chassis: it turned about the balance file's
+  -- estimate, tail 3.2 m behind and 1.2 m up, while the engine's tray (the one the load slides off) turns about its own
+  -- floor's back bottom edge. One hinge for both now: the engine's tray floor goes where the drawn tray's bottom is
+  -- (bedFloor = its model's lowest point + the engine's 0.08 m floor), and the drawn tray is put so its rear bottom edge
+  -- lies on the engine's hinge: the engine's bed starts 3% of the truck's length in from its back (VehicleModel.cpp,
+  -- describeVehicle's truck bed; makeVehicleTray: the hinge is that floor's back bottom edge).)
+  local fit
+  if lookModel and d.lookTips and tray then
+    local tlo = models.bounds(lookModel)
+    local truck = models.load(pathOf(d.model))
+    local mlo, mhi = nil, nil
+    if truck then mlo, mhi = models.bounds(truck) end
+    if tlo and mlo and mhi then
+      local rear = mlo.z + 0.03 * (mhi.z - mlo.z)
+      fit = { back = -rear, up = tlo.y, edge = -tlo.z, shift = rear - tlo.z, floor = tlo.y + 0.08 }
+      print(("fleet.lua: the %s's tray hinge: %.2f m behind the truck's origin, %.2f m up (bed floor %.2f); its drawn tray moved %.2f m to sit on it")
+        :format(kind, -rear, tlo.y, fit.floor, fit.shift))
+    else
+      print(("fleet.lua: the %s: no bounds for %s or %s: the drawn tray keeps the balance file's hinge"):format(kind, d.look, d.model))
+    end
+  end
+  local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = fit and fit.floor or d.bedFloor,
                                                                         bedWall = d.bedWall, bedWidth = d.bedWidth,
                                                                         bedColor = not lookModel and d.bedColor or nil, mass = d.mass,
                                                                         tracks = d.tracks, steer = d.steer, torque = d.torque, -- (G445: a digger's tracks)
@@ -69,6 +90,11 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
     v.look = { inst = models.spawn(lookModel, { pos = at, yaw = (yaw or 0) + (d.lookTurn or 0), group = "fleet" }), turn = d.lookTurn or 0,
                off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)),
                tips = tray and d.lookTips and { back = d.tail or 3.2, up = d.bedFloor or 1.2 } or nil }
+    if v.look.tips and fit then
+      v.look.tips.back, v.look.tips.up, v.look.tips.edge, v.look.shift = fit.back, fit.up, fit.edge, fit.shift
+    elseif v.look.tips then
+      v.look.tips.edge = v.look.tips.back
+    end
     print(("fleet.lua: the %s drawn with %s on it"):format(kind, d.look))
   end
   v.sign = sign and sign.add and sign.add { pos = at + Vec(0, 3.2, 0), title = kind, text = "", reach = 25 }
@@ -99,9 +125,13 @@ hook.Add("Think", "fleet.look", function()
         local c, s = math.cos(math.rad(a)), math.sin(math.rad(a))
         local fw2, up2 = fw * c + Vec(0, s, 0), Vec(0, c, 0) - fw * s
         local hinge = pos - fw * L.tips.back + Vec(0, L.tips.up, 0)
-        models.aim(L.inst, hinge + fw2 * L.tips.back - up2 * L.tips.up, fw2, up2)
+        -- the model's origin from its rear bottom edge (edge m ahead of it, up m under it), turned with the tray
+        models.aim(L.inst, hinge + fw2 * L.tips.edge - up2 * L.tips.up, fw2, up2)
+        L.hinge = hinge
       else
-        models.move(L.inst, pos, y)
+        local fw = Vec(math.sin(math.rad(y)), 0, math.cos(math.rad(y)))
+        models.move(L.inst, pos + fw * (L.shift or 0), y)
+        if L.tips then L.hinge = pos - fw * L.tips.back + Vec(0, L.tips.up, 0) end
       end
     end
   end
@@ -152,6 +182,8 @@ local function tip(v, on)
   return true
 end
 shared.fleet.tip = function(kind, on) local v = fleet[kind]; if v then return tip(v, on) end return false, "not out" end
+-- tests (G305): where the drawn tray's hinge is in the world now (its rear bottom edge), nil without a tipping look
+shared.fleet.hinge = function(kind) local v = fleet[kind]; return v and v.look and v.look.hinge or nil end
 shared.fleet.trayAngle = function(kind) local v = fleet[kind]; return v and v.tray and vehicle.tip and vehicle.tip(v.id) or nil end
 shared.fleet.getIn = function(kind, opts) local v = fleet[kind]; if v then return getIn(v, opts) end return false, "not out" end
 shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end

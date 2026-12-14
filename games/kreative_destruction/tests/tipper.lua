@@ -18,6 +18,36 @@ local function inBed(st)
   end
   return kg
 end
+-- the drawn tray's hinge and what is under it: the chassis top a hand's width below, through the whole tip
+local function hingeLog(what, at)
+  local h = shared.fleet.hinge and shared.fleet.hinge(KIND)
+  if not h then log("%s (f%d): no hinge (no tipping look on the truck)", what, at) return end
+  local hit = physics.raycast(h + Vec(0, 0.3, 0), Vec(0, -1, 0), 2.0)
+  local gap = hit and (h.y - hit.pos.y) or -1
+  log("%s (f%d): tray %.1f deg, hinge at %s, chassis %.2f m under it%s", what, at, vehicle.tip(v.id) or -1, tostring(h), gap,
+      (gap >= -0.05 and gap <= 0.25) and "" or "  <- off the chassis")
+end
+-- (coordinator 14 Dec: the drawn tray and the engine's tray must turn about one hinge, 2 cm apart at most.) The engine's
+-- hinge found by rays: at 0 deg its floor's top under the bed's middle less the 0.08 m floor is the hinge's height; at
+-- 90 deg the floor stands on end and a ray from behind meets its underside where the hinge is along the truck.
+local function hingeCheck(what)
+  local h = shared.fleet.hinge and shared.fleet.hinge(KIND)
+  local st = vehicle.state(v.id)
+  if not (h and st) then log("hinges %s: nothing to check", what) return end
+  local fw = st.forward or Vec(0, 0, 1)
+  local off, axis
+  if what == "0 deg" then
+    local hit = physics.raycast(Vec(h.x, h.y + 3, h.z) + fw * 1.0, Vec(0, -1, 0), 4)
+    off, axis = hit and (hit.pos.y - 0.08 - h.y) or nil, "height"
+  else
+    local from = h - fw * 3 + Vec(0, 1.0, 0)
+    local hit = physics.raycast(from, fw, 4)
+    off, axis = hit and (hit.pos - h):dot(fw) or nil, "along the truck"
+  end
+  if not off then log("FAIL hinges %s: the engine's tray floor not found by the ray", what) return end
+  log("%s hinges %s: the engine's is %.3f m from the drawn one (%s)", math.abs(off) <= 0.02 and "PASS" or "FAIL", what, off, axis)
+end
+local shot45, shot90
 hook.Add("Think", "zz_tipper", function()
   f = f + 1
   if f == 10 then
@@ -30,6 +60,8 @@ hook.Add("Think", "zz_tipper", function()
     log("%s out: %s %s; truck %s, stand-in %s, tray %s", KIND, tostring(ok), tostring(why or ""), tostring(v and v.id),
         tostring(v and v.standIn), tostring(v and v.tray and v.tray.tilt))
     if not (v and v.tray) then log("FAIL tipper: no tray on the %s", KIND) end
+  elseif f == 50 and v and v.tray then
+    hingeCheck("0 deg")
   elseif f == 60 and v and v.tray then
     -- about 960 kg on the bed: 12 blocks of 0.5 x 0.4 x 0.4 m brick and stone, dropped onto its middle
     local st = vehicle.state(v.id)
@@ -46,10 +78,17 @@ hook.Add("Think", "zz_tipper", function()
     local st = vehicle.state(v.id)
     kg0 = inBed(st)
     log("load before %.0f kg on the bed; tray %.1f deg", kg0, vehicle.tip(v.id) or -1)
-    camera.hold(st.pos - (st.forward or Vec(0, 0, 1)) * 10 + (st.right or Vec(1, 0, 0)) * 8 + Vec(0, 4, 0), st.pos, { blend = 0 })
+    -- (G305, 5d4b9a34d: proof is the side view at 0, 45 and 90 degrees with the hinge in it: straight from the side,
+    -- level with the chassis, aimed at the bed's back)
+    local fw, rt = st.forward or Vec(0, 0, 1), st.right or Vec(1, 0, 0)
+    local look = st.pos - fw * 2.0 + Vec(0, 1.8, 0)
+    camera.hold(look + rt * 11 + Vec(0, 0.6, 0), look, { blend = 0 })
+    hingeLog("0 deg", f)
     local ok, why = shared.fleet.tip(KIND, true)
     log("tip: %s %s", tostring(ok), tostring(why or ""))
     t0 = f
+  elseif t0 and not shot90 and v and (vehicle.tip(v.id) or 0) >= (shot45 and 89.5 or 45) then
+    if not shot45 then shot45 = f; hingeLog("45 deg, shoot this frame", f) else shot90 = f; hingeLog("90 deg, shoot this frame", f); hingeCheck("90 deg") end
   elseif t0 and (f == t0 + 150 or f == t0 + 400) then
     local st = vehicle.state(v.id)
     local deg = vehicle.tip(v.id) or -1
