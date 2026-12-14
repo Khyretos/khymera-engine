@@ -136,6 +136,15 @@ if mode == "los" then
       end
       besideAt = spot or (at + Vec(face.z, 0, -face.x) * 4)
       cb.rivalPark(besideAt, face * -1, 6)
+      -- (BUILD be78b53e6: "eye ray OPEN, los hides it" all 10-15 s: the spot was 1.5 m back, about 117 deg from where you
+      -- faced the wall, past los.lua's CONE of 100 deg each side, so los rightly hid it) you turn half way to it, so it
+      -- stands inside your view the way a rival beside you does
+      local toR = Vec(besideAt.x - at.x, 0, besideAt.z - at.z)
+      if toR:length() > 0.1 then
+        local look = (face + toR:normalized()):normalized()
+        me.teleport(at, look)
+        say("you turn half way to it: it stands %.0f deg off where you face", math.deg(math.acos(math.max(-1, math.min(1, look:dot(toR:normalized()))))))
+      end
       nextLos = t + 0.5
       local r = cb.rival and cb.rival()
       say("rival parked beside you in the open (%s): at %.1f %.1f %.1f, %.2f m over your floor", why,
