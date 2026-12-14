@@ -334,6 +334,8 @@ int MotionVerifier::feed(const Frame& fr) {
                     if (inward > 0.0f && off > L.kneeSideways) flag(Kind::Crossed, std::string("knee") + side + " pointing in", off - L.kneeSideways, L.kneeSideways, "deg");
                 }
             }
+            const float ankles = glm::dot(world(m_foot[0]) - world(m_foot[1]), left);
+            if (ankles < -L.crossMargin) flag(Kind::Crossed, "feet past each other", -ankles - L.crossMargin, L.crossMargin, "m");
             const float apart = glm::dot(kl - kr, left), hipWidth = glm::dot(hl - hr, left);
             if (apart < -L.crossMargin) flag(Kind::Crossed, "knees past each other", -apart - L.crossMargin, L.crossMargin, "m");
             else if (apart < L.kneeGap * hipWidth) flag(Kind::Crossed, "knees knocking", L.kneeGap * hipWidth - apart, L.kneeGap * hipWidth, "m");
@@ -362,6 +364,21 @@ int MotionVerifier::feed(const Frame& fr) {
                 glm::vec3 push;
                 const float o = capsuleOverlap(caps[x], caps[y], push);
                 if (o > L.overlap) flag(Kind::Overlap, std::string(bodyPartName(px)) + " in " + bodyPartName(py), o - L.overlap, L.overlap, "m");
+            }
+        }
+        // Legs through each other (G119 round 5): each shin against the other shin and the other thigh.
+        auto legOf = [](BodyPart p) { return p == BodyPart::ThighL || p == BodyPart::CalfL ? 0 : p == BodyPart::ThighR || p == BodyPart::CalfR ? 1 : -1; };
+        for (size_t x = 0; x < parts.size(); ++x) {
+            const BodyPart px = parts[x].part;
+            if (px != BodyPart::CalfL && px != BodyPart::CalfR) continue;
+            for (size_t y = 0; y < parts.size(); ++y) {
+                const BodyPart py = parts[y].part;
+                if (legOf(py) < 0 || legOf(py) == legOf(px) || (py == BodyPart::CalfL && px == BodyPart::CalfR)) continue; // each shin pair once
+                glm::vec3 push;
+                const float reach = caps[x].radius + caps[y].radius, o = capsuleOverlap(caps[x], caps[y], push);
+                const float lines = reach - o, limit = L.legThrough * reach;
+                if (o > 0.0f && lines < limit)
+                    flag(Kind::Crossed, std::string(bodyPartName(px)) + " through " + bodyPartName(py), limit - lines, limit, "m");
             }
         }
         for (size_t hI = 0; hI < fr.held.size(); ++hI) {

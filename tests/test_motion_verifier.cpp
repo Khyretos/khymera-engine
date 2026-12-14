@@ -215,6 +215,55 @@ TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
 // The engine's own scenarios (the starter player's layers): every frame within the body's limits,
 // the balance rules kept, a foot always down at a walk. Twitches are reported (the clips' own
 // pops count too), not failed here: test_kerb_gait holds them to the flat walk's.
+// G119 round 5 (destruction_demo 9f0c6592f: legs crossed on screen, 0 crossed flags): one shin through the other, and
+// the feet past each other, are crossed legs whichever way the hips face; a leg a little in is not.
+TEST(MotionVerifier, AShinThroughTheOtherLegIsCrossedLegs) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = khy::MotionVerifier::Kind;
+    const khy::Pose rest = restPose();
+    const int thigh = bone("thigh_r"), thighL = bone("thigh_l"), footR = bone("foot_r");
+    ASSERT_GE(thigh, 0);
+    ASSERT_GE(thighL, 0);
+    ASSERT_GE(footR, 0);
+    const std::vector<glm::mat4> m = khy::poseToModel(ual(), rest);
+    glm::vec3 left = glm::vec3(m[size_t(thighL)][3]) - glm::vec3(m[size_t(thigh)][3]);
+    left.y = 0.0f;
+    left = glm::normalize(left);
+    const glm::vec3 fwd = khy::modelForward(ual());
+    const glm::mat3 parent(m[size_t(ual().bones[size_t(thigh)].parent)]);
+    const glm::vec3 axisLocal = glm::normalize(glm::inverse(parent) * fwd);
+    // The right thigh turned about the body's forward axis, towards the left leg.
+    auto inBy = [&](float deg) {
+        for (float sign : { 1.0f, -1.0f }) {
+            khy::Pose q = rest;
+            q[size_t(thigh)].r = glm::normalize(glm::angleAxis(glm::radians(deg * sign), axisLocal) * q[size_t(thigh)].r);
+            const glm::vec3 a(khy::poseToModel(ual(), q)[size_t(footR)][3]), a0(m[size_t(footR)][3]);
+            if (glm::dot(a - a0, left) > 0.0f) return q;
+        }
+        return rest;
+    };
+    {
+        khy::MotionVerifier v(ual(), &ual());
+        v.feed(standing(rest));
+        EXPECT_FALSE(has(v.report(), K::Crossed)) << v.report().text();
+    }
+    {
+        khy::MotionVerifier v(ual(), &ual());
+        v.feed(standing(inBy(4.0f)));
+        std::printf("[ verify ] leg 4 degrees in: %s\n", v.report().text().c_str());
+        EXPECT_FALSE(has(v.report(), K::Crossed, "through")) << v.report().text();
+        EXPECT_FALSE(has(v.report(), K::Crossed, "feet past")) << v.report().text();
+    }
+    {
+        khy::MotionVerifier v(ual(), &ual());
+        v.feed(standing(inBy(20.0f)));
+        std::printf("[ verify ] leg 20 degrees in: %s\n", v.report().text().c_str());
+        EXPECT_TRUE(has(v.report(), K::Crossed, "left calf through right calf") || has(v.report(), K::Crossed, "right calf through left thigh"))
+            << v.report().text();
+        EXPECT_TRUE(has(v.report(), K::Crossed, "feet past each other")) << v.report().text();
+    }
+}
+
 TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
     if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
     using K = khy::MotionVerifier::Kind;

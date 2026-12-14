@@ -71,6 +71,12 @@ public:
         float kneeGap = 0.6f;
         float kneeSideBend = 20.0f;  // degrees of bend before the direction counts
         float kneeSideways = 60.0f;  // degrees
+        // G119 round 5: one leg through the other, whichever way the hips face: a shin's centre line nearer the other
+        // shin or thigh than this share of the two capsules' radii together (they touch at 1.0; the clips' narrowest
+        // run base keeps the shins' lines well over one radius apart). Catches crossings the hips' frame misses when
+        // the hips turn faster than the feet (the 9f0c6592f tape: crossed legs on screen, 0 crossed flags) ...
+        float legThrough = 0.5f;
+        // ... and the ankles past each other (side to side in the hips' frame) by more than crossMargin.
         float overlap = 0.02f;       // m an arm may sink into the trunk's capsules (they are fitted generously)
         float heldOverlap = 0.01f;   // m what a hand holds may sink into the body
         float grip = 0.04f;          // m a hand may be off its grip
