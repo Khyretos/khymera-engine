@@ -519,6 +519,12 @@ void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& s
     const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(p.material);
     p.dents.maxDepth = m && m->dent > 0.0f ? m->dent : 0.06f; // how deep it bends in at most (steel 6 cm)
     p.dents.tearStretch = m ? m->stretch : 0.0f;                // tears once stretched this far (steel 1.0, aluminium 0.7)
+    // A fold bends the plate, it doesn't tear its whole lower half off (row 220 cardboard). KHY_FOLD_CAP=0: before.
+    static const bool foldCap = [] {
+        const char* v = std::getenv("KHY_FOLD_CAP");
+        return !(v && v[0] == '0');
+    }();
+    p.dents.foldStretchShare = foldCap ? 0.9f : 0.0f;
     p.transform = glm::translate(glm::mat4(1.0f), centre);
     p.halfSize = size * 0.5f;
     // A thrown ball (22 m/s: 37 cm a step) would pass through a 3 cm plate between two steps; its body is `backing`

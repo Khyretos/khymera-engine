@@ -50,6 +50,9 @@ public:
     // How far a side of the surface may stretch before it tears, as a share of its length (MaterialInfo::stretch:
     // steel 1.0, aluminium 0.7). 0: it never tears.
     float tearStretch = 0.0f;
+    // fold() goes only as deep as keeps every side it bends under this share of tearStretch: a fold bends, it doesn't
+    // tear a whole band away (a plate of cardboard, row 220). 0: no limit, as before (a box's side caving in tears).
+    float foldStretchShare = 0.0f;
 
     // Pushes the surface near `point` along `direction` (unit) by up to
     // `depth`, fading to nothing at `radius`. Returns how far the most

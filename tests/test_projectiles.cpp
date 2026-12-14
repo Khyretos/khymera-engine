@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -229,6 +230,31 @@ TEST(Dents, ABigBlowFoldsAPlateAlongALineAndItStays) {
     plate.reset();
     EXPECT_EQ(plate.tornTriangles(), 0u);
     for (const glm::vec3& p : plate.positions()) ASSERT_LE(std::fabs(p.z), 0.0101f);
+}
+
+// Row 220 (179adf965): the range's cardboard sheet folded at the 1st ball and lost its whole lower half at the 2nd (the
+// fold's straight sides stretched every triangle in the band past cardboard's stretch at once), the top left hanging.
+// With foldStretchShare a fold only bends: two balls on the same line tear nothing; 0 is the old way (the band tears).
+TEST(Dents, AFoldBendsCardboardWithoutTearingAWholeBandAway) {
+    const khy::MaterialInfo& card = *khy::MaterialLibrary::shared().find("cardboard");
+    const float ball = 0.3f * 0.5f * 30.0f * 22.0f * 22.0f; // the range's steel ball, as the demo spreads it
+    const float fold = card.foldDepth(ball);
+    ASSERT_GT(fold, 0.5f) << "cardboard folds deep";
+    auto twoBalls = [&](float share) {
+        khy::Dents plate = khy::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 80);
+        plate.maxDepth = card.dent;
+        plate.tearStretch = card.stretch;
+        plate.foldStretchShare = share;
+        for (int i = 0; i < 2; ++i) plate.fold(glm::vec3(0.0f, -0.3f, 0.01f), glm::vec3(0, 0, -1), glm::vec3(1, 0, 0), 1.0f, fold);
+        float deepest = 0.0f;
+        for (const glm::vec3& p : plate.positions()) deepest = std::max(deepest, -p.z);
+        return std::make_pair(plate.tornTriangles(), deepest);
+    };
+    const auto capped = twoBalls(0.9f);
+    EXPECT_EQ(capped.first, 0u) << "a fold bends, it doesn't tear";
+    EXPECT_GT(capped.second, 0.5f) << "and it still folds deep";
+    const auto before = twoBalls(0.0f);
+    EXPECT_GT(before.first, 1000u) << "the old way tore the whole band off";
 }
 
 // A torn hole opens in the plate's collision too (khy::Dents::solidParts): a ball thrown at the hole goes through,

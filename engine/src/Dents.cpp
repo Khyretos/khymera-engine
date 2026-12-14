@@ -82,11 +82,42 @@ float Dents::fold(const glm::vec3& point, const glm::vec3& direction, const glm:
     const glm::vec3 across = glm::cross(d, along);
     if (glm::length(across) < 1e-6f) return 0.0f; // a line along the blow folds nothing
     const glm::vec3 a = glm::normalize(across);
-    float most = 0.0f;
+    std::vector<float> share(m_pos.size(), 0.0f); // how much of `depth` each vertex moves
     for (size_t i = 0; i < m_pos.size(); ++i) {
         const float off = std::fabs(glm::dot(m_pos[i] - point, a)); // how far from the crease's line
-        if (off >= width) continue;
-        const glm::vec3 move = d * (depth * (1.0f - off / width)); // straight sides: a crease, not a dimple
+        if (off < width) share[i] = 1.0f - off / width;            // straight sides: a crease, not a dimple
+    }
+    // A fold bends, it doesn't stretch (row 220, cardboard 179adf965): its straight sides lean over the whole width, so
+    // a deep one (or a 2nd on top) stretched every triangle there past tearStretch at once and the whole band tore away.
+    // It goes only as deep as keeps the sides it bends under foldStretchShare of tearStretch; dents still tear.
+    if (foldStretchShare > 0.0f && tearStretch > 0.0f) {
+        const float limit = 1.0f + foldStretchShare * tearStretch;
+        auto over = [&](float k) {
+            for (size_t t = 0; t + 2 < m_idx.size(); t += 3)
+                for (int e = 0; e < 3; ++e) {
+                    const uint32_t p = m_idx[t + size_t(e)], q = m_idx[t + size_t((e + 1) % 3)];
+                    if (share[p] == share[q]) continue; // moved alike: not stretched by this fold
+                    const float made = glm::length(m_made[q] - m_made[p]);
+                    if (made <= 1e-6f) continue;
+                    const glm::vec3 pp = m_pos[p] + d * (k * depth * share[p]), qq = m_pos[q] + d * (k * depth * share[q]);
+                    const float was = glm::length(m_pos[q] - m_pos[p]) / made, now = glm::length(qq - pp) / made;
+                    if (now > limit && now > was + 1e-5f) return true; // this fold stretches it past the limit
+                }
+            return false;
+        };
+        if (over(1.0f)) {
+            float lo = 0.0f, hi = 1.0f;
+            for (int i = 0; i < 12; ++i) {
+                const float mid = 0.5f * (lo + hi);
+                (over(mid) ? hi : lo) = mid;
+            }
+            depth *= lo;
+        }
+    }
+    float most = 0.0f;
+    for (size_t i = 0; i < m_pos.size(); ++i) {
+        if (share[i] <= 0.0f) continue;
+        const glm::vec3 move = d * (depth * share[i]);
         m_pos[i] += move;
         m_rest[i] += move; // bent for good: later dents measure from the folded shape
         most = std::max(most, glm::length(move));
