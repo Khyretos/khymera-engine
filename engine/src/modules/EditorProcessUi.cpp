@@ -598,7 +598,9 @@ void EditorModule::processPanel() {
             // Greyed while no file is there yet (a new game), like the Dependencies panel's Open (U3 G92).
             std::error_code there;
             const bool exists = std::filesystem::is_regular_file(inProject(v), there);
-            const std::string why = std::string("Greyed: no file at ") + v.path + " yet. Save writes it there; then Open reads it back.";
+            // G782: an empty path box read "no file at  yet" (the Dependencies panel's twin).
+            const std::string why = v.path[0] == '\0' ? std::string("Greyed: the path box is empty. Type a path (process.gpmn.json), then Save writes it and Open reads it back.")
+                                                     : std::string("Greyed: no file at ") + v.path + " yet. Save writes it there; then Open reads it back.";
             gui::beginDisabled(!exists);
             if (ui::iconButton(tb::FolderOpen, "##processOpen", exists ? "Open the file in the path box." : why.c_str())) openDiagram(v);
             gui::endDisabled();

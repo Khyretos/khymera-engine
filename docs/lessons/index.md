@@ -436,7 +436,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (118)
+### editor (119)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -476,6 +476,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The demo panel's live readouts showed as a word-wrapped column while the panel was hidden](editor/demo-panel-live-text-showed-unplaced.md) | fix | rule | PC n106, cloth_demo in the editor: a column of unreadable stacked words at the top left of the Scene view. |
 | [A link to a page lower in Docs left its lit row scrolled out of the list](editor/docs-list-follows-a-link.md) | fix | G619 | Docs > Game: a link on a page opened a page further down the list; the row lit up but stayed out of sight, so the list didn't show which page was open. |
 | [The editor read every project.json several times a frame to find its own project](editor/editor-read-every-project-file-each-frame.md) | fix | rule | Editor.renderUi made 7651 allocations (2.1 MB) a frame in voxel_demo on the PC, 7831 (2.7 MB) in the cloud: more than every other module together. |
+| [A greyed Open with an empty path box says the box is empty](editor/empty-path-tooltip-says-the-box-is-empty.md) | fix | G782 | The Dependencies panel's greyed Open said 'No file at  yet' when its path box was empty; the Process panel's had the same text. |
 | [The UI view said an engine page had no source file](editor/engine-made-pages-show-their-cpp-source.md) | fix | G600 | Picking the lobby page (khy_lobby.rml) in the UI view said 'Made in code with no file', and a hidden element said its box was 0dp x 0dp. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
 | [Camera, mood, body, probe, portal and material rows were hand-written](editor/every-inspector-section-from-a-description.md) | fix | G627, 99 | After the light and model, the Inspector's Camera, Look (mood), Physics body, Probes, Portal and Made of sections still had a hand-written row per value: about 50 rows with their tips, ranges and steps typed into the drawing code. |
