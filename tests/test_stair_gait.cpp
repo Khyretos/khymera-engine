@@ -57,6 +57,7 @@ struct Walk {
     bool wasActive = false;
     float fastestHeld = 0.0f;   // m/s: the body's quickest on the flight while the gait held it down (downHold)
     std::string worstAt;        // where worstInside was: the frame, the foot, the sole point, the body (a failed check prints it)
+    float worstBehind = 0.0f;   // m the hindmost foot was behind the body along the walk, on the flight
     StairGait::Stats stats;
 };
 
@@ -65,7 +66,8 @@ struct Walk {
 // as a game's controller holds it, to the gait's speedLimit while the gait steps it down (holdingDown). `runUp`: m more of
 // floor before the flight, so the gait's eased pace (m_speed, from 0 at the first frame) has caught up with the body before
 // the first riser comes within reach: with none, the pace read about 0 there, so a 1.6 m/s body was never taken for a jog.
-Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float runUp = 0.0f) {
+// `fps`: frames a second (the game's at its lowest is 15).
+Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float runUp = 0.0f, float fps = 60.0f) {
     StairGait g;
     auto& s = g.settings();
     s.downHold = downHold;
@@ -88,8 +90,8 @@ Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float ru
     bool planted[2] = {true, true};
     int lastTread[2] = {treadAt(ankles[0].z), treadAt(ankles[1].z)};
     int lastFoot = -1;
-    const float dt = 1.0f / 60.0f;
-    const int frames = static_cast<int>(seconds * 60.0f);
+    const float dt = 1.0f / fps;
+    const int frames = static_cast<int>(seconds * fps);
     for (int f = 0; f < frames; ++f) {
         const float v = g.holdingDown() && g.speedLimit() > 0.0f ? std::min(speed, g.speedLimit()) : speed;
         if (g.holdingDown() && treadAt(z) >= 1 && treadAt(z) < kCount) w.fastestHeld = std::max(w.fastestHeld, v); // (on the flight: off its foot the floor's depth sets the limit)
@@ -101,6 +103,7 @@ Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float ru
             for (int i = 0; i < 2; ++i) {
                 const StairGait::Foot& ft = g.foot(i);
                 ankles[i] = ft.at;
+                if (treadAt(z) >= 1 && treadAt(z) <= kCount) w.worstBehind = std::max(w.worstBehind, (z - ft.at.z) * dir);
                 // Heel, ball and toe tip over the ground under them (the heel up on the push-off is fine).
                 for (float along : {-s.heelBack, 0.0f, s.toeFront}) {
                     const float pz = ft.at.z + dir * along;
@@ -159,6 +162,17 @@ TEST(StairGait, WalkUpOneTreadPerFootLegsPassing) {
     EXPECT_GE(ones, static_cast<int>(w.past.size()) - 1);
     EXPECT_LT(w.worstInside, 0.015f) << "no sole into a riser";
     EXPECT_FALSE(w.activeAtEnd) << "on the floor at the top the clip has the feet again";
+}
+
+// G404 r3: at 15 fps each step waited for the frame after the last one landed and started from t 0 (5 frames a step for a
+// 0.21 s swing): jogging up the walk demo's stone stairs the feet fell 0.66 m behind and the hips crouched 0.45 m to reach
+// the one behind. The time left of a frame now carries into the next step: the feet keep up about as at 60 fps.
+TEST(StairGait, AJogUpKeepsItsFeetUnderItAt15FramesASecond) {
+    const Walk at60 = walk(1.5f, -1.0f, 7.0f, 0.0f, 1.0f, 60.0f);
+    const Walk at15 = walk(1.5f, -1.0f, 7.0f, 0.0f, 1.0f, 15.0f);
+    std::printf("jog up, hindmost foot behind the body: %.3f m at 60 fps, %.3f m at 15 fps\n", at60.worstBehind, at15.worstBehind);
+    ASSERT_TRUE(at15.wasActive);
+    EXPECT_LE(at15.worstBehind, at60.worstBehind + 0.15f);
 }
 
 TEST(StairGait, WalkDownOneTreadPerFoot) {

@@ -25,6 +25,16 @@ float smooth(float t) {
 }
 
 float fade(float dt, float rate) { return dt > 0.0f ? 1.0f - std::exp(-rate * dt) : 1.0f; }
+// s: frames longer than this (under 40 fps) carry what is left of a landing's frame into the next step (G404 r3)
+constexpr float kCarryFrameFrom = 1.0f / 40.0f;
+// KHY_STAIR_CARRY=0: a step starts the frame after the last one landed, from t 0, whatever was left of the frame (before G404 r3).
+bool stairCarryOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_STAIR_CARRY");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 
 float along(const glm::vec3& p, const glm::vec3& origin, const glm::vec3& dir) { return (p.x - origin.x) * dir.x + (p.z - origin.z) * dir.z; }
 
@@ -678,7 +688,16 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // A swing planned at the pace of a standing start (a long swing) while the body goes on faster: the feet
         // fell 0.18 m behind it (218-36 stairs-5). The swing runs faster as the pace passes the planned one.
         const float quicken = std::clamp(m_speed / f.planSpeed, 1.0f, 3.0f);
-        f.t = std::min(1.0f, f.t + quicken * dt / std::max(0.05f, f.duration));
+        const float raw = f.t + quicken * dt / std::max(0.05f, f.duration);
+        f.t = std::min(1.0f, raw);
+        // (s of this frame left after it lands: the next step has them. G404 r3, the stairs proof b302d76a4 at 15 fps: each step
+        // landed part way into a frame, the next one waited for the frame after and started from t 0, 5 frames a step for a
+        // 0.21 s swing; the feet fell 0.66 m behind a 1.5 m/s jog up and the hips crouched 0.45 m to reach the one behind,
+        // then rose 10-17 cm a frame)
+        // (only at a low frame rate, a frame over kCarryFrameFrom: at 60 fps a frame is a twentieth of a swing and the steps
+        // were right as they were; carried there, MotionSuite stairs-5-up-from-standing went from 0 to 3 hard frames, gate 9)
+        const bool carry = stairCarryOn() && dt > kCarryFrameFrom;
+        const float over = raw > 1.0f && carry ? (raw - 1.0f) * std::max(0.05f, f.duration) / quicken : 0.0f;
         // (Its landing is chosen once, at lift-off. Choosing it again every frame until the foot was up at stepping height, from
         // where the body would be then, put it two treads ahead walking up and sat the hips down to reach it: the stairs proof
         // 2026-11-29, 927 squat frames to 877 with it, 541 without.)
@@ -786,7 +805,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             f.heel = 0.0f;
             f.planted = true;
             f.landed = ++m_landings;
-            m_sinceLanding = 0.0f;
+            m_sinceLanding = over;
         }
     }
     // A foot that has just landed from over the tread's edge goes down the last centimetres eased (stairs-2 f246:
@@ -837,7 +856,17 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         int back = s0 < s1 - 0.05f ? 0 : (s1 < s0 - 0.05f ? 1 : (m_lastStepper == 0 ? 1 : 0));
         // A body that has gone on so far that no step is in reach any more (pushed, a stall): the
         // foot behind steps anyway, the nearest tread, rather than staying behind.
-        if (!planStep(back, m_speed) && -along(m_foot[back].at, m_origin, m_dir) > 0.8f * m_s.legLength) planStep(back, m_speed, true);
+        if (planStep(back, m_speed) || (-along(m_foot[back].at, m_origin, m_dir) > 0.8f * m_s.legLength && planStep(back, m_speed, true))) {
+            // The step was due part way into this frame (the pause after the landing ran out then): it has flown that long
+            // already, as at a high frame rate (G404 r3, above at the landing). Only then: a step that waited for something
+            // else (setting off from standing, the body still) starts from t 0.
+            Foot& f = m_foot[back];
+            const float spare = m_sinceLanding - pause;
+            if (stairCarryOn() && dt > kCarryFrameFrom && !f.planted && spare > 0.0f && spare < dt) {
+                const float quicken = std::clamp(m_speed / f.planSpeed, 1.0f, 3.0f);
+                f.t = std::min(0.5f, quicken * spare / std::max(0.05f, f.duration));
+            }
+        }
     }
     // Both feet behind the body (the front one too) by more than catchUpLag: the body is held back until a step lands
     // ahead again (decided with both feet down, kept through the swing).
