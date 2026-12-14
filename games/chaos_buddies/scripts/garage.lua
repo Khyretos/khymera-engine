@@ -28,6 +28,10 @@ local K = tune.table("garage", {
   LEVER_ON_PROP = 1, -- 1: stand on a prop's top when one is beside the door; 0: always on the wall
   PROP_MIN_H = 0.3, -- m: a top lower than this over the floor is the floor's, not a prop's
   PROP_MAX_H = 2.0, -- m: a top higher than this is a wall's, not a prop's
+  -- G835 (BUILD G789 close shot: the handle stayed put between open and shut): the lever leans LEVER_TILT degrees one
+  -- way while the door is shut and the other way while it is open, thrown in LEVER_S seconds about its foot
+  LEVER_TILT = 30,
+  LEVER_S = 0.3,
 }, "Garage")
 local OLD_SHUTTER, OLD_LEVER = "POLYGON_Shops/SM_Bld_Wall_Shutter_03", "POLYGON_Town/SM_Prop_Lightswitch_01"
 local STEEL = Vec(0.36, 0.4, 0.45)
@@ -68,6 +72,16 @@ local function fitBox(mn, mx, size, keepThick)
   local extra = bLongX and (mLongX and 0 or 90) or (mLongX and -90 or 0)
   local c = (mn + mx) * 0.5
   return scale, extra, Vec(c.x * scale.x, c.y * scale.y, c.z * scale.z)
+end
+
+-- the lever thrown by lv.t (0 shut .. 1 open): tilted about its own x through its foot, from -LEVER_TILT to +LEVER_TILT
+local function leverPose(g)
+  local lv = g.lever
+  if not (lv and models.aim) then return end
+  local a = math.rad(K.LEVER_TILT * (2 * lv.t - 1))
+  local up = Vec(0, math.cos(a), 0) + lv.z * math.sin(a)
+  local fwd = lv.z * math.cos(a) - Vec(0, math.sin(a), 0)
+  models.aim(lv.inst, lv.foot - (lv.x * lv.bc.x + up * lv.bc.y + fwd * lv.bc.z), fwd, up, lv.s)
 end
 
 -- rolled up by t (0 shut .. 1 open): the top stays, the bottom rises into it
@@ -157,6 +171,10 @@ for team, base in pairs(bases) do
         local c = (mn + mx) * (0.5 * s)
         local turn = facing + K.LEVER_YAW
         models.move(l, g.leverAt - turnDir(c, turn), turn, Vec(s, s, s))
+        -- (thrown with the door: its foot, its own axes and size kept for leverPose)
+        g.lever = { inst = l, foot = g.leverAt - Vec(0, K.LEVER_H / 2, 0), bc = Vec(c.x, mn.y * s, c.z), s = s,
+          x = turnDir(Vec(1, 0, 0), turn), z = turnDir(Vec(0, 0, 1), turn), t = 0 }
+        leverPose(g)
       end
     end
     if button and not g.button then
@@ -175,6 +193,12 @@ end
 hook.Add("Think", "cb.garage", function(dt)
   local p1 = shared.cb.people and shared.cb.people.p1
   for team, g in pairs(garages) do
+    local lv = g.lever
+    if lv and lv.t ~= (g.open and 1 or 0) then
+      local step = (dt or 0.016) / math.max(0.05, K.LEVER_S)
+      lv.t = g.open and math.min(1, lv.t + step) or math.max(0, lv.t - step)
+      leverPose(g)
+    end
     if g.moving then
       local step = (dt or 0.016) / math.max(0.2, K.ROLL_S)
       g.t = g.open and math.min(1, g.t + step) or math.max(0, g.t - step)
