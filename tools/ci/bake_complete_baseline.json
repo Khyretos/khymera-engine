@@ -1,0 +1,52 @@
+{
+ "demos/crowd_demo": {
+  "unbaked": 2
+ },
+ "demos/destruction_demo": {
+  "unbaked": 20
+ },
+ "demos/dungeon_demo": {
+  "runtime": 1,
+  "unbaked": 1
+ },
+ "demos/farm_demo": {
+  "runtime": 1
+ },
+ "demos/flying_demo": {
+  "runtime": 1,
+  "unbaked": 1
+ },
+ "demos/worlds_demo": {
+  "unbaked": 1
+ },
+ "games/biomes": {
+  "unbaked": 4
+ },
+ "games/chaos_buddies": {
+  "runtime": 1,
+  "unbaked": 74
+ },
+ "games/goblin_horde": {
+  "unbaked": 7
+ },
+ "games/kreative_destruction": {
+  "runtime": 2,
+  "unbaked": 14
+ },
+ "games/pet_companion": {
+  "runtime": 1
+ },
+ "games/racing": {
+  "runtime": 1
+ },
+ "games/scribble_dungeon": {
+  "unbaked": 1
+ },
+ "games/showcase": {
+  "runtime": 1,
+  "unbaked": 1
+ },
+ "games/template": {
+  "unbaked": 4
+ }
+}

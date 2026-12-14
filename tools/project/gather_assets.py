@@ -17,6 +17,8 @@ When a bare name is in more than one pack (SM_Prop_Crate_01 is in 15 Synty packs
   2. the pack named on the same line as the file in the project's docs/ASSETS.md;
   3. any pack the project's docs/ASSETS.md names;
   4. else the first match, with a warning that lists the packs, so the name can be qualified.
+assets/EXTRA.txt lists names or globs a project builds at run time ("SM_Prop_Rock_*"); they are copied like named ones. tools/ci/check_bake_complete.py (G121) fails a
+project whose code names or builds an asset its manifest did not pack.
 A copied model brings the textures it names (an .obj's .mtl and its maps; texture file names inside .fbx, .gltf and .dae),
 taken from the same pack folder when the name is in several. A model from a pack with a MaterialList_*.txt (Synty) also brings
 that list, the images it names for the model and the pack's first atlas (..._Texture_01, ..._Texture_01_A): the FBX often names a
@@ -429,6 +431,20 @@ def main():
     ignore_file = os.path.join(dest, "IGNORE.txt")
     if os.path.exists(ignore_file):
         ignore = {l.strip().lower() for l in open(ignore_file, encoding="utf-8") if l.strip() and not l.startswith("#")}
+    # assets/EXTRA.txt (G121): names or globs the project builds at run time ("SM_Prop_Rock_*", "sounds/step_*.wav"), one per line, a
+    # "#" starts a comment. They are copied like any named asset; a glob with no extension means the model files of that name.
+    extra_file = os.path.join(dest, "EXTRA.txt")
+    expanded = {}
+    if os.path.exists(extra_file):
+        for line in open(extra_file, encoding="utf-8"):
+            entry = line.split("#", 1)[0].strip()
+            if not entry:
+                continue
+            if "*" in entry and not entry.lower().endswith(EXT):
+                expanded[entry] = [entry + ext for ext in MODEL]
+                names.update(expanded[entry])
+            else:
+                names.add(entry)
     found, missing = [], []
     for n in sorted(names):
         base = os.path.basename(n.replace("\\", "/")).lower()
@@ -443,6 +459,10 @@ def main():
             for root, hit in hits:
                 rel = bring(hit, root, dest, a.dry)
                 found.append((rel, os.path.getsize(hit)))
+                if hit.lower().endswith(MODEL):
+                    found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)
+                    found += copy_pack_look(root, hit, dest, a.dry, tex_done)
+                    found += copy_engine_textures(tool, roots, root, hit, dest, a.dry, tex_done)
             continue
         cands = by_name.get(base) if base.endswith(EXT) else by_stem.get(base)
         if not cands and base.endswith(EXT):
@@ -458,6 +478,12 @@ def main():
             found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)
             found += copy_pack_look(root, hit, dest, a.dry, tex_done)
             found += copy_engine_textures(tool, roots, root, hit, dest, a.dry, tex_done)
+    for entry, variants in expanded.items():  # one extension of a model glob is enough: the others are not "missing"
+        left = [v for v in variants if v in missing]
+        if len(left) < len(variants):
+            missing = [m for m in missing if m not in left]
+        else:
+            missing = [m for m in missing if m not in left] + [entry]
     lines = ["# Assets this project uses", "", "Made by `tools/project/gather_assets.py`.", "", "## Copied here (%d)" % len(found), ""]
     lines += ["- `%s` (%.1f KB)" % (n, s / 1024) for n, s in found] or ["(none found on this machine)"]
     lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.", ""]

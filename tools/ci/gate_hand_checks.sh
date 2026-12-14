@@ -10,7 +10,7 @@
 #
 # The checks: credits (check_credits.py), licences (check_licences.py), generated files (check_generated.py), the C++
 # comment ratchet (gen_cpp_api.py --ratchet), std includes (check_std_includes.py), Lua formats (check_lua_formats.py)
-# and the credits checker's own tests. Python only: no build, a few seconds each.
+# the credits checker's own tests, and the complete-art bake check (G121) with its tests. Python only: no build, a few seconds each.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BASE="${1:-}"
@@ -23,6 +23,8 @@ CHECKS=(
   "std includes|python3 tools/ci/check_std_includes.py"
   "lua formats|python3 tools/ci/check_lua_formats.py"
   "credits tests|python3 tools/ci/test_check_credits.py"
+  "bake complete (G121)|python3 tools/ci/check_bake_complete.py"
+  "bake complete tests|python3 tools/ci/test_check_bake_complete.py"
 )
 
 run_all() { # dir -> one "name|0/1" line a check

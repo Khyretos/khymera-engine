@@ -156,6 +156,15 @@ class GatherAssets(unittest.TestCase):
         for rel in ("Other_Look.png", "Dungeons_Texture_04_D.png"):
             self.assertFalse(self.copied("POLYGON_Dungeon", "Textures", rel), rel)
 
+    def test_extra_txt_brings_the_models_a_name_built_at_run_time_will_ask_for(self):
+        # G121: the script builds "SM_Prop_Crate_" .. n, which no string read can find; assets/EXTRA.txt names the family.
+        self.lua('local id = models.load("SM_Prop_Crate_" .. n)\n')
+        write(os.path.join(self.proj, "assets", "EXTRA.txt"), "SM_Prop_Crate_*  # all the crates\n")
+        out = self.run_tool()
+        manifest = open(os.path.join(self.proj, "assets", "MANIFEST.md"), encoding="utf-8").read()
+        self.assertIn("SM_Prop_Crate_01.fbx", manifest.split("## Named but not found")[0], out)
+        self.assertNotIn("SM_Prop_Crate_*", manifest.split("## Named but not found")[1])  # one extension found: nothing "missing"
+
     def test_add_by_name_uses_the_same_rules(self):
         write(os.path.join(self.proj, "docs", "ASSETS.md"), "| Crate | POLYGON_Town | `SM_Prop_Crate_01` |\n")
         out = self.run_tool("--add", "SM_Prop_Crate_01")
