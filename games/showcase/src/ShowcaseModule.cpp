@@ -1753,7 +1753,10 @@ void ShowcaseModule::renderUi() {
     // of the width, out of the middle where the game's prompts are. Moved or folded during a run, it stays where it was put.
     const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
     if (narrow) P::foldNext(); // open on a phone it covers the stick and half the view
-    P::begin("Khymera Showcase", nullptr, glm::vec2(origin.x + 10 * s, origin.y + y), glm::vec2(width, 0.0f));
+    // Panel::begin takes points it scales with the UI itself; origin, y and width above are already screen points (G833,
+    // phone 9f0c6592f: scaled twice, the folded panel landed on the stick and the touch buttons at the bottom, its width
+    // past the screen). At scale 1 (a PC at the usual text size) the place is the same as before.
+    P::begin("Khymera Showcase", nullptr, glm::vec2((origin.x + 10 * s) / s, (origin.y + y) / s), glm::vec2(width / s, 0.0f));
     P::wrapped(m_status);
     // R6(b): every number says what it is; the (i) after it says what it means and how to change it.
     const auto readout = [](const char* label, const std::string& value, const std::string& tip) {

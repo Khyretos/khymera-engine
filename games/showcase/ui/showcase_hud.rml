@@ -27,6 +27,21 @@
                 font-size: 20dp; font-weight: bold; color: #e8ecf4; }
         #ammo .reload { font-size: 13dp; font-weight: normal; color: #ffcf5c; margin-left: 8dp; }
         #esc { position: absolute; right: 24dp; bottom: 28dp; font-size: 12dp; color: #8b93aa; }
+
+        /* G833 (phone, 9f0c6592f): with the on-screen touch controls (docs/TOUCH.md) the station card, the move line, the
+           prompt and the rounds sat on the stick and the Jump / Pick up / Spawn / menu buttons along the bottom. They go
+           above them: the station card under the folded Khymera Showcase panel (15% down, Hud: renderUi) upright, at the
+           top in the middle sideways; the move line and the prompt over the stick, the rounds over the button column.
+           Esc is a key: the touch menu button stands for it. */
+        body.khy-touch #esc { display: none; }
+        body.khy-touch #station { animation: none; }
+        body.khy-touch.khy-portrait #station { bottom: auto; top: 21%; left: 3%; width: 94%; margin-left: 0dp; }
+        body.khy-touch.khy-landscape #station { bottom: auto; top: 12dp; width: 440dp; margin-left: -220dp; }
+        body.khy-touch.khy-portrait #move { left: 3%; bottom: 33%; }
+        body.khy-touch.khy-landscape #move { left: 12dp; top: 40%; bottom: auto; }
+        body.khy-touch #prompt { bottom: 38%; left: 10%; width: 80%; margin-left: 0dp; }
+        body.khy-touch #ammo { right: 12dp; bottom: 36%; }
+        body.khy-touch.khy-landscape #ammo { bottom: auto; top: 30%; }
     </style>
 </head>
 <body data-model="demo">
