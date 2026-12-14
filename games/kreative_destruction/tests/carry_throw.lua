@@ -72,7 +72,10 @@ hook.Add("Think", "zz_throw", function()
     -- (from the back: the yard kit's plank ramp now leans on the skip's front, +z, and a throw from there lands on it)
     -- (G281, 18d740028: from 2.8 m every arc met the near wall or its rim; from 2.0 m a 5-6 m/s throw clears the
     -- 1.8 m rim and comes down mid-skip)
-    local out = 2.0
+    -- (G281, b302d76a4: from 2.0 m the arc's top came 1.5 m out, before the rim: the plank met the rim at 1.72 m on
+    -- its way down and fell back outside, and every hold the plan tried ended on the near wall. From 1.2 m the rim
+    -- comes while it still rises: a 4.7-5.4 m/s throw clears it by 0.3-0.6 m and lands mid-skip [hand maths].)
+    local out = 1.2
     local from, facing = Vec(mid.x, 0, lo.z - out), Vec(0, 0, 1)
     -- (G281: from the west end it landed on the barrow walkway's deck (e9955afe5), from the east end on what stands past
     -- that end, 0.7-1 m out at 1.4 m high (1bad4bd02). The back, -z, long side has nothing in the way; the plank, end
