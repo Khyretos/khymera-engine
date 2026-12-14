@@ -751,13 +751,23 @@ bool UiModule::placeContext() {
     const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (khy/UiProfile.h).
-    const ScreenRect safe = m_app->uiSafeRect();
+    ScreenRect safe = m_app->uiSafeRect();
     m_frameSize = glm::vec2(static_cast<float>(extent.x), static_cast<float>(extent.y));
     // The screen the UI is laid out for: the game's own area when it has one (the
     // editor's scene view, the UI tab's phone or monitor frame), else the window.
     const std::optional<ScreenRect>& area = m_app->gameArea();
-    const glm::vec2 screen = area && area->w >= 1.0f && area->h >= 1.0f ? glm::vec2(area->w, area->h) : glm::vec2(extent);
+    const bool inArea = area && area->w >= 1.0f && area->h >= 1.0f;
+    const glm::vec2 screen = inArea ? glm::vec2(area->w, area->h) : glm::vec2(extent);
     m_screen = screen;
+    if (m_topEdgeDp >= 0.0f) {
+        // ui.topEdge (Kees 14 Dec, CB phone: ~5 px from the top to the HUD's first row, not the status bar's inset plus
+        // the phone margin): only the top moves; touch controls and the sides keep the safe area
+        const float top = (inArea ? area->y : 0.0f) + std::round(m_topEdgeDp * std::min(screen.x, screen.y) / kReferenceHeight);
+        if (top < safe.y) {
+            safe.h += safe.y - top;
+            safe.y = top;
+        }
+    }
     m_origin = glm::vec2(std::round(safe.x), std::round(safe.y));
     m_wanted = glm::ivec2(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
                           std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));

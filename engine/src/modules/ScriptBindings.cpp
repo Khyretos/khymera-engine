@@ -2110,6 +2110,21 @@ void ScriptModule::bindUi() {
         lua_pushboolean(L, was);
         return 1;
     });
+    // ui.topEdge([dp]) -> was: a HUD up to the screen's top edge: the UI's top dp under the screen's top instead of the
+    // safe area's (the status bar's inset and the phone margin); nil or no number: back to the safe area. Returns the
+    // setting before (nil when off). Sides, bottom and the touch controls keep the safe area.
+    vm.registerFunction("ui", "topEdge", [this](lua_State* L) {
+        auto* ui = m_app->getModule<UiModule>();
+        const float was = ui ? ui->topEdge() : -1.0f;
+        if (ui && !lua_isnone(L, 1)) {
+            const double dp = lua_isnumber(L, 1) ? lua_tonumber(L, 1) : -1.0;
+            if (dp > 200.0) return luaL_error(L, "ui.topEdge: %d dp is not near the top (0 to 200)", static_cast<int>(dp));
+            ui->setTopEdge(dp >= 0.0 ? static_cast<float>(dp) : -1.0f);
+        }
+        if (was >= 0.0f) lua_pushnumber(L, was);
+        else lua_pushnil(L);
+        return 1;
+    });
     // ui.hudEditable([on]) -> was: whether players may move, size and hide the parts of the HUD marked data-hud (the
     // shell's Settings > Display > Edit HUD layout; game.json "hud": {"editable": true} sets it at start).
     vm.registerFunction("ui", "hudEditable", [this](lua_State* L) {

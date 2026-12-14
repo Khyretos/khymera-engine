@@ -50,6 +50,17 @@ functions:
   returns: [{name: was, type: boolean, doc: "Whether they could before the call"}]
   errors: []
   example: ui.hudEditable(true)
+- name: topEdge
+  tip: Lets the UI reach the screen's top edge (dp under it); nil goes back to the safe area.
+  doc: |
+    Normally every page keeps to the screen's safe area: under the status bar's inset or the camera cut-out and inside
+    the profile's margin (2.5% on a phone). A HUD whose top row should sit right at the top asks for this: the UI's top
+    then starts that many dp under the screen's top. The sides, the bottom and the touch controls keep the safe area.
+    Menus move up with it, so a game that opens menus near the top may turn it off while they show.
+  params: [{name: dp, type: number, optional: true, doc: "dp from the screen's top, 0 to 200; nil: the safe area's top"}]
+  returns: [{name: was, type: number|nil, doc: "The setting before, nil when it was off"}]
+  errors: ["dp over 200"]
+  example: ui.topEdge(5)
 - name: editHud
   tip: Opens the HUD layout editor over the game (false closes it and saves the layout).
   doc: |

@@ -254,6 +254,16 @@ local PH = tune.table("phoneHud", {
   MAP_DP = 200,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
                           -- (110 -> 200, Kees 14 Dec 21:45: "far too small ... almost double")
   GAP = 8,                -- dp between the map, the item bar and the badges
+  MAP_BAR_GAP = 18,       -- dp between the map and the item bar under it (Kees 14 Dec 23:32: "separate the minimap a
+                          -- little bit more from the toolbar")
+  TOP_EDGE_DP = 5,        -- dp from the screen's top to the HUD's top on a phone (ui.topEdge; Kees 14 Dec 23:32: "like
+                          -- 5 pixels ... from top to the first element"; was the status bar's inset + 2.5% margin,
+                          -- ~100 dp). Below 0: the safe area's top, as before
+  -- the menu buttons' pictures: one box size, each picture centred in its button and scaled so they look the same
+  -- size (Kees 14 Dec 23:32: the exclamation mark bigger than the chat bubble, both sitting high). The 3D icons are
+  -- framed each to its own bounds, so a tall thin one fills more of its picture: these even them out
+  MENU_ICON = 0.78,       -- the picture's box, a share of the button
+  ICON_BUD = 1.0, ICON_EMO = 1.12, ICON_MAP = 0.88, ICON_PING = 0.76,
   -- (LIST dfa439c21 PC previews: upright, health touched the raised stick's top; on its side, health and the menu
   -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
   HEALTH_BOTTOM_DP = 376, -- dp from the bottom to health and crates (over the menu buttons: 320 + 44 + 12)
@@ -528,7 +538,8 @@ local function hudRmlRaw() return [[
         background-color: #1c1424c0; border: 2dp #ffffff; text-align: center; font-family: tabler-icons; font-size: 22dp;
         line-height: %COLPHMI%dp; color: #ffffff; }
   .mb.on { border-color: #ffcc44; background-color: #4a3a10d0; }
-  .mb img { width: %COLPHMI%dp; height: %COLPHMI%dp; }
+  .mb img { position: absolute; }
+  #mbbud img { %COLPHIBUD% } #mbemo img { %COLPHIEMO% } #mbmap img { %COLPHIMAP% } #mbping img { %COLPHIPING% }
 ]] .. sdp([[
   @media (orientation: landscape) {
     body.touch #me1 { bottom: auto; top: 10dp; }
@@ -572,7 +583,14 @@ shared.cb.phoneMap = function()
   if not PHONE then return nil end
   return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP,
     -- upright, the buddy cards' top (ally_hud.lua): under the item bar's 3 slots, 12 dp for the cards' badges
-    cardsTop = phoneMapTop() + PH.MAP_DP + PH.GAP + 3 * (COL_SLOT + 4 + 6) + 12 }
+    cardsTop = phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP + 3 * (COL_SLOT + 4 + 6) + 12 }
+end
+-- a menu button's picture: a square of MENU_ICON x scale of the button, its middle on the button's inside middle
+local function menuIcon(scale)
+  local inner = PH.MENU_SIZE - 4
+  local side = PH.MENU_SIZE * PH.MENU_ICON * scale
+  local at = (inner - side) / 2
+  return string.format("left: %.1fdp; top: %.1fdp; width: %.1fdp; height: %.1fdp;", at, at, side, side)
 end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
@@ -581,13 +599,16 @@ local function hudRml()
     COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
     COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 4), COLH = tostring(step * 3), COLTOP = COL_TOP .. "%",
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4),
-    COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
+    COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
     COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHFLEFT = tostring(PH.FEED_LEFT_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
     COLPHSLEFT = tostring(PH.SIDE_HEALTH_LEFT), COLPHSMENU = tostring(PH.SIDE_MENU_BOTTOM), COLPHSHB = tostring(PH.SIDE_HEALTH_BOTTOM),
     COLPHSBTOP = string.format("%.1f", PH.GAP + PH.SIDE_MAP_DP + PH.GAP), COLPHSBS = string.format("%.2f", PH.SIDE_BAR_SCALE),
     -- (the row's box is 0 wide at its middle, its slots 137 dp each way at HUD size S: its left edge on the column)
     COLPHSBLEFT = string.format("%.1f", COL_LEFT + 137 * S * PH.SIDE_BAR_SCALE), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2),
-    COLPHMI = tostring(PH.MENU_SIZE - 6) }))
+    COLPHMI = tostring(PH.MENU_SIZE - 6),
+    -- each picture a square centred in the button's inside (MENU_SIZE less its 2 dp border each side)
+    COLPHIBUD = menuIcon(PH.ICON_BUD), COLPHIEMO = menuIcon(PH.ICON_EMO), COLPHIMAP = menuIcon(PH.ICON_MAP),
+    COLPHIPING = menuIcon(PH.ICON_PING) }))
 end
 local hud = ui.open(hudRml())
 ui.class(hud, "top", "four", FOUR)
@@ -1174,6 +1195,8 @@ local function touchLayout(style)
     ui.class(hud, "hudbody", "phcol", PHONE)
     ui.class(hud, "hudbody", "old1213", OLD1213)
   end
+  -- on a phone the HUD's top row goes up to the screen's top (PH.TOP_EDGE_DP), the rest keeps the safe area
+  if ui.topEdge then pcall(ui.topEdge, (PHONE and style == "touch" and PH.TOP_EDGE_DP >= 0) and PH.TOP_EDGE_DP or nil) end
   underFps(true)
 end
 -- A tap (or click) on a slot takes it in hand: the hand slot puts your item away (slap), tool and weapon take that one.
@@ -1191,6 +1214,8 @@ local function slotClicks()
 end
 slotClicks()
 hook.Add("InputStyle", "cb.hud.touch", touchLayout)
+-- when this script runs again or the game stops, the UI keeps to the safe area again (other games, the menus)
+hook.Add("Shutdown", "cb.hud.topEdge", function() if ui.topEdge then pcall(ui.topEdge, nil) end end)
 if input.style then touchLayout(input.style()) end
 local hurtAt = {} -- when each person was last hurt: the edge and the health number flash red
 hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = khy.time() end)
