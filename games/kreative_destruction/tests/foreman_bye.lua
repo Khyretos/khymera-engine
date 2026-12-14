@@ -23,7 +23,39 @@ hook.Add("Think", "zz_bye", function()
   end
   if f == 12 then S.tutorial = #FM.steps + 3 end
   if f == 20 then say("tutorial done") end
-  if f == 40 then player.teleport(sp + Vec(1.2, 0.5, 0.6)) end
+  -- (G767, 5d4b9a34d: put at his spot + (1.2, 0.5, 0.6) he stood half inside the foreman, and the spawn guard failed
+  -- the run, exit 3. He is put where you stand to talk to him (shared.foreman.front, 1.6 m in front of him), or else
+  -- the first spot 1.6-2.6 m round him with floor under it and 0.45 m clear round it at knee, chest and head height,
+  -- and faces him. All of these are within the 3.2 m he calls you from.)
+  if f == 40 then
+    local function clear(c)
+      local down = physics.raycast(c + Vec(0, 1.0, 0), Vec(0, -1, 0), 1.6)
+      if not down then return nil end
+      local at = Vec(c.x, (down.pos or c).y, c.z)
+      for _, hh in ipairs({ 0.4, 1.0, 1.7 }) do
+        for _, dir in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+          if physics.raycast(at + Vec(0, hh, 0), dir, 0.45) then return nil end
+        end
+      end
+      return at
+    end
+    local at = FM.front and clear(FM.front)
+    local how = at and "in front of him"
+    if not at then
+      for _, r in ipairs({ 1.6, 2.0, 2.6 }) do
+        for k = 0, 7 do
+          local a = k * math.pi / 4
+          at = clear(sp + Vec(math.sin(a) * r, 0, math.cos(a) * r))
+          if at then how = ("%.1f m from him, %d deg round"):format(r, k * 45); break end
+        end
+        if at then break end
+      end
+    end
+    if not at then at, how = sp + Vec(2.0, 0, 0), "no clear spot found, 2 m along x" end
+    local look = Vec(sp.x - at.x, 0, sp.z - at.z)
+    print(("TEST player put %s at %s"):format(how, tostring(at)))
+    player.teleport(at, look:length() > 0.01 and look:normalized() or Vec(0, 0, -1))
+  end
   local step = FM.bye()
   if step ~= was then was = step; say("now") end
 end)
