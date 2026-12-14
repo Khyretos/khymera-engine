@@ -520,7 +520,11 @@ std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error) 
     if (!found) {
         std::string names;
         for (const std::string& n : listMoods()) names += (names.empty() ? "" : ", ") + n;
-        if (error) *error = "no mood called '" + nameOrPath + "'" + (names.empty() ? std::string() : " (there are: " + names + ")");
+        // The folders it looked in too: a run whose game folder has no moods/ (a scripts-only copy) shows it (row 178).
+        std::string looked;
+        for (const fs::path& dir : moodFolders()) looked += (looked.empty() ? "" : ", ") + dir.generic_string();
+        if (error)
+            *error = "no mood called '" + nameOrPath + "' in " + looked + (names.empty() ? std::string() : " (there are: " + names + ")");
         return std::nullopt;
     }
     m.name = loaded.file.stem().string();
