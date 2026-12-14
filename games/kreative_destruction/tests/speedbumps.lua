@@ -3,7 +3,7 @@
 -- TEST lines: its speed coming up to the bump, what the bump shook loose, how many pieces are still in the bed and how
 -- many lie on the road once it has stopped, and the cost: the physics module's ms (profile.modules, average of 120
 -- frames) and the frame ms (profile.frame) loaded before the bump and 1 s and 2 s after it (the loose pieces).
--- Runs: tests/run.sh speedbumps 2600 (1500 ends before the bump: the pickup starts 78 m back); KHY_OPTION_CARGO_NET=1 (the net: nothing comes loose); KHY_OPTION_BUMP_KMH=25
+-- Runs: tests/run.sh speedbumps 2800 (1600 ends before the bump: the pickup starts 78 m back); KHY_OPTION_CARGO_NET=1 (the net: nothing comes loose); KHY_OPTION_BUMP_KMH=25
 -- (under the safe speed); KHY_OPTION_SPEED_BUMPS=0 (no bumps: the before).
 -- The bumps are off in the game until the phone cost is in (B.speedBumps.on = false); run.sh turns them on for this test.
 local f, S, O = 0, shared.state, 520
@@ -60,7 +60,12 @@ hook.Add("Think", "zz_speedbumps", function()
     vehicle.reset(id, Vec(start.x, 0.4, start.z), math.deg(math.atan(bump.fwd.x, bump.fwd.z)))
     print(("TEST drempel at (%.1f, %.1f) heading (%.0f, %.0f); the pickup %d m before it at (%.1f, %.1f)"):format(bump.pos.x, bump.pos.z,
       bump.fwd.x, bump.fwd.z, RUN, start.x, start.z))
-  elseif f == O + 70 and id then
+  elseif f == O + 190 and id then
+    -- (G439, BUILD 15ad44dee: physics 3.5 ms loaded vs 0.69 ms on the old road. The old road had no town; here the
+    -- whole of town 1 is in the world. The same cost with the bed empty, 120 frames after the town went up, parted
+    -- from the load's: what the bricks add is the loaded figure less this one.)
+    report("town 1, the bed empty, parked")
+  elseif f == O + 200 and id then
     local st = vehicle.state(id)
     local P = B.yard.pickup
     local k = 0
@@ -68,12 +73,12 @@ hook.Add("Think", "zz_speedbumps", function()
       k = k + 1
       if k <= N then piece(world(st, Vec(-0.55 + a * 0.55, P.bedFloor + 0.1 + layer * 0.16, P.rear + 0.3 + b * 0.5)), Vec(0.4, 0.12, 0.3), "brick") end
     end end end
-  elseif f == O + 200 and id then
+  elseif f == O + 330 and id then
     local list, kg = shared.pickup.load()
     print(("TEST in the bed at rest: %d pieces, %.0f kg"):format(#list, kg))
     local ok, why = shared.pickup.getIn({ drive = false })
     print(("TEST got in: %s %s; %.0f kg as one load"):format(tostring(ok), tostring(why or ""), vehicle.state(id).load or 0))
-  elseif f > O + 200 and id then
+  elseif f > O + 330 and id then
     local st = vehicle.state(id)
     local past = along(st.pos) > 4
     local kmh = (st.speed or 0) * 3.6
