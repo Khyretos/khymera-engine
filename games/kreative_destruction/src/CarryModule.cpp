@@ -29,6 +29,16 @@ using khy::RigidWorld;
 using BodyId = RigidWorld::BodyId;
 
 namespace {
+// G240 r4 (5d4b9a34d: the left thumb 35 mm in the plank for 10 frames at the pick-up): the hands went for the piece
+// already turned square to the body while it lay turned (66 deg), then it swung round through the still hands in pinIn.
+// Now the hands take it as it lies, and its turn comes round with them over the rise. KHY_CARRY_PICK_TURN=0: before.
+bool pickTurnOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_CARRY_PICK_TURN");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 // The shortest turn taking unit vector a onto unit vector b.
 glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
     const float d = glm::dot(a, b);
@@ -433,15 +443,25 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     glm::mat4 drawnBox = glm::translate(glm::mat4(1.0f), midNow) * glm::mat4_cast(m_world->rotation(m_held));
     // The pick-up: the hands to where it lies first, then up with it (no flying up into the arms).
     bool bending = false;
+    // While it is picked up: its turn on the way from as it lay to square to the body (G240 r4), the hands' box and the
+    // piece both (set: picking with the switch on).
+    bool picking = false;
+    glm::quat pickRot(1.0f, 0.0f, 0.0f, 0.0f);
     if (m_pickT >= 0.0f) {
         m_pickT += ctx.dt;
         const float bend = m_pickBend, rise = std::max(0.05f, pickRise);
+        const glm::quat squareRot = glm::normalize(glm::quat_cast(want));
+        const glm::quat lay = glm::dot(m_pickRot, squareRot) < 0.0f ? -m_pickRot : m_pickRot;
         if (m_pickT < bend) {
             midAt = m_pickFrom;
             bending = true;
+            pickRot = lay;
+            picking = pickTurnOn();
         } else if (m_pickT < bend + rise) {
-            const float t = (m_pickT - bend) / rise;
-            midAt = glm::mix(m_pickFrom, midAt, t * t * (3.0f - 2.0f * t));
+            const float t = (m_pickT - bend) / rise, s = t * t * (3.0f - 2.0f * t);
+            midAt = glm::mix(m_pickFrom, midAt, s);
+            pickRot = glm::normalize(glm::slerp(lay, squareRot, s));
+            picking = pickTurnOn();
         } else {
             m_pickT = -1.0f;
         }
@@ -502,7 +522,10 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         if (const float step = glm::length(follow0), most = followMax * ctx.dt; step > most) follow0 *= most / step;
         glm::vec3 mid = glm::mix(midNow + follow0, midAt, k);
         m_pin = std::min(1.0f, m_pin + ctx.dt / std::max(0.01f, pinIn));
-        if (m_pin < 1.0f) { // from where it is (flying up from the pick-up) onto the hands
+        if (picking) { // G240 r4: on the way up it is exactly where the hands' box is (it starts where it lay)
+            mid = midAt;
+            rot = pickRot;
+        } else if (m_pin < 1.0f) { // from where it is (flying up from the pick-up) onto the hands
             const glm::quat nowRot = m_world->rotation(m_held);
             mid = glm::mix(midNow, mid, m_pin);
             rot = glm::slerp(glm::dot(nowRot, rot) < 0.0f ? -nowRot : nowRot, rot, m_pin);
@@ -596,7 +619,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // off the hands as it went there), as engines let a held object pass through its holder (RigidWorld::setCharacterIgnore).
     if (player->character() != 0) m_world->setCharacterIgnore(player->character(), m_held);
     // Where the hands go next frame: the piece's box where it should be (square to the body, at midAt).
-    glm::mat4 boxWant(want);
+    glm::mat4 boxWant(picking ? glm::mat3_cast(pickRot) : want);
     boxWant[3] = glm::vec4(midAt, 1.0f);
     player->carryHands(m_hands);
     player->carryBox(boxWant, h, p.mass);
@@ -672,6 +695,7 @@ void CarryModule::registerLua() {
             m_world->setMotion(body, RigidWorld::Motion::Dynamic); // a piece lying still (restAfter) moves again
             m_pickT = 0.0f;
             m_pickFrom = p.mid;
+            m_pickRot = m_world->rotation(body);
             m_pickBent = false;
             m_pickBend = 0.0f;
             if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {

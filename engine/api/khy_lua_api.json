@@ -8394,7 +8394,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:646"
+      "games/kreative_destruction/src/CarryModule.cpp:669"
      ],
      "stability": "experimental",
      "examples": [
@@ -8415,7 +8415,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:780"
+      "games/kreative_destruction/src/CarryModule.cpp:804"
      ],
      "stability": "experimental",
      "examples": [
@@ -8485,7 +8485,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:745"
+      "games/kreative_destruction/src/CarryModule.cpp:769"
      ],
      "stability": "experimental",
      "examples": [
@@ -8535,7 +8535,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:769"
+      "games/kreative_destruction/src/CarryModule.cpp:793"
      ],
      "stability": "experimental",
      "examples": [
@@ -8578,7 +8578,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:686"
+      "games/kreative_destruction/src/CarryModule.cpp:710"
      ],
      "stability": "experimental",
      "examples": [
@@ -8636,7 +8636,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:820"
+      "games/kreative_destruction/src/CarryModule.cpp:844"
      ],
      "stability": "experimental",
      "examples": [
@@ -8683,7 +8683,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:694"
+      "games/kreative_destruction/src/CarryModule.cpp:718"
      ],
      "stability": "experimental",
      "examples": [
@@ -8721,7 +8721,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:867"
+      "games/kreative_destruction/src/CarryModule.cpp:891"
      ],
      "stability": "experimental",
      "examples": [
@@ -8754,7 +8754,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:889"
+      "games/kreative_destruction/src/CarryModule.cpp:913"
      ],
      "stability": "experimental"
     },
@@ -8781,7 +8781,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:666"
+      "games/kreative_destruction/src/CarryModule.cpp:689"
      ],
      "stability": "experimental",
      "examples": [
@@ -8834,7 +8834,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:659"
+      "games/kreative_destruction/src/CarryModule.cpp:682"
      ],
      "stability": "experimental",
      "examples": [
@@ -8887,7 +8887,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:787"
+      "games/kreative_destruction/src/CarryModule.cpp:811"
      ],
      "stability": "experimental",
      "examples": [
@@ -8945,7 +8945,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:840"
+      "games/kreative_destruction/src/CarryModule.cpp:864"
      ],
      "stability": "experimental",
      "examples": [
@@ -8987,7 +8987,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:850"
+      "games/kreative_destruction/src/CarryModule.cpp:874"
      ],
      "stability": "experimental",
      "examples": [
@@ -9038,7 +9038,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:803"
+      "games/kreative_destruction/src/CarryModule.cpp:827"
      ],
      "stability": "experimental",
      "examples": [
@@ -9072,7 +9072,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:700"
+      "games/kreative_destruction/src/CarryModule.cpp:724"
      ],
      "stability": "experimental",
      "examples": [
@@ -9110,7 +9110,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:731"
+      "games/kreative_destruction/src/CarryModule.cpp:755"
      ],
      "stability": "experimental",
      "examples": [

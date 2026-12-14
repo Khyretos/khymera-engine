@@ -138,6 +138,7 @@ private:
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)
     float m_pickT = -1.0f;           // s since the pick-up (-1: done); the hands go from where it lay to the carry
     glm::vec3 m_pickFrom{0.0f};      // its middle where it lay
+    glm::quat m_pickRot{1.0f, 0.0f, 0.0f, 0.0f}; // its turn where it lay (G240 r4: the hands take it as it lies)
     float m_pickBend = 0.0f;         // s this pick-up bends down (0: taken where it is)
     bool m_pickBent = false;         // this pick-up crouched him (stood up again after)
     bool m_placedSet = false;        // where the piece was put last frame, and how fast it was going then
