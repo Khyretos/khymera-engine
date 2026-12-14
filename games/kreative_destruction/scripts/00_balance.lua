@@ -849,7 +849,10 @@ B.beltMagnet = {
   model = "models/belt_magnet.obj", scale = 1.6, side = "left",
   radius = 2.0, height = 2.0, every = 0.1, fly = 7, mouth = 0.35, piecePull = 6,
   capacity = 5, kg = { nail = 0.01, screw = 0.008 }, pieceKg = 0.5, show = 80,
-  hang = { out = 0.17, up = 0.0, forward = -0.09 }, -- a little behind the hip: the arm swings in front of it
+  -- (G834, BUILD 97edafbf0 zoom: 0.17 m out from the thigh bone's head (the hip joint, inside the pelvis) and at its
+  -- height it hung clear of the hip and low, a gap at the side. The clip on the belt: 0.10 m out (the hip's side), 0.10 m
+  -- up (the belt line over the joint), a little behind it so the arm swings in front.)
+  hang = { out = 0.10, up = 0.10, forward = -0.05 },
   swing = { spring = 40, damping = 4, drag = 0.6, maxAngle = 35 },
 }
 
