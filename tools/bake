@@ -205,10 +205,14 @@ if [ "$with_art" = 1 ]; then
             used="$repo/build-docker/bake/used-$gname.txt"
             python3 tools/project/used_models.py "${gdir%/}" > "$used" || die "used_models.py failed for $gname"
             [ -s "$used" ] || { echo "$gname: no model named by its levels or scripts, no cards"; continue; }
-            "$bin/tools/khy_impostor" --lods --missing --only "$used" --min-size "${KHY_CARD_MIN_SIZE:-3}" --size "${KHY_CARD_SIZE:-64}" \
+            # A game with many big models names its own floor in games/<game>/card_min_size (one number, metres): KD at 3 m is
+            # 2175 files, 102 MB (over the budget), at 5 m 1245 files, 59 MB. KHY_CARD_MIN_SIZE wins over the file.
+            min_size="${KHY_CARD_MIN_SIZE:-}"
+            [ -n "$min_size" ] || { [ -f "${gdir}card_min_size" ] && min_size="$(head -n1 "${gdir}card_min_size" | tr -d '[:space:]')"; }
+            "$bin/tools/khy_impostor" --lods --missing --only "$used" --min-size "${min_size:-3}" --size "${KHY_CARD_SIZE:-64}" \
                 --budget-mb "${KHY_CARD_BUDGET_MB:-60}" --out "${gdir}impostors" "${catalog[@]}" "${models[@]}" \
                 > "$repo/build-docker/bake/cards-$gname.log" 2>&1 ||
-                die "cards for $gname failed or went over the ${KHY_CARD_BUDGET_MB:-60} MB budget (build-docker/bake/cards-$gname.log; raise KHY_CARD_MIN_SIZE, or KHY_CARD_BUDGET_MB on purpose)"
+                die "cards for $gname failed or went over the ${KHY_CARD_BUDGET_MB:-60} MB budget (build-docker/bake/cards-$gname.log; raise KHY_CARD_MIN_SIZE or games/$gname/card_min_size, or KHY_CARD_BUDGET_MB on purpose)"
             echo "$gname: $(tail -1 "$repo/build-docker/bake/cards-$gname.log")"
         done
     fi
