@@ -6,6 +6,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <limits>
 #include <vector>
 
@@ -97,4 +101,26 @@ TEST(Reflections, NamesAndDefaults) {
     const khy::ReflectionSettings d;
     EXPECT_LT(d.maxRoughness, 0.5f);
     EXPECT_GT(d.steps, 16);
+}
+
+// G114: dungeon_demo gave "OpRayQueryInitializeKHR Ray Tmax is NaN" 10 times on the PC. Every ray query in the
+// engine's shaders must check its arguments first (rayArgsOk, engine/shaders/ray_trace.glsl): the word stands in
+// the few lines before each rayQueryInitializeEXT, so a new query that skips the check fails here.
+TEST(RayQueries, EveryInitializeIsGuarded) {
+    const std::filesystem::path dir = std::filesystem::path(KHY_SOURCE_DIR) / "engine" / "shaders";
+    int calls = 0;
+    for (const auto& e : std::filesystem::directory_iterator(dir)) {
+        if (!e.is_regular_file()) continue;
+        std::ifstream f(e.path());
+        std::stringstream ss;
+        ss << f.rdbuf();
+        const std::string text = ss.str();
+        for (size_t at = text.find("rayQueryInitializeEXT("); at != std::string::npos; at = text.find("rayQueryInitializeEXT(", at + 1)) {
+            const size_t from = at > 700 ? at - 700 : 0; // about the 8 lines before the call
+            ++calls;
+            EXPECT_NE(text.substr(from, at - from).find("rayArgsOk"), std::string::npos)
+                << e.path().filename() << ": a rayQueryInitializeEXT without rayArgsOk before it (G114)";
+        }
+    }
+    EXPECT_GE(calls, 3) << "ray_trace.glsl has 2 and ray_selftest.comp 1";
 }

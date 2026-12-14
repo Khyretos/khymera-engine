@@ -15,6 +15,13 @@ void main() {
     uint i = gl_GlobalInvocationID.x;
     if (i >= pc.count) return;
     vec4 o = rays[i * 2u], d = rays[i * 2u + 1u];
+    // rayArgsOk as in ray_trace.glsl (G114): a ray with a NaN or infinite part, a zero direction or a bad range
+    // counts as a miss instead of reaching the driver.
+    const bool rayArgsOk = !(any(isnan(o)) || any(isinf(o)) || any(isnan(d.xyz)) || any(isinf(d.xyz)) || dot(d.xyz, d.xyz) <= 0.0) && o.w >= 0.0;
+    if (!rayArgsOk) {
+        hits[i] = vec4(-1.0, 0.0, 0.0, 0.0);
+        return;
+    }
     rayQueryEXT q;
     rayQueryInitializeEXT(q, scene, gl_RayFlagsOpaqueEXT, 0xFF, o.xyz, 0.0, d.xyz, o.w);
     while (rayQueryProceedEXT(q)) {

@@ -38,8 +38,19 @@ vec3 vec3At(uvec2 base, uint offset) {
     return vec3(f.f[0], f.f[1], f.f[2]);
 }
 
+// G114: a ray query's origin, direction and range must be finite, 0 <= tMin <= tMax and the direction not zero, or
+// the query is undefined (validation: "OpRayQueryInitializeKHR Ray Tmax is NaN", 10 times in dungeon_demo on the PC).
+// A NaN comes in from a bad depth or normal upstream; such a ray finds nothing instead of reaching the driver.
+// Every rayQueryInitializeEXT in engine/shaders sits behind this (test RayQueries.EveryInitializeIsGuarded).
+bool rayArgsOk(vec3 o, vec3 d, float tMin, float tMax) {
+    if (any(isnan(o)) || any(isinf(o)) || any(isnan(d)) || any(isinf(d)) || dot(d, d) <= 0.0) return false;
+    if (isnan(tMin) || isnan(tMax) || isinf(tMin) || isinf(tMax)) return false;
+    return tMin >= 0.0 && tMin <= tMax;
+}
+
 // Whether anything is along the ray from o (direction d, unit length) between tMin and tMax, in either part.
 bool rayBlocked(vec3 o, vec3 d, float tMin, float tMax) {
+    if (!rayArgsOk(o, d, tMin, tMax)) return false;
     for (int part = int(rays.sunColor.w); part < 2; ++part) {
         rayQueryEXT s;
         rayQueryInitializeEXT(s, standIns[part], gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0xFF, o, tMin, d, tMax);
@@ -67,6 +78,7 @@ RayHit rayNearest(vec3 o, vec3 d, float tMin, float tMax) {
     h.primitive = 0u;
     h.bary = vec2(0.0);
     h.toWorld = mat4x3(1.0);
+    if (!rayArgsOk(o, d, tMin, tMax)) return h;
     for (int part = int(rays.sunColor.w); part < 2; ++part) {
         rayQueryEXT q;
         rayQueryInitializeEXT(q, standIns[part], gl_RayFlagsOpaqueEXT, 0xFF, o, tMin, d, h.t);
