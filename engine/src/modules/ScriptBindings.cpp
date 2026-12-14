@@ -47,6 +47,7 @@
 #include "khy/modules/GameShellModule.h"
 #include "khy/ai/AiScript.h"
 #include "khy/ModelShape.h"
+#include "khy/ShapeCook.h"
 #include "khy/UnityModelFind.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ThumbnailModule.h"
@@ -1371,6 +1372,93 @@ void ScriptModule::bindModels() {
             lua_setfield(L, -2, "tris");
             lua_rawseti(L, -2, lua_Integer(i + 1));
         }
+        return 1;
+    });
+    // models.cook(model [, {maxError = 0.02, maxParts = 16, attachShare = 0.15, hullCorners = 24, samples = 600}]) -> {parts, pieces,
+    // attachments, boxes, wraps, out_mm, in_mm, ms}: the model's collision made from its own mesh (khy/ShapeCook.h, G816): its
+    // islands, attachments (stairs, rails) kept apart, each part a box or a convex wrap, merged while within maxError of the real faces.
+    // Each part: {kind = "box" | "wrap", attachment, name, pieces, tris, out_mm, in_mm, pos, size, right, up, forward (a box),
+    // points (a wrap's corners)}; out_mm is how far it sticks out past the real faces, in_mm how far the faces stick out of it.
+    // Logs "[cook] <model>: ..." once per call.
+    vm.registerFunction("models", "cook", [models](lua_State* L) {
+        const ModelData* d = models->model(ModelModule::ModelId(checkId(L, 1, "models.cook")));
+        if (!d) return luaL_error(L, "models.cook: %d is not a loaded model", int(lua_tointeger(L, 1)));
+        shapecook::Options o;
+        if (lua_istable(L, 2)) {
+            auto num = [&](const char* k, float& v, float lo, float hi) {
+                lua_getfield(L, 2, k);
+                if (lua_isnumber(L, -1)) v = std::clamp(static_cast<float>(lua_tonumber(L, -1)), lo, hi);
+                lua_pop(L, 1);
+            };
+            float parts = float(o.maxParts), corners = float(o.hullCorners), samples = float(o.samples);
+            num("maxError", o.maxError, 0.001f, 1.0f);
+            num("maxParts", parts, 1.0f, 256.0f);
+            num("attachShare", o.attachShare, 0.0f, 1.0f);
+            num("hullCorners", corners, 8.0f, 64.0f);
+            num("samples", samples, 16.0f, 20000.0f);
+            o.maxParts = int(parts);
+            o.hullCorners = int(corners);
+            o.samples = int(samples);
+        }
+        const shapecook::Result r = shapecook::cookModel(*d, o);
+        log::get("Scripts")->info("[cook] {}: {} pieces -> {} parts ({} boxes, {} wraps, {} attachments), out {:.1f} mm, in {:.1f} mm, {:.0f} ms",
+                                  d->sourcePath, r.pieces, r.parts.size(), r.boxes, r.wraps, r.attachments, r.worstOut * 1000.0f, r.worstIn * 1000.0f, r.ms);
+        lua_createtable(L, 0, 8);
+        lua_createtable(L, int(r.parts.size()), 0);
+        for (size_t i = 0; i < r.parts.size(); ++i) {
+            const shapecook::Part& p = r.parts[i];
+            lua_createtable(L, 0, 12);
+            lua_pushstring(L, p.box() ? "box" : "wrap");
+            lua_setfield(L, -2, "kind");
+            lua_pushboolean(L, p.attachment);
+            lua_setfield(L, -2, "attachment");
+            lua_pushstring(L, p.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushinteger(L, lua_Integer(p.pieces.size()));
+            lua_setfield(L, -2, "pieces");
+            lua_pushinteger(L, lua_Integer(p.triangles));
+            lua_setfield(L, -2, "tris");
+            lua_pushnumber(L, double(p.out) * 1000.0);
+            lua_setfield(L, -2, "out_mm");
+            lua_pushnumber(L, double(p.in) * 1000.0);
+            lua_setfield(L, -2, "in_mm");
+            if (p.box()) {
+                const glm::mat3 rot = glm::mat3_cast(p.shape.rotation);
+                ScriptVM::pushVec3(L, p.shape.centre);
+                lua_setfield(L, -2, "pos");
+                ScriptVM::pushVec3(L, p.shape.half * 2.0f);
+                lua_setfield(L, -2, "size");
+                ScriptVM::pushVec3(L, rot[0]);
+                lua_setfield(L, -2, "right");
+                ScriptVM::pushVec3(L, rot[1]);
+                lua_setfield(L, -2, "up");
+                ScriptVM::pushVec3(L, rot[2]);
+                lua_setfield(L, -2, "forward");
+            } else {
+                lua_createtable(L, int(p.shape.points.size()), 0);
+                for (size_t k = 0; k < p.shape.points.size(); ++k) {
+                    ScriptVM::pushVec3(L, p.shape.points[k]);
+                    lua_rawseti(L, -2, lua_Integer(k + 1));
+                }
+                lua_setfield(L, -2, "points");
+            }
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        lua_setfield(L, -2, "parts");
+        lua_pushinteger(L, lua_Integer(r.pieces));
+        lua_setfield(L, -2, "pieces");
+        lua_pushinteger(L, lua_Integer(r.attachments));
+        lua_setfield(L, -2, "attachments");
+        lua_pushinteger(L, lua_Integer(r.boxes));
+        lua_setfield(L, -2, "boxes");
+        lua_pushinteger(L, lua_Integer(r.wraps));
+        lua_setfield(L, -2, "wraps");
+        lua_pushnumber(L, double(r.worstOut) * 1000.0);
+        lua_setfield(L, -2, "out_mm");
+        lua_pushnumber(L, double(r.worstIn) * 1000.0);
+        lua_setfield(L, -2, "in_mm");
+        lua_pushnumber(L, r.ms);
+        lua_setfield(L, -2, "ms");
         return 1;
     });
 }

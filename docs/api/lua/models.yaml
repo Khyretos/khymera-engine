@@ -346,6 +346,22 @@ functions:
   - {name: islands, type: table, doc: "{{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count"}
   errors: ["not a loaded model"]
   example: for _, s in ipairs(models.islands(shed)) do print(s.pos, s.size) end
+- name: cook
+  tip: The model's collision made from its own mesh, parts kept within 2 cm of the real faces.
+  stability: experimental
+  doc: |
+    Turns the model's mesh into collision parts (khy/ShapeCook.h, G816): its islands of connected triangles, the
+    stairs, ladders, rails, steps, gates and doors (by mesh name, or small pieces sticking out of the main one) kept
+    as parts of their own, every part the simplest shape that fits (a box, else a convex wrap of at most 24 corners),
+    and neighbours merged while the merged part sticks out no more than maxError past the real faces. Open meshes
+    (a Synty crate with no bottom) are filled from the outside first. In the model's own space; logs one "[cook]" line.
+  params:
+  - {name: model, type: ModelId, doc: "From models.load"}
+  - {name: options, type: table, optional: true, doc: "{maxError = 0.02 (m), maxParts = 16, attachShare = 0.15, hullCorners = 24, samples = 600}"}
+  returns:
+  - {name: result, type: table, doc: "{parts = {{kind = \"box\"|\"wrap\", attachment, name, pieces, tris, out_mm, in_mm, pos, size, right, up, forward (a box), points (a wrap)}...}, pieces, attachments, boxes, wraps, out_mm, in_mm, ms}: out_mm = how far a part sticks out past the faces, in_mm = how far the faces stick out of the parts"}
+  errors: ["not a loaded model"]
+  example: for _, p in ipairs(models.cook(crane).parts) do print(p.kind, p.name, p.out_mm) end
 - name: centreAt
   tip: The middle of the model's vertices between two heights, in its own space.
   doc: |

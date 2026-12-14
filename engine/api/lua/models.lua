@@ -82,6 +82,16 @@ function models.clips(model) end
 ---@param color? Vec sRGB 0..1; nil: the material's own
 function models.color(inst, material, color) end
 
+--- Turns the model's mesh into collision parts (khy/ShapeCook.h, G816): its islands of connected triangles, the
+--- stairs, ladders, rails, steps, gates and doors (by mesh name, or small pieces sticking out of the main one) kept
+--- as parts of their own, every part the simplest shape that fits (a box, else a convex wrap of at most 24 corners),
+--- and neighbours merged while the merged part sticks out no more than maxError past the real faces. Open meshes
+--- (a Synty crate with no bottom) are filled from the outside first. In the model's own space; logs one "[cook]" line.
+---@param model ModelId From models.load
+---@param options? table {maxError = 0.02 (m), maxParts = 16, attachShare = 0.15, hullCorners = 24, samples = 600}
+---@return table result {parts = {{kind = "box"|"wrap", attachment, name, pieces, tris, out_mm, in_mm, pos, size, right, up, forward (a box), points (a wrap)}...}, pieces, attachments, boxes, wraps, out_mm, in_mm, ms}: out_mm = how far a part sticks out past the faces, in_mm = how far the faces stick out of the parts
+function models.cook(model, options) end
+
 --- An animation event: the AnimEvent hook runs each time a script instance of this model playing
 --- `clip` passes `seconds` (a looping clip every cycle). models.event(model, clip, nil) clears
 --- that clip's events. See docs/MOVEMENT.md "Animation events".
