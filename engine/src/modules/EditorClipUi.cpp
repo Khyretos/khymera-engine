@@ -121,6 +121,7 @@ struct ClipViewState {
     AnimEdits warpBefore;     // the Warp tab: the edits before a drag of its numbers (one undo step)
     std::string warpNote;     // the Warp tab: why Find vault windows found none
     bool visible = false; // the panel showed last frame (a tab behind another doesn't drive the character)
+    bool scrollToBone = false; // G169: a bone picked in the scene: the Bones list scrolls to its row once
     // KHY_EDITOR_CLIP: a player (and clip) to show once there.
     std::string want, wantClip, wantBone;
     float wantFrame = -1.0f;
@@ -384,6 +385,46 @@ void EditorModule::pickClip(int clip) {
     if (c.pick == ClipViewState::Pick::Fix || c.pick == ClipViewState::Pick::Mark) c.pick = c.bone >= 0 ? ClipViewState::Pick::Bone : ClipViewState::Pick::None;
     c.loop = true; // the viewer goes round and round, like a viewer should; the checker's seam goes by the clip's name
     c.playing = true;
+}
+
+// G169: the camera flies to a bone of the Clip Viewer's character, as the Studio's studioFrameBone does for its copy.
+void EditorModule::clipFrameBone(int bone) {
+    ClipViewState& c = clipView();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || !c.src.instance || !c.src.rig || bone < 0) return;
+    const auto inst = ModelModule::InstanceId(c.src.instance);
+    const std::vector<glm::mat4> bones = models->boneWorld(inst);
+    if (size_t(bone) >= bones.size()) return;
+    const glm::mat4 place = models->transform(inst);
+    std::vector<glm::mat4> world(bones.size());
+    for (size_t b = 0; b < bones.size(); ++b) world[b] = place * bones[b];
+    editor::BoneLine line;
+    glm::vec3 lo, hi;
+    if (editor::boneLineOf(*c.src.rig, world, bone, line)) {
+        lo = glm::min(line.joint, line.tip);
+        hi = glm::max(line.joint, line.tip);
+    } else {
+        lo = hi = glm::vec3(world[size_t(bone)][3]);
+    }
+    const glm::vec3 pad(0.12f); // a hand's span around a short bone
+    if (!m_freeCam) setFreeCamera(true);
+    const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
+    m_fly.frameTight(lo - pad, hi + pad, m_app->gameCamera().fovDegrees, aspect, 0.7f);
+}
+
+// G169 (PC b302d76a4: the bone overlay stayed in the Scene view after leaving the Clip Viewer): the panel only runs while
+// it is the Animation view's middle, so leaving it let go of nothing. Called each frame from syncView: once the Clip Viewer
+// is not shown, it lets go of the character's pose and its bones stop drawing.
+void EditorModule::clipLeftView() {
+    if (!m_clipView || !m_clipView->visible) return;
+    if (m_view == Workspace::Animation && m_middle[size_t(Workspace::Animation)] == editor_windows::kClips) return;
+    m_clipView->visible = false;
+    if (m_clipView->overridden) {
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
+            models->setBoneWorldOverride(ModelModule::InstanceId(m_clipView->overridden), {});
+        m_clipView->overridden = 0;
+    }
+    m_boneHandleShown = false;
 }
 
 void EditorModule::pickBone(int bone) {
@@ -692,20 +733,39 @@ void EditorModule::clipPanel() {
         c.madeTall = true;
         setTallPanel(true);
     }
-    const float listW = std::max(fs * 14.0f, gui::contentRegionAvail().x * 0.22f);
-    const float sideW = std::max(fs * 16.0f, gui::contentRegionAvail().x * 0.26f);
-    gui::beginChild("##cliplist", glm::vec2(listW, h), gui::ChildFlags::None);
-    clipList();
-    gui::endChild();
-    gui::sameLine();
-    const float midW = gui::contentRegionAvail().x - sideW - gui::style().itemSpacing.x;
-    gui::beginChild("##cliptime", glm::vec2(midW, h), gui::ChildFlags::None);
-    clipTimeline();
-    gui::endChild();
-    gui::sameLine();
-    gui::beginChild("##clipside", glm::vec2(0, h), gui::ChildFlags::None);
-    clipSide();
-    gui::endChild();
+    const float wide = gui::contentRegionAvail().x;
+    const float listW = std::max(fs * 14.0f, wide * 0.22f);
+    const float sideW = std::max(fs * 16.0f, wide * 0.26f);
+    const glm::vec2 spacing = gui::style().itemSpacing;
+    if (wide - listW - sideW - spacing.x * 2.0f >= fs * 22.0f) {
+        gui::beginChild("##cliplist", glm::vec2(listW, h), gui::ChildFlags::None);
+        clipList();
+        gui::endChild();
+        gui::sameLine();
+        const float midW = gui::contentRegionAvail().x - sideW - spacing.x;
+        gui::beginChild("##cliptime", glm::vec2(midW, h), gui::ChildFlags::None);
+        clipTimeline();
+        gui::endChild();
+        gui::sameLine();
+        gui::beginChild("##clipside", glm::vec2(0, h), gui::ChildFlags::None);
+        clipSide();
+        gui::endChild();
+    } else {
+        // G169 (PC 1920 x 1080, the Clip Viewer beside the stage): three columns left the timeline 55 px. Narrow, the
+        // timeline takes the whole width on top and the clips and the side tabs share the rest under it.
+        const float timeH = std::floor(std::max(h * 0.45f, std::min(h, gui::frameHeight() * 12.0f) - spacing.y));
+        gui::beginChild("##cliptime", glm::vec2(0, timeH), gui::ChildFlags::None);
+        clipTimeline();
+        gui::endChild();
+        const float lowH = std::max(gui::frameHeight() * 4.0f, h - timeH - spacing.y);
+        gui::beginChild("##cliplist", glm::vec2(std::floor((wide - spacing.x) * 0.45f), lowH), gui::ChildFlags::None);
+        clipList();
+        gui::endChild();
+        gui::sameLine();
+        gui::beginChild("##clipside", glm::vec2(0, lowH), gui::ChildFlags::None);
+        clipSide();
+        gui::endChild();
+    }
     // Space plays and pauses, the arrows step a frame, while the panel has the keys.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput() && c.clip >= 0) {
         if (gui::isKeyPressed(khy::Key::Space, false)) c.playing = !c.playing;
@@ -1307,7 +1367,14 @@ void EditorModule::clipSide() {
             gui::pushId(int(b));
             const glm::vec2 at = gui::cursorScreenPos();
             const float indent = want.empty() ? float(std::min(depth[b], 14)) * fs * 0.65f : 0.0f;
-            if (gui::selectable("##bone", c.bone == int(b), 0, glm::vec2(0, gui::textLineHeightWithSpacing()))) pickBone(int(b));
+            if (gui::selectable("##bone", c.bone == int(b), 0, glm::vec2(0, gui::textLineHeightWithSpacing()))) {
+                pickBone(int(b));
+                clipFrameBone(int(b)); // G169: the camera flies to a bone picked in the list (as the Studio's Bones list does)
+            }
+            if (c.scrollToBone && c.bone == int(b)) {
+                gui::setScrollHereY(0.5f); // G169: a bone clicked in the scene shows its row
+                c.scrollToBone = false;
+            }
             ui::hasTip(); // its angles and limit (below)
             const bool fixed = edit && std::any_of(edit->fixes.begin(), edit->fixes.end(), [&](const BoneFix& f) { return f.bone == name; });
             const bool over = b < c.over.size() && c.over[b] > 0.0f;
@@ -2258,6 +2325,7 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
             if (bone != c.bone) pickBone(bone);
             c.aim = tipOfPicked;
             c.wantTab = 0;
+            c.scrollToBone = true;
             m_click.reset();
             return true;
         }

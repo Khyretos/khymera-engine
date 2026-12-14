@@ -666,6 +666,10 @@ private:
     void changeClipEdit(const std::string& clip, const std::string& label, const std::function<void(ClipEdit&)>& apply);
     void pickClip(int clip);
     void pickBone(int bone);
+    void clipFrameBone(int bone); // G169: the camera flies to a bone of the Clip Viewer's character
+    void clipLeftView();          // G169: the Clip Viewer no longer shown lets go of the pose and its bone overlay
+    bool docsInTheMiddle() const; // G169: the Docs panel is docked in the game's own node (beside the Scene view)
+    void docsToTheBottom();       // ... moved to the bottom panel (asked for in a view whose middle is a page or a tool)
     void addClipFix();
     // The turning handle on the picked bone (task 54): rings that turn it about its own axes, making or changing a fix.
     // The picked bone's handle (bone rotation): rings at its joint, or, aiming, a move handle at `tip` (the bone turns

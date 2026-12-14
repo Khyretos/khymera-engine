@@ -72,7 +72,7 @@ void EditorModule::bottomPanelsOutOfTheMiddle() {
     gui::dock::Node central;
     if (space == 0 || !gui::dock::centralNode(space, central)) return;
     for (const ViewWindow& v : viewWindows()) {
-        if (v.middle) continue;
+        if (v.middle || v.id == editor_windows::kDocs) continue; // G169: Docs may dock beside the Scene view on purpose
         const gui::Id key = gui::hash(v.id);
         gui::dock::Window w;
         if (looked.count(key) || !gui::dock::window(key, w)) continue;
@@ -251,9 +251,39 @@ void EditorModule::syncView() {
         }
 }
 
+bool EditorModule::docsInTheMiddle() const {
+    const unsigned space = m_app ? m_app->debugUi().dockSpaceId() : 0;
+    gui::dock::Node central;
+    gui::dock::Window w;
+    if (space == 0 || !gui::dock::centralNode(space, central) || !gui::dock::window(gui::hash(editor_windows::kDocs), w)) return false;
+    return w.dockId == central.id || w.dockNode == central.id;
+}
+
+void EditorModule::docsToTheBottom() {
+    const unsigned space = m_app ? m_app->debugUi().dockSpaceId() : 0;
+    gui::dock::Node central;
+    gui::dock::Window w;
+    if (space == 0 || !gui::dock::centralNode(space, central) || !gui::dock::window(gui::hash(editor_windows::kDocs), w)) return;
+    gui::Id to = bottomDock();
+    const bool split = to == 0 || to == central.id;
+    if (split) {
+        gui::Id middle = central.id;
+        to = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
+    }
+    gui::dock::put(w.name, to);
+    if (split) gui::dock::finish(space);
+}
+
 void EditorModule::viewPanels() {
     for (const ViewWindow& w : viewWindows())
-        if (!w.middle && (w.views & bit(m_view))) (this->*w.draw)();
+        if (!w.middle && (w.views & bit(m_view))) {
+            // G169 (PC b302d76a4): Docs docked beside the Scene view sits in the game's own node; drawn in the Animation (or
+            // Code, Graph) view it covered the tool and the stage. There it stays for the scene views; showDocs() moves it
+            // down when it is asked for in another view.
+            if (w.id == editor_windows::kDocs && !sceneLike(m_view) && docsInTheMiddle()) continue;
+            (this->*w.draw)();
+        }
+    clipLeftView();
 }
 
 void EditorModule::viewTools() {

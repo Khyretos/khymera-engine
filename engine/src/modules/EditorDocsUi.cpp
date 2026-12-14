@@ -250,6 +250,9 @@ void EditorModule::showDocs(const std::string& name) {
         d.picked.clear();
         d.want.clear();
     }
+    // G169 / row 62: asked for where the middle is a page or a tool (Code, Animation, Graph), a Docs panel docked beside the
+    // Scene view would stay hidden: it comes down to the bottom panel.
+    if (!(m_view == Workspace::Scene || m_view == Workspace::Assets) && docsInTheMiddle()) docsToTheBottom();
     focusWindow(kDocs);
 }
 
