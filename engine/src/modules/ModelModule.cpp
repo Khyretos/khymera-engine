@@ -3520,8 +3520,13 @@ void ModelModule::renderTranslucent(const RenderContext& ctx) {
     });
     rhi::BindGroup overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialGroup;
     rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_defaultSurface, overlay };
+    // KHY_SEE_THROUGH_DEPTH=0 (developer builds): colour only, no nearest-surface depth first, as before G388 (the before
+    // of a proof film), as DynamicMeshRenderer::drawSeeThroughFade. (BUILD 15ad44dee, G418: the switch was read only
+    // there, so CB's faded walls, which are models, gave the same picture with it.)
+    static const bool depthFirst = [] { const char* v = dev::env("KHY_SEE_THROUGH_DEPTH"); return !(v && *v == '0'); }();
     for (const auto& [inst, lod] : m_seeThroughDraws)
         for (Pipeline* pipe : { m_fadeDepthPipeline.get(), m_fadePipeline.get() }) {
+            if (pipe == m_fadeDepthPipeline.get() && !depthFirst) continue;
             pipe->bind(*ctx.list);
             ctx.list->bindGroups(*pipe, 0, std::span<const rhi::BindGroup>(sets, 4));
             rhi::BindGroup bound = m_defaultSurface;
