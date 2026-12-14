@@ -315,8 +315,15 @@ function shared.meteorHouseParts()
       parts[#parts + 1] = { pos = o + dir * bc.x + Y * bc.y + fwd * bc.z, size = Vec(x1 - x0, y1 - y0, math.max(hi.z - lo.z, 0.05)),
         right = dir, up = Y, material = "frame", chunk = 0, model = m, cut = { pos = o + dir * c.x + Y * c.y + fwd * c.z, right = dir, up = Y } }
     end
-    bar(lo.x, gx0, lo.y, hi.y); bar(gx1, hi.x, lo.y, hi.y) -- the sides
-    bar(gx0, gx1, lo.y, gy0); bar(gx0, gx1, gy1, hi.y)    -- under and over the glass
+    -- G688 (BUILD 7686a7b72 hanging_pieces: two 1.41 kg rails over the glass stayed 1.5 m up, 6 s after the hold): the
+    -- rail over the glass sat between the two sides, exactly as wide as the gap, so once loose it stayed wedged there in
+    -- the air. Now the rails under and over the glass run the window's whole width (the sides stand between them, as a
+    -- real frame's head and sill), so a loose top rail lies on the sides' tops; and their ends stop END short of the
+    -- hole's edges, so with the sides gone it falls through instead of jamming between the walls. (Their bonds: their
+    -- faces under and over still touch the sides, the sill and the lintel.)
+    local END = 0.004
+    bar(lo.x, gx0, gy0, gy1); bar(gx1, hi.x, gy0, gy1)                 -- the sides, beside the glass only
+    bar(lo.x + END, hi.x - END, lo.y, gy0); bar(lo.x + END, hi.x - END, gy1, hi.y) -- under and over the glass, full width
     local G = H.glazing or {}
     local n, thick, gap = G.panes or 2, G.thick or 0.006, G.gap or 0.016
     local span = n * thick + (n - 1) * gap
