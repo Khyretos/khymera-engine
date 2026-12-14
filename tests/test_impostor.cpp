@@ -2,6 +2,7 @@
 #include "TestEnv.h"
 #include "khy/Impostor.h"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include <cmath>

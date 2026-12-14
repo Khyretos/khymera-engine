@@ -122,7 +122,7 @@ public:
     bool unload(ModelId model);
     // G486: a model with a rig but no clips (see khy::flattenToRestPose) becomes a still model, so its copies draw
     // instanced with levels and a card. False, nothing changed, when it has clips or blend shapes, no bones, a copy
-    // already exists or its levels were built. terrain.scatter calls this: scattered copies are never posed.
+    // already exists, its levels were built or no impostor card is baked for it (the card is what the still model is for). terrain.scatter calls this: scattered copies are never posed.
     bool freezeRest(ModelId model);
     // Draws a model once, outside the world, into whatever pass is open
     // (one compatible with the main pass): for thumbnails and previews.

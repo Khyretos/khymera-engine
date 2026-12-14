@@ -640,6 +640,9 @@ bool ModelModule::unload(ModelId id) {
 bool ModelModule::freezeRest(ModelId id) {
     const auto it = m_models.find(id);
     if (it == m_models.end() || it->second->data.bones.empty() || it->second->lodsBuilt) return false;
+    // Only a model that has a card baked for it (khy_impostor flattened it the same way): the card is what it is for, and a
+    // model without one keeps drawing as before (the whole change was left out once for costing the phone meadow 2.3 ms).
+    if (!m_impostors || m_impostorPipelineFailed || !findImpostor(it->second->data.sourcePath, m_impostorDirs)) return false;
     for (const auto& [iid, inst] : m_instances)
         if (inst.model == id) return false;
     LoadedModel& lm = *it->second;
