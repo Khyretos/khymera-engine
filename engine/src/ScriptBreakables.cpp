@@ -465,7 +465,20 @@ std::shared_ptr<const BreakableLook> mergedPartLook(const BreakableLook* whole, 
         if (!m) continue;
         if (i < cuts.size() && cuts[i].on) {
             const Keep keep{ parts[i].centre, parts[i].rotation, parts[i].size * 0.5f };
+            const size_t had = out->corners.size();
             add(*m, cuts[i].place, &keep);
+            // (G677, BUILD 322e12fe7: a woken town tree drew as a plain dark green box: a cut that keeps nothing of its
+            // model leaves the part with no look of its own. Said once per run, with where the model landed.)
+            static bool told = false;
+            if (out->corners.size() == had && !told) {
+                told = true;
+                const glm::vec3 at = glm::vec3(cuts[i].place[3]);
+                khy::log::get("Breakables")->warn("structure: part {}'s cut keeps none of its model's {} triangles (model middle at ({:.2f}, {:.2f}, "
+                                                  "{:.2f}), box middle ({:.2f}, {:.2f}, {:.2f}) half ({:.2f}, {:.2f}, {:.2f}), model size ({:.2f}, "
+                                                  "{:.2f}, {:.2f})): it draws as a plain box",
+                                                  i + 1, m->corners.size() / 3, at.x, at.y, at.z, keep.centre.x, keep.centre.y, keep.centre.z,
+                                                  keep.half.x, keep.half.y, keep.half.z, m->size.x, m->size.y, m->size.z);
+            }
             continue;
         }
         const glm::vec3 fit = parts[i].size / glm::max(m->size, glm::vec3(1e-4f));
