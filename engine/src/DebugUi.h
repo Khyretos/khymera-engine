@@ -91,7 +91,7 @@ public:
     // frame time and the slowest frame. Drawn top left over everything, also
     // while the panels are hidden and in shipping builds. KHY_FPS=0/1/2 wins
     // over what the settings say. A phone build draws it as a small overlay instead: the number alone, no box, top
-    // right, taking no room (drawFpsSmall; KHY_FPS_SMALL=0/1, KHY_FPS_CORNER=tl|tr|bl|br for a PC check).
+    // left, taking no room (drawFpsSmall; KHY_FPS_SMALL=0/1, KHY_FPS_CORNER=tl|tr|bl|br for a PC check).
     void setFpsCounter(int mode);
     // G650: the build's commit over every frame of a filmed or test run (khy/BuildCommit.h buildStampOnScreen).
     void drawBuildStamp();
@@ -129,7 +129,7 @@ private:
     int m_fpsEnv = -1;        // KHY_FPS, -1 when unset
     float m_fpsBottom = 0.0f;
     bool m_fpsSmall = false;            // the small overlay: phone builds, KHY_FPS_SMALL=0/1 overrides
-    std::string m_fpsSmallCorner = "tr"; // KHY_FPS_CORNER=tl|tr|bl|br
+    std::string m_fpsSmallCorner = "tl"; // KHY_FPS_CORNER=tl|tr|bl|br
     float m_fpsCornerX = -1.0f, m_fpsCornerY = 0.0f; // setFpsCorner
     double m_savingPending = 0.0; // added since ImGui last read its clock
     float m_savingFrame = 0.0f;   // the part inside this frame's io.DeltaTime

@@ -27,7 +27,8 @@ The `android` and `ios` targets start clean. The baseline device is a Xiaomi 230
   (a build with the developer tools, not `KHY_SHIPPING`), so a phone run always says whether it holds 60 or 30 (Kees 14 Dec). A release
   build starts it off; Settings > Graphics > "Frame rate on screen" turns it off or on in both (`phoneTestBuildShowsFps`, khy/HardwareTarget.h).
   On a phone the readout is a small overlay (Kees 14 Dec): "60 FPS" in the text font, its colour green, amber or red, no box, a few
-  pixels in from the top right corner, never bigger than a camera cutout. It takes no room: nothing in the game's HUD or menus moves
+  pixels in from the top left corner (the top right has the pause button, the bottom corners the sticks and buttons), never
+  bigger than a camera cutout. It takes no room: nothing in the game's HUD or menus moves
   for it (`ui.fpsBox()` is 0, so the screen is pixel for pixel the same with it off apart from the number). The frame time and the
   slowest frame stay off the phone's screen. On a PC, `KHY_FPS_SMALL=1` (and `KHY_FPS_CORNER=tl|tr|bl|br`) shows the same overlay.
 
