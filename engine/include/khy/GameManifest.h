@@ -130,4 +130,10 @@ GameManifest loadGameManifest(const std::string& gameFolderPath);
 // empty manifest that wants every module and every pack.
 GameManifest currentProjectManifest(const std::string& fallbackFolder);
 
+// The game folder of a scripts-folder run (KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts ./starter_game): the folder one up
+// from `scriptsDir` when it holds a game.json, else "". G269/G718: such a run read no game.json, so a 2D Lua game got Jolt
+// and the unused 3D player, whose start spot over nothing stopped every proof run on the spawn guard. A trailing slash is
+// fine ("games/x/scripts/").
+std::string gameFolderOfScripts(const std::string& scriptsDir);
+
 } // namespace khy

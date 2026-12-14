@@ -46,13 +46,8 @@ int main() {
         // proof run, KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts, read no game.json, so it got Jolt and the unused 3D
         // player, whose start spot over nothing stopped every test run on the spawn guard). ScriptModule takes the same
         // folder (KHY_SCRIPTS_DIR, its gameFolder() one up).
-        std::string scriptsRun;
-        if (const char* d = khy::dev::env("KHY_SCRIPTS_DIR"); d && *d) {
-            std::filesystem::path dir(d);
-            if (!dir.has_filename()) dir = dir.parent_path(); // "games/x/scripts/"
-            std::error_code err;
-            if (std::filesystem::is_regular_file(dir.parent_path() / "game.json", err)) scriptsRun = dir.parent_path().string();
-        }
+        const char* scriptsDir = khy::dev::env("KHY_SCRIPTS_DIR");
+        const std::string scriptsRun = khy::gameFolderOfScripts(scriptsDir ? scriptsDir : ""); // tested: GameManifest.GameFolderOfAScriptsRun
         const khy::GameManifest project = khy::currentProjectManifest(scriptsRun);
         const bool twoD = std::find(project.tags.begin(), project.tags.end(), "2d") != project.tags.end();
         if (!twoD) app.addModule<khy::RigidBodyModule>();

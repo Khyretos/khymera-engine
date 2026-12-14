@@ -7,6 +7,8 @@
 #include "khy/GameManifest.h"
 #include "khy/Layers.h"
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -246,6 +248,29 @@ TEST(GameManifest, CurrentProjectFallsBackToTheMarketplaceCopy) {
     fs::current_path(before);
     EXPECT_EQ(m.title, "Z Game");
     EXPECT_NE(m.settingsJson.find("bloom"), std::string::npos);
+}
+
+// G718 (G269): a scripts-folder run (KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts) reads the game.json one folder up, so
+// a 2D Lua game's proof run is a 2D game (no Jolt, no 3D player over nothing for the spawn guard to stop).
+TEST(GameManifest, GameFolderOfAScriptsRun) {
+    namespace fs = std::filesystem;
+    const fs::path root = khy_test::ownTemp("manifest_scripts_run");
+    fs::remove_all(root);
+    fs::create_directories(root / "games" / "flat" / "scripts");
+    fs::create_directories(root / "loose" / "scripts");
+    {
+        std::ofstream(root / "games" / "flat" / "game.json") << R"({"id":"x.flat","title":"Flat","tags":["2d"]})";
+    }
+    const std::string scripts = (root / "games" / "flat" / "scripts").string();
+    EXPECT_EQ(fs::path(khy::gameFolderOfScripts(scripts)), root / "games" / "flat");
+    EXPECT_EQ(fs::path(khy::gameFolderOfScripts(scripts + "/")), root / "games" / "flat") << "a trailing slash";
+    EXPECT_EQ(khy::gameFolderOfScripts((root / "loose" / "scripts").string()), "") << "no game.json one up";
+    EXPECT_EQ(khy::gameFolderOfScripts(""), "");
+    const khy::GameManifest m = khy::currentProjectManifest(khy::gameFolderOfScripts(scripts));
+    if (!std::getenv("KHY_PROJECT_DIR")) {
+        EXPECT_EQ(m.title, "Flat");
+        EXPECT_NE(std::find(m.tags.begin(), m.tags.end(), "2d"), m.tags.end()) << "the 2D tag reaches the program";
+    }
 }
 
 // G694: a game says how real time becomes ticks (game.json "physics"); left out, the engine's own.

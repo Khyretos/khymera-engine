@@ -5188,6 +5188,7 @@ constexpr ApiEntry kEntries[] = {
     { "GameEventMsg", "struct khy::net::GameEventMsg", "A game's own event sent to others.", "khy/net/Protocol.h" },
     { "gameFile", "std::filesystem::path gameFile(const std::string& dataPath, const std::filesystem::path& own) const", "A file the game asks for by its path in the game's folder (\"models/axe.glb\", \"sounds/hit.wav\", \"scripts/hud.rml\"): the highest mounted pack's copy if one has...", "khy/modules/ScriptModule.h" },
     { "gameFolder", "std::string gameFolder() const", "The game's own folder: the one holding scriptsDir() (games/<game> while you develop, games/<game> next to the executable when shipped).", "khy/modules/ScriptModule.h" },
+    { "gameFolderOfScripts", "std::string gameFolderOfScripts(const std::string& scriptsDir)", "The game folder of a scripts-folder run (KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts ./starter_game): the folder one up from `scriptsDir` when it holds a ...", "khy/GameManifest.h" },
     { "gameId", "const std::string& gameId() const { return m_config.gameId; }", "The game's id (NetConfig::gameId): only games with the same id join each other.", "khy/modules/NetModule.h" },
     { "gameInput", "bool gameInput() const { return m_gameInput; }", "True while the mouse and keys over the scene view go to the game (Game input).", "khy/modules/EditorModule.h" },
     { "gameInputBlocked", "bool gameInputBlocked() const { return m_gameInputBlocked; }", "True while the editor edits: the game hears no input (G142).", "khy/Application.h" },

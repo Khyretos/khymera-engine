@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <stdexcept>
+#include <system_error>
 
 namespace khy {
 
@@ -156,6 +157,15 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) { return readMa
 
 bool GameManifest::wants(const std::string& name) const {
     return !modulesListed || std::find(modules.begin(), modules.end(), name) != modules.end();
+}
+
+std::string gameFolderOfScripts(const std::string& scriptsDir) {
+    if (scriptsDir.empty()) return {};
+    std::filesystem::path dir(scriptsDir);
+    if (!dir.has_filename()) dir = dir.parent_path(); // "games/x/scripts/"
+    std::error_code err;
+    if (std::filesystem::is_regular_file(dir.parent_path() / "game.json", err)) return dir.parent_path().string();
+    return {};
 }
 
 GameManifest currentProjectManifest(const std::string& fallbackFolder) {
