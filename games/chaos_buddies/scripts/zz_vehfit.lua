@@ -10,10 +10,34 @@ if khy.option("vehfit") ~= "1" then return end
 local START, STEP = 40, 150
 local list = {}
 for name in string.gmatch(khy.option("vehfit_list") or "", "[^,]+") do list[#list + 1] = name end
+-- each entry: a model, or {model, opts (vehicle.spawn's), look (a model drawn on the body, KD fleet.lua's way)}.
+-- G670 (BUILD 322e12fe7: only the pickup was judged; the names here had no pack folder, so every other vehicle was
+-- "not installed"): the game's own vehicles (data/items.json: the pickup, the motorbike) and every Synty
+-- POLYGON_Construction vehicle with a cab that KD drives (00_balance.lua B.certificates.vehicles: model, tracks, mass,
+-- steer, torque), the container truck with its hook-lift container drawn on (SK_Veh_Truck_01 + _DumpsterTray). Every
+-- body gets the game's window alpha (Glass, Window 0.3, vehicles.lua), so the windows are judged as the game draws them.
+local C = "POLYGON_Construction/"
 if #list == 0 then
-  list = { "POLYGON_Construction/SK_Veh_Pickup_01", "POLYGON_Street_Racer/SM_Veh_Motorbike_01", "SM_Veh_Loader_01",
-           "SM_Veh_Truck_01", "SM_Veh_Pickup_Light_01", "SM_Veh_Bulldozer_01", "SM_Veh_Excavator_01", "SM_Veh_Convertable_01",
-           "SM_Veh_Bus_01", "SM_Veh_SchoolBus_01", "SM_Veh_Firetruck_01", "models/pickup_standin.obj", "models/motorbike_standin.obj" }
+  list = {
+    C .. "SK_Veh_Pickup_01",
+    "POLYGON_Street_Racer/SM_Veh_Motorbike_01",
+    { model = C .. "SK_Veh_Truck_01", look = C .. "SK_Veh_Truck_01_DumpsterTray", label = "container truck" },
+    { model = C .. "SK_Veh_Truck_01_DumpTray_01", label = "tipper" },
+    { model = C .. "SK_Veh_Truck_01_DumpTray_02", label = "semi tipper" },
+    { model = C .. "SK_Veh_Mini_Loader_01", label = "mini loader" },
+    { model = C .. "SK_Veh_Loader_01", opts = { mass = 15000, steer = 35, torque = 5000 }, label = "wheel loader" },
+    { model = C .. "SK_Veh_Bulldozer_01", opts = { tracks = { back = -3.0, front = 2.6, gauge = 3.4, radius = 0.55 }, mass = 25000, steer = 30, torque = 9000 }, label = "bulldozer" },
+    { model = C .. "SK_Veh_Excavator_01", opts = { tracks = { back = -3.2, front = 1.9, gauge = 2.7, radius = 0.5 }, mass = 20000, steer = 30, torque = 7000 }, label = "excavator" },
+    { model = C .. "SK_Veh_Excavator_02", opts = { tracks = { back = -0.8, front = 0.95, gauge = 0.9, radius = 0.22 }, mass = 1800, steer = 45, torque = 600 }, label = "mini digger" },
+    { model = C .. "SK_Veh_Roller_01", opts = { tracks = { back = -3.0, front = 2.8, gauge = 2.8, radius = 0.75 }, mass = 8000, steer = 35, torque = 2500 }, label = "roller" },
+    { model = C .. "SK_Veh_Telehandler_01", label = "telehandler" },
+    { model = C .. "SK_Veh_Cherry_Picker_01", label = "cherry picker" },
+    "models/pickup_standin.obj", "models/motorbike_standin.obj",
+  }
+end
+local function entry(e)
+  if type(e) == "table" then return e end
+  return { model = e }
 end
 local views = { "front", "side", "back", "top", "cockpit" }
 local frame, cur, idx, base = 0, nil, 0, nil
@@ -23,13 +47,14 @@ for i = 1, #list do
 end
 print("VFITSHOTS " .. table.concat(shots, " "))
 
-local function hold(view, s)
+local function hold(view, s, d)
+  d = d or 5 -- m out (the vehicle's size: its longest half plus 3, at least 5)
   local p, f, r, u = s.pos, s.forward, s.right, s.up
   local eye, look
-  if view == "front" then eye, look = p + f * 5 + u * 1.4, p + u * 0.8
-  elseif view == "side" then eye, look = p - r * 5 + u * 1.2, p + u * 0.8 -- the driver's side (left, +X is left)
-  elseif view == "back" then eye, look = p - f * 5 + u * 1.6, p + u * 0.8
-  elseif view == "top" then eye, look = p + u * 6 + f * 0.05, p
+  if view == "front" then eye, look = p + f * d + u * 1.4, p + u * 0.8
+  elseif view == "side" then eye, look = p - r * d + u * 1.2, p + u * 0.8 -- the driver's side (left, +X is left)
+  elseif view == "back" then eye, look = p - f * d + u * 1.6, p + u * 0.8
+  elseif view == "top" then eye, look = p + u * (d + 1) + f * 0.05, p
   else -- cockpit: from beside the seat, at the head, looking across the body
     local seat = s.seat or p
     eye, look = seat + r * 0.9 + u * 0.9 + f * 0.6, seat + u * 0.3
@@ -141,17 +166,46 @@ hook.Add("Think", "vehfit", function()
         or ("VFITSPOT " .. what .. ": in front of you as before"))
     end
     base = player.position()
-    local name = list[i]
+    local e = entry(list[i])
+    local name = e.model
     local ok = models.load(name)
     if not ok then print("VFITSKIP " .. name .. " (not installed)"); cur = nil; return end
+    -- the views stand off by its size: 5 m, or its longest half plus 3 m (a 9 m loader's front view was inside it)
+    local reach = 5
+    local okB, lo, hi = pcall(models.bounds, ok)
+    if okB and lo and hi then reach = math.max(5, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5 + 3) end
     local f = player.facing()
     local at = spot or (base + Vec(f.x, 0, f.z):normalized() * 6)
-    if spot then player.teleport(spot + Vec(-3, 0, 0), Vec(1, 0, 0)) end -- beside it, off its footprint
-    local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = 0 })
+    if spot then player.teleport(spot + Vec(-(reach - 2), 0, 0), Vec(1, 0, 0)) end -- beside it, off its footprint
+    local o = { yaw = 0, alpha = { Glass = 0.3, Window = 0.3 }, seeThrough = false }
+    for k, v in pairs(e.opts or {}) do o[k] = v end
+    local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), o)
     if not id then print("VFITSKIP " .. name .. " " .. tostring(why)); cur = nil; return end
-    cur = { id = id, name = name }
+    local label = e.label and (name .. " (" .. e.label .. ")") or name
+    cur = { id = id, name = label, reach = reach }
+    local lookModel = e.look and models.load(e.look)
+    if e.look and not lookModel then print("VFITLOOK " .. e.look .. " not installed: the bare body") end
+    if lookModel then
+      local st = vehicle.state(id)
+      local d0 = (at + Vec(0, 0.4, 0)) - st.pos -- the model's origin from the body's position (yaw 0: its own axes)
+      cur.look = { inst = models.spawn(lookModel, { pos = at, yaw = 0 }), off = d0 }
+      print("VFITLOOK " .. label .. " drawn with " .. e.look)
+    end
   end
   if not cur then return end
+  if cur.look and cur.look.inst then -- the look follows the body (KD fleet.lua "fleet.look")
+    local st = vehicle.state(cur.id)
+    if st and st.pos then
+      local okP, pos, y = false, nil, nil
+      if st.body then okP, pos, y = pcall(models.position, st.body) end
+      if not (okP and pos and y) then
+        local r, o = math.rad(st.yaw or 0), cur.look.off
+        pos = st.pos + Vec(o.x * math.cos(r) + o.z * math.sin(r), o.y, -o.x * math.sin(r) + o.z * math.cos(r))
+        y = st.yaw or 0
+      end
+      models.move(cur.look.inst, pos, y)
+    end
+  end
   if t == 30 then
     local ok, why = player.ride(cur.id, { drive = false })
     if not ok then print("VFITSKIP " .. cur.name .. " ride: " .. tostring(why)) end
@@ -159,7 +213,7 @@ hook.Add("Think", "vehfit", function()
   if t >= 60 and t < 135 then
     local k = math.floor((t - 60) / 15) + 1
     local s = vehicle.state(cur.id)
-    if s then hold(views[k], s) end
+    if s then hold(views[k], s, cur.reach) end
     if t == 60 then
       local body = player.rideBody and player.rideBody()
       if body then
@@ -177,6 +231,7 @@ hook.Add("Think", "vehfit", function()
     camera.release()
     player.ride()
     vehicle.remove(cur.id)
+    if cur.look and cur.look.inst then models.remove(cur.look.inst) end
     cur = nil
   end
 end)
