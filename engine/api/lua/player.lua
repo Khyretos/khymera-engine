@@ -186,6 +186,11 @@ function player.hand(side) end
 ---@return table r {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}
 function player.handsInPiece(reset) end
 
+--- For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (25; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player.
+---@param opts? table {bow = 0..80, lean = 0..45, speed = 1..720, slack = 0..0.3}; omit to read
+---@return table reach {bow, lean, speed, slack}
+function player.handsReach(opts) end
+
 --- Read in an update it is where the body put it last frame: use player.onHeld to move things with it. Raise is 0 at the side to 1 carried up.
 ---@return Vec top Top of the item
 ---@return Vec head Middle of its head (where a torch burns)

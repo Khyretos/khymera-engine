@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace khy {
 
@@ -151,6 +152,58 @@ void bowSpine(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat
     const glm::vec3 modelMove = toModelR * (-up * drop - fwd * (drop * 0.35f)) / scale;
     const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(parent)]) * glm::vec4(modelMove, 0.0f)) : modelMove;
     pose[static_cast<size_t>(pelvis)].t += local;
+}
+
+void leanFromFeet(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees) {
+    if (std::abs(degrees) <= 1e-3f) return;
+    const int pelvis = boneOf(rig, "pelvis");
+    const int feet[2] = { boneOf(rig, "foot_l"), boneOf(rig, "foot_r") };
+    for (int b : { pelvis, feet[0], feet[1] })
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) return;
+    glm::vec3 fwd = facing;
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, glm::vec3(0.0f, 1.0f, 0.0f)));
+    glm::mat3 toWorldR(toWorld);
+    for (int i = 0; i < 3; ++i) toWorldR[i] = glm::normalize(toWorldR[i]);
+    const glm::vec3 axis = glm::normalize(glm::transpose(toWorldR) * -right); // + about -right tips forward (as bowSpine)
+    const glm::quat turn = glm::angleAxis(glm::radians(degrees), axis);
+    const auto rotationOf = [](const glm::mat4& m) {
+        glm::mat3 r(m);
+        for (int c = 0; c < 3; ++c) r[c] = glm::normalize(r[c]);
+        return glm::normalize(glm::quat_cast(r));
+    };
+    std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 ankles = 0.5f * (glm::vec3(world[static_cast<size_t>(feet[0])][3]) + glm::vec3(world[static_cast<size_t>(feet[1])][3]));
+    const glm::vec3 p(world[static_cast<size_t>(pelvis)][3]);
+    const glm::vec3 move = ankles + turn * (p - ankles) - p;
+    const int parent = rig.bones[static_cast<size_t>(pelvis)].parent;
+    const glm::quat pq = parent >= 0 ? rotationOf(world[static_cast<size_t>(parent)]) : glm::quat(1, 0, 0, 0);
+    pose[static_cast<size_t>(pelvis)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(pelvis)].r);
+    pose[static_cast<size_t>(pelvis)].t += parent >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(parent)]) * glm::vec4(move, 0.0f)) : move;
+    // The soles back as they were: each foot turned back by the lean in its (now leaned) parent's frame.
+    world = poseToModel(rig, pose);
+    for (int f : feet) {
+        const int fp = rig.bones[static_cast<size_t>(f)].parent;
+        const glm::quat fq = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
+        pose[static_cast<size_t>(f)].r = glm::normalize(glm::inverse(fq) * glm::inverse(turn) * fq * pose[static_cast<size_t>(f)].r);
+    }
+}
+
+float leanToReach(glm::vec3 ankles, glm::vec3 shoulder, glm::vec3 grip, float reach, glm::vec3 right, float maxDegrees) {
+    if (glm::dot(right, right) <= 1e-8f || maxDegrees <= 0.0f) return 0.0f;
+    const glm::vec3 axis = glm::normalize(-right);
+    float best = 0.0f, bestGap = 1e9f;
+    for (float d = 0.0f; d <= maxDegrees + 1e-4f; d += 0.25f) {
+        const glm::vec3 s = ankles + glm::angleAxis(glm::radians(d), axis) * (shoulder - ankles);
+        const float gap = glm::length(grip - s) - reach;
+        if (gap <= 0.0f) return d;
+        if (gap < bestGap) {
+            bestGap = gap;
+            best = d;
+        }
+    }
+    return best;
 }
 
 TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& f) {

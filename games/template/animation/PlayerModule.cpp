@@ -1415,6 +1415,38 @@ void PlayerModule::registerLua() {
         }
         return 1;
     });
+    // player.handsReach([{bow, lean, speed, slack}]) -> {bow, lean, speed, slack}: how the body reaches a cart's grips
+    // (handsOn) the arms are short of (PlayerModule::HandsReach, G335): below the shoulders it bows from the waist up to
+    // `bow` degrees (35), above them (a barrow tipped over a skip's rim) the whole body leans from the ankles up to
+    // `lean` degrees (25; 0 = bow only, as before), both eased at `speed` degrees a second (90), `slack` m (0.02) short
+    // of a straight arm. Fields left out stay; this player.
+    vm.registerFunction("player", "handsReach", [this](lua_State* L) {
+        HandsReach& hr = m_handsReach;
+        if (lua_istable(L, 1)) {
+            const auto field = [L](const char* name, float& out, float lo, float hi) {
+                lua_getfield(L, 1, name);
+                if (lua_isnumber(L, -1)) {
+                    const float x = static_cast<float>(lua_tonumber(L, -1));
+                    if (std::isfinite(x)) out = std::clamp(x, lo, hi);
+                }
+                lua_pop(L, 1);
+            };
+            field("bow", hr.bow, 0.0f, 80.0f);
+            field("lean", hr.lean, 0.0f, 45.0f);
+            field("speed", hr.speed, 1.0f, 720.0f);
+            field("slack", hr.slack, 0.0f, 0.3f);
+        }
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, hr.bow);
+        lua_setfield(L, -2, "bow");
+        lua_pushnumber(L, hr.lean);
+        lua_setfield(L, -2, "lean");
+        lua_pushnumber(L, hr.speed);
+        lua_setfield(L, -2, "speed");
+        lua_pushnumber(L, hr.slack);
+        lua_setfield(L, -2, "slack");
+        return 1;
+    });
     // player.footSlide() -> steps, meanCm, worstCm, totalCm: how far a planted foot travelled over the ground per plant, since
     // the start (the body measures it only with KHY_ANIM_STATS=1: 0 steps otherwise; nil without the body). For proofs: the
     // difference of two readings is one stretch's slide (totalCm / steps).
@@ -2441,22 +2473,44 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_mannequin->hand(0, l, l - fwd * 0.4f - up * 0.05f - right * 0.08f);
         m_mannequin->hand(1, r, r - fwd * 0.4f - up * 0.05f + right * 0.08f);
         // Grips further than the arms reach (a walk carries the shoulders up and back): the body bows from the waist
-        // just enough, as a barrow's pusher leans into it; eased at kHandsBowSpeed degrees a second, at most kHandsBow.
-        constexpr float kHandsBow = 35.0f, kHandsBowSpeed = 90.0f, kHandsSlack = 0.02f;
+        // just enough, as a barrow's pusher leans into it, when they are below the shoulders; above them (G335: a barrow
+        // tipped over a skip's rim, grips 1.75 m up) a bow only lowers the shoulders, so the whole body leans from the
+        // ankles instead. Eased at handsReach().speed degrees a second, at most handsReach().bow / .lean.
+        const HandsReach& hr = m_handsReach;
         const glm::vec3 grip[2] = { l, r };
         float past = -1.0f;
-        for (int i = 0; i < 2; ++i)
-            past = std::max(past, glm::length(grip[i] - m_mannequin->shoulder(i)) - (m_mannequin->armLength(i) - kHandsSlack));
-        const float lever = std::max(0.2f, glm::length(m_mannequin->shoulder(0) - m_mannequin->bendPivot()));
-        const float want = std::clamp(m_mannequin->bendNow() + glm::degrees(past / lever), 0.0f, kHandsBow);
-        const float stepMax = kHandsBowSpeed * dt;
-        m_handsBow += std::clamp(want - m_handsBow, -stepMax, stepMax);
+        float above = -1.0f;
+        for (int i = 0; i < 2; ++i) {
+            past = std::max(past, glm::length(grip[i] - m_mannequin->shoulder(i)) - (m_mannequin->armLength(i) - hr.slack));
+            above = std::max(above, grip[i].y - m_mannequin->shoulder(i).y);
+        }
+        const float stepMax = std::max(0.0f, hr.speed) * dt;
+        float wantBow = 0.0f, wantLean = 0.0f;
+        if (above > 0.0f && hr.lean > 0.0f) {
+            // The shoulders as they would stand upright (last frame's lean taken back), then the least lean that reaches.
+            const glm::vec3 ankles = m_mannequin->ankles();
+            const glm::quat back = glm::angleAxis(-glm::radians(m_mannequin->leanNow()), -right);
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 upright = ankles + back * (m_mannequin->shoulder(i) - ankles);
+                wantLean = std::max(wantLean, khy::leanToReach(ankles, upright, grip[i], m_mannequin->armLength(i) - hr.slack, right, hr.lean));
+            }
+        } else {
+            const float lever = std::max(0.2f, glm::length(m_mannequin->shoulder(0) - m_mannequin->bendPivot()));
+            wantBow = std::clamp(m_mannequin->bendNow() + glm::degrees(past / lever), 0.0f, std::max(0.0f, hr.bow));
+        }
+        m_handsBow += std::clamp(wantBow - m_handsBow, -stepMax, stepMax);
+        m_handsLean += std::clamp(wantLean - m_handsLean, -stepMax, stepMax);
         m_mannequin->bend(m_handsBow, right);
+        m_mannequin->lean(m_handsLean, right);
         m_handsBowing = true;
     } else if (m_handsBowing && m_mannequin) {
-        m_handsBow = std::max(0.0f, m_handsBow - 90.0f * dt);
-        m_mannequin->bend(m_handsBow, glm::normalize(glm::cross(m_loco->facing(), glm::vec3(0.0f, 1.0f, 0.0f))));
-        m_handsBowing = m_handsBow > 0.0f;
+        const float stepMax = std::max(0.0f, m_handsReach.speed) * dt;
+        const glm::vec3 right = glm::normalize(glm::cross(m_loco->facing(), glm::vec3(0.0f, 1.0f, 0.0f)));
+        m_handsBow = std::max(0.0f, m_handsBow - stepMax);
+        m_handsLean = std::max(0.0f, m_handsLean - stepMax);
+        m_mannequin->bend(m_handsBow, right);
+        m_mannequin->lean(m_handsLean, right);
+        m_handsBowing = m_handsBow > 0.0f || m_handsLean > 0.0f;
     }
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
     const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows

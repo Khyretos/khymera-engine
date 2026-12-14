@@ -43,6 +43,16 @@ void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing,
 // The same bow by hand: spine_01..03 tipped `degrees` forward about the body's right (40/35/25% each), the pelvis
 // `drop` m down and a little back (the feet's IK bends the knees). Kreative Destruction: leaning in to a hand's reach.
 void bowSpine(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees, float drop);
+// G335 (KD barrow tip): the whole body leaned forward from the ankles, `degrees` about the body's right, as a pusher
+// leans into grips above and ahead of the shoulders (a waist bow only lowers the shoulders). The pelvis and all above
+// it turn about the line through the ankles' middle (foot_l/foot_r), so the shoulders go forward by about their height
+// times sin(degrees); the feet bones are turned back so the soles stay as they were (the feet's IK then puts them back
+// where they stand). Needs the pelvis and both feet; does nothing on a rig without them.
+void leanFromFeet(const ModelData& rig, Pose& pose, glm::vec3 facing, const glm::mat4& toWorld, float degrees);
+// The least lean (degrees, 0..maxDegrees, in steps of a quarter degree) that brings `shoulder` within `reach` m of
+// `grip`, leaned about the ankles' middle `ankles` round `right` (the body's right; any frame, all four in the same
+// one): 0 when it is in reach already; when no lean up to maxDegrees reaches, the one that comes nearest.
+float leanToReach(glm::vec3 ankles, glm::vec3 shoulder, glm::vec3 grip, float reach, glm::vec3 right, float maxDegrees);
 
 // What is held: the item with its grips (grips[0] the top hand's, grips[support] the lower hand's, at the
 // handle's end), the hands' equipment (palms), which hand is on top (0 left, 1 right), the item's own face

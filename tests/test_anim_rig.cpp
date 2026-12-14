@@ -1544,3 +1544,48 @@ TEST(AnimRig, HoldInHandKeepsStillBonesAndAddsTheHoldPose) {
     }
     EXPECT_NEAR(glm::degrees(glm::angle(pose[1].r)), 25.0f, 1e-3f);
 }
+
+// G335 (KD barrow tip): the whole body leaned from the ankles. The shoulder (1.45 m up over the ankles) goes forward by
+// 1.45 sin 20 and down by 1.45 (1 - cos 20); the soles keep their turn; the lean that brings a shoulder within an arm's
+// reach of grips 1.0 m ahead and 1.75 m up is the least one that does.
+TEST(TwoHandBodyLean, TheBodyLeansFromTheAnklesAndTheSolesStayFlat) {
+    ModelData m = legs();
+    const int spine = static_cast<int>(m.bones.size());
+    m.bones.push_back(bone("spine_01", 1, at(0, 0.1f, 0)));
+    const int shoulder = static_cast<int>(m.bones.size());
+    m.bones.push_back(bone("upperarm_l", spine, at(0.0f, 0.45f, 0)));
+    Pose pose = restPose(m);
+    const int footL = 4, footR = 7;
+    ASSERT_EQ(khy::canonicalBoneName(m.bones[static_cast<size_t>(footL)].name), "foot_l");
+    ASSERT_EQ(khy::canonicalBoneName(m.bones[static_cast<size_t>(footR)].name), "foot_r");
+    const glm::vec3 facing(0.0f, 0.0f, 1.0f);
+    khy::leanFromFeet(m, pose, facing, glm::mat4(1.0f), 0.0f);
+    EXPECT_NEAR(glm::length(pos(m, pose, shoulder) - glm::vec3(0.0f, 1.45f, 0.0f)), 0.0f, 1e-5f);
+    khy::leanFromFeet(m, pose, facing, glm::mat4(1.0f), 20.0f);
+    const float th = glm::radians(20.0f);
+    const glm::vec3 s = pos(m, pose, shoulder);
+    EXPECT_NEAR(s.z, 1.45f * std::sin(th), 1e-4f);         // forward, the way it faces
+    EXPECT_NEAR(s.y, 1.45f * std::cos(th), 1e-4f);
+    EXPECT_NEAR(s.x, 0.0f, 1e-4f);
+    const glm::vec3 p = pos(m, pose, 1);
+    EXPECT_NEAR(p.z, 0.9f * std::sin(th), 1e-4f);          // the pelvis turned about the ankles too
+    const std::vector<glm::mat4> world = khy::poseToModel(m, pose);
+    for (int f : { footL, footR }) {
+        const glm::mat3 r(world[static_cast<size_t>(f)]);
+        EXPECT_NEAR(r[1].y, 1.0f, 1e-4f) << "the sole keeps its turn";
+        EXPECT_NEAR(r[2].z, 1.0f, 1e-4f);
+    }
+
+    // The reach: the right for facing +Z is -X.
+    const glm::vec3 right = glm::normalize(glm::cross(facing, glm::vec3(0.0f, 1.0f, 0.0f)));
+    const glm::vec3 ankles(0.0f), upright(0.0f, 1.45f, 0.0f), grip(0.0f, 1.75f, 1.0f);
+    const float d = khy::leanToReach(ankles, upright, grip, 0.6f, right, 45.0f);
+    const auto gapAt = [&](float deg) { return glm::length(grip - glm::angleAxis(glm::radians(deg), -right) * upright); };
+    EXPECT_GT(d, 15.0f);
+    EXPECT_LT(d, 30.0f);
+    EXPECT_LE(gapAt(d), 0.6f + 1e-4f);
+    EXPECT_GT(gapAt(d - 0.25f), 0.6f);
+    EXPECT_EQ(khy::leanToReach(ankles, upright, glm::vec3(0.0f, 1.6f, 0.3f), 0.6f, right, 45.0f), 0.0f); // in reach
+    const float most = khy::leanToReach(ankles, upright, glm::vec3(0.0f, 1.75f, 3.0f), 0.6f, right, 25.0f);
+    EXPECT_NEAR(most, 25.0f, 1e-4f);                                                                          // nearest it can
+}

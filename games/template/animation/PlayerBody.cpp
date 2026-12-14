@@ -1419,6 +1419,12 @@ glm::vec3 PlayerBody::bendPivot() const {
     return glm::vec3(m_toWorld * m_bones[static_cast<size_t>(at)][3]);
 }
 
+glm::vec3 PlayerBody::ankles() const {
+    const int l = boneNamed(m_rig, "foot_l"), r = boneNamed(m_rig, "foot_r");
+    if (l < 0 || r < 0 || size_t(std::max(l, r)) >= m_bones.size()) return glm::vec3(m_toWorld[3]);
+    return 0.5f * (glm::vec3(m_toWorld * m_bones[static_cast<size_t>(l)][3]) + glm::vec3(m_toWorld * m_bones[static_cast<size_t>(r)][3]));
+}
+
 glm::vec3 PlayerBody::shoulder(int side) const {
     const int b = m_toolShoulder[side & 1];
     if (b < 0 || size_t(b) >= m_bones.size()) return glm::vec3(m_toWorld[3]) + glm::vec3(0.0f, 1.45f, 0.0f);
@@ -4737,6 +4743,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     if (const float w = std::clamp(m_stanceSet.weight, 0.0f, 1.0f); w > 0.0f && st == State::Ground)
         m_ik.settings().tall.height = std::max(0.3f, m_ik.settings().tall.height - m_stanceSet.hipDrop * w); // the knees bend, the feet stay
     bendSpine(pose, bodyToWorld);
+    m_reachLeanDrawn = 0.0f;
+    if (std::fabs(m_reachLean) > 0.01f) { // G335: the whole body into grips up and ahead (lean)
+        khy::leanFromFeet(m_rig, pose, glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), m_reachLeanRight), bodyToWorld, m_reachLean);
+        m_reachLeanDrawn = m_reachLean;
+    }
     if (beforeIk) beforeIk(khy::poseToModel(m_rig, pose), bodyToWorld);
     // The soles on top of what they stand on (Kees 2026-11-30): the sole's hull cast down onto the level (not loose pieces).
     // KHY_NO_SOLE_CAST=1: the feet as before the sole cast (the stairs proof's old run, same build).

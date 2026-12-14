@@ -1276,6 +1276,23 @@ functions:
     doc: '{runRateMin, natural, walk, jog, sprint, walkAt, jogAt, sprintAt}'
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: handsReach
+  tip: How the body reaches cart grips past the arms (bow below the shoulders, lean above).
+  doc: |
+    For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (25; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: '{bow = 0..80, lean = 0..45, speed = 1..720, slack = 0..0.3}; omit to read'
+  returns:
+  - name: reach
+    type: table
+    doc: '{bow, lean, speed, slack}'
+  example: |
+    player.handsReach{lean = 30} -- lean further into a high tip
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: footSlide
   tip: How far a planted foot travelled over the ground per plant, since the start.
   doc: |

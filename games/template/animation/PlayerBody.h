@@ -640,6 +640,16 @@ public:
         m_bendRight = rightWorld;
     }
     float bendNow() const { return m_bendDrawn; } // degrees drawn last frame
+    // G335: the whole body leaned forward from the ankles, `degrees` round `rightWorld` (khy::leanFromFeet), for
+    // grips above and ahead of the shoulders (a barrow tipped over a skip's rim), where a bow would only lower them.
+    // Set it each frame (0 = upright); the caller moves it at human speed. Applied after bend, before the feet's IK.
+    void lean(float degrees, const glm::vec3& rightWorld) {
+        m_reachLean = degrees;
+        m_reachLeanRight = rightWorld;
+    }
+    float leanNow() const { return m_reachLeanDrawn; } // degrees drawn last frame
+    // The middle of the two ankles (foot_l/foot_r), world, as drawn last frame: what lean turns about.
+    glm::vec3 ankles() const;
     // The pelvis's point the spine bends round, and a shoulder (0 left, 1 right), world, as drawn last
     // frame; the arm's length (shoulder to wrist, m).
     glm::vec3 bendPivot() const;
@@ -815,6 +825,8 @@ private:
     int m_spine[3] = { -1, -1, -1 }, m_toolShoulder[2] = { -1, -1 }, m_toolElbow[2] = { -1, -1 }, m_toolWrist[2] = { -1, -1 };
     float m_bend = 0.0f, m_bendDrawn = 0.0f;
     glm::vec3 m_bendRight{ 1.0f, 0.0f, 0.0f };
+    float m_reachLean = 0.0f, m_reachLeanDrawn = 0.0f; // lean (G335)
+    glm::vec3 m_reachLeanRight{ 1.0f, 0.0f, 0.0f };
     std::optional<float> m_leanWas; // the IK's lean before setLean(false)
     // The motion verifier (KHY_VERIFY_MOTION=1, or verifyMotion(true)): every frame checked,
     // each problem logged with the body part, the report at the end (khy/MotionVerifier.h).

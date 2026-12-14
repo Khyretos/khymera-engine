@@ -131,6 +131,17 @@ public:
     // KD pushing a cart: both palms on world points (left, right) each frame, asked for just before the body is posed
     // (where the grips are then); `where` returns false for a frame with none. nullptr: the hands are the body's own.
     void handsOn(std::function<bool(glm::vec3& left, glm::vec3& right)> where) { m_handsOn = std::move(where); }
+    // How the body reaches handsOn's grips when the arms are short of them (G335; player.handsReach): grips below the
+    // shoulders, a bow from the waist up to `bow` degrees; grips above them (a barrow tipped over a skip's rim), the
+    // whole body leaned from the ankles up to `lean` degrees (PlayerBody::lean). Both eased at `speed` degrees a second;
+    // `slack` m kept short of a straight arm.
+    struct HandsReach {
+        float bow = 35.0f;
+        float lean = 25.0f;
+        float speed = 90.0f;
+        float slack = 0.02f;
+    };
+    HandsReach& handsReach() { return m_handsReach; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
@@ -404,6 +415,8 @@ private:
     std::function<bool(glm::vec3&, glm::vec3&)> m_handsOn; // handsOn
     float m_handsBow = 0.0f;                            // degrees bowed to reach handsOn's points
     bool m_handsBowing = false;                         // the bow is ours (eased out after handsOn ends)
+    float m_handsLean = 0.0f;                           // degrees leaned from the ankles to reach handsOn's points (G335)
+    HandsReach m_handsReach;                            // handsReach
     std::optional<glm::vec2> m_baseTurns;  // turnRate, sprintTurnRate before limitTurn
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
     std::string m_gripSource = "none";      // D-51: player.grips()
