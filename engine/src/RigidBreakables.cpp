@@ -1013,7 +1013,10 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         u.left -= dt;
         u.quiet -= dt;
         // a part let go whole that still rubs its object stays quiet (left counts down from 0: -left is its age)
-        if (u.whole && u.quiet <= 0.0f && m_time - u.touched < 0.1 && -u.left < releaseQuietMax) u.quiet = 1e-3f;
+        // (or, as the rub is seen only when its contact is added, while it is still near where it was let go)
+        if (u.whole && u.quiet <= 0.0f && -u.left < releaseQuietMax && m_owner.count(u.body) &&
+            (m_time - u.touched < 0.1 || glm::length(glm::vec3(m_world.transform(u.body)[3]) - u.from) < releaseQuietReach))
+            u.quiet = 1e-3f;
         if ((u.left <= 0.0f && u.quiet <= 0.0f) || m_owner.find(u.body) == m_owner.end()) {
             m_bursting[k] = m_bursting.back();
             m_bursting.pop_back();
@@ -2429,7 +2432,8 @@ std::vector<RigidBreakables::BodyId> RigidBreakables::releasePart(ObjectId id, u
         }
         if (glm::dot(push, push) > 0.0f) m_world.addVelocity(p.body, push);
         // It leaves rubbing the faces it was bonded to: for releaseQuiet s that is no blow to either side (no push kept up).
-        if (releaseQuiet > 0.0f) m_bursting.push_back({ p.body, glm::vec3(0.0f), 0.0f, 0.0f, releaseQuiet, true, m_time });
+        if (releaseQuiet > 0.0f)
+            m_bursting.push_back({ p.body, glm::vec3(0.0f), 0.0f, 0.0f, releaseQuiet, true, m_time, glm::vec3(m_world.transform(p.body)[3]) });
         out.push_back(p.body);
     }
     return out;

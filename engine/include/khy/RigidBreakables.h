@@ -620,6 +620,12 @@ public:
     // a peeled brick leaf's brick over a window slid along the lintel and dropped off it 0.43 s after it was let go, and
     // that rub broke the lintel's screws and brackets (G275, 9f0c6592f).
     float releaseQuietMax = 1.0f;
+    // ... and, up to releaseQuietMax, while it is still within this many metres of where it was let go (G275,
+    // 1b71ea8cb: the rub above is seen only when a contact is added, never while it persists (JoltWorld reports added
+    // contacts only), so a brick sliding down the lintel went unseen after its first 0.1 s; at 0.43 s it dropped off
+    // and its blow broke 22 joints of the studs and lintel and 12 of the boards). A part let go to fall (a caved roof)
+    // has dropped 0.6 m 0.35 s after it was let go and hits what it lands on.
+    float releaseQuietReach = 0.6f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -880,6 +886,7 @@ private:
         float quiet = 0.0f;
         bool whole = false; // a part let go whole (releasePart): its own hits on its object are no blows either
         double touched = 0.0; // a whole part: when it last rubbed its own object (m_time)
+        glm::vec3 from{ 0.0f }; // a whole part: where it was when it was let go (releaseQuietReach)
     };
     std::vector<Bursting> m_bursting;
     std::vector<DebrisHit> m_debrisHits;
