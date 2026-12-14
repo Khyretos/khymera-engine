@@ -4,7 +4,7 @@
 -- parts of the seated body are through the shell and how deep. Logs one "VFIT" line per vehicle and "VFITP" per part.
 -- KHY_OPTION_VEHFIT=1 runs it; KHY_OPTION_VEHFIT_LIST="a,b" picks the models (pack paths or .obj); a model that is not
 -- installed is skipped (logged). KHY_OPTION_VEHFIT_AT="x,y,z": where the player stands first (an open spot); without it
--- the nearest 16 x 16 m of open ground is found (G750, "VFITSPOT" line) and every vehicle goes there. Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
+-- open ground near the red base's field is found (G750, "VFITSPOT" line) and every vehicle goes there. Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
 -- +90, +105, +120 (shot on the last frame of each view: +74, +89, +104, +119, +134), off and removed at +140.
 if khy.option("vehfit") ~= "1" then return end
 local START, STEP = 40, 150
@@ -38,36 +38,86 @@ local function hold(view, s)
 end
 
 -- G750 (BUILD e9955afe5: the truck stood partly inside the yard wall and a brick wall cut through the pickup's side
--- view): without KHY_OPTION_VEHFIT_AT the vehicles go on the nearest open ground: a 16 x 16 m square with bare ground
--- under 25 points (no roof, wall or prop: the ray from 30 m up meets the floor) and no wall across it at 0.5, 1.5 and
--- 3 m (rays along its edges and middles), so every view (5-6 m out) sees only the vehicle
+-- view): without KHY_OPTION_VEHFIT_AT the vehicles go on open ground: a square with flat bare ground under 25 points
+-- (no roof, wall or prop: the ray from 30 m up meets the floor within 0.4 m of the square's middle) and no wall across
+-- it at 0.5, 1.5 and 3 m (rays along its edges and middles), so every view (5-6 m out) sees only the vehicle.
+-- BUILD 8c2c8d126 logged "no open ground found": the floor height came from one ray straight above the player, which
+-- meets the player's own body first (about 1.8 m too high, so no square was ever flat), and the rays through the first
+-- squares met the player too. Now each square takes its floor from its own middle, rays step past the player's body,
+-- the search starts on the red base's field (zz_parked.lua's 24-bike rows stand there) and tries 16 m, then 12 m
+-- squares; with none found the vehicles go on that field, never in front of you inside the base.
 local HALF = 8
+local fails = { flat = 0, wall = 0 }
+local function nearMe(pos) -- inside the player's capsule: within 0.6 m of its axis, above the feet (the floor is not it)
+  local me = player.position()
+  if not (me and pos) then return false end
+  return Vec(pos.x - me.x, 0, pos.z - me.z):length() < 0.6 and pos.y > me.y + 0.1 and pos.y < me.y + 2.2
+end
+local function ray(from, dir, len) -- the first hit that is not the player's own body, or nil
+  local d = dir:normalized()
+  for _ = 1, 3 do
+    local hit = physics.raycast(from, d, len)
+    if not (hit and hit.pos) then return nil end
+    if not nearMe(hit.pos) then return hit end
+    -- past the body: a ray down goes on from just above the feet, a level one 1.2 m past the hit (the capsule is
+    -- under 1 m across)
+    local gone = d.y < -0.9 and from.y - (player.position().y + 0.05) or (hit.pos - from):length() + 1.2
+    from, len = from + d * gone, len - gone
+    if len <= 0 then return nil end
+  end
+  return nil
+end
+local function floorAt(x, z)
+  local hit = ray(Vec(x, 30, z), Vec(0, -1, 0), 40)
+  return hit and hit.pos and hit.pos.y or nil
+end
 local function bare(c)
   for a = -HALF, HALF, HALF / 2 do
     for b = -HALF, HALF, HALF / 2 do
-      local hit = physics.raycast(Vec(c.x + a, 30, c.z + b), Vec(0, -1, 0), 40)
-      if not (hit and hit.pos and math.abs(hit.pos.y - c.y) < 0.4) then return false end
+      local y = floorAt(c.x + a, c.z + b)
+      if not (y and math.abs(y - c.y) < 0.4) then fails.flat = fails.flat + 1; return false end
     end
   end
   for _, y in ipairs({ 0.5, 1.5, 3.0 }) do
     for _, o in ipairs({ -HALF, 0, HALF }) do
-      if physics.raycast(Vec(c.x - HALF, c.y + y, c.z + o), Vec(1, 0, 0), 2 * HALF) then return false end
-      if physics.raycast(Vec(c.x + o, c.y + y, c.z - HALF), Vec(0, 0, 1), 2 * HALF) then return false end
+      if ray(Vec(c.x - HALF, c.y + y, c.z + o), Vec(1, 0, 0), 2 * HALF) or ray(Vec(c.x + o, c.y + y, c.z - HALF), Vec(0, 0, 1), 2 * HALF) then
+        fails.wall = fails.wall + 1
+        return false
+      end
     end
   end
   return true
 end
-local function openSpot(from)
-  local floor = physics.raycast(Vec(from.x, 30, from.z), Vec(0, -1, 0), 40)
-  local y = floor and floor.pos and floor.pos.y or from.y
-  for r = 0, 80, 6 do
+local function search(from)
+  for r = 0, 80, 4 do
     for k = 0, (r == 0 and 0 or 23) do
       local a = k * math.pi / 12
-      local c = Vec(from.x + math.cos(a) * r, y, from.z + math.sin(a) * r)
-      if bare(c) then return c end
+      local x, z = from.x + math.cos(a) * r, from.z + math.sin(a) * r
+      local y = floorAt(x, z)
+      if y then
+        local c = Vec(x, y, z)
+        if bare(c) then return c end
+      end
     end
   end
   return nil
+end
+local function field() -- the red base's field, 26 m out of its gate (zz_parked.lua), or nil
+  local b = shared.cb and shared.cb.bases and shared.cb.bases.red
+  if not (b and b.gate and b.gate.pos and b.gate.out) then return nil end
+  local p = Vec(b.gate.pos.x, 0, b.gate.pos.z) + b.gate.out * 26
+  local y = floorAt(p.x, p.z)
+  return Vec(p.x, y or b.gate.pos.y or 0, p.z)
+end
+local function openSpot(from)
+  local f = field()
+  for _, half in ipairs({ 8, 6 }) do
+    HALF = half
+    local c = (f and search(f)) or search(from)
+    if c then return c, "open ground" end
+  end
+  if f then return f, "no open square (failed " .. fails.flat .. " flat, " .. fails.wall .. " wall): the red base's field" end
+  return nil, "no open square and no red base (failed " .. fails.flat .. " flat, " .. fails.wall .. " wall)"
 end
 local spot = nil
 
@@ -85,9 +135,10 @@ hook.Add("Think", "vehfit", function()
     local x, y, z = string.match(khy.option("vehfit_at") or "", "([-%d.]+),([-%d.]+),([-%d.]+)")
     if x and i == 1 then player.teleport(Vec(tonumber(x), tonumber(y), tonumber(z))) end
     if not x and i == 1 then
-      spot = openSpot(player.position())
-      print(spot and string.format("VFITSPOT open ground %d x %d m at %.1f %.1f %.1f", 2 * HALF, 2 * HALF, spot.x, spot.y, spot.z)
-        or "VFITSPOT no open ground found: in front of you as before")
+      local what
+      spot, what = openSpot(player.position())
+      print(spot and string.format("VFITSPOT %s %d x %d m at %.1f %.1f %.1f", what, 2 * HALF, 2 * HALF, spot.x, spot.y, spot.z)
+        or ("VFITSPOT " .. what .. ": in front of you as before"))
     end
     base = player.position()
     local name = list[i]
