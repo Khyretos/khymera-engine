@@ -264,7 +264,7 @@ gives them (a line also its ends `a`, `b`), and `interact.blow(inst, impact, mat
 glances off (`cuts` false).
 
 Slots (G135): places on a character's body where things are worn or carried (a hip, the back, a thigh holster), made in the
-editor's character viewer and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",
+editor's Object tab (Slots > Body: hip_l, hip_r, back, or + slot on any bone) and kept with its other shapes in `interactions.json` as `{"kind": "slot", "bone": "pelvis",
 "pos": [..], "rot": [..], "fits": ["sword"]}` (pos and rot in the bone's own space; `fits` empty takes anything). slots.*
 has no slot built in: a character has the slots its file gives it. `slots.list(inst)` → {name, bone, pos, rot, fits} each,
 `slots.where(inst, name)` → pos, forward, up (now, in the world), `slots.attach(inst, name, item)` → ok [, why] (the item

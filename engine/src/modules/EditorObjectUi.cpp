@@ -16,6 +16,7 @@
 // Nothing in here knows a motorbike: the same screen marks a door's hinge, a lever, a wheelbarrow's wheel.
 #include "khy/modules/EditorModule.h"
 
+#include "khy/AnimRig.h"
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -371,7 +372,8 @@ void EditorModule::objectAnimBody() {
         ui::Section sec(tb::Anchor, "Slots", true, nullptr, badge);
         ui::explain("Slots", "Where a body meets the thing: the seat, where each hand holds, where each foot rests, grab points and use zones. "
                              "Map a slot to a body point and a body posed on the thing puts that part of it there. Move them with the gizmo "
-                             "from the Inspector's Interactions, or pose a body on the thing in the Animation Studio.");
+                             "from the Inspector's Interactions, or pose a body on the thing in the Animation Studio. On a character, the "
+                             "Body buttons add slots on its bones where things are worn or carried (a hip, the back).");
         if (sec) {
             int remove = -1;
             for (size_t i = 0; i < cur.shapes.size(); ++i) {
@@ -382,6 +384,74 @@ void EditorModule::objectAnimBody() {
                 gui::sameLine(fs * 9.0f);
                 gui::textDisabled("%s", interact::kindName(s.kind));
                 gui::sameLine(fs * 14.0f);
+                if (s.kind == interact::ShapeKind::Slot) {
+                    // A slot on a character (G135): the bone it rides on, then where on it, in the bone's own space.
+                    gui::setNextItemWidth(fs * 7.0f);
+                    if (gui::beginCombo("##slotbone", s.bone.c_str())) {
+                        for (int b = 0; b < int(data->bones.size()); ++b) {
+                            const std::string bk = boneKey(*data, b);
+                            if (gui::selectable(bk.c_str(), bk == s.bone) && bk != s.bone) {
+                                interact::Entry next = cur;
+                                next.shapes[i].bone = bk;
+                                change(next, "slot bone");
+                            }
+                        }
+                        gui::endCombo();
+                    }
+                    ui::tip("The bone it rides on: what is put in the slot moves with it (slots.attach).");
+                    gui::sameLine();
+                    if (ui::iconButton(tb::Trash, "del", "Take this slot away (every copy).")) remove = int(i);
+                    gui::indent();
+                    glm::vec3 at = s.position, turn = s.rotationDegrees;
+                    gui::textDisabled("At");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 15.0f);
+                    if (gui::dragFloat3("##slotat", &at.x, 0.002f, -5.0f, 5.0f, "%.3f m")) {
+                        interact::Entry next = cur;
+                        next.shapes[i].position = at;
+                        change(next, "move slot");
+                    }
+                    ui::tip("Where it is from its bone, in the bone's own axes (metres). Pick it under Interactions to move it "
+                            "with the gizmo.");
+                    gui::textDisabled("Turn");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 15.0f);
+                    if (gui::dragFloat3("##slotturn", &turn.x, 0.5f, -180.0f, 180.0f, "%.0f deg")) {
+                        interact::Entry next = cur;
+                        next.shapes[i].rotationDegrees = turn;
+                        change(next, "turn slot");
+                    }
+                    ui::tip("How what it holds is turned on the bone (pitch, yaw, roll in degrees): a sword's blade down the leg.");
+                    std::string fitsText;
+                    for (const std::string& f : s.fits) fitsText += (fitsText.empty() ? "" : ", ") + f;
+                    char buf[256];
+                    std::snprintf(buf, sizeof buf, "%s", fitsText.c_str());
+                    gui::textDisabled("Fits");
+                    gui::sameLine();
+                    gui::setNextItemWidth(fs * 15.0f);
+                    if (gui::inputTextWithHint("##slotfits", "anything", buf, sizeof buf)) {
+                        interact::Entry next = cur;
+                        std::vector<std::string>& fits = next.shapes[i].fits;
+                        fits.clear();
+                        std::string word;
+                        for (const char* c = buf;; ++c) {
+                            if (*c == ',' || *c == '\0') {
+                                const size_t a = word.find_first_not_of(' '), z = word.find_last_not_of(' ');
+                                if (a != std::string::npos) fits.push_back(word.substr(a, z - a + 1));
+                                word.clear();
+                                if (!*c) break;
+                            } else {
+                                word += *c;
+                            }
+                        }
+                        change(next, "slot fits");
+                    }
+                    ui::tip("Tags an item needs one of to go here, with commas (sword, holster). Empty: anything fits.");
+                    if (!s.uuid.empty()) idLine(s.uuid, "slots.attach(body, \"" + s.name + "\", item)");
+                    gui::unindent();
+                    gui::popId();
+                    continue;
+                }
                 const char* mapped = "not mapped";
                 for (const BodyPoint& p : kBodyPoints)
                     if (s.name == p.name) mapped = p.name;
@@ -616,6 +686,72 @@ void EditorModule::objectAnimBody() {
                     change(next, "add slot");
                 }
                 ui::tip("A new slot for this body point, placed where it usually goes on a thing this size: move it after.");
+            }
+            // Slots on a character's body (G135, BUILD's Windows check: only Lua could make a hip or back slot): one press
+            // each, placed beside its bone from the rig's own proportions, then moved with At or the gizmo.
+            if (data->isSkinned()) {
+                gui::textDisabled("Body");
+                const std::vector<glm::mat4> pose = models->boneWorld(inst);
+                auto boneAt = [&](const char* name) -> int {
+                    const int b = boneOfKey(*data, name);
+                    return b >= 0 && size_t(b) < pose.size() ? b : -1;
+                };
+                auto flat = [](glm::vec3 v) { return glm::vec3(v.x, 0.0f, v.z); };
+                struct BodySlot {
+                    const char* name;
+                    const char* bone;
+                    const char* about;
+                };
+                static constexpr BodySlot kBodySlots[] = {
+                    { "hip_l", "pelvis", "A slot on the left hip (a holster, a sword's scabbard), on the pelvis." },
+                    { "hip_r", "pelvis", "A slot on the right hip, on the pelvis." },
+                    { "back", "spine_03", "A slot across the back (a rifle, a shield), on the upper spine." },
+                    { "slot", "pelvis", "A slot of your own on any bone: pick the bone in its row, then move it." },
+                };
+                for (const BodySlot& bs : kBodySlots) {
+                    const bool own = std::string(bs.name) == "slot";
+                    if (!own && cur.find(bs.name) >= 0) continue;
+                    const std::string label = std::string("+ ") + bs.name;
+                    flow(label.c_str());
+                    if (gui::smallButton(label.c_str())) {
+                        interact::Entry next = cur;
+                        interact::Shape shape;
+                        shape.kind = interact::ShapeKind::Slot;
+                        shape.name = own ? next.uniqueName("slot") : bs.name;
+                        shape.halfSize = glm::vec3(0.05f);
+                        int b = boneAt(bs.bone);
+                        if (b < 0) b = boneAt("pelvis");
+                        if (b < 0) b = 0;
+                        shape.bone = boneKey(*data, b);
+                        // The body's own measures: the hip's width from pelvis to thigh, forward from the foot to its ball.
+                        const int pelvis = boneAt("pelvis"), thighL = boneAt("thigh_l"), foot = boneAt("foot_l"), ball = boneAt("ball_l");
+                        glm::vec3 side(1.0f, 0.0f, 0.0f), fwd(0.0f, 0.0f, 1.0f);
+                        float width = 0.0f;
+                        if (pelvis >= 0 && thighL >= 0) {
+                            const glm::vec3 d = flat(glm::vec3(pose[size_t(thighL)][3]) - glm::vec3(pose[size_t(pelvis)][3]));
+                            width = glm::length(d);
+                            if (width > 1e-6f) side = d / width;
+                        }
+                        if (foot >= 0 && ball >= 0) {
+                            const glm::vec3 d = flat(glm::vec3(pose[size_t(ball)][3]) - glm::vec3(pose[size_t(foot)][3]));
+                            if (glm::length(d) > 1e-6f) fwd = glm::normalize(d);
+                        }
+                        glm::vec3 offset(0.0f); // in the model's space
+                        if (width > 0.0f) {
+                            const std::string n = bs.name;
+                            if (n == "hip_l") offset = side * width * 2.0f;
+                            else if (n == "hip_r") offset = -side * width * 2.0f;
+                            else if (n == "back") offset = -fwd * width * 1.5f;
+                        }
+                        if (size_t(b) < pose.size()) {
+                            const glm::vec3 bonePos(pose[size_t(b)][3]);
+                            shape.position = glm::vec3(glm::inverse(pose[size_t(b)]) * glm::vec4(bonePos + offset, 1.0f));
+                        }
+                        next.shapes.push_back(shape);
+                        change(next, "add slot");
+                    }
+                    ui::tip(bs.about);
+                }
             }
             // The character at the thing, hands on its grips (Kees 2026-11-30: "click a button like make interaction").
             const bool hands = cur.find("hand_l") >= 0 || cur.find("hand_r") >= 0;

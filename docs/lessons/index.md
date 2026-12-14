@@ -439,7 +439,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (124)
+### editor (125)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -472,6 +472,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Assistant History lists the open conversation too and deletes one at a time](editor/assistant-history-lists-the-open-one-and-deletes-one.md) | fix | G287, G133 | With two conversations, the assistant's History listed only one: the open one was left out. The only way to delete was 'Delete old conversations', all of them at once. |
 | [Narrow X/Y/Z fields drew the axis letter over the number's unit](editor/axis-letter-only-where-it-clears-the-number.md) | fix | G601 | In a narrow X/Y/Z field (the Object tab docked narrow) the faint X, Y or Z sat on top of the m of '-0.295 m'. |
 | [Bars fit their labels, names yield to badges, an empty tab says what it needs](editor/bars-fit-their-labels-and-names-yield-to-badges.md) | fix | G829, G830, G831, G794 | Performance > Modules cut '0.20 / 426.00 ms' to '.20 / 426.00 ms'; a narrow Clip Viewer drew the link icon and count over clip names; the Studio Holding tab was blank with no character; the narrow clip list showed 6 names, not 9. |
+| [Body slots (a hip, the back) are made in the Object tab, on a bone](editor/body-slots-are-made-in-the-object-tab.md) | fix | G135 | Windows proof on a8252948f: the editor had no way to add a hip or back slot. The Object tab's Slots section only added interaction points (+ point, seat, hands, feet, elbows, knees); slots of kind slot came only from Lua slots.add, although its doc said the editor placed them. |
 | [Clip Viewer toolbar wraps instead of overlapping; the tree eye hides code-made models](editor/clip-toolbar-wraps-and-code-models-hide.md) | fix | G169 | At 1920x1080 the Clip Viewer's Taller panel icon was drawn over the Bones button text. Player #1's eye in the scene tree was greyed and did nothing, while its tooltip spoke of hiding a script-placed model. |
 | [G169: Clip Viewer bones didn't fly or scroll, its overlay stayed, Docs hid tools](editor/clip-viewer-bones-fly-scroll-and-let-go.md) | fix | G169 | BUILD g45 on b302d76a4: a Bones list pick didn't fly the camera; a joint clicked in the view wasn't scrolled to in the list; the bone overlay stayed after leaving the Clip Viewer; the timeline was 55 px at 1920x1080; Docs docked beside the Scene view filled the Animation view. |
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |

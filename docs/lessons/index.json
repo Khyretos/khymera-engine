@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 124
+   "count": 125
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 615,
+ "count": 616,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1095,7 +1095,8 @@
    "editor/assistant-history-lists-the-open-one-and-deletes-one"
   ],
   "G135": [
-   "animation/slots-are-data-on-the-character"
+   "animation/slots-are-data-on-the-character",
+   "editor/body-slots-are-made-in-the-object-tab"
   ],
   "G140": [
    "editor/a-games-switches-sit-on-its-script"
@@ -8845,6 +8846,39 @@
    "purpose": "Text that can grow gets its room measured, and a panel with nothing to show says why.",
    "path": "editor/bars-fit-their-labels-and-names-yield-to-badges.md",
    "words": 7
+  },
+  {
+   "id": "editor/body-slots-are-made-in-the-object-tab",
+   "title": "Body slots (a hip, the back) are made in the Object tab, on a bone",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G135"
+   ],
+   "tags": [
+    "editor",
+    "slots",
+    "character",
+    "bones",
+    "interactions",
+    "gizmo"
+   ],
+   "what": "Windows proof on a8252948f: the editor had no way to add a hip or back slot. The Object tab's Slots section only added interaction points (+ point, seat, hands, feet, elbows, knees); slots of kind slot came only from Lua slots.add, although its doc said the editor placed them.",
+   "why": "The slot data (kind slot, a bone, a place in its space, fits) and slots.* landed first; the editor part was never built, and the shape rows, overlay and gizmo all worked in the thing's own space, not a bone's.",
+   "how": "On a model with a skeleton the Slots section has a Body row: + hip_l, + hip_r, + back (pelvis, spine_03) and + slot (any bone), placed beside the bone from the rig's own hip width and facing. A slot's row picks its bone and edits At, Turn (bone space) and Fits. The overlay and gizmo hang slots on their bone (shapeParent). [theory: not built]",
+   "purpose": "Places on a body are set where the body is shown, with the same data Lua reads (Unreal's socket editor in the skeleton view).",
+   "source": "Windows proof G135 a8252948f; Unreal skeletal mesh sockets, added in the skeleton editor",
+   "proof": [
+    "engine/src/modules/EditorObjectUi.cpp",
+    "engine/src/modules/EditorInteractUi.cpp"
+   ],
+   "related": [
+    "animation/slots-are-data-on-the-character"
+   ],
+   "path": "editor/body-slots-are-made-in-the-object-tab.md",
+   "words": 100
   },
   {
    "id": "editor/clip-toolbar-wraps-and-code-models-hide",

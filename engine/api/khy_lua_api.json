@@ -42276,7 +42276,7 @@
    "name": "slots",
    "module": "ScriptSlots",
    "tip": "Places on a character's body where things are worn or carried.",
-   "doc": "A slot is a bone, a place and a turn on a character's model, with optional tags an item needs to fit it. The editor's\ncharacter viewer places slots and saves them with Save interactions (interactions.json). slots.add and slots.remove\nchange only the running game's copy: Lua writes no file.\n",
+   "doc": "A slot is a bone, a place and a turn on a character's model, with optional tags an item needs to fit it. The editor's\nObject tab places slots (Slots > Body: hip_l, hip_r, back or a slot of your own on any bone) and saves them with Save\ninteractions (interactions.json). slots.add and slots.remove\nchange only the running game's copy: Lua writes no file.\n",
    "functions": [
     {
      "id": "lua:slots.add",

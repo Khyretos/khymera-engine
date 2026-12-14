@@ -9,6 +9,7 @@
 // shapes of the picked model, a grab point as a ghost hand closing round it.
 #include "khy/modules/EditorModule.h"
 
+#include "khy/AnimRig.h"
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
@@ -37,6 +38,19 @@ namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
+
+// Where a shape's frame hangs: the thing itself, or for a slot (G135) the bone it rides on, as the body stands now
+// (slots.where's frame), so the overlay and the gizmo show a hip slot on the hip.
+glm::mat4 shapeParent(ModelModule& models, uint32_t instance, const interact::Shape& s) {
+    const glm::mat4 at = models.transform(instance);
+    if (s.kind != interact::ShapeKind::Slot) return at;
+    const ModelData* rig = models.model(models.instanceModel(instance));
+    const int b = rig ? boneOfKey(*rig, s.bone) : -1;
+    if (b < 0) return at;
+    const std::vector<glm::mat4> bones = models.boneWorld(instance);
+    return size_t(b) < bones.size() ? at * bones[size_t(b)] : at;
+}
+
 // A field being dragged changes the entry every frame; one undo step for the whole drag.
 struct PendingEdit {
     bool active = false;
@@ -283,7 +297,7 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     const int index = e ? e->find(m_interShape) : -1;
     if (index < 0) return false;
     if (e->shapes[size_t(index)].kind == interact::ShapeKind::Grab && studioHeldGizmo(instance, m_interShape, out)) return true;
-    out.matrix = interact::shapeWorld(models->transform(instance), e->shapes[size_t(index)]);
+    out.matrix = interact::shapeWorld(shapeParent(*models, instance, e->shapes[size_t(index)]), e->shapes[size_t(index)]);
     out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
     out.fallback = gui::gizmo::Translate;
     out.label = key + ": move " + m_interShape;
@@ -295,8 +309,8 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
         const int i = cur ? cur->find(shape) : -1;
         if (!m || i < 0) return;
         interact::Entry next = *cur;
-        glm::mat4 local = glm::inverse(m->transform(instance)) * world;
         interact::Shape& sh = next.shapes[size_t(i)];
+        glm::mat4 local = glm::inverse(shapeParent(*m, instance, sh)) * world; // a slot: in its bone's space
         sh.position = glm::vec3(local[3]);
         for (int c = 0; c < 3; ++c) {
             const float len = glm::length(glm::vec3(local[c]));
@@ -329,7 +343,7 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
     }
     for (const interact::Shape& s : e->shapes) {
         if (s.name.rfind(interact::kBoneRotationPrefix, 0) == 0) continue; // a bone rotation: the Studio's handles show it
-        const glm::mat4 frame = interact::shapeWorld(at, s);
+        const glm::mat4 frame = interact::shapeWorld(s.kind == interact::ShapeKind::Slot ? shapeParent(*models, m_selected.id, s) : at, s);
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
         const uint32_t col = ui::colour(kindColour(s.kind), picked ? 1.0f : 0.7f);
         const float w = picked ? 2.5f : 1.5f;

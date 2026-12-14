@@ -4,7 +4,8 @@
 
 
 --- A slot is a bone, a place and a turn on a character's model, with optional tags an item needs to fit it. The editor's
---- character viewer places slots and saves them with Save interactions (interactions.json). slots.add and slots.remove
+--- Object tab places slots (Slots > Body: hip_l, hip_r, back or a slot of your own on any bone) and saves them with Save
+--- interactions (interactions.json). slots.add and slots.remove
 --- change only the running game's copy: Lua writes no file.
 slots = {}
 
