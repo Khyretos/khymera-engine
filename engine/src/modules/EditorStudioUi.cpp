@@ -3197,12 +3197,21 @@ void EditorModule::studioPanel() {
     {
         StudioState& st = studio();
         ui::toggle(tb::Link, "Bones##studioall", &st.showBones, "The light-blue bone lines and their handles over the body.");
-        gui::sameLine();
+        ui::sameLineIfFits(ui::buttonWidth(tb::AlertTriangle, "Clipping")); // G754: wraps in a narrow column
         ui::toggle(tb::AlertTriangle, "Clipping##studioall", &st.showClipping, "The red marks where a limb goes into the body.");
     }
+    // G754 (PC 1280 x 720: the tab row showed "Cl" between scroll arrows): when the four names don't fit the column, the
+    // tabs show their icons only; the name is in each tab's tooltip.
+    const bool tabIconsOnly = [&] {
+        const gui::Style& gs = gui::style();
+        float need = 0.0f;
+        for (const char* n : { "Clips", "Holding", "Object", "Interactions" })
+            need += gui::calcTextSize(n).x + gui::fontSize() * 1.5f + gs.framePadding.x * 2.0f + gs.itemInnerSpacing.x;
+        return need > gui::contentRegionAvail().x;
+    }();
     if (gui::beginTabBar("##studiotabs")) {
         auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
-            const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "##st" + std::to_string(i);
+            const std::string label = std::string(ui::utf8(icon).s) + (tabIconsOnly ? std::string() : std::string("  ") + name) + "##st" + std::to_string(i);
             const bool want = s.wantTab == i;
             const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
             ui::itemTip("%s: %s", name, tip);
