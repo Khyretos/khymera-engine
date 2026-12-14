@@ -39,6 +39,18 @@ bool pickTurnOn() {
     }();
     return on;
 }
+// G240 r5 (9f0c6592f: palms 42-44 mm in for 9 frames): a plank picked up 1.4 m off, lying tilted 64 deg, came in to the
+// hands still tilted (its turn eased with its middle) and its face swept through the palms waiting at full reach. Now it
+// turns square where it lies first (kPickTurnFor s for a quarter turn, out of reach or on the hands alike), then comes
+// up level. KHY_CARRY_TURN_FIRST=0: r4 (turn and rise together).
+constexpr float kPickTurnFor = 0.3f;
+bool turnFirstOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_CARRY_TURN_FIRST");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 // The shortest turn taking unit vector a onto unit vector b.
 glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
     const float d = glm::dot(a, b);
@@ -452,20 +464,30 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         const float bend = m_pickBend, rise = std::max(0.05f, pickRise);
         const glm::quat squareRot = glm::normalize(glm::quat_cast(want));
         const glm::quat lay = glm::dot(m_pickRot, squareRot) < 0.0f ? -m_pickRot : m_pickRot;
+        if (m_pickT >= bend && m_pickTurn < 0.0f) { // how long it turns before it comes up: set once, as the bend ends
+            const float ang = 2.0f * std::acos(std::clamp(std::abs(glm::dot(lay, squareRot)), 0.0f, 1.0f));
+            m_pickTurn = turnFirstOn() && pickTurnOn() ? kPickTurnFor * std::min(1.0f, ang / glm::half_pi<float>()) : 0.0f;
+        }
+        const float turn = std::max(0.0f, m_pickTurn);
         if (m_pickT < bend) {
             midAt = m_pickFrom;
             bending = true;
             pickRot = lay;
             picking = pickTurnOn();
-        } else if (m_pickT < bend + rise) {
-            const float t = (m_pickT - bend) / rise, s = t * t * (3.0f - 2.0f * t);
-            midAt = glm::mix(m_pickFrom, midAt, s);
+        } else if (m_pickT < bend + turn) { // G240 r5: turned square where it lies, first
+            const float t = (m_pickT - bend) / turn, s = t * t * (3.0f - 2.0f * t);
+            midAt = m_pickFrom;
             pickRot = glm::normalize(glm::slerp(lay, squareRot, s));
+            picking = true;
+        } else if (m_pickT < bend + turn + rise) {
+            const float t = (m_pickT - bend - turn) / rise, s = t * t * (3.0f - 2.0f * t);
+            midAt = glm::mix(m_pickFrom, midAt, s);
+            pickRot = turn > 0.0f ? squareRot : glm::normalize(glm::slerp(lay, squareRot, s));
             picking = pickTurnOn();
         } else {
             m_pickT = -1.0f;
         }
-        if (m_pickBent && m_pickT > bend + rise * 0.3f) {
+        if (m_pickBent && m_pickT > bend + turn + rise * 0.3f) {
             player->setCrouch(false);
             m_pickBent = false;
         }
@@ -696,6 +718,7 @@ void CarryModule::registerLua() {
             m_pickT = 0.0f;
             m_pickFrom = p.mid;
             m_pickRot = m_world->rotation(body);
+            m_pickTurn = -1.0f;
             m_pickBent = false;
             m_pickBend = 0.0f;
             if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {
