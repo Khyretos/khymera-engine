@@ -45,14 +45,20 @@ local function drive()
     phase = "up"
     -- stop on the top step, 0.6 m short of the door (BUILD e9955afe5: walking on into the door for the rest of the 360
     -- frames, the spawn guard said "faces a wall" and the feet's jolt counted the shoving)
+    -- The run ends there, so only that far must be free (player.steer upTo: the spawn guard's look ahead stops short of
+    -- the office wall it walks to; 8c2c8d126 still logged 950 "faces a wall" lines with the default 8 m)
     local me = player.position()
-    if Vec(run.door.x - me.x, 0, run.door.z - me.z):length() > 0.6 then player.steer(run.toDoor) else player.steer(nil) end
+    local left = Vec(run.door.x - me.x, 0, run.door.z - me.z):length() - 0.6
+    if left > 0 then player.steer(run.toDoor, { upTo = left }) else player.steer(nil) end
   elseif f <= G.upFrames + G.turnFrames then
     phase = "turn"
     player.steer(nil)
   elseif f <= G.upFrames + G.turnFrames + G.downFrames then
     phase = "down"
-    player.steer(run.toDoor * -1)
+    -- down and back to where the run started, then stand (on past it he walked on toward whatever stands there)
+    local me = player.position()
+    local left = Vec(run.from.x - me.x, 0, run.from.z - me.z):length()
+    if left > 0.3 then player.steer(run.toDoor * -1, { upTo = left }) else player.steer(nil) end
   else
     player.steer(nil)
     local lm, lw = jolt(run.l)
@@ -85,7 +91,7 @@ console.scenario("base_steps", "Up the base office's steps, turn, down again, fe
   if dir:length() < 1e-3 then return "base_steps: no way to the door" end
   dir = dir:normalized()
   player.teleport(from, dir)
-  run = { f = 0, toDoor = dir, door = door, l = {}, r = {}, p = {} }
+  run = { f = 0, toDoor = dir, door = door, from = from, l = {}, r = {}, p = {} }
   -- the side camera: square to the way up, level with the knees' middle of the flight, looking at its middle
   if khy.option("g346_cam") ~= "chase" and camera and camera.hold then
     local look = Vec((from.x + door.x) / 2, (from.y + door.y) / 2 + 0.7, (from.z + door.z) / 2)
