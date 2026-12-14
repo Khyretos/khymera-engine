@@ -125,6 +125,12 @@ public:
             // ... and a step while moving keeps at least this far on its own side of the hips (metres; it goes round the other
             // leg, not under it). 0 = a straight line.
             float stepAround = 0.05f;
+            // G119 round 4 (destruction_demo 9f0c6592f, W D S A every 0.1 s: legs crossed at frames 198-222, 258, 366, 402 with the
+            // verifier quiet): stepAround keeps a step on its own side only as far as the clip's foot is, and a free foot follows the
+            // clip anywhere; in a hard switch of direction the blended clip itself puts the foot over the middle. Moving, a foot that
+            // is not held (stepping, being let go, or free) never goes nearer the hips' middle than this (metres, on its own side),
+            // whatever the clip says. 0 = off (KHY_LEG_SIDE_FLOOR=0 for a before run).
+            float sideFloor = 0.03f;
             // Task 122b (Kees: "she drags the other foot"): the foot that
             // carries the body stays put until the weight is on the other one.
             //  - ballPivot: held by the ball of the foot, not the ankle. When

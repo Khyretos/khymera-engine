@@ -814,6 +814,23 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
     if (sidesOk) sideLeft = glm::normalize(sideLeft);
     const glm::vec3 sideMid = 0.5f * (thighW[0] + thighW[1]);
     auto ownSide = [&](int i, const glm::vec3& p) { return (i == 0 ? 1.0f : -1.0f) * glm::dot(glm::vec3(p.x - sideMid.x, 0.0f, p.z - sideMid.z), sideLeft); };
+    // G119 round 4: moving, a foot that is not held keeps FootLock::sideFloor on its own side of the hips' middle, whatever the
+    // clip says (KHY_LEG_SIDE_FLOOR overrides it, 0 = before; KHY_LEG_SIDE_LOG=1 logs each frame it moved a foot).
+    static const float sideFloorEnv = [] {
+        const char* e = std::getenv("KHY_LEG_SIDE_FLOOR");
+        return e && *e ? std::max(0.0f, float(std::atof(e))) : -1.0f;
+    }();
+    static const bool sideLog = std::getenv("KHY_LEG_SIDE_LOG") && std::getenv("KHY_LEG_SIDE_LOG")[0] == '1';
+    const float sideFloor = sideFloorEnv >= 0.0f ? sideFloorEnv : f.sideFloor;
+    auto keepOwnSide = [&](int i, glm::vec3& p, const char* why) {
+        if (sideFloor <= 0.0f || !sidesOk || m_standTime > 0.25f) return;
+        const float now = ownSide(i, p);
+        if (now >= sideFloor) return;
+        p += (i == 0 ? 1.0f : -1.0f) * (sideFloor - now) * sideLeft;
+        if (sideLog)
+            log::get("Animation")->info("leg side: foot {} {} at {:.3f} m on its own side, moved out to {:.3f} (clock {:.2f} s)", i == 0 ? "l" : "r", why,
+                                        double(now), double(sideFloor), double(m_clipClock));
+    };
     // G119: the yaw of the feet that hold the body, standing (turnTo keeps the hips within TurnOrder::overFeet of it).
     {
         float sx = 0.0f, sz = 0.0f;
@@ -1188,6 +1205,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 const float want = std::min(ownSide(i, placed), f.stepAround), now = ownSide(i, p);
                 if (now < want) p += (i == 0 ? 1.0f : -1.0f) * (want - now) * sideLeft;
             }
+            keepOwnSide(i, p, "let go");
             L.balanced = p - (placed + L.shift);
             const glm::vec3 goal = p + (ankleNow - placed);
             if (glm::length(goal - ankleNow) >= 1e-4f) solveLeg(i, goal);
@@ -1197,7 +1215,8 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             // Free and let go: the clip's foot, under the balance rules.
             L.weight = 0.0f;
             L.shift = glm::vec3(0.0f);
-            const glm::vec3 p = balanced(placed, false);
+            glm::vec3 p = balanced(placed, false);
+            keepOwnSide(i, p, "free");
             L.balanced = p - placed;
             if (glm::length(L.balanced) >= 1e-4f) solveLeg(i, p + (ankleNow - placed));
             continue;
@@ -1244,6 +1263,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 const float want = std::min(ownSide(i, placed), f.stepAround), now = ownSide(i, target);
                 if (now < want) target += (i == 0 ? 1.0f : -1.0f) * (want - now) * sideLeft;
             }
+            keepOwnSide(i, target, "stepping");
         }
         // Held by the ball: the ankle goes where the foot, turned as it is
         // now (the heel up in a push-off), has its ball on that spot.

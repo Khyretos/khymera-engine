@@ -429,7 +429,7 @@ struct TurnLegs {
     float footCross = 1.0f, kneeCross = 1.0f, kneeOff = 0.0f, footWide = 0.0f;
     int footFrames = 0, kneeFrames = 0, bothStepping = 0;
 };
-TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0) {
+TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0, float sideFloor = -1.0f) {
     TurnLegs r;
     khy::AnimationSet set(ual());
     khy::AnimPlayer player(set);
@@ -441,6 +441,7 @@ TurnLegs fastTurnLegs(float wantSpeed, bool keys, int pattern = 0) {
     now.fade = 0.0f;
     player.play(*move, now);
     khy::CharacterIk ik(ual(), &ual());
+    if (sideFloor >= 0.0f) ik.settings().footLock.sideFloor = sideFloor; // G119 round 4: 0 = before
     const glm::vec3 fwd = khy::modelForward(ual());
     const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
     const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r"), calfL = bone("calf_l"), calfR = bone("calf_r");
@@ -535,6 +536,26 @@ TEST(AnimationWeight, FastTurnsWhileWalkingStepRoundWithoutCrossingTheLegs) {
         // G119 round 3: the PC tape's stance went 0.07 to 0.42 m wide (the clip's: 0.16); held feet keep near the clip's side to side.
         EXPECT_LT(r.footWide, 0.30f) << c.name << ": the stance splayed";
     }
+}
+
+// G119 round 4 (destruction_demo 9f0c6592f, W D S A every 0.1 s): a foot not held never goes nearer the hips' middle than
+// FootLock::sideFloor while moving. Against the same runs with it off: never more frames with the feet or knees crossed, and the
+// nearest the feet came to crossing no nearer.
+TEST(AnimationWeight, AFootNotHeldKeepsToItsOwnSideOnFastTurns) {
+    NEED_UAL();
+    for (const int pattern : { 0, 1, 3, 5 })
+        for (const float speed : { 1.6f, 3.6f }) {
+            const TurnLegs off = fastTurnLegs(speed, true, pattern, 0.0f), on = fastTurnLegs(speed, true, pattern);
+            std::printf("[ legside ] pattern %d at %.1f m/s: feet cross %.3f -> %.3f m (%d -> %d frames), knees %.3f -> %.3f m (%d -> %d frames)\n", pattern,
+                        double(speed), double(off.footCross), double(on.footCross), off.footFrames, on.footFrames, double(off.kneeCross),
+                        double(on.kneeCross), off.kneeFrames, on.kneeFrames);
+            EXPECT_LE(on.footFrames, off.footFrames) << pattern << " " << speed;
+            EXPECT_LE(on.kneeFrames, off.kneeFrames) << pattern << " " << speed;
+            EXPECT_GE(on.footCross, off.footCross - 0.005f) << pattern << " " << speed;
+            // (gate 18: a run in pattern 3 or 5 is 0.33 wide with the floor; the clip alone may be as wide: no wider than without it)
+            EXPECT_LE(on.footWide, std::max(0.30f, off.footWide + 0.005f)) << "no splay from the floor";
+            std::printf("[ legside ] widest %.3f -> %.3f m\n", double(off.footWide), double(on.footWide));
+        }
 }
 
 TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
