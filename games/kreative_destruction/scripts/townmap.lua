@@ -25,7 +25,10 @@ local doc = ui.open(([[
   #plan { position: absolute; left: 18dp; top: 50dp; width: %ddp; height: %ddp; }
   .rd { position: absolute; background-color: #8fb4e655; border: 1dp #c8dcff88; }
   .pt { position: absolute; border: 1dp #e8f1ffcc; background-color: #e8f1ff18; }
-  .lab { position: absolute; width: 180dp; margin-left: -90dp; text-align: center; font-size: 20dp; line-height: 21dp; }
+  /* G432 (BUILD 4e75014fb, Windows 0640e51d8): the name and %% were drawn in the building's middle, white on its white
+     line art, and could not be read: now on a dark tag of their own, above the building (or under it near the top) */
+  .lab { position: absolute; width: 170dp; margin-left: -85dp; text-align: center; font-size: 20dp; line-height: 21dp;
+         padding: 3dp 6dp; border-radius: 6dp; background-color: #0e2c52e6; border: 1dp #c8dcff88; }
   .lab .n { font-weight: bold; font-size: 22dp; }
   .lab .adv { font-size: 16dp; color: #c8dcff; }
   .x { position: absolute; width: 90dp; height: 5dp; margin-left: -45dp; background-color: #ff6a5aee; border-radius: 2dp; }
@@ -82,10 +85,12 @@ local function draw()
     local o = st.origin
     local near = not (me and o) or Vec(o.x - me.x, 0, o.z - me.z):length() <= range
     if near and n < MAX_PARTS then
+      local ext = { math.huge, math.huge, -math.huge, -math.huge } -- its own extent, for its tag (G432)
       for _, b in ipairs(footprint(st)) do
         if n < MAX_PARTS then boxes[#boxes + 1] = b; n = n + 1 end
+        ext = { math.min(ext[1], b[1]), math.min(ext[2], b[2]), math.max(ext[3], b[3]), math.max(ext[4], b[4]) }
       end
-      ids[name] = st
+      ids[name] = { st = st, ext = ext }
     end
   end
   local rds = roads()
@@ -109,9 +114,11 @@ local function draw()
   for _, b in ipairs(boxes) do rect("pt", b) end
   -- each house: its name, % or DONE, what to bring
   local medals = (B.houses or {}).medals or {}
+  local tags = {} -- { x, top, height } of the tags placed so far
   for _, h in ipairs(list) do
     local def = byKey[h.key] or {}
-    local st = ids[h.key]
+    local id = ids[h.key]
+    local st, ext = id and id.st, id and id.ext
     local c = h.at or (st and st.origin)
     if c then
       local gone = (shared.townMap.proofGone or {})[h.key] or h.gone or 0 -- (tests/townmap.lua: a done house to show)
@@ -119,9 +126,25 @@ local function draw()
       if shared.houses.medalOf then _, best = shared.houses.medalOf(gone) end
       local done = best >= #medals and #medals > 0
       local x, z = px(c.x), pz(c.z)
+      -- the tag over the building's drawing (about TAG dp tall), or under it when there is no room above
+      local TAG = done and 54 or 96
+      local tx, top = x, z - 30
+      if ext and ext[1] <= ext[3] then
+        tx = math.max(85, math.min(W - 85, px((ext[1] + ext[3]) / 2)))
+        top = pz(ext[2]) - TAG - 4
+        -- no room above, or over a tag already placed (the shed beside the house): under the building instead
+        local function clash(t)
+          for _, o in ipairs(tags) do
+            if math.abs(o[1] - tx) < 170 and t < o[2] + o[3] and o[2] < t + TAG then return true end
+          end
+          return false
+        end
+        if top < 0 or clash(top) then top = math.min(H - TAG, pz(ext[4]) + 4) end
+      end
+      tags[#tags + 1] = { tx, top, TAG }
       local what = done and '<span class="stamp">DONE</span>' or ("%d%% down"):format(math.floor(gone * 100 + 0.5))
       out[#out + 1] = ('<div class="lab" style="left: %.1fdp; top: %.1fdp;"><div class="n">%s</div><div>%s</div>%s</div>')
-        :format(x, z - 30, h.name or h.key, what, done and "" or ('<div class="adv">%s</div>'):format(advice(def)))
+        :format(tx, top, h.name or h.key, what, done and "" or ('<div class="adv">%s</div>'):format(advice(def)))
       if done then
         out[#out + 1] = ('<div class="x" style="left: %.1fdp; top: %.1fdp; transform: rotate(35deg);"></div>'):format(x, z)
         out[#out + 1] = ('<div class="x" style="left: %.1fdp; top: %.1fdp; transform: rotate(-35deg);"></div>'):format(x, z)

@@ -1444,7 +1444,17 @@ bool RigidBreakables::supported(const Object& o, const Piece& p) const {
         if (b.id == body) continue;
         const glm::mat3 r = glm::mat3_cast(b.rotation);
         const float top = b.center.y + std::abs(r[0].y) * b.halfExtents.x + std::abs(r[1].y) * b.halfExtents.y + std::abs(r[2].y) * b.halfExtents.z;
-        if (top <= midY) return true;
+        if (top > midY) continue;
+        // G298 r3 (KD hanging_pieces, BUILD 4e75014fb: the shed's 60 kg side plate slept 1.4 m up for good, a wall board
+        // flush with its outer face; the meteor house's window rail between its frame's sides): a body only beside it
+        // (its box within the 2 cm round the piece, under its middle) is no support. Its box must reach under the piece's
+        // own footprint, more than kUnder on both flat axes.
+        constexpr float kUnder = 0.01f;
+        const float ex = std::abs(r[0].x) * b.halfExtents.x + std::abs(r[1].x) * b.halfExtents.y + std::abs(r[2].x) * b.halfExtents.z;
+        const float ez = std::abs(r[0].z) * b.halfExtents.x + std::abs(r[1].z) * b.halfExtents.y + std::abs(r[2].z) * b.halfExtents.z;
+        const float overX = std::min(hi.x, b.center.x + ex) - std::max(lo.x, b.center.x - ex);
+        const float overZ = std::min(hi.z, b.center.z + ez) - std::max(lo.z, b.center.z - ez);
+        if (overX > kUnder && overZ > kUnder) return true;
     }
     const glm::vec3 mid = (lo + hi) * 0.5f, in = (hi - lo) * 0.35f;
     const float reach = (hi.y - lo.y) * 0.5f + 0.05f;

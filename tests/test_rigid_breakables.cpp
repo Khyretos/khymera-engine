@@ -1824,6 +1824,34 @@ TEST(RigidBreakables, APieceHeldAsleepInTheAirFallsOnceTheGameLetsGo) {
     EXPECT_EQ(br.hangingNow(), 0u) << "it fell: nothing asleep in the air";
 }
 
+// G298 r3 (KD hanging_pieces, BUILD 4e75014fb): the shed's 60 kg side plate slept 1.4 m up for good: a wall board flush
+// with its side, whose top was under the plate's middle, counted as what it lay on. Only a body reaching under the
+// piece's footprint holds it up; one beside it does not, and the piece is woken and falls.
+TEST(RigidBreakables, APieceAsleepBesideAWallIsNotHeldUpByIt) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    br.maxDebris = 100000;
+    br.supportedSleep = true;
+    khy::RigidBreakables::Options o;
+    o.density = 600.0f;
+    // the piece: 1 x 0.2 x 1 m, its middle 2.0 m up (bottom 1.9 m)
+    const auto id = br.add(slab(glm::vec3(1.0f, 0.2f, 1.0f), 0.1f, 0.5f, 3u), glm::vec3(0.0f, 2.0f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    // a static wall flush with its +x side (1 cm gap), top 1.95 m: under the piece's middle, beside it, not under it
+    khy::RigidWorld::BodyDesc d;
+    d.shape = khy::RigidWorld::Shape::Box;
+    d.halfExtents = glm::vec3(0.05f, 0.975f, 0.6f);
+    d.motion = khy::RigidWorld::Motion::Static;
+    d.position = glm::vec3(0.5f + 0.01f + 0.05f, 0.975f, 0.0f);
+    w.add(d);
+    br.sleep(id);
+    EXPECT_EQ(br.hangingNow(), 1u) << "asleep 1.9 m up with only a wall beside it: in the air (before the fix: held up by it)";
+    run(w, br, 120);
+    std::printf("[asleep beside a wall] woken %zu, asleep in the air now %zu\n", br.hangingWoken(), br.hangingNow());
+    EXPECT_GT(br.hangingWoken(), 0u) << "woken: the wall beside it is no support";
+    EXPECT_EQ(br.hangingNow(), 0u);
+}
+
 // G382/G384: a game's breakable.* must not change with the physics under it. Jolt binds ScriptBreakables and its parts
 // wherever there is a Jolt world; a game with FEMFX (a PhysicsModule) also binds FEMFX's (ScriptBindings.cpp
 // bindBreakables) and bindBreakableDispatch serves both from one table: box/ball{femfx = true} on FEMFX, the rest by id
