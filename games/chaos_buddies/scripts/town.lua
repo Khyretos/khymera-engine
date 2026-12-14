@@ -26,8 +26,13 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   -- their nearest neighbour (12 m along, sides taking turns) and 4.15 m tall; a 16 m range lit the road 15 m round each,
   -- so every pool lay over the next two. 7.5 m reaches the road about 6 m round the pole: pools that touch, dark between.
   -- Brighter to keep the light under the pole (9 at 16 m before; KHY_OPTION_G593=before).
-  POST_LIGHT = 14,     -- its light's brightness
-  POST_RANGE = 7.5,    -- m
+  -- G593 r4 (Windows a8252948f at 21:00: the near road one flat bright area with a hard rim, no pool per post): a light
+  -- 4 m up fades only 2x from under the pole to 4 m out (1 / (1 + h^2 + x^2)), so the range's rim made the edge. With
+  -- the light 2.6 m up it fades 3x by 4 m and 6x by 6 m (halfway to the next post), and range 11 puts the rim past it:
+  -- a soft pool round each pole, dark between, the near house fronts lit (2 m off: about as bright as under the pole).
+  POST_LIGHT = 5,      -- its light's brightness (under the pole about what r3's 14 at 4 m gave)
+  POST_RANGE = 11,     -- m
+  POST_LIGHT_Y = 2.6,  -- m above the pavement for the light (the lamp head is about 4.15 m; 0: at the head)
   -- G593 (BUILD 15ad44dee: the street at 21:00 blown out white, from above one lit patch, no pools): 1 = the light fades
   -- with the square of the distance, bright under the lamp and dim between two, so each lamp has its own pool [theory]
   POST_FALLOFF = 1,
@@ -56,7 +61,12 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
   ROOF_DROPS = 1,  -- 1: crates also come down on the roofs
 }, "Town")
 -- KHY_OPTION_G593=before: the posts and room lights before G593 (with daynight.lua's floods, moon and exposure: the be78b53e6 night)
-if khy.option("g593") == "before" then K.POST_LIGHT, K.POST_RANGE, K.ROOM_LIGHT, K.ROOM_FALLOFF = 9, 16, 2.6, 0 end
+if khy.option("g593") == "before" then K.POST_LIGHT, K.POST_RANGE, K.POST_LIGHT_Y, K.ROOM_LIGHT, K.ROOM_FALLOFF = 9, 16, 0, 2.6, 0 end
+-- where a post's light sits: POST_LIGHT_Y above its foot, or at its head (0), 0.7 m out over the street
+local function postLight(foot, toStreet, headY)
+  local y = (K.POST_LIGHT_Y or 0) > 0 and math.min(K.POST_LIGHT_Y, headY) or headY
+  return foot + Vec(0, y, 0) + toStreet * 0.7
+end
 local TURN = tonumber(khy.option("townturn")) or K.TURN -- (developer builds: KHY_OPTION_TOWNTURN for a film)
 local KIND = ({ "row", "semi", "villa" })[math.floor(K.KIND + 0.5)] or "semi"
 
@@ -524,7 +534,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       local toStreet = turn(Vec(0, 0, midZ - p[2]), k):normalized()
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
-      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7,
+      shared.cb.addLamp(postLight(foot, toStreet, (hi.y - lo.y) - 0.35),
         { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
     end
@@ -538,7 +548,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       local toStreet = turn(Vec(0, 0, 1), k)
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
-      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
+      shared.cb.addLamp(postLight(foot, toStreet, (hi.y - lo.y) - 0.35), { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
     end
   end

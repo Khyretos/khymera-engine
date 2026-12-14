@@ -6137,7 +6137,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 465
+       "line": 475
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -6344,7 +6344,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 461
+       "line": 471
       }
      ]
     },
@@ -11464,7 +11464,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 134
+       "line": 138
       },
       {
        "path": "games/kreative_destruction/tests/night_grass.lua",
@@ -11536,7 +11536,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 82
+       "line": 86
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
@@ -11623,7 +11623,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 66
+       "line": 70
       },
       {
        "path": "games/cookbook/scripts/daynight.lua",
@@ -11678,7 +11678,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 67
+       "line": 71
       },
       {
        "path": "games/cookbook/scripts/daynight.lua",
@@ -11717,7 +11717,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 68
+       "line": 72
       }
      ]
     },
@@ -12057,7 +12057,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 199
+       "line": 207
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
@@ -20061,7 +20061,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 70
+       "line": 80
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -28249,7 +28249,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 60
+       "line": 64
       }
      ]
     },
@@ -40626,7 +40626,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 74
+       "line": 78
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -40687,7 +40687,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
-       "line": 82
+       "line": 86
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",

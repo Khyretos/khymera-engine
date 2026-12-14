@@ -29,7 +29,10 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
   FLOOD_FALLOFF = 1,
   -- G593: the moon's share of the night (clock.moonLight; was 0.45 in code). The night exposure lifts it with the
   -- lamps, so a lower moon lets the pools show against the street [theory, KHY_OPTION_G593=before for the old look].
-  MOON_LIGHT = 0.25,
+  -- G593 r4 (Windows a8252948f: house fronts away from the moon almost black, the road moonlit flat): less direct moon,
+  -- more of the moonlit sky's blue fill, which reaches the shadowed fronts too.
+  MOON_LIGHT = 0.15,
+  MOON_SKY = 1.2,      -- clock.moonSky (0.6 before r4)
   -- G593 r3 (BUILD 5d4b9a34d: the 21:00 street still washed out): the engine lifts the exposure to 2.2 at deep night so
   -- moonlit shapes read; on a lamp-lit street that lift merged the pools into one glow. Share of the lift kept
   -- (clock.nightExposure; 1 = the engine's look): 0.4 gives about 1.5 at deep night.
@@ -37,10 +40,11 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
 }, "Day and night")
 -- KHY_OPTION_G593=before: the old floodlights (flat 24 m disks) and moon, to compare on the same build
 if khy.option("g593") == "before" then
-  K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF, K.MOON_LIGHT, K.NIGHT_EXPOSURE = 7, 24, 0, 0.45, 1
+  K.FLOOD_INTENSITY, K.FLOOD_RANGE, K.FLOOD_FALLOFF, K.MOON_LIGHT, K.MOON_SKY, K.NIGHT_EXPOSURE = 7, 24, 0, 0.45, 0.6, 1
 end
 local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE, falloff = K.FLOOD_FALLOFF }
 local moonNow = K.MOON_LIGHT
+local skyNow = K.MOON_SKY
 local exposureNow = K.NIGHT_EXPOSURE
 local own = {} -- lamp id -> its own intensity (LAMP_SCALE is put on top, live from the Inspector)
 local flood = {} -- lamp id -> true for the floodlights (FLOOD_INTENSITY / FLOOD_RANGE)
@@ -64,7 +68,7 @@ if clock and clock.start and not client then
   clock.start { hour = START, dayLength = K.DAY_SECONDS, moon = 0.5 }
   -- a dim moon, so night reads as night and the lamps' pools of light show (1 = the engine's, too day-like here)
   if clock.moonLight then clock.moonLight(K.MOON_LIGHT) end
-  if clock.moonSky then clock.moonSky(0.6) end
+  if clock.moonSky then clock.moonSky(K.MOON_SKY) end
   if clock.nightExposure then clock.nightExposure(K.NIGHT_EXPOSURE) end
 end
 
@@ -173,6 +177,10 @@ local function update()
   if not client and clock and clock.moonLight and K.MOON_LIGHT ~= moonNow then
     moonNow = K.MOON_LIGHT
     clock.moonLight(moonNow)
+  end
+  if not client and clock and clock.moonSky and K.MOON_SKY ~= skyNow then
+    skyNow = K.MOON_SKY
+    clock.moonSky(skyNow)
   end
   if not client and clock and clock.nightExposure and K.NIGHT_EXPOSURE ~= exposureNow then
     exposureNow = K.NIGHT_EXPOSURE

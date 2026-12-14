@@ -319,12 +319,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (18)
+### lighting (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A torch-lit dungeon read best without mist; mist is for caves and open, lit spaces](lighting/a-dungeon-reads-best-without-mist.md) | direction | 178 | Comparing no mist, the old mist and the r2 mist in the dungeon demo, the user picked no mist. The dungeon's mist is off by default now; MIST=on and MIST=old still show it. |
 | [A dented vehicle body vanished when shadows were off](lighting/a-dented-body-vanished-with-shadows-off.md) | fix | G598 | With vehicle dents on, a bike's body stopped drawing and only its wheels showed; the bike beside it, never hit, vanished too. |
+| [A street lamp's light sits lower than its head, so each pole has a soft pool](lighting/a-lower-lamp-makes-a-softer-pool.md) | fix | G593 | Windows proof on a8252948f at 21:00: the street no longer washed out, but the near road was one flat bright area with a hard rim and no pool per post, and the house fronts were almost black. |
 | [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
 | [Mist in a dark place has no light of its own: it hides, and lamps light only what is near](lighting/dark-mist-has-no-light-of-its-own.md) | fix | 178 | The 178 mist (r1) measured brighter than no mist on the PC: far third 18.3 vs 5.8, middle 82 vs 30. The full room was a flat tan haze with a hard straight edge across the back wall. |
