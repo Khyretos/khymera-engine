@@ -28,13 +28,14 @@ int main() {
         app.addModule<khy::UiModule>();
         app.addModule<khy::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         app.addModule<khy::AudioModule>().setUiVisible(false);
-        app.addModule<khy::OrbitCameraModule>(/*distance=*/11.0f, /*pitch=*/-0.55f, /*yaw=*/0.0f, glm::vec3(0.0f, 0.9f, 0.0f));
+        // Pitch -0.32, not -0.55: the steeper start showed only floor and a strip of sky 10 pixels high (G264).
+        app.addModule<khy::OrbitCameraModule>(/*distance=*/11.0f, /*pitch=*/-0.32f, /*yaw=*/0.0f, glm::vec3(0.0f, 0.9f, 0.0f));
         app.addModule<khy::ModelModule>();
         app.addModule<khy_proof::RetargetProofModule>();
         // The animation tools beside the rows (G253: blend space, rest matching, FABRIK against CCD), 16 m to the right;
         // the panel's Animation tools button goes there and back.
         app.addModule<khy_anim::AnimDemoModule>(glm::vec3(16.0f, 0.0f, 0.0f), /*startActive=*/false)
-            .setElsewhere(glm::vec3(0.0f, 0.9f, 0.0f), 11.0f, -0.55f, 0.0f);
+            .setElsewhere(glm::vec3(0.0f, 0.9f, 0.0f), 11.0f, -0.32f, 0.0f);
         app.addModule<khy::DemoPanelModule>("Retarget proof", khy::DemoPanelModule::Side::Right);
         app.addModule<khy::DebugControlModule>().setUiVisible(false);
         app.addModule<khy::StatsModule>();

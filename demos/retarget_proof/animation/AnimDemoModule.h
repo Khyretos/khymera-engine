@@ -67,7 +67,7 @@ private:
 
     glm::vec3 m_origin{0.0f};  // where its floor's middle stands
     bool m_active = true;
-    glm::vec3 m_elsewhere{0.0f}, m_elsewhereView{11.0f, -0.55f, 0.0f};
+    glm::vec3 m_elsewhere{0.0f}, m_elsewhereView{11.0f, -0.32f, 0.0f};
     khy::Application* m_app = nullptr;
     khy::ModelModule* m_models = nullptr;
     std::unique_ptr<khy::DynamicMeshRenderer> m_ground, m_arms, m_glass;

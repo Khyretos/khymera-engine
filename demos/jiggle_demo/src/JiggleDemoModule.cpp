@@ -361,7 +361,8 @@ void JiggleDemoModule::setScene(Scene s) {
     for (Dancer& d : m_dancers) m_models->setVisible(d.instance, s == Scene::Body && (d.jiggle || m_showTwin));
     if (m_staticBody) m_models->setVisible(m_staticBody, s == Scene::Body);
     if (!m_camera) return;
-    if (s == Scene::Jelly) m_camera->setView(glm::vec3(0.0f, 0.3f, 0.0f), 2.6f, -0.45f, 0.5f);
+    // Pitch -0.25, not -0.45: looking that far down the frame was all floor, with no sky over the jelly (G264).
+    if (s == Scene::Jelly) m_camera->setView(glm::vec3(0.0f, 0.3f, 0.0f), 2.6f, -0.25f, 0.5f);
     else m_camera->setView(glm::vec3(0.0f, 0.95f, 0.0f), 3.4f, -0.12f, 0.0f);
     // KHY_JIGGLE_VIEW="yaw,pitch,distance" (radians, metres): screenshots from a set angle.
     if (const char* v = std::getenv("KHY_JIGGLE_VIEW")) {

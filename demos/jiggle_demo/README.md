@@ -155,7 +155,7 @@ the far plane to 100 m and adds the modules in this order:
 
 1. `InputModule` (`jiggle_demo_input.json`)
 2. `UiModule` (RmlUi, for the panel)
-3. `OrbitCameraModule` (distance 2.6 m, pitch -0.45, yaw 0.5, target (0, 0.3, 0)), `setPadControls(true)`
+3. `OrbitCameraModule` (distance 2.6 m, pitch -0.25, yaw 0.5, target (0, 0.3, 0)), `setPadControls(true)`
 4. `ModelModule`: draws and skins the characters
 5. `khy_jiggle::JiggleDemoModule`, the demo; it declares `ModelModule` as a
    required dependency ("draws the characters")

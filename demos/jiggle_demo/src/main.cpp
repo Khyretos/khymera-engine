@@ -32,7 +32,7 @@ int main() {
         app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<khy::GameShellModule>("Jiggle", "Soft bodies that bounce and settle");
-        app.addModule<khy::OrbitCameraModule>(/*distance=*/2.6f, /*pitch=*/-0.45f, /*yaw=*/0.5f, glm::vec3(0.0f, 0.3f, 0.0f)); // WASD / left stick move it, right stick or right-drag turns it (khy::DemoControlsModule)
+        app.addModule<khy::OrbitCameraModule>(/*distance=*/2.6f, /*pitch=*/-0.25f, /*yaw=*/0.5f, glm::vec3(0.0f, 0.3f, 0.0f)); // WASD / left stick move it, right stick or right-drag turns it (khy::DemoControlsModule)
         app.addModule<khy::ModelModule>();
         app.addModule<khy_jiggle::JiggleDemoModule>();
         app.addModule<khy::DemoPanelModule>("Jiggle physics", khy::DemoPanelModule::Side::Right);
