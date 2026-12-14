@@ -300,6 +300,31 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     const glm::vec3 reachPoint = reachWs[0] > 0.0f && reachWs[1] > 0.0f ? 0.5f * (m_reach[0].point + m_reach[1].point)
                                                                          : m_reach[lead].point;
     m_state.reach = reachW;
+    // A reach below the shoulders the arms can't get to from where they stand (G516: a drawbar ahead at hip height):
+    // the back bends toward it, and once it is bent as far as reachBend lets it, the knees dip (the pelvis down, as
+    // the pick-up does). How far is not guessed from a body model (r2 and r3 did: the bend is shared up three spine
+    // bones, so the shoulders came 0.15 m less far than guessed; kireserver test 0.174 m off): each frame measures how
+    // far the shoulders it posed still are from the points, past the arm (m_reachShort, below), and the next frame
+    // bends or dips more by that; well inside reach it gives back, the knees first.
+    float reachBow = 0.0f, reachDrop = 0.0f;
+    if (reachW > 0.0f && m_s.reachBend > 0.0f) {
+        const float s = m_reachShort;
+        if (s > 0.005f) {
+            if (m_reachBowNow < m_s.reachBend) m_reachBowNow += std::min(glm::degrees(s / 0.35f), 150.0f * dt);
+            else m_reachDropNow = std::min(0.3f, m_reachDropNow + std::min(s, 0.8f * dt));
+        } else if (s < -0.05f) {
+            const float spare = -s - 0.05f;
+            if (m_reachDropNow > 0.0f) m_reachDropNow = std::max(0.0f, m_reachDropNow - std::min(spare, 0.4f * dt));
+            else m_reachBowNow = std::max(0.0f, m_reachBowNow - std::min(glm::degrees(spare / 0.35f), 60.0f * dt));
+        }
+    } else {
+        m_reachDropNow = std::max(0.0f, m_reachDropNow - 0.6f * dt);
+        m_reachBowNow = std::max(0.0f, m_reachBowNow - 90.0f * dt);
+    }
+    m_reachBowNow = std::min(m_reachBowNow, m_s.reachBend);
+    reachBow = m_reachBowNow * reachW;
+    reachDrop = m_reachDropNow * reachW;
+    m_state.reachBow = reachBow;
 
     // ---- the spine: the slope's lean, the squeeze's turn, the pick-up's bow, the reach's turn, the balance's sway.
     float lean = 0.0f;
@@ -316,7 +341,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     m_state.slope = m_slope;
     glm::quat spine(1.0f, 0.0f, 0.0f, 0.0f);
     // Forward: about the body's right (a + angle about -right tips the chest forward).
-    const float bow = m_lean + crouch * m_s.pickBack;
+    const float bow = m_lean + crouch * m_s.pickBack + reachBow;
     if (std::abs(bow) > 0.05f) spine = modelTurn(-right, bow) * spine;
     const float turn = m_squeezeW * m_s.squeezeTurn;
     if (turn > 0.05f) spine = modelTurn(up, turn) * spine;
@@ -330,15 +355,17 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     if (glm::angle(spine) > 1e-4f) turnSpine(rig, pose, spine);
 
     // ---- the knees: the pelvis goes down, CharacterIk keeps the feet on the ground.
-    if (crouch > 0.0f && m_pelvis >= 0) {
+    if ((crouch > 0.0f || reachDrop > 0.0f) && m_pelvis >= 0) {
         const float itemUp = m_pick.point.y - feet.y;
-        const float drop = std::clamp(m_shoulderHeight - itemUp - m_armLength * 0.9f - 0.12f, 0.0f, m_shoulderHeight * 0.5f) * crouch;
+        const float pickDrop = crouch > 0.0f ? std::clamp(m_shoulderHeight - itemUp - m_armLength * 0.9f - 0.12f, 0.0f, m_shoulderHeight * 0.5f) * crouch : 0.0f;
+        const float drop = std::max(pickDrop, reachDrop);
         const std::vector<glm::mat4> w = khy::poseToModel(rig, pose);
         const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
         const glm::vec3 modelDown = toModelR * (-up * drop) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
         const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(modelDown, 0.0f)) : modelDown;
-        // Back a little too, the way hips go back when someone squats.
-        const glm::vec3 modelBack = toModelR * (-fwd * (drop * 0.35f)) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
+        // Back a little too, the way hips go back when someone squats (not for a reach's dip: that takes the shoulders
+        // away from what the hands go for).
+        const glm::vec3 modelBack = toModelR * (-fwd * (pickDrop * 0.35f)) / std::max(1e-6f, glm::length(glm::vec3(toWorld[0])));
         const glm::vec3 localBack = parent >= 0 ? glm::vec3(glm::inverse(w[static_cast<size_t>(parent)]) * glm::vec4(modelBack, 0.0f)) : modelBack;
         pose[static_cast<size_t>(m_pelvis)].t += local + localBack;
     }
@@ -350,6 +377,14 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         clipHand[i] = glm::vec3(toWorld * world[static_cast<size_t>(m_handBone[i])][3]);
         shoulder[i] = m_shoulder[i] >= 0 ? glm::vec3(toWorld * world[static_cast<size_t>(m_shoulder[i])][3])
                                          : feet + up * m_shoulderHeight + right * (i == 0 ? -0.18f : 0.18f);
+    }
+    // G516: how far past the arm the lowest reach's point still is from its shoulder, for the next frame's bend.
+    m_reachShort = -1.0f;
+    for (int k = 0; k < 2; ++k) {
+        if (reachWs[k] <= 0.0f) continue;
+        const int i = std::clamp(m_reach[k].hand, 0, 1);
+        if (m_reach[k].point.y >= shoulder[i].y) continue; // a reach up never bends the back forward
+        m_reachShort = std::max(m_reachShort, glm::length(m_reach[k].point - shoulder[i]) - m_armLength * 0.97f);
     }
     bool used[2] = { false, false };
     // A surface the hand must stay out of (task 122b): a thin box behind it.

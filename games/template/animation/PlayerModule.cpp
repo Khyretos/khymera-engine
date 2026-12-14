@@ -3373,6 +3373,7 @@ void PlayerModule::registerGesturesLua() {
         number("wallTouchReach", g.wallTouchReach, 0.3f, 1.2f);
         number("lookWeight", g.lookWeight, 0.0f, 1.0f);
         number("reachOverStrike", g.reachOverStrike, 0.0f, 1.0f);
+        number("reachBend", g.reachBend, 0.0f, 60.0f);
         return 0;
     });
     // player.clipsOnly([on]) -> on: every body in the game takes its jump, fall and slide from authored clips only

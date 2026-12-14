@@ -60,6 +60,10 @@ public:
         // How much of a reach holds while a swing clip plays on the arms (PlayerBody::strike): 0 the clip (and its
         // editor fixes, editor_animation.json) wins, 1 the reach wins. A reach with its own weight ignores it.
         float reachOverStrike = 0.35f;
+        // G516 (KD's trailer drawbar, BUILD 1bad4bd02: both hands 0.15-0.25 m short of a bar at hip height ahead): a reach
+        // lower and further than the arms get from the shoulders bends the back toward it, up to this many degrees, and
+        // past what the back gives, the knees a little (up to 0.2 m). 0: the body stays upright and the arms only reach.
+        float reachBend = 35.0f;
         bool headLayer = true;          // turn the head here (LookAt); off when the body's khy::Gaze does it from focus() (task 122d)
         // Task 122b: a hand sent somewhere stops at what is in the way
         // (a ray from the shoulder), and its skin stays out of that surface
@@ -77,6 +81,7 @@ public:
         float wallTouch[2] = { 0.0f, 0.0f }; // per hand, 0..1
         float reach = 0.0f;     // 0..1 (the reaching hand out)
         float crouch = 0.0f;    // 0..1 (picking up)
+        float reachBow = 0.0f;  // degrees the back bends for a reach the arms can't make upright (G516)
         bool picking = false;   // a pick-up is on
         bool locked = false;    // the feet should stay put (picking up)
         // A hand is on what it touches (the bottom of a pick-up, a box to
@@ -185,6 +190,10 @@ private:
         bool on = false;
         bool picked = false;  // asked for no hand: apply() picked it (a later such reach goes on in the same slot)
     } m_reach[2];
+    // G516: the bend and knee dip a low, far reach has now, grown from the shortfall the last frame measured
+    // (shoulders to points, past the arm) until the hands get there; eased back once the reach ends.
+    float m_reachBowNow = 0.0f, m_reachDropNow = 0.0f; // degrees, m
+    float m_reachShort = -1.0f;                         // m past the arm's reach last frame (below 0: in reach)
     // The hands' palm and fingers in the hand bone's space (khy::makeHandRig, as Equipment measures them): reach's palm turn.
     glm::vec3 m_palmLocal[2]{ glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f) };
     glm::vec3 m_fingersLocal[2]{ glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f) };

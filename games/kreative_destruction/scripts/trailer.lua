@@ -194,7 +194,9 @@ hook.Add("Think", "trailer", function()
   if tr.dragging then
     -- walked by its drawbar (G488, Kees 8 Dec 19:31): the eye follows the hands; near the tow ball E couples it
     local me = player.position()
-    local hands = me + player.facing() * (D.ahead or 0.9) + Vec(0, D.height or 0.75, 0)
+    -- (G516: 0.55 m ahead, was 0.9: an eye 0.9 m ahead at 0.75 m was past what arms and a bent back reach, so the hands
+    -- hung 0.15-0.25 m short of the drawbar)
+    local hands = me + player.facing() * (D.ahead or 0.55) + Vec(0, D.height or 0.75, 0)
     vehicle.drag(tr.id, hands, { strength = D.strength or 3 })
     -- G516: both hands on the drawbar's eye, either side of it (one reach a hand; renewed each frame so they stay on)
     if player.reach then

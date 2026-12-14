@@ -253,6 +253,33 @@ TEST(PlayerGestures, TwoReachesInAFramePutBothHandsOnTheBar) {
     EXPECT_GT(glm::distance(worldOf(b, q, boneOf(b.rig, "hand_l")), glm::vec3(0.3f, 1.6f, -0.4f)), 0.3f) << "the left hand stays down";
 }
 
+// G516 (BUILD 1bad4bd02: both hands 0.15-0.25 m short of KD's drawbar): a bar at hip height 0.55 m ahead is past the
+// arms from upright shoulders (0.32 m short here); the back bends toward it (settings reachBend), then the knees dip,
+// each frame by what the last one still fell short, and the hands get onto it. (r2 guessed the bend from a body model:
+// 0.174 m off on kireserver.)
+TEST(PlayerGestures, ALowBarAheadBendsTheBackAndTheHandsGetOnIt) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const glm::vec3 left(-0.12f, 0.75f, -0.55f), right(0.12f, 0.75f, -0.55f);
+    auto handsOff = [&](float bend, float* bow) {
+        khy::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        g.settings().reachBend = bend;
+        EXPECT_TRUE(g.reach(left, 0, 1.0f, 1.0f));
+        EXPECT_TRUE(g.reach(right, 1, 1.0f, 1.0f));
+        const khy::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
+        *bow = g.state().reachBow;
+        return std::max(glm::distance(worldOf(b, p, boneOf(b.rig, "hand_l")), left), glm::distance(worldOf(b, p, boneOf(b.rig, "hand_r")), right));
+    };
+    float uprightBow = 0.0f, bentBow = 0.0f;
+    const float upright = handsOff(0.0f, &uprightBow), bent = handsOff(35.0f, &bentBow);
+    std::printf("[ low bar ] hands off: upright %.3f m, bending %.3f m (back %.1f deg)\n", double(upright), double(bent), double(bentBow));
+    EXPECT_EQ(uprightBow, 0.0f);
+    EXPECT_GT(bentBow, 5.0f) << "the back bends toward the bar";
+    EXPECT_LT(bent, upright) << "closer than standing upright";
+    EXPECT_LT(bent, 0.05f) << "both hands on the bar (the PC test wants 0.05)";
+}
+
 // G242 (CB's slap): player.reach{palm = ...} lands the palm flat on a wall, not the knuckles or the hand's edge. Without
 // the option the clip's wrist turn decides. Two walls: one ahead (the body faces -z: palm along -z) and one on the right
 // (palm along +x), the hand at chest height.

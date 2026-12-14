@@ -15,7 +15,9 @@ hook.Add("Think", "zz_two_hand_reach", function()
     -- bar comes where hands hang holding one: 0.35 m ahead, 0.9 m up. Over 0.05 m off here is
     -- the arm IK's (HARD).)
     if player.stow then player.stow(true) end
-    local mid = me + fw * 0.35 + Vec(0, 0.9, 0)
+    -- (QW G516 r2: the bar where trailer.lua's drawbar really is while dragged, 0.55 m ahead at 0.75 m: the back bends
+    -- to it, player.gestures reachBend, instead of the bar coming up to where hands hang.)
+    local mid = me + fw * 0.55 + Vec(0, 0.75, 0)
     L, R = mid - side * 0.12, mid + side * 0.12
     bar = physics.box { pos = mid, size = Vec(math.abs(side.x) * 0.6 + 0.04, 0.04, math.abs(side.z) * 0.6 + 0.04), static = true,
                         color = Vec(0.8, 0.2, 0.1) }
