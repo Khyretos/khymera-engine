@@ -185,6 +185,24 @@ if [ "$with_art" = 1 ]; then
         "$bin/tools/khy_cook" --sounds "$sounds" --out "$cooked/sounds" || die "cooking the sound library failed"
     fi
     "$bin/tools/khy_cook" --check "$cooked" > /dev/null || die "something in $cooked isn't cooked"
+    # G478: far impostor cards (docs/LOD.md) are made on each machine from the art and never committed (.gitignore), so a bake
+    # that did not make them shipped an APK and packages with 0 card files (KD: far trees as full meshes on a phone). Made here,
+    # after the Linux tools exist and before the Android build reads games/<game>/impostors. KHY_BAKE_CARDS=0 skips this.
+    if [ "${KHY_BAKE_CARDS:-1}" != 0 ] && [ -x "$bin/tools/khy_impostor" ]; then
+        step "Impostor cards for the games' far models (khy_impostor)"
+        catalog=()
+        [ -d "$assets" ] && catalog=(--catalog "$assets")
+        [ -d "$repo/assets/synty" ] && catalog+=(--catalog "$repo/assets/synty")
+        for gdir in "$repo"/games/*/; do
+            gname="$(basename "$gdir")"
+            models=()
+            for sub in assets models; do [ -d "$gdir$sub" ] && models+=("$gdir$sub"); done
+            [ ${#models[@]} -gt 0 ] || continue
+            "$bin/tools/khy_impostor" --lods --missing --out "${gdir}impostors" "${catalog[@]}" "${models[@]}" > "$repo/build-docker/bake/cards-$gname.log" 2>&1 ||
+                echo "(cards for $gname had trouble: build-docker/bake/cards-$gname.log)"
+            echo "$gname: $(find "${gdir}impostors" -type f 2> /dev/null | wc -l) card files"
+        done
+    fi
 fi
 
 made=()
