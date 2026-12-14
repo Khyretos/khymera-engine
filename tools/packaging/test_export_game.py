@@ -306,7 +306,7 @@ elif sys.argv[1] == "--bundle":
         touch(folder / "runtime" / "assets" / "synty" / "b.fbx", "raw")
         self.assertEqual(export_game.art_leaks(folder), ["./runtime/assets/synty/b.fbx"])
 
-    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "the notices are written by a bash script")
+    @unittest.skipIf(os.name == "nt", "play.sh is for Linux")
     def test_a_source_build_export_carries_the_licence_notices_and_the_animation_credit(self):
         touch(self.build / "_deps" / "somelib-src" / "LICENSE", "SomeLib is under the MIT licence")
         touch(self.build / "bin" / "runtime" / "assets" / "animations" / "UAL1_Standard.fbx")
@@ -321,6 +321,50 @@ elif sys.argv[1] == "--bundle":
         self.assertIn("Quaternius, Universal Animation Library (CC0), https://quaternius.itch.io/universal-animation-library", readme)
         self.assertNotIn("universal-animation-library-2", readme)  # none of the second library's clips went in
         self.assertNotIn("!! NO LICENCE NOTICES", printed)
+
+    def no_cooker(self):
+        real = export_game.matching_cooker
+        export_game.matching_cooker = lambda *a, **k: None
+        self.addCleanup(setattr, export_game, "matching_cooker", real)
+
+    def test_free_animals_go_in_every_export_and_are_named_in_the_licences(self):
+        # G841: KD's Quaternius Cow/Horse/Pig/Sheep (CC0) were refused as third-party art, on Windows without bash too.
+        self.no_cooker()
+        for name in ("Cow", "Horse", "Pig", "Sheep"):
+            touch(self.build / "bin" / "runtime" / "assets" / "animals" / "quaternius" / f"{name}.fbx", "mesh")
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        folder = next(out.glob("*/khy_demo"))
+        notices = (folder / "THIRD_PARTY_LICENSES.txt").read_text()
+        self.assertIn("Farm Animal Pack by Quaternius", notices)
+        self.assertIn("Cow.fbx, Horse.fbx, Pig.fbx, Sheep.fbx", notices)
+        self.assertIn("Third-party software in this build of Khymera Engine.", notices)  # written without bash
+        self.assertNotIn("!! PRIVATE", printed)
+
+    def test_a_public_export_refuses_paid_art_before_copying_and_a_private_one_carries_it(self):
+        self.no_cooker()
+        touch(self.build / "bin" / "runtime" / "assets" / "synty" / "POLYGON_Town" / "SM_Bld_01.fbx", "mesh")
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 1)
+        self.assertIn("refusing to export paid/third-party art", printed)
+        self.assertNotIn("copying", printed)  # refused from the list, nothing copied
+        self.assertFalse(list(out.glob("*/khy_demo")))
+        code, out, printed = self.run_export("--private")
+        self.assertEqual(code, 0, printed)
+        self.assertIn("!! PRIVATE EXPORT", printed)
+        self.assertIn("./runtime/assets/synty/POLYGON_Town/SM_Bld_01.fbx", printed)
+        self.assertTrue(next(out.glob("*/khy_demo")).joinpath("runtime", "assets", "synty", "POLYGON_Town", "SM_Bld_01.fbx").is_file())
+
+    def test_the_art_check_never_needs_bash(self):
+        self.no_cooker()
+        real = export_game.shutil.which
+        export_game.shutil.which = lambda name, *a, **k: None if name == "bash" else real(name, *a, **k)
+        self.addCleanup(setattr, export_game.shutil, "which", real)
+        touch(self.build / "bin" / "runtime" / "assets" / "animals" / "quaternius" / "Cow.fbx", "mesh")
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        self.assertNotIn("!! NO LICENCE NOTICES", printed)
+        self.assertTrue(next(out.glob("*/khy_demo")).joinpath("THIRD_PARTY_LICENSES.txt").is_file())
 
     def test_windows_from_a_cross_build(self):
         # A MinGW build on Linux: the .exe has no execute bit; every DLL it imports is copied beside it.
@@ -602,10 +646,18 @@ elif sys.argv[1] == "--bundle":
         touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "khy.kit" }')
         touch(stage / "runtime" / "manual" / "synty-notes.html", "text")
         touch(stage / "runtime" / "models" / "m.fbx", "mesh")
-        self.assertEqual(export_game.art_leaks(stage), ["./runtime/assets/synty/a.png", "./runtime/models/m.fbx"])
+        touch(stage / "runtime" / "assets" / "animals" / "quaternius" / "Cow.fbx", "CC0 mesh")
+        touch(stage / "runtime" / "games" / "kd" / "impostors" / "polygon_house.impostor.json", '{ "kind": "khy.impostor" }')
+        self.assertEqual(export_game.art_leaks(stage), ["./runtime/assets/synty/a.png", "./runtime/games/kd/impostors/polygon_house.impostor.json",
+                                                        "./runtime/models/m.fbx"])
+        self.assertEqual(export_game.art_leaks(stage, private=True), ["./runtime/assets/synty/a.png", "./runtime/models/m.fbx"])
+        if not shutil.which("bash"):
+            return
         script = Path(export_game.__file__).with_name("art_guard.sh")
         r = subprocess.run(["bash", str(script), str(stage)], capture_output=True, text=True)
         self.assertEqual(sorted(r.stdout.split()), export_game.art_leaks(stage))
+        r = subprocess.run(["bash", str(script), str(stage), "private"], capture_output=True, text=True)
+        self.assertEqual(sorted(r.stdout.split()), export_game.art_leaks(stage, private=True))
 
     def test_the_web_export_takes_kit_tags_named_after_a_pack_and_refuses_the_pack(self):
         import web_export  # noqa: PLC0415

@@ -53,6 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import runtime_layout  # what a download's or an export's runtime/ may hold
+import third_party_licenses  # THIRD_PARTY_LICENSES.txt without bash (G841)
 
 ROOT = Path(__file__).resolve().parents[2]
 # Where the art packs, animations and sounds are (they are not in git): this checkout, or KHY_ASSET_ROOT when the
@@ -1032,43 +1033,74 @@ def strip_programs(folder, plat, say):
 # The CC0 animation files that ship as they are (docs/DEPENDENCIES.md).
 FREE_FBX = ("runtime/assets/animations/UAL1_Standard.fbx", "runtime/assets/animations/UAL2_Starter_RM.fbx")
 
+# Free third-party art packs that may go in any export as they are (G841: KD's farm animals were refused): where they sit
+# in an export, their name, and the licence file in the engine that THIRD_PARTY_LICENSES.txt quotes when one goes in.
+# Keep in step with tools/packaging/art_guard.sh's "Let through on purpose" list.
+FREE_PACKS = (("runtime/assets/animals/quaternius/", ".fbx", "Farm Animal Pack by Quaternius (Cow, Horse, Pig, Sheep), "
+               "https://quaternius.com/packs/farmanimal.html", "assets/animals/quaternius/LICENSE.txt"),)
 
-def art_leaks(folder):
-    """The same rules as tools/packaging/art_guard.sh, for a PC without bash (Windows): files that look like paid or third-party
-    art and are not cooked."""
+
+def free_pack_of(rel):
+    return next((p for p in FREE_PACKS if rel.startswith(p[0]) and "/" not in rel[len(p[0]):] and rel.lower().endswith(p[1])), None)
+
+
+def is_impostor_card(rel, head):
+    """A game's impostor card (khy.impostor json, or its PNG pictures): pictures of the packs' models, private exports only."""
+    m = re.fullmatch(r"(?:runtime/)?(?:games|demos)/[^/]+/impostors/[^/]+\.(impostor\.json|impostor\.png|impostor_normal\.png)", rel)
+    if not m:
+        return False
+    if m.group(1) == "impostor.json":
+        return b'"kind":"khy.impostor"' in b"".join(head.split())
+    return head[1:4] == b"PNG"
+
+
+def art_leaks_of(files, private=False):
+    """The rules of tools/packaging/art_guard.sh in Python, on every PC (Windows' "bash" is WSL's, which does not see these
+    paths): of (source file, path in the export) pairs, the paths that look like paid or third-party art and are not
+    cooked, as "./<path>". private: a game's impostor cards pass too (art_guard.sh STAGE private)."""
     leaks = []
-    for p in sorted(folder.rglob("*")):
-        if not p.is_file() or p.stat().st_size == 0:  # an empty file gives nothing away (a sealed bundle leaves them)
+    for src, rel in files:
+        src = Path(src)
+        if not src.is_file() or src.stat().st_size == 0:  # an empty file gives nothing away (a sealed bundle leaves them)
             continue
-        rel = p.relative_to(folder).as_posix()
-        low, name = rel.lower(), p.name.lower()
+        low, name = rel.lower(), Path(rel).name.lower()
         manual = rel.startswith("runtime/manual/")
         suspect = (("synty" in low or "polygon" in low or "/sourcefiles/" in f"/{low}") and not manual) \
             or (low.startswith("runtime/assets/sounds/") and name.endswith((".wav", ".flac", ".ogg", ".opus", ".mp3"))) \
             or name.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
-        if not suspect or rel in FREE_FBX or (manual and name.endswith((".md", ".html"))):
+        if not suspect or rel in FREE_FBX or free_pack_of(rel) or (manual and name.endswith((".md", ".html"))):
             continue
-        with open(p, "rb") as f:
+        with open(src, "rb") as f:
             head = f.read(256)
         if head[:8] == b"KHYCOOK2":
             continue
         if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"khy.kit"' in b"".join(head.split()):
             continue
+        if private and is_impostor_card(rel, head):
+            continue
         leaks.append("./" + rel)
-    return leaks
+    return sorted(leaks)
 
 
-def art_check(folder):
-    guard = ROOT / "tools" / "packaging" / "art_guard.sh"
-    bash = shutil.which("bash")
-    if not bash or host_platform() == "windows":  # Windows' own "bash" is WSL's, which does not see these paths
-        leaks = art_leaks(folder)
-        if leaks:
-            raise ExportError("refusing to export paid/third-party art:\n" + "\n".join(leaks[:40]))
+def art_leaks(folder, private=False):
+    """art_leaks_of for every file in a folder."""
+    return art_leaks_of(((p, p.relative_to(folder).as_posix()) for p in sorted(folder.rglob("*"))), private)
+
+
+def art_check_files(leaks, private, say, when):
+    """Refuse a public export that holds paid/third-party art; a private one (proof runs, friends: --private or --assets)
+    goes ahead and says what it carries, never to be published."""
+    if not leaks:
         return
-    r = subprocess.run([bash, str(guard), str(folder)], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise ExportError("refusing to export paid/third-party art:\n" + (r.stdout or r.stderr).strip())
+    if private:
+        say(f"!! PRIVATE EXPORT: {len(leaks)} third-party file(s) go in as they are ({when}); never publish this folder: "
+            + ", ".join(leaks[:12]) + (" ..." if len(leaks) > 12 else ""))
+        return
+    raise ExportError("refusing to export paid/third-party art (a private export, --private, may carry it):\n" + "\n".join(leaks[:40]))
+
+
+def art_check(folder, private=False, say=print):
+    art_check_files(art_leaks(folder, private), private, say, "in the folder")
 
 
 def archive(folder, plat, label=None):
@@ -1097,27 +1129,45 @@ If something goes wrong:
 """
 
 
+def free_pack_notices(folder):
+    """The licence section of every free art pack (FREE_PACKS) that went into the folder, for THIRD_PARTY_LICENSES.txt."""
+    out = []
+    for where, ext, title, licence in FREE_PACKS:
+        names = sorted(p.name for p in (folder / where).glob("*") if p.is_file() and p.name.lower().endswith(ext))
+        if names:
+            text = (ROOT / licence).read_text(encoding="utf-8", errors="replace") if (ROOT / licence).is_file() else f"See {licence}.\n"
+            out.append(third_party_licenses.banner(title, ", ".join(names)) + text)
+    return "".join(out)
+
+
 def licences(folder, plat, bin_dir, say):
     """LICENSE.txt and THIRD_PARTY_LICENSES.txt in the folder: a download's own copies next to its programs, else (the
-    engine's source) the notices written for this build from the libraries it fetched."""
+    engine's source) the notices written for this build from the libraries it fetched (in Python: no bash needed, G841).
+    The free art packs the export carries are added at the end."""
     for name, source in (("LICENSE.txt", ROOT / "LICENSE"), ("THIRD_PARTY_LICENSES.txt", ROOT / "THIRD_PARTY_LICENSES.txt")):
         found = next((p for p in (bin_dir / name, source) if p.is_file()), None)
         if found and not (folder / name).is_file():
             shutil.copy2(found, folder / name)
     notices = folder / "THIRD_PARTY_LICENSES.txt"
-    if notices.is_file():
-        return
-    script, bash, deps = ROOT / "tools" / "packaging" / "third_party_licenses.sh", shutil.which("bash"), bin_dir.parent / "_deps"
-    why = "this PC has no bash" if not bash or host_platform() == "windows" else \
-        f"{deps} (the libraries the programs were built from) is not there" if not deps.is_dir() else ""
-    if not why:
-        r = subprocess.run([bash, str(script), "--platform", plat, "--deps", str(deps)], capture_output=True, text=True, errors="replace")
-        if r.returncode == 0:
-            notices.write_text(r.stdout, encoding="utf-8")
-            return
-        why = (r.stderr.strip().splitlines() or ["third_party_licenses.sh failed"])[-1]
-    say(f"!! NO LICENCE NOTICES: THIRD_PARTY_LICENSES.txt could not be written ({why}). Add the libraries' notices before you "
-        "send the folder (docs/DEPENDENCIES.md)")
+    if not notices.is_file():
+        deps = bin_dir.parent / "_deps"
+        try:
+            text = third_party_licenses.notices("windows" if plat == "windows" else plat if plat in third_party_licenses.PLATFORMS else "linux",
+                                                deps if deps.is_dir() else None)
+            if not deps.is_dir():
+                say(f"!! LICENCE NOTICES INCOMPLETE: {deps} (the libraries the programs were built from) is not there; THIRD_PARTY_LICENSES.txt "
+                    "lists the engine's own parts only. Add the fetched libraries' notices before you send the folder (docs/DEPENDENCIES.md)")
+        except third_party_licenses.LicenceError as e:
+            say(f"!! NO LICENCE NOTICES: THIRD_PARTY_LICENSES.txt could not be written ({e}). Add the libraries' notices before you "
+                "send the folder (docs/DEPENDENCIES.md)")
+            text = ""
+        if text:
+            with open(notices, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+    packs = free_pack_notices(folder)
+    if packs:
+        with open(notices, "a", encoding="utf-8", newline="") as f:
+            f.write("\n\nFree art packs in this game (as they came, under their own licences):" + packs)
 
 
 # The mannequin and clips an export with a character carries (CC0: no credit is required; given gladly).
@@ -1786,7 +1836,7 @@ def editor_probe(folder, game, say, frames=150):
     say(f"  editor probe: {game} with KHY_EDITOR=1, KHY_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False, exclude=None):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False, exclude=None, private=False):
     """exclude: the Export window's unticked keys (asset_list): those files stay out."""
     label = label or plat
     # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
@@ -1857,6 +1907,12 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if left_out:
         files = [(s, r) for s, r in files if not (r.startswith("runtime/assets/") and Path(r).parts[2] in left_out)]
         say(f"  a 2D game: the 3D characters' files stay out (runtime/assets/{', '.join(left_out)})")
+    # The art check runs on the list before anything is copied (G841), and once more on the finished folder below. With a
+    # cooking tool every picture, model and sound is sealed into one file after the copy, so only the final check can say.
+    private = private or assets
+    sealer = None if loose else matching_cooker(bin_dir, bin_of(Path(trace_build or default_trace_build())))
+    if sealer is None:
+        art_check_files(art_leaks_of((Path(src), rel) for src, rel in files), private, say, "the program's runtime/")
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
@@ -1905,11 +1961,11 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if loose:
         say(f"  loose assets asked for: apart from cooked pack art, {LOOSE}")
     else:
-        sealed = seal(folder, matching_cooker(bin_dir, bin_of(Path(trace_build or default_trace_build()))), say)
+        sealed = seal(folder, sealer, say)
     licences(folder, plat, bin_dir, say)
     readme(folder, game, plat, version, cooked is not None, sealed)
     say("checking for paid art")
-    art_check(folder)
+    art_check(folder, private, say)
     if verify and plat == "linux":
         isolation_check(folder, game, say, recorded=recorded_run(out, game))
     # The check runs the game from this folder: what it saved and logged there is not the friend's (and nothing else may slip in).
@@ -1935,6 +1991,7 @@ def main(argv=None):
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
     ap.add_argument("--platform", default="host",
                     help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); appimage (one file, from the Linux folder) and msi (a Windows installer, from the Windows folder); a comma list, e.g. host,windows,msi; or all")
+    ap.add_argument("--private", action="store_true", help="a private export (proof runs on our own PCs, a copy for friends): third-party art the guard would refuse goes in as it is, said in a !! line; never publish it. --assets is private too")
     ap.add_argument("--assets", action="store_true", help="put every asset in the project's own assets/ folder inside it, cooked (private: for friends)")
     ap.add_argument("--loose-assets", action="store_true", help="leave the game's pictures, models and sounds as separate files anyone can open (only when their licences allow that; cooked pack art stays cooked). Default: one sealed file, runtime/assets.kkpack")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KHY_ASSETS_DIR, else assets/synty)")
@@ -2047,7 +2104,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {label}")
                 try:
-                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual, loose=a.loose_assets, exclude=exclude)
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual, loose=a.loose_assets, exclude=exclude, private=a.private)
                     r["label"] = label
                     results.append(r)
                 except ExportError as e:  # one target failing does not stop the others

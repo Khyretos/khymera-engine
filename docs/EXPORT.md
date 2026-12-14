@@ -189,6 +189,7 @@ friends directly. **Never** put it on a public download page.
 |---|---|
 | `--assets` | put the art and sounds the game uses inside |
 | `--loose-assets` | leave the pictures, models and sounds as separate files anyone can open (default: one sealed file, `runtime/assets.kkpack`) |
+| `--private` | a private export (proof runs on your own PCs, a copy for friends; `--assets` is private too): third-party art the paid-art check would refuse goes in as it is, named in a `!! PRIVATE EXPORT` line. Never publish it. A public export (the default) refuses paid art, checked on the file list before anything is copied; free packs (the Quaternius farm animals, CC0) go in and are named in `THIRD_PARTY_LICENSES.txt`, which is written in Python (`tools/packaging/third_party_licenses.py`), so no bash is needed |
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
 | `--list-assets` | print, as JSON, every file of the project the export takes, by kind (the editor's Files list), and stop |
 | `--exclude-list FILE` | leave out the files named in FILE, one `project:<path>` a line (the editor's unticked rows) |
