@@ -85,6 +85,10 @@ void HordeModule::init(khy::Application& app) {
     m_ragdolls = khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>());
 
     if (const char* b = std::getenv("KHY_HORDE_BOT"); b && *b == '1') m_bot = true;
+    if (const char* post = std::getenv("KHY_HORDE_BOT_POST"); post && *post) { // "x,z" in metres
+        float x = 0.0f, z = 0.0f;
+        if (std::sscanf(post, "%f,%f", &x, &z) == 2) m_botPost = { x, 0.0f, z };
+    }
     m_quitAfter = envFloat("KHY_HORDE_QUIT", -1.0f);
     m_maxAlive = std::max(1, static_cast<int>(envFloat("KHY_HORDE_MAX", 60.0f)));
     m_startWave = std::max(1, static_cast<int>(envFloat("KHY_HORDE_WAVE", 1.0f)));

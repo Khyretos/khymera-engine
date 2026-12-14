@@ -357,7 +357,7 @@ void HordeModule::heroBot(Hero& h, glm::vec2& move, bool& light, bool& heavyDown
     if (w.ranged()) {
         // Keep some room, shoot what's nearest.
         if (nearest && best < 5.0f) want = feet - nearest->position;
-        else if (glm::length(glm::vec2(feet.x, feet.z)) > 3.0f) want = -feet;
+        else if (glm::length(glm::vec2(feet.x - m_botPost.x, feet.z - m_botPost.z)) > 3.0f) want = m_botPost - feet;
         aim = nearest && best < 30.0f;
         if (aim) h.facing = flatDir(nearest->position - feet, h.facing);
         const bool ready = w.kind == Weapon::Kind::Bow ? (h.drawing ? h.draw < w.draw * 0.9f : true) : h.reload <= 0.0f;
@@ -368,7 +368,7 @@ void HordeModule::heroBot(Hero& h, glm::vec2& move, bool& light, bool& heavyDown
         // Inside the walls; archers and shamans wherever they stand.
         const bool nearMiddle = nearest && (glm::length(glm::vec2(nearest->position.x, nearest->position.z)) < 12.0f || nearest->type->keep > 0.0f);
         if (nearMiddle && best > 1.4f && c.staminaFraction() > 0.2f) want = nearest->position - feet;
-        else if (glm::length(glm::vec2(feet.x, feet.z)) > 2.5f) want = -feet;
+        else if (glm::length(glm::vec2(feet.x - m_botPost.x, feet.z - m_botPost.z)) > 2.5f) want = m_botPost - feet;
         // Hold heavy for a spin when surrounded.
         const bool spinNow = close >= 4 && c.staminaFraction() > 0.5f;
         heavyHeld = spinNow && (h.heavyHeld < 0.0f || !h.charged);

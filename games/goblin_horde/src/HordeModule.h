@@ -380,6 +380,7 @@ private:
     std::vector<std::unique_ptr<Hero>> m_heroes;
     khy::ai::AgentId m_nextHeroAgent = 1;
     bool m_bot = false;
+    glm::vec3 m_botPost{ 0.0f }; // KHY_HORDE_BOT_POST=x,z: where the bot stands instead of the middle (a proof film near the watchtower)
     bool m_captured = false;
     float m_mouseSensitivity = 0.12f, m_stickSpeed = 160.0f;
     std::string m_startWeapon;
