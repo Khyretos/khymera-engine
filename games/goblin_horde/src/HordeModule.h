@@ -371,7 +371,7 @@ private:
     glm::vec3 m_heroStart{0.0f, 0.05f, 2.0f}; // the fort level's info_player_start: the heroes stand in a ring round it
     khy::Level m_fort;                  // levels/fort.level.json: Synty walls, pines, rocks, grass (the editor's Level panel)
     void loadFort();
-    void placeFort(bool& hideWalls, bool& hidePines);
+    void placeFort(bool& hideWalls, bool& hidePines, bool& hideProps);
     std::unique_ptr<khy::GrassField> m_grass;
     std::vector<glm::vec3> m_gates;     // where goblins come in from
     std::vector<glm::vec4> m_obstacles; // x, z, half x, half z: ruins nobody walks through

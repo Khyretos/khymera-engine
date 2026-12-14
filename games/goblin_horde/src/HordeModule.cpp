@@ -371,7 +371,7 @@ void HordeModule::loadFort() {
 //   scatter    pieces dropped round the fort (pack, files "a,b", count, radius_min, radius_max, scale_min, scale_max, seed)
 //   grass      swaying blades over a box round the entity (size "x z", density, height, radius)
 // hideWalls / hidePines say the stand-in boxes are not needed because a pack's own pieces stand there.
-void HordeModule::placeFort(bool& hideWalls, bool& hidePines) {
+void HordeModule::placeFort(bool& hideWalls, bool& hidePines, bool& hideProps) {
     auto num = [](const khy::LevelEntity& e, const char* key, float fallback) {
         const auto it = e.props.find(key);
         return it == e.props.end() || it->second.empty() ? fallback : std::strtof(it->second.c_str(), nullptr);
@@ -394,7 +394,10 @@ void HordeModule::placeFort(bool& hideWalls, bool& hidePines) {
     for (const khy::LevelEntity& e : m_fort.entities) {
         if (e.classname == "prop") {
             const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
-            if (id) put(id, e.position, e.yaw, num(e, "scale", 1.0f));
+            if (id) {
+                put(id, e.position, e.yaw, num(e, "scale", 1.0f));
+                if (text(e, "replaces_boxes") == "1") hideProps = true; // the tower, well and crates are drawn from the pack; the boxes stay as unseen colliders
+            }
         } else if (e.classname == "wall_line") {
             const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
             if (!id) continue;
@@ -466,8 +469,8 @@ void HordeModule::buildArena() {
         d.halfExtents = h;
         w.add(d);
     };
-    bool hideWalls = false, hidePines = false;
-    placeFort(hideWalls, hidePines); // Synty walls and pines where the pack is here: then the stand-in boxes stay unseen
+    bool hideWalls = false, hidePines = false, hideProps = false;
+    placeFort(hideWalls, hidePines, hideProps); // Synty walls and pines where the pack is here: then the stand-in boxes stay unseen
     bool drawBlocks = true;
     auto block = [&](const glm::vec3& c, const glm::vec3& h, const glm::vec3& color, bool obstacle) {
         if (drawBlocks) appendBox(c, h, color, v, idx);
@@ -511,7 +514,7 @@ void HordeModule::buildArena() {
         const glm::vec3 out = alongX ? glm::vec3(0.0f, 0.0f, at > 0 ? 1.0f : -1.0f) : glm::vec3(at > 0 ? 1.0f : -1.0f, 0.0f, 0.0f);
         m_gates.push_back(out);
     }
-    drawBlocks = true;
+    drawBlocks = !hideProps;
     // The watchtower's stump in the north, a well, rubble and crates.
     block({ 0.0f, 2.0f, -7.5f }, { 2.0f, 2.0f, 2.0f }, stone, true);
     block({ 0.0f, 4.2f, -7.5f }, { 2.3f, 0.2f, 2.3f }, dark, false);
@@ -522,7 +525,8 @@ void HordeModule::buildArena() {
         const float a = u(rng) * 6.283f, r = 3.0f + u(rng) * 9.0f;
         const glm::vec3 c(std::cos(a) * r, 0.08f, std::sin(a) * r);
         if (std::abs(c.x) < 1.5f && std::abs(c.z) < 1.5f) continue;
-        appendBox(c, { 0.15f + u(rng) * 0.2f, 0.08f, 0.12f + u(rng) * 0.2f }, stone * 0.9f, v, idx);
+        const glm::vec3 half(0.15f + u(rng) * 0.2f, 0.08f, 0.12f + u(rng) * 0.2f); // drawn before or not, the same random numbers
+        if (!hideProps) appendBox(c, half, stone * 0.9f, v, idx);
     }
     // Pines outside the walls.
     for (int i = 0; i < (hidePines ? 0 : 70); ++i) {

@@ -346,9 +346,247 @@
   },
   {
    "class": "info_player_start",
-   "pos": [0, 0.05, 2],
+   "pos": [
+    0,
+    0.05,
+    2
+   ],
    "yaw": 0,
    "props": {}
+  },
+  {
+   "class": "wall_line",
+   "pos": [
+    -2,
+    0,
+    -9.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Wall_01",
+    "scale": "0.8",
+    "to": "2 0 -9.5"
+   }
+  },
+  {
+   "class": "wall_line",
+   "pos": [
+    2,
+    0,
+    -9.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Wall_01",
+    "scale": "0.8",
+    "to": "2 0 -5.5"
+   }
+  },
+  {
+   "class": "wall_line",
+   "pos": [
+    2,
+    0,
+    -5.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Wall_01",
+    "scale": "0.8",
+    "to": "-2 0 -5.5"
+   }
+  },
+  {
+   "class": "wall_line",
+   "pos": [
+    -2,
+    0,
+    -5.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Wall_01",
+    "scale": "0.8",
+    "to": "-2 0 -9.5"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -2,
+    0,
+    -9.5
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Pillar_01",
+    "scale": "0.8",
+    "replaces_boxes": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    2,
+    0,
+    -9.5
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Pillar_01",
+    "scale": "0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    2,
+    0,
+    -5.5
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Pillar_01",
+    "scale": "0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -2,
+    0,
+    -5.5
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Bld_Stone_Pillar_01",
+    "scale": "0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    6.0,
+    0,
+    5.0
+   ],
+   "yaw": 30,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Env_Rock_03",
+    "scale": "0.7"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -6.5,
+    0,
+    4.0
+   ],
+   "yaw": 10,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Crate_03",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -7.3,
+    0,
+    4.6
+   ],
+   "yaw": -15,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Crate_03",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -6.9,
+    0.86,
+    4.3
+   ],
+   "yaw": 5,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Crate_03",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    7.0,
+    0,
+    -4.0
+   ],
+   "yaw": 40,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Crate_02",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -5.6,
+    0,
+    4.9
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Barrel_Wood_01",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    6.2,
+    0,
+    -4.9
+   ],
+   "yaw": 0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "file": "SM_Gen_Prop_Barrel_Wood_02",
+    "scale": "1"
+   }
+  },
+  {
+   "class": "scatter",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "pack": "POLYGON_Viking_Realm",
+    "files": "SM_Gen_Env_Rock_Pebbles_01,SM_Gen_Env_Rock_Pebbles_02,SM_Gen_Env_Rock_Pebbles_03,SM_Gen_Env_Rock_Pebbles_04",
+    "count": "18",
+    "radius_min": "3",
+    "radius_max": "12",
+    "scale_min": "0.6",
+    "scale_max": "1.2",
+    "seed": "13"
+   }
   }
  ]
 }
