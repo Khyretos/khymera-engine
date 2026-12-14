@@ -117,22 +117,43 @@ hook.Add("Think", "zz_throw", function()
     -- whose arc ends nearest the skip's middle
     local mid = (lo + hi) * 0.5
     local bestHold, bestOff, bestInside = nil, 1e9, false
+    local holds, ins = {}, {}
     for i = 0, 60 do
       local hold = 0.05 + i * 0.025
-      local _, _, landAt, _, assisted = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
+      local _, _, landAt = shared.carryThrowPlan(shared.carryThrowSpeed(hold))
       if i % 3 == 0 then print(("TEST hold %.2f s: %.1f m/s, lands at %s"):format(hold, shared.carryThrowSpeed(hold), tostring(landAt))) end
       -- (G281, 179adf965: the pick was the plan nearest the middle wherever it ended: 'lands at (9.000, 1.725, -1.994)',
       -- 0.2 m inside the near wall at rim height, and the held-across plank's near edge met the rim (contact y 1.83 at
       -- z -2.12) and fell outside. Only a landing down inside, 0.7 m in from the near wall and under 1.4 m over the
-      -- skip's foot, counts; the nearest to the middle of those.)
+      -- skip's foot, counts.)
       local inside = landAt and landAt.z > lo.z + 0.7 and landAt.z < hi.z - 0.3 and landAt.x > lo.x + 0.3 and landAt.x < hi.x - 0.3
         and landAt.y < lo.y + 1.4
-      if landAt and (inside or not bestInside) then
+      holds[i], ins[i] = { hold = hold, landAt = landAt }, inside and true or false
+      if landAt and not inside then
         local off = Vec(landAt.x - mid.x, 0, landAt.z - mid.z):length()
-        if (inside and not bestInside) or off < bestOff then bestHold, bestOff, bestInside = hold, off, inside end
+        if off < bestOff then bestHold, bestOff = hold, off end
       end
     end
-    if not bestInside then print("TEST plan: no hold lands down inside the skip from here (the nearest is used)") end
+    -- (G281, 5d4b9a34d: the hold picked, 0.55 s, was the first one inside: right on the edge between clearing the near
+    -- rim and meeting it. Planned again at the throw it ended on the rim (1.82 m up, 0.2 m in), the plank met the rim at
+    -- f+26 and dropped back at his feet. The hold now is the middle of the longest run of holds that all land down
+    -- inside, so the holds either side of it land inside too: a margin over the rim both ways.)
+    local runA, runB, a = nil, nil, nil
+    for i = 0, 61 do
+      if ins[i] then a = a or i
+      elseif a then
+        if not runA or (i - 1 - a) > (runB - runA) then runA, runB = a, i - 1 end
+        a = nil
+      end
+    end
+    if runA then
+      local m = (runA + runB) // 2
+      bestHold, bestInside = holds[m].hold, true
+      local l = holds[m].landAt
+      bestOff = Vec(l.x - mid.x, 0, l.z - mid.z):length()
+      print(("TEST plan: holds %.3f..%.3f s land down inside (%d of them), the middle one is used"):format(holds[runA].hold, holds[runB].hold, runB - runA + 1))
+      if runB - runA < 2 then print("TEST plan: the run is under 3 holds long, no margin either side") end
+    end
     local speed = shared.carryThrowSpeed(bestHold)
     local _, _, landAt, _, assisted = shared.carryThrowPlan(speed)
     print(("TEST plan: held %.2f s, assisted %s, lands at %s, %.2f m off the middle"):format(bestHold, tostring(assisted), tostring(landAt), bestOff))
