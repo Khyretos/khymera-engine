@@ -500,9 +500,9 @@ layered drawing; Steward 1981 (the design structure matrix). Plan:
 ## `engine/include/khy/DesignDocs.h`
 
 ```text
-A piece of a Markdown line: plain text, or a link's text with where it goes. Links are [text](target "title"),
-[text](<a target with spaces>), a picture inside a sentence ![alt](file) (its alt text, linking the file) and
-<https://...>. A [ with no ](...) after it stays text.
+A piece of a Markdown line: plain text, or a link's text with where it goes. Links are `[text](target "title")`,
+`[text](<a target with spaces>)`, a picture inside a sentence `![alt](file)` (its alt text, linking the file) and
+`<https://...>`. A `[` with no `](...)` after it stays text.
 ```
 
 ```text

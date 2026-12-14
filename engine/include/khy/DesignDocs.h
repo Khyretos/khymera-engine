@@ -20,7 +20,7 @@ struct Picture {
     std::string ref; // the file (relative to the page) or the web address
 };
 
-// A Markdown line that is only a picture: ![alt](path "title") or <img src="path" alt="...">, spaces round it allowed.
+// A Markdown line that is only a picture: `![alt](path "title")` or `<img src="path" alt="...">`, spaces round it allowed.
 // False for any other line (a picture inside a sentence stays text).
 inline bool pictureLine(std::string_view line, Picture& out) {
     const size_t a = line.find_first_not_of(" \t");
@@ -60,9 +60,9 @@ inline bool pictureLine(std::string_view line, Picture& out) {
     return false;
 }
 
-// A piece of a Markdown line: plain text, or a link's text with where it goes. Links are [text](target "title"),
-// [text](<a target with spaces>), a picture inside a sentence ![alt](file) (its alt text, linking the file) and
-// <https://...>. A [ with no ](...) after it stays text.
+// A piece of a Markdown line: plain text, or a link's text with where it goes. Links are `[text](target "title")`,
+// `[text](<a target with spaces>)`, a picture inside a sentence `![alt](file)` (its alt text, linking the file) and
+// `<https://...>`. A `[` with no `](...)` after it stays text.
 struct Span {
     std::string text;
     std::string target; // empty: plain text
