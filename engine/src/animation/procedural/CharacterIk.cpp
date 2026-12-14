@@ -431,6 +431,7 @@ void CharacterIk::reset() {
     m_stairLeft = 0.0f;
     m_stairOnLast = false;
     m_stairDropShown = 0.0f;
+    m_stairHipsSet = false;
     m_stairPelvisY = m_stairPelvisVel = 0.0f;
     m_stairPelvisOk = false;
     m_stairPelvisDown = 0.0f;
@@ -1573,12 +1574,24 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     // at once. Under 40 fps the hips go down no faster than stepping off a kerb (FootPlacer's pelvisDropSpeed); the leg reaches
     // softly (soft IK) for those frames. Over 40 fps untouched (a 60 fps frame is short enough). KHY_STAIR_DIP_LIMIT=0 = before.
     static const bool dipLimit = !(std::getenv("KHY_STAIR_DIP_LIMIT") && std::getenv("KHY_STAIR_DIP_LIMIT")[0] == '0');
-    if (!m_stairOnLast) m_stairDropShown = 0.0f;
+    if (!m_stairOnLast) {
+        m_stairDropShown = 0.0f;
+        m_stairHipsSet = false;
+    }
+    const float dipScaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
     if (dipLimit && dt > 1.0f / 40.0f) {
-        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
-        drop = std::min(drop, m_stairDropShown + m_s.feet.pelvisDropSpeed * dt / scaleY);
+        drop = std::min(drop, m_stairDropShown + m_s.feet.pelvisDropSpeed * dt / dipScaleY);
+        // G404 r6 (BUILD 4e75014fb, r5 in: still 7.8-9.4 cm a frame at 15 fps): r5 held the drop to a kerb's pace (5.7-5.9 cm a
+        // 15 fps frame) but the body itself came down 3.4 cm that frame as well. Now the hips in the world go down no more than
+        // kStairHipsStep a frame, the body's own move counted (raised back up if need be, no more than stairMaxRaise).
+        constexpr float kStairHipsStep = 0.04f; // m a frame
+        const float hipsWorld = toWorld[3].y + dipScaleY * (smoothY - drop);
+        if (m_stairHipsSet && hipsWorld < m_stairHipsWorld - kStairHipsStep)
+            drop = std::max(-m_s.stairMaxRaise, smoothY - (m_stairHipsWorld - kStairHipsStep - toWorld[3].y) / dipScaleY);
     }
     m_stairDropShown = drop;
+    m_stairHipsWorld = toWorld[3].y + dipScaleY * (smoothY - drop);
+    m_stairHipsSet = true;
     m_stairOnLast = true;
     m_stairLeft = smoothY - drop - now.y; // what the hips are moved this frame (stairLetGo eases it out if the gait stops)
     {
