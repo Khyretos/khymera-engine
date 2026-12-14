@@ -21,7 +21,16 @@ hook.Add("Think", "zz_interact", function()
   end
   local p = player.position()
   local eye = p + Vec(0, 1.6, 0)
-  local look = (f < 100) and fm + Vec(0, 1.3, 0) or (f < 170) and sh + Vec(0, 1.0, 0) or ((fm + sh) * 0.5 + Vec(0, 1.2, 0))
+  local look = (f < 100) and fm + Vec(0, 1.3, 0) or (f < 170) and sh + Vec(0, 1.0, 0) or nil
+  -- (G746, 18d740028: from f170 the film showed the player's own orange arms, then nothing but them: "between" was the
+  -- middle of the two, 0.4 m from the player, so the eye looked down into its own body.) Between = the way halfway
+  -- round from the foreman to the computer, level, 3 m out from the eye.
+  if not look then
+    local a, b = Vec(fm.x - p.x, 0, fm.z - p.z), Vec(sh.x - p.x, 0, sh.z - p.z)
+    local d = a:normalized() + b:normalized()
+    if d:length() < 0.2 then d = Vec(-a.z, 0, a.x) end
+    look = eye + d:normalized() * 3.0
+  end
   -- (G746: BUILD on e9955afe5 saw the world go black, the HUD only, later in this run: the camera held at the player's
   -- eye for the whole 400 frames, inside the hut's dark corner or a wall. The eye is kept out of walls (a ray from the
   -- head), and the camera is given back after the last reading at f200.)

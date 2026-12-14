@@ -22,7 +22,23 @@ hook.Add("Think", "zz_truck_out", function()
   if f == 60 then print(("TEST f60 the player at %s, riding %s"):format(tostring(player.position()), tostring(player.riding and player.riding()))) end
   if f == 80 then
     S.tutorial = #F.steps + 3
-    player.teleport(F.spot + Vec(0, 0, 1.5), Vec(0, 0, -1))
+    -- (G746, 18d740028: spot + 1.5 m z stood him inside a body at head height, (-9.10, 0.79, -0.90), and the spawn
+    -- guard failed the run.) The first of eight spots 1.5 m round the foreman whose way there is clear at knee, chest
+    -- and head height (rays from his spot, 0.4 m past it) and that has floor under it; he faces the foreman.
+    local at
+    for i = 0, 7 do
+      local a = math.rad(90 + i * 45)
+      local d = Vec(math.sin(a), 0, math.cos(a))
+      local free = true
+      for _, h in ipairs({ 0.5, 1.2, 1.9 }) do
+        if physics.raycast(F.spot + Vec(0, h, 0) + d * 0.3, d, 1.6) then free = false end
+      end
+      local c = F.spot + d * 1.5
+      if free and physics.raycast(c + Vec(0, 1.0, 0), Vec(0, -1, 0), 1.6) then at = c; break end
+    end
+    at = at or (F.spot + Vec(0, 0, 1.5))
+    player.teleport(at, Vec(F.spot.x - at.x, 0, F.spot.z - at.z):normalized())
+    print(("TEST f80 the player stands at %s, %.1f m from the foreman"):format(tostring(at), near(at, F.spot)))
   end
   if f > 80 then
     local pos, head, step = F.truck()
