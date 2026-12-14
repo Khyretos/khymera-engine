@@ -34,7 +34,8 @@ local T = L.terrain
 -- how far the camera draws (G492): to the hills round the land, less on a phone
 if camera and camera.range and L.viewRange then
   local phone = input and input.style and input.style() == "touch"
-  camera.range(phone and (L.viewRangePhone or L.viewRange) or L.viewRange)
+  -- KHY_OPTION_VIEWRANGE=<m>: another range, for a before picture (G492: 100 = the old cut)
+  camera.range(tonumber(khy.option and khy.option("viewrange")) or (phone and (L.viewRangePhone or L.viewRange) or L.viewRange))
 end
 if T and terrain and terrain.create then
   local layers = {}

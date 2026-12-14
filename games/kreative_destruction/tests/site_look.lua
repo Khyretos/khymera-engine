@@ -17,7 +17,11 @@ hook.Add("Think", "zz_site_look", function()
     local u = shared.uteSpot
     print(("TEST truck at %s route %d points"):format(tostring(u and u.pos), u and u.route and #u.route or 0))
   end
-  if f >= 6 and f < 100 then hold(Vec(-6, 14, 30), Vec(0, 0, 10)) end
+  -- KHY_OPTION_HORIZON=1 (G492): f6-99 a level look across the land to the hills instead (280 m; the old range cut it
+  -- at 100 m: KHY_OPTION_VIEWRANGE=100 gives that before picture)
+  if f >= 6 and f < 100 then
+    if khy.option("horizon") then hold(Vec(0, 3, 30), Vec(0, 6, -300)) else hold(Vec(-6, 14, 30), Vec(0, 0, 10)) end
+  end
   if f >= 100 and f < 160 then
     local R = shared.cartRamp and shared.cartRamp()
     if R and R.deck then hold(R.deck + Vec(7, 6, 7), R.deck + Vec(0, -0.5, 0)) end
