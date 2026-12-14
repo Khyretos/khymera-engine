@@ -967,6 +967,8 @@ public:
     }
     // G240: the way out of the carried piece at a hand (world): the drawn face it is on, else the box face it holds.
     glm::vec3 carryClearOut(int side) const;
+    // G240: KHY_CARRY_CLEAR=0 (the hands' clearance off, as before G240).
+    static bool carryClearOff();
     // G240: how far a hand's target is kept off the face it holds (m).
     float carryClear(int side) const { return m_clearOut[side == 0 ? 0 : 1]; }
     // The carried piece's chunks as convex hulls in its box's frame: what the fingers bend onto (carryFingers).
@@ -974,6 +976,10 @@ public:
 private:
     glm::vec3 m_surfaceFix[2]{};
     float m_clearOut[2]{};   // G240: carryClear()
+    khy::Capsule m_palmDrawn[2]{};       // G240 r2: each palm as last drawn (world)
+    glm::vec3 m_palmDrawnFor[2]{};       // and the hand target it was drawn for (world)
+    bool m_palmDrawnSet[2]{ false, false };
+    bool m_clearStarted[2]{ false, false }; // G240 r2: this carry's first frame is past (kCarryClearFirst given)
     float m_handDepth[2]{};  // G240: this frame's deepest palm or first finger bone in the piece (m), from carryFingers
     glm::vec3 m_faceOut[2]{};
     bool m_faceOutSet[2]{ false, false };
@@ -989,7 +995,7 @@ private:
     float m_carrySupination = 140.0f; // degrees a forearm may turn palm up under a carried piece (khy::ArmLimits::supination)
     float m_carryUnderInward = 1.0f; // under a piece: the fingers point in this much for each 1 forward (1 = 45 degrees in)
     float m_palmLift = 30.0f; // degrees a carrying wrist may bend back to take its open fingers out of the piece (wrist extension is about 70)
-    khy::GripSurface carrySurface() const; // the carried piece's solids, model space
+    khy::GripSurface carrySurface(bool world = false) const; // the carried piece's solids, model space (or world)
     bool m_carryUnder = false;                // held from under (the slots may slide along the piece)
     glm::vec3 m_palmFix[2]{};                 // G163: where the palm ended against its target, fed back into the next frame's
                                               // wrist target (the wrist's turn is kept within its range, so the palm lands off)

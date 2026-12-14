@@ -2881,6 +2881,11 @@ std::optional<glm::mat4> PlayerBody::heldTransform() const {
     return m_held->world;
 }
 
+bool PlayerBody::carryClearOff() {
+    static const bool off = std::getenv("KHY_CARRY_CLEAR") && std::getenv("KHY_CARRY_CLEAR")[0] == '0';
+    return off;
+}
+
 // G240: the way out of the carried piece at a hand (world), as the palm is turned onto it in poseCarry.
 glm::vec3 PlayerBody::carryClearOut(int side) const {
     const int i = side == 0 ? 0 : 1;
@@ -2895,8 +2900,8 @@ glm::vec3 PlayerBody::carryClearOut(int side) const {
 // G155 (Kees 2026-11-28: "the hands are fists"): carrying a piece, each hand opens (the fingers at rest) and its
 // fingers close only until they touch the piece (khy::wrapFingers on its box): flat under a board, round its edge
 // where they pass it. After the arm IK, on the pose as it will be drawn.
-khy::GripSurface PlayerBody::carrySurface() const {
-    const glm::mat4 toModel = glm::inverse(m_models->transform(m_instance));
+khy::GripSurface PlayerBody::carrySurface(bool world) const {
+    const glm::mat4 toModel = world ? glm::mat4(1.0f) : glm::inverse(m_models->transform(m_instance));
     khy::GripSurface surface;
     if (!m_carryHulls.empty()) { // the piece's own chunks (G163), moved with the box
         const glm::mat4 m = toModel * *m_carryBox;
@@ -3071,6 +3076,12 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
             const float r = std::max(hand.fingerRadius, glm::length(skin - (w + wk * t)));
             const float d = khy::surfaceDepth({ w, k, r }, surface);
             m_handDepth[side] = std::max(m_handDepth[side], d);
+            { // G240 r2: the palm as drawn, in the world, with the target it was drawn for (poseCarry's look ahead)
+                const glm::mat4 toWorld = m_models->transform(m_instance);
+                m_palmDrawn[side] = { glm::vec3(toWorld * glm::vec4(w, 1.0f)), glm::vec3(toWorld * glm::vec4(k, 1.0f)), r };
+                m_palmDrawnFor[side] = m_carryHandAt[side];
+                m_palmDrawnSet[side] = true;
+            }
             if (d > 0.0005f && inLog) khy::log::get("Player")->info("hand in piece: {} palm {:.1f} mm (palm radius {:.0f} mm)", side == 0 ? "left" : "right", d * 1000.0f, r * 1000.0f);
             if (d > m_carryClear.worstMm * 0.001f) { m_carryClear.worstMm = d * 1000.0f; m_carryClear.worstPart = fmt::format("{} palm", side == 0 ? "left" : "right"); }
             m_carryClear.frameMm = std::max(m_carryClear.frameMm, d * 1000.0f);
@@ -3552,6 +3563,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     const bool flat = hU < 0.6f * hA;
     const bool under = m_carryHands == 2 && (flat ? hA > kFlatSide : hA > kSideMax);
     const int faceK = !under ? acrossK : upK;
+    std::optional<khy::GripSurface> surfaceWorld; // G240 r2: the piece where it is this frame, world (made when needed)
     for (int i = carryHandFrom(); i < carryHandTo(); ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
         const float s = side == khy::CharacterIk::Left ? -1.0f : 1.0f;
@@ -3606,7 +3618,25 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
         // under the arm, over the head or on the back it read 0.14-0.5 m and threw the hand off the piece (KD, carry_poses),
         // so there only a fix of a few cm counts.
         if (m_carryGrip == CarryGrip::Front || glm::length(m_surfaceFix[i]) < 0.03f) hand += m_surfaceFix[i];
+        // (the carry's first frame: no palm drawn on the piece yet to measure, so the hand comes in from a palm's thickness
+        // off the face and settles onto it: g38's first frame had the palms 42-44 mm in)
+        if (!m_clearStarted[i] && !carryClearOff()) m_clearOut[i] = std::max(m_clearOut[i], starter::kCarryClearFirst);
+        m_clearStarted[i] = true;
         hand += carryClearOut(i) * m_clearOut[i]; // G240: out of the piece by what the drawn hand was in it
+        // G240 r2 (BUILD g38 on 15ad44dee: 352 lines over 20 mm down to 6, all in the first frames of the carry, the
+        // plank pinned up onto the hands): the measure above is a frame late. So the palm as last drawn, moved with its
+        // target to this one, is also measured against the piece where it is now, and the target goes out by that
+        // depth this frame.
+        if (m_palmDrawnSet[i] && !carryClearOff()) {
+            if (!surfaceWorld) surfaceWorld = carrySurface(true);
+            const glm::vec3 move = hand - m_palmDrawnFor[i];
+            const float ahead = khy::surfaceDepth({ m_palmDrawn[i].a + move, m_palmDrawn[i].b + move, m_palmDrawn[i].radius }, *surfaceWorld);
+            if (ahead > 0.001f) {
+                const float add = std::min(ahead, starter::kCarryClearMost - m_clearOut[i]);
+                hand += carryClearOut(i) * add;
+                m_clearOut[i] += add;
+            }
+        }
         m_carryHandAt[i] = hand;
         m_carrySlotInBox[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
         // Kees 2026-11-28 ("the hands are fists and not with the palm open and fingers touching the piece"): the
@@ -4988,18 +5018,25 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_carryHulls.clear();
         m_clearOut[0] = m_clearOut[1] = 0.0f;
         m_handDepth[0] = m_handDepth[1] = 0.0f;
+        m_palmDrawnSet[0] = m_palmDrawnSet[1] = false;
+        m_clearStarted[0] = m_clearStarted[1] = false;
     } else if (!(m_held->model && !m_held->stowed) && m_held->equip.valid()) {
         // G240 (KD carry_hands, 322e12fe7): the palm's target is its skin point on the face, but a hand the arm doesn't
         // turn flat on it (palm up under a plank) can lie on its edge there, the palm's bone
         // line on the face: the palm 30 mm into the plank and the thumb 13 mm, and the two fixes that put the skin
         // point on the face held it there. The palm and the fingers' first bones as drawn are measured against the
-        // piece (carryFingers), and the next target moves out of the face by that much, quickly; it eases back in
-        // slowly while nothing is in, so the hand settles touching the face. KHY_CARRY_CLEAR=0 = before.
-        static const bool clearOff = std::getenv("KHY_CARRY_CLEAR") && std::getenv("KHY_CARRY_CLEAR")[0] == '0';
+        // piece (carryFingers), and the next target moves out of the face by that much (r2: all of it, and poseCarry
+        // looks a frame ahead); it eases back in while nothing is in, so the hand settles touching the face.
+        // KHY_CARRY_CLEAR=0 = before.
         for (int i = 0; i < 2; ++i) {
-            if (clearOff) { m_clearOut[i] = 0.0f; continue; }
+            if (carryClearOff()) { m_clearOut[i] = 0.0f; continue; }
             m_clearOut[i] = starter::carryClearStep(m_clearOut[i], m_handDepth[i], m_dt);
         }
+        // KHY_CARRY_LOG=1: the clearance each frame it is not 0, beside the "hand in piece" lines (does it run, how far).
+        static const bool clearLog = std::getenv("KHY_CARRY_LOG") != nullptr;
+        if (clearLog && (m_clearOut[0] > 0.0f || m_clearOut[1] > 0.0f))
+            khy::log::get("Player")->info("carry clear: left {:.1f} mm (in {:.1f}), right {:.1f} mm (in {:.1f})", m_clearOut[0] * 1000.0f,
+                                          m_handDepth[0] * 1000.0f, m_clearOut[1] * 1000.0f, m_handDepth[1] * 1000.0f);
     }
     for (glm::vec3& f : m_surfaceFix)
         if (glm::length(f) > kPalmFixMax) f *= kPalmFixMax / glm::length(f);

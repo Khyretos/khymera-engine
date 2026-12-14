@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -52,21 +53,23 @@ TEST(CarryClear, TheLogsPalmIsAsDeepAsKdMeasured) {
 TEST(CarryClear, AHandInThePlankComesOutAndStaysTouching) {
     for (const float fps : { 60.0f, 30.0f, 15.0f }) {
         const auto [worst, clear] = settle(fps, 3.0f);
-        EXPECT_LT(worst * 1000.0f, 3.0f) << fps << " fps"; // the gate: no hand-in-piece line over 20 mm; touching is ~1
+        // the gate: no hand-in-piece line over 20 mm; touching is ~1 (in the game poseCarry's look ahead also catches the
+        // ease back in the same frame, so this loop without it is the worse case)
+        EXPECT_LT(worst * 1000.0f, fps >= 60.0f ? 3.0f : 5.0f) << fps << " fps";
         EXPECT_GT(clear, 0.025f) << fps << " fps";
         EXPECT_LT(clear, 0.035f) << fps << " fps"; // no further off than it was in
     }
 }
 
-TEST(CarryClear, OutWithinAFewFramesNeverInOneJump) {
+TEST(CarryClear, OutByTheWholeDepthTheNextFrame) {
+    // G240 r2 (BUILD g38: eased over a few frames, the plank pinned up onto the hands had them 52 mm in on the second
+    // frame): the next frame's target is out by all of it.
     const khy::GripSurface s = plank();
-    float clear = 0.0f;
-    for (int f = 0; f < 15; ++f) {
-        const float before = clear;
-        clear = starter::carryClearStep(clear, khy::surfaceDepth(palmAt(clear), s), 1.0f / 60.0f);
-        EXPECT_LE(clear - before, 0.6f / 60.0f + 1e-6f); // never faster than the palm fix (0.6 m/s)
-    }
-    EXPECT_LT(khy::surfaceDepth(palmAt(clear), s) * 1000.0f, 20.0f); // a quarter second at 60 fps
+    const float clear = starter::carryClearStep(0.0f, khy::surfaceDepth(palmAt(0.0f), s), 1.0f / 60.0f);
+    EXPECT_LT(khy::surfaceDepth(palmAt(clear), s) * 1000.0f, 1.0f);
+    EXPECT_LE(starter::kCarryClearFirst, starter::kCarryClearMost);
+    EXPECT_GT(khy::surfaceDepth(palmAt(starter::kCarryClearFirst - 0.033f), s), 0.0f); // (a first frame's 35 mm clears this palm)
+    EXPECT_EQ(khy::surfaceDepth(palmAt(starter::kCarryClearFirst), s), 0.0f);
 }
 
 TEST(CarryClear, AClearHandEasesBackOntoTheFace) {
@@ -74,10 +77,10 @@ TEST(CarryClear, AClearHandEasesBackOntoTheFace) {
     float clear = 0.06f;
     const float next = starter::carryClearStep(clear, 0.0f, 1.0f / 60.0f);
     EXPECT_LT(next, clear);
-    EXPECT_GT(next, clear - 0.001f);
+    EXPECT_GT(next, clear - 0.0025f); // 2 mm a 60 fps frame
     const auto [worst, end] = settle(60.0f, 10.0f, 0.06f);
     EXPECT_LT(worst * 1000.0f, 3.0f);
     EXPECT_LT(end, 0.035f);
-    EXPECT_EQ(starter::carryClearStep(0.5f, 1.0f, 1.0f), 0.1f); // capped
+    EXPECT_EQ(starter::carryClearStep(0.5f, 1.0f, 1.0f), starter::kCarryClearMost); // capped
     EXPECT_EQ(starter::carryClearStep(0.0f, 0.0f, 1.0f / 60.0f), 0.0f);
 }
