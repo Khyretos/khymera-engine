@@ -4683,19 +4683,6 @@ unwound aborts the page with "invalid state: 1", as games that draw loading fram
 https://emscripten.org/docs/porting/asyncify.html (ASYNCIFY_ONLY)
 ```
 
-```text
-Nothing pins the size: open at the game's size scaled to the screen
-(defaultWindowSize), not always at the size the game was written for.
-A size saved in settings.json is applied afterwards and wins.
-The editor opens at 1920 x 1080 (less on a smaller screen) whatever the game's own size (Kees 2026-11-27); a size
-saved in settings.json still wins.
-```
-
-```text
-The size itself, every pump: a maximize whose resize event never arrives (Kees 2026-11-29: the window frame went
-to the whole screen, the picture stayed 1920 x 1080; full screen worked) still gets a swapchain of the new size.
-```
-
 ## `engine/src/modules/EditorAddUi.cpp`
 
 ```text

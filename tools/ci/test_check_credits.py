@@ -27,6 +27,14 @@ class CheckCredits(unittest.TestCase):
         self.assertFalse(is_source("Kees, 2026-11-22: faster"))
         self.assertFalse(is_source("a Voronoi diagram, exact"))
 
+    def test_a_screen_size_is_not_an_author_and_year(self):
+        # 179adf965: "G169 (PC 1920 x 1080, ...)" read as an author and year, turned a 'Credit: see' file into a cited
+        # one, and check_credits failed on the head (pointers under the floor, CREDITS.md out of date).
+        self.assertFalse(is_source("G169 (PC 1920 x 1080, the Clip Viewer beside the stage)"))
+        self.assertFalse(is_source("The editor opens at 1920 x 1080 (less on a smaller screen)"))
+        self.assertFalse(is_source("the picture stayed 1920x1080"))
+        self.assertTrue(is_source("Smith 1999, a paper"))
+
     def test_a_technique_is_found_by_whole_word(self):
         self.assertIn("voronoi", check_credits.terms_used(["cut along a Voronoi diagram"]))
         self.assertEqual(check_credits.terms_used(["mapbd is not a technique", "gdcount"]), set())

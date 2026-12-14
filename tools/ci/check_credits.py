@@ -69,7 +69,7 @@ YEAR = r"(19\d\d|20[01]\d|202[0-4])"
 POINTER = re.compile(r"credit: see (\S+?)[.;,)]?(\s|$)", re.I)
 SOURCE_TOKEN = re.compile(
     r"(https?://\S+|\bdoi[: .]|arxiv|\bet al\b|\b(GDC|SIGGRAPH|GPU Pro|GPU Gems|ShaderX|Eurographics|EGSR|I3D|JCGT|ACM TOG)\b.{0,25}"
-    + YEAR + r"|[\"”],? \(?" + YEAR + r"\b|\bGPU (Pro|Gems) \d|\b[\w.-]+/[\w.-]+ \((MIT|BSD|Apache|zlib|GPL|CC0)|\b[A-ZÀ-Ý][\w\-ÀÿÄÖÜäöüß]+[ ,]{1,2}\(?" + YEAR + r"\b|\((MIT|BSD[-\w]*|zlib|Apache[-\w.]*)[,)]|Real-Time Collision Detection|Fix Your Timestep|credit: (original|idea only))", re.I)
+    + YEAR + r"|[\"”],? \(?" + YEAR + r"\b|\bGPU (Pro|Gems) \d|\b[\w.-]+/[\w.-]+ \((MIT|BSD|Apache|zlib|GPL|CC0)|\b[A-ZÀ-Ý][\w\-ÀÿÄÖÜäöüß]+[ ,]{1,2}\(?" + YEAR + r"\b(?!\s*[x×]\s*\d)|\((MIT|BSD[-\w]*|zlib|Apache[-\w.]*)[,)]|Real-Time Collision Detection|Fix Your Timestep|credit: (original|idea only))", re.I)
 REPO = re.compile(r"https?://(www\.)?(github|gitlab|codeberg|bitbucket|sr\.ht)[./]", re.I)
 LICENCE = re.compile(r"\b(MIT|BSD|Apache|zlib|GPL|LGPL|MPL|ISC|CC0|CC-BY|Unlicense|public domain|idea only|"
                      r"no code (taken|copied)|nothing copied|written anew)\b", re.I)
