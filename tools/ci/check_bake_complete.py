@@ -41,6 +41,69 @@ EXT_JOIN = re.compile(r'(?:\.\.|\+)\s*["\']\.?[A-Za-z0-9_]*\.(?:' + "|".join(e[1
 FORMAT_NAME = re.compile(r'["\'][A-Za-z0-9_\-./]*%[0-9]*[sd][A-Za-z0-9_\-./]*\.(?:' + "|".join(e[1:] for e in EXT) + r')["\']')
 
 
+# A shot list for a test run ("200:a.png,420:b.png": frame, then the picture file to write), never an asset to bake.
+SHOT_LIST = re.compile(r"^\s*\d+\s*:[^,]+(?:,\s*\d+\s*:[^,]+)*\s*$")
+
+
+def strip_comments(text, path):
+    """The text with its comments blanked out (newlines kept, so line numbers stay): Lua -- and --[[ ]], C/C++ // and
+    /* */. A string's contents stay as they are (a "--" or "//" inside one is not a comment). A comment's example (KD's
+    tests/tipper.lua: -- tests/run.sh tipper 900 --shots "200:a.png,...") is a note, not a name the game loads."""
+    lua = path.endswith(".lua")
+    cpp = path.endswith((".cpp", ".h"))
+    if not lua and not cpp:
+        return text
+    out, i, n = [], 0, len(text)
+
+    def blank(a, b):
+        out.append("".join(c if c == "\n" else " " for c in text[a:b]))
+
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+            continue
+        if lua and text.startswith("[[", i) or lua and re.match(r"\[=+\[", text[i:i + 8] or ""):
+            m = re.match(r"\[(=*)\[", text[i:])
+            close = "]" + m.group(1) + "]"
+            j = text.find(close, i + len(m.group(0)))
+            j = n if j < 0 else j + len(close)
+            out.append(text[i:j])  # a long string: kept
+            i = j
+            continue
+        if lua and text.startswith("--", i):
+            m = re.match(r"--\[(=*)\[", text[i:])
+            if m:
+                close = "]" + m.group(1) + "]"
+                j = text.find(close, i + len(m.group(0)))
+                j = n if j < 0 else j + len(close)
+            else:
+                j = text.find("\n", i)
+                j = n if j < 0 else j
+            blank(i, j)
+            i = j
+            continue
+        if cpp and text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            blank(i, j)
+            i = j
+            continue
+        if cpp and text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            blank(i, j)
+            i = j
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
 def read_lines(path):
     if not os.path.isfile(path):
         return []
@@ -116,9 +179,11 @@ def check_project(project):
     for path in source_files(project):
         rel = os.path.relpath(path, project).replace("\\", "/")
         with open(path, encoding="utf-8", errors="replace") as f:
-            text = f.read()
+            text = strip_comments(f.read(), path)
         for m in STR.finditer(text):
             name = m.group(1) or m.group(2)
+            if SHOT_LIST.match(name):
+                continue  # a test's --shots list: pictures the run writes, not assets
             base = asset_like(name)
             if not base or base in ignore or name.lower() in ignore or "*" in name or "%" in name or "{" in name:
                 continue

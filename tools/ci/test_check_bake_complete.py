@@ -50,6 +50,24 @@ class BakeComplete(unittest.TestCase):
         self.assertEqual(1, len(gaps["unbaked"]))
         self.assertIn("SM_Prop_Barrel_02", gaps["unbaked"][0])
 
+    def test_names_in_comments_and_shot_lists_are_not_assets(self):
+        # KD's tests/tipper.lua: a run example in a comment named "200:a.png,..." as if it were art to bake.
+        lua = ('-- tests/run.sh tipper 900 --shots "200:a.png,420:b.png"\n'
+               '--[[ models.load("SM_Prop_Old_01") ]]\n'
+               'local shots = "200:a.png,420:b.png"\n'
+               'local say = "x--b.png"  -- a "--" inside a string is not a comment\n')
+        cpp = '// "Hanging Idle.fbx" and "Hanging_Idle.fbx" are the same clip\n/* "SM_Note_01" */\n'
+        gaps = cbc.check_project(project(self.tmp, {"a.lua": lua, "b.cpp": cpp}, []))
+        self.assertEqual(["x--b.png: named in a.lua (not in the manifest at all)"], gaps["unbaked"])
+
+    def test_a_comment_keeps_line_numbers(self):
+        text = '-- "SM_A"\n--[[\n"SM_B"\n]]\nload("SM_C" .. n)\n'
+        stripped = cbc.strip_comments(text, "x.lua")
+        self.assertEqual(text.count("\n"), stripped.count("\n"))
+        self.assertNotIn("SM_A", stripped)
+        self.assertNotIn("SM_B", stripped)
+        self.assertIn('load("SM_C" .. n)', stripped)
+
     def test_a_name_made_at_run_time_or_downloaded_can_be_waived(self):
         root = project(self.tmp, {"a.lua": 'load("fetched.png")\n'}, [], ok=["fetched.png  # downloaded by khy_assets"])
         self.assertEqual([], cbc.check_project(root)["unbaked"])
