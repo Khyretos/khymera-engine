@@ -3,7 +3,8 @@
 -- held (front, side, back, top, cockpit) with a shot of each (KHY_SHOTS by frame, below); vehicle.riderFit says which
 -- parts of the seated body are through the shell and how deep. Logs one "VFIT" line per vehicle and "VFITP" per part.
 -- KHY_OPTION_VEHFIT=1 runs it; KHY_OPTION_VEHFIT_LIST="a,b" picks the models (pack paths or .obj); a model that is not
--- installed is skipped (logged). KHY_OPTION_VEHFIT_AT="x,y,z": where the player stands first (an open spot). Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
+-- installed is skipped (logged). KHY_OPTION_VEHFIT_AT="x,y,z": where the player stands first (an open spot); without it
+-- the nearest 16 x 16 m of open ground is found (G750, "VFITSPOT" line) and every vehicle goes there. Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
 -- +90, +105, +120 (shot on the last frame of each view: +74, +89, +104, +119, +134), off and removed at +140.
 if khy.option("vehfit") ~= "1" then return end
 local START, STEP = 40, 150
@@ -36,6 +37,40 @@ local function hold(view, s)
   camera.hold(eye, look, { fov = view == "cockpit" and 70 or 50, blend = 0 })
 end
 
+-- G750 (BUILD e9955afe5: the truck stood partly inside the yard wall and a brick wall cut through the pickup's side
+-- view): without KHY_OPTION_VEHFIT_AT the vehicles go on the nearest open ground: a 16 x 16 m square with bare ground
+-- under 25 points (no roof, wall or prop: the ray from 30 m up meets the floor) and no wall across it at 0.5, 1.5 and
+-- 3 m (rays along its edges and middles), so every view (5-6 m out) sees only the vehicle
+local HALF = 8
+local function bare(c)
+  for a = -HALF, HALF, HALF / 2 do
+    for b = -HALF, HALF, HALF / 2 do
+      local hit = physics.raycast(Vec(c.x + a, 30, c.z + b), Vec(0, -1, 0), 40)
+      if not (hit and hit.pos and math.abs(hit.pos.y - c.y) < 0.4) then return false end
+    end
+  end
+  for _, y in ipairs({ 0.5, 1.5, 3.0 }) do
+    for _, o in ipairs({ -HALF, 0, HALF }) do
+      if physics.raycast(Vec(c.x - HALF, c.y + y, c.z + o), Vec(1, 0, 0), 2 * HALF) then return false end
+      if physics.raycast(Vec(c.x + o, c.y + y, c.z - HALF), Vec(0, 0, 1), 2 * HALF) then return false end
+    end
+  end
+  return true
+end
+local function openSpot(from)
+  local floor = physics.raycast(Vec(from.x, 30, from.z), Vec(0, -1, 0), 40)
+  local y = floor and floor.pos and floor.pos.y or from.y
+  for r = 0, 80, 6 do
+    for k = 0, (r == 0 and 0 or 23) do
+      local a = k * math.pi / 12
+      local c = Vec(from.x + math.cos(a) * r, y, from.z + math.sin(a) * r)
+      if bare(c) then return c end
+    end
+  end
+  return nil
+end
+local spot = nil
+
 hook.Add("Think", "vehfit", function()
   frame = frame + 1
   if frame < START then return end
@@ -49,12 +84,18 @@ hook.Add("Think", "vehfit", function()
     -- KHY_OPTION_VEHFIT_AT="x,y,z": an open spot to stand (walls round the start hide the views)
     local x, y, z = string.match(khy.option("vehfit_at") or "", "([-%d.]+),([-%d.]+),([-%d.]+)")
     if x and i == 1 then player.teleport(Vec(tonumber(x), tonumber(y), tonumber(z))) end
+    if not x and i == 1 then
+      spot = openSpot(player.position())
+      print(spot and string.format("VFITSPOT open ground %d x %d m at %.1f %.1f %.1f", 2 * HALF, 2 * HALF, spot.x, spot.y, spot.z)
+        or "VFITSPOT no open ground found: in front of you as before")
+    end
     base = player.position()
     local name = list[i]
     local ok = models.load(name)
     if not ok then print("VFITSKIP " .. name .. " (not installed)"); cur = nil; return end
     local f = player.facing()
-    local at = base + Vec(f.x, 0, f.z):normalized() * 6
+    local at = spot or (base + Vec(f.x, 0, f.z):normalized() * 6)
+    if spot then player.teleport(spot + Vec(-3, 0, 0), Vec(1, 0, 0)) end -- beside it, off its footprint
     local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = 0 })
     if not id then print("VFITSKIP " .. name .. " " .. tostring(why)); cur = nil; return end
     cur = { id = id, name = name }
