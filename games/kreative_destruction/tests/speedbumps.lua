@@ -19,6 +19,13 @@ local function world(st, l)
   local r = math.rad(st.yaw or 0)
   return st.pos + Vec(l.x * math.cos(r) + l.z * math.sin(r), l.y, -l.x * math.sin(r) + l.z * math.cos(r))
 end
+-- (G439 on town 1, 14 Dec: the old road out of town, B.speedBumps.at at z 14, lies under town 1's ground and has no road
+-- there. The bump is town 1's first drempel (shared.speedBumps.list[1]: the yard avenue's), the pickup put RUN m before it
+-- on its street, heading over it; the lane is the line through the drempel along its street.)
+local RUN = 70
+local bump -- { pos, fwd }
+local function along(p) return Vec(p.x - bump.pos.x, 0, p.z - bump.pos.z):dot(bump.fwd) end
+local function aside(p) local r = Vec(bump.fwd.z, 0, -bump.fwd.x); return Vec(p.x - bump.pos.x, 0, p.z - bump.pos.z):dot(r) end
 local function physicsMs()
   for _, m in ipairs(profile.modules(64)) do
     local n = m.name:lower()
@@ -46,8 +53,15 @@ hook.Add("Think", "zz_speedbumps", function()
     print(("TEST speed %d km/h, cargo net %s, %d bumps"):format(KMH, tostring(S.cargoNet == true), #shared.speedBumps.list))
   elseif f == O + 60 then
     id = shared.pickup.id()
-    local st = id and vehicle.state(id)
-    if not st then print("TEST no pickup") return end
+    bump = shared.speedBumps.list[1]
+    if not (id and vehicle.state(id)) then print("TEST no pickup") return end
+    if not bump then print("TEST FAIL no drempel (town 1 built? KHY_OPTION_SPEED_BUMPS=1?)"); id = nil; return end
+    local start = bump.pos - bump.fwd * RUN
+    vehicle.reset(id, Vec(start.x, 0.4, start.z), math.deg(math.atan(bump.fwd.x, bump.fwd.z)))
+    print(("TEST drempel at (%.1f, %.1f) heading (%.0f, %.0f); the pickup %d m before it at (%.1f, %.1f)"):format(bump.pos.x, bump.pos.z,
+      bump.fwd.x, bump.fwd.z, RUN, start.x, start.z))
+  elseif f == O + 70 and id then
+    local st = vehicle.state(id)
     local P = B.yard.pickup
     local k = 0
     for layer = 0, 1 do for a = 0, 2 do for b = 0, 3 do
@@ -61,16 +75,15 @@ hook.Add("Think", "zz_speedbumps", function()
     print(("TEST got in: %s %s; %.0f kg as one load"):format(tostring(ok), tostring(why or ""), vehicle.state(id).load or 0))
   elseif f > O + 200 and id then
     local st = vehicle.state(id)
-    local bump = (B.speedBumps.at or {})[1]
-    local past = bump and st.pos.x > bump.pos.x + 4
+    local past = along(st.pos) > 4
     local kmh = (st.speed or 0) * 3.6
-    -- holds the lane at z 14 heading +x (yaw 90); BUILD 13 Dec: the old gains (0.3, 1/30) swung it off the road to z 23
-    local yawError = ((90 - st.yaw + 180) % 360) - 180
-    local steer = math.max(-1, math.min(1, (st.pos.z - 14) * 0.08 - yawError / 40))
+    -- holds the lane through the drempel along its street; BUILD 13 Dec: the old gains (0.3, 1/30) swung it off the road
+    local yawError = ((math.deg(math.atan(bump.fwd.x, bump.fwd.z)) - st.yaw + 180) % 360) - 180
+    local steer = math.max(-1, math.min(1, aside(st.pos) * 0.08 - yawError / 40))
     if not past then
       vehicle.drive(id, { throttle = kmh < KMH and 1 or 0, brake = kmh > KMH + 4 and 0.4 or 0, steer = steer })
-      if f % 30 == 0 then print(("TEST f%d: x %.1f, %.0f km/h"):format(f - O, st.pos.x, kmh)) end
-      if bump and st.pos.x > bump.pos.x - 20 and not hitAt and f % 30 == 0 then report("loaded, before the bump") end
+      if f % 30 == 0 then print(("TEST f%d: %.1f m to the drempel, %.1f m off the lane, %.0f km/h"):format(f - O, -along(st.pos), aside(st.pos), kmh)) end
+      if along(st.pos) > -20 and not hitAt and f % 30 == 0 then report("loaded, before the bump") end
     else
       vehicle.drive(id, { throttle = 0, brake = 1, steer = steer })
       if not stopAt and math.abs(st.speed or 0) < 0.3 then stopAt = f end
@@ -81,11 +94,15 @@ hook.Add("Think", "zz_speedbumps", function()
       local list, kg = shared.pickup.load()
       local carried = st.load or 0
       local lying = 0
-      for _, p in ipairs(carry.inside(Vec((bump and bump.pos.x or st.pos.x - 40) - 10, -1, 5), Vec(st.pos.x + 30, 3, 23))) do
+      -- the road from 10 m before the drempel to 30 m past where it stopped, 9 m either side (drempels lie along x or z)
+      local a, b = bump.pos - bump.fwd * 10, st.pos + bump.fwd * 30
+      local lo = Vec(math.min(a.x, b.x) - 9, -1, math.min(a.z, b.z) - 9)
+      local hi = Vec(math.max(a.x, b.x) + 9, 3, math.max(a.z, b.z) + 9)
+      for _, p in ipairs(carry.inside(lo, hi)) do
         if p.mass > 10 then lying = lying + 1 end
       end
-      print(("TEST stopped at x %.1f: %d pieces loose in the bed (%.0f kg) + %.0f kg as one load; %d brick-sized pieces in the road area (bed included)")
-        :format(st.pos.x, #list, kg, carried, lying))
+      print(("TEST stopped %.1f m past the drempel: %d pieces loose in the bed (%.0f kg) + %.0f kg as one load; %d brick-sized pieces in the road area (bed included)")
+        :format(along(st.pos), #list, kg, carried, lying))
       shared.pickup.getOut()
       id = nil
     end

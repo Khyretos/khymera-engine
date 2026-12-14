@@ -13,6 +13,22 @@ shared.interact.pressed = function(key)
   end
   return realPressed(key)
 end
+-- (G438 on town 1, 14 Dec: the old road at z 14 with its test wall and the pond by it (B.yard.pond) lie under town 1's
+-- ground: nothing is built there. The crash is on the yard avenue (town 1's street to the yard): the pickup put on it
+-- 40 m before a test wall across it. Town 1's park lake is a water face on flat ground (0.03 m), no deeper than a puddle:
+-- nothing drowns in it, so the water part runs only where the pond is built (KHY_OPTION_TOWN_LAYOUT=old).)
+local wallAt, ahead -- the wall across the avenue, the way along it
+local function avenue()
+  local L = shared.town1 and shared.town1.layout
+  if not (L and L.streets and L.origin) then return nil end
+  for _, st in ipairs(L.streets) do
+    if st.id == "yard_avenue" then
+      local a, b = st.points[1], st.points[#st.points]
+      local O = Vec(L.origin[1], 0, L.origin[3])
+      return O + Vec(a[1], 0, a[2]), O + Vec(b[1], 0, b[2])
+    end
+  end
+end
 local id, wall, leg, phase, phase0 = nil, nil, 1, "start", 0
 local pts
 local function d() return vehicle.damage(id) end
@@ -38,16 +54,34 @@ hook.Add("Think", "zz_vehicle_care", function()
     shared.enterTown()
   elseif f == O + 60 then
     id = shared.pickup.id()
-    wall = physics.box { pos = Vec(206, 1.0, 14), size = Vec(0.6, 2.0, 7), color = Vec(0.6, 0.6, 0.62), static = true }
+    local a, b = avenue()
+    if a and khy.option("town_layout") ~= "old" then
+      ahead = (b - a):normalized()
+      local start = a + ahead * 30
+      wallAt = start + ahead * 40
+      vehicle.reset(id, Vec(start.x, 0.4, start.z), math.deg(math.atan(ahead.x, ahead.z)))
+      local across = Vec(math.abs(ahead.z), 0, math.abs(ahead.x))
+      wall = physics.box { pos = Vec(wallAt.x, 1.0, wallAt.z), size = across * 7 + ahead * 0.6 + Vec(0, 2.0, 0),
+                           color = Vec(0.6, 0.6, 0.62), static = true }
+      print(("TEST town 1: on the yard avenue at (%.0f, %.0f), the wall 40 m on at (%.0f, %.0f)"):format(start.x, start.z, wallAt.x, wallAt.z))
+    else
+      wall = physics.box { pos = Vec(206, 1.0, 14), size = Vec(0.6, 2.0, 7), color = Vec(0.6, 0.6, 0.62), static = true }
+    end
     print(("TEST got in: %s"):format(tostring(shared.pickup.getIn({ drive = false }))))
     report("start")
     phase = "crash"
   elseif phase == "crash" then
     vehicle.drive(id, { throttle = 1, brake = 0, steer = 0 })
     local st = vehicle.state(id)
-    if st.pos.x > 199 and (st.speed or 0) < 1 or f > O + 400 then
+    local atWall = wallAt and Vec(st.pos.x - wallAt.x, 0, st.pos.z - wallAt.z):dot(ahead) > -8 or (not wallAt and st.pos.x > 199)
+    if atWall and (st.speed or 0) < 1 and f > O + 100 or f > O + 400 then
       report("after the crash")
       physics.remove(wall)
+      if wallAt then
+        print("TEST no pond in town 1 (its lake is 0.03 m deep): the drowning part is not run")
+        phase = "out"
+        return
+      end
       -- (on down the road: put back past the wall, as backing off it takes a player a few seconds)
       vehicle.reset(id, Vec(226, 0.4, 14), 90)
       phase, leg = "pond", 1
