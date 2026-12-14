@@ -1153,7 +1153,8 @@
    "editor/code-outside-the-code-view-is-coloured"
   ],
   "G350": [
-   "editor/a-model-file-turns-in-the-inspector"
+   "editor/a-model-file-turns-in-the-inspector",
+   "testing/a-drag-proof-compares-the-pictures"
   ],
   "G351": [
    "editor/a-panel-says-what-it-is-in-one-line",
@@ -17465,6 +17466,28 @@
    "how": "ScriptParts.TheCookbookRecipeBuildsItsThreeKindsFromParts reads docs/cookbook/recipes/parts_kinds.lua through KHY_SOURCE_DIR, runs it on the test fixture and checks the three things, their parts, the part added and the one removed, and the query.",
    "path": "testing/a-cookbook-recipe-is-run-not-only-compiled.md",
    "words": 10
+  },
+  {
+   "id": "testing/a-drag-proof-compares-the-pictures",
+   "title": "G350's 'the mouse turns the preview' is proved by the pictures before and after a drag",
+   "area": "testing",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G350"
+   ],
+   "tags": [
+    "uitest",
+    "proof",
+    "preview",
+    "drag"
+   ],
+   "what": "G350 (a model file picked shows a 3D preview that the mouse turns) waited for a person on the PC: nobody had a step that drags on the preview.",
+   "why": "A turned preview is only seen, so a log line can't show it; the two pictures can.",
+   "how": "proof_1206.py check G350: pick models/torch.obj in the Project panel, find the ##turnPreview button, take a picture, drag 150 px across it, take another, and count the preview's pixels that changed (pass at 2% or more).",
+   "path": "testing/a-drag-proof-compares-the-pictures.md",
+   "words": 7
   },
   {
    "id": "testing/a-fact-written-in-many-places-gets-a-check",

@@ -815,6 +815,56 @@ def g133_chat_history(ed, out, game):
     return "history list open (check history.png)"
 
 
+def g350_model_preview_turns(ed, out, game):
+    """G350: a model file picked in the Project panel shows a 3D preview in the Inspector, and a mouse drag on it turns it
+    (EditorFilesUi.cpp turnPreview). The scratch game's models/torch.obj (copied from dungeon_demo, no art needed)."""
+    from PIL import Image, ImageChops
+    c = Check(ed, out, "G350")
+    c.keep_trying()
+    c.settle()
+
+    def torch_row():
+        return [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip().endswith("torch.obj") and "Project" in (i.window or "")]
+
+    if not torch_row():  # the models folder is shut: open it
+        folder = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip() == "models" and "Project" in (i.window or "")]
+        if folder:
+            ed.click(folder[0])
+            c.settle()
+    rows = torch_row()
+    if not rows:
+        items_dump(ed, c.dir, "missing-torch")
+        raise Missing("models/torch.obj is not in the Project panel")
+    ed.click(rows[0])
+    c.settle()
+    prev = []
+    for _ in range(20):  # the turntable picture is made a few frames later
+        prev = items_like(c, "##turnPreview")
+        if prev:
+            break
+        c.settle()
+    if not prev:
+        items_dump(ed, c.dir, "missing-preview")
+        calm(c)
+        c.shot("missing-preview")
+        raise Missing("no 3D preview in the Inspector for torch.obj")
+    x0, y0, x1, y1 = [int(v) for v in prev[0].rect]
+    calm(c)
+    before = c.shot("A-preview-front")
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    ed.drag(cx - 60, cy, cx + 90, cy + 20)  # turn it about 90 degrees, tip it a little
+    c.settle()
+    calm(c)
+    after = c.shot("B-preview-turned")
+    box = (x0 + 2, y0 + 2, x1 - 2, y1 - 2)
+    a, b = Image.open(before).convert("RGB").crop(box), Image.open(after).convert("RGB").crop(box)
+    diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 24 else 0)
+    changed = sum(diff.histogram()[255:]) / max(1, a.size[0] * a.size[1])
+    if changed < 0.02:
+        raise Missing(f"the preview did not turn: {changed:.1%} of its pixels changed after the drag")
+    return f"preview {x1 - x0}x{y1 - y0} px; {changed:.0%} of it changed after a 150 px drag"
+
+
 # A check on another game: copied into the scratch repo before the editor starts, then opened (folder, title).
 GAME_FOR = {"G263": ("demos/melt_demo", "melt_demo", "Khymera Melt Demo"),
             "G251": ("games/goblin_horde", "goblin_horde", "Goblin Horde"),
@@ -1051,7 +1101,7 @@ def g157_barrow(ed, out, game):
 
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow, "G350": g350_model_preview_turns}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
