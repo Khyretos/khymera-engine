@@ -38,7 +38,11 @@ hook.Add("Think", "zz_intro", function()
     called = true
     print(("TEST f%d the foreman calls; work order shown %s"):format(f, tostring(shared.foreman.cardShown and shared.foreman.cardShown())))
     camera.release()
-    player.teleport(shared.foreman.spot + Vec(0, 0, 2), Vec(0, 0, -1))
+    -- (G767, BUILD 322e12fe7: from spot + (0, 0, 2) facing -z the camera faced the base office's dark wall during his
+    -- talk, him out of view: stand in front of him, the way he looks, facing him)
+    local front = shared.foreman.front or (shared.foreman.spot + Vec(0, 0, 2))
+    local toHim = Vec(shared.foreman.spot.x - front.x, 0, shared.foreman.spot.z - front.z)
+    player.teleport(front, toHim:length() > 0.01 and toHim:normalized() or Vec(0, 0, -1))
   end
   if st == "talk" and f % 90 == 0 then shared.intro.press() end -- E through his lines (one more since the waiver, G315)
   if f == 2350 then

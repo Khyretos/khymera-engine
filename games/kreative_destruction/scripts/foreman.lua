@@ -141,7 +141,12 @@ local function spawnForeman()
     spot = base.toWorld(Vec(FOREMAN.inBase.at.x, floor, FOREMAN.inBase.at.z))
     face = base.toWorld(Vec(FOREMAN.inBase.lookAt.x, floor, FOREMAN.inBase.lookAt.z)) - spot
   end
-  if shared.foreman then shared.foreman.spot = spot end
+  if shared.foreman then
+    shared.foreman.spot = spot
+    -- where you stand to talk to him: in front of him, the way he looks (tests; G767)
+    local fl = Vec(face.x, 0, face.z)
+    shared.foreman.front = fl:length() > 0.01 and spot + fl * (1.6 / fl:length()) or spot + Vec(0, 0, 2)
+  end
   print(("foreman.lua: the foreman sits at (%.1f, %.1f)"):format(spot.x, spot.z))
   local yaw = math.deg(math.atan(face.x, face.z)) -- 0 = +Z
   man.yaw = yaw
