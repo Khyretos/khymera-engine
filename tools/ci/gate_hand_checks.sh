@@ -28,6 +28,7 @@ CHECKS=(
   "bake complete (G121)|python3 tools/ci/check_bake_complete.py"
   "bake complete tests|python3 tools/ci/test_check_bake_complete.py"
   'docs book (book.py --strict)|d="$(mktemp -d)"; python3 tools/docs_site/book.py "$d" --strict; r=$?; rm -rf "$d"; exit $r'
+  "used models tests|python3 -m unittest discover -s tools/project -p test_used_models.py"
 )
 
 run_all() { # dir -> one "name|0/1" line a check

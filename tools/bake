@@ -186,21 +186,30 @@ if [ "$with_art" = 1 ]; then
     fi
     "$bin/tools/khy_cook" --check "$cooked" > /dev/null || die "something in $cooked isn't cooked"
     # G478: far impostor cards (docs/LOD.md) are made on each machine from the art and never committed (.gitignore), so a bake
-    # that did not make them shipped an APK and packages with 0 card files (KD: far trees as full meshes on a phone). Made here,
-    # after the Linux tools exist and before the Android build reads games/<game>/impostors. KHY_BAKE_CARDS=0 skips this.
+    # that did not make them shipped an APK and packages with 0 card files. Made here, after the Linux tools exist and before the
+    # Android build reads games/<game>/impostors. Only models the game's levels and scripts name (tools/project/used_models.py),
+    # at least KHY_CARD_MIN_SIZE metres on a side (a small prop is gone long before a card shows), in KHY_CARD_SIZE pixel views
+    # (64: a card is under ~20 px tall when it takes over, docs/LOD.md), and the folder must stay within KHY_CARD_BUDGET_MB per game,
+    # or the bake stops (the first try, a whole catalog at 128 px, was 907 MB for one game). KHY_BAKE_CARDS=0 skips this.
     if [ "${KHY_BAKE_CARDS:-1}" != 0 ] && [ -x "$bin/tools/khy_impostor" ]; then
         step "Impostor cards for the games' far models (khy_impostor)"
         catalog=()
         [ -d "$assets" ] && catalog=(--catalog "$assets")
         [ -d "$repo/assets/synty" ] && catalog+=(--catalog "$repo/assets/synty")
+        mkdir -p "$repo/build-docker/bake"
         for gdir in "$repo"/games/*/; do
             gname="$(basename "$gdir")"
             models=()
             for sub in assets models; do [ -d "$gdir$sub" ] && models+=("$gdir$sub"); done
             [ ${#models[@]} -gt 0 ] || continue
-            "$bin/tools/khy_impostor" --lods --missing --out "${gdir}impostors" "${catalog[@]}" "${models[@]}" > "$repo/build-docker/bake/cards-$gname.log" 2>&1 ||
-                echo "(cards for $gname had trouble: build-docker/bake/cards-$gname.log)"
-            echo "$gname: $(find "${gdir}impostors" -type f 2> /dev/null | wc -l) card files"
+            used="$repo/build-docker/bake/used-$gname.txt"
+            python3 tools/project/used_models.py "${gdir%/}" > "$used" || die "used_models.py failed for $gname"
+            [ -s "$used" ] || { echo "$gname: no model named by its levels or scripts, no cards"; continue; }
+            "$bin/tools/khy_impostor" --lods --missing --only "$used" --min-size "${KHY_CARD_MIN_SIZE:-3}" --size "${KHY_CARD_SIZE:-64}" \
+                --budget-mb "${KHY_CARD_BUDGET_MB:-60}" --out "${gdir}impostors" "${catalog[@]}" "${models[@]}" \
+                > "$repo/build-docker/bake/cards-$gname.log" 2>&1 ||
+                die "cards for $gname failed or went over the ${KHY_CARD_BUDGET_MB:-60} MB budget (build-docker/bake/cards-$gname.log; raise KHY_CARD_MIN_SIZE, or KHY_CARD_BUDGET_MB on purpose)"
+            echo "$gname: $(tail -1 "$repo/build-docker/bake/cards-$gname.log")"
         done
     fi
 fi

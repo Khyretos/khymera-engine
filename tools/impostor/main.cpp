@@ -17,6 +17,11 @@
 //                                         exactly these into a project (b68: the town's forest trees came without theirs)
 //   khy_impostor --allow-plain ...        write a pack model's card even when its pictures were not found (white);
 //                                         without it such a card is not written, so a bake never makes a game look worse
+//   khy_impostor --only FILE ...          only the models whose file stem (name without extension, any case) is a line of FILE (G478:
+//                                         tools/project/used_models.py lists the ones a game's levels and scripts name)
+//   khy_impostor --min-size M ...         no card for a model whose largest side is under M metres: a small prop is gone
+//                                         long before a card would show (G478: the bake of a whole pack was 907 MB)
+//   khy_impostor --budget-mb N ...        after the run the cards in --out add up to N megabytes at most, else exit code 3
 //   khy_impostor --missing ...            only models with no card yet (in --out, or beside the model)
 //   khy_impostor --lods ...               also build every part's levels of detail into the model cache
 //                                         (khy/ModelCache.h), so the game never simplifies one mid-frame;
@@ -40,6 +45,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <set>
 #include <memory>
@@ -58,7 +64,7 @@ bool isModel(const fs::path& p) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage: khy_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--catalog DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
+    std::fprintf(stderr, "usage: khy_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--catalog DIR] [--missing] [--lods] [--only FILE] [--min-size M] [--budget-mb N] MODEL_OR_FOLDER...\n");
     return 2;
 }
 
@@ -126,6 +132,10 @@ int main(int argc, char** argv) {
     std::vector<std::string> textureDirs;
     std::vector<fs::path> models;
     bool missing = false, lods = false, allowPlain = false, listTextures = false;
+    std::set<std::string> onlyStems; // --only: lower-case stems, empty = every model
+    bool hasOnly = false;
+    float minSize = 0.0f;
+    double budgetMb = 0.0;
     std::vector<fs::path> catalogRoots;
     Catalogs catalogs;
     for (int i = 1; i < argc; ++i) {
@@ -140,6 +150,18 @@ int main(int argc, char** argv) {
         else if (a == "--list-textures") listTextures = true;
         else if (a == "--missing") missing = true;
         else if (a == "--lods") lods = true;
+        else if (a == "--min-size") minSize = khy::toFloat(value().c_str());
+        else if (a == "--budget-mb") budgetMb = static_cast<double>(khy::toFloat(value().c_str()));
+        else if (a == "--only") {
+            hasOnly = true;
+            std::ifstream list(value());
+            std::string line;
+            while (std::getline(list, line)) {
+                while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+                for (char& c : line) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                if (!line.empty()) onlyStems.insert(line);
+            }
+        }
         else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
         else {
             std::error_code ec;
@@ -167,8 +189,16 @@ int main(int argc, char** argv) {
         std::error_code ec;
         std::erase_if(elsewhere, [&](const fs::path& r) { return !fs::is_directory(r, ec); });
     }
-    int failed = 0, baked = 0, skipped = 0, had = 0, levelled = 0, plain = 0, noMesh = 0;
+    int failed = 0, baked = 0, skipped = 0, had = 0, levelled = 0, plain = 0, noMesh = 0, notUsed = 0, tooSmall = 0;
     for (const fs::path& m : models) {
+        if (hasOnly) {
+            std::string stem = m.stem().string();
+            for (char& c : stem) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            if (!onlyStems.count(stem)) {
+                ++notUsed;
+                continue;
+            }
+        }
         const fs::path base = (out.empty() ? m.parent_path() : out) / khy::impostorName(m);
         std::error_code ec;
         const bool hasCard = fs::exists(base.string() + ".impostor.json", ec);
@@ -260,6 +290,13 @@ int main(int argc, char** argv) {
             ++had;
             continue;
         }
+        if (minSize > 0.0f) {
+            const glm::vec3 size = data.boundsMax - data.boundsMin;
+            if (std::max({ size.x, size.y, size.z }) < minSize) {
+                ++tooSmall;
+                continue;
+            }
+        }
         if (!data.bones.empty()) {
             std::printf("%s: has bones and clips, no card\n", m.string().c_str());
             ++skipped;
@@ -289,6 +326,27 @@ int main(int argc, char** argv) {
     std::printf("%d baked, %d had a card, %d skipped, %d without pictures, %d animations only, %d failed", baked, had, skipped, plain,
                 noMesh, failed);
     if (lods) std::printf(", %d with levels of detail", levelled);
+    if (hasOnly) std::printf(", %d not named by the game", notUsed);
+    if (minSize > 0.0f) std::printf(", %d under %.1f m", tooSmall, static_cast<double>(minSize));
     std::printf("\n");
+    if (!out.empty()) {
+        // The cards now in --out: what an APK or a package would carry.
+        std::uintmax_t bytes = 0;
+        int files = 0;
+        std::error_code ec;
+        for (const auto& e : fs::directory_iterator(out, ec))
+            if (e.is_regular_file(ec) && e.path().filename().string().find(".impostor") != std::string::npos) {
+                bytes += e.file_size(ec);
+                ++files;
+            }
+        const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
+        const bool over = budgetMb > 0.0 && mb > budgetMb;
+        std::printf("cards in %s: %d files, %.1f MB%s\n", out.string().c_str(), files, mb,
+                    budgetMb > 0.0 ? (over ? " : OVER the budget" : " : within the budget") : "");
+        if (over) {
+            std::fprintf(stderr, "khy_impostor: %.1f MB of cards is over the %.1f MB budget (--min-size, --only, --size make it smaller)\n", mb, budgetMb);
+            return 3;
+        }
+    }
     return failed ? 1 : 0;
 }
