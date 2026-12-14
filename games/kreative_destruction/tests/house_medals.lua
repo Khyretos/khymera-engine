@@ -3,6 +3,10 @@
 -- and the skip pays out (a paid piece is gone), until the job is done. The camera watches the shed and its sign.
 -- --frames 2420 (the run starts at f520; the readout comes 30 frames after the job is done, at the latest f2400). The notebook is open f990-1030. TEST lines: the % every second, each medal, the job done, the notebook line.
 local f, O = 0, 520
+-- KHY_OPTION_HOLD_RECYCLE=1 (G431, coordinator 14 Dec: the recycle gate alone): nothing is carried or paid until the
+-- blasts have the shed 90% down; then 'TEST recycle gate' says whether the job stayed open with under 75% recycled,
+-- and the carrying starts.
+local holding = khy.option("hold_recycle") == "1"
 local S = shared.state
 local hut = shared.structures and shared.structures.hut
 local medals, done = {}, nil
@@ -49,7 +53,17 @@ hook.Add("Think", "zz_house_medals", function()
     local lo, hi = shared.economy.bounds()
     player.teleport((lo + hi) * 0.5 + Vec(0, 0, -2.6), Vec(0, 0, 1))
   end
-  if f >= O + 180 and not done then
+  if holding and f >= O + 180 and f % 30 == 0 and shared.job and shared.job.phases then
+    local down, rec = shared.job.phases(hut.id)
+    if down >= (shared.balance.jobDoneAt or 0.9) - 1e-3 or f >= O + 1500 then
+      local open = not done
+      print(("TEST recycle gate: f%d %.1f%% down, %.1f%% recycled, job %s: %s"):format(f, down * 100, rec * 100, open and "open" or "done",
+        down < (shared.balance.jobDoneAt or 0.9) - 1e-3 and "FAIL never 90% down by the blasts alone"
+          or ((open and rec < (shared.balance.jobRecycledAt or 0.75)) and "PASS down but not recycled keeps it open" or "FAIL")))
+      holding = false
+    end
+  end
+  if f >= O + 180 and not done and not holding then
     if (f - O) % 4 == 0 then
       local lo, hi = shared.economy.bounds()
       local mid = (lo + hi) * 0.5
@@ -65,7 +79,9 @@ hook.Add("Think", "zz_house_medals", function()
     -- (G431, Kees 14 Dec: a job is two phases, the house down, then its debris recycled)
     local down, rec = 0, 0
     if shared.job and shared.job.phases and hut then down, rec = shared.job.phases(hut.id) else down = h.gone or 0 end
-    print(("TEST f%d shed %.1f%% down, %.1f%% recycled, medal %s, job %s"):format(f, down * 100, rec * 100, (S.medals or {}).hut or 0, done and "done" or "open"))
+    local u = shared.job and shared.job.uprights and hut and shared.job.uprights[hut.id]
+    print(("TEST f%d shed %.1f%% down, %.1f%% recycled, medal %s, job %s; uprights standing %s of %s, by volume %.1f%% down"):format(f, down * 100,
+      rec * 100, (S.medals or {}).hut or 0, done and "done" or "open", u and u.up or "-", u and u.of or "-", (u and u.byVolume or down) * 100))
   end
   if f == 990 and shared.skills.open then shared.skills.open(true) end -- the notebook: its house line (silver by then)
   if f == 1030 then shared.skills.open(false) end
@@ -76,6 +92,8 @@ hook.Add("Think", "zz_house_medals", function()
     print("TEST medals: " .. table.concat(medals, ", "))
     print(("TEST job done: %s"):format(done and ("%.0f%% down, %.0f%% recycled, $%.2f"):format((done.down or done.gone) * 100,
       (done.recycled or 0) * 100, done.pay) or "no"))
+    local u = shared.job and shared.job.uprights and shared.job.uprights[hut.id]
+    print(("TEST uprights (posts and studs) still standing at the end: %s of %s"):format(u and u.up or "-", u and u.of or "-"))
     for _, l in ipairs(shared.houses and shared.houses.lines() or {}) do print(("TEST notebook: %s: %s"):format(l.name, l.text)) end
     local gold = false
     for _, m in ipairs(medals) do if m:lower():find("gold") then gold = true end end

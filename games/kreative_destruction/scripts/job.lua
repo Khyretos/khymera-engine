@@ -36,11 +36,67 @@ local function addProcessed(p)
 end
 hook.Add("Paid", "job.processed", function(p) addProcessed(p) end)
 hook.Add("Swept", "job.processed", function(p) addProcessed(p) end)
+-- (G431, BUILD 5d4b9a34d: the shed closed at 91% down with its steel and wood posts still up: by volume the posts
+-- are a few percent of a shed. "Down" is also the share of its uprights (posts and studs: parts at least 1.5 m tall
+-- and four times taller than wide) no longer standing where they stood, and the lower of the two counts: a shed with
+-- a quarter of its posts up is at most 75% down.)
+local uprights = {} -- by breakable id: { {part, at (world middle), h, half} ... }
+local function uprightsOf(id)
+  if uprights[id] then return uprights[id] end
+  local list = {}
+  for _, st in pairs(shared.structures or {}) do
+    if st.id == id and st.parts then
+      for i, p in ipairs(st.parts) do
+        -- its size in the world's axes: a part's size is along its own right/up (building_shed.lua's posts stand along
+        -- their local z: right = X, up = Z)
+        local r, u = p.right or Vec(1, 0, 0), p.up or Vec(0, 1, 0)
+        local fw = Vec(r.y * u.z - r.z * u.y, r.z * u.x - r.x * u.z, r.x * u.y - r.y * u.x)
+        local sz = p.size
+        local function ext(axis) return math.abs(r[axis]) * sz.x + math.abs(u[axis]) * sz.y + math.abs(fw[axis]) * sz.z end
+        local h, wide = sz and ext("y") or 0, sz and math.max(ext("x"), ext("z")) or 0
+        if sz and p.pos and h >= 1.5 and h >= 4 * wide then
+          list[#list + 1] = { part = i, at = (st.origin or Vec(0, 0, 0)) + p.pos, h = h, half = wide / 2 }
+        end
+      end
+    end
+  end
+  uprights[id] = list
+  return list
+end
+-- standing: rays from 0.6 m out, from four sides, at half and 85% of its height, meet that part first (breakable.partOf)
+local SIDES = { Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }
+local function upStanding(id, u)
+  local both = true
+  for _, k in ipairs({ 0.0, 0.35 }) do -- the middle, and 85% up
+    local c, hit1 = u.at + Vec(0, k * u.h, 0), false
+    for _, d in ipairs(SIDES) do
+      local from = c + d * (u.half + 0.6)
+      local hit = physics.raycast(from, d * -1, 0.65 + u.half)
+      if hit and hit.body and breakable.partOf(id, hit.body, hit.pos) == u.part then hit1 = true; break end
+    end
+    both = both and hit1
+  end
+  return both
+end
+local function uprightsDown(id)
+  local list = uprightsOf(id)
+  if #list == 0 or not (physics.raycast and breakable.partOf) then return 1, 0, 0 end
+  local up = 0
+  for _, u in ipairs(list) do if upStanding(id, u) then up = up + 1 end end
+  return 1 - up / #list, up, #list
+end
 -- Phase 1: the share of a house no longer standing; phase 2: the share of it processed.
 local function phases(id)
   local standing, total = breakable.standing(id)
   if not total or total <= 0 then return 0, 0 end
-  return math.max(0, math.min(1, 1 - standing / total)), math.max(0, math.min(1, (processed[id] or 0) / total))
+  local byVolume = math.max(0, math.min(1, 1 - standing / total))
+  -- (rays only for a house half down or more: below that the volume is the lower count anyway; town 1's 20 houses with
+  -- their studs would be thousands of rays twice a second)
+  local byUprights, up, n = 1, 0, 0
+  if byVolume >= 0.5 then byUprights, up, n = uprightsDown(id) end
+  job.uprights = job.uprights or {}
+  job.uprights[id] = { up = up, of = n, byVolume = byVolume }
+  return math.min(byVolume, byUprights), math.max(0, math.min(1, (processed[id] or 0) / total))
 end
 job.phases = phases
 
