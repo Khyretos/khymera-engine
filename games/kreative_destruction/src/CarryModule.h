@@ -140,6 +140,9 @@ private:
     glm::vec3 m_pickFrom{0.0f};      // its middle where it lay
     glm::quat m_pickRot{1.0f, 0.0f, 0.0f, 0.0f}; // its turn where it lay (G240 r4: the hands take it as it lies)
     float m_pickTurn = -1.0f;        // s it turns square where it lies before it comes up (G240 r5; -1: not set yet)
+    float m_pickUp = 0.0f;           // G240 r6: 0..1 how far up it has come (only with the palms on their slots)
+    float m_pickHeld = 0.0f;         // s it waited low for the palms (kPickHandsWait at most)
+    bool m_pickWaitLogged = false;
     float m_pickBend = 0.0f;         // s this pick-up bends down (0: taken where it is)
     bool m_pickBent = false;         // this pick-up crouched him (stood up again after)
     bool m_placedSet = false;        // where the piece was put last frame, and how fast it was going then

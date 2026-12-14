@@ -51,6 +51,19 @@ bool turnFirstOn() {
     }();
     return on;
 }
+// G240 r6 (1b71ea8cb: fingers 35 mm in for 9 frames with turn-first on and off alike): the plank, picked up 1.4 m off,
+// came up on a clock while the palms were still 0.3-0.6 m from their slots (out of reach: they caught up as it rose), so
+// they met it at its edge and swung in under it through it. Now it comes in level (along the ground) on the clock, and up
+// only while both palms are within kPickHandsOn of their slots (at most kPickHandsWait s held low).
+// KHY_CARRY_HANDS_FIRST=0: r5 (up on the clock).
+constexpr float kPickHandsOn = 0.06f, kPickHandsWait = 0.8f;
+bool handsFirstOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_CARRY_HANDS_FIRST");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 // The shortest turn taking unit vector a onto unit vector b.
 glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
     const float d = glm::dot(a, b);
@@ -479,15 +492,36 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             midAt = m_pickFrom;
             pickRot = glm::normalize(glm::slerp(lay, squareRot, s));
             picking = true;
-        } else if (m_pickT < bend + turn + rise) {
-            const float t = (m_pickT - bend - turn) / rise, s = t * t * (3.0f - 2.0f * t);
-            midAt = glm::mix(m_pickFrom, midAt, s);
+        } else if (m_pickT < bend + turn + rise || (handsFirstOn() && m_pickUp < 1.0f)) {
+            const float t = std::min(1.0f, (m_pickT - bend - turn) / rise), s = t * t * (3.0f - 2.0f * t);
+            if (handsFirstOn()) {
+                // G240 r6: up only with the palms on their slots (or after kPickHandsWait s held low).
+                glm::mat4 posedNow;
+                glm::vec3 slotNow[2], palmNow[2];
+                float palmsOff = 1e9f;
+                if (m_armsOn && player->carryContact(posedNow, slotNow, palmNow))
+                    palmsOff = std::max(glm::length(glm::vec3(posedNow * glm::vec4(slotNow[0], 1.0f)) - palmNow[0]),
+                                        glm::length(glm::vec3(posedNow * glm::vec4(slotNow[1], 1.0f)) - palmNow[1]));
+                const bool on = palmsOff < kPickHandsOn;
+                if (!on && m_pickUp < 1.0f) m_pickHeld += ctx.dt;
+                if (on || m_pickHeld > kPickHandsWait) m_pickUp = std::min(1.0f, m_pickUp + ctx.dt / rise);
+                if (m_pickHeld > kPickHandsWait && !m_pickWaitLogged) {
+                    m_pickWaitLogged = true;
+                    khy::log::get("Carry")->info("carry pick-up: palms {:.0f} mm off their slots after {:.1f} s low: up anyway", palmsOff * 1000.0f, double(m_pickHeld));
+                }
+                const float u = m_pickUp * m_pickUp * (3.0f - 2.0f * m_pickUp);
+                const glm::vec3 level = glm::mix(m_pickFrom, midAt, s);
+                midAt = glm::vec3(level.x, m_pickFrom.y + (midAt.y - m_pickFrom.y) * u, level.z);
+            } else {
+                midAt = glm::mix(m_pickFrom, midAt, s);
+            }
             pickRot = turn > 0.0f ? squareRot : glm::normalize(glm::slerp(lay, squareRot, s));
             picking = pickTurnOn();
         } else {
             m_pickT = -1.0f;
         }
-        if (m_pickBent && m_pickT > bend + turn + rise * 0.3f) {
+        const bool upEnough = handsFirstOn() ? m_pickUp > 0.3f : m_pickT > bend + turn + rise * 0.3f;
+        if (m_pickBent && m_pickT >= 0.0f && upEnough) {
             player->setCrouch(false);
             m_pickBent = false;
         }
@@ -719,6 +753,8 @@ void CarryModule::registerLua() {
             m_pickFrom = p.mid;
             m_pickRot = m_world->rotation(body);
             m_pickTurn = -1.0f;
+            m_pickUp = m_pickHeld = 0.0f;
+            m_pickWaitLogged = false;
             m_pickBent = false;
             m_pickBend = 0.0f;
             if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {
