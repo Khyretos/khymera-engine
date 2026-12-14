@@ -26,7 +26,10 @@ hook.Add("Think", "zz_fleet", function()
     pid = shared.pickup and shared.pickup.id and shared.pickup.id()
     log("pickup %s at %s", tostring(pid), where(pid))
   elseif f == 30 and pid then
-    log("into the pickup: %s", tostring(shared.pickup.getIn()))
+    -- (G308, 18d740028: the pickup moved 0.17 m and the flatbed 0.3 m at -0.04 m/s with throttle 0.8: without
+    -- {drive = false} the player's (empty) input drove the vehicle every frame over the script's vehicle.drive, as in
+    -- tests/pickup_load.lua and tests/minidigger.lua)
+    log("into the pickup: %s", tostring(shared.pickup.getIn({ drive = false })))
   elseif f > 30 and f < 150 and pid then
     vehicle.drive(pid, { throttle = 0.5, steer = 0, brake = 0, handBrake = 0 })
   elseif f == 150 and pid then
@@ -45,7 +48,7 @@ hook.Add("Think", "zz_fleet", function()
     log("flatbed %s at %s (stand-in %s)", tostring(tid), where(tid), tostring(v and v.standIn))
     if not tid then log("FAIL fleet: the flatbed did not come out (%s)", tostring(why)) end
   elseif f == 200 and tid then
-    log("into the flatbed: %s", tostring(shared.fleet.getIn("Flatbed")))
+    log("into the flatbed: %s", tostring(shared.fleet.getIn("Flatbed", { drive = false })))
   elseif f > 200 and f < 380 and tid then
     vehicle.drive(tid, { throttle = 0.8, steer = 0, brake = 0, handBrake = 0 })
     -- (G308, BUILD 1bad4bd02: it moved 0.3 m in 3 s: what holds it, every half second: where, how fast, what is ahead)
