@@ -149,8 +149,10 @@ void PlatoonModule::init(khy::Application& app) {
     // Touch: taps on the world select and order, so the view turns with a right stick, not a drag.
     khy::TouchLayoutOptions touch;
     touch.look = khy::TouchLayoutOptions::Look::Stick;
-    touch.portraitLift = 0.24f; // portrait: the command bar takes two rows along the bottom; the sticks and buttons stand above it (G267)
+    // G267: the command bar takes the bottom (two rows on a portrait phone); the sticks and buttons stand above its real top edge
+    // with touch.keepClearMarginDp to spare, whatever the screen.
     m_input->setTouchLayout(touch);
+    m_input->setTouchKeepClear([this] { return m_hud ? m_hud->barTopPixels() : 0.0f; });
     m_input->commitDefaults();
     buildPanel();
     if (auto* shell = app.getModule<khy::GameShellModule>())

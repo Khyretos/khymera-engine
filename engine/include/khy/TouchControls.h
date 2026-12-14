@@ -61,6 +61,9 @@ struct TouchLayoutOptions {
     // Portrait screens: the sticks and the buttons anchored to the bottom stand this far higher (a fraction of the short side),
     // for a game with its own bar along the bottom that the wide screen leaves free (G267: Platoon's command bar).
     float portraitLift = 0.0f;
+    // G267: the gap (dp) the bottom sticks and buttons keep above a bar the game puts along the bottom (InputModule::
+    // setTouchKeepClear gives the bar's real top edge), so they clear it on any screen and bar height. KHY_TOUCH_CLEAR_MARGIN=<dp> overrides.
+    float keepClearMarginDp = 8.0f;
 };
 
 // The on-screen controls: a stick, buttons and a drag to look.
@@ -112,6 +115,15 @@ public:
     void setScreen(const glm::vec2& size, const ScreenRect& safe);
     // How far the bottom sticks and buttons stand higher on a portrait screen (TouchLayoutOptions::portraitLift).
     void setPortraitLift(float lift) { m_portraitLift = lift; }
+    // The top edge (y, screen pixels) of a bar along the bottom, and the gap (pixels) to keep above it: the bottom sticks and
+    // buttons all stand higher together until the lowest one is `marginPx` clear. topPx <= 0: no bar.
+    void setKeepClear(float topPx, float marginPx) { m_clearTop = topPx; m_clearMargin = marginPx; }
+    // How far (pixels) the bottom controls are moved up for the bar now, 0 when none or already clear.
+    float keepClearShift() const;
+    // The bar's top and the lowest bottom control's bottom edge, pixels, and whether the gap is at least the margin.
+    struct KeepClearReport { float barTop = 0.0f, controlsBottom = 0.0f, margin = 0.0f; bool pass = true; };
+    // The report for the bar set with setKeepClear (G267's log line and test).
+    KeepClearReport keepClearReport() const;
     // Where a control's centre is on screen, pixels (kept whole on screen).
     glm::vec2 centre(const TouchControl& c) const;
     // A control's radius in pixels (its size is in short sides of the screen).
@@ -215,6 +227,10 @@ private:
     glm::vec2 m_size{ 0.0f };
     ScreenRect m_safe;
     float m_portraitLift = 0.0f;
+    float m_clearTop = 0.0f, m_clearMargin = 0.0f;
+    // A stick or button anchored to the bottom edge (the ones a bar along the bottom would cover).
+    bool lowControl(const TouchControl& c) const;
+    float lowestBottom() const; // the lowest bottom control's lower edge, before keepClearShift
     // How far a control stands higher on a portrait screen (portraitLift), as a fraction of the short side.
     float lift(const TouchControl& c) const;
     std::vector<Finger> m_fingers;

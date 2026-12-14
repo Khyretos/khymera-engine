@@ -12,6 +12,7 @@
 #include "khy/Log.h"
 
 #include "khy/Gui.h"
+#include "khy/modules/UiModule.h"
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -556,6 +557,20 @@ void InputModule::updateTouch(double now) {
     if (m_app) {
         const glm::uvec2 e = m_app->frameSize();
         m_touch.setScreen({ static_cast<float>(e.x), static_cast<float>(e.y) }, m_app->uiSafeRect());
+    }
+    if (m_app && m_touchBarTop) {
+        // G267: the bar's real top, and the margin in dp as pixels.
+        float marginDp = m_touchOptions.keepClearMarginDp;
+        if (const char* env = dev::env("KHY_TOUCH_CLEAR_MARGIN"); env && *env) marginDp = khy::toFloat(env);
+        const khy::UiModule* ui = m_app->getModule<khy::UiModule>();
+        m_touch.setKeepClear(m_touchBarTop(), std::max(0.0f, marginDp) * (ui ? ui->dpRatio() : 1.0f));
+        const TouchControls::KeepClearReport r = m_touch.keepClearReport();
+        const float key = r.barTop + r.controlsBottom * 3.0f + r.margin * 7.0f;
+        if (r.barTop > 0.0f && std::fabs(key - m_clearLogged) > 0.5f) {
+            m_clearLogged = key;
+            log::get(name())->info("touch keep-clear: bar top {:.0f} px, controls bottom {:.0f} px, margin {:.0f} px: {}", r.barTop,
+                                   r.controlsBottom, r.margin, r.pass ? "PASS" : "FAIL");
+        }
     }
     // Guess the layout from the actions (again when a script adds some),
     // then put the player's own back over it.

@@ -164,6 +164,31 @@ TEST(TouchControls, ControlsStayWholeOnAnyScreenShape) {
     EXPECT_GE(r.at(TouchControl::Kind::Stick).x - r.touch.radius(r.touch.layout()[0]), 99.9f);
 }
 
+TEST(TouchControls, BottomControlsStandAboveABarWhateverItsHeight) {
+    // G267: a game's bar along the bottom (its real top edge) and a margin: the bottom sticks and buttons clear it on any
+    // screen and bar height, and nothing moves when they already do.
+    Rig r;
+    for (glm::vec2 size : { glm::vec2(720, 1600), glm::vec2(1080, 2400), glm::vec2(1920, 1080) }) {
+        r.touch.setScreen(size, { 0.0f, 0.0f, size.x, size.y });
+        r.touch.setKeepClear(0.0f, 0.0f);
+        EXPECT_FLOAT_EQ(r.touch.keepClearShift(), 0.0f);
+        for (float barShare : { 0.95f, 0.85f, 0.75f }) { // the bar's top, as a share of the screen height
+            const float top = barShare * size.y, margin = 20.0f;
+            r.touch.setKeepClear(top, margin);
+            const TouchControls::KeepClearReport rep = r.touch.keepClearReport();
+            EXPECT_TRUE(rep.pass) << size.x << "x" << size.y << " bar at " << top;
+            EXPECT_LE(rep.controlsBottom, top - margin + 0.6f);
+            for (const TouchControl& c : r.touch.layout()) {
+                if (c.anchor.y < 1.0f || (c.kind != TouchControl::Kind::Stick && c.kind != TouchControl::Kind::Button)) continue;
+                EXPECT_LE(r.touch.centre(c).y + r.touch.radius(c), top - margin + 0.6f) << TouchControls::kindName(c.kind);
+            }
+        }
+        // A bar far below the controls moves nothing.
+        r.touch.setKeepClear(size.y * 2.0f, 20.0f);
+        EXPECT_FLOAT_EQ(r.touch.keepClearShift(), 0.0f);
+    }
+}
+
 TEST(TouchControls, TheStickPushesTheLeftStick) {
     Rig r;
     const glm::vec2 c = r.at(TouchControl::Kind::Stick);

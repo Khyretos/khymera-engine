@@ -209,6 +209,14 @@ void CommandHud::update(const CommandInput::Frame& in, float dt) {
     }
 }
 
+float CommandHud::barTopPixels() const {
+    if (!m_page || !m_page->loaded() || !m_page->has("bar")) return 0.0f;
+    const khy::ui::Box b = m_page->box("bar");
+    if (b.width <= 0.0f || b.height <= 0.0f) return 0.0f;
+    const khy::UiModule* ui = m_app.getModule<khy::UiModule>();
+    return b.y + (ui ? ui->frameOrigin().y : 0.0f); // the page's pixels start at the safe area
+}
+
 bool CommandHud::overButtons(const glm::vec2& points) { return m_page && m_page->over("bar", points.x, points.y); }
 
 } // namespace command_kit

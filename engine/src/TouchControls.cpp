@@ -257,9 +257,34 @@ void TouchControls::setScreen(const glm::vec2& size, const ScreenRect& safe) {
 
 float TouchControls::shortSide() const { return std::max(1.0f, std::min(m_safe.w, m_safe.h)); }
 
-float TouchControls::lift(const TouchControl& c) const {
-    const bool low = c.anchor.y >= 1.0f && (c.kind == TouchControl::Kind::Stick || c.kind == TouchControl::Kind::Button);
-    return low && m_safe.h > m_safe.w ? m_portraitLift : 0.0f;
+bool TouchControls::lowControl(const TouchControl& c) const {
+    return c.anchor.y >= 1.0f && (c.kind == TouchControl::Kind::Stick || c.kind == TouchControl::Kind::Button);
+}
+
+float TouchControls::lift(const TouchControl& c) const { return lowControl(c) && m_safe.h > m_safe.w ? m_portraitLift : 0.0f; }
+
+float TouchControls::lowestBottom() const {
+    float bottom = -1e30f;
+    for (const TouchControl& c : m_layout) {
+        if (!lowControl(c)) continue;
+        const float y = m_safe.y + c.anchor.y * m_safe.h + (c.offset.y - lift(c)) * shortSide();
+        bottom = std::max(bottom, std::min(y, m_safe.y + m_safe.h - radius(c)) + radius(c));
+    }
+    return bottom;
+}
+
+float TouchControls::keepClearShift() const {
+    if (m_clearTop <= 0.0f) return 0.0f;
+    return std::max(0.0f, lowestBottom() - (m_clearTop - m_clearMargin));
+}
+
+TouchControls::KeepClearReport TouchControls::keepClearReport() const {
+    KeepClearReport r;
+    r.barTop = m_clearTop;
+    r.margin = m_clearMargin;
+    r.controlsBottom = lowestBottom() - keepClearShift();
+    r.pass = m_clearTop <= 0.0f || r.controlsBottom <= m_clearTop - m_clearMargin + 0.5f;
+    return r;
 }
 
 float TouchControls::radius(const TouchControl& c) const { return 0.5f * c.size * shortSide(); }
@@ -268,6 +293,7 @@ glm::vec2 TouchControls::centre(const TouchControl& c) const {
     const glm::vec2 origin(m_safe.x, m_safe.y), extent(m_safe.w, m_safe.h);
     glm::vec2 p = origin + c.anchor * extent + c.offset * shortSide();
     p.y -= lift(c) * shortSide();
+    if (lowControl(c)) p.y -= keepClearShift();
     // Always whole on screen, whatever shape the screen turned to.
     const float r = radius(c);
     p.x = std::clamp(p.x, origin.x + r, std::max(origin.x + r, origin.x + extent.x - r));

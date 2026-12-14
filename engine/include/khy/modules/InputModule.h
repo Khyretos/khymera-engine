@@ -145,6 +145,10 @@ public:
     const TouchControls& touch() const { return m_touch; }
     // Steers the guessed layout of the touch controls (khy/TouchControls.h TouchLayoutOptions).
     void setTouchLayout(const TouchLayoutOptions& options);
+    // G267: a game with a bar along the bottom gives where its top edge is (screen pixels, 0 = none shown); the bottom touch controls
+    // stand above it with TouchLayoutOptions::keepClearMarginDp to spare, whatever the screen and the bar's height. Logged as
+    // "touch keep-clear: bar top .. px, controls bottom .. px, margin .. px: PASS|FAIL" when it changes.
+    void setTouchKeepClear(std::function<float()> barTopPx) { m_touchBarTop = std::move(barTopPx); }
     // Something that has the screen (a lobby, a menu) hides the controls
     // while `hides` says so.
     void addTouchHider(std::function<bool()> hides) { m_touchHiders.push_back(std::move(hides)); }
@@ -329,6 +333,8 @@ private:
     int m_claimId = 0;
     TouchControls m_touch;
     TouchLayoutOptions m_touchOptions;
+    std::function<float()> m_touchBarTop;
+    float m_clearLogged = -1.0f;
     std::vector<std::function<bool()>> m_touchHiders;
     UiHitTest m_uiHit;
     float m_touchBelow = -1.0f; // see setTouchControlsAbove

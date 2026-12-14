@@ -48,6 +48,9 @@ public:
     void update(const CommandInput::Frame& in, float dt);
     // Whether a point (window points) is on one of the buttons.
     bool overButtons(const glm::vec2& points);
+    // The top edge of the button bar as laid out, in screen pixels (the frame's, as khy::TouchControls counts them); 0 before
+    // the page is loaded or when the bar is not shown. G267: touch sticks stand above it.
+    float barTopPixels() const;
 
     struct Item { std::string icon, label, left = "0px", top = "0px"; bool picked = false; };
     struct ButtonView { std::string icon, label, key; bool on = false; };
