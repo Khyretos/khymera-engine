@@ -579,6 +579,8 @@ target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/demos/destructi
 target_sources(khy_tests PRIVATE test_player_gestures.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerGestures.cpp)
 # The starter player's crawl on hands and knees (task 122d).
 target_sources(khy_tests PRIVATE test_player_crawl.cpp ${CMAKE_SOURCE_DIR}/games/template/animation/PlayerCrawl.cpp)
+# G240: a carrying hand kept out of the piece it holds (games/template/animation/CarryClear.h).
+target_sources(khy_tests PRIVATE test_carry_clear.cpp)
 target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/games/template/src ${CMAKE_SOURCE_DIR}/games/template/animation)
 # The Unity import's pack library (plugins/unity_import, test_unity_store.cpp).
 target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/unity_import/src)

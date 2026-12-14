@@ -22,6 +22,7 @@
 #include "khy/TwoHandTool.h"
 #include "khy/modules/ModelModule.h"
 
+#include "CarryClear.h"
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
 #include "khy/PoseCheck.h"
@@ -956,17 +957,24 @@ public:
     // G163: CarryModule's measure of each palm against the piece's drawn faces (m, world): moves the next frame's palm
     // target onto the surface (the piece is a few hull pieces, not its box).
     // `faceOutInBox`: the face the palm is on, its way out, in the carried box's frame: the palm turns flat onto it.
+    // The palm is kept carryClearOut() * m_clearOut off the face on purpose (G240), so that much of the miss is no miss.
     void carrySurfaceMiss(int side, const glm::vec3& miss, const glm::vec3& faceOutInBox) {
-        m_surfaceFix[side] += miss * std::min(1.0f, 36.0f * m_dt);
+        m_surfaceFix[side] += (miss + carryClearOut(side) * m_clearOut[side]) * std::min(1.0f, 36.0f * m_dt);
         if (glm::dot(faceOutInBox, faceOutInBox) > 1e-6f) {
             m_faceOut[side] = m_faceOutSet[side] ? glm::normalize(glm::mix(m_faceOut[side], faceOutInBox, std::min(1.0f, 10.0f * m_dt))) : faceOutInBox;
             m_faceOutSet[side] = true;
         }
     }
+    // G240: the way out of the carried piece at a hand (world): the drawn face it is on, else the box face it holds.
+    glm::vec3 carryClearOut(int side) const;
+    // G240: how far a hand's target is kept off the face it holds (m).
+    float carryClear(int side) const { return m_clearOut[side == 0 ? 0 : 1]; }
     // The carried piece's chunks as convex hulls in its box's frame: what the fingers bend onto (carryFingers).
     void carryHulls(std::vector<khy::GripSurface::Hull> boxLocal) { m_carryHulls = std::move(boxLocal); }
 private:
     glm::vec3 m_surfaceFix[2]{};
+    float m_clearOut[2]{};   // G240: carryClear()
+    float m_handDepth[2]{};  // G240: this frame's deepest palm or first finger bone in the piece (m), from carryFingers
     glm::vec3 m_faceOut[2]{};
     bool m_faceOutSet[2]{ false, false };
     std::vector<khy::GripSurface::Hull> m_carryHulls;
