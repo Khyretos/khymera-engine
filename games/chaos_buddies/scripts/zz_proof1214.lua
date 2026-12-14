@@ -243,7 +243,12 @@ if mode == "gloveshop" then
       local mid = drop and Vec((c.x + drop.x) / 2, 0, (c.z + drop.z) / 2) or Vec(c.x, 0, c.z)
       local apart = drop and (Vec(drop.x - c.x, 0, drop.z - c.z)):length() or 0
       local back = 6 + apart * 0.8
-      pcall(camera.hold, mid + Vec(out.x, 0, out.z) * back + Vec(0, 5 + apart * 0.4, 0), mid + Vec(0, 0.5, 0), { blend = 0 })
+      -- (BUILD 179adf965: no falling supply box in any picture: it starts 9 m up, over the top of that view) from the
+      -- order (3 s) until it is down (about 6 s) the view looks up the box's way and stands further back
+      local falling = t >= 3 and t < 6.5
+      local lookUp = falling and 4.5 or 0.5
+      if falling then back = back + 5 end
+      pcall(camera.hold, mid + Vec(out.x, 0, out.z) * back + Vec(0, 5 + apart * 0.4, 0), mid + Vec(0, lookUp, 0), { blend = 0 })
       held = true
     elseif held and t >= 9 and camera and camera.release then
       held = false

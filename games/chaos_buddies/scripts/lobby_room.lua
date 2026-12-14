@@ -220,6 +220,7 @@ local K = tune.table("lobby_room", { -- Inspector > Game settings > Lobby room (
   BODY_R = 0.32, -- m: how close two bodies come
   TOP_VIEW_M = 1.7, -- G562: a new map, the camera looks down on the table from this high ...
   TOP_VIEW_S = 3.0, -- ... for this long, while someone points at it
+  TOP_VIEW_BACK_M = 1.2, -- ... from this far past the table's middle, away from the one pointing (both in view)
   BUDDIES_OUT = 1, -- G563: 1: the team's CPU buddies (the Team size row) walk out of the door with the players
 }, "Lobby room")
 local lamps = {} -- the room's lights: one inside, one outside the door (light.point handles)
@@ -518,7 +519,19 @@ hook.Add("Think", "cb.lobbyroom.board", function()
     local idle = findClip(CLIPS.idle or "Idle_Loop", { "idle" })
     timer.Simple(1.6, function() if a.inst and idle and not walking then pcall(play, a.inst, idle, true, 1) end end)
   end
-  camera.hold(here.tableAt + Vec(0, K.TOP_VIEW_M, 0.05), here.tableAt, { blend = 0.5 })
+  -- (BUILD 179adf965: straight down from 1.7 m the one pointing was out of the picture, an arm at its top edge) from
+  -- above the table's far side from them, looking down across it, so the board and the one pointing are both in view
+  local eye, look = here.tableAt + Vec(0, K.TOP_VIEW_M, 0.05), here.tableAt
+  local at = a and a.pos
+  if at then
+    local away = Vec(here.tableAt.x - at.x, 0, here.tableAt.z - at.z)
+    if away:length() > 0.1 then
+      away = away:normalized()
+      eye = here.tableAt + away * K.TOP_VIEW_BACK_M + Vec(0, K.TOP_VIEW_M + 0.5, 0)
+      look = here.tableAt + Vec(at.x - here.tableAt.x, 0, at.z - here.tableAt.z) * 0.3
+    end
+  end
+  camera.hold(eye, look, { blend = 0.5 })
   topUntil = now + K.TOP_VIEW_S
   print(string.format("lobby_room.lua: %s points at the board, the camera looks down on the table for %.1f s",
     tostring(a and a.name or "nobody"), K.TOP_VIEW_S))
@@ -966,12 +979,16 @@ if shared.cb.inMenu and shared.cb.inMenu() then
   physics.box { pos = park - Vec(0, 0.5, 0), size = Vec(6, 1, 6), static = true, visible = false }
   if player and player.teleport then player.teleport(park + Vec(0, 0.1, 0)) end
   if player and player.still then player.still(true) end
+  -- (BUILD 179adf965: the test-run spawn guard called the parked body "fell out of the level" at 0.9 s, run failed:
+  -- 60 m down is under the guard's floor) a wanted place under the level, as player.mayFall says
+  if player and player.mayFall then player.mayFall(true) end
   if player and player.freeMouse then player.freeMouse(true) end -- the menu and the lobby card take the mouse
   shared.cb.menuParked = true
   show(cblobby and cblobby.room and cblobby.room() or "Site office")
 elseif shared.cb.menuParked then -- the match scene after the menu's: the player walks and looks again (arena.lua placed him)
   shared.cb.menuParked = nil
   if player and player.still then player.still(false) end
+  if player and player.mayFall then player.mayFall(false) end
   if player and player.freeMouse then player.freeMouse(false) end
 end
 
