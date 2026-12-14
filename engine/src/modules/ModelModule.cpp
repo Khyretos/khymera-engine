@@ -58,8 +58,9 @@
 
 namespace khy {
 
-// The least share of its triangles a cut-out leaf part keeps in any level of detail (G109).
-constexpr float kLeafLodMinRatio = 0.7f;
+// The least share of its triangles a cut-out leaf part keeps in any level of detail (G109). 0.7 halved the frame rate on far
+// birches and looked no different from 0.35 at 20 to 320 m once the far mips kept their alpha.
+constexpr float kLeafLodMinRatio = 0.35f;
 // G109: the share of triangles a cut-out leaf part keeps at every level. KHY_LEAF_LOD_FLOOR=<0..1> tries another (0: leaves simplify
 // like any part), for comparing the cost of far crowns: since the far mips keep their alpha (b0167cc80) every leaf card of a far
 // crown passes the alpha test and is shaded, so the floor's triangles now cost fragment work too.
