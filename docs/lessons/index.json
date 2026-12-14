@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 16
+   "count": 18
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 120
+   "count": 121
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 608,
+ "count": 611,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -674,6 +674,7 @@
    "animation/hits-push-bodies-and-parries-push-back"
   ],
   "178": [
+   "lighting/a-dungeon-reads-best-without-mist",
    "lighting/dark-mist-has-no-light-of-its-own",
    "lighting/mist-takes-lamp-light-where-it-is",
    "testing/a-dark-level-proof-lights-it-first",
@@ -1201,6 +1202,7 @@
    "editor/object-tab-rows-wrap-when-narrow",
    "editor/procedural-settings-are-saved-with-the-game",
    "editor/studio-character-row-gives-way-to-isolate",
+   "editor/tab-labels-that-change-need-triple-hash",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
   ],
   "G394": [
@@ -1254,7 +1256,8 @@
    "editor/systems-inspector-says-what-a-system-does"
   ],
   "G593": [
-   "lighting/floods-and-room-lights-fade-too"
+   "lighting/floods-and-room-lights-fade-too",
+   "lighting/street-lamp-reach-matches-pole-spacing"
   ],
   "G598": [
    "lighting/a-dented-body-vanished-with-shadows-off"
@@ -9844,7 +9847,7 @@
     "docs",
     "markdown"
    ],
-   "what": "The Docs > Game page and the Code view's Markdown preview drew '[docs/SPEC.md](docs/SPEC.md)' exactly as written: the small Markdown reader knew bold, code and pictures on their own line, but no links.",
+   "what": "The Docs > Game page and the Code view's Markdown preview drew '`[docs/SPEC.md](docs/SPEC.md)`' exactly as written: the small Markdown reader knew bold, code and pictures on their own line, but no links.",
    "why": "flowText cut a paragraph only at ** and ` marks, and a paragraph without those marks skipped it and was drawn as plain text.",
    "how": "designdocs::spans cuts a line into text and links ([t](u), [t](<u>), inline ![alt](f), <https://...>). flowText draws a link's words cyan and underlined, with the target in a tip. A web link opens the browser. A page link opens that design page in Docs, or the file in the Code view, and says so when no file is there.",
    "purpose": "A design page reads as written and its links go to the page they name, as in any Markdown viewer.",
@@ -10794,6 +10797,31 @@
    ],
    "path": "editor/systems-list-themselves.md",
    "words": 407
+  },
+  {
+   "id": "editor/tab-labels-that-change-need-triple-hash",
+   "title": "A tab whose label changes keeps its id with ###, and the status bar's right side gives way",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "imgui",
+    "ids",
+    "tabs",
+    "status bar",
+    "narrow"
+   ],
+   "what": "Narrow Animation Studio: clicking Object left you on Clips (the G351 fix's regression). At 1100-1200 px the editor status bar cut the build stamp off at the right edge.",
+   "why": "The tab label shows the name only once the tab is open, and with '##st' the whole label is part of the ImGui id, so a click opened a tab whose id then changed. The bar's right group was placed whole, whatever the room left.",
+   "how": "EditorStudioUi tabs use '###st<i>' (the id is only what follows ###). EditorShellUi: when the right group doesn't fit after the left items, the renderer, then the frame rate, then the game name give way; frame time and the build stamp stay.",
+   "purpose": "Any ImGui item whose visible label can change uses ### for its id; a bar's lower-value items give way before its proof stamp does.",
+   "path": "editor/tab-labels-that-change-need-triple-hash.md",
+   "words": 10
   },
   {
    "id": "editor/tags-per-copy",
@@ -13255,6 +13283,31 @@
    "words": 43
   },
   {
+   "id": "lighting/a-dungeon-reads-best-without-mist",
+   "title": "A torch-lit dungeon read best without mist; mist is for caves and open, lit spaces",
+   "area": "lighting",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "178"
+   ],
+   "tags": [
+    "mist",
+    "dungeon",
+    "cave",
+    "mood",
+    "direction"
+   ],
+   "what": "Comparing no mist, the old mist and the r2 mist in the dungeon demo, the user picked no mist. The dungeon's mist is off by default now; MIST=on and MIST=old still show it.",
+   "why": "In tight rooms lit by a torch, ground mist mostly carried or hid the torchlight. The references that work are caves with outside light coming in, where the mist does the lighting.",
+   "how": "dungeon.lua 'Mist in the hall' setting defaults to off; mistWanted() = (MIST=on|old or the setting) and not MIST=0; room_air.lua follows it. The mist code and its switches stay for the later cave/dungeon ambience row.",
+   "purpose": "Choose mist by the kind of place: caves with light coming in get it, tight torch-lit dungeons look better without.",
+   "source": "user 14 Dec 13:34 NL, after the three-way mist sheets",
+   "path": "lighting/a-dungeon-reads-best-without-mist.md",
+   "words": 34
+  },
+  {
    "id": "lighting/a-mood-never-falls-back-to-a-bare-sky",
    "title": "A mood has clouds of its own, so a missing sky picture still leaves a living sky",
    "area": "lighting",
@@ -13716,6 +13769,30 @@
    ],
    "path": "lighting/shop-lights-cast-shadows.md",
    "words": 103
+  },
+  {
+   "id": "lighting/street-lamp-reach-matches-pole-spacing",
+   "title": "Street lamp reach follows pole spacing; the night exposure lift is the game's choice",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G593"
+   ],
+   "tags": [
+    "street lamps",
+    "night",
+    "exposure",
+    "pools",
+    "range"
+   ],
+   "what": "CB at 21:00 from above: the roads were one evenly lit cross with no pool per pole, and the street still looked washed out, even after the lamps fell off with inverse square.",
+   "why": "The poles stand about 14 m from their nearest neighbour, 4.15 m tall, but had a 16 m range: each lit the road 15 m round it, over the next two poles. The engine's night exposure lift (2.2) then merged what was left into one glow.",
+   "how": "town.lua POST_RANGE 7.5 (about 6 m of road round each pole) and POST_LIGHT 14. New clock.nightExposure(share) (DayNight::nightExposure scales the lift); CB daynight NIGHT_EXPOSURE 0.4. KHY_OPTION_G593=before gives the be78b53e6 night.",
+   "purpose": "Set a lamp's range from the spacing of its neighbours: the ground it reaches should be about half the distance to the next pole.",
+   "path": "lighting/street-lamp-reach-matches-pole-spacing.md",
+   "words": 16
   },
   {
    "id": "lighting/window-glass-is-a-thin-pane",
