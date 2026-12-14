@@ -142,7 +142,9 @@ void DayNightModule::update(const UpdateContext& ctx) {
     m_sinceSky += ctx.dt;
     m_clock.advance(ctx.dt);
     const DayNight::Look look = m_clock.look();
-    const bool sky = m_sinceSky >= 0.5f && DayNight::skyChanged(look.sky, m_lastSky);
+    // Against the sky that is on screen, not the last one this cycle wrote: a game's own mood (keepMood) overwrites the sky and
+    // the cycle must put its look back (G247: climb_race, voxel_demo, racing stayed in daylight at KHY_OPTION_HOUR=21).
+    const bool sky = m_sinceSky >= 0.5f && DayNight::skyChanged(look.sky, m_app->lighting().sky);
     DayNight::apply(look, m_app->lighting(), sky);
     if (sky) {
         m_lastSky = look.sky;
