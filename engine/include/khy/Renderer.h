@@ -235,7 +235,17 @@ public:
     // viewport too, UI that wants the window sets its own. nullopt (the
     // default) = the whole window. Clamped to the window; ignored with a
     // headset or frame generation (they need the whole image).
-    void setDisplayRect(std::optional<PixelRect> rect) { m_displayRectWanted = rect; }
+    void setDisplayRect(std::optional<PixelRect> rect) {
+        m_displayRectWanted = rect;
+        m_presentRectSet = false;
+    }
+    // Where this frame's finished picture is put when the game's area moved after setDisplayRect (G784: the editor lays its
+    // panels out in its UI, after the scene's size was fixed for the frame). The scene keeps the size it was set up with
+    // and is stretched into this rect for one frame, instead of leaving part of the new area black. setDisplayRect clears it.
+    void setPresentRect(std::optional<PixelRect> rect) {
+        m_presentRectWanted = rect;
+        m_presentRectSet = true;
+    }
     // The rect in use this frame (nullopt: the whole window).
     [[nodiscard]] virtual std::optional<PixelRect> displayRect() const = 0;
 
@@ -389,6 +399,8 @@ protected:
     float m_renderScale = 1.0f;
     float m_pixelBudgetMpx = 0.0f;
     std::optional<PixelRect> m_displayRectWanted;
+    std::optional<PixelRect> m_presentRectWanted; // setPresentRect, used while m_presentRectSet
+    bool m_presentRectSet = false;
     uint32_t m_msaa = 1;
     bool m_depthReadable = false;
     float m_lastGpuFrameTimeMs = -1.0f;

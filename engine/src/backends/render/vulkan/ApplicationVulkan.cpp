@@ -333,13 +333,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     std::array<DrawView, kMaxViews> drawViews;
     uint32_t viewCount = 0;
     // The editor's scene view (setGameArea), as the last UI frame left it.
-    if (m_gameArea && m_gameArea->w >= 1.0f && m_gameArea->h >= 1.0f) {
+    const auto areaRect = [this]() -> std::optional<PixelRect> {
+        if (!m_gameArea || m_gameArea->w < 1.0f || m_gameArea->h < 1.0f) return std::nullopt;
         const ScreenRect& a = *m_gameArea;
         const int32_t x = static_cast<int32_t>(std::lround(a.x)), y = static_cast<int32_t>(std::lround(a.y));
-        m_renderer->setDisplayRect(PixelRect{ std::max(0, x), std::max(0, y), static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) });
-    } else {
-        m_renderer->setDisplayRect(std::nullopt);
-    }
+        return PixelRect{ std::max(0, x), std::max(0, y), static_cast<uint32_t>(std::lround(a.w)), static_cast<uint32_t>(std::lround(a.h)) };
+    };
+    const std::optional<PixelRect> areaAtStart = areaRect();
+    m_renderer->setDisplayRect(areaAtStart);
     const VkExtent2D sceneExtent = m_renderer->renderExtent();
     auto addView = [&](const Camera& c, const ViewRect& r, int cutout = -1) {
         DrawView& d = drawViews[viewCount];
@@ -819,6 +820,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             if ((dev::kEnabled || m->playerUi()) && m->uiVisible()) safeInvoke(m, "renderUi", [&] { m->renderUi(); });
             if constexpr (dev::kEnabled) safeInvoke(m, "renderUiOverlay", [&] { m->renderUiOverlay(); });
         }
+        // G784 (Windows 5d4b9a34d: on every Ctrl+J the first frame had half the UI view's game picture black, the next four
+        // clean): the editor moves the game's area in its UI, after this frame's scene was set up for the old one (its size,
+        // its passes). The picture keeps that size and is put into the new area for this one frame (Renderer::setPresentRect),
+        // a slight stretch instead of a black half; the next frame sets the scene up for the new area.
+        if (const std::optional<PixelRect> areaNow = areaRect(); areaNow.has_value() != areaAtStart.has_value() ||
+            (areaNow && (areaNow->x != areaAtStart->x || areaNow->y != areaAtStart->y || areaNow->width != areaAtStart->width ||
+                         areaNow->height != areaAtStart->height)))
+            m_renderer->setPresentRect(areaNow);
 
         VkCommandBuffer cmd = m_renderer->currentCommandBuffer();
         m_commandList->reset(cmd);

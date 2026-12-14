@@ -87,6 +87,7 @@ public:
     std::optional<PixelRect> displayRect() const override;
     // The same rect in Vulkan's words.
     std::optional<VkRect2D> displayRectVk() const;
+    std::optional<VkRect2D> presentRectVk() const; // the tone map's and overlay's rect this frame (setPresentRect, G784)
     void setMsaaSamples(uint32_t samples) override;
     int beginGpuZone(uint32_t profilerId) override;
     void endGpuZone(int zone) override;

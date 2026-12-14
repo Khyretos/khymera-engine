@@ -437,6 +437,21 @@ std::optional<VkRect2D> VulkanRenderer::displayRectVk() const {
     return r;
 }
 
+// Where the tone map and the overlay draw this frame: the present rect when the game's area moved after the scene was set
+// up (setPresentRect, G784), else the display rect.
+std::optional<VkRect2D> VulkanRenderer::presentRectVk() const {
+    if (!m_presentRectSet || headsetOutput() || m_frameGenWanted) return displayRectVk();
+    if (!m_presentRectWanted) return std::nullopt;
+    const VkExtent2D full = m_swapChain->extent();
+    VkRect2D r{ { m_presentRectWanted->x, m_presentRectWanted->y }, { m_presentRectWanted->width, m_presentRectWanted->height } };
+    r.offset.x = std::clamp(r.offset.x, 0, static_cast<int32_t>(full.width) - 1);
+    r.offset.y = std::clamp(r.offset.y, 0, static_cast<int32_t>(full.height) - 1);
+    r.extent.width = std::clamp(r.extent.width, 16u, full.width - static_cast<uint32_t>(r.offset.x));
+    r.extent.height = std::clamp(r.extent.height, 16u, full.height - static_cast<uint32_t>(r.offset.y));
+    if (r.extent.width == full.width && r.extent.height == full.height) return std::nullopt;
+    return r;
+}
+
 std::optional<PixelRect> VulkanRenderer::displayRect() const {
     const auto r = displayRectVk();
     if (!r) return std::nullopt;
@@ -1009,7 +1024,7 @@ void VulkanRenderer::beginOverlayPass() {
     if (!m_inScenePass && m_overlayOpen) {
         // Same pass continues: only undo a split-screen view's viewport.
         // The overlay is window-sized (headset or not), or the display rect.
-        setDisplayViewport(m_commandBuffers[m_currentFrame], displayRectVk(), m_swapChain->extent());
+        setDisplayViewport(m_commandBuffers[m_currentFrame], presentRectVk(), m_swapChain->extent());
         return;
     }
     endScenePass();
@@ -1167,7 +1182,7 @@ void VulkanRenderer::beginOverlayPass() {
     vkCmdBeginRenderPass(cmd, &info, VK_SUBPASS_CONTENTS_INLINE);
     // The picture goes into the display rect (the editor's scene view) or
     // the whole window; the rest stays cleared for the panels over it.
-    setDisplayViewport(cmd, displayRectVk(), full);
+    setDisplayViewport(cmd, presentRectVk(), full);
     drawPostPass(cmd);
 }
 
