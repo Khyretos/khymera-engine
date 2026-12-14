@@ -671,6 +671,7 @@ private:
     StairGait::Ground m_stairGround;
     bool m_stairWalking = false;
     bool m_stairOnLast = false; // G404: stairLegs ran last frame
+    float m_stairDropShown = 0.0f; // G404 r5: the stair drop the hips were given last frame (model m), for the dip limit under 40 fps
     float m_stairLeft = 0.0f; // G404: m the hips were moved by the stair gait last frame, eased out after it stops (stairLetGo)
     float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
     float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;

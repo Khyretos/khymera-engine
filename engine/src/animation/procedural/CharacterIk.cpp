@@ -430,6 +430,7 @@ void CharacterIk::reset() {
     m_stairDrop = m_stairDropVel = 0.0f;
     m_stairLeft = 0.0f;
     m_stairOnLast = false;
+    m_stairDropShown = 0.0f;
     m_stairPelvisY = m_stairPelvisVel = 0.0f;
     m_stairPelvisOk = false;
     m_stairPelvisDown = 0.0f;
@@ -1566,7 +1567,18 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     }
     // (G404: faded with the gait's weight, so nothing is left to vanish the frame the gait lets go: Settings::stairDropFade)
     const bool dropFade = stairDropFadeOn();
-    const float drop = std::max(-m_s.stairMaxRaise, m_stairDrop) * (dropFade ? w : 1.0f);
+    float drop = std::max(-m_s.stairMaxRaise, m_stairDrop) * (dropFade ? w : 1.0f);
+    // G404 r5 (walk_demo runproof a8252948f at 15 fps: the hips dipped 10.7 and 13.9 cm in one frame at the start of each climb,
+    // before r4 too): the first step up leaves the foot behind far below its hip, and "never a leg short" took the hips down all
+    // at once. Under 40 fps the hips go down no faster than stepping off a kerb (FootPlacer's pelvisDropSpeed); the leg reaches
+    // softly (soft IK) for those frames. Over 40 fps untouched (a 60 fps frame is short enough). KHY_STAIR_DIP_LIMIT=0 = before.
+    static const bool dipLimit = !(std::getenv("KHY_STAIR_DIP_LIMIT") && std::getenv("KHY_STAIR_DIP_LIMIT")[0] == '0');
+    if (!m_stairOnLast) m_stairDropShown = 0.0f;
+    if (dipLimit && dt > 1.0f / 40.0f) {
+        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+        drop = std::min(drop, m_stairDropShown + m_s.feet.pelvisDropSpeed * dt / scaleY);
+    }
+    m_stairDropShown = drop;
     m_stairOnLast = true;
     m_stairLeft = smoothY - drop - now.y; // what the hips are moved this frame (stairLetGo eases it out if the gait stops)
     {
