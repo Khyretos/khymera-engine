@@ -6,12 +6,15 @@
 --   The clock starts once your team has a buddy (run with KHY_OPTION_TEAM_SIZE=3; BUILD a06b61f67: with none the
 --   buddy ring has nothing to show and stays shut, "rings: no buddies or drone to order"), at most 15 s in; a plain
 --   banner (shared.cb.announce: the megaphone picture over its title) shows at [1-3] of that clock.
+--   G800 (Drop): at [1] a crate lands 1.2 m in front of you (the pallet box in the yard is scenery, it can't be picked
+--   up): take it with Interact, then press Drop; "zz_phonehud: crate in your hands / crate dropped" say when.
 if (khy.option and khy.option("proof")) ~= "phonehud" then return end
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 
 local function say(fmt, ...) print("zz_phonehud: " .. string.format(fmt, ...)) end
 local TAPS = { { 4, "buddies" }, { 6, "buddies" }, { 6.5, "map" }, { 8.5, "map" }, { 9, "emotes" }, { 11, "emotes" } }
 local t0, step, logged, waitFrom = nil, 0, -1, nil
+local wasHolding = false
 hook.Add("Think", "zz.phonehud", function()
   local cb = shared.cb
   local me = cb and cb.people and cb.people.p1
@@ -27,6 +30,11 @@ hook.Add("Think", "zz.phonehud", function()
   if step == 0 then
     say("input style %s, phone layout %s", tostring(input.style and input.style()), tostring(cb.phoneMap and cb.phoneMap() ~= nil))
     if cb.announce then cb.announce("BUDDIES READY", "a plain banner: the megaphone over its title"); say("banner shown") end
+    if cb.spawnCrate and me.pos and me.facing then
+      local f = me.facing() or Vec(0, 0, 1)
+      cb.spawnCrate(me.pos() + Vec(f.x, 0, f.z) * 1.2 + Vec(0, 0.6, 0))
+      say("a crate in front of you: take it (Interact), then Drop")
+    end
     step = 1
   end
   local s = TAPS[step]
@@ -34,6 +42,11 @@ hook.Add("Think", "zz.phonehud", function()
     cb.ringTap(s[2])
     say("tap %s at %.1f s", s[2], t)
     step = step + 1
+  end
+  local holding = cb.carriedCrate and cb.carriedCrate("p1") ~= nil
+  if holding ~= wasHolding then
+    if holding then say("crate in your hands at %.1f s", t) elseif wasHolding then say("crate dropped at %.1f s", t) end
+    wasHolding = holding
   end
   if t > logged + 0.5 then
     logged = t

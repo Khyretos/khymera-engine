@@ -244,21 +244,29 @@ local COL_TOP = tune.number("hud.itemColumn.top", 30, 0, 80, "Phone item bar: to
 -- same column, smaller: map, item bar, buddies, then the stick; a phone on its side is about 390 dp tall, too short for
 -- crates, health and the buttons under the stick as well, so those two stand right of the stick at the bottom (health
 -- low, the 4 buttons over it). ON = 0 (or KHY_OPTION_PHONE_HUD=0): the layout before.
+-- Kees 14 Dec 21:45 (upright, on the phone): the stick and the buttons low in the bottom corners (Versus.cpp), the 4
+-- menu buttons above the stick, health, stamina and crates above them, the map nearly twice as big, the buddy cards in
+-- rows of 2 under the item bar (ally_hud.lua). The menu buttons stay out of the stick's reach (TouchControls
+-- kStickReach 1.6 radii: a finger there is the stick's, not the button's): the stick's middle is 0.155 of the screen's
+-- width up (140 dp of 900), its reach 194 dp, so the row's middle is at least 202 dp over it (MENU_BOTTOM 320).
 local PH = tune.table("phoneHud", {
   ON = 1,
-  MAP_DP = 110,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
+  MAP_DP = 200,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
+                          -- (110 -> 200, Kees 14 Dec 21:45: "far too small ... almost double")
   GAP = 8,                -- dp between the map, the item bar and the badges
   -- (LIST dfa439c21 PC previews: upright, health touched the raised stick's top; on its side, health and the menu
   -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
-  HEALTH_BOTTOM_DP = 225, -- dp from the bottom to health and crates (over the stick, raised for the menu buttons)
-  FEED_BOTTOM_DP = 460,   -- dp from the bottom to the event list (over the buddy cards, allyHud.touchBottomDp)
+  HEALTH_BOTTOM_DP = 376, -- dp from the bottom to health and crates (over the menu buttons: 320 + 44 + 12)
+  FEED_BOTTOM_DP = 560,   -- dp from the bottom to the event list (over the right buttons, which reach 527 dp up)
+  FEED_LEFT_DP = 170,     -- dp from the left edge to the event list upright (right of the buddy cards' 2 columns)
   MENU_SIZE = 44,         -- dp: one menu button
-  MENU_LEFT = 10,         -- dp from the left edge
-  MENU_BOTTOM = 8,        -- dp from the bottom, upright (under the stick: the stick stands higher, Versus.cpp portraitLift)
+  MENU_LEFT = 89,         -- dp from the left edge (the row of 4, 200 dp, centred over the stick's middle at 189 dp)
+  MENU_BOTTOM = 320,      -- dp from the bottom, upright: over the stick, out of its reach (above)
   -- on its side
   SIDE_MAP_DP = 88,       -- the map's size (dp across), top left
   SIDE_BAR_SCALE = 0.6,   -- the item bar (a row) under the map, this size
-  SIDE_HEALTH_LEFT = 200, -- dp from the left edge to crates and health, right of the stick at the bottom
+  SIDE_HEALTH_LEFT = 392, -- dp from the left edge to crates and health, right of the stick's reach (189 + 194 dp; at 200
+                          -- the menu buttons over health were inside it and a tap there moved the stick)
   SIDE_HEALTH_BOTTOM = 8, -- dp from the bottom
   SIDE_MENU_BOTTOM = 116, -- dp from the bottom to the 4 menu buttons (over health, same left)
 }, "Phone HUD")
@@ -328,7 +336,9 @@ local function hudRmlRaw() return [[
 ]] .. sdp([[
   #extra { position: absolute; top: 150dp; left: 50%; margin-left: -260dp; width: 520dp; }
   .team { width: 240dp; float: left; margin: 0 10dp; font-size: 18dp; color: #ffffff; font-effect: outline(2dp #1c1424); }
-  .bar { height: 14dp; background-color: #00000080; border-radius: 7dp; margin-top: 4dp; }
+  /* (".team .bar", not ".bar": the item bar is class "bar" too and took this dark fill, one grey strip behind its
+     slots; Kees 14 Dec 21:45: "every square a gray background, not a continuous line") */
+  .team .bar { height: 14dp; background-color: #00000080; border-radius: 7dp; margin-top: 4dp; }
   .fill { height: 14dp; border-radius: 7dp; width: 0%; }
   #greenfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("green") or "#3fb04c") .. [[; }
   #yellowfill { background-color: ]] .. (shared.cb and shared.cb.teamHex and shared.cb.teamHex("yellow") or "#e6cc33") .. [[; }
@@ -501,7 +511,7 @@ local function hudRmlRaw() return [[
     /* the phone column (PH): the item bar under the map, health and crates over the raised stick, the events over the cards */
     body.touch.col.phcol #bar1 { top: %COLPHTOP%dp; }
     body.touch.col.phcol #me1 { bottom: %COLPHME%dp; }
-    body.touch.col.phcol #feed { bottom: %COLPHFEED%dp; left: 7%; right: 3%; }
+    body.touch.col.phcol #feed { bottom: %COLPHFEED%dp; left: %COLPHFLEFT%dp; right: 3%; }
     /* (LIST dfa439c21: the slanted lines ran off the left edge upright: smaller letters, wrapped inside the screen) */
     body.touch.col.phcol #feed .pill { font-size: 14dp; }
     body.touch.phcol #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
@@ -560,7 +570,9 @@ local function phoneMapTop() return (BY + BR) * K + PH.GAP end
 -- for minimap.lua: where the map goes on a phone, upright and on its side (nil: where it always was)
 shared.cb.phoneMap = function()
   if not PHONE then return nil end
-  return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP }
+  return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP,
+    -- upright, the buddy cards' top (ally_hud.lua): under the item bar's 3 slots, 12 dp for the cards' badges
+    cardsTop = phoneMapTop() + PH.MAP_DP + PH.GAP + 3 * (COL_SLOT + 4 + 6) + 12 }
 end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
@@ -570,7 +582,7 @@ local function hudRml()
     COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 4), COLH = tostring(step * 3), COLTOP = COL_TOP .. "%",
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4),
     COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
-    COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
+    COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHFLEFT = tostring(PH.FEED_LEFT_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
     COLPHSLEFT = tostring(PH.SIDE_HEALTH_LEFT), COLPHSMENU = tostring(PH.SIDE_MENU_BOTTOM), COLPHSHB = tostring(PH.SIDE_HEALTH_BOTTOM),
     COLPHSBTOP = string.format("%.1f", PH.GAP + PH.SIDE_MAP_DP + PH.GAP), COLPHSBS = string.format("%.2f", PH.SIDE_BAR_SCALE),
     -- (the row's box is 0 wide at its middle, its slots 137 dp each way at HUD size S: its left edge on the column)
@@ -1171,7 +1183,10 @@ local function slotClicks()
   end
   -- the menu buttons: what the D-pad opens (rings.lua does it in its own frame)
   for _, m in ipairs({ { "mbbud", "buddies" }, { "mbemo", "emotes" }, { "mbmap", "map" }, { "mbping", "ping" } }) do
-    ui.onClick(hud, m[1], function() if shared.cb.ringTap then shared.cb.ringTap(m[2]) end end)
+    ui.onClick(hud, m[1], function()
+      print("hud: menu button " .. m[2] .. " tapped") -- (G799: says whether a hand tap reached the button at all)
+      if shared.cb.ringTap then shared.cb.ringTap(m[2]) end
+    end)
   end
 end
 slotClicks()

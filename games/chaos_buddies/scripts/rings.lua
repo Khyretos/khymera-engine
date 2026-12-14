@@ -494,7 +494,13 @@ hook.Add("Think", "cb.rings", function(dt)
   local tapped = taps
   taps = {}
   for _, kind in ipairs(tapped) do
-    if kind == "buddies" or kind == "emotes" then toggle(kind)
+    if kind == "buddies" or kind == "emotes" then
+      toggle(kind)
+      -- (G799, BUILD's phone 7686a7b72: a tap with no buddy and no drone on your team opened nothing and said nothing,
+      -- which read as a dead button) a word under the crosshair instead
+      if kind == "buddies" and not ring and #buddyEntries(person.team) == 0 and cb.centerNote then
+        cb.centerNote("No buddies on your team yet", nil, 1.5)
+      end
     elseif kind == "map" then
       if ring then close(person, "map") end
       setMap(person, not map.open)

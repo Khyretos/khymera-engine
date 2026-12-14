@@ -93,15 +93,17 @@ void VersusModule::init(khy::Application& app) {
         khy::TouchLayoutOptions touch;
         // The phone HUD (Kees 2026-12-14 15:55, playing on the phone): a 6th button at the bottom, Drop (pad Y, which a
         // phone had no way to press), so Put away moves up the column and Set off C4 (shown only with C4 in hand) takes
-        // the 7th slot; held upright, the stick and the buttons stand 0.10 of the screen's width higher, for the 4 menu
-        // buttons under the stick (scripts/hud.lua phoneHud). KHY_OPTION_PHONE_HUD=0: the layout before (a before picture).
+        // the 7th slot. Kees 2026-12-14 21:45: the stick and the buttons low in the bottom corners, a small margin, the
+        // 4 menu buttons above the stick (scripts/hud.lua phoneHud): no lift upright any more, and the stick's bottom
+        // edge 0.02 of the short side up, level with the lowest buttons (it stood 0.055 up). KHY_OPTION_PHONE_HUD=0:
+        // the layout before (a before picture).
         const char* phoneHud = std::getenv("KHY_OPTION_PHONE_HUD");
         if (phoneHud && std::string_view(phoneHud) == "0") {
             touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_stow", "cb_detonate" };
         } else {
             touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_drop", "cb_stow", "cb_detonate" };
             touch.maxButtons = 7;
-            touch.portraitLift = 0.10f;
+            touch.stickBottomGap = 0.02f;
         }
         m_input->setTouchLayout(touch);
     }

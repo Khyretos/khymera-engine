@@ -514,6 +514,37 @@ TEST(TouchControls, SevenButtonsBesideTheStickFitUprightRaisedAndOnItsSide) {
     }
 }
 
+// stickBottomGap (CB's phone HUD, Kees 2026-12-14 21:45: the stick and the buttons aligned to the bottom): the left
+// stick's bottom edge that far over the screen's bottom, upright and on its side, still whole on screen and clear of
+// every button; without it the stick stays where it was.
+TEST(TouchControls, StickBottomGapPutsTheStickLowLevelWithTheButtons) {
+    khy::InputMap m = characterMap();
+    const std::vector<std::string> seven = { "b1", "b2", "b3", "b4", "b5", "b6", "b7" };
+    for (const std::string& a : seven) m.defineAction({ a, a, "Game" });
+    khy::TouchLayoutOptions o;
+    o.buttons = seven;
+    o.maxButtons = 7;
+    for (const float gap : { -1.0f, 0.02f }) {
+        o.stickBottomGap = gap;
+        TouchControls t;
+        t.setDefaults(TouchControls::autoLayout(m, o));
+        for (glm::vec2 size : { glm::vec2(1080, 2400), glm::vec2(2400, 1080) }) {
+            t.setScreen(size, { 0.0f, 0.0f, size.x, size.y });
+            const float shortSide = std::min(size.x, size.y);
+            const TouchControl* stick = nullptr;
+            for (const TouchControl& c : t.layout())
+                if (c.kind == TouchControl::Kind::Stick && c.stick == 0) stick = &c;
+            ASSERT_NE(stick, nullptr);
+            const float bottomGap = (size.y - (t.centre(*stick).y + t.radius(*stick))) / shortSide;
+            EXPECT_NEAR(bottomGap, gap < 0.0f ? 0.055f : gap, 0.002f) << size.x << " x " << size.y;
+            for (const TouchControl& c : t.layout()) {
+                if (c.kind != TouchControl::Kind::Button) continue;
+                EXPECT_GT(glm::length(t.centre(c) - t.centre(*stick)), t.radius(c) + t.radius(*stick)) << c.action;
+            }
+        }
+    }
+}
+
 // input.offer: a game takes a button off while it means nothing (CB's "Set off your C4" with no C4, phone n108).
 TEST(TouchControls, AButtonNotOfferedIsNotDrawnTakesNoFingerAndLetsItsActionGo) {
     Rig r;

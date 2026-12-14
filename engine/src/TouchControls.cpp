@@ -121,6 +121,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.anchor = { 0.0f, 1.0f };
         c.offset = { 0.21f, -0.19f }; // (lower: Kees 2026-12-08 phone, "the buttons are so high up", the middle free)
         c.size = 0.27f;
+        if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
         out.push_back(c);
     }
     const std::string look = lookAction(map);
@@ -138,6 +139,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.anchor = { 1.0f, 1.0f };
         c.offset = { -0.21f, -0.19f };
         c.size = 0.27f;
+        if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
         out.push_back(c);
     }
 

@@ -28,7 +28,17 @@ local SIDE_SCALE = tune.number("allyHud.sideScale", 0.6, 0.3, 1, "Buddy cards on
   "Phone on its side: the cards' size (the screen is about 390 dp tall: map, item bar, cards and the stick share it).")
 local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake (s)", "How long a buddy's card shakes and flashes red after a hit.")
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
-local MAX = 3
+-- up to 12 buddies (Kees 14 Dec 21:45: "2x4 or 3x4, 12, that would be the max"; KHY_OPTION_TEAM_SIZE up to 13)
+local MAX = 12
+-- the phone held upright (Kees 14 Dec 21:45: "stack them in pairs ... towards the top ... just below the toolbar"): the
+-- cards in rows of PHONE_PER_ROW down the left edge under the item bar (hud.lua Phone HUD gives its bottom,
+-- shared.cb.phoneMap().cardsTop), PHONE_ROW_DP apart, at PHONE_SCALE; buddies first, then the drone, then your vehicle
+local PHONE_PER_ROW = tune.number("allyHud.phonePerRow", 2, 1, 4, "Buddy cards on a phone upright: cards a row",
+  "Phone upright: how many buddy cards sit side by side under the item bar (Kees 14 Dec: rows of 2).")
+local PHONE_ROW_DP = tune.number("allyHud.phoneRowDp", 136, 100, 200, "Buddy cards on a phone upright: row height (dp)",
+  "Phone upright: dp from one row of buddy cards to the next (a card is 126 dp tall, its badge 10 dp over it).")
+local PHONE_SCALE = tune.number("allyHud.phoneScale", 0.9, 0.5, 1.2, "Buddy cards on a phone upright: size",
+  "Phone upright: the cards' size (12 buddies, the drone and a vehicle fill 7 rows of 2 between the item bar and health).")
 
 local cards = {}
 -- the drone's card (Kees 9 Dec 21:53: "have the drone appear like as an ally ... the drone in a cowboy view"): after the
@@ -40,15 +50,32 @@ local DRONE_CARD, CAR_CARD = MAX + 1, MAX + 2
 for i = 1, CARDS do
   cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i)
 end
+-- A card's place is its slot's class "s<k>" (0 first): one row on a PC or a phone on its side, rows of PHONE_PER_ROW
+-- down from the top on a phone held upright (the drone's and the vehicle's slot follow the buddies', so no fixed ids)
+local function slotRules(phone)
+  local out = {}
+  for k = 0, CARDS - 1 do
+    if phone then
+      out[#out + 1] = string.format("body.touch.phcol .card.s%d { left: %ddp; top: %ddp; bottom: auto; }", k,
+        72 * (k % PHONE_PER_ROW), PHONE_ROW_DP * (k // PHONE_PER_ROW))
+    else
+      out[#out + 1] = string.format(".card.s%d { left: %ddp; }", k, 72 * k)
+    end
+  end
+  return table.concat(out, " ")
+end
 local doc = ui.open(string.format([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   #allies { position: absolute; left: %ddp; bottom: %ddp; width: 362dp; height: 150dp; }
+  /* the room above the cards on a phone held upright (its height: the item bar's bottom, set once hud.lua has it) */
+  #phgap { display: none; width: 1dp; height: 0dp; }
+  #grid { position: relative; width: 100%%; height: 150dp; }
   /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
      dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
      health a slanted bar beside it, the order in outlined letters under it; hit, the frame flashes red and shakes */
   .card { display: none; position: absolute; bottom: 0; width: 64dp; height: 126dp; }
-  #card1 { left: 0; } #card2 { left: 72dp; } #card3 { left: 144dp; } #card4 { left: 216dp; } #card5 { left: 288dp; }
+  %s
   .face { position: absolute; left: 4dp; top: 4dp; width: 44dp; height: 80dp; border-radius: 6dp; background-color: #888888; overflow: hidden;
           border: 3dp #ffffff; transform: skewX(-6deg); }
   .card.hit .face { border-color: #ff3a30; }
@@ -84,12 +111,17 @@ local doc = ui.open(string.format([[
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
   @media (orientation: portrait) {
     body.touch #allies { left: 8dp; bottom: %s; }
+    body.touch.phcol #allies { top: 0dp; bottom: auto; height: auto; }
+    body.touch.phcol #phgap { display: block; }
+    body.touch.phcol #grid { height: 0dp; transform: scale(%.2f); transform-origin: 0dp 0dp; }
+    %s
   }
   %s
 </style></head>
-<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards">%s</div></body></rml>]],
-  LEFT, BOTTOM, math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
+<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards"><div id="phgap"></div><div id="grid">%s</div></div></body></rml>]],
+  LEFT, BOTTOM, slotRules(false), math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
   (TOUCH_BOTTOM_DP > 0 and khy.option("phone_hud") ~= "0") and (math.floor(TOUCH_BOTTOM_DP) .. "dp") or (math.floor(TOUCH_BOTTOM) .. "%"),
+  PHONE_SCALE, slotRules(true),
   (SIDE_TOP_DP > 0 and khy.option("phone_hud") ~= "0") and string.format(
     "@media (orientation: landscape) { body.touch #allies { left: 8dp; top: %ddp; bottom: auto; transform: scale(%.2f); transform-origin: 0dp 0dp; } }",
     math.floor(SIDE_TOP_DP), SIDE_SCALE) or "",
@@ -128,6 +160,8 @@ local mlast = {}
 local function mset(id, name, value) local k = id .. "." .. name; if mlast[k] ~= value then mlast[k] = value; ui.property(mdoc, id, name, value) end end
 
 local function setStyle(s) ui.class(doc, "allybody", "touch", (s or "keyboard") == "touch") end
+-- the phone column (hud.lua Phone HUD): "phcol" on the body (never "ph": hud.lua's .ph is the health plus's bar)
+ui.class(doc, "allybody", "phcol", khy.option("phone_hud") ~= "0")
 setStyle(input.style and input.style() or "keyboard")
 hook.Add("InputStyle", "cb.ally_hud.style", setStyle)
 
@@ -184,6 +218,14 @@ local last = {}
 local function set(id, name, value) local k = id .. "." .. name; if last[k] ~= value then last[k] = value; ui.property(doc, id, name, value) end end
 local function text(id, value) local k = id .. ".t"; if last[k] ~= value then last[k] = value; ui.rml(doc, id, value) end end
 local function class(id, name, on) local k = id .. "." .. name .. "?"; if last[k] ~= on then last[k] = on; ui.class(doc, id, name, on) end end
+-- card i in slot k (class s<k>, slotRules)
+local slotOf = {}
+local function slot(i, k)
+  if slotOf[i] == k then return end
+  if slotOf[i] then ui.class(doc, "card" .. i, "s" .. slotOf[i], false) end
+  slotOf[i] = k
+  ui.class(doc, "card" .. i, "s" .. k, true)
+end
 
 local emotes = {} -- ally id -> { text, at }
 shared.cb.allyEmote = function(id, words) emotes[id] = { text = words, at = khy.time() } end
@@ -309,6 +351,9 @@ hook.Add("Think", "cb.ally_hud", function()
   local on = me and me.playing() and not cb.over and not cb.inSetup and not (cb.inShop and cb.inShop("p1"))
   if on ~= shown then shown = on; set("allies", "display", on and "block" or "none") end
   if not on then return end
+  -- the room above the cards on a phone held upright: the item bar's bottom (hud.lua loads after this script)
+  local pm = cb.phoneMap and cb.phoneMap()
+  if pm and pm.cardsTop then set("phgap", "height", string.format("%.1fdp", pm.cardsTop)) end
   local now, list = khy.time(), mine(me.team)
   local pic = picture()
   local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's
@@ -316,6 +361,7 @@ hook.Add("Think", "cb.ally_hud", function()
     local a, id = list[i], "card" .. i
     set(id, "display", a and "block" or "none")
     if a then
+      slot(i, i - 1)
       local since = now - (a.hitAt or -99)
       local hit = since < SHAKE_S
       class(id, "hit", hit and math.floor(since * 16) % 2 == 0)
@@ -367,7 +413,7 @@ hook.Add("Think", "cb.ally_hud", function()
   local flying = d ~= nil and d.state ~= "fall"
   set("card" .. di, "display", flying and "block" or "none")
   if flying then
-    set("card" .. di, "left", string.format("%ddp", 72 * math.min(#list, MAX)))
+    slot(di, math.min(#list, MAX))
     set("card" .. di, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + di * 1.3)))
     set("face" .. di, "background-color", faceHex(d.team))
     local dp = dronePicture()
@@ -387,7 +433,7 @@ hook.Add("Think", "cb.ally_hud", function()
   set("card" .. vi, "display", it and "block" or "none")
   if it then
     local slots = math.min(#list, MAX) + (flying and 1 or 0)
-    set("card" .. vi, "left", string.format("%ddp", 72 * slots))
+    slot(vi, slots)
     set("card" .. vi, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + vi * 1.3)))
     local since = now - (v.hurtAt or -99)
     local hit = since < SHAKE_S
