@@ -248,15 +248,17 @@ local PH = tune.table("phoneHud", {
   ON = 1,
   MAP_DP = 110,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
   GAP = 8,                -- dp between the map, the item bar and the badges
-  HEALTH_BOTTOM_DP = 176, -- dp from the bottom to health and crates (over the stick, raised for the menu buttons)
-  FEED_BOTTOM_DP = 420,   -- dp from the bottom to the event list (over the buddy cards, allyHud.touchBottomDp)
+  -- (LIST dfa439c21 PC previews: upright, health touched the raised stick's top; on its side, health and the menu
+  -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
+  HEALTH_BOTTOM_DP = 225, -- dp from the bottom to health and crates (over the stick, raised for the menu buttons)
+  FEED_BOTTOM_DP = 460,   -- dp from the bottom to the event list (over the buddy cards, allyHud.touchBottomDp)
   MENU_SIZE = 44,         -- dp: one menu button
   MENU_LEFT = 10,         -- dp from the left edge
   MENU_BOTTOM = 8,        -- dp from the bottom, upright (under the stick: the stick stands higher, Versus.cpp portraitLift)
   -- on its side
   SIDE_MAP_DP = 88,       -- the map's size (dp across), top left
   SIDE_BAR_SCALE = 0.6,   -- the item bar (a row) under the map, this size
-  SIDE_HEALTH_LEFT = 150, -- dp from the left edge to crates and health, right of the stick at the bottom
+  SIDE_HEALTH_LEFT = 200, -- dp from the left edge to crates and health, right of the stick at the bottom
   SIDE_HEALTH_BOTTOM = 8, -- dp from the bottom
   SIDE_MENU_BOTTOM = 116, -- dp from the bottom to the 4 menu buttons (over health, same left)
 }, "Phone HUD")
@@ -499,7 +501,9 @@ local function hudRmlRaw() return [[
     /* the phone column (PH): the item bar under the map, health and crates over the raised stick, the events over the cards */
     body.touch.col.phcol #bar1 { top: %COLPHTOP%dp; }
     body.touch.col.phcol #me1 { bottom: %COLPHME%dp; }
-    body.touch.col.phcol #feed { bottom: %COLPHFEED%dp; }
+    body.touch.col.phcol #feed { bottom: %COLPHFEED%dp; left: 7%; right: 3%; }
+    /* (LIST dfa439c21: the slanted lines ran off the left edge upright: smaller letters, wrapped inside the screen) */
+    body.touch.col.phcol #feed .pill { font-size: 14dp; }
     body.touch.phcol #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
   }
   /* the menu buttons (PH): a picture from POLYGON Icons, else a line icon; a tap opens what the D-pad would */

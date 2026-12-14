@@ -18,7 +18,8 @@ local PIC_TOP = tune.number("allyHud.picTop3", -6, -200, 50, "Buddy portrait up/
 local TOUCH_BOTTOM = tune.number("allyHud.touchBottom", 36, 0, 90, "Buddy cards on a phone: bottom edge (% of screen)", "Phone portrait: how far up the buddy cards sit (above health and crates).")
 -- the phone column (hud.lua phoneHud, Kees 14 Dec 15:55: map, item bar, buddies, crates, health, stick): the cards just
 -- over health and crates, in dp from the bottom (0: TOUCH_BOTTOM's % as before)
-local TOUCH_BOTTOM_DP = tune.number("allyHud.touchBottomDp", 284, 0, 1200, "Buddy cards on a phone: bottom edge (dp)",
+local TOUCH_BOTTOM_DP = tune.number("allyHud.touchBottomDp", 320, -- (284 -> 320: over health, now 225 dp up; LIST dfa439c21)
+  0, 1200, "Buddy cards on a phone: bottom edge (dp)",
   "Phone portrait: dp from the bottom to the buddy cards (over health and crates, hud.lua Phone HUD). 0: the % above.")
 -- on its side (hud.lua Phone HUD SIDE_*): the cards under the map and the item bar, smaller, over the stick
 local SIDE_TOP_DP = tune.number("allyHud.sideTopDp", 162, 0, 900, "Buddy cards on a phone on its side: top edge (dp)",
