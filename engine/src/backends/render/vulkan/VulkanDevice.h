@@ -41,6 +41,16 @@ void setVulkanDeviceNeeds(VulkanDeviceNeeds needs);
 // What the device must support.
 const VulkanDeviceNeeds& vulkanDeviceNeeds();
 
+// Instance extensions to add so a device extension that an implicit layer
+// forces on stays valid. The Gamescope WSI layer ("Forcing on
+// VK_EXT_swapchain_maintenance1") turns that device extension on for every
+// device, and it requires VK_EXT_surface_maintenance1 on the instance (which
+// in turn requires VK_KHR_get_surface_capabilities2 and VK_KHR_surface).
+// Without them validation gives 2 errors and 17 warnings (row 123). Returns
+// the names from `available` that `enabled` lacks, only when the whole set is
+// there and VK_KHR_surface is enabled (a windowed instance); else nothing.
+std::vector<const char*> surfaceMaintenanceExtensions(const std::vector<std::string>& available, const std::vector<const char*>& enabled);
+
 // An instance layer that is nice to have but must never stop the engine (the
 // GPU profiler, VK_LAYER_PROFILER_unified). A layer can be listed by
 // vkEnumerateInstanceLayerProperties (its manifest is registered) and still

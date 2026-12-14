@@ -207,6 +207,19 @@ void addWanted(std::vector<const char*>& list, const std::vector<std::string>& w
 void setVulkanDeviceNeeds(VulkanDeviceNeeds needs) { needsStore() = std::move(needs); }
 const VulkanDeviceNeeds& vulkanDeviceNeeds() { return needsStore(); }
 
+std::vector<const char*> surfaceMaintenanceExtensions(const std::vector<std::string>& available, const std::vector<const char*>& enabled) {
+    const auto isEnabled = [&](const char* name) { return std::any_of(enabled.begin(), enabled.end(), [&](const char* e) { return std::strcmp(e, name) == 0; }); };
+    const auto isAvailable = [&](const char* name) { return std::find(available.begin(), available.end(), name) != available.end(); };
+    static const char* const kSet[] = {VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME};
+    std::vector<const char*> add;
+    if (!isEnabled(VK_KHR_SURFACE_EXTENSION_NAME)) return add;
+    for (const char* name : kSet) {
+        if (!isAvailable(name)) return {};
+        if (!isEnabled(name)) add.push_back(name);
+    }
+    return add;
+}
+
 OptionalLayerResult createInstanceWithOptionalLayer(const VkInstanceCreateInfo& info, const char* layer, const char* layerExtension,
                                                     const void* retryNext, VkInstance* out) {
     OptionalLayerResult r;
@@ -392,6 +405,19 @@ void VulkanDevice::createInstance(bool enableValidation) {
         available.reserve(props.size());
         for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
         addWanted(extensions, vulkanDeviceNeeds().instanceExtensions, available, "instance");
+    }
+
+    // An implicit layer may force VK_EXT_swapchain_maintenance1 on the device
+    // (Gamescope WSI does); give it the instance extension it needs.
+    {
+        uint32_t count = 0;
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> props(count);
+        vkEnumerateInstanceExtensionProperties(nullptr, &count, props.data());
+        std::vector<std::string> available;
+        available.reserve(props.size());
+        for (const VkExtensionProperties& p : props) available.emplace_back(p.extensionName);
+        for (const char* name : surfaceMaintenanceExtensions(available, extensions)) extensions.push_back(name);
     }
 
 #if KHY_ENABLE_GPU_PROFILER

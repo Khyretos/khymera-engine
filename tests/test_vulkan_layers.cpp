@@ -234,3 +234,31 @@ TEST(VulkanBuffers, AReplacedBufferWaitsOnTheDeferredListUntilTheFramesAreDone) 
     device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
 }
+
+// G749: the Gamescope WSI layer forces VK_EXT_swapchain_maintenance1 on every
+// device; the instance must then carry VK_EXT_surface_maintenance1 (and
+// VK_KHR_get_surface_capabilities2), or validation gives 2 errors.
+TEST(VulkanSurfaceMaintenance, AWindowedInstanceGetsTheWholeSetWhenTheDriverHasIt) {
+    const std::vector<std::string> available = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,
+                                                VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME};
+    const std::vector<const char*> enabled = {VK_KHR_SURFACE_EXTENSION_NAME};
+    const std::vector<const char*> add = surfaceMaintenanceExtensions(available, enabled);
+    ASSERT_EQ(add.size(), 2u);
+    EXPECT_STREQ(add[0], VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
+    EXPECT_STREQ(add[1], VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
+}
+
+TEST(VulkanSurfaceMaintenance, NothingIsAddedTwiceNorWithoutTheWholeSetNorWithoutASurface) {
+    const std::vector<std::string> all = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME,
+                                          VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME};
+    // Already enabled (a window system that asks for capabilities2 itself).
+    const std::vector<const char*> withCaps2 = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME};
+    const auto add = surfaceMaintenanceExtensions(all, withCaps2);
+    ASSERT_EQ(add.size(), 1u);
+    EXPECT_STREQ(add[0], VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME);
+    // The driver lacks surface_maintenance1: add nothing, not half the set.
+    const std::vector<std::string> noMaint = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME};
+    EXPECT_TRUE(surfaceMaintenanceExtensions(noMaint, {VK_KHR_SURFACE_EXTENSION_NAME}).empty());
+    // A headless instance (no VK_KHR_surface) needs none of it.
+    EXPECT_TRUE(surfaceMaintenanceExtensions(all, {}).empty());
+}
