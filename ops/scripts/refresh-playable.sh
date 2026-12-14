@@ -113,6 +113,10 @@ PY
 art "$base/play-games/chaos_buddies" chaos_buddies
 # G251: Goblin Horde too, its fort and goblins drawn from the pack art it names
 [ -d "$base/play-games" ] && mkdir -p "$base/play-games/goblin_horde"
+# a new folder has no libraries yet and folder() only updates the ones present: start from the ones Chaos Buddies ships
+for l in "$base"/play-games/chaos_buddies/lib*.so*; do
+    [ -e "$l" ] && [ ! -e "$base/play-games/goblin_horde/$(basename "$l")" ] && [ -d "$base/play-games/goblin_horde" ] && cp -a "$l" "$base/play-games/goblin_horde/"
+done || true
 folder "$base/play-games/goblin_horde" "$bin/games/goblin_horde" goblin_horde
 art "$base/play-games/goblin_horde" goblin_horde
 folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruction_demo
