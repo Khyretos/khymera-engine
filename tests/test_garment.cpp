@@ -466,3 +466,34 @@ TEST(Garment, AWeldedShirtIsDrawnWithEachPanelsOwnUvs) {
         if (m.drawFrom[a] == m.drawFrom[b] && glm::distance(m.drawUvs[a], m.drawUvs[b]) > 1e-4f) ++split;
     EXPECT_GT(split, 10) << "seams keep both panels' uvs";
 }
+
+// G716: a seam that stays open is listed by name, not sewn shut silently.
+TEST(Garment, AnOpenSeamIsListedByName) {
+    khy::GarmentPattern p;
+    khy::PatternPanel a, b;
+    a.name = "front";
+    a.outline = { { 0.0f, 0.0f }, { 0.3f, 0.0f }, { 0.3f, 0.2f }, { 0.0f, 0.2f } };
+    b.name = "back";
+    b.outline = a.outline;
+    b.position = glm::vec3(0.5f, 0.0f, 0.0f);
+    p.panels = { a, b };
+    p.seams.push_back({ "front", 1, "back", 3, true });
+    const khy::GarmentBuild g = khy::buildGarment(p, 0.02f);
+    ASSERT_TRUE(g.problems.empty());
+    ASSERT_EQ(g.stitchSeam.size(), g.stitches.size());
+    ASSERT_EQ(g.seamNames.size(), 1u);
+    // Sewn shut: nothing to report.
+    std::vector<glm::vec3> shut = g.mesh.positions;
+    for (const auto& [x, y] : g.stitches) shut[y] = shut[x];
+    EXPECT_TRUE(khy::openStitches(g, shut).empty());
+    // One stitch left 107 mm apart (the UBC sleeve's case): the seam is named with its widest gap.
+    std::vector<glm::vec3> open = shut;
+    open[g.stitches[2].second] += glm::vec3(0.107f, 0.0f, 0.0f);
+    const std::vector<std::string> found = khy::openStitches(g, open);
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_NE(found[0].find("front:1 - back:3"), std::string::npos) << found[0];
+    EXPECT_NE(found[0].find("widest 107 mm"), std::string::npos) << found[0];
+    EXPECT_NE(found[0].find("1 of"), std::string::npos) << found[0];
+    // A tunable threshold: 120 mm lets it through.
+    EXPECT_TRUE(khy::openStitches(g, open, 0.12f).empty());
+}

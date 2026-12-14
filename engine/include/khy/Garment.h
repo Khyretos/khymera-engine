@@ -77,6 +77,10 @@ struct GarmentBuild {
     ClothMesh mesh;
     // Vertex pairs to sew together, in order along each seam.
     std::vector<std::pair<uint32_t, uint32_t>> stitches;
+    // Per stitch: which of `seamNames` it belongs to (G716: an open seam is reported by name).
+    std::vector<uint16_t> stitchSeam;
+    // "panelA:edge - panelB:edge" of every seam that was cut into stitches.
+    std::vector<std::string> seamNames;
     // Per vertex: which panel (index into the pattern's panels).
     std::vector<uint16_t> panel;
     // Per panel: its first vertex and how many it has.
@@ -112,9 +116,16 @@ struct SewOptions {
     // every seam at once.
     bool topDown = true;
     Fabric fabric = clothFabric("cotton");
+    // G716: a stitch still further apart than this (m) once the sewing is drawn shut means an open seam. When
+    // `problems` is set, every such seam is added to it by name (openStitches()); a bad garment never ships silently.
+    float maxOpenGap = 0.02f;
+    std::vector<std::string>* problems = nullptr;
 };
 // Sews the garment in the physics world; returns the positions of its points.
 std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
+// The seams of `build` with a stitch further apart than `maxGap` (m) at `positions` (sewGarment's answer before the
+// weld, where both ends of a stitch should meet): "seam a:1 - b:3 is open: 3 of 19 stitches wider than 20 mm, widest 107 mm".
+std::vector<std::string> openStitches(const GarmentBuild& build, const std::vector<glm::vec3>& positions, float maxGap = 0.02f);
 // The same a step at a time, to watch it happen (the cloth demo's tailor):
 //   sewing.begin(world, build);
 //   every fixed step: sewing.update(world, dt) (false once it's sewn), world.step(dt)

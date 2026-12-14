@@ -307,8 +307,12 @@ GarmentBuild buildGarment(const GarmentPattern& pattern, float spacing) {
             const uint32_t va = a[k], vb = b[s.reversed ? b.size() - 1 - k : k];
             if (va == vb) continue;
             const auto pair = std::make_pair(std::min(va, vb), std::max(va, vb));
-            if (std::find(g.stitches.begin(), g.stitches.end(), pair) == g.stitches.end()) g.stitches.push_back(pair);
+            if (std::find(g.stitches.begin(), g.stitches.end(), pair) == g.stitches.end()) {
+                g.stitches.push_back(pair);
+                g.stitchSeam.push_back(uint16_t(g.seamNames.size()));
+            }
         }
+        g.seamNames.push_back(pattern.panels[s.a].name + ":" + std::to_string(s.ea) + " - " + pattern.panels[s.b].name + ":" + std::to_string(s.eb));
     }
     return g;
 }
@@ -386,6 +390,8 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
     while (sewing.update(world, dt)) world.step(dt);
     std::vector<glm::vec3> p;
     world.clothPositions(sewing.cloth(), p);
+    if (options.problems)
+        for (std::string& line : openStitches(build, p, options.maxOpenGap)) options.problems->push_back(std::move(line));
     if (options.settle > 0.0f) {
         // Gravity on, sewn for good: the seams welded (one vertex each side,
         // as weldGarment() gives the game), so the weight hanging off them
@@ -406,6 +412,30 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
     }
     sewing.end(world);
     return p;
+}
+
+std::vector<std::string> openStitches(const GarmentBuild& build, const std::vector<glm::vec3>& positions, float maxGap) {
+    std::vector<int> open(build.seamNames.size(), 0), total(build.seamNames.size(), 0);
+    std::vector<float> widest(build.seamNames.size(), 0.0f);
+    for (size_t i = 0; i < build.stitches.size() && i < build.stitchSeam.size(); ++i) {
+        const auto [a, b] = build.stitches[i];
+        if (a >= positions.size() || b >= positions.size()) continue;
+        const size_t seam = build.stitchSeam[i];
+        if (seam >= total.size()) continue;
+        const float gap = glm::distance(positions[a], positions[b]);
+        ++total[seam];
+        if (gap > maxGap) {
+            ++open[seam];
+            widest[seam] = std::max(widest[seam], gap);
+        }
+    }
+    std::vector<std::string> out;
+    for (size_t s = 0; s < open.size(); ++s)
+        if (open[s] > 0)
+            out.push_back("seam " + build.seamNames[s] + " is open: " + std::to_string(open[s]) + " of " + std::to_string(total[s]) +
+                          " stitches wider than " + std::to_string(int(std::lround(maxGap * 1000.0f))) + " mm, widest " +
+                          std::to_string(int(std::lround(widest[s] * 1000.0f))) + " mm");
+    return out;
 }
 
 ClothMesh weldGarment(const GarmentBuild& build, const std::vector<glm::vec3>& positions, std::vector<uint32_t>* remap) {
