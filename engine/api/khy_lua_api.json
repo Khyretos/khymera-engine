@@ -515,11 +515,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 44
+       "line": 46
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 539
+       "line": 541
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -3717,7 +3717,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 768
+       "line": 770
       }
      ]
     },
@@ -4039,7 +4039,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 521
+       "line": 523
       }
      ]
     },
@@ -4514,7 +4514,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:845",
+      "engine/src/ScriptBreakables.cpp:858",
       "engine/src/modules/ScriptBindings.cpp:1822"
      ],
      "stability": "experimental",
@@ -4573,7 +4573,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1259",
+      "engine/src/ScriptBreakables.cpp:1286",
       "engine/src/modules/ScriptBindings.cpp:1972"
      ],
      "stability": "stable",
@@ -4716,7 +4716,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:763",
+      "engine/src/ScriptBreakables.cpp:776",
       "engine/src/modules/ScriptBindings.cpp:1780"
      ],
      "stability": "stable",
@@ -4775,7 +4775,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:893",
+      "engine/src/ScriptBreakables.cpp:906",
       "engine/src/modules/ScriptBindings.cpp:1861"
      ],
      "stability": "stable",
@@ -4838,7 +4838,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:903"
+      "engine/src/ScriptBreakables.cpp:916"
      ],
      "stability": "stable",
      "example": "breakable.char(house, Vec(2, 1, 0), 3, 0.8) -- the fire's reach, after a minute\n",
@@ -4874,7 +4874,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:946",
+      "engine/src/ScriptBreakables.cpp:959",
       "engine/src/modules/ScriptBindings.cpp:1869"
      ],
      "stability": "stable",
@@ -4917,7 +4917,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1337",
+      "engine/src/ScriptBreakables.cpp:1364",
       "engine/src/modules/ScriptBindings.cpp:1933"
      ],
      "stability": "stable",
@@ -4956,7 +4956,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:942"
+      "engine/src/ScriptBreakables.cpp:955"
      ],
      "stability": "stable"
     },
@@ -4977,7 +4977,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:839",
+      "engine/src/ScriptBreakables.cpp:852",
       "engine/src/modules/ScriptBindings.cpp:2015"
      ],
      "stability": "stable",
@@ -5021,7 +5021,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1379",
+      "engine/src/ScriptBreakables.cpp:1406",
       "engine/src/modules/ScriptBindings.cpp:1987"
      ],
      "stability": "experimental",
@@ -5050,7 +5050,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1223"
+      "engine/src/ScriptBreakables.cpp:1250"
      ],
      "stability": "experimental",
      "examples": [
@@ -5082,7 +5082,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1237"
+      "engine/src/ScriptBreakables.cpp:1264"
      ],
      "stability": "experimental",
      "examples": [
@@ -5138,7 +5138,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1305",
+      "engine/src/ScriptBreakables.cpp:1332",
       "engine/src/modules/ScriptBindings.cpp:1883"
      ],
      "stability": "stable",
@@ -5261,7 +5261,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/house_layers.lua",
-       "line": 123
+       "line": 129
       }
      ]
     },
@@ -5488,7 +5488,7 @@
      "id": "lua:breakable.partOf",
      "name": "partOf",
      "qualified": "breakable.partOf",
-     "signature": "breakable.partOf(id, body, pos?) -> part",
+     "signature": "breakable.partOf(id, body, pos?) -> part, held",
      "tip": "Which part of a structure a body (a piece someone hit or holds) belongs to, from 1.",
      "doc": "The index in the structure's parts list of the part a body came from. A body holding pieces of\nseveral parts (a whole wall) gives the part nearest pos. Rigid kind only.\n",
      "params": [
@@ -5514,14 +5514,19 @@
        "name": "part",
        "type": "integer|nil",
        "doc": "The part's index from 1, nil when the body isn't one of its"
+      },
+      {
+       "name": "held",
+       "type": "boolean",
+       "doc": "The body is still held up in the structure (static, joined to an anchor, as breakable.standing counts it); false for a loose piece, even one standing on its end"
       }
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:968"
+      "engine/src/ScriptBreakables.cpp:982"
      ],
      "stability": "stable",
-     "example": "local part = breakable.partOf(hut, hit.body, hit.pos)\n",
+     "example": "local part, held = breakable.partOf(hut, hit.body, hit.pos)\n",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -5529,7 +5534,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 77
+       "line": 81
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -5572,7 +5577,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:897",
+      "engine/src/ScriptBreakables.cpp:910",
       "engine/src/modules/ScriptBindings.cpp:1865"
      ],
      "stability": "stable",
@@ -5777,7 +5782,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:927"
+      "engine/src/ScriptBreakables.cpp:940"
      ],
      "stability": "stable"
     },
@@ -5816,7 +5821,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:953"
+      "engine/src/ScriptBreakables.cpp:966"
      ],
      "stability": "stable",
      "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
@@ -5839,7 +5844,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 346
+       "line": 364
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -5864,7 +5869,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:889",
+      "engine/src/ScriptBreakables.cpp:902",
       "engine/src/modules/ScriptBindings.cpp:1853"
      ],
      "stability": "stable",
@@ -6002,7 +6007,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1187"
+      "engine/src/ScriptBreakables.cpp:1214"
      ],
      "stability": "experimental",
      "errors": [
@@ -6039,7 +6044,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:921"
+      "engine/src/ScriptBreakables.cpp:934"
      ],
      "stability": "stable",
      "example": "breakable.sleep(house)\n",
@@ -6083,7 +6088,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1204"
+      "engine/src/ScriptBreakables.cpp:1231"
      ],
      "stability": "experimental",
      "errors": [
@@ -6119,7 +6124,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1244"
+      "engine/src/ScriptBreakables.cpp:1271"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -6145,7 +6150,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 97
+       "line": 102
       },
       {
        "path": "games/kreative_destruction/tests/excavator.lua",
@@ -6176,7 +6181,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1215"
+      "engine/src/ScriptBreakables.cpp:1242"
      ],
      "stability": "experimental",
      "errors": [
@@ -6311,7 +6316,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:979"
+      "engine/src/ScriptBreakables.cpp:994"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -6370,7 +6375,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1196"
+      "engine/src/ScriptBreakables.cpp:1223"
      ],
      "stability": "experimental",
      "errors": [
@@ -6407,7 +6412,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1230"
+      "engine/src/ScriptBreakables.cpp:1257"
      ],
      "stability": "experimental",
      "examples": [
@@ -6459,7 +6464,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 325
+       "line": 343
       }
      ]
     },
@@ -7467,7 +7472,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 562
+       "line": 580
       },
       {
        "path": "games/kreative_destruction/scripts/welcome_box.lua",
@@ -8433,11 +8438,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 151
+       "line": 264
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 279
+       "line": 281
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -8445,7 +8450,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 550
+       "line": 552
       }
      ]
     },
@@ -8600,7 +8605,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 151
+       "line": 264
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -8608,7 +8613,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 279
+       "line": 281
       }
      ]
     },
@@ -8654,7 +8659,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 268
+       "line": 279
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -8662,11 +8667,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 249
+       "line": 267
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 148
+       "line": 150
       }
      ]
     },
@@ -8799,7 +8804,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 552
+       "line": 554
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -8848,7 +8853,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 77
+       "line": 82
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -8905,11 +8910,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 552
+       "line": 554
       },
       {
        "path": "games/kreative_destruction/tests/house_medals.lua",
-       "line": 89
+       "line": 95
       },
       {
        "path": "games/kreative_destruction/tests/salvage.lua",
@@ -8955,7 +8960,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 266
+       "line": 284
       },
       {
        "path": "games/kreative_destruction/scripts/vacuum.lua",
@@ -8997,7 +9002,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 257
+       "line": 275
       },
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
@@ -9013,7 +9018,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 127
+       "line": 129
       }
      ]
     },
@@ -22124,6 +22129,12 @@
      "stability": "stable",
      "errors": [
       "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/fleet.lua",
+       "line": 136
+      }
      ]
     }
    ]
@@ -23164,7 +23175,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:750"
+      "engine/src/ScriptBreakables.cpp:763"
      ],
      "stability": "stable",
      "examples": [
@@ -23217,7 +23228,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:648"
+      "engine/src/ScriptBreakables.cpp:661"
      ],
      "stability": "stable",
      "examples": [
@@ -23295,7 +23306,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:714"
+      "engine/src/ScriptBreakables.cpp:727"
      ],
      "stability": "stable",
      "example": "local r = materials.impact(\"steel\", { mass = 0.16, radius = 0.036, speed = 30, thickness = 0.002 }) -- a dent 9 cm wide"
@@ -23317,7 +23328,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:739"
+      "engine/src/ScriptBreakables.cpp:752"
      ],
      "stability": "stable"
     },
@@ -23344,7 +23355,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:705"
+      "engine/src/ScriptBreakables.cpp:718"
      ],
      "stability": "stable",
      "example": "local made = materials.of(\"POLYGON_Construction/SM_Prop_Cone_01\") -- \"plastic\""
@@ -23366,7 +23377,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:680"
+      "engine/src/ScriptBreakables.cpp:693"
      ],
      "stability": "stable",
      "example": "for pattern, s in pairs(materials.styles()) do print(pattern, s.levels) end"
@@ -23443,7 +23454,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:661"
+      "engine/src/ScriptBreakables.cpp:674"
      ],
      "stability": "stable",
      "example": "materials.stylize(\"*/ground/*\", { levels = 4, soften = 0.6, saturation = 1.25 })",
@@ -24985,7 +24996,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 113
+       "line": 115
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -26552,8 +26563,8 @@
        "line": 557
       },
       {
-       "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 552
+       "path": "games/kreative_destruction/scripts/fleet.lua",
+       "line": 43
       }
      ]
     },
@@ -30621,7 +30632,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 247
+       "line": 249
       }
      ]
     },
@@ -30870,7 +30881,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 739
+       "line": 741
       }
      ]
     },
@@ -31146,7 +31157,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 294
+       "line": 296
       }
      ]
     },
@@ -31201,7 +31212,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 470
+       "line": 472
       }
      ]
     },
@@ -32025,7 +32036,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 246
+       "line": 248
       },
       {
        "path": "games/kreative_destruction/scripts/speedbumps.lua",
@@ -33132,11 +33143,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 156
+       "line": 269
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 291
+       "line": 293
       }
      ]
     },
@@ -33279,7 +33290,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 106
+       "line": 108
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -33291,7 +33302,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 181
+       "line": 186
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -33551,7 +33562,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 475
+       "line": 493
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -34863,7 +34874,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 408
+       "line": 426
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -35237,7 +35248,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 216
+       "line": 218
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -35245,7 +35256,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 25
+       "line": 27
       }
      ]
     },
@@ -35521,7 +35532,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 510
+       "line": 528
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -35569,7 +35580,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 647
+       "line": 665
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -38207,7 +38218,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 589
+       "line": 607
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -38258,7 +38269,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 587
+       "line": 605
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -41756,11 +41767,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 198
+       "line": 315
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 338
+       "line": 340
       }
      ]
     },
@@ -41803,7 +41814,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 193
+       "line": 195
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -49863,7 +49874,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 168
+       "line": 173
       }
      ]
     },
@@ -50308,7 +50319,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1157"
+      "engine/src/modules/ScriptVehicles.cpp:1168"
      ],
      "stability": "stable",
      "examples": [
@@ -50322,7 +50333,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 208
+       "line": 210
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_care.lua",
@@ -50370,7 +50381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1004"
+      "engine/src/modules/ScriptVehicles.cpp:1015"
      ],
      "stability": "stable",
      "errors": [
@@ -50409,7 +50420,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:755"
+      "engine/src/modules/ScriptVehicles.cpp:758"
      ],
      "stability": "stable",
      "errors": [
@@ -50480,7 +50491,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:855"
+      "engine/src/modules/ScriptVehicles.cpp:866"
      ],
      "stability": "stable",
      "example": "vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))"
@@ -50496,7 +50507,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1196"
+      "engine/src/modules/ScriptVehicles.cpp:1207"
      ],
      "stability": "stable",
      "examples": [
@@ -50546,7 +50557,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:894"
+      "engine/src/modules/ScriptVehicles.cpp:905"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -50575,7 +50586,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1238"
+      "engine/src/modules/ScriptVehicles.cpp:1249"
      ],
      "stability": "stable",
      "examples": [
@@ -50625,7 +50636,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1105"
+      "engine/src/modules/ScriptVehicles.cpp:1116"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -50639,7 +50650,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 164
+       "line": 166
       }
      ]
     },
@@ -50672,7 +50683,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1140"
+      "engine/src/modules/ScriptVehicles.cpp:1151"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -50735,7 +50746,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1097"
+      "engine/src/modules/ScriptVehicles.cpp:1108"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -50749,7 +50760,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 35
+       "line": 37
       },
       {
        "path": "games/kreative_destruction/tests/roller.lua",
@@ -50795,7 +50806,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1064"
+      "engine/src/modules/ScriptVehicles.cpp:1075"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -50834,7 +50845,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1292"
+      "engine/src/modules/ScriptVehicles.cpp:1303"
      ],
      "stability": "stable",
      "errors": [
@@ -50847,7 +50858,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
-       "line": 219
+       "line": 221
       },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
@@ -50866,7 +50877,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1221"
+      "engine/src/modules/ScriptVehicles.cpp:1232"
      ],
      "stability": "stable",
      "examples": [
@@ -50910,7 +50921,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:878"
+      "engine/src/modules/ScriptVehicles.cpp:889"
      ],
      "stability": "stable",
      "errors": [
@@ -50931,7 +50942,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 327
+       "line": 329
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -50954,7 +50965,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1257"
+      "engine/src/modules/ScriptVehicles.cpp:1268"
      ],
      "stability": "stable",
      "examples": [
@@ -51042,7 +51053,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), trayHinge (what the tray turns about: its floor's back bottom edge, in the model's space), bodyMin and bodyMax (its body's box in the model's space after any turn to face +Z), turned (that turn: +90 the model's +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
      "params": [
       {
        "name": "id",
@@ -51054,12 +51065,12 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, parked, load, loadPieces, body, fallen, lean}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, fallen, lean}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:767"
+      "engine/src/modules/ScriptVehicles.cpp:770"
      ],
      "stability": "stable",
      "errors": [
@@ -51126,7 +51137,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:963"
+      "engine/src/modules/ScriptVehicles.cpp:974"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -51174,7 +51185,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1084"
+      "engine/src/modules/ScriptVehicles.cpp:1095"
      ],
      "stability": "stable",
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
@@ -51184,11 +51195,11 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 121
+       "line": 221
       },
       {
        "path": "games/kreative_destruction/tests/tipper.lua",
-       "line": 27
+       "line": 28
       }
      ]
     },
@@ -51209,7 +51220,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:950"
+      "engine/src/modules/ScriptVehicles.cpp:961"
      ],
      "stability": "stable",
      "errors": [
@@ -51259,7 +51270,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1132"
+      "engine/src/modules/ScriptVehicles.cpp:1143"
      ],
      "stability": "stable",
      "errors": [
@@ -51268,11 +51279,11 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 178
+       "line": 291
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 168
+       "line": 170
       },
       {
        "path": "games/kreative_destruction/scripts/speedbumps.lua",
@@ -51303,7 +51314,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:844"
+      "engine/src/modules/ScriptVehicles.cpp:855"
      ],
      "stability": "stable",
      "errors": [
@@ -51333,7 +51344,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1145"
+      "engine/src/modules/ScriptVehicles.cpp:1156"
      ],
      "stability": "stable",
      "examples": [
@@ -53098,7 +53109,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 125
+       "line": 127
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
