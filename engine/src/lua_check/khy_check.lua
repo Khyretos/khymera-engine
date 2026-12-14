@@ -45,6 +45,7 @@ local CODES = {
    K112 = {"error", "A for loop with step 0 is an error in Lua."},
    K113 = {"error", "This function always calls itself: it can never finish."},
    K114 = {"error", "rawget(_G, ...) of an engine table is nil in a script: use the name itself."},
+   K115 = {"error", "An and/or gives one value: the second name is always nil."},
    L011 = {"error", "Syntax error."},
    L111 = {"warning", "Sets a global inside a function; did you mean a local?"},
    L112 = {"warning", "Changes a field of a global that isn't defined."},
@@ -479,6 +480,43 @@ local function engine_checks(chstate, report, assigned_elsewhere)
       end
    end
    walk(chstate.ast, check_calls)
+
+   -- K115: `local a, b = f and f(x)` keeps only one value: Lua cuts a call to its first
+   -- result inside an expression, so b is always nil (KD hit it twice, 14 Dec).
+   local function target_name(t)
+      if t.tag == "Id" then return t[1] end
+      if t.tag == "Index" and t[2].tag == "String" and t[1].tag == "Id" then return t[1][1] .. "." .. t[2][1] end
+      return nil
+   end
+   walk(chstate.ast, function(n)
+      if (n.tag == "Local" or n.tag == "Set") and n[1] and #n[1] >= 2 and n[2] and #n[2] == 1 then
+         local e = n[2][1]
+         local r = e.tag == "Op" and e[3]
+         if r and r.tag == "Paren" then r = r[1] end
+         if r and (e[1] == "and" or e[1] == "or") and (r.tag == "Call" or r.tag == "Invoke") then
+            local names = {}
+            for i, t in ipairs(n[1]) do names[i] = target_name(t) or ("value " .. i) end
+            local list = table.concat(names, ", ")
+            local first = n.tag == "Local" and ("local " .. list) or list
+            local function text(x, fallback)
+               if x.offset and x.end_offset and chstate.source_bytes then
+                  return chstate.source_bytes:sub(x.offset, x.end_offset)
+               end
+               return fallback
+            end
+            local test, call = text(e[2], "<test>"), text(e[3], "<call>")
+            local fix
+            if e[1] == "and" then
+               fix = ("%s; if %s then %s = %s end"):format(first, test, list, call)
+            else
+               fix = ("%s = %s; if not %s then %s = %s end"):format(first, test, names[1], list, call)
+            end
+            at("K115", n, {msg = ("%s = ... %s <call>: an %s gives one value, so %s %s always nil. "
+               .. "Write it in two lines: %s"):format(list, e[1], e[1], table.concat(names, ", ", 2),
+               #names == 2 and "is" or "are", fix)})
+         end
+      end
+   end)
 
    -- K113: a function whose every run calls itself before anything can stop it.
    local function self_call(fnode, matches)

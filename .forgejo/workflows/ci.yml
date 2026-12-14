@@ -169,6 +169,10 @@ jobs:
         run: python3 -W error tools/ci/check_lua_engine_rawget.py
       - name: The engine-table rawget check finds one and leaves other rawgets alone
         run: python3 -W error tools/ci/test_check_lua_engine_rawget.py
+      - name: No "local a, b = f and f(x)" in a Lua script, the and/or keeps one value so b is nil (K115)
+        run: python3 -W error tools/ci/check_lua_and_multi.py
+      - name: The and/or multi-value check finds one and leaves single values alone
+        run: python3 -W error tools/ci/test_check_lua_and_multi.py
       - name: Every generated file (Lua API index, C++ names, search index, icon names) is what its generator makes, never hand-edited (G695)
         run: python3 -W error tools/ci/check_generated.py
       - name: No deprecated VMA memory-usage value (task 115)

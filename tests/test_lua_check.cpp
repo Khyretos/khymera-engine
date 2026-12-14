@@ -258,6 +258,32 @@ print(con, p, mine, field, byName)
     EXPECT_EQ(find(ds, "K114", 6), nullptr) << dump(ds);
 }
 
+// K115: an and/or gives one value, so `local a, b = f and f(x)` leaves b nil (KD, 14 Dec).
+TEST(LuaCheck, AndOrBeforeACallKeepsOnlyOneValue) {
+    const auto ds = check(R"(
+local load = models and models.load
+local id, why = load and load("a.glb")
+local t = {}
+t.a, t.b = t.old or physics.raycast({0, 0, 0}, {0, -1, 0})
+local one = load and load("b.glb")
+local x, y = load("c.glb")
+local p, q = load and load("d.glb"), 2
+print(id, why, one, x, y, p, q)
+)");
+    const Diagnostic* d = find(ds, "K115", 3);
+    ASSERT_NE(d, nullptr) << dump(ds);
+    EXPECT_EQ(d->severity, Severity::Error);
+    EXPECT_NE(d->message.find("why is always nil"), std::string::npos) << d->message;
+    EXPECT_NE(d->message.find("local id, why; if load then id, why = load(\"a.glb\") end"), std::string::npos)
+        << d->message;
+    const Diagnostic* o = find(ds, "K115", 5);
+    ASSERT_NE(o, nullptr) << dump(ds);
+    EXPECT_NE(o->message.find("t.a, t.b = t.old; if not t.a then"), std::string::npos) << o->message;
+    EXPECT_EQ(find(ds, "K115", 6), nullptr) << "one name\n" << dump(ds);
+    EXPECT_EQ(find(ds, "K115", 7), nullptr) << "a plain call keeps both\n" << dump(ds);
+    EXPECT_EQ(find(ds, "K115", 8), nullptr) << "two values given\n" << dump(ds);
+}
+
 TEST(LuaCheck, OptionsStrictHintsIgnoreGlobals) {
     const std::string code = "local unused = 1\nprint(zork)\n";
     LuaCheckOptions o;

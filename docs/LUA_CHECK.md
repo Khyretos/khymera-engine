@@ -139,6 +139,7 @@ Each code below has a severity and a tip. The tip is the editor's tooltip, and `
 | `K112` | error | A numeric `for` with step 0, which Lua stops with an error. | `for i = 1, 10, 0 do` |
 | `K113` | error | A function that calls itself before anything can stop it (no `if`, loop or `return` comes first), so it can never finish. | `local function f(n) return f(n - 1) end` |
 | `K114` | error | `rawget(_G, "console")` (or `_ENV`) for an engine table. A script's environment inherits the engine tables through its metatable, so `rawget` skips them and gives nil, and code behind `if console then` never runs (every KD and CB console command went unregistered this way, G660). Write the name itself. tools/ci/check_lua_engine_rawget.py scans the whole tree for it. | `local con = rawget(_G, "console")` |
+| `K115` | error | Two or more names set from one `and`/`or` whose right side is a call: `local id, why = models and models.load(p)`. Lua cuts a call to its first result inside an expression, so every name after the first is always nil (KD lost load errors this way twice, 14 Dec). Write it in two lines: `local id, why` then `if models then id, why = models.load(p) end`. tools/ci/check_lua_and_multi.py scans the whole tree for it. | `local a, b = f and f(x)` |
 
 ### Runtime stops (R, from the ScriptVM)
 

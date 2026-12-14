@@ -12,8 +12,9 @@
 # comment ratchet (gen_cpp_api.py --ratchet), std includes (check_std_includes.py), Lua formats (check_lua_formats.py)
 # the credits checker's own tests, the complete-art bake check (G121) with its tests, and the manual as a book (book.py
 # --strict, as .forgejo/workflows/docs.yml builds the website: a doc without a SUMMARY.md chapter or a link to nowhere
-# fails here, G786), the overlay pass's sRGB switch (check_overlay_encoding.py, the darker logo of 14 Dec) and the logo
-# colour checker's tests. Python only: no build, seconds each.
+# fails here, G786), the overlay pass's sRGB switch (check_overlay_encoding.py, the darker logo of 14 Dec), the logo
+# colour checker's tests, and `local a, b = f and f(x)` in any Lua file (K115: the and/or keeps one value). Python only:
+# no build, seconds each.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BASE="${1:-}"
@@ -32,6 +33,8 @@ CHECKS=(
   "bake complete tests|python3 tools/ci/test_check_bake_complete.py"
   'docs book (book.py --strict)|d="$(mktemp -d)"; python3 tools/docs_site/book.py "$d" --strict; r=$?; rm -rf "$d"; exit $r'
   "used models tests|python3 -m unittest discover -s tools/project -p test_used_models.py"
+  "lua and/or drops a value (K115)|python3 tools/ci/check_lua_and_multi.py"
+  "lua and/or tests|python3 tools/ci/test_check_lua_and_multi.py"
 )
 
 run_all() { # dir -> one "name|0/1" line a check
