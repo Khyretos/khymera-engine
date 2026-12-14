@@ -2,7 +2,7 @@
 -- of garage 2 as a truck to drive (fleet.lua) with the engine's tray (vehicle.spawn tray, the yard entry's tilt, 90 since Kees 14 Dec), is
 -- loaded with about 960 kg of brick and stone in its bed, then tipped standing still (shared.fleet.tip, as E at its
 -- tail does). Prints the tray's angle at +150 and +400 frames and the kg in the bed before and after; then lowers it.
--- tests/run.sh tipper 900 --shots "200:a.png,420:b.png,700:c.png"
+-- tests/run.sh tipper 900 with --shots at frames 200, 420 and 700 (pictures a, b and c)
 -- Six views at rest first (f30 left, f33 right, f36 front, f39 back, f42 top, f45 bottom) and a "lined up" check.
 local f, S = 0, shared.state
 local KIND = "Small tipper"
