@@ -581,6 +581,7 @@ void PlayerModule::guardSpawn(const glm::vec3& feet, const glm::vec3& facing) {
     shape.what = "player";
     shape.name = name();
     shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    shape.round = true; // its capsule: no square corners
     shape.centre = feet + glm::vec3(0.0f, shape.half.y, 0.0f);
     shape.facing = facing;
     khy::spawnguard::guard(m_rigid->world(), shape);
@@ -1152,6 +1153,7 @@ void PlayerModule::registerLua() {
             shape.what = "scripted run";
             shape.name = name();
             shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+            shape.round = true; // its capsule: no square corners
             shape.centre = m_rigid->world().characterPosition(m_player) + glm::vec3(0.0f, shape.half.y, 0.0f);
             shape.facing = dir;
             khy::spawnguard::guardRun(m_rigid->world(), shape, {}, upTo);

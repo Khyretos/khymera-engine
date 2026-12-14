@@ -180,3 +180,23 @@ TEST(SpawnGuard, AFallOutOfTheLevelIsSeenAndALowLevelIsNot) {
     EXPECT_NE(khy::checkFall(w, { 100, -1500, 0 }, g).find("below"), std::string::npos) << "far down, whatever is under it";
     EXPECT_NE(khy::checkFall(w, { 0, std::nanf(""), 0 }, g), "") << "a position that is not a number";
 }
+
+// A player is round (its capsule): beside a wall's end (a door jamb's edge 0.33 m from its middle, its capsule 0.30 m) it
+// touches nothing and passes, where the square box round it put a corner into the wall (Windows e9955afe5: the house
+// tour failed 57 times at doors). In a wall it still fails.
+TEST(SpawnGuard, ARoundPlayerBesideAWallsEdgePassesAndInTheWallFails) {
+    RigidWorld w(single());
+    box(w, { 0, -0.5f, 0 }, { 30, 0.5f, 30 });
+    box(w, { -1.0f, 1.5f, -1.0f }, { 1.0f, 1.5f, 1.0f }); // its edge up the corner at x 0, z 0
+    khy::SpawnShape p;
+    p.what = "player";
+    p.name = "Player";
+    const RigidWorld::CharacterDesc body;
+    p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+    p.centre = glm::vec3(0.22f, p.half.y, 0.24f);
+    EXPECT_FALSE(khy::checkSpawn(w, p, {}).ok) << "the square box's corner is in the wall";
+    p.round = true;
+    EXPECT_TRUE(khy::checkSpawn(w, p, {}).ok) << khy::checkSpawn(w, p, {}).why;
+    p.centre = glm::vec3(0.1f, p.half.y, -0.5f); // 0.1 m from the wall's face: the capsule is in it
+    EXPECT_FALSE(khy::checkSpawn(w, p, {}).ok);
+}

@@ -46,6 +46,10 @@ struct SpawnShape {
     // The way it faces (x and z count; zero = none). A player who starts facing a wall closer than clearAhead walks into it
     // the moment a scripted run starts (CB jumpfollow, 13 Dec: player 1 started inside the red base, facing its wall).
     glm::vec3 facing{ 0.0f };
+    // Upright and round (a character's capsule: half.x is its radius): the room check uses an eight-sided prism inside
+    // that circle, not the square box round it, whose corners reach 0.41 x the radius further out (Windows e9955afe5:
+    // the house tour's walker failed by a door jamb's edge 0.33 m from its middle, its capsule 0.30 m, touching nothing).
+    bool round = false;
 };
 
 // How far the guard looks for ground, how much of the bottom it may sink in, and the map's edges when they are known.

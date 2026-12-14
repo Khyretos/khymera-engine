@@ -6,6 +6,8 @@
 #include "khy/Log.h"
 #include "khy/Text.h"
 
+#include <glm/gtc/constants.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -60,10 +62,17 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
     const float lo = -s.half.y + std::min(g.skipBottom, s.half.y), hi = s.half.y;
     if (hi - lo > 0.02f) {
         std::vector<glm::vec3> corners;
-        corners.reserve(8);
-        for (const float x : { -h.x, h.x })
-            for (const float y : { lo, hi })
-                for (const float z : { -h.z, h.z }) corners.push_back(s.centre + s.rotation * glm::vec3(x, y, z));
+        corners.reserve(16);
+        if (s.round) { // eight sides round its middle, their corners on its radius less the inset (SpawnShape::round)
+            for (int k = 0; k < 8; ++k) {
+                const float a = glm::quarter_pi<float>() * (float(k) + 0.5f);
+                for (const float y : { lo, hi }) corners.push_back(s.centre + s.rotation * glm::vec3(h.x * std::cos(a), y, h.x * std::sin(a)));
+            }
+        } else {
+            for (const float x : { -h.x, h.x })
+                for (const float y : { lo, hi })
+                    for (const float z : { -h.z, h.z }) corners.push_back(s.centre + s.rotation * glm::vec3(x, y, z));
+        }
         const RigidWorld::ShapeHit clash = world.castConvex(corners, up * 0.001f, [&](RigidWorld::BodyId id, RigidWorld::Motion) { return !ignored(ignore, id); });
         if (clash.hit && clash.when <= 0.0f) {
             out.ok = false;
@@ -83,7 +92,9 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
         for (const RigidWorld::BodyBox& b : near) {
             if (ignored(ignore, b.id)) continue;
             const glm::vec3 local = back * (b.center - mid);
-            if (glm::all(glm::lessThanEqual(glm::abs(local), size))) {
+            const bool inside = s.round ? std::abs(local.y) <= size.y && local.x * local.x + local.z * local.z <= h.x * h.x
+                                        : glm::all(glm::lessThanEqual(glm::abs(local), size));
+            if (inside) {
                 out.ok = false;
                 out.clash = b.id;
                 out.clashPoint = b.center;
