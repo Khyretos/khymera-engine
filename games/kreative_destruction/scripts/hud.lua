@@ -106,6 +106,10 @@ local notebookWas = false -- the notebook (skill tree) open last frame
 local clicked
 for id, stat in pairs({ str = "strength", spd = "speed", sta = "stamina" }) do ui.onClick(doc, id, function() clicked = stat end) end
 shared.levelPanelOpen = function() return open end
+-- tests (levelup_stow.lua, G232): the panel's button pressed, a stat picked (as its number key or a click)
+local pressTest
+shared.levelPanelPress = function() pressTest = true end
+shared.levelPanelPick = function(stat) clicked = stat end
 local STATS = { "strength", "speed", "stamina" }
 
 hook.Add("Init", "hud.stats", applyStats)
@@ -141,7 +145,8 @@ hook.Add("Think", "hud", function()
   local pointsRml = S.points > 0 and ('%d stat point%s: <prompt action="skills.open" label="Notebook"/>'):format(S.points, S.points == 1 and "" or "s") or ""
   if shown.pointsRml ~= pointsRml then shown.pointsRml = pointsRml; ui.rml(doc, "points", pointsRml) end
 
-  if input.pressed("hud.levels") and (open or S.points > 0) then open = not open end
+  if (input.pressed("hud.levels") or pressTest) and (open or S.points > 0) then open = not open end
+  pressTest = nil
   -- the notebook (skills.lua, Select / K) shows the stat points beside the tree while there are any to spend
   local book = shared.skills and shared.skills.isOpen and shared.skills.isOpen() or false
   if book and not notebookWas and S.points > 0 then open = true elseif not book and notebookWas then open = false end

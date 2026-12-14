@@ -72,6 +72,7 @@ if not shared.state then
   -- for a release). Progress is still saved, only not read back at the start.
   local freshStart = S.freshStart ~= false
   if tune and tune.flag then freshStart = tune.flag("save.freshStart", freshStart, "save freshStart", "Start every launch from a fresh game (testing). Default in 00_balance.lua B.save.freshStart") end
+  if khy.option("freshstart") == "0" then freshStart = false end -- the tick box off, for a test (fresh_start.lua, G354)
   if freshStart then print("01_state.lua: a fresh start (B.save.freshStart: Game settings > save freshStart)") end
   local profile = shared.profile
   if khy.option("save") ~= "off" and saves and saves.exists and saves.exists(PROFILE.slot or "profile") then

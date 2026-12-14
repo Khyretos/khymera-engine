@@ -29,6 +29,7 @@ case "$NAME" in
   sledge_shed) ENVS+=(KHY_OPTION_GIVE=sledge) ;;
   shed_model) ENVS+=(KHY_OPTION_SHED=cut) ;; # the small Synty shed cut into its parts
   crowbar_pry) ENVS+=(KHY_OPTION_GIVE=crowbar) ;;
+  fresh_start) ENVS+=(KHY_OPTION_SAVE=on) ;; # G354: it saves, and the next start reads it back or not
   intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;;
   home) ENVS+=(KHY_OPTION_HOME=on KHY_OPTION_INTRO=on) ;; # G426: the morning at home, then the contractor (G654: both off elsewhere)
   # The old town's road to the yard: your pickup parks there (B.yard.pickup 184, 7.8), the road strips (B.yard.road), the

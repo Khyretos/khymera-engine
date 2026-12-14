@@ -375,6 +375,12 @@ local function buildBoard()
 end
 local mapOpen, mapShown = false, ""
 yard.mapOpen = function() return mapOpen end
+yard.boardAt = function() return boardAt end -- tests (yard_rows.lua)
+yard.garages = function() -- tests (yard_rows.lua, G327): each bay's name, level, place, taken
+  local out = {}
+  for _, g in ipairs(garages) do out[#out + 1] = { name = (g.props or {}).name or "garage", level = tonumber((g.props or {}).level) or 1, pos = W(g.pos), used = g.used } end
+  return out
+end
 yard.mapRml = mapRml
 
 -- ---- the office desk (G312): E buys the next yard level
