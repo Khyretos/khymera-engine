@@ -1127,6 +1127,18 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const auto lookStart = std::chrono::steady_clock::now();
         if (std::any_of(partModels.begin(), partModels.end(), [](const auto& pm) { return pm != nullptr; }))
             model = mergedPartLook(model.get(), parts, partModels, partCuts);
+        // (G677: a piece draws its model only when the look has pictures (BreakableLook::pictured) and pieces are textured;
+        // otherwise it is a plain box in its material's colour, as a woken town tree's crown was. Said once per run.)
+        {
+            static bool told = false;
+            const bool anyPartModel = std::any_of(partModels.begin(), partModels.end(), [](const auto& pm) { return pm != nullptr; });
+            if (anyPartModel && !told && (!model || !model->pictured() || !textured)) {
+                told = true;
+                khy::log::get("Breakables")->warn("structure: its part models give {} (textures {}, corners {}, pieces textured {}): its pieces draw as "
+                                                  "plain boxes", model ? "a look without pictures" : "no look", model ? model->textures.size() : 0,
+                                                  model ? model->corners.size() : 0, textured);
+            }
+        }
         const double lookMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - lookStart).count();
         StructureOptions so;
         so.cell = std::clamp(ScriptVM::fieldNumber(L, 1, "cell", 0.1f), 0.03f, 0.5f);
