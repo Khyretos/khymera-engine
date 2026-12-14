@@ -37,29 +37,84 @@ local function letText()
   let = {}
   return #out > 0 and table.concat(out, ", ") or "none"
 end
-local function peel(mats, label)
+-- the module's parts of these materials (the second module from the left of the front wall, up to 3.0 m)
+local function pick(mats)
   local h = shared.meteorHouse
-  layer = {}
   local G = shared.balance.meteorHouse
   local w, d = G.cols * G.grid, G.rows * G.grid
   local x0, x1 = -w / 2 + G.grid, -w / 2 + 2 * G.grid
-  local n = 0
+  local out = {}
   for i, p in ipairs(h.layout) do
     if mats[p.material] and p.pos.x > x0 + 0.05 and p.pos.x < x1 - 0.05 and p.pos.z > d / 2 - 0.45 and p.pos.y < 3.0 then
-      -- (G275, 15ad44dee: out at 1.6 m/s the brick leaf tore the studs and the plasterboard off with it; a layer is
-      -- eased off, 0.6 m/s, so only its own joints let go)
-      for _, jt in ipairs(jointsOf(h.id, i)) do layer[jt.id] = true end
-      -- (be78b53e6: eased off at 0.6 m/s the parts stayed where they stood and the 4 pictures matched; out at 1.5 m/s
-      -- they fall clear. The 15ad44dee "tore the layers behind" reading came from other structures' joints, above.)
-      breakable.release(h.id, i, Vec(0, 0.3, 1.5))
-      n = n + 1
+      out[#out + 1] = i
     end
   end
-  -- (G275, BUILD 322e12fe7: "brick leaf: joints let go: none", then the studs step listed mortar 15 and plaster 47: a
-  -- released part's joints let go in the physics steps after it, so they were read one step late. What let go before
-  -- this step is cleared here and this step's joints are read 60 frames on, just before the next.)
+  return out
+end
+-- (G275, 5d4b9a34d: "studs, plates, lintel: 0 of its own joints" and plasterboard the same: their joints had already
+-- let go in the brick step (its list had 12 timber-timber nails and ~40 plasterboard screws and plaster, all "broken":
+-- their bonds broke, not the stress solver's "overload"). Joints only add strength to the stress solver's bonds
+-- (RigidBreakables::jointExtra); breakable.release breaks the part's border bonds and splits its bodies in the same
+-- call (applyBrokenBorders), so a released part pulls on nothing: the joints' "broken" drop a step later is
+-- bookkeeping [proven from the code]. What broke the studs' and boards' bonds is not known yet. This run pushes the
+-- layers off as before (as a player's knock would) and says, for every joint of a later layer that lets go early,
+-- the frame, why and where, and what the released parts' bodies touch.)
+local stepOf = {} -- joint id -> the label of the first step whose parts it holds (counted on the standing house)
+local LAYERS = {
+  { mats = { brick = true }, label = "brick leaf" },
+  { mats = { timber = true, steel = true }, label = "studs, plates, lintel" },
+  { mats = { plasterboard = true, drywall = true }, label = "plasterboard" },
+}
+local now = 0       -- the step under way (index into LAYERS), 0 before the first
+local released = {} -- body -> the step that released it
+local early, touches = 0, 0
+hook.Add("JointLetGo", "zz_layers_why", function(j, info, reason)
+  local jid = (info and info.id) or j
+  local st = stepOf[jid]
+  if not st or now == 0 then return end
+  local idx
+  for k, L in ipairs(LAYERS) do if L.label == st then idx = k end end
+  if idx and idx > now then
+    early = early + 1
+    if early <= 40 then
+      local a, b = matOf(info and info.a), matOf(info and info.b)
+      print(("TEST early f%d: a %s of '%s' let go in step '%s', %s (%s-%s, parts %s-%s) at %s"):format(f, tostring(info and info.type), st,
+        LAYERS[now].label, tostring(reason), a, b, tostring(info and info.a), tostring(info and info.b), tostring(info and info.pos)))
+    end
+  end
+end)
+hook.Add("Contact", "zz_layers_why", function(c)
+  if now == 0 then return end
+  local ra, rb = released[c.a], released[c.b]
+  if (ra or rb) and not (ra and rb) and touches < 30 then
+    touches = touches + 1
+    local h = shared.meteorHouse
+    local other = ra and c.b or c.a
+    local part = h and breakable.partOf(h.id, other, c.pos)
+    print(("TEST touch f%d: a released body (step '%s') hit body %s (part %s, %s) at %s, %.1f m/s"):format(f, LAYERS[ra or rb].label,
+      tostring(other), tostring(part), part and matOf(part) or "not the house", tostring(c.pos), c.speed or 0))
+  end
+end)
+local function peel(k)
+  local h = shared.meteorHouse
+  local L = LAYERS[k]
+  layer = {}
+  -- what let go before this step is cleared here (a released part's joints let go in the physics steps after it, so
+  -- this step's are read 60 frames on, just before the next; G275, BUILD 322e12fe7)
   letText()
-  print(("TEST peel %s: %d parts off"):format(label, n))
+  now = k
+  local parts = pick(L.mats)
+  for _, i in ipairs(parts) do
+    for _, jt in ipairs(jointsOf(h.id, i)) do layer[jt.id] = true end
+  end
+  local nb, nj = 0, 0
+  for _ in pairs(layer) do nj = nj + 1 end
+  for _, i in ipairs(parts) do
+    -- (be78b53e6: eased off at 0.6 m/s the parts stayed where they stood and the 4 pictures matched; out at 1.5 m/s
+    -- they fall clear)
+    for _, body in ipairs(breakable.release(h.id, i, Vec(0, 0.3, 1.5)) or {}) do released[body] = k; nb = nb + 1 end
+  end
+  print(("TEST peel %s: %d parts off (%d bodies), %d joints of its own"):format(L.label, #parts, nb, nj))
 end
 local function settled(label)
   local total, held = 0, 0
@@ -69,6 +124,19 @@ local function settled(label)
   end
   print(("TEST after peeling %s, joints let go: %s"):format(label, letText()))
   print(("TEST %s: %d of its own joints, %d let go, %d still holding"):format(label, total, total - held, held))
+  -- its joints on the standing house (each counted for the first step whose parts it holds): those not among this
+  -- step's had let go before it, in an earlier step
+  local standing, early = 0, 0
+  for jid, st in pairs(stepOf) do
+    if st == label then
+      standing = standing + 1
+      if not layer[jid] then early = early + 1 end
+    end
+  end
+  local ok = standing > 0 and early == 0 and held == 0
+  if label == LAYERS[#LAYERS].label then print(("TEST joints of later layers that let go early: %d; released bodies' touches: %d"):format(early, touches)) end
+  print(("TEST %s %s: %d joints on the standing house, %d let go in an earlier step, %d let go in its own, %d still holding"):format(
+    ok and "PASS" or "FAIL", label, standing, early, standing - early, held))
 end
 hook.Add("Think", "zz_layers", function()
   f = f + 1
@@ -82,6 +150,15 @@ hook.Add("Think", "zz_layers", function()
     local nj = 0
     for _ in pairs(ours) do nj = nj + 1 end
     print(("TEST house joints %d"):format(nj))
+    for _, L in ipairs(LAYERS) do
+      local n = 0
+      for _, i in ipairs(pick(L.mats)) do
+        for _, jt in ipairs(jointsOf(h.id, i)) do
+          if not stepOf[jt.id] then stepOf[jt.id] = L.label; n = n + 1 end
+        end
+      end
+      print(("TEST %s: %d joints on the standing house"):format(L.label, n))
+    end
     local byMat = {}
     for _, p in ipairs(h.layout) do byMat[p.material] = (byMat[p.material] or 0) + 1 end
     local out = {}
@@ -111,10 +188,10 @@ hook.Add("Think", "zz_layers", function()
   end
   -- (be78b53e6: the wall face filled the view; wider: the module and the ground in front where the layers land)
   if f >= 6 then camera.hold(h.pos + Vec(x + 2.6, 2.2, d / 2 + 4.2), h.pos + Vec(x, 1.0, d / 2 + 0.6), { blend = 0 }) end
-  if f == 70 then peel({ brick = true }, "brick leaf") end
-  if f == 130 then settled("brick leaf") end
-  if f == 200 then settled("studs, plates, lintel") end
-  if f == 270 then settled("plasterboard") end
-  if f == 140 then peel({ timber = true, steel = true }, "studs, plates, lintel") end
-  if f == 210 then peel({ plasterboard = true, drywall = true }, "plasterboard") end
+  if f == 70 then peel(1) end
+  if f == 130 then settled(LAYERS[1].label) end
+  if f == 200 then settled(LAYERS[2].label) end
+  if f == 270 then settled(LAYERS[3].label) end
+  if f == 140 then peel(2) end
+  if f == 210 then peel(3) end
 end)
