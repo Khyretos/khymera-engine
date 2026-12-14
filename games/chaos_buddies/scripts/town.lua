@@ -24,6 +24,9 @@ local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first
                        -- lights ... light poles along every road"; was one at each end)
   POST_LIGHT = 9,      -- its light's brightness
   POST_RANGE = 16,     -- m
+  -- G593 (BUILD 15ad44dee: the street at 21:00 blown out white, from above one lit patch, no pools): 1 = the light fades
+  -- with the square of the distance, bright under the lamp and dim between two, so each lamp has its own pool [theory]
+  POST_FALLOFF = 1,
   ROOM_LIGHTS = 1,     -- 1: a ceiling light in every room of every house
   ROOM_LIGHT = 2.6,    -- its brightness
   ROOM_RANGE = 6.5,    -- m
@@ -511,7 +514,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
       shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7,
-        { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street" })
+        { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
     end
   end
@@ -524,7 +527,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       local toStreet = turn(Vec(0, 0, 1), k)
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
-      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street" })
+      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
     end
   end
