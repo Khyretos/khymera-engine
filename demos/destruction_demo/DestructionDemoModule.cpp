@@ -1672,8 +1672,8 @@ void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
         // A hit in a FEMFX wall: the wall wears where the bullet struck, more for more energy (KHY_DESTRUCT_FEMFX_WEAR scales it).
         static const float scale = std::getenv("KHY_DESTRUCT_FEMFX_WEAR") ? khy::toFloat(std::getenv("KHY_DESTRUCT_FEMFX_WEAR"), 1.0f) : 1.0f;
         if (auto* femfx = m_app->getModule<khy::PhysicsModule>())
-            femfx->wearWithin(h.point, 0.15f + 0.1f * std::sqrt(std::clamp(h.energy / 1000.0f, 0.0f, 25.0f)),
-                              std::clamp(h.energy / 4000.0f, 0.5f, 4.0f) * scale);
+            femfx->wearWithin(h.point, 0.6f + 0.1f * std::sqrt(std::clamp(h.energy / 1000.0f, 0.0f, 25.0f)),
+                              std::clamp(h.energy / 2500.0f, 1.0f, 4.0f) * scale);
     }
 #endif
     m_trails.hit(h); // the last stretch of its streak, up to where it struck
