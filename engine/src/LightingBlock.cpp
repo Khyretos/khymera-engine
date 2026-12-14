@@ -4,6 +4,7 @@
 
 #include <glm/gtc/packing.hpp>
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 
@@ -95,7 +96,13 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         data.fogColor = glm::vec4(lighting.fog.color, 0.0f);
     }
     const Fog& f = lighting.fog;
-    if (f.enabled) data.fogColor.a = std::max(f.density, 0.0f);
+    // KHY_FOG_SCALE=<x>: the fog's density times x for this run (0 = no fog): a proof switch to tell fog from a missing leaf (G109).
+    static const float fogScale = [] {
+        const char* e = std::getenv("KHY_FOG_SCALE");
+        const float v = e && *e ? std::strtof(e, nullptr) : 1.0f;
+        return std::isfinite(v) && v >= 0.0f ? v : 1.0f;
+    }();
+    if (f.enabled) data.fogColor.a = std::max(f.density, 0.0f) * fogScale;
     data.fogParams = glm::vec4(f.heightFalloff, f.height, std::clamp(f.maxOpacity, 0.0f, 1.0f), f.sunScatter);
 
     data.moon = glm::vec4(lighting.night.towardsMoon, lighting.night.moonBrightness);
