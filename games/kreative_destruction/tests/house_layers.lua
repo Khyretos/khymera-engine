@@ -29,7 +29,14 @@ local function peel(mats, label)
       n = n + 1
     end
   end
-  print(("TEST peel %s: %d parts off; joints let go: %s"):format(label, n, letText()))
+  -- (G275, BUILD 322e12fe7: "brick leaf: joints let go: none", then the studs step listed mortar 15 and plaster 47: a
+  -- released part's joints let go in the physics steps after it, so they were read one step late. What let go before
+  -- this step is cleared here and this step's joints are read 60 frames on, just before the next.)
+  letText()
+  print(("TEST peel %s: %d parts off"):format(label, n))
+end
+local function settled(label)
+  print(("TEST after peeling %s, joints let go: %s"):format(label, letText()))
 end
 hook.Add("Think", "zz_layers", function()
   f = f + 1
@@ -49,6 +56,9 @@ hook.Add("Think", "zz_layers", function()
   end
   if f >= 6 then camera.hold(h.pos + Vec(x + 1.2, 1.8, d / 2 + 3.4), h.pos + Vec(x, 1.3, d / 2 - 0.3), { blend = 0 }) end
   if f == 70 then peel({ brick = true }, "brick leaf") end
+  if f == 130 then settled("brick leaf") end
+  if f == 200 then settled("studs, plates, lintel") end
+  if f == 270 then settled("plasterboard") end
   if f == 140 then peel({ timber = true, steel = true }, "studs, plates, lintel") end
   if f == 210 then peel({ plasterboard = true, drywall = true }, "plasterboard") end
 end)
