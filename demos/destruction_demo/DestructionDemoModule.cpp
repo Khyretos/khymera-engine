@@ -32,6 +32,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <cmath>
 #include <cctype>
@@ -1133,6 +1134,100 @@ WideBody wideBody(const khy::ModelData& m, glm::vec2 middle, glm::vec2 half, flo
     }
     return b;
 }
+
+// 144d r8 (BUILD a06b61f67: sky between the sections from the front and the sides, ladder only, and r7's log said
+// 0.0 mm): a section is a lattice of four corner posts with a wide platform (and its railings) at a joint and a ladder
+// that runs past the lattice. r7's "full-width body" kept every slice at least as wide as the lattice, so the platform
+// railings counted as body: the stack stood each section on the railing tops of the one below, a railing's height off
+// the floor, and its check used the same wideBody, so it agreed with itself. r8 stacks by the corner posts alone and
+// checks the drawn triangles at those corners for open sky, which shares no number with the stacking.
+struct Lattice {
+    glm::vec2 lo{ 1e9f }, hi{ -1e9f }; // x, z: the four posts' outer box
+    float post = 0.0f;                 // how far in from each corner a post is looked for
+    bool ok() const { return hi.x > lo.x + 0.2f && hi.y > lo.y + 0.2f; }
+    glm::vec2 corner(int k) const { return glm::vec2((k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y); }
+    int cornerOf(glm::vec2 p) const {
+        for (int k = 0; k < 4; ++k) {
+            const glm::vec2 c = corner(k);
+            if (std::fabs(p.x - c.x) <= post && std::fabs(p.y - c.y) <= post) return k;
+        }
+        return -1;
+    }
+};
+// The lattice: the box of the slices whose narrower span is the piece's usual one (the median: most of a section's
+// height is lattice), give or take a fifth; a platform reaches much wider, a ladder alone much narrower.
+Lattice latticeOf(const khy::ModelData& m) {
+    constexpr float kSlice = 0.05f;
+    Lattice L;
+    float yLo = 1e9f, yHi = -1e9f;
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) { yLo = std::min(yLo, v.position.y); yHi = std::max(yHi, v.position.y); }
+    if (!(yHi > yLo)) return L;
+    const int n = std::min(20000, int(std::ceil((yHi - yLo) / kSlice)) + 1);
+    std::vector<glm::vec4> span(size_t(n), glm::vec4(1e9f, -1e9f, 1e9f, -1e9f));
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
+            glm::vec4& sp = span[size_t(std::clamp(int((v.position.y - yLo) / kSlice), 0, n - 1))];
+            sp = glm::vec4(std::min(sp.x, v.position.x), std::max(sp.y, v.position.x), std::min(sp.z, v.position.z), std::max(sp.w, v.position.z));
+        }
+    std::vector<float> widths;
+    for (const glm::vec4& sp : span)
+        if (sp.y >= sp.x) widths.push_back(std::min(sp.y - sp.x, sp.w - sp.z));
+    if (widths.empty()) return L;
+    std::nth_element(widths.begin(), widths.begin() + std::ptrdiff_t(widths.size() / 2), widths.end());
+    const float usual = widths[widths.size() / 2];
+    for (const glm::vec4& sp : span) {
+        if (!(sp.y >= sp.x)) continue;
+        const float w = std::min(sp.y - sp.x, sp.w - sp.z);
+        if (w < 0.8f * usual || w > 1.25f * usual) continue;
+        L.lo = glm::min(L.lo, glm::vec2(sp.x, sp.z));
+        L.hi = glm::max(L.hi, glm::vec2(sp.y, sp.w));
+    }
+    if (L.ok()) L.post = std::max(0.08f, 0.15f * std::min(L.hi.x - L.lo.x, L.hi.y - L.lo.y));
+    return L;
+}
+// How high the posts run: the lowest and highest vertex at the lattice's corners.
+WideBody postsOf(const khy::ModelData& m, const Lattice& L) {
+    WideBody b;
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices)
+            if (L.cornerOf(glm::vec2(v.position.x, v.position.z)) >= 0) { b.lo = std::min(b.lo, v.position.y); b.hi = std::max(b.hi, v.position.y); }
+    return b;
+}
+// For the log, so a picture can be read against the mesh: the section's height in runs of alike slices, each "y0-y1:
+// width class" (L lattice, W wider = platform or railings, n narrower = ladder or bolts only).
+std::string sliceProfile(const khy::ModelData& m, const Lattice& L) {
+    constexpr float kSlice = 0.05f;
+    float yLo = 1e9f, yHi = -1e9f;
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) { yLo = std::min(yLo, v.position.y); yHi = std::max(yHi, v.position.y); }
+    if (!(yHi > yLo) || !L.ok()) return "none";
+    const int n = std::min(20000, int(std::ceil((yHi - yLo) / kSlice)) + 1);
+    std::vector<glm::vec4> span(size_t(n), glm::vec4(1e9f, -1e9f, 1e9f, -1e9f));
+    for (const khy::ModelMesh& mesh : m.meshes)
+        for (const khy::ModelVertex& v : mesh.vertices) {
+            glm::vec4& sp = span[size_t(std::clamp(int((v.position.y - yLo) / kSlice), 0, n - 1))];
+            sp = glm::vec4(std::min(sp.x, v.position.x), std::max(sp.y, v.position.x), std::min(sp.z, v.position.z), std::max(sp.w, v.position.z));
+        }
+    const float lattice = std::min(L.hi.x - L.lo.x, L.hi.y - L.lo.y);
+    std::string out;
+    char last = 0;
+    float from = yLo;
+    for (int i = 0; i <= n; ++i) {
+        char c = 0;
+        if (i < n) {
+            const glm::vec4& sp = span[size_t(i)];
+            const float w = sp.y >= sp.x ? std::min(sp.y - sp.x, sp.w - sp.z) : 0.0f;
+            c = sp.y < sp.x ? '-' : w > 1.25f * lattice ? 'W' : w >= 0.8f * lattice ? 'L' : 'n';
+        }
+        if (c != last) {
+            if (last) out += fmt::format("{}{:.2f}-{:.2f}:{}", out.empty() ? "" : " ", double(from), double(yLo + float(i) * kSlice), last);
+            from = yLo + float(i) * kSlice;
+            last = c;
+        }
+    }
+    return out;
+}
 } // namespace
 
 // Synty's tower crane on the crane's bodies (POLYGON_Construction, Kees 2026-11-26: "use the crane of the construction
@@ -1186,8 +1281,10 @@ void DestructionDemoModule::showCraneModels() {
                 for (const khy::ModelVertex& v : mesh.vertices) { lo = glm::min(lo, v.position); hi = glm::max(hi, v.position); }
             const glm::vec2 half = 0.5f * glm::vec2(hi.x - lo.x, hi.z - lo.z);
             const glm::vec2 secMiddle = 0.5f * glm::vec2(lo.x + hi.x, lo.z + hi.z);
-            // The section's body: slices as wide as its lattice (0.8 of the usual width); a ladder or bolt isn't.
-            const WideBody body = wideBody(*sec, secMiddle, half, 0.8f);
+            // The section's body (r8): how high its four corner posts run; a platform, its railings, a ladder or a bolt
+            // aren't the posts.
+            const Lattice lattice = latticeOf(*sec);
+            const WideBody body = lattice.ok() ? postsOf(*sec, lattice) : WideBody{};
             // The top's foot: the lowest slice over the mast (within a section's width of the slewing axis) that reaches
             // across as much as the piece usually does there (the slewing ring), not a cab or platform that hangs lower
             // beside it, nor a thin rod.
@@ -1205,10 +1302,16 @@ void DestructionDemoModule::showCraneModels() {
                 m_craneLook.sectionMax = hi;
                 m_craneLook.bodyLo = body.lo;
                 m_craneLook.bodyHi = body.hi;
+                m_craneLook.latticeLo = lattice.lo;
+                m_craneLook.latticeHi = lattice.hi;
+                m_craneLook.latticePost = lattice.post;
+                khy::log::get(name())->info("crane: section lattice x {:.3f}..{:.3f} z {:.3f}..{:.3f} m (posts looked for {:.2f} m in from each corner), posts y {:.3f}..{:.3f}; slices (L lattice, W platform/railings, n ladder/bolts only, - empty): {}",
+                                            double(lattice.lo.x), double(lattice.hi.x), double(lattice.lo.y), double(lattice.hi.y), double(lattice.post),
+                                            double(body.lo), double(body.hi), sliceProfile(*sec, lattice));
                 m_craneLook.topFootY = foot.lo;
                 m_craneLook.topFootMiddle = 0.5f * (fLo + fHi);
                 m_craneLook.measured = true;
-                khy::log::get(name())->info("crane: section bounds y {:.3f}..{:.3f} m, its full-width body y {:.3f}..{:.3f} m (stacked {:.3f} m apart; thin parts past it: {:.3f} m below, {:.3f} m above), {:.2f} x {:.2f} m, middle ({:.3f}, {:.3f}); top's foot (its slewing ring's body) at y {:.3f}, middle ({:.3f}, {:.3f}), {:.2f} x {:.2f} m",
+                khy::log::get(name())->info("crane: section bounds y {:.3f}..{:.3f} m, its corner posts y {:.3f}..{:.3f} m (stacked {:.3f} m apart; thin parts past it: {:.3f} m below, {:.3f} m above), {:.2f} x {:.2f} m, middle ({:.3f}, {:.3f}); top's foot (its slewing ring's body) at y {:.3f}, middle ({:.3f}, {:.3f}), {:.2f} x {:.2f} m",
                                             double(lo.y), double(hi.y), double(body.lo), double(body.hi), double(body.hi - body.lo), double(body.lo - lo.y), double(hi.y - body.hi),
                                             double(hi.x - lo.x), double(hi.z - lo.z), double(secMiddle.x), double(secMiddle.y),
                                             double(foot.lo), double(m_craneLook.topFootMiddle.x), double(m_craneLook.topFootMiddle.y), double(fHi.x - fLo.x), double(fHi.y - fLo.y));
@@ -1243,48 +1346,82 @@ void DestructionDemoModule::showCraneModels() {
         const glm::vec3 origin = m_crane.mast + footMiddle - sectionMiddle + glm::vec3(0.0f, bottom - (fit ? m_craneLook.bodyLo : 0.0f), 0.0f);
         models->setTransform(m_craneLook.sections[size_t(i)], glm::translate(glm::mat4(1.0f), origin));
     }
-    // The gap check (the proof), r7: from what is drawn. Each placed section's mesh is put through its instance's own
-    // transform and measured again (wideBody on the drawn vertices), and so is the top at its own transform: the gap
-    // between one body's top and the next one's bottom, and between the highest body and the top's ring. r6 checked the
-    // numbers it had placed by (the whole bounds) and said 0.0 mm over a picture with gaps.
+    // The gap check (the proof), r8: open sky at the lattice's four corners, from the drawn triangles. Every triangle of
+    // every placed section and of the top, put through its instance's own transform, that has a corner at a post covers
+    // its own height there; a height between the lowest post above the ground and the top's foot that nothing covers at
+    // a corner is a gap you can see through. It shares no number with the stacking (r7 re-ran the stacking's wideBody
+    // on the drawn vertices and said 0.0 mm over a picture with a railing's height of sky at every joint).
     if (fit && !m_craneLook.gapLogged) {
         m_craneLook.gapLogged = true;
-        auto drawnBody = [&](khy::ModelModule::ModelId model, khy::ModelModule::InstanceId inst, float share) {
-            WideBody b;
-            const khy::ModelData* data = models->model(model);
-            if (!data) return b;
-            const glm::mat4 m = models->transform(inst);
-            khy::ModelData placed;
-            placed.meshes.resize(data->meshes.size());
-            for (size_t k = 0; k < data->meshes.size(); ++k) {
-                placed.meshes[k].vertices.reserve(data->meshes[k].vertices.size());
-                for (const khy::ModelVertex& v : data->meshes[k].vertices) {
-                    khy::ModelVertex o = v;
-                    o.position = glm::vec3(m * glm::vec4(v.position, 1.0f));
-                    placed.meshes[k].vertices.push_back(o);
-                }
-            }
-            const glm::vec3 axis = m_crane.mast + footMiddle;
-            const glm::vec2 half = 0.5f * glm::vec2(m_craneLook.sectionMax.x - m_craneLook.sectionMin.x, m_craneLook.sectionMax.z - m_craneLook.sectionMin.z);
-            return wideBody(placed, glm::vec2(axis.x, axis.z), half, share);
-        };
         if (!m_craneLook.topInst) m_craneLook.topInst = models->spawn(m_craneLook.top);
         models->setTransform(m_craneLook.topInst, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height, 0.0f)) * turn);
-        float worst = 0.0f;
-        WideBody below = drawnBody(m_craneLook.section, m_craneLook.sections[0], 0.8f);
-        for (int i = 1; i < n; ++i) {
-            const WideBody above = drawnBody(m_craneLook.section, m_craneLook.sections[size_t(i)], 0.8f);
-            worst = std::max(worst, std::fabs(above.lo - below.hi));
-            below = above;
+        // The lattice where it is drawn: the sections are only moved, never turned.
+        const glm::vec3 at0 = glm::vec3(models->transform(m_craneLook.sections[0])[3]);
+        Lattice L;
+        L.lo = m_craneLook.latticeLo + glm::vec2(at0.x, at0.z);
+        L.hi = m_craneLook.latticeHi + glm::vec2(at0.x, at0.z);
+        L.post = m_craneLook.latticePost;
+        std::array<std::vector<glm::vec2>, 4> cover; // per corner: the heights the drawn triangles cover
+        float topLowest = 1e9f;
+        auto addDrawn = [&](khy::ModelModule::ModelId model, khy::ModelModule::InstanceId inst, bool isTop) {
+            const khy::ModelData* data = models->model(model);
+            if (!data) return;
+            const glm::mat4 m = models->transform(inst);
+            for (const khy::ModelMesh& mesh : data->meshes) {
+                for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+                    glm::vec3 p[3];
+                    int corner = -1;
+                    for (int c = 0; c < 3; ++c) {
+                        const uint32_t idx = mesh.indices[t + size_t(c)];
+                        if (idx >= mesh.vertices.size()) { corner = -2; break; }
+                        p[c] = glm::vec3(m * glm::vec4(mesh.vertices[idx].position, 1.0f));
+                        if (corner == -1) corner = L.cornerOf(glm::vec2(p[c].x, p[c].z));
+                    }
+                    if (corner < 0) continue;
+                    const float lo = std::min({ p[0].y, p[1].y, p[2].y }), hi = std::max({ p[0].y, p[1].y, p[2].y });
+                    cover[size_t(corner)].push_back(glm::vec2(lo, hi));
+                    if (isTop) topLowest = std::min(topLowest, lo);
+                }
+                // The top's foot may not sit on the corners (a round slewing ring): its lowest point over the lattice.
+                if (isTop)
+                    for (const khy::ModelVertex& v : mesh.vertices) {
+                        const glm::vec3 q = glm::vec3(m * glm::vec4(v.position, 1.0f));
+                        if (q.x >= L.lo.x - L.post && q.x <= L.hi.x + L.post && q.z >= L.lo.y - L.post && q.z <= L.hi.y + L.post) topLowest = std::min(topLowest, q.y);
+                    }
+            }
+        };
+        for (int i = 0; i < n; ++i) addDrawn(m_craneLook.section, m_craneLook.sections[size_t(i)], false);
+        addDrawn(m_craneLook.top, m_craneLook.topInst, true);
+        // From the ground (or the lowest post, if the stack starts above it) to the top's foot.
+        float worst = 0.0f, worstAt = 0.0f;
+        int worstCorner = -1, covered = 0;
+        std::string holes;
+        for (int k = 0; k < 4; ++k) {
+            std::vector<glm::vec2>& c = cover[size_t(k)];
+            if (c.empty()) continue;
+            ++covered;
+            std::sort(c.begin(), c.end(), [](const glm::vec2& a, const glm::vec2& b) { return a.x < b.x; });
+            const float from = std::max(m_crane.mast.y, c.front().x);
+            float reach = from;
+            auto hole = [&](float a, float b) {
+                if (b - a <= 0.002f) return;
+                if (holes.size() < 400) holes += fmt::format("{}corner {} y {:.2f}..{:.2f} ({:.0f} mm)", holes.empty() ? "" : "; ", k, double(a - m_crane.mast.y), double(b - m_crane.mast.y), double((b - a) * 1000.0f));
+                if (b - a > worst) { worst = b - a; worstAt = a - m_crane.mast.y; worstCorner = k; }
+            };
+            for (const glm::vec2& iv : c) {
+                if (iv.y <= reach) continue;
+                if (iv.x > topLowest) break;
+                hole(reach, iv.x);
+                reach = std::max(reach, iv.y);
+            }
+            if (topLowest < 1e8f) hole(reach, topLowest);
         }
-        const WideBody ring = drawnBody(m_craneLook.top, m_craneLook.topInst, 0.8f);
-        const float toTop = ring.ok() && below.ok() ? std::fabs(ring.lo - below.hi) : 1e9f;
         const glm::vec3 lastMiddle = glm::vec3(models->transform(m_craneLook.sections[size_t(n - 1)])[3]) + sectionMiddle;
         const float offAxis = glm::length(glm::vec2(lastMiddle.x - (m_crane.mast.x + footMiddle.x), lastMiddle.z - (m_crane.mast.z + footMiddle.z)));
-        const float lowest = glm::vec3(models->transform(m_craneLook.sections[0])[3]).y + m_craneLook.bodyLo - m_crane.mast.y;
-        const bool ok = worst <= 0.002f && toTop <= 0.002f && offAxis <= 0.002f;
-        khy::log::get(name())->info("crane: tower gaps (drawn meshes): {} sections, body to body {:.1f} mm, highest body to the top's ring {:.1f} mm, middle off the top's foot {:.1f} mm; the lowest body starts {:.2f} m from the mast's foot (under 0: in the ground): {}",
-                                    n, double(worst * 1000.0f), double(toTop * 1000.0f), double(offAxis * 1000.0f), double(lowest), ok ? "PASS" : "FAIL");
+        const bool ok = covered == 4 && topLowest < 1e8f && worst <= 0.002f && offAxis <= 0.002f;
+        khy::log::get(name())->info("crane: tower gaps (drawn triangles at the 4 lattice corners, ground to the top's foot at {:.2f} m): {} sections, {} corners with posts, widest open sky {:.1f} mm (corner {}, from {:.2f} m up){}{}; middle off the top's foot {:.1f} mm: {}",
+                                    double(topLowest - m_crane.mast.y), n, covered, double(worst * 1000.0f), worstCorner, double(worstAt),
+                                    holes.empty() ? "" : ": ", holes, double(offAxis * 1000.0f), ok ? "PASS" : "FAIL");
     }
     if (!m_craneLook.topInst) m_craneLook.topInst = models->spawn(m_craneLook.top);
     models->setTransform(m_craneLook.topInst, glm::translate(glm::mat4(1.0f), m_crane.mast + glm::vec3(0.0f, m_crane.height, 0.0f)) * turn);

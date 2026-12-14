@@ -393,10 +393,13 @@ private:
         // the middle of what is within 0.3 m of it), so the sections stack flush and under the top's foot.
         glm::vec3 sectionMin{ 0.0f }, sectionMax{ 0.0f };
         float topFootY = 0.0f;
-        // 144d r7: the section's full-width body (its lowest and highest slices that reach across the mast), which the
-        // stacking uses; sectionMin/Max.y stay the mesh's whole bounds (a ladder or bolt may stick out past the body).
+        // 144d r7: the section's body, which the stacking uses (r8: its corner posts); sectionMin/Max.y stay the mesh's whole bounds (a ladder or bolt may stick out past the body).
         float bodyLo = 0.0f, bodyHi = 0.0f;
         glm::vec2 topFootMiddle{ 0.0f };
+        // 144d r8: bodyLo/Hi are the corner posts' heights (r7's full-width body counted the platform railings); the
+        // posts' outer box in the section's own x/z, and how far in from each corner a post is looked for.
+        glm::vec2 latticeLo{ 0.0f }, latticeHi{ 0.0f };
+        float latticePost = 0.0f;
         bool measured = false, gapLogged = false;
         khy::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
     } m_craneLook;
