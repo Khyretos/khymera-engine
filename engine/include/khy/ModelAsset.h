@@ -153,6 +153,10 @@ struct ModelAnimation {
 // A model loaded to memory: meshes, materials, bones and animations.
 struct ModelData {
     std::string sourcePath;
+    // A piece split from the model in sourcePath (a vehicle's body or a wheel, VehicleModel.cpp): its bounds are not the
+    // file's, so the file's impostor card is not looked for (G478, BUILD 97edafbf0: SK_Veh_Pickup_01's card "baked from
+    // another model of the same name" on the phone was the pickup's body without its wheels).
+    bool splitPart = false;
     std::vector<ModelMesh> meshes;
     std::vector<ModelMaterial> materials;
     std::vector<ModelBone> bones;          // parents always come before children

@@ -2675,7 +2675,7 @@ bool ModelModule::findImpostorAgain(ModelId model) {
 }
 
 void ModelModule::findImpostorFor(LoadedModel& lm) {
-    if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || !lm.data.bones.empty()) return;
+    if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || lm.data.splitPart || !lm.data.bones.empty()) return;
     for (const ModelMesh& m : lm.data.meshes)
         if (m.skinned) return; // a card cannot move
     const std::optional<ImpostorFiles> found = findImpostor(lm.data.sourcePath, m_impostorDirs);

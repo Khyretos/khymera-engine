@@ -37,6 +37,7 @@ struct Bounds {
 ModelData emptyLike(const ModelData& m) {
     ModelData out;
     out.sourcePath = m.sourcePath;
+    out.splitPart = true; // no impostor card of the whole file for it
     out.materials = m.materials;
     return out;
 }
