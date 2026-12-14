@@ -254,6 +254,7 @@ local PH = tune.table("phoneHud", {
   MAP_DP = 200,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
                           -- (110 -> 200, Kees 14 Dec 21:45: "far too small ... almost double")
   GAP = 8,                -- dp between the map, the item bar and the badges
+  TOP_MAX_SCALE = 1.2,    -- upright: the houses' row at most this much of its HUD 1.0 size, whatever the HUD size
   MAP_BAR_GAP = 18,       -- dp between the map and the item bar under it (Kees 14 Dec 23:32: "separate the minimap a
                           -- little bit more from the toolbar")
   TOP_EDGE_DP = 5,        -- dp from the screen's top to the HUD's top on a phone (ui.topEdge; Kees 14 Dec 23:32: "like
@@ -300,6 +301,7 @@ end
 local function sdp(text)
   return (text:gsub("(%-?%d+%.?%d*)dp", function(n) return string.format("%.1fdp", tonumber(n) * S) end))
 end
+local phoneTopRules -- (below)
 local function hudRmlRaw() return [[
 <rml>
 <head><style>
@@ -310,6 +312,7 @@ local function hudRmlRaw() return [[
   #top.eight { transform: scale(0.6); } /* eight badges across (G506) */
   @media (orientation: portrait) { #top.eight { transform: scale(0.4); } }
   #top.split { transform: scale(]] .. HT.SPLIT_TOP .. [[); }
+  ]] .. phoneTopRules() .. [[
   #top.split.eight { transform: scale(]] .. (HT.SPLIT_TOP * 0.6) .. [[); }
   #top.cross { top: 50%; margin-top: ]] .. dp(-BY * HT.CROSS) .. [[; transform: scale(]] .. HT.CROSS .. [[); }
   #top.cross.eight { margin-top: ]] .. dp(-BY * HT.CROSS8) .. [[; transform: scale(]] .. HT.CROSS8 .. [[); }
@@ -576,14 +579,26 @@ local function hudRmlRaw() return [[
   <div id="win"><div id="wintitle"></div><div id="winrule"></div><div id="winline"></div><div id="again">]] .. (cblobby and "Back to the lobby" or "Back to match options") .. [[</div> <div id="setupbtn" style="display: none;"></div></div>
 </body>
 </rml>]] end
+-- upright on a phone: the houses' row size (PH.TOP_MAX_SCALE; phoneTopRules below)
+local function phoneTopScale() return PHONE and math.min(1, PH.TOP_MAX_SCALE / S) or 1 end
 -- The phone map's top (dp): under the base badges (the same as shared.cb.scoresBottomDp with one view)
-local function phoneMapTop() return (BY + BR) * K + PH.GAP end
+local function phoneMapTop() return (BY + BR) * K * phoneTopScale() + PH.GAP end
 -- for minimap.lua: where the map goes on a phone, upright and on its side (nil: where it always was)
 shared.cb.phoneMap = function()
   if not PHONE then return nil end
   return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP,
     -- upright, the buddy cards' top (ally_hud.lua): under the item bar's 3 slots, 12 dp for the cards' badges
     cardsTop = phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP + 3 * (COL_SLOT + 4 + 6) + 12 }
+end
+-- A phone held upright: the houses' row grows with HUD size only up to PH.TOP_MAX_SCALE (BUILD 97edafbf0 phone, HUD 1.5:
+-- the houses covered the minimap and the pause button; at 1.0 the blue house ends ~230 dp right of the middle, the
+-- pause button starts ~330 dp right of it). Four or eight houses keep their own shrink on top.
+phoneTopRules = function()
+  local c = phoneTopScale()
+  if c >= 1 then return "" end
+  return string.format("@media (orientation: portrait) { body.touch.phcol #top { transform: scale(%.3f); } "
+    .. "body.touch.phcol #top.four { transform: scale(%.3f); } body.touch.phcol #top.eight { transform: scale(%.3f); } }",
+    c, 0.7 * c, 0.4 * c)
 end
 -- a menu button's picture: a square of MENU_ICON x scale of the button, its middle on the button's inside middle
 local function menuIcon(scale)

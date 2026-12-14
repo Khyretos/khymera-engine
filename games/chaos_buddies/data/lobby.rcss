@@ -32,6 +32,7 @@
    pads to join with); the cards' left is set on each card, so only the first (yours) is moved by this */
 @media (orientation: portrait) {
   #cards { top: 7%; bottom: 6%; height: auto; }
-  .site .card { width: 100%; }
+  /* (G842, BUILD 97edafbf0 phone: 100% plus the padding and border sat right of centre, touching the right edge) */
+  .site .card { width: 100%; box-sizing: border-box; }
   .site .card.empty { display: none; }
 }

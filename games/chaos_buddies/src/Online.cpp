@@ -162,11 +162,12 @@ void OnlineModule::showJoinCode() {
     m_shownCode = code;
     auto* lobby = m_app->getModule<khy::LobbyModule>();
     if (!lobby) return;
+    auto* versus = m_app->getModule<VersusModule>(); // (the title's line is Versus's: the pad line only with a pad, G842)
     if (code.empty()) {
-        lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
+        if (versus) versus->setHostLine({});
         return;
     }
-    lobby->setTitle("CHAOS BUDDIES", "Friends join with code " + code + ": in their lobby, Join a friend.");
+    if (versus) versus->setHostLine("Friends join with code " + code + ": in their lobby, Join a friend.");
     lobby->lobby().toast("Your join code: " + code, 10.0f);
     khy::log::get(name())->info("online: hosting with join code {}", code);
 }

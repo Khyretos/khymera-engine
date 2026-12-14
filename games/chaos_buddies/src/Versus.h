@@ -1,6 +1,8 @@
 #pragma once
 #include <array>
 #include <optional>
+#include <string>
+#include <utility>
 
 // Chaos Buddies MVP 1.11b: two players on one screen, red against blue
 // (docs/SPEC.md, TASKS 1.11b, DECISIONS D24). Learned from the dungeon demo's
@@ -58,8 +60,14 @@ public:
     void teamColours(int team, glm::vec3& main, glm::vec3& trim) const;
     // Start in the lobby: the room's walk-out, then the match (also a friend's join code taking you there, Online.cpp)
     void startFromLobby();
+    // The line under the lobby's title: the host's join code line (Online.cpp; "" when not hosting), else the
+    // controller line only while a pad is plugged in (G842: a phone has none to press A on). Shown from update().
+    void setHostLine(std::string line) { m_hostLine = std::move(line); }
 
 private:
+    void showTitleLine(); // the line above, when it changed
+    std::string m_hostLine;
+    std::string m_titleLine = "-"; // shown last ("-": nothing yet)
     void paintPlayers();
     // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
     // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);

@@ -189,7 +189,7 @@ void VersusModule::init(khy::Application& app) {
         khy::log::get(name())->info("team colours (KHY_OPTION_TEAM_COLOURS): red team {}, blue team {}", kPaints[static_cast<size_t>(t[0][0])].name, kPaints[static_cast<size_t>(t[1][0])].name);
     }
     if (khy::Lobby::Option* r = l.option("reroll")) r->visible = l.option("map") && l.option("map")->value == 2; // a kept Random
-    m_lobby->setTitle("CHAOS BUDDIES", "Another controller? Press {a} on it to join.");
+    showTitleLine();
     // (this replaces LocalPlayers' own handler, which brings a player in on the next frame: here a join in the lobby waits
     // for the match, and the team depends on when they joined; bringIn hands the player to LocalPlayers then)
     l.onJoin = [this](int) {
@@ -217,7 +217,18 @@ void VersusModule::onInput(const khy::InputEvent& e) {
     }
 }
 
+void VersusModule::showTitleLine() {
+    if (!m_lobby) return;
+    const auto* input = m_app ? m_app->getModule<khy::InputModule>() : nullptr;
+    const bool pads = input && input->padCount() > 0;
+    std::string line = !m_hostLine.empty() ? m_hostLine : pads ? std::string("Another controller? Press {a} on it to join.") : std::string();
+    if (line == m_titleLine) return;
+    m_titleLine = line;
+    m_lobby->setTitle("CHAOS BUDDIES", std::move(line));
+}
+
 void VersusModule::update(const khy::UpdateContext&) {
+    showTitleLine(); // (a pad plugged in or out, a join code, G842)
     if (m_firstFrame) {
         m_firstFrame = false;
         m_lobby->close(); // no lobby menu: it only takes joins and shows its toasts
