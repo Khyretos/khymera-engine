@@ -21,6 +21,18 @@ local function hitOn(nail) -- a real ray onto the plank just beside the nail, as
   local from = nail.pos + nail.out * 1.0 + Vec(0.1, 0, 0)
   return physics.raycast(from, (nail.pos + Vec(0.1, 0, 0) - from):normalized(), 2)
 end
+-- (G175, BUILD 1bad4bd02: 'loose 0.00, held still false' and 'aim on nothing': the pry never started, where e9955afe5
+-- took plank 13 off. pry.start says only false: why, check by check, as it checks.)
+local function why(nail, hit)
+  if not hit then return ("no hit: ray from %s to the nail at %s met nothing"):format(tostring(nail.pos + nail.out * 1.0), tostring(nail.pos)) end
+  if not hit.body then return ("hit at %s has no body"):format(tostring(hit.pos)) end
+  local hut = shared.hut
+  local part = hut and hut.id and breakable.partOf(hut.id, hit.body, hit.pos)
+  if not part then return ("hit body %s at %s is no part of the hut (hut %s)"):format(tostring(hit.body), tostring(hit.pos), tostring(hut and hut.id)) end
+  local joint = P.jointOf and P.jointOf(part, hit.pos)
+  if not joint then return ("part %d (nail's plank %d): no joint"):format(part, nail.plank) end
+  return ("part %d (nail's plank %d), joint %.2f m from the hit, loose %.2f"):format(part, nail.plank, (hit.pos - joint.pos):length(), P.loose[part] or 0)
+end
 local pinnedSeen = false
 local started2 = false -- the second (off-spot) pry has begun
 hook.Add("Think", "zz_clip", function()
@@ -28,10 +40,16 @@ hook.Add("Think", "zz_clip", function()
   if f == 20 then shared.look.setHour(13) end
   if f == 30 then
     a = pick()
+    print(("TEST hut model %s, %d nails, picked nail %s at %s on plank %s"):format(tostring(khy.option("hut_model")), #N.list,
+      tostring(a and a.id), tostring(a and a.pos), tostring(a and a.plank)))
     player.teleport(Vec(a.pos.x + 0.4, 0, a.pos.z + 1.3), Vec(-0.3, 0, -1))
     if khy.option("sidecam") then camera.hold(a.pos + Vec(1.9, 0.0, 1.0), a.pos + Vec(0, -0.3, 0.4), { blend = 0 }) end
   end
-  if f == 60 then holding = true; print("TEST start: " .. tostring(P.start(crowbar, hitOn(a)))) end
+  if f == 60 then
+    local hit = hitOn(a)
+    holding = P.start(crowbar, hit)
+    print("TEST start: " .. tostring(holding) .. (holding and "" or (" (" .. why(a, hit) .. ")")))
+  end
   local p = P.now()
   if p and player.pinned and player.pinned() then pinnedSeen = true end
   if holding and f < 220 and p and not p.approach and p.t >= shared.balance.pry.max_s * 0.8 then holding = false end
@@ -48,7 +66,8 @@ hook.Add("Think", "zz_clip", function()
     if ok or f == 300 then
       started2 = true
       holding, pinnedSeen = ok, false
-      print(("TEST start full: %s at f%d (aim on %s)"):format(tostring(ok), f, hit and tostring(hit.pos) or "nothing"))
+      print(("TEST start full: %s at f%d (aim on %s)%s"):format(tostring(ok), f, hit and tostring(hit.pos) or "nothing",
+        ok and "" or (" (" .. why(b, hit) .. ")")))
     end
   end
   if holding and f > 230 and p and not p.approach and p.t >= shared.balance.pry.max_s * 1.1 then holding = false end
