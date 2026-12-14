@@ -229,6 +229,21 @@ hook.Add("Think", "zz_throw", function()
     -- gap between him and the skip, so the arc over the near rim is seen from the side)
     local between = Vec((me.x + mid.x) * 0.5, 1.4, (me.z + mid.z) * 0.5)
     camera.hold(between + side * 4.5 + Vec(0, 0.6, 0), between, { blend = 0 })
+  elseif lo and (thrownAt or 0) > 0 and f >= thrownAt then
+    -- (G838, BUILD dfa439c21: after the throw the chase camera stood with a wall on its right, between it and the skip;
+    -- the camera fade drew that wall half see-through and dark over half the picture, the sky too. From the throw on,
+    -- the camera stands behind him and to his left, looking at the skip's middle, pulled in short of anything in the way.)
+    local me = player.position()
+    local mid = (lo + hi) * 0.5
+    local fw = player.facing()
+    local side = Vec(-fw.z, 0, fw.x) -- his right
+    local eye = me + Vec(0, 1.6, 0)
+    local want = me - fw * 3.0 - side * 1.2 + Vec(0, 2.4, 0)
+    local d = want - eye
+    local len = d:length()
+    local hit = len > 1e-3 and physics.raycast(eye, d * (1 / len), len) or nil
+    local at = (hit and hit.pos) and (hit.pos - d * (0.3 / len)) or want
+    camera.hold(at, Vec(mid.x, 1.0, mid.z), { blend = 0 })
   end
   -- the thrown piece's path (every 4 frames from the throw until the check)
   if body and (thrownAt or 0) > 0 and f > thrownAt and f <= 380 and ((f - thrownAt) % 4 == 0 or f - thrownAt < 4) then
