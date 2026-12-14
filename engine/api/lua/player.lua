@@ -186,9 +186,9 @@ function player.hand(side) end
 ---@return table r {worst = mm, part = "right index segment 2", frames, inFrames (over 0.5 mm), fingerUs (mean per frame), fingerUsMax}
 function player.handsInPiece(reset) end
 
---- For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (25; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player.
----@param opts? table {bow = 0..80, lean = 0..45, speed = 1..720, slack = 0..0.3}; omit to read
----@return table reach {bow, lean, speed, slack}
+--- For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (35; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player. The returned short is how far (m) the grips stood past the arms' reach last frame after the lean or bow (0 = in reach): grips 1.0 m ahead of the feet and 1.75 m up are at the edge of any lean, so step the player closer while short is over a few cm. leaned and bowed are the degrees drawn last frame, for proof logs.
+---@param opts? table {bow = 0..80, lean = 0..50, speed = 1..720, slack = 0..0.3}; omit to read
+---@return table reach {bow, lean, speed, slack, short, leaned, bowed}
 function player.handsReach(opts) end
 
 --- Read in an update it is where the body put it last frame: use player.onHeld to move things with it. Raise is 0 at the side to 1 carried up.

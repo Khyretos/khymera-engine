@@ -1164,7 +1164,9 @@ void PlayerModule::registerLua() {
             shape.round = true; // its capsule: no square corners
             shape.centre = m_rigid->world().characterPosition(m_player) + glm::vec3(0.0f, shape.half.y, 0.0f);
             shape.facing = dir;
-            khy::spawnguard::guardRun(m_rigid->world(), shape, {}, upTo);
+            // Not the cart being pushed and what rides in it (roomIgnore): kinematic, right ahead of him, it was 'a wall
+            // 0.0 m ahead' on every barrow walk (BUILD 322e12fe7: 1366 'faces a wall' in the barrow scenario, G334/G336).
+            khy::spawnguard::guardRun(m_rigid->world(), shape, m_roomIgnore, upTo);
         }
         steer(dir, slow, fast);
         return 0;
@@ -1423,11 +1425,13 @@ void PlayerModule::registerLua() {
         }
         return 1;
     });
-    // player.handsReach([{bow, lean, speed, slack}]) -> {bow, lean, speed, slack}: how the body reaches a cart's grips
-    // (handsOn) the arms are short of (PlayerModule::HandsReach, G335): below the shoulders it bows from the waist up to
-    // `bow` degrees (35), above them (a barrow tipped over a skip's rim) the whole body leans from the ankles up to
-    // `lean` degrees (25; 0 = bow only, as before), both eased at `speed` degrees a second (90), `slack` m (0.02) short
-    // of a straight arm. Fields left out stay; this player.
+    // player.handsReach([{bow, lean, speed, slack}]) -> {bow, lean, speed, slack, short, leaned, bowed}: how the body reaches a cart's
+    // grips (handsOn) the arms are short of (PlayerModule::HandsReach, G335): below the shoulders it bows from the waist up
+    // to `bow` degrees (35), above them (a barrow tipped over a skip's rim) the whole body leans from the ankles up to
+    // `lean` degrees (35; 0 = bow only, as before), both eased at `speed` degrees a second (90), `slack` m (0.02) short
+    // of a straight arm. Fields left out stay; this player. `short`: m the grips stood past reach last frame after that
+    // (PlayerModule::handsShort; 0 = in reach): step closer while it is over a few cm.
+    // `leaned`/`bowed`: degrees drawn last frame (proof logs).
     vm.registerFunction("player", "handsReach", [this](lua_State* L) {
         HandsReach& hr = m_handsReach;
         if (lua_istable(L, 1)) {
@@ -1440,7 +1444,7 @@ void PlayerModule::registerLua() {
                 lua_pop(L, 1);
             };
             field("bow", hr.bow, 0.0f, 80.0f);
-            field("lean", hr.lean, 0.0f, 45.0f);
+            field("lean", hr.lean, 0.0f, 50.0f);
             field("speed", hr.speed, 1.0f, 720.0f);
             field("slack", hr.slack, 0.0f, 0.3f);
         }
@@ -1453,6 +1457,12 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "speed");
         lua_pushnumber(L, hr.slack);
         lua_setfield(L, -2, "slack");
+        lua_pushnumber(L, m_handsShort);
+        lua_setfield(L, -2, "short");
+        lua_pushnumber(L, m_mannequin ? m_mannequin->leanNow() : 0.0f);
+        lua_setfield(L, -2, "leaned");
+        lua_pushnumber(L, m_mannequin ? m_mannequin->bendNow() : 0.0f);
+        lua_setfield(L, -2, "bowed");
         return 1;
     });
     // player.footSlide() -> steps, meanCm, worstCm, totalCm: how far a planted foot travelled over the ground per plant, since
@@ -2498,13 +2508,22 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             // The shoulders as they would stand upright (last frame's lean taken back), then the least lean that reaches.
             const glm::vec3 ankles = m_mannequin->ankles();
             const glm::quat back = glm::angleAxis(-glm::radians(m_mannequin->leanNow()), -right);
+            glm::vec3 upright[2];
             for (int i = 0; i < 2; ++i) {
-                const glm::vec3 upright = ankles + back * (m_mannequin->shoulder(i) - ankles);
-                wantLean = std::max(wantLean, khy::leanToReach(ankles, upright, grip[i], m_mannequin->armLength(i) - hr.slack, right, hr.lean));
+                upright[i] = ankles + back * (m_mannequin->shoulder(i) - ankles);
+                wantLean = std::max(wantLean, khy::leanToReach(ankles, upright[i], grip[i], m_mannequin->armLength(i) - hr.slack, right, hr.lean));
             }
+            // What is still out of reach at that lean (the grips past any lean from where the feet stand): the game steps
+            // him closer while this is over a few cm (handsShort).
+            const glm::quat to = glm::angleAxis(glm::radians(wantLean), -right);
+            m_handsShort = 0.0f;
+            for (int i = 0; i < 2; ++i)
+                m_handsShort = std::max(m_handsShort, glm::length(grip[i] - (ankles + to * (upright[i] - ankles))) - (m_mannequin->armLength(i) - hr.slack));
         } else {
             const float lever = std::max(0.2f, glm::length(m_mannequin->shoulder(0) - m_mannequin->bendPivot()));
-            wantBow = std::clamp(m_mannequin->bendNow() + glm::degrees(past / lever), 0.0f, std::max(0.0f, hr.bow));
+            const float need = m_mannequin->bendNow() + glm::degrees(past / lever);
+            wantBow = std::clamp(need, 0.0f, std::max(0.0f, hr.bow));
+            m_handsShort = std::max(0.0f, glm::radians(need - wantBow) * lever); // what the bow's cap leaves short
         }
         m_handsBow += std::clamp(wantBow - m_handsBow, -stepMax, stepMax);
         m_handsLean += std::clamp(wantLean - m_handsLean, -stepMax, stepMax);
@@ -2519,6 +2538,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_mannequin->bend(m_handsBow, right);
         m_mannequin->lean(m_handsLean, right);
         m_handsBowing = m_handsBow > 0.0f || m_handsLean > 0.0f;
+        m_handsShort = 0.0f;
     }
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
     const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows

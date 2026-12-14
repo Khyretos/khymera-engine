@@ -137,11 +137,16 @@ public:
     // `slack` m kept short of a straight arm.
     struct HandsReach {
         float bow = 35.0f;
-        float lean = 25.0f;
+        float lean = 35.0f; // the lean that brings the shoulders nearest grips 1.0 m ahead and 1.75 m up is ~30
         float speed = 90.0f;
         float slack = 0.02f;
     };
     HandsReach& handsReach() { return m_handsReach; }
+    // How far (m) a cart's grips stood past the arms' reach last frame, after the lean or bow (0 = in reach, or no
+    // handsOn). The grips can be where no lean from where the feet stand reaches (KD's barrow at full tip, 1.0 m ahead
+    // and 1.75 m up of the feet, ~2.03 m from the ankles against a ~1.45 m shoulder plus a ~0.58 m arm): step him
+    // closer while it is over a few cm (player.handsReach().short).
+    float handsShort() const { return m_handsShort; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
@@ -417,6 +422,7 @@ private:
     bool m_handsBowing = false;                         // the bow is ours (eased out after handsOn ends)
     float m_handsLean = 0.0f;                           // degrees leaned from the ankles to reach handsOn's points (G335)
     HandsReach m_handsReach;                            // handsReach
+    float m_handsShort = 0.0f;                          // handsShort
     std::optional<glm::vec2> m_baseTurns;  // turnRate, sprintTurnRate before limitTurn
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
     std::string m_gripSource = "none";      // D-51: player.grips()

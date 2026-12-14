@@ -166,6 +166,10 @@ hook.Add("Think", "zz_barrow", function()
       local hl, hr = player.bone("hand_l"), player.bone("hand_r")
       log("full tip f%d: hands to grips %.2f / %.2f m, feet moved at most %.2f m since the tip began", f,
         (hl - st.grips.left):length(), (hr - st.grips.right):length(), R.footMove or -1)
+      -- G335 r2: the body's lean and bow drawn, and how far the grips stood past any reach from where the feet are
+      local hrch = player.handsReach and player.handsReach() or {}
+      log("full tip f%d: leaned %.1f deg, bowed %.1f deg, grips past reach %.2f m (lean cap %.0f)", f,
+        hrch.leaned or -1, hrch.bowed or -1, hrch.short or -1, hrch.lean or -1)
     end
     if f == R.tipAt + 150 then
       log("the feet moved at most %.2f m during the tip (%s)", R.footMove or -1, (R.footMove or 1) <= 0.10 and "no step" or "STEPPED")

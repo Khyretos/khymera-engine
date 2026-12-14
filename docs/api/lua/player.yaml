@@ -1285,16 +1285,16 @@ functions:
 - name: handsReach
   tip: How the body reaches cart grips past the arms (bow below the shoulders, lean above).
   doc: |
-    For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (25; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player.
+    For a cart held by player hands (KD's barrow, PlayerModule::handsOn). Grips below the shoulders: the body bows from the waist up to opts.bow degrees (35). Grips above them, as with a barrow tipped over a skip's rim: a bow would only lower the shoulders, so the whole body leans forward from the ankles up to opts.lean degrees (35; 0 keeps the bow only, as before), the feet staying where they stand. Both ease at opts.speed degrees a second (90); opts.slack m (0.02) is kept short of a straight arm. Fields left out stay as they are. This player. The returned short is how far (m) the grips stood past the arms' reach last frame after the lean or bow (0 = in reach): grips 1.0 m ahead of the feet and 1.75 m up are at the edge of any lean, so step the player closer while short is over a few cm. leaned and bowed are the degrees drawn last frame, for proof logs.
   params:
   - name: opts
     type: table
     optional: true
-    doc: '{bow = 0..80, lean = 0..45, speed = 1..720, slack = 0..0.3}; omit to read'
+    doc: '{bow = 0..80, lean = 0..50, speed = 1..720, slack = 0..0.3}; omit to read'
   returns:
   - name: reach
     type: table
-    doc: '{bow, lean, speed, slack}'
+    doc: '{bow, lean, speed, slack, short, leaned, bowed}'
   example: |
     player.handsReach{lean = 30} -- lean further into a high tip
   source: games/template/animation/PlayerModule.cpp
