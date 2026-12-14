@@ -1,13 +1,14 @@
 -- house_medals.lua (test, G431 KD): the shed's % down on its sign, its medals (bronze 50%, silver 75%, gold 90% = done)
 -- and the notebook's house line. Blasts break the shed apart, then its loose pieces go into the skip a batch at a time
 -- and the skip pays out (a paid piece is gone), until the job is done. The camera watches the shed and its sign.
--- --frames 1220 (the run starts at f520). The notebook is open f990-1030. TEST lines: the % every second, each medal, the job done, the notebook line.
+-- --frames 2420 (the run starts at f520; the readout comes 30 frames after the job is done, at the latest f2400). The notebook is open f990-1030. TEST lines: the % every second, each medal, the job done, the notebook line.
 local f, O = 0, 520
 local S = shared.state
 local hut = shared.structures and shared.structures.hut
 local medals, done = {}, nil
 hook.Add("HouseMedal", "zz_house_medals", function(key, name, gone) medals[#medals + 1] = ("%s %s %.0f%%"):format(key, name, gone * 100) end)
-hook.Add("JobDone", "zz_house_medals", function(t) done = t end)
+local told, doneAt
+hook.Add("JobDone", "zz_house_medals", function(t) done = t; doneAt = doneAt or f end)
 local function loose()
   local out = {}
   local lo, hi = shared.economy.bounds()
@@ -56,9 +57,15 @@ hook.Add("Think", "zz_house_medals", function()
   end
   if f == 990 and shared.skills.open then shared.skills.open(true) end -- the notebook: its house line (silver by then)
   if f == 1030 then shared.skills.open(false) end
-  if f == 1200 then
+  -- the readout once the job is done (gold at 90%), or at f2400 if it never is (BUILD e9955afe5: at f1200 it stood at
+  -- 75.9%, silver, the job still open: the batches were not over yet)
+  if not told and ((done and f >= O + 200 and f >= (doneAt or f) + 30) or f == 2400) then
+    told = true
     print("TEST medals: " .. table.concat(medals, ", "))
     print(("TEST job done: %s"):format(done and ("%.0f%% gone, $%.2f"):format(done.gone * 100, done.pay) or "no"))
     for _, l in ipairs(shared.houses and shared.houses.lines() or {}) do print(("TEST notebook: %s: %s"):format(l.name, l.text)) end
+    local gold = false
+    for _, m in ipairs(medals) do if m:lower():find("gold") then gold = true end end
+    print(("TEST %s house_medals: gold %s, job %s"):format(gold and done and "PASS" or "FAIL", tostring(gold), done and "done" or "open"))
   end
 end)
