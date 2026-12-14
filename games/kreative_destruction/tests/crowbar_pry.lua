@@ -9,17 +9,30 @@ shared.tools.fakeInput = { held = function(x) return x == "aim" and holding end,
 local N, P = shared.nails, shared.pry
 local crowbar
 for _, t in ipairs(shared.balance.tools) do if t.id == "crowbar" then crowbar = t end end
-local function pick(skipPlank)
-  local best
-  for _, n in ipairs(N.list) do
-    if n.out.z > 0.5 and n.pos.y > 1.0 and n.pos.y < 1.6 and not n.gone and n.plank ~= skipPlank
-       and (not best or math.abs(n.pos.x + 1) < math.abs(best.pos.x + 1)) then best = n end
-  end
-  return best
-end
 local function hitOn(nail) -- a real ray onto the plank just beside the nail, as the crosshair gives it
   local from = nail.pos + nail.out * 1.0 + Vec(0.1, 0, 0)
   return physics.raycast(from, (nail.pos + Vec(0.1, 0, 0) - from):normalized(), 2)
+end
+-- (G175, 15ad44dee: the nail nearest x -1 was at x -3.01, and the ray onto it met nothing, so no pry ever started.)
+-- Only a nail whose ray lands on its own plank counts: of those, the one nearest the wall's middle. The counts are
+-- logged, so a hut whose nails sit off its planks is seen at once.
+local function pick(skipPlank)
+  local best, seen, onPlank = nil, 0, 0
+  local hut = shared.hut
+  local mid = shared.structures and shared.structures.hut and shared.structures.hut.origin or Vec(-1, 0, 0)
+  for _, n in ipairs(N.list) do
+    if n.out.z > 0.5 and n.pos.y > 1.0 and n.pos.y < 1.6 and not n.gone and n.plank ~= skipPlank then
+      seen = seen + 1
+      local hit = hitOn(n)
+      local part = hit and hit.body and hut and hut.id and breakable.partOf(hut.id, hit.body, hit.pos)
+      if part == n.plank then
+        onPlank = onPlank + 1
+        if not best or math.abs(n.pos.x - mid.x) < math.abs(best.pos.x - mid.x) then best = n end
+      end
+    end
+  end
+  print(("TEST nails on the +z wall at 1.0-1.6 m: %d, whose ray lands on their own plank: %d (hut middle x %.2f)"):format(seen, onPlank, mid.x))
+  return best
 end
 -- (G175, BUILD 1bad4bd02: 'loose 0.00, held still false' and 'aim on nothing': the pry never started, where e9955afe5
 -- took plank 13 off. pry.start says only false: why, check by check, as it checks.)
@@ -40,6 +53,7 @@ hook.Add("Think", "zz_clip", function()
   if f == 20 then shared.look.setHour(13) end
   if f == 30 then
     a = pick()
+    if not a then print("TEST FAIL no nail whose ray lands on its plank"); f = 10000; return end
     print(("TEST hut model %s, %d nails, picked nail %s at %s on plank %s"):format(tostring(khy.option("hut_model")), #N.list,
       tostring(a and a.id), tostring(a and a.pos), tostring(a and a.plank)))
     player.teleport(Vec(a.pos.x + 0.4, 0, a.pos.z + 1.3), Vec(-0.3, 0, -1))
@@ -71,5 +85,5 @@ hook.Add("Think", "zz_clip", function()
     end
   end
   if holding and f > 230 and p and not p.approach and p.t >= shared.balance.pry.max_s * 1.1 then holding = false end
-  if f == 440 then print(("TEST full off the sweet spot: plank %d loose %.2f"):format(b.plank, P.loose[b.plank] or 0)) end
+  if f == 440 and b then print(("TEST full off the sweet spot: plank %d loose %.2f"):format(b.plank, P.loose[b.plank] or 0)) end
 end)
