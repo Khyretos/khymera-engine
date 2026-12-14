@@ -1322,9 +1322,41 @@ if mode == "vehicle" then
   local red = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (me and red and shared.cb.dropVehicle and vehicle) then print("zz_proof.lua: vehicle proof needs vehicles.lua"); return end
   local clock, step, v, rodeAt = 0, 0, nil, nil -- game seconds (the cloud runs a few frames a second)
-  local released, maxLean, leanLog = false, 0, 0
+  local maxLean, leanLog = 0, 0
   local out = red.gate.out
   local side = Vec(-out.z, 0, out.x)
+  -- BUILD 18d740028 (bad spawn at the start, "stands inside another body" 1.5 m up at -39.8 5.1): a spot is clear when
+  -- no ray at knee, waist or head height meets anything within 0.6 m of it, from it or from outside in (a ray that
+  -- starts inside a body does not see it), and ground lies under it
+  local function clearAt(p)
+    for _, h in ipairs({ 0.4, 1.0, 1.6 }) do
+      local c = Vec(p.x, p.y + h, p.z)
+      for k = 0, 7 do
+        local a = k * math.pi / 4
+        local d = Vec(math.sin(a), 0, math.cos(a))
+        if physics.raycast(c, d, 0.6) or physics.raycast(c + d * 0.9, d * -1, 0.9) then return false end
+      end
+    end
+    local g = physics.raycast(Vec(p.x, p.y + 0.3, p.z), Vec(0, -1, 0), 1.0)
+    return g ~= nil
+  end
+  local function clearNear(want, around)
+    if clearAt(want) then return want end
+    for r = 1, 4 do
+      for k = 0, 15 do
+        local a = k * math.pi / 8
+        local q = want + Vec(math.sin(a), 0, math.cos(a)) * r
+        if clearAt(q) and (not around or (q - around):length() > 2.5) then return q end
+      end
+    end
+    print(string.format("proof vehicle: no clear spot near %.1f %.1f, used as it is", want.x, want.z))
+    return want
+  end
+  local function freeAlong(from, d)
+    local hit = physics.raycast(from + Vec(0, 0.8, 0), d, 25)
+    return hit and hit.pos and (Vec(hit.pos.x, 0, hit.pos.z) - Vec(from.x, 0, from.z)):length() or 25
+  end
+  local lastEye, lastLook = nil, nil
   hook.Add("Think", "cb.proof.vehicle", function(dt)
     clock = clock + math.min(dt or 0, 0.1)
     local now = clock
@@ -1347,14 +1379,17 @@ if mode == "vehicle" then
       local eye = s.pos + left * 3.5 - fwd * 2 + Vec(0, 1.4, 0)
       if camera.clear then eye = camera.clear(s.pos + left * 1.2 + Vec(0, 1.2, 0), eye, { radius = 0.3, rays = 6 }) or eye end
       camera.hold(eye, look, { blend = 0 })
-    elseif step == 6 and camera and camera.release and not released then
-      released = true
-      camera.release(0)
+      lastEye, lastLook = eye, look
+    elseif step >= 5 and step ~= 41 and lastEye and camera and camera.hold then
+      -- BUILD 18d740028: the release after getting off put the gameplay camera into the wall corner the bike stopped
+      -- in. The last chase view stays to the run's end, turned to you.
+      local me1 = player.position()
+      camera.hold(lastEye, Vec(me1.x, me1.y + 1.0, me1.z), { blend = 0 })
     end
     if step == 0 and now >= 1 then
       step = 1
       local pad = red.pad.centre
-      player.teleport(Vec(pad.x, 0, pad.z) + side * 4.5 - out * 6, out)
+      player.teleport(clearNear(Vec(pad.x, 0, pad.z) + side * 4.5 - out * 6, Vec(pad.x, 0, pad.z)), out)
       player.view("third", 25, nil)
       shared.cb.dropVehicle("red", khy.option("vkey") or "motorbike", pad)
     elseif step == 1 then
@@ -1366,7 +1401,7 @@ if mode == "vehicle" then
         -- beside it on its left, 1.6 m off its middle (BUILD 1bad4bd02: 1.5 m behind along the gate's way stood in the
         -- bike when it landed turned, "stands inside another body")
         local r = s.right and Vec(s.right.x, 0, s.right.z):normalized() or side
-        player.teleport(Vec(s.pos.x, s.pos.y, s.pos.z) - r * 1.6, out)
+        player.teleport(clearNear(Vec(s.pos.x, s.pos.y, s.pos.z) - r * 1.6, Vec(s.pos.x, s.pos.y, s.pos.z)), out)
         player.view("third", -10, nil)
       end
     elseif step == 2 then
@@ -1383,8 +1418,13 @@ if mode == "vehicle" then
       print(string.format("proof vehicle: riding %s, straight out", tostring(player.riding and player.riding())))
     elseif step == 4 and now - rodeAt >= 3 then
       step = 41
-      shared.cb.autoDrive = { throttle = 0.6, steer = 0.6, till = khy.time() + 4 }
-      print("proof vehicle: the curve")
+      -- (BUILD 18d740028: the right-hand curve ended in a wall corner) the curve turns to the side with more room
+      local s = vehicle.state(v.id)
+      local r = s.right and Vec(s.right.x, 0, s.right.z):normalized() or side
+      local fr, fl = freeAlong(s.pos, r), freeAlong(s.pos, r * -1)
+      local steer = fr >= fl and 0.6 or -0.6
+      shared.cb.autoDrive = { throttle = 0.6, steer = steer, till = khy.time() + 4 }
+      print(string.format("proof vehicle: the curve, to the %s (room %.1f m right, %.1f m left)", steer > 0 and "right" or "left", fr, fl))
     elseif step == 41 and now - rodeAt >= 7 then
       step = 5
       local s = vehicle.state(v.id)

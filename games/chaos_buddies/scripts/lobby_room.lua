@@ -477,8 +477,11 @@ hook.Add("Think", "cb.lobbyroom.board", function()
   end
   local key, teams, id = lobbyMap()
   if id == boardKey then return end
-  local first = boardKey == nil
+  -- BUILD 18d740028 (G562): the Map row's change reloads the room's scripts, so the board after it was this script's
+  -- "first" and nobody pointed, nor did the camera look down. The board last shown is kept in shared across reloads.
+  local first = boardKey == nil and (shared.cb.lobbyBoardShown == nil or shared.cb.lobbyBoardShown == id)
   boardKey = id
+  shared.cb.lobbyBoardShown = id
   local function clearBoard()
     for _, b in ipairs(boardIds) do
       pcall(physics.remove, b)
@@ -517,9 +520,12 @@ hook.Add("Think", "cb.lobbyroom.board", function()
   end
   camera.hold(here.tableAt + Vec(0, K.TOP_VIEW_M, 0.05), here.tableAt, { blend = 0.5 })
   topUntil = now + K.TOP_VIEW_S
+  print(string.format("lobby_room.lua: %s points at the board, the camera looks down on the table for %.1f s",
+    tostring(a and a.name or "nobody"), K.TOP_VIEW_S))
 end)
 
 local function walkOut()
+  shared.cb.lobbyBoardShown = nil -- (the next lobby starts without a pointing at its first board)
   if cblobby and cblobby.roamAllowed then cblobby.roamAllowed(false) end
   if not here.exit or #actors == 0 or not timeline.walkOut then return done() end
   -- G563 (Kees 10 Dec 22:07: "the number of allies chosen walks out of the door"): the Team size row's CPU buddies on your

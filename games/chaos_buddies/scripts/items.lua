@@ -1926,6 +1926,16 @@ local function ropeStep(m, hand, ball, len, dt)
       end
     end
   end
+  -- G554 (BUILD 18d740028: about 15.5 s the chain ran from the hand down through the floor): the links fell with
+  -- nothing under them. The ground under the hand holds them up (one ray a frame).
+  local hit = physics.raycast(hand + Vec(0, 0.1, 0), Vec(0, -1, 0), 3)
+  if hit and hit.pos then
+    local floor = hit.pos.y + 0.03
+    for i = 2, n do
+      local pt = r[i]
+      if pt.p.y < floor then pt.p = Vec(pt.p.x, floor, pt.p.z); pt.q = Vec(pt.q.x, math.max(pt.q.y, floor), pt.q.z) end
+    end
+  end
 end
 local function ropeDraw(m)
   m.chains = m.chains or {}

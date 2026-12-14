@@ -1267,6 +1267,8 @@ local function dropSupply(team, done, key)
   local s = { pos = Vec(spot.x, ground + K.SUPPLY_M, spot.z), ground = ground, speed = K.SUPPLY_M / math.max(0.5, K.SUPPLY_S),
     done = done, seed = math.random() * 6, team = team, key = key, spot = Vec(spot.x, ground, spot.z) }
   print(string.format("crates: %s's %s comes down at %.1f %.1f", team, tostring(key or "item"), spot.x, spot.z))
+  shared.cb.lastSupplyAt = shared.cb.lastSupplyAt or {} -- (zz_proof1214 gloveshop: its camera frames this spot)
+  shared.cb.lastSupplyAt[team] = s.spot
   local m = crateModel or ghostModel
   if m then
     s.inst = models.spawn(m, { pos = s.pos, group = "crates/supply" })

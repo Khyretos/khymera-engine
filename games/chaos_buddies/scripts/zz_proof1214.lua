@@ -190,9 +190,41 @@ if mode == "gloveshop" then
       step = 2
     elseif step == 2 and t > 9 then
       say("pad after: %d free; wearing %s", (cb.padInfo(me.team)), tostring(cb.wearing and cb.wearing("p1")))
+      -- BUILD 18d740028 ("the shop open on the Fists page: false"): items.lua shuts the shop of anyone more than 3.2 m
+      -- from their computer, and you stood at the start. Now you stand 1.2 m in front of it first, facing it.
+      local b = cb.bases and cb.bases[me.team]
+      if b and b.computer then
+        local c = b.computer
+        local toMid = Vec(b.centre.x - c.x, 0, b.centre.z - c.z)
+        toMid = toMid:length() > 0.1 and toMid:normalized() or Vec(0, 0, 1)
+        -- the first side of the desk (toward the base's middle, then round) with nothing within 0.5 m at knee, waist
+        -- and head height, from the spot or from outside in, and ground under it
+        local function clear(p)
+          for _, h in ipairs({ 0.4, 1.0, 1.6 }) do
+            local q = p + Vec(0, h, 0)
+            for k = 0, 7 do
+              local d = Vec(math.sin(k * math.pi / 4), 0, math.cos(k * math.pi / 4))
+              if physics.raycast(q, d, 0.5) or physics.raycast(q + d * 0.8, d * -1, 0.8) then return false end
+            end
+          end
+          return physics.raycast(p + Vec(0, 0.3, 0), Vec(0, -1, 0), 1.0) ~= nil
+        end
+        local base0 = math.atan(toMid.x, toMid.z)
+        local dir = toMid
+        for k = 0, 7 do
+          local a = base0 + k * math.pi / 4
+          local d = Vec(math.sin(a), 0, math.cos(a))
+          if clear(Vec(c.x, 0, c.z) + d * 1.2) then dir = d; break end
+        end
+        me.teleport(Vec(c.x, 0, c.z) + dir * 1.2, dir * -1)
+        local mp = me.pos()
+        say("at the computer: %.1f m from it", Vec(mp.x - c.x, 0, mp.z - c.z):length())
+      end
+      step = 21
+    elseif step == 21 and t > 9.3 then
       if cb.openMenu then cb.openMenu(me, true) end
       step = 3
-    elseif step == 3 and t > 9.5 then
+    elseif step == 3 and t > 9.8 then
       say("the shop open on the Fists page: %s", tostring(cb.shopTab and cb.shopTab(me, "Fists")))
       step = 4
     elseif step == 4 and t > 13 then
@@ -204,8 +236,14 @@ if mode == "gloveshop" then
     -- of it, so the crates leaving and the gloves coming down are in view; the shop (9-13 s) has its own view
     local b = cb.bases and cb.bases[me.team]
     if b and b.pad and b.pad.centre and t > 0.5 and t < 9 and camera and camera.hold then
+      -- (BUILD 18d740028: the gloves were not seen coming down) the view takes in the pad and the spot the supply box
+      -- comes down on (crates.lua's lastSupplyAt), from further back the further apart they are
       local c, out = b.pad.centre, b.gate and b.gate.out or Vec(0, 0, 1)
-      pcall(camera.hold, Vec(c.x, 0, c.z) + Vec(out.x, 0, out.z) * 6 + Vec(0, 5, 0), Vec(c.x, 0.5, c.z), { blend = 0 })
+      local drop = cb.lastSupplyAt and cb.lastSupplyAt[me.team]
+      local mid = drop and Vec((c.x + drop.x) / 2, 0, (c.z + drop.z) / 2) or Vec(c.x, 0, c.z)
+      local apart = drop and (Vec(drop.x - c.x, 0, drop.z - c.z)):length() or 0
+      local back = 6 + apart * 0.8
+      pcall(camera.hold, mid + Vec(out.x, 0, out.z) * back + Vec(0, 5 + apart * 0.4, 0), mid + Vec(0, 0.5, 0), { blend = 0 })
       held = true
     elseif held and t >= 9 and camera and camera.release then
       held = false
