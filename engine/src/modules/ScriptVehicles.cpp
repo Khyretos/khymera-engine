@@ -645,6 +645,9 @@ void ScriptModule::bindVehicles() {
         const glm::vec3 lo = parts.boundsMin, hi = parts.boundsMax;
         v.asset = asset;
         v.from = from;
+        v.bodyMin = lo;
+        v.bodyMax = hi;
+        v.turned = parts.turned;
         if (from) v.fromAt = models->transform(from);
         // The tray's parts of the model (tray part): a model of their own, drawn turned with the tray. Every part or none
         // named so: nothing split (a model named after its tray, "DumpTray", has that word in every part's name), said.
@@ -808,7 +811,15 @@ void ScriptModule::bindVehicles() {
         if (v.tray.tilt > 0.0f) { // degrees up (vehicle.tip)
             lua_pushnumber(L, static_cast<lua_Number>(v.tray.angle));
             lua_setfield(L, -2, "tray");
+            ScriptVM::pushVec3(L, v.tray.parts.hinge); // what it turns about: its floor's back bottom edge (model space)
+            lua_setfield(L, -2, "trayHinge");
         }
+        ScriptVM::pushVec3(L, v.bodyMin); // its body's box and the turn the engine gave its model (model space, G305)
+        lua_setfield(L, -2, "bodyMin");
+        ScriptVM::pushVec3(L, v.bodyMax);
+        lua_setfield(L, -2, "bodyMax");
+        lua_pushnumber(L, static_cast<lua_Number>(v.turned));
+        lua_setfield(L, -2, "turned");
         lua_pushboolean(L, rb->world().vehicleParked(v.vehicle));
         lua_setfield(L, -2, "parked");
         lua_pushboolean(L, s.fallen); // G541: a bike lying on its side (an arcade bike until vehicle.upright)

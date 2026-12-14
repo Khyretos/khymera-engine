@@ -45,10 +45,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper''s, vehicle.tip), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper''s, vehicle.tip), trayHinge (what the tray turns about: its floor''s back bottom edge, in the model''s space), bodyMin and bodyMax (its body''s box in the model''s space after any turn to face +Z), turned (that turn: +90 the model''s +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, parked, load, loadPieces, body, fallen, lean}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, fallen, lean}"}]
   errors: ["there is no such vehicle"]
 - name: upright
   tip: Stands a fallen bike back on its wheels where it lies.

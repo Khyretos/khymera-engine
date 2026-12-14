@@ -591,7 +591,12 @@ B.certificates = {
     -- the tilt. Now the truck drives (SK_Veh_Truck_01, six wheels as the container truck) with the dump tray drawn on it
     -- as its look; lookTips: the look turns up with the tray about the hinge at the bed's back, `tail` m behind the
     -- truck's origin and `bedFloor` m up. ESTIMATES: tune on the PC.)
-    ["Small tipper"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpTray_01", lookTurn = 0, lookTips = true,
+    -- (G305, BUILD c9a3839a9: the tray stood crosswise and too big. fleet.lua now seats it by sockets: the truck's
+    -- "tray_mount" and the tray's "tray_hinge" shapes (interactions.json, the editor), else from the models' bounds:
+    -- lookFill = the share of the truck's length the drawn tray takes (a tipper's bed is about two thirds of it; the
+    -- engine's bed and width follow the drawn tray), lookFront = "+x"/"-x"/"+z"/"-z" names the tray's front axis if
+    -- the guess (the end away from its origin) is wrong, lookScale fixes its size outright.)
+    ["Small tipper"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpTray_01", lookTurn = 0, lookTips = true, lookFill = 0.66,
                          about = "Tips its load into the bin by itself.",
                          bed = 3.5, bedFloor = 1.2, bedWall = 0.6, bedWidth = 2.2, trayPart = "Tray", tail = 3.2 },
     ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run.",

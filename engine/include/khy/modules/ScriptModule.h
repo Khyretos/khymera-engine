@@ -873,6 +873,11 @@ private:
             ModelModule::InstanceId mesh = 0;   // the model's parts named tray, drawn turned (0: none found)
         } tray;
         float scale = 1.0f;                  // vehicle.spawn scale: its model drawn this size, its parts' places and sizes too
+        // Its body as the engine took it apart (khy::VehicleModelParts, model space after any turn to face +Z) and that
+        // turn (degrees about up: +90 its model's +X end to the front, -90 its -X end, 0 none). vehicle.state bodyMin,
+        // bodyMax, turned: a game drawing its own parts on it (KD G305's dump tray) fits them in this frame.
+        glm::vec3 bodyMin{0.0f}, bodyMax{0.0f};
+        float turned = 0.0f;
         std::vector<VehicleDesc::Box> boxes; // its chassis as made; the tailgate's box is left out while the ramp is out
         int gateBox = -1;
         VehicleDamage damage; // vehicle.damage (G438): off until a script turns it on

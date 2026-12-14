@@ -3,6 +3,7 @@
 -- loaded with about 960 kg of brick and stone in its bed, then tipped standing still (shared.fleet.tip, as E at its
 -- tail does). Prints the tray's angle at +150 and +400 frames and the kg in the bed before and after; then lowers it.
 -- tests/run.sh tipper 900 --shots "200:a.png,420:b.png,700:c.png"
+-- Six views at rest first (f30 left, f33 right, f36 front, f39 back, f42 top, f45 bottom) and a "lined up" check.
 local f, S = 0, shared.state
 local KIND = "Small tipper"
 local function log(fmt, ...) print("TEST " .. fmt:format(...)) end
@@ -60,6 +61,30 @@ hook.Add("Think", "zz_tipper", function()
     log("%s out: %s %s; truck %s, stand-in %s, tray %s", KIND, tostring(ok), tostring(why or ""), tostring(v and v.id),
         tostring(v and v.standIn), tostring(v and v.tray and v.tray.tilt))
     if not (v and v.tray) then log("FAIL tipper: no tray on the %s", KIND) end
+  elseif f >= 30 and f <= 45 and (f - 30) % 3 == 0 and v and v.tray then
+    -- (G305, Kees 14 Dec 15:48: "left, right, front, back, top, and even down, to see if the bed is actually aligned
+    -- with the truck") six views at rest, 12 m out, aimed at the bed's middle; one frame each
+    local st = vehicle.state(v.id)
+    local fw, rt = st.forward or Vec(0, 0, 1), st.right or Vec(1, 0, 0)
+    local mid = st.pos - fw * 1.5 + Vec(0, 1.4, 0)
+    local views = { { "left", mid - rt * 12 }, { "right", mid + rt * 12 }, { "front", mid + fw * 14 + Vec(0, 0.5, 0) },
+                    { "back", mid - fw * 12 + Vec(0, 0.5, 0) }, { "top", mid + Vec(0, 16, 0) + fw * 0.01 },
+                    { "bottom", st.pos - fw * 1.5 + Vec(0, -0.15, 0) + rt * 0.01 } }
+    local vw = views[(f - 30) / 3 + 1]
+    camera.hold(vw[2], vw[1] == "bottom" and mid + Vec(0, 2, 0) or mid, { blend = 0 })
+    log("%s view at rest, shoot this frame (f%d)", vw[1], f)
+    if f == 45 then
+      local T, axes = shared.fleet.trayFit and shared.fleet.trayFit(KIND)
+      if not (T and axes) then
+        log("FAIL lined up: no seated tray (no tipping look on the truck)")
+      else
+        local deg = math.deg(math.acos(math.max(-1, math.min(1, axes.along:normalized():dot(fw)))))
+        local inside = T.front.z <= (st.bodyMax and st.bodyMax.z or math.huge)
+        local ok = deg <= 2 and T.mountOff <= 0.02 and inside
+        log("%s lined up: the tray along the truck within %.1f deg, its hinge %.3f m from the engine's, its front %.2f m (the body's %.2f), drawn at %.2f",
+            ok and "PASS" or "FAIL", deg, T.mountOff, T.front.z, st.bodyMax and st.bodyMax.z or -1, T.scale)
+      end
+    end
   elseif f == 50 and v and v.tray then
     hingeCheck("0 deg")
   elseif f == 60 and v and v.tray then

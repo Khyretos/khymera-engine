@@ -31,6 +31,114 @@ local function doorOf(v, st, out)
   return st.pos + left * (half + out) + fwd * ahead, fwd
 end
 
+-- G305 sockets: a shape of a model (interactions.json, set in the editor) in the model's own space, or nil: read off a
+-- hidden copy at the origin, unturned
+local function readShape(model, name)
+  if not (interact and interact.point) then return nil end
+  local base = Vec(0, -500, 0)
+  local inst = models.spawn(model, { pos = base, yaw = 0, group = "fleet" })
+  if not inst then return nil end
+  if models.visible then models.visible(inst, false) end
+  local ok, p = pcall(interact.point, inst, name)
+  models.remove(inst)
+  if not (ok and p and p.pos) then return nil end
+  return { pos = p.pos - base, forward = p.forward or Vec(0, 0, 1), up = p.up or Vec(0, 1, 0), from = "the editor's shape \"" .. name .. "\"" }
+end
+local function span(lo, hi, dir) -- how far the box reaches along dir: its least and most
+  local a, b = math.huge, -math.huge
+  for _, x in ipairs({ lo.x, hi.x }) do
+    for _, y in ipairs({ lo.y, hi.y }) do
+      for _, z in ipairs({ lo.z, hi.z }) do
+        local t = Vec(x, y, z):dot(dir)
+        a, b = math.min(a, t), math.max(b, t)
+      end
+    end
+  end
+  return a, b
+end
+-- the tray's socket from its bounds: its long side its forward, its hinge end the one nearer its origin (lookFront
+-- "+x", "-x", "+z" or "-z" in the balance file says it outright), at its bottom, in the middle across
+local function plugFromBounds(lo, hi, front)
+  local alongX = (hi.x - lo.x) > (hi.z - lo.z)
+  local sign
+  if front then
+    alongX, sign = front:sub(2, 2) == "x", front:sub(1, 1) == "-" and -1 or 1
+  elseif alongX then
+    sign = math.abs(lo.x) <= math.abs(hi.x) and 1 or -1
+  else
+    sign = math.abs(lo.z) <= math.abs(hi.z) and 1 or -1
+  end
+  local mid = (lo + hi) * 0.5
+  if alongX then
+    return { pos = Vec(sign > 0 and lo.x or hi.x, lo.y, mid.z), forward = Vec(sign, 0, 0), up = Vec(0, 1, 0), from = "its bounds" }
+  end
+  return { pos = Vec(mid.x, lo.y, sign > 0 and lo.z or hi.z), forward = Vec(0, 0, sign), up = Vec(0, 1, 0), from = "its bounds" }
+end
+local function basis(f, u) -- a socket's axes: z its forward, y its up (square to it), x = y cross z
+  local z = f:normalized()
+  local y = (u - z * u:dot(z)):normalized()
+  return y:cross(z), y, z
+end
+-- What is known before the truck is made: the tray's socket, size and scale, the bed the engine is to make for it
+local function trayFit(kind, d, lookModel, truck)
+  local tlo, thi = models.bounds(lookModel)
+  local mlo, mhi = models.bounds(truck)
+  if not (tlo and thi and mlo and mhi) then return nil end
+  local plug = readShape(lookModel, "tray_hinge") or plugFromBounds(tlo, thi, d.lookFront)
+  local _, _, z = basis(plug.forward, plug.up)
+  local x = Vec(0, 1, 0):cross(z):normalized()
+  local a0, a1 = span(tlo, thi, z)
+  local w0, w1 = span(tlo, thi, x)
+  local len, wide = a1 - a0, w1 - w0
+  local long, across = math.max(mhi.x - mlo.x, mhi.z - mlo.z), math.min(mhi.x - mlo.x, mhi.z - mlo.z)
+  local scale = d.lookScale or math.min(1, (d.lookFill or 0.66) * long / len, 0.95 * across / wide)
+  local mount = readShape(truck, "tray_mount")
+  local floor = mount and (mount.pos.y + 0.08) or d.bedFloor or 1.2
+  print(("fleet.lua: the %s's tray: %.2f m long, %.2f wide (%s); the truck %.2f long, %.2f wide: drawn at %.2f; its hinge from %s; the truck's mount from %s")
+    :format(kind, len, wide, d.look, long, across, scale, plug.from, mount and mount.from or "the engine's tray hinge"))
+  return { plug = plug, mount = mount, scale = scale, floor = floor, len = len * scale, bed = math.max(1, len * scale - 0.1),
+           bedWidth = math.max(1, wide * scale - 0.15) }
+end
+-- The engine made it: its turn (models built along x are turned to face +z), its body and its tray hinge, so the tray goes
+-- on in the body's own space: its socket's axes onto the mount's, its hinge on the mount
+local function seatTray(kind, fit, st, inst)
+  local t = st.turned or 0
+  local function spin(q) -- raw model space to the body's (as the engine's splitVehicleModel)
+    if t > 45 then return Vec(-q.z, q.y, q.x) elseif t < -45 then return Vec(q.z, q.y, -q.x) end
+    return q
+  end
+  local hinge = st.trayHinge
+  if not hinge and st.bodyMin and st.bodyMax then
+    hinge = Vec(0, fit.floor - 0.08, st.bodyMin.z + 0.03 * (st.bodyMax.z - st.bodyMin.z))
+  end
+  if not hinge then print(("fleet.lua: the %s: no tray hinge from the engine: the tray stays where it was drawn"):format(kind)) return nil end
+  local m = fit.mount and { pos = spin(fit.mount.pos), forward = spin(fit.mount.forward), up = spin(fit.mount.up) }
+    or { pos = hinge, forward = Vec(0, 0, 1), up = Vec(0, 1, 0) }
+  local xm, ym, zm = basis(m.forward, m.up)
+  local xp, yp, zp = basis(fit.plug.forward, fit.plug.up)
+  local function R(e) return xm * xp:dot(e) + ym * yp:dot(e) + zm * zp:dot(e) end
+  local s = fit.scale
+  local origin = m.pos - R(fit.plug.pos * s)
+  local front = m.pos + zm * fit.len
+  local off = (m.pos - hinge):length()
+  local turnDeg = math.deg(math.acos(math.max(-1, math.min(1, zm:dot(Vec(0, 0, 1))))))
+  print(("fleet.lua: the %s's tray seated: hinge (%.2f, %.2f, %.2f) on the truck, the engine's (%.2f, %.2f, %.2f), %.3f m apart; along the truck within %.1f deg; front %.2f m ahead of it (the body ends at %.2f); engine turn %.0f deg")
+    :format(kind, m.pos.x, m.pos.y, m.pos.z, hinge.x, hinge.y, hinge.z, off, turnDeg, fit.len, st.bodyMax and st.bodyMax.z or 0, t))
+  if not fit.mount then
+    local back = t > 45 and Vec(hinge.z, hinge.y, -hinge.x) or (t < -45 and Vec(-hinge.z, hinge.y, hinge.x) or hinge)
+    print(("fleet.lua: to keep it, the shapes for interactions.json (Animation Studio > Object): truck \"tray_mount\" at (%.3f, %.3f, %.3f) forward %s; tray \"tray_hinge\" at (%.3f, %.3f, %.3f) forward %s")
+      :format(back.x, back.y, back.z, tostring(t > 45 and Vec(1, 0, 0) or (t < -45 and Vec(-1, 0, 0) or Vec(0, 0, 1))),
+              fit.plug.pos.x, fit.plug.pos.y, fit.plug.pos.z, tostring(fit.plug.forward)))
+  end
+  local gate = false
+  local rig = interact and interact.vehicle and inst and interact.vehicle(inst)
+  for _, j in ipairs(rig and rig.joints or {}) do if j.name == "tailgate" then gate = true end end
+  print(("fleet.lua: the %s's drawn tailgate: %s"):format(kind, gate and "its \"tailgate\" joint opens while it tips"
+    or "no \"tailgate\" joint on the tray (Animation Studio > Object > Vehicle, on its tailgate part): drawn shut; the engine's opens"))
+  return { hinge = hinge, origin = origin, rawZ = R(Vec(0, 0, 1)), rawY = R(Vec(0, 1, 0)), along = zm, scale = s, gate = gate,
+           front = front, mountOff = off, turnDeg = turnDeg }
+end
+
 -- kind (the yard catalogue's, "Flatbed"), where (on the ground) and facing (yaw degrees): true, or false and why
 -- opts (G305): { tilt = degrees, tiltSpeed = deg/s } from the yard level's vehicle entry (levels/yard.level.json
 -- "vehicle" props tilt and tiltSpeed, edited in the editor's Level panel): a tilt above 0 gives the truck a tipping tray
@@ -44,29 +152,23 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
   local lookModel = d.look and models.load(pathOf(d.look))
   local tilt = tonumber(opts and opts.tilt) or 0
   local tray = tilt > 0 and { tilt = math.max(1, math.min(90, tilt)), speed = tonumber(opts.tiltSpeed) or 8, part = d.trayPart or "Tray" } or nil
-  -- (G305, BUILD 5d4b9a34d: at 90 degrees the drawn tray floated over the chassis: it turned about the balance file's
-  -- estimate, tail 3.2 m behind and 1.2 m up, while the engine's tray (the one the load slides off) turns about its own
-  -- floor's back bottom edge. One hinge for both now: the engine's tray floor goes where the drawn tray's bottom is
-  -- (bedFloor = its model's lowest point + the engine's 0.08 m floor), and the drawn tray is put so its rear bottom edge
-  -- lies on the engine's hinge: the engine's bed starts 3% of the truck's length in from its back (VehicleModel.cpp,
-  -- describeVehicle's truck bed; makeVehicleTray: the hinge is that floor's back bottom edge).)
+  -- G305 (BUILD c9a3839a9: the drawn tray stood crosswise beside the cab, far too big, and tipped in the air; Kees 14 Dec
+  -- 15:48: "the bed connects at this point with the truck on this point, and then you basically paste them together").
+  -- The tray is put on the truck by two sockets: the truck's "tray_mount" (where the tray's hinge sits on the chassis,
+  -- its forward to the cab) and the tray's "tray_hinge" (its rear bottom edge, its forward to its front), both shapes in
+  -- interactions.json set in the editor (Animation Studio > Object > shapes). Without them each is found from the models'
+  -- bounds: the tray's long side runs along the truck, its hinge end is the one nearer its own origin (Synty's tray is
+  -- made in its own space, origin at the hinge), it is scaled to `lookFill` of the truck's length, and it sits on the
+  -- engine's own tray hinge (vehicle.state trayHinge), so the drawn tray and the one the load slides off turn as one.
   local fit
   if lookModel and d.lookTips and tray then
-    local tlo = models.bounds(lookModel)
     local truck = models.load(pathOf(d.model))
-    local mlo, mhi = nil, nil
-    if truck then mlo, mhi = models.bounds(truck) end
-    if tlo and mlo and mhi then
-      local rear = mlo.z + 0.03 * (mhi.z - mlo.z)
-      fit = { back = -rear, up = tlo.y, edge = -tlo.z, shift = rear - tlo.z, floor = tlo.y + 0.08 }
-      print(("fleet.lua: the %s's tray hinge: %.2f m behind the truck's origin, %.2f m up (bed floor %.2f); its drawn tray moved %.2f m to sit on it")
-        :format(kind, -rear, tlo.y, fit.floor, fit.shift))
-    else
-      print(("fleet.lua: the %s: no bounds for %s or %s: the drawn tray keeps the balance file's hinge"):format(kind, d.look, d.model))
-    end
+    fit = truck and trayFit(kind, d, lookModel, truck) or nil
+    if not fit then print(("fleet.lua: the %s: no bounds for %s or %s: the drawn tray keeps the balance file's hinge"):format(kind, d.look, d.model)) end
   end
-  local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = fit and fit.floor or d.bedFloor,
-                                                                        bedWall = d.bedWall, bedWidth = d.bedWidth,
+  local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = fit and fit.bed or d.bed,
+                                                                        bedFloor = fit and fit.floor or d.bedFloor,
+                                                                        bedWall = d.bedWall, bedWidth = fit and fit.bedWidth or d.bedWidth,
                                                                         bedColor = not lookModel and d.bedColor or nil, mass = d.mass,
                                                                         tracks = d.tracks, steer = d.steer, torque = d.torque, -- (G445: a digger's tracks)
                                                                         tray = tray })
@@ -88,13 +190,8 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
     local r = math.rad(yaw or 0)
     local d0 = (at + Vec(0, 0.4, 0)) - st.pos -- the model's origin from the body's position, in its own axes
     v.look = { inst = models.spawn(lookModel, { pos = at, yaw = (yaw or 0) + (d.lookTurn or 0), group = "fleet" }), turn = d.lookTurn or 0,
-               off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)),
-               tips = tray and d.lookTips and { back = d.tail or 3.2, up = d.bedFloor or 1.2 } or nil }
-    if v.look.tips and fit then
-      v.look.tips.back, v.look.tips.up, v.look.tips.edge, v.look.shift = fit.back, fit.up, fit.edge, fit.shift
-    elseif v.look.tips then
-      v.look.tips.edge = v.look.tips.back
-    end
+               off = Vec(d0.x * math.cos(r) - d0.z * math.sin(r), d0.y, d0.x * math.sin(r) + d0.z * math.cos(r)) }
+    if fit then v.look.fit = seatTray(kind, fit, st, v.look.inst) end
     print(("fleet.lua: the %s drawn with %s on it"):format(kind, d.look))
   end
   v.sign = sign and sign.add and sign.add { pos = at + Vec(0, 3.2, 0), title = kind, text = "", reach = 25 }
@@ -118,20 +215,28 @@ hook.Add("Think", "fleet.look", function()
         pos = st.pos + Vec(o.x * math.cos(r) + o.z * math.sin(r), o.y, -o.x * math.sin(r) + o.z * math.cos(r))
         y = (st.yaw or 0) + L.turn
       end
-      local a = L.tips and vehicle.tip and vehicle.tip(v.id) or 0
-      if a > 0.05 then
-        -- (G305) the tray up `a` degrees about its hinge: the hinge stays, the look's forward turns up by a
-        local fw = Vec(math.sin(math.rad(y)), 0, math.cos(math.rad(y)))
+      local T = L.fit
+      local a = T and vehicle.tip and vehicle.tip(v.id) or 0
+      local fw, sd = yawVecs(y)
+      if T then
+        -- the tray turned up `a` degrees about the engine's hinge (as vehicleTrayTurn: about the body's x, its front up)
         local c, s = math.cos(math.rad(a)), math.sin(math.rad(a))
-        local fw2, up2 = fw * c + Vec(0, s, 0), Vec(0, c, 0) - fw * s
-        local hinge = pos - fw * L.tips.back + Vec(0, L.tips.up, 0)
-        -- the model's origin from its rear bottom edge (edge m ahead of it, up m under it), turned with the tray
-        models.aim(L.inst, hinge + fw2 * L.tips.edge - up2 * L.tips.up, fw2, up2)
-        L.hinge = hinge
+        local function tipped(p) -- a point in the body's space, turned with the tray
+          local dy, dz = p.y - T.hinge.y, p.z - T.hinge.z
+          return Vec(p.x, T.hinge.y + dy * c + dz * s, T.hinge.z - dy * s + dz * c)
+        end
+        local function tippedDir(q) return Vec(q.x, q.y * c + q.z * s, -q.y * s + q.z * c) end
+        local function world(p) return pos + sd * p.x + Vec(0, p.y, 0) + fw * p.z end
+        local function worldDir(q) return sd * q.x + Vec(0, q.y, 0) + fw * q.z end
+        models.aim(L.inst, world(tipped(T.origin)), worldDir(tippedDir(T.rawZ)), worldDir(tippedDir(T.rawY)), T.scale)
+        L.hinge = world(T.hinge)
+        L.axes = { along = worldDir(tippedDir(T.along)), origin = world(tipped(T.origin)) }
+        -- the tailgate (Kees 15:48: "the gates should be opened so that it can flow out"): the tray's vehicle joint
+        -- "tailgate" (Animation Studio > Object > Vehicle, on its tailgate part) opens while it tips; the engine's own
+        -- tailgate box already leaves as the tray starts up
+        if T.gate and interact and interact.rig then pcall(interact.rig, L.inst, { tailgate = a > 1 and 1 or -1 }) end
       else
-        local fw = Vec(math.sin(math.rad(y)), 0, math.cos(math.rad(y)))
-        models.move(L.inst, pos + fw * (L.shift or 0), y)
-        if L.tips then L.hinge = pos - fw * L.tips.back + Vec(0, L.tips.up, 0) end
+        models.move(L.inst, pos, y + L.turn)
       end
     end
   end
@@ -184,6 +289,8 @@ end
 shared.fleet.tip = function(kind, on) local v = fleet[kind]; if v then return tip(v, on) end return false, "not out" end
 -- tests (G305): where the drawn tray's hinge is in the world now (its rear bottom edge), nil without a tipping look
 shared.fleet.hinge = function(kind) local v = fleet[kind]; return v and v.look and v.look.hinge or nil end
+-- tests (G305): the seated tray: its axes now ({along, origin}) and the fit (turnDeg, mountOff, scale, front, hinge)
+shared.fleet.trayFit = function(kind) local v = fleet[kind]; return v and v.look and v.look.fit, v and v.look and v.look.axes end
 shared.fleet.trayAngle = function(kind) local v = fleet[kind]; return v and v.tray and vehicle.tip and vehicle.tip(v.id) or nil end
 shared.fleet.getIn = function(kind, opts) local v = fleet[kind]; if v then return getIn(v, opts) end return false, "not out" end
 shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end
