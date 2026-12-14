@@ -6,6 +6,7 @@
 // kept there, so things still land on it), and a dynamic one starts moving only when the editor steps aside (Play,
 // F5). When the editor comes back (F2) it goes back to where it was put, so a test can be run again and again. Copies
 // a script made are the game's own: they move whenever the game runs.
+#include "khy/PrefabScriptRules.h"
 #include "khy/Isolation.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/Layers.h"
@@ -1149,7 +1150,7 @@ void ScriptModule::bindPrefabComponents() {
         b = PrefabBehaviour{};
         b.source = m_vm->currentSource();
         if (const prefab::Prefab* own = prefabs().get(prefabName); own && !own->script.empty())
-            b.fromComponent = std::filesystem::path(b.source).filename() == std::filesystem::path(own->script).filename();
+            b.fromComponent = prefab::behaviourIsTheScriptComponent(b.source, own->script);
         auto take = [&](const char* key, int& out) {
             lua_getfield(L, 2, key);
             if (lua_isfunction(L, -1)) out = m_vm->ref(L, -1);

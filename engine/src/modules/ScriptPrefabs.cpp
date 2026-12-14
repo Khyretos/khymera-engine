@@ -12,6 +12,7 @@
 #include "khy/LuaAux.h"
 #include "khy/Log.h"
 #include "khy/ParticleLibrary.h"
+#include "khy/PrefabScriptRules.h"
 #include "khy/ScriptVM.h"
 #include "khy/ShapeMesh.h"
 #include "khy/modules/AudioModule.h"
@@ -421,12 +422,11 @@ void ScriptModule::remakeTypedShapes(const std::map<std::string, prefab::ShapeIn
 // a shot its script holds (camera.hold) is given back, so the Follow camera goes to the next player without a reload (G102).
 void ScriptModule::dropPrefabBehaviourIfScriptGone(const std::string& prefabName) {
     const auto b = m_prefabBehaviours.find(prefabName);
-    if (b == m_prefabBehaviours.end() || !b->second.fromComponent) return; // one a game script gave by hand stays
-    const prefab::Prefab* p = m_prefabLib.get(prefabName);
-    if (p && !p->script.empty()) return;
+    if (b == m_prefabBehaviours.end() || !prefab::behaviourStopsWithItsScript(b->second.fromComponent, m_prefabLib.get(prefabName)))
+        return; // one a game script gave by hand stays, and so does one whose Script component is still there
     for (const int r : { b->second.start, b->second.update, b->second.entered })
         if (r) m_vm->unref(r);
-    if (!b->second.source.empty() && b->second.source == m_directorOwner) {
+    if (prefab::heldShotGoesWithIt(b->second.source, m_directorOwner)) {
         m_director.release(0.3f);
         m_directorOwner.clear();
     }

@@ -1,6 +1,7 @@
 // Prefab files (task 158-5, khy/Prefab.h): read, written back the same, refused with a reason, parts placed on a copy.
 #include "TestEnv.h"
 #include "khy/Prefab.h"
+#include "khy/PrefabScriptRules.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -412,6 +413,31 @@ TEST(PrefabPlayer, ABothByHandPlayerKeepsItsOwnCameraAndSaysNothingWasAdded) {
     prefab::Prefab other = prefab::withPlayerControl(prefab::Prefab{}, true, nullptr);
     other.followCamera.on = true;
     EXPECT_TRUE(other.player.on && other.followCamera.on);
+}
+
+// G102 (949f08fb0): taking the Script component off a prefab stops what its script started at once and gives back the
+// camera shot it held, so the Follow camera goes to the next player without a reload. A behaviour a game script gave by
+// hand, or one whose Script component is still there, keeps running; the shot goes only with the script that held it.
+TEST(PrefabPlayer, TakingTheScriptOffStopsItsBehaviourAndGivesTheCameraBack) {
+    // Which behaviour is the Script component's own: its file is the one the component names, wherever it was loaded from.
+    EXPECT_TRUE(prefab::behaviourIsTheScriptComponent("/games/g/scripts/hero.lua", "scripts/hero.lua"));
+    EXPECT_FALSE(prefab::behaviourIsTheScriptComponent("/games/g/scripts/game.lua", "scripts/hero.lua")) << "given by hand from game.lua";
+    EXPECT_FALSE(prefab::behaviourIsTheScriptComponent("/games/g/scripts/hero.lua", "")) << "no Script component";
+
+    prefab::Prefab hero;
+    hero.name = "hero";
+    hero.script = "scripts/hero.lua";
+    EXPECT_FALSE(prefab::behaviourStopsWithItsScript(true, &hero)) << "the Script component is still there";
+    hero.script.clear(); // taken off in the editor (or the file changed on disk)
+    EXPECT_TRUE(prefab::behaviourStopsWithItsScript(true, &hero));
+    EXPECT_TRUE(prefab::behaviourStopsWithItsScript(true, nullptr)) << "the prefab itself is gone";
+    EXPECT_FALSE(prefab::behaviourStopsWithItsScript(false, &hero)) << "a game script's own prefab.behaviour stays";
+    EXPECT_FALSE(prefab::behaviourStopsWithItsScript(false, nullptr));
+
+    // The camera: given back only when the stopped script is the one holding it.
+    EXPECT_TRUE(prefab::heldShotGoesWithIt("/games/g/scripts/hero.lua", "/games/g/scripts/hero.lua"));
+    EXPECT_FALSE(prefab::heldShotGoesWithIt("/games/g/scripts/hero.lua", "/games/g/scripts/cutscene.lua")) << "another script's shot stays";
+    EXPECT_FALSE(prefab::heldShotGoesWithIt("", "")) << "no shot is held";
 }
 
 // G108: Player control animates a rigged model by default; "animate": false in the file turns it off, and only that is written.
