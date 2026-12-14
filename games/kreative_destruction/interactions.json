@@ -51,5 +51,16 @@
   },
   "models/belt_magnet.obj": {
     "tags": ["tool"]
+  },
+  "POLYGON_Construction/SK_Veh_Truck_01_DumpTray_01": {
+    "parts": [
+      { "part": "SK_Veh_Truck_01_DumpTray_01_Door", "kind": "animated", "pivot": [-0.478, 1.827, -0.003], "axis": [0, 0, -1] }
+    ],
+    "vehicle": {
+      "drive": "none", "hud": false,
+      "joints": [
+        { "name": "tailgate", "part": "SK_Veh_Truck_01_DumpTray_01_Door", "input": "tailgate", "min": 0, "max": 70, "speed": 60 }
+      ]
+    }
   }
 }

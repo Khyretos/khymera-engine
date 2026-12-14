@@ -114,6 +114,10 @@ hook.Add("Think", "zz_tipper", function()
     t0 = f
   elseif t0 and not shot90 and v and (vehicle.tip(v.id) or 0) >= (shot45 and 89.5 or 45) then
     if not shot45 then shot45 = f; hingeLog("45 deg, shoot this frame", f) else shot90 = f; hingeLog("90 deg, shoot this frame", f); hingeCheck("90 deg") end
+    -- (Kees 15:48: the tailgate opens as it tips) the drawn tailgate's joint
+    local g = shared.fleet.tailgate and shared.fleet.tailgate(KIND)
+    log("%s tailgate at %s: %s", (g and g > 30) and "PASS" or "FAIL", shot90 == f and "90 deg" or "45 deg",
+        g and ("%.0f deg open"):format(g) or "no tailgate joint on the drawn tray")
   elseif t0 and (f == t0 + 150 or f == t0 + 400) then
     local st = vehicle.state(v.id)
     local deg = vehicle.tip(v.id) or -1

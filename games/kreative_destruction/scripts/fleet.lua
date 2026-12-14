@@ -232,9 +232,15 @@ hook.Add("Think", "fleet.look", function()
         L.hinge = world(T.hinge)
         L.axes = { along = worldDir(tippedDir(T.along)), origin = world(tipped(T.origin)) }
         -- the tailgate (Kees 15:48: "the gates should be opened so that it can flow out"): the tray's vehicle joint
-        -- "tailgate" (Animation Studio > Object > Vehicle, on its tailgate part) opens while it tips; the engine's own
-        -- tailgate box already leaves as the tray starts up
-        if T.gate and interact and interact.rig then pcall(interact.rig, L.inst, { tailgate = a > 1 and 1 or -1 }) end
+        -- "tailgate" opens while it tips; the engine's own tailgate box already leaves as the tray starts up. Default in
+        -- interactions.json: the FBX's child node SK_Veh_Truck_01_DumpTray_01_Door (G305-tray-nodes.txt: its pivot
+        -- (-47.769, 0.273, 182.701) cm under the tray's -90 deg about x = (-0.478, 1.827, -0.003) m, the top of the
+        -- tray's back), turning about -z up to 70 deg so its bottom swings out back; edit it in Animation Studio >
+        -- Object > Vehicle
+        if T.gate and interact and interact.rig then
+          local ok, rs = pcall(interact.rig, L.inst, { tailgate = a > 1 and 1 or -1 })
+          L.gate = ok and rs and rs.joints and rs.joints.tailgate or nil
+        end
       else
         models.move(L.inst, pos, y + L.turn)
       end
@@ -291,6 +297,8 @@ shared.fleet.tip = function(kind, on) local v = fleet[kind]; if v then return ti
 shared.fleet.hinge = function(kind) local v = fleet[kind]; return v and v.look and v.look.hinge or nil end
 -- tests (G305): the seated tray: its axes now ({along, origin}) and the fit (turnDeg, mountOff, scale, front, hinge)
 shared.fleet.trayFit = function(kind) local v = fleet[kind]; return v and v.look and v.look.fit, v and v.look and v.look.axes end
+-- tests (G305): the drawn tailgate's angle now (degrees open), nil without a tailgate joint
+shared.fleet.tailgate = function(kind) local v = fleet[kind]; return v and v.look and v.look.gate or nil end
 shared.fleet.trayAngle = function(kind) local v = fleet[kind]; return v and v.tray and vehicle.tip and vehicle.tip(v.id) or nil end
 shared.fleet.getIn = function(kind, opts) local v = fleet[kind]; if v then return getIn(v, opts) end return false, "not out" end
 shared.fleet.getOut = function() for _, v in pairs(fleet) do if riding(v) then getOut(v); return true end end return false end
