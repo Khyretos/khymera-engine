@@ -6,7 +6,10 @@
 // while its view is up. Game modules' own panels (a demo's Scripts window, the stats) show in the scene views.
 #include "khy/modules/EditorModule.h"
 
+#include "DebugUi.h"
 #include "EditorWindows.h"
+#include "khy/Application.h"
+#include "khy/Log.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorIconsNerd.h"
 #include "khy/DevTools.h"
@@ -19,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -38,6 +42,13 @@ bool sceneLike(V v) { return v == V::Scene || v == V::Assets; }
 
 // The dock node in the middle that a Graph or Procedural tool is drawn in: no tab bar, so no box in a box.
 gui::Id middleDock() { return gui::hash("khy.editor.middle"); }
+// The dock Problems is in (Output's when Problems floats), as EditorModule.cpp's problemsDock(); 0: neither is docked.
+gui::Id bottomDock() {
+    gui::dock::Window w;
+    if (gui::dock::window(gui::hash(editor_windows::kProblems), w) && w.dockId != 0) return w.dockId;
+    if (gui::dock::window(gui::hash(editor_windows::kOutput), w) && w.dockId != 0) return w.dockId;
+    return 0;
+}
 } // namespace
 
 struct EditorModule::ViewWindow {
@@ -50,6 +61,34 @@ struct EditorModule::ViewWindow {
     void (EditorModule::*draw)();
     bool EditorModule::*shown; // its open flag (a tool picked in the strip is opened)
 };
+
+// G348 (Windows PC, e9955afe5): a layout saved earlier had a bottom panel (the Animation panel; the Asset panel the same way)
+// tabbed in the game's own node, so opening its view drew it over the middle, until View > Reset Layout. Each bottom panel
+// of a view (viewWindows(), middle false) is looked at the first frame it exists: one in the middle node goes in with
+// Problems (or a new bottom panel under the middle). The tools that fill the middle are left where toolPage() docks them.
+void EditorModule::bottomPanelsOutOfTheMiddle() {
+    static std::set<gui::Id> looked; // one editor per program
+    const unsigned space = m_app->debugUi().dockSpaceId();
+    gui::dock::Node central;
+    if (space == 0 || !gui::dock::centralNode(space, central)) return;
+    for (const ViewWindow& v : viewWindows()) {
+        if (v.middle) continue;
+        const gui::Id key = gui::hash(v.id);
+        gui::dock::Window w;
+        if (looked.count(key) || !gui::dock::window(key, w)) continue;
+        looked.insert(key);
+        if (w.dockId != central.id && w.dockNode != central.id) continue;
+        gui::Id to = bottomDock();
+        const bool split = to == 0 || to == central.id;
+        if (split) {
+            gui::Id middle = central.id;
+            to = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
+        }
+        gui::dock::put(w.name, to);
+        if (split) gui::dock::finish(space);
+        log::get(name())->info("editor: '{}' was a tab in the game's own place: back in the bottom panel", w.name);
+    }
+}
 
 void EditorModule::viewTabTips() {
     for (const ViewWindow& w : viewWindows()) ui::tabTip(w.id, w.name, w.tip);

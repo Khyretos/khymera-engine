@@ -1397,6 +1397,7 @@ void EditorModule::shortcuts() {
         { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::O, "view.projects" },
         { gui::Mod::Ctrl, khy::Key::G, "scene.gameInput" },
         { 0, khy::Key::F5, "run.play" },
+        { 0, khy::Key::F1, "docs.help" }, // row 62 (Windows PC): the menu said F1, no key ran it
         { gui::Mod::Shift, khy::Key::F1, "help.manual" },
         { gui::Mod::Ctrl | gui::Mod::Alt, khy::Key::I, "view.assistant" },
         { gui::Mod::Ctrl, khy::Key::D, "edit.duplicate" },

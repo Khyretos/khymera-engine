@@ -1866,31 +1866,8 @@ void EditorModule::renderUi() {
             if (w.dockId == 0 && problems != 0) gui::dock::put(w.name, problems);
         }
     }
-    // G348 (Windows PC, e9955afe5): a layout saved earlier had the Animation panel tabbed in the game's own node, so opening
-    // the Animation view drew it over the tool page, its tool tabs hidden, until View > Reset Layout. The frame-2 check
-    // above can't see it (the panel is first drawn when its view opens), so each bottom-panel window is looked at the
-    // first frame it exists: one in the middle node goes in with Problems (or a new bottom panel under the middle).
-    if (m_openFrames >= 3) {
-        static std::set<gui::Id> looked; // one editor per program
-        const unsigned space = m_app->debugUi().dockSpaceId();
-        gui::dock::Node central;
-        if (space != 0 && gui::dock::centralNode(space, central))
-            for (const char* id : { kAnimation, kMachine, kClips, kLook, kCloth }) {
-                gui::dock::Window w;
-                if (looked.count(gui::hash(id)) || !gui::dock::window(gui::hash(id), w)) continue;
-                looked.insert(gui::hash(id));
-                if (w.dockId != central.id && w.dockNode != central.id) continue;
-                gui::Id to = problemsDock();
-                const bool split = to == 0 || to == central.id;
-                if (split) {
-                    gui::Id middle = central.id;
-                    to = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
-                }
-                gui::dock::put(w.name, to);
-                if (split) gui::dock::finish(space);
-                log::get(name())->info("editor: '{}' was a tab in the game's own place: back in the bottom panel", w.name);
-            }
-    }
+    // G348: a bottom panel an old layout left in the game's own node goes back to the bottom panel (EditorViews.cpp).
+    if (m_openFrames >= 3) bottomPanelsOutOfTheMiddle();
     // A module's panel that opens later (a demo's Scripts window, a panel
     // a key brings up) and was never placed before: in with Problems, not
     // floating over the scene tree or the game (task 158).

@@ -1475,6 +1475,7 @@ constexpr ApiEntry kEntries[] = {
     { "Bottom", "khy::BodyRegion::Bottom", "One of khy::BodyRegion: The places of a body that take a colour: skin, top, bottom, shoes.", "khy/Outfit.h" },
     { "bottomCaption", "static std::string bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed)", "The caption a sound with no place (UI, music) gets at the bottom of the screen: \"Metal Impact\", or the category alone for the default material (\"Music\", not ...", "khy/modules/SoundVisualizerModule.h" },
     { "BottomLeft", "khy::Corner::BottomLeft", "One of khy::Corner: Which corner the list is in.", "khy/modules/VoiceHudModule.h" },
+    { "bottomPanelsOutOfTheMiddle", "void bottomPanelsOutOfTheMiddle()", "G348: a view's bottom panel an old layout left in the middle node goes to the bottom", "khy/modules/EditorModule.h" },
     { "BottomRight", "khy::Corner::BottomRight", "One of khy::Corner: Which corner the list is in.", "khy/modules/VoiceHudModule.h" },
     { "Bounce", "khy::ui::Curve::Bounce", "One of khy::ui::Curve: The curve of an animation (Element::animate). In, Out, InOut say which end is eased.", "khy/ui/Element.h" },
     { "bound", "bool bound() const { return !m_names.empty(); }", "", "khy/FaceRig.h" },
