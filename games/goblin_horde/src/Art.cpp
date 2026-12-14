@@ -313,6 +313,7 @@ khy::ModelModule::ModelId Art::prop(const ArtRef& ref) {
     if (auto it = m_props.find(k); it != m_props.end()) return it->second;
     const khy::CatalogAsset* a = find(ref.pack, ref.file);
     if (!a) {
+        khy::log::get("Horde")->warn("prop '{}' / '{}' is not in the catalog (is the pack on this machine, and the file name right?): the stand-in is drawn instead", ref.pack, ref.file);
         m_props[k] = 0;
         return 0;
     }
