@@ -169,6 +169,31 @@ local function medalOf(gone)
   return m, n
 end
 
+-- (G795, 9f0c6592f: the job opened with "Bronze medal! The house is 71% down" before you had done a thing: the meteor's
+-- wreck counted.) % down and the medals count from where a house stood when the job started: its share down then is
+-- its start (taken once the meteor's wreck has settled, MeteorDown, for the house it strikes; at its first measure for
+-- the others), and what is down now counts as the share of what was still up then: 0% at the start, 100% when all of it is down.
+local startDown = {} -- by house key (the hut's job: "job") -> its share down when the job started
+local struck = false -- the meteor's wreck has settled (or no meteor comes)
+hook.Add("MeteorDown", "job.start", function() struck = true end)
+local function meteorComing(key)
+  local mh = shared.meteorHouse
+  return key == "meteorHouse" and mh and not mh.smashed and not struck and khy.option("meteor") ~= "off"
+end
+-- down: the phases() share; nil while the house waits for the meteor (nothing counts before it has fallen)
+local function fromStart(key, name, down)
+  if meteorComing(key) then return nil end
+  if not startDown[key] then
+    startDown[key] = down
+    print(("job.lua: %s starts the job %d%% down already%s: %% down and medals count from there (G795)"):format(name,
+      math.floor(down * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or ""))
+  end
+  local s0 = startDown[key]
+  if s0 >= 0.999 then return 1 end
+  return math.max(0, math.min(1, (down - s0) / (1 - s0)))
+end
+job.startDown = startDown
+
 local function finish()
   job.done = true
   local xp = math.floor((S.xp or 0) - job.xpStart + 0.5)
@@ -240,7 +265,10 @@ local function measureHouses()
     -- (G770, BUILD 15ad44dee: Villa 1 went 60% then 75% down while the pickup only drove past on the road: every loose
     -- piece of a town house outside the site's box counted as gone. Now phase 1 counts only what no longer stands and
     -- phase 2 only what was processed: a pane lying where it fell is neither.)
-    if st and st.sleeping then h.gone, h.recycled = 0, 0 else h.gone, h.recycled = phases(h.id) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
+    if st and st.sleeping then h.gone, h.recycled = 0, 0 else -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
+      local down, rec = phases(h.id)
+      h.gone, h.recycled = fromStart(h.key, h.name, down) or 0, rec
+    end
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
     if n > had then
@@ -287,7 +315,9 @@ hook.Add("Think", "job", function(dt)
   clock = 0
   measureHouses()
   if job.done then return end
-  job.down, job.recycled = phases(hutId)
+  local down
+  down, job.recycled = phases(hutId)
+  job.down = fromStart("hut", "The shed", down) or 0 -- (G795) from where the shed stood when the job started
   job.gone = job.down
   if job.down >= doneAt and job.recycled >= recycledAt then finish() end
 end)
