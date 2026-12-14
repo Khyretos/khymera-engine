@@ -32,7 +32,7 @@
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
-   "count": 13
+   "count": 15
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 117
+   "count": 118
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 602,
+ "count": 605,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -674,6 +674,7 @@
    "animation/hits-push-bodies-and-parries-push-back"
   ],
   "178": [
+   "lighting/mist-takes-lamp-light-where-it-is",
    "testing/a-dark-level-proof-lights-it-first",
    "testing/a-missing-mood-names-where-it-looked",
    "testing/a-proof-film-stays-in-the-room-it-proves"
@@ -1192,6 +1193,7 @@
    "editor/every-workspace-has-its-own-middle",
    "editor/narrow-studio-puts-the-library-above",
    "editor/narrow-tab-rows-show-icons",
+   "editor/narrow-tabs-keep-the-open-ones-name",
    "editor/object-tab-rows-wrap-when-narrow",
    "editor/procedural-settings-are-saved-with-the-game",
    "editor/studio-character-row-gives-way-to-isolate",
@@ -1246,6 +1248,9 @@
   ],
   "G551": [
    "editor/systems-inspector-says-what-a-system-does"
+  ],
+  "G593": [
+   "lighting/floods-and-room-lights-fade-too"
   ],
   "G598": [
    "lighting/a-dented-body-vanished-with-shadows-off"
@@ -9911,6 +9916,29 @@
    "words": 10
   },
   {
+   "id": "editor/narrow-tabs-keep-the-open-ones-name",
+   "title": "G351: narrow Studio showed icon-only tabs and a two-row library",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "narrow",
+    "tabs"
+   ],
+   "what": "BUILD g46 on be78b53e6 at 1200x1000: Isolate was whole, but the Studio's tabs were four bare icons (no way to tell which is open) and the stacked library showed two rows.",
+   "why": "The G754 icon fallback dropped every name; the stacked library took 33% of a column whose lower part is only a hint while nobody is on the stage.",
+   "how": "EditorStudioUi: icon-only tabs keep the open tab's name; the stacked library takes 60% of the column with nobody staged, 42% with a character (at least 12 em).",
+   "purpose": "A narrow Studio still says where you are and shows enough of the library to pick from.",
+   "path": "editor/narrow-tabs-keep-the-open-ones-name.md",
+   "words": 16
+  },
+  {
    "id": "editor/node-graph-without-a-library",
    "title": "A node graph editor in Dear ImGui without a node library",
    "area": "editor",
@@ -13239,6 +13267,31 @@
    "words": 100
   },
   {
+   "id": "lighting/floods-and-room-lights-fade-too",
+   "title": "CB floodlights and room lights fade with distance, so each lamp has its own pool",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G593"
+   ],
+   "tags": [
+    "point lights",
+    "inverse square",
+    "falloff",
+    "night",
+    "moon",
+    "proof"
+   ],
+   "what": "CB at 21:00: the street was evenly white, and from above one hard-edged lit patch hid the lamp pools. Only the street lamps faded with distance; floodlights and 144 room lights still lit flat disks.",
+   "why": "The engine's plain falloff lights its whole range evenly and stops hard. Floodlight disks 24 m wide and room disks leaking through walls added up to one patch, which the night exposure then lifted to white.",
+   "how": "daynight.lua FLOOD_FALLOFF 1 (130, 30 m) and MOON_LIGHT 0.25 as tunables; town.lua ROOM_FALLOFF 1 (18). KHY_OPTION_G593=before keeps the old values. The lamps run also picks a clear spot in house 1.",
+   "purpose": "Every lamp in a game fades with inverse square, so night shows pools of light and dark between them.",
+   "path": "lighting/floods-and-room-lights-fade-too.md",
+   "words": 73
+  },
+  {
    "id": "lighting/instant-gi-cache-the-hits",
    "title": "Make GI instant by caching what the rays hit",
    "area": "lighting",
@@ -13346,6 +13399,31 @@
    ],
    "path": "lighting/lamps-fade-with-distance.md",
    "words": 155
+  },
+  {
+   "id": "lighting/mist-takes-lamp-light-where-it-is",
+   "title": "Ground mist takes the lamps' light where it is, so it hides the far room",
+   "area": "lighting",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "178"
+   ],
+   "tags": [
+    "mist",
+    "lamps",
+    "torches",
+    "dungeon",
+    "mood",
+    "scattering"
+   ],
+   "what": "In the dungeon the mist made the light seem to reach farther: the room looked less mysterious with mist than without. It was thin, and each pixel's mist was lit by the lamps as seen from the middle of its ray.",
+   "why": "groundMistAlong read the lamps once, at the middle of the ray's stretch through the mist. Mist in front of a far dark wall took a torch's light from metres away, so the dark far room was lifted. A thin layer (0.35/m) hid almost nothing.",
+   "how": "Per step (GroundMistSettings lampsAlong, mistShape.w = lampGlow): each step is lit by the lamps where it is, so a flame glows in a tight inverse-square halo. Dungeon: density 1.4, thickness 0.55, lampGlow 0.8, corridors 0.35 m. MIST=old shows the look before.",
+   "purpose": "Mist in a dark place adds mystery: it swallows what is far and glows only round the lights.",
+   "path": "lighting/mist-takes-lamp-light-where-it-is.md",
+   "words": 19
   },
   {
    "id": "lighting/motion-vectors-use-the-scenes-own-position-sum",

@@ -319,15 +319,17 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |
 | [When simulated water looks like slime, measure before tuning](effects/water-that-looks-like-slime.md) | method | F30 | MLS-MPM water looked like gelatine and rendered as lumps. |
 
-### lighting (13)
+### lighting (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A dented vehicle body vanished when shadows were off](lighting/a-dented-body-vanished-with-shadows-off.md) | fix | G598 | With vehicle dents on, a bike's body stopped drawing and only its wheels showed; the bike beside it, never hit, vanished too. |
 | [A mood has clouds of its own, so a missing sky picture still leaves a living sky](lighting/a-mood-never-falls-back-to-a-bare-sky.md) | fix | G264, G247 | Kees's demo review asked for a sky in particles, procedural, ragdolls, retarget, water, racing and cookbook, though all of them set a mood. The image moods fall back to a plain gradient when their Poly Haven picture is not on the machine (the cloud build cannot download it), and playful is a bare gradient. |
 | [Count lights listed against lights reaching per pixel](lighting/count-lights-per-pixel.md) | fix | 133e | The night town cost 2.65 ms of GPU for its lights: from above, a ground pixel walked about 24 lamps to be lit by one. |
+| [CB floodlights and room lights fade with distance, so each lamp has its own pool](lighting/floods-and-room-lights-fade-too.md) | fix | G593 | CB at 21:00: the street was evenly white, and from above one hard-edged lit patch hid the lamp pools. Only the street lamps faded with distance; floodlights and 144 room lights still lit flat disks. |
 | [At night lights[0] is the moon, not the sun](lighting/key-light-is-the-moon-at-night.md) | fix | 133d | The street and flat lamps never came on at night and the shops stayed black: code asked 'how high is lights[0]?' to mean 'is the sun up?', and at night lights[0] is the moon. |
 | [Street lamps fade with distance (no hard pools, no dark bands)](lighting/lamps-fade-with-distance.md) | fix | 133f, 133c | Diagonal dark bands crossed the plaza at night, and the dungeon was evenly lit beige: point lights only had a range window (1-(d/r)^4)^2, so they lit their whole range evenly and stopped hard. |
+| [Ground mist takes the lamps' light where it is, so it hides the far room](lighting/mist-takes-lamp-light-where-it-is.md) | fix | 178 | In the dungeon the mist made the light seem to reach farther: the room looked less mysterious with mist than without. It was thin, and each pixel's mist was lit by the lamps as seen from the middle of its ray. |
 | [A walking character tore into fragments under FSR 2 and 3](lighting/motion-vectors-use-the-scenes-own-position-sum.md) | fix | G675 | A mannequin walking (clip plus models.move) drew in torn pieces with the temporal upscalers (FSR 3.1 and FSR 2) and whole with FSR 1. It was worse the more it moved. |
 | [The night works together: moon by phase, clouds dim it, lamps on](lighting/night-works-together.md) | fix | 133b | At night the town had a starry sky and a moon but no moonlight, and no street lamps. |
 | [A dark level seen from above gets its own mood](lighting/overview-of-a-dark-level-gets-its-own-mood.md) | fix | 162, 162c, 162d, 193, 165b | The world builder's dungeon, watched from above while it filled, was a black screen; walking in, only the player showed, lit from behind. |
@@ -433,7 +435,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (117)
+### editor (118)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -492,6 +494,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A narrow Inspector cut Position to '-0.' and pushed Z off the panel](editor/narrow-inspector-stacks-names-over-values.md) | fix | G601 | BUILD on 322e12fe7 at 1100 px: the Inspector's three-number rows showed '-0.' and '0.0', the third axis out of view; the status bar's texts drew over each other. |
 | [A narrow Animation Studio squeezed its middle column to one word a line](editor/narrow-studio-puts-the-library-above.md) | fix | G351 | BUILD on 322e12fe7 at 1200 px: the Studio's middle column broke text one word a line and its Object tab sat behind tab-bar scroll arrows. |
 | [A tab row too narrow for its names shows the icons, the names in the tips](editor/narrow-tab-rows-show-icons.md) | fix | G351 | The panel audit (EP-5): in a narrow bottom panel the tabs were cut to Rigi..., Scri..., Perf..., which name nothing. |
+| [G351: narrow Studio showed icon-only tabs and a two-row library](editor/narrow-tabs-keep-the-open-ones-name.md) | fix | G351 | BUILD g46 on be78b53e6 at 1200x1000: Isolate was whole, but the Studio's tabs were four bare icons (no way to tell which is open) and the stacked library showed two rows. |
 | [Number fields step from the keyboard; a point's numbers bring its gizmo](editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo.md) | fix | rule | Setting hand poses in the Weapon Styles view, Kees typed numbers, pressed Save, looked, and typed again. The three numbers had no X, Y or Z on them. The weapon's turn was only a tip and an edge direction. Nothing showed in the scene where a number lives. Ctrl+S did not save the style. |
 | [The Animation Studio's Object tab cut buttons and the Lua line off when docked narrow](editor/object-tab-rows-wrap-when-narrow.md) | fix | G351, G157 | Docked beside the scene (about 300 px), the Object tab cut the part's Top button to 3 px, ran each id row's Lua line past the edge, and squeezed an animation's pivot into three boxes too small to read. |
 | [Opening a level marked the editor as having an unsaved change](editor/opening-a-level-is-no-unsaved-change.md) | fix | G602 | Opening a level (Open in Level, the levels list) put a 1 on the Save button with nothing changed. |
