@@ -94,13 +94,15 @@ end
 -- KHY_OPTION_LEVEL=<n> starts on level n (a proof of a later level without playing to it).
 local current = math.min(tonumber(khy.option and khy.option("level") or "") or GAME.startLevel or 1, #levels)
 local function respawn()
-  lives = lives - 1
+  lives = math.max(0, lives - 1)
+  -- the counter first: with the last life gone it reads 0 under the banner (BUILD be78b53e6: "Lives 1" stayed, the
+  -- out-of-lives branch returned before it was told)
+  say("lives", lives)
   if lives <= 0 then
     banner("Out of lives. Press Space to try again.")
     pause = -1
     return
   end
-  say("lives", lives)
   twod.position(hero, start.x, start.y)
   twod.velocity(hero, 0, 0)
 end
