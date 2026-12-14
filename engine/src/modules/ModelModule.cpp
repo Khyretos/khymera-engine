@@ -60,6 +60,16 @@ namespace khy {
 
 // The least share of its triangles a cut-out leaf part keeps in any level of detail (G109).
 constexpr float kLeafLodMinRatio = 0.7f;
+// G109: the share of triangles a cut-out leaf part keeps at every level. KHY_LEAF_LOD_FLOOR=<0..1> tries another (0: leaves simplify
+// like any part), for comparing the cost of far crowns: since the far mips keep their alpha (b0167cc80) every leaf card of a far
+// crown passes the alpha test and is shaded, so the floor's triangles now cost fragment work too.
+float leafLodMinRatio() {
+    static const float ratio = [] {
+        const char* env = dev::env("KHY_LEAF_LOD_FLOOR");
+        return env && *env ? std::clamp(khy::toFloat(env, kLeafLodMinRatio), 0.0f, 1.0f) : kLeafLodMinRatio;
+    }();
+    return ratio;
+}
 
 
 namespace {
@@ -2749,7 +2759,7 @@ void ModelModule::ensureLods(LoadedModel& lm) {
                             (source.material < lm.data.materials.size() && lm.data.materials[source.material].alphaTest);
         LodSettings settings = m_lodSettings;
         if (leaves)
-            for (float& r : settings.ratios) r = std::max(r, kLeafLodMinRatio);
+            for (float& r : settings.ratios) r = std::max(r, leafLodMinRatio());
         const std::vector<LodLevel> chain = modelcache::lodChain(source, settings); // OPTIMIZATION.md #53
         if (chain.empty()) continue;
         for (const LodLevel& level : chain) {
