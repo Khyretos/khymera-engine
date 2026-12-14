@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (113)
+### editor (115)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -461,6 +461,8 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Any character holds an item in a hand by its grip, set in the Inspector](editor/any-character-holds-an-item-by-its-grip.md) | fix | G293 | Only the player could hold a thing (player.hold). An NPC with a clipboard needed a script that moved the item to a bone position every frame, as KD's foreman does with his helmet. |
 | [The Asset studio's Textures listed a heading for every empty folder](editor/asset-textures-listed-empty-folders.md) | fix | G548 | Textures showed each folder's bare name (textures, models, Textures, Textures ...) as grey text, also folders with no picture, so a game with many packs read as the same word twenty times with nothing to click. |
 | [Assistant: a cut read said it was whole, and a promised script was never written](editor/assistant-cut-reads-and-promised-scripts.md) | fix | G454 | PC n130, qwen3.5:9b on a CB design page: the assistant called spawn protection and ordering missing (both exist) and ended on 'I'll write a new script' with no file. The Say tooltip covered the answer all turn. |
+| [Assistant: games/<project>/x for a project outside games/ is the project's own x](editor/assistant-games-path-of-an-outside-project.md) | fix | G286 | Asked to add notes/hello.md, the Opus assistant wrote games/proj/notes/hello.md, which landed in <project>/games/proj/notes/hello.md: the project sits outside the engine's games/ folder. |
+| [Assistant History lists the open conversation too and deletes one at a time](editor/assistant-history-lists-the-open-one-and-deletes-one.md) | fix | G287, G133 | With two conversations, the assistant's History listed only one: the open one was left out. The only way to delete was 'Delete old conversations', all of them at once. |
 | [Narrow X/Y/Z fields drew the axis letter over the number's unit](editor/axis-letter-only-where-it-clears-the-number.md) | fix | G601 | In a narrow X/Y/Z field (the Object tab docked narrow) the faint X, Y or Z sat on top of the m of '-0.295 m'. |
 | [G169: Clip Viewer bones didn't fly or scroll, its overlay stayed, Docs hid tools](editor/clip-viewer-bones-fly-scroll-and-let-go.md) | fix | G169 | BUILD g45 on b302d76a4: a Bones list pick didn't fly the camera; a joint clicked in the view wasn't scrolled to in the list; the bone overlay stayed after leaving the Clip Viewer; the timeline was 55 px at 1920x1080; Docs docked beside the Scene view filled the Animation view. |
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |

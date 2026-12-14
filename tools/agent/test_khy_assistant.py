@@ -695,6 +695,27 @@ class NestedProjectName(unittest.TestCase):
             self.assertEqual(khy_assistant.own_paths(str(p), {"path": "project/x.lua"})["path"], rel + "/project/x.lua")
 
 
+class GamesFolderFormOfAProjectOutside(unittest.TestCase):
+    def test_games_name_path_is_the_projects_own_file(self):
+        # G286 (BUILD 179adf965): asked to add notes/hello.md, the model wrote games/proj/notes/hello.md, which landed in
+        # <project>/games/proj/notes/hello.md for a project outside the engine's games/.
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            p = pathlib.Path(tmp).resolve() / "proj_g286_outside"
+            (p / "scripts").mkdir(parents=True)
+            args = {"path": "games/proj_g286_outside/notes/hello.md", "text": "hi"}
+            got = khy_assistant.Guard(p, "never", None).target("write", args)
+            self.assertEqual(got, p / "notes" / "hello.md")
+            self.assertEqual((khy_assistant.ROOT / args["path"]).resolve(), p / "notes" / "hello.md")
+            self.assertEqual(khy_assistant.own_paths(str(p), {"path": "games/proj_g286_outside/notes/hello.md"})["path"],
+                             str(p / "notes" / "hello.md"))
+            self.assertEqual(khy_assistant.in_project_form(p, "games/other/notes/a.md"), None)  # another name is not it
+
+    def test_a_game_inside_games_is_left_as_it_is(self):
+        p = khy_assistant.ROOT / "games" / "starter_game"
+        self.assertEqual(khy_assistant.in_project_form(p, "games/starter_game/scripts/a.lua"), None)
+
+
 class WriteCheckUsesTheModelsPath(unittest.TestCase):
     def test_env_given_as_one_string_reaches_the_run_whole(self):
         specs = {s["function"]["name"]: s["function"]["parameters"]["properties"] for s in khy_assistant.tool_specs([])}
@@ -848,6 +869,25 @@ class KeptChats(unittest.TestCase):
             code, out = self.run_main(project, "--clear-chats")
             self.assertEqual((out[0]["cleared"], out[0]["chats"]), (1, []))
             self.assertTrue((folder / "chat.json").is_file())  # the open conversation stays
+
+    def test_the_open_one_is_listed_and_one_kept_one_can_go(self):
+        # G287/G133 (BUILD 179adf965): History listed 1 of 2 conversations (not the open one) and could only delete them all.
+        with tempfile.TemporaryDirectory() as tmp:
+            project = pathlib.Path(tmp)
+            folder = project / ".khy" / "assistant"
+            folder.mkdir(parents=True)
+            for stamp in ("20261130-101500", "20261201-090000"):
+                (folder / f"chat-{stamp}.json").write_text(json.dumps([{"role": "user", "content": stamp}]))
+            (folder / "chat.json").write_text(json.dumps([{"role": "user", "content": "open one"}, {"role": "assistant", "content": "yes"}]))
+            code, out = self.run_main(project, "--chats")
+            self.assertEqual((code, out[0]["open"]["first"], out[0]["open"]["messages"], out[0]["open"]["file"]), (0, "open one", 2, "chat.json"))
+            self.assertEqual(len(out[0]["chats"]), 2)
+            code, out = self.run_main(project, "--delete-chat", "chat-20261130-101500.json")
+            self.assertEqual((out[0]["deleted"], [c["first"] for c in out[0]["chats"]]), ("chat-20261130-101500.json", ["20261201-090000"]))
+            for bad in ("chat.json", "../chat-20261201-090000.json-x", "chat-nothing.json"):
+                code, out = self.run_main(project, "--delete-chat", bad)
+                self.assertIn("error", out[0])
+            self.assertTrue((folder / "chat.json").is_file() and (folder / "chat-20261201-090000.json").is_file())
 
     def test_a_conversation_keeps_its_name_when_kept_and_opened_again(self):
         # Kees 2026-12-04: conversation tabs, double-click one to rename it.

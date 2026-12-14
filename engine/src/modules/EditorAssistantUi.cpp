@@ -122,6 +122,10 @@ struct AssistantState {
     double pendingAt = 0.0;
     char renameTo[64] = {};
     bool clearAsked = false; // "Delete old conversations" was pressed once: the second press deletes
+    // The open conversation as History lists it (--chats "open"; file empty before anything was said). G287 (BUILD
+    // 179adf965): the list showed 1 of 2 conversations because the open one was left out.
+    KeptChat openChat;
+    std::string deleteAsked; // a kept conversation's bin was pressed once (its file): the second press deletes that one (G133)
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
     std::future<std::string> testRun;  // the Test connection button's answer (khy_assistant.py --test), read on a worker
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
@@ -241,6 +245,10 @@ std::string readKeptChats(AssistantState& s, const std::string& out) {
             s.kept.push_back({ c.value("file", std::string()), c.value("when", std::string()), c.value("first", std::string()), c.value("messages", 0),
                                c.value("title", std::string()) });
     s.openTitle = j.value("open_title", std::string());
+    s.openChat = {};
+    if (const auto o = j.find("open"); o != j.end() && o->is_object())
+        s.openChat = { o->value("file", std::string()), o->value("when", std::string()), o->value("first", std::string()), o->value("messages", 0),
+                       o->value("title", std::string()) };
     return j.value("error", std::string());
 }
 
@@ -992,6 +1000,7 @@ void EditorModule::assistantPanel() {
     if (ui::iconButton(tb::History, "history", "Earlier conversations: carry one on, or delete the old ones. The open "
                                                "conversation is saved as you go.")) {
         s.clearAsked = false;
+        s.deleteAsked.clear();
         if (const std::string why = keptChats(s, { "--chats" }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
         gui::openPopup("assistantHistory");
     }
@@ -999,11 +1008,29 @@ void EditorModule::assistantPanel() {
         ui::heading(tb::History, "Earlier conversations");
         const bool busy = s.process != nullptr;
         gui::beginDisabled(busy);
-        std::string open;
+        std::string open, remove;
+        const auto describe = [](const AssistantState::KeptChat& c) {
+            const std::string name = !c.title.empty() ? c.title : c.first.empty() ? std::string("(nothing said)") : c.first;
+            return c.when + "   " + name + "   (" + std::to_string(c.messages) + (c.messages == 1 ? " message)" : " messages)");
+        };
+        // The open conversation first, marked and not picked (it is the one shown); it is kept here by New conversation.
+        if (!s.openChat.file.empty()) {
+            const std::string label = describe(s.openChat) + "   (open now)##open";
+            gui::selectable(label.c_str(), true, gui::SelectableFlags::Disabled);
+            ui::tip("The conversation shown now. New conversation keeps it in this list.");
+        }
         for (const AssistantState::KeptChat& c : s.kept) {
-            const std::string label = c.when + "   " + (c.first.empty() ? std::string("(nothing said)") : c.first) + "   (" +
-                                      std::to_string(c.messages) + (c.messages == 1 ? " message)" : " messages)") + "##" + c.file;
-            if (gui::selectable(label.c_str())) open = c.file;
+            gui::pushId(c.file.c_str());
+            // One conversation's bin (G133, BUILD 179adf965 had only "delete all"): asks twice, as the whole list's does.
+            if (s.deleteAsked == c.file) {
+                if (ui::button(tb::Trash, "Press again to delete", "Deletes this conversation for good.")) remove = c.file;
+            } else if (ui::iconButton(tb::Trash, "delete", "Delete this conversation (asks twice).")) {
+                s.deleteAsked = c.file;
+                s.clearAsked = false;
+            }
+            gui::sameLine();
+            if (gui::selectable((describe(c) + "##pick").c_str())) open = c.file;
+            gui::popId();
         }
         if (s.kept.empty()) gui::textDisabled("None yet: New conversation keeps the open one here.");
         gui::separator();
@@ -1011,6 +1038,7 @@ void EditorModule::assistantPanel() {
             const std::string clear = s.clearAsked ? "Press again to delete " + std::to_string(s.kept.size()) + " for good"
                                                    : "Delete old conversations";
             if (ui::button(tb::Trash, clear.c_str(), "Deletes every conversation listed here; the open one stays. Asks twice.")) {
+                s.deleteAsked.clear();
                 if (!s.clearAsked) s.clearAsked = true;
                 else {
                     s.clearAsked = false;
@@ -1020,6 +1048,10 @@ void EditorModule::assistantPanel() {
         }
         gui::endDisabled();
         if (busy) gui::textDisabled("Wait for the answer (or Stop) before you change conversations.");
+        if (!remove.empty()) {
+            s.deleteAsked.clear();
+            if (const std::string why = keptChats(s, { "--delete-chat", remove }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+        }
         if (!open.empty()) {
             if (const std::string why = keptChats(s, { "--open-chat", open }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
             else loadHistory(s);

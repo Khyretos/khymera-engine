@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 113
+   "count": 115
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 598,
+ "count": 600,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1084,6 +1084,9 @@
   "G132": [
    "editor/panel-menu-on-a-bottom-group-ran-off-screen"
   ],
+  "G133": [
+   "editor/assistant-history-lists-the-open-one-and-deletes-one"
+  ],
   "G135": [
    "animation/slots-are-data-on-the-character"
   ],
@@ -1142,6 +1145,12 @@
   ],
   "G284": [
    "editor/panel-menu-on-a-bottom-group-ran-off-screen"
+  ],
+  "G286": [
+   "editor/assistant-games-path-of-an-outside-project"
+  ],
+  "G287": [
+   "editor/assistant-history-lists-the-open-one-and-deletes-one"
   ],
   "G289": [
    "editor/the-ui-page-stays-in-front",
@@ -8675,6 +8684,53 @@
    "purpose": "A tool answer never claims more than the model got, and a turn that says it will build ends with the file.",
    "path": "editor/assistant-cut-reads-and-promised-scripts.md",
    "words": 32
+  },
+  {
+   "id": "editor/assistant-games-path-of-an-outside-project",
+   "title": "Assistant: games/<project>/x for a project outside games/ is the project's own x",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G286"
+   ],
+   "tags": [
+    "assistant",
+    "paths",
+    "projects",
+    "write"
+   ],
+   "what": "Asked to add notes/hello.md, the Opus assistant wrote games/proj/notes/hello.md, which landed in <project>/games/proj/notes/hello.md: the project sits outside the engine's games/ folder.",
+   "why": "The model names a game the way the engine's own games are named. The guard joined a path it could not find onto the project's folder as it was, so the games/<name>/ prefix became nested folders.",
+   "how": "khy_assistant.py in_project_form: a path that starts games/<project name>/ or demos/<project name>/, when the project is not that folder, is the project's own file (Guard.target and own_paths).",
+   "purpose": "Files the assistant makes for a project outside the engine land where the person asked, whatever form of the path the model uses.",
+   "path": "editor/assistant-games-path-of-an-outside-project.md",
+   "words": 11
+  },
+  {
+   "id": "editor/assistant-history-lists-the-open-one-and-deletes-one",
+   "title": "Assistant History lists the open conversation too and deletes one at a time",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G287",
+    "G133"
+   ],
+   "tags": [
+    "assistant",
+    "history",
+    "conversations",
+    "delete"
+   ],
+   "what": "With two conversations, the assistant's History listed only one: the open one was left out. The only way to delete was 'Delete old conversations', all of them at once.",
+   "why": "khy_assistant.py --chats listed only the kept chat-<time>.json files; chat.json (the open one) was never in the answer. The popup had one delete button for the whole list.",
+   "how": "--chats also answers 'open' (chat_summary of chat.json); History shows it first, marked '(open now)', not pickable. Each kept row has a bin that asks twice (--delete-chat <file>, kept files only, never the open one or a path elsewhere).",
+   "purpose": "History shows every conversation of the project, and you can delete a single one without losing the rest.",
+   "path": "editor/assistant-history-lists-the-open-one-and-deletes-one.md",
+   "words": 26
   },
   {
    "id": "editor/axis-letter-only-where-it-clears-the-number",
