@@ -28,7 +28,9 @@ hook.Add("Think", "zz_barrow_ramp", function()
     local mid = shared.cartGripMid(c)
     local fwd = flat(st.pos - mid)
     player.teleport(mid - fwd * 0.5, fwd)
-  elseif phase == "take" and f == 50 then
+    -- (G334, 179adf965: taken 10 frames after the teleport, the barrow rose to y 1.50 / 1.15 in front of him and stayed
+    -- there f90-f330 with his hands 1.9 m up, while he stood still: 188 "faces a wall". tests/wheelbarrow.lua takes it
+    -- in the teleport's own frame, and its barrow rolls at y 0.60 from the start (G336 PASS on the same head).)
     print("TEST took: " .. tostring(shared.cartUse()))
     phase = "go"
   elseif phase == "go" then
@@ -56,7 +58,20 @@ hook.Add("Think", "zz_barrow_ramp", function()
   end
   if phase == "go" or phase == "take" or phase == "done" then
   elseif phase == "back" then
-    player.steer(from * -1, { upTo = 2.5 }) -- 2 s backing down the flight
+    -- (179adf965: backed 2.8 m into a body at x 15.77 and pressed on for 120 frames, 42 "faces a wall". He backs only
+    -- while 0.6 m is clear behind him at knee and chest height, and stops there.)
+    local me = player.position()
+    local room = 2.5
+    for _, hh in ipairs({ 0.4, 1.1 }) do
+      local hit = physics.raycast(me + Vec(0, hh, 0), from * -1, 2.5)
+      if hit then room = math.min(room, (Vec(hit.pos.x, 0, hit.pos.z) - Vec(me.x, 0, me.z)):length()) end
+    end
+    if room < 0.6 then
+      print(("TEST back stopped f+%d: %.2f m clear behind"):format(f - at, room))
+      player.steer(nil); phase = "done"
+      return
+    end
+    player.steer(from * -1, { upTo = room - 0.5 }) -- 2 s backing down the flight
     if (f - at) % 15 == 0 then
       print(("TEST back f+%d: barrow turned %.0f, body %.0f, forward-vs-heading %.0f, y %.2f, tip %s"):format(f - at,
         deg(heading(st), from), deg(flat(player.facing()), from), deg(flat(st.forward), heading(st)), st.pos.y, tostring(st.tip)))
