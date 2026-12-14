@@ -19,6 +19,7 @@
 --   FLAME=top        the flames on the torch heads' rims, 8 cm up, as before task 133k (default: in the head)
 --   MIST=0           no mist in the hall (to weigh what it costs)
 --   AT=hall          start in the hall with the torch and every light lit (one fixed view for costs)
+--   LIT=1            the torch in hand and every light lit where you start, any LAYOUT (pictures of dark rooms)
 --   CAM=<shot>       the camera follows one close shot all the time, with the tour too (task 133j):
 --                    feet, hand (the held torch), side (him from the side at 3.5 m: a run's flame),
 --                    gem, walltorch, walltorch_side, props
@@ -1456,6 +1457,12 @@ hook.Add("Init", "dungeon.start", function()
     -- (Sparring too: the partner stands 1.7 m north of you, the brazier 6 m beyond it.)
     player.teleport(Vec(mid.x, 0.1, hallMax.z - C * 0.5))
     if not spar then takeTorch() NW.torchBy = myId() end -- sparring: the weapon goes in the hand instead
+    for _, t in ipairs(things) do if t.kind ~= "torch" then lightUp(t) end end
+  end
+  -- LIT=1: the torch in hand and every light lit, where you start, with any layout (row 178's AIR_SHOW room tour of the
+  -- rule book's dungeon: its rooms are dark until someone lights them, so the mist could not be seen, PC 322e12fe7).
+  if opt("lit") == "1" and opt("at") ~= "hall" and not closeRun and not spar and not tour then
+    takeTorch() NW.torchBy = myId()
     for _, t in ipairs(things) do if t.kind ~= "torch" then lightUp(t) end end
   end
 end)
