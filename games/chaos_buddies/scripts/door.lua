@@ -29,7 +29,37 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   BOTTOM = 0.16, -- m clear under the swinging leaf (PC check 10 Dec: at 0.015 it dragged on the raised street slab
                  -- outside the gate and stuck 13 degrees open; 0.16 swung fully open)
   OUTWARD = 1, -- 1: the door swings out of the base (Kees 2026-12-09: "door should open outwards"), 0: into it
+  -- Kees 14 Dec: "use any other door from the same pack [Synty racing] ... the small door for players". Drawn over the
+  -- door's body, fitted to it from its own box (models.bounds); "" or a model that won't load: the plain steel slab
+  MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_01",
 }, "Door")
+local doorModel = nil
+if K.MODEL ~= "" then
+  local why
+  doorModel, why = models.load(K.MODEL)
+  if not doorModel then print("door: " .. K.MODEL .. " not loaded (" .. tostring(why) .. "), the plain slab stays") end
+end
+-- turn v about up by deg (the engine's yaw)
+local function turnDir(v, deg)
+  if not deg or deg == 0 then return v end
+  local r = math.rad(deg)
+  local cs, sn = math.cos(r), math.sin(r)
+  return Vec(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs)
+end
+-- the door model over its body: scaled to the body's box (size in the body's own frame), turned by yaw
+local function dress(d, centre, size, yaw)
+  if not d.inst then return end
+  local mn, mx = models.bounds(doorModel)
+  local m = mx - mn
+  local mLongX, bLongX = m.x >= m.z, size.x >= size.z
+  local long, thin = bLongX and size.x or size.z, bLongX and size.z or size.x
+  local sLong = long / math.max(0.001, mLongX and m.x or m.z)
+  local sThin = thin / math.max(0.001, mLongX and m.z or m.x)
+  local scale = mLongX and Vec(sLong, size.y / math.max(0.001, m.y), sThin) or Vec(sThin, size.y / math.max(0.001, m.y), sLong)
+  local turn = yaw + (bLongX and (mLongX and 0 or 90) or (mLongX and -90 or 0))
+  local c = (mn + mx) * 0.5
+  models.move(d.inst, centre - turnDir(Vec(c.x * scale.x, c.y * scale.y, c.z * scale.z), turn), turn, scale)
+end
 local doors = {} -- team -> {base, open, body, button}
 
 local function label(d) return d.open and "Close door" or "Open door" end
@@ -64,7 +94,8 @@ local function place(d)
       -- only the bottom comes up (the width stays): the leaf from BOTTOM over the floor to GAP / 2 under the frame's top
       local sz = door.size - narrower - Vec(0, K.BOTTOM + K.GAP / 2, 0)
       local at = door.pos + Vec(0, (K.BOTTOM - K.GAP / 2) / 2, 0)
-      d.body = physics.box { pos = at, size = sz, yaw = door.turn or 0, color = STEEL, density = 250 }
+      d.body = physics.box { pos = at, size = sz, yaw = door.turn or 0, color = STEEL, density = 250, visible = d.inst == nil }
+      d.bodySize = sz
       local hinge = hingeOf(d)
       d.joint = physics.joint { type = "hinge", a = d.body, pos = hinge, axis = Vec(0, 1, 0), min = -K.SWING - 5, max = K.SWING + 5 }
     end
@@ -72,8 +103,10 @@ local function place(d)
     if d.joint then physics.motor(d.joint, "position", d.open and sign * K.SWING or 0, K.TORQUE) end
   else
     clear(d)
-    d.body = physics.box { pos = door.pos, size = door.size, yaw = door.turn or 0, color = STEEL, static = true }
+    d.body = physics.box { pos = door.pos, size = door.size, yaw = door.turn or 0, color = STEEL, static = true, visible = d.inst == nil }
+    d.bodySize = door.size
   end
+  d.refit = true
   d.relabel = true -- in this script's own hook: buttons belong to the script that placed them
 end
 
@@ -95,6 +128,7 @@ for team, base in pairs(bases) do
   else
   local d = { team = team, base = base, open = false }
   doors[team] = d
+  if doorModel then d.inst = models.spawn(doorModel, { pos = base.door.pos }) end
   -- placed a moment after loading: the rival's navmesh is built from the
   -- static bodies there at load time, and a door baked into it would stay
   -- shut for paths even when open (rival.lua blocks your shut door itself)
@@ -125,6 +159,11 @@ hook.Add("Think", "cb.door.p2", function()
       local a = math.abs(angleOf(d))
       if not d.open and a < 2 then d.swinging = false; place(d)
       elseif d.open and a > K.SWING - 5 then d.swinging = false end
+    end
+    -- the model rides the body: every frame while it hangs on its hinge, once when it is made fixed
+    if d.inst and d.body and (d.joint or d.refit) and physics.valid(d.body) then
+      dress(d, physics.position(d.body), d.bodySize, (d.joint and angleOf(d) or 0) + (d.base.door.turn or 0))
+      d.refit = nil
     end
     if d.relabel and d.button then button.label(d.button, label(d)) end
     d.relabel = nil

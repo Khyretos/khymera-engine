@@ -21,10 +21,15 @@
 -- KHY_OPTION_PROOF=lobbyflow (G153, G562, G563), KHY_OPTION_LOBBY=1 (no LEVEL: the lobby opens): every lobby row in
 --   the log; 3 s Map row to the next map (the lobby table changes, the camera looks down on it) [3-6]; 7 s Team size 3
 --   [7-8]; 9 s Start: the players and 3 buddies walk out of the door into the light [9-16]
+-- KHY_OPTION_PROOF=doors (Kees 14 Dec: racing-pack garage door, small door, lever), arena, no rival: you stand at the
+--   lever inside your base and pull it (what its E does): the garage door rolls up [3-6] and down again [7-9]; a pickup
+--   stands behind it, you drive it (Ride), the lever opens the door and the pickup rolls out as the door goes up, the
+--   camera outside the gate [11-16]; off again, you open the small person door (E) and walk out through it [18-24].
+--   "zz1214: doors" lines name each step and the models loaded ("garage:"/"door:" lines say when one fell back)
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() and khy.option("proof") ~= "lobbyflow" then return end
 local mode = khy.option and khy.option("proof")
 if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" and mode ~= "spots"
-  and mode ~= "seeoverlap" then return end
+  and mode ~= "seeoverlap" and mode ~= "doors" then return end
 local function say(fmt, ...) print("zz1214: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
 local function clock()
@@ -119,6 +124,81 @@ if mode == "edge" then
     end
   end)
   print("zz_proof1214.lua: map edge proof (G594)")
+  return
+end
+
+if mode == "doors" then
+  local v, gar, out, into, side, lever = nil, nil, nil, nil, nil, nil
+  local function hold(eye, at) if camera and camera.hold then pcall(camera.hold, eye, at, { blend = 0 }) end end
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    local b = cb and cb.bases and me and cb.bases[me.team]
+    if not (me and me.playing() and b and b.garage and b.gate and cb.garage and cb.door and cb.dropVehicle) or cb.inSetup then return end
+    local t = clock()
+    local team = me.team
+    if step == 0 then
+      gar, out = b.garage, b.gate.out
+      into, side = out * -1, Vec(-out.z, 0, out.x)
+      lever = cb.garage.leverAt(team)
+      local floor = gar.pos.y - gar.size.y / 2
+      player.teleport(Vec(lever.x, floor + 0.1, lever.z) + into * 0.9, out)
+      cb.dropVehicle(team, khy.option("vkey") or "pickup_truck", b.pad.centre)
+      say("doors: you at the lever (%.1f %.1f %.1f), a pickup ordered", lever.x, lever.y, lever.z)
+      step = 1
+    elseif step == 1 and t > 3 then cb.garage.set(team, true); say("doors: lever pulled, the garage rolls up"); step = 2
+    elseif step == 2 and t > 7 then cb.garage.set(team, false); say("doors: lever pulled, the garage rolls down"); step = 3
+    elseif step == 3 and t > 9.5 then
+      v = cb.vehicles and cb.vehicles[#cb.vehicles]
+      if v and vehicle.state(v.id) then
+        -- behind the door, facing out, 5 m back
+        local floor = gar.pos.y - gar.size.y / 2
+        local spot = Vec(gar.pos.x, floor + 0.6, gar.pos.z) + into * 5
+        vehicle.reset(v.id, spot, math.deg(math.atan(out.x, out.z)))
+        player.teleport(spot + side * 1.8, out)
+        say("doors: the pickup behind the garage door at %.1f %.1f", spot.x, spot.z)
+        step = 4
+      elseif t > 14 then say("doors: no pickup landed (vkey?)"); step = 9 end
+    elseif step == 4 and t > 10.5 then cb.rideVehicle(v); say("doors: you drive it (Ride)"); step = 5
+    elseif step == 5 and t > 11.5 then
+      cb.garage.set(team, true)
+      cb.autoDrive = { throttle = 0.5, steer = 0, till = khy.time() + 3.5 }
+      say("doors: the lever opens the garage and the pickup drives out")
+      step = 6
+    elseif step == 6 and t > 16 then
+      local s = vehicle.state(v.id)
+      local past = s and ((s.pos.x - gar.pos.x) * out.x + (s.pos.z - gar.pos.z) * out.z) or -99
+      say("doors: the pickup is %.1f m out past the garage door (open %s)", past, tostring(cb.garage.isOpen(team)))
+      cb.getOffAs()
+      step = 7
+    elseif step == 7 and t > 17.5 then
+      local dp = cb.door.pos(team)
+      player.teleport(Vec(dp.x, gar.pos.y - gar.size.y / 2 + 0.1, dp.z) + into * 1.6, out)
+      say("doors: you inside, at the small door")
+      step = 8
+    elseif step == 8 and t > 18.5 then cb.door.set(team, true); say("doors: E opens the small door"); step = 81
+    elseif step == 81 and t > 20 then player.steer(out, { slow = true }); say("doors: you walk out through it"); step = 82
+    elseif step == 82 and t > 23 then
+      player.steer(nil)
+      local p, dp = me.pos(), cb.door.pos(team)
+      say("doors: you are %.1f m outside the small door", (p.x - dp.x) * out.x + (p.z - dp.z) * out.z)
+      say("doors run done")
+      step = 9
+    end
+    if not gar then return end
+    local floor = gar.pos.y - gar.size.y / 2
+    if step <= 3 then
+      -- inside, behind you at the lever: the lever and the garage door in one view
+      hold(lever + into * 3.2 - side * 1.5 + Vec(0, 1.2, 0), Vec(gar.pos.x, floor + 1.3, gar.pos.z))
+    elseif step <= 7 then
+      -- outside the gate, off to the side: the door rolling up and the pickup coming through it
+      hold(Vec(gar.pos.x, floor, gar.pos.z) + out * 9 + side * 5 + Vec(0, 3, 0), Vec(gar.pos.x, floor + 1.2, gar.pos.z))
+    else
+      local dp = cb.door.pos(team)
+      hold(Vec(dp.x, floor, dp.z) + out * 6 + side * 3 + Vec(0, 2.5, 0), Vec(dp.x, floor + 1.2, dp.z))
+    end
+  end)
+  print("zz_proof1214.lua: garage door, lever and small door proof (Kees 14 Dec doors)")
   return
 end
 

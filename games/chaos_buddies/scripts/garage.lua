@@ -13,12 +13,25 @@ if not bases then return end
 local K = tune.table("garage", {
   ROLL_S = 1.4, -- seconds to roll up or down
   REACH = 2.0,
+  -- Kees 14 Dec: "the racing Synty pack ... a garage door that goes up. Use that as the garage door" and "a lever or a
+  -- button from the packs ... instead of the blockouts". Fitted to the gap from its own box (models.bounds), so another
+  -- door model drops in here; one that won't load falls back to the shop shutter / light switch
+  MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Large_GarageDoor_01",
+  LEVER_MODEL = "POLYGON_Generic/SM_Gen_Prop_Lever_01",
+  LEVER_H = 0.45, -- m tall the lever is drawn
+  LEVER_YAW = 0, -- degrees more turn, if the lever's front faces the wall
+  LEVER_OUT = 0.5, -- m from the wall's middle into the base
 }, "Garage")
-local SHUTTER = "POLYGON_Shops/SM_Bld_Wall_Shutter_03"
-local LEVER = "POLYGON_Town/SM_Prop_Lightswitch_01"
+local OLD_SHUTTER, OLD_LEVER = "POLYGON_Shops/SM_Bld_Wall_Shutter_03", "POLYGON_Town/SM_Prop_Lightswitch_01"
 local STEEL = Vec(0.36, 0.4, 0.45)
-local shutter = models.load(SHUTTER)
-local lever = models.load(LEVER)
+local function loadOr(want, old)
+  local m, why = models.load(want)
+  if m or want == old then return m, want end
+  print("garage: " .. want .. " not loaded (" .. tostring(why) .. "), using " .. old)
+  return models.load(old), old
+end
+local shutter, shutterName = loadOr(K.MODEL, OLD_SHUTTER)
+local lever, leverName = loadOr(K.LEVER_MODEL, OLD_LEVER)
 local garages = {} -- team -> {base, open, t (0 shut .. 1 open), body, inst, button}
 
 local function label(g) return g.open and "Close garage" or "Open garage" end
@@ -30,23 +43,33 @@ local function turnDir(v, deg)
   local cs, sn = math.cos(r), math.sin(r)
   return Vec(v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs)
 end
-local function frame(g)
-  -- the model runs 0..5 m along its x and 0..3.02 m up; z 0.06..0.26 thick
-  local gar = g.base.garage
-  local along = gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1)
-  local len = gar.alongX and gar.size.x or gar.size.z
-  local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
-  local thick = gar.alongX and Vec(0, 0, 1) or Vec(-1, 0, 0) -- the model's +z in the world after that yaw
-  along, thick = turnDir(along, gar.turn), turnDir(thick, gar.turn)
-  local low = gar.pos - along * (len / 2) - thick * 0.16
-  return low, yaw, len, gar.size.y
+-- A model fitted into a box (size in the box's own frame: its long side along x or z, y up): the scale on the model's
+-- own axes, the extra turn that lays its long side along the box's, and its middle after that scale
+local function fitBox(mn, mx, size, keepThick)
+  local m = mx - mn
+  local mLongX, bLongX = m.x >= m.z, size.x >= size.z
+  local long, thin = bLongX and size.x or size.z, bLongX and size.z or size.x
+  local sLong = long / math.max(0.001, mLongX and m.x or m.z)
+  local sThin = keepThick and 1 or thin / math.max(0.001, mLongX and m.z or m.x)
+  local sUp = size.y / math.max(0.001, m.y)
+  local scale = mLongX and Vec(sLong, sUp, sThin) or Vec(sThin, sUp, sLong)
+  local extra = bLongX and (mLongX and 0 or 90) or (mLongX and -90 or 0)
+  local c = (mn + mx) * 0.5
+  return scale, extra, Vec(c.x * scale.x, c.y * scale.y, c.z * scale.z)
 end
 
+-- rolled up by t (0 shut .. 1 open): the top stays, the bottom rises into it
 local function put(g)
   if not g.inst then return end
-  local low, yaw, len, h = frame(g)
-  local s = math.max(0.04, 1 - g.t)
-  models.move(g.inst, Vec(low.x, g.base.garage.pos.y - h / 2 + h * g.t, low.z), yaw, Vec(len / 5.0, s * h / 3.02, 1))
+  local gar = g.base.garage
+  local h = gar.size.y
+  local left = h * math.max(0.04, 1 - g.t)
+  local size = Vec(gar.size.x, left, gar.size.z)
+  local mn, mx = models.bounds(shutter)
+  local scale, extra, mid = fitBox(mn, mx, size, true)
+  local yaw = (gar.turn or 0) + extra
+  local centre = Vec(gar.pos.x, gar.pos.y + h / 2 - left / 2, gar.pos.z)
+  models.move(g.inst, centre - turnDir(mid, yaw), yaw, scale)
 end
 
 local function wall(g, on)
@@ -74,7 +97,7 @@ for team, base in pairs(bases) do
     local g = { team = team, base = base, open = false, t = 0 }
     garages[team] = g
     g.inst = models.spawn(shutter, { pos = base.garage.pos, yaw = 0 })
-    if g.inst then pcall(models.texture, g.inst, "textures/steel_plain.png") end -- (plain steel: the pack's atlas gives it brick)
+    if g.inst and shutterName == OLD_SHUTTER then pcall(models.texture, g.inst, "textures/steel_plain.png") end -- (plain steel: the Shops atlas gives it brick)
     put(g)
     wall(g, true)
     -- the lever: on the wall inside, by the garage door's person-door end
@@ -82,12 +105,22 @@ for team, base in pairs(bases) do
     local along = turnDir(gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1), gar.turn)
     local len = gar.alongX and gar.size.x or gar.size.z
     local into = base.gate.out * -1
-    g.leverAt = gar.pos + along * (len / 2 - 0.35) + into * 0.5 + Vec(0, 1.3 - gar.pos.y, 0)
+    g.leverAt = gar.pos + along * (len / 2 - 0.35) + into * K.LEVER_OUT + Vec(0, 1.3 - gar.pos.y, 0)
     if lever then
       local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
       local li = turnDir(into, -(gar.turn or 0)) -- the way in, in the base's own square frame
       local l = models.spawn(lever, { pos = g.leverAt, yaw = yaw })
-      if l then models.move(l, g.leverAt, yaw + (gar.alongX and (li.z > 0 and 0 or 180) or (li.x > 0 and 0 or 180)), Vec(5, 5, 5)) end
+      local facing = yaw + (gar.alongX and (li.z > 0 and 0 or 180) or (li.x > 0 and 0 or 180))
+      if l and leverName == OLD_LEVER then
+        models.move(l, g.leverAt, facing, Vec(5, 5, 5))
+      elseif l then
+        -- the pack's lever at LEVER_H tall, its middle on the lever spot
+        local mn, mx = models.bounds(lever)
+        local s = K.LEVER_H / math.max(0.001, mx.y - mn.y)
+        local c = (mn + mx) * (0.5 * s)
+        local turn = facing + K.LEVER_YAW
+        models.move(l, g.leverAt - turnDir(c, turn), turn, Vec(s, s, s))
+      end
     end
     if button and not g.button then
       g.button = button.add { pos = g.leverAt, label = label(g), reach = K.REACH, press = function() set(team, not g.open) end }
@@ -127,5 +160,6 @@ hook.Add("Think", "cb.garage", function(dt)
   end)
 end)
 
-shared.cb.garage = { isOpen = function(team) return garages[team] ~= nil and garages[team].open end, set = set }
+shared.cb.garage = { isOpen = function(team) return garages[team] ~= nil and garages[team].open end, set = set,
+  leverAt = function(team) return garages[team] and garages[team].leverAt end }
 print("garage: a roller-shutter garage door in each gate (the lever inside rolls it up)")
