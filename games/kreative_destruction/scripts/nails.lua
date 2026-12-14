@@ -136,6 +136,7 @@ local magnetModel = MB.model and models.load(MB.model) or nil
 local magnetInst
 local stuck = {} -- the nails on the magnet: {inst, off (right, up, forward in the magnet's frame), dir (same frame)}
 local swing, swingVel, lastAnchor = Vec(0, 0, 0), Vec(0, 0, 0), nil
+local hangSaid = false -- the log line in hang(), once
 local frame = { pos = Vec(0, 0, 0), right = Vec(1, 0, 0), up = Vec(0, 1, 0), fwd = Vec(0, 0, 1) }
 local seed = 12345
 local function rnd() seed = seed * 16807 % 2147483647; return seed / 2147483647 end
@@ -149,6 +150,23 @@ local function hang(dt)
   local side = (MB.side == "right") and Vec(-f.z, 0, f.x) or Vec(f.z, 0, -f.x)
   local H = MB.hang or {}
   local hip = player.bone and player.bone(MB.side == "right" and "thigh_r" or "thigh_l") or nil
+  -- (BUILD G175 film a8252948f: the magnet hung in the air beside him while he walked and pried. Its side and front
+  -- came from player.facing, which is not where the drawn body faces while a tool pins or turns it [theory]. Now from
+  -- the drawn hips: the line between the two thigh bones is the side, its normal the front; facing only without them.)
+  local other = hip and player.bone(MB.side == "right" and "thigh_l" or "thigh_r") or nil
+  if hip and other then
+    local across = Vec(hip.x - other.x, 0, hip.z - other.z)
+    if across:length() > 0.05 then
+      local bodySide = across:normalized()
+      local off = math.deg(math.acos(math.max(-1, math.min(1, bodySide:dot(side)))))
+      if not hangSaid and off > 20 then
+        hangSaid = true
+        print(("nails.lua: belt magnet: the body's side is %.0f deg off the facing's; the clip follows the body"):format(off))
+      end
+      side = bodySide
+      f = (MB.side == "right") and Vec(bodySide.z, 0, -bodySide.x) or Vec(-bodySide.z, 0, bodySide.x)
+    end
+  end
   hip = hip or (player.position() + Vec(0, 0.92, 0))
   local anchor = hip + side * (H.out or 0.12) + Vec(0, H.up or 0.06, 0) + f * (H.forward or 0.0)
   -- the swing: the clip moves, the magnet lags behind and swings back (a damped spring on the hanging angle)
