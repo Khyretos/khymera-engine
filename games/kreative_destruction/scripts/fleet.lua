@@ -54,12 +54,14 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
   if not id then print(("fleet.lua: the %s's own model %s doesn't drive: %s"):format(kind, d.model, tostring(why))) end
   if not id then -- its own model doesn't drive yet: the pickup's body, as the certificate run does
     id, why = vehicle.spawn(pathOf(F.standIn or CB.standIn or "SK_Veh_Pickup_01"), at + Vec(0, 0.4, 0),
-                            { yaw = yaw or 0, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass })
+                            { yaw = yaw or 0, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass, tray = tray })
+    -- (G305, BUILD 1bad4bd02: "no tray on the Small tipper" when its own model didn't drive: the stand-in tips too, its
+    -- whole bed as the tray since none of the pickup's parts is named like the tipper's tray part)
     standIn = true
   end
   if not id then return false, tostring(why) end
   vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked in its bay
-  local v = { id = id, kind = kind, standIn = standIn, memo = {}, tray = tray and not standIn and tray or nil, tail = d.tail or 3.2 }
+  local v = { id = id, kind = kind, standIn = standIn, memo = {}, tray = tray, tail = d.tail or 3.2 }
   if lookModel and not standIn then
     local st = vehicle.state(id)
     local r = math.rad(yaw or 0)
