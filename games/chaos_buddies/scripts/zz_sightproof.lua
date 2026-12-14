@@ -21,6 +21,7 @@ shared.cb.hiddenFromView = function(...)
 end
 local function say(fmt, ...) print("sightproof: " .. string.format(fmt, ...)) end
 local last, t0, step, at, face, wall, dist = nil, nil, 0, nil, nil, nil, 7
+local fed = false -- G625: the crate given behind the wall
 -- (BUILD 12 Dec: the A/B frames could not tell a fade from a pop) for 1 s after each change (wall up, wall away,
 -- parked behind) every frame logs the rival's opacity as the engine draws it (sight.hidden), with the time since the
 -- change, so the frames inside the 0.2 s fade can be picked out of the film:
@@ -79,6 +80,14 @@ hook.Add("Think", "cb.proof.sightcost", function()
       say("a glass wall between you and the rival")
       fadeWatch("out (wall up)")
       step = 3
+    elseif step == 3 and t > 6.5 and not fed and khy.option("sight_crate") ~= "1" and cb.spawnCrate and cb.rivalGive then
+      -- G625 (BUILD e9955afe5: "Rival fetched a crate" came at a moment nobody chose, and no "out of your sight" line):
+      -- behind the glass wall, out of your sight, the rival is given a crate. After: no event line and the log line
+      -- "hud: Rival fetched a crate out of your sight: not in the event line (G625)"; KHY_OPTION_FEED_HIDDEN=1 (the
+      -- before): "Rival fetched a crate" on the screen
+      fed = true
+      cb.rivalGive(cb.spawnCrate(at + face * dist + Vec(0, 1, 0)))
+      say("the rival is given a crate behind the wall (hidden: %s)", tostring(cb.losHidden and cb.losHidden("rival")))
     elseif step == 3 and t > 9 then
       if wall then physics.remove(wall); wall = nil end
       say("the glass wall taken away")
