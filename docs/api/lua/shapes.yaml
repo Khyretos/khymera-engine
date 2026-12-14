@@ -33,7 +33,7 @@ functions:
     local r = shapes.fit(m, { parts = 3 })
     print(#r.parts, r.coverage)
 - name: prefit
-  tip: Fits many models side by side on worker threads and keeps the fits, so shapes.fit finds them at once.
+  tip: Fits many models on worker threads and keeps the fits, so shapes.fit finds them at once.
   doc: |
     For a script that fits several models in a row (CB's base props): each listed model that no start has fitted
     with these options yet is fitted on its own worker thread, and every fit is kept in memory and in the cache file

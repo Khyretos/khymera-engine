@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1279,
-  "documented": 1271,
+  "functions": 1280,
+  "documented": 1272,
   "draft": 0,
   "missing": 8
  },
@@ -4845,7 +4845,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 794
+       "line": 801
       },
       {
        "path": "games/kreative_destruction/tests/wreck_bake.lua",
@@ -5447,7 +5447,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 873
+       "line": 880
       }
      ]
     },
@@ -5599,7 +5599,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 776
+       "line": 783
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -5840,7 +5840,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 940
+       "line": 947
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5887,7 +5887,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 875
+       "line": 882
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -5948,7 +5948,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 868
+       "line": 875
       }
      ]
     },
@@ -6051,7 +6051,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 712
+       "line": 719
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -7197,7 +7197,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
-       "line": 214
+       "line": 222
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -7248,7 +7248,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/garage.lua",
-       "line": 211
+       "line": 219
       },
       {
        "path": "games/chaos_buddies/scripts/items_cart.lua",
@@ -9495,7 +9495,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 902
+       "line": 911
       }
      ]
     },
@@ -9747,7 +9747,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 426
+       "line": 433
       }
      ]
     },
@@ -9786,7 +9786,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 430
+       "line": 437
       }
      ]
     },
@@ -9975,7 +9975,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 433
+       "line": 440
       }
      ]
     },
@@ -10035,7 +10035,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 441
+       "line": 448
       }
      ]
     },
@@ -16618,7 +16618,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 302
+       "line": 318
       }
      ]
     },
@@ -23197,7 +23197,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 541
+       "line": 548
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -24199,7 +24199,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 403
+       "line": 419
       }
      ]
     },
@@ -30200,7 +30200,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1240"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1308"
      ],
      "stability": "stable",
      "example": "print(physics.crumbsTouchCrumbs())\n",
@@ -30695,7 +30695,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1167"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1235"
      ],
      "stability": "stable",
      "examples": [
@@ -30734,7 +30734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1264"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1332"
      ],
      "stability": "stable"
     },
@@ -30766,7 +30766,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1254"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1322"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -30902,7 +30902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1247"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1315"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -31145,7 +31145,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 399
+       "line": 415
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -31178,7 +31178,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1173"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1241"
      ],
      "stability": "stable",
      "example": "player.seeThrough(true, 0.8, physics.seeThroughLayers()) -- walls the editor ticked turn see-through, nothing else\n"
@@ -31233,7 +31233,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1232"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1300"
      ],
      "stability": "stable",
      "example": "physics.setCrumbsTouchCrumbs(false) -- a heap of crumbs costs no pairs among itself\n",
@@ -31270,7 +31270,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1180"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1248"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -31298,7 +31298,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1213"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1281"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -31364,7 +31364,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 957
+       "line": 964
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -31486,7 +31486,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1223"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1291"
      ],
      "stability": "stable",
      "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
@@ -31815,7 +31815,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/props.lua",
-       "line": 394
+       "line": 410
       },
       {
        "path": "games/chaos_buddies/scripts/warehouse.lua",
@@ -34478,7 +34478,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 921
+       "line": 930
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -34526,7 +34526,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 926
+       "line": 935
       }
      ]
     },
@@ -36633,7 +36633,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1144"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1212"
      ],
      "stability": "stable"
     },
@@ -36660,7 +36660,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1019"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1042"
      ],
      "stability": "stable",
      "errors": [
@@ -36695,7 +36695,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1040"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1063"
      ],
      "stability": "stable",
      "errors": [
@@ -36725,7 +36725,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1026"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1049"
      ],
      "stability": "stable",
      "errors": [
@@ -36881,7 +36881,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1056"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1079"
      ],
      "stability": "stable",
      "errors": [
@@ -38996,7 +38996,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 655
+       "line": 662
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -41141,12 +41141,73 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1072"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1095"
      ],
      "stability": "stable",
      "example": "local m = models.load(\"assets/shapes/cube.obj\")\nlocal r = shapes.fit(m, { parts = 3 })\nprint(#r.parts, r.coverage)\n",
      "errors": [
       "not a loaded model",
+      "parts, coverage or grid out of range"
+     ]
+    },
+    {
+     "id": "lua:shapes.prefit",
+     "name": "prefit",
+     "qualified": "shapes.prefit",
+     "signature": "shapes.prefit(models, opts?) -> fitted",
+     "tip": "Fits many models on worker threads and keeps the fits, so shapes.fit finds them at once.",
+     "doc": "For a script that fits several models in a row (CB's base props): each listed model that no start has fitted\nwith these options yet is fitted on its own worker thread, and every fit is kept in memory and in the cache file\nnext to the model cache. A shapes.fit with the same options then returns at once. Models fitted before, listed\ntwice, or with no file on disk are skipped. Returns how many it fitted (0 on a warm start).\n",
+     "params": [
+      {
+       "name": "models",
+       "type": "table",
+       "doc": "Models from models.load"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "The same options shapes.fit takes; pass the ones the later shapes.fit calls use",
+       "fields": [
+        {
+         "name": "parts",
+         "type": "integer",
+         "optional": true,
+         "default": "6",
+         "doc": "Most parts, 1 to 12"
+        },
+        {
+         "name": "coverage",
+         "type": "number",
+         "optional": true,
+         "default": "0.95",
+         "doc": "Stop when this much of the model is held, 0.5 to 1"
+        },
+        {
+         "name": "grid",
+         "type": "integer",
+         "optional": true,
+         "default": "32",
+         "doc": "Detail: voxels along the longest side, 8 to 96"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "fitted",
+       "type": "integer",
+       "doc": "How many models it fitted"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptPrefabBodies.cpp:1157"
+     ],
+     "stability": "stable",
+     "example": "local a, b = models.load(\"assets/shapes/cube.obj\"), models.load(\"assets/shapes/cube2.obj\")\nshapes.prefit({ a, b }, { parts = 6 })\nlocal r = shapes.fit(a, { parts = 6 }) -- kept already\n",
+     "errors": [
+      "an entry is not a loaded model",
       "parts, coverage or grid out of range"
      ]
     }
@@ -49292,7 +49353,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 853
+       "line": 860
       }
      ]
     },
@@ -50319,7 +50380,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1168"
+      "engine/src/modules/ScriptVehicles.cpp:1200"
      ],
      "stability": "stable",
      "examples": [
@@ -50381,7 +50442,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1015"
+      "engine/src/modules/ScriptVehicles.cpp:1047"
      ],
      "stability": "stable",
      "errors": [
@@ -50420,7 +50481,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:758"
+      "engine/src/modules/ScriptVehicles.cpp:790"
      ],
      "stability": "stable",
      "errors": [
@@ -50491,7 +50552,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:866"
+      "engine/src/modules/ScriptVehicles.cpp:898"
      ],
      "stability": "stable",
      "example": "vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))"
@@ -50507,7 +50568,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1207"
+      "engine/src/modules/ScriptVehicles.cpp:1239"
      ],
      "stability": "stable",
      "examples": [
@@ -50557,7 +50618,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:905"
+      "engine/src/modules/ScriptVehicles.cpp:937"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -50586,7 +50647,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1249"
+      "engine/src/modules/ScriptVehicles.cpp:1281"
      ],
      "stability": "stable",
      "examples": [
@@ -50636,7 +50697,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1116"
+      "engine/src/modules/ScriptVehicles.cpp:1148"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -50683,7 +50744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1151"
+      "engine/src/modules/ScriptVehicles.cpp:1183"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -50746,7 +50807,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1108"
+      "engine/src/modules/ScriptVehicles.cpp:1140"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -50806,7 +50867,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1075"
+      "engine/src/modules/ScriptVehicles.cpp:1107"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -50845,7 +50906,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1303"
+      "engine/src/modules/ScriptVehicles.cpp:1335"
      ],
      "stability": "stable",
      "errors": [
@@ -50877,7 +50938,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1232"
+      "engine/src/modules/ScriptVehicles.cpp:1264"
      ],
      "stability": "stable",
      "examples": [
@@ -50921,7 +50982,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:889"
+      "engine/src/modules/ScriptVehicles.cpp:921"
      ],
      "stability": "stable",
      "errors": [
@@ -50930,7 +50991,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 160
+       "line": 164
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
@@ -50965,7 +51026,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1268"
+      "engine/src/modules/ScriptVehicles.cpp:1300"
      ],
      "stability": "stable",
      "examples": [
@@ -51016,7 +51077,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:403"
+      "engine/src/modules/ScriptVehicles.cpp:433"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -51070,7 +51131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:770"
+      "engine/src/modules/ScriptVehicles.cpp:802"
      ],
      "stability": "stable",
      "errors": [
@@ -51137,7 +51198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:974"
+      "engine/src/modules/ScriptVehicles.cpp:1006"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -51185,7 +51246,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1095"
+      "engine/src/modules/ScriptVehicles.cpp:1127"
      ],
      "stability": "stable",
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
@@ -51220,7 +51281,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:961"
+      "engine/src/modules/ScriptVehicles.cpp:993"
      ],
      "stability": "stable",
      "errors": [
@@ -51270,7 +51331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1143"
+      "engine/src/modules/ScriptVehicles.cpp:1175"
      ],
      "stability": "stable",
      "errors": [
@@ -51314,7 +51375,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:855"
+      "engine/src/modules/ScriptVehicles.cpp:887"
      ],
      "stability": "stable",
      "errors": [
@@ -51344,7 +51405,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1156"
+      "engine/src/modules/ScriptVehicles.cpp:1188"
      ],
      "stability": "stable",
      "examples": [
