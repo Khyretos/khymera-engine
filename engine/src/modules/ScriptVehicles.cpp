@@ -512,7 +512,7 @@ void ScriptModule::bindVehicles() {
             lua_getfield(L, 3, "tray");
             if (lua_istable(L, -1)) {
                 const int at = lua_gettop(L);
-                tray.tilt = optNumber(L, at, "tilt", 50.0f, 1.0f, 80.0f);
+                tray.tilt = optNumber(L, at, "tilt", 50.0f, 1.0f, 90.0f); // up to a full quarter turn (G305: a tipper's bin stands on end)
                 tray.speed = optNumber(L, at, "speed", 8.0f, 0.5f, 90.0f);
                 tray.force = optNumber(L, at, "force", 0.0f, 0.0f, 1.0e9f);
                 lua_getfield(L, at, "part");

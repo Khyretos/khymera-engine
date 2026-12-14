@@ -580,7 +580,7 @@ B.certificates = {
     -- (G305: the tippers' beds, m: bed long at the back, its floor's top, its walls, inside width; trayPart: the model's
     -- parts named with it turn with the tray (the engine logs the part names when none or all match); tail: m from the
     -- truck's origin to its tail, where E tips it. ESTIMATES from the yard entries (bed 2.2 x 3.5 and 2.5 x 7): tune on the
-    -- PC. The tilt and its speed are the yard level's vehicle entry's (tilt 45 / 50, tiltSpeed), edited in the editor.)
+    -- PC. The tilt and its speed are the yard level's vehicle entry's (tilt 90 = a full quarter turn, Kees 14 Dec; tiltSpeed 20), edited in the editor.)
     -- (G305, 18d740028: SK_Veh_Truck_01_DumpTray_01 has no wheel parts, so the pickup stood in and its bed never showed
     -- the tilt. Now the truck drives (SK_Veh_Truck_01, six wheels as the container truck) with the dump tray drawn on it
     -- as its look; lookTips: the look turns up with the tray about the hinge at the bed's back, `tail` m behind the

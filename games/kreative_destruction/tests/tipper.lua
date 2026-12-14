@@ -1,5 +1,5 @@
 -- tipper.lua (test, G305): the Small tipper's tray. At the yard (level 3, its certificate, money), the tipper comes out
--- of garage 2 as a truck to drive (fleet.lua) with the engine's tray (vehicle.spawn tray, the yard entry's tilt 45), is
+-- of garage 2 as a truck to drive (fleet.lua) with the engine's tray (vehicle.spawn tray, the yard entry's tilt, 90 since Kees 14 Dec), is
 -- loaded with about 960 kg of brick and stone in its bed, then tipped standing still (shared.fleet.tip, as E at its
 -- tail does). Prints the tray's angle at +150 and +400 frames and the kg in the bed before and after; then lowers it.
 -- tests/run.sh tipper 900 --shots "200:a.png,420:b.png,700:c.png"
@@ -58,7 +58,8 @@ hook.Add("Think", "zz_tipper", function()
       local left = inBed(st)
       local out = kg0 and kg0 > 0 and (kg0 - left) / kg0 or 0
       log("the tray tipped %.0f of %.0f kg off (%.0f%%)", (kg0 or 0) - left, kg0 or 0, out * 100)
-      local want = v.tray.tilt
+      -- (G305, Kees 14 Dec: "the bin needs to rotate 90 degrees": the yard's tippers tip a full quarter turn)
+      local want = 90
       if deg < want - 5 or deg > want + 1 then log("FAIL tipper: the tray stands at %.1f deg (wants %d)", deg, want) end
       if out < 0.8 then log("FAIL tipper: only %.0f%% of the load came off", out * 100) end
       if deg >= want - 5 and deg <= want + 1 and out >= 0.8 then log("PASS tipper: %.1f deg, %.0f%% off", deg, out * 100) end

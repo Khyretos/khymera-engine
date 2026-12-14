@@ -43,7 +43,7 @@ shared.fleet.spawn = function(kind, at, yaw, opts)
   -- arms, legs and the container, no wheels of their own, G673); without it on this machine the bed is drawn in bedColor
   local lookModel = d.look and models.load(pathOf(d.look))
   local tilt = tonumber(opts and opts.tilt) or 0
-  local tray = tilt > 0 and { tilt = math.max(1, math.min(80, tilt)), speed = tonumber(opts.tiltSpeed) or 8, part = d.trayPart or "Tray" } or nil
+  local tray = tilt > 0 and { tilt = math.max(1, math.min(90, tilt)), speed = tonumber(opts.tiltSpeed) or 8, part = d.trayPart or "Tray" } or nil
   local id, why = vehicle.spawn(pathOf(d.model), at + Vec(0, 0.4, 0), { yaw = yaw or 0, bed = d.bed, bedFloor = d.bedFloor,
                                                                         bedWall = d.bedWall, bedWidth = d.bedWidth,
                                                                         bedColor = not lookModel and d.bedColor or nil, mass = d.mass,
