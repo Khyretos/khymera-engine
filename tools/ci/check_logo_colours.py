@@ -14,7 +14,11 @@ first, so a shot without the engine's own logo can check another).
     Kreative Kompas violet   #5C398E
     Ignition Orange          #F56E0A   (Khymera's eyes and triangle, assets/branding/generated/splash-logo.png)
 
-Take the shot while the logo stands still (KHY_INTRO_FREEZE / the load screen) and with no fade over it. Needs ffmpeg
+Take the shot while the logo stands still and with no fade over it: on the load screen the engine's logo is in by
+1.15 s but Kreative Kompas's signature fades in until 2.4 s (LogoIntro::draw), so hold it (KHY_LOAD_SCREEN_HOLD=4) and
+shoot after 3 s. A colour that is missing but shows evenly dimmed toward the backdrop (all of the logo's colours by the
+same share, as a fade or a veil does) is named with that share: "drawn at 96% (still fading in, or a veil)". BUILD
+a06b61f67: the signature at 95.7%, white #F5F5F5, so the shot was taken before its fade ended; its colours were right. Needs ffmpeg
 (reads png, jpg is not exact enough: use png). Exit 0 = every colour found, 1 = one missing (prints the nearest colour
 the shot has instead), 2 = bad input.
 """
@@ -71,6 +75,30 @@ def check(pixels, colours, tolerance, least):
     return out
 
 
+def backdrop_of(counts):
+    """The commonest dark grey: what a fading logo is mixed toward."""
+    dark = [(c, p) for p, c in counts.items() if max(p) < 48 and max(p) - min(p) <= 6]
+    return max(dark)[1] if dark else (0, 0, 0)
+
+
+def dimmed(counts, want, tolerance, least, backdrop):
+    """The share (0.5..0.995) at which want mixed toward the backdrop shows on at least `least` pixels, or None: a logo
+    in its right colours under a fade or a veil."""
+    found = []
+    for step in range(995, 499, -1):
+        a = step / 1000.0
+        mixed = tuple(want[k] * a + backdrop[k] * (1.0 - a) for k in range(3))
+        n = sum(c for p, c in counts.items() if max(abs(p[k] - mixed[k]) for k in range(3)) <= tolerance)
+        if n >= least:
+            found.append((n, a))
+    if not found:
+        return None
+    # The tolerance lets a run of shares match the same pixels: the middle of the run that matches the most.
+    most = max(n for n, _ in found)
+    shares = [a for n, a in found if n == most]
+    return (min(shares) + max(shares)) / 2.0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("shots", nargs="+")
@@ -94,6 +122,7 @@ def main(argv=None):
         except RuntimeError as e:
             print(f"check_logo_colours: {e}", file=sys.stderr)
             return 2
+        counts = None
         for name, want, n, nearest in check(pixels, colours, a.tolerance, a.least):
             w = "#%02X%02X%02X" % want
             if n >= a.least:
@@ -101,6 +130,15 @@ def main(argv=None):
             else:
                 bad += 1
                 hint = f"; the shot has #{nearest[0]:02X}{nearest[1]:02X}{nearest[2]:02X} instead" if nearest else ""
+                if counts is None:
+                    counts = {}
+                    for i in range(0, len(pixels), 3):
+                        q = (pixels[i], pixels[i + 1], pixels[i + 2])
+                        counts[q] = counts.get(q, 0) + 1
+                share = dimmed(counts, want, a.tolerance, a.least, backdrop_of(counts))
+                if share is not None:
+                    hint = (f"; it is there drawn at {share * 100:.1f}% over the backdrop (still fading in, or a veil): "
+                            "the colour is right, take the shot after the fade")
                 print(f"FAIL  {shot}: {name} {w}: {n} pixels within {a.tolerance} (need {a.least}){hint}")
     print("check_logo_colours: " + ("OK" if not bad else f"{bad} colour(s) missing: a tint, a gamma or a veil over the logo"))
     return 1 if bad else 0

@@ -54,6 +54,29 @@ class LogoColours(unittest.TestCase):
         p = self.shot("good.png", list(clc.BRAND.values()))
         self.assertEqual(clc.main([p, "--least", "100"]), 0)
 
+    def test_a_logo_still_fading_in_says_so(self):
+        # BUILD a06b61f67: the signature at about 95.7% over the #0A0A0A backdrop (#F39420 -> #E98F1E): still a FAIL,
+        # but named as a fade, not a wrong colour.
+        a = 0.957
+        faded = [tuple(round(c * a + 10 * (1 - a)) for c in v) for v in clc.BRAND.values()]
+        p = self.shot("fading.png", faded)
+        import io
+        from contextlib import redirect_stdout
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(clc.main([p, "--least", "100"]), 1)
+        self.assertIn("drawn at 95.", out.getvalue())
+        self.assertIn("still fading in", out.getvalue())
+
+    def test_a_wrong_colour_is_not_called_a_fade(self):
+        p = self.shot("wrong.png", [(0xE5, 0x4C, 0x04), (0x1B, 0x0A, 0x45), (0xF5, 0x6E, 0x0A)])
+        import io
+        from contextlib import redirect_stdout
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(clc.main([p, "--least", "100"]), 1)
+        self.assertNotIn("fading", out.getvalue())
+
     def test_within_two_levels_passes(self):
         p = self.shot("near.png", [tuple(min(255, c + 2) for c in v) for v in clc.BRAND.values()])
         self.assertEqual(clc.main([p, "--least", "100"]), 0)
