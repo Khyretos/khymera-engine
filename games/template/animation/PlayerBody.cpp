@@ -3044,6 +3044,8 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
                                               worstB >= 0 ? m_rig.bones[static_cast<size_t>(worstB)].name : std::string("-"));
                 lastWrist = wr;
             }
+            std::vector<glm::quat> fresh(bones.size()); // this frame's wrap, before the ease (G240 r9)
+            for (size_t j = 0; j < bones.size(); ++j) fresh[j] = pose[static_cast<size_t>(bones[j])].r;
             if (prev.size() == bones.size()) {
                 for (size_t j = 0; j < bones.size(); ++j) {
                     glm::quat& r = pose[static_cast<size_t>(bones[j])].r;
@@ -3056,6 +3058,40 @@ void PlayerBody::carryFingers(khy::Pose& pose) {
                     const float step = ang > 1e-5f ? std::min(k, cap / ang) : 1.0f;
                     r = glm::normalize(glm::slerp(from, r, step));
                 }
+            }
+            // G240 r9 (BUILD 4e75014fb, r8: 300 of the 337 lines over 10 mm were finger and thumb segments 10-36 mm in the
+            // plank while it turned and rose, the palms on it): the ease kept a finger where it was while the piece came
+            // through it. A finger the ease leaves deeper in the piece than this frame's wrap goes to the wrap at once (out
+            // of the piece is never eased; closing still is). KHY_CARRY_FINGERS_OUT=0: before.
+            static const bool fingersOut = !(std::getenv("KHY_CARRY_FINGERS_OUT") && std::getenv("KHY_CARRY_FINGERS_OUT")[0] == '0');
+            if (fingersOut && prev.size() == bones.size()) {
+                const auto chainDepth = [&](const std::vector<glm::mat4>& w, const int* chainBones, float tip) {
+                    if (chainBones[0] < 0 || chainBones[1] < 0 || chainBones[2] < 0) return 0.0f;
+                    const auto pos = [&](int b) { return glm::vec3(w[static_cast<size_t>(b)][3]); };
+                    glm::vec3 q[4] = { pos(chainBones[0]), pos(chainBones[1]), pos(chainBones[2]), glm::vec3(0.0f) };
+                    q[3] = chainBones[3] >= 0 ? pos(chainBones[3]) : q[2] + glm::normalize(q[2] - q[1]) * tip;
+                    float most = 0.0f;
+                    for (int j = 0; j < 3; ++j) most = std::max(most, khy::surfaceDepth({ q[j], q[j + 1], hand.fingerRadius }, surface));
+                    return most;
+                };
+                const std::vector<glm::mat4> easedWorld = khy::poseToModel(m_rig, pose);
+                std::vector<glm::quat> eased(bones.size());
+                for (size_t j = 0; j < bones.size(); ++j) {
+                    eased[j] = pose[static_cast<size_t>(bones[j])].r;
+                    pose[static_cast<size_t>(bones[j])].r = fresh[j];
+                }
+                const std::vector<glm::mat4> freshWorld = khy::poseToModel(m_rig, pose);
+                for (size_t j = 0; j < bones.size(); ++j) pose[static_cast<size_t>(bones[j])].r = eased[j];
+                const auto takeFresh = [&](const int* chainBones) {
+                    for (int c = 0; c < 4; ++c)
+                        for (size_t j = 0; j < bones.size(); ++j)
+                            if (chainBones[c] >= 0 && bones[j] == chainBones[c]) pose[static_cast<size_t>(bones[j])].r = fresh[j];
+                };
+                constexpr float kFingerOutBy = 0.002f; // m deeper than the wrap before it is taken at once
+                for (int fi = 0; fi < 4; ++fi)
+                    if (chainDepth(easedWorld, hand.finger[fi], hand.fingerTip[fi]) > chainDepth(freshWorld, hand.finger[fi], hand.fingerTip[fi]) + kFingerOutBy)
+                        takeFresh(hand.finger[fi]);
+                if (chainDepth(easedWorld, hand.thumb, hand.thumbTip) > chainDepth(freshWorld, hand.thumb, hand.thumbTip) + kFingerOutBy) takeFresh(hand.thumb);
             }
             prev.resize(bones.size());
             for (size_t j = 0; j < bones.size(); ++j) prev[j] = pose[static_cast<size_t>(bones[j])].r;
