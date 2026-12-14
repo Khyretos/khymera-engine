@@ -258,3 +258,9 @@ if khy.option and khy.option("proof") == "site" then
     end
   end)
 end
+
+-- The demo's grenade (DestructionDemoModule::explode) blasts its own breakables; the site's walls are this script's,
+-- so the demo hands its blast here (G257 r7, BUILD be78b53e6: the grenade left the wood wall whole on screen).
+hook.Add("DemoBlast", "material_site.blast", function(x, y, z, radius, impulse, push)
+  breakable.blast(Vec(x, y, z), radius, impulse, push)
+end)

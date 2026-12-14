@@ -1495,6 +1495,12 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
     const float p = m_grenadePower;
     // The blast breaks joints round it and throws what came loose.
     rb.blast(at, 700.0f * p, 1.8f * std::sqrt(p), 5.0f * p);
+    // G257 r7 (BUILD be78b53e6: the grenade left the material site's wood wall whole): the site's walls are the scripts'
+    // breakables (material_site.lua, breakable.box), not this module's, so this blast never reached them. The scripts
+    // get it as the "DemoBlast" hook (x, y, z, radius, impulse, push); material_site.lua passes it to breakable.blast,
+    // which breaks Jolt and FEMFX walls alike.
+    if (auto* scripts = m_app->getModule<khy::ScriptModule>(); scripts && scripts->hasVm())
+        scripts->vm().callHook("DemoBlast", at.x, at.y, at.z, 1.8f * std::sqrt(p), 700.0f * p, 5.0f * p);
     // Pieces close to it are shattered outright.
     std::vector<std::pair<uint32_t, uint32_t>> close;
     for (uint32_t id : std::vector<uint32_t>(m_objects)) {
