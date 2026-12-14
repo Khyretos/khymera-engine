@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1276,
-  "documented": 1268,
+  "functions": 1277,
+  "documented": 1269,
   "draft": 0,
   "missing": 8
  },
@@ -7700,7 +7700,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 97
+       "line": 103
       },
       {
        "path": "games/kreative_destruction/tests/excavator.lua",
@@ -13824,7 +13824,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 76
+       "line": 82
       },
       {
        "path": "games/kreative_destruction/scripts/zz_sledge_wreck.lua",
@@ -33644,7 +33644,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
-       "line": 62
+       "line": 68
       }
      ]
     },
@@ -35040,7 +35040,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 113
+       "line": 164
       }
      ],
      "review": "missing"
@@ -50684,7 +50684,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 128
+       "line": 179
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -50801,7 +50801,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 115
+       "line": 166
       }
      ],
      "review": "missing"
@@ -50873,7 +50873,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 99
+       "line": 150
       }
      ]
     },
