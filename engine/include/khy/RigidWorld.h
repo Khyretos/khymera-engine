@@ -916,6 +916,9 @@ public:
     // (broad phase, contacts, solver over its threads), vehicles' tyres.
     struct StepParts {
         double charactersMs = 0.0, updateMs = 0.0, vehiclesMs = 0.0;
+        // G823: of updateMs, how long the main thread stood waiting for Jolt's worker threads (its time in the barrier waits, less the
+        // jobs it ran itself there). 0 with no worker threads.
+        double updateWaitMs = 0.0;
         size_t characters = 0, awakeBodies = 0;
         // Body pairs that touched, a collision step (G470/G471: what a heap costs), and bodies held still.
         size_t touchingPairs = 0, heldBodies = 0;

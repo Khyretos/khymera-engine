@@ -67,6 +67,15 @@ public:
     void disconnect(PeerId peer) override;
     // Sends LAN announcements and queued datagrams, then collects every event without blocking.
     void poll(std::vector<NetEvent>& out) override;
+    // G823: how long packets waited for the frame. ENet is read when the game polls, so a packet has lain in the OS buffer since
+    // somewhere in the time between two polls; that time is an UPPER bound of its wait (the kernel's arrival time is not read).
+    // Since the last call: the packets that arrived, the average and the longest of those bounds (ms). Resets the counts.
+    struct PacketWait {
+        uint64_t packets = 0;
+        double averageMs = 0.0, maxMs = 0.0;
+    };
+    // The counts since the last call (see PacketWait).
+    PacketWait takePacketWait();
     // A peer's round trip, loss and traffic; zeros for an unknown peer.
     PeerStats stats(PeerId peer) const override;
     // A peer's address as text ("" for an unknown one).
@@ -142,6 +151,8 @@ private:
     uint16_t m_discoveryFirst = 0, m_discoveryLast = 0;
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()
     double m_announceAt = 0.0;
+    double m_lastPollAt = 0.0, m_waitSumMs = 0.0, m_waitMaxMs = 0.0; // takePacketWait
+    uint64_t m_waitPackets = 0;
     // ENet's host and peers, kept out of this header: ENet's own struct
     // tags (_ENetHost) are names reserved to the implementation.
     struct Enet;

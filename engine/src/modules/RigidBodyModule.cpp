@@ -95,6 +95,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
         bench->addPart("Jolt: before step", beforeMs);
         bench->addPart("Jolt: characters", p.charactersMs);
         bench->addPart("Jolt: update", p.updateMs);
+        bench->addPart("Jolt: main waited for physics workers", p.updateWaitMs); // G823, within "Jolt: update"
         bench->addPart("Jolt: vehicles", p.vehiclesMs);
         bench->setCount("Jolt: awake bodies", double(p.awakeBodies));
         bench->setCount("Jolt: held bodies", double(p.heldBodies));
@@ -103,6 +104,12 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     }
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
     m_frameContacts.insert(m_frameContacts.end(), c.begin(), c.end());
+    {
+        // G823: a capture's counter track, next to the module times.
+        static const uint32_t waitedId = Profiler::get().intern("main thread waited for physics workers (ms)");
+        Profiler::get().counter(waitedId, m_world->lastStepParts().updateWaitMs);
+        m_waitAvg = m_waitAvg * 0.95 + m_world->lastStepParts().updateWaitMs * 0.05;
+    }
     const double ms = m_world->lastStepMs();
     m_msAvg = m_msAvg * 0.95 + ms * 0.05;
     m_msMax = std::max(m_msMax * 0.995, ms);
@@ -116,6 +123,7 @@ void RigidBodyModule::renderUi() {
     gui::sameLine();
     ui::info("Rigid bodies are the things physics moves or collides with (crates, walls, rubble). Awake ones are moving and cost time each step; resting ones sleep and cost almost nothing.", "Fewer bodies, or bodies that come to rest sooner, make physics cheaper.");
     gui::text("Step: %.2f ms avg, %.2f ms peak", m_msAvg, m_msMax);
+    gui::text("Main thread waited for workers: %.2f ms avg", m_waitAvg); // G823
     gui::sameLine();
     ui::info("How long one physics step takes in milliseconds (ms): the average and the slowest lately. At 60 fps a whole frame has 16.7 ms.", "Over about 4 ms leaves little room for drawing: fewer awake bodies or simpler collision shapes bring it down.");
     if (m_world->ragdollCount()) {

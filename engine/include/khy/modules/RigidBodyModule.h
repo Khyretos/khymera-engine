@@ -74,6 +74,7 @@ private:
     std::vector<RigidWorld::Contact> m_frameContacts;
     std::vector<std::function<void()>> m_beforeStep;
     double m_msAvg = 0.0, m_msMax = 0.0;
+    double m_waitAvg = 0.0; // the main thread waited for physics workers, ms per step (G823)
     Application* m_app = nullptr; // the benchmark report's parts (fixedUpdate)
 };
 

@@ -223,6 +223,10 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         if (t >= m_announceAt) announceNow(t);
     }
     sendQueued();
+    // G823: a packet that comes in now has been waiting since, at most, the last poll.
+    const double pollAt = steadySeconds();
+    const double sincePollMs = m_lastPollAt > 0.0 ? (pollAt - m_lastPollAt) * 1000.0 : 0.0;
+    m_lastPollAt = pollAt;
     ENetEvent e;
     // Service until nothing is left (0 ms: never blocks the frame).
     while (enet_host_service(m_enet->host, &e, 0) > 0) {
@@ -249,6 +253,9 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         }
         case ENET_EVENT_TYPE_RECEIVE: {
             const PeerId id = peerId(e.peer);
+            ++m_waitPackets;
+            m_waitSumMs += sincePollMs;
+            m_waitMaxMs = std::max(m_waitMaxMs, sincePollMs);
             if (id != kNoPeer && e.channelID < 2)
                 out.push_back({ NetEvent::Type::Received, id, static_cast<Channel>(e.channelID),
                                 std::vector<uint8_t>(e.packet->data, e.packet->data + e.packet->dataLength) });
@@ -260,6 +267,16 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         }
     }
     enet_host_flush(m_enet->host);
+}
+
+EnetTransport::PacketWait EnetTransport::takePacketWait() {
+    PacketWait w;
+    w.packets = m_waitPackets;
+    w.averageMs = m_waitPackets ? m_waitSumMs / static_cast<double>(m_waitPackets) : 0.0;
+    w.maxMs = m_waitMaxMs;
+    m_waitPackets = 0;
+    m_waitSumMs = m_waitMaxMs = 0.0;
+    return w;
 }
 
 std::string EnetTransport::address(PeerId peer) const {

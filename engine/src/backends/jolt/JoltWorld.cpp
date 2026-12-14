@@ -179,6 +179,56 @@ void initJoltOnce() {
 } // namespace
 
 
+// G823: a job system that hands everything to Jolt's thread pool (JobSystemThreadPool is final, so it is held, not derived
+// from) and times it. The main thread runs jobs while it waits for a step's barriers; what it spends in WaitForJobs beyond
+// the jobs it ran itself is time it stood waiting for the workers (how long the main thread idles on physics). Job bodies
+// are wrapped to tell main-thread work from the workers'. Jobs and barriers belong to the pool, so the queue hooks below
+// are never called.
+class TimedJobSystem final : public JPH::JobSystem {
+public:
+    TimedJobSystem(JPH::uint maxJobs, JPH::uint maxBarriers, int threads) : m_pool(maxJobs, maxBarriers, threads) {}
+    int GetMaxConcurrency() const override { return m_pool.GetMaxConcurrency(); }
+    JobHandle CreateJob(const char* name, JPH::ColorArg color, const JobFunction& function, JPH::uint32 dependencies = 0) override {
+        return m_pool.CreateJob(
+            name, color,
+            [this, function]() {
+                if (std::this_thread::get_id() != m_main) return function();
+                const auto t0 = std::chrono::steady_clock::now();
+                function();
+                m_mainJobNs.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
+                                      std::memory_order_relaxed);
+            },
+            dependencies);
+    }
+    Barrier* CreateBarrier() override { return m_pool.CreateBarrier(); }
+    void DestroyBarrier(Barrier* barrier) override { m_pool.DestroyBarrier(barrier); }
+    void WaitForJobs(Barrier* barrier) override {
+        const int64_t ranBefore = m_mainJobNs.load(std::memory_order_relaxed);
+        const auto t0 = std::chrono::steady_clock::now();
+        m_pool.WaitForJobs(barrier);
+        const int64_t wall = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+        m_waitedNs += std::max<int64_t>(0, wall - (m_mainJobNs.load(std::memory_order_relaxed) - ranBefore));
+    }
+    // A step begins on this thread: its jobs count as the main thread's from here.
+    void beginStep() {
+        m_main = std::this_thread::get_id();
+        m_waitedNs = 0;
+    }
+    // Milliseconds the main thread waited for the workers since beginStep().
+    double waitedMs() const { return static_cast<double>(m_waitedNs) * 1e-6; }
+
+protected:
+    void QueueJob(Job*) override {}
+    void QueueJobs(Job**, JPH::uint) override {}
+    void FreeJob(Job*) override {}
+
+private:
+    JPH::JobSystemThreadPool m_pool;
+    std::thread::id m_main;
+    std::atomic<int64_t> m_mainJobNs{ 0 };
+    int64_t m_waitedNs = 0; // only the main thread writes it (WaitForJobs is called there)
+};
+
 struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::Ref<JPH::GroupFilter> layerFilter; // collision layers (JoltLayerFilter.cpp), made on first use (after Jolt's allocator is set)
     Settings settings;
@@ -191,6 +241,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     int crumbsEnv = -1; // KHY_CRUMBS_TOUCH_CRUMBS: -1 not set, else 0/1 (wins over setCrumbsTouchCrumbs)
     std::unique_ptr<JPH::TempAllocatorImpl> temp;
     std::unique_ptr<JPH::JobSystem> jobs;
+    TimedJobSystem* timedJobs = nullptr; // jobs, when it is the thread pool (G823)
     JPH::PhysicsSystem system;
     struct Character {
         JPH::Ref<JPH::CharacterVirtual> ch;
@@ -595,7 +646,11 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
     int threads = settings.threads;
     if (threads < 0) threads = std::max(1, static_cast<int>(platform::usableCpuCount()) - 1);
     if (threads == 0) m->jobs = std::make_unique<JPH::JobSystemSingleThreaded>(JPH::cMaxPhysicsJobs);
-    else m->jobs = std::make_unique<JPH::JobSystemThreadPool>(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, threads);
+    else {
+        auto pool = std::make_unique<TimedJobSystem>(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, threads);
+        m->timedJobs = pool.get();
+        m->jobs = std::move(pool);
+    }
     m->system.Init(settings.maxBodies, 0, settings.maxBodies, settings.maxBodies / 4, m->broadLayers, m->objectVsBroad, m->objectPairs);
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
@@ -2776,7 +2831,9 @@ void JoltWorld::step(float dt) {
         if (m->settings.stillPartsRest) m->letGoAhead(dt);
         for (auto& [id, v] : m->vehicles)
             if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
+        if (m->timedJobs) m->timedJobs->beginStep();
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        parts.updateWaitMs = m->timedJobs ? m->timedJobs->waitedMs() : 0.0;
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
         if (m->settings.stillPartsRest) m->restStillParts(dt);

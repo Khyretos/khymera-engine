@@ -6,6 +6,8 @@
 #include "khy/modules/PhysicsModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/net/EnetTransport.h"
+#include "khy/BenchRecorder.h"
+#include "khy/Profiler.h"
 #include "khy/net/TransportRegistry.h"
 #include "khy/Locomotion.h"
 #include "khy/server/DirectoryNet.h"
@@ -1182,6 +1184,20 @@ void NetModule::sendVoice(net::VoiceChannel channel, uint16_t seq, const std::ve
 }
 
 void NetModule::update(const UpdateContext& ctx) {
+    if (m_enet) {
+        // G823: "packet waited for the frame", per frame in the benchmark report and as a capture counter (an upper bound, see
+        // net::EnetTransport::takePacketWait). Nothing while no packet came in.
+        const net::EnetTransport::PacketWait w = m_enet->takePacketWait();
+        if (w.packets > 0) {
+            static const uint32_t waitedId = Profiler::get().intern("packet waited for the frame (ms, upper bound)");
+            Profiler::get().counter(waitedId, w.maxMs);
+            if (BenchRecorder* bench = m_app ? m_app->benchmark() : nullptr) {
+                bench->addPart("Net: packet waited for the frame (avg, upper bound)", w.averageMs);
+                bench->setCount("Net: packet wait longest (ms)", w.maxMs);
+                bench->setCount("Net: packets this frame", static_cast<double>(w.packets));
+            }
+        }
+    }
     if (m_joinAgainAt >= 0.0 && now() >= m_joinAgainAt && m_role == Role::Offline) {
         m_joinAgainAt = -1.0;
         const std::string address = m_joinAddress;
