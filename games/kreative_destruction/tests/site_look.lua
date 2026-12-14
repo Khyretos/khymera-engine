@@ -20,7 +20,9 @@ hook.Add("Think", "zz_site_look", function()
   -- KHY_OPTION_HORIZON=1 (G492): f6-99 a level look across the land to the hills instead (280 m; the old range cut it
   -- at 100 m: KHY_OPTION_VIEWRANGE=100 gives that before picture)
   if f >= 6 and f < 100 then
-    if khy.option("horizon") then hold(Vec(0, 3, 30), Vec(0, 6, -300)) else hold(Vec(-6, 14, 30), Vec(0, 0, 10)) end
+    -- (from 40 m up, over the yard's fence and trees: at eye height on 8c2c8d126 the fence 40 m off hid the land, and the
+    -- before at 100 m looked the same as the after; from up here the land past ~100 m is gone in the before)
+    if khy.option("horizon") then hold(Vec(0, 40, 60), Vec(0, 0, -200)) else hold(Vec(-6, 14, 30), Vec(0, 0, 10)) end
   end
   if f >= 100 and f < 160 then
     local R = shared.cartRamp and shared.cartRamp()
