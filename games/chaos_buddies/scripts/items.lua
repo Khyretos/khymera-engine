@@ -1548,7 +1548,10 @@ local WEAPON_CLIPS = {
 }
 local weaponClip = {}
 local fireLock = {} -- pid -> true: use is the crate's / the cart's until it is let go
-local gunPosed = {} -- person id -> the arms' gun layer is on (the pistol in hand)
+-- person id -> the arms' gun layer is on (the pistol in hand). Every player starts marked as posed, so the first frame
+-- of a match takes the layer off: the body (C++) outlives this script, and a new match (cb.restart, every script
+-- loaded again) began empty-handed with the last match's pistol aim still on (G587 vnbugs, BUILD 322e12fe7)
+local gunPosed = { p1 = true, p2 = true, p3 = true, p4 = true }
 tune.text("weapon_clip.pistol_idle", "low", "Pistol held (not aiming)", "low: Pistol_Idle_Loop; aim: always the aim pose", { "low", "aim" })
 for _, w in ipairs(WEAPON_CLIPS) do
   local key, default, fallback, label, choices = w[1], w[2], w[3], w[4], w[5]

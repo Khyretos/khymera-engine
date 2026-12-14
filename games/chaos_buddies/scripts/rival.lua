@@ -712,6 +712,8 @@ local function hit(push, from, big, at, shot) -- at: where it was touched (a sla
         staggering = false
         if shared.cb.impact then shared.cb.impact("cb_knockout", pos + Vec(0, 1.4, 0), dir * -1, math.min(1, 0.5 + push / 16)) end
         print("rival: knocked down")
+        -- G571: the knock-down bubble (hit_words) listens on CbKnockedOut; knockout.lua only runs it for people.
+        if hook and hook.Run then pcall(hook.Run, "CbKnockedOut", "rival", "slap") end
         return
       end
     end

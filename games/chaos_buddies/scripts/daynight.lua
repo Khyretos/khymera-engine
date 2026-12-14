@@ -17,12 +17,17 @@ local K = tune.table("daynight", { -- Inspector > Game settings > Day and night 
   -- LAMP_SCALE times its own intensity: 0.3 keeps night darker than day with pools of light round the lamps [theory,
   -- from those numbers: about 18 + 0.3 x 147 = 62]. 1 = the old look.
   LAMP_SCALE = 0.3,
+  -- G593 (322e12fe7 night film: no pools under the street lamps, the roads one even grey): the street lamps at 0.3 x 9
+  -- were lost under the floodlights' and the night exposure's light. They take this scale instead of LAMP_SCALE.
+  STREET_SCALE = 1,
   FLOOD_INTENSITY = 7, -- the yard and centre floodlights (before LAMP_SCALE)
   FLOOD_RANGE = 24, -- m
 }, "Day and night")
 local LAMP = { color = Vec(1, 0.88, 0.68), intensity = K.FLOOD_INTENSITY, range = K.FLOOD_RANGE }
 local own = {} -- lamp id -> its own intensity (LAMP_SCALE is put on top, live from the Inspector)
 local flood = {} -- lamp id -> true for the floodlights (FLOOD_INTENSITY / FLOOD_RANGE)
+local street = {} -- lamp id -> true for the street lamps (STREET_SCALE in place of LAMP_SCALE)
+local streetNow = K.STREET_SCALE
 local scaleNow = K.LAMP_SCALE
 
 local BR = "POLYGON_BattleRoyale/"
@@ -121,32 +126,39 @@ shared.cb.addLamp = function(pos, opts)
   pendingLamps[#pendingLamps + 1] = { pos = pos, opts = opts or {} }
   return nil
 end
+local placedStreet = 0
 local function placePending()
   for i = 1, #pendingLamps do
     local pos, opts = pendingLamps[i].pos, pendingLamps[i].opts
-    local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = (opts.intensity or 3) * scaleNow,
+    local sc = opts.kind == "street" and streetNow or scaleNow
+    local id, why = light.point { pos = pos, color = opts.color or LAMP.color, intensity = (opts.intensity or 3) * sc,
       range = opts.range or 8, shadows = false, inverseSquare = opts.inverseSquare }
     if not id then print("daynight: no light at " .. tostring(pos) .. ": " .. tostring(why))
     else
       lamps[#lamps + 1] = id
       own[id] = opts.intensity or 3
+      if opts.kind == "street" then street[id] = true; placedStreet = placedStreet + 1 end
       light.set(id, { on = on == true })
     end
+  end
+  if #pendingLamps > 0 then
+    print(string.format("daynight: %d more lamps placed (%d street lamps in all at %.2f x, the rest at %.2f x), lamps %s", #pendingLamps,
+      placedStreet, streetNow, scaleNow, on and "on" or "off"))
   end
   pendingLamps = {}
 end
 local function update()
   placePending()
   -- the Inspector's LAMP_SCALE (or the floodlights' own) changed: every lamp again
-  if K.LAMP_SCALE ~= scaleNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range then
-    scaleNow = K.LAMP_SCALE
+  if K.LAMP_SCALE ~= scaleNow or K.STREET_SCALE ~= streetNow or K.FLOOD_INTENSITY ~= LAMP.intensity or K.FLOOD_RANGE ~= LAMP.range then
+    scaleNow, streetNow = K.LAMP_SCALE, K.STREET_SCALE
     LAMP.intensity, LAMP.range = K.FLOOD_INTENSITY, K.FLOOD_RANGE
     for _, id in ipairs(lamps) do
       if flood[id] then
         own[id] = LAMP.intensity
         light.set(id, { intensity = LAMP.intensity * scaleNow, range = LAMP.range })
       else
-        light.set(id, { intensity = (own[id] or 3) * scaleNow })
+        light.set(id, { intensity = (own[id] or 3) * (street[id] and streetNow or scaleNow) })
       end
     end
     print(string.format("daynight: lamps at %.2f x their own intensity", scaleNow))

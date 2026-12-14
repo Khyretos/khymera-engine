@@ -511,7 +511,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
       shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7,
-        { intensity = K.POST_LIGHT, range = K.POST_RANGE })
+        { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street" })
       posts = posts + 1
     end
   end
@@ -524,7 +524,7 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
       local toStreet = turn(Vec(0, 0, 1), k)
       if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
       physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
-      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE })
+      shared.cb.addLamp(foot + Vec(0, (hi.y - lo.y) - 0.35, 0) + toStreet * 0.7, { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street" })
       posts = posts + 1
     end
   end

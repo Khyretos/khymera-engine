@@ -230,7 +230,12 @@ if proofMode == "stride" then
     if leg >= 1 and leg <= 6 then
       local g = GAITS[math.floor((leg - 1) / 2) + 1]
       local dir = (leg % 2 == 1) and out or out * -1
-      player.steer(dir, g[2])
+      -- the leg back ends at the start, 3 m out of the gate: only that far must be free (upTo), not the guard's 8 m that
+      -- reach the base's wall (BUILD 322e12fe7: exit 3, "walks into a wall"); the legs out run on open ground
+      local o = {}
+      for k, v in pairs(g[2] or {}) do o[k] = v end
+      if leg % 2 == 0 then o.upTo = math.max(0, (me.pos() - from):dot(out)) end
+      player.steer(dir, o)
       local into = (t - 4) - (leg - 1) * 4
       if into >= 0.8 and legStart ~= leg and player.footSlide then
         local steps, _, _, total = player.footSlide()
@@ -619,7 +624,19 @@ if proofMode == "vnui" then
     local foe = me.team == "red" and "blue" or "red"
     local R = s.ringProof
     if step == 0 and t > 2 then
-      s.rivalPark(me.pos() + ahead * 6, ahead * -1, 40)
+      -- (G591, BUILD 322e12fe7: the rival 6 m straight ahead stood behind a wall from the camera) the first of 16 ways
+      -- round you with 6 m free at head height and ground there: you turn that way (the camera behind you) and it parks there
+      local p = me.pos()
+      local way = ahead
+      for k = 0, 15 do
+        local a = k * math.pi / 8
+        local d = Vec(ahead.x * math.cos(a) - ahead.z * math.sin(a), 0, ahead.x * math.sin(a) + ahead.z * math.cos(a))
+        local clear = not physics.raycast(p + Vec(0, 1.6, 0), d, 6.5) and not physics.raycast(p + Vec(0, 0.6, 0), d, 6.5)
+        local ground = physics.raycast(p + d * 6 + Vec(0, 3, 0), Vec(0, -1, 0), 4)
+        if clear and ground then way = d; break end
+      end
+      me.teleport(p, way)
+      s.rivalPark(p + way * 6, way * -1, 40)
       say("the rival parked 6 m ahead: a skull over it while you look at it, no name box")
       step = 1
     elseif step == 1 and t > 8 then

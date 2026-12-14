@@ -496,6 +496,13 @@ local function reachOf(a)
   if sp.inherent == "katana" then return K.KATANA_REACH end
   return K.SLAP_REACH
 end
+-- in a fist's reach of its foe while the next slap waits: it stands there (G722, BUILD 322e12fe7: between slaps the
+-- orange CPU buddy walked on to the foe's own spot and stood inside player 1) -> true when it holds
+local function holdClose(a, e)
+  if flatDist(e.pos, a.pos) >= math.min(reachOf(a), K.SLAP_REACH) then return false end
+  stop(a)
+  return true
+end
 -- A laser eye or a gun (Kees 10 Dec: the cyborg "has like a laser eye instead of fists", the soldier two weapons): a
 -- shot along the line to the foe (CbShot: people, the rival, other buddies and the drone on that line are hit)
 local function shoot(a, e)
@@ -999,6 +1006,7 @@ local function decide(a)
         stop(a)
         return slap(a, e2)
       end
+      if holdClose(a, e2) then return end
       if not a.goal or flatDist(a.goal, e2.pos) > 1 then goTo(a, nav.nearest(e2.pos) or e2.pos) end
       return
     end
@@ -1023,6 +1031,7 @@ local function decide(a)
           stop(a)
           return slap(a, e2)
         end
+        if holdClose(a, e2) then return end
         goTo(a, nav.nearest(e2.pos) or e2.pos)
         return
       end
@@ -1203,6 +1212,7 @@ local function decide(a)
       stop(a)
       return slap(a, e)
     end
+    if holdClose(a, e) then return end
     if now - a.chaseSince > K.GIVE_UP_S then
       a.chaseSince = now + 5 -- a breather before it tries again
     elseif not a.goal or flatDist(a.goal, e.pos) > 1 then

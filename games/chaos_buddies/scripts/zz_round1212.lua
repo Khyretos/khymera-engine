@@ -47,7 +47,7 @@ end
 -- of sight") [4-7]. 9 s: the rival parked 4 m to your side in the open: drawn again ("los: rival in sight") [10-13].
 -- 15 s: the rival 5 m behind you in the open: outside your facing cone and the camera's, not drawn [16-19].
 if mode == "los" then
-  local at, face, nextLos
+  local at, face, nextLos, besideAt
   hook.Add("Think", "cb.proof.round1212", function()
     local cb = shared.cb
     local me = cb and cb.people and cb.people.p1
@@ -120,9 +120,18 @@ if mode == "los" then
           if not spot and not physics.raycast(eye, to:normalized(), to:length()) then spot, why = want, string.format("%.1f m, side %d", d, sgn) end
         end
       end
-      cb.rivalPark(spot or (at + Vec(face.z, 0, -face.x) * 4), face * -1, 6)
+      besideAt = spot or (at + Vec(face.z, 0, -face.x) * 4)
+      cb.rivalPark(besideAt, face * -1, 6)
       say("rival parked beside you in the open (%s)", why)
       step = 3
+    elseif step == 3 and t < 15 and t < (nextLos or 0) then
+      -- (G621, BUILD 322e12fe7: "in sight, los SHOWS it" but the spot beside you was out of the camera's view) 9-15 s a
+      -- held view from behind you and off the far side, so you and the rival beside you are both in frame
+      if besideAt and camera and camera.hold then
+        local mid = (at + besideAt) * 0.5
+        local across = Vec(besideAt.x - at.x, 0, besideAt.z - at.z):normalized()
+        pcall(camera.hold, mid - face * 5 - across * 1.5 + Vec(0, 2.4, 0), mid + Vec(0, 1.0, 0), { blend = 0 })
+      end
     elseif step == 3 and t < 15 and t >= (nextLos or 0) then
       -- each second beside you: your eyes' ray to its head and what los.lua says (OPEN + hides it = a real bug)
       nextLos = t + 1
@@ -134,6 +143,7 @@ if mode == "los" then
           cb.losHidden and (cb.losHidden("rival") and "hides it" or "SHOWS it") or "-")
       end
     elseif step == 3 and t > 15 then
+      if camera and camera.release then pcall(camera.release, 0) end
       cb.rivalPark(at - face * 5, face, 6)
       say("rival parked behind you")
       step = 4

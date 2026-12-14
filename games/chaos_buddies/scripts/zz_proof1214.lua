@@ -15,12 +15,16 @@
 --   Gloves card (shared.cb.shopTab) [10-13]
 -- KHY_OPTION_PROOF=spots (G565), Ring, no rival: from 2 s the camera stands 15 m over each crate spawn spot in turn,
 --   1.5 s each ("zz1214: spot N of M: <name> at x z"), so every logged spot is seen with its concrete pad [2 + 1.5 s each]
+-- KHY_OPTION_PROOF=seeoverlap (G418), arena (the default level), no rival: you stand inside your base 1.2 m from one of its corners, the
+--   camera held still outside, beyond the corner, so BOTH walls of the corner are between it and you and fade where they
+--   overlap; the same view every run (run it again with KHY_SEE_THROUGH_DEPTH=0 for the before) [4-12]
 -- KHY_OPTION_PROOF=lobbyflow (G153, G562, G563), KHY_OPTION_LOBBY=1 (no LEVEL: the lobby opens): every lobby row in
 --   the log; 3 s Map row to the next map (the lobby table changes, the camera looks down on it) [3-6]; 7 s Team size 3
 --   [7-8]; 9 s Start: the players and 3 buddies walk out of the door into the light [9-16]
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() and khy.option("proof") ~= "lobbyflow" then return end
 local mode = khy.option and khy.option("proof")
-if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" and mode ~= "spots" then return end
+if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" and mode ~= "spots"
+  and mode ~= "seeoverlap" then return end
 local function say(fmt, ...) print("zz1214: " .. string.format(fmt, ...)) end
 local t0, step = nil, 0
 local function clock()
@@ -241,6 +245,49 @@ if mode == "spots" then
     nextAt = t + 1.5
   end)
   print("zz_proof1214.lua: crate spawn spots proof (G565)")
+  return
+end
+
+if mode == "seeoverlap" then
+  -- G418 (LIST 14 Dec: the seefilm run showed one wall fading and no spot where two faded walls overlap)
+  local spot, eye, look = nil, nil, nil
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    local b = cb and cb.bases and me and cb.bases[me.team]
+    if not (me and me.playing() and b and b.gate) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 and t > 2 then
+      -- the base's own axes: out of its gate, and across; the nearest wall each way from the middle
+      local A = Vec(b.gate.out.x, 0, b.gate.out.z):normalized() * -1 -- away from the gate: the back wall
+      local B = Vec(-A.z, 0, A.x)
+      local c = Vec(b.centre.x, 0, b.centre.z)
+      -- (from outside in: a ray from the middle would meet the base's house first) the outer wall's outside face
+      local function wallAt(d)
+        local from = c + d * 40 + Vec(0, 1.2, 0)
+        local hit = physics.raycast(from, d * -1, 40)
+        return hit and hit.pos and (Vec(hit.pos.x, 0, hit.pos.z) - c):length() - 0.3 or nil -- (less the wall's thickness)
+      end
+      local a, bb = wallAt(A), wallAt(B)
+      local b2 = wallAt(B * -1)
+      if b2 and (not bb or b2 < bb) then B, bb = B * -1, b2 end
+      if not (a and bb) then say("seeoverlap: no corner found (walls %s, %s)", tostring(a), tostring(bb)); step = 9; return end
+      spot = c + A * (a - 1.2) + B * (bb - 1.2)
+      local diag = (A + B):normalized()
+      eye = spot + diag * 5.5 + Vec(0, 2.0, 0)
+      look = spot + Vec(0, 1.0, 0)
+      me.teleport(spot, diag * -1)
+      say("seeoverlap: you 1.2 m inside the %s base's corner at %.1f %.1f; camera outside at %.1f %.2f %.1f (walls %.1f and %.1f m from the middle)",
+        me.team, spot.x, spot.z, eye.x, eye.y, eye.z, a, bb)
+      step = 1
+    elseif step == 1 and t > 14 then
+      if camera and camera.release then pcall(camera.release, 0) end
+      say("seeoverlap run done")
+      step = 2
+    end
+    if step == 1 and eye and camera and camera.hold then pcall(camera.hold, eye, look, { blend = 0 }) end
+  end)
+  print("zz_proof1214.lua: two faded walls overlapping proof (G418)")
   return
 end
 

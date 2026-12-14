@@ -340,6 +340,7 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- (G244 r4) m more the wrist keeps off the one it slapped during the follow-through (the fingers stayed out of the face);
   -- 0: before
   FOLLOW_CLEAR_M = 0.12,
+  FINGER_M = 0.12,    -- m from the wrist to the drawn fingertips' middle, kept off the struck head after a hit (G244 r6)
   PRESS_BACK_M = 0.02, -- m the press goes back from where the fingertip touched
 }, "Slap")
 local DEBUG_WALL = khy.option and khy.option("wall_test") == "trace"
@@ -854,6 +855,17 @@ local function swingStep(person, st, dt)
       local k = math.min(1, (sw.t - (sw.hitT or sw.t)) / 0.1)
       local before = pushed
       pushed = shared.cb.pushOut(pushed, K.SKIN_OFF + K.FOLLOW_CLEAR_M * k, { struck })
+      -- (G244 r6, BUILD 322e12fe7 trace: "aim moved 0.000 m" every frame, the aim was already clear, but the DRAWN hand
+      -- ran up to 0.29 m from the aim and its fingers went 28 mm into the head at +733 ms) the drawn fingertips are kept
+      -- off the struck one too: where they would be pushed out, the aim moves by that much more
+      local wrist = person.bone and person.bone("hand_r")
+      local elbow = wrist and person.bone("lowerarm_r")
+      if wrist then
+        local tip = wrist
+        if elbow and (wrist - elbow):length() > 1e-3 then tip = wrist + (wrist - elbow):normalized() * K.FINGER_M end
+        local out = shared.cb.pushOut(tip, K.SKIN_OFF * 0.5, { struck })
+        pushed = pushed + (out - tip)
+      end
       -- (G244 r5, coordinator 13 Dec: r3 and r4 left the trace byte-identical) a line a frame in the slap test's trace
       -- run, so the run shows whether this is reached and how far it moves the hand's aim
       if TRACE_CLEAR then
