@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 123
+   "count": 124
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 613,
+ "count": 614,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1352,7 +1352,17 @@
    "editor/taller-panel-only-in-the-bottom-panel"
   ],
   "G794": [
+   "editor/bars-fit-their-labels-and-names-yield-to-badges",
    "editor/taller-panel-only-in-the-bottom-panel"
+  ],
+  "G829": [
+   "editor/bars-fit-their-labels-and-names-yield-to-badges"
+  ],
+  "G830": [
+   "editor/bars-fit-their-labels-and-names-yield-to-badges"
+  ],
+  "G831": [
+   "editor/bars-fit-their-labels-and-names-yield-to-badges"
   ],
   "M2": [
    "feel/game-vision"
@@ -8807,6 +8817,33 @@
    "purpose": "Every three-number field keeps its axis colour and never hides part of its own value.",
    "path": "editor/axis-letter-only-where-it-clears-the-number.md",
    "words": 48
+  },
+  {
+   "id": "editor/bars-fit-their-labels-and-names-yield-to-badges",
+   "title": "Bars fit their labels, names yield to badges, an empty tab says what it needs",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G829",
+    "G830",
+    "G831",
+    "G794"
+   ],
+   "tags": [
+    "editor",
+    "performance",
+    "clip viewer",
+    "studio",
+    "narrow"
+   ],
+   "what": "Performance > Modules cut '0.20 / 426.00 ms' to '.20 / 426.00 ms'; a narrow Clip Viewer drew the link icon and count over clip names; the Studio Holding tab was blank with no character; the narrow clip list showed 6 names, not 9.",
+   "why": "Progress bars were a fixed 120 px. Clip names were drawn before their badges at full length. Hold in hand returned early without a skeleton. The 9-row room counted the filter box, two headings and Look again.",
+   "how": "StatsModule bars as wide as the widest label of their list. Clip names are cut with '...' to the room left of the badges. Holding shows a hint with no character (Items still show). The list's room is 9 names plus 3.5 lines; a loaded clip's timeline keeps 6 lines.",
+   "purpose": "Text that can grow gets its room measured, and a panel with nothing to show says why.",
+   "path": "editor/bars-fit-their-labels-and-names-yield-to-badges.md",
+   "words": 7
   },
   {
    "id": "editor/clip-toolbar-wraps-and-code-models-hide",

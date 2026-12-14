@@ -766,10 +766,13 @@ void EditorModule::clipPanel() {
         // G169 (PC 1920 x 1080, the Clip Viewer beside the stage): three columns left the timeline 55 px. Narrow, the
         // timeline takes the whole width on top and the clips and the side tabs share the rest under it.
         // (Windows 5d4b9a34d: the bone list showed about 3 rows while an empty timeline kept about 200 px): no clip
-        // picked, the timeline keeps a few lines for its message; with one, the lists under it keep at least 9 rows.
+        // picked, the timeline keeps a few lines for its message; with one, the lists under it keep at least 9 rows of
+        // names: G794 (Windows 1b71ea8cb, 6 names with the bottom panel open) counted the filter box, the two headings and
+        // Look again among the 9, so the room is 9 names plus those 3.5 lines; a loaded clip's timeline keeps 6 lines (its
+        // ruler, a lane and the curve), so a short panel gives the names what is left.
         const float fh = gui::frameHeight();
         const float wantTime = c.clip < 0 ? fh * 3.0f : std::max(h * 0.45f, std::min(h, fh * 12.0f) - spacing.y);
-        const float timeH = std::floor(std::min(wantTime, std::max(fh * 3.0f, h - fh * 9.0f - spacing.y)));
+        const float timeH = std::floor(std::min(wantTime, std::max(c.clip < 0 ? fh * 3.0f : fh * 6.0f, h - fh * 12.5f - spacing.y)));
         gui::beginChild("##cliptime", glm::vec2(0, timeH), gui::ChildFlags::None);
         clipTimeline();
         gui::endChild();
@@ -849,7 +852,6 @@ void EditorModule::clipList() {
             const bool cycle = lower(name).find("loop") != std::string::npos;
             const ui::Utf8 icon = ui::utf8(cycle ? tb::RefreshDot : tb::PlayerPlay);
             dl.addText(glm::vec2(at.x + 2.0f, y), ui::colour(seen ? ui::Colour::Good : cycle ? ui::Colour::Teal : ui::Colour::Orange), icon.s);
-            dl.addText(glm::vec2(at.x + fs * 1.4f, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), label.c_str());
             float right = at.x + gui::contentRegionAvail().x - 2.0f;
             auto badge = [&](ui::Icon ic, ui::Colour col, const char* text) {
                 const ui::Utf8 g = ui::utf8(ic);
@@ -875,6 +877,18 @@ void EditorModule::clipList() {
                 std::snprintf(t, sizeof t, "%zu", u->size());
                 badge(tb::Link, ui::Colour::Info, t);
             }
+            // The name in the room left of the badges, cut with "..." (G830, Windows 1b71ea8cb: a narrow list drew the link
+            // icon and its count over Crouch_Fwd_Loop and Jog_Fwd_Loop); the whole name is in the tooltip.
+            const float nameX = at.x + fs * 1.4f, room = right - nameX - fs * 0.2f;
+            std::string shown = label;
+            if (gui::calcTextSize(shown.c_str()).x > room) {
+                while (!shown.empty() && gui::calcTextSize((shown + "...").c_str()).x > room) {
+                    while (!shown.empty() && (static_cast<unsigned char>(shown.back()) & 0xC0) == 0x80) shown.pop_back(); // a whole UTF-8 letter
+                    if (!shown.empty()) shown.pop_back();
+                }
+                shown += "...";
+            }
+            if (room > gui::calcTextSize("...").x) dl.addText(glm::vec2(nameX, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), shown.c_str());
             gui::popId();
         }
     };
