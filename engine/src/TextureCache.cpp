@@ -99,8 +99,12 @@ std::string folder() {
 }
 
 std::string pathFor(const std::string& dir, uint64_t sourceHash, bool srgb) {
-    char name[40];
-    std::snprintf(name, sizeof name, "%016llx%s.ktx2", static_cast<unsigned long long>(sourceHash), srgb ? "" : "-linear");
+    // G109: the name carries the cook's version (kCookVersion). The key was the image bytes only, so a file cooked by an
+    // older mip builder (before cut-out alpha kept its coverage in every mip) stayed in use for ever: far leaf crowns
+    // read bare on a PC whose cache pre-dates that. Bump kCookVersion whenever the mip chain or the encoder changes.
+    constexpr int kCookVersion = 2;
+    char name[48];
+    std::snprintf(name, sizeof name, "%016llx-m%d%s.ktx2", static_cast<unsigned long long>(sourceHash), kCookVersion, srgb ? "" : "-linear");
     return (fs::path(dir) / name).string();
 }
 

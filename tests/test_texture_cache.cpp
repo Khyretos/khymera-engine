@@ -45,8 +45,8 @@ std::vector<uint8_t> checker(uint32_t w, uint32_t h) {
 TEST(TextureCache, NamesFilesByHashAndColourSpace) {
     const std::string a = khy::texcache::pathFor("/c", 0x1234, true);
     const std::string b = khy::texcache::pathFor("/c", 0x1234, false);
-    EXPECT_EQ(fs::path(a).filename().string(), "0000000000001234.ktx2");
-    EXPECT_EQ(fs::path(b).filename().string(), "0000000000001234-linear.ktx2");
+    EXPECT_EQ(fs::path(a).filename().string(), "0000000000001234-m2.ktx2");
+    EXPECT_EQ(fs::path(b).filename().string(), "0000000000001234-m2-linear.ktx2");
 }
 
 TEST(TextureCache, FolderFollowsTheEnvironment) {
