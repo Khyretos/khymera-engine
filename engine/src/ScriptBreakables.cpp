@@ -1951,6 +1951,20 @@ bool ScriptBreakables::pieceTreesFromEnvironment() {
     return !(v && std::string(v) == "0");
 }
 
+// G678: a piece that is still the whole of its part (the part's only piece as built, not cut by a hit) is no cut through
+// its model, so none of its faces are an opening to fill: it shows its model alone. A town tree's crown (chunk 0, its
+// box 4-8 m) is leaves on cards that cover almost none of the box, and filling the uncovered faces drew it as a dark
+// green box (BUILD 1bad4bd02, G678 top right and bottom left; the G676 "green block" too).
+namespace {
+bool wholeModelledPart(const RigidFracture& f, uint32_t c) {
+    if (c >= f.partOfChunk.size()) return false; // cut off by a hit: its faces may be breaks through the model
+    const uint32_t part = f.partOfChunk[c];
+    for (uint32_t o = 0; o < f.partOfChunk.size(); ++o)
+        if (o != c && f.partOfChunk[o] == part) return false;
+    return true;
+}
+} // namespace
+
 void ScriptBreakables::findPieceLook(const Item& item, const RigidFracture& f, ItemMesh& im, uint32_t c, const TriangleBvh& model, bool trees) {
     const std::vector<glm::vec3>& faces = f.chunks[c].outerFaces;
     // Each outer face wears the picture of the model's surface nearest it.
@@ -1970,7 +1984,7 @@ void ScriptBreakables::findPieceLook(const Item& item, const RigidFracture& f, I
         KHY_PROFILE_SCOPE("Breakables.modelInsidePiece");
         im.ownDone[c] = 1;
         im.own[c] = modelInsidePiece(model, faces, f.chunks[c].crackFaces, trees);
-        if (partKindOf(item, f, c) == 1) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
+        if (partKindOf(item, f, c) == 1 && !wholeModelledPart(f, c)) im.caps[c] = uncoveredFaces(faces, im.own[c], 0.003f);
     }
 }
 
