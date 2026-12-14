@@ -1732,19 +1732,39 @@ void DestructionDemoModule::rebuildMeshes() {
     for (const Post& p : m_statics) khy::appendBox(v, idx, w.transform(p.body), p.half, glm::vec3(0.3f, 0.3f, 0.32f));
     // The crane's chain (144d), with the boxes and with Synty's crane alike: dark steel links.
     // (r3, BUILD 18d740028: drawn as solid 0.1 m bars end to end they read as one smooth cable.) Each link is an open
-    // ring: two side bars and two end bars round a hole, a little longer than its capsule so it hooks into the next,
-    // and every other link turned a quarter round the chain, as real chain links hang.
-    for (size_t k = 0; k < m_crane.links.size(); ++k) {
-        const glm::mat4 linkAt = w.transform(m_crane.links[k]);
+    // ring: two side bars and two end bars round a hole, every other one turned a quarter round the chain.
+    // (r4, BUILD b302d76a4, "the crane looks disjointed, the pieces floating": drawn where the link bodies were, the
+    // links came apart under the 2.5 t ball's swing (12 kg links on ball joints stretch), and the chain's foot hung
+    // off the ball. The links are drawn along the rope itself now, from the trolley to the ball's top, each reaching
+    // into the next one's hole, so chain, trolley and ball always meet; when the rope is slack the chain sags
+    // (a parabola as long as the rope). The link bodies stay for what they hit.)
+    if (m_craneChainOn && m_crane.trolley != khy::RigidWorld::kNoBody && m_crane.ball != khy::RigidWorld::kNoBody &&
+        !m_crane.links.empty()) {
+        const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
+        const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+        const float span = glm::length(bottom - top);
+        const float rope = std::max(span, m_crane.ropeLength - m_craneBallRadius);
+        const float sag = span > 0.1f ? std::min(rope * 0.5f, std::sqrt(std::max(0.0f, 3.0f * span * (rope - span) / 8.0f))) : 0.0f;
+        const auto along = [&](float t) { return glm::mix(top, bottom, t) - glm::vec3(0.0f, sag * 4.0f * t * (1.0f - t), 0.0f); };
+        constexpr float kPitch = 0.22f;                  // m from one link's middle to the next's
+        constexpr float kBar = 0.018f, kWide = 0.065f;   // half the bar's thickness, half the ring's width (m)
+        const float half = kPitch * 0.5f / 0.72f;        // a link 1.4 pitches long: its ends sit in its neighbours' holes
         const glm::vec3 steel(0.18f, 0.18f, 0.2f);
-        constexpr float kBar = 0.018f, kWide = 0.065f; // half the bar's thickness, half the ring's width (m)
-        const float half = m_crane.linkHalf * 1.18f;
-        const glm::vec3 across = k % 2 == 0 ? glm::vec3(1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 0.0f, 1.0f);
-        const glm::vec3 sideHalf = glm::vec3(kBar, half, kBar);
-        const glm::vec3 endHalf = across * kWide + glm::vec3(kBar, 0.0f, kBar) * (glm::vec3(1.0f) - across) + glm::vec3(0.0f, kBar, 0.0f);
-        for (const float sign : { -1.0f, 1.0f }) {
-            khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), across * (kWide - kBar) * sign), sideHalf, steel);
-            khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, (half - kBar) * sign, 0.0f)), endHalf, steel);
+        const int n = std::clamp(int(std::lround(rope / kPitch)), 4, 400);
+        for (int k = 0; k < n; ++k) {
+            const glm::vec3 a = along(float(k) / float(n)), b = along(float(k + 1) / float(n));
+            const glm::vec3 y = glm::length(b - a) > 1e-4f ? glm::normalize(b - a) : glm::vec3(0.0f, -1.0f, 0.0f);
+            const glm::vec3 ref = std::fabs(y.y) < 0.9f ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
+            glm::vec3 x = glm::normalize(glm::cross(y, ref));
+            glm::vec3 z = glm::cross(x, y);
+            if (k % 2 == 1) std::swap(x, z);
+            const glm::mat4 linkAt(glm::vec4(x, 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(0.5f * (a + b), 1.0f));
+            for (const float sign : { -1.0f, 1.0f }) {
+                khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), glm::vec3((kWide - kBar) * sign, 0.0f, 0.0f)),
+                               glm::vec3(kBar, half, kBar), steel);
+                khy::appendBox(v, idx, linkAt * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, (half - kBar) * sign, 0.0f)),
+                               glm::vec3(kWide, kBar, kBar), steel);
+            }
         }
     }
     if (m_crane.trolley != khy::RigidWorld::kNoBody && !m_craneLook.have) {
