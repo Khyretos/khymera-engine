@@ -228,8 +228,17 @@ hook.Add("Think", "fleet.look", function()
           return Vec(p.x, T.hinge.y + dy * c + dz * s, T.hinge.z - dy * s + dz * c)
         end
         local function tippedDir(q) return Vec(q.x, q.y * c + q.z * s, -q.y * s + q.z * c) end
-        local function world(p) return pos + sd * p.x + Vec(0, p.y, 0) + fw * p.z end
-        local function worldDir(q) return sd * q.x + Vec(0, q.y, 0) + fw * q.z end
+        -- (G305, BUILD 97edafbf0 tipper: the engine's tray hinge, found by rays, lay 4.5 cm higher and 5.5 cm further
+        -- back than the drawn one: the model's space was put in the world by its heading alone, flat, while the truck
+        -- sits a little nose-down or up on its springs. Its own axes (vehicle.state forward and up, which follow it as it
+        -- leans) now place the tray; its x is up x forward, as the heading's side above.)
+        local ax, ay, az = sd, Vec(0, 1, 0), fw
+        if st.forward and st.up then
+          az, ay = st.forward, st.up
+          ax = Vec(ay.y * az.z - ay.z * az.y, ay.z * az.x - ay.x * az.z, ay.x * az.y - ay.y * az.x)
+        end
+        local function world(p) return pos + ax * p.x + ay * p.y + az * p.z end
+        local function worldDir(q) return ax * q.x + ay * q.y + az * q.z end
         models.aim(L.inst, world(tipped(T.origin)), worldDir(tippedDir(T.rawZ)), worldDir(tippedDir(T.rawY)), T.scale)
         L.hinge = world(T.hinge)
         L.axes = { along = worldDir(tippedDir(T.along)), origin = world(tipped(T.origin)) }
