@@ -48,6 +48,9 @@ private:
         khy::ModelModule::ModelId model = 0;
         float scale = 1.0f;
         float yawOffset = 0.0f; // model's own facing vs +Z
+        // G259: its coat's colour (the base colour most of its vertices wear; x < 0: not known, a textured coat), so mud
+        // tints it toward the mud's brown instead of only darker.
+        glm::vec3 coat{-1.0f};
     };
     struct Animal {
         khy::ai::AgentId id = 0;

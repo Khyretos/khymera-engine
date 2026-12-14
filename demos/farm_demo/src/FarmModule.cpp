@@ -239,8 +239,31 @@ void FarmModule::updateDirt(Animal& a, const glm::vec3& at, float dt) {
         a.saidDirty = true;
         khy::log::get(name())->info("dirt: a {} got muddy at ({:.1f}, {:.1f})", a.species, at.x, at.z);
     }
-    if (a.instance) m_models->setTint(a.instance, glm::mix(glm::vec3(1.0f), m_mudColour, a.dirt * m_dirtMost));
+    if (!a.instance) return;
+    // G259 (BUILD 1bad4bd02: "no mud can be seen on the pigs"): the tint multiplies the coat, so the mud colour itself only
+    // turned a pink pig dark maroon. Where the coat's colour is known the tint is the one that turns that coat into mud
+    // brown (a little lighter than the pen's ground, so it reads on the animal), clamped; else the mud colour as before.
+    glm::vec3 muddy = m_mudColour;
+    const auto look = m_looks.find(a.species);
+    if (look != m_looks.end() && look->second.coat.x >= 0.0f)
+        muddy = glm::clamp(m_mudColour * 1.35f / glm::max(look->second.coat, glm::vec3(0.05f)), glm::vec3(0.15f), glm::vec3(1.3f));
+    m_models->setTint(a.instance, glm::mix(glm::vec3(1.0f), muddy, a.dirt * m_dirtMost));
 }
+
+namespace {
+// The base colour most of a model's vertices wear (G259), or -1 when the biggest part has a picture (colour unknown).
+glm::vec3 coatColour(const khy::ModelData* data) {
+    if (!data) return glm::vec3(-1.0f);
+    std::vector<size_t> count(data->materials.size(), 0);
+    for (const khy::ModelMesh& m : data->meshes)
+        if (m.material < count.size()) count[m.material] += m.vertices.size();
+    size_t best = count.size();
+    for (size_t i = 0; i < count.size(); ++i)
+        if (count[i] > 0 && (best == count.size() || count[i] > count[best])) best = i;
+    if (best == count.size() || !data->materials[best].albedoTexture.empty()) return glm::vec3(-1.0f);
+    return data->materials[best].baseColor;
+}
+} // namespace
 
 bool FarmModule::loadLevel() {
     auto log = khy::log::get(name());
@@ -461,6 +484,7 @@ void FarmModule::spawnAnimal(const std::string& species, const glm::vec3& at, fl
     if (it == m_looks.end()) {
         Look look;
         if (!makeLook(species, look)) look.model = 0;
+        if (look.model) look.coat = coatColour(m_models->model(look.model));
         it = m_looks.emplace(species, look).first;
     }
     if (it->second.model) a.instance = m_models->spawn(it->second.model);

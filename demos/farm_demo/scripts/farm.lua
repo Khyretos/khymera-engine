@@ -14,7 +14,9 @@ local FARM = {
     { name = "grass", color = Vec(0.34, 0.50, 0.24), scale = 4 },
     { name = "rock", color = Vec(0.45, 0.43, 0.40), scale = 8 },
     { name = "dirt", color = Vec(0.47, 0.38, 0.27), scale = 3 },
-    { name = "mud", color = Vec(0.24, 0.17, 0.11), scale = 2, roughness = 0.35 },
+    -- G259 (BUILD 1bad4bd02: the pen read as a flat, dark, glossy slab): mid brown, a finer pattern, matte with a little
+    -- wet (roughness 0 wet and shiny .. 1 dry and dull).
+    { name = "mud", color = Vec(0.33, 0.24, 0.15), scale = 1.2, roughness = 0.72 },
   },
   path = { layer = 3, width = 1.4, step = 0.8 },
   mud = { layer = 4 },
