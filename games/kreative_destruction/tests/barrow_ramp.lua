@@ -35,13 +35,26 @@ hook.Add("Think", "zz_barrow_ramp", function()
     local to = way[leg]
     local d = Vec(to.x - st.pos.x, 0, to.z - st.pos.z)
     if d:length() < 0.6 then leg = leg + 1 end
-    if not way[leg] or f > 1200 then
+    if not way[leg] or f > 700 then -- (the recipe runs 900 frames: the 2 s back down fits after)
       player.steer(nil)
       phase, at, from = "back", f, heading(st)
       print(("TEST at the top of the push: barrow %s (y %.2f), leg %d"):format(tostring(st.pos), st.pos.y, leg))
       return
     end
-    player.steer(d:normalized(), { upTo = d:length() }) -- the way ends there (spawn guard look ahead, BUILD 1bad4bd02)
+    player.steer(d:normalized(), { upTo = math.min(d:length(), 1.2) }) -- the way ends there (spawn guard look ahead, BUILD 1bad4bd02; 1.2 m at most: b302d76a4's turn at the start swept the deck's edge)
+  end
+  -- (G334, b302d76a4: arms overhead in the shots, a hand 1.23 m off its grip, and no TEST line after 'took' in the
+  -- lines.) Every 30 frames while pushing: where he and the barrow are, the hands to the grips and how high the grips
+  -- stand over his feet, so the overhead pose is tied to a frame.
+  if phase ~= "take" and f % 30 == 0 and shared.pushingCart and shared.pushingCart() then
+    local hl, hr, me = player.bone("hand_l"), player.bone("hand_r"), player.position()
+    if hl and hr then
+      print(("TEST f%d %s: me %s barrow %s, hands to grips %.2f / %.2f m, grips %.2f m over the feet, hands %.2f m over, tip %s, leg %d")
+        :format(f, phase, tostring(me), tostring(st.pos), (hl - st.grips.left):length(), (hr - st.grips.right):length(),
+        st.grips.left.y - me.y, math.max(hl.y, hr.y) - me.y, tostring(st.tip), leg))
+    end
+  end
+  if phase == "go" or phase == "take" or phase == "done" then
   elseif phase == "back" then
     player.steer(from * -1, { upTo = 2.5 }) -- 2 s backing down the flight
     if (f - at) % 15 == 0 then

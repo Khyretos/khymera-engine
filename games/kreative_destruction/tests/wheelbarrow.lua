@@ -104,7 +104,10 @@ hook.Add("Think", "zz_barrow", function()
     elseif toFoot < 0.5 then
       phase = "up"; log("at the ramp's foot f%d, in the tray %d, pushing %s", f, #shared.cartLoad(c), tostring(shared.pushingCart()))
     elseif f > 900 then phase = "up"; log("did not reach the ramp's foot by f900: me %s", tostring(me))
-    else player.steer(d:normalized(), { upTo = d:length() }) end
+    -- (G336, b302d76a4: 'faces a wall 1.7-1.9 m ahead' at (3.50, 0.68, 5.56) while he turned on the spot at the start
+    -- with the barrow: the walkway's deck edge beside him, swept by the turning look. The look ahead is 1.2 m at most:
+    -- a wall closer than that is one he walks into.)
+    else player.steer(d:normalized(), { upTo = math.min(d:length(), 1.2) }) end
   elseif phase == "up" then
     -- along the walkway (G344: flights with 90 degree landings), point by point (R.path), the barrow ahead of the feet
     R.leg = R.leg or 2
