@@ -4,7 +4,7 @@
 { "1 mm", "Tight: things stay out of each other.", "Add", "" },
 { "20 mm", "The engine's own: cheaper, things may rest 2 cm inside each other.", "Add", "" },
 { "Add a day/night cycle", "Starts the sun, moon and clouds with the usual values; they are saved to game.json.", "Add", "" },
-{ "Add component", "Give it a rigid body, a collider, a trigger area, a script, breaking, a sound, player control, a follow camera, a chase or a spin. It goes on its prefab, so every copy has it.", "Add", "" },
+{ "Add component", "", "Add", "" },
 { "Add layer", "A new collision layer (up to 32).", "Add", "" },
 { "Allowed overlap", "", "Add", "" },
 { "Animate", "On: a model with a skeleton (a person) stands, walks, jogs and jumps by itself while you play: idle, walk, jog and sprint follow its speed, and a jump pose plays in the air. A model without walking cl", "Add", "" },

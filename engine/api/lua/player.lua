@@ -467,7 +467,8 @@ function player.swinging() end
 --- `facing` (a flat Vec) also turns the body and puts the camera behind it, level.
 ---@param pos Vec Where the feet go
 ---@param facing? Vec The way they face
-function player.teleport(pos, facing) end
+---@param opts? {seated?: boolean} {seated = true}: put in a seat (a passenger moved into a vehicle each frame): the test-run spawn guard leaves it unchecked, since a seat is inside the vehicle's body
+function player.teleport(pos, facing, opts) end
 
 --- Read what it found with player.motionReport.
 ---@param on boolean true turns it on
