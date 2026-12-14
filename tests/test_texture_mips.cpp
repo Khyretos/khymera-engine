@@ -79,3 +79,23 @@ TEST(TextureMips, FullyTransparentLevelStaysTransparent) {
     khy::scaleAlphaToCoverage(px.data(), 16, 0.5f, 0.5f);
     EXPECT_FLOAT_EQ(khy::alphaCoverage(px.data(), 16, 0.5f), 0.0f);
 }
+
+TEST(TextureMips, TinyMipsOfASparseLeafTextureKeepSomeAlpha) {
+    // G109: one opaque texel in 64 x 64 (coverage 0.02 %): every level down to 1 x 1 used to round its target to 0 texels
+    // and lose all alpha, so a far crown vanished. Now the smallest levels still pass the 0.5 alpha test.
+    auto px = makeImage(64, 64, [](uint32_t x, uint32_t y) { return x == 3 && y == 3; });
+    std::vector<uint8_t> chain;
+    const uint32_t levels = khy::buildMipChainRgba8(px.data(), 64, 64, true, chain);
+    ASSERT_EQ(levels, 7u);
+    // The last level (1 x 1) and the one before (2 x 2).
+    EXPECT_GE(chain[chain.size() - 1], 128) << "1x1 level";
+    size_t at = chain.size() - 4 - 4 * 4;
+    int kept = 0;
+    for (int i = 0; i < 4; ++i) kept += chain[at + size_t(i) * 4 + 3] >= 128;
+    EXPECT_GE(kept, 1) << "2x2 level";
+    // A fully transparent texture stays transparent at every level.
+    auto empty = makeImage(8, 8, [](uint32_t, uint32_t) { return false; });
+    std::vector<uint8_t> chain2;
+    khy::buildMipChainRgba8(empty.data(), 8, 8, true, chain2);
+    EXPECT_EQ(chain2[chain2.size() - 1], 0);
+}

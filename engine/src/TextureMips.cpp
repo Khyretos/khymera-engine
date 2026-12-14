@@ -85,15 +85,19 @@ float alphaCoverage(const uint8_t* rgba, size_t texels, float cutoff) {
 void scaleAlphaToCoverage(uint8_t* rgba, size_t texels, float targetCoverage, float cutoff) {
     if (texels == 0) return;
     const size_t target = static_cast<size_t>(std::lround(std::clamp(targetCoverage, 0.0f, 1.0f) * static_cast<float>(texels)));
+    // G109: in the smallest mips (a 1x1 or 2x2 level of a leaf texture a quarter covered) the rounded target is 0 texels, and
+    // the search then scaled alpha to nothing: far leaf crowns went bare at 300 m+. Some coverage in the source keeps at
+    // least one texel (a card too small to see as leaves shows as a solid dot, never as nothing).
+    const size_t wanted = targetCoverage > 0.0f && target == 0 ? 1 : target;
     // Coverage only grows with the scale, so bisect for the smallest
     // scale that keeps at least the target count.
     // When even the largest scale can't reach it (too few non-zero texels),
     // hi stays there: scale as far as allowed.
     float lo = 0.0f, hi = 64.0f;
-    if (countKept(rgba, texels, cutoff, hi) >= target) {
+    if (countKept(rgba, texels, cutoff, hi) >= wanted) {
         for (int i = 0; i < 20; ++i) {
             float mid = 0.5f * (lo + hi);
-            if (countKept(rgba, texels, cutoff, mid) >= target) hi = mid;
+            if (countKept(rgba, texels, cutoff, mid) >= wanted) hi = mid;
             else lo = mid;
         }
     }
