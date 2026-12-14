@@ -798,6 +798,29 @@ Not done: a deterministic physics (Jolt is not guaranteed bit-for-bit across
 machines; a fighting game's own fixed-point logic is), and moving the host (when it
 leaves, the match ends).
 
+## Lanes (Kontact, G807)
+
+The Kontact report (2026-12-14) asks for network, physics and gameplay as lanes that are not tightly coupled: every machine plays on
+its own copy, and the lanes merge into it when their data arrives. Most of that is how the sessions already work; this is where each
+lane lives and what the report adds.
+
+| Lane | Today | Rate | Added by the report |
+|---|---|---|---|
+| Players | `PlayerState` (or `Input` under input replay), unreliable, newest wins; each client moves its own player at once, others are drawn ~100 ms back | `stateHz` 30 | nothing |
+| Bodies | `Snapshot`, unreliable: every chosen body whole (~20 bytes: 16-bit id, 67-bit position, 35-bit rotation, 42-bit velocity) | `snapshotHz` 30 | NET-1 body deltas (`khy/net/BodyDeltas.h`): only what changed since the client's ack, no velocity, ids by gaps; 48 moving bodies ~375 bytes against ~960 whole. Needs an ack from the client (its newest read tick), which `PlayerState`/`Input` do not carry yet |
+| Events | `GameEvent`, reliable, one message per event as it happens | as they come | batched: hits, dents and breaks of one net tick in one packet (NET-3..6), so a heap of hits is one send, not dozens |
+| World changes | `Break` (reliable, borders of a breakable), `Spawn` / `Despawn` | as they come | dents (NET-6): where and how deep, applied in any order to the same result |
+| Voice | `Voice`, unreliable, its own sequence numbers | 50 a second | nothing |
+
+The local copy is the client's own physics world: it keeps simulating every body (see "Why the client simulates the crates too")
+and the bodies lane pulls it toward the host's state when a packet arrives; a lost packet means the copy runs on its own a little
+longer, never a stall. The lanes "merge, diverge and converge" through the server: it is the only place they meet (a hit event is
+checked against the host's bodies, then its result goes out on the world-changes lane to everyone).
+
+Status: the body delta codec and its loopback test (48 bodies, 450 bytes, 1 mm, 10% loss) are in; carrying it in `Snapshot`
+(a protocol version bump, the ack in the client's packets) and the event batching are next, then a 2-PC run with bytes per second
+and matching hits and dents.
+
 ## Not yet
 
 - Lockstep for RTS (docs/ACTION_PLAN.md; rollback is done, see "Rollback"); with

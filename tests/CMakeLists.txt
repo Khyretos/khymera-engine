@@ -363,6 +363,7 @@ add_executable(khy_tests
     test_scene_file.cpp
     test_scene_bake.cpp
     test_net.cpp
+    test_body_deltas.cpp # khy::net body deltas: the bodies lane against the client's ack (G807)
     test_websocket.cpp
     test_input_replay.cpp
     test_random.cpp
