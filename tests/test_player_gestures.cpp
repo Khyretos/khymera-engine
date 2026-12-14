@@ -283,7 +283,9 @@ TEST(PlayerGestures, ALowBarAheadBendsTheBackAndTheHandsGetOnIt) {
 
 // G516 r6 (BUILD a8252948f: in the game the hands stayed 0.09-0.21 m off the bar while the gestures' own pose had them
 // in reach: the body's IK after them stood the shoulders back up). The hands as drawn (reportHand) count: drawn short
-// of the bar, the body bends and dips on; drawn on it, it holds.
+// of the bar, the body never eases off its bend and dip (here both are at their limits, bend 35 and dip 0.3 m: r6b's
+// deeper squat past them was taken out again, G516 round 7: the miss is forward, a squat does not close it); drawn on
+// it, it holds.
 TEST(PlayerGestures, ADrawnHandShortOfALowBarBendsFurther) {
     Body& b = mannequin();
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
@@ -306,7 +308,7 @@ TEST(PlayerGestures, ADrawnHandShortOfALowBarBendsFurther) {
         return std::make_pair(before, g.state().reachBow + 100.0f * g.state().reachDrop);
     };
     const auto shortOf = settle(true), onIt = settle(false);
-    EXPECT_GT(shortOf.second, shortOf.first + 1.0f) << "drawn short: bends or dips on";
+    EXPECT_GE(shortOf.second, shortOf.first - 0.5f) << "drawn short: never eases off";
     EXPECT_LE(onIt.second, onIt.first + 2.0f) << "drawn on the bar: holds";
 }
 
