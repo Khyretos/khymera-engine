@@ -14,7 +14,17 @@ hook.Add("Think", "zz_barrow_ramp", function()
   if phase == "take" and f == 40 then
     local R = shared.cartRamp and shared.cartRamp()
     local foot = R.foot
-    way = { Vec(st.pos.x, 0, foot.z - 2.5), Vec(foot.x, 0, foot.z - 2.5), Vec(foot.x, 0, foot.z + 2.2) }
+    -- G344 walkway (flights with landings, R.path): the first flight runs from R.path[1] (its foot) to R.path[2]. Line up
+    -- before the foot, out to the barrow's side (as tests/wheelbarrow.lua), then two thirds up the first flight. (The
+    -- old way assumed one slope along +z from the foot and walked into the walkway's deck: BUILD e9955afe5, spawn guard
+    -- "faces a wall" at (4.05, 0, 1.76).)
+    local top1 = R.path and R.path[2] or (foot + (R.run or Vec(0, 0, 1)) * 3)
+    local run = Vec(top1.x - foot.x, 0, top1.z - foot.z):normalized()
+    local perp = Vec(run.z, 0, -run.x)
+    if Vec(st.pos.x - foot.x, 0, st.pos.z - foot.z):dot(perp) < 0 then perp = perp * -1 end
+    local upTo = foot + Vec(top1.x - foot.x, 0, top1.z - foot.z) * 0.66
+    way = { foot - run * 3.5 + perp * 2.0, foot - run * 2.5, Vec(foot.x, 0, foot.z), Vec(upTo.x, 0, upTo.z) }
+    print(("TEST way: foot %s, up the first flight to %s"):format(tostring(foot), tostring(upTo)))
     local mid = shared.cartGripMid(c)
     local fwd = flat(st.pos - mid)
     player.teleport(mid - fwd * 0.5, fwd)
