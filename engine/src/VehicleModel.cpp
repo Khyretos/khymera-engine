@@ -41,6 +41,11 @@ ModelData emptyLike(const ModelData& m) {
     return out;
 }
 
+// No seat part: the hips this far below a steering wheel's middle and this far behind it (a seated adult's lap to the
+// wheel; G670).
+constexpr float kSeatBelowWheel = 0.45f;
+constexpr float kSeatBehindWheel = 0.40f;
+
 // A car's seats are often one part, backrests and all: the driver's cushion is on the left (+X) of the front row
 // (the front 0.8 m of it), its top in the front half of that, where there is no backrest.
 glm::vec3 driverSeat(const std::vector<const ModelMesh*>& parts, const Bounds& all) {
@@ -198,6 +203,10 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         out.seat = driverSeat(seatParts, seat);
     else if (out.bike())
         out.seat = glm::vec3(0.0f, body.lo.y + 0.8f * (body.hi.y - body.lo.y), body.middle().z - 0.1f * (body.hi.z - body.lo.z));
+    else if (!handle.empty()) // G670: no seat part, a steering wheel: the driver sits behind it (a truck's cab is at its
+        // front, so the body's middle put the rider behind the cab, outside it; BUILD 15ad44dee)
+        out.seat = glm::vec3(handle.middle().x, std::max(body.lo.y, handle.middle().y - kSeatBelowWheel),
+                             handle.middle().z - kSeatBehindWheel);
     else // the driver, left of the middle
         out.seat = glm::vec3(0.25f * (body.hi.x - body.lo.x), body.lo.y + 0.4f * (body.hi.y - body.lo.y), body.middle().z);
     if (!handle.empty()) {

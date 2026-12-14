@@ -68,6 +68,24 @@ TEST(VehicleModel, ACarsWheelsComeFrontLeftFirstAndASteeringWheelStays) {
     EXPECT_EQ(parts.body.meshes.size(), 2u);
 }
 
+// G670: a model with a steering wheel and no seat part seats its driver behind the wheel, not in the body's middle
+// (a truck's cab is at its front: the middle was behind the cab, outside it).
+TEST(VehicleModel, NoSeatPartTheDriverSitsBehindTheSteeringWheel) {
+    khy::ModelData truck;
+    truck.meshes = { box("Truck", { -1.1f, 0.5f, -4.0f }, { 1.1f, 3.0f, 3.0f }),
+                     box("Truck_SteeringW", { 0.4f, 1.9f, 2.3f }, { 0.8f, 2.1f, 2.4f }),
+                     box("Truck_Wheel_fl", { 0.9f, 0.0f, 1.5f }, { 1.2f, 1.0f, 2.5f }),
+                     box("Truck_Wheel_fr", { -1.2f, 0.0f, 1.5f }, { -0.9f, 1.0f, 2.5f }),
+                     box("Truck_Wheel_rl", { 0.9f, 0.0f, -3.3f }, { 1.2f, 1.0f, -2.3f }),
+                     box("Truck_Wheel_rr", { -1.2f, 0.0f, -3.3f }, { -0.9f, 1.0f, -2.3f }) };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(truck, parts, &why)) << why;
+    EXPECT_NEAR(parts.seat.x, 0.6f, 1e-4f) << "in line with the wheel";
+    EXPECT_NEAR(parts.seat.y, 1.55f, 1e-4f) << "0.45 m under the wheel's middle";
+    EXPECT_NEAR(parts.seat.z, 1.95f, 1e-4f) << "0.4 m behind it, in the cab, not the body's middle (-0.5)";
+}
+
 // G673: POLYGON_Construction's SK_Veh_Truck_01 has six wheels (fl fr, ml mr, rl rr): three axles, front first, left
 // before right; the front axle steers, the middle and rear axles drive.
 TEST(VehicleModel, AThreeAxleTrucksFrontSteersAndItsMiddleAndRearDrive) {
