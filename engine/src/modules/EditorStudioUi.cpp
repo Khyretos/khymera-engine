@@ -3016,7 +3016,9 @@ void EditorModule::studioPanel() {
     const float wide = gui::contentRegionAvail().x;
     const bool stackedLib = wide < em * 36.0f;
     const float leftW = stackedLib ? 0.0f : std::clamp(wide * 0.38f, em * 14.0f, wide - em * 22.0f);
-    const float libH = stackedLib ? std::floor(std::max(em * 8.0f, gui::contentRegionAvail().y * 0.33f)) : 0.0f;
+    // G351 (PC be78b53e6, 1200 x 1000: two library rows): with nobody on the stage the part under it is only a hint, so
+    // the library takes most of the column; with a character, still room for about eight rows.
+    const float libH = stackedLib ? std::floor(std::max(em * 12.0f, gui::contentRegionAvail().y * (s.instance ? 0.42f : 0.6f))) : 0.0f;
     gui::beginChild("##studiolib", glm::vec2(leftW, libH), gui::ChildFlags::Borders);
     {
         gui::setNextItemWidth(-1.0f);
@@ -3203,7 +3205,8 @@ void EditorModule::studioPanel() {
         ui::toggle(tb::AlertTriangle, "Clipping##studioall", &st.showClipping, "The red marks where a limb goes into the body.");
     }
     // G754 (PC 1280 x 720: the tab row showed "Cl" between scroll arrows): when the four names don't fit the column, the
-    // tabs show their icons only; the name is in each tab's tooltip.
+    // tabs show their icons only, the open one with its name too (G351, PC be78b53e6: icons alone didn't say where you
+    // are); every name is in its tab's tooltip.
     const bool tabIconsOnly = [&] {
         const gui::Style& gs = gui::style();
         float need = 0.0f;
@@ -3213,7 +3216,7 @@ void EditorModule::studioPanel() {
     }();
     if (gui::beginTabBar("##studiotabs")) {
         auto tab = [&](int i, ui::Icon icon, const char* name, const char* tip) {
-            const std::string label = std::string(ui::utf8(icon).s) + (tabIconsOnly ? std::string() : std::string("  ") + name) + "##st" + std::to_string(i);
+            const std::string label = std::string(ui::utf8(icon).s) + (tabIconsOnly && s.tab != i ? std::string() : std::string("  ") + name) + "##st" + std::to_string(i);
             const bool want = s.wantTab == i;
             const bool open = gui::beginTabItem(label.c_str(), nullptr, want ? gui::TabItemFlags::SetSelected : 0);
             ui::itemTip("%s: %s", name, tip);
