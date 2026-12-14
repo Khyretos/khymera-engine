@@ -125,7 +125,7 @@ local p1 = {
   -- where a bone of the drawn body is (player.bone: "middle_03_r", a fingertip's last joint); nil without one
   bone = function(name) if player.bone then return player.bone(name) end end,
   aim = function(on) if player.aim then player.aim(on) end end,
-  teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
+  teleport = function(at, face, opts) if player.teleport then player.teleport(at, face, opts) end end,
   push = function(v) if player.push then player.push(v); return true end end,
   grip = function() if player.grip then return player.grip() end end,
   slide = function() if player.slide then return player.slide() end end,
@@ -174,7 +174,7 @@ local function other(i)
     hand = function(side) return call("hand", side or "right") end,
     bone = function(name) return call("bone", name) end,
     aim = function(on) call("aim", on) end,
-    teleport = function(at, face) call("teleport", at, face) end,
+    teleport = function(at, face, opts) call("teleport", at, face, opts) end, -- (opts {seated = true}: a passenger's seat)
     push = function(v) if P() and P().push then P().push(v); return true end end,
     grip = function() return call("grip") end,
     slide = function() return call("slide") end,

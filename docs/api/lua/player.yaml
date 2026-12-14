@@ -1176,6 +1176,12 @@ functions:
     type: Vec
     doc: The way they face
     optional: true
+  - name: opts
+    type: table
+    optional: true
+    doc: "{seated = true}: put in a seat (a passenger moved into a vehicle each frame): the test-run spawn guard leaves it unchecked, since a seat is inside the vehicle's body"
+    fields:
+    - {name: seated, type: boolean, optional: true, doc: "true: not a spawn, not checked"}
   returns: []
   source: games/template/animation/PlayerModule.cpp:498
   stability: experimental

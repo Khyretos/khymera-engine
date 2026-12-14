@@ -752,7 +752,15 @@ void PlayerModule::registerLua() {
         // spawned: a knocked-out player riding the parachute back in is moved every frame high over the ground, and was
         // a "bad spawn, no ground" each frame (BUILD 92cc6a0dd vnitems: 167 of them, exit 3). Its landing is checked:
         // the script stands it up (down false) before the last teleport (CB health.lua).
-        if (!m_down) guardSpawn(feet, glm::vec3(0.0f));
+        // player.teleport(at, face, {seated = true}): put in a seat each frame (a passenger in a vehicle): not a spawn,
+        // so not checked; the seat is inside the vehicle's body (BUILD 1bad4bd02 CB ride4: 110 "inside another body").
+        bool seated = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "seated");
+            seated = lua_toboolean(L, -1);
+            lua_pop(L, 1);
+        }
+        if (!m_down && !seated) guardSpawn(feet, glm::vec3(0.0f));
         m_loco->teleport(feet);
         if (m_down && m_rigid) m_rigid->world().setCharacterKinematic(m_player, true); // still placed by the script (setDown)
         if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot

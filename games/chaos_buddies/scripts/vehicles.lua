@@ -594,7 +594,9 @@ hook.Add("Think", "cb.vehicles", function(dt)
       passengers[pid] = nil -- (the vehicle is gone)
       q.still(false)
     elseif r then
-      q.teleport((seatOf(r.v, r.slot))) -- (no facing: their camera stays theirs)
+      -- (no facing: their camera stays theirs; seated: the seat is inside the vehicle, not a spawn for the test-run
+      -- guard, BUILD 1bad4bd02 ride4)
+      q.teleport((seatOf(r.v, r.slot)), nil, { seated = true })
       if q.pressed("cb_ride") and khy.time() - r.since > 0.3 then
         passengers[pid] = nil
         q.still(false)
