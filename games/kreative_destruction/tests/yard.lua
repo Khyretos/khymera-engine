@@ -13,7 +13,14 @@ hook.Add("Think", "zz_yard", function()
   f = f + 1
   Y = shared.yard
   if f == 10 then
-    S.yardAccess, S.vehicles, S.money = true, { pickup = true }, 3000
+    -- G315: no yard without the contractor's waiver, then the waiver (intro.lua's signIt sets S.yardAccess) lets you in
+    S.yardAccess = nil
+    local ok, why = Y.enter()
+    print(("TEST yardAccess before the waiver: %s, yard.enter %s (%s)"):format(tostring(S.yardAccess), tostring(ok), tostring(why)))
+    S.yardAccess = true -- as the waiver does
+    hook.Run("WaiverSigned", "test")
+    print(("TEST yardAccess after the waiver: %s; %s"):format(tostring(S.yardAccess), ok and "FAIL (entered without it)" or "PASS waiver"))
+    S.vehicles, S.money = { pickup = true }, 3000
     shared.enterTown()
   elseif f == 40 then
     local bed = Y.townBed()
