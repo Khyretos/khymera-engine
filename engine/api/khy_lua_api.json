@@ -459,7 +459,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 214
+       "line": 216
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -4589,7 +4589,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 242
+       "line": 244
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
@@ -5223,7 +5223,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 164
+       "line": 166
       },
       {
        "path": "games/kreative_destruction/scripts/02_joints.lua",
@@ -5437,7 +5437,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 190
+       "line": 192
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -5519,7 +5519,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 333
+       "line": 338
       },
       {
        "path": "games/kreative_destruction/scripts/pry.lua",
@@ -5531,7 +5531,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/crowbar_pry.lua",
-       "line": 30
+       "line": 27
       },
       {
        "path": "games/kreative_destruction/tests/hanging_pieces.lua",
@@ -5929,7 +5929,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 185
+       "line": 187
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -6127,7 +6127,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 452
+       "line": 455
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -6135,7 +6135,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 115
+       "line": 116
       },
       {
        "path": "games/kreative_destruction/tests/excavator.lua",
@@ -6318,7 +6318,7 @@
       },
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 161
+       "line": 163
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -6334,7 +6334,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 448
+       "line": 451
       }
      ]
     },
@@ -7597,7 +7597,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 116
+       "line": 118
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -8644,7 +8644,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 124
+       "line": 125
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -12012,7 +12012,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 348
+       "line": 364
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -20012,7 +20012,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
-       "line": 57
+       "line": 60
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -24244,11 +24244,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 312
+       "line": 328
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 173
+       "line": 178
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -25606,7 +25606,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 130
+       "line": 131
       }
      ]
     },
@@ -25892,7 +25892,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 184
+       "line": 189
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -32886,7 +32886,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 266
+       "line": 282
       },
       {
        "path": "games/chaos_buddies/scripts/zz_slap_test.lua",
@@ -33166,7 +33166,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 426
+       "line": 431
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -33488,7 +33488,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 211
+       "line": 227
       }
      ]
     },
@@ -34046,7 +34046,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/wheelbarrow.lua",
-       "line": 211
+       "line": 217
       }
      ]
     },
@@ -34346,7 +34346,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 182
+       "line": 198
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
@@ -34394,7 +34394,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 196
+       "line": 212
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
@@ -34634,7 +34634,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 200
+       "line": 216
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -34773,7 +34773,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/crowbar_pry.lua",
-       "line": 54
+       "line": 68
       }
      ]
     },
@@ -35112,7 +35112,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 203
+       "line": 219
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -35297,7 +35297,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 204
+       "line": 220
       }
      ]
     },
@@ -35436,7 +35436,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 209
+       "line": 225
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
@@ -35548,7 +35548,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 199
+       "line": 215
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
@@ -35873,7 +35873,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_round1212.lua",
-       "line": 210
+       "line": 226
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -41419,7 +41419,7 @@
      "examples": [
       {
        "path": "demos/destruction_demo/scripts/material_site.lua",
-       "line": 106
+       "line": 108
       },
       {
        "path": "demos/destruction_demo/scripts/yard.lua",
@@ -41686,7 +41686,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 489
+       "line": 494
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -46735,7 +46735,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 134
+       "line": 140
       }
      ]
     },
@@ -47030,7 +47030,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 71
+       "line": 75
       }
      ]
     },
@@ -47143,7 +47143,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 187
+       "line": 193
       }
      ]
     },
@@ -47974,7 +47974,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 100
+       "line": 104
       }
      ]
     },
@@ -48086,7 +48086,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 43
+       "line": 47
       }
      ]
     },
@@ -48308,7 +48308,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 133
+       "line": 139
       }
      ]
     },
@@ -48514,7 +48514,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 63
+       "line": 67
       }
      ]
     },
@@ -48551,7 +48551,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 131
+       "line": 137
       }
      ]
     },
@@ -48600,7 +48600,7 @@
      "examples": [
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 171
+       "line": 177
       }
      ]
     },
@@ -48810,7 +48810,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 80
+       "line": 84
       }
      ]
     },
@@ -48917,7 +48917,7 @@
       },
       {
        "path": "games/scribble_dungeon/scripts/dungeon.lua",
-       "line": 101
+       "line": 105
       }
      ]
     },

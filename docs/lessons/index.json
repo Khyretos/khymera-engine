@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 107
+   "count": 109
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 591,
+ "count": 593,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1176,6 +1176,7 @@
    "editor/narrow-tab-rows-show-icons",
    "editor/object-tab-rows-wrap-when-narrow",
    "editor/procedural-settings-are-saved-with-the-game",
+   "editor/studio-character-row-gives-way-to-isolate",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
   ],
   "G394": [
@@ -1235,6 +1236,7 @@
    "editor/engine-made-pages-show-their-cpp-source"
   ],
   "G601": [
+   "editor/a-colour-field-too-narrow-shows-hex",
    "editor/axis-letter-only-where-it-clears-the-number",
    "editor/narrow-inspector-stacks-names-over-values"
   ],
@@ -8036,6 +8038,29 @@
    "words": 68
   },
   {
+   "id": "editor/a-colour-field-too-narrow-shows-hex",
+   "title": "G601: the Inspector's Tint read \"1.0(\" in three cut boxes at 1100 px",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G601"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "narrow",
+    "colour"
+   ],
+   "what": "BUILD on 15ad44dee, 1100 px window: the Inspector column was so narrow that the Tint colour's three 0-1 boxes each showed \"1.0(\"; you could not read the colour.",
+   "why": "Colour fields always drew three number boxes in the room they had, however small.",
+   "how": "EditorInspector colour row: when a box can't hold \"0.00\" whole, the colour goes in one field. ui::colourEdit3/4 (fitColourFlags) show it as a hex code there, or the swatch alone (picker on click, numbers in its tooltip) when even hex doesn't fit. The chosen notation comes back when the column widens.",
+   "purpose": "Every colour in the editor reads whole at any panel width.",
+   "path": "editor/a-colour-field-too-narrow-shows-hex.md",
+   "words": 24
+  },
+  {
    "id": "editor/a-games-switches-sit-on-its-script",
    "title": "A game's own switch sits on its script's Inspector page, not in the engine's bars",
    "area": "editor",
@@ -10285,6 +10310,28 @@
    "purpose": "The status bar never has two items on top of each other.",
    "path": "editor/status-message-fits-its-room.md",
    "words": 24
+  },
+  {
+   "id": "editor/studio-character-row-gives-way-to-isolate",
+   "title": "G351: the Studio's Isolate button was cut at the column edge in a 1200 px window",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "narrow"
+   ],
+   "what": "BUILD on 15ad44dee, 1200 px window: with the library stacked above, the Studio's first row (character list + Isolate) still ran past the column; Isolate was cut. Tabs showed 'Hold...' and Interactions behind scroll arrows (fixed by the G754 icon tabs patch, merged after this).",
+   "why": "The character list was always 13 em wide and Isolate always went on its line.",
+   "how": "EditorStudioUi: the list shrinks to the room left by Isolate (8 to 13 em); Isolate uses sameLineIfFits and wraps below it when even 8 em doesn't leave room.",
+   "purpose": "Every Studio control is whole and clickable in a narrow window.",
+   "path": "editor/studio-character-row-gives-way-to-isolate.md",
+   "words": 17
   },
   {
    "id": "editor/studio-tabs-show-icons-when-narrow",
