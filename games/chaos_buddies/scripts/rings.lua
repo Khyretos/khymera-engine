@@ -246,8 +246,9 @@ local PIC_WORD = {
   THANKS = "POLYGON_Icons/SM_Icon_ThumbsUp_01",
   EVERYONE = "POLYGON_Icons/SM_Icon_Network_Group_01",
   DRONE = "POLYGON_Icons/SM_Icon_Plane_01",
-  FISTS = "POLYGON_Icons/SM_Icon_Boxing_01",
-  GLOVES = "POLYGON_Icons/SM_Icon_Boxing_01",
+  -- the slap is the boxing glove everywhere (Kees 14 Dec 15:55 and 16:02), the same picture as the item bar's
+  FISTS = "POLYGON_Prototype/SM_Prop_BoxingGlove_01",
+  GLOVES = "POLYGON_Prototype/SM_Prop_BoxingGlove_01",
   ["PUT AWAY"] = "POLYGON_Icons/SM_Icon_Chest_02",
   ["TAKE OUT"] = "POLYGON_Icons/SM_Icon_Chest_02",
   DROP = "POLYGON_Icons/SM_Icon_Eject_01",

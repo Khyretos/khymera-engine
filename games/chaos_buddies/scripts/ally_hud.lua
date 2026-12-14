@@ -144,13 +144,18 @@ local function doing(a)
 end
 if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
 -- the equipment squares' line icons: its own weapon, a gun, a melee weapon, a tool
+local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- (the slap's picture, as hud.lua's)
 local OWN = { fists = "&#xF091;", katana = "&#xF030;", laser = "&#xEB35;", super = "&#xEA38;" }
 local GUN, MELEE, TOOL = "&#xEB35;", "&#xEF91;", "&#xEB40;"
 local ITEMS = shared.cb.file and shared.cb.file("items") or {}
 local function squares(a)
   local g = a.gear or {}
   local out = {}
-  if a.inherent and OWN[a.inherent] then out[#out + 1] = '<span class="sq own">' .. OWN[a.inherent] .. '</span>' end
+  local glove = a.inherent == "fists" and shared.cb.picOf and shared.cb.picOf(GLOVE)
+  if glove then
+    -- bare fists: the boxing glove, as on your own item bar (Kees 14 Dec 16:02: "still, the old fist logo is appearing")
+    out[#out + 1] = string.format('<span class="sq own"><img src="%s" style="width: 13dp; height: 13dp;"/></span>', (glove:gsub('"', "&quot;")))
+  elseif a.inherent and OWN[a.inherent] then out[#out + 1] = '<span class="sq own">' .. OWN[a.inherent] .. '</span>' end
   local w = g.weapons or {}
   for k = 1, math.max(a.weaponSlots or 0, #w) do
     local it = w[k] and ITEMS[w[k]]
@@ -259,12 +264,17 @@ local function dronePicture()
   return DRONE_PIC or nil
 end
 
--- a vehicle's picture: its model's icon, whole in its card's window (the drone's framing)
-local CAR_W = tune.number("allyHud.carPicWidth", 64, 30, 200, "Vehicle card picture size (dp)", "How big your vehicle's picture is in its card's window.")
+-- a vehicle's picture: its model's icon (seen from the front, a little right and above), whole in its card's window
+-- (Kees 14 Dec 16:02: "the vehicle doesn't look very good ... minimize them so that you can at least see them in the
+-- portrait, at least like the front"): the 64 dp picture in the 44 dp window cut the pickup's nose and tail off, high
+-- in the window; now the whole vehicle fits its width, in the middle of the window's height
+local CAR_W = tune.number("allyHud.carPicWidth2", 52, 30, 200, "Vehicle card picture size (dp)", "How big your vehicle's picture is in its card's window (the window is 44 dp wide: up to about 60 the whole vehicle shows).")
+local CAR_TOP = tune.number("allyHud.carPicTop", 14, -60, 60, "Vehicle card picture up/down (dp)", "Lower numbers raise the vehicle in its card's window.")
+local CAR_LEFT = tune.number("allyHud.carPicLeft", 0, -40, 40, "Vehicle card picture left/right (dp)", "Moves the vehicle sideways in its card's window: more shows its front (left) or its tail.")
 do
   local c = "pic" .. CAR_CARD
-  ui.property(doc, c, "left", string.format("%ddp", math.floor((44 - CAR_W) / 2)))
-  ui.property(doc, c, "top", "8dp")
+  ui.property(doc, c, "left", string.format("%ddp", math.floor((44 - CAR_W) / 2 + CAR_LEFT)))
+  ui.property(doc, c, "top", string.format("%ddp", math.floor(CAR_TOP)))
   ui.property(doc, c, "width", string.format("%ddp", CAR_W))
   ui.property(doc, c, "height", string.format("%ddp", CAR_W))
 end
@@ -274,6 +284,13 @@ local function carPicture(key)
     local it = ITEMS[key]
     carPics[key] = (it and shared.cb.picOf and shared.cb.picOf(it)) or false
     if carPics[key] == false then carPics[key] = nil end -- (the picture cache may still be drawing it: ask again)
+    -- said once: the vehicle card's picture, or that there is none yet (a pack missing on this PC shows the team colour)
+    local said = "said:" .. key
+    if carPics[key] and not carPics[said] then carPics[said] = true; print("ally_hud: vehicle card picture of the " .. key .. " " .. carPics[key]) end
+    if not carPics[key] and not carPics[said .. "?"] and khy.time() > 20 then
+      carPics[said .. "?"] = true
+      print("ally_hud: no vehicle card picture of the " .. key .. " yet (model " .. tostring(it and it.model) .. ")")
+    end
   end
   return carPics[key]
 end

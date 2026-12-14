@@ -1119,6 +1119,12 @@ local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrenc
 if ui and ui.font then pcall(ui.font, "assets/fonts/tabler-icons.ttf") end
 local LINE = { hand = "&#xF091;", tool = "&#xEB40;", melee = "&#xEF91;", vehicle = "&#xEBBB;", buddy = "&#xEB4D;" }
 shared.cb.lineIcon = function(kind)
+  -- the slap's mark is the boxing glove everywhere (Kees 14 Dec 16:02: "still, the old fist logo is appearing"): the
+  -- glove's picture, the hand glyph only until it is drawn
+  if kind == "hand" then
+    local g = picOf(GLOVE)
+    if g then return string.format('<span class="ti"><img src="%s" style="width: 100%%; height: 100%%;"/></span>', (g:gsub('"', "&quot;"))) end
+  end
   if kind == "gun" then return '<span class="gunico"><span class="gb"></span><span class="gg"></span><span class="gt"></span></span>' end
   return '<span class="ti">' .. (LINE[kind] or LINE.tool) .. '</span>'
 end

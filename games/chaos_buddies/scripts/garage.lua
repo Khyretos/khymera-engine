@@ -21,6 +21,13 @@ local K = tune.table("garage", {
   LEVER_H = 0.45, -- m tall the lever is drawn
   LEVER_YAW = 0, -- degrees more turn, if the lever's front faces the wall
   LEVER_OUT = 0.5, -- m from the wall's middle into the base
+  -- Kees 14 Dec 16:02: "Your garage panel should be on the left side ... on top of the prop that you see, right on the
+  -- left side of the garage door": the lever stands on a prop beside the door when one is there (looked for at both
+  -- ends, this end first: -1 the other end than before, 1 the old one), else on the wall at that end
+  LEVER_SIDE = -1,
+  LEVER_ON_PROP = 1, -- 1: stand on a prop's top when one is beside the door; 0: always on the wall
+  PROP_MIN_H = 0.3, -- m: a top lower than this over the floor is the floor's, not a prop's
+  PROP_MAX_H = 2.0, -- m: a top higher than this is a wall's, not a prop's
 }, "Garage")
 local OLD_SHUTTER, OLD_LEVER = "POLYGON_Shops/SM_Bld_Wall_Shutter_03", "POLYGON_Town/SM_Prop_Lightswitch_01"
 local STEEL = Vec(0.36, 0.4, 0.45)
@@ -110,7 +117,32 @@ for team, base in pairs(bases) do
     local along = turnDir(gar.alongX and Vec(1, 0, 0) or Vec(0, 0, 1), gar.turn)
     local len = gar.alongX and gar.size.x or gar.size.z
     local into = base.gate.out * -1
-    g.leverAt = gar.pos + along * (len / 2 - 0.35) + into * K.LEVER_OUT + Vec(0, 1.3 - gar.pos.y, 0)
+    local floorY = gar.pos.y - gar.size.y / 2
+    -- a prop's top beside the door, at one end (side 1 or -1): rays straight down at a few spots inside the base
+    local function propTop(side)
+      if K.LEVER_ON_PROP ~= 1 or not physics.raycast then return nil end
+      for _, a in ipairs({ 0.35, 0.7, 1.1 }) do
+        for _, o in ipairs({ K.LEVER_OUT, 0.9, 1.4 }) do
+          local at = gar.pos + along * (side * (len / 2 + a)) + into * o
+          local hit = physics.raycast(Vec(at.x, floorY + K.PROP_MAX_H + 0.5, at.z), Vec(0, -1, 0), K.PROP_MAX_H + 0.6)
+          local h = hit and hit.pos and hit.pos.y - floorY
+          if h and h >= K.PROP_MIN_H and h <= K.PROP_MAX_H then return Vec(at.x, hit.pos.y, at.z) end
+        end
+      end
+    end
+    local side = K.LEVER_SIDE < 0 and -1 or 1
+    local top = propTop(side)
+    if not top then
+      top = propTop(-side)
+      if top then side = -side end
+    end
+    if top then
+      g.leverAt = top + Vec(0, K.LEVER_H / 2, 0) -- (its middle half its height over the prop's top: it stands on it)
+    else
+      g.leverAt = gar.pos + along * (side * (len / 2 - 0.35)) + into * K.LEVER_OUT + Vec(0, 1.3 - gar.pos.y, 0)
+    end
+    print(string.format("garage: the %s lever %s (%s end)", tostring(team), top and "on a prop beside the door" or "on the wall",
+      side == K.LEVER_SIDE and "asked" or "other"))
     if lever then
       local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
       local li = turnDir(into, -(gar.turn or 0)) -- the way in, in the base's own square frame

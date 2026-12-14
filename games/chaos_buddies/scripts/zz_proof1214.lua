@@ -142,8 +142,11 @@ if mode == "doors" then
       into, side = out * -1, Vec(-out.z, 0, out.x)
       lever = cb.garage.leverAt(team)
       local floor = gar.pos.y - gar.size.y / 2
-      player.teleport(Vec(lever.x, floor + 0.1, lever.z) + into * 0.9, out)
+      player.teleport(Vec(lever.x, floor + 0.1, lever.z) + into * 1.8, out) -- (1.8: clear of a prop the lever stands on)
       cb.dropVehicle(team, khy.option("vkey") or "pickup_truck", b.pad.centre)
+      -- the drone up too, so the buddy cards, the drone's (4) and the vehicle's (5, while you drive) are on screen
+      -- together [11-16] (Kees 14 Dec 16:02 portraits)
+      if cb.launchDrone then cb.launchDrone(team, Vec(lever.x, floor + 3, lever.z) + into * 3, me.id) end
       say("doors: you at the lever (%.1f %.1f %.1f), a pickup ordered", lever.x, lever.y, lever.z)
       step = 1
     elseif step == 1 and t > 3 then cb.garage.set(team, true); say("doors: lever pulled, the garage rolls up"); step = 2
