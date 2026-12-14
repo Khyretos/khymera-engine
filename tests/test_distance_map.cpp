@@ -1496,3 +1496,38 @@ TEST(DistanceMapBodies, RingsThatStartInsideEachOtherComeApart) {
         }
     }
 }
+
+// G815 (SHAPE-1): a map of a mesh that is not closed. A Synty crate has no underside: the rays counted its middle outside (a map of
+// "nothing in here"); filled from the outside, shut by the floor it stands on, its middle is deep inside. Two boxes pushed through
+// each other: the rays crossed two faces in the overlap and called it outside; the fill counts it in.
+TEST(DistanceMap, AnOpenCrateAndTwoBoxesPushedThroughEachOtherHaveAnInside) {
+    auto box = [](TriMesh& m, glm::vec3 lo, glm::vec3 hi, int skip) {
+        const uint32_t base = uint32_t(m.points.size());
+        for (int k = 0; k < 8; ++k) m.points.push_back({(k & 1) ? hi.x : lo.x, (k & 2) ? hi.y : lo.y, (k & 4) ? hi.z : lo.z});
+        static const uint32_t f[6][6] = {{0, 4, 2, 2, 4, 6}, {1, 3, 5, 3, 7, 5}, {0, 1, 4, 1, 5, 4},
+                                         {2, 6, 3, 3, 6, 7}, {0, 2, 1, 1, 2, 3}, {4, 5, 6, 5, 7, 6}};
+        for (int s = 0; s < 6; ++s)
+            if (s != skip)
+                for (uint32_t v : f[s]) m.indices.push_back(base + v);
+    };
+    TriMesh crate;
+    box(crate, {-0.5f, 0.0f, -0.5f}, {0.5f, 1.0f, 0.5f}, /*no underside*/ 2);
+    ASSERT_FALSE(khy::DistanceMap::closed(crate.indices));
+    const khy::DistanceMap c = khy::DistanceMap::bake(crate.points, crate.indices, 32);
+    float d = 0.0f;
+    ASSERT_TRUE(c.sample(glm::vec3(0.0f, 0.5f, 0.0f), d));
+    EXPECT_LT(d, -0.4f) << "half a metre in from every side";
+    ASSERT_TRUE(c.sample(glm::vec3(0.0f, 1.02f, 0.0f), d));
+    EXPECT_GT(d, 0.0f) << "just over its lid";
+    EXPECT_NEAR(d, 0.02f, 0.03f);
+
+    TriMesh two;
+    box(two, {-1.0f, 0.0f, -0.25f}, {0.25f, 0.5f, 0.25f}, -1);
+    box(two, {-0.25f, 0.0f, -0.25f}, {1.0f, 0.5f, 0.25f}, -1);
+    ASSERT_TRUE(khy::DistanceMap::closed(two.indices));
+    const khy::DistanceMap t = khy::DistanceMap::bake(two.points, two.indices, 48);
+    ASSERT_TRUE(t.sample(glm::vec3(0.0f, 0.25f, 0.0f), d));
+    EXPECT_LT(d, -0.15f) << "the overlap is inside both";
+    ASSERT_TRUE(t.sample(glm::vec3(0.6f, 0.25f, 0.0f), d));
+    EXPECT_LT(d, -0.15f);
+}

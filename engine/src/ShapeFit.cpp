@@ -1,5 +1,6 @@
 // Credit: see khy/ShapeFit.h.
 #include "khy/ShapeFit.h"
+#include "khy/SolidGrid.h"
 
 #include "khy/ModelAsset.h"
 
@@ -367,7 +368,23 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
     for (const uint32_t i : indices)
         if (i >= positions.size()) return out;
 
-    const std::vector<uint8_t> occ = voxelize(g, positions, indices);
+    // G815 (SHAPE-1): a mesh that is not closed (an open Synty crate) has no inside the columns can count: it is filled from the
+    // outside (khy::SolidGrid), its faces' voxels counted in (a bucket's walls are all there is of it). Closed but several pieces
+    // (pushed through each other): the columns miss the overlaps, so what the fill shuts in is added.
+    std::vector<uint8_t> occ;
+    const bool closedMesh = SolidGrid::watertight(positions, indices);
+    if (closedMesh) occ = voxelize(g, positions, indices);
+    else occ.assign(g.size(), 0);
+    if (!closedMesh || SolidGrid::pieces(indices, positions.size()) > 1) {
+        const SolidGrid solidGrid = SolidGrid::build(positions, indices, g.cell, /*closeGaps=*/closedMesh ? 0 : 1,
+                                                     /*maxCells=*/std::max({ g.nx, g.ny, g.nz }), /*closeBottom=*/!closedMesh);
+        for (int z = 0; z < g.nz; ++z)
+            for (int y = 0; y < g.ny; ++y)
+                for (int x = 0; x < g.nx; ++x) {
+                    const SolidGrid::State st = solidGrid.at(g.centre(x, y, z));
+                    if (st == SolidGrid::Inside || (!closedMesh && st == SolidGrid::Shell)) occ[g.index(x, y, z)] = 1;
+                }
+    }
     const size_t solid = static_cast<size_t>(std::count(occ.begin(), occ.end(), uint8_t(1)));
     if (solid == 0) return out;
     out.solidVolume = float(solid) * g.cell * g.cell * g.cell;

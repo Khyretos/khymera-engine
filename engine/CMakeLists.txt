@@ -113,6 +113,7 @@ set(ENGINE_SOURCES
     src/WfcModels.cpp
     src/VoxelField.cpp
     src/ShapeFit.cpp
+    src/SolidGrid.cpp
     src/Isosurface.cpp
     src/WfcRecipe.cpp
     src/Gen.cpp

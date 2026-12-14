@@ -25,7 +25,9 @@ namespace khy {
 // descriptions; no code is taken from anywhere.
 class DistanceMap {
 public:
-    // Bakes the map of a closed triangle mesh (every edge shared by exactly two faces, see closed()). `cells` per
+    // Bakes the map of a triangle mesh. A closed one (SolidGrid::watertight) is signed by counting faces along rays; any other (an
+    // open Synty piece, parts pushed through each other) is filled from the outside (khy::SolidGrid, G815), shut underneath by the
+    // floor it stands on, and near its faces signed by their winding. `cells` per
     // side is clamped to 8..128. `padding` (m) is how far outside the model's box the map still answers, so it
     // must be at least the distance at which a touch should already be seen. Empty when there are no faces.
     static DistanceMap bake(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, int cells = 32, float padding = 0.03f);

@@ -1,4 +1,5 @@
 #include "khy/DistanceMap.h"
+#include "khy/SolidGrid.h"
 
 #include <algorithm>
 #include <cmath>
@@ -110,7 +111,13 @@ struct FaceTree {
         split(l + 1);
     }
     float nearest(const glm::vec3& p) const {
+        int face = -1;
+        return nearest(p, face);
+    }
+    // The nearest face too (G815: its winding says which side of it `p` is on).
+    float nearest(const glm::vec3& p, int& face) const {
         float best = 1e30f;
+        face = -1;
         int stack[64], sp = 0;
         stack[sp++] = 0;
         while (sp) {
@@ -121,7 +128,10 @@ struct FaceTree {
                 for (int i = n.first; i < n.first + n.count; ++i) {
                     const int f = order[size_t(i)];
                     const glm::vec3 d = closestOnTriangle(p, corner(f, 0), corner(f, 1), corner(f, 2)) - p;
-                    best = std::min(best, glm::dot(d, d));
+                    if (glm::dot(d, d) < best) {
+                        best = glm::dot(d, d);
+                        face = f;
+                    }
                 }
             } else if (sp + 2 <= 64) {
                 stack[sp++] = n.left;
@@ -180,6 +190,36 @@ DistanceMap DistanceMap::bake(const std::vector<glm::vec3>& points, const std::v
     map.m_lo = (lo + hi) * 0.5f - glm::vec3(size * 0.5f);
     map.m_d.resize(size_t(n) * size_t(n) * size_t(n));
     const FaceTree tree(points, indices);
+    // G815 (SHAPE-1): a mesh that is not closed (an open Synty piece, parts pushed through each other) has no inside the rays can
+    // count: it is filled from the outside on a fine grid (khy::SolidGrid) instead. Near the faces, in the grid's shell, the nearest
+    // face's winding says the side (Synty faces are wound outward).
+    if (!SolidGrid::watertight(points, indices)) {
+        const SolidGrid solid = SolidGrid::build(points, indices, size / 128.0f, /*closeGaps=*/1, /*maxCells=*/128, /*closeBottom=*/true);
+        for (int z = 0; z < n; ++z)
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    const glm::vec3 p = map.m_lo + glm::vec3(float(x), float(y), float(z)) * map.m_cell;
+                    int f = -1;
+                    const float d = tree.nearest(p, f);
+                    bool inside = false;
+                    switch (solid.at(p)) {
+                    case SolidGrid::Inside: inside = true; break;
+                    case SolidGrid::Outside: inside = false; break;
+                    case SolidGrid::Shell:
+                        if (f >= 0) {
+                            const glm::vec3 a = tree.corner(f, 0), nrm = glm::cross(tree.corner(f, 1) - a, tree.corner(f, 2) - a);
+                            inside = glm::dot(p - closestOnTriangle(p, a, tree.corner(f, 1), tree.corner(f, 2)), nrm) < 0.0f;
+                        }
+                        break;
+                    }
+                    map.m_d[size_t((z * n + y) * n + x)] = inside ? -d : d;
+                }
+        return map;
+    }
+    // Closed, but made of more than one piece: pieces pushed through each other cross twice where they overlap, so the rays call
+    // the overlap outside. What the fill shuts in counts as inside too (G815).
+    SolidGrid overlap;
+    if (SolidGrid::pieces(indices, points.size()) > 1) overlap = SolidGrid::build(points, indices, size / 128.0f, 0, 128);
     // Inside or outside by counting crossings along three rays that line up with nothing, majority wins: one ray
     // alone can graze an edge and count it twice.
     const glm::vec3 rays[3] = {glm::normalize(glm::vec3(0.577f, 0.61f, 0.543f)), glm::normalize(glm::vec3(-0.71f, 0.33f, 0.62f)),
@@ -191,6 +231,7 @@ DistanceMap DistanceMap::bake(const std::vector<glm::vec3>& points, const std::v
                 const float d = tree.nearest(p);
                 int inside = 0;
                 for (const glm::vec3& r : rays) inside += tree.crossings(p, r) & 1;
+                if (inside < 2 && !overlap.empty() && overlap.at(p) == SolidGrid::Inside) inside = 2;
                 map.m_d[size_t((z * n + y) * n + x)] = inside >= 2 ? -d : d;
             }
     return map;

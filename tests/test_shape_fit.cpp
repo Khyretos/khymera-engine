@@ -141,13 +141,15 @@ TEST(ShapeFit, TheSameMeshGivesTheSamePartsEveryTime) {
     }
 }
 
-TEST(ShapeFit, AnOpenOrEmptyMeshGivesNoParts) {
+// G815: an open mesh is filled from the outside now (khy::SolidGrid): a box with a side gone is a hollow shell of walls, not nothing.
+TEST(ShapeFit, AnEmptyMeshGivesNoPartsAndAnOpenBoxIsAHollowShell) {
     EXPECT_TRUE(khy::shapefit::fit({}, {}).parts.empty());
     Mesh m;
     addBox(m, { -1, -1, -1 }, { 1, 1, 1 });
-    m.i.erase(m.i.begin() + 6, m.i.begin() + 12); // the +z face is gone: a ray up a column meets one surface, not two
+    m.i.erase(m.i.begin() + 6, m.i.begin() + 12); // a whole side is gone: the flood comes in through it
     const auto open = khy::shapefit::fit(m.p, m.i);
-    EXPECT_LT(open.coverage, 0.1f) << "columns through the hole have no inside";
+    EXPECT_FALSE(open.parts.empty()) << "its walls";
+    EXPECT_LT(open.solidVolume, 0.6f * 8.0f) << "hollow: the walls, not the 8 m^3 box";
     Mesh bad;
     bad.p = { { 0, 0, 0 } };
     bad.i = { 0, 1, 2 };
