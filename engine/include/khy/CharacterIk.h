@@ -248,7 +248,8 @@ public:
         // G404 (stairs proof 15 fps: "pelvis -19 to -21 cm in a frame" at the top tread running up): the hips' stair drop or
         // raise fades out with the stair gait's weight instead of holding to the frame the gait lets go and then
         // vanishing. Off by default (the gate's motion tests); games turn it on in editor_procedural.json
-        // ("stairDropFade": true); KHY_STAIR_DROP_FADE=1/0 overrides it for proofs.
+        // ("stairDropFade": true); KHY_STAIR_DROP_FADE=1/0 overrides it for proofs. With it on, the hips' stair move also
+        // eases out (stairRiseHalfLife) when the gait stops at once, the body leaving the ground (stairLetGo).
         bool stairDropFade = false;
         float stairPelvisHalfLife = 0.08f; // s: the hips' height smoothed on stairs (no jolt a step)    // s: and back up
         // Balance (bug 218-34, Kees: "never both feet forward of the hips", "no leg extending to the
@@ -441,6 +442,10 @@ public:
     // The stair gait.
     const StairGait& stairGait() const { return m_stair; }
     float stairDrop() const { return m_stairDrop; } // m the stair gait lowered the hips this frame
+    // G404: the hips' stair move still being eased out after the stair gait stopped at once (a flight off the top tread), m.
+    float stairLeft() const { return m_stairLeft; }
+    // G404: one frame of that easing: `left` (m) halved every `halfLife` s; 0 once under 0.1 mm.
+    static float stairLetGoStep(float left, float dt, float halfLife);
     float twistDegrees() const { return m_twist; }  // head ahead of the hips, degrees
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
     float feetPelvisOffset() const { return m_feet.pelvisOffset(); } // m the feet layer moved the pelvis (down, for a foot on lower ground)
@@ -514,6 +519,10 @@ private:
     void warpStride(const ModelData& rig, Pose& pose);
     // The legs on the stair gait's feet: hips lowered until both reach, each leg solved, a standing sole flat.
     void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
+    // G404: after the stair gait stopped at once, its last move of the hips eased out (m_stairLeft).
+    void stairLetGo(const ModelData& rig, Pose& pose, float dt);
+    // G404: Settings::stairDropFade, or KHY_STAIR_DROP_FADE=1/0 when set.
+    bool stairDropFadeOn() const;
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
                   const glm::vec3& velocity, const GroundQuery& ground, float dt);
     // Adds how far each planted foot's ball (or ankle) moved to the slide stats.
@@ -650,6 +659,8 @@ private:
     StairGait m_stair;
     StairGait::Ground m_stairGround;
     bool m_stairWalking = false;
+    bool m_stairOnLast = false; // G404: stairLegs ran last frame
+    float m_stairLeft = 0.0f; // G404: m the hips were moved by the stair gait last frame, eased out after it stops (stairLetGo)
     float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
     float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;
     bool m_stairPelvisOk = false;

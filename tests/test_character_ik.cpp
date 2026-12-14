@@ -255,3 +255,25 @@ TEST(CharacterIk, ASavedFileSetsOnlyWhatItNamesAndSaysWhatItSkipped) {
     EXPECT_FALSE(khy::CharacterIk::settingsFromJson("[1, 2]", s, &why));
     EXPECT_FALSE(khy::CharacterIk::settingsFromJson("{ broken", s, &why));
 }
+
+// G404 (stairs proof 15 fps, "pelvis -19 to -21 cm in a frame" at the top tread running up): the stair gait stops at once
+// when the body leaves the ground, and the hips' stair raise (stairMaxRaise, 15 cm) went with it in one frame. It is
+// now eased out (CharacterIk::stairLetGo): the stairs proof's pass is under 3 cm a frame at 60 fps, 6 cm at 15.
+TEST(CharacterIk, TheHipsStairRaiseEasesOutWhenTheGaitStopsAtOnce) {
+    const khy::CharacterIk::Settings s;
+    for (const float fps : { 60.0f, 30.0f, 15.0f }) {
+        const float dt = 1.0f / fps, most = fps >= 60.0f ? 0.03f : 0.06f;
+        float left = -s.stairMaxRaise, worst = 0.0f, t = 0.0f;
+        while (left != 0.0f && t < 2.0f) {
+            const float next = khy::CharacterIk::stairLetGoStep(left, dt, s.stairRiseHalfLife);
+            worst = std::max(worst, std::abs(next - left));
+            EXPECT_LE(std::abs(next), std::abs(left));
+            left = next;
+            t += dt;
+        }
+        EXPECT_LT(worst, most) << fps << " fps";
+        EXPECT_EQ(left, 0.0f) << fps << " fps: gone within 2 s";
+        EXPECT_GT(t, 0.2f) << fps << " fps: not in a frame or two";
+    }
+    EXPECT_EQ(khy::CharacterIk::stairLetGoStep(0.05f, 0.0f, 0.12f), 0.05f); // a paused frame keeps it
+}

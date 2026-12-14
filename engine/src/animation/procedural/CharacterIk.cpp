@@ -412,6 +412,8 @@ void CharacterIk::reset() {
     // hips 0.45 m down) and a teleport onto flat ground kept it: the next swing was made kneeling.
     m_stair.reset();
     m_stairDrop = m_stairDropVel = 0.0f;
+    m_stairLeft = 0.0f;
+    m_stairOnLast = false;
     m_stairPelvisY = m_stairPelvisVel = 0.0f;
     m_stairPelvisOk = false;
     m_stairPelvisDown = 0.0f;
@@ -515,6 +517,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         m_stairDrop = m_stairDropVel = 0.0f;
         m_stairPelvisOk = false;
         m_stairFootW[0] = m_stairFootW[1] = 0.0f;
+        stairLetGo(rig, pose, dt);
     }
     plantFeet(rig, pose, toModel);
     bendToes(rig, pose, toWorld, ground, dt);
@@ -1362,6 +1365,43 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
     }
 }
 
+bool CharacterIk::stairDropFadeOn() const {
+    static const int env = [] { const char* e = std::getenv("KHY_STAIR_DROP_FADE"); return e && *e ? (std::atoi(e) != 0 ? 1 : 0) : -1; }();
+    return env >= 0 ? env == 1 : m_s.stairDropFade;
+}
+
+// G404 (BUILD g37 on 18d740028: the fade alone changed nothing at the top): the stair gait also stops at once, not
+// faded, when the body leaves the ground (StairGait::update, !grounded: weight 0 that frame). Running up, a stride
+// off the top tread can be such a flight (the cause found by reading, KHY_STAIR_LOG=1 shows it), and the hips' stair raise (up to stairMaxRaise, the legs nearly straight
+// on the treads) vanished in that one frame: the hips fell to the clip's height (stairs proof 15 fps, "pelvis -19 to
+// -21 cm in a frame"). What the hips were moved the last frame the gait had them (m_stairLeft) eases out here
+// instead, at stairRiseHalfLife. With stairDropFade off: gone at once, as before.
+void CharacterIk::stairLetGo(const ModelData& rig, Pose& pose, float dt) {
+    // KHY_STAIR_LOG=1: one line the frame the gait stops with the hips still moved, for the stairs proof's before/after.
+    static const bool logOn = std::getenv("KHY_STAIR_LOG") && std::getenv("KHY_STAIR_LOG")[0] == '1';
+    if (m_stairOnLast && logOn && std::abs(m_stairLeft) > 0.01f)
+        log::get("Player")->info("stair gait stopped at once: the hips' stair move {:.1f} cm {}", m_stairLeft * 100.0f,
+                                 stairDropFadeOn() ? "eased out" : "dropped in this frame (KHY_STAIR_DROP_FADE=0)");
+    m_stairOnLast = false;
+    if (!stairDropFadeOn() || dt <= 0.0f || m_pelvis < 0) {
+        m_stairLeft = 0.0f;
+        return;
+    }
+    m_stairLeft = stairLetGoStep(m_stairLeft, dt, m_s.stairRiseHalfLife);
+    if (m_stairLeft == 0.0f) return;
+    const std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const glm::vec3 now = positionOf(world[static_cast<size_t>(m_pelvis)]);
+    const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
+    const glm::mat4 parentWorld = parent >= 0 ? world[static_cast<size_t>(parent)] : glm::mat4(1.0f);
+    pose[static_cast<size_t>(m_pelvis)].t = glm::vec3(glm::inverse(parentWorld) * glm::vec4(now + glm::vec3(0.0f, m_stairLeft, 0.0f), 1.0f));
+}
+
+float CharacterIk::stairLetGoStep(float left, float dt, float halfLife) {
+    if (dt <= 0.0f) return left;
+    left *= std::exp(-0.69314718f * dt / std::max(1e-3f, halfLife));
+    return std::abs(left) < 1e-4f ? 0.0f : left;
+}
+
 // Task 122i: the legs on the stair gait's feet. The hips go down as far as it takes for both
 // legs to reach their ankles within `reach` of their length (and back up when they no longer
 // need it), on a critically damped spring each way: the "gimbal" over both legs, never a leg
@@ -1467,9 +1507,10 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         m_stairDrop = need;
     }
     // (G404: faded with the gait's weight, so nothing is left to vanish the frame the gait lets go: Settings::stairDropFade)
-    static const int dropFadeEnv = [] { const char* e = std::getenv("KHY_STAIR_DROP_FADE"); return e && *e ? (std::atoi(e) != 0 ? 1 : 0) : -1; }();
-    const bool dropFade = dropFadeEnv >= 0 ? dropFadeEnv == 1 : m_s.stairDropFade;
+    const bool dropFade = stairDropFadeOn();
     const float drop = std::max(-m_s.stairMaxRaise, m_stairDrop) * (dropFade ? w : 1.0f);
+    m_stairOnLast = true;
+    m_stairLeft = smoothY - drop - now.y; // what the hips are moved this frame (stairLetGo eases it out if the gait stops)
     {
         if (std::abs(drop) > 1e-5f || std::abs(smoothY - now.y) > 1e-5f) {
             const int parent = rig.bones[static_cast<size_t>(m_pelvis)].parent;
