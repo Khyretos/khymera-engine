@@ -12,6 +12,8 @@
 -- What you can edit, and where: B.yard.pickup (model, where it is parked, the bed's length, floor and sides, its mass,
 -- capacity) and B.yard.road (the road's pieces) in 00_balance.lua.
 
+-- the interact button's name in plain text: E on a keyboard, Interact on a phone (02_interact.lua)
+local function useKey() return shared.interact and shared.interact.key and shared.interact.key() or "E" end
 local B, S = shared.balance, shared.state
 local A = shared.assets
 local Y = B.yard or {}
@@ -337,7 +339,7 @@ hook.Add("Think", "pickup", function()
     kg = kg + (st.load or 0) -- G449: what rides as one load is not lying loose in the bed
     sign.move(pk.sign, st.pos + Vec(0, 2.8, 0))
     sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s%s"):format(kg, P.capacity or 500,
-      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": E at the door to drive",
+      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": " .. useKey() .. " at the door to drive",
       shared.care and shared.care.line and shared.care.line(pk.id) or ""))
   end
   shared.parkWhenStill(pk.id, shared.pickup.riding(), pk)

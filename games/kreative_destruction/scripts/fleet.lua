@@ -8,6 +8,8 @@
 -- What you can edit: B.fleet (door, halfWidth, camera, standIn) in 00_balance.lua, the models in B.certificates.vehicles.
 -- KHY_OPTION_FLEET=0: the yard's old stand-in boxes instead (the before).
 
+-- the interact button's name in plain text: E on a keyboard, Interact on a phone (02_interact.lua)
+local function useKey() return shared.interact and shared.interact.key and shared.interact.key() or "E" end
 local B, S = shared.balance, shared.state
 local A = shared.assets
 local F = B.fleet or {}
@@ -312,7 +314,7 @@ hook.Add("Think", "fleet", function()
       if v.sign and sign then
         sign.move(v.sign, st.pos + Vec(0, 3.2, 0))
         local note = not on and hooksOf(kind).note
-        sign.text(v.sign, kind, on and "" or ((note and (note(v, st) .. "; ") or "") .. "E at the door to drive"))
+        sign.text(v.sign, kind, on and "" or ((note and (note(v, st) .. "; ") or "") .. useKey() .. " at the door to drive"))
       end
       if shared.parkWhenStill then shared.parkWhenStill(v.id, on, v.memo) end
       if on then

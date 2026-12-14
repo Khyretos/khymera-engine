@@ -13,6 +13,8 @@
 -- S.certificates[kind] = true once you have one (saved). Hooks: "CertificateStarted" (kind), "CertificateDone" (kind,
 -- ok, why).
 
+-- the interact button's name in plain text: E on a keyboard, Interact on a phone (02_interact.lua)
+local function useKey() return shared.interact and shared.interact.key and shared.interact.key() or "E" end
 local B, S = shared.balance, shared.state
 local CB = B.certificates or {}
 local A = shared.assets
@@ -370,6 +372,6 @@ hook.Add("Think", "certificates", function()
       return
     end
   end
-  ui.rml(doc, "run", ('<div class="t">Certificate: %s</div><div class="s">Step %d of 3: %s</div><div class="c">%d:%02d left. E to get out (it ends).</div>')
-    :format(esc(run.kind), run.step, esc(stepText()), math.floor(left / 60), math.floor(left % 60)))
+  ui.rml(doc, "run", ('<div class="t">Certificate: %s</div><div class="s">Step %d of 3: %s</div><div class="c">%d:%02d left. %s to get out (it ends).</div>')
+    :format(esc(run.kind), run.step, esc(stepText()), math.floor(left / 60), math.floor(left % 60), useKey()))
 end)

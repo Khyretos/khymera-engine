@@ -51,4 +51,8 @@ shared.interact = {
   mine = function(key) tick(); return winner == key end,
   pressed = function(key) tick(); return winner == key and input.pressed("interact") end,
   winner = function() tick(); return winner, winnerLabel end,
+  -- The interact button's name for plain text (signs, lines): "E" on a keyboard, else "Interact", the touch button's
+  -- name (phone a06b61f67: the pickup's sign said "E at the door to drive" on a touch screen). RML can use
+  -- input.promptText("{interact} ...") instead, which draws the button.
+  key = function() return (not input.style or input.style() == "keyboard") and "E" or "Interact" end,
 }

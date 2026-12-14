@@ -20,6 +20,8 @@
 --   crusher   a press over a bin (G328)
 -- B.yard (00_balance.lua): where the yard is (offset), where the town's pickup stands.
 
+-- the interact button's name in plain text: E on a keyboard, Interact on a phone (02_interact.lua)
+local function useKey() return shared.interact and shared.interact.key and shared.interact.key() or "E" end
 local B, S = shared.balance, shared.state
 local Y = B.yard or {}
 local OFF = Y.offset or Vec(300, 0, 180)
@@ -727,7 +729,7 @@ hook.Add("Think", "yard", function(dt)
   if townBed and townBed.sign and sign then
     local kg = 0
     for _, p in ipairs(bedPieces(townBed.centre, townBed.size)) do kg = kg + p.mass end
-    sign.text(townBed.sign, "Your pickup", ("load %.0f / 500 kg: E at the door drives to the yard"):format(kg))
+    sign.text(townBed.sign, "Your pickup", ("load %.0f / 500 kg: %s at the door drives to the yard"):format(kg, useKey()))
   end
   if not built then return end
   for _, v in pairs(spawned) do
