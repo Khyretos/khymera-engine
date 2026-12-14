@@ -32,12 +32,14 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace khy {
@@ -71,6 +73,27 @@ bool insideProject(const std::string& path) {
     for (const auto& part : p)
         if (part == "..") return false;
     return true;
+}
+
+// Fits kept on disk between starts (shapefit::FitCache, next to the model cache): CB's props fitted on every start (G376).
+// Used on the main thread only; shapes.prefit's workers only fit and hand their results back.
+shapefit::FitCache& fitCache() {
+    static shapefit::FitCache cache([] {
+        const std::string models = modelcache::folder();
+        return models.empty() ? std::string() : (std::filesystem::path(models).parent_path() / "shape-fits.bin").string();
+    }());
+    return cache;
+}
+
+// shapes.fit / shapes.prefit options table at idx: parts, coverage, grid.
+void readFitOptions(lua_State* L, int idx, shapefit::Options& o, const char* fn) {
+    if (!lua_istable(L, idx)) return;
+    o.maxParts = int(ScriptVM::fieldNumber(L, idx, "parts", float(o.maxParts)));
+    o.coverage = ScriptVM::fieldNumber(L, idx, "coverage", o.coverage);
+    o.grid = int(ScriptVM::fieldNumber(L, idx, "grid", float(o.grid)));
+    if (o.maxParts < 1 || o.maxParts > 12) luaL_error(L, "%s: parts is from 1 to 12, not %d", fn, o.maxParts);
+    if (!(o.coverage >= 0.5f && o.coverage <= 1.0f)) luaL_error(L, "%s: coverage is from 0.5 to 1", fn);
+    if (o.grid < 8 || o.grid > 96) luaL_error(L, "%s: grid is from 8 to 96, not %d", fn, o.grid);
 }
 
 RigidWorld::Motion motionOf(prefab::Motion m) {
@@ -1075,19 +1098,8 @@ void ScriptModule::bindPrefabComponents() {
         const ModelData* data = models ? models->model(id) : nullptr;
         if (!data) return luaL_error(L, "shapes.fit: %d is not a loaded model (models.load gives one)", int(id));
         shapefit::Options o;
-        if (lua_istable(L, 2)) {
-            o.maxParts = int(ScriptVM::fieldNumber(L, 2, "parts", float(o.maxParts)));
-            o.coverage = ScriptVM::fieldNumber(L, 2, "coverage", o.coverage);
-            o.grid = int(ScriptVM::fieldNumber(L, 2, "grid", float(o.grid)));
-            if (o.maxParts < 1 || o.maxParts > 12) return luaL_error(L, "shapes.fit: parts is from 1 to 12, not %d", o.maxParts);
-            if (!(o.coverage >= 0.5f && o.coverage <= 1.0f)) return luaL_error(L, "shapes.fit: coverage is from 0.5 to 1");
-            if (o.grid < 8 || o.grid > 96) return luaL_error(L, "shapes.fit: grid is from 8 to 96, not %d", o.grid);
-        }
-        // Kept on disk between starts (shapefit::FitCache, next to the model cache): CB's props fitted on every start (G376).
-        static shapefit::FitCache cache([] {
-            const std::string models = modelcache::folder();
-            return models.empty() ? std::string() : (std::filesystem::path(models).parent_path() / "shape-fits.bin").string();
-        }());
+        readFitOptions(L, 2, o, "shapes.fit");
+        shapefit::FitCache& cache = fitCache();
         const std::string key = shapefit::FitCache::keyFor(models->modelPath(id), o);
         shapefit::Result r;
         if (!cache.find(key, r)) {
@@ -1137,6 +1149,62 @@ void ScriptModule::bindPrefabComponents() {
         lua_setfield(L, -2, "spill");
         lua_pushnumber(L, double(r.solidVolume));
         lua_setfield(L, -2, "volume");
+        return 1;
+    });
+    // shapes.prefit({model, ...} [, {parts=, coverage=, grid=}]) -> n: fits the listed models that no start has kept yet, side by
+    // side on worker threads, and keeps them, so shapes.fit with the same options finds each at once. Returns how many it fitted.
+    // A cold start (empty cache folder) fitted CB's base props one after another in ~1.8 s (G376).
+    vm.registerFunction("shapes", "prefit", [this](lua_State* L) {
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        luaL_checktype(L, 1, LUA_TTABLE);
+        shapefit::Options o;
+        readFitOptions(L, 2, o, "shapes.prefit");
+        shapefit::FitCache& cache = fitCache();
+        struct Job {
+            const ModelData* data = nullptr;
+            std::string key;
+            std::string name;
+            shapefit::Result result;
+        };
+        std::vector<Job> jobs;
+        const int count = int(lua_rawlen(L, 1));
+        for (int i = 1; i <= count; ++i) {
+            lua_rawgeti(L, 1, i);
+            const bool isId = lua_type(L, -1) == LUA_TNUMBER;
+            const auto id = ModelModule::ModelId(isId ? lua_tointeger(L, -1) : 0);
+            lua_pop(L, 1);
+            const ModelData* data = isId && models ? models->model(id) : nullptr;
+            if (!data) return luaL_error(L, "shapes.prefit: entry %d is not a loaded model (models.load gives one)", i);
+            Job job;
+            job.key = shapefit::FitCache::keyFor(models->modelPath(id), o);
+            shapefit::Result kept;
+            if (job.key.empty() || cache.find(job.key, kept)) continue; // nothing to keep, or kept already
+            bool listed = false;
+            for (const Job& j : jobs) listed = listed || j.key == job.key;
+            if (listed) continue;
+            job.data = data;
+            job.name = std::filesystem::path(models->modelPath(id)).filename().string();
+            jobs.push_back(std::move(job));
+        }
+        if (!jobs.empty()) {
+            const auto from = std::chrono::steady_clock::now();
+            const unsigned hw = std::max(1u, std::thread::hardware_concurrency());
+            const size_t threads = std::min<size_t>(jobs.size(), hw > 1 ? hw - 1 : 1);
+            std::atomic<size_t> next{ 0 };
+            auto work = [&] {
+                for (size_t i = next++; i < jobs.size(); i = next++) jobs[i].result = shapefit::fitModel(*jobs[i].data, o);
+            };
+            std::vector<std::thread> pool;
+            pool.reserve(threads > 0 ? threads - 1 : 0);
+            for (size_t t = 1; t < threads; ++t) pool.emplace_back(work);
+            work();
+            for (std::thread& t : pool) t.join();
+            for (const Job& j : jobs) cache.keep(j.key, j.result);
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
+            log::get("Scripts")->info("shapes.prefit: {} model(s) fitted in {:.0f} ms on {} thread(s), kept for the next start", jobs.size(), ms,
+                                      threads);
+        }
+        lua_pushinteger(L, lua_Integer(jobs.size()));
         return 1;
     });
     // prefab.behaviour(name, {start = fn(copy), update = fn(copy, dt), entered = fn(copy, who)}): the Script component's

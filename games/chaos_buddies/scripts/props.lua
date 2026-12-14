@@ -272,8 +272,24 @@ local function place(team, e)
   end
   solid(team, name, x, z, yaw, y, boards)
 end
+-- the scene's standing props fitted side by side before they are placed (shapes.prefit keeps them for solid()'s shapes.fit):
+-- a start with an empty cache folder fitted them one after another in ~1.8 s (G376)
+local function prefitScene()
+  if not shapes.prefit then return end
+  local list, seen = {}, {}
+  for _, e in ipairs(placed) do
+    local pr = e.props
+    if (pr.kind or "solid") == "solid" and not pr.boards and not seen[pr.model] then
+      seen[pr.model] = true
+      local m = load(pr.model)
+      if m then list[#list + 1] = m end
+    end
+  end
+  if #list > 0 then pcall(shapes.prefit, list, { parts = 6 }) end
+end
 local sceneMade = {}
 local function placeScene()
+  prefitScene()
   fromScene = sceneMade
   for _, team in ipairs(TEAMS) do
     for _, e in ipairs(placed) do place(team, e) end
