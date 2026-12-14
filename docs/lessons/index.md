@@ -439,7 +439,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (125)
+### editor (126)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -453,6 +453,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A light's script is one click away, like a model's (E8)](editor/a-lights-script-is-one-click-away.md) | fix | G291 | Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code. |
 | [A model file's preview in the Inspector turns with the mouse](editor/a-model-file-turns-in-the-inspector.md) | fix | G350 | Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse. |
 | [A game area moved mid-frame gets the picture stretched into it, not a black half](editor/a-moved-game-area-is-presented-not-left-black.md) | fix | G784 | On every Ctrl+J, the first frame showed half of the UI view's game picture black (bottom half on close, top on open); the next frames were clean. Same with the game UI hidden and on the build before G760c. |
+| [A new game keeps the engine's .khy folder out of its Git repository](editor/a-new-game-keeps-the-engines-folder-out-of-git.md) | fix | G151 | Windows proof on a8252948f: in a game made from games/template with its own Git repository, the editor's .khy/ folder showed as an uncommitted change. |
 | [The Animation panel from an old layout covered the Animation view's tools](editor/a-panel-first-drawn-later-is-checked-then.md) | fix | G348 | Windows PC on e9955afe5: opening the Animation view showed the Animation (layers) panel over the whole middle, the Studio and its tool tabs hidden, until View > Reset Layout. |
 | [A panel says what it is in one line; the long steps open on request](editor/a-panel-says-what-it-is-in-one-line.md) | fix | G351 | The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |

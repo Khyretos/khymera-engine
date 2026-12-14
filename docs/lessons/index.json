@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 125
+   "count": 126
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 616,
+ "count": 617,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1107,6 +1107,9 @@
   "G148": [
    "destruction/rubble-at-rest-is-solid",
    "performance/vrs-leaves-blended-and-see-through-draws-alone"
+  ],
+  "G151": [
+   "editor/a-new-game-keeps-the-engines-folder-out-of-git"
   ],
   "G157": [
    "editor/object-tab-rows-wrap-when-narrow",
@@ -8300,6 +8303,36 @@
    "purpose": "Any layout change that moves the game's area shows a whole picture on every frame.",
    "path": "editor/a-moved-game-area-is-presented-not-left-black.md",
    "words": 34
+  },
+  {
+   "id": "editor/a-new-game-keeps-the-engines-folder-out-of-git",
+   "title": "A new game keeps the engine's .khy folder out of its Git repository",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-14",
+   "tasks": [
+    "G151"
+   ],
+   "tags": [
+    "editor",
+    "git",
+    "source control",
+    "template",
+    "gitignore"
+   ],
+   "what": "Windows proof on a8252948f: in a game made from games/template with its own Git repository, the editor's .khy/ folder showed as an uncommitted change.",
+   "why": "Turn on Git writes a .gitignore with .khy/ only when the folder has none, and the template shipped no .gitignore, so a repository made any other way (git init by hand) saw the editor's notes, history and caches.",
+   "how": "games/template/.gitignore holds the same list as khy::git::defaultIgnore (.khy/, build/, exports/, *.tmp). New game (tools/new_game.cmake) and the installed editor's New project both copy it.",
+   "purpose": "The editor's working files never make a game's repository look changed.",
+   "source": "Windows proof G135-G83-G122-G145-G146-G151 a8252948f, also seen",
+   "proof": [
+    "games/template/.gitignore",
+    "engine/src/GitRepo.cpp"
+   ],
+   "related": [],
+   "path": "editor/a-new-game-keeps-the-engines-folder-out-of-git.md",
+   "words": 56
   },
   {
    "id": "editor/a-panel-first-drawn-later-is-checked-then",

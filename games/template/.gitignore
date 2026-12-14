@@ -1,0 +1,8 @@
+# A new game made from this template keeps these out of its Git repository (the same list the editor's
+# Turn on Git writes, khy::git::defaultIgnore).
+# The engine's own notes, history and caches for this project (the editor writes them as you work):
+.khy/
+# Builds and exports:
+build/
+exports/
+*.tmp
