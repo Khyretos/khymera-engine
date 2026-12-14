@@ -2459,6 +2459,14 @@ uint32_t RigidBreakables::partOfBody(ObjectId id, BodyId body, const glm::vec3& 
     return best == UINT32_MAX ? UINT32_MAX : o.fracture.partOf(best);
 }
 
+bool RigidBreakables::bodyHeld(ObjectId id, BodyId body) const {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return false;
+    for (const Piece& p : it->second.bodies)
+        if (p.body == body) return p.fixed;
+    return false;
+}
+
 bool RigidBreakables::anchored(ObjectId id, uint32_t chunk) const {
     auto it = m_objects.find(id);
     if (it == m_objects.end() || chunk >= it->second.bodyOfChunk.size()) return false;

@@ -60,7 +60,13 @@ hook.Add("Think", "zz_house_medals", function()
       for _, at in ipairs({ foot, s.at }) do -- its foot (a quarter of a metre up), its middle
         n = n + breakable.blast(at + Vec(s.half + 0.3, 0, 0), 0.6, 300000, 3)
       end
-      print(("TEST hit an upright still up (part %d, %.1f m, at %s): %d bonds"):format(s.part, s.h, tostring(s.at), n))
+      -- (G431, BUILD dfa439c21: 4 posts took these hits to the end and still read as up: held up in the shed, or a loose
+      -- piece standing? The ray job.lua uses, from +x, with breakable.partOf's held.)
+      local hit = physics.raycast(s.at + Vec(s.half + 0.6, 0, 0), Vec(-1, 0, 0), 0.65 + s.half)
+      local part, held = nil, nil
+      if hit and hit.body then part, held = breakable.partOf(hut.id, hit.body, hit.pos) end
+      print(("TEST hit an upright still up (part %d, %.1f m, at %s): %d bonds; the ray meets part %s, held %s"):format(s.part, s.h,
+        tostring(s.at), n, tostring(part), tostring(held)))
     end
   end
   -- from O+180: a loose piece picked up and put down over the skip every 4 frames (carry.pickUp / carry.place, as

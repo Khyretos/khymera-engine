@@ -74,7 +74,12 @@ local function upStanding(id, u)
       local hit = physics.raycast(from, d * -1, 0.65 + u.half)
       -- (G431, BUILD 1b71ea8cb: posts whose bonds were all gone, 0 bonds to break, still read as standing: a loose post
       -- stood on its foot. Standing is held up in the house, as breakable.standing counts it: not a loose piece.)
-      if hit and hit.body and not (carry.piece and carry.piece(hit.body)) and breakable.partOf(id, hit.body, hit.pos) == u.part then
+      -- (G431, BUILD dfa439c21: 4 of 17 still read as up at 93.9% down by volume, though hits broke 65 bonds round
+      -- them: carry.piece is nil for a piece too heavy to pick up. breakable.partOf's second value says whether the body
+      -- is held up in the structure; engines without it give nil there, and the old check stands.)
+      local part, held = nil, nil
+      if hit and hit.body then part, held = breakable.partOf(id, hit.body, hit.pos) end
+      if part == u.part and held ~= false and not (held == nil and carry.piece and carry.piece(hit.body)) then
         hit1 = true
         break
       end

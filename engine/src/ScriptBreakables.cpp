@@ -964,7 +964,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         return 1;
     });
     // breakable.partOf(id, body [, pos]) -> part (1-based, as breakable.structure's list), or nil: the part the piece
-    // of `body` nearest `pos` (its middle without one) came from.
+    // of `body` nearest `pos` (its middle without one) came from; and held: the body is still held up in the structure
+    // (static, joined to an anchor; false for a loose piece, however it stands).
     vm.registerFunction("breakable", "partOf", [this](lua_State* L) {
         const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
         const RigidWorld::BodyId body = RigidWorld::BodyId(luaL_checkinteger(L, 2));
@@ -972,7 +973,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const uint32_t part = m_rigid.partOfBody(id, body, at);
         if (part == UINT32_MAX) lua_pushnil(L);
         else lua_pushinteger(L, lua_Integer(part) + 1);
-        return 1;
+        lua_pushboolean(L, part != UINT32_MAX && m_rigid.bodyHeld(id, body));
+        return 2;
     });
     // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed, grain, rotation | right + up, joins, joinArea}...}, ground = true, arm = 1, sturdiness = 1, slowestHit = 0, grip = 1.5,
     //                    fracture = false, smallest = 0.04, growth = 0.45} -> id

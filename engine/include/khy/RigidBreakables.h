@@ -572,6 +572,8 @@ public:
     // The part (index into the parts given) a body's piece nearest `point` came from; UINT32_MAX when it isn't a
     // structure's piece.
     uint32_t partOfBody(ObjectId object, BodyId body, const glm::vec3& point) const;
+    // Whether `body` is one of the object's pieces held up (a static body joined to an anchor, as standing() counts).
+    bool bodyHeld(ObjectId object, BodyId body) const;
 
     // blast() with a push, a charge within blastContact m of a piece (stuck on, or lying against it):
     // what it throws goes out of the object away from it, in a cone: as if from blastCone m behind the

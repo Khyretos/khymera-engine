@@ -1404,6 +1404,7 @@ constexpr ApiEntry kEntries[] = {
     { "BodyEntry", "struct khy::BodyEntry", "One added body: its bake, colour variants, layers in the texture array, and where it starts in the shared buffers.", "khy/modules/BigCrowdModule.h" },
     { "BodyFit", "struct khy::BodyFit", "What fitProportions did: the numbers before and after, and how often it measured.", "khy/BodyMeasure.h" },
     { "bodyFloor", "float bodyFloor() const", "The floor the body is drawn over: up stairs the lead foot's (it rises after the foot lands); down them eased from the standing foot's to the lower landing th...", "khy/StairGait.h" },
+    { "bodyHeld", "bool bodyHeld(ObjectId object, BodyId body) const", "Whether `body` is one of the object's pieces held up (a static body joined to an anchor, as standing() counts).", "khy/RigidBreakables.h" },
     { "bodyIds", "std::vector<uint16_t> bodyIds() const", "The ids of every server body seen so far.", "khy/net/NetSession.h" },
     { "BodyInfo", "struct prefab::BodyInfo", "The rigid body: how it moves and how heavy it is.", "khy/Prefab.h" },
     { "bodyInspectorExtras", "void bodyInspectorExtras(const Item& item)", "A physics body a script made: \"Made by\" with View source, and Save as prefab (lessons gaps G40, G44).", "khy/modules/EditorModule.h" },

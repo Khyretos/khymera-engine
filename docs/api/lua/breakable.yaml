@@ -291,9 +291,11 @@ functions:
   - {name: id, type: Handle, doc: "A breakable.structure"}
   - {name: body, type: Handle, doc: "One of its bodies (a ray hit, a grabbed piece)"}
   - {name: pos, type: Vec, optional: true, doc: "Where on the body, for a body made of several parts"}
-  returns: [{name: part, type: integer|nil, doc: "The part's index from 1, nil when the body isn't one of its"}]
+  returns:
+  - {name: part, type: integer|nil, doc: "The part's index from 1, nil when the body isn't one of its"}
+  - {name: held, type: boolean, doc: "The body is still held up in the structure (static, joined to an anchor, as breakable.standing counts it); false for a loose piece, even one standing on its end"}
   example: |
-    local part = breakable.partOf(hut, hit.body, hit.pos)
+    local part, held = breakable.partOf(hut, hit.body, hit.pos)
 - name: sleep
   tip: Puts every piece of a breakable to sleep where it lies now (a wreck kept as it settled).
   doc: |

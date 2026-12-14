@@ -174,6 +174,7 @@ function breakable.load_joint_types(path) end
 ---@param body Handle One of its bodies (a ray hit, a grabbed piece)
 ---@param pos? Vec Where on the body, for a body made of several parts
 ---@return integer|nil part The part's index from 1, nil when the body isn't one of its
+---@return boolean held The body is still held up in the structure (static, joined to an anchor, as breakable.standing counts it); false for a loose piece, even one standing on its end
 function breakable.partOf(id, body, pos) end
 
 --- The number of pieces the breakable is in.
