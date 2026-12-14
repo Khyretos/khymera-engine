@@ -79,8 +79,25 @@ hook.Add("Think", "zz_throw", function()
     -- first, goes in across the skip's 2.4 m width.)
     print(("TEST throw from the back (-z) long side, %.1f m out"):format(out))
     print(("TEST skip %.2f x %.2f x %.2f m, thrown along its %s"):format(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, facing.x ~= 0 and "x" or "z"))
+    -- (G281, b302d76a4: he stood there with empty hands and the skip stayed empty: [theory] the 2 m plank held across
+    -- met what stands beside that spot. The spot is moved along the side, 0.5 m at a time, to the first where 1.2 m
+    -- either way at 0.9 and 1.4 m high is clear and there is floor under it.)
+    local function clear(p)
+      if not physics.raycast(p + Vec(0, 1.0, 0), Vec(0, -1, 0), 1.3) then return false end
+      for _, h in ipairs({ 0.9, 1.4 }) do
+        for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0) }) do
+          if physics.raycast(p + Vec(0, h, 0), d, 1.2) then return false end
+        end
+      end
+      return true
+    end
+    for _, dx in ipairs({ 0, -0.5, 0.5, -1.0, 1.0, -1.5, 1.5 }) do
+      local p = Vec(mid.x + dx, 0, lo.z - out)
+      if clear(p) then from = p; print(("TEST stand %.1f m along the side from its middle: clear"):format(dx)); break end
+    end
     player.teleport(from, facing)
   end
+  if f == 151 or f == 200 or f == 229 then print(("TEST f%d holding %s"):format(f, tostring(carry.held() ~= nil))) end
   if f == 230 and not carry.held() then print("TEST plan: nothing held, no throw"); f = 231 end
   if f == 230 then
     local tap = shared.carryThrowSpeed(0.03)
