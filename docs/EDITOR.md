@@ -2637,9 +2637,11 @@ view to place one, or press **Use <name>** in the side panel to give the picked 
 drag like shapes, and a value such as a fence line's `to` ("x y z") gets its own square to drag (docs/LEVEL.md).
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KHY_EDITOR_LEVEL=1` and
-`KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,entity:<n>,import:<file>` (entity:<n>: pick entity n; post: a round
-post; door, window: cuts in the wall the 3D view faces; open: roof off; bake: Bake mesh; edges: Solid off; big: the panel
-floats over most of the window) are the picture hooks.
+`KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,entity:<n>,import:<file>,level:<name>,pick:<words>,move:<dx dy dz>`
+(entity:<n>: pick entity n; post: a round post; door, window: cuts in the wall the 3D view faces; open: roof off; bake: Bake
+mesh; edges: Solid off; big: the panel floats over most of the window; level:<name>: open that level; pick:<words>: pick the
+first entity whose class or a prop holds the words; move: move the picked entity by that many metres) are the picture and
+test hooks. Chaos Buddies' base props (G552): `KHY_EDITOR=1 KHY_EDITOR_LEVEL=1 KHY_EDITOR_LEVEL_STEP="level:base,pick:pallet,move:2 0 0,save"`.
 
 ## The Wires panel (task 77)
 

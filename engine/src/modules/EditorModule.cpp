@@ -267,7 +267,8 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
         // KHY_EDITOR_HAIR=afro (or 1): the Hair panel, picking the first hair with that in its name once one exists.
         // KHY_EDITOR_ZONES=door (or 1): the Zones panel (KHY_EDITOR_ZONES_STEP: add, sphere, capsule, next, move, grow, save).
         // KHY_EDITOR_WIRES=1: the Wires panel (KHY_EDITOR_WIRES_STEP: zones, wire, fire, lua, save).
-        // KHY_EDITOR_LEVEL=1: the Level panel (KHY_EDITOR_LEVEL_STEP: room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>).
+        // KHY_EDITOR_LEVEL=1: the Level panel (KHY_EDITOR_LEVEL_STEP: room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>,
+        // level:<name>, pick:<words>, move:<dx dy dz>).
         // KHY_EDITOR_THINGS=1: the Things panel (KHY_EDITOR_THINGS_STEP: demo, next, save).
         if (const char* tn = dev::env("KHY_EDITOR_THINGS"); tn && *tn) showThings();
         if (const char* ln = dev::env("KHY_EDITOR_LEVEL"); ln && *ln) showLevel();

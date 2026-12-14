@@ -25,6 +25,7 @@
 #include "khy/Gui.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -416,8 +417,8 @@ bool EditorModule::bakeLevelMesh(std::string* message) {
     return ok;
 }
 
-// KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>: one every 60
-// frames once the game's scripts are up.
+// KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>,level:<name>,
+// pick:<words>,move:<dx dy dz>: one every 60 frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
         v.stepsRead = true;
@@ -485,8 +486,39 @@ void EditorModule::levelStep(LevelViewState& v) {
         }
     } else if (s.rfind("import:", 0) == 0) {
         importLevelMap(s.substr(7));
+    } else if (s.rfind("level:", 0) == 0) { // open that level, as the Project panel's Open does (G552 proof: "level:base")
+        openLevel(s.substr(6));
+        log::get(name())->info("KHY_EDITOR_LEVEL_STEP: opening level '{}'", s.substr(6));
+    } else if (s.rfind("pick:", 0) == 0) { // pick the first entity whose class or props hold those letters ("pick:pallet")
+        auto lower = [](std::string t) {
+            std::transform(t.begin(), t.end(), t.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            return t;
+        };
+        const std::string want = lower(s.substr(5));
+        v.selEntity = -1;
+        for (size_t i = 0; i < v.level.entities.size() && v.selEntity < 0; ++i) {
+            const LevelEntity& e = v.level.entities[i];
+            bool found = lower(e.classname).find(want) != std::string::npos;
+            for (const auto& kv : e.props) found = found || lower(kv.second).find(want) != std::string::npos;
+            if (found) v.selEntity = int(i);
+        }
+        if (v.selEntity >= 0) v.sel = -1;
+        log::get(name())->info("KHY_EDITOR_LEVEL_STEP: pick '{}': {}", want,
+                               v.selEntity >= 0 ? "entity " + std::to_string(v.selEntity) + " (" + v.level.entities[size_t(v.selEntity)].classname + ")" : std::string("none"));
+    } else if (s.rfind("move:", 0) == 0) { // move the picked entity by "dx dy dz" metres, as a drag of its handle would
+        glm::vec3 d(0.0f);
+        std::istringstream in(s.substr(5));
+        in >> d.x >> d.y >> d.z;
+        if (v.selEntity >= 0 && size_t(v.selEntity) < v.level.entities.size()) {
+            LevelEntity& e = v.level.entities[size_t(v.selEntity)];
+            e.position += d;
+            v.dirty = v.problemsStale = true;
+            log::get(name())->info("KHY_EDITOR_LEVEL_STEP: entity {} moved by {} to {}", v.selEntity, pointText(d), pointText(e.position));
+        } else {
+            log::get(name())->warn("KHY_EDITOR_LEVEL_STEP: move: no entity picked");
+        }
     } else if (s != "problems") {
-        log::get(name())->warn("KHY_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, entity:<n>, import:<file>)", s);
+        log::get(name())->warn("KHY_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, entity:<n>, import:<file>, level:<name>, pick:<words>, move:<dx dy dz>)", s);
     }
 }
 
