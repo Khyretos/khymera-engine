@@ -323,7 +323,13 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         const float s = std::max(m_reachShort, drawnMiss > 0.03f ? drawnMiss - 0.02f : -1.0f);
         if (s > 0.005f) {
             if (m_reachBowNow < m_s.reachBend) m_reachBowNow += std::min(glm::degrees(s / 0.35f), 150.0f * dt);
-            else m_reachDropNow = std::min(0.3f, m_reachDropNow + std::min(s, 0.8f * dt));
+            else {
+                // The dip's limit: 0.3 m from this pose's own shortfall; while the DRAWN hands are still off (r6b, gate 22:
+                // r6's push from the drawn hands met both limits already reached, bend 35 and dip 0.3, and changed
+                // nothing) down to a deep squat, 0.35 of the shoulder height. Over the limit already, it holds there.
+                const float cap = drawnMiss > 0.03f ? std::max(0.3f, m_shoulderHeight * 0.35f) : 0.3f;
+                if (m_reachDropNow < cap) m_reachDropNow = std::min(cap, m_reachDropNow + std::min(s, 0.8f * dt));
+            }
         } else if (s < -0.05f) {
             const float spare = -s - 0.05f;
             if (m_reachDropNow > 0.0f) m_reachDropNow = std::max(0.0f, m_reachDropNow - std::min(spare, 0.4f * dt));
