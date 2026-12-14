@@ -123,7 +123,9 @@ Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float ru
                     lastFoot = i;
                     const int t = treadAt(ft.at.z);
                     const int other = lastTread[1 - i];
-                    if ((t >= 1 && t <= kCount) || (t == kCount + 1 && other <= kCount && dir < 0.0f)) w.past.push_back(std::abs(t - other));
+                    // (and the last step down onto the floor at the foot: G346's two-tread drop was that step)
+                    if ((t >= 1 && t <= kCount) || (t == kCount + 1 && other <= kCount && dir < 0.0f) || (t == 0 && other >= 1 && dir > 0.0f))
+                        w.past.push_back(std::abs(t - other));
                 }
                 if (ft.planted) lastTread[i] = treadAt(ft.at.z);
                 planted[i] = ft.planted;
@@ -164,7 +166,10 @@ TEST(StairGait, WalkDownOneTreadPerFoot) {
     ASSERT_TRUE(w.wasActive);
     ASSERT_GE(w.landings, 8);
     EXPECT_EQ(w.changesOfFoot, w.landings - 1);
-    for (int p : w.past) EXPECT_GE(p, 1);
+    for (int p : w.past) {
+        EXPECT_GE(p, 1);
+        EXPECT_LE(p, 1) << "down, one tread a step (two at once folds the trailing leg, G346)";
+    }
     EXPECT_LT(w.worstInside, 0.015f);
     EXPECT_FALSE(w.activeAtEnd);
 }
@@ -182,7 +187,10 @@ TEST(StairGait, DownHoldStepsAWalkDownAndLeavesAFasterOneAJog) {
     ASSERT_TRUE(held.wasActive) << "downHold 2 m/s: a 1.6 m/s walk down is stepped";
     EXPECT_GE(held.landings, 8) << "tread by tread";
     EXPECT_EQ(held.changesOfFoot, held.landings - 1) << "one foot at a time, left and right in turn";
-    for (int p : held.past) EXPECT_GE(p, 1);
+    for (int p : held.past) {
+        EXPECT_GE(p, 1);
+        EXPECT_LE(p, 1) << "down, one tread a step: never two at once (G346: the trailing leg folded on the tread)";
+    }
     EXPECT_LT(held.worstInside, 0.015f) << "no sole into a riser; worst at " << held.worstAt;
     EXPECT_GT(held.fastestHeld, 0.0f);
     EXPECT_LE(held.fastestHeld, kDepth * StairGait::Settings{}.maxCadenceDown + 1e-3f) << "held to the gait's pace";

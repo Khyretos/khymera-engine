@@ -241,8 +241,13 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
     if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
     // Down the stairs a tread a step, running too (two down at once is a jump, not a step).
-    else if (m_down && frontS >= -0.2f) n = 1; // (a tread a step down at any pace: two at once measured 0.34 m drops past the hip's range, 121 hard frames at 1.9 m/s)
-    // A body that has got ahead of its feet (the standing foot behind it) catches up a tread.
+    // (a tread a step down at any pace: two at once measured 0.34 m drops past the hip's range, 121 hard frames at 1.9 m/s)
+    // G346/G405 (BUILD 322e12fe7 base_steps, and already in trace 8352c710c f558-590): going down, a body ahead of its
+    // standing foot was given the catch-up below, two treads at once: the leading foot went from the third tread to the
+    // floor while the trailing one stood on the second, the pelvis came down to 0.30-0.35 m over that ankle and the
+    // trailing leg folded flat along the tread, a near-kneel for ~20 frames. Down is never caught up so: one tread a step.
+    else if (m_down) n = 1;
+    // A body that has got ahead of its feet (the standing foot behind it) catches up a tread (up only).
     else if (frontS < -0.2f) n = std::min(n + 1, std::max(most, 1)); // (never past what a step may rise)
     if (speed < m_s.stepToSpeed) n = together ? 1 : 0; // step-to: one up, the other beside it
     if (m_settleUnder) n = 0; // settling: beside the body, on the floor it stands on
