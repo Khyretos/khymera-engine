@@ -497,19 +497,19 @@ local function hudRmlRaw() return [[
     body.touch.col #feed { top: auto; bottom: %COLFEED%; left: 3%; right: 3%; width: auto; margin-left: 0; }
     body.touch.col #feed .row { text-align: right; }
     /* the phone column (PH): the item bar under the map, health and crates over the raised stick, the events over the cards */
-    body.touch.col.ph #bar1 { top: %COLPHTOP%dp; }
-    body.touch.col.ph #me1 { bottom: %COLPHME%dp; }
-    body.touch.col.ph #feed { bottom: %COLPHFEED%dp; }
-    body.touch.ph #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
+    body.touch.col.phcol #bar1 { top: %COLPHTOP%dp; }
+    body.touch.col.phcol #me1 { bottom: %COLPHME%dp; }
+    body.touch.col.phcol #feed { bottom: %COLPHFEED%dp; }
+    body.touch.phcol #menus { left: %COLPHMLEFT%dp; bottom: %COLPHMBOTTOM%dp; }
   }
   /* the menu buttons (PH): a picture from POLYGON Icons, else a line icon; a tap opens what the D-pad would */
   #menus { display: none; position: absolute; left: %COLPHSLEFT%dp; bottom: %COLPHSMENU%dp; height: %COLPHMS%dp; }
   /* on its side (PH SIDE_*): the item bar a smaller row under the map, crates and health right of the stick */
   @media (orientation: landscape) {
-    body.touch.ph #bar1 { top: %COLPHSBTOP%dp; bottom: auto; left: %COLPHSBLEFT%dp; transform: scale(%COLPHSBS%); transform-origin: 0dp 0dp; }
-    body.touch.ph #me1 { top: auto; bottom: %COLPHSHB%dp; left: %COLPHSLEFT%dp; }
+    body.touch.phcol #bar1 { top: %COLPHSBTOP%dp; bottom: auto; left: %COLPHSBLEFT%dp; transform: scale(%COLPHSBS%); transform-origin: 0dp 0dp; }
+    body.touch.phcol #me1 { top: auto; bottom: %COLPHSHB%dp; left: %COLPHSLEFT%dp; }
   }
-  body.touch.ph #menus { display: block; }
+  body.touch.phcol #menus { display: block; }
   .mb { display: inline-block; position: relative; width: %COLPHMS%dp; height: %COLPHMS%dp; margin-right: 8dp; border-radius: %COLPHMR%dp;
         background-color: #1c1424c0; border: 2dp #ffffff; text-align: center; font-family: tabler-icons; font-size: 22dp;
         line-height: %COLPHMI%dp; color: #ffffff; }
@@ -1153,7 +1153,9 @@ local function underFps() end
 local function touchLayout(style)
   if hud then
     ui.class(hud, "hudbody", "touch", style == "touch"); ui.class(hud, "hudbody", "col", COLUMN)
-    ui.class(hud, "hudbody", "ph", PHONE)
+    -- "phcol", never "ph": .ph is the health plus's flat bar (position absolute, 24 x 8 dp), and on the body it shrank the
+    -- whole page to that box: everything set from the bottom went off the top (BUILD a06b61f67 phone HUD FAIL)
+    ui.class(hud, "hudbody", "phcol", PHONE)
     ui.class(hud, "hudbody", "old1213", OLD1213)
   end
   underFps(true)

@@ -3,20 +3,30 @@
 --   layout before on the same build. The HUD as is [2-3]; a tap on the buddy-ring button (what its tap does,
 --   shared.cb.ringTap) opens the buddy ring [4-5], the map button the big map [6.5-7.5], the emote button the emote
 --   ring [9-10], all closed again [11.5-12]. "zz_phonehud:" lines name each tap and what rings.lua says is open.
+--   The clock starts once your team has a buddy (run with KHY_OPTION_TEAM_SIZE=3; BUILD a06b61f67: with none the
+--   buddy ring has nothing to show and stays shut, "rings: no buddies or drone to order"), at most 15 s in; a plain
+--   banner (shared.cb.announce: the megaphone picture over its title) shows at [1-3] of that clock.
 if (khy.option and khy.option("proof")) ~= "phonehud" then return end
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 
 local function say(fmt, ...) print("zz_phonehud: " .. string.format(fmt, ...)) end
 local TAPS = { { 4, "buddies" }, { 6, "buddies" }, { 6.5, "map" }, { 8.5, "map" }, { 9, "emotes" }, { 11, "emotes" } }
-local t0, step, logged = nil, 0, -1
+local t0, step, logged, waitFrom = nil, 0, -1, nil
 hook.Add("Think", "zz.phonehud", function()
   local cb = shared.cb
   local me = cb and cb.people and cb.people.p1
   if not (me and me.playing() and cb.ringTap) or cb.inSetup then return end
-  t0 = t0 or khy.time()
+  if not t0 then
+    local mine = cb.buddiesOf and cb.buddiesOf(me.team) or {}
+    waitFrom = waitFrom or khy.time()
+    if #mine == 0 and khy.time() - waitFrom < 15 then return end
+    t0 = khy.time()
+    say("%d buddies on your team after %.1f s", #mine, t0 - waitFrom)
+  end
   local t = khy.time() - t0
   if step == 0 then
     say("input style %s, phone layout %s", tostring(input.style and input.style()), tostring(cb.phoneMap and cb.phoneMap() ~= nil))
+    if cb.announce then cb.announce("BUDDIES READY", "a plain banner: the megaphone over its title"); say("banner shown") end
     step = 1
   end
   local s = TAPS[step]

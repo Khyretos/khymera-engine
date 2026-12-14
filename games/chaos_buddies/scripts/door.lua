@@ -31,13 +31,21 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   OUTWARD = 1, -- 1: the door swings out of the base (Kees 2026-12-09: "door should open outwards"), 0: into it
   -- Kees 14 Dec: "use any other door from the same pack [Synty racing] ... the small door for players". Drawn over the
   -- door's body, fitted to it from its own box (models.bounds); "" or a model that won't load: the plain steel slab
-  MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_01",
+  -- Door_02, not Door_01 (BUILD a06b61f67 G788 FAIL "an empty frame"): the pack's Door_01 is only the frame, its pane
+  -- is a separate model (SM_Bld_RepairShop_Medium_Door_01_Glass in the pack's file list); Door_02 and Door_03 have no
+  -- separate pane
+  MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_02",
 }, "Door")
+local OLD_MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_03" -- (the other whole door, if Door_02 won't load)
 local doorModel = nil
 if K.MODEL ~= "" then
   local why
   doorModel, why = models.load(K.MODEL)
-  if not doorModel then print("door: " .. K.MODEL .. " not loaded (" .. tostring(why) .. "), the plain slab stays") end
+  if not doorModel and K.MODEL ~= OLD_MODEL then
+    print("door: " .. K.MODEL .. " not loaded (" .. tostring(why) .. "), trying " .. OLD_MODEL)
+    doorModel, why = models.load(OLD_MODEL)
+  end
+  if not doorModel then print("door: no pack door loaded (" .. tostring(why) .. "), the plain slab stays") end
 end
 -- turn v about up by deg (the engine's yaw)
 local function turnDir(v, deg)
