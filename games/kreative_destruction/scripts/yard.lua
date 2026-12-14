@@ -297,9 +297,17 @@ end
 -- What lies on a vehicle's bed: kg and what it would pay in the bins as they are sorted now
 local function load(v)
   local kg, pay = 0, 0
-  if not carry then return 0, 0 end
-  local half = Vec(v.size.x / 2 + 0.15, 0, v.size.z / 2 + 0.15)
-  for _, p in ipairs(carry.inside(v.centre - half - Vec(0, 0.5, 0), v.centre + half + Vec(0, 3, 0))) do
+  if not (carry and v) then return 0, 0 end
+  -- a truck to drive (fleet / the real pickup: { kind, fleet = true }, no stand-in bed boxes): its own bed's pieces.
+  -- (BUILD on 948658599 with the Synty art: yard.lua:301 v.size nil, the yard test stopped)
+  local list
+  if not (v.size and v.centre) then
+    if v.kind == "Pickup" and shared.pickup and shared.pickup.load then list = shared.pickup.load() else list = {} end
+  else
+    local half = Vec(v.size.x / 2 + 0.15, 0, v.size.z / 2 + 0.15)
+    list = carry.inside(v.centre - half - Vec(0, 0.5, 0), v.centre + half + Vec(0, 3, 0))
+  end
+  for _, p in ipairs(list) do
     kg = kg + p.mass
     local b = builtBin(sortedTo(p.material) or "")
     local w = b and worth(b, p)

@@ -24,17 +24,29 @@ hook.Add("Think", "zz_yard", function()
     shared.enterTown()
   elseif f == 40 then
     local bed = Y.townBed()
-    print(("TEST town pickup bed at %s"):format(tostring(bed and bed.centre)))
-    if bed then
-      piece(bed.centre + Vec(-0.6, 0.1, 0), Vec(1.0, 0.1, 0.3), "wood")
-      piece(bed.centre + Vec(0.3, 0.1, -0.4), Vec(0.8, 0.12, 0.12), "steel")
-      piece(bed.centre + Vec(0.4, 0.1, 0.4), Vec(0.4, 0.25, 0.3), "brick")
+    local c = bed and bed.centre
+    -- with the Synty art the pickup is a real vehicle and the stand-in bed is not built (BUILD on 948658599: bins 0
+    -- pieces): its bed's middle, in its own space (+z its front; B.yard.pickup rear, bed, bedFloor), as pickup.lua reads it
+    local pid = not c and shared.pickup and shared.pickup.id and shared.pickup.id()
+    local st = pid and vehicle.state(pid)
+    if st and st.pos then
+      local P = shared.balance.yard.pickup or {}
+      local z, y, r = (P.rear or -2.6) + (P.bed or 2) / 2, (P.bedFloor or 0.9) + 0.1, math.rad(st.yaw or 0)
+      c = st.pos + Vec(z * math.sin(r), y, z * math.cos(r))
+    end
+    print(("TEST town pickup bed at %s (%s)"):format(tostring(c), bed and "stand-in" or (pid and "real pickup" or "none")))
+    if c then
+      piece(c + Vec(-0.6, 0.1, 0), Vec(1.0, 0.1, 0.3), "wood")
+      piece(c + Vec(0.3, 0.1, -0.4), Vec(0.8, 0.12, 0.12), "steel")
+      piece(c + Vec(0.4, 0.1, 0.4), Vec(0.4, 0.25, 0.3), "brick")
+    else
+      print("TEST FAIL yard: no pickup bed in town")
     end
   elseif f == 100 then
     local ok, n, kg = Y.trip("yard")
     print(("TEST drove to the yard: %s, %s pieces, %.1f kg, player at %s"):format(tostring(ok), tostring(n), kg or -1, tostring(player.position())))
   elseif f == 150 then
-    local v = Y.vehicles.Pickup
+    local v = Y.vehicles.Pickup or { kind = "Pickup", fleet = true } -- (the real pickup has no stand-in entry)
     local kg, pay = Y.load(v)
     print(("TEST yard pickup holds %.1f kg, pays about $%.2f; bins %d, yard level %d, parking errors %d"):format(kg, pay, #Y.bins, Y.level(), #Y.parkingErrors))
     -- unload into the mixed bin (as a player would carry them)
