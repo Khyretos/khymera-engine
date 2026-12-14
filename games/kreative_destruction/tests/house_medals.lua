@@ -62,7 +62,10 @@ hook.Add("Think", "zz_house_medals", function()
   end
   if f % 60 == 0 and f >= O then
     local h = sh()
-    print(("TEST f%d shed %.1f%% down, medal %s, job %s"):format(f, (shared.job and shared.job.measure and shared.job.measure() or h.gone) * 100, (S.medals or {}).hut or 0, done and "done" or "open"))
+    -- (G431, Kees 14 Dec: a job is two phases, the house down, then its debris recycled)
+    local down, rec = 0, 0
+    if shared.job and shared.job.phases and hut then down, rec = shared.job.phases(hut.id) else down = h.gone or 0 end
+    print(("TEST f%d shed %.1f%% down, %.1f%% recycled, medal %s, job %s"):format(f, down * 100, rec * 100, (S.medals or {}).hut or 0, done and "done" or "open"))
   end
   if f == 990 and shared.skills.open then shared.skills.open(true) end -- the notebook: its house line (silver by then)
   if f == 1030 then shared.skills.open(false) end
@@ -71,10 +74,13 @@ hook.Add("Think", "zz_house_medals", function()
   if not told and ((done and f >= O + 200 and f >= (doneAt or f) + 30) or f == 2400) then
     told = true
     print("TEST medals: " .. table.concat(medals, ", "))
-    print(("TEST job done: %s"):format(done and ("%.0f%% gone, $%.2f"):format(done.gone * 100, done.pay) or "no"))
+    print(("TEST job done: %s"):format(done and ("%.0f%% down, %.0f%% recycled, $%.2f"):format((done.down or done.gone) * 100,
+      (done.recycled or 0) * 100, done.pay) or "no"))
     for _, l in ipairs(shared.houses and shared.houses.lines() or {}) do print(("TEST notebook: %s: %s"):format(l.name, l.text)) end
     local gold = false
     for _, m in ipairs(medals) do if m:lower():find("gold") then gold = true end end
-    print(("TEST %s house_medals: gold %s, job %s"):format(gold and done and "PASS" or "FAIL", tostring(gold), done and "done" or "open"))
+    local both = done and (done.down or 0) >= (shared.balance.jobDoneAt or 0.9) - 1e-3 and (done.recycled or 0) >= (shared.balance.jobRecycledAt or 0.75) - 1e-3
+    print(("TEST %s house_medals: gold %s, job %s, both phases %s"):format(gold and done and both and "PASS" or "FAIL", tostring(gold),
+      done and "done" or "open", tostring(both == true)))
   end
 end)

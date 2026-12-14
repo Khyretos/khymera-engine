@@ -155,7 +155,7 @@ local function pay(p)
   local mass, mat = carry.take(p.body)
   if not mass then return 0 end
   fx.play(SKIP.vanishFx, p.pos, { scale = SKIP.vanishFxScale })
-  if longest < B.dustSize then return 0 end -- dust goes too, for nothing
+  if longest < B.dustSize then hook.Run("Swept", p); return 0 end -- dust goes too, for nothing (processed: job.lua)
   local bonus = salvageOf({ material = mat, mass = mass }, true)
   local dollars = math.floor(B.payFor(mass, mat, longest) * bonus * 100 + 0.5) / 100
   S.money = S.money + dollars
@@ -228,7 +228,9 @@ local function payOut()
   if paying or #pile.pieces == 0 then return end
   paying, payClock, payTotal, payCount = pile.pieces, 0, 0, 0
   payEvery = math.max(SKIP.vanishEveryMin or 0, math.min(SKIP.vanishEvery, SKIP.vanishAtMost / #pile.pieces))
-  for _, d in ipairs(pile.dust or {}) do carry.take(d.body) end
+  for _, d in ipairs(pile.dust or {}) do
+    if carry.take(d.body) then hook.Run("Swept", d) end -- (G431: dust swept with the pile is processed too, job.lua)
+  end
   audio.event("ui.activate", { pos = panelAt })
 end
 local function payTick(dt)

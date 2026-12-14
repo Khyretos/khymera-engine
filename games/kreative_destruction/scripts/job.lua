@@ -1,7 +1,10 @@
 -- luacheck: read globals carry (the game's own table, src/CarryModule.cpp)
--- job.lua: "Job done" (docs/SPEC.md M9). When 90% of the hut is gone (in the skip, or dust that pays
--- nothing), a summary opens: what the job paid, the XP it gave and the best piece you delivered, then
--- "Next job: coming soon". Close (or E) shuts it and you can keep wrecking what is left.
+-- job.lua: "Job done" (docs/SPEC.md M9). A job is two phases (Kees 2026-12-14: "for a job to be done the house needs
+-- to be destroyed which is the first requirement and you need to have recycled/processed the debris as well because
+-- the idea is destroying and recycling"): 1. DOWN: B.jobDoneAt (90%) of the house no longer standing (breakable.standing,
+-- by volume); 2. RECYCLED: B.jobRecycledAt (75%) of it processed, paid out at the skip or the yard's bins, or swept up
+-- as dust. Then a summary opens: what the job paid, the XP it gave and the best piece you delivered. The medals
+-- (bronze/silver/gold) go with phase 1; "done" waits for both. Close (or E) shuts it.
 --
 -- How "gone" is measured: by volume, as the engine counts a building (breakable.standing). What is
 -- left = the hut's pieces still standing + its loose pieces lying anywhere that would still pay
@@ -19,10 +22,27 @@ if not hut or not breakable or not breakable.standing or not carry then
 end
 local hutId = hut.id
 local doneAt = B.jobDoneAt or 0.9
+local recycledAt = B.jobRecycledAt or 0.75 -- phase 2: this share of the house processed (paid out or swept as dust)
 local SITE_LO, SITE_HI = Vec(-60, -5, -60), Vec(60, 20, 60) -- the whole site: a piece may be thrown far
 
-local job = shared.job or { pay = 0, xpStart = S.xp or 0, best = nil, done = false, gone = 0 }
+local job = shared.job or { pay = 0, xpStart = S.xp or 0, best = nil, done = false, gone = 0, down = 0, recycled = 0 }
 shared.job = job
+
+-- Phase 2: what of each house (by its breakable id) has been processed, m3: a piece paid out at the skip or a yard
+-- bin (hook Paid), or a bit too small to pay swept away with the pile (hook Swept, skip.lua).
+local processed = {}
+local function addProcessed(p)
+  if p and p.object and (p.volume or 0) > 0 then processed[p.object] = (processed[p.object] or 0) + p.volume end
+end
+hook.Add("Paid", "job.processed", function(p) addProcessed(p) end)
+hook.Add("Swept", "job.processed", function(p) addProcessed(p) end)
+-- Phase 1: the share of a house no longer standing; phase 2: the share of it processed.
+local function phases(id)
+  local standing, total = breakable.standing(id)
+  if not total or total <= 0 then return 0, 0 end
+  return math.max(0, math.min(1, 1 - standing / total)), math.max(0, math.min(1, (processed[id] or 0) / total))
+end
+job.phases = phases
 
 hook.Add("Paid", "job.pay", function(p, dollars, mat, mass)
   if job.done then return end
@@ -97,16 +117,18 @@ local function finish()
   local xp = math.floor((S.xp or 0) - job.xpStart + 0.5)
   local best = job.best and ("%s, %.1f kg ($%.2f)"):format(job.best.material, job.best.mass, job.best.dollars) or "none delivered"
   ui.rml(doc, "lines", table.concat({
-    line("The shed is down", ("%d%% gone%s"):format(math.floor(job.gone * 100 + 0.5),
-      medalOf(job.gone) and (": " .. medalOf(job.gone).name .. " medal") or "")),
+    line("The shed is down", ("%d%% down%s"):format(math.floor(job.down * 100 + 0.5),
+      medalOf(job.down) and (": " .. medalOf(job.down).name .. " medal") or "")),
+    line("Its debris recycled", ("%d%%"):format(math.floor(job.recycled * 100 + 0.5))),
     line("Paid for this job", ("$%.2f"):format(job.pay)),
     line("XP earned", tostring(xp)),
     line("Best piece", best),
   }))
   S.jobsDone = (S.jobsDone or 0) + 1
   setOpen(true)
-  print(("job.lua: JOB DONE: %.0f%% of the hut gone, paid $%.2f, %d XP, best piece %s"):format(job.gone * 100, job.pay, xp, best))
-  hook.Run("JobDone", { pay = job.pay, xp = xp, best = job.best, gone = job.gone })
+  print(("job.lua: JOB DONE: %.0f%% of the hut down, %.0f%% recycled, paid $%.2f, %d XP, best piece %s"):format(job.down * 100,
+    job.recycled * 100, job.pay, xp, best))
+  hook.Run("JobDone", { pay = job.pay, xp = xp, best = job.best, gone = job.gone, down = job.down, recycled = job.recycled })
 end
 
 -- How much of a house is gone (0..1); the hut when no id is given.
@@ -148,22 +170,20 @@ local function houseText(h)
   local m = medalOf(h.gone)
   local nextM
   for _, md in ipairs(MEDALS) do if h.gone < md.at - 1e-4 then nextM = md; break end end
-  return ("%d%% down%s%s"):format(math.floor(h.gone * 100 + 0.5), m and (": " .. m.name) or "",
-    nextM and (" (%s at %d%%)"):format(nextM.name, math.floor(nextM.at * 100 + 0.5)) or ": done")
+  local rec = (" %d%% recycled"):format(math.floor((h.recycled or 0) * 100 + 0.5))
+  local tail = nextM and (" (%s at %d%%)"):format(nextM.name, math.floor(nextM.at * 100 + 0.5))
+    or ((h.recycled or 0) >= recycledAt and ": done" or (": recycle %d%% to finish"):format(math.floor(recycledAt * 100 + 0.5)))
+  return ("%d%% down,%s%s%s"):format(math.floor(h.gone * 100 + 0.5), rec, m and (": " .. m.name) or "", tail)
 end
 local function measureHouses()
   if #houses < #(H.list or {}) then findHouses() end
   for _, h in ipairs(houses) do
     local st = shared.structures and shared.structures[h.key]
     if st and st.id then h.id = st.id end -- a dormant house (town1.lua, G430) is built again under a new id
-    -- (G770, BUILD 15ad44dee: Villa 1 went 60% then 75% down while the pickup only drove past on the road: town 1
-    -- lies outside the site's box, so every loose piece of a town house, a pane or a board lying where it fell, counted
-    -- as gone. A house's loose pieces are looked for round its own origin, B.houses.around m.)
-    local o, r = st and st.origin, H.around or 30
-    if o and o.x >= SITE_LO.x and o.x <= SITE_HI.x and o.z >= SITE_LO.z and o.z <= SITE_HI.z then o = nil end -- on the site: its box
-    local lo = o and Vec(o.x - r, o.y - 5, o.z - r)
-    local hi = o and Vec(o.x + r, o.y + 30, o.z + r)
-    if st and st.sleeping then h.gone = 0 else h.gone = measure(h.id, lo, hi) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
+    -- (G770, BUILD 15ad44dee: Villa 1 went 60% then 75% down while the pickup only drove past on the road: every loose
+    -- piece of a town house outside the site's box counted as gone. Now phase 1 counts only what no longer stands and
+    -- phase 2 only what was processed: a pane lying where it fell is neither.)
+    if st and st.sleeping then h.gone, h.recycled = 0, 0 else h.gone, h.recycled = phases(h.id) end -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
     if n > had then
@@ -172,7 +192,8 @@ local function measureHouses()
       print(("job.lua: %s is %d%% down: %s medal"):format(h.name, math.floor(h.gone * 100 + 0.5), md.name))
       -- a banner up top for a few seconds (H.bannerSeconds), in the medal's colour
       ui.rml(doc, "medal", ('<span class="m" style="color: %s;">%s medal!</span><span class="d">%s is %d%% down%s</span>')
-        :format(md.color or "#ffd84a", md.name, h.name, math.floor(h.gone * 100 + 0.5), n == #MEDALS and ": done" or ""))
+        :format(md.color or "#ffd84a", md.name, h.name, math.floor(h.gone * 100 + 0.5),
+          n == #MEDALS and ((h.recycled or 0) >= recycledAt and ": done" or ": now recycle its debris") or ""))
       ui.property(doc, "medal", "border-color", md.color or "#ffd84a")
       ui.property(doc, "medal", "display", "block")
       bannerLeft = H.bannerSeconds or 3.5
@@ -209,7 +230,9 @@ hook.Add("Think", "job", function(dt)
   clock = 0
   measureHouses()
   if job.done then return end
-  job.gone = measure()
-  if job.gone >= doneAt then finish() end
+  job.down, job.recycled = phases(hutId)
+  job.gone = job.down
+  if job.down >= doneAt and job.recycled >= recycledAt then finish() end
 end)
-print(("job.lua: the job is done when %d%% of the hut is in the skip or dust"):format(math.floor(doneAt * 100 + 0.5)))
+print(("job.lua: the job is done when %d%% of the hut is down and %d%% of it recycled"):format(math.floor(doneAt * 100 + 0.5),
+  math.floor(recycledAt * 100 + 0.5)))
