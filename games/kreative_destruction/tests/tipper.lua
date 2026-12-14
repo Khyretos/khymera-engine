@@ -74,7 +74,8 @@ hook.Add("Think", "zz_tipper", function()
     camera.hold(vw[2], vw[1] == "bottom" and mid + Vec(0, 2, 0) or mid, { blend = 0 })
     log("%s view at rest, shoot this frame (f%d)", vw[1], f)
     if f == 45 then
-      local T, axes = shared.fleet.trayFit and shared.fleet.trayFit(KIND)
+      local T, axes
+      if shared.fleet.trayFit then T, axes = shared.fleet.trayFit(KIND) end
       if not (T and axes) then
         log("FAIL lined up: no seated tray (no tipping look on the truck)")
       else
