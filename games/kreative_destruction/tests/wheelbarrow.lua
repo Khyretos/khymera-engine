@@ -165,7 +165,13 @@ hook.Add("Think", "zz_barrow", function()
       -- limit; its wheel stops at the lip, over the skip). player.stand's turn on the spot never finished with the
       -- barrow held ("turning" for 300 frames, 99 degrees off square): 0 of 3 landed in the skip.
       player.steer(nil)
-    else player.steer(d:normalized(), { upTo = d:length() }) end
+    else
+      -- (G336, 15ad44dee: 142 'faces a wall' on the climb: the guard's level ray at chest height met the flight and the
+      -- deck ahead, 1.85 m up, while the feet were 0.68 m up the walkway; a climb meets its own slope by design.)
+      -- Below the deck the run goes up a slope: no level look ahead; on the deck, only the way to the next point.
+      local climbing = R.top and me.y < R.top - 0.05
+      player.steer(d:normalized(), climbing and { toWall = true } or { upTo = d:length() })
+    end
   elseif phase == "turn" then
     local fw0 = cart.state(c.id).forward
     local off0 = math.deg(math.acos(math.max(-1, math.min(1, Vec(fw0.x, 0, fw0.z):normalized():dot(R.out * -1)))))
@@ -216,7 +222,11 @@ hook.Add("Think", "zz_barrow", function()
       log("the feet moved at most %.2f m during the tip (%s)", R.footMove or -1, (R.footMove or 1) <= 0.10 and "no step" or "STEPPED")
       log("from full tip on the feet moved at most %.2f m (%s)", R.footStill or -1, (R.footStill or 1) <= 0.10 and "planted" or "STEPPED")
       shared.cartTip = nil
-      log("tipped: in the tray %d, new in the skip %d of 3", #shared.cartLoad(c), count(lo, hi) - inSkip0)
+      -- (G336, 15ad44dee: "6 of 3": the 3 boards landed and two broke in two on the skip's floor; the count is
+      -- pieces. 3 or more new pieces = all three boards in.)
+      local n = count(lo, hi) - inSkip0
+      log("tipped: in the tray %d, new in the skip %d of 3%s", #shared.cartLoad(c), math.min(n, 3),
+        n > 3 and (" (%d pieces: boards broke in the skip)"):format(n) or "")
       -- G336 (Kees n89: let go while tipped, take it again, "it's permanently tipped"): let go at the tip, Use again
       log("let go while tipped f%d: pitch %.1f deg (held %.1f)", f, pitch(), R.pitch0 or 0)
       shared.cartLetGo()
