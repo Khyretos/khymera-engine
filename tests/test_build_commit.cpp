@@ -68,3 +68,15 @@ TEST(BuildCommit, OneProofRunListForTheIntroTheSpawnGuardAndTheBuildLine) {
         EXPECT_FALSE(khy::dev::proofRun()) << "0 is off";
     }
 }
+
+// G747 (G703): the editor's status bar shows the build line itself; while it does, the overlay stays off (it drew over the
+// game's name), and it comes back one frame after the bar stops (F5 play in the whole window), at any frame rate.
+TEST(BuildCommit, TheOverlayStaysOffWhileTheStatusBarShowsTheLine) {
+    const int f = 500000; // a frame well past anything the other tests note
+    EXPECT_FALSE(khy::buildStampShownInUi(f));
+    khy::noteBuildStampShownInUi(f);
+    EXPECT_TRUE(khy::buildStampShownInUi(f));
+    EXPECT_TRUE(khy::buildStampShownInUi(f + 1)) << "the overlay drawn before the bar in the next frame";
+    EXPECT_FALSE(khy::buildStampShownInUi(f + 2)) << "the bar stopped: the overlay is back";
+    EXPECT_FALSE(khy::buildStampShownInUi(f - 1)) << "a frame from before the note does not count";
+}

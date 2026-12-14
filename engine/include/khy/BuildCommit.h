@@ -41,4 +41,12 @@ bool buildStampOnScreen();
 void setBuildStampBottomCovered(float share);
 float buildStampBottomCovered();
 
+// G747 (G703): a UI that shows the build line itself (the editor's status bar) says so each frame it draws it, with its frame
+// number; the overlay then stays off, so the two never draw over each other. A note counts for that frame and the next
+// (the overlay may be drawn before the bar in a frame), so a closed editor (F5 play in the whole window) gets the
+// overlay back one frame later, however slow the frames are.
+void noteBuildStampShownInUi(int frame);
+// Whether a UI showed the build line in `frame` or the frame before it (same frame count as the note).
+bool buildStampShownInUi(int frame);
+
 } // namespace khy

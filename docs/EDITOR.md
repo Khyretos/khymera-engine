@@ -227,7 +227,10 @@ says what it is and its shortcut.
     language servers (clangd on/off, lua-ls on/off);
   - the frame time against the budget: green up to 80% of it, amber
     up to the budget, red over it;
-  - fps, the renderer (Vulkan or OpenGL) and the game.
+  - fps, the renderer (Vulkan or OpenGL) and the game;
+  - in a filmed or test run (or with `KHY_BUILD_STAMP=1`), the build's commit as the last item (red when the copy's
+    `build-stamp.txt` names another commit). The game's own build line is then not drawn over the bar; it comes back
+    as soon as the editor's bar is gone (F5 play in the whole window).
 
 ### Commands and shortcuts
 

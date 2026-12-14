@@ -2617,7 +2617,11 @@ void EditorModule::statusBar() {
             gui::popFont();
             return w;
         };
-        const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str());
+        // G747 (G703): a proof run's build line goes in the bar as its last item, not drawn over the game's name.
+        const bool stamp = buildStampOnScreen();
+        const std::string stampLine = stamp ? buildStamp().line() : std::string();
+        const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str()) +
+                            (stamp ? width(tb::GitCommit, stampLine.c_str()) : 0.0f);
         gui::sameLine(std::max(gui::cursorPosX(), gui::windowWidth() - right - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
@@ -2628,6 +2632,14 @@ void EditorModule::statusBar() {
                    ui::colour(ui::Colour::Cyan), true);
         gui::sameLine();
         flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange), true);
+        if (stamp) {
+            gui::sameLine();
+            flatButton(tb::GitCommit, stampLine.c_str(), "Build",
+                       "The commit this program was built from (a filmed or test run shows it on every frame). Red: the copy's "
+                       "build-stamp.txt names another commit.",
+                       ui::colour(buildStamp().mismatch ? ui::Colour::Bad : ui::Colour::Muted), true);
+            noteBuildStampShownInUi(gui::frameCount());
+        }
     }
     gui::end();
     gui::popStyleVar(3);

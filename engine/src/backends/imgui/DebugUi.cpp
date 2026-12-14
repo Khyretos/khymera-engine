@@ -461,6 +461,7 @@ void DebugUi::drawFps() {
 // picture says which code made it; red when the play-games stamp names another commit.
 void DebugUi::drawBuildStamp() {
     if (!buildStampOnScreen()) return;
+    if (buildStampShownInUi(ImGui::GetFrameCount())) return; // G747: the editor's status bar shows it, in its own place
     const BuildStamp& b = buildStamp();
     const std::string text = b.line();
     ImFont* font = gui::imFont(ui::font(ui::Font::Ui));

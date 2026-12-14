@@ -79,10 +79,18 @@ bool buildStampOnScreen() {
 
 namespace {
 std::atomic<float> g_bottomCovered{ 0.0f };
+std::atomic<int> g_shownInUiAt{ -1000 };
 } // namespace
 
 void setBuildStampBottomCovered(float share) { g_bottomCovered.store(std::clamp(share, 0.0f, 1.0f)); }
 
 float buildStampBottomCovered() { return g_bottomCovered.load(); }
+
+void noteBuildStampShownInUi(int frame) { g_shownInUiAt.store(frame); }
+
+bool buildStampShownInUi(int frame) {
+    const int at = g_shownInUiAt.load();
+    return frame >= at && frame - at <= 1;
+}
 
 } // namespace khy

@@ -433,7 +433,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (95)
+### editor (96)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -497,6 +497,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The assistant sends small pictures and saves as it goes; Quit returns to the editor](editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor.md) | fix | rule | Kees's voice notes of 4 Dec: the assistant became unusable with a 400 error after a wide screenshot; it asked 'is this the picture?', he said yes, and it waited 10 minutes; a hang lost the whole chat; Quit in a game started from the editor closed everything. |
 | [The assistant stays usable while it works; each skill and tool has its own switch](editor/the-assistant-stays-usable-while-it-works.md) | fix | rule | Kees, 3-4 Dec: settings, New conversation and the other buttons were greyed out while the assistant worked (only Reload was not); clicking Skills switched them all off instead of choosing which; code in an answer could not be copied; the usage circle sat at the end of the pills. |
 | [The assistant's answer file is written through the write guard, never a raw ofstream](editor/the-assistants-answer-file-goes-through-the-write-guard.md) | fix | rule | IsolationWrites.NoRawWritersInTheEditor failed: EditorAssistantUi.cpp wrote the saved answer with std::ofstream and create_directories. |
+| [The build line drew over the editor's status bar: it is now the bar's last item](editor/the-build-line-goes-in-the-status-bar.md) | fix | G747, G703, G650 | In a proof run with the editor open, the build stamp (G650) drew on top of the status bar's last item, the game's name: both unreadable (Windows picture G296-ui-no-files-948658599.png, row 158 audit fault 1). |
 | [The editor opens at 1920 x 1080, or what the screen offers](editor/the-editor-opens-at-1080p.md) | fix | G124 | Kees 27 Nov: the editor should start at 1080p unless he changed it. It did, but the size was worked out inline in the window code, with no test to show it. |
 | [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
 | [The editor on its own, started on a game, shows the launcher and says why](editor/the-plain-editor-sends-a-game-to-its-own-program.md) | fix | G351 | The panel audit (EP-7): khy_editor started with KHY_PROJECT_DIR on Kreative Destruction ran none of its scripts and showed an empty scene with no word why. |
