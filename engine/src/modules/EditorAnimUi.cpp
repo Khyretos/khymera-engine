@@ -246,7 +246,9 @@ void EditorModule::applyTallPanel() {
     const bool tall = m_tallPanel;
     // The bottom panel is the dock node the Problems window sits in (any of
     // its tabs would do): its height is kept in SizeRef, the middle takes the rest.
-    for (const char* id : { kAnimation, kMachine, kClips, kLook, kCloth, kProblems, kOutput }) {
+    // Problems and Output first: they are always in the bottom panel; a tool docked in the middle (the Clip Viewer, Windows 5d4b9a34d)
+    // would otherwise have its own node resized.
+    for (const char* id : { kProblems, kOutput, kAnimation, kMachine, kClips, kLook, kCloth }) {
         gui::dock::Window w;
         bool found = false;
         for (int i = 0; !found && gui::dock::windowAt(i, w); ++i)

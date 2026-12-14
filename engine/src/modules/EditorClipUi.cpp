@@ -716,11 +716,20 @@ void EditorModule::clipPanel() {
     gui::endDisabled();
     // At the right edge when the row leaves room for it; on a row of its own otherwise (G169, PC 179adf965 at 1920x1080: a
     // fixed sameLine(right) drew it over the Bones button's text when the toolbar already reached the edge).
-    const float tallX = ui::contentRight() - gui::frameHeight();
-    if (gui::itemRectMax().x - gui::windowPos().x + fs * 0.4f <= tallX) gui::sameLine(tallX);
-    bool tall = m_tallPanel;
-    if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##cliptall", &tall, "Taller panel",
-                   "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
+    // Only in the bottom panel (Windows 5d4b9a34d: with the Clip Viewer in the middle, Taller grew the bottom panel
+    // under it and pushed its lists off the screen; a second press didn't bring them back). Docked elsewhere it is hidden.
+    const bool inBottom = [] {
+        gui::dock::Window me, problems;
+        if (!gui::dock::window(gui::hash(editor_windows::kProblems), problems) || problems.dockId == 0) return true; // no bottom panel known
+        return gui::dock::window(gui::hash(editor_windows::kClips), me) && me.dockId == problems.dockId;
+    }();
+    if (inBottom) {
+        const float tallX = ui::contentRight() - gui::frameHeight();
+        if (gui::itemRectMax().x - gui::windowPos().x + fs * 0.4f <= tallX) gui::sameLine(tallX);
+        bool tall = m_tallPanel;
+        if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##cliptall", &tall, "Taller panel",
+                       "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
+    }
 
     if (!c.has) {
         ui::emptyState(tb::User, "No animated character yet",
@@ -732,7 +741,7 @@ void EditorModule::clipPanel() {
     const float h = gui::contentRegionAvail().y;
     // Too short for the toolbar, the ruler, a lane and the swing curve (a 1080p window, a big font): the panel
     // is made taller once. The button above puts it back, and then it stays as the person left it.
-    if (!c.madeTall && !m_tallPanel && h < gui::frameHeight() * 12.0f) {
+    if (inBottom && !c.madeTall && !m_tallPanel && h < gui::frameHeight() * 12.0f) {
         c.madeTall = true;
         setTallPanel(true);
     }
@@ -756,7 +765,11 @@ void EditorModule::clipPanel() {
     } else {
         // G169 (PC 1920 x 1080, the Clip Viewer beside the stage): three columns left the timeline 55 px. Narrow, the
         // timeline takes the whole width on top and the clips and the side tabs share the rest under it.
-        const float timeH = std::floor(std::max(h * 0.45f, std::min(h, gui::frameHeight() * 12.0f) - spacing.y));
+        // (Windows 5d4b9a34d: the bone list showed about 3 rows while an empty timeline kept about 200 px): no clip
+        // picked, the timeline keeps a few lines for its message; with one, the lists under it keep at least 9 rows.
+        const float fh = gui::frameHeight();
+        const float wantTime = c.clip < 0 ? fh * 3.0f : std::max(h * 0.45f, std::min(h, fh * 12.0f) - spacing.y);
+        const float timeH = std::floor(std::min(wantTime, std::max(fh * 3.0f, h - fh * 9.0f - spacing.y)));
         gui::beginChild("##cliptime", glm::vec2(0, timeH), gui::ChildFlags::None);
         clipTimeline();
         gui::endChild();
