@@ -519,7 +519,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 531
+       "line": 539
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -3717,7 +3717,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 760
+       "line": 768
       }
      ]
     },
@@ -4039,7 +4039,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 513
+       "line": 521
       }
      ]
     },
@@ -8419,7 +8419,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 102
+       "line": 108
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -8431,7 +8431,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 542
+       "line": 550
       }
      ]
     },
@@ -8586,7 +8586,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 102
+       "line": 108
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -8785,7 +8785,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 544
+       "line": 552
       },
       {
        "path": "games/kreative_destruction/tests/carry_bump.lua",
@@ -8891,11 +8891,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 544
+       "line": 552
       },
       {
        "path": "games/kreative_destruction/tests/house_medals.lua",
-       "line": 49
+       "line": 50
       },
       {
        "path": "games/kreative_destruction/tests/salvage.lua",
@@ -30753,7 +30753,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 731
+       "line": 739
       }
      ]
     },
@@ -31084,7 +31084,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
-       "line": 462
+       "line": 470
       }
      ]
     },
@@ -33015,7 +33015,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 107
+       "line": 113
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -34732,7 +34732,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/crowbar_pry.lua",
-       "line": 35
+       "line": 36
       }
      ]
     },
@@ -41580,7 +41580,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
-       "line": 136
+       "line": 153
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -50992,6 +50992,16 @@
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
      "errors": [
       "there is no such vehicle"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/fleet.lua",
+       "line": 136
+      },
+      {
+       "path": "games/kreative_destruction/tests/tipper.lua",
+       "line": 48
+      }
      ]
     },
     {
@@ -51068,6 +51078,10 @@
       "there is no such vehicle"
      ],
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/fleet.lua",
+       "line": 135
+      },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
        "line": 168
