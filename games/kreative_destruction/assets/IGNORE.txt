@@ -1,2 +1,3 @@
 # Names that only appear as examples in comments (gather_assets.py skips them).
 Hanging Idle 2.fbx
+SK_Veh_Truck_01_DumpTray_01_Door  # G305: a node inside SK_Veh_Truck_01_DumpTray_01.fbx (its tailgate, interactions.json part), not a file
