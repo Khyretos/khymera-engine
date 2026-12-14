@@ -453,11 +453,13 @@ void ScriptModule::init(Application& app) {
     if (breakWorld) {
         m_rigidBreakables = std::make_unique<ScriptBreakables>(*breakWorld);
         m_rigidBreakables->bind(*m_vm);
-        // G472: loose pieces in their own spaces, each drawn with its matrix (no per-frame rebuild and upload while they move) on a phone;
-        // KHY_PIECE_INSTANCES=0/1 overrides. Not with ray tracing (recordRayDraw wants the mesh in place): Reflections khy/classic.
+        // G472/G615: loose pieces in their own spaces, each drawn with its matrix (no per-frame rebuild and upload while they move), on
+        // every target now (600 awake pieces: meshes 9-11 ms -> 1.8-2.0 ms, QW 12 Dec); the phone is as before. KHY_PIECE_INSTANCES=0/1
+        // overrides. Not with ray tracing (recordRayDraw wants the mesh in place): off while Reflections is khy or classic.
         {
             const std::string t = m_app->hardwareTarget().name;
-            bool on = t == "android" || t == "ios";
+            const khy::Reflections refl = m_app->reflections();
+            bool on = t == "android" || t == "ios" || (refl != khy::Reflections::Khy && refl != khy::Reflections::Classic);
             if (const char* env = std::getenv("KHY_PIECE_INSTANCES"); env && *env) on = env[0] == '1';
             m_rigidBreakables->instancedPieces = on;
             if (on) log::get("scripts")->info("breakable pieces: drawn as pieces with their own matrices (G472)");
