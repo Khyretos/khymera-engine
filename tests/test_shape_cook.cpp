@@ -168,6 +168,10 @@ TEST(ShapeCook, TheFloorUnderAnOpenCrateIsNotOutsideIt) {
     Mesh m;
     addBox(m, {-0.5f, 0.0f, -0.5f}, {0.5f, 0.8f, 0.5f}, "Crate", /*no underside*/ 2);
     const khy::SolidGrid g = khy::SolidGrid::build(m.p, m.i, 0.01f, 1, 160, /*closeBottom=*/true);
+    // gate 21: the floor's own voxels under the crate's solid are solid (closeGaps' layer over the floor looked past)
+    EXPECT_EQ(g.at(glm::vec3(0.0f, 0.005f, 0.05f)), khy::SolidGrid::Inside);
+    EXPECT_EQ(g.at(glm::vec3(0.0f, 0.4f, 0.05f)), khy::SolidGrid::Inside);
+    EXPECT_EQ(g.at(glm::vec3(0.8f, 0.005f, 0.05f)), khy::SolidGrid::Outside) << "the floor beside it is not";
     EXPECT_EQ(khy::shapecook::outsideBy({0.0f, 0.0f, 0.05f}, m.p, m.i, g, 0.0f), 0.0f);
     EXPECT_EQ(khy::shapecook::outsideBy({0.0f, -1e-5f, 0.05f}, m.p, m.i, g, 0.0f), 0.0f);
     EXPECT_NEAR(khy::shapecook::outsideBy({0.0f, 1.0f, 0.0f}, m.p, m.i, g, 0.0f), 0.2f, 1e-3f) << "over it is still outside";

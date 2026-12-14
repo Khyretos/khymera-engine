@@ -125,7 +125,11 @@ SolidGrid SolidGrid::build(const std::vector<glm::vec3>& points, const std::vect
             for (int x = 0; x < g.m_n.x; ++x) {
                 const size_t i = g.index(x, floorY, z);
                 if (shell[i] == Shell) continue;
-                const bool under = floorY + 1 < g.m_n.y && g.m_s[g.index(x, floorY + 1, z)] == Inside;
+                // Over it: past the voxels closeGaps grew off the floor itself (still Shell here, given back below; gate 21:
+                // looking only one voxel up, an open crate's whole floor read as outside under its grown layer).
+                int y = floorY + 1;
+                while (y < g.m_n.y && g.m_s[g.index(x, y, z)] == Shell && shell[g.index(x, y, z)] != Shell) ++y;
+                const bool under = y < g.m_n.y && g.m_s[g.index(x, y, z)] == Inside;
                 g.m_s[i] = under ? Inside : Outside;
             }
     // The growth given back: a grown voxel (not a face's own) with the outside beside it is outside again, closeGaps times.

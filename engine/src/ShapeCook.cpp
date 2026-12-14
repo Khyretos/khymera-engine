@@ -234,7 +234,7 @@ std::vector<glm::vec3> boxCorners(const shapefit::Frustum& f) {
 
 // A hollow piece as boxes (step 3b): its own SolidGrid at about maxError a voxel, the solid voxels (inside or on a face) taken
 // greedily as the biggest box that grows from the first free one along x, then y, then z; each box then shrunk onto the
-// piece's corners within two voxels of it (the faces run through the shell voxels, so a wall's box ends on its faces).
+// piece's faces within two voxels of it (the faces run through the shell voxels, so a wall's box ends on its faces).
 // At most maxParts boxes, biggest first; leftovers under 1% of the solid are dropped (step 5's `in` says how far they stick out).
 std::vector<shapefit::Frustum> hollowBoxes(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices, const Options& o) {
     glm::vec3 lo(1e30f), hi(-1e30f);
@@ -285,17 +285,23 @@ std::vector<shapefit::Frustum> hollowBoxes(const std::vector<glm::vec3>& points,
     for (const VoxBox& v : found) {
         if (int(out.size()) >= std::max(1, o.maxParts) || float(v.count()) < 0.01f * float(solid)) break;
         const glm::vec3 boxLo = g.origin() + glm::vec3(v.a) * c, boxHi = g.origin() + glm::vec3(v.b + 1) * c;
+        // What of the faces is in it: each triangle's bounds cut to the box (a half voxel over). Gate 21: corners alone left
+        // a box with no corner in it (a piece of a long wall, of the floor) on its voxels, 20 mm past two faces: 28.3 mm at
+        // the edge between them; a face's own bounds reach the box's side only where the face really goes on past it.
         glm::vec3 tightLo(1e30f), tightHi(-1e30f);
-        for (const glm::vec3& p : points)
-            if (glm::all(glm::greaterThanEqual(p, boxLo - 0.5f * c)) && glm::all(glm::lessThanEqual(p, boxHi + 0.5f * c))) {
-                tightLo = glm::min(tightLo, p);
-                tightHi = glm::max(tightHi, p);
-            }
-        // Per side: onto the corners where some lie within a voxel of it (the shell's overshoot taken off); elsewhere (a cut through
-        // the middle of a long wall, no corner there) the voxels' own side stands.
+        for (size_t t = 0; t + 2 < indices.size(); t += 3) {
+            const glm::vec3 &a = points[indices[t]], &b = points[indices[t + 1]], &d = points[indices[t + 2]];
+            const glm::vec3 cutLo = glm::max(glm::min(a, glm::min(b, d)), boxLo - 0.5f * c);
+            const glm::vec3 cutHi = glm::min(glm::max(a, glm::max(b, d)), boxHi + 0.5f * c);
+            if (!glm::all(glm::lessThanEqual(cutLo, cutHi))) continue;
+            tightLo = glm::min(tightLo, cutLo);
+            tightHi = glm::max(tightHi, cutHi);
+        }
+        // Per side: onto the faces where they end within two voxels of it (the shell's overshoot taken off); elsewhere (a cut
+        // through the middle of a long wall, the wall's faces go on past it) the voxels' own side stands.
         glm::vec3 useLo = boxLo, useHi = boxHi;
         for (int k = 0; k < 3; ++k) {
-            if (tightLo[k] > tightHi[k]) continue; // no corner in it
+            if (tightLo[k] > tightHi[k]) continue; // no face in it
             // (two voxels: the shell's own voxel and the one closeGaps grew; gate 18, the tray's walls 40 mm out with one)
             if (tightLo[k] <= boxLo[k] + 2.0f * c) useLo[k] = std::clamp(tightLo[k], boxLo[k], boxHi[k]);
             if (tightHi[k] >= boxHi[k] - 2.0f * c) useHi[k] = std::clamp(tightHi[k], boxLo[k], boxHi[k]);
@@ -329,7 +335,7 @@ float outsideBy(const glm::vec3& p, const std::vector<glm::vec3>& points, const 
     if (s == SolidGrid::Inside) return 0.0f;
     // On the floor a piece stands on (built with closeBottom): the solid is right over it. (Gate 18, an open crate: its box's
     // underside, on the floor row or a hair under it, read as outside and measured 0.45 m to the nearest wall.)
-    if (p.y <= floorY + inside.cell() && inside.at(p + glm::vec3(0.0f, inside.cell(), 0.0f)) == SolidGrid::Inside) return std::max(0.0f, floorY - p.y);
+    if (p.y <= floorY + inside.cell() && inside.at(p + glm::vec3(0.0f, inside.cell(), 0.0f)) == SolidGrid::Inside) return 0.0f;
     float best = 1e30f;
     glm::vec3 nrm(0.0f), closest(0.0f);
     for (size_t t = 0; t + 2 < indices.size(); t += 3) {
