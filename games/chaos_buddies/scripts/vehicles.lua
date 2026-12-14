@@ -207,6 +207,9 @@ input.define("cb_ride", "Get in / out of a vehicle", nil, "y")
 -- driver (items.json seat2), slots 2 and 3 in a truck's open bed (bed_crates: left and right, a metre in from the
 -- tailgate, on its floor) [theory: where the feet go in the bed, a PC picture decides].
 local passengers = {}
+-- proofs (G607, KHY_OPTION_PROOF=ride4): what player N's Y next to a vehicle does, on the next frame
+local boardNow = {}
+shared.cb.boardAs = function(pid) boardNow[pid] = true end
 local function passengerIn(v)
   for _, r in pairs(passengers) do if r.v == v then return true end end
   return false
@@ -599,7 +602,8 @@ hook.Add("Think", "cb.vehicles", function(dt)
         if spot then q.teleport(spot, out) end
         print(string.format("vehicles.lua: %s got out of the %s", pid, r.v.key))
       end
-    elseif q.pressed("cb_ride") then
+    elseif q.pressed("cb_ride") or boardNow[pid] then
+      boardNow[pid] = nil
       local v = nearest(q.pos(), 3.0)
       local slot = v and freeSlot(v)
       if slot then

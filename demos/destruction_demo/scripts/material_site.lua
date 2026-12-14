@@ -191,3 +191,53 @@ for k, e in ipairs(SHEDS) do
   shared.materialSite.shedButtons = shared.materialSite.shedButtons or {}
   shared.materialSite.shedButtons[k] = buttons
 end
+
+-- KHY_OPTION_PROOF=site (G257 PC proof): the camera over the bay row from the yard side; 2 s every wall whole, each bay's
+-- sign readable [2-4]; 5 s a charge on the face of every wall: each breaks its own way ("site: <bay> blast: N bonds,
+-- standing X of Y m3") [5-9]; 10 s each bay's button pressed (what E does: the button's restore): every wall back whole
+-- ("site: <bay> wall put back, standing Y of Y m3") [11-13]; 14 s "site run done".
+if khy.option and khy.option("proof") == "site" then
+  local t0, step = nil, 0
+  local function say(fmt, ...) print("site: " .. string.format(fmt, ...)) end
+  local function standing(i)
+    local ok, s, total = pcall(breakable.standing, made[i])
+    return ok and s or -1, ok and total or -1
+  end
+  hook.Add("Think", "material_site.proof", function()
+    local now = khy.time()
+    t0 = t0 or now
+    local t = now - t0
+    if camera and camera.hold then
+      local mid = Vec((bayX(1) + bayX(#BAYS)) / 2, 2, SITE_Z)
+      local wide = math.abs(bayX(#BAYS) - bayX(1)) * 0.75 + 6
+      pcall(camera.hold, mid + Vec(0, wide * 0.35, wide), mid, { blend = 0 })
+    end
+    if step == 0 and t > 2 then
+      for i, b in ipairs(BAYS) do
+        local s, total = standing(i)
+        say("%s wall whole, standing %.2f of %.2f m3, sign \"%s\"", b[1], s, total, b[3])
+      end
+      step = 1
+    elseif step == 1 and t > 5 then
+      for i, b in ipairs(BAYS) do
+        local w = BAYS[i][7] and nums(BAYS[i][7]) or {}
+        local sz = (#w == 3) and Vec(w[1], w[2], w[3]) or WALL.size
+        local n = breakable.blast(Vec(bayX(i), sz.y / 2, SITE_Z + sz.z / 2 + 0.05), 1.6, 600, 6)
+        local s, total = standing(i)
+        say("%s blast: %d bonds, standing %.2f of %.2f m3", b[1], n or -1, s, total)
+      end
+      step = 2
+    elseif step == 2 and t > 10 then
+      for i, b in ipairs(BAYS) do
+        build(i) -- the button's restore (interact.add on = build(i))
+        local s, total = standing(i)
+        say("%s wall put back, standing %.2f of %.2f m3", b[1], s, total)
+      end
+      step = 3
+    elseif step == 3 and t > 14 then
+      say("site run done")
+      step = 4
+      if camera and camera.release then pcall(camera.release) end
+    end
+  end)
+end

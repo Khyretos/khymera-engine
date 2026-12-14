@@ -1,0 +1,209 @@
+-- zz_proof1214.lua: proof runs for rows that needed hands (LIST 14 Dec, the waiting-to-zero push), off otherwise.
+-- A "zz1214:" log line for each step; pictures at the times in brackets (s after the match starts).
+-- KHY_OPTION_PROOF=stamsprint (G575), arena, no rival: you sprint along the open field 7 s, then walk 4 s, then
+--   sprint again: "zz1214: stamina" every 0.5 s (share, tired, speed); the yellow bar under health runs down in about
+--   4.5 s and goes orange when empty, you drop to a run, then it fills again                                [1-14]
+-- KHY_OPTION_PROOF=edge (G594), Ring, no rival: you stand 6 m inside the map's edge behind your base and walk out:
+--   no invisible wall (you pass the old limit), you fall, and under the floor you start again at your base
+--   ("bounds: p1 went past the edge ..."); the camera holds from the side of the edge                        [3-14]
+-- KHY_OPTION_PROOF=ride4 (G607), Ring, KHY_OPTION_COOP=4, no rival: a pickup ordered for your team lands by the pad;
+--   player 1 drives (its Ride button), players 2, 3 and 4 stand beside it and press Y (shared.cb.boardAs): "vehicles.lua:
+--   pN rides in the pickup (beside the driver / in the bed)" for all three; the camera holds over the pickup [12-18]
+-- KHY_OPTION_PROOF=gloveshop (G553), arena, no rival: 2 regular + 1 rare crate on your pad, gloves ordered at the
+--   computer (shared.cb.order, what the shop's Buy does): the crates leave the pad and the gloves come down in front
+--   of it ("zz1214: pad before/after"); the shop's Fists tab shows the Gloves card [any time with the shop open]
+-- KHY_OPTION_PROOF=lobbyflow (G153, G562, G563), KHY_OPTION_LOBBY=1 (no LEVEL: the lobby opens): every lobby row in
+--   the log; 3 s Map row to the next map (the lobby table changes, the camera looks down on it) [3-6]; 7 s Team size 3
+--   [7-8]; 9 s Start: the players and 3 buddies walk out of the door into the light [9-16]
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() and khy.option("proof") ~= "lobbyflow" then return end
+local mode = khy.option and khy.option("proof")
+if mode ~= "stamsprint" and mode ~= "edge" and mode ~= "ride4" and mode ~= "gloveshop" and mode ~= "lobbyflow" then return end
+local function say(fmt, ...) print("zz1214: " .. string.format(fmt, ...)) end
+local t0, step = nil, 0
+local function clock()
+  local now = khy.time()
+  t0 = t0 or now
+  return now - t0
+end
+
+if mode == "stamsprint" then
+  local nextLog, dir, lastAt, flipAt, flipped = 0, nil, nil, nil, false
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.stamina) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 then
+      -- the open field between the bases (as the knockout proof), facing along it
+      player.teleport(Vec(-10, 0, 12), Vec(1, 0, 0))
+      dir = Vec(1, 0, 0)
+      step = 1
+    elseif step == 1 and t > 1 then player.steer(dir, { fast = true, toWall = true }); say("sprint"); step = 2
+    elseif step == 2 and t > 8 then player.steer(dir, { slow = true, toWall = true }); say("walk"); step = 3
+    elseif step == 3 and t > 12 then flipAt = t; say("sprint again"); step = 4
+    elseif step == 4 and t > 15 then player.steer(nil); say("stamsprint run done"); step = 5 end
+    -- back and forth along 20 m of the field every 2.5 s (a straight 7 s sprint reached the blue base)
+    if (step == 2 or step == 4) and t >= (flipAt or 0) then
+      flipAt = t + 2.5
+      if flipped then dir = dir * -1 end
+      flipped = true
+      player.steer(dir, { fast = true, toWall = true })
+    end
+    if step >= 2 and step <= 4 and t >= nextLog then
+      nextLog = t + 0.5
+      local share, tired = cb.stamina("p1")
+      local p = me.pos()
+      local speed = lastAt and Vec(p.x - lastAt.x, 0, p.z - lastAt.z):length() / 0.5 or 0
+      lastAt = p
+      say("stamina %.1f s: %.2f, tired %s, speed %.1f m/s", t, share or -1, tostring(tired), speed)
+    end
+  end)
+  print("zz_proof1214.lua: stamina sprint proof (G575)")
+  return
+end
+
+if mode == "edge" then
+  local edge, out, nextLog = nil, nil, 0
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    local b = cb and cb.bases and me and cb.bases[me.team]
+    if not (me and me.playing() and b and b.gate) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 and t > 1 then
+      -- behind your base, away from the middle: the last metre of ground, 2 m steps out to 400 m
+      out = Vec(-b.gate.out.x, 0, -b.gate.out.z):normalized()
+      local from = Vec(b.centre.x, 0, b.centre.z)
+      local last = nil
+      for d = 0, 400, 2 do
+        local p = from + out * d
+        local hit = physics.raycast(Vec(p.x, 60, p.z), Vec(0, -1, 0), 120)
+        if hit and hit.pos and hit.pos.y > -2 then last = p elseif last then break end
+      end
+      if not last then say("no edge found behind the %s base", me.team); step = 9; return end
+      edge = last
+      me.teleport(edge - out * 6, out)
+      say("6 m inside the edge at %.1f %.1f (behind the %s base), walking out", edge.x, edge.z, me.team)
+      step = 1
+    elseif step == 1 and t > 2 then
+      player.steer(out, { toWall = true })
+      step = 2
+    elseif step == 2 and t > 16 then
+      player.steer(nil)
+      say("edge run done")
+      step = 3
+    end
+    if edge and step >= 1 and step <= 2 then
+      if camera and camera.hold then
+        local side = Vec(-out.z, 0, out.x)
+        pcall(camera.hold, edge + side * 9 - out * 3 + Vec(0, 3, 0), edge + out * 1 + Vec(0, -1, 0), { blend = 0 })
+      end
+      if t >= nextLog then
+        nextLog = t + 0.5
+        local p = me.pos()
+        say("at %.1f %.1f %.1f, %.1f m past the edge", p.x, p.y, p.z, (Vec(p.x, 0, p.z) - edge):dot(out))
+      end
+    end
+  end)
+  print("zz_proof1214.lua: map edge proof (G594)")
+  return
+end
+
+if mode == "ride4" then
+  local v = nil
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    local b = cb and cb.bases and me and cb.bases[me.team]
+    if not (me and me.playing() and b and cb.dropVehicle and cb.boardAs) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 and t > 2 then
+      cb.dropVehicle(me.team, khy.option("vkey") or "pickup_truck", b.pad.centre)
+      say("a pickup ordered for %s", me.team)
+      step = 1
+    elseif step == 1 then
+      v = cb.vehicles and cb.vehicles[#cb.vehicles]
+      if v and vehicle.state(v.id) then
+        local s = vehicle.state(v.id)
+        local right = s.right or Vec(1, 0, 0)
+        local fwd = s.forward or Vec(0, 0, 1)
+        me.teleport(s.pos - right * 1.8, right)
+        for i = 2, 4 do
+          local q = cb.people["p" .. i]
+          if q and q.playing() then q.teleport(s.pos + right * 1.8 + fwd * (i - 3) * 1.2, right * -1) end
+        end
+        say("landed: you and players 2-4 beside it")
+        step = 2
+      end
+    elseif step == 2 and t > 10 then
+      cb.rideVehicle(v)
+      say("player 1 gets on (its Ride button)")
+      step = 3
+    elseif step >= 3 and step <= 5 and t > 11 + (step - 3) * 0.6 then
+      local pid = "p" .. (step - 1)
+      local q = cb.people[pid]
+      if q and q.playing() then cb.boardAs(pid); say("%s presses Y beside it", pid) else say("%s not in the game (KHY_OPTION_COOP=4?)", pid) end
+      step = step + 1
+    elseif step == 6 and t > 14 then
+      local n = 0
+      for i = 2, 4 do if cb.inVehicle and cb.inVehicle("p" .. i) then n = n + 1 end end
+      say("riding along: %d of 3 (driver %s)", n, tostring(cb.inVehicle and cb.inVehicle("p1")))
+      step = 7
+    end
+    if v and step >= 2 and camera and camera.hold then
+      local s = vehicle.state(v.id)
+      if s then pcall(camera.hold, s.pos + (s.right or Vec(1, 0, 0)) * 6 - (s.forward or Vec(0, 0, 1)) * 4 + Vec(0, 4.5, 0), s.pos + Vec(0, 1, 0), { blend = 0 }) end
+    end
+  end)
+  print("zz_proof1214.lua: four in the pickup proof (G607)")
+  return
+end
+
+if mode == "gloveshop" then
+  hook.Add("Think", "cb.proof1214", function()
+    local cb = shared.cb
+    local me = cb and cb.people and cb.people.p1
+    if not (me and me.playing() and cb.fillPad and cb.order and cb.padInfo) or cb.inSetup then return end
+    local t = clock()
+    if step == 0 and t > 1 then
+      local a = cb.fillPad(me.team, 2)
+      local r = cb.fillPad(me.team, 1, "rare")
+      say("pad before: %d regular + %d rare put, %d free", a, r, (cb.padInfo(me.team)))
+      step = 1
+    elseif step == 1 and t > 3 then
+      local ok = cb.order(me.team, "gloves")
+      say("gloves ordered at the computer: %s", tostring(ok))
+      step = 2
+    elseif step == 2 and t > 9 then
+      say("pad after: %d free; wearing %s", (cb.padInfo(me.team)), tostring(cb.wearing and cb.wearing("p1")))
+      step = 3
+    end
+  end)
+  print("zz_proof1214.lua: gloves bought with crates proof (G553)")
+  return
+end
+
+if mode == "lobbyflow" then
+  hook.Add("Think", "cb.proof1214", function()
+    if not (cblobby and cblobby.set and cblobby.options) then return end
+    local t = clock()
+    if step == 0 and t > 1 then
+      for id, v in pairs(cblobby.options() or {}) do say("lobby row %s = %s", tostring(id), tostring(v)) end
+      step = 1
+    elseif step == 1 and t > 3 then
+      cblobby.set("map", 1)
+      say("Map row to choice 1")
+      step = 2
+    elseif step == 2 and t > 7 then
+      cblobby.set("rival", 3)
+      say("Team size row to choice 3")
+      step = 3
+    elseif step == 3 and t > 9 then
+      if cblobby.start then cblobby.start() end
+      say("Start pressed: the walk-out")
+      step = 4
+    end
+  end)
+  print("zz_proof1214.lua: lobby flow proof (G153, G562, G563)")
+  return
+end

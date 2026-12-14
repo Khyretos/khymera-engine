@@ -124,6 +124,7 @@ local doc = ui.open([[
 <body>]] .. table.concat(parts) .. [[</body></rml>]])
 
 local bubbles = {} -- slot -> { who, at (Vec), born, big }
+local proofRun = khy.option and khy.option("proof") ~= nil
 local lastFor = {}
 local shownSlot = {}
 
@@ -147,6 +148,8 @@ local function pop(who, at, big, taunt, delay, own)
   local text = mask(phrase):gsub("&", "&amp;"):gsub("<", "&lt;")
   bubbles[slot] = { who = who, at = at, born = now + (delay or 0), big = big, taunt = taunt, text = text,
                     rot = math.random(-4, 4), dirty = true }
+  -- (G571, BUILD e9955afe5: the log had neither hits nor bubbles) proof runs say each bubble
+  if proofRun then print(string.format("hit_words: %s says \"%s\" (%s)", tostring(who), phrase, big and "knock-down" or taunt and "taunt" or own and "self" or "hit")) end
 end
 shared.cb.hitWord = pop
 
@@ -176,7 +179,9 @@ local before = shared.cb.hitFeedback
 if before then
   shared.cb.hitFeedback = function(victim, at, from, who, strength, ...)
     -- only now and then (G571); your own doing says a "self" line
-    if math.random() >= K.CHANCE then return before(victim, at, from, who, strength, ...) end
+    local roll = math.random()
+    if proofRun then print(string.format("hit_words: hit on %s by %s: %s (chance %.2f)", tostring(victim), tostring(who), roll < K.CHANCE and "bubble" or "no bubble", K.CHANCE)) end
+    if roll >= K.CHANCE then return before(victim, at, from, who, strength, ...) end
     local feet = feetOf(victim)
     pop(victim, feet and feet + Vec(0, K.HEAD, 0) or (at and at + Vec(0, 0.5, 0)), false, false, nil, who == victim)
     -- the one who hit taunts back (a moment later, not every time)

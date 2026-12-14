@@ -760,6 +760,7 @@ if proofMode == "vnfight" then
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, gold, crate = nil, 0, nil, nil
   local filmed567 = false
+  local g566 = 0 -- G566: 1 waiting, 2 slapping and filmed, 3 done
   hook.Add("Think", "cb.proof.vnfight", function()
     local s = shared.cb
     local me = s and s.people and s.people.p1
@@ -787,7 +788,24 @@ if proofMode == "vnfight" then
       if s.attack then s.attack("rival") end
       slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
       step = 2
-    elseif step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
+      g566 = 1
+    elseif g566 == 1 and t > 5.5 then
+      -- G566 (Kees 10 Dec 22:12: the arm goes out straight to its full reach; LIST 14 Dec: the slap above is a hook, no
+      -- arm moves): a real charged slap of yours (1.2 s held, let go at ~6.7 s) at the rival 2 m ahead, filmed from
+      -- the side 5.5-8 s [5.5-8]
+      g566 = 2
+      if s.slapAs then s.slapAs("p1", 1.2) end
+      say("G566: a real charged slap, held 1.2 s, the rival 2 m ahead")
+    end
+    if g566 == 2 and t < 8 and camera and camera.hold then
+      local side = Vec(-ahead.z, 0, ahead.x)
+      local p = me.pos()
+      pcall(camera.hold, p + ahead * 1.0 + side * 4.5 + Vec(0, 1.5, 0), p + ahead * 1.0 + Vec(0, 1.3, 0), { blend = 0 })
+    elseif g566 == 2 and t >= 8 then
+      g566 = 3
+      if camera and camera.release then pcall(camera.release) end
+    end
+    if step >= 2 and step <= 6 and t > 8 + (step - 2) * 0.3 then
       -- (PC round 2: the knock-down was only in the log) a side view on the rival from the 1st face slap till 13 s,
       -- so the 5th slap's drop is in the film [8-13]
       if step == 2 and camera and camera.hold and r then

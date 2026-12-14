@@ -699,11 +699,12 @@ shared.cb.isTop = function(c) return c.state ~= "stack" or c.slot == #(stacks[c.
 -- n new crates straight into a team's stack (for proof runs and tests).
 -- Returns how many fit. F8 puts 4 on your own pad; KHY_OPTION_FILL_PAD=n
 -- fills both pads with n at the start.
-shared.cb.fillPad = function(team, n)
+shared.cb.fillPad = function(team, n, tier)
   if following() then return 0 end -- the host's pads
   local put = 0
   for _ = 1, n or 1 do
     local c = newCrate(bases[team].pad.centre + Vec(0, 1, 0), "rest")
+    if tier then c.tier = tier; place(c) end -- (proofs: G553's gloves cost a rare one)
     if not stack(team, c) then remove(c) break end
     put = put + 1
   end
