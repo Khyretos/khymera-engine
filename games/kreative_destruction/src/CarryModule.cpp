@@ -64,6 +64,17 @@ bool handsFirstOn() {
     }();
     return on;
 }
+// G240 r7 (coordinator 14 Dec: a plank sliding 1.4 m along the ground to the player is magic to the eye): a low piece
+// out of reach is walked to first (PlayerModule::autoWalk, at most kPickApproachFor s): to kPickStandOff beside its middle,
+// facing it, then bent down to; it never travels to the player. KHY_CARRY_STEP_IN=0: r6.
+constexpr float kPickStandOff = 0.6f, kPickSpotNear = 0.15f, kPickApproachFor = 2.5f;
+bool stepInOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_CARRY_STEP_IN");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 // The shortest turn taking unit vector a onto unit vector b.
 glm::quat turnBetween(const glm::vec3& a, const glm::vec3& b) {
     const float d = glm::dot(a, b);
@@ -291,6 +302,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         if (player && m_pickBent) player->setCrouch(false); // let go while still bent down
         m_pickBent = false;
         m_pickT = -1.0f;
+        m_pickApproach = -1.0f; // G240 r7: let go while still walking to it
         m_armsOn = false;
         m_dirSet = false;
         m_lastMidSet = false;
@@ -472,7 +484,32 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     // piece both (set: picking with the switch on).
     bool picking = false;
     glm::quat pickRot(1.0f, 0.0f, 0.0f, 0.0f);
-    if (m_pickT >= 0.0f) {
+    // G240 r7: walked to first (the pick clock waits).
+    if (m_pickApproach >= 0.0f) {
+        glm::vec3 d = m_pickSpot - player->position();
+        d.y = 0.0f;
+        const float dist = glm::length(d);
+        if (dist > kPickSpotNear && m_pickApproach < kPickApproachFor) {
+            m_pickApproach += ctx.dt;
+            player->autoWalk(d / dist * std::clamp(dist / 0.4f + 0.25f, 0.25f, 0.6f), m_pickFace);
+        } else {
+            glm::vec3 m = m_pickFrom - player->position();
+            m.y = 0.0f;
+            khy::log::get("Carry")->info("carry pick-up: walked {:.2f} s to it, {:.2f} m off its middle", double(m_pickApproach), double(glm::length(m)));
+            m_pickApproach = -1.0f;
+            if (m_pickLow) {
+                player->setCrouch(true);
+                m_pickBent = true;
+                m_pickBend = std::max(0.05f, pickBend);
+            }
+        }
+    }
+    if (m_pickT >= 0.0f && m_pickApproach >= 0.0f) { // walking to it: it lies where it is, the hands reach for it as it lies
+        midAt = m_pickFrom;
+        bending = true;
+        pickRot = m_pickRot;
+        picking = pickTurnOn();
+    } else if (m_pickT >= 0.0f) {
         m_pickT += ctx.dt;
         const float bend = m_pickBend, rise = std::max(0.05f, pickRise);
         const glm::quat squareRot = glm::normalize(glm::quat_cast(want));
@@ -757,10 +794,36 @@ void CarryModule::registerLua() {
             m_pickWaitLogged = false;
             m_pickBent = false;
             m_pickBend = 0.0f;
+            m_pickApproach = -1.0f;
+            m_pickLow = false;
             if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {
-                player->setCrouch(true);
-                m_pickBent = true;
-                m_pickBend = std::max(0.05f, pickBend);
+                glm::vec3 d = p.mid - player->position();
+                d.y = 0.0f;
+                // G240 r7: where to stand: kPickStandOff beside its middle, across its long side on the player's side (a
+                // long piece is taken at its middle, the hands either side of it); a short one, straight toward it.
+                glm::vec3 away = glm::length(d) > 1e-3f ? -d / glm::length(d) : glm::vec3(0.0f, 0.0f, 1.0f);
+                const glm::vec3 hl = p.localHalf;
+                const int longAxis = hl.x >= hl.y && hl.x >= hl.z ? 0 : (hl.y >= hl.z ? 1 : 2);
+                glm::vec3 lengthDir = glm::mat3_cast(m_pickRot)[longAxis];
+                lengthDir.y = 0.0f;
+                if (hl[longAxis] > 0.4f && glm::length(lengthDir) > 0.3f) {
+                    lengthDir = glm::normalize(lengthDir);
+                    glm::vec3 across(-lengthDir.z, 0.0f, lengthDir.x);
+                    if (glm::dot(across, away) < 0.0f) across = -across;
+                    away = across;
+                }
+                m_pickSpot = glm::vec3(p.mid.x, player->position().y, p.mid.z) + away * kPickStandOff;
+                m_pickFace = -away;
+                glm::vec3 toSpot = m_pickSpot - player->position();
+                toSpot.y = 0.0f;
+                if (stepInOn() && glm::length(toSpot) > kPickSpotNear && glm::length(d) > kPickStandOff - 0.05f) {
+                    m_pickApproach = 0.0f; // G240 r7: walked to first, then bent down to (update)
+                    m_pickLow = true;
+                } else {
+                    player->setCrouch(true);
+                    m_pickBent = true;
+                    m_pickBend = std::max(0.05f, pickBend);
+                }
             }
         }
         lua_pushboolean(L, ok);
