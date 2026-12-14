@@ -35,6 +35,10 @@ end
 
 local lvl, map, H, W
 local hero, heroSprite, start
+-- KHY_OPTION_LIVES=<n> starts with n lives; KHY_OPTION_DIE_AT=<s> drops the hero off the map after s seconds (a proof of "Out of lives").
+local function option(name) return khy.option and tonumber(khy.option(name) or "") or nil end
+GAME.lives = option("lives") or GAME.lives
+local dieAt, clock = option("die_at"), 0
 local coins, things, enemies, lives, got, total, pause = {}, {}, {}, GAME.lives, 0, 0, 0
 local sprites = {}
 local won = false
@@ -105,6 +109,8 @@ local function near(a, b, dx, dy) return math.abs(a.x - b.x) < dx and math.abs(a
 
 build(current)
 hook.Add("Tick", "dungeon", function(dt)
+  clock = clock + dt
+  if dieAt and clock >= dieAt and pause == 0 then dieAt = clock + 1.5; twod.position(hero, (twod.position(hero)), -10) end
   if shared.levelsVersion ~= seenVersion then -- levels edited and saved: build this one again
     seenVersion, levels = shared.levelsVersion, shared.levels
     current = math.min(current, #levels)
