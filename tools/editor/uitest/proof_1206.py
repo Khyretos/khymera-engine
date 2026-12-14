@@ -69,6 +69,7 @@ class Check:
         if got:
             self.ed.click(got[0])
             self.settle()
+        return bool(got)
 
     def shot(self, what):
         self.n += 1
@@ -943,6 +944,7 @@ def g157_barrow(ed, out, game):
     c.shot("screen-open")
     # A: parts and pivots.
     sug = c.click("Suggest parts")
+    c.settle()
     c.keep_trying()  # the first change asks once whether to copy the engine's game: keep trying in the scratch game
     calm(c)
     c.shot("A-parts-suggested")
@@ -969,6 +971,13 @@ def g157_barrow(ed, out, game):
         raise Missing("no Add button next to the name box")
     ed.click(add[0])
     c.settle()
+    # On e9955afe5 the copy question was up here, over the Pivot fields (it can open a frame after Suggest parts). A click
+    # made while it is up doesn't reach the panel, so answer it and press Add again.
+    if c.keep_trying():
+        add = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.window == SCREEN[0] and i.text.strip() == "Add" and i.kind == "button"]
+        if add:
+            ed.click(add[0])
+            c.settle()
     calm(c)
     c.shot("B-animation-added")
     piv = reveal(c, lambda: by_tip(c, "The whole thing turns about this point")[:3])
