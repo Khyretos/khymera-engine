@@ -221,7 +221,7 @@ end
 if mode == "menu" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not base then print("zz_proof.lua: menu proof needs the red base"); return end
-  local t0, done = khy.time(), false
+  local t0, done, released = khy.time(), false, false
   hook.Add("Tick", "cb.proof.menu", function()
     if not done and khy.time() - t0 >= 1 then
       done = true
@@ -229,6 +229,19 @@ if mode == "menu" then
       local away = base.gate.out
       player.teleport(Vec(c.x, 0, c.z) + Vec(-away.z, 0, away.x) * 1.2, Vec(away.z, 0, -away.x))
       print("proof menu: at the red computer")
+    end
+    -- 2 to 8 s: the camera beside you, looking past your shoulder at the computer's screen (BUILD e9955afe5: from
+    -- behind, your body hid the screen); then the camera is yours again (a test pressing E after that sees the menu)
+    local t = khy.time() - t0
+    if camera and camera.hold and t >= 2 and t < 8 then
+      local c, away = base.computer, base.gate.out
+      local side = Vec(-away.z, 0, away.x)
+      local at = Vec(c.x, 0, c.z)
+      camera.hold(at + side * 2.6 + away * 1.6 + Vec(0, 1.7, 0), at + Vec(0, 1.1, 0), { blend = 0 })
+    elseif camera and camera.release and t >= 8 and not released then
+      released = true
+      camera.release(0)
+      print("proof menu: camera back to you")
     end
   end)
   print("zz_proof.lua: menu proof")
@@ -532,7 +545,9 @@ if mode == "c4throw" then
         end
       end
       if now < walkAt + 60 and to:length() > 0.3 then
-        player.steer(to:normalized())
+        -- toWall: this walk is meant to go into the rubble (BUILD e9955afe5: the spawn guard checked every frame's steer
+        -- and failed the run with 202 "stands inside another body" lines while the feet stood on the pieces)
+        player.steer(to:normalized(), { toWall = true })
         if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
           local p = player.position()
           print(string.format("proof c4throw: walking over the rubble (%s, %s), feet at %.2f %.2f %.2f", walkTry.stage, posture, p.x, p.y, p.z))
@@ -1797,8 +1812,20 @@ if mode == "slapfeel" then
 end
 if mode == "knockout" then
   local t0, done, moved = khy.time(), false, false
+  local downAt = nil
+  -- the time it lay, in the log (BUILD e9955afe5: no lie time to read)
+  hook.Add("CbKnockedOut", "cb.proof.knockout", function(who) if who == "p1" then downAt = khy.time() end end)
+  hook.Add("CbGotUp", "cb.proof.knockout", function(who)
+    if who == "p1" and downAt then print(string.format("proof knockout: lay %.1f s, got up at %.1f s", khy.time() - downAt, khy.time() - t0)) end
+  end)
   hook.Add("Tick", "cb.proof.knockout", function()
     local now = khy.time() - t0
+    -- from 9 s: a side view, level with the body, 5 m off its side (BUILD e9955afe5: the camera behind you showed the
+    -- ragdoll for a second and the feet against the floor could not be judged); it follows the body along the ground
+    if moved and camera and camera.hold then
+      local p = player.position()
+      camera.hold(Vec(p.x, 0.9, p.z + 5), Vec(p.x, 0.5, p.z), { blend = 0 })
+    end
     if not moved and now >= 8 then
       moved = true -- out on the open field between the bases, so it falls on grass
       player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
