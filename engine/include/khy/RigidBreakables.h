@@ -609,6 +609,13 @@ public:
     // ... and for this long (s) what it throws can't hit the rest of its own object as a blow: a piece that
     // stays rubbing the rim of its hole after the push ends broke 80 bonds and freed half a panel (PC b39).
     float burstQuiet = 1.5f;
+    // A part let go whole (releasePart: a plank whose last nail is out, a layer peeled off) leaves touching what it
+    // was bonded to, face to face. For this long (s) its rubbing on the rest of its own object is no blow either
+    // way: counted as hits, a brick leaf pushed out at 1.5 m/s broke the bonds of the studs and boards behind it
+    // in the same step, and their joints let go with it (G275, KD house_layers 5d4b9a34d). Short, so a part let go
+    // to fall (a caved roof) still hits what it lands on: 0.25 s is 0.37 m at 1.5 m/s, 0.3 m of free fall.
+    // 0 = they are blows.
+    float releaseQuiet = 0.25f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -867,6 +874,7 @@ private:
         glm::vec3 dir;
         float speed, left;
         float quiet = 0.0f;
+        bool whole = false; // a part let go whole (releasePart): its own hits on its object are no blows either
     };
     std::vector<Bursting> m_bursting;
     std::vector<DebrisHit> m_debrisHits;

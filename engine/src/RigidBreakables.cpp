@@ -924,6 +924,10 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 (m_owner.at(other) == ownId || (m_objects.count(m_owner.at(other)) && m_objects.at(m_owner.at(other)).from == ownId)) &&
                 std::any_of(m_bursting.begin(), m_bursting.end(), [other](const Bursting& u) { return u.body == other; }))
                 continue;
+            // A part let go whole (releasePart) rubbing what it was bonded to is no blow to itself either (releaseQuiet).
+            if (other != RigidWorld::kNoBody && m_owner.count(other) && m_owner.at(other) == ownId &&
+                std::any_of(m_bursting.begin(), m_bursting.end(), [mine](const Bursting& u) { return u.whole && u.body == mine; }))
+                continue;
             if (c.speed < o.options.minHitSpeed) continue; // settling, not a hit (Options::minHitSpeed)
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
@@ -2415,6 +2419,8 @@ std::vector<RigidBreakables::BodyId> RigidBreakables::releasePart(ObjectId id, u
             p.fixed = false;
         }
         if (glm::dot(push, push) > 0.0f) m_world.addVelocity(p.body, push);
+        // It leaves rubbing the faces it was bonded to: for releaseQuiet s that is no blow to either side (no push kept up).
+        if (releaseQuiet > 0.0f) m_bursting.push_back({ p.body, glm::vec3(0.0f), 0.0f, 0.0f, releaseQuiet, true });
         out.push_back(p.body);
     }
     return out;
