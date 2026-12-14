@@ -675,7 +675,7 @@ void DestructionDemoModule::loadScene(int scene) {
         j.min = 0.0f;
         j.max = m_crane.ropeLength - m_craneBallRadius;
         m_crane.rope = w.addJoint(j);
-        buildCraneChain();
+        // The chain is laid by updateCrane once the trolley has settled under Synty's jib (buildCraneChain).
     } else if (m_scene == kStreet) {
         // A stretch of street right in front of you: asphalt on gravel on packed soil.
         addStreet(glm::vec3(0.0f, 0.0f, 4.2f)); // you start at its edge, the breaker on it
@@ -977,6 +977,16 @@ void DestructionDemoModule::updateCrane(float dt) {
         if (!m_crane.links.empty() && std::fabs(m_crane.ropeLength - m_crane.chainLength) > (down != 0.0f ? 0.25f : 1e-3f))
             buildCraneChain();
     }
+    // 144d, BUILD 1bad4bd02 (no chain under the trolley, the swing missed): laid in the scene's first frame, the chain
+    // hung from where the trolley started; the first frame then moved the trolley up under Synty's jib
+    // (m_craneJibDrop) in one fixed step, and the light links were flung off. So the chain is laid only once the
+    // crane has stood 0.3 s, and again if the trolley ends up more than 0.3 m further from the ball than it was laid for.
+    if (m_craneChainOn && m_crane.ball != khy::RigidWorld::kNoBody) {
+        const glm::vec3 top = glm::vec3(w.transform(m_crane.trolley)[3]);
+        const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
+        const float span = glm::length(bottom - top);
+        if (m_crane.links.empty() ? m_sceneTime > 0.3f : span - m_crane.chainSpan > 0.3f) buildCraneChain();
+    }
     // The trolley itself moves in fixedUpdate (moveTrolley), not here.
 }
 
@@ -1000,8 +1010,10 @@ void DestructionDemoModule::buildCraneChain() {
     const glm::vec3 bottom = glm::vec3(w.transform(m_crane.ball) * glm::vec4(0.0f, m_craneBallRadius, 0.0f, 1.0f));
     const float len = glm::length(bottom - top);
     m_crane.chainLength = m_crane.ropeLength;
+    m_crane.chainSpan = len;
     if (len < 0.5f) return;
-    constexpr float kLinkRadius = 0.05f, kLinkMass = 4.0f, kLinkLength = 0.32f;
+    // 12 kg a link (a wrecking-ball chain is heavy): the ball is ~200 times a link, not ~600, so the joints hold.
+    constexpr float kLinkRadius = 0.05f, kLinkMass = 12.0f, kLinkLength = 0.32f;
     const glm::vec3 dir = (bottom - top) / len;
     const int n = std::clamp(int(std::lround(len / kLinkLength)), 4, 64);
     const float step = len / float(n);
@@ -1043,6 +1055,7 @@ void DestructionDemoModule::buildCraneChain() {
     j.anchor = top + dir * (step * float(m_crane.links.size()));
     j.collide = false;
     if (const khy::RigidWorld::JointId id = w.addJoint(j)) m_crane.linkJoints.push_back(id);
+    khy::log::get(name())->info("crane: chain of {} links, {:.2f} m, {} joints", m_crane.links.size(), double(len), m_crane.linkJoints.size());
 }
 
 // Synty's tower crane on the crane's bodies (POLYGON_Construction, Kees 2026-11-26: "use the crane of the construction

@@ -375,6 +375,7 @@ private:
         std::vector<khy::RigidWorld::JointId> linkJoints;
         float linkHalf = 0.0f;     // m, half a link's length end to end
         float chainLength = 0.0f;  // m, the rope length the chain was laid for
+        float chainSpan = 0.0f;    // m, trolley to the ball's top when the chain was laid
     } m_crane;
     bool m_craneChainOn = true;
     // Lays the chain along the rope as it hangs now (again after the rope is let down or pulled up).
