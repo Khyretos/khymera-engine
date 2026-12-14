@@ -21,6 +21,15 @@
 
 namespace khy {
 
+namespace {
+// sky.frag's push block (the same as Vulkan's SkyPush): the view's inverse and a debug vec4 (KHY_SKY_DEBUG; zero here).
+struct SkyPush {
+    glm::mat4 invViewProj;
+    glm::vec4 debug;
+};
+} // namespace
+
+
 const char* gpuBackendName(GpuBackend backend) {
     switch (backend) {
     case GpuBackend::Gl: return "OpenGL";
@@ -190,7 +199,7 @@ GlFrame::GlFrame(SDL_Window* window, bool es) : m_window(window) {
     skyConfig.useVertexInput = false;
     skyConfig.cullMode = rhi::CullMode::None;
     skyConfig.depthWriteEnable = false;
-    skyConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(glm::mat4) };
+    skyConfig.pushConstantRange = { rhi::kFragment, 0, sizeof(SkyPush) };
     skyConfig.bindGroupLayouts = { m_lightingLayout.get(), m_oneTextureLayout.get() };
     m_sky = std::make_unique<Pipeline>(*m_device, rhi::RenderPassRef{}, "shaders/sky.vert.spv", "shaders/sky.gl.frag.spv", skyConfig);
     PipelineConfig postConfig;
@@ -315,8 +324,12 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
         m_sky->bind(list);
         const rhi::BindGroup groups[2] = { m_lightingGroup, m_skyGroup };
         list.bindGroups(*m_sky, 0, groups);
-        const glm::mat4 inv = glm::inverse(proj * view);
-        list.pushConstants(*m_sky, rhi::kFragment, 0, sizeof inv, &inv);
+        // G802: sky.frag's push block is the matrix and a debug vec4 (80 bytes). The GL pipeline's push range was only the matrix (64
+        // bytes), so the shader read `debug` past the end of the bound uniform range: undefined, and debug.x == 3 turns the clouds
+        // off (1, 4, 5, 6 draw debug pictures). That is why the same seed showed clouds in 2 of 10 GL runs. Range and push now
+        // cover all 80 bytes, debug zero (no debug picture, the sky's own fog distance).
+        const SkyPush push{ glm::inverse(proj * view), glm::vec4(0.0f) };
+        list.pushConstants(*m_sky, rhi::kFragment, 0, sizeof push, &push);
         list.draw(3, 1, 0, 0);
     }
     return list;
