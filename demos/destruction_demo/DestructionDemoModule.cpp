@@ -20,6 +20,9 @@
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
+#if KHY_ENABLE_FEMFX
+#include "khy/modules/PhysicsModule.h"
+#endif
 #include "khy/modules/ScriptModule.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
@@ -166,6 +169,14 @@ void DestructionDemoModule::init(khy::Application& app) {
     });
     m_shots->materialAt = [this](const khy::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
     m_shots->onHit = [this](const khy::Projectiles::Hit& h) { onHit(h); };
+#if KHY_ENABLE_FEMFX
+    // G257: the material site's walls are FEMFX bodies, which this module's Jolt world never sees: a bullet that reaches one
+    // stops in it (Projectiles::otherCast) and wears it away where it hit (onHit).
+    m_shots->otherCast = [this](const glm::vec3& from, const glm::vec3& dir, float reach) {
+        const auto* femfx = m_app->getModule<khy::PhysicsModule>();
+        return femfx ? femfx->physicsRaycast(from, dir, reach) : khy::IPhysicsWorld::Hit{};
+    };
+#endif
     app.prepareDecals(); // now, not on the first bullet hole
     m_fx = std::make_unique<khy::ParticleEffects>(app);
     for (auto* m : { &m_solid, &m_loose, &m_rest, &m_glass, &m_chipMesh, &m_ballMesh, &m_crateMesh, &m_tracerMesh, &m_crosshair, &m_caseMesh, &m_roundMesh })
@@ -1656,6 +1667,15 @@ void DestructionDemoModule::spawnChips(const glm::vec3& at, const glm::vec3& nor
 
 void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
     ++m_hits;
+#if KHY_ENABLE_FEMFX
+    if (h.other) {
+        // A hit in a FEMFX wall: the wall wears where the bullet struck, more for more energy (KHY_DESTRUCT_FEMFX_WEAR scales it).
+        static const float scale = std::getenv("KHY_DESTRUCT_FEMFX_WEAR") ? khy::toFloat(std::getenv("KHY_DESTRUCT_FEMFX_WEAR"), 1.0f) : 1.0f;
+        if (auto* femfx = m_app->getModule<khy::PhysicsModule>())
+            femfx->wearWithin(h.point, 0.15f + 0.1f * std::sqrt(std::clamp(h.energy / 1000.0f, 0.0f, 25.0f)),
+                              std::clamp(h.energy / 4000.0f, 0.5f, 4.0f) * scale);
+    }
+#endif
     m_trails.hit(h); // the last stretch of its streak, up to where it struck
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
@@ -2387,6 +2407,25 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
         Grenade& g = m_grenades[i];
         g.fuse -= dt;
         g.age += dt;
+#if KHY_ENABLE_FEMFX
+        // An impact grenade also goes off against a FEMFX wall (the material site's, G257): this Jolt world never touches it.
+        if (g.impact) {
+            const glm::vec3 now = glm::vec3(m_rigid->world().transform(g.body)[3]);
+            const auto* femfx = m_app->getModule<khy::PhysicsModule>();
+            const glm::vec3 d = now - g.last;
+            const float len = glm::length(d);
+            if (femfx && g.seen && len > 1e-4f) {
+                const khy::IPhysicsWorld::Hit ray = femfx->physicsRaycast(g.last, d / len, len);
+                if (ray.hit) {
+                    g.wall = true;
+                    g.wallAt = ray.point - d / len * 0.05f; // on the near side of the face
+                    g.fuse = 0.0f;
+                }
+            }
+            g.last = now;
+            g.seen = true;
+        }
+#endif
         if (g.impact && g.age > 0.15f) {
             for (const khy::RigidWorld::Contact& c : m_rigid->frameContacts())
                 if ((c.a == g.body || c.b == g.body) && !cosmetic(c.a == g.body ? c.b : c.a)) g.fuse = 0.0f;
@@ -2398,7 +2437,7 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
             ++i;
             continue;
         }
-        const glm::vec3 at = glm::vec3(m_rigid->world().transform(m_grenades[i].body)[3]);
+        const glm::vec3 at = m_grenades[i].wall ? m_grenades[i].wallAt : glm::vec3(m_rigid->world().transform(m_grenades[i].body)[3]);
         m_rigid->world().remove(m_grenades[i].body);
         m_grenades.erase(m_grenades.begin() + std::ptrdiff_t(i));
         explode(at);

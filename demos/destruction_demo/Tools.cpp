@@ -820,7 +820,13 @@ void DestructionDemoModule::fire() {
 
 void DestructionDemoModule::spawnThrown(int tool) {
     khy::RigidWorld& w = m_rigid->world();
-    const glm::vec3 from = handPoint(1);
+    glm::vec3 from = handPoint(1);
+    // A headless run with a fixed camera (KHY_DESTRUCT_VIEW, G257's film) throws from that camera, as its bullets fly from it:
+    // from the player's hand a lob (14 m/s, ~10 m) fell 20 m short of the material site's wall.
+    if (autofireRun() && std::getenv("KHY_DESTRUCT_VIEW")) {
+        const khy::Camera& cam = m_app->camera();
+        from = cam.position + glm::normalize(cam.target - cam.position) * 0.6f;
+    }
     const int keep = m_throwTool;
     m_throwTool = tool;
     const glm::vec3 v = throwVelocity(from);

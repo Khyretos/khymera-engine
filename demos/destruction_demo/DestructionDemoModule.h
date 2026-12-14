@@ -327,6 +327,10 @@ private:
         float beep = 0.0f; // s to its next beep (faster as the fuse burns)
         bool impact = false; // goes off when it hits something (after a moment in the air)
         float age = 0.0f;
+        glm::vec3 last{0.0f};  // where it was the frame before (the FEMFX walls' ray runs from there)
+        bool seen = false;     // `last` is set
+        bool wall = false;     // it ran into a FEMFX wall (the material site's): it goes off at wallAt
+        glm::vec3 wallAt{0.0f};
     };
     std::vector<Grenade> m_grenades;
     struct C4 {
