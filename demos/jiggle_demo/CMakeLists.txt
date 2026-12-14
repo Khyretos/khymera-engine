@@ -10,6 +10,10 @@ endforeach()
 foreach(f vitruvian_voluptuous.glb LICENSE.txt)
     engine_copy_runtime_file(jiggle_demo ${CMAKE_SOURCE_DIR}/assets/bodies/${f} assets/bodies/${f})
 endforeach()
+# G262 r2: Quaternius' Universal Base Characters woman (CC0), the body the demo shows by default.
+foreach(f Superhero_Female_FullBody.fbx T_Superhero_Female_Dark_BaseColor.png LICENSE.txt)
+    engine_copy_runtime_file(jiggle_demo ${CMAKE_SOURCE_DIR}/assets/bodies/ubc_female/${f} assets/bodies/ubc_female/${f})
+endforeach()
 khy_use_ui(jiggle_demo)
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there

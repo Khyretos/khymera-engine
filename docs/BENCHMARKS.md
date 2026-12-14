@@ -148,6 +148,7 @@ deterministic, and that's a bug.
 | `rigid_crates_400` | One 60 Hz Jolt step while 400 crates fall and pile up |
 | `kontact_heap_<kind>_200` | One 60 Hz step while 200 open trays fall into a heap, each tray as `wrap1`, `wraps5`, `boxes10`, `capsules10`, `map` (Kontact distance map) or `cooked` (khy/ShapeCook.h); G806, tests/KontactHeap.h |
 | `kontact_deltas_48` | One 30 Hz tick of 48 moving bodies written as deltas against the client's ack and read back (khy/net/BodyDeltas.h, G807) |
+| `jiggle_tissue_<solver>_4` | One 60 fps frame of a jogging woman's breasts and buttocks (4 parts) bouncing, solver `springs`, `jolt` (soft body) or `femfx` (finite elements; only in builds with FEMFX); G262 r2, khy/JiggleTissue.h |
 | `rigid_raycast_1000` | 1000 raycasts into a settled pile (picking, audio occlusion, camera arm) |
 | `rigid2d_crates_400` | One 60 Hz Box2D step while 400 crates and balls fall into a pit and pile up (2D rigid bodies, `twod.rigid`). With the two below: the numbers to compare when Box2D is updated |
 | `rigid2d_bridge_and_carts` | One 60 Hz Box2D step of joints at work: a 120-plank hinged bridge under 40 crates, and 10 carts on sprung, motor-driven wheels |

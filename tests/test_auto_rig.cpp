@@ -228,6 +228,7 @@ BreastTravel breastTravel(const ModelData& shipped, bool zones, float amplitude,
     khy::HumanoidSoftTissue tissue;
     tissue.bust = tissue.glutes = tissue.hips = 0.0f; // her shape is in the mesh
     tissue.breastZones = zones;
+    tissue.sprungParts = false; // the G262 r1 breast zones (r2's springs: tests/test_jiggle.cpp, TissueOnABody below)
     const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
     khy::JiggleRig rig(body, setup.chains);
     khy::JiggleSkin skin(body, setup.zones, setup.zonePositions);
@@ -281,6 +282,7 @@ TEST(VitruvianBody, BreastsBounceUpAndDownMoreThanTheySway) {
     ModelData body = khy::loadModel(bodyFile.string());
     khy::HumanoidSoftTissue tissue;
     tissue.bust = tissue.glutes = tissue.hips = 0.0f;
+    tissue.sprungParts = false; // G262 r1's breast zones; r2's sprung parts: VitruvianBody.SprungBreastsBounceBothWays
     const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
     khy::JiggleRig rig(body, setup.chains);
     khy::JiggleSkin skin(body, setup.zones, setup.zonePositions);
@@ -326,6 +328,84 @@ TEST(VitruvianBody, BreastsBounceUpAndDownMoreThanTheySway) {
     EXPECT_LT(upLo, -0.012f) << "and down";
     EXPECT_GT(upHi - upLo, 2.0f * (sideHi - sideLo)) << "up and down at least twice the sway";
     EXPECT_LT(upHi - upLo, 0.12f) << "not loose: under 12 cm";
+}
+
+// G262 r2 (Kees 14 Dec: "they need to bounce up, down, left and right, depending on the movement"): the sprung breast
+// zones (khy/JiggleTissue.h springs, the default) bounce up and down in a jog AND sway left and right when the body
+// sways, each by centimetres, and never past their travel; the buttocks have zones of their own that bounce too.
+TEST(VitruvianBody, SprungBreastsBounceBothWays) {
+    namespace fs = std::filesystem;
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/vitruvian_voluptuous.glb";
+    ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile;
+    ModelData body = khy::loadModel(bodyFile.string());
+    khy::HumanoidSoftTissue tissue;
+    tissue.bust = tissue.glutes = tissue.hips = 0.0f;
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
+    ASSERT_EQ(setup.breastZones.size(), 2u);
+    ASSERT_EQ(setup.gluteZones.size(), 2u) << "a zone on each buttock";
+    khy::JiggleSkin skin(body, setup.zones, setup.zonePositions);
+    ASSERT_NE(skin.tissueSolver(), nullptr);
+    EXPECT_EQ(skin.tissueKind(), khy::TissueKind::Springs);
+    const khy::Pose rest = khy::AnimationSet(body).restPose();
+    const glm::vec3 fwd = khy::modelForward(body);
+    const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), fwd));
+    // Up and down (a jog's bob, 2.7 Hz) for 4 s, then side to side (a sway, 1.6 Hz) for 4 s.
+    glm::vec3 lo[2][2], hi[2][2]; // [phase][breast, buttock], in the zone's own frame
+    for (auto& a : lo)
+        for (glm::vec3& v : a) v = glm::vec3(1e9f);
+    for (auto& a : hi)
+        for (glm::vec3& v : a) v = glm::vec3(-1e9f);
+    const khy::TissueSpring breast = skin.zone(setup.breastZones[0]).tissue.spring;
+    for (int f = 0; f < 480; ++f) {
+        const float t = static_cast<float>(f) / 60.0f;
+        const int phase = f < 240 ? 0 : 1;
+        const glm::vec3 at = phase == 0 ? glm::vec3(0.0f, 0.035f * std::sin(t * 6.2831853f * 2.7f), 0.0f)
+                                        : side * (0.05f * std::sin(t * 6.2831853f * 1.6f));
+        khy::Pose pose = rest;
+        skin.apply(body, pose, glm::translate(glm::mat4(1.0f), at), 1.0f / 60.0f);
+        if (f % 240 < 90) continue; // into the rhythm
+        for (int k = 0; k < 2; ++k) {
+            const glm::vec3 o = skin.tissueOffset(k == 0 ? setup.breastZones[0] : setup.gluteZones[0]);
+            lo[phase][k] = glm::min(lo[phase][k], o);
+            hi[phase][k] = glm::max(hi[phase][k], o);
+            if (k == 0) {
+                EXPECT_LE(std::abs(o.x), breast.travel.x + 1e-4f);
+                EXPECT_LE(std::abs(o.y), breast.travel.y + 1e-4f);
+                EXPECT_LE(std::abs(o.z), breast.travel.z + 1e-4f);
+            }
+        }
+    }
+    const glm::vec3 bob = (hi[0][0] - lo[0][0]) * 1000.0f, sway = (hi[1][0] - lo[1][0]) * 1000.0f, seat = (hi[0][1] - lo[0][1]) * 1000.0f;
+    std::printf("sprung breast, jog bob: across %.1f up %.1f out %.1f mm; sway: across %.1f up %.1f mm; buttock bob up %.1f mm\n",
+                double(bob.x), double(bob.y), double(bob.z), double(sway.x), double(sway.y), double(seat.y));
+    EXPECT_GT(bob.y, 25.0f) << "a clear bounce up and down in a jog";
+    EXPECT_GT(bob.y, 2.0f * bob.x) << "a bob moves it up and down, not sideways";
+    EXPECT_GT(sway.x, 8.0f) << "a sway moves it left and right (G262 r1 held this to a few mm)";
+    EXPECT_GT(sway.x, 2.0f * sway.y) << "a sway moves it sideways, not up and down";
+    EXPECT_GT(seat.y, 10.0f) << "the buttocks bounce too";
+    EXPECT_LT(seat.y, bob.y) << "firmer than the breasts";
+}
+
+// Quaternius' UBC woman (G262 r2, the jiggle demo's body): skinned on UAL's skeleton, and the soft tissue finds both
+// breasts and both buttocks on her.
+TEST(UbcBody, SoftTissueFindsBreastsAndButtocks) {
+    namespace fs = std::filesystem;
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/ubc_female/Superhero_Female_FullBody.fbx";
+    ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile;
+    ModelData body = khy::loadModel(bodyFile.string());
+    ASSERT_TRUE(body.isSkinned());
+    const float height = body.boundsMax.y - body.boundsMin.y;
+    EXPECT_GT(height, 1.4f);
+    EXPECT_LT(height, 2.1f) << "metres, not centimetres";
+    khy::HumanoidSoftTissue tissue;
+    tissue.bust = 0.018f;
+    tissue.glutes = 0.012f;
+    const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
+    for (const std::string& m : setup.missing) ADD_FAILURE() << "missing: " << m;
+    EXPECT_EQ(setup.breastZones.size(), 2u);
+    EXPECT_EQ(setup.gluteZones.size(), 2u);
+    for (size_t z : setup.breastZones) EXPECT_TRUE(setup.zones[z].sprung);
+    for (size_t z : setup.gluteZones) EXPECT_TRUE(setup.zones[z].sprung);
 }
 
 // Her breasts have to move when she jogs: a bone alone swings them about a

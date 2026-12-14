@@ -92,18 +92,30 @@ void flatShape(khy::DynamicMeshRenderer& r, float y, float radius, int sides, co
     r.upload(v, idx);
 }
 
-// The body: our own Vitruvian woman, assets/bodies/vitruvian_voluptuous.glb
-// (CC0, built by tools/vitruvian/build_body.py), a full figure so the
-// soft-tissue motion is easy to see. She brings Vitruvian's own skeleton and
-// skin weights; a body file without them (KHY_JIGGLE_BODY=<file>) is rigged
-// at load.
+// The body (G262 r2): Quaternius' Universal Base Characters woman, assets/bodies/ubc_female (CC0), a realistic
+// body on the UAL skeleton (every clip plays on it as it is), uncovered: the pack's body has no nipples or other
+// marks, so nothing hides the bounce. Her bust and buttocks a little fuller (addHumanoidSoftTissue). The Vitruvian
+// woman of G262 r1 (assets/bodies/vitruvian_voluptuous.glb, built by tools/vitruvian/build_body.py, its own
+// skeleton and skin weights) with KHY_JIGGLE_BODY=vitruvian; any other file (KHY_JIGGLE_BODY=<file>) without a
+// skeleton is rigged at load.
+constexpr const char* kUbcFile = "Superhero_Female_FullBody.fbx";
 std::string findBodyFile(const char* executableDir) {
-    if (const char* e = std::getenv("KHY_JIGGLE_BODY"); e && *e) return e;
+    const char* e = std::getenv("KHY_JIGGLE_BODY");
+    const std::string want = e && *e ? std::string(e) : std::string("ubc");
+    if (want != "ubc" && want != "vitruvian") return want;
     const std::string dir = khy::findAssetFolder("assets/bodies", { "KHY_BODIES_DIR" }, executableDir ? executableDir : "");
     if (dir.empty()) return {};
-    const std::filesystem::path file = std::filesystem::path(dir) / "vitruvian_voluptuous.glb";
     std::error_code ec;
+    const std::filesystem::path ubc = std::filesystem::path(dir) / "ubc_female" / kUbcFile;
+    if (want == "ubc" && std::filesystem::exists(ubc, ec)) return ubc.string();
+    const std::filesystem::path file = std::filesystem::path(dir) / "vitruvian_voluptuous.glb";
     return std::filesystem::exists(file, ec) ? file.string() : std::string();
+}
+
+// Metres from an environment variable, else `fallback`.
+float envMetres(const char* name, float fallback) {
+    const char* e = std::getenv(name);
+    return e && *e ? static_cast<float>(khy::toDouble(e)) : fallback;
 }
 
 // Character Creator's eye occlusion, tear lines and eyelashes are thin
@@ -347,6 +359,9 @@ void JiggleDemoModule::init(khy::Application& app) {
     if (const char* e = std::getenv("KHY_JELLY_LOOK")) m_look = std::clamp(khy::toInt(e), 0, kLookCount - 1);
     m_density = kLooks[m_look].density;
     m_milkiness = kLooks[m_look].milkiness;
+    if (const char* e = std::getenv("KHY_JIGGLE_STICK")) m_stick = *e == '1';
+    if (const char* e = std::getenv("KHY_JIGGLE_STICK_MODE")) m_stickPush = std::strcmp(e, "dent") != 0;
+    m_stickDepth = envMetres("KHY_JIGGLE_STICK_DEPTH", m_stickDepth);
     if (const char* e = std::getenv("KHY_JIGGLE_MOVE")) {
         const int m = khy::toInt(e);
         if (m >= 0 && m <= static_cast<int>(Move::Tour)) m_move = static_cast<Move>(m);
@@ -482,7 +497,9 @@ void JiggleDemoModule::setupBodies() {
                 body.boundsMax *= 0.01f;
             }
             const std::string file = std::filesystem::path(realistic).filename().string();
-            m_characterName = file == "vitruvian_voluptuous.glb" ? "Vitruvian woman (CC0, full figure)" : "Realistic body (" + file + ")";
+            m_characterName = file == "vitruvian_voluptuous.glb" ? "Vitruvian woman (CC0, full figure)"
+                              : file == kUbcFile                 ? "Quaternius UBC woman (CC0)"
+                                                                 : "Realistic body (" + file + ")";
         }
     } catch (const std::exception& e) {
         log->warn("{}: {}", realistic, e.what());
@@ -536,6 +553,12 @@ void JiggleDemoModule::setupBodies() {
     // Her shape is in the mesh (the morphs): soft-tissue bones only, no added volume.
     khy::HumanoidSoftTissue tissue = m_tissue;
     if (realisticBody) tissue.bust = tissue.glutes = tissue.hips = 0.0f;
+    // The UBC woman: a little fuller (G262 r2, "slightly larger, not exaggerated"): KHY_JIGGLE_BUST / _GLUTES, metres.
+    const bool ubc = std::filesystem::path(realistic).filename().string() == kUbcFile;
+    if (ubc) {
+        tissue.bust = envMetres("KHY_JIGGLE_BUST", 0.018f);
+        tissue.glutes = envMetres("KHY_JIGGLE_GLUTES", 0.012f);
+    }
     const khy::HumanoidJiggleSetup setup = khy::addHumanoidSoftTissue(body, tissue);
     if (realisticBody) {
         findHead(body);
@@ -552,6 +575,7 @@ void JiggleDemoModule::setupBodies() {
     m_bones = setup.chains.size();
     m_zones = setup.zones.size();
     m_breastZones = setup.breastZones;
+    m_gluteZones = setup.gluteZones;
     m_probe = Probe{};
     {
         const glm::vec3 fwd = khy::modelForward(body);
@@ -597,6 +621,12 @@ void JiggleDemoModule::setupBodies() {
         m_dancers.push_back(std::move(d));
     }
     m_bodiesReady = true;
+    // KHY_JIGGLE_SOLVER=springs|jolt|femfx: which solver bounces breasts and buttocks (G262 r2).
+    if (const char* e = std::getenv("KHY_JIGGLE_SOLVER")) {
+        khy::TissueKind k = khy::TissueKind::Springs;
+        if (khy::parseTissueKind(e, k)) setSolver(static_cast<int>(k));
+        else log->warn("KHY_JIGGLE_SOLVER={}: not springs, jolt or femfx", e);
+    }
     if (m_head.found) {
         // Hair on her head: it follows the head bone, its colliders the chest.
         auto find = [&](const char* n) {
@@ -630,7 +660,9 @@ void JiggleDemoModule::updateBodies(float dt) {
     // The tour: stand, jog, jump, sprint, stop dead, jump, walk. Starts and
     // stops are where jiggle shows (and where bad jiggle shows most).
     float target = 0.0f;
-    if (m_move == Move::Tour) {
+    if (m_stick) {
+        target = 0.0f; // she stands for the stick
+    } else if (m_move == Move::Tour) {
         const float before = m_tourTime;
         m_tourTime = std::fmod(m_tourTime + dt, 17.0f);
         auto crossed = [&](float t) { return before < t && m_tourTime >= t; };
@@ -678,8 +710,10 @@ void JiggleDemoModule::updateBodies(float dt) {
         const khy::Pose animated = pose; // before the jiggle, for the trace
         if (d.jiggle) {
             d.rig.apply(m_rig, pose, toWorld, dt);
+            updateStick(dt, d.skin);
             d.skin.apply(m_rig, pose, toWorld, dt);
             m_models->setSkinJiggle(d.instance, d.skin.offsets());
+            countStats(dt, d.skin);
             m_swing = std::max(d.rig.maxSwingDegrees(), m_swing * std::exp(-dt));
             m_stretchNow = std::max(d.rig.maxStretchNow(), m_stretchNow * std::exp(-dt));
             if (std::getenv("KHY_JIGGLE_TRACE")) {
@@ -721,7 +755,16 @@ void JiggleDemoModule::updateBodies(float dt) {
         // The camera follows the jiggling one (not her jumps: that would hide them).
         if (d.jiggle && m_follow && m_camera) {
             const glm::vec3 want(pos.x, 1.0f, pos.z);
-            if (m_sideView) {
+            if (m_stick) {
+                // The stick test: from in front and a little to her side while it passes her breasts, from behind
+                // while it passes her buttocks. Camera turns from setView(yaw) as the side view's: yaw of a camera
+                // standing toward `from` is atan2(-from.x, -from.z).
+                const glm::vec3 outward(std::cos(a), 0.0f, std::sin(a));
+                const bool behind = !m_stickNow.empty() && glm::dot(0.5f * (m_stickNow[0].a + m_stickNow[0].b) - pos, tangent) < 0.0f;
+                const glm::vec3 from = glm::normalize((behind ? -tangent : tangent) * 0.85f + outward * 0.5f);
+                m_sideViewSet = false;
+                m_camera->setView(glm::vec3(pos.x, behind ? 0.9f : 1.2f, pos.z), 1.6f, -0.08f, std::atan2(-from.x, -from.z));
+            } else if (m_sideView) {
                 // From outside the circle, looking at her side (and so across
                 // the direction she runs: where lag and bounce show best).
                 // Turning the camera (mouse or right stick) since the last
@@ -782,6 +825,15 @@ void JiggleDemoModule::render(const khy::RenderContext& ctx) {
             }
         }
     }
+    if (m_scene == Scene::Body)
+        for (const khy::JiggleCollider& c : m_stickNow) {
+            // The stick: a row of balls along it, a wooden brown.
+            const float len = glm::length(c.b - c.a);
+            const int n = std::max(2, static_cast<int>(len / c.radius) + 1);
+            for (int i = 0; i < n; ++i)
+                m_sphereScratch.push_back({ glm::mix(c.a, c.b, static_cast<float>(i) / static_cast<float>(n - 1)), c.radius,
+                                            glm::vec3(0.55f, 0.36f, 0.18f), 0.0f, 0.7f });
+        }
     if (!m_sphereScratch.empty()) m_spheres->draw(ctx, m_sphereScratch);
 #if KHY_ENABLE_JOLT
     if (m_scene == Scene::Body && m_hairDrawn) {
@@ -833,6 +885,90 @@ khy::JiggleRig* JiggleDemoModule::jiggleRig() {
     for (Dancer& d : m_dancers)
         if (d.jiggle && d.rig.valid()) return &d.rig;
     return nullptr;
+}
+
+void JiggleDemoModule::setSolver(int index) {
+    const khy::TissueKind kind = static_cast<khy::TissueKind>(std::clamp(index, 0, 2));
+    for (Dancer& d : m_dancers) {
+        if (!d.jiggle) continue;
+        std::string why;
+        if (!d.skin.setTissueKind(kind, &why)) {
+            khy::log::get(name())->warn("jiggle solver {}: {}", khy::tissueKindName(kind), why);
+            m_solverIndex = static_cast<int>(d.skin.tissueKind());
+            return;
+        }
+        khy::log::get(name())->info("jiggle solver: {}", khy::tissueKindName(kind));
+    }
+    m_solverIndex = static_cast<int>(kind);
+    m_stats = Stats{};
+}
+
+void JiggleDemoModule::updateStick(float dt, khy::JiggleSkin& skin) {
+    m_stickNow.clear();
+    if (!m_stick) {
+        skin.setColliders({});
+        return;
+    }
+    // Four passes, each across `kWidth` at `kSpeed`: in front of her breasts left to right and back, then behind her
+    // buttocks the same.
+    constexpr float kWidth = 0.55f, kSpeed = 0.35f, kRadius = 0.015f, kHalfLength = 0.16f;
+    const float passTime = kWidth / kSpeed;
+    m_stickTime = std::fmod(m_stickTime + dt, 4.0f * passTime);
+    const int pass = static_cast<int>(m_stickTime / passTime);
+    const float along = m_stickTime / passTime - static_cast<float>(pass);
+    const std::vector<size_t>& parts = pass >= 2 ? m_gluteZones : m_breastZones;
+    if (parts.size() < 2) {
+        skin.setColliders({});
+        return;
+    }
+    const glm::mat4 l = skin.tissueFrame(parts[0]), r = skin.tissueFrame(parts[1]);
+    const glm::vec3 lAt(l[3]), rAt(r[3]);
+    glm::vec3 across = lAt - rAt;
+    if (glm::length(across) < 1e-4f) {
+        skin.setColliders({}); // no frames yet (before the first apply)
+        return;
+    }
+    across = glm::normalize(across);
+    const glm::vec3 out = glm::normalize(glm::vec3(l[2]) + glm::vec3(r[2]));
+    const float x = ((pass % 2 == 0) ? along - 0.5f : 0.5f - along) * kWidth;
+    // Its near side `m_stickDepth` inside the parts' front (their middles' height).
+    const glm::vec3 middle = 0.5f * (lAt + rAt) + across * x + out * (skin.zone(parts[0]).tissue.half.z + kRadius - m_stickDepth);
+    khy::JiggleCollider c;
+    c.a = middle - glm::vec3(0.0f, kHalfLength, 0.0f);
+    c.b = middle + glm::vec3(0.0f, kHalfLength, 0.0f);
+    c.radius = kRadius;
+    m_stickNow.push_back(c);
+    skin.pushParts = m_stickPush;
+    skin.setColliders(m_stickNow);
+}
+
+void JiggleDemoModule::countStats(float dt, const khy::JiggleSkin& skin) {
+    Stats& s = m_stats;
+    s.time += dt;
+    ++s.frames;
+    const khy::TissueSolver* solver = skin.tissueSolver();
+    if (solver) {
+        s.ms += solver->lastMs();
+        s.msMost = std::max(s.msMost, solver->lastMs());
+    }
+    for (int k = 0; k < 2; ++k) {
+        const std::vector<size_t>& parts = k == 0 ? m_breastZones : m_gluteZones;
+        if (parts.empty()) continue;
+        const glm::vec3 o = skin.tissueOffset(parts[0]);
+        s.lo[k] = glm::min(s.lo[k], o);
+        s.hi[k] = glm::max(s.hi[k], o);
+    }
+    s.press = std::max(s.press, skin.pressDepth());
+    if (s.time < 2.0f || !solver) return;
+    // Peak to peak each way, mm (0 when the part isn't there).
+    auto range = [&](int k) { return s.hi[k].x >= s.lo[k].x ? (s.hi[k] - s.lo[k]) * 1000.0f : glm::vec3(0.0f); };
+    const glm::vec3 b = range(0), g = range(1);
+    khy::log::get(name())->info("[g262] solver={} {:.3f} ms/frame (most {:.3f}) {} points | breast p-p mm across {:.1f} up {:.1f} out {:.1f} | "
+                                "buttock across {:.1f} up {:.1f} out {:.1f} | stick {} press {:.1f} mm | speed {:.2f} tour {:.1f}",
+                                khy::tissueKindName(solver->kind()), s.ms / std::max(1, s.frames), s.msMost, solver->points(), b.x, b.y, b.z, g.x,
+                                g.y, g.z, m_stick ? (m_stickPush ? "push" : "dent") : "off", static_cast<double>(s.press * 1000.0f),
+                                static_cast<double>(m_speed), static_cast<double>(m_tourTime));
+    s = Stats{};
 }
 
 // The settings (RmlUi, khy::DemoPanelModule): View on a controller or F3
@@ -961,6 +1097,54 @@ void JiggleDemoModule::buildPanel() {
     // leaves the bounce up and down (G262).
     b.slider("Side stiffness", breastZone(&khy::JiggleSkin::Zone::sideStiffness), 1.0f, 6.0f, "%.1f", shareSkin, 0.25f).showIf(hasBreastZones);
     b.slider("Side travel", breastZone(&khy::JiggleSkin::Zone::sideTravel), 0.1f, 1.0f, "%.2f", shareSkin, 0.05f).showIf(hasBreastZones);
+    // G262 r2: breasts and buttocks bounce as whole parts, per axis (khy/JiggleTissue.h). Both of a pair share one
+    // setting: the rows edit the left one and copy it to the right.
+    const auto sprung = [this] {
+        khy::JiggleSkin* skin = jiggleSkin();
+        return skin != nullptr && skin->tissueSolver() != nullptr;
+    };
+    b.heading("Bounce (breasts and buttocks)").showIf(sprung);
+    b.choice("Solver", &m_solverIndex, { "Springs", "Jolt soft body", "FEMFX" }, [this] { setSolver(m_solverIndex); }).showIf(sprung);
+    b.text([this] {
+        khy::JiggleSkin* skin = jiggleSkin();
+        const khy::TissueSolver* t = skin ? skin->tissueSolver() : nullptr;
+        if (!t) return std::string();
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "%s: %zu points, %.3f ms last frame", khy::tissueKindName(t->kind()), t->points(), t->lastMs());
+        return std::string(buf);
+    }).showIf(sprung);
+    b.toggle("Stick test", &m_stick).showIf(sprung);
+    b.toggle("Stick pushes (off: dents only)", &m_stickPush).showIf([this, sprung] { return sprung() && m_stick; });
+    b.slider("Stick presses in (m)", &m_stickDepth, 0.0f, 0.04f, "%.3f", {}, 0.002f).showIf([this, sprung] { return sprung() && m_stick; });
+    for (int part = 0; part < 2; ++part) {
+        auto field = [this, part](int what, int axis) {
+            return Panel::Ref<float>([this, part, what, axis]() -> float* {
+                khy::JiggleSkin* skin = jiggleSkin();
+                const std::vector<size_t>& zones = part == 0 ? m_breastZones : m_gluteZones;
+                if (!skin || zones.empty() || zones[0] >= skin->zoneCount() || !skin->zone(zones[0]).sprung) return nullptr;
+                khy::TissueSpring& sp = skin->zone(zones[0]).tissue.spring;
+                glm::vec3& v = what == 0 ? sp.hz : what == 1 ? sp.damping : sp.travel;
+                return &v[axis];
+            });
+        };
+        auto share = [this, part] {
+            khy::JiggleSkin* skin = jiggleSkin();
+            const std::vector<size_t>& zones = part == 0 ? m_breastZones : m_gluteZones;
+            if (!skin || zones.empty()) return;
+            for (size_t i = 1; i < zones.size() && zones[i] < skin->zoneCount(); ++i)
+                skin->zone(zones[i]).tissue.spring = skin->zone(zones[0]).tissue.spring;
+            skin->retuneTissue();
+        };
+        const auto shown = [this, part, sprung] { return sprung() && !(part == 0 ? m_breastZones : m_gluteZones).empty(); };
+        static const char* const kAxis[3] = { "left/right", "up/down", "front/back" };
+        b.heading(part == 0 ? "Breasts bounce" : "Buttocks bounce").showIf(shown);
+        for (int axis : { 1, 0, 2 })
+            b.slider(std::string("Bounce ") + kAxis[axis] + " (Hz)", field(0, axis), 1.0f, 8.0f, "%.1f", share, 0.1f).showIf(shown);
+        for (int axis : { 1, 0, 2 })
+            b.slider(std::string("Damping ") + kAxis[axis], field(1, axis), 0.0f, 1.0f, "%.2f", share, 0.02f).showIf(shown);
+        for (int axis : { 1, 0, 2 })
+            b.slider(std::string("Travel ") + kAxis[axis] + " (m)", field(2, axis), 0.0f, 0.08f, "%.3f", share, 0.002f).showIf(shown);
+    }
     b.heading("Glutes").showIf([this] { return jiggleRig() != nullptr && m_bones >= 4; });
     b.slider("Stiffness", zone(2, &khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);
     b.slider("Drag", zone(2, &khy::JiggleSettings::drag), 0.0f, 0.6f, "%.2f", share, 0.02f);

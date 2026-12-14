@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**283 files cited, 5 still to trace** (the list is in
+**284 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4434,6 +4434,14 @@ include "khy/SwordForm.h"
 The weapon form (khy/WeaponForm.h): a weapon style's stance, guard and four attacks as data, aimed, on the
 whole body. Credit: original; the principles and the sources are in the header and docs/WEAPON_FORMS.md.
 include "khy/WeaponForm.h"
+```
+
+## `engine/src/backends/femfx/FemfxTissue.cpp`
+
+```text
+Credit: built on AMD FEMFX, the finite-element soft body library (MIT, https://gpuopen.com/femfx/), vendored with our
+changes (docs/DEPENDENCIES.md, third_party/FEMFX/KHY_FORK.md). The dome, its drive and the parameter mapping are
+original (khy/JiggleTissue.h, G262 r2).
 ```
 
 ## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`

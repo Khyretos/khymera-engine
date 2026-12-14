@@ -518,7 +518,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
                 continue;
             }
             const glm::vec3 centre = front - fwd * (r * 0.8f);
-            breastCentres.push_back(front - fwd * (r * 0.55f));
+            breastCentres.push_back(front - fwd * (r * 0.55f) + fwd * (o.bust * 0.5f));
             if (o.bust > 0.0f) inflateSkin(model, centre + fwd * (r * 0.5f), r * 1.35f, o.bust, fwd, 0.65f);
             if (o.breastBones) {
                 const float len = r * 0.9f + o.bust;
@@ -535,6 +535,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
         }
     }
     // Glutes: the most backward skin on each side just below the pelvis.
+    std::vector<glm::vec3> gluteCentres; // for the skin zones below
     {
         rest = restModelTransforms(model);
         const float y = at(pelvis).y;
@@ -547,6 +548,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
                 continue;
             }
             const glm::vec3 centre = back + fwd * (r * 0.8f);
+            gluteCentres.push_back(back + fwd * (r * 0.5f - o.glutes * 0.5f)); // its surface (half.z out) where the inflated skin will be
             if (o.glutes > 0.0f) inflateSkin(model, centre - fwd * (r * 0.5f), r * 1.4f, o.glutes, -fwd, 0.6f);
             if (o.hips > 0.0f) inflateSkin(model, at(pelvis) + left * (sign * 0.14f * k) - glm::vec3(0, 0.06f * k, 0), r * 1.6f, o.hips, left * sign, 0.7f);
             if (o.gluteBones) {
@@ -586,13 +588,34 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
         }
     }
     // The breasts, as a whole: a zone on the chest at each (see breastZones).
+    // Sprung (G262 r2): each bounces on its own springs across, up and out; its size for the soft solvers and contact:
+    // the breast's front is at +half.z from the zone's middle (0.55 r behind it, plus half the added volume).
+    auto sprung = [&](const TissueSpring& spring, const glm::vec3& half, const glm::vec3& way) {
+        JiggleSkin::Zone& z = out.zones.back();
+        z.sprung = true;
+        z.out = way;
+        z.tissue.spring = spring;
+        z.tissue.spring.travel = spring.travel * k;
+        z.tissue.half = half;
+    };
     if (o.breastZones && chest >= 0) {
+        const float r = 0.085f * k;
         for (const glm::vec3& c : breastCentres) {
             out.breastZones.push_back(out.zones.size());
             zone(chest, c, o.breastZoneRadius * k, o.breastTravel * k);
             out.zones.back().settings = o.breastSkin;
             out.zones.back().sideStiffness = o.breastSideStiffness;
             out.zones.back().sideTravel = o.breastSideTravel;
+            if (o.sprungParts) sprung(o.breastSpring, glm::vec3(0.07f * k, 0.07f * k, 0.55f * r + o.bust * 0.5f), fwd);
+        }
+    }
+    // The buttocks, the same way (sprung only: G262 r1 had none).
+    if (o.gluteZones && o.sprungParts) {
+        const float r = 0.095f * k;
+        for (const glm::vec3& c : gluteCentres) {
+            out.gluteZones.push_back(out.zones.size());
+            zone(pelvis, c, o.gluteZoneRadius * k, o.gluteSpring.travel.y * k);
+            sprung(o.gluteSpring, glm::vec3(0.075f * k, 0.075f * k, 0.5f * r + o.glutes * 0.5f), -fwd);
         }
     }
     return out;
@@ -626,6 +649,46 @@ JiggleSkin::JiggleSkin(const ModelData& model, std::vector<Zone> zones, const st
                   m_zones.end());
     m_state.resize(m_zones.size());
     m_out.resize(m_zones.size());
+    // Sprung zones: their axes (across, up, out) at rest, kept in their bone's space so they turn with it.
+    m_axesInBone.assign(m_zones.size(), glm::mat3(1.0f));
+    m_tissueLocal.assign(m_zones.size(), glm::vec3(0.0f));
+    m_zoneFrames.assign(m_zones.size(), glm::mat4(1.0f));
+    for (size_t i = 0; i < m_zones.size(); ++i) {
+        if (!m_zones[i].sprung) continue;
+        glm::vec3 out = m_zones[i].out;
+        if (glm::length(out) < 1e-6f) out = glm::vec3(0, 0, 1);
+        out = glm::normalize(out);
+        glm::vec3 across = glm::cross(glm::vec3(0, 1, 0), out);
+        across = glm::length(across) > 1e-6f ? glm::normalize(across) : glm::vec3(1, 0, 0);
+        const glm::vec3 up = glm::cross(out, across);
+        m_axesInBone[i] = glm::inverse(glm::mat3(rest[static_cast<size_t>(m_zones[i].bone)])) * glm::mat3(across, up, out);
+        m_sprung.push_back(i);
+    }
+    if (!m_sprung.empty()) m_tissue = makeTissueSolver(TissueKind::Springs, tissueZones());
+}
+
+std::vector<TissueZone> JiggleSkin::tissueZones() const {
+    std::vector<TissueZone> out;
+    out.reserve(m_sprung.size());
+    for (const size_t i : m_sprung) out.push_back(m_zones[i].tissue);
+    return out;
+}
+
+bool JiggleSkin::setTissueKind(TissueKind kind, std::string* why) {
+    if (m_sprung.empty()) {
+        if (why) *why = "no sprung zones";
+        return false;
+    }
+    if (m_tissue && m_tissue->kind() == kind) return true;
+    std::unique_ptr<TissueSolver> next = makeTissueSolver(kind, tissueZones(), why);
+    if (!next) return false;
+    m_tissue = std::move(next);
+    m_tissueKind = kind;
+    return true;
+}
+
+void JiggleSkin::retuneTissue() {
+    if (m_tissue) m_tissue->retune(tissueZones());
 }
 
 void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4& toWorld, float dt) {
@@ -647,6 +710,7 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
         const float t0 = static_cast<float>(k) / static_cast<float>(steps), t1 = static_cast<float>(k + 1) / static_cast<float>(steps);
         for (size_t i = 0; i < m_zones.size(); ++i) {
             const Zone& z = m_zones[i];
+            if (z.sprung && m_tissue) continue; // the tissue solver below moves it
             const JiggleSettings& js = z.settings;
             State& s = m_state[i];
             const glm::vec3 a0 = glm::mix(s.animPrev, s.animNow, t0), a1 = glm::mix(s.animPrev, s.animNow, t1);
@@ -675,14 +739,57 @@ void JiggleSkin::apply(const ModelData& model, const Pose& pose, const glm::mat4
             s.offCur = off;
         }
     }
-    const glm::mat3 toModel = glm::mat3(glm::inverse(toWorld));
+    const glm::mat4 fromWorld = glm::inverse(toWorld);
+    const glm::mat3 toModel = glm::mat3(fromWorld);
     const float a = m_clock.alpha();
+    m_out.resize(m_zones.size()); // drops last frame's dents
     for (size_t i = 0; i < m_zones.size(); ++i) {
         const State& s = m_state[i];
         m_out[i].center = glm::vec3(mm[static_cast<size_t>(m_zones[i].bone)] * glm::vec4(m_zones[i].local, 1.0f));
         m_out[i].radius = m_zones[i].radius;
         m_out[i].offset = toModel * (glm::mix(s.offPrev, s.offCur, a) * m_zones[i].settings.blend);
     }
+    // Sprung zones (G262 r2): each zone's frame now (its middle where the animation puts it, its axes turned with its
+    // bone), the solver moves the parts, then whatever still presses into a part dents the skin there.
+    m_press = 0.0f;
+    if (!m_tissue || m_sprung.empty()) return;
+    m_frames.resize(m_sprung.size());
+    for (size_t k = 0; k < m_sprung.size(); ++k) {
+        const size_t i = m_sprung[k];
+        glm::mat3 r = glm::mat3(toWorld) * glm::mat3(mm[static_cast<size_t>(m_zones[i].bone)]) * m_axesInBone[i];
+        // Unit and square again (a scaled skeleton, rounding): out first, then across, then up.
+        const glm::vec3 out = glm::normalize(r[2]);
+        glm::vec3 across = r[0] - out * glm::dot(r[0], out);
+        across = glm::length(across) > 1e-6f ? glm::normalize(across) : glm::vec3(1, 0, 0);
+        r = glm::mat3(across, glm::cross(out, across), out);
+        glm::mat4 f(r);
+        f[3] = glm::vec4(m_state[i].animNow, 1.0f);
+        m_frames[k] = f;
+        m_zoneFrames[i] = f;
+    }
+    static const std::vector<JiggleCollider> kNone;
+    m_tissue->update(m_frames, pushParts ? m_colliders : kNone, dt, m_tissueOut);
+    for (size_t k = 0; k < m_sprung.size() && k < m_tissueOut.size(); ++k) {
+        const size_t i = m_sprung[k];
+        m_out[i].offset = toModel * m_tissueOut[k];
+        m_tissueLocal[i] = glm::transpose(glm::mat3(m_frames[k])) * m_tissueOut[k];
+    }
+    // Dents: the collider's reach into the part where the part is now; the skin round that point moves in by it.
+    for (const JiggleCollider& c : m_colliders)
+        for (size_t k = 0; k < m_sprung.size() && k < m_tissueOut.size(); ++k) {
+            const Zone& z = m_zones[m_sprung[k]];
+            glm::vec3 surface(0.0f), way(0.0f);
+            const glm::vec3 middle = glm::vec3(m_frames[k][3]) + m_tissueOut[k];
+            const float depth = tissueContact(m_frames[k], middle, z.tissue.half, c, &surface, &way);
+            if (depth <= 0.0f) continue;
+            m_press = std::max(m_press, depth);
+            SkinJiggleOffset dent;
+            dent.center = glm::vec3(fromWorld * glm::vec4(surface, 1.0f));
+            dent.radius = c.radius + 0.5f * std::max(z.tissue.half.x, z.tissue.half.y);
+            // The falloff is (1 - d^2/r^2)^2: full depth at the point pressed, nothing at the edge.
+            dent.offset = toModel * (-way * depth);
+            m_out.push_back(dent);
+        }
 }
 
 // ---------------------------------------------------------------------

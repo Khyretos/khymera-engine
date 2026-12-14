@@ -181,6 +181,7 @@ set(ENGINE_SOURCES
     src/VoronoiFracture.cpp
     src/SoftBodyLab.cpp
     src/backends/femfx/SoftBodyLabScene.cpp
+    src/backends/femfx/FemfxTissue.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
     src/ImpactFracture.cpp
@@ -403,6 +404,7 @@ set(ENGINE_SOURCES
     src/TaskPool.cpp
     src/MeltVolume.cpp
     src/JigglePhysics.cpp
+    src/JiggleTissue.cpp
     src/AutoRig.cpp
     src/SphereImpostors.cpp
     src/Terrain.cpp
@@ -1480,7 +1482,7 @@ endif()
 # fracture setup are pure number crunching, 5-20x slower at -O0, and
 # nobody steps through them in a debugger. docs/OPTIMIZATION.md log #15.
 if(NOT MSVC)
-    set_source_files_properties(src/Sky.cpp src/CloudNoise.cpp src/EnvMap.cpp src/Texture.cpp src/TexturePrefetch.cpp src/TextureStyle.cpp src/TextureMips.cpp src/TextureCache.cpp src/ModelCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/ShellTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/backends/jolt/JoltCloth.cpp
+    set_source_files_properties(src/Sky.cpp src/CloudNoise.cpp src/EnvMap.cpp src/Texture.cpp src/TexturePrefetch.cpp src/TextureStyle.cpp src/TextureMips.cpp src/TextureCache.cpp src/ModelCache.cpp src/TextureCompress.cpp src/VoxelTets.cpp src/ShellTets.cpp src/InteriorColor.cpp src/FracturePattern.cpp src/VoronoiFracture.cpp src/ParticleFluid.cpp src/TaskPool.cpp src/MpmWater.cpp src/MeltVolume.cpp src/JigglePhysics.cpp src/JiggleTissue.cpp src/AutoRig.cpp src/Ocean.cpp src/FloatingBodies.cpp src/backends/jolt/JoltCloth.cpp
         PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:-O2>")
 endif()
 

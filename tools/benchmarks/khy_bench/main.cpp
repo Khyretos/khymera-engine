@@ -31,6 +31,7 @@
 #include "khy/BenchmarkReport.h"
 #include "khy/FracturePattern.h"
 #include "khy/ImpactSynth.h"
+#include "khy/JiggleTissue.h"
 #include "khy/LightProbes.h"
 #include "khy/ProbeTransfer.h"
 #include "khy/MpmWater.h"
@@ -189,6 +190,51 @@ std::vector<Case> makeCases() {
             return static_cast<double>(p.size());
         });
     } });
+
+    // Jiggle tissue (G262 r2, khy/JiggleTissue.h): one jogging woman's breasts and buttocks (4 parts), each solver. One
+    // sample = one 60 fps frame of the body bobbing 3.5 cm at 2.7 Hz and swaying 3 cm at half that, so the parts never
+    // rest. One thread: the same case on a phone (khy_bench for Android, by adb) is what a phone core pays per woman.
+    struct TissueCase { const char* name; const char* what; khy::TissueKind kind; };
+    static const TissueCase kTissue[] = {
+        { "jiggle_tissue_springs_4", "Jiggle: one 60 fps frame of a jogging woman's breasts and buttocks (4 parts), springs", khy::TissueKind::Springs },
+        { "jiggle_tissue_jolt_4", "Jiggle: one 60 fps frame of a jogging woman's breasts and buttocks (4 parts), Jolt soft bodies", khy::TissueKind::Jolt },
+        { "jiggle_tissue_femfx_4", "Jiggle: one 60 fps frame of a jogging woman's breasts and buttocks (4 parts), FEMFX finite elements", khy::TissueKind::Femfx },
+    };
+    for (const TissueCase& tc : kTissue) {
+        const khy::TissueKind kind = tc.kind;
+        std::vector<khy::TissueZone> zones(4);
+        for (size_t i = 2; i < 4; ++i) {
+            zones[i].half = glm::vec3(0.075f, 0.075f, 0.048f);
+            zones[i].spring.hz = glm::vec3(3.8f, 3.2f, 4.2f);
+        }
+        if (!khy::makeTissueSolver(kind, zones)) continue; // FEMFX not in this build
+        cases.push_back({ tc.name, tc.what, 600, [kind, zones] {
+            struct Run {
+                std::unique_ptr<khy::TissueSolver> solver;
+                std::vector<glm::mat4> frames;
+                std::vector<glm::vec3> offsets;
+                int frame = 0;
+            };
+            auto run = std::make_shared<Run>();
+            run->solver = khy::makeTissueSolver(kind, zones);
+            run->frames.assign(zones.size(), glm::mat4(1.0f));
+            return std::function<double()>([run] {
+                const float t = static_cast<float>(run->frame++) / 60.0f;
+                const glm::vec3 body(0.03f * std::sin(t * 8.48f), 1.0f + 0.035f * std::sin(t * 16.96f), 0.0f);
+                static const glm::vec3 kAt[4] = { { 0.09f, 0.3f, 0.12f }, { -0.09f, 0.3f, 0.12f }, { 0.08f, -0.12f, -0.1f }, { -0.08f, -0.12f, -0.1f } };
+                for (size_t i = 0; i < run->frames.size(); ++i) {
+                    glm::mat4 f(1.0f);
+                    if (i >= 2) f = glm::rotate(f, 3.14159265f, glm::vec3(0, 1, 0)); // the buttocks face back
+                    f[3] = glm::vec4(body + kAt[i], 1.0f);
+                    run->frames[i] = f;
+                }
+                run->solver->update(run->frames, {}, 1.0f / 60.0f, run->offsets);
+                double sum = 0.0;
+                for (const glm::vec3& o : run->offsets) sum += double(o.y);
+                return std::round(sum * 1.0e4);
+            });
+        } });
+    }
 
     // Cloth (khy/Cloth.h): sheets of cotton dropped over spheres on a
     // floor, re-dropped every 2 s so they never fall asleep. One sample =

@@ -1,0 +1,12 @@
+Superhero_Female_FullBody.fbx, T_Superhero_Female_Dark_BaseColor.png
+=====================================================================
+The woman of the jiggle demo (demos/jiggle_demo, G262 r2): Quaternius' Universal Base
+Characters, the free "Standard" edition, as the pack has them (Base Characters/Unity/ and
+Base Characters/Textures/). Her skeleton is the Universal Animation Library's, so every UAL
+clip plays on her as it is. The body has no nipples or other marks: the demo shows it
+uncovered so the bounce can be seen. Her bust and buttocks are made a little fuller at load
+(khy::addHumanoidSoftTissue), the file is unchanged.
+
+Source licence: CC0 1.0 Universal (public domain), License_Standard.txt in the pack.
+Author: Quaternius (https://quaternius.com).
+Credit is welcome, not required.

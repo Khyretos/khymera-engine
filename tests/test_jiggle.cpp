@@ -9,6 +9,9 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <memory>
+#include <string>
+#include <vector>
 #include <algorithm>
 
 using khy::ModelData;
@@ -512,4 +515,164 @@ TEST(JiggleBench, DISABLED_JellyOnShapes) {
             std::printf("[jelly %d particles on %-16s] %.1f us a step; particles inside the ring %d (deepest %.1f mm); lowest over the tube %.3f m, in the hole %.3f m\n",
                         (cells + 1) * (cells * 2 / 3 + 1) * (cells + 1), names[what], best.us, best.inside, double(best.deepest * 1000.0f), double(best.rim), double(best.middle));
         }
+}
+
+// ---------------------------------------------------------------------
+// G262 r2: soft parts bouncing per axis (khy/JiggleTissue.h).
+
+namespace {
+
+// One part, its frame at `at` (axes = the world's), and the solver's offset after each frame.
+struct TissueRun {
+    std::unique_ptr<khy::TissueSolver> solver;
+    std::vector<glm::mat4> frames{ glm::mat4(1.0f) };
+    std::vector<glm::vec3> offsets;
+    glm::vec3 step(const glm::vec3& at, float dt, const std::vector<khy::JiggleCollider>& colliders = {}) {
+        frames[0] = glm::translate(glm::mat4(1.0f), at);
+        solver->update(frames, colliders, dt, offsets);
+        return offsets.empty() ? glm::vec3(0.0f) : offsets[0];
+    }
+};
+
+TissueRun tissueRun(khy::TissueKind kind, const khy::TissueZone& zone = {}) {
+    TissueRun r;
+    r.solver = khy::makeTissueSolver(kind, { zone });
+    return r;
+}
+
+// Highest |offset.y| while the frame bobs up and down 3.5 cm at 2.7 Hz for 3 s, at `fps`.
+float bobPeak(int fps) {
+    TissueRun r = tissueRun(khy::TissueKind::Springs);
+    float most = 0.0f;
+    const int frames = 3 * fps;
+    for (int f = 0; f < frames; ++f) {
+        const float t = static_cast<float>(f) / static_cast<float>(fps);
+        const glm::vec3 o = r.step(glm::vec3(0.0f, 0.035f * std::sin(t * 6.2831853f * 2.7f), 0.0f), 1.0f / static_cast<float>(fps));
+        if (t > 1.0f) most = std::max(most, std::abs(o.y));
+    }
+    return most;
+}
+
+} // namespace
+
+TEST(JiggleTissue, KindsHaveNames) {
+    for (const khy::TissueKind k : { khy::TissueKind::Springs, khy::TissueKind::Jolt, khy::TissueKind::Femfx }) {
+        khy::TissueKind back = khy::TissueKind::Springs;
+        ASSERT_TRUE(khy::parseTissueKind(khy::tissueKindName(k), back));
+        EXPECT_EQ(back, k);
+    }
+    khy::TissueKind x;
+    EXPECT_FALSE(khy::parseTissueKind("jelly", x));
+}
+
+// In the air the body falls and the breasts float up on it; landing throws them down; then they settle where the
+// animation puts them.
+TEST(JiggleTissue, SpringsFloatInTheAirDropOnLandingAndSettle) {
+    TissueRun r = tissueRun(khy::TissueKind::Springs);
+    const float dt = 1.0f / 60.0f;
+    for (int f = 0; f < 30; ++f) r.step(glm::vec3(0.0f, 1.0f, 0.0f), dt);
+    float y = 1.0f, v = 0.0f, upMost = 0.0f;
+    for (int f = 0; f < 24; ++f) { // 0.4 s falling
+        v -= 9.81f * dt;
+        y += v * dt;
+        upMost = std::max(upMost, r.step(glm::vec3(0.0f, y, 0.0f), dt).y);
+    }
+    EXPECT_GT(upMost, 0.01f) << "falling, the part rises on the body";
+    float downMost = 0.0f;
+    glm::vec3 last(0.0f);
+    for (int f = 0; f < 150; ++f) {
+        last = r.step(glm::vec3(0.0f, y, 0.0f), dt); // landed: stopped dead
+        if (f < 20) downMost = std::min(downMost, last.y);
+    }
+    EXPECT_LT(downMost, -0.01f) << "landing throws it down";
+    EXPECT_LT(glm::length(last), 0.002f) << "and it settles (2.5 s)";
+}
+
+// The same bounce at 30, 60 and 144 frames a second.
+TEST(JiggleTissue, SpringsBounceTheSameAtAnyFrameRate) {
+    const float a = bobPeak(30), b = bobPeak(60), c = bobPeak(144);
+    std::printf("bob peak: 30 fps %.1f mm, 60 fps %.1f mm, 144 fps %.1f mm\n", double(a) * 1000.0, double(b) * 1000.0, double(c) * 1000.0);
+    EXPECT_GT(b, 0.01f);
+    EXPECT_NEAR(a, b, 0.15f * b);
+    EXPECT_NEAR(c, b, 0.15f * b);
+}
+
+// Shaken hard every way, it eases into its travel and never past it.
+TEST(JiggleTissue, SpringsNeverPassTheirTravel) {
+    khy::TissueZone z;
+    TissueRun r = tissueRun(khy::TissueKind::Springs, z);
+    for (int f = 0; f < 300; ++f) {
+        const float t = static_cast<float>(f) / 60.0f;
+        const glm::vec3 at(0.2f * std::sin(t * 31.0f), 0.3f * std::sin(t * 23.0f), 0.25f * std::sin(t * 17.0f));
+        const glm::vec3 o = r.step(at, 1.0f / 60.0f);
+        EXPECT_LE(std::abs(o.x), z.spring.travel.x + 1e-5f);
+        EXPECT_LE(std::abs(o.y), z.spring.travel.y + 1e-5f);
+        EXPECT_LE(std::abs(o.z), z.spring.travel.z + 1e-5f);
+    }
+}
+
+// More damping: a bounce dies sooner after the body stops.
+TEST(JiggleTissue, SpringsDampingSettlesSooner) {
+    auto after = [](float damping) {
+        khy::TissueZone z;
+        z.spring.damping = glm::vec3(damping);
+        TissueRun r = tissueRun(khy::TissueKind::Springs, z);
+        float x = 0.0f;
+        for (int f = 0; f < 60; ++f) r.step(glm::vec3(x += 0.05f, 0.0f, 0.0f), 1.0f / 60.0f); // 3 m/s across
+        float most = 0.0f;
+        for (int f = 0; f < 60; ++f) {
+            const glm::vec3 o = r.step(glm::vec3(x, 0.0f, 0.0f), 1.0f / 60.0f); // stopped dead
+            if (f >= 30) most = std::max(most, glm::length(o));
+        }
+        return most;
+    };
+    EXPECT_LT(after(0.6f), 0.5f * after(0.1f));
+}
+
+// The contact test: a stick a centimetre into the part's front pushes it in and stops there.
+TEST(JiggleTissue, ContactFindsTheDepthAndAStickPushesThePart) {
+    khy::TissueZone z;
+    khy::JiggleCollider stick;
+    stick.radius = 0.015f;
+    stick.a = glm::vec3(0.0f, -0.15f, z.half.z + stick.radius - 0.01f);
+    stick.b = glm::vec3(0.0f, 0.15f, z.half.z + stick.radius - 0.01f);
+    glm::vec3 surface(0.0f), out(0.0f);
+    const float depth = khy::tissueContact(glm::mat4(1.0f), glm::vec3(0.0f), z.half, stick, &surface, &out);
+    EXPECT_NEAR(depth, 0.01f, 1e-4f);
+    EXPECT_NEAR(surface.z, z.half.z, 1e-4f);
+    EXPECT_NEAR(out.z, 1.0f, 1e-4f);
+    khy::JiggleCollider far = stick;
+    far.a.z = far.b.z = 0.5f;
+    EXPECT_LT(khy::tissueContact(glm::mat4(1.0f), glm::vec3(0.0f), z.half, far), 0.0f);
+    TissueRun r = tissueRun(khy::TissueKind::Springs, z);
+    glm::vec3 o(0.0f);
+    for (int f = 0; f < 60; ++f) o = r.step(glm::vec3(0.0f), 1.0f / 60.0f, { stick });
+    EXPECT_NEAR(o.z, -0.005f, 0.0015f) << "pushed in by its give: half the depth (the other half dents the skin)";
+}
+
+// The soft solvers: a body running at 3 m/s that stops dead throws the part forward, and it comes back. FEMFX only
+// where the build has it.
+TEST(JiggleTissue, SoftBodiesLagAndComeBack) {
+    for (const khy::TissueKind kind : { khy::TissueKind::Jolt, khy::TissueKind::Femfx }) {
+        std::string why;
+        khy::TissueZone z;
+        TissueRun r;
+        r.solver = khy::makeTissueSolver(kind, { z }, &why);
+        if (!r.solver) {
+            std::printf("%s: not in this build (%s)\n", khy::tissueKindName(kind), why.c_str());
+            continue;
+        }
+        float x = 0.0f, ahead = 0.0f;
+        glm::vec3 o(0.0f);
+        for (int f = 0; f < 60; ++f) r.step(glm::vec3(0.0f, 0.0f, x += 0.05f), 1.0f / 60.0f);
+        for (int f = 0; f < 180; ++f) {
+            o = r.step(glm::vec3(0.0f, 0.0f, x), 1.0f / 60.0f);
+            if (f < 30) ahead = std::max(ahead, o.z);
+        }
+        std::printf("%s: %zu points, thrown %.1f mm forward, %.1f mm left after 3 s, last frame %.3f ms\n", khy::tissueKindName(kind),
+                    r.solver->points(), double(ahead) * 1000.0, double(glm::length(o)) * 1000.0, r.solver->lastMs());
+        EXPECT_GT(r.solver->points(), 8u);
+        EXPECT_GT(ahead, 0.002f) << khy::tissueKindName(kind) << ": stopping dead throws it forward";
+        EXPECT_LT(glm::length(o), 0.5f * ahead + 0.001f) << khy::tissueKindName(kind) << ": and it comes back";
+    }
 }

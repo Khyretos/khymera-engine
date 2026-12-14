@@ -6,12 +6,14 @@
 
 #include "khy/Animator.h"
 #include "khy/DistanceMap.h"
+#include "khy/JiggleTissue.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -230,6 +232,12 @@ public:
         float sideStiffness = 1.0f;
         float sideTravel = 1.0f;
         JiggleSettings settings;
+        // A part that bounces as a whole (a breast, a buttock, G262 r2): moved by a TissueSolver (khy/JiggleTissue.h,
+        // springs unless setTissueKind says otherwise) in its own frame, not by `settings` above. `out`: the way out of
+        // the body there, model space at rest (a breast's front, a buttock's back); the frame's x is across, y up.
+        bool sprung = false;
+        TissueZone tissue;
+        glm::vec3 out{ 0.0f, 0.0f, 1.0f };
     };
     JiggleSkin() = default;
     // `modelPositions`: zone centres in model space, rest pose (converted to bone space here).
@@ -248,16 +256,53 @@ public:
     // True when it has zones.
     bool valid() const { return !m_zones.empty(); }
     // Puts everything back at rest.
-    void reset() { m_initialized = false; }
+    void reset() {
+        m_initialized = false;
+        if (m_tissue) m_tissue->reset();
+    }
+
+    // The solver that moves the sprung zones (springs unless set). False, and the one before kept, when that kind
+    // can't start in this build (`why` says so).
+    bool setTissueKind(TissueKind kind, std::string* why = nullptr);
+    // Which solver moves the sprung zones.
+    TissueKind tissueKind() const { return m_tissueKind; }
+    // That solver (null with no sprung zones): its cost (lastMs) and size (points).
+    const TissueSolver* tissueSolver() const { return m_tissue.get(); }
+    // The sprung zones' parameters (zone(i).tissue) changed: passes them on.
+    void retuneTissue();
+    // Things that touch the sprung parts (a stick), world space: they push the parts (unless pushParts is false)
+    // and dent the skin where they still press in after that.
+    void setColliders(std::vector<JiggleCollider> colliders) { m_colliders = std::move(colliders); }
+    bool pushParts = true; // false: the colliders only dent the skin, the parts don't feel them
+    // A sprung zone's offset now in its own frame (across, up, out; metres): for tuning panels, logs and tests.
+    glm::vec3 tissueOffset(size_t zone) const { return zone < m_tissueLocal.size() ? m_tissueLocal[zone] : glm::vec3(0.0f); }
+    // How deep the colliders press into the parts now, after the parts moved (deepest, metres; 0 = not touching).
+    float pressDepth() const { return m_press; }
+    // A sprung zone's frame at the last apply (world: origin = its middle where the animation puts it, columns =
+    // across, up, out); identity before the first apply or for a zone that isn't sprung. Where to hold a stick.
+    glm::mat4 tissueFrame(size_t zone) const { return zone < m_zoneFrames.size() ? m_zoneFrames[zone] : glm::mat4(1.0f); }
 
 private:
     // One zone's simulated and animated positions, now and last step.
     struct State { glm::vec3 pos{ 0 }, prev{ 0 }, animPrev{ 0 }, animNow{ 0 }, offPrev{ 0 }, offCur{ 0 }; };
+    // The sprung zones' parameters, in m_sprung's order, for the solver.
+    std::vector<TissueZone> tissueZones() const;
     std::vector<Zone> m_zones;
     std::vector<State> m_state;
     std::vector<SkinJiggleOffset> m_out;
     JiggleClock m_clock;
     bool m_initialized = false;
+    // Sprung zones (G262 r2): which zones, their axes in their bone's space, the solver and what it gave.
+    std::vector<size_t> m_sprung;
+    std::vector<glm::mat3> m_axesInBone; // one per zone (identity for zones that aren't sprung)
+    std::unique_ptr<TissueSolver> m_tissue;
+    TissueKind m_tissueKind = TissueKind::Springs;
+    std::vector<glm::mat4> m_frames;
+    std::vector<glm::mat4> m_zoneFrames; // one per zone
+    std::vector<glm::vec3> m_tissueOut;
+    std::vector<glm::vec3> m_tissueLocal; // one per zone
+    std::vector<JiggleCollider> m_colliders;
+    float m_press = 0.0f;
 };
 
 // ---------------------------------------------------------------------
@@ -286,7 +331,24 @@ struct HumanoidSoftTissue {
     // bounces up and down when the body jogs and hardly sways (G262: the round limit let it sag and sway only).
     float breastSideStiffness = 3.0f;
     float breastSideTravel = 0.4f;
-    float breastZoneRadius = 0.125f; // metres for a 1.8 m person: the zone's reach round the breast's centre
+    // Metres for a 1.8 m person: the zone's reach round the breast's centre. 0.125 (G262 r1) reached the other breast and
+    // the breastbone, so both breasts and the chest between them moved as one lump; 0.1 keeps each breast its own.
+    float breastZoneRadius = 0.1f;
+    // Buttocks as whole parts too (G262 r2), like breastZones: a zone on the pelvis behind each.
+    bool gluteZones = true;
+    float gluteZoneRadius = 0.105f; // metres for a 1.8 m person
+    // The breast and buttock zones bounce per axis (JiggleSkin::Zone::sprung, khy/JiggleTissue.h) with these springs.
+    // False: the G262 r1 breast zones (one pull, up and down against across), and no buttock zones.
+    bool sprungParts = true;
+    // Travel in metres for a 1.8 m person (scaled with the body).
+    TissueSpring breastSpring;
+    TissueSpring gluteSpring = [] {
+        TissueSpring s;
+        s.hz = { 3.8f, 3.2f, 4.2f };
+        s.damping = { 0.25f, 0.2f, 0.35f };
+        s.travel = { 0.016f, 0.026f, 0.014f };
+        return s;
+    }();
     JiggleSettings breastSkin = [] {
         JiggleSettings s;
         s.stiffness = 0.15f; s.soften = 0.5f; s.drag = 0.08f; s.airDrag = 0.01f; s.gravity = 0.05f;
@@ -316,6 +378,7 @@ struct HumanoidJiggleSetup {
     std::vector<JiggleSkin::Zone> zones;   // for JiggleSkin
     std::vector<glm::vec3> zonePositions;  // model space, rest pose
     std::vector<size_t> breastZones;       // which of `zones` are the breasts (left, right)
+    std::vector<size_t> gluteZones;        // which of `zones` are the buttocks (left, right)
     std::vector<std::string> missing;      // what couldn't be found (logged by the caller)
     std::vector<int> addedBones;
 };

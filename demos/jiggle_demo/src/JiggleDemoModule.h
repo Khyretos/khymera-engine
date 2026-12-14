@@ -25,7 +25,8 @@ namespace khy_jiggle {
 // Jiggle physics, two scenes (Tab switches, or KHY_JIGGLE_SCENE=jelly|body):
 //  - Jelly: a strawberry jelly on a plate (khy::JellyBody) with balls
 //    raining onto it; they dent it, it wobbles, and it throws them back.
-//  - Body: our Vitruvian woman (assets/bodies, auto-rigged) with soft-tissue bones
+//  - Body: Quaternius' Universal Base Characters woman (assets/bodies/ubc_female, CC0; KHY_JIGGLE_BODY=vitruvian for
+//    the Vitruvian one) with soft-tissue bones
 //    (khy::addHumanoidSoftTissue), jogging, jumping and stopping on UAL
 //    clips, jiggling through khy::JiggleRig + khy::JiggleSkin. A twin
 //    without jiggle can run alongside for comparison.
@@ -145,6 +146,26 @@ private:
     khy::ModelModule::InstanceId m_staticBody = 0; // a body with no skeleton, standing
     size_t m_bones = 0, m_zones = 0;
     std::vector<size_t> m_breastZones; // which of the skin zones are her breasts (left, right)
+    std::vector<size_t> m_gluteZones;  // which are her buttocks (left, right)
+    // G262 r2: which solver bounces breasts and buttocks (KHY_JIGGLE_SOLVER=springs|jolt|femfx, or the panel).
+    int m_solverIndex = 0;
+    void setSolver(int index);
+    // The stick test (KHY_JIGGLE_STICK=1): she stands, a stick passes across in front of her breasts, then behind her
+    // buttocks, left to right and back, pressing in `m_stickDepth` (KHY_JIGGLE_STICK_DEPTH, metres). Push (the parts
+    // feel it and bounce) or dent only (KHY_JIGGLE_STICK_MODE=dent): the skin dents, the parts don't move.
+    bool m_stick = false, m_stickPush = true;
+    float m_stickDepth = 0.012f, m_stickTime = 0.0f;
+    std::vector<khy::JiggleCollider> m_stickNow;
+    void updateStick(float dt, khy::JiggleSkin& skin);
+    // The numbers line (G262 r2), every 2 s: the solver's cost and how far each part moved each way.
+    struct Stats {
+        float time = 0.0f;
+        int frames = 0;
+        double ms = 0.0, msMost = 0.0;
+        glm::vec3 lo[2]{ glm::vec3(1e9f), glm::vec3(1e9f) }, hi[2]{ glm::vec3(-1e9f), glm::vec3(-1e9f) }; // breast, buttock (left ones)
+        float press = 0.0f;
+    } m_stats;
+    void countStats(float dt, const khy::JiggleSkin& skin);
     // KHY_JIGGLE_TRACE: the front of her left breast (one skin vertex), to log how far the jiggle moves it from
     // where the animation alone puts it (bones and skin zone together: what is seen, G262).
     struct Probe {

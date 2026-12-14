@@ -17,6 +17,55 @@ types, tested in `tests/test_jiggle.cpp`. The demo is `demos/jiggle_demo`.
 | `khy::JiggleSkin` | Jiggle on the mesh without bones: a few verlet points ride on bones and displace the skin near them (`ModelModule::setSkinJiggle`, applied after skinning). Belly, thighs. | a few µs |
 | `khy::JellyBody` | A whole soft body: a particle lattice kept in shape by shape matching over every 2x2x2 cell, a rounded render surface embedded in it, two-way collision with balls. | 320 particles, 3 iterations at 120 Hz: ~0.8 ms per frame |
 
+## Bounce per part (G262 r2)
+
+Breasts and buttocks move as whole parts, each on its own spring in three
+directions of its own frame: across (left and right), up and down, out of the
+body (front and back). `khy::TissueSpring` per part, all in
+`HumanoidSoftTissue::breastSpring` / `gluteSpring` and the demo's panel:
+
+- `hz`: bounces per second each way. Lower is softer, slower and swings further.
+- `damping`: share of the damping that stops a bounce without overshoot (0 bounces on, 1 settles at once).
+- `travel`: the most it moves each way, metres; it eases into this (tanh), never stops hard on it.
+
+What drives them is how the body speeds up and slows down at the part: a
+bob moves them up and down, a sway left and right, a body that stops dead
+throws them forward, in the air they float up and landing throws them down.
+Defaults: breasts 3.2 / 2.6 / 3.6 Hz (across, up, out), damping 0.2 / 0.14 /
+0.3, travel 3 / 4.5 / 2.2 cm; buttocks firmer (3.8 / 3.2 / 4.2 Hz) and
+shorter (1.6 / 2.6 / 1.4 cm) [theory: tuned by eye on the film; Scurr, White
+and Hedger 2010 measured unsupported breasts in running moving most up and
+down, then side to side].
+
+Three solvers move the parts, the same parameters for each
+(`khy/JiggleTissue.h`, `JiggleSkin::setTissueKind`, the demo's
+`KHY_JIGGLE_SOLVER=springs|jolt|femfx`):
+
+| Solver | What it is | Cost |
+|---|---|---|
+| Springs (default) | a damped spring per axis, 120 Hz fixed step | 4 parts: microseconds (khy_bench `jiggle_tissue_springs_4`) |
+| Jolt | each part a closed, filled soft body (a dome of ~100 vertices) with its back held on the body, in its own Jolt world | khy_bench `jiggle_tissue_jolt_4` (PC and phone: BUILD) |
+| FEMFX | each part a dome of ~190 tetrahedra (finite elements) with its back held on the body, in its own FEMFX scene; stiffness from `hz`, Rayleigh damping 2 zeta omega | khy_bench `jiggle_tissue_femfx_4` |
+
+The soft solvers squash and bulge for real inside; what the skin is given
+of them is where each part's middle went (the mean of its free vertices),
+eased into the same travel. Zones reach `breastZoneRadius` (0.1 m for a
+1.8 m person): r1's 0.125 m reached the other breast and the breastbone,
+so the chest moved as one lump.
+
+Contact: `JiggleSkin::setColliders` takes capsules (a stick). They push the
+parts (each solver its own way: springs move the part by `TissueZone::give`
+of the press, the soft bodies are pushed vertex by vertex) and, where they
+still press in after that, dent the skin there (an extra skin zone at the
+point pressed). `pushParts = false`: dents only. The demo's stick test
+(`KHY_JIGGLE_STICK=1`): she stands, a stick passes in front of her breasts
+left to right and back, then behind her buttocks, pressing in
+`KHY_JIGGLE_STICK_DEPTH` (1.2 cm); `KHY_JIGGLE_STICK_MODE=dent` for dents
+only. Every 2 s the demo logs a `[g262]` line: the solver's ms per frame,
+its points, each part's travel peak to peak each way (mm) and the stick's
+press. Films with those lines: `tools/jiggle/g262r2_film.sh BIN_DIR OUT
+[springs|jolt|femfx] [tour|stick|dent]`.
+
 ## Use
 
 ```cpp
@@ -99,7 +148,9 @@ costs about 0.2 ms per body per step on its own and needs a tet mesh; the
 rig above costs tens of microseconds for a whole character and needs
 nothing but the skeleton. For a jelly you want to *break*, FEMFX is still
 the tool (see the physics demo's rubber ball); for a jelly that wobbles,
-`JellyBody` is ~0.8 ms and works on builds without FEMFX (the default).
+`JellyBody` is ~0.8 ms and works on builds without FEMFX (the default). G262 r2 puts FEMFX (and a Jolt soft body) under
+breasts and buttocks anyway, to compare look and cost on the same body: see
+"Bounce per part".
 
 ## The demo
 
@@ -118,7 +169,12 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
   real jelly does), a second adds Fresnel reflection, light scattered
   inside, light shining through from behind and a glossy highlight. No
   sorting or extra render targets; draw it after the opaque scene.
-- **Body**: a full-figured woman (our Vitruvian body,
+- **Body**: Quaternius' Universal Base Characters woman
+  (`assets/bodies/ubc_female/`, CC0, on UAL's skeleton), uncovered (the pack's
+  body has no nipples or other marks), her bust and buttocks a little fuller
+  (`KHY_JIGGLE_BUST` 0.018, `KHY_JIGGLE_GLUTES` 0.012 m); the panel's
+  "Bounce" rows pick the solver and set each part's springs. Before G262 r2,
+  and with `KHY_JIGGLE_BODY=vitruvian`: a full-figured woman (our Vitruvian body,
   `assets/bodies/vitruvian_voluptuous.glb`, CC0, with Vitruvian's own
   Mixamo skeleton and skin weights; a body with none is rigged at load by
   `khy::autoRigHumanoid`, [AUTO_RIG.md](AUTO_RIG.md)) with
@@ -132,7 +188,9 @@ the tool (see the physics demo's rubber ball); for a jelly that wobbles,
   (pink) against their animated targets (blue). Breast and glute sliders.
 
 Environment: `KHY_JIGGLE_SCENE=body`, `KHY_JIGGLE_MOVE=0..4`,
-`KHY_JIGGLE_CHARACTER=SK_...`, `KHY_JIGGLE_BODY=<file>`,
+`KHY_JIGGLE_SOLVER=springs|jolt|femfx`, `KHY_JIGGLE_STICK=1`,
+`KHY_JIGGLE_STICK_MODE=push|dent`, `KHY_JIGGLE_STICK_DEPTH=<m>`,
+`KHY_JIGGLE_CHARACTER=SK_...`, `KHY_JIGGLE_BODY=ubc|vitruvian|<file>`,
 `KHY_JIGGLE_HAIR=<style>`, `KHY_JIGGLE_TWIN=1`,
 `KHY_JIGGLE_VIEW=yaw,pitch,distance` (screenshots), `KHY_JIGGLE_TRACE=1`
 (logs swing and stretch every frame). The body scene needs `assets/bodies/vitruvian_voluptuous.glb` and
