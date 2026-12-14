@@ -16,7 +16,10 @@ import os
 import re
 import sys
 
-ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", ".."))
+# The repository; main() takes another from its own command line. Not read from sys.argv at import: under
+# "python3 -m unittest discover -s ." the test imported this with argv[1] = "discover", which became the root
+# (run_tools_unittests.sh, a06b61f67: test_the_repository_is_clean errored).
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 CALL = re.compile(r"""\brawget\s*\(\s*(_G|_ENV)\s*,\s*(["'])([A-Za-z_][A-Za-z0-9_]*)\2\s*\)""")
 SKIP_DIRS = {".git", "third_party", "node_modules", "build"}
 
@@ -49,6 +52,9 @@ def problems(tables):
 
 
 def main():
+    global ROOT
+    if len(sys.argv) > 1:
+        ROOT = os.path.abspath(sys.argv[1])
     found = problems(engine_tables())
     for p in found:
         print(p)

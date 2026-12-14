@@ -39,8 +39,16 @@ class Trial(unittest.TestCase):
         self.assertIn("Think/Tick", why)  # the starter's own hooks and player calls do not count
 
     def test_function_of_another_game_is_flagged_but_the_starters_own_is_not(self):
-        self.add("x.lua", 'player.speedScale(2)\nlocal p = player.position()\n')
-        self.assertEqual(T.used_unknown_api(self.work), ["player.speedScale"])
+        # A function only one game's C++ registers, made up here: player.speedScale was Chaos Buddies' own until the
+        # shared player took it in (G517), and the test then found nothing (a06b61f67, tools/ci/run_tools_unittests.sh).
+        import khy_assistant
+        api = khy_assistant.api_index()
+        api.setdefault("player", {})["cbOnly"] = "games/chaos_buddies/src/Rules.cpp:1"
+        try:
+            self.add("x.lua", 'player.cbOnly(2)\nlocal p = player.position()\nplayer.speedScale(2)\n')
+            self.assertEqual(T.used_unknown_api(self.work), ["player.cbOnly"])
+        finally:
+            api["player"].pop("cbOnly", None)
 
     def test_fresh_project_is_lua_only_and_found_by_the_tools(self):
         import json

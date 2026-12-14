@@ -52,11 +52,11 @@ class Mentions(unittest.TestCase):
 class Head(unittest.TestCase):
     def test_row_101_is_found_through_its_range(self):
         hits, _ = r.check(r.parse_row("101"))
-        self.assertIn("4001fedb8", [h for h, _, _ in hits])
+        self.assertTrue(any(h.startswith("4001fedb8") for h, _, _ in hits), hits)  # git abbreviates to 9 or 10 by repository size
 
     def test_g546_is_found_through_its_range(self):
         hits, _ = r.check(r.parse_row("G546"))
-        self.assertIn("a54fcad86", [h for h, _, _ in hits])
+        self.assertTrue(any(h.startswith("a54fcad86") for h, _, _ in hits), hits)
 
     def test_a_free_row_finds_nothing(self):
         # One past the highest G row the head names anywhere, so no message can name it.
