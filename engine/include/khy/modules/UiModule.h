@@ -181,6 +181,9 @@ public:
     // The editor's UI tab draws a whole screen scaled down: lay the UI out at
     // exactly that scale, without the readable-size floor a small window gets.
     void setExactScale(bool exact) { m_exactScale = exact; }
+    // The editor calls this right after it moves the game's area (setGameArea) in its own UI frame: the context is
+    // placed there now, not one frame late (G760).
+    void followGameArea();
     // Hides the game UI (still laid out, not drawn, takes no input) or shows it again.
     void setHidden(bool hidden) { m_hidden = hidden; }
     // Whether the game UI is hidden (setHidden).
@@ -296,6 +299,10 @@ private:
     // The context covers the screen's safe area (Application::uiSafeRect):
     // m_origin is its top-left in frame pixels, m_frameSize the whole frame.
     glm::vec2 m_origin{0.0f, 0.0f};
+    glm::vec2 m_screen{0.0f, 0.0f}; // the screen the UI is laid out for (placeContext)
+    glm::ivec2 m_wanted{1, 1};       // the context's size in pixels (placeContext)
+    // Places the context in the safe area of the game's area; true when its size or dp ratio changed (layout needed).
+    bool placeContext();
     glm::vec2 m_frameSize{0.0f, 0.0f};
     // renderUi() laid the context out this frame (its size, Context::Update).
     // renderOverlay() draws only then: a hidden UI module (KHY_HIDE_UI, the

@@ -747,10 +747,7 @@ void UiModule::removeBeforeLayout(int id) {
     std::erase_if(m_beforeLayout, [id](const auto& e) { return e.first == id; });
 }
 
-void UiModule::renderUi() {
-    if (!m_state->context) return;
-    using Clock = std::chrono::steady_clock;
-    const auto tStart = Clock::now();
+bool UiModule::placeContext() {
     const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (khy/UiProfile.h).
@@ -760,11 +757,44 @@ void UiModule::renderUi() {
     // editor's scene view, the UI tab's phone or monitor frame), else the window.
     const std::optional<ScreenRect>& area = m_app->gameArea();
     const glm::vec2 screen = area && area->w >= 1.0f && area->h >= 1.0f ? glm::vec2(area->w, area->h) : glm::vec2(extent);
+    m_screen = screen;
     m_origin = glm::vec2(std::round(safe.x), std::round(safe.y));
-    const Rml::Vector2i wanted(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
-                               std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
-    if (m_state->context->GetDimensions() != wanted) m_state->context->SetDimensions(wanted);
+    m_wanted = glm::ivec2(std::max(1, static_cast<int>(std::round(safe.x + safe.w) - m_origin.x)),
+                          std::max(1, static_cast<int>(std::round(safe.y + safe.h) - m_origin.y)));
+    bool changed = false;
+    const Rml::Vector2i wanted(m_wanted.x, m_wanted.y);
+    if (m_state->context->GetDimensions() != wanted) {
+        m_state->context->SetDimensions(wanted);
+        changed = true;
+    }
     m_laidOut = m_frameSize.x >= 1.0f && m_frameSize.y >= 1.0f;
+    m_pixelsPerPoint = m_app->window().pixelsPerPoint();
+    const float shortSide = std::min(screen.x, screen.y);
+    // A floor keeps text readable in a tiny window; the editor's UI tab shows a
+    // screen scaled down, exactly (setExactScale), so a phone looks like a phone.
+    const float ratio = std::max(m_exactScale ? 0.05f : 0.6f, shortSide / kReferenceHeight) * m_uiScale;
+    if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_state->context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
+        m_dpRatio = ratio;
+        m_state->context->SetDensityIndependentPixelRatio(ratio);
+        changed = true;
+    }
+    return changed;
+}
+
+void UiModule::followGameArea() {
+    // G760: the editor moves the game's area (a bottom panel opened or closed) after this module laid the UI out for the
+    // frame, so the UI drew one frame at the old place. Placed again now: a move only shifts it, a new size lays it out.
+    if (!m_state->context || !m_laidOut) return;
+    if (placeContext()) m_state->context->Update();
+}
+
+void UiModule::renderUi() {
+    if (!m_state->context) return;
+    using Clock = std::chrono::steady_clock;
+    const auto tStart = Clock::now();
+    placeContext();
+    const glm::vec2 screen = m_screen;
+    const Rml::Vector2i wanted(m_wanted.x, m_wanted.y);
     // Per-screen classes on every document's body (ui.profile() in
     // docs/SCRIPTING.md): one menu's RCSS can lay itself out per kind of screen
     // and per orientation instead of phone and PC layouts fighting.
@@ -791,15 +821,6 @@ void UiModule::renderUi() {
             doc->SetClass("ltr", !rtl);
             doc->SetClass("high-contrast", highContrast);
         }
-    }
-    m_pixelsPerPoint = m_app->window().pixelsPerPoint();
-    const float shortSide = std::min(screen.x, screen.y);
-    // A floor keeps text readable in a tiny window; the editor's UI tab shows a
-    // screen scaled down, exactly (setExactScale), so a phone looks like a phone.
-    const float ratio = std::max(m_exactScale ? 0.05f : 0.6f, shortSide / kReferenceHeight) * m_uiScale;
-    if (std::abs(ratio - m_dpRatio) > 1e-3f || std::abs(m_state->context->GetDensityIndependentPixelRatio() - ratio) > 1e-3f) {
-        m_dpRatio = ratio;
-        m_state->context->SetDensityIndependentPixelRatio(ratio);
     }
     // Where the frame's allocations go (KHY_ALLOC_STATS=1; docs/PROFILING.md "Allocations"): the classes and
     // prompts, the games' before-layout hooks, and RmlUi's own Update (style, layout, text), logged every 300 frames.

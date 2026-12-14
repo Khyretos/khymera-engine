@@ -4353,7 +4353,10 @@ void EditorModule::centre() {
             m_app->setGameArea(std::nullopt);
         }
     }
-    if (auto* ui = m_app->getModule<UiModule>()) ui->setExactScale(m_tab == Tab::Ui);
+    if (auto* ui = m_app->getModule<UiModule>()) {
+        ui->setExactScale(m_tab == Tab::Ui);
+        ui->followGameArea(); // G760: the game's UI (and the UI tab's picked outline) at the new place this frame
+    }
     if (m_tab == Tab::Scene) return;
     if (m_tab == Tab::Ui) {
         uiTabPage(glm::vec4(pos.x, pos.y + stripH, size.x, size.y - stripH));
