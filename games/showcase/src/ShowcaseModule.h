@@ -779,6 +779,7 @@ private:
     float m_toastTime = 0.0f; // s the toast stays
     khy::UiModule* m_ui = nullptr;
     std::unique_ptr<khy::ui::Page> m_hudPage;
+    bool m_panelPlaced = false;     // the Khymera Showcase panel was put in its place this run (G833 r2)
     bool m_menuOpen = false;        // the shared pause menu is up (khy::GameShellModule)
     khy::GameShellModule* m_shell = nullptr;
     // The shared interaction system (task 208, Hud.cpp offerInteractions):

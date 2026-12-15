@@ -11,6 +11,7 @@
 #include "khy/DataFile.h"
 #include "khy/FracturePattern.h"
 #include "khy/Index.h"
+#include "khy/Gui.h"
 #include "khy/Log.h"
 #include "khy/Timers.h"
 #include "khy/modules/AudioModule.h"
@@ -1753,10 +1754,20 @@ void ShowcaseModule::renderUi() {
     // of the width, out of the middle where the game's prompts are. Moved or folded during a run, it stays where it was put.
     const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
     if (narrow) P::foldNext(); // open on a phone it covers the stick and half the view
-    // Panel::begin takes points it scales with the UI itself; origin, y and width above are already screen points (G833,
-    // phone 9f0c6592f: scaled twice, the folded panel landed on the stick and the touch buttons at the bottom, its width
-    // past the screen). At scale 1 (a PC at the usual text size) the place is the same as before.
-    P::begin("Khymera Showcase", nullptr, glm::vec2((origin.x + 10 * s) / s, (origin.y + y) / s), glm::vec2(width / s, 0.0f));
+    // Placed once a run, whatever a saved layout says (G833 r2, phone 64bfb2a0a: no panel at all; Panel::begin places only
+    // on first use ever, so the phone kept where an earlier build had pushed it, off the screen). origin, y and width are
+    // screen points already, so they go straight to the window, not through Panel::begin's own scaling.
+    if (!m_panelPlaced) {
+        khy::gui::setNextWindowPos(glm::vec2(origin.x + 10 * s, origin.y + y), khy::gui::Cond::Always);
+        khy::gui::setNextWindowSize(glm::vec2(width, 0.0f), khy::gui::Cond::Always);
+    }
+    P::begin("Khymera Showcase", nullptr, glm::vec2(0.0f), glm::vec2(0.0f));
+    if (!m_panelPlaced) {
+        m_panelPlaced = true;
+        const glm::vec2 at = khy::gui::windowPos();
+        khy::log::get(name())->info("showcase panel at ({:.0f}, {:.0f}) of a {:.0f} x {:.0f} view, {:.0f} wide{}", at.x, at.y, view.x,
+                                         view.y, width, narrow ? ", folded (a tap on its title opens it)" : "");
+    }
     P::wrapped(m_status);
     // R6(b): every number says what it is; the (i) after it says what it means and how to change it.
     const auto readout = [](const char* label, const std::string& value, const std::string& tip) {

@@ -35,7 +35,8 @@
            Esc is a key: the touch menu button stands for it. */
         body.khy-touch #esc { display: none; }
         body.khy-touch #station { animation: none; }
-        body.khy-touch.khy-portrait #station { bottom: auto; top: 21%; left: 3%; width: 94%; margin-left: 0dp; }
+        /* r2 (phone 64bfb2a0a): 94% wide plus its padding ran past the right edge; both sides pinned instead */
+        body.khy-touch.khy-portrait #station { bottom: auto; top: 21%; left: 3%; right: 3%; width: auto; margin-left: 0dp; }
         body.khy-touch.khy-landscape #station { bottom: auto; top: 12dp; width: 440dp; margin-left: -220dp; }
         body.khy-touch.khy-portrait #move { left: 3%; bottom: 33%; }
         body.khy-touch.khy-landscape #move { left: 12dp; top: 40%; bottom: auto; }
