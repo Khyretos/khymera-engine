@@ -73,6 +73,9 @@ public:
     // AND drawn covers it: where the page system is not running (the GL tier, a program without UiModule) the keyboard can be
     // "open" with nothing on screen, and the line then stays at the bottom instead of floating over nothing.
     static float bottomCoveredShare(bool shown, bool drawn, float heightShare) { return shown && drawn ? heightShare : 0.0f; }
+    // The same rule for the touch controls (InputModule::setTouchControlsAbove): the height (0..1 of the window) under which
+    // a finger is the keyboard's, -1 for none. A keyboard nobody can see takes no fingers (G683/G872, GL tier).
+    static float touchControlsAboveFor(bool shown, bool drawn, float heightShare) { return shown && drawn ? 1.0f - heightShare : -1.0f; }
 
 private:
     int keyAtWindowPoint(float nx, float ny) const; // the key under a point (0..1 of the window), -1 for none

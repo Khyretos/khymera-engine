@@ -130,9 +130,11 @@ void VirtualInputModule::redraw() {
 
 void VirtualInputModule::shareScreen() {
     // The touch controls (stick, buttons) sit under the keyboard's keys: they take no finger there while it is open.
-    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setTouchControlsAbove(m_shown ? 1.0f - m_height : -1.0f);
+    // Only while the keys are drawn (G872: on the GL tier there is no page, and the stick and buttons keep the whole screen).
+    const bool drawn = static_cast<bool>(m_doc);
+    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setTouchControlsAbove(touchControlsAboveFor(m_shown, drawn, m_height));
     // G683: the build line goes over the keys, not on Esc; only while they are drawn (GL tier: no page, the line stays down)
-    setBuildStampBottomCovered(bottomCoveredShare(m_shown, static_cast<bool>(m_doc), m_height));
+    setBuildStampBottomCovered(bottomCoveredShare(m_shown, drawn, m_height));
 }
 
 void VirtualInputModule::showKeyboard(bool on) {
@@ -276,7 +278,7 @@ void VirtualInputModule::padStick(float x, float y, double dt) {
 }
 
 int VirtualInputModule::keyAtWindowPoint(float nx, float ny) const {
-    if (!m_shown) return -1;
+    if (!m_shown || !m_doc) return -1; // keys nobody can see take no taps (G872, GL tier)
     const float top = 1.0f - m_height;
     if (nx < 0.0f || nx > 1.0f || ny < top || ny > 1.0f) return -1;
     constexpr float W = 1000.0f, H = 300.0f; // the same box and gap markupFor lays the keys out in

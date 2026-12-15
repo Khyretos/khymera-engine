@@ -181,6 +181,16 @@ TEST(VirtualInput, AKeyboardThatIsNotDrawnLeavesTheBuildLineAtTheBottom) {
     EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f);
 }
 
+// G872 (same GL-tier bug as G683): the touch controls gave the bottom strip to a keyboard nobody could see. The stick and
+// buttons give way only to a keyboard that is open and drawn.
+TEST(VirtualInput, TheTouchControlsGiveWayOnlyToADrawnKeyboard) {
+    using M = VirtualInputModule;
+    EXPECT_EQ(M::touchControlsAboveFor(false, false, 0.35f), -1.0f) << "closed: the controls keep the whole screen";
+    EXPECT_EQ(M::touchControlsAboveFor(false, true, 0.35f), -1.0f);
+    EXPECT_EQ(M::touchControlsAboveFor(true, false, 0.35f), -1.0f) << "open but not drawn (GL tier): nothing to give way to";
+    EXPECT_NEAR(M::touchControlsAboveFor(true, true, 0.35f), 0.65f, 1e-6f) << "open and drawn: fingers under the keys' top are the keyboard's";
+}
+
 // Task 230: the game's node graphs open in the in-game editor too; a controller's B goes back, X saves.
 TEST(InGameCode, ANodeGraphOpensSavesAndGoesBackOnAPad) {
     const fs::path dir = tempFolder("graph");
