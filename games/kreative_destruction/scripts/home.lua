@@ -38,12 +38,27 @@ local doc = ui.open([[
           font-effect: outline(2dp #1c1424); }
   #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
           font-effect: outline(2dp #1c1424); }
-</style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div></body></rml>]])
+  #mission { position: absolute; left: 3%; top: 6%; max-width: 34%; font-size: 18dp; color: #f4f2ee; background-color: #14141acc;
+             padding: 8dp 12dp; border-radius: 4dp; border-left: 4dp #ffd84a; }
+  #mission .tag { display: block; font-size: 13dp; color: #ffd84a; font-weight: bold; }
+</style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div><div id="mission"></div></body></rml>]])
 local function line(text, hint)
   ui.text(doc, "line", text or "")
-  ui.text(doc, "hint", hint or "")
+  ui.rml(doc, "hint", hint or "") -- (RML: input.promptText draws the button)
+end
+-- Kees 15 Dec ("no little missions ... no interaction menu that you can see for the closet and the door"): the step's
+-- mission top left the whole time, and a callout (dot, line, button, label) on the wardrobe or the door
+local function mission(text)
+  ui.property(doc, "mission", "display", text and "block" or "none")
+  if text then ui.rml(doc, "mission", ('<span class="tag">MISSION</span>%s'):format(text)) end
+end
+local function mark(key, at, name, label)
+  if not (callout and callout.show) then return end
+  if at then callout.show("home", { pos = at, name = name, label = label, input = "interact" })
+  elseif callout.hide then callout.hide("home") end
 end
 ui.show(doc, step ~= "done")
+mission(nil)
 
 local room = {} -- world spots: bed, pillow, wardrobe, door, stand
 local function W(l) return (H.at or Vec(-300, 40, -300)) + l end
@@ -153,24 +168,29 @@ hook.Add("Think", "home", function(dt)
       if player.still then player.still(false) end
       view0 = player.view and player.view() or nil
       if player.view then player.view("first", -8) end
-      line(L.dress or "Work clothes first.", "The wardrobe")
+      line(L.dress or "Work clothes first.", input.promptText and input.promptText("{interact} at the wardrobe") or "The wardrobe")
+      mission(L.missionDress or "Get your work clothes from the wardrobe.")
       go("dress")
     end
   elseif step == "dress" then
     if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, 2.0, L.wardrobe or "Get dressed") end
+    mark("home", room.wardrobe, "Wardrobe", L.wardrobe or "Get dressed")
     if pressed("home.wardrobe") then
       hook.Run("HomeDressed")
-      line(L.dressed or "Overalls on. Boots on. (Pick your look later.)", "The door: off to work")
+      line(L.dressed or "Overalls on. Boots on. (Pick your look later.)", input.promptText and input.promptText("{interact} at the door") or "The door: off to work")
+      mission(L.missionOut or "Go out the front door to work.")
       go("out")
     end
   elseif step == "out" then
     if shared.interact then shared.interact.offer("home.door", room.door, 2.0, L.door or "Go to work") end
+    mark("home", fadeDir == 0 and room.door or nil, "Front door", L.door or "Go to work")
     if pressed("home.door") and fadeDir == 0 then fadeDir, clock = 1, 0 end
     if fadeDir > 0 and fadeT >= 1 then
       local at = SITE.start or Vec(0, 0, 11)
       player.teleport(at, SITE.startFacing or Vec(0, 0, -1))
       if player.view then player.view(view0 or "third") end
       line(nil)
+      mission(nil); mark("home", nil)
       fadeDir = -1
       S.homeDone = true
       go("done")
@@ -187,7 +207,7 @@ hook.Add("TutorialSkipped", "home", function()
   if step ~= "done" then
     if camera and camera.release then camera.release() end
     if player.still then player.still(false) end
-    line(nil); ui.show(doc, false)
+    line(nil); mission(nil); mark("home", nil); ui.show(doc, false)
     S.homeDone = true
     go("done")
   end

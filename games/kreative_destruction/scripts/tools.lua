@@ -411,7 +411,11 @@ shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = deto
 -- The charge meter (Kees 2026-11-30: "instead of a bar, a circle around the crosshair"): a ring of segments round the
 -- crosshair fills clockwise from the top while a swing charges; the sweet spot's segments are green, and the ring turns
 -- white inside it. What you can edit: CHARGE_RING below (its size in dp, how many segments, how thick).
-local CHARGE_RING = { radius = 30, segments = 36, thick = 4, long = 8 }
+-- Kees 15 Dec ("no continuous circle"): 36 segments 4 dp wide left 1 dp gaps (a dashed ring); 72 segments each as wide
+-- as its share of the circle plus 1 dp touch: one solid band. KHY_OPTION_DASHED_RING=1: the old dashed ring (before).
+local CHARGE_RING = { radius = 30, segments = 72, thick = 4, long = 7 }
+if khy.option("dashed_ring") == "1" then CHARGE_RING = { radius = 30, segments = 36, thick = 4, long = 8 }
+else CHARGE_RING.thick = math.ceil(2 * math.pi * CHARGE_RING.radius / CHARGE_RING.segments) + 1 end
 local ringRml = { ([[
 <rml><head><style>
   body { width: 100%%; height: 100%%; pointer-events: none; }
@@ -430,7 +434,8 @@ ringRml[#ringRml + 1] = "</div></body></rml>"
 local meter = ui.open(table.concat(ringRml))
 local ringWas = {}
 local function showMeter(st, t)
-  if not st or not st.charging or st.windBack <= 0 then
+  -- (shown from the press on: at the first frame the charge and windBack are still 0, and the ring came only later)
+  if not st or not st.charging then
     if ringWas.shown then ui.property(meter, "ring", "display", "none"); ringWas = {} end
     return
   end

@@ -213,8 +213,17 @@ shared.carryLine = carryLine
 
 local tipWas, tipClock = nil, 0
 local aimMode = "throw" -- what Fire does while aiming with a piece: "throw" or "place" (carry.mode switches)
+local SLOW_OFFER = khy.option("carry_offer") == "slow"
 local function showTip(dt)
   if cal and shared.hudShown() and callout then callout.show("carry", cal) end
+  -- the piece offers itself for E EVERY frame (Kees 15 Dec: "you cannot pick up any debris"): 02_interact.lua picks the
+  -- winner from the frame before's offers, and an offer made only on the 10 Hz tip frames made carry the winner on
+  -- about 1 frame in 6, so E mostly went to nobody. KHY_OPTION_CARRY_OFFER=slow: the old 10 Hz offer (before).
+  local offered = nil
+  if not held and carry and not pending and not SLOW_OFFER then
+    offered = reachable(carry.aim(camera.position(), camera.forward(), 6))
+    if offered and shared.interact then shared.interact.offer("carry", offered.pos, 6, "Pick up") end
+  end
   tipClock = tipClock + dt
   if tipClock < 0.1 then return end
   tipClock = 0
@@ -242,9 +251,12 @@ local function showTip(dt)
     local line = shared.carryLine and shared.carryLine(heldPiece)
     if line then out = out .. ('<div class="item">%s</div>'):format(line) end
   elseif carry then
-    local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
-    -- one E for everything (02_interact.lua): the piece offers itself; its label only while it is the one E takes
-    if p and shared.interact then shared.interact.offer("carry", p.pos, 6, "Pick up") end
+    local p = offered
+    if SLOW_OFFER then
+      p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+      if p and shared.interact then shared.interact.offer("carry", p.pos, 6, "Pick up") end
+    end
+    -- one E for everything (02_interact.lua): the piece offered itself above; its label only while it is the one E takes
     if p and shared.interact and not shared.interact.mine("carry") then p = nil end
     if p then
       local x, y = camera.toScreen(p.pos + Vec(0, 0.25, 0))
