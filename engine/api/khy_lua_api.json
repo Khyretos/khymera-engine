@@ -12034,7 +12034,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 242
+       "line": 256
       }
      ]
     },
@@ -15930,7 +15930,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 249
+       "line": 263
       }
      ]
     },
@@ -38166,6 +38166,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
        "line": 47
+      },
+      {
+       "path": "games/kreative_destruction/tests/town1_props.lua",
+       "line": 229
       }
      ]
     },
