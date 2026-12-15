@@ -537,6 +537,11 @@ struct JumpFeelSetting {
 // 0: the body's own (0.8, or KHY_RUN_RATE_MIN).
 float g_runRateMin = -1.0f;
 int g_naturalPace = -1; // player.strideFeel{natural}: -1 not said (the body's own), 0 off, 1 on (every player)
+// player.strideFeel{stairGait, stairPace} (CB, Kees 2026-12-15 20:36: "use just the regular slope one ... you should be able
+// to run up the stairs"): -1 not said; stairGait 0: no stair gait (the clip walks the flight as a slope, feet on the treads by
+// the foot IK); stairPace 0: no slower on stairs (the run and sprint keep their speed). Every player.
+int g_stairGait = -1;
+int g_stairPace = -1;
 } // namespace
 
 void PlayerModule::applyJumpFeel() {
@@ -1408,10 +1413,20 @@ void PlayerModule::registerLua() {
             lua_getfield(L, 1, "natural");
             if (!lua_isnil(L, -1)) g_naturalPace = lua_toboolean(L, -1) ? 1 : 0;
             lua_pop(L, 1);
+            lua_getfield(L, 1, "stairGait");
+            if (!lua_isnil(L, -1)) g_stairGait = lua_toboolean(L, -1) ? 1 : 0;
+            lua_pop(L, 1);
+            lua_getfield(L, 1, "stairPace");
+            if (!lua_isnil(L, -1)) g_stairPace = lua_toboolean(L, -1) ? 1 : 0;
+            lua_pop(L, 1);
         }
         lua_createtable(L, 0, 8);
         lua_pushboolean(L, g_naturalPace >= 0 ? g_naturalPace == 1 : (m_mannequin && m_mannequin->weight().naturalPace));
         lua_setfield(L, -2, "natural");
+        lua_pushboolean(L, g_stairGait >= 0 ? g_stairGait == 1 : (!m_mannequin || m_mannequin->weight().stairGait));
+        lua_setfield(L, -2, "stairGait");
+        lua_pushboolean(L, g_stairPace != 0);
+        lua_setfield(L, -2, "stairPace");
         const PlayerBody* b = m_mannequin.get();
         lua_pushnumber(L, g_runRateMin > 0.0f ? g_runRateMin : (b ? b->weight().runRateMin : PlayerBody::Weight{}.runRateMin));
         lua_setfield(L, -2, "runRateMin");
@@ -2107,7 +2122,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // Task 122i: up and down stairs at a stair's pace (a person slows down on them: one tread a
     // step at a walk, two at a run), so the stair gait's steps keep a person's cadence. The stick
     // still sets how much of it.
-    if (m_mannequin && m_mannequin->onStairs() && m_loco->state() == khy::Locomotion::State::Ground) {
+    if (g_stairPace != 0 && m_mannequin && m_mannequin->onStairs() && m_loco->state() == khy::Locomotion::State::Ground) {
         const khy::Locomotion::Settings& ls = m_loco->settings();
         const float base = li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed;
         const bool down = m_mannequin->stairsDown();
@@ -2126,6 +2141,11 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (m_mannequin && g_runRateMin > 0.0f && m_mannequin->weight().runRateMin != g_runRateMin) {
         PlayerBody::Weight w = m_mannequin->weight();
         w.runRateMin = g_runRateMin;
+        m_mannequin->setWeight(w);
+    }
+    if (m_mannequin && g_stairGait >= 0 && m_mannequin->weight().stairGait != (g_stairGait == 1)) {
+        PlayerBody::Weight w = m_mannequin->weight();
+        w.stairGait = g_stairGait == 1;
         m_mannequin->setWeight(w);
     }
     if (m_mannequin && g_naturalPace >= 0 && m_mannequin->weight().naturalPace != (g_naturalPace == 1)) {

@@ -104,6 +104,10 @@ struct ArmLimits {
     // rig needs a clavicle bone, HumanArm::clavicle).
     float shoulderShrug = 30.0f;    // up, with the arm overhead
     float shoulderReach = 14.0f;    // forward, with the arm reaching out ahead (half of it back, behind)
+    // The most the collarbone may point up from level (clavicle to shoulder, degrees), the clip's own lift and the
+    // girdle's together: a hang clip raised the shoulders into the head (CB, Kees 2026-12-15 20:36: "the shoulder blades
+    // should have a limit in movement"). 0 or less: no cap. KHY_SHOULDER_LIFT_MAX=<deg> overrides (A/B).
+    float shoulderLiftMax = 25.0f;
 };
 
 // Built once per rig: each bone's own axis and the elbow's hinge in bone

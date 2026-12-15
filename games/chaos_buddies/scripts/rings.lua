@@ -734,6 +734,14 @@ hook.Add("Think", "cb.rings.draw", function()
     class("hint", "kb", not pad)
     rml("hkm", pad and padImg or "")
   end
+  -- the hint's 4 icons: the phone's menu pictures (hud.lua shared.cb.menuPics, POLYGON Icons) once drawn, the line
+  -- icon until then (and for good without the pack)
+  if shared.cb.menuPics and shared.cb.picOf then
+    for id, way in pairs({ hku = "up", hkl = "left", hkr = "right", hkd = "down" }) do
+      local pic = shared.cb.picOf({ model = shared.cb.menuPics[way] })
+      if pic then rml(id, string.format('<img src="%s" style="width: 100%%; height: 100%%;"/>', (esc(pic):gsub('"', "&quot;")))) end
+    end
+  end
   local rk = ring and ring.kind
   class("hku", "on", rk == "buddies" or rk == "orders")
   class("hkl", "on", rk == "emotes")

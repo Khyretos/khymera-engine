@@ -1233,6 +1233,9 @@ local GLOVE = { model = "POLYGON_Prototype/SM_Prop_BoxingGlove_01" } -- the slap
 local MENU_PICS = { mbbud = "POLYGON_Icons/SM_Icon_Network_Group_01", mbemo = "POLYGON_Icons/SM_Icon_Chat_01",
                     mbmap = "POLYGON_Icons/SM_Icon_Pin_01", mbping = "POLYGON_Icons/SM_Icon_ExclamationMark_01" }
 local MENU_KIND = { mbbud = "buddies", mbemo = "emotes", mbmap = "map", mbping = "pings" }
+-- the same pictures for the PC's D-pad hint (rings.lua, Kees 15 Dec 20:36: "the mobile phone had ... newer icons for the
+-- D-pad menu ... It has old icons" on the PC): up buddies, left emotes, right map, down ping
+shared.cb.menuPics = { up = MENU_PICS.mbbud, left = MENU_PICS.mbemo, right = MENU_PICS.mbmap, down = MENU_PICS.mbping }
 -- the slots' kind pictures (top right): fist, tool, melee weapon, gun
 local CAT = { hand = GLOVE, tool = { model = "POLYGON_Construction/SM_Item_Wrench_01" },
               melee = { model = "POLYGON_Construction/SM_Tool_Hammer_Sledge" }, gun = { model = "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01" } }

@@ -476,6 +476,9 @@ for k = 0, 3 do
     local name = string.format("house %d.%d%s", k + 1, j, plot.mirror and " (far side)" or "")
     if id then
       shared.cb.town[#shared.cb.town + 1] = { structure = id, centre = centre }
+      -- hammer and C4 count its walls as the base's (arena.lua shared.cb.addStanding; Kees 15 Dec)
+      local walls = shared.cb.addStanding and shared.cb.addStanding(centre, list, TURN) or 0
+      if j == 1 and k == 0 then print(string.format("town.lua: %s: %d wall parts the sledgehammer counts hits on", name, walls)) end
       local st, tot = breakable.standing(id)
       print(string.format("town.lua: %s: %d boxes, %.0f%% held up", name, #list, tot > 0 and 100 * st / tot or 0))
       count = count + #list

@@ -222,6 +222,10 @@ local STRIDE = tune.table("stride", {
   -- steps shortened; 0: the engine's controller-speed blend + rate. Off: BUILD round 4 measured more slide with it
   -- (walk 9-12 vs 2 cm a plant, run 11 vs 6.5, sprint 7 vs 4.2) [proven: proof-pc-1212-cb-r4.txt]
   NATURAL = 0,
+  -- Kees 15 Dec 20:36: "stairs walking ... very clunky and slow, and you should be able to run up the stairs ... use just
+  -- the regular slope one": 1 = stairs walked like a slope (no stair gait) at the run's and sprint's own speed (the
+  -- engine slowed a run to 1.9 m/s on a flight); 0: the stair gait and its pace. KHY_OPTION_STAIRS=gait: 0 (before)
+  STAIRS_AS_SLOPE = 1,
 }, "Stride")
 local strideOf = {}
 shared.cb.stepRate = function(model, clip, speed)
@@ -244,8 +248,10 @@ end
 if player and player.strideFeel then
   local natural = (STRIDE.NATURAL or 0) > 0
   if khy.option and khy.option("stride_natural") then natural = khy.option("stride_natural") ~= "0" end -- (proof A/B)
-  local ok, f = pcall(player.strideFeel, { runRateMin = STRIDE.RUN_RATE_MIN, natural = natural })
-  if ok and f then print(string.format("stride: player run rate at least %.2f, natural pace %s", f.runRateMin or -1, tostring(f.natural))) end
+  local slope = STRIDE.STAIRS_AS_SLOPE == 1 and khy.option("stairs") ~= "gait"
+  local ok, f = pcall(player.strideFeel, { runRateMin = STRIDE.RUN_RATE_MIN, natural = natural, stairGait = not slope, stairPace = not slope })
+  if ok and f then print(string.format("stride: player run rate at least %.2f, natural pace %s, stairs: %s", f.runRateMin or -1, tostring(f.natural),
+    f.stairGait == false and "a slope at full speed" or "the stair gait at a stair's pace")) end
 end
 -- Player n's part of the window (G517 players.view: 0..1 from the top left; the whole window with one player), and its
 -- middle as RmlUi lengths ("25.00%", "50.00%"): where that player's crosshair is (hud.lua, slap_ring.lua, hit_feedback.lua).

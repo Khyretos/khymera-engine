@@ -853,7 +853,7 @@ local function throwScale(held)
 end
 -- held: seconds E has been held (nil with k); k: the use button's charge 0..1 (left mouse / RT, THROW_MIN..THROW_MAX)
 local function throwVelocity(person, held, k)
-  if k and shared.cb.throwVel then return shared.cb.throwVel(person, k) end -- the shared arc: 0.5 m at a tap, a full arc at full charge (_throw.lua)
+  if k and shared.cb.throwVel then return shared.cb.throwVel(person, k, "crate") end -- the charged arc: 0.5 m at a tap, CRATE_FULL_M at full charge (_throw.lua)
   if k then
     return person.facing() * (K.THROW_MIN + (K.THROW_MAX - K.THROW_MIN) * k) + Vec(0, K.THROW_UP_MIN + (K.THROW_UP_MAX - K.THROW_UP_MIN) * k, 0)
   end
@@ -951,7 +951,7 @@ shared.cb.dropCarried = function(pid, push)
   local person = shared.cb.people[pid]
   if person and carry[pid] then letGo(person, push) end
 end
--- the crate in the arms thrown now, as a full let go of use (the standard throw, or the aimed one while aiming): the proof
+-- the crate in the arms thrown now, as a full let go of use (the full charged throw): the proof
 -- runs (zz_vn1212.lua KHY_OPTION_PROOF=g538)
 shared.cb.throwCarried = function(pid)
   local person = shared.cb.people[pid]
@@ -1120,23 +1120,19 @@ hook.Add("Think", "cb.crates.carry", function()
       useK = t >= tap and math.min(1, (t - tap) / K.THROW_CHARGE_S) or nil
       -- let go of the trigger: thrown that hard (a tap puts it down). The log lines say what happened (Kees 9 Dec PC:
       -- "R2 just keeps charging and never lets go")
-      -- (Kees 9 Dec 20:03, build 8d13093f9: "it constantly keeps holding ... it never releases"): a charge never waits
-      -- for ever: 2 s past the full charge it throws by itself, and the log says the trigger still read as held
-      local stuck = t > tap + K.THROW_CHARGE_S + 2
-      if stuck then print(string.format("crates: %s use still held after %.1f s: thrown (fire held %s, slap held %s)", person.id, t,
-                                        tostring(person.held("fire")), tostring(person.held("cb_slap")))) end
+      -- (Kees 15 Dec 20:36: "after a certain time, it just releases itself ... That doesn't make any sense"): held at full
+      -- charge it waits for the let go (the 9 Dec "never releases" was the trigger's let go, read alone since: usePad)
       local letGoNow = st.usePad and person.depth("fire") < K.PAD_LET_GO or (not st.usePad and not person.held("fire"))
-      if stuck or letGoNow then
+      if letGoNow then
         st.useAt, st.usePad = nil, nil
         print(string.format("crates: %s use let go after %.2f s: %s", person.id, t, useK and string.format("throw k %.2f", useK) or "put down"))
         letGo(person, useK and throwVelocity(person, nil, useK) or nil)
         useK = nil
       end
     elseif not st.c then st.useAt, st.usePad = nil, nil end
-    -- aiming (LT) with a crate in your arms: the aimed arc shows before the throw (G538)
-    local aimK = st.c and shared.cb.throwAiming and shared.cb.throwAiming(person) and not (shared.cb.throwCharges and shared.cb.throwCharges())
-      and 1 or nil
-    showArc(person, nil, useK or aimK)
+    -- the arc shows while the throw charges and grows with it (Kees 15 Dec: "it doesn't grow"; G538's aimed arc at
+    -- full strength while aiming is gone: a crate's throw is the charged one)
+    showArc(person, nil, useK)
     -- the model between the hands, level, facing the way they face
     if st.c then
       local at = person.carry()

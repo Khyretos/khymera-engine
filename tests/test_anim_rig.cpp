@@ -384,6 +384,33 @@ TEST(AnimRig, HumanArmLiftsTheShoulderGirdleOverhead) {
     EXPECT_NEAR(pos(m, fixed, r.upper).y, restShoulderY, 1e-4f);
 }
 
+// The collarbone never points up past shoulderLiftMax, however far the girdle (or the clip) lifts it (CB hang, Kees
+// 2026-12-15: the shoulders went into the head).
+TEST(AnimRig, HumanArmShoulderLiftIsCapped) {
+    const ModelData m = armsWithClavicles();
+    const khy::TwoBoneChain r = khy::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const khy::TwoBoneChain l = khy::findChain(m, "upperarm_l", "lowerarm_l", "hand_l");
+    const khy::HumanArm arm = khy::makeHumanArm(m, r, l);
+    ASSERT_GE(arm.clavicle, 0);
+    khy::ArmGoal overhead;
+    overhead.hand = glm::vec3(-0.25f, 1.4f + 0.58f, 0.05f);
+    khy::ArmLimits big;
+    big.shoulderShrug = 80.0f;
+    big.shoulderLiftMax = 0.0f; // no cap: the collarbone goes up past 25 degrees
+    Pose free = restPose(m);
+    khy::solveHumanArm(m, free, arm, overhead, big);
+    auto liftDeg = [&](const Pose& p) {
+        const glm::vec3 d = pos(m, p, r.upper) - pos(m, p, arm.clavicle);
+        return glm::degrees(std::asin(glm::clamp(d.y / glm::length(d), -1.0f, 1.0f)));
+    };
+    EXPECT_GT(liftDeg(free), 30.0f);
+    big.shoulderLiftMax = 25.0f;
+    Pose capped = restPose(m);
+    khy::solveHumanArm(m, capped, arm, overhead, big);
+    EXPECT_LT(liftDeg(capped), 25.5f);
+    EXPECT_GT(liftDeg(capped), 20.0f);
+}
+
 // Straight up, the hand can't go far across behind the head (the range
 // closes in overhead).
 TEST(AnimRig, HumanArmRangeClosesInOverhead) {

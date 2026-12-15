@@ -23,6 +23,7 @@ end
 local STEEL = Vec(0.36, 0.4, 0.45)
 local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12-06 editor-first)
   REACH = 2.0,
+  SEEN_M = 3.5, -- m: a player this near a door (or the garage door) keeps it from clearing in the camera fade
   SWING = 95, -- degrees open
   TORQUE = 4000, -- N·m: enough to swing it, not to fling a person
   GAP = 0.03, -- m kept clear of the frame on each side (touching it, the hinge shook)
@@ -168,6 +169,28 @@ for team, base in pairs(bases) do
   end
   end
 end
+
+-- Never gone up close (Kees 15 Dec 20:36: "the garage door and the regular door ... disappear when you're very close to
+-- them ... At worst case, you should make them semi-visible"): the camera fade clears the Walls layer round you, so a
+-- door with a player within SEEN_M leaves that layer and fades whole as an item instead (player.cameraFadeItems, 0.75:
+-- a quarter still shows). shared.cb.keepSeen(inst, pos) adds one (garage.lua's shutter). KHY_OPTION_DOOR_SEEN=0: as before.
+shared.cb.keptSeen = {}
+shared.cb.keepSeen = function(inst, pos) if inst then shared.cb.keptSeen[inst] = { pos = pos, near = nil } end end
+for _, d in pairs(doors) do if d.inst then shared.cb.keepSeen(d.inst, d.base.door.pos) end end
+local keepSeenOn = khy.option("door_seen") ~= "0" and models.layers ~= nil and WALLS ~= nil
+hook.Add("Think", "cb.door.keepSeen", function()
+  if not keepSeenOn then return end
+  for inst, k in pairs(shared.cb.keptSeen) do
+    local near = false
+    shared.cb.each(function(person)
+      if person.n and person.pos and (person.pos() - k.pos):length() < K.SEEN_M then near = true end
+    end)
+    if near ~= k.near then
+      k.near = near
+      pcall(models.layers, inst, near and 0 or WALLS)
+    end
+  end
+end)
 
 -- player 2's E (its own door only; player 1's goes through the button)
 hook.Add("Think", "cb.door.p2", function()

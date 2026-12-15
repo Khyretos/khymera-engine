@@ -17,7 +17,18 @@ local K = tune.table("garage", {
   -- button from the packs ... instead of the blockouts". Fitted to the gap from its own box (models.bounds), so another
   -- door model drops in here; one that won't load falls back to the shop shutter / light switch
   MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Large_GarageDoor_01",
-  LEVER_MODEL = "POLYGON_Generic/SM_Gen_Prop_Lever_01",
+  -- Kees 15 Dec 20:36: "the garage door lever, it moves the whole item, not the lever itself": a lever whose handle is
+  -- its own model (the Generic one is one piece), the base stays, only LEVER_HANDLE turns. Without the handle model:
+  -- the whole lever leans, as before
+  LEVER_MODEL = "POLYGON_Dungeons_Realms/SM_Prop_Dwarf_Lever_01",
+  LEVER_HANDLE = "POLYGON_Dungeons_Realms/SM_Prop_Dwarf_Lever_01_Handle",
+  -- Kees 15 Dec 20:36: "it should be placed on the iron part ... not on the door itself ... aligned so that it doesn't
+  -- interfere with the door": on the garage door's own side post (its tallest outer piece, models.islands), on the
+  -- inside face, LEVER_Y over the floor
+  LEVER_ON_FRAME = 1, -- 1: on the door's frame post; 0: on a prop beside the door or the wall (14 Dec)
+  LEVER_Y = 1.1, -- m over the floor (its middle), on the frame
+  FRAME_OUT = 0.04, -- m off the frame's inside face
+  FRAME_INSET = 0.12, -- m in from the door's end when no post is found in the model
   LEVER_H = 0.6, -- m tall the lever is drawn (0.45 -> 0.6, BUILD 4e75014fb G835: the throw hardly showed)
   LEVER_YAW = 0, -- degrees more turn, if the lever's front faces the wall
   LEVER_OUT = 0.5, -- m from the wall's middle into the base
@@ -25,7 +36,7 @@ local K = tune.table("garage", {
   -- left side of the garage door": the lever stands on a prop beside the door when one is there (looked for at both
   -- ends, this end first: -1 the other end than before, 1 the old one), else on the wall at that end
   LEVER_SIDE = -1,
-  LEVER_ON_PROP = 1, -- 1: stand on a prop's top when one is beside the door; 0: always on the wall
+  LEVER_ON_PROP = 1, -- (LEVER_ON_FRAME 0) 1: stand on a prop's top when one is beside the door; 0: always on the wall
   PROP_MIN_H = 0.3, -- m: a top lower than this over the floor is the floor's, not a prop's
   PROP_MAX_H = 2.0, -- m: a top higher than this is a wall's, not a prop's
   -- G835 (BUILD G789 close shot: the handle stayed put between open and shut): the lever leans LEVER_TILT degrees one
@@ -43,6 +54,24 @@ local function loadOr(want, old)
 end
 local shutter, shutterName = loadOr(K.MODEL, OLD_SHUTTER)
 local lever, leverName = loadOr(K.LEVER_MODEL, OLD_LEVER)
+local handle = leverName == K.LEVER_MODEL and K.LEVER_HANDLE ~= "" and models.load(K.LEVER_HANDLE) or nil
+-- the garage door's side post, from the model's own pieces: how far in from the door's end its middle is (model units,
+-- along the long side) and the model's thickness; nil when no tall piece sits at an end
+local function framePost()
+  if not (shutter and models.islands) then return nil end
+  local mn, mx = models.bounds(shutter)
+  local m = mx - mn
+  local longX = m.x >= m.z
+  local lo, hi = longX and mn.x or mn.z, longX and mx.x or mx.z
+  local best
+  for _, isl in ipairs(models.islands(shutter) or {}) do
+    local c = longX and isl.pos.x or isl.pos.z
+    local tall = isl.size and isl.size.x or 0 -- (longest first: a post's is its height)
+    local inset = math.min(c - lo, hi - c)
+    if tall > 0.5 * m.y and inset < 0.2 * (hi - lo) and (not best or inset < best) then best = inset end
+  end
+  return best, longX and m.z or m.x, hi - lo
+end
 -- On the walls' layer (G787/G788 PARTIAL on c9a3839a9: a model with no layer counts as an item for the camera fade,
 -- player.cameraFadeItems 0.75, and the door drew see-through like glass whenever it was near the line to you): the
 -- door is part of its wall, so it fades only as the wall round it does (a clear circle round you, the rest half)
@@ -123,6 +152,7 @@ for team, base in pairs(bases) do
     local g = { team = team, base = base, open = false, t = 0 }
     garages[team] = g
     g.inst = models.spawn(shutter, { pos = base.garage.pos, yaw = 0, layers = WALLS })
+    if shared.cb.keepSeen then shared.cb.keepSeen(g.inst, base.garage.pos) end -- never cleared up close (door.lua)
     if g.inst and shutterName == OLD_SHUTTER then pcall(models.texture, g.inst, "textures/steel_plain.png") end -- (plain steel: the Shops atlas gives it brick)
     put(g)
     wall(g, true)
@@ -145,18 +175,26 @@ for team, base in pairs(bases) do
       end
     end
     local side = K.LEVER_SIDE < 0 and -1 or 1
-    local top = propTop(side)
-    if not top then
+    local top = K.LEVER_ON_FRAME ~= 1 and propTop(side) or nil
+    if not top and K.LEVER_ON_FRAME ~= 1 then
       top = propTop(-side)
       if top then side = -side end
     end
-    if top then
+    if K.LEVER_ON_FRAME == 1 then
+      local inset, thick, long = framePost()
+      local k = len / math.max(0.001, long or len) -- (the model is fitted to the gap's length, its thickness kept)
+      local inM = inset and inset * k or K.FRAME_INSET
+      g.leverAt = gar.pos + along * (side * (len / 2 - inM)) + into * ((thick or gar.size.z) / 2 + K.FRAME_OUT)
+      g.leverAt = Vec(g.leverAt.x, floorY + K.LEVER_Y, g.leverAt.z)
+      print(string.format("garage: the %s lever on the door's frame post, %.2f m in from its end (%s), %.2f m off the door's middle",
+        tostring(team), inM, inset and "post found" or "no post in the model", (thick or gar.size.z) / 2 + K.FRAME_OUT))
+    elseif top then
       g.leverAt = top + Vec(0, K.LEVER_H / 2, 0) -- (its middle half its height over the prop's top: it stands on it)
     else
       g.leverAt = gar.pos + along * (side * (len / 2 - 0.35)) + into * K.LEVER_OUT + Vec(0, 1.3 - gar.pos.y, 0)
     end
-    print(string.format("garage: the %s lever %s (%s end)", tostring(team), top and "on a prop beside the door" or "on the wall",
-      side == K.LEVER_SIDE and "asked" or "other"))
+    if K.LEVER_ON_FRAME ~= 1 then print(string.format("garage: the %s lever %s (%s end)", tostring(team), top and "on a prop beside the door" or "on the wall",
+      side == K.LEVER_SIDE and "asked" or "other")) end
     if lever then
       local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
       local li = turnDir(into, -(gar.turn or 0)) -- the way in, in the base's own square frame
@@ -173,10 +211,23 @@ for team, base in pairs(bases) do
         local s = K.LEVER_H / math.max(0.001, mx.y - mn.y)
         local c = (mn + mx) * (0.5 * s)
         local turn = facing + K.LEVER_YAW
-        models.move(l, g.leverAt - turnDir(c, turn), turn, Vec(s, s, s))
+        local origin = g.leverAt - turnDir(c, turn)
+        models.move(l, origin, turn, Vec(s, s, s))
         -- (thrown with the door: its foot, its own axes and size kept for leverPose)
         g.lever = { inst = l, foot = g.leverAt - Vec(0, K.LEVER_H / 2, 0), bc = Vec(c.x, mn.y * s, c.z), s = s,
           x = turnDir(Vec(1, 0, 0), turn), z = turnDir(Vec(0, 0, 1), turn), t = 0 }
+        local h = handle and models.spawn(handle, { pos = g.leverAt, yaw = turn })
+        if h then
+          -- only the handle turns, about the bottom middle of its own box (the base stays put)
+          if models.seeThrough then pcall(models.seeThrough, h, false) end
+          local hmn, hmx = models.bounds(handle)
+          local hc = (hmn + hmx) * (0.5 * s)
+          local pivot = Vec(hc.x, hmn.y * s, hc.z)
+          g.lever.inst = h
+          g.lever.bc = pivot
+          g.lever.foot = origin + turnDir(pivot, turn)
+          print(string.format("garage: the %s lever's handle turns alone (%s, %.2f m tall)", tostring(team), K.LEVER_HANDLE, (hmx.y - hmn.y) * s))
+        end
         leverPose(g)
       end
     end

@@ -730,6 +730,27 @@ for team, b in pairs(shared.cb.bases) do
     end
   end
 end
+-- shared.cb.addStanding(centre, parts [, turnDeg]): more wall parts the hammer, C4 and these scans know (town.lua's
+-- houses, Kees 15 Dec: "destroyable ... with the sledgehammer ... same values as the walls of the base"). Before
+-- it only the bases' parts were here, so a hammer on a town house took the ground blow (no hits, no crack).
+-- A part 1 m or taller counts (walls, not floors or roofs); team nil. KHY_OPTION_TOWN_HAMMER=0 = before.
+shared.cb.addStanding = function(centre, parts, turnDeg)
+  if khy.option("town_hammer") == "0" then return 0 end
+  local n = 0
+  for _, part in ipairs(parts) do
+    if part.size.y >= 1.0 then
+      local at, h = centre + part.pos, part.size * 0.5
+      if turnDeg and turnDeg ~= 0 then
+        local r = math.rad(turnDeg)
+        local cs, sn = math.abs(math.cos(r)), math.abs(math.sin(r))
+        h = Vec(h.x * cs + h.z * sn, h.y, h.x * sn + h.z * cs)
+      end
+      standing[#standing + 1] = { lo = at - h, hi = at + h, at = at, size = part.size, part = part }
+      n = n + 1
+    end
+  end
+  return n
+end
 -- The barbed wire pieces, for wire.lua: {lo, hi, part, team}, world space.
 shared.cb.wires = {}
 for _, st in ipairs(standing) do

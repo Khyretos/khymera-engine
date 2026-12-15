@@ -339,6 +339,24 @@ ArmPlan planHumanArm(const std::vector<glm::mat4>& world, const HumanArm& arm, c
         p.girdle = glm::angleAxis(shrug * w, glm::normalize(glm::cross(outDir, up))) * glm::angleAxis(reach * w, glm::normalize(glm::cross(outDir, fwd)));
         const glm::vec3 C = positionOf(world[static_cast<size_t>(arm.clavicle)]);
         S = C + p.girdle * (S - C);
+        // the collarbone never points up more than shoulderLiftMax (the clip's lift and the girdle's together)
+        static const float liftEnv = [] { const char* e = dev::env("KHY_SHOULDER_LIFT_MAX"); return e && *e ? std::strtof(e, nullptr) : -1000.0f; }();
+        const float liftMax = liftEnv > -999.0f ? liftEnv : limits.shoulderLiftMax;
+        const glm::vec3 d = S - C;
+        const float len = glm::length(d);
+        if (liftMax > 0.0f && len > 1e-4f) {
+            const float lift = std::asin(glm::clamp(glm::dot(d, up) / len, -1.0f, 1.0f));
+            const glm::vec3 flat = d - up * glm::dot(d, up);
+            if (lift > glm::radians(liftMax) && glm::length(flat) > 1e-5f) {
+                const float a = glm::radians(liftMax);
+                const glm::vec3 to = (glm::normalize(flat) * std::cos(a) + up * std::sin(a)) * len;
+                const glm::vec3 axis = glm::cross(d / len, to / len);
+                const float axisLen = glm::length(axis);
+                const glm::quat down = axisLen > 1e-6f ? glm::angleAxis(lift - a, axis / axisLen) : glm::quat(1, 0, 0, 0);
+                p.girdle = down * p.girdle;
+                S = C + to;
+            }
+        }
         reachFrom(S);
     }
     const glm::vec3 H = S + n * L;

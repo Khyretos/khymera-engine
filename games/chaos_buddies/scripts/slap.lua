@@ -322,6 +322,11 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   FINGERS = 0.21, -- m: wrist to the open hand's fingertips
   TIP_REST = 0.02, -- m off the wall the fingertip joint rests
   TURN_DPS = 720, -- deg/s: the engine's turn to `face` (measured 2026-11-28: 180 deg in 0.25 s)
+  -- Kees 15 Dec 20:36: "when you do a tap slap ... it should do the entire animation still, but it's lower value": a tap's
+  -- arm swings as a charge of TAP_ANIM_K would (wind-up to the apex, the full sweep and follow-through); its push and
+  -- damage stay the tap's. 0: the short quick tap swing before. Holding past Controls > Tap time (0.1 s) still starts
+  -- the charge and its wind-up.
+  TAP_ANIM_K = 1,
   ARM = 0.66, -- m: shoulder to wrist, the arm straight
   HAND_R = 0.05, -- m: the palm, for the touch (hurtboxes.lua)
   SKIN_OFF = 0.07, -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
@@ -482,6 +487,11 @@ release = function(person, cs)
   local k = cs.charge
   -- the arm's motion: smaller for a slide slap (the legs are in Slide_Exit; only the arm swings, a quick small one)
   local kv = cs.small and k * cs.small or k
+  -- a tap (let go before the wind-up began): the whole swing, the tap's strength (TAP_ANIM_K)
+  if not cs.small and st.wound == nil and K.TAP_ANIM_K > kv then
+    print(string.format("slap: %s tap: the whole swing (as charge %.2f), its strength stays charge %.2f", person.id, K.TAP_ANIM_K, k))
+    kv = K.TAP_ANIM_K
+  end
   local dir = aimDir(person)
   -- the crosshair on someone: the body faces a little left of the aim, more the more it is charged, so the right
   -- shoulder comes forward (a slap at a wall keeps square to it: turning, the fingers came off the face again, cloud
@@ -505,7 +515,7 @@ release = function(person, cs)
   local wound = st.wound ~= nil
   local turn = turnDeg(person.facing(), face)
   local sw = {
-    t = 0, k = k, dir = dir, cs = cs, hit = false, turn = turn, into = math.deg(into),
+    t = 0, k = cs.small and k or kv, dir = dir, cs = cs, hit = false, turn = turn, into = math.deg(into),
     windDeg = select(1, windPose(windShare(kv))), windR = select(2, windPose(windShare(kv))), windUp = select(3, windPose(windShare(kv))),
     pull = wound and mix(ARC.pull, kv) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
     sweep = mix(ARC.sweep, kv), follow = mix(ARC.follow, kv),
