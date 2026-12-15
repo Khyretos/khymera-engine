@@ -61,6 +61,7 @@ local open, row, done, back = false, 1, nil, nil
 local pick = { body = 1, main = L.main, second = L.second }
 local fresh = false -- the frame it opened: the press that opened it is not read again here
 local bodyShown = nil -- the body type the player has now (player.setBody)
+local bodyFailed = {} -- body id -> why player.setBody said no
 local had = nil -- what you had when it opened (Back puts it back)
 local yaw = 0
 local built = false
@@ -74,10 +75,12 @@ local function apply(look)
   if not body or not models.color then return false end
   look = look or ((open or not S.look) and pick or S.look)
   local b = L.bodies[look.body or 1]
-  if b and b.id ~= bodyShown and player.setBody then
+  -- the body type changes at once (Kees 15 Dec 23:16: "I changed to female, but he never changed"): a body that can't be
+  -- drawn (its file missing) is tried once, and the panel says why under the row instead of nothing happening
+  if b and b.id ~= bodyShown and player.setBody and not bodyFailed[b.id] then
     local ok, why = player.setBody(b.id)
     print(("look_picker.lua: %s body%s"):format(b.id, ok and "" or (" not drawn: " .. tostring(why))))
-    bodyShown = b.id
+    if ok then bodyShown = b.id else bodyFailed[b.id] = tostring(why) end
     body = player.body and player.body() or body -- (a new body: colour that one)
   end
   local m, t = L.colours[look.main or L.main], L.colours[look.second or L.second]
@@ -117,6 +120,8 @@ local function draw()
         items[#items + 1] = ('<div class="opt%s" id="body%d">%s</div>'):format(pick.body == i and " on" or "", i, b.name)
       end
       now = L.bodies[pick.body].name
+      local why = bodyFailed[L.bodies[pick.body].id]
+      if why then now = now .. ' <span style="font-size: 18dp;">(can\'t draw it: ' .. why:gsub("[<>&]", "") .. ')</span>' end
     else
       for i, c in ipairs(L.colours) do
         items[#items + 1] = ('<div class="sw%s" id="%s%d" style="background-color: %s;"></div>'):format(pick[part.key] == i and " on" or "", part.key, i, hex(c.c))

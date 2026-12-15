@@ -2,9 +2,10 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (4319)
+## Copied here (4320)
 
 - `animations/Universal Animation Library 2[Source]/Female Mannequin/Unity/Mannequin_F.fbx` (561.6 KB)
+- `animations/Mannequin_F.fbx` (561.6 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_01.fbx` (2500.3 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_02.fbx` (2539.3 KB)
 - `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_03.fbx` (649.4 KB)

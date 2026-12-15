@@ -369,6 +369,40 @@ shared.structures = shared.structures or {}
 shared.structures.hut = { id = hutId, origin = hutPos, parts = parts }
 print(("hut.lua: the wooden hut stands (%d parts, %d pieces, %d nails)"):format(#parts, breakable.pieces(hutId), #nails))
 
+-- The hut stands WHOLE at the start (Kees 15 Dec 23:16: "the hut spawns broken ... I want the hut to be completely
+-- whole"). Three guards [theory, untested]: (1) nothing of the meteor's wreck lies in its footprint (the wreck's loose
+-- pieces there are taken away once it is down: MeteorDown below); (2) it is held asleep for B.shed.holdAsleep s, a piece
+-- nudged awake put straight back, as meteor_house.lua holds its wreck; (3) the roof-falls check (next) waits for the
+-- first real break, so a pin that misses at the start can't drop the roof by itself. KHY_OPTION_HUT_WHOLE=0: before.
+local WHOLE = khy.option("hut_whole") ~= "0"
+local startPieces = breakable.pieces(hutId)
+shared.hut.startPieces = startPieces
+if WHOLE then
+  local holdS = (shared.balance.shed and shared.balance.shed.holdAsleep) or 3
+  local holdUntil = khy.time() + holdS
+  breakable.sleep(hutId)
+  hook.Add("Think", "hut.holdWhole", function()
+    if khy.time() > holdUntil or breakable.pieces(hutId) > startPieces then hook.Remove("Think", "hut.holdWhole") return end
+    breakable.sleep(hutId)
+  end)
+  -- the hut's footprint (+ 0.6 m): loose pieces of anything else there are taken away when the wreck is down
+  local function clearFootprint()
+    if not (carry and carry.inside and carry.take) then return 0 end
+    local half = Vec(W / 2 + 0.6, 0, D / 2 + 0.6)
+    if shared.balance.shed and synty then half = Vec(shared.balance.shed.width / 2 + 0.6, 0, shared.balance.shed.depth / 2 + 0.6) end
+    local lo, hi = site.hut - half + Vec(0, -0.5, 0), site.hut + half + Vec(0, 4, 0)
+    local n = 0
+    for _, it in ipairs(carry.inside(lo, hi) or {}) do
+      if it.object ~= hutId and it.body then carry.take(it.body); n = n + 1 end
+    end
+    if n > 0 then print(("hut.lua: %d loose pieces taken out of the hut's footprint"):format(n)) end
+    return n
+  end
+  shared.hut.clearFootprint = clearFootprint
+  clearFootprint()
+  hook.Add("MeteorDown", "hut.clearFootprint", function() clearFootprint() end)
+end
+
 -- A roof strip rests on the wall tops and posts under it (building.lua part.restsOn): a pin on each says when it has
 -- gone. A strip lets go of the rest and falls (breakable.release) once fewer than B.building.roofHolds of its own
 -- supports stand, and the whole roof does once fewer than that share of all of them stand: two posts left at the
@@ -413,6 +447,7 @@ do
   if #strips > 0 then
     hook.Add("Think", "hut.roofHolds", function()
       if khy.time() < due then return end
+      if WHOLE and breakable.pieces(hutId) <= startPieces then due = khy.time() + 0.2; return end -- nothing broken yet
       due = khy.time() + 0.2
       local share = Bd.roofHolds or 0.5
       local wallsUp = standingWalls()

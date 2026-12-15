@@ -103,6 +103,9 @@ local function nowPiece(p)
   end
   return best
 end
+B.carryQuick = B.carryQuick or { reach = 1.6, walkS = 0.45 } -- m taken at once; s a walk-up lasts at most
+local QK = B.carryQuick
+local QUICK = khy.option("carry_quick") ~= "0"
 local function take(p)
   local was = pending
   pending = nil
@@ -117,7 +120,8 @@ local function take(p)
   p = q
   -- it rolled or slid away while he walked: walk up to it again, once
   local me = player.position()
-  if player.stand and not (was and was.again) and Vec(p.pos.x - me.x, 0, p.pos.z - me.z):length() > (B.carryReach or 0.55) + 0.45 then
+  local rewalk = QUICK and (QK.reach or 1.6) or (B.carryReach or 0.55) + 0.45
+  if player.stand and not (was and was.again) and Vec(p.pos.x - me.x, 0, p.pos.z - me.z):length() > rewalk then
     print("carry: the piece moved while walking up: walking up again")
     shared.carryPickUp(p)
     if pending then pending.again = true end
@@ -159,8 +163,12 @@ local function pickUp(given)
   if p.size.x > p.size.z * 1.5 then dir = Vec(0, 0, flat.z >= 0 and 1 or -1)
   elseif p.size.z > p.size.x * 1.5 then dir = Vec(flat.x >= 0 and 1 or -1, 0, 0) end
   local side = math.abs(flat.x * dir.z - flat.z * dir.x) -- off the line it is taken along
+  -- Quick (Kees 15 Dec 23:16: "it shouldn't take more than half a second to pick up a piece; resolve it while he is
+  -- placing the item"): a piece within QK.reach m is taken at once, the hands sort the grip out on the way up; a
+  -- farther one is stepped to and taken after QK.walkS s however the feet stand. KHY_OPTION_CARRY_QUICK=0: before.
+  if QUICK and d <= (QK.reach or 1.6) then take(p) return end
   if (d > reach + 0.1 or side > 0.35) and player.stand then
-    player.stand(Vec(p.pos.x, me.y, p.pos.z) - dir * reach, dir, { seconds = 1.2 })
+    player.stand(Vec(p.pos.x, me.y, p.pos.z) - dir * reach, dir, { seconds = QUICK and (QK.walkS or 0.45) or 1.2 })
     pending = { body = p.body, piece = p, clock = 0 }
     return
   end
@@ -246,8 +254,8 @@ local function showTip(dt)
       cell("front", "carry.front", "Front", 198, 72) .. cell("back", "carry.back", "On back", 102, 124) ..
       ('<div class="mid">%s%s</div>'):format(g, where) ..
       side(-1, "carry.left", "Left hand side", 14) .. side(1, "carry.right", "Right hand side", 156) .. '</div>' ..
-      ('<div class="tip held"><prompt action="aim" label="Aim"/> then <prompt action="fire" label="%s"/> <prompt action="carry.mode" label="%s"/> &nbsp; <prompt action="carry.turn" label="Turn"/> <prompt action="carry.drop" label="Drop"/></div>')
-      :format(aimMode == "place" and "PLACE it" or "THROW it", aimMode == "place" and "switch to throw" or "switch to place")
+      ('<div class="tip held"><prompt action="fire" label="THROW (hold: further)"/> &nbsp; <prompt action="aim" label="Aim"/>%s <prompt action="carry.mode" label="%s"/> &nbsp; <prompt action="carry.turn" label="Turn"/> <prompt action="carry.drop" label="Drop"/></div>')
+      :format(aimMode == "place" and " + Fire: PLACE it" or "", aimMode == "place" and "switch to throw" or "switch to place")
     local line = shared.carryLine and shared.carryLine(heldPiece)
     if line then out = out .. ('<div class="item">%s</div>'):format(line) end
   elseif carry then
@@ -382,15 +390,17 @@ end
 -- The throw's way (Kees 2026-12-01: "a free throw just like bows ... straighter the longer you hold and less
 -- pronounced when tapping"): where the camera looks, its pitch added, and TH.up up for each metre forward at a tap,
 -- going to TH.upFull at a full charge (k 0..1; nil: the facing and TH.up, as before).
+local freeThrow = false -- RT without Aim (next): along the facing, the camera's pitch left out
+local FREE_THROW = khy.option("free_throw") ~= "0" -- KHY_OPTION_FREE_THROW=0: RT throws only while aiming (before)
 local function throwDir(k)
-  local f = k and camera.forward() or player.facing()
+  local f = (k and not freeThrow) and camera.forward() or player.facing()
   local flat = Vec(f.x, 0, f.z)
   if flat:length() < 1e-3 then flat = player.facing() end
   flat = Vec(flat.x, 0, flat.z):normalized()
   local up = TH.up
   if k then
     up = TH.up + ((TH.upFull or TH.up) - TH.up) * k
-    up = math.max(-0.3, math.min(2.5, up + f.y / math.max(0.2, Vec(f.x, 0, f.z):length())))
+    if not freeThrow then up = math.max(-0.3, math.min(2.5, up + f.y / math.max(0.2, Vec(f.x, 0, f.z):length()))) end
   end
   return flat, up
 end
@@ -601,7 +611,8 @@ hook.Add("Think", "carry.input", function(dt)
     local st = player.standing and player.standing()
     -- "there" waits for the feet to settle after the turn; feet that keep shuffling (G599 [theory]) held it at
     -- "turning" past the 3 s give-up, so the pick-up never came: after TURN_S turning it is taken anyway
-    if st == "there" or (st == "turning" and pending.clock > (B.carryWalkUpTurnS or 2.2)) then take(pending.piece); alongNow = false
+    if st == "there" or (st == "turning" and pending.clock > (B.carryWalkUpTurnS or 2.2))
+       or (QUICK and pending.clock >= (QK.walkS or 0.45)) then take(pending.piece); alongNow = false
     elseif pending.clock > 3 or st == nil then
       print(("carry: walk-up given up (%s after %.1f s)"):format(tostring(st), pending.clock))
       pending = nil; if player.stand then player.stand(nil) end; letGo()
@@ -638,6 +649,28 @@ hook.Add("Think", "carry.input", function(dt)
   end
   if arcShown then drawArc(throwSpeed(arcShown), chargeOf(arcShown) or 0) return end -- a test's held throw
   local aimHeld = input.held("aim")
+  -- RT always throws (Kees 15 Dec 23:16: "at the right trigger, you should always be able to throw a piece"; CB's
+  -- charged crate throw): held, the arc grows and the ring fills (capped at the piece's fastest throw); let go, it
+  -- flies along the facing; the skip assist still drops it in the bin when you face it. Aim (LT) is only for the
+  -- camera behind you and an aimed throw (below).
+  if FREE_THROW and not aimHeld and (input.pressed("fire") or (aiming and freeThrow)) then
+    freeThrow = true
+    if input.pressed("fire") then aiming = 0 end
+    if aiming and input.held("fire") then
+      aiming = aiming + dt
+      local k = chargeOf(aiming) or 0
+      drawArc(throwSpeed(math.max(aiming, TH.tap or 0.05)), k)
+      if ring then ring(k) end
+    elseif aiming then
+      local k = chargeOf(aiming) or 0
+      throw(throwSpeed(math.max(aiming, (TH.tap or 0.05) + 1e-3)), k)
+      freeThrow = false
+      endAim()
+      letGo()
+    end
+    return
+  end
+  if freeThrow then freeThrow = false; aiming = nil; drawArc(nil); if ring then ring(nil) end end
   if not aimHeld then
     -- the grips (carry.grip) and the side
     if carry.grip then

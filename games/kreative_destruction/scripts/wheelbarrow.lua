@@ -323,12 +323,29 @@ shared.cartRamp = function() buildRamp(); return ramp end
 for _, spot in ipairs(shared.cartSpots or {}) do build(spot) end
 buildRamp()
 
+local BARROW_OLD = khy.option("barrow_offer") == "old"
 local rampClock = 0
 hook.Add("Think", "wheelbarrow", function(dt)
   dt = dt or 0.016
   rampClock = rampClock + dt
   if rampClock > 1 then rampClock = 0; buildRamp() end
   for _, c in ipairs(carts) do drawModel(c) end
+  -- The handles offer themselves to the one-E arbiter EVERY frame (Kees 15 Dec 23:16: "I can push it, I can stand on it,
+  -- but I cannot take it"): before, Use reached shared.cartUse only through carry.lua, i.e. only on a frame where a
+  -- loose piece in sight had won E, so by an empty barrow E went to nobody. KHY_OPTION_BARROW_OFFER=old: the old path.
+  if shared.interact and not BARROW_OLD then
+    local free = not pushing and not (shared.carrying and shared.carrying())
+    local c = free and near()
+    if c then
+      shared.interact.offer("barrow", shared.cartGripMid(c), C.reach + 0.5, "Take the handles")
+    elseif pushing then
+      local stp = cart.state(pushing.id)
+      if stp then shared.interact.offer("barrow", stp.pos, 3, "Let go") end
+    end
+    if shared.interact.pressed("barrow") then
+      if pushing then letGo() elseif c then take(c) end
+    end
+  end
   -- The prompt (BUILD Round 7: none showed): by the handles "Take the handles" (Use); pushing, "Tip" (Fire) and "Let go"
   -- (Jump), as the engine's callout shows a pick-up (carry.lua).
   if callout and callout.show then
