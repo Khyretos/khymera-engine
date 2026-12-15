@@ -663,8 +663,9 @@ local K = tune.table("items", { -- Inspector > Game settings > Items (Kees 2026-
   -- procedural animation ... with an actual sledgehammer swing from Creative Destruction ... a little bit force"):
   -- pressed, the swing starts and waits in its wind-up, further back the longer it charges; let go, it comes through.
   HAMMER_CLIP = 0,
-  HAMMER_SWING_S = 1.15, -- s, the whole swing (KD's sledge: 1.3)
-  HAMMER_HIT_AT = 0.6,   -- s into it: the head meets the wall (KD: 0.6)
+  -- (Kees 15 Dec 22:18: "the swing needs to be faster", about twice: it was 1.15 s whole, the hit 0.6 s in)
+  HAMMER_SWING_S = 0.58, -- s, the whole swing (KD's sledge: 1.3)
+  HAMMER_HIT_AT = 0.3,   -- s into it: the head meets the wall (KD: 0.6)
   HAMMER_WIND_EXTRA = 0.35, -- a full charge winds that share further back
   HAMMER_TWIST_EXTRA = 0.3, -- and turns the shoulders that share further round
 }, "Items")

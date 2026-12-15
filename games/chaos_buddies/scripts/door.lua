@@ -36,7 +36,17 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   -- is a separate model (SM_Bld_RepairShop_Medium_Door_01_Glass in the pack's file list); Door_02 and Door_03 have no
   -- separate pane
   MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_02",
+  -- Kees 15 Dec 22:17 ("the CPU still gets stuck with the door ... wiggles with the door as if he cannot get through"):
+  -- the leaf swings OUT (OUTWARD), so a CPU coming back in opened it at 2.2 m and walked on into the leaf's sweep; the
+  -- leaf stuck on its body half open and it pushed against it. A CPU now waits outside the sweep (the leaf's width plus
+  -- SWING_PAD m round the hinge, a held crate adds CRATE_PAD) until the door is all the way open, for at most WAIT_S.
+  -- KHY_OPTION_DOOR_WAIT=0: walks on as before.
+  SWING_PAD = 0.45,
+  CRATE_PAD = 0.6,
+  WAIT_S = 3,
+  CPU_OPEN_M = 3.0, -- m from the door a CPU opens its own door (it was 2.2 rival, 2.4 buddies)
 }, "Door")
+local WAIT_ON = khy.option("door_wait") ~= "0"
 local OLD_MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Medium_Door_03" -- (the other whole door, if Door_02 won't load)
 local doorModel = nil
 if K.MODEL ~= "" then
@@ -247,6 +257,24 @@ shared.cb.door = {
     return (person.pos() - d.base.door.pos):length() < K.REACH + 0.6
   end,
   pos = function(team) return bases[team].door and bases[team].door.pos or bases[team].gate.pos end,
+  -- the m from its own door a CPU opens it (rival.lua, ally.lua)
+  cpuOpenM = function() return K.CPU_OPEN_M end,
+  -- Should a CPU at `from` hold back from a step to `to`? Yes while this team's door is swinging (open and not all the
+  -- way yet) and the step goes nearer the hinge inside the leaf's sweep on the side it swings to. carrying: a crate in
+  -- front of it. Second value: why, for its log line.
+  waitAt = function(team, from, to, carrying)
+    local d = doors[team]
+    if not (WAIT_ON and d and d.open and d.swinging and d.joint) then return false end
+    local hinge = hingeOf(d)
+    local side = d.base.gate.out * (K.OUTWARD > 0.5 and 1 or -1)
+    local r = d.base.door.width + K.SWING_PAD + (carrying and K.CRATE_PAD or 0)
+    local function off(p) return Vec(p.x - hinge.x, 0, p.z - hinge.z) end
+    local a, b = off(from), off(to)
+    if b:length() >= r or b:length() >= a:length() or b:dot(side) < -0.3 then return false end
+    return true, string.format("its door is %.0f of %d degrees open: waits %.1f m from the hinge, out of the leaf's way",
+      math.abs(angleOf(d)), K.SWING, a:length())
+  end,
+  waitS = function() return K.WAIT_S end,
 }
 
 print("door: a shut person door in each gate (E opens and closes your own)")

@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (324)
+## Copied here (330)
 
 - `assets/textures/grass_ground/color.jpg` (3698.6 KB)
 - `assets/textures/cliff_side/color.jpg` (3308.0 KB)
@@ -36,6 +36,12 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_C4_01.fbx` (27.4 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Container_Small_01.fbx` (84.4 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Parachute_01.fbx` (54.9 KB)
+- `synty/POLYGON_BattleRoyale/FBX/SM_Prop_EmergencyDrop_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_BattleRoyale/FBX/SM_Prop_WeaponCase_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_BattleRoyale/FBX/SM_Chr_Attach_Hat_Mil_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Kids/FBX/SM_Chr_Attach_Headband_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Goggles_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Viking_Realm/FBX/VikingRealm_Capes.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_RadioTower_01.fbx` (64.3 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Spotlight_01.fbx` (24.2 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Wirespool_01.fbx` (29.5 KB)

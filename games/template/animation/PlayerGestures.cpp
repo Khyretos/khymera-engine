@@ -109,11 +109,20 @@ bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float 
     r.picked = hand != 0 && hand != 1;
     if (!r.picked || !r.on) r.hand = r.picked ? -1 : hand; // -1: picked in apply(), from the side it is on
     r.hold = std::max(0.0f, holdSeconds);
+    r.twist = NAN, r.lean = 0.0f, r.ease = -1.0f; // (shapeReach after this call sets them)
     // Already out: go on from where the hand is (no snap back first).
     if (!r.on) r.t = 0.0f;
     else r.t = std::min(r.t, m_s.reachSeconds);
     r.on = true;
     return true;
+}
+
+void Gestures::shapeReach(int hand, float twistDeg, float leanDeg, float easeSeconds) {
+    Reach& r = m_reach[std::clamp(hand, 0, 1)];
+    if (!r.on) return;
+    r.twist = std::isfinite(twistDeg) ? std::clamp(twistDeg, -120.0f, 120.0f) : NAN;
+    r.lean = std::isfinite(leanDeg) ? std::clamp(leanDeg, -45.0f, 45.0f) : 0.0f;
+    r.ease = std::isfinite(easeSeconds) ? easeSeconds : -1.0f;
 }
 
 bool Gestures::pickUp(const glm::vec3& point, OnGrab onGrab) {
@@ -283,7 +292,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         Reach& r = m_reach[k];
         if (!r.on) continue;
         r.t += dt;
-        const float out = std::max(0.05f, m_s.reachSeconds);
+        const float out = r.ease >= 0.0f ? std::max(0.01f, r.ease) : std::max(0.05f, m_s.reachSeconds);
         float w;
         if (r.t < out) w = smooth01(r.t / out);
         else if (r.t < out + r.hold) w = 1.0f;
@@ -354,11 +363,13 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     m_state.slope = m_slope;
     glm::quat spine(1.0f, 0.0f, 0.0f, 0.0f);
     // Forward: about the body's right (a + angle about -right tips the chest forward).
-    const float bow = m_lean + crouch * m_s.pickBack + reachBow;
+    const float bow = m_lean + crouch * m_s.pickBack + reachBow - (reachW > 0.0f ? m_reach[lead].lean * reachW : 0.0f);
     if (std::abs(bow) > 0.05f) spine = modelTurn(-right, bow) * spine;
     const float turn = m_squeezeW * m_s.squeezeTurn;
     if (turn > 0.05f) spine = modelTurn(up, turn) * spine;
-    if (reachW > 0.0f) {
+    if (reachW > 0.0f && std::isfinite(m_reach[lead].twist)) {
+        spine = modelTurn(up, m_reach[lead].twist * reachW) * spine; // shapeReach: the game says how far
+    } else if (reachW > 0.0f) {
         // Up to 30 degrees toward the point, half of what it takes.
         const glm::vec3 to = flat(reachPoint - feet);
         const float yaw = glm::degrees(std::atan2(glm::dot(glm::cross(fwd, to), up), glm::dot(fwd, to)));

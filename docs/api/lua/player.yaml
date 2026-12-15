@@ -827,7 +827,7 @@ functions:
     doc: World point
   - name: opts
     type: table
-    doc: '{hand = "left" or "right", hold = 0.6, weight, palm = Vec, fingers = Vec} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike. palm: the way the palm faces at pos, the hand turned flat to it, e.g. minus a wall''s normal for a slap with pos about 3 cm out from the wall; fingers: the way the fingers point along it, default on along the arm)'
+    doc: '{hand = "left" or "right", hold = 0.6, weight, palm = Vec, fingers = Vec, twist, lean, ease} (weight 0..1, an IK weight: how much shows over the clip; left out, a playing swing clip mostly wins, gestures reachOverStrike. palm: the way the palm faces at pos, the hand turned flat to it, e.g. minus a wall''s normal for a slap with pos about 3 cm out from the wall; fingers: the way the fingers point along it, default on along the arm. twist: degrees the chest turns with it, + to the left (left out: toward the point, up to 30); lean: degrees back (+) or forward (-); ease: s to get there from nothing (default 0.4))'
     optional: true
   returns:
   - name: ok

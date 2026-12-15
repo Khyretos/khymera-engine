@@ -3171,7 +3171,18 @@ void PlayerModule::registerGesturesLua() {
                     return luaL_error(L, "player.reach: palm and fingers must be Vecs, not zero");
         }
         if (!std::isfinite(weight)) return luaL_error(L, "player.reach: weight must be 0..1");
-        lua_pushboolean(L, m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight, palm, fingers));
+        const bool ok = m_mannequin->gestures().reach(at, hand, std::isfinite(holdFor) ? holdFor : 0.6f, weight, palm, fingers);
+        // twist / lean / ease (Gestures::shapeReach): the chest's turn and lean with this reach, s to get there
+        if (ok && lua_istable(L, 2)) {
+            lua_getfield(L, 2, "twist");
+            const bool hasTwist = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            const float twist = hasTwist ? static_cast<float>(khy::ScriptVM::fieldNumber(L, 2, "twist", 0.0)) : NAN;
+            const float lean = static_cast<float>(khy::ScriptVM::fieldNumber(L, 2, "lean", 0.0));
+            const float ease = static_cast<float>(khy::ScriptVM::fieldNumber(L, 2, "ease", -1.0));
+            if (hasTwist || lean != 0.0f || ease >= 0.0f) m_mannequin->gestures().shapeReach(hand == 0 ? 0 : 1, twist, lean, ease);
+        }
+        lua_pushboolean(L, ok);
         return 1;
     });
     // player.pickUp(pos, {instance = id, model = id, grip = 0.25, radius = 0.02, low = false}) -> true: bends down, the

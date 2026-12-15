@@ -74,7 +74,26 @@ local HALF = HEIGHT / 2
 shared.cb.crateSize = function() return SIZE, HEIGHT end
 -- both sides: the canopy is an open shell, and from below its inside faces away (Kees 2026-11-26 13:01: one falling
 -- in the distance looked cut off, "as if the sky is cutting it off")
-local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
+-- (Kees 15 Dec 22:19: "two types of parachutes, a smaller white one and the regular green one ... Use the smaller white one
+-- for the crates": the pack's SM_Prop_EmergencyDrop_01, data/crates.json parachute_model; editor: Crates > Crate
+-- parachute model)
+local CHUTE_MODEL = tune.text("crates.chuteModel", data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_EmergencyDrop_01",
+  "Crate parachute model", "The model the crates and bought items come down under (Kees 15 Dec: the pack's small white one)",
+  { "POLYGON_BattleRoyale/SM_Prop_EmergencyDrop_01", "POLYGON_BattleRoyale/SM_Prop_Parachute_01" })
+local parachute, chuteWhy = nil, nil
+if models then parachute, chuteWhy = models.load(CHUTE_MODEL, { twoSided = true }) end
+-- SM_Prop_EmergencyDrop_01 is the canopy with its own small crate at its foot, one model (BUILD 15 Dec, 4.4 m wide, 6.7 m
+-- high): drawn round our crate, its foot at the crate's bottom, scaled evenly to CHUTE_M wide so its crate sits inside ours
+local chuteIsDrop = parachute ~= nil and CHUTE_MODEL:find("EmergencyDrop", 1, true) ~= nil
+if not parachute and models and CHUTE_MODEL ~= "POLYGON_BattleRoyale/SM_Prop_Parachute_01" then
+  print("crates: parachute model " .. CHUTE_MODEL .. " not loaded (" .. tostring(chuteWhy) .. "): the regular one")
+  parachute = models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+end
+if parachute then
+  local lo, hi = models.bounds(parachute)
+  print(string.format("crates: parachute %s %.2f x %.2f x %.2f m, %d pieces", CHUTE_MODEL, hi.x - lo.x, hi.y - lo.y, hi.z - lo.z,
+    models.islands and #(models.islands(parachute) or {}) or -1))
+end
 -- Kees 15 Dec 21:35: "the parachutes for the crates and the items should be the white parachute ... the green parachute
 -- is for the characters": data/crates.json parachute_texture (crates and items) and parachute_people_texture (people,
 -- ally.lua) recolour the pack's chute with one of its atlases (models.texture); "" keeps the model's own
@@ -96,8 +115,21 @@ end
 -- no bigger than a canopy over a crate (Kees 2026-11-26 17:01: some pack models import far too big; _fit.lua)
 -- (Kees 15 Dec 21:35: the crates' chute is "a smaller parachute actually meant for crates": 4 m -> CHUTE_M across,
 -- the people's stays 3.4 m, ally.lua)
-local CHUTE_M = tune.number("crates.chuteM", 2.6, 1, 6, "Crate parachute size (m)", "How wide the crates' and items' parachute is (4 before 15 Dec).")
+local CHUTE_M = tune.number("crates.chuteM2", 2.4, 1, 6, "Crate parachute size (m)", "How wide the crates' parachute is (the small drop chute: 2.4 puts its own crate inside ours; 4 before 15 Dec).")
 local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(CHUTE_M, CHUTE_M * 0.875, CHUTE_M), "parachute model") or 1
+if chuteIsDrop then
+  local lo, hi = models.bounds(parachute)
+  CHUTE_SCALE = CHUTE_M / math.max(0.1, hi.x - lo.x, hi.z - lo.z)
+end
+-- where a chute's foot goes on a load `half` m high at `pos` (its middle): the top, or the bottom for the drop model
+local function chuteFoot(pos, half) return pos + Vec(0, chuteIsDrop and -half or half, 0) end
+-- the regular chute in white over a weapon case (its own crate would show through the thin case)
+local caseChute = models and models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
+local CASE_CHUTE_SCALE = caseChute and shared.cb.fitScale and shared.cb.fitScale(caseChute, Vec(2.6, 2.3, 2.6), "weapon case parachute") or 1
+local function caseChuteLook(inst)
+  if inst and models.texture and pcall(models.texture, inst, "textures/chute_white.png") and models.color then pcall(models.color, inst, nil, Vec(1, 1, 1)) end
+  return inst
+end
 
 -- Parachutes sway (Kees 2026-12-09: "the parachute could use a little bit of swaying and like a little bit of wind ...
 -- swaying around as an actual parachute"): the canopy leans with the wind and swings about it, its middle drifting a
@@ -200,7 +232,7 @@ local function place(c)
     models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
   if c.light then lightDo(light.move, c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
-  if c.chute then shared.cb.swayChute(c.chute, c.pos + Vec(0, HALF, 0), c.id or 0, CHUTE_SCALE, c.yaw) end
+  if c.chute then shared.cb.swayChute(c.chute, chuteFoot(c.pos, HALF), c.id or 0, CHUTE_SCALE, c.yaw) end
 end
 
 -- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
@@ -300,7 +332,7 @@ local function drop(zone)
   place(c)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
   -- the parachute's middle on the crate's top (no straps to the corners)
-  if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
+  if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = chuteFoot(c.pos, HALF), scale = CHUTE_SCALE })) end
   if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
 end
 
@@ -399,7 +431,7 @@ hook.Add("Tick", "cb.crates.legendary", function()
     c.zone, c.tier = "legendary", "legendary"
     dress(c)
     place(c)
-    if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
+    if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = chuteFoot(c.pos, HALF), scale = CHUTE_SCALE })) end
     if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
     legend.crate = c
     print("crates: the legendary crate is coming down")
@@ -1285,6 +1317,26 @@ local function dropSpot(base, team)
 end
 shared.cb.dropSpot = function(team) return bases[team] and dropSpot(bases[team], team) end
 
+-- Weapons come down in a weapon case, not a supply crate (Kees 15 Dec 22:19: "when a weapon drops, make it drop in a
+-- weapon box"): data/crates.json weapon_box_model, for items whose slot is "weapon" (items.json); "" keeps the crate.
+-- Editor: Crates > Weapon drop box. KHY_OPTION_WEAPON_BOX=0: the crate for everything (before).
+local ITEMS = shared.cb.file("items") or {}
+local BOX_NAME = tune.text("crates.weaponBox", data.weapon_box_model or "POLYGON_BattleRoyale/SM_Prop_WeaponCase_01", "Weapon drop box",
+  "The model a bought weapon comes down in (empty: the supply crate)", { "POLYGON_BattleRoyale/SM_Prop_WeaponCase_01",
+  "POLYGON_BattleRoyale/SM_Prop_AmmoBox_01", "POLYGON_BattleRoyale/SM_Prop_Crate_Small_01", "" })
+local BOX_M = tune.number("crates.weaponBoxM", data.weapon_box_m or 1.2, 0.3, 3, "Weapon drop box length (m)", "How long the weapon case is")
+local boxModel = (khy.option("weapon_box") ~= "0" and BOX_NAME ~= "" and models) and models.load(BOX_NAME) or nil
+local BOX_SCALE, BOX_LIFT, BOX_HALF = 1, 0, HALF
+if boxModel then
+  local lo, hi = models.bounds(boxModel)
+  local long = math.max(hi.x - lo.x, hi.z - lo.z)
+  if long > 0.01 then BOX_SCALE = BOX_M / long; BOX_HALF = (hi.y - lo.y) * BOX_SCALE / 2; BOX_LIFT = -lo.y * BOX_SCALE end
+  print(string.format("crates: weapons come down in %s (%.2f m long, %.2f m high)", BOX_NAME, BOX_M, BOX_HALF * 2))
+elseif BOX_NAME ~= "" and khy.option("weapon_box") ~= "0" then
+  print("crates: no weapon drop box " .. BOX_NAME .. ": weapons come in the supply crate")
+end
+local function isWeapon(key) local it = key and ITEMS[key]; return type(it) == "table" and it.slot == "weapon" end
+
 local function dropSupply(team, done, key)
   local base = bases[team]
   local spot = dropSpot(base, team)
@@ -1296,11 +1348,14 @@ local function dropSupply(team, done, key)
   shared.cb.lastSupplyAt = shared.cb.lastSupplyAt or {} -- (zz_proof1214 gloveshop: its camera frames this spot)
   shared.cb.lastSupplyAt[team] = s.spot
   local m = crateModel or ghostModel
-  if m then
+  if boxModel and isWeapon(key) then
+    s.inst, s.box = models.spawn(boxModel, { pos = s.pos, group = "crates/supply" }), true
+  elseif m then
     s.inst = models.spawn(m, { pos = s.pos, group = "crates/supply" })
     models.tint(s.inst, Vec(1.6, 1.25, 0.35))
   end
-  if parachute then s.chute = chuteLook(models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
+  if s.box and caseChute then s.chute, s.chuteScale = caseChuteLook(models.spawn(caseChute, { pos = s.pos, scale = CASE_CHUTE_SCALE })), CASE_CHUTE_SCALE
+  elseif parachute then s.chute = chuteLook(models.spawn(parachute, { pos = chuteFoot(s.pos, HALF), scale = CHUTE_SCALE })) end
   if s.chute and models.seeThrough then models.seeThrough(s.chute, false) end -- (G117: the see-through never hides a parachute)
   supplies[#supplies + 1] = s
 end
@@ -1325,8 +1380,11 @@ hook.Add("Tick", "cb.crates.supply", function(dt)
       local done = s.done
       if timer and timer.Simple and K.SUPPLY_ITEM_S > 0 then timer.Simple(K.SUPPLY_ITEM_S, function() done(at) end) else done(at) end
     else
-      if s.inst then models.move(s.inst, s.pos - Vec(0, HALF - LIFT, 0), 0, SCALE) end
-      shared.cb.swayChute(s.chute, s.pos + Vec(0, HALF, 0), s.seed, CHUTE_SCALE, 0)
+      if s.inst then
+        if s.box then models.move(s.inst, s.pos - Vec(0, HALF - BOX_LIFT, 0), 0, BOX_SCALE)
+        else models.move(s.inst, s.pos - Vec(0, HALF - LIFT, 0), 0, SCALE) end
+      end
+      shared.cb.swayChute(s.chute, s.box and s.pos + Vec(0, BOX_HALF * 2 - HALF, 0) or chuteFoot(s.pos, HALF), s.seed, s.chuteScale or CHUTE_SCALE, 0)
     end
   end
 end)
@@ -1734,7 +1792,7 @@ shared.cb.crateNet = {
             if build and c.light then light.remove(c.light); c.light = nil end
           end
           c.carrier = carrier ~= "" and carrier or nil
-          if state == "fall" and not c.chute and parachute then c.chute = models.spawn(parachute, { pos = pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+          if state == "fall" and not c.chute and parachute then c.chute = chuteLook(models.spawn(parachute, { pos = chuteFoot(pos, HALF), scale = CHUTE_SCALE })) end
           if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
           if state ~= "fall" and c.chute then models.remove(c.chute); c.chute = nil end
           dress(c)

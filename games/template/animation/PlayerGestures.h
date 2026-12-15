@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <optional>
 
@@ -127,6 +128,11 @@ public:
     // it (CB's slap: the palm flat on the wall); `fingers` the way the fingers point along it (default: on along the arm).
     bool reach(const glm::vec3& point, int hand = -1, float holdSeconds = 0.6f, float weight = -1.0f,
                const std::optional<glm::vec3>& palm = std::nullopt, const std::optional<glm::vec3>& fingers = std::nullopt);
+    // The body with the last reach of that hand (0 left, 1 right; call it right after reach()): twistDeg turns the chest
+    // about up (+ to the left; NAN: the reach's own turn toward the point, up to 30 degrees), leanDeg leans it back (+) or
+    // forward (-), both shown by the reach's weight; easeSeconds is how long it takes to get there from nothing (below 0:
+    // Settings::reachSeconds). CB's slap (Kees 15 Dec 22:17): the chest far back for the wind-up, round into the hit.
+    void shapeReach(int hand, float twistDeg, float leanDeg, float easeSeconds);
     // How much a swing clip shows on the arms now (0..1; the body sets it every frame before apply).
     void setStriking(float w) { m_strikeW = std::clamp(w, 0.0f, 1.0f); }
     // The game placed both hands this frame (PlayerBody::hand: a barrow's grips): no gesture takes one (the body sets it
@@ -188,6 +194,7 @@ private:
         int hand = 1;         // -1 until apply() picks the side it is on
         float hold = 0.0f, t = 0.0f;
         float weight = -1.0f; // below 0: the default (reachOverStrike under a swing)
+        float twist = NAN, lean = 0.0f, ease = -1.0f; // shapeReach(): the chest's turn and lean, s to get there
         std::optional<glm::vec3> palm, fingers; // reach(): the hand turned flat to `palm`
         bool on = false;
         bool picked = false;  // asked for no hand: apply() picked it (a later such reach goes on in the same slot)

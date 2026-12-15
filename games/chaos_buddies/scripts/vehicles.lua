@@ -36,7 +36,10 @@ local bases = shared.cb.bases
 if not (bases and vehicle and models) then return end
 
 local FALL = crates.fall_speed or 2.5
-local chute = models.load(crates.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+-- (Kees 15 Dec 22:19: "a vehicle launches with the regular white parachute": data/crates.json parachute_vehicle_model and
+-- parachute_vehicle_texture; the crates have the small one now)
+local chute = models.load(crates.parachute_vehicle_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+local CHUTE_TEX = crates.parachute_vehicle_texture or ""
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(4, 3.5, 4), "parachute model") or 1
 
 -- The model a vehicle is made from: the pack's when installed, else the stand-in (said once).
@@ -177,6 +180,11 @@ startDrop = function(d)
   end
   if m and not d.id then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
   if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
+  if d.chute and CHUTE_TEX ~= "" and models.texture then
+    local ok, why = pcall(models.texture, d.chute, CHUTE_TEX)
+    if ok and why ~= false and CHUTE_TEX:find("chute_white", 1, true) and models.color then pcall(models.color, d.chute, nil, Vec(1, 1, 1)) end
+    if not ok or why == false then print("vehicles: parachute texture " .. CHUTE_TEX .. " not used: " .. tostring(why)); CHUTE_TEX = "" end
+  end
   if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
   drops[#drops + 1] = d
 end

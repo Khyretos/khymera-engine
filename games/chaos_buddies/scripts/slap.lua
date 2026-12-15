@@ -244,9 +244,12 @@ local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings
   -- fingers up (raised); then it goes on back behind the shoulder as the arm lengthens (the apex, reached as the
   -- sweet spot starts). The chest turns back with it (the engine's reach turn). Let go early: the slap starts from there.
   wind      = {                   -- key poses: share of the wind-up, degrees round to the right, m out, m above the shoulder
+    -- (Kees 15 Dec 22:17: "lean your body backwards so that basically your arm is at a 180 degrees pivot ... rotate it
+    -- a 180 degrees to do the slap": the apex is straight behind the shoulder, the arm long, the chest turned back with
+    -- it (K.WIND_TWIST, K.WIND_LEAN); it was 135 degrees, beside and a little behind)
     { e = 0.0, deg = 95,  r = 0.30, up = -0.42 },   -- idle: by the hip
-    { e = 0.4, deg = 105, r = 0.36, up = 0.16 },    -- raised beside the head, elbow bent
-    { e = 1.0, deg = 135, r = 0.60, up = 0.20 },    -- the apex: back behind the shoulder, the arm long
+    { e = 0.35, deg = 125, r = 0.42, up = 0.18 },   -- raised beside the head, elbow bent
+    { e = 1.0, deg = 175, r = 0.62, up = 0.14 },    -- the apex: straight back behind the shoulder, the arm long
   },
   hitDeg    = -15,                -- the hit: just left of straight on from the right shoulder (in front of the face)
   -- m: as long as the arm goes, a tap too (G566, Kees 10 Dec 22:12: "the slap should always try to reach its maximum length";
@@ -260,9 +263,11 @@ local ARC = tune.table("slap_arc", { -- { tap, full }; Inspector > Game settings
   followDeg = { 30, 50 },         -- follow-through: degrees on past the face, out to the left
   followR   = { 0.52, 0.56 },     -- the arm stays long (bent in, the forearm stood up by the chest)
   followUp  = { -0.08, -0.2 },    -- and drops as it slows
-  pull      = { 0.07, 0.04 },     -- s: from where the hand is to the wind-up (a tap barely wound up)
-  sweep     = { 0.09, 0.17 },     -- s: wind-up to the face (the hit)
-  follow    = { 0.10, 0.22 },     -- s: the face to the end
+  -- (Kees 15 Dec 22:18: "the slap needs to be quick ... these slaps are almost instant": was pull 0.07/0.04, sweep
+  -- 0.09/0.17, follow 0.10/0.22, and a tap's rise 0.26 s: about 0.45 s to the face)
+  pull      = { 0.06, 0.04 },     -- s: from where the hand is to the wind-up (a tap barely wound up)
+  sweep     = { 0.08, 0.10 },     -- s: wind-up to the face (the hit)
+  follow    = { 0.12, 0.16 },     -- s: the face to the end
 }, "Slap arc")
 -- The clip the right arm takes for its hand shape (the path places the arm): the T-pose's
 -- hand is flat, every finger straight. The first one the body has plays.
@@ -306,13 +311,12 @@ end
 -- weight: how much the reach shows over the swing clip (player.reach); nil leaves the engine's default
 -- (the clip mostly wins), 1 makes the arm go where it is sent (a wall the palm must really touch).
 -- palm: the way the palm faces (a wall slap: into the wall, fingers up, player.reach's hand turn)
-local function handTo(person, at, hold, weight, palm, fingers)
+local function handTo(person, at, hold, weight, palm, fingers, body)
   if not person.reach then return end
-  if palm then
-    person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight, palm = palm, fingers = fingers })
-  else
-    person.reach(at, { hand = "right", hold = hold or 0.05, weight = weight })
-  end
+  local o = { hand = "right", hold = hold or 0.05, weight = weight }
+  if palm then o.palm, o.fingers = palm, fingers end
+  if body then o.twist, o.lean, o.ease = body.twist, body.lean, body.ease end
+  person.reach(at, o)
 end
 -- m off the wall the wrist is sent: player.reach places the hand bone there with the palm turned flat to the wall
 -- (palm = into it, fingers up), so it is a palm's thickness, as player.reach says (PC wall test 2026-12-01: sent 0.19 m
@@ -330,7 +334,7 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- Kees 15 Dec 21:35 ("the instant slap is the full extended animation but without the power ... not like the instant
   -- slap will instantly hit"): s a tap takes to bring the hand from the hip up and back to the wind-up's apex before
   -- the sweep (it took 0.12 s: it read as an instant hit). 0: the old 0.12 s.
-  TAP_PULL_S = 0.26,
+  TAP_PULL_S = 0.12, -- (Kees 15 Dec 22:18 "a lot faster": 0.26 before)
   -- Kees 15 Dec 21:35: "the arm should look like a spear, so ... the wrist should not be rotated at all": 1 = the fingers
   -- run on along the forearm through the wind-up and the swing (player.reach's default); 0: fingers turned up (before)
   SPEAR_HAND = 1,
@@ -341,6 +345,21 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- chest turns into every slap (TURN_INTO, a tap to full), not only one aimed at a body; a wall in arm's reach ahead
   -- keeps square to it. 0: only on a body (before)
   TURN_INTO_ALWAYS = 1,
+  -- Kees 15 Dec 22:17 ("rotating his upper torso basically to the back so that he can do a full wide swing ... lean your
+  -- body backwards ... the insta slap is that same motion with less force"): the chest's own turn (degrees, + to the
+  -- left) and lean back (+) at the wind-up's apex, at the hit and at the end of the follow-through, eased along the
+  -- swing (player.reach twist / lean). The legs stay; a tap plays it all as fast. BODY_SHAPE 0: the reach's own small
+  -- turn toward the hand (before).
+  BODY_SHAPE = 1,
+  WIND_TWIST = -75,
+  WIND_LEAN = 12,
+  HIT_TWIST = 25,
+  HIT_LEAN = -6,
+  FOLLOW_TWIST = 45,
+  FOLLOW_LEAN = -8,
+  WIND_EASE_S = 0.12, -- s the arm and chest take to start following a held wind-up
+  SWING_EASE_S = 0.04, -- s the same once the swing goes (a tap's rise shows at once: before, it faded in over 0.4 s,
+                       -- longer than the tap's whole rise, so the hand never got up and it read as a push forward)
   ARM = 0.66, -- m: shoulder to wrist, the arm straight
   HAND_R = 0.05, -- m: the palm, for the touch (hurtboxes.lua)
   SKIN_OFF = 0.07, -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
@@ -410,11 +429,13 @@ local function windUp(person, st, k)
     st.openAt = khy.time()
   end
   local sh, f, r = bodyFrame(person)
-  local deg, rad, up = windPose(windShare(k))
+  local share = windShare(k)
+  local deg, rad, up = windPose(share)
   -- weight 1: the path shows, not the open-hand clip's T-pose arm (Kees 2026-12-01: "extended at max length at once,
   -- the palm facing down"); the palm to the target, fingers up
   local at = arcPoint(sh, f, r, deg, rad, up)
-  handTo(person, at, 0.25, 1, f, K.SPEAR_HAND ~= 1 and Vec(0, 1, 0) or nil)
+  local body = K.BODY_SHAPE == 1 and { twist = K.WIND_TWIST * share, lean = K.WIND_LEAN * share, ease = K.WIND_EASE_S } or nil
+  handTo(person, at, 0.25, 1, f, K.SPEAR_HAND ~= 1 and Vec(0, 1, 0) or nil, body)
   if DEBUG_SLAP and person.bone then
     local d, ua = person.bone("hand_r"), person.bone("upperarm_r")
     if d and ua then print(string.format("SLAPDBG wind k %.2f deg %.0f r %.2f up %.2f drawn->at %.3f at-ua %.3f drawn-ua %.3f", k, deg, rad, up, (d - at):length(), (at - ua):length(), (d - ua):length())) end
@@ -539,6 +560,7 @@ release = function(person, cs)
     t = 0, k = cs.small and k or kv, dir = dir, cs = cs, hit = false, turn = turn, into = math.deg(into),
     windDeg = select(1, windPose(windShare(kv))), windR = select(2, windPose(windShare(kv))), windUp = select(3, windPose(windShare(kv))),
     pull = wound and mix(ARC.pull, kv) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
+    fromRest = not wound, -- (a tap: the hand rises along the wind-up's poses during the pull, the chest turning back with it)
     sweep = mix(ARC.sweep, kv), follow = mix(ARC.follow, kv),
   }
   -- a tap's whole swing: the hand rises and goes back to the apex in TAP_PULL_S, seen, then the sweep (Kees 21:35)
@@ -722,6 +744,9 @@ local function swingStep(person, st, dt)
   end
   if sw.t < sw.pull then          -- out to the wind-up, beside the body while it turns
     deg, rad, up = sw.windDeg, sw.windR, sw.windUp
+    -- a tap: up from the hip through the raised pose to the apex, seen (Kees 15 Dec 22:17: "his hand doesn't go up
+    -- entirely. He just like pushes something away in front of him")
+    if sw.fromRest and K.BODY_SHAPE == 1 then deg, rad, up = windPose(windShare(sw.k) * math.min(1, sw.t / math.max(0.01, sw.pull))) end
   elseif sw.t < sw.hitAt then     -- the sweep: speeding up, the palm leading
     local u = ease((sw.t - sw.pull) / sw.sweep, false)
     deg = sw.windDeg + (sw.hitDeg - sw.windDeg) * u
@@ -949,7 +974,25 @@ local function swingStep(person, st, dt)
     local u = sw.t < sw.pull and 0 or math.min(1, (sw.t - sw.pull) / math.max(0.02, sw.sweep * 0.35))
     palmTo = (f * (1 - u) + palmWay(f, r, deg) * u):normalized()
   end
-  handTo(person, at, 0.05, 1, palmTo, (K.SPEAR_HAND ~= 1 or sw.wallHit) and Vec(0, 1, 0) or nil) -- (a wall slap: fingers up on it)
+  -- the chest: turned back with the wind-up, round into the hit as the hand sweeps, on into the follow-through
+  local body
+  if K.BODY_SHAPE == 1 then
+    local ws = windShare(sw.k)
+    local wt, wl = K.WIND_TWIST * ws, K.WIND_LEAN * ws
+    local tw, ln
+    if sw.t < sw.pull then
+      local u = sw.fromRest and math.min(1, sw.t / math.max(0.01, sw.pull)) or 1
+      tw, ln = wt * u, wl * u
+    elseif sw.t < sw.hitAt then
+      local u = ease((sw.t - sw.pull) / math.max(0.01, sw.sweep), false)
+      tw, ln = wt + (K.HIT_TWIST - wt) * u, wl + (K.HIT_LEAN - wl) * u
+    else
+      local u = ease((sw.t - sw.hitAt) / math.max(0.01, sw.follow), true)
+      tw, ln = K.HIT_TWIST + (K.FOLLOW_TWIST - K.HIT_TWIST) * u, K.HIT_LEAN + (K.FOLLOW_LEAN - K.HIT_LEAN) * u
+    end
+    body = { twist = tw, lean = ln, ease = K.SWING_EASE_S }
+  end
+  handTo(person, at, 0.05, 1, palmTo, (K.SPEAR_HAND ~= 1 or sw.wallHit) and Vec(0, 1, 0) or nil, body) -- (a wall slap: fingers up on it)
   if DEBUG_SLAP then
     local ua = person.bone and person.bone("upperarm_r")
     print(string.format("SLAPDBG t%.3f hitAt %.3f at->point %.3f drawn->at %s at-sh %.3f at-ua %s drawn-ua %s sh-ua %s", sw.t, sw.hitAt,

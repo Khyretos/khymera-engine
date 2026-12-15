@@ -213,6 +213,7 @@ shared.cb.rivalPark = function(p, face, seconds)
   parkedUntil = khy.time() + (seconds or 10)
 end
 
+local doorWaitFrom, doorWaitSaid -- (its door: waiting out of the leaf's way since, said so)
 local function walk(dt)
   -- knock-back first: it slides along the mesh like a walk
   if knock:length() > 0.05 then
@@ -257,7 +258,22 @@ local function walk(dt)
   local dir = to:normalized()
   local speed = RIVAL.speed * (carrying and RIVAL.carry or 1)
   local was = pos
-  pos = nav.move(pos, pos + dir * math.min(speed * dt, to:length())) or pos
+  -- its own door swinging open toward it: it waits out of the leaf's way (door.lua waitAt; Kees 15 Dec 22:17)
+  local step = pos + dir * math.min(speed * dt, to:length())
+  local door = shared.cb.door
+  if door and door.waitAt then
+    local wait, why = door.waitAt(ME, pos, step, carrying)
+    if wait then
+      doorWaitFrom = doorWaitFrom or khy.time()
+      if khy.time() - doorWaitFrom < door.waitS() then
+        if not doorWaitSaid then doorWaitSaid = true; print("rival: " .. why) end
+        return play(carrying and "Idle_Loop" or "Idle_Loop")
+      end
+    else
+      doorWaitFrom, doorWaitSaid = nil, nil
+    end
+  end
+  pos = nav.move(pos, step) or pos
   -- a corner right on the mesh edge it can't quite reach: take it as passed
   if not last and to:length() < 0.3 and (pos - was):length() < 0.002 then corner = corner + 1 end
   local want = math.deg(math.atan(dir.x, dir.z))
@@ -953,7 +969,7 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     nextDoor = khy.time() + 0.2
     local d = (door.pos(ME) - pos)
     local dist = Vec(d.x, 0, d.z):length()
-    if dist < 2.2 and not door.isOpen(ME) then
+    if dist < (door.cpuOpenM and door.cpuOpenM() or 2.2) and not door.isOpen(ME) then
       door.set(ME, true)
       openedOwn = true
     elseif openedOwn and dist > 3.5 and door.isOpen(ME) then

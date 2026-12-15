@@ -213,6 +213,7 @@ end
 -- real one was drawn mid-run and low in the card): painted as the team's buddies, playing the idle, out of sight under
 -- the map; ally_hud.lua draws it with models.portrait and then lets it go (shared.cb.allySitterDone).
 local sitters = {}
+local markBuddy -- (the buddy kinds' marks, below: the portrait's copy wears its kind's mark too)
 shared.cb.allySitter = function(team, kind)
   local key = tostring(team) .. "/" .. tostring(kind or "ally")
   local s = sitters[key]
@@ -222,11 +223,15 @@ shared.cb.allySitter = function(team, kind)
   if not inst then return nil end
   paint(inst, team, KINDS[kind or "ally"] and KINDS[kind or "ally"].spec)
   playOn(inst, "Idle_Loop", true)
-  sitters[key] = { inst = inst, at = khy.time() }
+  -- (Kees 15 Dec 22:21: "I do not see the distinct visual feature of the buddies in their portrait": only the buddies in
+  -- the world wore them; the portrait is drawn from this copy)
+  local mark = markBuddy and markBuddy(inst, kind or "ally") or nil
+  sitters[key] = { inst = inst, at = khy.time(), mark = mark }
   return inst, sitters[key].at
 end
 shared.cb.allySitterDone = function(team, kind)
   local s = sitters[tostring(team) .. "/" .. tostring(kind or "ally")]
+  if s and s.mark then models.remove(s.mark); s.mark = nil end
   if s and s.inst then models.remove(s.inst); s.inst = nil end
 end
 
@@ -753,7 +758,7 @@ local function markModel(kind)
   return markModels[kind] or nil
 end
 local marksOn = khy.option("buddy_marks") ~= "0" and slots ~= nil
-local function markBuddy(inst, kind)
+markBuddy = function(inst, kind)
   if not (marksOn and inst) then return nil end
   local mm, m, at = markModel(kind), MARK_MODEL[kind], MARKS[kind]
   if not (mm and at) then return nil end
@@ -1482,7 +1487,22 @@ local function walk(a, dt)
   local dir = to:normalized()
   local speed = SPEED * (sp.speed or 1) * (a.held and CARRY or 1) * (a.order == "follow" and a.rush or 1)
   local was = a.pos
-  a.pos = nav.move(a.pos, a.pos + dir * math.min(speed * dt, to:length())) or a.pos
+  -- its own door swinging open toward it: it waits out of the leaf's way (door.lua waitAt; Kees 15 Dec 22:17)
+  local step = a.pos + dir * math.min(speed * dt, to:length())
+  local door = shared.cb.door
+  if door and door.waitAt then
+    local wait, why = door.waitAt(a.team, a.pos, step, a.held ~= nil)
+    if wait then
+      a.doorWaitFrom = a.doorWaitFrom or now
+      if now - a.doorWaitFrom < door.waitS() then
+        if not a.doorWaitSaid then a.doorWaitSaid = true; print("ally: " .. a.id .. " " .. why) end
+        return play(a, "Idle_Loop")
+      end
+    else
+      a.doorWaitFrom, a.doorWaitSaid = nil, nil
+    end
+  end
+  a.pos = nav.move(a.pos, step) or a.pos
   if not last and to:length() < 0.3 and (a.pos - was):length() < 0.002 then a.corner = a.corner + 1 end
   -- stuck (G543: under 1 m in 1 s on a path, nav.stuck): a new path; the third time in a row it gives this goal up
   if shared.cb.navDebrisOn and shared.cb.navDebrisOn() then
@@ -1508,7 +1528,7 @@ local function doors(a)
   local door = shared.cb.door
   if not door or not bases[a.team].door then return end
   local dist = flatDist(door.pos(a.team), a.pos)
-  if dist < 2.4 and not door.isOpen(a.team) then
+  if dist < math.max(2.4, door.cpuOpenM and door.cpuOpenM() or 2.4) and not door.isOpen(a.team) then
     door.set(a.team, true)
     a.openedDoor = true
     a.pathAt = 0 -- a new path through it at once (the navmesh lets it through a moment later)

@@ -44,7 +44,7 @@
     "model": "POLYGON_Construction/SM_Tool_Hammer_Sledge",
     "standin": "models/sledgehammer_standin.obj",
     "hold_turn": [0, 0, 0],
-    "swing_s": 0.9,
+    "swing_s": 0.45,
     "reach_m": 2.2,
     "blast_impulse": 500000,
     "blast_radius": 0.7,
