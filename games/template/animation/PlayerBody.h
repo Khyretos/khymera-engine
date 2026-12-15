@@ -517,6 +517,11 @@ public:
     void setWeight(const Weight& w);
     // G540: only Weight::rubbleGlide (setWeight would put the IK settings a game loaded back to the Weight's own).
     void setRubbleGlide(bool on) { m_weight.rubbleGlide = on; }
+    // Only Weight::stairGait and the IK's stair gait (CB: stairs as a slope), leaving the rest of the IK settings as loaded.
+    void setStairGait(bool on) {
+        m_weight.stairGait = on;
+        m_ik.settings().stairs.on = on;
+    }
     // G540: how far the drawn body is off the capsule now (m, x and z; Weight::rubbleGlide).
     glm::vec2 rubbleGlideOffset() const { return m_glideOff; }
     // Task 122i: the stair gait has the legs (stairs here): PlayerModule walks at a stair's pace.

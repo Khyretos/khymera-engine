@@ -171,13 +171,15 @@ for team, base in pairs(bases) do
 end
 
 -- Never gone up close (Kees 15 Dec 20:36: "the garage door and the regular door ... disappear when you're very close to
--- them ... At worst case, you should make them semi-visible"): the camera fade clears the Walls layer round you, so a
--- door with a player within SEEN_M leaves that layer and fades whole as an item instead (player.cameraFadeItems, 0.75:
--- a quarter still shows). shared.cb.keepSeen(inst, pos) adds one (garage.lua's shutter). KHY_OPTION_DOOR_SEEN=0: as before.
+-- them ... At worst case, you should make them semi-visible"; 20:53 on the newest build: "the door still disappears"):
+-- the camera fade clears the Walls layer round you and fades items whole, so a door with a player within SEEN_M is
+-- taken out of every camera fade (models.seeThrough false: ModelModule mayHide/mayFade and the items fade all skip it;
+-- the lever's G835 fix) and drawn solid. shared.cb.keepSeen(inst, pos) adds one (garage.lua's shutter).
+-- KHY_OPTION_DOOR_SEEN=0: as before.
 shared.cb.keptSeen = {}
 shared.cb.keepSeen = function(inst, pos) if inst then shared.cb.keptSeen[inst] = { pos = pos, near = nil } end end
 for _, d in pairs(doors) do if d.inst then shared.cb.keepSeen(d.inst, d.base.door.pos) end end
-local keepSeenOn = khy.option("door_seen") ~= "0" and models.layers ~= nil and WALLS ~= nil
+local keepSeenOn = khy.option("door_seen") ~= "0" and models.seeThrough ~= nil
 hook.Add("Think", "cb.door.keepSeen", function()
   if not keepSeenOn then return end
   for inst, k in pairs(shared.cb.keptSeen) do
@@ -187,7 +189,8 @@ hook.Add("Think", "cb.door.keepSeen", function()
     end)
     if near ~= k.near then
       k.near = near
-      pcall(models.layers, inst, near and 0 or WALLS)
+      pcall(models.seeThrough, inst, not near)
+      print(string.format("door: %s %s", near and "a player within" or "no player within", near and "reach: drawn solid, no camera fade" or "reach: camera fade back on"))
     end
   end
 end)

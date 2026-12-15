@@ -82,6 +82,18 @@ for _, team in ipairs(TEAMS) do
     block(team, x, top - h / 2, LANE_Z, Vec(tread + 0.01, h, 0.98), STEEL)
     block(team, x + tread / 2 - 0.03, top + 0.006, LANE_Z, Vec(0.05, 0.012, 0.98), YELLOW)
   end
+  -- Kees 15 Dec 20:36 + 20:53 (newest build: "the stairs walking is still bad"; "use just the regular slope one ... you
+  -- should be able to run up the stairs"): an unseen ramp over the flight, its top through every step's front edge, so
+  -- the body walks and runs it as a slope (the capsule climbed each 26 cm step in a burst: the clunk). The steps stay
+  -- the picture. It rises toward -x here (a wedge rises toward +z: yaw -90), from one tread before the first step to the
+  -- last step's front edge. KHY_OPTION_STAIR_RAMP=0: the steps only (before).
+  if khy.option("stair_ramp") ~= "0" and physics.wedge then
+    local x0, x1 = -31.2 + tread, -31.2 - (STEPS - 1) * tread
+    local X, Z = at(team, (x0 + x1) / 2, LANE_Z)
+    physics.wedge { pos = Vec(X, FLOOR2 / 2, Z), size = Vec(0.98, FLOOR2, x0 - x1), yaw = turn(team, -90), static = true,
+                    visible = false, material = STEEL_SOUND }
+    if team == TEAMS[1] then print(string.format("warehouse: stairs ramp %.2f m long, %.1f deg (walked as a slope)", x0 - x1, math.deg(math.atan(FLOOR2, x0 - x1)))) end
+  end
 
   -- the railing along the stairwell on the upper floor (the hole is z -9.85..-8.85, x -36.8..-30.15)
   for i = 0, 4 do

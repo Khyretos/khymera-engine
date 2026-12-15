@@ -2143,11 +2143,8 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         w.runRateMin = g_runRateMin;
         m_mannequin->setWeight(w);
     }
-    if (m_mannequin && g_stairGait >= 0 && m_mannequin->weight().stairGait != (g_stairGait == 1)) {
-        PlayerBody::Weight w = m_mannequin->weight();
-        w.stairGait = g_stairGait == 1;
-        m_mannequin->setWeight(w);
-    }
+    if (m_mannequin && g_stairGait >= 0 && m_mannequin->weight().stairGait != (g_stairGait == 1))
+        m_mannequin->setStairGait(g_stairGait == 1); // (not setWeight: that puts the IK settings the game loaded back)
     if (m_mannequin && g_naturalPace >= 0 && m_mannequin->weight().naturalPace != (g_naturalPace == 1)) {
         PlayerBody::Weight w = m_mannequin->weight();
         w.naturalPace = g_naturalPace == 1;

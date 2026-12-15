@@ -214,20 +214,6 @@ functions:
   returns: []
   errors: ["there is no model or material", "the model has no material", "a number from 0 to 1"]
   example: models.materialAlpha(truck, "Glass", 0.35)
-- name: layers
-  tip: Reads or sets the layer bits the camera's see-through counts an instance on (as spawn's).
-  doc: |
-    The same bits as models.spawn's layers (physics.layer("Walls") ...). On a faded layer the copy clears in the soft
-    circle round the player; with 0 it is an item and fades whole to player.cameraFadeItems instead. A door can leave
-    the walls' layer while a player stands at it, so it never vanishes outright.
-  params:
-  - {name: inst, type: InstanceId, doc: "Any model instance"}
-  - {name: bits, type: integer, optional: true, doc: "The new bits; left out: only read"}
-  returns: [{name: was, type: integer, doc: "The bits before the call"}]
-  errors: ["there is no model"]
-  source: engine/src/modules/ScriptBindings.cpp
-  stability: experimental
-  example: models.layers(door, 0)
 - name: seeThrough
   tip: false keeps an instance solid under the camera fade (what a player holds).
   doc: |

@@ -1032,16 +1032,6 @@ void ScriptModule::bindModels() {
     });
     // models.seeThrough(inst, on): false keeps the instance solid under the camera's see-through and fade (what a
     // player holds: a carried crate or plank). Any model instance.
-    // models.layers(inst [, bits]) -> bits before: the physics.layer bits the camera's see-through counts this copy on
-    // (as models.spawn's layers); 0: none (then it fades whole as an item, player.cameraFadeItems). CB's doors go off
-    // the Walls layer up close, so the fade's clear middle never takes them away (Kees 2026-12-15 20:36).
-    vm.registerFunction("models", "layers", [models](lua_State* L) {
-        const auto id = ModelModule::InstanceId(checkId(L, 1, "models.layers"));
-        const uint32_t was = models->layers(id);
-        if (!lua_isnoneornil(L, 2)) models->setLayers(id, static_cast<uint32_t>(luaL_checkinteger(L, 2)));
-        lua_pushinteger(L, static_cast<lua_Integer>(was));
-        return 1;
-    });
     vm.registerFunction("models", "seeThrough", [models](lua_State* L) {
         const auto id = ModelModule::InstanceId(checkId(L, 1, "models.seeThrough"));
         models->setSeeThrough(id, lua_toboolean(L, 2) != 0);

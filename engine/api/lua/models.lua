@@ -170,14 +170,6 @@ function models.inGroup(group) end
 ---@return table islands {{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count
 function models.islands(model) end
 
---- The same bits as models.spawn's layers (physics.layer("Walls") ...). On a faded layer the copy clears in the soft
---- circle round the player; with 0 it is an item and fades whole to player.cameraFadeItems instead. A door can leave
---- the walls' layer while a player stands at it, so it never vanishes outright.
----@param inst InstanceId Any model instance
----@param bits? integer The new bits; left out: only read
----@return integer was The bits before the call
-function models.layers(inst, bits) end
-
 --- It keeps hanging under the character if it was nested there (it follows, but no longer sits in the hand).
 ---@param item InstanceId The held model
 function models.letGo(item) end
