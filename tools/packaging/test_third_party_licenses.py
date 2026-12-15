@@ -43,6 +43,10 @@ class ThirdPartyLicenses(unittest.TestCase):
         self.assertIn("MinGW-w64 runtime", text)
         self.assertNotIn("tests only", text)
 
+    def test_the_script_orders_by_byte_whatever_the_locale(self):
+        # The guard: the script itself sets the C locale, so the comparison above cannot depend on the PC's language.
+        self.assertIn("export LC_ALL=C", SCRIPT.read_text())
+
     def test_a_library_without_a_licence_is_an_error(self):
         (self.deps / "nolicence-src").mkdir()
         with self.assertRaises(third_party_licenses.LicenceError):
@@ -52,10 +56,14 @@ class ThirdPartyLicenses(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "compares with the bash script")
     def test_the_same_text_as_the_bash_script(self):
+        # Under a language locale, as a PC runs it (G841: en_US sorted ALS before AgX in the script, by byte in Python).
+        touch(self.deps / "ALS-src" / "LICENSE", "upper case first by byte\n")
+        touch(self.deps / "AgX-src" / "LICENSE", "lower case second by byte\n")
+        env = dict(os.environ, LC_ALL="en_US.UTF-8", LANG="en_US.UTF-8", LC_COLLATE="en_US.UTF-8")
         for plat in ("linux", "windows", "macos", "android"):
             for deps in (self.deps, None):
                 cmd = ["bash", str(SCRIPT), "--platform", plat] + (["--deps", str(deps)] if deps else [])
-                r = subprocess.run(cmd, capture_output=True)
+                r = subprocess.run(cmd, capture_output=True, env=env)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertEqual(third_party_licenses.notices(plat, deps).encode("utf-8"), r.stdout, f"{plat} {deps}")
 

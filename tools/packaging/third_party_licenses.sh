@@ -9,6 +9,9 @@
 # Used by tools/packaging/package.sh (release downloads) and
 # build-setup/docker/server/Dockerfile (the dedicated-server image).
 set -euo pipefail
+# The same order on every PC (G841): sort and the globs below order by the locale (en_US puts ALS before AgX), the
+# Python port (third_party_licenses.py) by byte. C orders by byte here too.
+export LC_ALL=C
 
 die() {
 	echo "third_party_licenses.sh: error: $*" >&2
