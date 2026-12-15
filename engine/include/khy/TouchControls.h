@@ -74,6 +74,14 @@ struct TouchLayoutOptions {
     // G267: the gap (dp) the bottom sticks and buttons keep above a bar the game puts along the bottom (InputModule::
     // setTouchKeepClear gives the bar's real top edge), so they clear it on any screen and bar height. KHY_TOUCH_CLEAR_MARGIN=<dp> overrides.
     float keepClearMarginDp = 8.0f;
+    // At 0 or more: the controls stand in the whole screen less this many dp on every side, not in the safe area (the
+    // system's insets and the profile's margin), so the sticks' gaps and the pause button's corner count from that edge;
+    // the pause button and the small top buttons then touch it. CB's phone HUD (Kees 2026-12-15 10:53: "DP10 as the
+    // margin of where things can be aligned to the border of the screen"): 10. Below 0: the safe area.
+    float edgeDp = -1.0f;
+    // The left stick's left edge (the right one's right edge) this far in from the side, a fraction of the short side;
+    // below 0: where autoLayout puts it. CB's phone HUD (Kees 2026-12-15 10:53, the stick against the edge margin): 0.
+    float stickSideGap = -1.0f;
 };
 
 // The on-screen controls: a stick, buttons and a drag to look.

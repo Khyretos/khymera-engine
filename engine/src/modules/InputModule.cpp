@@ -556,7 +556,17 @@ void InputModule::updateTouch(double now) {
     m_touchApplied = now;
     if (m_app) {
         const glm::uvec2 e = m_app->frameSize();
-        m_touch.setScreen({ static_cast<float>(e.x), static_cast<float>(e.y) }, m_app->uiSafeRect());
+        const glm::vec2 size(static_cast<float>(e.x), static_cast<float>(e.y));
+        // TouchLayoutOptions::edgeDp: the whole screen less that margin, not the safe area (KHY_TOUCH_EDGE_DP=<dp>, -1 off)
+        float edgeDp = m_touchOptions.edgeDp;
+        if (const char* env = dev::env("KHY_TOUCH_EDGE_DP"); env && *env) edgeDp = khy::toFloat(env);
+        const khy::UiModule* ui = m_app->getModule<khy::UiModule>();
+        const float edge = edgeDp >= 0.0f ? edgeDp * (ui ? ui->dpRatio() : 1.0f) : -1.0f;
+        // (the editor's scene view keeps its own area)
+        if (edge >= 0.0f && !m_app->gameArea() && size.x > 4.0f * edge && size.y > 4.0f * edge)
+            m_touch.setScreen(size, ScreenRect{ edge, edge, size.x - 2.0f * edge, size.y - 2.0f * edge });
+        else
+            m_touch.setScreen(size, m_app->uiSafeRect());
     }
     if (m_app && m_touchBarTop) {
         // G267: the bar's real top, and the margin in dp as pixels.

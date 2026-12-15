@@ -271,12 +271,17 @@ local PH = tune.table("phoneHud", {
   ICON_BUD = 1.0, ICON_EMO = 1.12, ICON_MAP = 0.88, ICON_PING = 0.76,
   -- (LIST dfa439c21 PC previews: upright, health touched the raised stick's top; on its side, health and the menu
   -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
-  STICK_SCALE = 1.25,     -- the stick's size, x its 0.27 of the short side (Versus.cpp reads the same option:
-                          -- KHY_OPTION_STICK_SCALE=1 is the stick before, on the same build)
-  STICK_REACH = 1.35,     -- radii from the stick's middle a finger is the stick's (Versus.cpp stickReach; was the engine's
-                          -- 1.6: phone 1b4d7f313, the row stood 0.124 of the width over the stick, Kees wants it on it)
-  MENU_GAP = 6,           -- dp between the stick's reach and the menu buttons' bottom
-  HEALTH_GAP = 12,        -- dp between the menu buttons' top and health, stamina and crates
+  -- Kees 15 Dec 10:53 (phone): "DP10 as the margin of where things can be aligned to the border of the screen" (the
+  -- proof stamp's margin): pause button top right, FPS top left, the stick bottom left, all EDGE_DP in (Versus.cpp
+  -- edgeDp); the stick 20% bigger again; the menu buttons ~5 dp over it, health and crates right over them.
+  -- KHY_OPTION_PHONE_EDGE=0: the layout before (1.25, 1.35, 6, 12; no corner FPS), on the same build
+  EDGE_DP = 10,           -- dp from the screen's edges to the FPS readout (ui.fpsCorner; Versus.cpp has the controls')
+  STICK_SCALE = 1.5,      -- the stick's size, x its 0.27 of the short side (Versus.cpp reads the same option:
+                          -- KHY_OPTION_STICK_SCALE=1 is the stick before, on the same build; 1.25 -> 1.5 Kees 10:53)
+  STICK_REACH = 1.0,      -- radii from the stick's middle a finger is the stick's (Versus.cpp stickReach; engine 1.6,
+                          -- 1.35 in r2: now only its ring, so the menu row can stand 5 dp over it)
+  MENU_GAP = 5,           -- dp between the stick's reach and the menu buttons' bottom
+  HEALTH_GAP = 6,         -- dp between the menu buttons' top and health, stamina and crates
   -- Kees 15 Dec 07:16: the buddy (drone, vehicle) cards stack UP from the crates ("0/64"), between them and the item
   -- bar, not at the top left (ally_hud.lua, from shared.cb.phoneMap().cardsBottom)
   ME_H = 110,             -- dp: crates, health and stamina's height at HUD size 1 (crates' top to stamina's bottom,
@@ -295,6 +300,12 @@ local PH = tune.table("phoneHud", {
   SIDE_MENU_BOTTOM = 116, -- dp from the bottom to the 4 menu buttons (over health, same left)
 }, "Phone HUD")
 local PHONE = PH.ON == 1 and khy.option("phone_hud") ~= "0"
+-- KHY_OPTION_PHONE_EDGE=0: the phone layout before Kees 15 Dec 10:53 (r2's numbers), for a before picture
+local EDGE = PHONE and khy.option("phone_edge") ~= "0"
+local PH_STICK_SCALE = EDGE and PH.STICK_SCALE or 1.25
+local PH_STICK_REACH = EDGE and PH.STICK_REACH or 1.35
+local PH_MENU_GAP = EDGE and PH.MENU_GAP or 6
+local PH_HEALTH_GAP = EDGE and PH.HEALTH_GAP or 12
 local COL_ME = tune.number("hud.itemColumn.healthWidth", 200, 150, 320, "Phone health: width (dp)", "Room health and crates take; the item row starts right of it.")
 
 -- bottom centre: the toolbar, hand / tool / weapon. data-hud: players move or size it as one box (the engine's HUD
@@ -625,14 +636,17 @@ local function phoneStick()
   -- right of the stick with the guess below); before that, the guess from Versus.cpp's numbers
   local ok, ts = pcall(function() return input.touchStick and input.touchStick(0) end)
   if ok and ts and ts.r and ts.r > 0 then
-    return { x = ts.x, y = ts.up, r = ts.r, reach = ts.reach, short = ts.r / (0.135 * PH.STICK_SCALE), engine = true }
+    return { x = ts.x, y = ts.up, r = ts.r, reach = ts.reach, short = ts.r / (0.135 * PH_STICK_SCALE), engine = true }
   end
   local ok2, us = pcall(function() return settings and settings.get and tonumber(settings.get("graphics.uiScale")) end)
   local short = 900 / ((ok2 and us and us > 0) and us or 1)
-  local scale = tonumber(khy.option and khy.option("stick_scale")) or PH.STICK_SCALE
+  local scale = tonumber(khy.option and khy.option("stick_scale")) or PH_STICK_SCALE
   local size = 0.27 * scale
   local r = 0.5 * size * short
-  return { x = (0.21 + 0.5 * (size - 0.27)) * short, y = 0.02 * short + r, r = r, reach = PH.STICK_REACH * r, short = short }
+  if EDGE then -- against the edge margin (the UI's own left and bottom insets left out: a guess until the engine says)
+    return { x = PH.EDGE_DP + r, y = PH.EDGE_DP + r, r = r, reach = PH_STICK_REACH * r, short = short }
+  end
+  return { x = (0.21 + 0.5 * (size - 0.27)) * short, y = 0.02 * short + r, r = r, reach = PH_STICK_REACH * r, short = short }
 end
 -- the stick as the HUD was last built for (refit builds it again when the engine's stick is somewhere else)
 local builtStick = nil
@@ -645,9 +659,9 @@ end
 phoneColumn = function()
   local st = phoneStick()
   local row = 4 * (PH.MENU_SIZE + 4) + 3 * PH.MENU_SPACE
-  local menuBottom = st.y + st.reach + PH.MENU_GAP
+  local menuBottom = st.y + st.reach + PH_MENU_GAP
   return { menuLeft = st.x - row / 2, row = row, menuBottom = menuBottom,
-    healthBottom = menuBottom + PH.MENU_SIZE + 4 + PH.HEALTH_GAP, sideLeft = st.x + st.reach + PH.SIDE_GAP, stick = st }
+    healthBottom = menuBottom + PH.MENU_SIZE + 4 + PH_HEALTH_GAP, sideLeft = st.x + st.reach + PH.SIDE_GAP, stick = st }
 end
 -- a menu button's picture: a square of MENU_ICON x scale of the button, its middle on the button's inside middle
 local function menuIcon(scale)
@@ -1269,6 +1283,9 @@ local function touchLayout(style)
   end
   -- on a phone the HUD's top row goes up to the screen's top (PH.TOP_EDGE_DP), the rest keeps the safe area
   if ui.topEdge then pcall(ui.topEdge, (PHONE and style == "touch" and PH.TOP_EDGE_DP >= 0) and PH.TOP_EDGE_DP or nil) end
+  -- and the phone's small FPS readout in the top left corner, EDGE_DP in (Kees 15 Dec 10:53; it sat beside the camera
+  -- cutout, on the red house)
+  if ui.fpsCorner then pcall(ui.fpsCorner, (EDGE and style == "touch") and "tl" or nil, PH.EDGE_DP) end
   underFps(true)
 end
 -- A tap (or click) on a slot takes it in hand: the hand slot puts your item away (slap), tool and weapon take that one.

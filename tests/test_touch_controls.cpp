@@ -608,6 +608,47 @@ TEST(TouchControls, StickReachIsHowFarTheStickTakesAFinger) {
     EXPECT_NE(t.controlAt(mid - glm::vec2(0.0f, 1.45f * r)), stick);
 }
 
+// CB's phone HUD (Kees 2026-12-15 10:53): the controls in the screen less an edge margin (InputModule passes that rect
+// for TouchLayoutOptions::edgeDp), the stick 1.5x against its bottom left, the pause button in the top right corner.
+TEST(TouchControls, EdgeMarginPutsTheStickAndPauseAgainstIt) {
+    khy::InputMap m = characterMap();
+    const std::vector<std::string> seven = { "b1", "b2", "b3", "b4", "b5", "b6", "b7" };
+    for (const std::string& a : seven) m.defineAction({ a, a, "Game" });
+    khy::TouchLayoutOptions o;
+    o.buttons = seven;
+    o.maxButtons = 7;
+    o.edgeDp = 10.0f;
+    o.stickBottomGap = 0.0f;
+    o.stickSideGap = 0.0f;
+    o.stickScale = 1.5f;
+    for (glm::vec2 size : { glm::vec2(1080, 2400), glm::vec2(2400, 1080) }) {
+        const float e = 24.0f; // 10 dp at 2.4 px a dp
+        TouchControls t;
+        t.setDefaults(TouchControls::autoLayout(m, o));
+        t.setScreen(size, { e, e, size.x - 2.0f * e, size.y - 2.0f * e });
+        t.setStickReach(1.0f);
+        const TouchControl *stick = nullptr, *pause = nullptr;
+        for (const TouchControl& c : t.layout()) {
+            if (c.kind == TouchControl::Kind::Stick && c.stick == 0) stick = &c;
+            if (c.kind == TouchControl::Kind::Pause) pause = &c;
+        }
+        ASSERT_NE(stick, nullptr);
+        ASSERT_NE(pause, nullptr);
+        const float r = t.radius(*stick);
+        EXPECT_NEAR(r / (std::min(size.x, size.y) - 2.0f * e), 0.5f * 0.27f * 1.5f, 0.001f);
+        EXPECT_NEAR(t.centre(*stick).x - r, e, 0.5f) << "left edge on the margin at " << size.x;
+        EXPECT_NEAR(size.y - (t.centre(*stick).y + r), e, 0.5f) << "bottom edge on the margin at " << size.x;
+        EXPECT_NEAR(size.x - (t.centre(*pause).x + t.radius(*pause)), e, 0.5f) << "pause right edge at " << size.x;
+        EXPECT_NEAR(t.centre(*pause).y - t.radius(*pause), e, 0.5f) << "pause top edge at " << size.x;
+        // reach 1.0: a finger just over the ring is not the stick's (the menu row stands 5 dp over it)
+        EXPECT_NE(t.controlAt(t.centre(*stick) - glm::vec2(0.0f, r + 12.0f)), static_cast<int>(stick - t.layout().data()));
+        for (const TouchControl& c : t.layout()) {
+            if (c.kind != TouchControl::Kind::Button) continue;
+            EXPECT_GT(glm::length(t.centre(c) - t.centre(*stick)), t.radius(c) + r) << c.action << " at " << size.x;
+        }
+    }
+}
+
 // input.offer: a game takes a button off while it means nothing (CB's "Set off your C4" with no C4, phone n108).
 TEST(TouchControls, AButtonNotOfferedIsNotDrawnTakesNoFingerAndLetsItsActionGo) {
     Rig r;

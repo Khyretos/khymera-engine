@@ -74,6 +74,14 @@ function ui.font(path) end
 ---@return number bottom 0..1 of the screen's height, 0 when off
 function ui.fpsBox() end
 
+--- On a phone the readout is a small "60 FPS" beside the camera cut-out. A HUD that wants it in a corner names the
+--- corner ("tl" top left, "tr", "bl", "br") and the margin from the screen's own edges (status bar and safe area
+--- left out). nil puts it back beside the cut-out. KHY_FPS_CORNER on a check run still wins.
+---@param corner? string|nil tl, tr, bl or br; nil: beside the cut-out
+---@param dp? number dp from both edges, 0 to 100; default 10
+---@return string|nil was The corner before, nil when none
+function ui.fpsCorner(corner, dp) end
+
 --- For cards the player taps to bring forward. The engine's menus and on-screen keyboard still come over it when they open.
 ---@param doc Handle From ui.open or ui.load
 function ui.front(doc) end

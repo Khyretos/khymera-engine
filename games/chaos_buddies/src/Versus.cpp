@@ -110,6 +110,18 @@ void VersusModule::init(khy::Application& app) {
             // the menu buttons right on top of the stick (phone 1b4d7f313: with the engine's 1.6 radii they stood 0.124 of
             // the width over it): a finger more than 1.35 radii out is not the stick's (hud.lua PH.STICK_REACH)
             touch.stickReach = 1.35f;
+            // Kees 2026-12-15 10:53 (phone): every control 10 dp from the screen's edges (the proof stamp's margin), the
+            // pause button in the top right corner, the stick 20% bigger again and against the bottom left margin, the
+            // menu buttons 5 dp over it (hud.lua PH.EDGE_DP, STICK_SCALE, STICK_REACH: the stick takes only fingers on
+            // its ring, so the row can sit that close). KHY_OPTION_PHONE_EDGE=0: the layout before, on the same build.
+            const char* edge = std::getenv("KHY_OPTION_PHONE_EDGE");
+            if (!(edge && std::string_view(edge) == "0")) {
+                touch.edgeDp = 10.0f;
+                touch.stickBottomGap = 0.0f;
+                touch.stickSideGap = 0.0f;
+                touch.stickScale = 1.5f;
+                touch.stickReach = 1.0f;
+            }
             if (const char* s = std::getenv("KHY_OPTION_STICK_SCALE")) {
                 const float v = std::strtof(s, nullptr);
                 if (v >= 0.5f && v <= 2.0f) touch.stickScale = v;

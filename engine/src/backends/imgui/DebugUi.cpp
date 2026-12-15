@@ -498,7 +498,13 @@ void DebugUi::drawFpsSmall(unsigned colour) {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     float size = text->LegacySize;
     ImVec2 at;
-    if (m_fpsSmallCorner.empty()) {
+    if (m_fpsSmallCorner.empty() && !m_fpsGameCorner.empty()) {
+        // the game's corner (setFpsSmallCorner): its margin from the screen's own edges, insets or not
+        const float margin = std::round(m_fpsGameMargin * std::min(vp->Size.x, vp->Size.y));
+        const bool right = m_fpsGameCorner[1] == 'r', bottom = m_fpsGameCorner[0] == 'b';
+        at = ImVec2(std::round(right ? vp->Pos.x + vp->Size.x - margin - full.x : vp->Pos.x + margin),
+                    std::round(bottom ? vp->Pos.y + vp->Size.y - margin - full.y : vp->Pos.y + margin));
+    } else if (m_fpsSmallCorner.empty()) {
         // In the viewport's own points, the work rect being the safe area (beginFrame).
         const FpsSpot spot = fpsOverlaySpot(vp->Size.x, vp->Size.y, vp->WorkPos.x - vp->Pos.x, vp->WorkPos.y - vp->Pos.y, vp->WorkSize.x,
                                             vp->WorkSize.y, full.x, full.y);

@@ -110,6 +110,15 @@ public:
         m_fpsCornerX = x;
         m_fpsCornerY = y;
     }
+    // The phone's small readout in a screen corner ("tl", "tr", "bl" or "br") `margin` in from both its edges (a share of
+    // the screen's short side; ui.fpsCorner, CB's phone HUD: 10 dp, Kees 2026-12-15 10:53). "": the strip beside the
+    // camera cutout again. KHY_FPS_CORNER still wins.
+    void setFpsSmallCorner(const std::string& corner, float margin) {
+        m_fpsGameCorner = corner;
+        m_fpsGameMargin = margin;
+    }
+    // The corner setFpsSmallCorner gave, "" for none.
+    const std::string& fpsSmallCorner() const { return m_fpsGameCorner; }
 
 private:
     void drawFps();
@@ -132,6 +141,8 @@ private:
     bool m_fpsSmall = false;            // the small overlay: phone builds, KHY_FPS_SMALL=0/1 overrides
     std::string m_fpsSmallCorner;       // KHY_FPS_CORNER=tl|tr|bl|br; empty: the strip beside the cutout (fpsOverlaySpot)
     float m_fpsCornerX = -1.0f, m_fpsCornerY = 0.0f; // setFpsCorner
+    std::string m_fpsGameCorner;                     // setFpsSmallCorner
+    float m_fpsGameMargin = 0.0f;                    // setFpsSmallCorner, a share of the short side
     double m_savingPending = 0.0; // added since ImGui last read its clock
     float m_savingFrame = 0.0f;   // the part inside this frame's io.DeltaTime
     std::function<void()> m_menuBar;

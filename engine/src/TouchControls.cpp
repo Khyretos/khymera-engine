@@ -134,6 +134,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.size = 0.27f;
         growStick(c, options.stickScale, 1.0f);
         if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
+        if (options.stickSideGap >= 0.0f) c.offset.x = options.stickSideGap + 0.5f * c.size;
         out.push_back(c);
     }
     const std::string look = lookAction(map);
@@ -153,6 +154,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.size = 0.27f;
         growStick(c, options.stickScale, -1.0f);
         if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
+        if (options.stickSideGap >= 0.0f) c.offset.x = -(options.stickSideGap + 0.5f * c.size);
         out.push_back(c);
     }
 
@@ -203,8 +205,10 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
     TouchControl pause;
     pause.kind = TouchControl::Kind::Pause;
     pause.anchor = { 1.0f, 0.0f };
-    pause.offset = { -0.06f, 0.06f };
     pause.size = 0.09f;
+    // in from the corner; against it when the game gave an edge margin (TouchLayoutOptions::edgeDp)
+    const float corner = options.edgeDp >= 0.0f ? 0.5f * pause.size : 0.06f;
+    pause.offset = { -corner, corner };
     out.push_back(pause);
     for (size_t i = 0; i < options.small.size(); ++i) {
         const ActionDef* a = map.action(options.small[i]);
@@ -213,7 +217,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.kind = TouchControl::Kind::Button;
         c.action = a->id;
         c.anchor = { 1.0f, 0.0f };
-        c.offset = { -0.165f - 0.105f * static_cast<float>(i), 0.06f };
+        c.offset = { -corner - 0.105f - 0.105f * static_cast<float>(i), corner };
         c.size = 0.09f;
         out.push_back(c);
     }

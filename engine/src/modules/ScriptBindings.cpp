@@ -2311,6 +2311,27 @@ void ScriptModule::bindUi() {
         lua_pushnumber(L, m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f);
         return 1;
     });
+    // ui.fpsCorner([corner [, dp]]) -> was: the phone's small frame-rate readout in a screen corner ("tl", "tr", "bl",
+    // "br"), dp in from both its edges (default 10); nil: back to the strip beside the camera cutout. Returns the corner
+    // before, nil when none. (CB's phone HUD, Kees 2026-12-15 10:53: "the FPS top left with a DP10 margin".)
+    vm.registerFunction("ui", "fpsCorner", [this](lua_State* L) {
+        DebugUi& d = m_app->debugUi();
+        const std::string was = d.fpsSmallCorner();
+        if (!lua_isnone(L, 1)) {
+            const std::string corner = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+            if (!corner.empty() && corner != "tl" && corner != "tr" && corner != "bl" && corner != "br")
+                return luaL_error(L, "ui.fpsCorner: '%s' is not a corner (tl, tr, bl or br)", corner.c_str());
+            const double dp = luaL_optnumber(L, 2, 10.0);
+            if (dp < 0.0 || dp > 100.0) return luaL_error(L, "ui.fpsCorner: %d dp is not 0 to 100", static_cast<int>(dp));
+            const auto* ui = m_app->getModule<UiModule>();
+            const glm::uvec2 frame = m_app->frameSize();
+            const float shortSide = static_cast<float>(std::max(1u, std::min(frame.x, frame.y)));
+            d.setFpsSmallCorner(corner, static_cast<float>(dp) * (ui ? ui->dpRatio() : 1.0f) / shortSide);
+        }
+        if (was.empty()) lua_pushnil(L);
+        else lua_pushstring(L, was.c_str());
+        return 1;
+    });
     // ui.front(doc): lays the document over this game's other documents (a card tapped comes forward; Unity's
     // Transform.SetAsLastSibling, Godot's move_to_front). The engine's own pages (menus, the on-screen keyboard) raise
     // themselves over it again when they open.
