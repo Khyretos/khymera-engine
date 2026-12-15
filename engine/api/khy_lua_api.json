@@ -7514,7 +7514,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 58
+       "line": 67
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -21098,7 +21098,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 185
+       "line": 196
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -25227,7 +25227,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
-       "line": 97
+       "line": 99
       }
      ]
     },
@@ -33209,8 +33209,8 @@
        "line": 1872
       },
       {
-       "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 58
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 60
       }
      ]
     },
@@ -33531,7 +33531,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 484
+       "line": 486
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -33543,7 +33543,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 128
+       "line": 164
       }
      ]
     },
@@ -35619,6 +35619,10 @@
       {
        "path": "games/chaos_buddies/scripts/body_pick.lua",
        "line": 21
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 78
       }
      ]
     },
@@ -35941,11 +35945,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 134
+       "line": 144
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 126
+       "line": 162
       }
      ]
     },
@@ -36057,7 +36061,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools_bar.lua",
-       "line": 110
+       "line": 112
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
@@ -36482,7 +36486,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 133
+       "line": 142
       }
      ]
     },
@@ -42172,7 +42176,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 553
+       "line": 555
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
