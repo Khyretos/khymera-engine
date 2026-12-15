@@ -11,6 +11,7 @@ local B = shared.balance
 local id, hitAt, stopAt = nil, nil, nil
 local N = 16 -- 16 bricks of about 27 kg: 440 kg, under the pickup's 500 (24 were 660: "too heavy", it never drove off)
 local KMH = tonumber(khy.option("bump_kmh") or "") or 70
+local SBK = B.speedBumps or {}
 local function piece(at, size, material)
   local s = breakable.structure { pos = at, ground = false, parts = { { pos = Vec(0, size.y / 2, 0), size = size, material = material, chunk = 0 } } }
   return s and (breakable.release(s, 1, Vec(0, 0, 0)) or {})[1]
@@ -89,6 +90,14 @@ hook.Add("Think", "zz_speedbumps", function()
     print(("TEST in the bed at rest: %d pieces, %.0f kg"):format(#list, kg))
     local ok, why = shared.pickup.getIn({ drive = false })
     print(("TEST got in: %s %s; %.0f kg as one load"):format(tostring(ok), tostring(why or ""), vehicle.state(id).load or 0))
+    -- (G439, BUILD 64bfb2a0a: it reached the drempel at 50 km/h, not 70: a loaded pickup does not get from standing to
+    -- 70 km/h in the RUN m town 1's street has before it. It starts rolling at the test's speed, its load riding as one,
+    -- and the throttle below holds it.)
+    local st = vehicle.state(id)
+    if st and st.forward and st.up then
+      vehicle.follow(id, st.pos, st.forward, st.up, st.forward * (KMH / 3.6))
+      print(("TEST rolling start at %d km/h, %.0f m before the drempel"):format(KMH, -along(st.pos)))
+    end
   elseif f > O + 340 and id then
     local st = vehicle.state(id)
     local past = along(st.pos) > 4
@@ -119,6 +128,17 @@ hook.Add("Think", "zz_speedbumps", function()
       end
       print(("TEST stopped %.1f m past the drempel: %d pieces loose in the bed (%.0f kg) + %.0f kg as one load; %d brick-sized pieces in the road area (bed included)")
         :format(along(st.pos), #list, kg, carried, lying))
+      -- what the row asks (Kees 8 Dec: over a drempel fast the load bounces out; the cargo net keeps it in)
+      local out = math.max(0, lying - #list)
+      local fast = (SBK.fullKmh or 70) - 5
+      local verdict
+      if S.cargoNet then verdict = (out == 0 and #list == 0) and "PASS" or "FAIL"
+      elseif KMH >= fast then verdict = out > 0 and "PASS" or "FAIL"
+      elseif KMH <= (SBK.safeKmh or 30) then verdict = out == 0 and "PASS" or "FAIL"
+      else verdict = "INFO" end -- between the safe speed and full: some may come out
+      print(("TEST %s %s at %d km/h: %d bricks out on the road (cargo net %s)"):format(verdict,
+        S.cargoNet and "the net keeps the load in" or (KMH >= fast and "the load bounces out" or (verdict == "INFO" and "a part kick" or "the load stays in under the safe speed")),
+        KMH, out, tostring(S.cargoNet == true)))
       shared.pickup.getOut()
       id = nil
     end
