@@ -168,8 +168,12 @@ TEST(Hair, GlTierRibbonsFaceTheCameraWithNoGlow) {
         EXPECT_EQ(v[i].position, before[i].position);
         // Darker at the root (s 0: 0.45 of the light), as at the tip (s 1: unchanged).
         const float s = before[i].uv.y;
-        if (s <= 0.0f) EXPECT_LT(v[i].color.r, before[i].color.r + 1e-6f);
-        if (s >= 1.0f) EXPECT_NEAR(v[i].color.r, before[i].color.r, 1e-5f);
+        if (s <= 0.0f) {
+            EXPECT_LT(v[i].color.r, before[i].color.r + 1e-6f);
+        }
+        if (s >= 1.0f) {
+            EXPECT_NEAR(v[i].color.r, before[i].color.r, 1e-5f);
+        }
     }
 }
 

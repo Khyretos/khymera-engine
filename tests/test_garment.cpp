@@ -607,7 +607,9 @@ TEST(Garment, AnOpenTopDownSewingIsSewnAgainAllAtOnce) {
     // The retry runs in the world the first sewing left (its cloth removed): as good as either alone, within 2 mm.
     EXPECT_LE(kept, topDown + 1e-4f);
     EXPECT_LE(kept, std::min(topDown, together) + 0.002f);
-    if (std::fabs(together - topDown) > 0.004f) EXPECT_EQ(usedAllAtOnce, together < topDown);
+    if (std::fabs(together - topDown) > 0.004f) {
+        EXPECT_EQ(usedAllAtOnce, together < topDown);
+    }
     // A shirt that sews shut top-down is not sewn twice.
     bool again = true;
     const float shut = sew(true, true, 0.02f, &again);
@@ -683,7 +685,9 @@ TEST(Garment, AnOuterGarmentHidesTheLayerUnderIt) {
     EXPECT_LE(half, 64);
     for (size_t t = 0; t < hidden.size(); ++t) {
         const float x = (under[underIdx[t * 3]].x + under[underIdx[t * 3 + 1]].x + under[underIdx[t * 3 + 2]].x) / 3.0f;
-        if (x > 0.21f) EXPECT_EQ(hidden[t], 0) << "triangle " << t << " at x " << x;
+        if (x > 0.21f) {
+            EXPECT_EQ(hidden[t], 0) << "triangle " << t << " at x " << x;
+        }
     }
     EXPECT_EQ(khy::withoutTriangles(underIdx, hidden).size(), underIdx.size() - size_t(half) * 3u);
     // A coat 8 cm out, past the 5 cm reach: nothing hidden (the gap shows); with a 10 cm reach, all of it.
