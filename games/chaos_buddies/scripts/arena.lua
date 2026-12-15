@@ -825,6 +825,8 @@ print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, r
 -- 2026-11-28): a switch of this script, not of the engine: pick arena.lua in the editor's scene tree and tick
 -- "See-through walls" in its Inspector (kept in tuning.json; the game follows it at once).
 local function seeThroughWanted()
+    -- (G849 round 2: KHY_OPTION_PERFOFF=fade, no see-through at all, for the phone's frame A/B; _mapgen.lua)
+    if shared.cb.perfOff and shared.cb.perfOff("fade") then return false end
     return tune.flag("arena.seeThrough", true, "See-through walls",
                      "What is between the camera and you (not players) turns semi-transparent.")
 end

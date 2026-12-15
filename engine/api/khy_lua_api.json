@@ -21162,7 +21162,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 981
+       "line": 983
       }
      ]
     },
@@ -33135,7 +33135,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 883
+       "line": 885
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -33217,7 +33217,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 884
+       "line": 886
       }
      ]
     },
@@ -33286,7 +33286,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 984
+       "line": 986
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -34560,7 +34560,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 959
+       "line": 961
       }
      ]
     },
@@ -34623,7 +34623,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 986
+       "line": 988
       }
      ]
     },
@@ -35323,7 +35323,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 886
+       "line": 888
       }
      ]
     },
@@ -41673,7 +41673,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 972
+       "line": 974
       }
      ]
     },
@@ -46556,7 +46556,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 828
+       "line": 830
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
