@@ -61,6 +61,18 @@ functions:
   example: |
     local x, y = input.axis("move")
     if input.held("interact") and y > 0.3 then print("pushing") end
+- name: touchStick
+  tip: Where an on-screen stick is, in the UI's dp, to line a HUD up with it.
+  doc: |
+    The left (0) or right (1) on-screen stick's middle, from the UI's left edge (x) and up from
+    its bottom (up), its radius (r) and how far from its middle a finger going down is the
+    stick's (reach), all in dp. nil while there is no such stick or no UI. The stick is placed
+    in shares of the safe area's short side, so a fixed dp guess misses it on a phone.
+  params: [{name: n, type: integer, optional: true, doc: "0 the left stick (default), 1 the right"}]
+  returns: [{name: stick, type: table, doc: "{x, up, r, reach} in dp, or nil"}]
+  example: |
+    local s = input.touchStick()
+    if s then print(s.x, s.up, s.r, s.reach) end
 - name: style
   tip: Which device the player uses now ("keyboard", "xbox", "touch"...).
   doc: |

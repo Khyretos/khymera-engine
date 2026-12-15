@@ -107,6 +107,9 @@ void VersusModule::init(khy::Application& app) {
             // Kees 2026-12-15 07:13 (phone): the stick 25% bigger; scripts/hud.lua (PH.STICK_SCALE) puts the 4 menu buttons
             // centred on top of it from the same number. KHY_OPTION_STICK_SCALE=1: the stick before, on the same build.
             touch.stickScale = 1.25f;
+            // the menu buttons right on top of the stick (phone 1b4d7f313: with the engine's 1.6 radii they stood 0.124 of
+            // the width over it): a finger more than 1.35 radii out is not the stick's (hud.lua PH.STICK_REACH)
+            touch.stickReach = 1.35f;
             if (const char* s = std::getenv("KHY_OPTION_STICK_SCALE")) {
                 const float v = std::strtof(s, nullptr);
                 if (v >= 0.5f && v <= 2.0f) touch.stickScale = v;

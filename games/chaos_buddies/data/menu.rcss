@@ -16,5 +16,9 @@ body.site .item:hover .value, body.site .item.focused .value { color: #1b1b1b; }
 body.site .item.locked { color: #8a7a40; background-color: #2a2a2a90; }
 body.site .heading { font-family: Black Ops One; color: #f4c430; }
 body.site #hint { background-color: #f4c430; color: #1b1b1b; border-radius: 0; font-weight: bold; }
-/* G865 (phone a96545f02: a long hint ran off the right edge): it wraps inside the screen, the same margin both sides */
-body.site #hint { max-width: 88%; }
+/* G865 (phone a96545f02: a long hint ran off the right edge): upright it wraps inside the screen, the same margin both
+   sides. (A max-width of 88% squeezed it to one word a line on phone 1b4d7f313: the shrink-to-fit box has no width
+   for the percentage to take; a right edge gives it one.) */
+@media (orientation: portrait) {
+  body.site #hint { right: 6%; }
+}

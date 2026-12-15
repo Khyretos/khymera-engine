@@ -273,6 +273,8 @@ local PH = tune.table("phoneHud", {
   -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
   STICK_SCALE = 1.25,     -- the stick's size, x its 0.27 of the short side (Versus.cpp reads the same option:
                           -- KHY_OPTION_STICK_SCALE=1 is the stick before, on the same build)
+  STICK_REACH = 1.35,     -- radii from the stick's middle a finger is the stick's (Versus.cpp stickReach; was the engine's
+                          -- 1.6: phone 1b4d7f313, the row stood 0.124 of the width over the stick, Kees wants it on it)
   MENU_GAP = 6,           -- dp between the stick's reach and the menu buttons' bottom
   HEALTH_GAP = 12,        -- dp between the menu buttons' top and health, stamina and crates
   -- Kees 15 Dec 07:16: the buddy (drone, vehicle) cards stack UP from the crates ("0/64"), between them and the item
@@ -618,20 +620,34 @@ end
 -- 0.27 of it x STICK_SCALE growing away from the corner, bottom edge 0.02 up; Versus.cpp stickBottomGap/stickScale):
 -- its middle's x and height over the bottom, its radius and its reach (1.6 radii). The short side is 900 / uiScale dp.
 local function phoneStick()
-  local ok, us = pcall(function() return settings and settings.get and tonumber(settings.get("graphics.uiScale")) end)
-  local short = 900 / ((ok and us and us > 0) and us or 1)
+  -- the engine's own numbers when it has a stick on screen (input.touchStick: the stick goes by the SAFE AREA's short
+  -- side, the HUD's dp by the whole screen's, and a phone's left inset moves both: phone 1b4d7f313 put the row 31 px
+  -- right of the stick with the guess below); before that, the guess from Versus.cpp's numbers
+  local ok, ts = pcall(function() return input.touchStick and input.touchStick(0) end)
+  if ok and ts and ts.r and ts.r > 0 then
+    return { x = ts.x, y = ts.up, r = ts.r, reach = ts.reach, short = ts.r / (0.135 * PH.STICK_SCALE), engine = true }
+  end
+  local ok2, us = pcall(function() return settings and settings.get and tonumber(settings.get("graphics.uiScale")) end)
+  local short = 900 / ((ok2 and us and us > 0) and us or 1)
   local scale = tonumber(khy.option and khy.option("stick_scale")) or PH.STICK_SCALE
   local size = 0.27 * scale
   local r = 0.5 * size * short
-  return { x = (0.21 + 0.5 * (size - 0.27)) * short, y = 0.02 * short + r, r = r, reach = 1.6 * r, short = short }
+  return { x = (0.21 + 0.5 * (size - 0.27)) * short, y = 0.02 * short + r, r = r, reach = PH.STICK_REACH * r, short = short }
 end
--- upright: the 4 menu buttons' row centred over the stick, just out of its reach; health and crates over them
+-- the stick as the HUD was last built for (refit builds it again when the engine's stick is somewhere else)
+local builtStick = nil
+local function stickKey()
+  local st = phoneStick()
+  return string.format("%.0f %.0f %.0f %.0f", st.x, st.y, st.r, st.reach)
+end
+-- upright: the 4 menu buttons' row centred over the stick, just out of its reach; health and crates over them. A button
+-- is MENU_SIZE plus its 2 dp border each side (phone 1b4d7f313: 216 dp wide, not 200, so the middle sat 8 dp right)
 phoneColumn = function()
   local st = phoneStick()
-  local row = 4 * PH.MENU_SIZE + 3 * PH.MENU_SPACE
+  local row = 4 * (PH.MENU_SIZE + 4) + 3 * PH.MENU_SPACE
   local menuBottom = st.y + st.reach + PH.MENU_GAP
-  return { menuLeft = st.x - row / 2, menuBottom = menuBottom, healthBottom = menuBottom + PH.MENU_SIZE + PH.HEALTH_GAP,
-    sideLeft = st.x + st.reach + PH.SIDE_GAP, stick = st }
+  return { menuLeft = st.x - row / 2, row = row, menuBottom = menuBottom,
+    healthBottom = menuBottom + PH.MENU_SIZE + 4 + PH.HEALTH_GAP, sideLeft = st.x + st.reach + PH.SIDE_GAP, stick = st }
 end
 -- a menu button's picture: a square of MENU_ICON x scale of the button, its middle on the button's inside middle
 local function menuIcon(scale)
@@ -644,10 +660,12 @@ end
 local function hudRml()
   local step = COL_SLOT + 4 + 6 -- slot + its two borders + a gap
   local pc = phoneColumn()
+  builtStick = stickKey()
   if PHONE then
-    print(string.format("hud: phone stick middle %.0f dp in, %.0f dp up, radius %.0f, reach %.0f (short side %.0f dp); menu row "
-      .. "middle %.0f dp in, bottom %.0f dp up; health bottom %.0f dp up", pc.stick.x, pc.stick.y, pc.stick.r, pc.stick.reach,
-      pc.stick.short, pc.menuLeft + (4 * PH.MENU_SIZE + 3 * PH.MENU_SPACE) / 2, pc.menuBottom, pc.healthBottom))
+    print(string.format("hud: phone stick (%s) middle %.0f dp in, %.0f dp up, radius %.0f, reach %.0f (short side %.0f dp); "
+      .. "menu row %.0f dp wide, middle %.0f dp in, bottom %.0f dp up; health bottom %.0f dp up",
+      pc.stick.engine and "engine" or "guess", pc.stick.x, pc.stick.y, pc.stick.r, pc.stick.reach, pc.stick.short, pc.row,
+      pc.menuLeft + pc.row / 2, pc.menuBottom, pc.healthBottom))
   end
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
     COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
@@ -1549,12 +1567,20 @@ hook.Add("Settings", "cb.hud.size", function(key)
   if key == "" or key == HUD_KEY then wantSize = hudSize() end
 end)
 local nextLook = 0
+local stickMoved = false
 refit = function()
   -- (the Settings hook comes from the menu only: a settings.set from a script or the console is
-  -- seen here, twice a second)
-  if not wantSize and khy.time() >= nextLook then nextLook = khy.time() + 0.5; wantSize = hudSize() end
-  if not wantSize or math.abs(wantSize - S) < 0.001 then wantSize = nil; return end
-  S, K, wantSize = wantSize, TOP * wantSize, nil
+  -- seen here, twice a second; so is the phone's stick, which the engine lays out after the scripts' actions are in,
+  -- and again when the phone turns)
+  if not wantSize and khy.time() >= nextLook then
+    nextLook = khy.time() + 0.5
+    wantSize = hudSize()
+    if PHONE and stickKey() ~= builtStick then stickMoved = true end
+  end
+  local resized = wantSize ~= nil and math.abs(wantSize - S) >= 0.001
+  if not resized and not stickMoved then wantSize = nil; return end
+  if resized then S, K = wantSize, TOP * wantSize end
+  wantSize, stickMoved = nil, false
   ui.close(hud)
   hud = ui.open(hudRml())
   ui.class(hud, "top", "four", FOUR)

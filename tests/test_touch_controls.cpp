@@ -583,6 +583,31 @@ TEST(TouchControls, StickScaleGrowsTheStickAwayFromItsCorner) {
     }
 }
 
+// stickReach (CB's phone HUD, phone 1b4d7f313: the menu buttons stood 0.124 of the width over the stick for its 1.6
+// radii): at 1.35 a finger 1.45 radii over the stick's middle is no longer the stick's, one at 1.3 radii still is.
+TEST(TouchControls, StickReachIsHowFarTheStickTakesAFinger) {
+    khy::InputMap m = characterMap();
+    khy::TouchLayoutOptions o;
+    o.stickBottomGap = 0.02f;
+    o.stickScale = 1.25f;
+    TouchControls t;
+    t.setDefaults(TouchControls::autoLayout(m, o));
+    t.setScreen({ 1080.0f, 2400.0f }, { 0.0f, 0.0f, 1080.0f, 2400.0f });
+    int stick = -1;
+    for (size_t i = 0; i < t.layout().size(); ++i)
+        if (t.layout()[i].kind == TouchControl::Kind::Stick && t.layout()[i].stick == 0) stick = int(i);
+    ASSERT_GE(stick, 0);
+    const TouchControl& c = t.layout()[size_t(stick)];
+    const glm::vec2 mid = t.centre(c);
+    const float r = t.radius(c);
+    EXPECT_NEAR(t.reach(c), 1.6f * r, 0.01f) << "the engine's default";
+    EXPECT_EQ(t.controlAt(mid - glm::vec2(0.0f, 1.45f * r)), stick);
+    t.setStickReach(1.35f);
+    EXPECT_NEAR(t.reach(c), 1.35f * r, 0.01f);
+    EXPECT_EQ(t.controlAt(mid - glm::vec2(0.0f, 1.3f * r)), stick);
+    EXPECT_NE(t.controlAt(mid - glm::vec2(0.0f, 1.45f * r)), stick);
+}
+
 // input.offer: a game takes a button off while it means nothing (CB's "Set off your C4" with no C4, phone n108).
 TEST(TouchControls, AButtonNotOfferedIsNotDrawnTakesNoFingerAndLetsItsActionGo) {
     Rig r;

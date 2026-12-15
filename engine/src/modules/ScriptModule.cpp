@@ -1870,6 +1870,32 @@ void ScriptModule::bindAll() {
             lua_pushnumber(L, static_cast<lua_Number>(h.scale()));
             return 1;
         });
+        // input.touchStick([n]) -> {x, up, r, reach} in the UI's dp, or nil: on-screen stick n's (0 the left one, 1 the
+        // right) middle from the UI's left edge and up from its bottom, its radius, and how far from its middle it takes a
+        // finger. A HUD lines its buttons up with the stick from this (CB phone HUD, Kees 2026-12-15: the stick is placed in
+        // shares of the safe area's short side, the UI in dp of the whole screen's, and a phone's left inset moved both).
+        vm.registerFunction("input", "touchStick", [app, in](lua_State* L) {
+            const int which = static_cast<int>(luaL_optinteger(L, 1, 0));
+            const auto* ui = app->getModule<UiModule>();
+            const TouchControls& t = in->touch();
+            if (!ui || ui->dpRatio() <= 0.0f) return 0;
+            for (const TouchControl& c : t.layout()) {
+                if (c.kind != TouchControl::Kind::Stick || c.stick != which) continue;
+                const glm::vec2 at = t.centre(c) - ui->frameOrigin();
+                const float dp = ui->dpRatio();
+                lua_createtable(L, 0, 4);
+                lua_pushnumber(L, static_cast<lua_Number>(at.x / dp));
+                lua_setfield(L, -2, "x");
+                lua_pushnumber(L, static_cast<lua_Number>((ui->contextSize().y - at.y) / dp));
+                lua_setfield(L, -2, "up");
+                lua_pushnumber(L, static_cast<lua_Number>(t.radius(c) / dp));
+                lua_setfield(L, -2, "r");
+                lua_pushnumber(L, static_cast<lua_Number>(t.reach(c) / dp));
+                lua_setfield(L, -2, "reach");
+                return 1;
+            }
+            return 0;
+        });
         vm.registerFunction("input", "style", [in, playerArg](lua_State* L) {
             lua_pushstring(L, toString(in->promptStyle(playerArg(L, 1))));
             return 1;

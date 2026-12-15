@@ -116,6 +116,14 @@ function input.stopHaptics(player) end
 ---@return string style The prompt style
 function input.style(player) end
 
+--- The left (0) or right (1) on-screen stick's middle, from the UI's left edge (x) and up from
+--- its bottom (up), its radius (r) and how far from its middle a finger going down is the
+--- stick's (reach), all in dp. nil while there is no such stick or no UI. The stick is placed
+--- in shares of the safe area's short side, so a fixed dp guess misses it on a phone.
+---@param n? integer 0 the left stick (default), 1 the right
+---@return table stick {x, up, r, reach} in dp, or nil
+function input.touchStick(n) end
+
 --- The action's analogue value for player 1 (a key or button is 0 or 1). With "pad" it is how far the deepest
 --- controller trigger or stick bound to the action is pushed, on its own, even for a button action: read it to
 --- see a trigger let go while another binding (a mouse button) still reads as down.

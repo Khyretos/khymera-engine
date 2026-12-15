@@ -163,6 +163,8 @@ public:
     glm::vec2 frameSize() const { return { m_frameSize.x, m_frameSize.y }; }
     // Where the context (the safe area) starts in the frame, in pixels.
     glm::vec2 frameOrigin() const { return { m_origin.x, m_origin.y }; }
+    // The context's size, in pixels (the safe area, its top raised by setTopEdge).
+    glm::vec2 contextSize() const { return { static_cast<float>(m_wanted.x), static_cast<float>(m_wanted.y) }; }
     // A window point (window points) in context pixels.
     glm::vec2 toContext(glm::vec2 points) const { return points * m_pixelsPerPoint - glm::vec2(m_origin.x, m_origin.y); }
     glm::vec2 fromContext(glm::vec2 context) const { // back: the window's points (ImGui's coordinates)

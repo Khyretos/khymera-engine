@@ -68,6 +68,9 @@ struct TouchLayoutOptions {
     // The sticks' size, x the guessed 0.27 of the short side; they grow away from their corner (the gap to the side and
     // bottom edges stays). CB's phone HUD (Kees 2026-12-15: "give it ... 25% bigger"): 1.25.
     float stickScale = 1.0f;
+    // How far from a stick's middle a finger going down is the stick's, in its radii (a button whose middle is nearer
+    // for that finger still wins). CB's phone HUD (Kees 2026-12-15: the menu buttons right on top of the stick): 1.35.
+    float stickReach = 1.6f;
     // G267: the gap (dp) the bottom sticks and buttons keep above a bar the game puts along the bottom (InputModule::
     // setTouchKeepClear gives the bar's real top edge), so they clear it on any screen and bar height. KHY_TOUCH_CLEAR_MARGIN=<dp> overrides.
     float keepClearMarginDp = 8.0f;
@@ -122,6 +125,10 @@ public:
     void setScreen(const glm::vec2& size, const ScreenRect& safe);
     // How far the bottom sticks and buttons stand higher on a portrait screen (TouchLayoutOptions::portraitLift).
     void setPortraitLift(float lift) { m_portraitLift = lift; }
+    // How far a stick takes a finger going down, in its radii (TouchLayoutOptions::stickReach).
+    void setStickReach(float radii) { m_stickReach = radii > 0.0f ? radii : 1.6f; }
+    // How far from its middle a control takes a finger going down, pixels (a stick's stickReach radii, a button's 1.1).
+    float reach(const TouchControl& c) const;
     // The top edge (y, screen pixels) of a bar along the bottom, and the gap (pixels) to keep above it: the bottom sticks and
     // buttons all stand higher together until the lowest one is `marginPx` clear. topPx <= 0: no bar.
     void setKeepClear(float topPx, float marginPx) { m_clearTop = topPx; m_clearMargin = marginPx; }
@@ -234,6 +241,7 @@ private:
     glm::vec2 m_size{ 0.0f };
     ScreenRect m_safe;
     float m_portraitLift = 0.0f;
+    float m_stickReach = 1.6f;
     float m_clearTop = 0.0f, m_clearMargin = 0.0f;
     // A stick or button anchored to the bottom edge (the ones a bar along the bottom would cover).
     bool lowControl(const TouchControl& c) const;

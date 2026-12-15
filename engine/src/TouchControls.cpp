@@ -17,7 +17,6 @@ namespace {
 constexpr int kLeftX = 0, kLeftY = 1, kRightX = 2, kRightY = 3, kLeftTrigger = 4, kRightTrigger = 5;
 constexpr int kPadBack = 4, kPadGuide = 5, kPadStart = 6;
 
-constexpr float kStickReach = 1.6f;  // a stick takes thumbs this many radii from its centre
 constexpr float kButtonReach = 1.1f;
 constexpr float kMinSize = 0.07f, kMaxSize = 0.42f;
 
@@ -307,6 +306,8 @@ TouchControls::KeepClearReport TouchControls::keepClearReport() const {
 
 float TouchControls::radius(const TouchControl& c) const { return 0.5f * c.size * shortSide(); }
 
+float TouchControls::reach(const TouchControl& c) const { return radius(c) * (c.kind == TouchControl::Kind::Stick ? m_stickReach : kButtonReach); }
+
 glm::vec2 TouchControls::centre(const TouchControl& c) const {
     const glm::vec2 origin(m_safe.x, m_safe.y), extent(m_safe.w, m_safe.h);
     glm::vec2 p = origin + c.anchor * extent + c.offset * shortSide();
@@ -357,7 +358,7 @@ int TouchControls::controlAt(const glm::vec2& px) const {
     for (size_t i = 0; i < m_layout.size(); ++i) {
         const TouchControl& c = m_layout[i];
         if (c.kind == TouchControl::Kind::Look || !shows(c)) continue;
-        const float reach = m_editing ? 1.0f : c.kind == TouchControl::Kind::Stick ? kStickReach : kButtonReach;
+        const float reach = m_editing ? 1.0f : c.kind == TouchControl::Kind::Stick ? m_stickReach : kButtonReach;
         const float fit = glm::length(px - centre(c)) / std::max(1.0f, radius(c));
         if (fit <= reach && (best < 0 || fit < bestFit)) {
             best = static_cast<int>(i);
