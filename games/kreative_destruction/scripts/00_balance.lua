@@ -471,7 +471,8 @@ B.bulldozer = { kind = "Bulldozer", level = 3, size = Vec(4.0, 1.3, 0.35), thick
 -- every machine miniloader.lua runs
 B.loaders = { B.miniLoader, B.wheelLoader, B.bulldozer }
 -- on = false until the phone physics cost is measured (G439 ships only at <= 2 ms there); KHY_OPTION_SPEED_BUMPS=1 turns them on.
-B.speedBumps = { on = false, height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 70, kick = 3.5, lag = 4, settle = 1.0,
+-- (G439, BUILD a96545f02: the pickup tops out near 63 km/h, so at fullKmh 70 no bump ever gave the whole kick: full at 60)
+B.speedBumps = { on = false, height = 0.08, length = 0.9, lift = 0.05, safeKmh = 30, fullKmh = 60, kick = 3.5, lag = 4, settle = 1.0,
                  color = Vec(0.92, 0.75, 0.1),
                  at = { { pos = Vec(262, 0, 14), yaw = 90, width = 8 }, { pos = Vec(284, 0, 52), yaw = 0, width = 8 } },
                  net = { price = 250, offset = Vec(-3.0, 1.0, 1.2) } }
