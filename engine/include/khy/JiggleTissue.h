@@ -24,7 +24,14 @@
 
 namespace khy {
 
-struct JiggleCollider; // khy/JigglePhysics.h (which includes this file)
+// A world-space collider the points are pushed out of: a sphere when a
+// and b are equal, a capsule otherwise. Personal colliders (the chest,
+// the upper arms) keep breasts from swinging through the body. Defined
+// here so this header compiles on its own; khy/JigglePhysics.h includes it.
+struct JiggleCollider {
+    glm::vec3 a{ 0.0f }, b{ 0.0f };
+    float radius = 0.1f;
+};
 
 // How one soft part bounces, per axis of its own frame: x across the body (left and right), y up, z out of the body
 // (a breast's front, a buttock's back).

@@ -6633,7 +6633,7 @@ constexpr ApiEntry kEntries[] = {
     { "JellyBody", "explicit JellyBody(const Params& p)", "A jelly from `p`, at rest.", "khy/JigglePhysics.h" },
     { "JiggleClock", "class khy::JiggleClock", "Shared fixed-step clock: how many steps to run this frame and the interpolation fraction for rendering.", "khy/JigglePhysics.h" },
     { "JiggleClock", "explicit JiggleClock(float stepHz = 90.0f, int maxSteps = 4) : m_step(1.0f / stepHz), m_maxSteps(maxSteps) {}", "Steps of 1/stepHz seconds, at most `maxSteps` a frame.", "khy/JigglePhysics.h" },
-    { "JiggleCollider", "struct khy::JiggleCollider", "A world-space collider the points are pushed out of: a sphere when a and b are equal, a capsule otherwise.", "khy/JigglePhysics.h" },
+    { "JiggleCollider", "struct khy::JiggleCollider", "A world-space collider the points are pushed out of: a sphere when a and b are equal, a capsule otherwise.", "khy/JiggleTissue.h" },
     { "JiggleRig", "class khy::JiggleRig", "--------------------------------------------------------------------- Bones.", "khy/JigglePhysics.h" },
     { "JiggleSettings", "struct khy::JiggleSettings", "Jiggle physics: secondary motion on top of animation.", "khy/JigglePhysics.h" },
     { "JiggleSkin", "class khy::JiggleSkin", "Jiggle on the skin itself: zones of the body that move a little with it.", "khy/JigglePhysics.h" },

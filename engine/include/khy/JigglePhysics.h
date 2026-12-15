@@ -79,14 +79,6 @@ struct JiggleSettings {
     float maxStretch = 1.35f; // hard clamp on segment length (x rest, and 1/x)
 };
 
-// A world-space collider the points are pushed out of: a sphere when a
-// and b are equal, a capsule otherwise. Personal colliders (the chest,
-// the upper arms) keep breasts from swinging through the body.
-struct JiggleCollider {
-    glm::vec3 a{ 0.0f }, b{ 0.0f };
-    float radius = 0.1f;
-};
-
 // Shared fixed-step clock: how many steps to run this frame and the
 // interpolation fraction for rendering.
 class JiggleClock {
