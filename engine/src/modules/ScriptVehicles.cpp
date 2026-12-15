@@ -798,7 +798,7 @@ void ScriptModule::bindVehicles() {
         driveVehicle(v.id, in);
         return 0;
     });
-    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, hitchGap, parked, body}
+    // vehicle.state(id) -> {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, wheels, seat, trailer, towedBy, hitchGap, parked, body}
     vm.registerFunction("vehicle", "state", [this, vehicle](lua_State* L) {
         const ScriptVehicle& v = vehicle(L, "vehicle.state");
         auto* rb = m_app->getModule<RigidBodyModule>();
@@ -865,6 +865,22 @@ void ScriptModule::bindVehicles() {
         lua_setfield(L, -2, "loadPieces");
         lua_pushinteger(L, static_cast<lua_Integer>(v.body)); // its body's model copy (models.visible, models.paint)
         lua_setfield(L, -2, "body");
+        // G724: each wheel, front first, left before right on an axle: {spin = rad/s (+ rolls forward), contact = on the
+        // ground, model = its drawn model copy}, so a test can tell a wheel the engine turns from one that only looks still
+        lua_createtable(L, static_cast<int>(s.wheels.size()), 0);
+        for (size_t i = 0; i < s.wheels.size(); ++i) {
+            lua_createtable(L, 0, 3);
+            lua_pushnumber(L, static_cast<lua_Number>(s.wheels[i].angularVelocity));
+            lua_setfield(L, -2, "spin");
+            lua_pushboolean(L, s.wheels[i].contact);
+            lua_setfield(L, -2, "contact");
+            if (i < v.wheels.size()) {
+                lua_pushinteger(L, static_cast<lua_Integer>(v.wheels[i]));
+                lua_setfield(L, -2, "model");
+            }
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "wheels");
         if (v.strappedTo && rb->world().hasJoint(v.strap)) {
             lua_pushinteger(L, v.strappedTo);
             lua_setfield(L, -2, "strappedTo");
