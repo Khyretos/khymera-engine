@@ -24337,7 +24337,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 60
+       "line": 57
       }
      ]
     },
@@ -35192,7 +35192,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 140
+       "line": 137
       }
      ],
      "review": "missing"
@@ -50981,7 +50981,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 158
+       "line": 155
       }
      ]
     },
@@ -51094,7 +51094,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 145
+       "line": 142
       }
      ],
      "review": "missing"
