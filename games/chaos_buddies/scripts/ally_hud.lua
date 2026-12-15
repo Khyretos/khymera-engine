@@ -51,7 +51,7 @@ local arrived, arrivedN, numShown = {}, 0, {} -- (card numbers in order of arriv
 local ARRIVAL = khy.option("arrival_numbers") ~= "0"
 local DRONE_CARD, CAR_CARD = MAX + 1, MAX + 2
 for i = 1, CARDS do
-  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num" id="num%d">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i, i)
+  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="mk" id="mk%d"></div><div class="num" id="num%d">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i, i, i)
 end
 -- A card's place is its slot's class "s<k>" (0 first): one row on a PC or a phone on its side, rows of PHONE_PER_ROW
 -- up from the bottom on a phone held upright (the drone's and the vehicle's slot follow the buddies', so no fixed ids)
@@ -86,6 +86,8 @@ local doc = ui.open(string.format([[
   .card.hit .face { border-color: #ff3a30; }
   .pic { position: absolute; left: %ddp; top: %ddp; width: %ddp; height: %ddp; }
   .pic img { width: %ddp; height: %ddp; }
+  .mk { position: absolute; left: 20dp; top: 2dp; width: 22dp; height: 22dp; }
+  .mk img { width: 22dp; height: 22dp; }
   .num { position: absolute; left: -2dp; top: 52dp; width: 22dp; height: 28dp; color: #ffffff; font-size: 24dp; font-weight: bold;
          text-align: center; font-effect: outline(3dp #1c1424); }
   /* the buddy's kind (Kees 10 Dec: full team colours, each kind told apart by a badge): a line icon on the frame's corner */
@@ -290,6 +292,7 @@ local function portraitFor(team, kind)
 end
 shared.cb.buddyPortrait = portraitFor
 local function portraitOf(a) return portraitFor(a.team, a.kind) end
+local MARK_ON = khy.option("buddy_marks") ~= "0"
 -- the shop's cards: every kind's picture for the players' teams made early, a few at a time (a buy menu opened later
 -- finds them drawn)
 local warmAt = 0
@@ -407,7 +410,12 @@ hook.Add("Think", "cb.ally_hud", function()
       -- its own posed portrait only (Kees 10 Dec: the card still showed the T-pose from the back: that was the static
       -- picture of the model file, shown while the portrait wasn't there); until it is drawn, the team colour alone
       local face = portraitOf(a)
+      -- its kind's mark (headband, goggles, cap, cape) as a picture on the portrait's corner (Kees 15 Dec 22:21: "I do not
+      -- see the distinct visual feature of the buddies in their portrait"; the portrait itself is the body alone)
+      local markModel = MARK_ON and shared.cb.buddyMark and shared.cb.buddyMark(a.kind)
+      local mark = markModel and shared.cb.picOf and shared.cb.picOf({ model = markModel }) or nil
       text("pic" .. i, face and string.format('<img src="%s"/>', face) or "")
+      text("mk" .. i, mark and string.format('<img src="%s"/>', (mark:gsub('"', "&quot;"))) or "")
       healthFill(i, math.max(0, math.min(1, (a.hp or 0) / math.max(1, a.maxHp or 1))))
       text("kb" .. i, doing(a))
       text("eq" .. i, squares(a))

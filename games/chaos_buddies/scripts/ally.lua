@@ -733,6 +733,12 @@ local MARK_MODEL = { -- (the models and bones; the numbers below are editor sett
   soldier = { model = "POLYGON_BattleRoyale/SM_Chr_Attach_Hat_Mil_01", bone = "head" },
   super = { model = "POLYGON_Viking_Realm/VikingRealm_Capes", bone = "spine_03" },
 }
+-- the mark's model for a buddy kind (ally_hud.lua puts its picture on the buddy's card: models.portrait draws only the
+-- body copy itself, never what is attached to it, so the mark can't be in the portrait; ScriptBindings models.portrait)
+shared.cb.buddyMark = function(kind)
+  local m = MARK_MODEL[kind or "ally"]
+  return m and m.model ~= "" and m.model or nil
+end
 local MARKS = tune.table("buddy_marks", {
   ninja = { x = 0, y = 0.1, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1 },
   cyborg = { x = 0, y = 0.08, z = 0.08, pitch = 0, yaw = 0, roll = 0, scale = 1 },
