@@ -183,7 +183,7 @@ bool Application::startVulkan(const std::string& title) {
         if (refined.target != m_target.target) {
             m_target = refined;
             log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);
-            setBuildStampNote("target " + m_target.target->name);
+            setBuildStampNote("target " + m_target.target->name + (std::filesystem::exists("settings.json") ? ", settings: saved file" : ""));
             EngineSettings defaults = targetDefaultSettings();
             if (const char* all = dev::env("KHY_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
             setResourceBudget(computeBudget(defaults, usableCpuCount()));

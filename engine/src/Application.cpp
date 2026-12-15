@@ -267,7 +267,8 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     m_target = detectHardwareTarget();
     log::get("Application")->info("Hardware target: {} ({}); platform backend: {}", m_target.target->name, m_target.reason,
                                   platform::backendName());
-    setBuildStampNote("target " + m_target.target->name);
+    // A settings.json next to the run (saved by an earlier run) can turn shadows or the render scale off: say so on the stamp.
+    setBuildStampNote("target " + m_target.target->name + (std::filesystem::exists("settings.json") ? ", settings: saved file" : ""));
     {
         const char* profile = dev::env("KHY_UI_PROFILE");
         m_uiProfile = uiProfileForTarget(m_target.target->name, profile ? profile : "");
