@@ -1592,7 +1592,7 @@ void ModelModule::reposeNow(InstanceId id) {
     if (!inst.modifier || !inst.worldOverride.empty() || inst.locals.empty()) return;
     inst.modified.clear();
     std::vector<glm::mat4> world = currentBoneWorld(inst);
-    if (inst.modifierViews != ~0u) inst.unmodified = world;
+    if (inst.modifierViews != ~0u || inst.shadowFromUnmodified) inst.unmodified = world;
     inst.modifier(world, 0.0f);
     inst.modified = std::move(world);
 }
@@ -1845,7 +1845,7 @@ void ModelModule::update(const UpdateContext& ctx) {
         if (!inst.modifier || !inst.worldOverride.empty() || inst.locals.empty()) continue;
         inst.modified.clear();
         std::vector<glm::mat4> world = currentBoneWorld(inst);
-        if (inst.modifierViews != ~0u) inst.unmodified = world; // the twin's pose (setModifierViews)
+        if (inst.modifierViews != ~0u || inst.shadowFromUnmodified) inst.unmodified = world; // the twin's pose (setModifierViews, setShadowFromUnmodified)
         inst.modifier(world, ctx.dt);
         inst.modified = std::move(world);
     }
@@ -1867,6 +1867,18 @@ void ModelModule::setModifierViews(InstanceId id, uint32_t views) {
         remove(twin);
     }
     m_viewLimited.erase(std::remove(m_viewLimited.begin(), m_viewLimited.end(), id), m_viewLimited.end());
+}
+
+void ModelModule::setShadowFromUnmodified(InstanceId id, bool on) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.isTwin || it->second.shadowFromUnmodified == on) return;
+    it->second.shadowFromUnmodified = on;
+    if (on) {
+        if (std::find(m_viewLimited.begin(), m_viewLimited.end(), id) == m_viewLimited.end()) m_viewLimited.push_back(id);
+        return;
+    }
+    it->second.shadowTwin = false;
+    if (it->second.modifierViews == ~0u) setModifierViews(id, ~0u); // (drops the twin and the list entry, as before)
 }
 
 uint32_t ModelModule::drawnInViews(InstanceId id) const {
@@ -1894,8 +1906,12 @@ void ModelModule::syncTwins() {
         // The modifier didn't run (a ragdoll's override drives it): nothing to split.
         const bool posed = it->second.unmodified.size() == it->second.modified.size() && !it->second.unmodified.empty() &&
                            it->second.worldOverride.empty();
-        const ViewSplit how = splitViews(it->second.modifierViews, viewCount, posed);
-        if (!how.twin) {
+        ViewSplit how = splitViews(it->second.modifierViews, viewCount, posed);
+        // setShadowFromUnmodified with no split: the twin is drawn in no view and only casts the shadow (renderShadow)
+        const bool shadowTwin = !how.twin && posed && it->second.shadowFromUnmodified;
+        it->second.shadowTwin = shadowTwin;
+        if (shadowTwin) how = { ~0u, 0u };
+        if (!how.twin && !shadowTwin) {
             it->second.drawViews = ~0u;
             if (it->second.twin) setVisible(it->second.twin, false);
             continue;
@@ -1928,18 +1944,29 @@ void ModelModule::syncTwins() {
     }
 }
 
-std::vector<ModelModule::Instance*> ModelModule::sitOutOfView(uint32_t view) {
+std::vector<ModelModule::Instance*> ModelModule::sitOutOfView(uint32_t view, bool shadow) {
     std::vector<Instance*> out;
     if (m_viewLimited.empty() || view >= 32) return out;
+    auto hide = [&](Instance& inst) {
+        if (!inst.visible) return;
+        inst.visible = false;
+        out.push_back(&inst);
+    };
     auto sitOut = [&](InstanceId id) {
         auto it = m_instances.find(id);
-        if (it == m_instances.end() || !it->second.visible || (it->second.drawViews & (1u << view))) return;
-        it->second.visible = false;
-        out.push_back(&it->second);
+        if (it == m_instances.end() || (it->second.drawViews & (1u << view))) return;
+        hide(it->second);
     };
     for (InstanceId id : m_viewLimited) {
+        auto it = m_instances.find(id);
+        if (it == m_instances.end()) continue;
+        // setShadowFromUnmodified: in a shadow pass the copy (head folded) sits out and its twin (head and all) casts
+        if (shadow && it->second.shadowTwin) {
+            hide(it->second);
+            continue;
+        }
         sitOut(id);
-        if (auto it = m_instances.find(id); it != m_instances.end() && it->second.twin) sitOut(it->second.twin);
+        if (it->second.twin) sitOut(it->second.twin);
     }
     return out;
 }
@@ -3264,7 +3291,7 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
                 sitOut.push_back(&it->second);
             }
     // Split screen (setModifierViews): a copy drawn only in other views casts no shadow in this one either.
-    for (Instance* inst : sitOutOfView(ctx.viewIndex)) sitOut.push_back(inst);
+    for (Instance* inst : sitOutOfView(ctx.viewIndex, true)) sitOut.push_back(inst);
     renderShadowPass(ctx);
     for (Instance* inst : sitOut) inst->visible = true;
 }
@@ -3553,7 +3580,8 @@ void ModelModule::renderTranslucent(const RenderContext& ctx) {
 
 void ModelModule::render(const RenderContext& ctx) {
     // Split screen (setModifierViews): the copies not drawn in this view sit it out.
-    const std::vector<Instance*> sitOut = ctx.viewCount > 1 ? sitOutOfView(ctx.viewIndex) : std::vector<Instance*>{};
+    // (setShadowFromUnmodified: its shadow-only twin sits out every view, one view too)
+    const std::vector<Instance*> sitOut = (ctx.viewCount > 1 || !m_viewLimited.empty()) ? sitOutOfView(ctx.viewIndex) : std::vector<Instance*>{};
     renderView(ctx);
     for (Instance* inst : sitOut) inst->visible = true;
 }

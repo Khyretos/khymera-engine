@@ -2859,6 +2859,7 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
     const khy::ModelModule::InstanceId drawn = skinned ? m_skin->instance : m_mannequin->instance();
     if (!drawn) return;
     if (drawn != m_fpOn) {
+        if (m_fpOn) models->setShadowFromUnmodified(m_fpOn, false);
         if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
         m_fpOn = drawn;
         const khy::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
@@ -2877,6 +2878,8 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
         // this player's own view; the other views draw an unfolded twin (engine, CB 1.29).
         if (found && inputPlayer >= 0 && inputPlayer < 32) models->setModifierViews(drawn, 1u << uint32_t(inputPlayer));
     }
+    // the shadow with the head (the drawn copy's head is folded away in first person only)
+    models->setShadowFromUnmodified(drawn, fullShadowInFirstPerson && m_rig.mode == khy::CameraRig::Mode::FirstPerson && m_fp.attached());
     if (m_rig.mode != khy::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
         m_fp.reset();
         return;

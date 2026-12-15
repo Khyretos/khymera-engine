@@ -53,6 +53,11 @@ public:
         // idle's sway shows), 0 = a gimbal: the eyes stay over the feet and only the look turns the view, while the
         // body below still idles (Kees 2026-12-13: "the camera, like kind of like a gimbal, just stays stuck").
         float swayFollow = 1.0f;
+        // With the gimbal (swayFollow < 1): how much of the head's lead AHEAD of the feet, along the look, the eyes
+        // still follow (eased at bobSmoothing). A run leans the head forward of the feet; eyes left over the feet sat
+        // behind the head, inside the chest, and the running body showed in the view (Kees 2026-12-15). 1: all the
+        // lead (a head behind the feet still follows only swayFollow); 0: the plain gimbal, as before.
+        float leadFollow = 1.0f;
         float headScale = 0.02f;       // what is left of the head when folded (0 hides it fully)
         // Also fold the neck (the bone the head hangs on, when it is called a neck) into its base, with the
         // head: the collar of a shirt and the neck skin go with it, so the eyes sit close to the head joint
@@ -86,7 +91,7 @@ public:
     glm::vec3 eye(const glm::mat4& model, const glm::vec3& feet, float yawDegrees, float pitchDegrees, float dt);
 
     // Forgets the smoothing (after a teleport).
-    void reset() { m_hasHeight = false; }
+    void reset() { m_hasHeight = false; m_lead = 0.0f; }
 
 private:
     int m_head = -1;
@@ -96,6 +101,7 @@ private:
     glm::vec3 m_headModel{ 0.0f };
     bool m_seen = false;
     float m_height = 0.0f; // smoothed head height above the feet
+    float m_lead = 0.0f;   // smoothed head lead ahead of the feet along the look (leadFollow)
     bool m_hasHeight = false;
 };
 

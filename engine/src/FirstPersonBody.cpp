@@ -119,6 +119,13 @@ glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, fl
     const float t = std::clamp((down - 0.6f) / 0.4f, 0.0f, 1.0f);
     const float follow = std::clamp(settings.swayFollow, 0.0f, 1.0f);
     glm::vec3 e(feet.x + (head.x - feet.x) * follow, feet.y + m_height + settings.up, feet.z + (head.z - feet.z) * follow);
+    // The head's lead ahead of the feet (a run's forward lean), the part the gimbal left out: followed, eased, so the
+    // eyes stay in front of the chest while the sideways sway and a lean back stay out of the view.
+    const float along = glm::dot(glm::vec3(head.x - feet.x, 0.0f, head.z - feet.z), flat);
+    const float lead = std::max(0.0f, along) * (1.0f - follow) * std::clamp(settings.leadFollow, 0.0f, 1.0f);
+    const float k = settings.bobSmoothing > 0.0f ? 1.0f - std::exp(-settings.bobSmoothing * std::max(dt, 0.0f)) : 1.0f;
+    m_lead += (lead - m_lead) * k;
+    e += flat * m_lead;
     e += flat * (settings.forward + settings.lookDownForward * t * t * (3.0f - 2.0f * t));
     return e;
 }

@@ -375,6 +375,11 @@ public:
     // module keeps in step (place, tint, shown, texture) and skins as well, so it costs one more skinning while the
     // screen is split.
     void setModifierViews(InstanceId instance, uint32_t views);
+    // The shadow from the pose before the modifier (Kees 2026-12-15: in first person "the shadows without the head"):
+    // while on, the copy is drawn in the views with its modifier (the folded head) but casts no shadow, and a twin posed
+    // as the clip has it (head and all) casts the shadow and is drawn in no view. One more skinning while on. Off (the
+    // default): the copy casts its own shadow. In split screen (setModifierViews) the split's twin does both jobs.
+    void setShadowFromUnmodified(InstanceId instance, bool on);
     // The views the copy is drawn in now (bit i = view i): ~0u unless setModifierViews splits it.
     uint32_t drawnInViews(InstanceId instance) const;
     // Where setModifierViews draws a copy and its twin (bit i = view i; twin 0: the twin is hidden).
@@ -788,6 +793,8 @@ private:
         InstanceId twin = 0;
         bool isTwin = false;
         uint32_t drawViews = ~0u;
+        bool shadowFromUnmodified = false; // setShadowFromUnmodified asked
+        bool shadowTwin = false;           // ... and this frame the twin casts the shadow, the copy none (syncTwins)
         std::vector<SkinJiggleOffset> skinJiggle;
         std::vector<SkinnedBuffers> skinned; // one per skinned mesh of the model
         std::vector<SkinnedBuffers> deformed; // one per mesh part while setDeformedVertices is active
@@ -1153,7 +1160,7 @@ private:
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
-    std::vector<Instance*> sitOutOfView(uint32_t view); // hides the copies not drawn in `view`; show them again after
+    std::vector<Instance*> sitOutOfView(uint32_t view, bool shadow = false); // hides the copies not drawn in `view`; show them again after
     std::unordered_set<InstanceId> m_locked;                // setLocked
     std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
     std::unordered_map<InstanceId, std::string> m_names;  // setName: the same

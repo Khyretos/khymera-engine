@@ -192,6 +192,9 @@ public:
     // First person hides the body (a game that draws its own view of the tools), instead of showing
     // your own body when you look down.
     bool hideBodyInFirstPerson = false;
+    // First person casts the whole body's shadow, head included (ModelModule::setShadowFromUnmodified): the folded
+    // head showed as a headless shadow (Kees 2026-12-15). Off: the drawn copy's own shadow, as before.
+    bool fullShadowInFirstPerson = true;
     // A game's own tuning, applied once when the walk and the first-person eyes are set up (start()): Chaos Buddies turns
     // wall runs off and vaults knee-high things; Kreative Destruction moves the eyes further forward.
     std::function<void(khy::Locomotion::Settings&)> tuneLocomotion;

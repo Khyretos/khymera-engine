@@ -97,7 +97,14 @@ int main() {
                 s.swayFollow = 0.0f;
                 s.bobSmoothing = 3.0f;
             }
+            // The run's forward lean still moves the eyes ahead (Kees 2026-12-15: the running body showed in the view).
+            // KHY_OPTION_FP_LEAD=0: the plain gimbal (before).
+            const char* lead = std::getenv("KHY_OPTION_FP_LEAD");
+            s.leadFollow = (lead && std::string(lead) == "0") ? 0.0f : 1.0f;
         };
+        // The whole body's shadow in first person, head and all (Kees 2026-12-15). KHY_OPTION_FP_SHADOW=0: the folded
+        // copy's own (headless) shadow, the before.
+        if (const char* fs = std::getenv("KHY_OPTION_FP_SHADOW"); fs && std::string(fs) == "0") player.fullShadowInFirstPerson = false;
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
         app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push
         app.addModule<khy::StatsModule>();
