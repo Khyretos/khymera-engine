@@ -202,8 +202,9 @@ private:
     std::unique_ptr<Pipeline> m_hazePipeline;
     std::vector<GpuInstance> m_hazeScratch;
     size_t m_flamesDrawn = 0;
-    bool m_wantBehind = false; // asked Application for the behind image (the haze)
-    float m_lastFlameAt = -1.0f; // sim time a flame was last drawn
+    bool m_smokeDrawn = false; // G832: smoke (CPU or GPU) drawn last frame; it reads the behind image to fade at walls
+    bool m_wantBehind = false; // asked Application for the behind image (the haze, soft smoke)
+    float m_lastFlameAt = -1.0f; // sim time a flame (or, G832, smoke) was last drawn
     static constexpr float kHazeKeep = 10.0f; // s the behind image is still asked for after the last flame
     // The GPU particles' buffers, bind groups and compute pipelines (in the .cpp).
     struct GpuSide;

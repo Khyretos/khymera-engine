@@ -771,7 +771,13 @@ void ParticleEffects::drawHaze(const RenderContext& ctx) {
     // they meet a surface (effect_glow.frag), or a fire's base ends in a hard line.
     buildHaze(m_hazeScratch);
     const float now = m_sim.time();
-    if (m_flamesDrawn > 0) m_lastFlameAt = now;
+    // G832: smoke asks for it too, to fade where a puff meets a wall (effect_smoke.frag); KHY_SOFT_SMOKE=0: it doesn't
+    // (the hard edge again, for a before/after on one build in a scene with no flames).
+    static const bool softSmoke = [] {
+        const char* v = std::getenv("KHY_SOFT_SMOKE");
+        return !(v != nullptr && v[0] == '0');
+    }();
+    if (m_flamesDrawn > 0 || (softSmoke && m_smokeDrawn)) m_lastFlameAt = now;
     const bool want = m_lastFlameAt >= 0.0f && now - m_lastFlameAt < kHazeKeep;
     if (want != m_wantBehind) {
         m_wantBehind = want;
@@ -810,7 +816,12 @@ void ParticleEffects::draw(const RenderContext& ctx) {
     // Task 203: the heat haze first, bending the scene behind the flames drawn over it.
     if (view == 0) {
         m_flamesDrawn = 0;
-        for (const Particle& p : m_sim.particles()) m_flamesDrawn += p.kind == Kind::Glow && p.flame > 0.0f ? 1 : 0;
+        m_smokeDrawn = false;
+        for (const Particle& p : m_sim.particles()) {
+            m_flamesDrawn += p.kind == Kind::Glow && p.flame > 0.0f ? 1 : 0;
+            m_smokeDrawn = m_smokeDrawn || p.kind == Kind::Smoke;
+        }
+        if (!m_smokeDrawn && m_side && !m_app.glTier()) m_smokeDrawn = m_side->m_gpu[static_cast<int>(Kind::Smoke)].ring.used() > 0;
     }
     drawHaze(ctx);
     for (Kind kind : { Kind::Flake, Kind::Smoke, Kind::Glow, Kind::Ring, Kind::Spark }) {

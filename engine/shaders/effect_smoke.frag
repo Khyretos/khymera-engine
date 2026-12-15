@@ -28,6 +28,16 @@ void main() {
     // puff it is passing, not a wall of grey.
     float dist = length(lighting.cameraPos.xyz - fragWorld);
     float alpha = clamp(fragParams.y, 0.0, 1.0) * body * body * smoothstep(0.5, 4.0, dist);
+#ifndef KHY_GL_TIER
+    // G832 soft particles: thinned where the puff meets a wall or the ground, so a big puff cut by a wall
+    // has no hard straight edge (CB's C4 smoke wedge, G721). The behind image holds each pixel's distance
+    // to the solid surface (0: sky); there while smoke or flames ask for it (lighting.behind.w), not on a
+    // phone unless KHY_BEHIND_PAUSE=1. The fade runs over 0.8 of the puff's radius, at least 5 cm.
+    if (lighting.behind.w > 0.5) {
+        float there = texture(behindImage, gl_FragCoord.xy / lighting.behind.yz).a;
+        if (there > 0.0) alpha *= clamp((there - dist) / max(fragParams.x * 0.8, 0.05), 0.0, 1.0);
+    }
+#endif
     if (alpha < 1.0 / 512.0) discard;
 
     // Lit as a sphere of haze: the normal bulges out of the sprite.
