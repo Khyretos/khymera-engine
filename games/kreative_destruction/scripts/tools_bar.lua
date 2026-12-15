@@ -43,9 +43,9 @@ local function crumple(i)
   if not CRUMPLE then return "", "" end
   local seed = i * 7919 + 13
   local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
-  local paper = (i % 2 == 0) and "paper_card.png" or "paper_note.png"
-  local style = (' style="transform: rotate(%.1fdeg); decorator: image(../ui/%s cover %d%% %d%%);"'):format((rnd() - 0.5) * 7, paper,
-    math.floor(rnd() * 100), math.floor(rnd() * 100))
+  local look = (i % 2 == 0) and ' style="transform: rotate(%.1fdeg); decorator: image(../ui/paper_card.png cover %d%% %d%%);"'
+    or ' style="transform: rotate(%.1fdeg); decorator: image(../ui/paper_note.png cover %d%% %d%%);"'
+  local style = look:format((rnd() - 0.5) * 7, math.floor(rnd() * 100), math.floor(rnd() * 100))
   local folds = {}
   for _ = 1, 3 + math.floor(rnd() * 2) do
     local x, y, w, a = 2 + rnd() * 30, 4 + rnd() * 46, 24 + rnd() * 30, (rnd() - 0.5) * 140
