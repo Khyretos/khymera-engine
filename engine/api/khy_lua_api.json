@@ -24334,6 +24334,10 @@
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
        "line": 72
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_scale.lua",
+       "line": 60
       }
      ]
     },
@@ -35185,6 +35189,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
        "line": 242
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_scale.lua",
+       "line": 140
       }
      ],
      "review": "missing"
@@ -50970,6 +50978,10 @@
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
        "line": 113
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_scale.lua",
+       "line": 158
       }
      ]
     },
@@ -51079,6 +51091,10 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
        "line": 244
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_scale.lua",
+       "line": 145
       }
      ],
      "review": "missing"
