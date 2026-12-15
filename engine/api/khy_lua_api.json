@@ -511,7 +511,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 57
+       "line": 62
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -5447,7 +5447,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 880
+       "line": 888
       }
      ]
     },
@@ -5840,7 +5840,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 947
+       "line": 955
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5887,7 +5887,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 882
+       "line": 890
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -5948,7 +5948,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 875
+       "line": 883
       }
      ]
     },
@@ -20936,7 +20936,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 245
+       "line": 282
       }
      ]
     },
@@ -26024,7 +26024,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 161
+       "line": 166
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -31364,7 +31364,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 964
+       "line": 972
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -33298,7 +33298,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 231
+       "line": 268
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -35741,7 +35741,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 208
+       "line": 213
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -41883,7 +41883,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 187
+       "line": 192
       }
      ]
     },
@@ -49243,7 +49243,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 266
+       "line": 303
       }
      ]
     },
@@ -49353,7 +49353,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 860
+       "line": 866
       }
      ]
     },
@@ -49496,7 +49496,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 251
+       "line": 288
       }
      ]
     },
@@ -49607,6 +49607,10 @@
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
        "line": 68
+      },
+      {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 862
       }
      ]
     },
@@ -50392,7 +50396,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 242
+       "line": 279
       }
      ]
     }
@@ -51774,7 +51778,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 314
+       "line": 351
       }
      ]
     },
