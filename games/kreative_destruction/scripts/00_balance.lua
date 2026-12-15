@@ -720,6 +720,11 @@ B.look = {
     -- Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen,
     -- for walking on and its sound). Others (paving, kerb) keep their colour.
     paint = { grass = 1, dirt = 3, asphalt = 4 },
+    -- Kees 15 Dec 11:00 ("the grass in destruction is just a green colour ... use the terrain's grass texture"): with
+    -- town 1 (the town unless KHY_OPTION_TOWN_LAYOUT=old) the land is made round town 1 instead, flat over the whole of it
+    -- (its ground x -190..790, z -650..190), so its grass is this textured grass layer, not town1.lua's flat green box (that
+    -- box stays, unseen, to walk and drive on). KHY_OPTION_TOWN1_LAND=0: the green box as before (the before picture).
+    town1 = { pos = Vec(300, 0, -230), size = 2200, resolution = 513, plain = 0.64 },
     -- Grass blades on the grass layer (engine terrain.blades; colours linear 0..1, tuned to the grass picture's
     -- toon tint above). false: the bare painted ground.
     blades = { layer = "grass", density = 90, height = 0.28, heightSpread = 0.4, width = 0.05, bend = 0.55, tilt = 0.45,
@@ -912,11 +917,18 @@ B.scenery = {
   -- "ecology": groves, bushes on their edges, grass in clumps thinning under crowns (scenery.lua); "random": anywhere
   layout = "ecology",
   ecology = { groves = 6, groveRadius = 9, groveApart = 0.75, edgeBushes = 5, clumps = 70, clumpSize = 2.5, crown = 4.0 },
-  trees = { models = { "SM_Env_Tree_01", "SM_Env_Tree_02", "SM_Env_Tree_03", "SM_Env_Tree_Large_01", "SM_Env_Tree_Tall_01" },
+  -- Kees 15 Dec 11:00 ("the trees of the polygon package are pretty bad ... the treehouse tree can be removed ... use the
+  -- trees of the terrain demo"): the Nature Biomes meadow trees the crowd island, destruction world and worlds demos
+  -- scatter, a "Pack/Name" each (the POLYGON_Town ones and the Kids pack's treehouse tree are gone). Meadow_01 (5.5 MB,
+  -- the heaviest) is left out: a woken tree is cut from its model (town1_props.lua). Our own generated trees come later.
+  trees = { models = { "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_01", "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_02",
+                         "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_03", "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Meadow_02",
+                         "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Fruit_01", "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Fruit_02",
+                         "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Fruit_03" },
             areas = { { -45, -42, 45, -18 }, { -45, -18, -22, 8 }, { 22, -18, 45, 8 } }, count = 34, apart = 6,
             scale = { 0.85, 1.25 }, trunk = Vec(0.35, 3.0, 0.35) }, -- trunk: the box you bump into (the crown is air)
   -- street trees across the road, every `step` m, gaps left for the neighbourhood's houses later
-  avenue = { model = "SM_Env_Tree_01", z = 22.5, from = -42, to = 42, step = 12, scale = 1.0 },
+  avenue = { model = "POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_01", z = 22.5, from = -42, to = 42, step = 12, scale = 1.0 },
   bushes = { models = { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03", "SM_Env_Bush_04" },
              -- along the outside of the fence (each line: from, to, `every` m), not in front of the gate
              lines = { { Vec(-16.2, 0, -14.2), Vec(16.2, 0, -14.2) }, { Vec(-16.4, 0, -12), Vec(-16.4, 0, 7) },

@@ -380,7 +380,7 @@ local function treesFor(builtLots)
     local scale = (T.TREE_SCALE_MIN or 0.85) + rnd() * ((T.TREE_SCALE_MAX or 1.25) - (T.TREE_SCALE_MIN or 0.85))
     local yaw = rnd() * 360
     if loaded[name] == nil then
-      local path = A and A.path and A.path(name)
+      local path = A and A.path and A.path(name) or (name:find("/", 1, true) and name) -- a "Pack/Name" 00_assets.lua does not list
       loaded[name] = (path and models and models.load(path)) or false
     end
     local w = at({ x, z })
@@ -635,6 +635,11 @@ local function build()
   local W, H, mg = L.size[1], L.size[2], T.GROUND_MARGIN or 40
   local lo, hi = O + Vec(-mg, 0, -mg), O + Vec(W + mg, 0, H + 260)
   local grass = { color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true }
+  -- (Kees 15 Dec: "just a green colour") the land (look.lua, B.look.terrain.town1) draws town 1's grass, textured: the
+  -- ground box stays to walk and drive on, unseen. The pond's walls keep their colour (wall), below the land's top.
+  local land = shared.look and shared.look.town1Land
+  local wall = { color = grass.color, material = grass.material, static = true }
+  if land then grass.visible = false end
   local function slab(a, b, top, thick, look) -- a box from corner a to b on the ground, its top at `top`
     if b.x - a.x < 0.01 or b.z - a.z < 0.01 then return end
     local o = { pos = Vec((a.x + b.x) / 2, top - thick / 2, (a.z + b.z) / 2), size = Vec(b.x - a.x, thick, b.z - a.z) }
@@ -656,10 +661,23 @@ local function build()
     slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, hi.z), 0, 0.5)
     -- the hole's four walls (the ground round it is only 0.5 m thick)
     local m = 1.0
-    slab(Vec(plo.x - m, 0, plo.z - m), Vec(plo.x, 0, phi.z + m), -0.5, deep - 0.5)
-    slab(Vec(phi.x, 0, plo.z - m), Vec(phi.x + m, 0, phi.z + m), -0.5, deep - 0.5)
-    slab(Vec(plo.x, 0, plo.z - m), Vec(phi.x, 0, plo.z), -0.5, deep - 0.5)
-    slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, phi.z + m), -0.5, deep - 0.5)
+    slab(Vec(plo.x - m, 0, plo.z - m), Vec(plo.x, 0, phi.z + m), -0.5, deep - 0.5, wall)
+    slab(Vec(phi.x, 0, plo.z - m), Vec(phi.x + m, 0, phi.z + m), -0.5, deep - 0.5, wall)
+    slab(Vec(plo.x, 0, plo.z - m), Vec(phi.x, 0, plo.z), -0.5, deep - 0.5, wall)
+    slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, phi.z + m), -0.5, deep - 0.5, wall)
+    if land then
+      -- the land over the pond: a hole in it (round, its cells several metres: it takes more than the pond), and
+      -- round the pond's edge, where the hole took the land away, a green collar just under the land's top
+      local c = (plo + phi) * 0.5
+      local r = (phi - plo):length() / 2 + 1
+      hook.Run("HoleLand", Vec(c.x, 0, c.z), r)
+      local reach = r + 5
+      local cLo, cHi = Vec(c.x - reach, 0, c.z - reach), Vec(c.x + reach, 0, c.z + reach)
+      slab(cLo, Vec(plo.x, 0, cHi.z), -0.03, 0.4, wall)
+      slab(Vec(phi.x, 0, cLo.z), cHi, -0.03, 0.4, wall)
+      slab(Vec(plo.x, 0, cLo.z), Vec(phi.x, 0, plo.z), -0.03, 0.4, wall)
+      slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, cHi.z), -0.03, 0.4, wall)
+    end
     local dirt = { color = Vec(0.36, 0.3, 0.22), material = M.Dirt or M.Stone or 0, static = true }
     slab(plo, phi, -depth, 0.5, dirt)
     local run = PD.ramp or 6
@@ -680,7 +698,7 @@ local function build()
   end
   shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
   table.insert(shared.bladesKeepOutExtra, { lo = lo - Vec(0, 1, 0), hi = hi + Vec(0, 1, 0) })
-  hook.Run("SinkLand", lo, hi, O.y, 0.6)
+  if not land then hook.Run("SinkLand", lo, hi, O.y, 0.6) end -- (the land is town 1's own ground now: flat at its top)
   -- the streets
   local tiles = 0
   for _, s in ipairs(L.streets or {}) do

@@ -2,8 +2,15 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (4311)
+## Copied here (4318)
 
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_01.fbx` (2500.3 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_02.fbx` (2539.3 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_03.fbx` (649.4 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Fruit_01.fbx` (1458.4 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Fruit_02.fbx` (1280.9 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Fruit_03.fbx` (1164.5 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Meadow_02.fbx` (2694.2 KB)
 - `assets/textures/gravel_concrete_03/color_toon.png` (56.1 KB)
 - `synty/POLYGON_Office/FBX/Character.fbx` (2405.1 KB)
 - `synty/POLYGON_Office/MaterialList_PolygonOffice.txt` (173.2 KB)

@@ -24,7 +24,8 @@ shared.scenery = placed
 local loaded = {}
 local function model(name)
   if loaded[name] == nil then
-    local path = A.path(name)
+    -- (a "Pack/Name" from a pack 00_assets.lua does not list, e.g. the Nature Biomes trees: as it is)
+    local path = A.path(name) or (name:find("/", 1, true) and name)
     loaded[name] = path and models.load(path) or false
     if not loaded[name] then placed.missing[#placed.missing + 1] = name end
   end

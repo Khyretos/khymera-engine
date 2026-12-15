@@ -45,8 +45,18 @@ if T and terrain and terrain.create then
     c.texture = pic(l.texture)
     layers[i] = c
   end
-  local ok, why = terrain.create { size = T.size, resolution = T.resolution, pos = Vec(0, 0, 0), height = T.height,
-    seed = T.seed, plain = T.plain, plainHeight = 0, rim = T.rim, layers = layers }
+  -- Kees 15 Dec 11:00 ("the grass is just a green colour"): with town 1 the land lies round town 1, flat over all of it,
+  -- and draws its grass (town1.lua then hides its green ground box). B.look.terrain.town1; KHY_OPTION_TOWN1_LAND=0: as before.
+  local U = T.town1
+  local round1 = U and khy.option("town_layout") ~= "old" and khy.option("town1_land") ~= "0"
+  local ok, why = terrain.create { size = round1 and U.size or T.size, resolution = round1 and U.resolution or T.resolution,
+    pos = round1 and U.pos or Vec(0, 0, 0), height = T.height, seed = T.seed, plain = round1 and U.plain or T.plain, plainHeight = 0,
+    rim = T.rim, layers = layers }
+  look.town1Land = (ok and round1) and true or false
+  if ok then
+    -- A hole in the land (town1.lua's pond): the land is this script's, so others ask with hook "HoleLand"
+    hook.Add("HoleLand", "look.holeLand", function(pos, radius) if terrain.hole then terrain.hole(pos, radius) end end)
+  end
   if not ok then
     print("look.lua: no terrain: " .. tostring(why))
   else
