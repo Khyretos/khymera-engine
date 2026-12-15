@@ -852,7 +852,8 @@ B.beltMagnet = {
   -- (G834, BUILD 97edafbf0 zoom: 0.17 m out from the thigh bone's head (the hip joint, inside the pelvis) and at its
   -- height it hung clear of the hip and low, a gap at the side. The clip on the belt: 0.10 m out (the hip's side), 0.10 m
   -- up (the belt line over the joint), a little behind it so the arm swings in front.)
-  hang = { out = 0.10, up = 0.10, forward = -0.05 },
+  -- (G834 r3, BUILD 3edd1a10e: at the hip but below the belt line, the clip ring a little off the body: higher and in)
+  hang = { out = 0.08, up = 0.18, forward = -0.05 },
   swing = { spring = 40, damping = 4, drag = 0.6, maxAngle = 35 },
 }
 
