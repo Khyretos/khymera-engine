@@ -11,6 +11,7 @@
 #include "khy/DataFile.h"
 #include "khy/FracturePattern.h"
 #include "khy/Index.h"
+#include "khy/DevTools.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
 #include "khy/Timers.h"
@@ -1753,7 +1754,9 @@ void ShowcaseModule::renderUi() {
     // Task 166c: each run it starts in its own place (not where a saved layout left it): a column at the top left, at most a quarter
     // of the width, out of the middle where the game's prompts are. Moved or folded during a run, it stays where it was put.
     const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
-    if (narrow) P::foldNext(); // open on a phone it covers the stick and half the view
+    // KHY_SHOWCASE_PANEL_OPEN=1: open from the start on a phone too (G833 r3: a picture where the panel can't be missed).
+    static const bool openAnyway = khy::dev::flag("KHY_SHOWCASE_PANEL_OPEN");
+    if (narrow && !openAnyway) P::foldNext(); // open on a phone it covers the stick and half the view
     // Placed once a run, whatever a saved layout says (G833 r2, phone 64bfb2a0a: no panel at all; Panel::begin places only
     // on first use ever, so the phone kept where an earlier build had pushed it, off the screen). origin, y and width are
     // screen points already, so they go straight to the window, not through Panel::begin's own scaling.
@@ -1766,7 +1769,21 @@ void ShowcaseModule::renderUi() {
         m_panelPlaced = true;
         const glm::vec2 at = khy::gui::windowPos();
         khy::log::get(name())->info("showcase panel at ({:.0f}, {:.0f}) of a {:.0f} x {:.0f} view, {:.0f} wide{}", at.x, at.y, view.x,
-                                         view.y, width, narrow ? ", folded (a tap on its title opens it)" : "");
+                                         view.y, width, narrow && !openAnyway ? ", folded (a tap on its title opens it)" : "");
+    }
+    // G833 r3 (phone a96545f02: placed at (82, 608) but nothing seen there): a second of frames later, what was really
+    // drawn: the window's own rectangle as ImGui laid it out, against the screen ImGui draws on and the work area, and
+    // whether the developer panels are shown at all (hidden, ImGui draws only the frame-rate readout).
+    if (m_panelChecks >= 0 && ++m_panelChecks == 60) {
+        m_panelChecks = -1;
+        const glm::vec2 at = khy::gui::windowPos();
+        const glm::vec2 screen = khy::gui::displaySize();
+        const float w = khy::gui::windowWidth(), h = khy::gui::windowHeight();
+        const bool inside = at.x >= 0.0f && at.y >= 0.0f && at.x + std::min(w, 40.0f) <= screen.x && at.y + std::min(h, 20.0f) <= screen.y;
+        khy::log::get(name())->info("showcase panel drawn: ({:.0f}, {:.0f}) {:.0f} x {:.0f} on a {:.0f} x {:.0f} screen (work area ({:.0f}, {:.0f}) "
+                                    "{:.0f} x {:.0f}); {}; developer panels {}",
+                                    at.x, at.y, w, h, screen.x, screen.y, origin.x, origin.y, view.x, view.y,
+                                    inside ? "on the screen" : "OFF the screen", m_app->panelsVisible() ? "shown" : "HIDDEN (nothing but the readout is drawn)");
     }
     P::wrapped(m_status);
     // R6(b): every number says what it is; the (i) after it says what it means and how to change it.
