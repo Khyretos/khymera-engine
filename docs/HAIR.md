@@ -221,6 +221,13 @@ falling either side of the face, a parting), the hair lets go of the other
 guide and goes with its own: a blend would hang between them as a curtain
 over the face.
 
+On the OpenGL tier (`KHY_RENDERER=gl`, no compute shaders or storage
+buffers) `draw()` builds the same hairs on the CPU instead
+(`HairStrands::ribbons`, again each time the guides or the camera move) and
+draws them as a lit mesh: the normal turns across each ribbon as a round
+fibre's would and the roots are darker, but there is no strand highlight and
+the hair casts no shadow there.
+
 How many hairs: `HairStyle::hairsPerCm2` drawn hairs per square centimetre
 of scalp, however many guides there are (each guide's share is the cell
 of scalp round it). Every shipped style sets it: about 25,000 hairs on a

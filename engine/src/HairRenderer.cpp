@@ -4,6 +4,8 @@
 #include "ShaderFile.h"
 #include "khy/Picking.h"
 #include "khy/ShadowMap.h"
+#include "khy/SphereImpostors.h"
+#include "khy/Window.h"
 #include "khy/rhi/Device.h"
 
 #include <glm/gtc/packing.hpp>
@@ -75,9 +77,12 @@ struct HairRenderer::Shared {
 };
 
 HairRenderer::HairRenderer(Application& app) : m_app(app) {
-    // The GL tier (and browsers) has no compute shaders, which build the strands' points: nothing is made or drawn
-    // there, so a game shows its painted scalp. update() still keeps the hair's CPU data.
-    if (app.glTier()) return;
+    // The GL tier (and browsers) has no compute shaders, which build the strands' points: there the CPU builds the same
+    // hairs as ribbons and draws them as a lit mesh (drawGl, G820: jiggle_demo was bald on GL).
+    if (app.glTier()) {
+        m_glMesh = std::make_unique<DynamicMeshRenderer>(app);
+        return;
+    }
     {
         static std::mutex lock;
         static std::map<std::tuple<Application*, uint64_t, uint64_t>, std::weak_ptr<Shared>> cache;
@@ -119,7 +124,11 @@ void HairRenderer::build(const HairDesc& desc) {
         g.coil = glm::vec4(h.coilTurns, h.coilPhase, desc.style.plait > 0 ? h.rope.x : h.coilScale, h.rope.y);
         gpu.push_back(g);
     }
-    if (!m_shared) return; // the GL tier: nothing drawn
+    if (!m_shared) { // the GL tier: drawGl() builds the ribbons from the next guides
+        m_glGuides.clear();
+        m_glDirty = true;
+        return;
+    }
     if (gpu.empty()) gpu.push_back(HairGpu{}); // a buffer can't be empty
     // The old buffer may still be read by a frame in flight: the renderer
     // frees it once those frames are done.
@@ -178,6 +187,11 @@ void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4&
     else m_guideFrames.assign(guides.size(), glm::vec4(1.0f, 0.0f, 0.0f, 1.0f));
     std::memcpy(p, m_guideFrames.data(), m_guideFrames.size() * sizeof(glm::vec4));
     ++m_version;
+    if (m_glMesh) { // the GL tier: drawGl() builds the ribbons from these
+        m_glGuides = guides;
+        m_glHead = head;
+        m_glDirty = true;
+    }
 }
 
 void HairRenderer::prepare(uint32_t frame) {
@@ -263,7 +277,10 @@ void HairRenderer::compute(rhi::CommandList& list) {
 void HairRenderer::setDetail(float detail) { m_detail = std::clamp(detail, 0.05f, 1.0f); }
 
 void HairRenderer::draw(const RenderContext& ctx) {
-    if (!m_shared) return;
+    if (!m_shared) {
+        drawGl(ctx);
+        return;
+    }
     // A pixel's size one metre from the camera, for the shader's minimum
     // width and the level of detail (compute() uses it next frame).
     const glm::uvec2 e = m_app.renderer().renderSize();
@@ -275,6 +292,41 @@ void HairRenderer::draw(const RenderContext& ctx) {
     const rhi::BindGroup groups[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_frames[ctx.frameIndex].set };
     ctx.list->bindGroups(*m_shared->pipeline, 0, groups);
     ctx.list->draw(vertexCount(), 1, 0, 0);
+}
+
+void HairRenderer::glRibbonLook(std::vector<Vertex>& vertices, const glm::vec3& camera) {
+    for (Vertex& v : vertices) {
+        const glm::vec3 t = v.normal;
+        const glm::vec3 view = camera - v.position;
+        glm::vec3 facing = view - t * glm::dot(view, t);
+        const float fl = glm::length(facing);
+        facing = fl > 1e-9f ? facing / fl : glm::vec3(0.0f, 1.0f, 0.0f);
+        glm::vec3 across = glm::cross(t, facing);
+        const float al = glm::length(across);
+        across = al > 1e-9f ? across / al : glm::vec3(0.0f);
+        v.normal = glm::normalize(facing * 0.7f + across * (0.7f * std::clamp(v.uv.x, -1.0f, 1.0f)));
+        const float s = std::clamp(v.uv.y, 0.0f, 1.0f);
+        const float k = std::clamp(s / 0.7f, 0.0f, 1.0f);
+        const float occlusion = 0.45f + 0.55f * (k * k * (3.0f - 2.0f * k)); // smoothstep(0, 0.7, s)
+        v.color *= std::pow(occlusion, 1.0f / 2.2f);                       // the colours are sRGB
+        v.uv = glm::vec2(0.0f);
+    }
+}
+
+void HairRenderer::drawGl(const RenderContext& ctx) {
+    if (!m_glMesh || m_glGuides.empty() || m_strands.hairs() == 0) return;
+    // Rebuilt when the guides moved or the camera did (the ribbons face it).
+    if (m_glDirty || ctx.cameraPos != m_glCamera || m_glVertices.empty()) {
+        int width = 0, height = 0;
+        m_app.window().getFramebufferSize(width, height);
+        const float pixel = 2.0f / (std::max(std::fabs(ctx.proj[1][1]), 1e-4f) * float(std::max(height, 1)));
+        m_strands.ribbons(m_glGuides, m_glHead, ctx.cameraPos, pixel, m_glVertices, m_glIndices);
+        glRibbonLook(m_glVertices, ctx.cameraPos);
+        m_glMesh->upload(m_glVertices, m_glIndices);
+        m_glCamera = ctx.cameraPos;
+        m_glDirty = false;
+    }
+    m_glMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
 }
 
 bool HairRenderer::ready() const {

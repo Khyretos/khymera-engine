@@ -14,6 +14,7 @@
 namespace khy {
 
 class Application;
+class DynamicMeshRenderer;
 
 // Draws a head of hair on the GPU (docs/HAIR.md): each frame only the
 // simulated guide strands are uploaded (RigidWorld::hairPositions, a few
@@ -31,9 +32,15 @@ class Application;
 //
 // While a frame may still draw it, destroy it through renderer().retire()
 // (as the cloth demo does when it changes scene).
+//
+// The GL tier has no compute shaders and no storage buffers (G820): there
+// draw() builds the same hairs on the CPU (HairStrands::ribbons) from the
+// guides update() was given, and draws them as a lit mesh
+// (DynamicMeshRenderer), lit as a ribbon rather than a round fibre; no
+// hair shadows there.
 class HairRenderer {
 public:
-    explicit HairRenderer(Application& app); // shares its pipelines with the app's other heads; nothing on the GL tier (no compute)
+    explicit HairRenderer(Application& app); // shares its pipelines with the app's other heads; no pipelines on the GL tier (CPU ribbons, G820)
     ~HairRenderer();
     HairRenderer(const HairRenderer&) = delete;
     HairRenderer& operator=(const HairRenderer&) = delete;
@@ -105,6 +112,11 @@ public:
     // on screen (level of detail, docs/HAIR.md).
     size_t drawnHairs() const;
     const HairStrands& strands() const { return m_strands; } // the hairs' CPU side
+    // The GL tier (G820): HairStrands::ribbons() vertices (normal = the hair's direction, uv = side -1..1, root 0..tip 1)
+    // made ready for the lit mesh shader, which wants a surface normal and reads uv as glow: the normal turns across the
+    // ribbon as a round fibre's would (hair.frag), faces `camera`, the roots darker as hair.frag's occlusion makes them
+    // (colours are sRGB), the uv cleared.
+    static void glRibbonLook(std::vector<Vertex>& vertices, const glm::vec3& camera);
 
 private:
     // One frame in flight's buffer of points for the shaders, and its bind group.
@@ -122,6 +134,7 @@ private:
     uint32_t vertexCount() const;                            // what draw() draws: 6 per segment of each drawn hair
     void chooseDetail(float pixel, const glm::vec3& camera); // every n-th hair for how big the head is on screen and setDetail
     [[nodiscard]] bool ready() const;                        // compute() has built this frame's points at this detail
+    void drawGl(const RenderContext& ctx); // the GL tier: ribbons built on the CPU (G820)
 
     Application& m_app;
     HairStrands m_strands;
@@ -143,6 +156,14 @@ private:
     uint32_t m_stride = 1;         // level of detail: every m_stride-th hair is drawn
     FrameData m_frames[Renderer::kMaxFramesInFlight];
     std::shared_ptr<Shared> m_shared;
+    // The GL tier (G820): the guides and head from update(), the ribbons built from them, drawn as a mesh.
+    std::unique_ptr<DynamicMeshRenderer> m_glMesh;
+    std::vector<glm::vec3> m_glGuides;
+    glm::mat4 m_glHead{1.0f};
+    std::vector<Vertex> m_glVertices;
+    std::vector<uint32_t> m_glIndices;
+    glm::vec3 m_glCamera{0.0f};
+    bool m_glDirty = false;
 };
 
 } // namespace khy

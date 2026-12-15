@@ -746,7 +746,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (32)
+### platforms (33)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -755,6 +755,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A project's run logs never go into git or a package, at any depth](platforms/a-projects-run-logs-never-ship.md) | fix | rule | games/*/logs/editor-run.log (written by the editor at each start) kept coming back on the builder and would break packaging; one commit had already carried four of them into git (RELEASE_CHECKLIST purge list). |
 | [A script's relative save that can't be made where the game started goes to the user's data](platforms/a-scripts-save-falls-back-to-the-users-data.md) | fix | rule | On the installed n77 build walk_demo logged 'store.add: can't open the save save/scripts.db': every store.* and saves.* call of a script failed. |
 | [A browser demo that shows only sky, or stops as it starts](platforms/browser-demos-that-stop-or-show-sky.md) | fix | 158 | Most of the engine's demos showed only sky in a browser, or stopped at start with 'invalid state', 'indirect call to null' or 'unreachable executed'. |
+| [Hair is drawn on the GL tier from ribbons the CPU builds](platforms/hair-is-drawn-on-the-gl-tier-from-cpu-ribbons.md) | fix | G820 | jiggle_demo on OpenGL showed a bald head with the log saying box braids were loaded: HairRenderer skipped the GL tier on purpose, as its points are built by a compute shader. |
 | [Phone n109: the HUD editor's band label lay over a game card](platforms/hud-editor-band-text-off-game-cards.md) | fix | G415 | Phone n109: the HUD layout editor's line 'The game's view: the HUD keeps to the edges' sat on KD's contractor card, and its help said 'the wheel sizes it'. |
 | [HUD layout editor: the names of two parts side by side lay over each other](platforms/hud-editor-name-chips-kept-apart.md) | fix | G504, G498 | KD at 400x880 (G498 proof, n130): the 'Skill points' name chip sat over the 'Money and level' part just above it, and two names could touch. |
 | [HUD layout editor: a part let go on another slides to a clear spot](platforms/hud-editor-parts-kept-apart.md) | fix | G498, G399 | KD n108: the HUD layout editor let a dragged part lie over another (the money note over the work order); nothing showed it. |

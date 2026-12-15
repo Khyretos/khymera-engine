@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 32
+   "count": 33
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 707,
+ "count": 708,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1433,6 +1433,9 @@
    "editor/bars-fit-their-labels-and-names-yield-to-badges",
    "editor/count-list-room-in-the-rows-it-draws",
    "editor/taller-panel-only-in-the-bottom-panel"
+  ],
+  "G820": [
+   "platforms/hair-is-drawn-on-the-gl-tier-from-cpu-ribbons"
   ],
   "G822": [
    "destruction/a-point-joint-sits-on-the-shared-face"
@@ -19388,6 +19391,35 @@
    "source": "thread lesson file lessons/gl-tier-beside-vulkan.md",
    "path": "platforms/gl-tier-beside-vulkan.md",
    "words": 769
+  },
+  {
+   "id": "platforms/hair-is-drawn-on-the-gl-tier-from-cpu-ribbons",
+   "title": "Hair is drawn on the GL tier from ribbons the CPU builds",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G820"
+   ],
+   "tags": [
+    "hair",
+    "opengl",
+    "gl-tier",
+    "fallback"
+   ],
+   "what": "jiggle_demo on OpenGL showed a bald head with the log saying box braids were loaded: HairRenderer skipped the GL tier on purpose, as its points are built by a compute shader.",
+   "why": "The GL tier has no compute shaders and no storage buffers, so HairRenderer made nothing there. Two GL push-range patches could not help: nothing was ever drawn.",
+   "how": "On the GL tier HairRenderer keeps the guides from update() and, in draw(), builds the hairs with HairStrands::ribbons (the CPU copy of the same curve). It draws them with DynamicMeshRenderer: glRibbonLook turns each normal across the ribbon, darkens the roots, clears uv (glow). No hair shadow there. Test Hair.GlTierRibbonsFaceTheCameraWithNoGlow. [theory: not built]",
+   "purpose": "A feature with no path on a tier gets a CPU fallback, not silence, so a game looks the same on every machine.",
+   "source": "Windows G262 run 9f0c6592f (HD 4600, GL)",
+   "proof": [
+    "engine/src/HairRenderer.cpp",
+    "tests/test_hair.cpp"
+   ],
+   "related": [],
+   "path": "platforms/hair-is-drawn-on-the-gl-tier-from-cpu-ribbons.md",
+   "words": 46
   },
   {
    "id": "platforms/hud-editor-band-text-off-game-cards",

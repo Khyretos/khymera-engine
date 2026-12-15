@@ -33,7 +33,7 @@ namespace khy_jiggle {
 class JiggleDemoModule : public khy::Module {
 public:
     const char* name() const override { return "JiggleDemo"; }
-    bool drawsOnGlTier() const override { return true; } // meshes, spheres and the body through the RHI; no hair strands there (compute)
+    bool drawsOnGlTier() const override { return true; } // meshes, spheres, the body and the hair (CPU ribbons, G820) through the RHI
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;

@@ -142,6 +142,37 @@ TEST(Hair, StrandsFollowTheirGuides) {
     }
 }
 
+// G820: on the GL tier the ribbons are drawn by the lit mesh shader, which wants a surface normal facing the camera and
+// reads uv as glow; the roots are darker as hair.frag makes them.
+TEST(Hair, GlTierRibbonsFaceTheCameraWithNoGlow) {
+    Head h("wavy", 60);
+    h.desc.style.hairsPerGuide = 4;
+    h.desc.style.hairsPerCm2 = 0.0f;
+    khy::HairStrands strands;
+    strands.build(h.desc);
+    for (int f = 0; f < 30; ++f) h.world.step(1.0f / 60.0f);
+    std::vector<glm::vec3> p;
+    h.world.hairPositions(h.hair, p);
+    std::vector<khy::Vertex> v;
+    std::vector<uint32_t> idx;
+    const glm::vec3 camera(0.0f, 1.6f, 2.0f);
+    strands.ribbons(p, glm::mat4(1.0f), camera, 0.001f, v, idx);
+    ASSERT_FALSE(v.empty());
+    const std::vector<khy::Vertex> before = v;
+    khy::HairRenderer::glRibbonLook(v, camera);
+    ASSERT_EQ(v.size(), before.size());
+    for (size_t i = 0; i < v.size(); ++i) {
+        ASSERT_NEAR(glm::length(v[i].normal), 1.0f, 1e-3f);
+        EXPECT_GT(glm::dot(v[i].normal, camera - v[i].position), 0.0f); // the side the camera sees
+        EXPECT_EQ(v[i].uv, glm::vec2(0.0f));                            // no glow
+        EXPECT_EQ(v[i].position, before[i].position);
+        // Darker at the root (s 0: 0.45 of the light), as at the tip (s 1: unchanged).
+        const float s = before[i].uv.y;
+        if (s <= 0.0f) EXPECT_LT(v[i].color.r, before[i].color.r + 1e-6f);
+        if (s >= 1.0f) EXPECT_NEAR(v[i].color.r, before[i].color.r, 1e-5f);
+    }
+}
+
 TEST(Hair, RemovingHairLeavesNoBodies) {
     Head h("short", 200); // more than one part
     EXPECT_EQ(h.world.hairCount(), 1u);
