@@ -464,11 +464,14 @@ shared.cb.ringKind = function()
   return map.open and "map" or nil
 end
 local BUTTON = { buddies = "cb_ring_buddies", items = "cb_ring_items", emotes = "cb_ring_emotes", orders = "cb_ring_buddies", pings = "cb_ping" }
+-- (G864, phone a96545f02: the buddy ring stayed drawn under the pause menu) the title or pause menu is up (engine hook
+-- "Menu"): the ring shuts and nothing of it is drawn till the menu goes
+local menuUp = false
 hook.Add("Think", "cb.rings", function(dt)
   local cb = shared.cb
   local person = cb.people and cb.people.p1
   if not person then return end
-  local off = cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) or not person.playing()
+  local off = menuUp or cb.over or cb.inSetup or (cb.inMenu and cb.inMenu()) or not person.playing()
     or (cb.inShop and cb.inShop("p1")) or (cb.inVehicle and cb.inVehicle("p1")) or (cb.isDown and cb.isDown("p1"))
   if off then
     taps = {}
@@ -671,6 +674,13 @@ local function onScreen(pos)
   return side > 0 and 0.97 or 0.03, 0.5 -- behind you: the side it is on
 end
 
+hook.Add("Menu", "cb.rings", function(isOpen)
+  menuUp = isOpen and true or false
+  ui.show(doc, not menuUp)
+  local me = shared.cb.people and shared.cb.people.p1
+  if menuUp and ring and me then close(me, "menu") end
+  if menuUp and map.open and me then setMap(me, false) end
+end)
 hook.Add("Think", "cb.rings.draw", function()
   local cb = shared.cb
   local me = cb.people and cb.people.p1

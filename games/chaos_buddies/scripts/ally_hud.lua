@@ -69,7 +69,7 @@ local doc = ui.open(string.format([[
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   #allies { position: absolute; left: %ddp; bottom: %ddp; width: 362dp; height: 150dp; }
   /* the room above the cards on a phone held upright (its height: the item bar's bottom, set once hud.lua has it) */
-  #phgap { display: none; width: 1dp; height: 0dp; }
+  #phgap { display: none; width: 1dp; height: 0dp; font-size: 1dp; line-height: 1dp; }
   #grid { position: relative; width: 100%%; height: 150dp; }
   /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
      dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
@@ -113,12 +113,14 @@ local doc = ui.open(string.format([[
     body.touch #allies { left: 8dp; bottom: %s; }
     body.touch.phcol #allies { top: 0dp; bottom: auto; height: auto; }
     body.touch.phcol #phgap { display: block; }
+    /* (G798 at HUD 1.0: a buddy's speech bubble lay over the red house) upright, beside its card, not over it */
+    body.touch.phcol .bub { bottom: auto; top: 0dp; left: 140dp; }
     body.touch.phcol #grid { height: 0dp; transform: scale(%.2f); transform-origin: 0dp 0dp; }
     %s
   }
   %s
 </style></head>
-<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards"><div id="phgap"></div><div id="grid">%s</div></div></body></rml>]],
+<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards"><div id="phgap">&nbsp;</div><div id="grid">%s</div></div></body></rml>]],
   LEFT, BOTTOM, slotRules(false), math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
   (TOUCH_BOTTOM_DP > 0 and khy.option("phone_hud") ~= "0") and (math.floor(TOUCH_BOTTOM_DP) .. "dp") or (math.floor(TOUCH_BOTTOM) .. "%"),
   PHONE_SCALE, slotRules(true),
@@ -344,6 +346,7 @@ local function healthFill(i, f)
 end
 
 local shown = nil
+local cardsTopSaid = nil
 local bubShown, bubText = {}, {}
 hook.Add("Think", "cb.ally_hud", function()
   local cb = shared.cb
@@ -353,7 +356,15 @@ hook.Add("Think", "cb.ally_hud", function()
   if not on then return end
   -- the room above the cards on a phone held upright: the item bar's bottom (hud.lua loads after this script)
   local pm = cb.phoneMap and cb.phoneMap()
-  if pm and pm.cardsTop then set("phgap", "height", string.format("%.1fdp", pm.cardsTop)) end
+  -- (G798, phone a96545f02: the cards still sat at the very top, beside the red house and at HUD 1.5 under it, so the
+  -- gap never pushed them down [proven: picture]. Why is not known [theory: RmlUi gave the empty gap no height]: it
+  -- now has a line of its own and min-height too, and the log says the height asked for, or that hud.lua gave none)
+  local want = pm and pm.cardsTop and string.format("%.1fdp", pm.cardsTop) or "none"
+  if want ~= cardsTopSaid then
+    cardsTopSaid = want
+    print("ally_hud: phone upright, the buddy cards' top " .. want .. (pm and "" or " (hud.lua gave no phone map)"))
+  end
+  if want ~= "none" then set("phgap", "height", want); set("phgap", "min-height", want) end
   local now, list = khy.time(), mine(me.team)
   local pic = picture()
   local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's

@@ -92,7 +92,9 @@ void OnlineModule::init(khy::Application& app) {
 void OnlineModule::setupMenus() {
     auto* shell = m_app->getModule<khy::GameShellModule>();
     if (!shell) return;
-    shell->addMode({ "solo", "Quick game", "Against the rival: pick your colours in the lobby, a second controller pressing A joins" });
+    // (G865, phone a96545f02: the pad-join words showed with no pad and ran off the screen; the lobby's own join line
+    // says it, only while a pad is connected: Versus::showTitleLine)
+    shell->addMode({ "solo", "Quick game", "Against the rival: pick your colours in the lobby" });
     shell->addMode({ "host", "Host online", "Friends on the same network join from their title menu and play blue" });
     auto host = [this] {
         std::string error;
