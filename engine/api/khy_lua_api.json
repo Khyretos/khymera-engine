@@ -9495,7 +9495,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 980
+       "line": 982
       }
      ]
     },
@@ -9747,7 +9747,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 487
+       "line": 489
       }
      ]
     },
@@ -9786,7 +9786,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 491
+       "line": 493
       }
      ]
     },
@@ -9975,7 +9975,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 494
+       "line": 496
       }
      ]
     },
@@ -10035,7 +10035,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 502
+       "line": 504
       }
      ]
     },
@@ -34478,7 +34478,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 999
+       "line": 1001
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -34526,7 +34526,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 1004
+       "line": 1006
       }
      ]
     },
@@ -35184,7 +35184,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 228
+       "line": 242
       }
      ],
      "review": "missing"
@@ -50957,7 +50957,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 243
+       "line": 257
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -51074,7 +51074,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 230
+       "line": 244
       }
      ],
      "review": "missing"
@@ -51146,7 +51146,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 185
+       "line": 199
       }
      ]
     },
