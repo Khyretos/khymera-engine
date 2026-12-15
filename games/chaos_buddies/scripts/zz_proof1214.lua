@@ -250,8 +250,10 @@ if mode == "doors" then
       -- inside, behind you at the lever: the lever and the garage door in one view
       -- (from the lever's far side, away from the door and from you: nothing between the camera and the lever; looking
       -- between the lever and the door's middle)
-      local mid = (lever + Vec(gar.pos.x, floor + 1.3, gar.pos.z)) * 0.5
-      hold(lever + into * 2.4 - toDoor * 1.6 + Vec(0, 0.8, 0), mid)
+      -- (G835 FAIL on 64bfb2a0a: from 2.9 m off the lever was a few pixels at the frame's edge, faded with its prop. Now a
+      -- close-up: 1.5 m in front of the lever, a little above it, the lever in the middle and the door's edge beside it)
+      local look = lever + toDoor * 0.5
+      hold(lever + into * 1.5 - toDoor * 0.5 + Vec(0, 0.5, 0), look)
     elseif step <= 7 then
       -- outside the gate, off to the side: the door rolling up and the pickup coming through it
       hold(Vec(gar.pos.x, floor, gar.pos.z) + out * 9 + side * 5 + Vec(0, 3, 0), Vec(gar.pos.x, floor + 1.2, gar.pos.z))

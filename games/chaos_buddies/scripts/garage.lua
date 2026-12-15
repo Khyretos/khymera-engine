@@ -161,6 +161,9 @@ for team, base in pairs(bases) do
       local yaw = (gar.alongX and 0 or -90) + (gar.turn or 0)
       local li = turnDir(into, -(gar.turn or 0)) -- the way in, in the base's own square frame
       local l = models.spawn(lever, { pos = g.leverAt, yaw = yaw })
+      -- (G835 FAIL on 64bfb2a0a, lever never seen: spawned with no layer it counted as an item for the camera fade,
+      -- player.cameraFadeItems, and faded away with the prop it stands on. Small and in reach, it stays solid always)
+      if l and models.seeThrough then pcall(models.seeThrough, l, false) end
       local facing = yaw + (gar.alongX and (li.z > 0 and 0 or 180) or (li.x > 0 and 0 or 180))
       if l and leverName == OLD_LEVER then
         models.move(l, g.leverAt, facing, Vec(5, 5, 5))

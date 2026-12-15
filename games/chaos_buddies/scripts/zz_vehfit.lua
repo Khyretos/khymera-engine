@@ -72,6 +72,9 @@ end
 -- the search starts on the red base's field (zz_parked.lua's 24-bike rows stand there) and tries 16 m, then 12 m
 -- squares; with none found the vehicles go on that field, never in front of you inside the base.
 local HALF = 8
+-- m: how far a point of the square may sit above or below its middle (0.4 -> 0.08, BUILD 64bfb2a0a G670: the
+-- vehicles stood half over the field's kerb, a step under 0.4 m, and the telehandler tilted on it)
+local FLAT_M = 0.08
 local fails = { flat = 0, wall = 0 }
 local function nearMe(pos) -- inside the player's capsule: within 0.6 m of its axis, above the feet (the floor is not it)
   local me = player.position()
@@ -100,7 +103,7 @@ local function bare(c)
   for a = -HALF, HALF, HALF / 2 do
     for b = -HALF, HALF, HALF / 2 do
       local y = floorAt(c.x + a, c.z + b)
-      if not (y and math.abs(y - c.y) < 0.4) then fails.flat = fails.flat + 1; return false end
+      if not (y and math.abs(y - c.y) < FLAT_M) then fails.flat = fails.flat + 1; return false end
     end
   end
   for _, y in ipairs({ 0.5, 1.5, 3.0 }) do
@@ -214,6 +217,13 @@ hook.Add("Think", "vehfit", function()
     local k = math.floor((t - 60) / 15) + 1
     local s = vehicle.state(cur.id)
     if s then hold(views[k], s, cur.reach) end
+    if t == 60 and s and s.up then
+      -- (G670: how far it leans once settled, so a tilt is in the log and not only in the picture)
+      local lean = math.deg(math.acos(math.max(-1, math.min(1, s.up.y / math.max(1e-4, s.up:length())))))
+      local fy = s.forward and s.forward.y / math.max(1e-4, s.forward:length()) or 0
+      print(string.format("VFITTILT %s leans %.1f deg (nose %s %.1f deg)", cur.name, lean, fy >= 0 and "up" or "down",
+        math.abs(math.deg(math.asin(math.max(-1, math.min(1, fy)))))))
+    end
     if t == 60 then
       local body = player.rideBody and player.rideBody()
       if body then

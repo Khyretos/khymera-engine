@@ -816,6 +816,7 @@ if proofMode == "vnfight" then
   local t0, step, gold, crate = nil, 0, nil, nil
   local filmed567 = false
   local g566 = 0 -- G566: 1 waiting, 2 slapping and filmed, 3 done
+  local g566Log -- G566: the arm's best straightness and the hand's nearest gap to the rival while it swings
   local moved, camSide, faceParked = false, 1, false -- (G570) out on the field first; the cameras' side; rival back for the face slaps
   hook.Add("Think", "cb.proof.vnfight", function()
     local s = shared.cb
@@ -843,8 +844,13 @@ if proofMode == "vnfight" then
       -- G566 first, before the hook slap below knocks the rival away (BUILD 4e75014fb: the real slap at 5.5 s swung at
       -- a rival already 4 m off, "a miss"): the rival in the arm's way, G566_AHEAD m ahead, the slap aimed at it
       -- (proofAim: the side camera's look would aim it sideways), filmed from the side [4.2-6.5]
-      s.rivalPark(me.pos() + ahead * G566_AHEAD, ahead * -1, 30)
-      say("G566: the rival parked %.2f m ahead", G566_AHEAD)
+      local want = me.pos() + ahead * G566_AHEAD
+      s.rivalPark(want, ahead * -1, 30)
+      -- (BUILD 64bfb2a0a: the hand stopped a body width short; rivalPark snaps to the nav mesh, so the real spot is logged)
+      local rp = s.rival() and s.rival().pos
+      say("G566: the rival parked %.2f m ahead (asked %.2f, the nav mesh moved it %.2f m)",
+        rp and Vec(rp.x - me.pos().x, 0, rp.z - me.pos().z):length() or -1, G566_AHEAD,
+        rp and Vec(rp.x - want.x, 0, rp.z - want.z):length() or -1)
       step = 1
       g566 = 1
     elseif g566 == 1 and t > 4.2 then
@@ -862,11 +868,27 @@ if proofMode == "vnfight" then
       slapRival(1.0, "chest"); say("a full charged slap on the rival's body")
       step = 2
     end
+    if g566 == 2 and me.bone then
+      -- (G566 log first, before another guess: the drawn arm's straightness and the hand's gap to the rival, per frame)
+      local ua, la, hand = me.bone("upperarm_r"), me.bone("lowerarm_r"), me.bone("hand_r")
+      if ua and la and hand then
+        local arm = (la - ua):length() + (hand - la):length()
+        local straight = arm > 0.3 and (hand - ua):length() / arm or 0
+        local n = s.nearestBody and s.nearestBody(hand, "p1")
+        local gap = n and n.who == "rival" and n.gap or nil
+        g566Log = g566Log or { straight = 0, gap = 99 }
+        if straight > g566Log.straight then g566Log.straight, g566Log.straightT = straight, t end
+        if gap and gap < g566Log.gap then g566Log.gap, g566Log.gapT, g566Log.zone = gap, t, n.zone end
+      end
+    end
     if g566 == 2 and t < 6.5 and camera and camera.hold then
       local side = Vec(-ahead.z, 0, ahead.x) * camSide
       local p = me.pos()
       pcall(camera.hold, p + ahead * 1.0 + side * 4.5 + Vec(0, 1.5, 0), p + ahead * 1.0 + Vec(0, 1.3, 0), { blend = 0 })
     elseif g566 == 2 and t >= 6.5 then
+      local L = g566Log or { straight = 0, gap = 99 }
+      say("G566 measured: the drawn arm at most %d%% straight (%.2f s), the hand %.2f m at nearest from the rival's %s (%.2f s)",
+        math.floor(L.straight * 100 + 0.5), L.straightT or -1, L.gap, tostring(L.zone), L.gapT or -1)
       g566 = 3
       s.proofAim = nil
       if camera and camera.release then pcall(camera.release) end
