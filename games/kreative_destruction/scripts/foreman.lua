@@ -179,6 +179,37 @@ local function spawnForeman()
     man.inst = models.spawn(model, { pos = Vec(spot.x, spot.y + man.lift, spot.z), yaw = yaw + man.front, group = "base/foreman" })
     -- his helmet and beard: where the head bone is in the bind pose (before a clip plays) relative to his feet
     man.wear = {}
+    -- Kees 15 Dec ("the beard and hat are not socketed on the head ... the head moves and the beard doesn't"): each is
+    -- put in a slot on the head bone (slots.add + slots.attach), so it turns and nods with the head, not only follows
+    -- its position. The slot's place and turn in the bone's space come from the bone's frame in the bind pose, measured
+    -- with slots.where. KHY_OPTION_FOREMAN_WEAR=old: placed by the head's position each frame (before).
+    local function socket(item, bone, origin, itemYaw, key)
+      if khy.option("foreman_wear") == "old" or not (slots and slots.add and slots.where and slots.attach) then return false end
+      local base = "kd_wear_" .. key
+      local probes = { o = Vec(0, 0, 0), x = Vec(1, 0, 0), y = Vec(0, 1, 0), z = Vec(0, 0, 1) }
+      local at = {}
+      for k, v in pairs(probes) do
+        if not slots.add(man.inst, { name = base .. "_" .. k, bone = bone, pos = v }) then return false end
+        at[k] = slots.where(man.inst, base .. "_" .. k)
+        slots.remove(man.inst, base .. "_" .. k)
+        if not at[k] then return false end
+      end
+      local ax, ay, az = at.x - at.o, at.y - at.o, at.z - at.o -- the bone's axes in the world, with any scale
+      local lx, ly, lz = ax:length(), ay:length(), az:length()
+      if lx < 1e-6 or ly < 1e-6 or lz < 1e-6 then return false end
+      local X, Y, Z = ax * (1 / lx), ay * (1 / ly), az * (1 / lz)
+      local d = origin - at.o
+      local pos = Vec(d:dot(ax) / (lx * lx), d:dot(ay) / (ly * ly), d:dot(az) / (lz * lz))
+      local r = math.rad(itemYaw)
+      local ix, iy, iz = Vec(math.cos(r), 0, -math.sin(r)), Vec(0, 1, 0), Vec(math.sin(r), 0, math.cos(r))
+      local fx, fy, fz = Vec(X:dot(ix), Y:dot(ix), Z:dot(ix)), Vec(X:dot(iy), Y:dot(iy), Z:dot(iy)), Vec(X:dot(iz), Y:dot(iz), Z:dot(iz))
+      -- the turn as Shape::local makes it (yaw, then pitch, then roll; Interactions.cpp turnOfFrame)
+      local rot = Vec(math.deg(math.asin(math.max(-1, math.min(1, -fz.y)))), math.deg(math.atan(fz.x, fz.z)), math.deg(math.atan(fx.y, fy.y)))
+      if not slots.add(man.inst, { name = base, bone = bone, pos = pos, rot = rot }) then return false end
+      local ok, why = slots.attach(man.inst, base, item)
+      print(("foreman.lua: %s socketed on the %s bone: %s (bone scale %.3f %.3f %.3f)"):format(key, bone, ok and "yes" or tostring(why), lx, ly, lz))
+      return ok
+    end
     for _, w in ipairs(FOREMAN.wear or {}) do
       local wp = A and A.path(w.model)
       local wm = wp and models.load(wp)
@@ -188,6 +219,8 @@ local function spawnForeman()
         local inChar = ((wlo.y + whi.y) / 2) > 1.0 -- authored where it sits on a standing character (else around the bone)
         man.wear[#man.wear + 1] = { inst = models.spawn(wm, { pos = rest, yaw = yaw + man.front, group = "base/foreman" }), bone = w.bone,
           rest = rest - Vec(spot.x, spot.y, spot.z), yaw0 = yaw, inChar = inChar, front = models.front(wm) or 0 }
+        local wr = man.wear[#man.wear]
+        wr.socketed = socket(wr.inst, w.bone, inChar and Vec(spot.x, spot.y, spot.z) or rest, yaw + man.front, tostring(#man.wear))
         print(("foreman.lua: he wears %s (%s, bounds y %.2f..%.2f, head bone at %.2f)"):format(w.model, inChar and "on the character" or "round the bone", wlo.y, whi.y, rest.y - spot.y))
       end
     end
@@ -416,29 +449,41 @@ local qDoc = ui.open([[
   .who { font-size: 15dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
   .q { display: block; font-size: 15dp; padding: 4dp 8dp; margin-top: 3dp; border-radius: 5dp; background-color: #ffffff14; cursor: pointer; }
   .q:hover { background-color: #ffffff30; }
+  .q.on { background-color: #e07a1fcc; color: #14141a; }
+  .keys { display: block; font-size: 13dp; color: #c8c4bc; margin-top: 8dp; }
   .a { font-size: 15dp; color: #e8e4dc; margin: 6dp 0; }
   #tipF { position: absolute; font-size: 15dp; padding: 3dp 8dp; border-radius: 4dp; background-color: #14141aaa; display: none; }
 </style></head><body><div id="tipF"></div><div id="ask"></div></body></rml>]])
 local asking, answer = false, nil
+-- Kees 15 Dec ("navigate it with your controller ... up, down ... select with A, B to stop"): a picked row (sel), moved
+-- with ui.up / ui.down (D-pad, left stick, arrow keys), asked with ui.accept (A, Enter), the talk ended with ui.back (B, Esc)
+-- or the last row "That's all". Mouse clicks and 1-4 still work.
+local sel = 1
 local function lineNow()
   local st = FOREMAN.steps[S.tutorial]
   return st and st.line or "You know the job. Take the place down, and buy what makes it easier."
 end
+local pokedAsk = nil -- tests: "open", a question's number, or "close"; the "That's all" row's click: "close"
 local function drawAsk()
   local rows = {}
-  for i, q in ipairs(FOREMAN.questions) do rows[#rows + 1] = ('<div class="q" id="q%d">%d. %s</div>'):format(i, i, q.q) end
-  ui.rml(qDoc, "ask", ('<div class="who">Foreman</div>%s%s'):format(answer and ('<div class="a">' .. answer .. '</div>') or "", table.concat(rows)))
-  for i in ipairs(FOREMAN.questions) do ui.onClick(qDoc, "q" .. i, function() answer = FOREMAN.questions[i].a or lineNow(); drawAsk() end) end
+  local n = #FOREMAN.questions
+  for i, q in ipairs(FOREMAN.questions) do rows[#rows + 1] = ('<div class="q%s" id="q%d">%s</div>'):format(sel == i and " on" or "", i, q.q) end
+  rows[#rows + 1] = ('<div class="q%s" id="q%d">%s</div>'):format(sel == n + 1 and " on" or "", n + 1, FOREMAN.byeLine or "That's all, thanks.")
+  local keys = '<div class="keys"><prompt action="ui.up" label=""/><prompt action="ui.down" label="Choose"/> &nbsp; ' ..
+    '<prompt action="ui.accept" label="Ask"/> &nbsp; <prompt action="ui.back" label="End the talk"/></div>'
+  ui.rml(qDoc, "ask", ('<div class="who">Foreman</div>%s%s%s'):format(answer and ('<div class="a">' .. answer .. '</div>') or "", table.concat(rows), keys))
+  for i in ipairs(FOREMAN.questions) do ui.onClick(qDoc, "q" .. i, function() sel = i; answer = FOREMAN.questions[i].a or lineNow(); drawAsk() end) end
+  ui.onClick(qDoc, "q" .. (n + 1), function() pokedAsk = "close" end)
 end
 local function setAsking(on)
   asking = on
   answer = on and "Need something?" or nil
+  sel = 1
   ui.property(qDoc, "ask", "display", on and "block" or "none")
   shared.setPanel(on)
   if player.captureMouse then player.captureMouse(not on) end
   if on then drawAsk(); hook.Run("ForemanAsked") end
 end
-local pokedAsk = nil
 hook.Add("Think", "foreman.talk", function()
   local p = player.position and player.position()
   if not p then return end
@@ -451,8 +496,15 @@ hook.Add("Think", "foreman.talk", function()
   if asking then
     local pick = type(pokedAsk) == "number" and pokedAsk or nil
     for i = 1, #FOREMAN.questions do if input.pressed("tool." .. i) then pick = i end end
-    if pick and FOREMAN.questions[pick] then answer = FOREMAN.questions[pick].a or lineNow(); drawAsk() end
-    if (pressed and pokedAsk ~= "open") or not near then setAsking(false) end
+    local n = #FOREMAN.questions
+    if input.pressed("ui.up") then sel = (sel - 2) % (n + 1) + 1; drawAsk() end
+    if input.pressed("ui.down") then sel = sel % (n + 1) + 1; drawAsk() end
+    local close = pokedAsk == "close" or input.pressed("ui.back")
+    if input.pressed("ui.accept") then
+      if sel <= n then pick = sel else close = true end
+    end
+    if pick and FOREMAN.questions[pick] then sel = pick; answer = FOREMAN.questions[pick].a or lineNow(); drawAsk() end
+    if close or (pressed and pokedAsk ~= "open") or not near then setAsking(false) end
   elseif near and not introBusy and not shared.panelOpen and pressed and not (shared.carrying and shared.carrying()) then
     setAsking(true)
   end
@@ -599,7 +651,7 @@ end
 local function keepWear()
   for _, w in ipairs(man.wear or {}) do
     if not man.inst then if w.inst then models.remove(w.inst); w.inst = nil end
-    elseif w.inst then
+    elseif w.inst and not w.socketed then
       local head = models.bonePosition(man.inst, w.bone)
       if head then
         local at = w.inChar and (head - turnY(w.rest, man.yaw - w.yaw0)) or head
