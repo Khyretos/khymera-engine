@@ -4434,7 +4434,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 582
+       "line": 587
       }
      ]
     },
@@ -4793,7 +4793,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 580
+       "line": 585
       }
      ]
     },
@@ -4845,7 +4845,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 801
+       "line": 841
       },
       {
        "path": "games/kreative_destruction/tests/wreck_bake.lua",
@@ -5447,7 +5447,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 888
+       "line": 928
       }
      ]
     },
@@ -5537,6 +5537,10 @@
        "line": 81
       },
       {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 717
+      },
+      {
        "path": "games/kreative_destruction/scripts/pry.lua",
        "line": 106
       },
@@ -5547,10 +5551,6 @@
       {
        "path": "games/kreative_destruction/tests/crowbar_pry.lua",
        "line": 27
-      },
-      {
-       "path": "games/kreative_destruction/tests/hanging_pieces.lua",
-       "line": 135
       }
      ]
     },
@@ -5599,11 +5599,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 783
+       "line": 823
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 574
+       "line": 579
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5840,7 +5840,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 955
+       "line": 720
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5887,11 +5887,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 890
+       "line": 930
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 592
+       "line": 597
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -5948,7 +5948,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 883
+       "line": 923
       }
      ]
     },
@@ -6051,7 +6051,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 719
+       "line": 758
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -8662,16 +8662,16 @@
        "line": 279
       },
       {
+       "path": "games/kreative_destruction/scripts/meteor_house.lua",
+       "line": 716
+      },
+      {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
        "line": 136
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
        "line": 267
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 150
       }
      ]
     },
@@ -9747,7 +9747,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 489
+       "line": 496
       }
      ]
     },
@@ -9786,7 +9786,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 493
+       "line": 500
       }
      ]
     },
@@ -9975,7 +9975,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 496
+       "line": 503
       }
      ]
     },
@@ -10035,7 +10035,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof1214.lua",
-       "line": 504
+       "line": 511
       }
      ]
     },
@@ -15731,7 +15731,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 566
+       "line": 571
       },
       {
        "path": "games/kreative_destruction/scripts/town1_props.lua",
@@ -15766,7 +15766,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 600
+       "line": 605
       }
      ]
     },
@@ -15889,7 +15889,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 600
+       "line": 605
       }
      ]
     },
@@ -20070,7 +20070,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 765
+       "line": 770
       }
      ]
     }
@@ -23197,7 +23197,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 548
+       "line": 560
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -25155,7 +25155,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 626
+       "line": 631
       }
      ]
     },
@@ -31368,7 +31368,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 972
+       "line": 1012
       },
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
@@ -35188,7 +35188,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 242
+       "line": 247
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -39004,7 +39004,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 662
+       "line": 674
       },
       {
        "path": "games/kreative_destruction/scripts/shed_furniture.lua",
@@ -49361,7 +49361,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 866
+       "line": 906
       }
      ]
     },
@@ -49618,7 +49618,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
-       "line": 862
+       "line": 902
       }
      ]
     },
@@ -50960,7 +50960,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1351"
+      "engine/src/modules/ScriptVehicles.cpp:1354"
      ],
      "stability": "stable",
      "errors": [
@@ -50969,7 +50969,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 257
+       "line": 263
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -51084,13 +51084,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1316"
+      "engine/src/modules/ScriptVehicles.cpp:1317"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 244
+       "line": 249
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -51166,7 +51166,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 199
+       "line": 204
       }
      ]
     },
@@ -53236,7 +53236,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 668
+       "line": 673
       }
      ]
     },
