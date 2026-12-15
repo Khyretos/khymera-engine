@@ -19,3 +19,12 @@ shapes = {}
 ---@return table result parts, coverage, spill, volume
 function shapes.fit(model, opts) end
 
+--- For a script that fits several models in a row (CB's base props): each listed model that no start has fitted
+--- with these options yet is fitted on its own worker thread, and every fit is kept in memory and in the cache file
+--- next to the model cache. A shapes.fit with the same options then returns at once. Models fitted before, listed
+--- twice, or with no file on disk are skipped. Returns how many it fitted (0 on a warm start).
+---@param models table Models from models.load
+---@param opts? {parts?: integer, coverage?: number, grid?: integer} The same options shapes.fit takes; pass the ones the later shapes.fit calls use
+---@return integer fitted How many models it fitted
+function shapes.prefit(models, opts) end
+
