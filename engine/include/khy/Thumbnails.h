@@ -47,6 +47,12 @@ glm::vec3 thumbnailCameraPosition();
 // camera's side. Static meshes are turned the same; bones, clips and blend shapes are dropped; bounds are the posed
 // vertices'. A bone count that doesn't match leaves the meshes in their bind pose (still turned).
 ModelData posedPortraitModel(const ModelData& source, const std::vector<glm::mat4>& boneWorld);
+// Adds an item held on the character (ModelModule::attach: a CB buddy's headband or cape, Kees 15 Dec 22:21) to a
+// portrait posedPortraitModel made from `body`: `inBody` places the item in the body's model space (the body's place
+// inverted x the item's), `itemBones` poses a skinned item (empty: its bind pose). Its materials are added after the
+// body's, and the bounds grow to hold it.
+void addPortraitPart(ModelData& posed, const ModelData& body, const ModelData& item, const glm::mat4& inBody,
+                     const std::vector<glm::mat4>& itemBones);
 
 // Which atlas tile holds which thumbnail. A fixed number of tiles; when
 // they're all taken, the one used longest ago is reused, but never one

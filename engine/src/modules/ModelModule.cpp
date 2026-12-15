@@ -991,6 +991,13 @@ void ModelModule::detach(InstanceId item) { m_attached.erase(item); }
 
 bool ModelModule::attached(InstanceId item) const { return m_attached.count(item) != 0; }
 
+std::vector<ModelModule::InstanceId> ModelModule::attachedTo(InstanceId body) const {
+    std::vector<InstanceId> out;
+    for (const auto& [item, a] : m_attached)
+        if (a.body == body) out.push_back(item);
+    return out;
+}
+
 bool ModelModule::attachedBone(InstanceId item, glm::mat4& world) const {
     auto it = m_attached.find(item);
     if (it == m_attached.end() || !it->second.placed) return false;

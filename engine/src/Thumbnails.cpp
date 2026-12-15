@@ -141,6 +141,57 @@ ModelData posedPortraitModel(const ModelData& source, const std::vector<glm::mat
     return out;
 }
 
+void addPortraitPart(ModelData& posed, const ModelData& body, const ModelData& item, const glm::mat4& inBody,
+                     const std::vector<glm::mat4>& itemBones) {
+    const glm::vec3 fwd = modelForward(body);
+    const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), -std::atan2(fwd.x, fwd.z), glm::vec3(0.0f, 1.0f, 0.0f));
+    const bool skinPosed = !itemBones.empty() && itemBones.size() == item.bones.size();
+    std::vector<glm::mat4> skin;
+    if (skinPosed) {
+        skin.resize(itemBones.size());
+        for (size_t b = 0; b < itemBones.size(); ++b) skin[b] = itemBones[b] * item.bones[b].inverseBind;
+    }
+    const uint32_t firstMaterial = static_cast<uint32_t>(posed.materials.size());
+    posed.materials.insert(posed.materials.end(), item.materials.begin(), item.materials.end());
+    glm::vec3 lo = posed.boundsMin, hi = posed.boundsMax;
+    for (const ModelMesh& m : item.meshes) {
+        ModelMesh copy;
+        copy.name = m.name;
+        copy.foliage = m.foliage;
+        copy.indices = m.indices;
+        copy.material = m.material + firstMaterial;
+        copy.vertices.reserve(m.vertices.size());
+        for (const ModelVertex& v : m.vertices) {
+            glm::mat4 at = turn * inBody;
+            if (m.skinned && skinPosed) {
+                glm::mat4 blend(0.0f);
+                float total = 0.0f;
+                for (int k = 0; k < 4; ++k) {
+                    const float w = v.weights[k];
+                    if (w <= 0.0f || v.joints[k] >= skin.size()) continue;
+                    blend += skin[v.joints[k]] * w;
+                    total += w;
+                }
+                if (total > 1e-6f) at = turn * inBody * (blend / total);
+            }
+            ModelVertex o = v;
+            o.position = glm::vec3(at * glm::vec4(v.position, 1.0f));
+            const glm::vec3 n = glm::mat3(at) * v.normal;
+            o.normal = glm::dot(n, n) > 1e-12f ? glm::normalize(n) : v.normal;
+            o.joints = glm::uvec4(0u);
+            o.weights = glm::vec4(0.0f);
+            lo = glm::min(lo, o.position);
+            hi = glm::max(hi, o.position);
+            copy.vertices.push_back(o);
+        }
+        posed.meshes.push_back(std::move(copy));
+    }
+    if (lo.x <= hi.x) {
+        posed.boundsMin = lo;
+        posed.boundsMax = hi;
+    }
+}
+
 glm::mat4 thumbnailView() { return glm::lookAt(thumbnailCameraPosition(), glm::vec3(0.0f), glm::vec3(0, 1, 0)); }
 
 glm::mat4 thumbnailProj() {

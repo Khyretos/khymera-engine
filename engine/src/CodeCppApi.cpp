@@ -837,6 +837,7 @@ constexpr ApiEntry kEntries[] = {
     { "attached", "[[nodiscard]] bool attached() const { return m_joystick != nullptr; }", "True while it is plugged in.", "khy/VirtualPad.h" },
     { "attached", "bool attached(InstanceId item) const", "True while `item` is attached (attach).", "khy/modules/ModelModule.h" },
     { "attachedBone", "bool attachedBone(InstanceId item, glm::mat4& world) const", "Where the bone an attached item was last placed on was drawn (the body's place x the bone, world): false when it is not attached or not placed yet.", "khy/modules/ModelModule.h" },
+    { "attachedTo", "std::vector<InstanceId> attachedTo(InstanceId body) const", "The items attached to `body` now (attach), in no set order: models.portrait draws them with it.", "khy/modules/ModelModule.h" },
     { "attachGroupScript", "std::string attachGroupScript(const std::string& path)", "makes scripts/group_<name>.lua if needed; its path in the game", "khy/modules/EditorModule.h" },
     { "Attachment", "struct khy::Attachment", "attach(): item -> where it is held. Placed in computeEveryFrame (placeAttached), after every pose.", "khy/modules/ModelModule.h" },
     { "attachmentName", "[[nodiscard]] bool attachmentName(const std::string& name)", "True for a name that says attachment: stair, ladder, rail, step, gate, door (any case, anywhere in the name).", "khy/ShapeCook.h" },

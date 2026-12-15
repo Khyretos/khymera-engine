@@ -618,6 +618,21 @@ void ScriptModule::bindModels() {
             ModelData posed = posedPortraitModel(*src, mm->boneWorld(inst));
             for (size_t i = 0; i < posed.materials.size(); ++i)
                 if (const std::optional<glm::vec3> c = mm->materialColor(inst, static_cast<int>(i))) posed.materials[i].baseColor = *c;
+            // What it holds or wears (slots.attach: a CB buddy's headband, goggles, cap or cape, Kees 15 Dec 22:21 "I do
+            // not see the distinct visual feature of the buddies in their portrait"), placed as it is drawn on it.
+            // KHY_PORTRAIT_PARTS=0: the body alone (before).
+            if (const char* e = dev::env("KHY_PORTRAIT_PARTS"); !(e && std::string(e) == "0")) {
+                const glm::mat4 toBody = glm::inverse(mm->transform(inst));
+                for (const ModelModule::InstanceId item : mm->attachedTo(inst)) {
+                    const ModelData* part = mm->model(mm->instanceModel(item));
+                    if (!part) continue;
+                    // (the item's own colours too, as the body's above)
+                    const size_t first = posed.materials.size();
+                    addPortraitPart(posed, *src, *part, toBody * mm->transform(item), mm->boneWorld(item));
+                    for (size_t i = first; i < posed.materials.size(); ++i)
+                        if (const std::optional<glm::vec3> c = mm->materialColor(item, static_cast<int>(i - first))) posed.materials[i].baseColor = *c;
+                }
+            }
             // {from, to}: the part of its height the picture frames (0 the feet, 1 the top), so a head-to-thighs
             // portrait gets the whole 128 px instead of a third of them (Kees 2026-12-10: "looks low quality").
             // What lies outside is cut off at the picture's edge.

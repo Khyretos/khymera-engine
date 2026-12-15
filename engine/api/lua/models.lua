@@ -283,7 +283,8 @@ function models.play(inst, clip, loop, speed) end
 --- For a portrait (a buddy card): the copy skinned on the CPU in its pose this frame, turned so the character faces
 --- the thumbnail camera, drawn once per key and run on a transparent background, 128 px square, in the picture cache.
 --- Call it when the copy stands as you want it (idle); the first call poses it and returns nil, "working": ask again a
---- little later with the same key. The game needs khy::ThumbnailModule.
+--- little later with the same key. The game needs khy::ThumbnailModule. Items attached to it (slots.attach) are drawn
+--- with it where they sit (KHY_PORTRAIT_PARTS=0: the body alone).
 ---@param instance InstanceId A copy from models.spawn
 ---@param key string Names the picture: one key, one picture a run
 ---@param frame? {from?: number, to?: number} Frames only part of its height, so that part fills the 128 px (what lies outside is cut off)
