@@ -856,11 +856,19 @@ local function cover(on)
   #bg { position: absolute; left: -200dp; right: -200dp; top: -200dp; bottom: -200dp; background-color: #101114; }
   #t { position: absolute; left: 0; width: 100%; top: 46%; text-align: center; font-size: 34dp; }
 </style></head><body><div id="bg"></div><div id="t">]] .. (H.cover.text or "") .. [[</div></body></rml>]])
+    -- G755 (BUILD e9955afe5: the work order and money cards drew over "Getting the site ready"): the HUD's documents
+    -- open after this one, and a tapped card comes forward (ui.front), so the cover is laid over them every frame
+    if coverDoc and ui.front then
+      hook.Add("Think", "meteorHouse.coverFront", function() if coverDoc then ui.front(coverDoc) end end)
+    end
   elseif not on and coverDoc then
+    hook.Remove("Think", "meteorHouse.coverFront")
     ui.close(coverDoc)
     coverDoc = nil
   end
 end
+-- (tests, G755) the cover is up: nothing of the game should show over it
+shared.meteorHouse.covered = function() return coverDoc ~= nil end
 local function bakeIds()
   local ids = {}
   local slab = shared.structures.meteorHouseSlab
