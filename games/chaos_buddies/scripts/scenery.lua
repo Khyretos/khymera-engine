@@ -4,8 +4,10 @@
 --   * ridged mountains about 40 m high, rising from about 95 m out (the field is 120 x 80 m)
 --   * Synty meadow trees, birches, pines, rocks, bushes and grass clumps (assets/synty/, only the files used)
 -- The brick pavement is centre.lua's; the base grounds, roads, parking and props are bases_dressing.lua's;
--- what moves is life.lua's. Terrain pictures must sit next to the scripts (an engine rule), so the
--- terrain keeps its own drawn patterns and the paved ground is made of textured tiles (models/ground_*.obj).
+-- what moves is life.lua's. The paved ground is made of textured tiles (models/ground_*.obj). The terrain's grass,
+-- rock and dirt are the same CC0 pictures as Kreative Destruction's land (Kees 15 Dec 11:39: "the same texture ... for
+-- chaos buddies as well"; they were the engine's drawn patterns): GROUND_TEX below. The trees were already the Nature
+-- Biomes meadow ones (birch, meadow), no POLYGON town trees.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 local GROUND = -0.01                 -- the meadow, just under the field's top (0)
@@ -76,10 +78,23 @@ if not (terrain and terrain.create) then
   return
 end
 
+-- the layers' pictures (in the game's assets/, copied by tools/project/gather_assets.py; a missing one keeps the drawn
+-- pattern), repeated every `scale` m, as KD's B.look.terrain. KHY_OPTION_GROUND_TEXTURE=0: the patterns (before picture)
+local GROUND_TEX = tune.table("groundTextures", {
+  grass = "assets/textures/grass_ground/color.jpg", grassScale = 4,
+  rock = "assets/textures/cliff_side/color.jpg", rockScale = 8,
+  dirt = "assets/textures/dirt_aerial_02/color.jpg", dirtScale = 4,
+}, "Ground pictures")
+local TEX = khy.option("ground_texture") ~= "0"
+local function layer(name, color)
+  local file = TEX and GROUND_TEX[name] or nil
+  return { name = name, color = color, texture = file, scale = file and GROUND_TEX[name .. "Scale"] or nil }
+end
 local ok, why = terrain.create { size = SIZE, resolution = 513, pos = Vec(0, FLOOR, 0), height = HEIGHT, seed = SEED,
   ridged = true, feature = 70, roughness = 0.55, plain = 0.5, plainHeight = GROUND - FLOOR, rim = 0.12,
-  layers = { { name = "grass", color = Vec(0.3, 0.46, 0.18) }, { name = "rock", color = Vec(0.46, 0.45, 0.43) },
-    { name = "dirt", color = Vec(0.42, 0.36, 0.28) }, { name = "snow", color = Vec(0.93, 0.95, 0.98) } } }
+  layers = { layer("grass", Vec(0.3, 0.46, 0.18)), layer("rock", Vec(0.46, 0.45, 0.43)),
+    layer("dirt", Vec(0.42, 0.36, 0.28)), { name = "snow", color = Vec(0.93, 0.95, 0.98) } } }
+print(string.format("scenery: terrain pictures %s", TEX and (GROUND_TEX.grass .. ", " .. GROUND_TEX.rock .. ", " .. GROUND_TEX.dirt) or "off (drawn patterns)"))
 if not ok then
   print("scenery: no terrain (" .. tostring(why) .. ")")
   return

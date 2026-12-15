@@ -8096,7 +8096,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 179
+       "line": 194
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -25190,7 +25190,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 27
+       "line": 29
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -30170,7 +30170,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 69
+       "line": 71
       },
       {
        "path": "games/chaos_buddies/scripts/town_park.lua",
@@ -42206,7 +42206,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 199
+       "line": 214
       }
      ]
     },
@@ -43481,7 +43481,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 88
+       "line": 103
       }
      ]
     },
@@ -43942,7 +43942,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 87
+       "line": 102
       }
      ]
     },
@@ -44491,7 +44491,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 57
+       "line": 59
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -53958,7 +53958,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 193
+       "line": 208
       }
      ]
     },
