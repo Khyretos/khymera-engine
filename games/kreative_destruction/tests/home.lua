@@ -19,7 +19,7 @@ hook.Add("Think", "zz_home", function()
   f = f + 1
   local H = shared.home
   if not H then return end
-  if shared.lookPicker and shared.lookPicker.isOpen() then PK = (PK or 0) + 1; if PK == 90 then log("accept pressed at f%d", f); shared.lookPicker.close(true) end end -- (the character screen: Accept after 90 frames)
+  if shared.lookPicker and shared.lookPicker.isOpen() then PK = (PK or 0) + 1; if PK == 40 and khy.option("home_female") ~= "off" then shared.lookPicker.choose(1, 2); log("female picked") end if PK == 90 then log("accept pressed at f%d", f); shared.lookPicker.close(true) end end -- (the character screen: Accept after 90 frames)
   if f == 3 then hook.Run("PlayMode", "tutorial") end -- (tests skip the main menu: as if Play was picked)
   if phase == "wait" and H.step() == "dress" then phase, at = "wardrobe", f end
   if phase == "wardrobe" then
