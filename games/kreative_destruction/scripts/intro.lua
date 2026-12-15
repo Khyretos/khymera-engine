@@ -35,12 +35,26 @@ B.intro = B.intro or {
   -- stays in front of you), `up` m over his head's height, `side` m to the side, looking at his head (`headY` m over
   -- his feet, seated); `blend` s in and out
   talkCamera = { headY = 1.15, from = 1.4, share = 0.6, up = 0.12, side = 0.3, blend = 0.6 },
+  -- Kees 15 Dec 20:43: "you will be able to look around and see the foreman speech bubble": the camera stays yours
+  -- while he talks, his line in a speech cloud over him (true: the held camera above, as G767)
+  holdCamera = false,
+  -- Kees 15 Dec: "when the guy goes into his sports car, he should actually be mounted on the sports car ... and have the
+  -- car actually driving": he sits in the driver's seat and rides off in it. The seat in the car's own axes (m): `side`
+  -- to its right (driver on the left: negative), `up` from the ground to where his feet go, `back` from the car's middle
+  -- toward its tail. His clip: the first of `sitClips` the animation library has. ESTIMATES: tune from the side film.
+  seat = { side = -0.38, up = 0.05, back = 0.25 }, sitClips = { "Sitting_Idle_Loop", "Idle_Loop" },
+  -- the sounds (the sound library's events; the first one it has plays): signing, the stamp, the car
+  sounds = { sign = { "paper.write", "cloth.rustle" }, stamp = { "paper.stamp", "impact.wood" }, stampAfter = 0.7,
+             carStart = { "cb.vehicle.start" }, carGo = { "cb.vehicle.rev" } },
   walkSpeed = 1.5, drive = { accel = 3.5, top = 15, seconds = 6.5 },
   defaultName = "New guy",
   lines = {
     greet = "You the new guy? Come here, sign this.",
     contract = "Sign at the bottom. Your name, nice and clear.",
     handover = "Welcome aboard, %s. I have a welcome gift for you: that box. A hammer, and a magnet for the nails. Good luck!",
+    -- Kees 15 Dec: "your first mission is to open the box and get the items, and then the foreman will talk to you"
+    box = "Open the welcome box and take the hammer and the magnet.",
+    boxWho = "Job",
     call = "Hey, new guy! Come over here!",
     callTag = "Foreman", -- over him while the card says the call: where he is, the line only once
     talk = { -- Kees 2026-12-06: the foreman in the base shows the menus, gives you the notebook, sends you to the shed
@@ -50,11 +64,20 @@ B.intro = B.intro or {
       { who = "Foreman", line = "You signed the waiver too? Then the yard is yours: bins, garages, the lot. Any job, any risk." },
       { who = "Foreman", line = "This is the base. That computer is the shop, and what you buy hangs on that wall." },
       { who = "Foreman", line = "And here, your notebook: your skills and what you've learned. Open it with K, or Select on a pad." },
-      { who = "Foreman", line = "We're taking the lot down. Start on the shed: knock a plank off with the hammer and bring it to the skip. Ten dollars buys you a claw hammer for the nails." },
+      { who = "Foreman", line = "We're taking the lot down. Start on the shed: knock a plank off with the hammer and bring it to the skip." },
+      -- Kees 15 Dec: "the foreman should tell you: start with picking apart the shed, and if you want quick work, pick up the debris"
+      { who = "Foreman", line = "Want quick money? Pick up the debris lying round the house and bring it to the skip. Ten dollars buys you a claw hammer for the nails." },
     },
   },
 }
 local I = B.intro
+-- the first of these sound events the library has (audio.event is false for one it has not)
+local function sfx(names, opts)
+  for _, n in ipairs(names or {}) do
+    if audio.event(n, opts or {}) then return n end
+  end
+  return nil
+end
 
 local function introOff()
   if khy and khy.option and khy.option("intro") == "off" then return true end
@@ -168,6 +191,8 @@ local function spawnPerson(name, at, faceTo, color)
         for _, full in ipairs(models.clips(model)) do
           local short = full:match("[^|]+$")
           if short == "Idle_Loop" then p.idle = full elseif short == "Walk_Loop" then p.walk = full end
+          p.clips = p.clips or {}
+          p.clips[short] = full
         end
         if p.idle then models.play(p.inst, p.idle, true) end
       end
@@ -298,13 +323,18 @@ local function signIt()
   -- garages and computers check S.yardAccess)
   S.yardAccess = true
   hook.Run("WaiverSigned", name)
+  -- Kees 15 Dec: "a sign sound, that you're signing, and a stamp sound of the stamp, not a thump": the pen first, then
+  -- (stampAfter s later) the HIRED stamp comes down with its own sound
+  local wrote = sfx((I.sounds or {}).sign, { intensity = 0.7 })
+  stampAt = -((I.sounds or {}).stampAfter or 0.7)
+  print(("intro.lua: signed by %s (sound %s)"):format(name, tostring(wrote)))
+end
+local function stampIt()
   ui.property(doc, "stamp", "display", "block")
   ui.property(doc, "stamp", "transform", "rotate(-14deg) scale(2.4)")
   ui.animate(doc, "stamp", "opacity", "1", 0.12, "cubic-out")
   ui.animate(doc, "stamp", "transform", "rotate(-14deg) scale(1)", 0.16, "cubic-in")
-  audio.event("impact.wood", { intensity = 0.6 }) -- the stamp comes down on the board
-  stampAt = 0
-  print(("intro.lua: signed by %s"):format(name))
+  print(("intro.lua: stamped (sound %s)"):format(tostring(sfx((I.sounds or {}).stamp, { intensity = 0.6 }))))
 end
 ui.onClick(doc, "sign", signIt)
 
@@ -333,6 +363,8 @@ local function walkTo(p, to, dt)
 end
 
 local raised = false -- the contract moved up over the on-screen keyboard
+local boxShown = false -- the box mission is on the card
+local shownLine = nil -- the talk's line now in the cloud over the foreman
 hook.Add("Think", "intro", function(dt)
   if step == "done" then return end
   dt = dt or 0.016
@@ -356,7 +388,9 @@ hook.Add("Think", "intro", function(dt)
     end
     if not stampAt and interact() then signIt() end
     if stampAt then
+      local was = stampAt
       stampAt = stampAt + dt
+      if was < 0 and stampAt >= 0 then stampIt() end
       if stampAt > 1.4 then
         stampAt = nil
         ui.property(doc, "paper", "display", "none")
@@ -379,29 +413,62 @@ hook.Add("Think", "intro", function(dt)
     end
   elseif step == "leave" then
     local door = car.pos + Vec(0.6, 0, -1.3)
-    if contractor.inst or contractor.box then
+    if not car.seated and (contractor.inst or contractor.box) then
       if walkTo(contractor, door, dt) or clock > 6 then
-        gone(contractor)
-        audio.event("impact.metal", { pos = car.pos, intensity = 0.5 }) -- the car door shuts (no car sounds in the library yet)
+        audio.event("impact.metal", { pos = car.pos, intensity = 0.5 }) -- the car door shuts
         car.t = 0
+        car.seated = true
+        if contractor.inst and car.inst then
+          -- in the driver's seat, facing along the car (+X), sitting; he rides with it from here (models.setParent)
+          local St = I.seat or {}
+          local seat = car.pos + Vec(-(St.back or 0.25), St.up or 0.05, -(St.side or -0.38))
+          place(contractor, seat, 90)
+          local sit
+          for _, c in ipairs(I.sitClips or {}) do
+            sit = contractor.clips and contractor.clips[c]
+            if sit then break end
+          end
+          if sit then models.play(contractor.inst, sit, true) end
+          local ok = models.setParent and models.setParent(contractor.inst, car.inst)
+          print(("intro.lua: the contractor sits in the car at (%.2f, %.2f, %.2f), clip %s, riding with it %s"):format(seat.x, seat.y, seat.z,
+            tostring(sit), tostring(ok)))
+        else
+          gone(contractor) -- a post or a box car: he can't sit in it
+        end
+        sfx((I.sounds or {}).carStart, { pos = car.pos })
       end
     else
       car.t = car.t + dt
       if car.t > 0.8 then -- engine on, then away along +X
+        if car.speed == 0 then sfx((I.sounds or {}).carGo, { pos = car.pos }) end
         car.speed = math.min(I.drive.top, car.speed + I.drive.accel * dt)
         car.pos = car.pos + Vec(car.speed * dt, 0, 0)
         if car.inst then models.move(car.inst, car.pos + Vec(0, car.lift or 0, 0), 90 + (car.front or 0)) end
         if car.box then physics.remove(car.box); car.box = physics.box { pos = car.pos + Vec(0, 0.7, 0), size = Vec(4.2, 1.4, 1.9), color = Vec(0.75, 0.05, 0.08), static = true } end
       end
       if car.t > I.drive.seconds then
+        gone(contractor) -- he rode off in it
         if car.inst then models.remove(car.inst); car.inst = nil end
         if car.box then physics.remove(car.box); car.box = nil end
-        local f = shared.foreman and shared.foreman.spot
-        -- the card says his line; over him only his name marks where he is (phone n108: the line showed twice)
-        cloud(f, I.lines.callTag)
-        say("Foreman", I.lines.call)
-        go("call")
+        go("box")
       end
+    end
+  elseif step == "box" then
+    -- Kees 15 Dec: the first mission is the box: open it and take what is in it; only then does the foreman call you
+    local W = shared.welcomeBox and shared.welcomeBox.state and shared.welcomeBox.state()
+    if W and (not W.open or (W.items or 0) > 0) then
+      if not boxShown then
+        boxShown = true
+        say(I.lines.boxWho or "Job", I.lines.box, input.promptText("{interact} at the box"))
+        cloud(W.pos, I.lines.boxWho or "Job")
+      end
+    else
+      boxShown = false
+      local f = shared.foreman and shared.foreman.spot
+      -- the card says his line; over him only his name marks where he is (phone n108: the line showed twice)
+      cloud(f, I.lines.callTag)
+      say("Foreman", I.lines.call)
+      go("call")
     end
   elseif step == "call" then
     local f = shared.foreman and shared.foreman.spot
@@ -409,13 +476,18 @@ hook.Add("Think", "intro", function(dt)
       talkAt = 1
       go("talk")
       cloud(nil)
-      talkCamera(true)
+      if I.holdCamera then talkCamera(true) end
     end
   elseif step == "talk" then
     local t = I.lines.talk[talkAt]
     if not t then finish(false) return end
     local who = t.who == "you" and (S.playerName or I.defaultName) or t.who
     say(who, t.line, input.promptText("{interact} next"))
+    -- his line in a cloud over him too, while you look round (Kees 15 Dec); yours: none
+    if shownLine ~= talkAt then
+      shownLine = talkAt
+      cloud(t.who ~= "you" and shared.foreman and shared.foreman.spot or nil, t.who ~= "you" and t.line or nil)
+    end
     if interact() or clock > I.lineSeconds then
       talkAt = talkAt + 1
       clock = 0
@@ -426,6 +498,7 @@ end)
 shared.intro.car = function() return car.pos end -- tests
 shared.intro.press = function() poked = true end -- tests: E, once
 shared.intro.cameraHeld = function() return held end -- tests (G767): the talk's camera is on the foreman
+shared.intro.contractorSeated = function() return car.seated == true end -- tests (15 Dec): he sits in the car
 hook.Add("Init", "intro.spawn", spawnAll)
 hook.Add("TutorialSkipped", "intro", function() if step ~= "done" then finish(true) end end) -- G322 (save.lua)
 hook.Add("NewGame", "intro", function()

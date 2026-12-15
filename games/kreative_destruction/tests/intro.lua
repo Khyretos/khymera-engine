@@ -35,6 +35,15 @@ hook.Add("Think", "zz_intro", function()
     if c then carX = c.x end
   end
   if st == "leave" and f % 60 == 0 then camera.hold(start + Vec(0, 2.5, -3), shared.intro.car(), { blend = 0 }) end
+  -- (15 Dec) the box comes before the foreman's call: open it and take the hammer and the magnet
+  if st == "box" and f % 30 == 0 and shared.welcomeBox then
+    local W = shared.welcomeBox.state and shared.welcomeBox.state()
+    print(("TEST f%d box mission: open %s, items %s"):format(f, tostring(W and W.open), tostring(W and W.items)))
+    shared.welcomeBox.open(); shared.welcomeBox.take("hammer"); shared.welcomeBox.take("magnet")
+  end
+  if st == "leave" and f % 30 == 0 and shared.intro.contractorSeated then
+    print(("TEST f%d contractor seated in the car %s"):format(f, tostring(shared.intro.contractorSeated())))
+  end
   if st == "call" and not called then
     called = true
     print(("TEST f%d the foreman calls; work order shown %s"):format(f, tostring(shared.foreman.cardShown and shared.foreman.cardShown())))
@@ -51,7 +60,7 @@ hook.Add("Think", "zz_intro", function()
   -- its own camera on him (intro.lua talkCamera, G767): the test leaves it alone, so the shots show the game's view.
   if st == "talk" and not talkLogged then
     talkLogged = true
-    print(("TEST f%d talk: the game's camera on the foreman %s"):format(f, tostring(shared.intro.cameraHeld and shared.intro.cameraHeld())))
+    print(("TEST f%d talk: the game's camera on the foreman %s (want false: you look round freely)"):format(f, tostring(shared.intro.cameraHeld and shared.intro.cameraHeld())))
   end
   if st == "call" and called then
     local sp, front = shared.foreman.spot, shared.foreman.front or (shared.foreman.spot + Vec(0, 0, 2))

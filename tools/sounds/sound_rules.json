@@ -134,6 +134,8 @@
 
     { "event": "water.splash",  "all": [["splash", "water impact", "plop"]], "maxSeconds": 3.0 },
     { "event": "cloth.rustle",  "all": [["cloth", "clothing", "fabric", "clothes", "jacket", "flag"]], "not": ["tear", "rip"], "maxSeconds": 3.0 },
+    { "event": "paper.write",   "all": [["write", "writing", "pencil", "pen", "scribble", "signature", "sign"]], "not": ["voice", "music", "neon", "sign_post", "ui"], "maxSeconds": 2.5, "fallback": ["cloth.rustle"], "//": "KD 15 Dec: signing the contract (intro.lua sounds.sign)" },
+    { "event": "paper.stamp",   "all": [["stamp", "stamping", "rubber_stamp"]], "not": ["foot", "stomp", "step", "voice", "music"], "maxSeconds": 1.5, "fallback": ["impact.wood"], "//": "KD 15 Dec: the stamp on the contract (intro.lua sounds.stamp)" },
     { "event": "thunder",       "all": [["thunder", "lightning"]], "maxSeconds": 15.0, "max": 4 },
     { "event": "fire.torch",    "all": [["fire", "torch", "flame", "campfire", "bonfire", "burning", "crackle", "crackling", "fireplace"]],
       "not": ["explosion", "gun", "fireball", "magic", "spell", "extinguish", "alarm", "firework", "shot", "shoot", "laser", "whoosh", "ignite"],
