@@ -413,7 +413,10 @@ shared.tools.use = { breaker = breakerTick, stick = stickCharge, detonate = deto
 -- white inside it. What you can edit: CHARGE_RING below (its size in dp, how many segments, how thick).
 -- Kees 15 Dec ("no continuous circle"): 36 segments 4 dp wide left 1 dp gaps (a dashed ring); 72 segments each as wide
 -- as its share of the circle plus 1 dp touch: one solid band. KHY_OPTION_DASHED_RING=1: the old dashed ring (before).
-local CHARGE_RING = { radius = 30, segments = 72, thick = 4, long = 7 }
+-- Kees 15 Dec 23:16 ("the charge circle is too big, as small as Chaos Buddies"): CB's slap ring (slap_ring.lua) is
+-- 14 dp across the middle with 3 dp dots; this one now the same, a 3 dp band. KHY_OPTION_RING_SIZE=big: 30 dp (before).
+local CHARGE_RING = { radius = 14, segments = 72, thick = 3, long = 3 }
+if khy.option("ring_size") == "big" then CHARGE_RING = { radius = 30, segments = 72, thick = 4, long = 7 } end
 if khy.option("dashed_ring") == "1" then CHARGE_RING = { radius = 30, segments = 36, thick = 4, long = 8 }
 else CHARGE_RING.thick = math.ceil(2 * math.pi * CHARGE_RING.radius / CHARGE_RING.segments) + 1 end
 local ringRml = { ([[

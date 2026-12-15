@@ -1304,6 +1304,27 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, m_noJump);
         return 1;
     });
+    // player.traversal([on]) -> on: vaults, climbs onto tops and ledge grabs (Locomotion's sensors) on or off; jumps stay.
+    // Off while carrying (Kreative Destruction, Kees 2026-12-15: "if you're holding something, you should not be able to
+    // vault"). Without on, the setting now.
+    vm.registerFunction("player", "traversal", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1 && m_loco) {
+            const bool on = lua_toboolean(L, 1) != 0;
+            khy::Locomotion::Settings& ls = m_loco->settings();
+            if (!on && !m_traversalOff) {
+                m_traversalSaved = { ls.walkSensor.maxHeight, ls.sprintSensor.maxHeight, ls.airSensor.maxHeight };
+                ls.walkSensor.maxHeight = ls.sprintSensor.maxHeight = ls.airSensor.maxHeight = 0.0f;
+                m_traversalOff = true;
+            } else if (on && m_traversalOff) {
+                ls.walkSensor.maxHeight = m_traversalSaved[0];
+                ls.sprintSensor.maxHeight = m_traversalSaved[1];
+                ls.airSensor.maxHeight = m_traversalSaved[2];
+                m_traversalOff = false;
+            }
+        }
+        lua_pushboolean(L, !m_traversalOff);
+        return 1;
+    });
     // player.still([on]) -> on: the sticks and jump drive something else (Chaos Buddies' shop menu, Kees 2026-12-08: the
     // stick picking cards walked him and A vaulted him over the computer): he stands still and does not jump, vault or crouch;
     // the camera still turns. Without on, the setting now.

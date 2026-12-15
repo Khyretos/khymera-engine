@@ -105,6 +105,14 @@ int main() {
         // The whole body's shadow in first person, head and all (Kees 2026-12-15). KHY_OPTION_FP_SHADOW=0: the folded
         // copy's own (headless) shadow, the before.
         if (const char* fs = std::getenv("KHY_OPTION_FP_SHADOW"); fs && std::string(fs) == "0") player.fullShadowInFirstPerson = false;
+        // Chaos Buddies' walk over uneven ground (Kees 2026-12-15 23:16: walking up the ramp "he leans in too much" and
+        // "slows down very hard"): the capsule glides over plank and slab edges instead of stepping each one (G540), the
+        // drawn body glides with it; scripts/jump_feel.lua turns the procedural slope and speed lean off (player.clipsOnly).
+        // KHY_OPTION_KD_SMOOTH=0: the walk before.
+        if (const char* sm = std::getenv("KHY_OPTION_KD_SMOOTH"); !(sm && std::string(sm) == "0")) {
+            player.smoothEdges = true;
+            player.rubbleGlide = true;
+        }
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
         app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push
         app.addModule<khy::StatsModule>();

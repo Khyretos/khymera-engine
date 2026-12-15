@@ -2905,6 +2905,17 @@ bool PlayerBody::carryClearOff() {
     return off;
 }
 
+// Kreative Destruction, Kees 2026-12-15 23:16: the back grip as a backpack (the piece centred on the middle of the back, a
+// little off it, the trunk hardly bent, the arms pointing down and back ~60 degrees below level at a fixed place, no
+// chasing the piece's faces: "it doesn't really matter if the hands are not really aligned"), and under the arm as a
+// hook (the upper arm straight down, the elbow at 90 degrees, the forearm level under the piece, the fist turned in).
+// KHY_CARRY_POSE_1215=0: the poses before.
+bool PlayerBody::carryPose1215() {
+    static const bool on = !(std::getenv("KHY_CARRY_POSE_1215") && std::getenv("KHY_CARRY_POSE_1215")[0] == '0');
+    return on;
+}
+float PlayerBody::backLeanDegrees() { return carryPose1215() ? kBackpackLeanDegrees : kBackLeanDegrees; }
+
 // G240: the way out of the carried piece at a hand (world), as the palm is turned onto it in poseCarry.
 glm::vec3 PlayerBody::carryClearOut(int side) const {
     const int i = side == 0 ? 0 : 1;
@@ -3298,6 +3309,15 @@ bool PlayerBody::gripHand(CarryGrip grip, int side, const glm::mat4& box, const 
             if (std::abs(outLocal[k]) > std::abs(outLocal[outK])) outK = k;
         const float outFace = half[outK]; // the outer face's distance from the middle
         const glm::vec3 outer = c + outW * outFace; // on the outer face, level with the middle
+        if (carryPose1215()) {
+            // The hook: the elbow straight under the shoulder (just outside the piece), the forearm level and forward
+            // under its bottom edge, the palm up and the fist turned in. (carryPlace Under sets the piece on the forearm.)
+            const glm::vec3 elbow = glm::vec3(outer.x, feet.y + m.shoulderY - m.upperArm, outer.z) + outW * (kForearmR + 0.01f);
+            hand = elbow + fwd * (0.9f * m.forearm) - outW * 0.04f;
+            face = -up; // under its bottom face: the palm up
+            pole = elbow + outW * 0.4f - fwd * 0.3f - up * 0.2f;
+            return true;
+        }
         const float elbowDrop = 0.85f * m.upperArm;
         const float handY = m.shoulderY - elbowDrop - 0.04f; // the forearm about level, a little down
         const float ahead = std::min(0.85f * m.forearm, 0.24f);
@@ -3311,7 +3331,19 @@ bool PlayerBody::gripHand(CarryGrip grip, int side, const glm::mat4& box, const 
         // Behind, under its bottom edge (as a board or a sack is carried on a bent back): the upper arms hang by the trunk,
         // the forearms reach back out of it, the palms up under the bottom face near the back, a little wider than the
         // shoulders. The first try reached over the shoulders for its top edge: the upper arms went through it (73 mm).
-        const float lean = glm::radians(kBackLeanDegrees);
+        const float lean = glm::radians(backLeanDegrees());
+        if (carryPose1215()) {
+            // The backpack: each arm from its shoulder down and back, kBackpackArmDegrees below level, a little bent; the
+            // palm toward the piece behind. A fixed place on the body, not on the piece's faces.
+            const glm::vec3 spineB = up * std::cos(lean) + fwd * std::sin(lean);
+            const glm::vec3 shoulderAt = feet + up * m.hipY + spineB * (m.shoulderY - m.hipY) + right * (s * (m.shoulderHalf + 0.03f));
+            const float a = glm::radians(kBackpackArmDegrees);
+            const glm::vec3 armWay = glm::normalize(-up * std::sin(a) - fwd * std::cos(a) + right * (s * 0.12f));
+            hand = shoulderAt + armWay * (0.9f * (m.upperArm + m.forearm));
+            face = fwd; // the palm faces back, toward the piece
+            pole = shoulderAt + armWay * m.upperArm - fwd * 0.3f + right * (s * 0.25f);
+            return true;
+        }
         const glm::vec3 spine = up * std::cos(lean) + fwd * std::sin(lean);
         const glm::vec3 out = -fwd * std::cos(lean) + up * std::sin(lean);
         const glm::mat3 r(glm::normalize(glm::vec3(box[0])), glm::normalize(glm::vec3(box[1])), glm::normalize(glm::vec3(box[2])));
@@ -3402,6 +3434,8 @@ PlayerBody::CarryPlace PlayerBody::carryPlace(CarryGrip grip, const glm::vec3& s
         const glm::vec3 out = m_carryUnderSide == 0 ? -right : right; // under the arm carryUnderSide says
         p.way[2] = out;
         p.middle = feet + out * (m.chestHalf - 0.02f + hThin) + up * (top - hMid) + f * 0.05f;
+        if (carryPose1215()) // on the hooked forearm (gripHand Under): its bottom edge on the forearm, level with the elbow
+            p.middle = feet + out * (m.chestHalf - 0.02f + hThin) + up * (m.shoulderY - m.upperArm + kForearmR + hMid) + f * 0.12f;
     } else if (grip == CarryGrip::Top) {
         // Flat over the head: the longest side across, the thinnest up; its bottom on the palms of arms nearly straight up,
         // never lower than a hand over the head.
@@ -3410,7 +3444,7 @@ PlayerBody::CarryPlace PlayerBody::carryPlace(CarryGrip grip, const glm::vec3& s
     } else if (grip == CarryGrip::Back) {
         // On the upper back of a trunk bent kBackLeanDegrees forward about the hips: its thinnest side out of the back, its
         // middle side up along the spine, the longest across; its lower part on the shoulder blades, the top over the neck.
-        const float lean = glm::radians(kBackLeanDegrees);
+        const float lean = glm::radians(backLeanDegrees());
         const glm::vec3 spine = up * std::cos(lean) + f * std::sin(lean);      // hips to the neck, bent
         const glm::vec3 out = -f * std::cos(lean) + up * std::sin(lean);       // out of the back
         const glm::vec3 shoulders = feet + up * m.hipY + spine * (m.shoulderY - m.hipY);
@@ -3420,6 +3454,10 @@ PlayerBody::CarryPlace PlayerBody::carryPlace(CarryGrip grip, const glm::vec3& s
         p.way[2] = out;
         constexpr float kBladesBelow = 0.25f;   // the shoulder blades' lower edge, below the shoulders along the spine
         p.middle = shoulders + spine * (hMid - kBladesBelow) + out * (kBackHalfDepth + hThin);
+        if (carryPose1215()) { // the backpack: its middle on the middle of the back, kBackpackGap off it
+            const glm::vec3 midBack = feet + up * m.hipY + spine * (0.6f * (m.shoulderY - m.hipY));
+            p.middle = midBack + out * (kBackHalfDepth + kBackpackGap + hThin);
+        }
     } else {
         p.middle = feet + up * 1.12f + f * (0.28f + hMid); // a stand-in: the game places Front itself
     }
@@ -3491,7 +3529,7 @@ PlayerBody::CarryGrip PlayerBody::chooseCarryGrip(const glm::vec3& sortedHalf, c
         float reachShort = 0.0f;
         static const bool noFit = std::getenv("KHY_NO_CARRY_FIT") != nullptr; // the old box check alone, for proofs
         // Bent forward under a piece on the back: the shoulders, chest and head too.
-        const float lean = grip == CarryGrip::Back ? glm::radians(kBackLeanDegrees) : 0.0f;
+        const float lean = grip == CarryGrip::Back ? glm::radians(backLeanDegrees()) : 0.0f;
         const glm::vec3 spine = up * std::cos(lean) + f * std::sin(lean);
         const glm::vec3 hips = feet + up * m.hipY;
         for (int side = 0; side < 2; ++side) {
@@ -3695,14 +3733,15 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
         if (m_carryGrip == CarryGrip::Front || glm::length(m_surfaceFix[i]) < 0.03f) hand += m_surfaceFix[i];
         // (the carry's first frame: no palm drawn on the piece yet to measure, so the hand comes in from a palm's thickness
         // off the face and settles onto it: g38's first frame had the palms 42-44 mm in)
-        if (!m_clearStarted[i] && !carryClearOff()) m_clearOut[i] = std::max(m_clearOut[i], starter::kCarryClearFirst);
+        const bool fixedHands = carryPose1215() && (m_carryGrip == CarryGrip::Back || m_carryGrip == CarryGrip::Under); // backpack, hook: no chasing the faces
+        if (!m_clearStarted[i] && !carryClearOff() && !fixedHands) m_clearOut[i] = std::max(m_clearOut[i], starter::kCarryClearFirst);
         m_clearStarted[i] = true;
-        hand += carryClearOut(i) * m_clearOut[i]; // G240: out of the piece by what the drawn hand was in it
+        if (!fixedHands) hand += carryClearOut(i) * m_clearOut[i]; // G240: out of the piece by what the drawn hand was in it
         // G240 r2 (BUILD g38 on 15ad44dee: 352 lines over 20 mm down to 6, all in the first frames of the carry, the
         // plank pinned up onto the hands): the measure above is a frame late. So the palm as last drawn, moved with its
         // target to this one, is also measured against the piece where it is now, and the target goes out by that
         // depth this frame.
-        if (m_palmDrawnSet[i] && !carryClearOff()) {
+        if (m_palmDrawnSet[i] && !carryClearOff() && !fixedHands) {
             if (!surfaceWorld) surfaceWorld = carrySurface(true);
             const glm::vec3 move = hand - m_palmDrawnFor[i];
             const float ahead = khy::surfaceDepth({ m_palmDrawn[i].a + move, m_palmDrawn[i].b + move, m_palmDrawn[i].radius }, *surfaceWorld);
@@ -3738,8 +3777,8 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             // Over the head the wrists turn back (the fingers toward the back, a little in, as a waiter holds a tray up);
             // under the arm the fingers curl in round the bottom edge, or point ahead on its outer face.
             const glm::vec3 fingersHeld = m_carryGrip == CarryGrip::Top ? glm::normalize(-fwd * 0.75f - toSide * 0.35f)
-                                       : m_carryGrip == CarryGrip::Under ? (face.y < -0.5f ? -right : fwd)
-                                       : m_carryGrip == CarryGrip::Back ? -fwd // over its top edge, toward the back
+                                       : m_carryGrip == CarryGrip::Under ? (carryPose1215() ? glm::normalize(fwd * 0.4f - toSide) : face.y < -0.5f ? -right : fwd)
+                                       : m_carryGrip == CarryGrip::Back ? (carryPose1215() ? -up : -fwd) // backpack: fingers down
                                        : m_carryHands == 1 ? toSide // over the top edge, away from the body
                                        : m_carryUnder ? glm::normalize(fwd - toSide * m_carryUnderInward) : fwd;
             const glm::vec3 fingersWay = toReal * fingersHeld; // the fingers ride the piece's turn too (G240 r8)
@@ -4673,7 +4712,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             v = e * (v - j1 * y * dt);
         };
         // A piece on the back (carryGrip Back): the trunk bends forward under it, as one carries a sack (Kees's photos).
-        if (m_carryBox && m_carryGrip == CarryGrip::Back && !inAir) wantTrunk += kBackLeanDegrees;
+        if (m_carryBox && m_carryGrip == CarryGrip::Back && !inAir) wantTrunk += backLeanDegrees();
         spring(m_jumpArmSwing, m_jumpArmVel, wantArms);
         spring(m_jumpTrunk, m_jumpTrunkVel, wantTrunk);
         m_ik.setCrouch(clipsOnly() ? 0.0f : crouch);

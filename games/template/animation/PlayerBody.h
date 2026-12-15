@@ -336,6 +336,11 @@ public:
     enum class CarryGrip : uint8_t { Front, Top, Under, Back };
     static constexpr int kCarryGrips = 4;
     static constexpr float kBackLeanDegrees = 35.0f; // the trunk bent forward under a piece on the back
+    static constexpr float kBackpackLeanDegrees = 12.0f; // carryPose1215: hardly bent under a backpack
+    static constexpr float kBackpackArmDegrees = 60.0f;  // carryPose1215: the arms this far below level, down and back
+    static constexpr float kBackpackGap = 0.06f;         // carryPose1215: m between the back and the piece
+    static bool carryPose1215();                          // KHY_CARRY_POSE_1215=0: the poses before (PlayerBody.cpp)
+    static float backLeanDegrees();
     static const char* carryGripName(CarryGrip g);
     static std::optional<CarryGrip> carryGripNamed(const std::string& name);
     void carryGrip(CarryGrip g) {
