@@ -280,7 +280,7 @@ function shared.meteorHouseParts()
   -- are never drawn), and the glass as its own see-through panes (shared.meteorHouseParts' third result, built as a
   -- structure of their own after the house: a structure is drawn see-through only when it is glass). H.glazing: how
   -- many panes, how thick, the gap between them. The glass sits in the frame's middle, in the wall.
-  local glazing = {}
+  local glazing, windows = {}, {}
   local function windowInsert(name, o, dir)
     local m = model(H.kit .. name)
     if not m then return nil end
@@ -322,16 +322,28 @@ function shared.meteorHouseParts()
     -- hole's edges, so with the sides gone it falls through instead of jamming between the walls. (Their bonds: their
     -- faces under and over still touch the sides, the sill and the lintel.)
     local END = 0.004
+    local first = #parts + 1
     bar(lo.x, gx0, gy0, gy1); bar(gx1, hi.x, gy0, gy1)                 -- the sides, beside the glass only
     bar(lo.x + END, hi.x - END, lo.y, gy0); bar(lo.x + END, hi.x - END, gy1, hi.y) -- under and over the glass, full width
     local G = H.glazing or {}
     local n, thick, gap = G.panes or 2, G.thick or 0.006, G.gap or 0.016
     local span = n * thick + (n - 1) * gap
+    -- G298 r5 / G688 (BUILD a00c71acb hanging_pieces: a loose 1.41 kg rail of a window still 1.58 m up 6 s after the
+    -- hold, nothing under it within 0.3 m): the glass is anchored where it was built (it stays in its hole until hit),
+    -- and the rail over it, loose once the wall round it is down, lies on the glass's top edge. Each window keeps which
+    -- house parts are its frame and which glass parts are its panes: once a bar of its frame comes loose, its glass
+    -- is let go too (the Think hook after the glass is built), so the two come down together.
+    local win = { bars = {}, glass = {}, pos = o + dir * c.x + Y * c.y + fwd * c.z,
+                  half = Vec(math.abs(dir.x) * (hi.x - lo.x) + math.abs(fwd.x) * (hi.z - lo.z), hi.y - lo.y,
+                             math.abs(dir.z) * (hi.x - lo.x) + math.abs(fwd.z) * (hi.z - lo.z)) * 0.5 }
+    for k = first, #parts do win.bars[k] = true end
+    windows[#windows + 1] = win
     for k = 1, n do
       local t = gz - span / 2 + thick / 2 + (k - 1) * (thick + gap)
       glazing[#glazing + 1] = { pos = o + dir * ((gx0 + gx1) / 2) + Y * ((gy0 + gy1) / 2) + fwd * t,
         size = Vec(gx1 - gx0 - 0.004, gy1 - gy0 - 0.004, thick), right = dir, up = Y, material = H.glassMaterial or "glass",
         chunk = G.chunk or 0.25, anchor = true }
+      win.glass[#win.glass + 1] = #glazing
     end
     return #parts
   end
@@ -516,7 +528,7 @@ function shared.meteorHouseParts()
     verge(Vec(-hx + g, 0, -hz), X * -1, true)
   end
   if #missing > 0 then return nil, "missing " .. table.concat(missing, ", ") end
-  return parts, nil, glazing
+  return parts, nil, glazing, windows
 end
 
 -- The furniture: each piece its own breakable (its model fitted to its box), where a family would have it.
@@ -552,7 +564,7 @@ for name, def in pairs({ drywall = H.drywall, plasterboard = H.plasterboard, tim
 end
 
 local origin = placeOf()
-local parts, why, glazing = shared.meteorHouseParts()
+local parts, why, glazing, windows = shared.meteorHouseParts()
 if not parts then
   print("meteor_house.lua: the Synty house can't be built (" .. tostring(why) .. "): no meteorite house")
   return
@@ -689,6 +701,33 @@ if glazing and #glazing > 0 then
     shared.meteorHouse.glass = gid
     shared.structures.meteorHouseGlass = { id = gid, origin = origin, parts = glazing }
     print(("meteor_house.lua: %d panes of window glass in (%d per window)"):format(#glazing, (H.glazing or {}).panes or 2))
+    -- G298 r5: a window whose frame has a bar come loose lets its glass go (see windowInsert). Looked at every 10th
+    -- frame, after the wreck's hold (the hold puts everything back to sleep): the loose pieces in the window's box, and
+    -- which house part each came from.
+    local open, tick = windows and #windows or 0, 0
+    if open > 0 and carry and carry.inside and breakable.partOf and breakable.release then
+      hook.Add("Think", "meteorHouse.windowGlass", function()
+        tick = tick + 1
+        local hold = shared.meteorHouse.holdUntil -- (nil until the meteorite's wreck is held; 0 with no meteorite)
+        if tick % 10 ~= 0 or not hold or khy.time() <= hold then return end
+        for wi, w in ipairs(windows) do
+          if not w.done then
+            local at, r = origin + w.pos, w.half + Vec(0.05, 0.05, 0.05)
+            for _, p in ipairs(carry.inside(at - r, at + r) or {}) do
+              local part = p.body and breakable.partOf(id, p.body, p.pos)
+              if part and w.bars[part] then
+                local freed = 0
+                for _, k in ipairs(w.glass) do freed = freed + #(breakable.release(gid, k) or {}) end
+                w.done, open = true, open - 1
+                print(("meteor_house.lua: window %d: a bar of its frame came loose, its glass let go (%d piece(s))"):format(wi, freed))
+                break
+              end
+            end
+          end
+        end
+        if open <= 0 then hook.Remove("Think", "meteorHouse.windowGlass") end
+      end)
+    end
   else
     print("meteor_house.lua: no window glass: " .. tostring(gwhy))
   end
@@ -697,7 +736,7 @@ print(("meteor_house.lua: the Synty house stands (%d parts, %d pieces of furnitu
 
 -- The smash: a big heavy ball comes down at a slant onto the house (real physics: it breaks what it hits and goes
 -- through), the wreck settles, then it is frozen as it lies, the ball taken away, scorch marks round where it hit.
-if khy.option("meteor") == "off" then return end
+if khy.option("meteor") == "off" then shared.meteorHouse.holdUntil = 0 return end
 -- The bake run (H.bakeFire): the only time the house burns. The game loads what it saved.
 local baking = khy.option("bake_wreck") == "1"
 shared.meteorHouse.baking = baking
@@ -726,6 +765,7 @@ local stopped = sleepAll()
 -- straight back (PC 2026-11-30 at 60 fps: 15 pieces moving 25 frames after the freeze, the wreck giving from +76;
 -- 400 -> 475 pieces). After that only a touch wakes it.
 local holdUntil = khy.time() + (Bl.hold or 0)
+shared.meteorHouse.holdUntil = holdUntil -- (G298 r5: the window glass waits for it)
 hook.Add("Think", "meteorHouse.hold", function()
   if khy.time() > holdUntil then hook.Remove("Think", "meteorHouse.hold") return end
   sleepAll()
