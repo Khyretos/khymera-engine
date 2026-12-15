@@ -33,14 +33,11 @@ case "$NAME" in
   fresh_start) ENVS+=(KHY_OPTION_SAVE=on) ;; # G354: it saves, and the next start reads it back or not
   intro|intro_gift|skip_tutorial|phone_portrait) ENVS+=(KHY_OPTION_INTRO=on) ;;
   home) ENVS+=(KHY_OPTION_HOME=on KHY_OPTION_INTRO=on) ;; # G426: the morning at home, then the contractor (G654: both off elsewhere)
-  # The old town's road to the yard: your pickup parks there (B.yard.pickup 184, 7.8), the road strips (B.yard.road), the
-  # pond and the G439 speed bumps are on it. Since G645 r2 town 1 is the town and the old placeholder (its ground and
-  # road floor) is no longer built, so these tests run on it as when they passed (G439 phone run on b10a04365: the
-  # pickup hit something at x 211 before the bump). Moving the pickup, road, pond and bumps into town 1 is its own row.
-  # (G439 speedbumps runs on town 1: its drempel on the yard avenue; BUILD be78b53e6: forced old here, the test measured the
-  # old town and its road's bump, not town 1.)
-  pickup_drive|pickup_load|pickup_load_limit|pickup_ramp|trailer_drag|trailer_look|trailer_ramp|trailer_sizes|trailer_tow|vehicle_care|vehicle_park|town_look|fade_pickup|paint_look|paint_shop|shop_yard|yard)
-    ENVS+=(KHY_OPTION_TOWN_LAYOUT=old) ;;
+  # (G711: these ran on the old placeholder town, KHY_OPTION_TOWN_LAYOUT=old, from G645 r2 until 15 Dec: pickup_drive,
+  # pickup_load, pickup_load_limit, pickup_ramp, trailer_drag, trailer_look, trailer_ramp, trailer_sizes, trailer_tow,
+  # vehicle_care, vehicle_park, town_look, fade_pickup, paint_look, paint_shop, shop_yard, yard. Now on town 1: the pickup
+  # parks on its street, they drive its streets (shared.town1.route), the pond is by the yard avenue. The old layout is
+  # still there for a before run: KHY_OPTION_TOWN_LAYOUT=old tests/run.sh <name>.)
   yard_intro|tool_haul) ENVS+=(KHY_OPTION_YARD_INTRO=1) ;; # G427/G661: Leo and the pickup gift (G654: off in other runs) # G654: the intro is off in every other test run
   *) ;;
 esac

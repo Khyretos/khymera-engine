@@ -172,7 +172,8 @@ end
 
 -- Town 1 is the town (G645; KHY_OPTION_TOWN_LAYOUT=old: the old placeholder): your pickup parks on its street where
 -- you arrive (shared.town1.parking), and its own streets run to the yard (the yard avenue), so the old town's road
--- strips, verge and pond (B.yard.road, verge, pond) are not built: they would lie under town 1's ground.
+-- strips, verge and pond (B.yard.road, verge, pond) are not built: they would lie under town 1's ground (G711: town 1 has
+-- its own pond by the yard avenue, B.yard.town1Pond, town1.lua).
 local function inTown1() return shared.town1 and shared.town1.parking and khy.option("town_layout") ~= "old" end
 -- Before town 1 is built its street has no ground (BUILD on 2059f887c, container: the pickup spawned at town 1's parking
 -- from the yard, fell out of the level): then it stands at the yard, beside where you arrive.

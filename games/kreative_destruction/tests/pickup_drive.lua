@@ -1,6 +1,9 @@
 -- pickup_drive.lua (test, G304): your pickup on the town's road, three pieces in its open bed (wood, steel, brick), you
 -- get in and it drives the road to the yard (a simple steer toward the road's points), you get out there. TEST lines:
 -- (--frames 1800) the pickup, the load before and after, its way every 60 frames. Shots: f130 loaded, f600 on the road, f1080 round the corner, f1790 at the yard.
+-- (G711: on town 1 the way is its streets from the pickup's parking to the yard, about 900 m, longer than the run: it
+-- ends where the run's time does, after the first corner or two; "TEST fN at the way's point" lines give each corner's
+-- frame for the shots. KHY_OPTION_TOWN_LAYOUT=old: the old road to the yard, as before.)
 local f, S = 0, shared.state
 local id, pts, leg = nil, nil, 1
 local function piece(at, size, material)
@@ -37,12 +40,21 @@ hook.Add("Think", "zz_pickup_drive", function()
     camera.release(0)
     local ok, why = shared.pickup.getIn({ drive = false })
     print(("TEST got in: %s %s, riding %s"):format(tostring(ok), tostring(why or ""), tostring(shared.pickup.riding())))
-    pts = {}
-    for _, r in ipairs(shared.balance.yard.road) do pts[#pts + 1] = r.to end
+    -- G711: town 1's streets from where it stands to the yard (shared.town1.route); the old road with
+    -- KHY_OPTION_TOWN_LAYOUT=old
+    pts = khy.option("town_layout") ~= "old" and shared.town1 and shared.town1.route and shared.town1.route(vehicle.state(id).pos) or nil
+    if not pts then
+      pts = {}
+      for _, r in ipairs(shared.balance.yard.road) do pts[#pts + 1] = r.to end
+    end
+    for i, p in ipairs(pts) do print(("TEST the way %d: %s"):format(i, tostring(p))) end
   elseif f > 140 and id and pts then
     local st = vehicle.state(id)
     local to = pts[leg]
-    if to and Vec(to.x - st.pos.x, 0, to.z - st.pos.z):length() < 5 then leg = leg + 1; to = pts[leg] end
+    if to and Vec(to.x - st.pos.x, 0, to.z - st.pos.z):length() < 5 then
+      leg = leg + 1; to = pts[leg]
+      print(("TEST f%d at the way's point %d, on to %d"):format(f, leg - 1, leg)) -- (the corners' frames, for the shots)
+    end
     if to then
       local aim = math.deg(math.atan(to.x - st.pos.x, to.z - st.pos.z))
       local diff = ((aim - st.yaw + 180) % 360) - 180
@@ -67,7 +79,7 @@ hook.Add("Think", "zz_pickup_drive", function()
     end
     if f == 1780 then
       local list, kg = shared.pickup.load()
-      print(("TEST at the yard: %d pieces, %.1f kg in the bed; pickup at %s"):format(#list, kg, tostring(st.pos)))
+      print(("TEST at the end of the drive: %d pieces, %.1f kg in the bed; pickup at %s"):format(#list, kg, tostring(st.pos)))
       shared.pickup.getOut()
       print(("TEST got out, riding %s, player at %s"):format(tostring(shared.pickup.riding()), tostring(player.position())))
     end

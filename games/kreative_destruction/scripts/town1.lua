@@ -252,6 +252,7 @@ end
 
 local built, ids = false, {}
 local drempels = {} -- the drempels as built: { pos, fwd (along the street), width, length } (speedbumps.lua)
+local pond -- G711: the pond by the yard avenue as built: { lo, hi (world, on the ground), level, floor }
 local NAMES = { row = "Rijtjeshuizen", semi = "Twee-onder-een-kap", villa = "Villa" } -- the sign over each building
 local M = audio and audio.materials and audio.materials() or {}
 
@@ -628,8 +629,50 @@ local function build()
   -- the ground: flat grass over the whole town (the land is 400 m; most of town 1 lies past it)
   local W, H, mg = L.size[1], L.size[2], T.GROUND_MARGIN or 40
   local lo, hi = O + Vec(-mg, 0, -mg), O + Vec(W + mg, 0, H + 260)
-  physics.box { pos = Vec((lo.x + hi.x) / 2, -0.25, (lo.z + hi.z) / 2), size = Vec(hi.x - lo.x, 0.5, hi.z - lo.z),
-                color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true }
+  local grass = { color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true }
+  local function slab(a, b, top, thick, look) -- a box from corner a to b on the ground, its top at `top`
+    if b.x - a.x < 0.01 or b.z - a.z < 0.01 then return end
+    local o = { pos = Vec((a.x + b.x) / 2, top - thick / 2, (a.z + b.z) / 2), size = Vec(b.x - a.x, thick, b.z - a.z) }
+    for k, v in pairs(look or grass) do o[k] = v end
+    physics.box(o)
+  end
+  -- G711 (G438's pond, Kees 8 Dec: "drive into the lake ... you restore it at the yard"): the old road's pond lay under
+  -- town 1's ground; now a pond by the yard avenue (B.yard.town1Pond, in town 1's own space): the ground round a hole
+  -- (thick there, so the hole's sides are walls), its floor, a ramp down into it from its -z side, its water
+  local PD = (shared.balance.yard or {}).town1Pond
+  local plo = PD and at(PD.lo)
+  local phi = PD and at(PD.hi)
+  if plo and plo.x > lo.x and phi.x < hi.x and plo.z > lo.z and phi.z < hi.z then
+    local depth = PD.depth or 1.8
+    local deep = depth + 0.5
+    slab(lo, Vec(plo.x, 0, hi.z), 0, 0.5)
+    slab(Vec(phi.x, 0, lo.z), hi, 0, 0.5)
+    slab(Vec(plo.x, 0, lo.z), Vec(phi.x, 0, plo.z), 0, 0.5)
+    slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, hi.z), 0, 0.5)
+    -- the hole's four walls (the ground round it is only 0.5 m thick)
+    local m = 1.0
+    slab(Vec(plo.x - m, 0, plo.z - m), Vec(plo.x, 0, phi.z + m), -0.5, deep - 0.5)
+    slab(Vec(phi.x, 0, plo.z - m), Vec(phi.x + m, 0, phi.z + m), -0.5, deep - 0.5)
+    slab(Vec(plo.x, 0, plo.z - m), Vec(phi.x, 0, plo.z), -0.5, deep - 0.5)
+    slab(Vec(plo.x, 0, phi.z), Vec(phi.x, 0, phi.z + m), -0.5, deep - 0.5)
+    local dirt = { color = Vec(0.36, 0.3, 0.22), material = M.Dirt or M.Stone or 0, static = true }
+    slab(plo, phi, -depth, 0.5, dirt)
+    local run = PD.ramp or 6
+    local len = math.sqrt(run * run + depth * depth)
+    local o = { pos = Vec((plo.x + phi.x) / 2, -depth / 2 - 0.25, plo.z + run / 2), size = Vec(phi.x - plo.x - 0.1, 0.5, len),
+                rot = Vec(math.deg(math.atan(depth, run)), 0, 0) }
+    for k, v in pairs(dirt) do o[k] = v end
+    physics.box(o)
+    local level = -(PD.below or 0.3)
+    if water and water.lake then
+      water.lake { x = (plo.x + phi.x) / 2, z = (plo.z + phi.z) / 2, size = math.min(phi.x - plo.x, phi.z - plo.z), level = level, wind = 1 }
+    end
+    pond = { lo = plo, hi = phi, level = level, floor = -depth }
+    print(("town1.lua: a pond by the yard avenue at (%.0f, %.0f), %.1f m deep, its ramp from the -z side"):format((plo.x + phi.x) / 2, (plo.z + phi.z) / 2, depth))
+  else
+    slab(lo, hi, 0, 0.5)
+    if PD then print("town1.lua: WARNING: B.yard.town1Pond lies off town 1's ground: no pond") end
+  end
   shared.bladesKeepOutExtra = shared.bladesKeepOutExtra or {}
   table.insert(shared.bladesKeepOutExtra, { lo = lo - Vec(0, 1, 0), hi = hi + Vec(0, 1, 0) })
   hook.Run("SinkLand", lo, hi, O.y, 0.6)
@@ -818,6 +861,105 @@ local function parking()
   return p + f * (T.PICKUP_AHEAD or 14), math.deg(math.atan(f.x, f.z))
 end
 
+-- G711: the way along town 1's streets from `from` to `to` (world points; `to` left out: the yard avenue's yard end,
+-- the gate), down the middle of each street: a list of world points, the first where `from` meets its nearest street,
+-- the last where `to` does. Shortest by street length (the street points and every place one street meets another are
+-- the corners). nil without the layout or when no street joins the two. Tests drive it as they drove the old town's
+-- road (B.yard.road); a route line for the player can use it too.
+local function nearestOn(sx, sz)
+  local best
+  for si, st in ipairs(L.streets) do
+    local run = 0
+    for i = 1, #st.points - 1 do
+      local a, b = st.points[i], st.points[i + 1]
+      local dx, dz = b[1] - a[1], b[2] - a[2]
+      local len2 = dx * dx + dz * dz
+      local seg = math.sqrt(len2)
+      local t = len2 > 0 and math.max(0, math.min(1, ((sx - a[1]) * dx + (sz - a[2]) * dz) / len2)) or 0
+      local px, pz = a[1] + dx * t, a[2] + dz * t
+      local d = (px - sx) ^ 2 + (pz - sz) ^ 2
+      if not best or d < best.d then best = { d = d, street = si, along = run + seg * t, x = px, z = pz } end
+      run = run + seg
+    end
+  end
+  return best
+end
+local function route(from, to)
+  if not (ensure() and from) then return nil end
+  local ya = nil
+  for _, st in ipairs(L.streets) do if st.id == "yard_avenue" then ya = st.points[#st.points] end end
+  local tx, tz
+  if to then tx, tz = to.x - O.x, to.z - O.z elseif ya then tx, tz = ya[1], ya[2] else return nil end
+  local a, b = nearestOn(from.x - O.x, from.z - O.z), nearestOn(tx, tz)
+  if not (a and b) then return nil end
+  -- the stops on each street: its points, where other streets' ends touch it, and the two ends of the way
+  local stops = {}
+  for si = 1, #L.streets do stops[si] = {} end
+  local function add(si, along, x, z) table.insert(stops[si], { along = along, x = x, z = z }) end
+  for si, st in ipairs(L.streets) do
+    local run = 0
+    for i, pt in ipairs(st.points) do
+      add(si, run, pt[1], pt[2])
+      if st.points[i + 1] then run = run + math.sqrt((st.points[i + 1][1] - pt[1]) ^ 2 + (st.points[i + 1][2] - pt[2]) ^ 2) end
+    end
+    for _, e in ipairs({ st.points[1], st.points[#st.points] }) do
+      -- every other street this end lies on (within 1 m) gets a stop there
+      for oi, ot in ipairs(L.streets) do
+        if oi ~= si then
+          local run2 = 0
+          for k = 1, #ot.points - 1 do
+            local p, q = ot.points[k], ot.points[k + 1]
+            local dx, dz = q[1] - p[1], q[2] - p[2]
+            local len2 = dx * dx + dz * dz
+            local seg = math.sqrt(len2)
+            local t = len2 > 0 and math.max(0, math.min(1, ((e[1] - p[1]) * dx + (e[2] - p[2]) * dz) / len2)) or 0
+            if (p[1] + dx * t - e[1]) ^ 2 + (p[2] + dz * t - e[2]) ^ 2 < 1.0 then add(oi, run2 + seg * t, e[1], e[2]) end
+            run2 = run2 + seg
+          end
+        end
+      end
+    end
+  end
+  add(a.street, a.along, a.x, a.z)
+  add(b.street, b.along, b.x, b.z)
+  -- nodes by place (0.5 m grid), edges along each street between its stops in order
+  local id, nodes, edges = {}, {}, {}
+  local function node(x, z)
+    local k = math.floor(x * 2 + 0.5) .. ":" .. math.floor(z * 2 + 0.5)
+    if not id[k] then nodes[#nodes + 1] = { x = x, z = z }; id[k] = #nodes; edges[#nodes] = {} end
+    return id[k]
+  end
+  for si = 1, #L.streets do
+    table.sort(stops[si], function(p, q) return p.along < q.along end)
+    for i = 1, #stops[si] - 1 do
+      local p, q = stops[si][i], stops[si][i + 1]
+      local u, v = node(p.x, p.z), node(q.x, q.z)
+      if u ~= v then
+        local w = q.along - p.along
+        table.insert(edges[u], { v, w }); table.insert(edges[v], { u, w })
+      end
+    end
+  end
+  local s, g = node(a.x, a.z), node(b.x, b.z)
+  local dist, prev, done = { [s] = 0 }, {}, {}
+  while true do
+    local u
+    for n, d in pairs(dist) do if not done[n] and (not u or d < dist[u]) then u = n end end
+    if not u or u == g then break end
+    done[u] = true
+    for _, e in ipairs(edges[u]) do
+      local nd = dist[u] + e[2]
+      if not dist[e[1]] or nd < dist[e[1]] then dist[e[1]] = nd; prev[e[1]] = u end
+    end
+  end
+  if not dist[g] then return nil end
+  local way, n = {}, g
+  while n do table.insert(way, 1, at({ nodes[n].x, nodes[n].z })); n = prev[n] end
+  return way, dist[g]
+end
+
 shared.town1 = { build = build, start = start, parking = parking, drempels = function() return drempels end,
+                 route = route,
+                 pond = function() return pond end, -- G711: { lo, hi, level, floor } once built (care.lua's drowning)
                  built = function() return built end, -- its ground and streets are there
                  ids = function() return ids end, layout = nil } -- layout: the file, once built

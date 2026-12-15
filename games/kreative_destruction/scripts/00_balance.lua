@@ -538,6 +538,10 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
 -- the yard"): a pond beside the road to the yard, dug into the verge: lo..hi on the ground, its floor `depth` m under
 -- the verge's top, the water `below` m under it, a ramp `ramp` m long down into it from the road side (-z).
 B.yard.pond = { lo = Vec(243, 0, 22), hi = Vec(257, 0, 36), depth = 1.8, below = 0.3, ramp = 6 }
+-- G711: the same pond in town 1 (the old road's pond above lies under its ground; KHY_OPTION_TOWN_LAYOUT=old keeps it):
+-- beside the yard avenue on its +x side, 30 m past its drempel toward the yard (town 1's own space, x across, z along:
+-- levels/town1.layout.json; the avenue is x 446..454), its ramp down from the -z side as before (town1.lua)
+B.yard.town1Pond = { lo = { 464, 586 }, hi = { 478, 600 }, depth = 1.8, below = 0.3, ramp = 6 }
 -- Vehicle damage on your pickup (engine vehicle.damage: crashes dent it and bend wheels, health scales its power, a
 -- drowned engine has none; KHY_VEHICLE_DENTS stays off, G598). toughness divides each hit; wade m of water over its
 -- middle before it drowns. The yard's repair bay (levels/yard.level.json "repair"): E mends it for `perHealth` $ per

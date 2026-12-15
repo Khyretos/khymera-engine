@@ -15,9 +15,10 @@ shared.interact.pressed = function(key)
 end
 -- (G438 on town 1, 14 Dec: the old road at z 14 with its test wall and the pond by it (B.yard.pond) lie under town 1's
 -- ground: nothing is built there. The crash is on the yard avenue (town 1's street to the yard): the pickup put on it
--- 40 m before a test wall across it. Town 1's park lake is a water face on flat ground (0.03 m), no deeper than a puddle:
--- nothing drowns in it, so the water part runs only where the pond is built (KHY_OPTION_TOWN_LAYOUT=old).)
+-- 40 m before a test wall across it. G711: the pond is now by the yard avenue too (town1.lua, B.yard.town1Pond), the
+-- drowning runs there; town 1's park lake stays a puddle (0.03 m).)
 local wallAt, ahead -- the wall across the avenue, the way along it
+local a0 -- the avenue's start (its middle line's x: the pond run starts on it)
 local function avenue()
   local L = shared.town1 and shared.town1.layout
   if not (L and L.streets and L.origin) then return nil end
@@ -55,6 +56,7 @@ hook.Add("Think", "zz_vehicle_care", function()
   elseif f == O + 60 then
     id = shared.pickup.id()
     local a, b = avenue()
+    a0 = a
     if a and khy.option("town_layout") ~= "old" then
       ahead = (b - a):normalized()
       local start = a + ahead * 30
@@ -78,8 +80,20 @@ hook.Add("Think", "zz_vehicle_care", function()
       report("after the crash")
       physics.remove(wall)
       if wallAt then
-        print("TEST no pond in town 1 (its lake is 0.03 m deep): the drowning part is not run")
-        phase = "out"
+        -- G711: town 1's pond by the yard avenue (town1.lua, B.yard.town1Pond), its ramp down from its -z side: put on
+        -- the avenue 14 m before it, then off the road to the ramp's top and down it
+        local P = shared.town1.pond and shared.town1.pond()
+        if not P then
+          print("TEST FAIL vehicle_care: no pond in town 1 (shared.town1.pond)")
+          phase = "out"
+          return
+        end
+        local mx = (P.lo.x + P.hi.x) / 2
+        local road = a0 and a0.x or wallAt.x
+        vehicle.reset(id, Vec(road, 0.4, P.lo.z - 14), 0)
+        phase, leg = "pond", 1
+        pts = { Vec(road, 0, P.lo.z - 8), Vec(mx, 0, P.lo.z - 3), Vec(mx, 0, P.lo.z + 10) }
+        print(("TEST town 1 pond at (%.0f, %.0f), water at %.2f, floor %.2f"):format(mx, (P.lo.z + P.hi.z) / 2, P.level, P.floor))
         return
       end
       -- (on down the road: put back past the wall, as backing off it takes a player a few seconds)
