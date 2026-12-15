@@ -156,6 +156,7 @@ local function begin()
   ui.show(doc, true)
   start()
 end
+hook.Add("LookPickerCall", "home", function(fn, ...) fn(...) end) -- (the picker hands its done callback back: it draws on this script's ui)
 hook.Add("PlayMode", "home", function(mode)
   if mode == "tutorial" or mode == "" then begin() end -- (New game: hook "NewGame" below, after save.lua's reset)
 end)

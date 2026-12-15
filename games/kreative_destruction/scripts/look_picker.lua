@@ -166,7 +166,7 @@ local function close(keep)
   hook.Run("LookPicked", S.look)
   local d = done
   done, back = nil, nil
-  if d then d(keep) end
+  if d then hook.Run("LookPickerCall", d, keep) end -- (the caller's own script runs its callback: ui documents belong to a script)
 end
 
 -- open(onDone, backTo): backTo = { pos, facing } where you stand again after (the room by the wardrobe)
@@ -228,7 +228,11 @@ hook.Add("Think", "look_picker.keep", function(dt)
   if body ~= was or again <= 0 or open then was = body; again = 0.25; pcall(apply) end
 end)
 
+-- A script's ui documents belong to that script: open() called from home.lua runs here, in this script, through a hook
+hook.Add("LookPickerClose", "look_picker", function(keep) close(keep) end)
+hook.Add("LookPickerOpen", "look_picker", function(onDone, backTo) openIt(onDone, backTo) end)
 shared.lookPicker = {
-  open = openIt, isOpen = function() return open end, apply = apply, close = close,
+  open = function(onDone, backTo) hook.Run("LookPickerOpen", onDone, backTo); return true end,
+  isOpen = function() return open end, apply = apply, close = function(keep) hook.Run("LookPickerClose", keep) end,
   choose = function(r, i) row = r; pick[L.parts[r].key] = i; apply(); if open then draw() end end,
 }
