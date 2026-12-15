@@ -270,11 +270,11 @@ void TennisModule::buildWorld() {
     }
     // The promenade: benches down the middle and a low wall round the
     // sport center (Jolt too: nobody wanders off into the grass).
-    for (int i = -3; i <= 3; ++i) {
-        const float x = static_cast<float>(i) * 14.0f;
-        appendBox(world, { x, 0.22f, 0.0f }, { 2.0f, 0.03f, 0.25f }, bench, sv, si);
+    for (int i = -SportCenter::kBenches; i <= SportCenter::kBenches; ++i) {
+        const float x = static_cast<float>(i) * SportCenter::kBenchEvery;
+        appendBox(world, { x, 0.22f, 0.0f }, { SportCenter::kBenchHalfX, 0.03f, SportCenter::kBenchHalfZ }, bench, sv, si);
         appendBox(world, { x, 0.1f, 0.0f }, { 1.8f, 0.1f, 0.2f }, post, sv, si);
-        solid(world, { x, 0.22f, 0.0f }, { 2.0f, 0.25f, 0.25f });
+        solid(world, { x, 0.22f, 0.0f }, { SportCenter::kBenchHalfX, 0.25f, SportCenter::kBenchHalfZ });
     }
     const glm::vec3 mn = m_center.hallMin, mx = m_center.hallMax;
     const glm::vec3 wall(0.62f, 0.6f, 0.56f);

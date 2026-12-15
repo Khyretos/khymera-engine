@@ -85,7 +85,10 @@ void TennisModule::spawnWalker(const std::string& nm, const glm::vec3& tint, boo
     cd.pushStrength = 0.0f;
     khy::RigidWorld& world = m_rigid->world();
     w.body = world.addCharacter(cd);
-    world.teleportCharacter(w.body, at + glm::vec3(0.0f, 0.02f, 0.0f));
+    // Never on a promenade bench (G853 r2, a96545f02: the arrivals were clear, but a crowd walker's random spot put the
+    // red one on the bench at x = 0 for the first 1.4 s, until the physics pushed it off).
+    const glm::vec3 start = SportCenter::offPromenadeBench(at, cd.radius);
+    world.teleportCharacter(w.body, start + glm::vec3(0.0f, 0.02f, 0.0f));
     w.look = std::make_unique<Body>(*m_rig, *m_models, tint, !cpu);
     if (outfit) {
         w.outfit = *outfit;

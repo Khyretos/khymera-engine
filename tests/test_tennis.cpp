@@ -664,12 +664,37 @@ TEST(TennisSwing, StaminaWearsAndComesBack) {
 } // namespace
 
 // G853: nobody arrives on the promenade's benches (every 14 m along x on the middle line, 2 m by 0.25 m; Scene.cpp).
+// A body of radius r stands on a promenade bench (its footprint grown by r).
+bool onAPromenadeBench(const glm::vec3& p, float r) {
+    const float nearestBenchX = std::round(p.x / SportCenter::kBenchEvery) * SportCenter::kBenchEvery;
+    const bool alongABench = std::abs(nearestBenchX) <= SportCenter::kBenches * SportCenter::kBenchEvery &&
+                             std::abs(p.x - nearestBenchX) < SportCenter::kBenchHalfX + r;
+    return alongABench && std::abs(p.z) < SportCenter::kBenchHalfZ + r;
+}
+
 TEST(Tennis, NobodyArrivesOnAPromenadeBench) {
     const SportCenter c;
     for (int i = 0; i < 60; ++i) {
         const glm::vec3 p = c.arrival(i);
-        const float nearestBenchX = std::round(p.x / 14.0f) * 14.0f;
-        const bool alongABench = std::abs(p.x - nearestBenchX) < 2.0f + 0.4f;
-        EXPECT_FALSE(alongABench && std::abs(p.z) < 0.25f + 0.4f) << "arrival " << i << " at " << p.x << ", " << p.z;
+        EXPECT_FALSE(onAPromenadeBench(p, 0.3f)) << "arrival " << i << " at " << p.x << ", " << p.z;
     }
+}
+
+// G853 r2 (a96545f02, Windows rally film: the red player on the bench at x = 0 for the first 1.4 s): the crowd's random
+// spots on the promenade (enterCenter: x within the hall, z within 5.5 m of the middle) go through offPromenadeBench in
+// spawnWalker; none of them is left on a bench, and a spot clear of the benches is kept as it was.
+TEST(Tennis, NobodyStartsOnAPromenadeBench) {
+    const SportCenter c;
+    const float halfX = c.hallMax.x - 3.0f;
+    int moved = 0;
+    for (int ix = 0; ix <= 400; ++ix)
+        for (int iz = 0; iz <= 44; ++iz) {
+            const glm::vec3 at(-halfX + 2.0f * halfX * static_cast<float>(ix) / 400.0f, 0.0f, -5.5f + 11.0f * static_cast<float>(iz) / 44.0f);
+            const glm::vec3 p = SportCenter::offPromenadeBench(at, 0.3f);
+            EXPECT_FALSE(onAPromenadeBench(p, 0.3f)) << "start " << at.x << ", " << at.z << " -> " << p.x << ", " << p.z;
+            if (onAPromenadeBench(at, 0.3f)) ++moved;
+            else EXPECT_EQ(p, at);
+        }
+    EXPECT_GT(moved, 0); // the grid does cross the benches (the bench at x = 0 among them)
+    EXPECT_TRUE(onAPromenadeBench(glm::vec3(0.0f), 0.3f));
 }

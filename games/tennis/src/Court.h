@@ -71,6 +71,10 @@ struct SportCenter {
     static constexpr int kPerRow = 5;
     static constexpr float kGapX = 7.0f;      // between neighbouring fences: room for a bleacher
     static constexpr float kPromenade = 16.0f; // between the two rows: the walkway and the stands
+    // The promenade's benches (Scene.cpp): down its middle (z = 0), one every kBenchEvery m along x, i = -kBenches..kBenches.
+    static constexpr int kBenches = 3;
+    static constexpr float kBenchEvery = 14.0f;
+    static constexpr float kBenchHalfX = 2.0f, kBenchHalfZ = 0.25f;
     std::array<CourtPlace, kCourts> courts;
     glm::vec3 hallMin{0.0f}, hallMax{0.0f}; // the floor, walls around it
     SportCenter();
@@ -78,6 +82,10 @@ struct SportCenter {
     int courtAt(const glm::vec3& world) const;
     // Where someone arriving stands: the promenade's middle, spread out a bit.
     glm::vec3 arrival(int index) const;
+    // `at`, or, where a body of this radius would stand on a promenade
+    // bench, the nearest spot beside it (G853: everyone placed on the
+    // promenade goes through it, the crowd's random spots too).
+    static glm::vec3 offPromenadeBench(const glm::vec3& at, float radius = 0.3f);
     // Spectator spots beside court c (standing or sitting), facing the
     // court. Yaw: the way someone faces, (sin yaw, 0, cos yaw) in the world.
     struct Seat { glm::vec3 pos; float yawDegrees; bool sitting; };

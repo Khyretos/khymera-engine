@@ -100,6 +100,17 @@ glm::vec3 SportCenter::arrival(int index) const {
     return { (static_cast<float>(col) - 5.5f) * 1.5f, 0.0f, (static_cast<float>(row) - 2.5f) * 1.5f };
 }
 
+glm::vec3 SportCenter::offPromenadeBench(const glm::vec3& at, float radius) {
+    const int i = static_cast<int>(std::lround(at.x / kBenchEvery));
+    if (i < -kBenches || i > kBenches) return at;
+    const float clearX = kBenchHalfX + radius, clearZ = kBenchHalfZ + radius;
+    if (std::abs(at.x - static_cast<float>(i) * kBenchEvery) >= clearX || std::abs(at.z) >= clearZ) return at;
+    // Beside it, on the side it was nearer (in front at z = 0): a step off the bench's long side.
+    glm::vec3 out = at;
+    out.z = at.z < 0.0f ? -clearZ - 0.05f : clearZ + 0.05f;
+    return out;
+}
+
 std::vector<SportCenter::Seat> SportCenter::seats(int court) const {
     std::vector<Seat> out;
     if (court < 0 || court >= kCourts) return out;
