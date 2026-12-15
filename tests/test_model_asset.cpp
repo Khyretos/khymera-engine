@@ -107,7 +107,12 @@ TEST(ModelAsset, UnresolvableTextureUsesFallback) {
     opts.fallbackTexture = "fallback.png";
     khy::ModelData m = khy::loadModel(obj.string(), opts);
     bool sawFallback = false;
-    for (const auto& mat : m.materials) sawFallback |= (mat.albedoTexture == "fallback.png");
+    for (const auto& mat : m.materials) {
+        if (mat.albedoTexture != "fallback.png") continue;
+        sawFallback = true;
+        // G835: the file's colour (Kd 1 0 0 here) is not multiplied onto the pack default, as with a found texture
+        EXPECT_EQ(mat.baseColor, glm::vec3(1.0f)) << mat.name;
+    }
     EXPECT_TRUE(sawFallback);
     fs::remove_all(dir);
 }

@@ -348,10 +348,20 @@ void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadO
                          std::min({ mat.baseColor.r, mat.baseColor.g, mat.baseColor.b }) < 0.1f;
     if (mat.albedoTexture.empty() && !options.fallbackTexture.empty() && (namesTexture || (options.atlasForUntextured && neutral))) {
         mat.albedoTexture = options.fallbackTexture;
-        if (!namesTexture) mat.baseColor = glm::vec3(1.0f);
+        // G835 (BUILD a00c71acb: the Synty lever drew black, not red): a found texture already drops the file's colour
+        // (resolveMaterial: exporters leave it grey or dark), but the pack default for a missing one kept it, so the
+        // atlas was multiplied by the FBX colour. Now white the same way; KHY_PACK_DEFAULT_TINT=1 keeps the old tint.
+        static const bool keepTint = [] {
+            const char* v = std::getenv("KHY_PACK_DEFAULT_TINT");
+            return v != nullptr && v[0] == '1';
+        }();
+        const glm::vec3 fileColor = mat.baseColor;
+        if (!namesTexture || !keepTint) mat.baseColor = glm::vec3(1.0f);
         if (namesTexture)
-            log::get("Assets")->info("material '{}' names '{}', which isn't here: using the pack's default {}", mat.name,
-                                     fs::path(mat.albedoTextureOriginal).filename().string(), mat.albedoTexture);
+            log::get("Assets")->info("material '{}' names '{}', which isn't here: using the pack's default {} (file colour "
+                                     "{:.2f} {:.2f} {:.2f}{})",
+                                     mat.name, fs::path(mat.albedoTextureOriginal).filename().string(), mat.albedoTexture,
+                                     fileColor.r, fileColor.g, fileColor.b, keepTint ? ", kept" : ", dropped");
     }
 }
 
