@@ -158,15 +158,25 @@ TEST(VirtualInput, PadTypingIsOnByDefaultAndTakesNoButtonsUntilAFieldOpensIt) {
 }
 
 // G683 (Windows, 8352c710c): the build line of a proof run sat on the keyboard's Esc key, bottom right. While the keyboard
-// is open the line is drawn just over it: the module says how much of the bottom the keyboard covers.
+// is open and drawn the line is drawn just over it: the module says how much of the bottom the keyboard covers.
 TEST(VirtualInput, TheBuildLineGoesOverTheOpenKeyboard) {
-    VirtualInputModule m;
+    using M = VirtualInputModule;
+    EXPECT_EQ(M::bottomCoveredShare(false, false, 0.35f), 0.0f) << "closed: the bottom is free";
+    EXPECT_EQ(M::bottomCoveredShare(false, true, 0.35f), 0.0f) << "closed, its page hidden: free";
+    EXPECT_NEAR(M::bottomCoveredShare(true, true, 0.35f), 0.35f, 1e-6f) << "open and drawn: the line goes over it";
+    EXPECT_NEAR(M::bottomCoveredShare(true, true, 0.5f), 0.5f, 1e-6f);
+}
+
+// G683 on the GL tier (4e75ff296): there the page system does not run, so KHY_VKEYBOARD=1 "opened" a keyboard that was never
+// drawn, and the build line jumped up to keyboard height over nothing. A keyboard with no page covers nothing.
+TEST(VirtualInput, AKeyboardThatIsNotDrawnLeavesTheBuildLineAtTheBottom) {
+    VirtualInputModule m; // no Application, no UiModule: nothing can draw it, as on the GL tier
     m.setKeyboardHeight(0.35f);
-    EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f) << "closed: the bottom is free";
     m.showKeyboard(true);
-    EXPECT_NEAR(khy::buildStampBottomCovered(), 0.35f, 1e-6f);
+    EXPECT_TRUE(m.keyboardShown()) << "it is still open (keys can be typed from Lua)";
+    EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f) << "but not drawn: the build line stays at the bottom";
     m.setKeyboardHeight(0.5f);
-    EXPECT_NEAR(khy::buildStampBottomCovered(), 0.5f, 1e-6f);
+    EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f);
     m.showKeyboard(false);
     EXPECT_EQ(khy::buildStampBottomCovered(), 0.0f);
 }

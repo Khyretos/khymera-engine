@@ -1493,6 +1493,7 @@ constexpr ApiEntry kEntries[] = {
     { "Both", "khy::ShadingRateMode::Both", "One of khy::ShadingRateMode: Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels", "khy/ShadingRate.h" },
     { "Bottom", "khy::BodyRegion::Bottom", "One of khy::BodyRegion: The places of a body that take a colour: skin, top, bottom, shoes.", "khy/Outfit.h" },
     { "bottomCaption", "static std::string bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed)", "The caption a sound with no place (UI, music) gets at the bottom of the screen: \"Metal Impact\", or the category alone for the default material (\"Music\", not ...", "khy/modules/SoundVisualizerModule.h" },
+    { "bottomCoveredShare", "static float bottomCoveredShare(bool shown, bool drawn, float heightShare) { return shown && drawn ? heightShare : 0.0f; }", "G683 (GL tier, 4e75ff296): the share of the window's bottom the build line must stay above.", "khy/modules/VirtualInputModule.h" },
     { "BottomLeft", "khy::Corner::BottomLeft", "One of khy::Corner: Which corner the list is in.", "khy/modules/VoiceHudModule.h" },
     { "bottomPanelsOutOfTheMiddle", "void bottomPanelsOutOfTheMiddle()", "G348: a view's bottom panel an old layout left in the middle node goes to the bottom", "khy/modules/EditorModule.h" },
     { "BottomRight", "khy::Corner::BottomRight", "One of khy::Corner: Which corner the list is in.", "khy/modules/VoiceHudModule.h" },

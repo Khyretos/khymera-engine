@@ -90,13 +90,17 @@ void VirtualInputModule::build() {
     if (!ui || !ui->running()) return;
     if (m_doc) m_doc.close();
     m_doc = ui->loadText(markupFor(m_kb, m_height), "virtual_keyboard");
-    if (!m_doc) return;
+    if (!m_doc) {
+        shareScreen(); // no page: nothing covers the bottom (G683)
+        return;
+    }
     // Keys are pressed from onInput (a mouse or each finger on its own, by position), not from this page's mouse events: a finger
     // also makes a mouse press, which would press a second time, and the mouse is one pointer, so a second finger would be lost.
     m_drawnSerial = 0;
     m_drawnKeys = m_kb.keys().size();
     m_shown ? m_doc.show() : m_doc.hide();
     if (m_shown) m_doc.toFront();
+    shareScreen(); // drawn now: the build line goes over it (G683)
     redraw();
 }
 
@@ -127,7 +131,8 @@ void VirtualInputModule::redraw() {
 void VirtualInputModule::shareScreen() {
     // The touch controls (stick, buttons) sit under the keyboard's keys: they take no finger there while it is open.
     if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setTouchControlsAbove(m_shown ? 1.0f - m_height : -1.0f);
-    setBuildStampBottomCovered(m_shown ? m_height : 0.0f); // G683: the build line goes over the keys, not on Esc
+    // G683: the build line goes over the keys, not on Esc; only while they are drawn (GL tier: no page, the line stays down)
+    setBuildStampBottomCovered(bottomCoveredShare(m_shown, static_cast<bool>(m_doc), m_height));
 }
 
 void VirtualInputModule::showKeyboard(bool on) {
@@ -334,8 +339,8 @@ void VirtualInputModule::onInput(const InputEvent& event) {
 void VirtualInputModule::shutdown() {
     m_kb.releaseAll();
     m_shown = false;
+    if (m_doc) m_doc.close(); // empties the handle
     shareScreen();
-    if (m_doc) m_doc.close();
 }
 
 void VirtualInputModule::bindLua() {

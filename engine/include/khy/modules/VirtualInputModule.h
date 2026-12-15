@@ -69,6 +69,10 @@ public:
 
     // The page the keyboard draws (markup for the layer shown); a pure function of the layout, so a test can read it.
     static std::string markupFor(const VirtualKeyboard& kb, float heightShare);
+    // G683 (GL tier, 4e75ff296): the share of the window's bottom the build line must stay above. Only a keyboard that is open
+    // AND drawn covers it: where the page system is not running (the GL tier, a program without UiModule) the keyboard can be
+    // "open" with nothing on screen, and the line then stays at the bottom instead of floating over nothing.
+    static float bottomCoveredShare(bool shown, bool drawn, float heightShare) { return shown && drawn ? heightShare : 0.0f; }
 
 private:
     int keyAtWindowPoint(float nx, float ny) const; // the key under a point (0..1 of the window), -1 for none
