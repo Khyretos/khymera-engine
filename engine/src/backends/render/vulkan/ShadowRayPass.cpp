@@ -19,11 +19,11 @@ namespace khy {
 
 namespace {
 // G861: a torch's shadow was a solid black cut-out (one ray per pixel to a point). The rays now go to points spread over the
-// lamp's radius, so the edge fades. KHY_POINT_SHADOW_SOFT=metres (default 0.12; 0 = the old single hard ray).
+// lamp's radius, so the edge fades. KHY_POINT_SHADOW_SOFT=metres (default 0.08; 0 = the old single hard ray).
 float pointLampRadius() {
     static const float r = [] {
         const char* v = std::getenv("KHY_POINT_SHADOW_SOFT");
-        return v && *v ? std::max(0.0f, static_cast<float>(std::atof(v))) : 0.12f;
+        return v && *v ? std::max(0.0f, static_cast<float>(std::atof(v))) : 0.08f;
     }();
     return r;
 }
