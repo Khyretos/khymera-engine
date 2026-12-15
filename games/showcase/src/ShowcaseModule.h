@@ -784,6 +784,7 @@ private:
     khy::UiModule* m_ui = nullptr;
     std::unique_ptr<khy::ui::Page> m_hudPage;
     bool m_panelPlaced = false;     // the Khymera Showcase panel was put in its place this run (G833 r2)
+    bool m_panelsForced = false;    // G833 r4: the settings hid the developer panels once and they were shown again (logged once)
     int m_panelChecks = 0;          // frames the panel was drawn, to the "showcase panel drawn" line (-1: logged; G833 r3)
     bool m_menuOpen = false;        // the shared pause menu is up (khy::GameShellModule)
     khy::GameShellModule* m_shell = nullptr;

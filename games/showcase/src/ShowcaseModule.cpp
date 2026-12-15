@@ -1746,6 +1746,15 @@ void ShowcaseModule::renderUi() {
     // On a narrow screen (a phone, a small window) the score bar reaches
     // the left edge: start under it, folded (a tap on the title opens it).
     // Upright, the score bar is taller, so lower still.
+    // G833 r4 (phone 61bc88178: "developer panels HIDDEN", so ImGui drew nothing but the readout): init() turns the
+    // "debug overlay" setting on, but a later settings apply (the phone's own profile, where it is off) hid the panels
+    // again. This panel is the showcase's UI, so it keeps them shown; F1 / the pause row still show or hide the engine
+    // panels one by one (setUiVisible), which this leaves alone.
+    if (!m_app->panelsVisible()) {
+        m_app->setPanelsVisible(true);
+        if (!m_panelsForced) khy::log::get(name())->info("developer panels were hidden by the settings; shown again (the showcase panel is this demo's UI)");
+        m_panelsForced = true;
+    }
     const glm::vec2 origin = P::workArea(); // the safe area
     const glm::vec2 view = P::workSize();
     const bool narrow = view.x < 1100.0f * s;
