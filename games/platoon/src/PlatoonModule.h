@@ -48,6 +48,8 @@ public:
     std::vector<khy::ModuleDependency> dependencies() const override;
     void init(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
+    // Paused or not: hides the command HUD under the game's menu (update() does not run while the pause menu is open).
+    void frameStart(const khy::UpdateContext&) override { if (m_hud) m_hud->syncCover(); }
     void render(const khy::RenderContext& ctx) override;
     void renderShadow(const khy::ShadowRenderContext& ctx) override;
     void onInput(const khy::InputEvent& event) override;

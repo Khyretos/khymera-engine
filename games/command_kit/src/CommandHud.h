@@ -46,6 +46,9 @@ public:
     void setHint(const std::string& hint);
     void toast(const std::string& text, float seconds = 2.0f);
     void update(const CommandInput::Frame& in, float dt);
+    // Hides the page while the game's menu covers the game and shows it again after; true while covered. update() calls it, and
+    // a module whose update() stops when the game pauses calls it from frameStart() too (G850: the pause menu stopped update()).
+    bool syncCover();
     // Whether a point (window points) is on one of the buttons.
     bool overButtons(const glm::vec2& points);
     // The top edge of the button bar as laid out, in screen pixels (the frame's, as khy::TouchControls counts them); 0 before
