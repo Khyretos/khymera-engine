@@ -78,16 +78,18 @@ if not (terrain and terrain.create) then
   return
 end
 
--- the layers' pictures (in the game's assets/, copied by tools/project/gather_assets.py; a missing one keeps the drawn
--- pattern), repeated every `scale` m, as KD's B.look.terrain. KHY_OPTION_GROUND_TEXTURE=0: the patterns (before picture)
+-- the layers' pictures, repeated every `scale` m, as KD's B.look.terrain. Off: the engine's drawn patterns are CB's look
+-- (Kees 15 Dec evening: take CB's ground over to KD, not KD's pictures to CB; the pictures named here since 11:39 were never
+-- on the PC, so CB always drew the patterns). A file in the game's assets/ (Inspector > Game settings > Ground pictures)
+-- with KHY_OPTION_GROUND_TEXTURE=1 draws it instead.
 local GROUND_TEX = tune.table("groundTextures", {
-  grass = "assets/textures/grass_ground/color.jpg", grassScale = 4,
-  rock = "assets/textures/cliff_side/color.jpg", rockScale = 8,
-  dirt = "assets/textures/dirt_aerial_02/color.jpg", dirtScale = 4,
+  grass = "", grassScale = 4,
+  rock = "", rockScale = 8,
+  dirt = "", dirtScale = 4,
 }, "Ground pictures")
-local TEX = khy.option("ground_texture") ~= "0"
+local TEX = khy.option("ground_texture") == "1"
 local function layer(name, color)
-  local file = TEX and GROUND_TEX[name] or nil
+  local file = TEX and GROUND_TEX[name] ~= "" and GROUND_TEX[name] or nil
   return { name = name, color = color, texture = file, scale = file and GROUND_TEX[name .. "Scale"] or nil }
 end
 local ok, why = terrain.create { size = SIZE, resolution = 513, pos = Vec(0, FLOOR, 0), height = HEIGHT, seed = SEED,

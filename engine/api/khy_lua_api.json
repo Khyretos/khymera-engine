@@ -8142,7 +8142,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 194
+       "line": 196
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -42482,7 +42482,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 214
+       "line": 216
       }
      ]
     },
@@ -43789,7 +43789,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 103
+       "line": 105
       }
      ]
     },
@@ -44250,7 +44250,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 102
+       "line": 104
       }
      ]
     },
@@ -54266,7 +54266,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
-       "line": 208
+       "line": 210
       }
      ]
     },

@@ -2,11 +2,8 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (330)
+## Copied here (327)
 
-- `assets/textures/grass_ground/color.jpg` (3698.6 KB)
-- `assets/textures/cliff_side/color.jpg` (3308.0 KB)
-- `assets/textures/dirt_aerial_02/color.jpg` (1911.9 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
 - `synty/POLYGON_Nature/Textures/Misc/Black.png` (16.9 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/khy-baked/Body.png` (0.1 KB)
