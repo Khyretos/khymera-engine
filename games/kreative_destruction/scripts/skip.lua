@@ -274,6 +274,7 @@ local sign = ui.open([[
 ui.show(sign, shared.hudShown())
 hook.Add("HudShown", "skip.sign", function(on) ui.show(sign, on) end)
 local signWas
+local BUTTON_ALWAYS = khy.option("skip_button") == "always"
 local function drawSign()
   local out = "none"
   local p = player.position and player.position()
@@ -305,6 +306,9 @@ local function drawSign()
   ui.rml(sign, "button", label)
   ui.class(sign, "button", "far", cls == "far")
   ui.class(sign, "button", "empty", cls == "empty")
+  -- the floating sign always says the pieces, kg and money; the button only up close, as an interaction prompt (Kees
+  -- 15 Dec 23:16: "the whole throw pieces in button should only appear when you're close"). KHY_OPTION_SKIP_BUTTON=always: before.
+  ui.property(sign, "button", "display", (BUTTON_ALWAYS or close or paying) and "block" or "none")
 end
 
 -- Soak M27: a piece carried at the chest rubs along the skip's 1.4 m side and falls outside when you let go.

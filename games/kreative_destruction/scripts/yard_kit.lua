@@ -98,10 +98,20 @@ local function toggleSkip()
   refresh()
 end
 
+-- Only in the yard (Kees 15 Dec 23:16: "the computer and the skip are constantly on the bottom right ... they should only
+-- be there when you're actually in the yard"), or while one of them is in your inventory. KHY_OPTION_KIT_EVERYWHERE=1: before.
+local KIT_EVERYWHERE = khy.option("kit_everywhere") == "1"
+local kitShown = nil
 hook.Add("Think", "yard_kit", function()
   if dirty then
     dirty = false
     ui.rml(doc, "kit", row("kit.computer", "Computer", held.computer) .. row("kit.skip", "Skip", held.skip))
+  end
+  local want = KIT_EVERYWHERE or (shared.yard and shared.yard.here) or held.computer or held.skip or false
+  if input.style and input.style() == "touch" then want = false end -- (a phone: never, as body.touch #kit says)
+  if want ~= kitShown then
+    kitShown = want
+    ui.property(doc, "kit", "display", want and "block" or "none")
   end
   if shared.panelOpen then return end
   -- hands full: the D-pad picks the grip (carry.lua, K6 Kees 2026-12-03)

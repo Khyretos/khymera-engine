@@ -287,18 +287,22 @@ job.measure = measure
 -- kept per house in S.medals. shared.houses.lines() is the notebook's list (skills.lua).
 local houses, seen = {}, {}
 local bannerLeft = 0 -- seconds the medal banner stays up
+local NO_TUTORIAL_MEDALS = khy.option("tutorial_medals") ~= "1" -- KHY_OPTION_TUTORIAL_MEDALS=1: medals on the tutorial houses (before)
 local function findHouses() -- a house's script may load after this one (meteor_house.lua): looked for until found
   for _, h in ipairs(H.list or {}) do
     local st = not seen[h.key] and shared.structures and shared.structures[h.key]
     if st and (st.id or st.sleeping) then
       seen[h.key] = true
       local at = (st.origin or Vec(0, 0, 0)) + Vec(0, h.signUp or 4, 0)
-      houses[#houses + 1] = { key = h.key, name = h.name or h.key, id = st.id, gone = 0, at = at,
+      houses[#houses + 1] = { key = h.key, name = h.name or h.key, id = st.id, gone = 0, at = at, tutorial = h.tutorial and NO_TUTORIAL_MEDALS,
                               sign = sign and sign.add and sign.add { pos = at, title = h.name or h.key, text = "", reach = 30 } }
     end
   end
 end
 local function houseText(h)
+  if h.tutorial then -- the tutorial's houses: no medals, only what is destroyed and thrown away
+    return ("%d%% destroyed, %d%% thrown away"):format(math.floor(h.gone * 100 + 0.5), math.floor((h.recycled or 0) * 100 + 0.5))
+  end
   local m = medalOf(h.gone)
   local nextM
   for _, md in ipairs(MEDALS) do if h.gone < md.at - 1e-4 then nextM = md; break end end
@@ -321,6 +325,7 @@ local function measureHouses()
     end
     local _, n = medalOf(h.gone)
     local had = S.medals[h.key] or 0
+    if h.tutorial then n = had end -- (no medal, no banner)
     if n > had then
       S.medals[h.key] = n
       local md = MEDALS[n]

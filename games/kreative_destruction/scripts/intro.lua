@@ -421,7 +421,10 @@ hook.Add("Think", "intro", function(dt)
         if contractor.inst and car.inst then
           -- in the driver's seat, facing along the car (+X), sitting; he rides with it from here (models.setParent)
           local St = I.seat or {}
-          local seat = car.pos + Vec(-(St.back or 0.25), St.up or 0.05, -(St.side or -0.38))
+          -- (Kees 15 Dec 23:16: "he starts sitting in the right seat instead of the left": the side went in with its sign
+          -- flipped, +0.38 m, the passenger's side; the door he walks to is at -z, the driver's. KHY_OPTION_SEAT_SIDE=old: before.)
+          local sideZ = khy.option("seat_side") == "old" and -(St.side or -0.38) or (St.side or -0.38)
+          local seat = car.pos + Vec(-(St.back or 0.25), St.up or 0.05, sideZ)
           place(contractor, seat, 90)
           local sit
           for _, c in ipairs(I.sitClips or {}) do

@@ -34,8 +34,29 @@ local TOP = tune.number("toolbar.top", 30, 0, 80, "Tool bar: top edge (% of scre
 local LEFT = tune.number("toolbar.left", 6, 0, 60, "Tool bar: distance from left edge (dp)", "Gap between the screen edge and the column.")
 
 local slots = {}
+-- Each slot its own crumpled scrap (Kees 15 Dec 23:16: "the toolbar has the exact same layout as the papers ... I can
+-- see the coffee mark ... crumpled paper, a little bit dense and wrinkles, each unique"): made once from the slot's
+-- number (the same every run): a turn of a few degrees, one of two paper sheets shifted so no two show the same part,
+-- and 3-4 pencil-thin creases, each a dark fold with a light edge beside it. KHY_OPTION_BAR_CRUMPLE=0: the plain notes (before).
+local CRUMPLE = khy.option("bar_crumple") ~= "0"
+local function crumple(i)
+  if not CRUMPLE then return "", "" end
+  local seed = i * 7919 + 13
+  local function rnd() seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 end
+  local paper = (i % 2 == 0) and "paper_card.png" or "paper_note.png"
+  local style = (' style="transform: rotate(%.1fdeg); decorator: image(../ui/%s cover %d%% %d%%);"'):format((rnd() - 0.5) * 7, paper,
+    math.floor(rnd() * 100), math.floor(rnd() * 100))
+  local folds = {}
+  for _ = 1, 3 + math.floor(rnd() * 2) do
+    local x, y, w, a = 2 + rnd() * 30, 4 + rnd() * 46, 24 + rnd() * 30, (rnd() - 0.5) * 140
+    folds[#folds + 1] = ('<div class="fold" style="left: %.0fdp; top: %.0fdp; width: %.0fdp; transform: rotate(%.0fdeg);"></div>'):format(x, y, w, a)
+    folds[#folds + 1] = ('<div class="fold lit" style="left: %.0fdp; top: %.0fdp; width: %.0fdp; transform: rotate(%.0fdeg);"></div>'):format(x, y + 1, w, a)
+  end
+  return style, table.concat(folds)
+end
 for i = 1, SLOTS do
-  slots[#slots + 1] = ('<div class="slot" id="s%d"><div class="pic" id="p%d"></div><div class="key">%d</div><div class="name" id="n%d"></div></div>'):format(i, i, i, i)
+  local style, folds = crumple(i)
+  slots[#slots + 1] = ('<div class="slot" id="s%d"%s>%s<div class="pic" id="p%d"></div><div class="key">%d</div><div class="name" id="n%d"></div></div>'):format(i, style, folds, i, i, i)
 end
 local doc = ui.open((([[
 <rml>
@@ -47,6 +68,8 @@ local doc = ui.open((([[
      pencil number, the tool in hand ringed in red pencil */
   .slot { display: inline-block; width: 58dp; height: 58dp; margin: 0 2dp; position: relative;
           decorator: image(../ui/paper_note.png cover); border-width: 2dp; border-color: #3b3a3a40; box-shadow: #00000060 1dp 3dp 6dp 0dp; }
+  .fold { position: absolute; height: 1dp; background-color: #3b3a3a26; transform-origin: 0% 50%; }
+  .fold.lit { background-color: #ffffff4d; }
   .slot.empty { opacity: 0.55; }
   .slot.on { border-width: 3dp; border-color: #b02a1e; }
   .slot.away { opacity: 0.5; }

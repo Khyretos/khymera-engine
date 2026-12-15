@@ -68,7 +68,10 @@ part(W.x - t, xh, D.top, C, D.z0, D.z1, true)
 part(-W.x + t, W.x - t, F, C, zl, -W.z + t, true)                -- the end walls
 part(-W.x + t, W.x - t, F, C, W.z - t, zh, true)
 -- The door, open: its slice of the wall turned about the hinge (model space, at x = W.x, z = D.hinge), outwards.
-do
+-- Left out since 15 Dec (Kees 23:16, the red box by the office door: "some weird overlap with another wall ... I don't
+-- understand what that serves"): the swung slice is the model cut to the door's box, frame, wall trim and all, standing
+-- out beside the doorway. The doorway stays open. KHY_OPTION_BASE_DOOR=open: the swung door slice again (before).
+if khy.option("base_door") == "open" then
   local a = math.rad(D.open)
   local ca, sa = math.cos(a), math.sin(a)
   local hinge = Vec(W.x, 0, D.hinge)

@@ -317,8 +317,10 @@ B.houses = {
   bannerSeconds = 3.5, -- how long the medal banner stays up top
   medals = { { at = 0.5, name = "Bronze", color = "#d08a4a" }, { at = 0.75, name = "Silver", color = "#d8dce4" },
              { at = 0.9, name = "Gold", color = "#ffd84a" } },
-  list = { { key = "hut", name = "The shed", signUp = 4.2, kind = "shed" },
-           { key = "meteorHouse", name = "The house", signUp = 7.0, kind = "house" } },
+  -- tutorial (Kees 2026-12-15 23:16: "this is a tutorial level ... the medals will not count for that, and the hut
+  -- either"): no medal banner or medal for it, its sign only says how much is destroyed and thrown away (job.lua).
+  list = { { key = "hut", name = "The shed", signUp = 4.2, kind = "shed", tutorial = true },
+           { key = "meteorHouse", name = "The house", signUp = 7.0, kind = "house", tutorial = true } },
 }
 -- G432 (townmap.lua, M or the notebook's button): the blueprint of the town. width/height dp of the drawing, margin m
 -- round the buildings, maxParts drawn at most, range m from you a building may stand to be drawn; advice: what to bring, by a house's `kind` in B.houses.list (a villa is
