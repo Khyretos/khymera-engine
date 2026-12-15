@@ -1,5 +1,5 @@
 -- speedbumps.lua (test, G439): the pickup with 440 kg of loose bricks (16) in its bed drives the road out of town
--- at KHY_OPTION_BUMP_KMH (70 by default) over the first speed bump (B.speedBumps.at[1]) and brakes after it.
+-- at KHY_OPTION_BUMP_KMH (65 by default) over the first speed bump (B.speedBumps.at[1]) and brakes after it.
 -- TEST lines: its speed coming up to the bump, what the bump shook loose, how many pieces are still in the bed and how
 -- many lie on the road once it has stopped, and the cost: the physics module's ms (profile.modules, average of 120
 -- frames) and the frame ms (profile.frame) loaded before the bump and 1 s and 2 s after it (the loose pieces).
@@ -11,15 +11,50 @@ local B = shared.balance
 local id, hitAt, stopAt = nil, nil, nil
 local bumpKmh -- how fast it really went over (the pickup tops out near 63 km/h)
 local N = 16 -- 16 bricks of about 27 kg: 440 kg, under the pickup's 500 (24 were 660: "too heavy", it never drove off)
-local KMH = tonumber(khy.option("bump_kmh") or "") or 70
+-- (G439 r5, BUILD 61bc88178: asked 70, the loaded pickup held 62-67 km/h. 65 is what it can hold; the verdict needs
+-- B.speedBumps.fullKmh - 5 = 55.)
+local KMH = tonumber(khy.option("bump_kmh") or "") or 65
 local SBK = B.speedBumps or {}
+local bricks = {} -- the bricks' bodies (G439 r5: followed through the bump)
 local function piece(at, size, material)
   local s = breakable.structure { pos = at, ground = false, parts = { { pos = Vec(0, size.y / 2, 0), size = size, material = material, chunk = 0 } } }
-  return s and (breakable.release(s, 1, Vec(0, 0, 0)) or {})[1]
+  local body = s and (breakable.release(s, 1, Vec(0, 0, 0)) or {})[1]
+  if body then bricks[#bricks + 1] = body end
+  return body
 end
 local function world(st, l)
   local r = math.rad(st.yaw or 0)
   return st.pos + Vec(l.x * math.cos(r) + l.z * math.sin(r), l.y, -l.x * math.sin(r) + l.z * math.cos(r))
+end
+-- a world point in the pickup's own space (x right, y up from its middle, z forward)
+local function toLocal(st, p)
+  local r = math.rad(st.yaw or 0)
+  local d = p - st.pos
+  return Vec(d.x * math.cos(r) - d.z * math.sin(r), d.y, d.x * math.sin(r) + d.z * math.cos(r))
+end
+-- G439 r5 (BUILD 61bc88178: "16 pieces loose", then all 16 still in the bed and taken up again; the film shows them
+-- jiggle, not fly): what the bump's push did to each brick. The first frame after it: their speed against the
+-- pickup's, up and back (the push asks B.speedBumps.kick up and .lag back at full speed). Over the next 1.5 s: how high
+-- over the bed floor they went, and how many got behind the tailgate. That tells the push (engine) from the
+-- pickup braking under them (test) from the numbers (balance).
+local watch -- { up, back, n, rise, behind = {} }
+local function followBricks(st, first)
+  if not (watch and st and st.pos) then return end
+  local P = B.yard.pickup
+  local fwd = st.forward or Vec(math.sin(math.rad(st.yaw or 0)), 0, math.cos(math.rad(st.yaw or 0)))
+  local carV = fwd * (st.speed or 0)
+  for _, body in ipairs(bricks) do
+    local at = physics.position(body)
+    if at then
+      local l = toLocal(st, at)
+      watch.rise = math.max(watch.rise, l.y - P.bedFloor)
+      if l.z < P.rear then watch.behind[body] = true end
+      if first then
+        local v = physics.velocity(body) - carV
+        watch.up, watch.back, watch.n = watch.up + v.y, watch.back - v:dot(fwd), watch.n + 1
+      end
+    end
+  end
 end
 -- (G439 on town 1, 14 Dec: the old road out of town, B.speedBumps.at at z 14, lies under town 1's ground and has no road
 -- there. The bump is town 1's first drempel (shared.speedBumps.list[1]: the yard avenue's), the pickup put RUN m before it
@@ -45,6 +80,7 @@ local function report(what)
 end
 hook.Add("SpeedBump", "zz_speedbumps", function(name, kmh, n, kg)
   print(("TEST bump: the %s at %.0f km/h, %d pieces loose of %.0f kg"):format(name, kmh, n, kg))
+  if not hitAt then watch = { up = 0, back = 0, n = 0, rise = -1, behind = {} } end
   hitAt = hitAt or f
   bumpKmh = bumpKmh or kmh
 end)
@@ -110,7 +146,23 @@ hook.Add("Think", "zz_speedbumps", function()
       tostring(kg), vehicle.state(id).load or 0))
   elseif f > O + 340 and id then
     local st = vehicle.state(id)
-    local past = along(st.pos) > 4
+    if hitAt and f <= hitAt + 90 then
+      followBricks(st, f == hitAt + 1)
+      if f == hitAt + 1 then
+        local n = math.max(1, watch.n)
+        print(("TEST the bump's push, first frame: %d bricks, against the pickup %.2f m/s up and %.2f m/s back (asked %.1f up, %.1f back)")
+          :format(watch.n, watch.up / n, watch.back / n, SBK.kick or 3.5, SBK.lag or 4))
+      elseif f == hitAt + 90 then
+        local behind = 0
+        for _ in pairs(watch.behind) do behind = behind + 1 end
+        print(("TEST 90 frames after the bump: the bricks rose up to %.2f m over the bed floor (its sides %.2f); %d of %d got behind the tailgate")
+          :format(watch.rise, B.yard.pickup.bedWall or 0.4, behind, #bricks))
+      end
+    end
+    -- (G439 r5: braking at once after the drempel slowed the pickup under the flying bricks as fast as the push sent
+    -- them back (it stopped 26 m on, about 5 m/s^2): they came down in the bed again. It holds its speed 90 frames first, as a
+    -- driver who does not slow for the drempel would.)
+    local past = along(st.pos) > 4 and (not hitAt or f > hitAt + 90)
     local kmh = (st.speed or 0) * 3.6
     -- holds the lane through the drempel along its street; BUILD 13 Dec: the old gains (0.3, 1/30) swung it off the road
     local yawError = ((math.deg(math.atan(bump.fwd.x, bump.fwd.z)) - st.yaw + 180) % 360) - 180
