@@ -93,6 +93,7 @@ private:
 
     bool m_vsync = false; // matches this engine's behavior before the setting existed
     VkFormat m_imageFormat{};
+    int m_loggedPresentMode = -1; // the present mode the log last named (G849), -1: none yet
     VkExtent2D m_extent{};
 };
 

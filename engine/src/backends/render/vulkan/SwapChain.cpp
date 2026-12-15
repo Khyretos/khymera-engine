@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <string>
 #include <utility>
 
 namespace khy {
@@ -240,6 +241,24 @@ void SwapChain::create() {
                                    formatEncodesSrgb(chosenFormat.format) ? "8-bit sRGB" : "UNORM, shaders encode sRGB");
     m_imageFormat = chosenFormat.format;
     m_extent = extent;
+    // G849 (CB on the phone at 28 fps, KD at 58): whether frames wait for the display. FIFO holds every frame to a
+    // refresh, so a frame that takes a little more than one refresh waits for the next and the rate halves.
+    if (static_cast<int>(chosenPresentMode) != m_loggedPresentMode) {
+        auto modeName = [](VkPresentModeKHR m) {
+            switch (m) {
+                case VK_PRESENT_MODE_FIFO_KHR: return "FIFO (waits for the display)";
+                case VK_PRESENT_MODE_FIFO_RELAXED_KHR: return "FIFO relaxed";
+                case VK_PRESENT_MODE_MAILBOX_KHR: return "mailbox";
+                case VK_PRESENT_MODE_IMMEDIATE_KHR: return "immediate";
+                default: return "other";
+            }
+        };
+        std::string offered;
+        for (VkPresentModeKHR m : presentModes) offered += std::string(offered.empty() ? "" : ", ") + modeName(m);
+        log::get("SwapChain")->info("present mode {} with {} images ({}); the surface offers: {}", modeName(chosenPresentMode),
+                                   actualImageCount, m_vsync ? "vsync asked" : "vsync off asked", offered);
+        m_loggedPresentMode = static_cast<int>(chosenPresentMode);
+    }
 
     m_imageViews.resize(m_images.size());
     for (size_t i = 0; i < m_images.size(); ++i) {
