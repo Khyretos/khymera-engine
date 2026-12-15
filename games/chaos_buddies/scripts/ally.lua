@@ -198,7 +198,10 @@ if not body then print("ally: WARNING no buddy model (" .. tostring(A.model or "
 -- parachute_people_model / parachute_people_texture; the crates' own is parachute_model / parachute_texture)
 local CRATES = shared.cb.file("crates") or {}
 local chute = models.load(CRATES.parachute_people_model or CRATES.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
-local CHUTE_TEX = CRATES.parachute_people_texture or ""
+-- (the pack's twelve atlases, as crates.lua lists them: this script loads first)
+shared.cb.chuteTextures = shared.cb.chuteTextures or { "", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_C.png" }
+local CHUTE_TEX = tune.text("ally.chuteTexture", CRATES.parachute_people_texture or "", "People's parachute texture",
+  "The pack's atlas the people's parachute is drawn with (green, Kees 15 Dec); empty: the model's own", shared.cb.chuteTextures)
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(3.4, 3.0, 3.4), "ally parachute") or 1
 
 local function playOn(inst, name, loop, speed)

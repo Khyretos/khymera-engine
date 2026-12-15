@@ -83,6 +83,10 @@ void AudioModule::applyVolumes(AudioMixer& mixer, const EngineSettings::Audio& v
 void AudioModule::setGameSilenced(bool silenced) {
     if (silenced == m_gameSilenced) return;
     m_gameSilenced = silenced;
+    // (Kees 15 Dec: "the music is not playing" in the editor while the tracks were found): say when the editor holds
+    // the game's sound at 0 (its Sound button off, kept between runs, or the game paused) and the volumes in use.
+    log::get(name())->info("game sound {} (editor: Sound button off or game paused); volumes master {} music {} effects {}",
+                           silenced ? "held at 0" : "on", m_volumes.master, m_volumes.music, m_volumes.effects);
     if (m_mixer) applyVolumes(*m_mixer, m_volumes, m_focused, m_gameSilenced);
 }
 

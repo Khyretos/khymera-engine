@@ -78,7 +78,11 @@ local parachute = models and models.load(data.parachute_model or "POLYGON_Battle
 -- Kees 15 Dec 21:35: "the parachutes for the crates and the items should be the white parachute ... the green parachute
 -- is for the characters": data/crates.json parachute_texture (crates and items) and parachute_people_texture (people,
 -- ally.lua) recolour the pack's chute with one of its atlases (models.texture); "" keeps the model's own
-local CHUTE_TEX = data.parachute_texture or ""
+-- Editor-first (Inspector > Game settings > Crates): the atlas from a list of the pack's twelve (BUILD 15 Dec: one chute
+-- model, PolygonBattleRoyale_Texture_01..04 in variants A, B, C); "" its own
+shared.cb.chuteTextures = shared.cb.chuteTextures or { "", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_C.png" }
+local CHUTE_TEX = tune.text("crates.chuteTexture", data.parachute_texture or "", "Crate parachute texture",
+  "The pack's atlas the crates' and items' parachute is drawn with (white, Kees 15 Dec); empty: the model's own", shared.cb.chuteTextures)
 local function chuteLook(inst)
   if inst and CHUTE_TEX ~= "" and models.texture then
     local ok, why = pcall(models.texture, inst, CHUTE_TEX)
@@ -87,7 +91,10 @@ local function chuteLook(inst)
   return inst
 end
 -- no bigger than a canopy over a crate (Kees 2026-11-26 17:01: some pack models import far too big; _fit.lua)
-local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(4, 3.5, 4), "parachute model") or 1
+-- (Kees 15 Dec 21:35: the crates' chute is "a smaller parachute actually meant for crates": 4 m -> CHUTE_M across,
+-- the people's stays 3.4 m, ally.lua)
+local CHUTE_M = tune.number("crates.chuteM", 2.6, 1, 6, "Crate parachute size (m)", "How wide the crates' and items' parachute is (4 before 15 Dec).")
+local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(CHUTE_M, CHUTE_M * 0.875, CHUTE_M), "parachute model") or 1
 
 -- Parachutes sway (Kees 2026-12-09: "the parachute could use a little bit of swaying and like a little bit of wind ...
 -- swaying around as an actual parachute"): the canopy leans with the wind and swings about it, its middle drifting a

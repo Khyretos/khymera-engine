@@ -105,6 +105,8 @@ timer.Create("cb.music", 0.5, 0, function()
     local key = (tracks[m] and trackId(m)) and m or "match"
     trackId(key)
     local t = tracks[key]
+    -- the end of a match turned the music bus down ("over"): a new match without a reload brings it back up
+    if audio.bus and m ~= "over" then audio.bus("music", 1, FADE) end
     if t and t.id and t ~= playing then
       local ok, why = pcall(audio.music, t.id, { fade = FADE, volume = t.volume })
       playing = ok and t or nil
