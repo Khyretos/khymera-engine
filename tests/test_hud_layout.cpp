@@ -108,6 +108,18 @@ TEST(HudLayout, APartLetGoOnAnotherSlidesToTheNearestClearSpot) {
     EXPECT_FALSE(HudLayout::overlaps(Box{ { 0.0f, 0.0f }, { 10.0f, 10.0f } }, Box{ { 10.0f, 0.0f }, { 20.0f, 10.0f } }));
 }
 
+// G498 (Windows 97edafbf0, KD 400 x 880 upright): pushed down off the work order, the money card ended 26 px inside the
+// game's view band. HudOverlay::settle passes the band as one more box to keep off: the card goes beside the order.
+TEST(HudLayout, APartPushedOffAnotherStaysOutOfTheViewBand) {
+    using Box = HudLayout::Box;
+    const glm::vec2 screen(400.0f, 880.0f);
+    const Box order{ { 185.0f, 30.0f }, { 390.0f, 90.0f } };
+    const Box money{ { 140.0f, 60.0f }, { 305.0f, 240.0f } };
+    EXPECT_EQ(HudLayout::keepApart(money, { order }, screen), glm::vec2(0.0f, 34.0f)); // no band: down, into 264..616
+    const Box band{ { 0.0f, 264.0f }, { 400.0f, 616.0f } };                              // 0.3 .. 0.7 of the height
+    EXPECT_EQ(HudLayout::keepApart(money, { order, band }, screen), glm::vec2(-124.0f, 0.0f)); // left of the order
+}
+
 TEST(HudLayout, NameChipsOfPartsSideBySideDoNotTouch) {
     using Box = HudLayout::Box;
     const glm::vec2 screen(400.0f, 880.0f);

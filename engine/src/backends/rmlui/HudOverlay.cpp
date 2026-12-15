@@ -382,7 +382,15 @@ void HudOverlay::settle(int index) {
         move += clear;
     }
     // Off the other parts too (KD n108: the money note dropped over the work order), still on the screen.
-    const std::vector<HudLayout::Box> others = placedBoxes(index);
+    std::vector<HudLayout::Box> others = placedBoxes(index);
+    if (m_shape == HudShape::Portrait) {
+        // ... and still out of the game's view band (G498, Windows 97edafbf0: pushed below the work order, the money card
+        // ended 26 px inside the band). The band counts as one more part to keep off, when the box is clear of it now.
+        const float top = std::clamp(std::min(m_band.x, m_band.y), 0.0f, 1.0f) * m_screen.y;
+        const float bottom = std::clamp(std::max(m_band.x, m_band.y), 0.0f, 1.0f) * m_screen.y;
+        if (bottom > top && (hi.y + move.y <= top || lo.y + move.y >= bottom))
+            others.push_back(HudLayout::Box{ glm::vec2(0.0f, top), glm::vec2(m_screen.x, bottom) });
+    }
     move += HudLayout::keepApart(HudLayout::Box{ lo + move, hi + move }, others, m_screen);
     if (move != glm::vec2(0.0f)) m_layout.moveBy(m_shape, id, move / shortSide);
 }
