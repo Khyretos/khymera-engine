@@ -849,6 +849,22 @@ TEST(RiderFit, FeetThroughTheFloorAreFoundAndHowDeep) {
     EXPECT_EQ(khy::checkRiderFit(cab, world, fits, world, {}).pointsChecked, 0);
 }
 
+// G670: feet past the cab's floor but inside a solid slab under it (a Synty hull is solid under the windows) are hidden,
+// not out; under the slab they show and count again. KHY_RIDER_FIT_HIDDEN=1 is the old measure (not tested here).
+TEST(RiderFit, PointsInsideTheSolidAreHiddenNotOut) {
+    khy::ModelData cab = boxShell({ -0.8f, -0.45f, -0.6f }, { 0.8f, 0.95f, 1.2f });
+    cab.meshes.push_back(boxShell({ -0.8f, -1.2f, -0.6f }, { 0.8f, -0.47f, 1.2f }).meshes[0]); // the solid under the floor
+    const glm::mat4 world(1.0f);
+    const khy::ModelData sinks = sitter(0.6f); // feet 0.15 m under the floor, inside the slab
+    const khy::RiderFit in = khy::checkRiderFit(cab, world, sinks, world, restWorld(sinks), 0.02f, 1);
+    EXPECT_TRUE(in.fits()) << in.parts.size() << " parts out, worst " << in.worst;
+    EXPECT_GE(in.pointsHidden, 2 + 4);
+    const khy::ModelData through = sitter(1.3f); // feet 0.85 m under the floor, under the slab (its bottom at -1.2)
+    const khy::RiderFit out = khy::checkRiderFit(cab, world, through, world, restWorld(through), 0.02f, 1);
+    ASSERT_FALSE(out.fits());
+    EXPECT_EQ(out.parts[0].part, "feet");
+}
+
 TEST(RiderFit, BonesAreSortedIntoPartsByName) {
     EXPECT_EQ(khy::riderFitPartOf("Head"), "head");
     EXPECT_EQ(khy::riderFitPartOf("neck_01"), "head");

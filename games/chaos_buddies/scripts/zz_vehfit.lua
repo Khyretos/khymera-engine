@@ -99,15 +99,20 @@ local function floorAt(x, z)
   local hit = ray(Vec(x, 30, z), Vec(0, -1, 0), 40)
   return hit and hit.pos and hit.pos.y or nil
 end
+-- (G670 FAIL on dcd9e5c32 and a00c71acb: "bad spawn: the bulldozer stands inside another body" at 1.9 m and 1.4 m off the
+-- middle, 2.25 m up, with you 5.3 m away [proven: VFITCLEAR]: a tree or post between the 4 m sample points. The floor is
+-- now sampled every metre: anything over the ground there is a floor too high, and the square is not bare)
+local STEP_M = 1
 local function bare(c)
-  for a = -HALF, HALF, HALF / 2 do
-    for b = -HALF, HALF, HALF / 2 do
+  for a = -HALF, HALF, STEP_M do
+    for b = -HALF, HALF, STEP_M do
       local y = floorAt(c.x + a, c.z + b)
       if not (y and math.abs(y - c.y) < FLAT_M) then fails.flat = fails.flat + 1; return false end
     end
   end
-  for _, y in ipairs({ 0.5, 1.5, 3.0 }) do
-    for _, o in ipairs({ -HALF, 0, HALF }) do
+  -- (and a trunk or post is found by level rays every half metre across the square, also at 2.3 m: the a00c71acb touch)
+  for _, y in ipairs({ 0.5, 1.5, 2.3, 3.0 }) do
+    for o = -HALF, HALF, 0.5 do
       if ray(Vec(c.x - HALF, c.y + y, c.z + o), Vec(1, 0, 0), 2 * HALF) or ray(Vec(c.x + o, c.y + y, c.z - HALF), Vec(0, 0, 1), 2 * HALF) then
         fails.wall = fails.wall + 1
         return false
@@ -242,7 +247,8 @@ hook.Add("Think", "vehfit", function()
       local body = player.rideBody and player.rideBody()
       if body then
         local fit = vehicle.riderFit(cur.id, body)
-        print(string.format("VFIT %s fits %s worst %.3f checked %d parts %d", cur.name, tostring(fit.fits), fit.worst, fit.checked, #fit.parts))
+        print(string.format("VFIT %s fits %s worst %.3f checked %d parts %d hidden %d", cur.name, tostring(fit.fits), fit.worst, fit.checked,
+          #fit.parts, fit.hidden or 0))
         for _, p in ipairs(fit.parts) do
           print(string.format("VFITP %s %s depth %.3f bone %s count %d at %.2f %.2f %.2f", cur.name, p.part, p.depth, p.bone, p.count, p.pos.x, p.pos.y, p.pos.z))
         end

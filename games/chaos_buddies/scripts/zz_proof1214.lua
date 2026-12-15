@@ -254,8 +254,15 @@ if mode == "doors" then
       -- close-up: 1.5 m in front of the lever, a little above it, the lever in the middle and the door's edge beside it)
       -- (G835 PARTIAL on dcd9e5c32: at 5 s your own hand, reaching for the lever from the door side, came between the
       -- camera and the lever. The camera now looks from the side away from you and the door, so your arm is behind it)
-      local look = lever + toDoor * 0.3
-      hold(lever + into * 0.9 - toDoor * 1.3 + Vec(0, 0.45, 0), look)
+      -- (G835 PARTIAL on a00c71acb: the thrown knob left the frame, and the door was never in the picture) the lever a
+      -- little further off, looking at its middle; 0.6 s after each throw (3 s up, 7 s down) the door itself from inside
+      local t = clock()
+      local doorView = (t > 3.6 and t < 7) or (t > 7.6 and step == 3)
+      if doorView then
+        hold(Vec(gar.pos.x, floor + 2.6, gar.pos.z) + into * 6 + side * 1.5, Vec(gar.pos.x, floor + 1.6, gar.pos.z))
+      else
+        hold(lever + into * 1.3 - toDoor * 1.6 + Vec(0, 0.6, 0), lever + Vec(0, 0.15, 0))
+      end
     elseif step <= 7 then
       -- outside the gate, off to the side: the door rolling up and the pickup coming through it
       hold(Vec(gar.pos.x, floor, gar.pos.z) + out * 9 + side * 5 + Vec(0, 3, 0), Vec(gar.pos.x, floor + 1.2, gar.pos.z))

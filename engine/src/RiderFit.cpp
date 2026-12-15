@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <map>
 
 namespace khy {
@@ -47,6 +48,9 @@ RiderFit checkRiderFit(const ModelData& vehicleBody, const glm::mat4& vehicleWor
     std::vector<glm::vec3> joint(riderBones.size());
     for (size_t b = 0; b < riderBones.size(); ++b) joint[b] = glm::vec3(riderWorld * riderBones[b][3]);
     std::map<std::string, RiderFitPart> parts;
+    const char* hiddenEnv = std::getenv("KHY_RIDER_FIT_HIDDEN");
+    const bool countHidden = hiddenEnv && hiddenEnv[0] == '1';
+    constexpr float kHiddenReach = 2.0f; // m past the point to look for the solid's far side
     // `from` (a joint) to `to` (a point it carries): past a surface of the shell by more than the margin?
     auto test = [&](const glm::vec3& from, const glm::vec3& to, int bone) {
         ++fit.pointsChecked;
@@ -57,6 +61,15 @@ RiderFit checkRiderFit(const ModelData& vehicleBody, const glm::mat4& vehicleWor
         if (!hit.hit) return false;
         const float depth = len - hit.distance;
         if (depth <= margin) return false;
+        // G670 (BUILD a00c71acb: "feet 0.8 m through the floor" in 5 of 6 Synty cabs, none of it seen): a point past one
+        // surface and before another along the same line is inside the body's solid (a Synty hull is solid under the
+        // windows), hidden: it is through, but not counted. Past the last surface (a foot under the car, a head over
+        // the roof) is out where it shows. KHY_RIDER_FIT_HIDDEN=1 counts hidden points too (the old measure).
+        const glm::vec3 dir = d / len;
+        if (!countHidden && shell.intersect(to + dir * 1e-3f, dir, kHiddenReach).hit) {
+            ++fit.pointsHidden;
+            return true;
+        }
         const std::string& name = rider.bones[size_t(bone)].name;
         RiderFitPart& p = parts[riderFitPartOf(name)];
         p.part = riderFitPartOf(name);

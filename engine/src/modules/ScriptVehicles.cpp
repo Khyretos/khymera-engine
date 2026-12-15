@@ -1310,7 +1310,8 @@ void ScriptModule::bindVehicles() {
         }
         return 1;
     });
-    // vehicle.riderFit(id, rider [, margin]) -> {fits, worst, checked, parts = {{part, depth, bone, pos, count}, ...}}
+    // vehicle.riderFit(id, rider [, margin]) -> {fits, worst, checked, hidden, parts = {{part, depth, bone, pos, count}, ...}}
+    // (hidden: points through a surface but inside the body's solid, not seen and not in parts; G670)
     // (G669): is the seated body `rider` (player.rideBody()) inside the vehicle's shell? Parts through a surface by more
     // than `margin` m (0.02), deepest first: "feet" through the floor, "head" through the roof (khy/RiderFit.h).
     vm.registerFunction("vehicle", "riderFit", [this, vehicle](lua_State* L) {
@@ -1322,13 +1323,15 @@ void ScriptModule::bindVehicles() {
         const ModelData* person = models && models->instanceModel(rider) ? models->model(models->instanceModel(rider)) : nullptr;
         if (!body || !person) return luaL_error(L, "vehicle.riderFit: the vehicle has no body drawn, or %d is no model copy", int(rider));
         const RiderFit fit = checkRiderFit(*body, models->transform(v.body), *person, models->transform(rider), models->boneWorld(rider), margin);
-        lua_createtable(L, 0, 4);
+        lua_createtable(L, 0, 5);
         lua_pushboolean(L, fit.fits());
         lua_setfield(L, -2, "fits");
         lua_pushnumber(L, static_cast<lua_Number>(fit.worst));
         lua_setfield(L, -2, "worst");
         lua_pushinteger(L, fit.pointsChecked);
         lua_setfield(L, -2, "checked");
+        lua_pushinteger(L, fit.pointsHidden);
+        lua_setfield(L, -2, "hidden");
         lua_createtable(L, static_cast<int>(fit.parts.size()), 0);
         for (size_t i = 0; i < fit.parts.size(); ++i) {
             const RiderFitPart& p = fit.parts[i];

@@ -32,6 +32,9 @@ struct RiderFitPart {
 struct RiderFit {
     std::vector<RiderFitPart> parts; // only parts with points out, deepest first
     int pointsChecked = 0;
+    // Points through a surface but inside the body's solid (another surface further along the same line): not seen,
+    // not in `parts` (KHY_RIDER_FIT_HIDDEN=1 counts them as out, the measure before G670).
+    int pointsHidden = 0;
     float worst = 0.0f;              // m, the deepest of all (0: it fits)
     // True when no part is through the shell.
     bool fits() const { return parts.empty(); }
