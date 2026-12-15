@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 620,
+ "count": 621,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
