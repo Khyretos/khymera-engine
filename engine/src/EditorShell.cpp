@@ -270,6 +270,26 @@ std::filesystem::path prefsPath() {
 
 bool f2Renames(bool editorOpen, bool panelHasKeyboard, bool somethingPicked) { return editorOpen && panelHasKeyboard && somethingPicked; }
 
+std::string modelRowName(const std::string& modelPath) {
+    if (modelPath.rfind("khy:", 0) == 0) { // a generated asset: "khy:<kind>:<numbers...>"
+        const size_t end = modelPath.find(':', 4);
+        std::string kind = modelPath.substr(4, end == std::string::npos ? std::string::npos : end - 4);
+        if (!kind.empty()) {
+            kind[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(kind[0])));
+            return kind + " (generated)";
+        }
+    }
+    const size_t slash = modelPath.find_last_of("/\\");
+    std::string name = modelPath.substr(slash == std::string::npos ? 0 : slash + 1);
+    const size_t hash = name.find('#');
+    const bool variant = hash != std::string::npos;
+    if (variant) name.resize(hash);
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    if (name.empty() || std::all_of(name.begin(), name.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; }))
+        return "Model (made in code)";
+    return variant ? name + " (variant)" : name;
+}
+
 std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout) {
     if (userFolder.empty()) return {};
     const std::filesystem::path mine = userFolder / "layout.ini";

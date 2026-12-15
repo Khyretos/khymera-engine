@@ -1157,9 +1157,8 @@ void EditorModule::appendModelRows(std::vector<Item>& out) const {
     for (ModelModule::InstanceId id : ids) {
         auto [it, added] = names.try_emplace(uint32_t(models->instanceModel(id)));
         if (added) {
-            const std::string path = models->modelPath(models->instanceModel(id));
-            const size_t slash = path.find_last_of("/\\");
-            it->second = (path.empty() ? std::string("model") : path.substr(slash == std::string::npos ? 0 : slash + 1)) + " #";
+            // Its file's name, never an internal key (G708: "khy:grass:0.400:...", "ual#0.95,0.72,0.25", "1117").
+            it->second = editor::modelRowName(models->modelPath(models->instanceModel(id))) + " #";
         }
         // A name given in the tree (F2) or by a script (models.name) is shown instead of the file's.
         std::string label = models->name(id);

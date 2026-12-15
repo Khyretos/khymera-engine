@@ -511,3 +511,15 @@ TEST(EditorShell, OnlyARealPanelCountsAsShownForTheLostPanelsWatch) {
     EXPECT_FALSE(panelShown(true, false, false, false, false, 400.0f, 30.0f, fs));   // only its title left
     EXPECT_GE(khy::editor::kLostPanelFrames, 60);
 }
+
+// G708 (row 158 audit): the Scene tree named models by internal keys ("1117 #1122", "ual#0.95,0.72,0.25 #1",
+// "khy:grass:0.400:0.300:0.500:0.160:7").
+TEST(EditorShell, ModelRowsAreNamedByTheirFileNeverAnInternalKey) {
+    using khy::editor::modelRowName;
+    EXPECT_EQ(modelRowName("assets/synty/POLYGON_Town/SM_Bld_House_01.fbx"), "SM_Bld_House_01.fbx");
+    EXPECT_EQ(modelRowName("C:\\games\\x\\UAL1_Standard.fbx"), "UAL1_Standard.fbx");
+    EXPECT_EQ(modelRowName("khy:grass:0.400:0.300:0.500:0.160:7"), "Grass (generated)");
+    EXPECT_EQ(modelRowName("ual#0.95,0.72,0.25"), "ual (variant)");
+    EXPECT_EQ(modelRowName("1117"), "Model (made in code)");
+    EXPECT_EQ(modelRowName(""), "Model (made in code)");
+}

@@ -8239,6 +8239,7 @@ constexpr ApiEntry kEntries[] = {
     { "ModelModule", "class khy::ModelModule", "Loads models and draws any number of placed copies, with skinning, animation, levels of detail and glow.", "khy/modules/ModelModule.h" },
     { "ModelMorphTarget", "struct khy::ModelMorphTarget", "A morph target (blend shape, ENG-F25): where it moves vertices from the rest shape, for the vertices it moves.", "khy/ModelAsset.h" },
     { "modelPath", "std::string modelPath(ModelId model) const", "The model's file (\"\" for a model made in code).", "khy/modules/ModelModule.h" },
+    { "modelRowName", "std::string modelRowName(const std::string& modelPath)", "A model's name in the Scene tree when nothing named it, from its file or key (G708, row 158 audit: internal keys showed as names): the file's name (\"UAL1_Sta...", "khy/EditorShell.h" },
     { "ModelRows", "struct khy::ModelRows", "the Assets view's model rows, cached", "khy/modules/EditorModule.h" },
     { "models", "std::vector<std::string> models() const", "The models that have any.", "khy/ModelMaterialOverrides.h" },
     { "modelScript", "bool modelScript(uint32_t id, Item& script, std::string& tip) const", "The script that runs a model (placed it and hooks events, or drives it with a state machine), for the scene tree's script mark: false when no script code run...", "khy/modules/EditorModule.h" },

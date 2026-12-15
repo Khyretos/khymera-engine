@@ -131,6 +131,10 @@ std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const 
 // What one F2 press means: true renames the picked thing (the editor is open, the Scene tree or the Inspector has the
 // keyboard and something is picked), false shows or hides the editor (Play/Stop). One meaning per press.
 bool f2Renames(bool editorOpen, bool panelHasKeyboard, bool somethingPicked);
+// A model's name in the Scene tree when nothing named it, from its file or key (G708, row 158 audit: internal keys showed
+// as names): the file's name ("UAL1_Standard.fbx"); a generated asset "khy:grass:0.4:..." -> "Grass (generated)"; a
+// variant "ual#0.95,0.72,0.25" -> "ual (variant)"; a number only (a mesh made in code) or nothing -> "Model (made in code)".
+std::string modelRowName(const std::string& modelPath);
 // Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
 Prefs loadPrefs();
 bool savePrefs(const Prefs& prefs);
