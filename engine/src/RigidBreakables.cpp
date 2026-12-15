@@ -1472,7 +1472,9 @@ void RigidBreakables::wakeHanging() {
     constexpr size_t kPerStep = 16; // sleepers looked at each step, round the pieces in turn
     // A piece woken 3 times rests for this long before it is tried again (G298, PC 13 Dec: KD's meteor house re-sleeps its
     // wreck every frame for its first 3 s, which used up every hanging piece's 3 wakes, so 4 stayed in the air for good)
-    constexpr double kRetryAfter = 10.0;
+    // (G298 r4, BUILD 3edd1a10e: the meteor house's 1.41 kg window rail was still up 7 s after the hold and down only
+    // later: 10 s was too long a wait for a piece the hold had re-slept.)
+    constexpr double kRetryAfter = 4.0;
     size_t index = 0, woken = 0;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue;
@@ -1483,7 +1485,9 @@ void RigidBreakables::wakeHanging() {
             if (i < m_hangCursor || i >= m_hangCursor + kPerStep) continue;
             // asleep and moved by gravity (a held or kinematic body weighs 0 here and is left alone)
             if (m_world.isActive(p.body) || m_world.mass(p.body) <= 0.0f || supported(o, p)) continue;
-            m_world.addVelocity(p.body, glm::vec3(0.0f, -0.05f, 0.0f)); // wakes it; it falls
+            // wakes it; it falls. Each wake in a row a harder push down (0.05, 0.30, 0.55 m/s): a piece lightly caught
+            // by friction where it stands (a rail between its window's sides) went back to sleep at 0.05 (G298 r4)
+            m_world.addVelocity(p.body, glm::vec3(0.0f, -(0.05f + 0.25f * float(p.hangWakes)), 0.0f));
             ++p.hangWakes;
             p.hangWokeAt = m_time;
             ++woken;

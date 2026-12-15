@@ -28,6 +28,29 @@ local spots = { { Vec(0.6, 0, -2.2), Vec(0, 0, -1) }, { Vec(-0.9, 0, -2.2), Vec(
                 { Vec(1.3, 0, -2.2), Vec(0, 0, -1) }, { Vec(0.0, 0, -1.6), Vec(0, 0, -1) },
                 { Vec(-0.6, 0, -1.4), Vec(0, 0, -1) }, { Vec(0.6, 0, -1.4), Vec(0, 0, -1) } }
 local swingsFrom, every = 200, 140
+-- (G298, BUILD 3edd1a10e: 3 of the 7 spawns were bad, the run exit 3: the bigger shed (G635, 3.4 m deep) and the
+-- debris of the swings before stood where the old small shed's spots were. The spot, or the first one clear of
+-- everything, stepping back and forth along the way he faces 0.2 m at a time (up to 2 m either way): ground under it,
+-- nothing within 0.4 m round at knee, waist and head height.)
+local function clearSpot(at, facing)
+  for k = 0, 20 do
+    local d = (k % 2 == 1 and -1 or 1) * 0.2 * ((k + 1) // 2) -- 0, -0.2, 0.2, -0.4, 0.4 ...
+    local c = at + facing * d
+    local ok = physics.raycast(c + Vec(0, 1.0, 0), Vec(0, -1, 0), 1.3) ~= nil
+    for _, hh in ipairs({ 0.4, 1.0, 1.8 }) do
+      for i = 0, 7 do
+        local a = i * math.pi / 4
+        if ok and physics.raycast(c + Vec(0, hh, 0), Vec(math.cos(a), 0, math.sin(a)), 0.4) then ok = false end
+      end
+    end
+    if ok then
+      if k > 0 then print(("TEST spot moved %.1f m along the facing to clear room"):format(d)) end
+      return c
+    end
+  end
+  print("TEST spot: none clear within 2 m, the first kept")
+  return at
+end
 
 local function speed(body)
   local ok, v = pcall(physics.velocity, body)
@@ -142,7 +165,7 @@ hook.Add("Think", "zz.hang", function()
   local k = f - swingsFrom
   local s = spots[swing + 1]
   if s and k >= 0 then
-    if k == swing * every then player.teleport(o + s[1], s[2]) end
+    if k == swing * every then player.teleport(clearSpot(o + s[1], s[2]), s[2]) end
     if k == swing * every + 10 then start = f; fire = true end
     if fire and f == start + 72 then fire = false; swing = swing + 1 end -- 1.2 s held: the sweet spot
     if k == swing * every - 2 and swing > 0 then roof("after swing " .. swing) end
