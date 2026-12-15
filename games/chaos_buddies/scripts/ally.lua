@@ -807,10 +807,14 @@ do
   -- KHY_OPTION_TEAM_SIZE=4 (tests; KHY_OPTION_ENEMIES, its old name, too)
   local size = tonumber(khy.option("team_size")) or tonumber(khy.option("enemies")) or setup.enemies or 1
   local rival = (setup.cpus or 1) > 0 and khy.option("rival") ~= "0"
-  if size > 0 and shared.cb.bases then
+  -- (G799, BUILD 97edafbf0 phone: Team size 3, no buddy and no "ally: team size" line) ally.lua loads before arena.lua
+  -- (files load by name), so shared.cb.bases is not there yet on a match's first load: it was checked here and the
+  -- buddies were never sent. PC runs only worked because setup.lua loaded the match a second time, with the first
+  -- load's bases left in shared. The timer waits for the bases instead.
+  if size > 0 then
     local drops, i, waitUntil
     timer.Create("cb.ally.enemies", 0.5, 0, function()
-      if shared.cb.over then return end
+      if shared.cb.over or not (shared.cb.bases and next(shared.cb.bases)) then return end
       if not drops then
         local people, teams = {}, {}
         shared.cb.each(function(p) people[p.team] = (people[p.team] or 0) + 1 end)
