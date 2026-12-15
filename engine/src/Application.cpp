@@ -2377,13 +2377,19 @@ void Application::drawGlFrame(float time) {
     m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
     m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);
 
+    // PF9: the scene is drawn at the render scale and the picture-size limit (the same scaleForPixelBudget as Vulkan's effectiveScale)
+    // and the present blit stretches it to the window; the Low preset's 0.75 never reached the GL renderer (Windows HD 4600: Low and
+    // High both 54.4 ms, the same picture). The UI and the screenshots stay at the window's size.
+    const float glScale = scaleForPixelBudget(m_budget.renderScale, m_budget.pixelBudgetMpx, static_cast<float>(width), static_cast<float>(height));
+    const uint32_t sceneW = std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(width) * glScale)));
+    const uint32_t sceneH = std::max(1u, static_cast<uint32_t>(std::lround(static_cast<float>(height) * glScale)));
     // As on Vulkan, before any pass of the scene: what a module builds for render() (a liquid's particles).
     PrepassContext prepassCtx{};
     prepassCtx.list = &m_glFrame->device().commandList();
     prepassCtx.view = view;
     prepassCtx.proj = proj;
     prepassCtx.cameraPos = c.position;
-    prepassCtx.extent = { static_cast<uint32_t>(width), static_cast<uint32_t>(height) };
+    prepassCtx.extent = { sceneW, sceneH };
     prepassCtx.lightingGroup = m_glFrame->lightingGroup();
     prepassCtx.sceneCovered = m_sceneCovered;
     for (Module* m : m_initOrder) safeInvoke(m, "prepass", [&] { m->prepass(prepassCtx); });
@@ -2402,7 +2408,7 @@ void Application::drawGlFrame(float time) {
     }
 
     const glm::vec3 clearScene = sceneClearColor(kDefaultClearSrgb, makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade));
-    rhi::CommandList& list = m_glFrame->beginScene(static_cast<uint32_t>(width), static_cast<uint32_t>(height), view, proj, clearScene);
+    rhi::CommandList& list = m_glFrame->beginScene(sceneW, sceneH, view, proj, clearScene);
     RenderContext renderCtx{};
     renderCtx.list = &list;
     // The sets as their GL bind groups (the context's handles are bit casts; modules turn them back with rhi::VulkanCommandList::group).
