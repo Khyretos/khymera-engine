@@ -154,7 +154,7 @@ private:
     // buttocks, left to right and back, pressing in `m_stickDepth` (KHY_JIGGLE_STICK_DEPTH, metres). Push (the parts
     // feel it and bounce) or dent only (KHY_JIGGLE_STICK_MODE=dent): the skin dents, the parts don't move.
     bool m_stick = false, m_stickPush = true;
-    float m_stickDepth = 0.012f, m_stickTime = 0.0f;
+    float m_stickDepth = 0.018f, m_stickTime = 0.0f;
     std::vector<khy::JiggleCollider> m_stickNow;
     void updateStick(float dt, khy::JiggleSkin& skin);
     // The numbers line (G262 r2), every 2 s: the solver's cost and how far each part moved each way.

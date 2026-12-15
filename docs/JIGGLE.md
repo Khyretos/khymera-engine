@@ -31,11 +31,15 @@ body (front and back). `khy::TissueSpring` per part, all in
 What drives them is how the body speeds up and slows down at the part: a
 bob moves them up and down, a sway left and right, a body that stops dead
 throws them forward, in the air they float up and landing throws them down.
-Defaults: breasts 3.2 / 2.6 / 3.6 Hz (across, up, out), damping 0.2 / 0.14 /
-0.3, travel 3 / 4.5 / 2.2 cm; buttocks firmer (3.8 / 3.2 / 4.2 Hz) and
-shorter (1.6 / 2.6 / 1.4 cm) [theory: tuned by eye on the film; Scurr, White
-and Hedger 2010 measured unsupported breasts in running moving most up and
-down, then side to side].
+Defaults (G262 r3): breasts 3.2 / 4.4 / 4.4 Hz (across, up, out), damping
+0.25 / 0.3 / 0.35, travel 3 / 4 / 2.5 cm; buttocks firmer (4.2 / 5.0 / 5.2 Hz,
+damping 0.3 / 0.35 / 0.4) and shorter (1.4 / 2 / 1.2 cm). r2's 2.6 Hz up sat
+on a jog's steps (2.7 a second): every stride pumped the breasts to the end of
+their travel, 81.8 mm up and down at a jog, a sprint and the stop alike (BUILD
+films on 3edd1a10e); over the steps a stride moves a part about half the
+body's own bob [theory until the r3 films; Scurr, White and Hedger 2010
+measured unsupported breasts in running moving most up and down, then side to
+side].
 
 Three solvers move the parts, the same parameters for each
 (`khy/JiggleTissue.h`, `JiggleSkin::setTissueKind`, the demo's
@@ -57,10 +61,13 @@ Contact: `JiggleSkin::setColliders` takes capsules (a stick). They push the
 parts (each solver its own way: springs move the part by `TissueZone::give`
 of the press, the soft bodies are pushed vertex by vertex) and, where they
 still press in after that, dent the skin there (an extra skin zone at the
-point pressed). `pushParts = false`: dents only. The demo's stick test
+point pressed). The skin's normals bend with every zone
+(`skinJiggleNormal`, skin.comp), so a dent shades as one: in r2 the dent moved
+the skin but the light fell as on smooth skin, and from the front none
+showed. `pushParts = false`: dents only. The demo's stick test
 (`KHY_JIGGLE_STICK=1`): she stands, a stick passes in front of her breasts
 left to right and back, then behind her buttocks, pressing in
-`KHY_JIGGLE_STICK_DEPTH` (1.2 cm); `KHY_JIGGLE_STICK_MODE=dent` for dents
+`KHY_JIGGLE_STICK_DEPTH` (1.8 cm); `KHY_JIGGLE_STICK_MODE=dent` for dents
 only. Every 2 s the demo logs a `[g262]` line: the solver's ms per frame,
 its points, each part's travel peak to peak each way (mm) and the stick's
 press. Films with those lines: `tools/jiggle/g262r2_film.sh BIN_DIR OUT

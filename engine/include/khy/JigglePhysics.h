@@ -208,6 +208,11 @@ struct SkinJiggleOffset {
 };
 // Sum of zone displacements at model-space point p (smooth falloff).
 glm::vec3 skinJiggleDisplacement(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p);
+// The skinned normal n at p (before the displacement) bent the way the zones bend the surface there (G262 r3: a stick's
+// dent moved the skin but the light still fell as on the smooth skin, so from the front no dent showed). For the
+// field d(p) = sum offset (1 - |p-c|^2/r^2)^2 the surface's normal turns by -J^T n, J the field's gradient:
+// n + sum 4 x / r^2 (offset . n) (p - c), unit again. skin.comp and skinPackedVertex do the same.
+glm::vec3 skinJiggleNormal(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p, const glm::vec3& n);
 
 // Jiggle on the skin itself: zones of the body that move a little with it.
 class JiggleSkin {
@@ -336,9 +341,11 @@ struct HumanoidSoftTissue {
     TissueSpring breastSpring;
     TissueSpring gluteSpring = [] {
         TissueSpring s;
-        s.hz = { 3.8f, 3.2f, 4.2f };
-        s.damping = { 0.25f, 0.2f, 0.35f };
-        s.travel = { 0.016f, 0.026f, 0.014f };
+        // (G262 r3: up 3.2 sat on a jog's step and ran 47 mm up and down every stride, as much as a breast; firmer and
+        // over the steps now)
+        s.hz = { 4.2f, 5.0f, 5.2f };
+        s.damping = { 0.3f, 0.35f, 0.4f };
+        s.travel = { 0.014f, 0.02f, 0.012f };
         return s;
     }();
     JiggleSettings breastSkin = [] {

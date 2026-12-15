@@ -1,11 +1,16 @@
-Superhero_Female_FullBody.fbx, T_Superhero_Female_Dark_BaseColor.png
-=====================================================================
+Superhero_Female_FullBody.fbx, T_Superhero_Female_Dark_BaseColor.png, T_Eye_Brown.png, T_Hair_2_BaseColor.png
+===============================================================================================================
 The woman of the jiggle demo (demos/jiggle_demo, G262 r2): Quaternius' Universal Base
-Characters, the free "Standard" edition, as the pack has them (Base Characters/Unity/ and
-Base Characters/Textures/). Her skeleton is the Universal Animation Library's, so every UAL
-clip plays on her as it is. The body has no nipples or other marks: the demo shows it
-uncovered so the bounce can be seen. Her bust and buttocks are made a little fuller at load
-(khy::addHumanoidSoftTissue), the file is unchanged.
+Characters, the free "Standard" edition (Base Characters/Unity/ and Base Characters/Textures/).
+Her skeleton is the Universal Animation Library's, so every UAL clip plays on her as it is.
+The body has no nipples or other marks: the demo shows it uncovered so the bounce can be seen.
+Her bust and buttocks are made a little fuller at load (khy::addHumanoidSoftTissue); the FBX is
+unchanged. The eyes' and eyebrows' pictures (T_Eye_Brown, T_Hair_2_BaseColor) are the pack's as
+they are (G262 r3: without them the eyes drew blank white).
+
+Changed (G262 r3): T_Superhero_Female_Dark_BaseColor.png is the pack's picture with its painted
+bra and briefs filled with the skin round them by tools/jiggle/ubc_skin_fill.py (an average of
+the pack's own skin texels, nothing drawn). The pack's original is in the pack zip.
 
 Source licence: CC0 1.0 Universal (public domain), License_Standard.txt in the pack.
 Author: Quaternius (https://quaternius.com).

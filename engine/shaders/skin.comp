@@ -49,6 +49,8 @@ void main() {
     n = len > 1e-8 ? n / len : bindNormal;
     // Compute jiggle displacement based on distance to bone centres.
     vec3 d = vec3(0.0);
+    // The normal bent with the zones (G262 r3, khy::skinJiggleNormal): a dent shades as one.
+    vec3 bent = n;
     uint zones = pc.boneCount * 4u;
     // Loop over all defined jiggle zones in the buffer.
     for (uint z = 0u; z < pc.zoneCount; ++z) {
@@ -59,9 +61,13 @@ void main() {
         if (l2 >= r2) continue;
         // Quadratic falloff from the zone edge.
         float x = 1.0 - l2 / r2;
-        d += skinData[zones + z * 2u + 1u].xyz * (x * x);
+        vec3 offset = skinData[zones + z * 2u + 1u].xyz;
+        d += offset * (x * x);
+        bent += e * (4.0 * x / r2 * dot(offset, n));
     }
     p += d;
+    float bentLen = length(bent);
+    n = bentLen > 1e-8 ? bent / bentLen : n;
     // Write the khy::Vertex layout (11 floats) to the output buffer.
     uint o = v * 11u;
     // Write position component.

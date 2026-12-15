@@ -10,8 +10,9 @@ endforeach()
 foreach(f vitruvian_voluptuous.glb LICENSE.txt)
     engine_copy_runtime_file(jiggle_demo ${CMAKE_SOURCE_DIR}/assets/bodies/${f} assets/bodies/${f})
 endforeach()
-# G262 r2: Quaternius' Universal Base Characters woman (CC0), the body the demo shows by default.
-foreach(f Superhero_Female_FullBody.fbx T_Superhero_Female_Dark_BaseColor.png LICENSE.txt)
+# G262 r2: Quaternius' Universal Base Characters woman (CC0), the body the demo shows by default (r3: her eyes' and
+# eyebrows' pictures too; the FBX names them, found next to it).
+foreach(f Superhero_Female_FullBody.fbx T_Superhero_Female_Dark_BaseColor.png T_Eye_Brown.png T_Hair_2_BaseColor.png LICENSE.txt)
     engine_copy_runtime_file(jiggle_demo ${CMAKE_SOURCE_DIR}/assets/bodies/ubc_female/${f} assets/bodies/ubc_female/${f})
 endforeach()
 khy_use_ui(jiggle_demo)

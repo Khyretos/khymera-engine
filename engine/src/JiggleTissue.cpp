@@ -240,7 +240,9 @@ private:
                 area += 0.5f * glm::length(glm::cross(b - a, c - a));
             }
             const float volume = 0.5f * (4.0f / 3.0f) * 3.14159265f * half.x * half.y * half.z * 1.35f; // the dome
-            const float firm = (z.spring.hz.y / 2.6f) * (z.spring.hz.y / 2.6f);
+            // (firm 1 at the breasts' default up-and-down rate: 4.4 Hz since G262 r3, was 2.6; the r2 films had the Jolt bag
+            // bounce less than the springs already, so the default bag stays as soft as it was)
+            const float firm = (z.spring.hz.y / 4.4f) * (z.spring.hz.y / 4.4f);
             for (glm::vec3& q : mesh.positions) q = glm::vec3(frames[i] * glm::vec4(q, 1.0f));
             ClothDesc d;
             d.name = "tissue";

@@ -47,8 +47,9 @@ void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPu
     // No weights at all: keep the bind normal.
     const float len = glm::length(n);
     n = len > 1e-8f ? n / len : bindNormal;
-    // Jiggle zones (skinJiggleDisplacement): summed first, then added.
+    // Jiggle zones (skinJiggleDisplacement): summed first, then added; the normal bent with them (skinJiggleNormal).
     glm::vec3 d(0.0f);
+    glm::vec3 bent = n;
     const glm::vec4* zones = data + static_cast<size_t>(pc.boneCount) * kSkinVec4sPerBone;
     for (uint32_t z = 0; z < pc.zoneCount; ++z) {
         const glm::vec4 centre = zones[static_cast<size_t>(z) * kSkinVec4sPerZone];
@@ -57,9 +58,13 @@ void skinPackedVertex(const glm::vec4* bind, const glm::vec4* data, const SkinPu
         const float l2 = glm::dot(e, e);
         if (l2 >= r2) continue;
         const float x = 1.0f - l2 / r2;
-        d += glm::vec3(zones[z * kSkinVec4sPerZone + 1]) * (x * x);
+        const glm::vec3 offset(zones[z * kSkinVec4sPerZone + 1]);
+        d += offset * (x * x);
+        bent += e * (4.0f * x / r2 * glm::dot(offset, n));
     }
     p += d;
+    const float bentLen = glm::length(bent);
+    n = bentLen > 1e-8f ? bent / bentLen : n;
     out[0] = p.x;
     out[1] = p.y;
     out[2] = p.z;

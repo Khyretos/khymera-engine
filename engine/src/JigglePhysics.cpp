@@ -637,6 +637,20 @@ glm::vec3 skinJiggleDisplacement(const std::vector<SkinJiggleOffset>& zones, con
     return d;
 }
 
+glm::vec3 skinJiggleNormal(const std::vector<SkinJiggleOffset>& zones, const glm::vec3& p, const glm::vec3& n) {
+    glm::vec3 m = n;
+    for (const SkinJiggleOffset& z : zones) {
+        const glm::vec3 e = p - z.center;
+        const float r2 = z.radius * z.radius;
+        const float l2 = glm::dot(e, e);
+        if (l2 >= r2) continue;
+        const float x = 1.0f - l2 / r2;
+        m += e * (4.0f * x / r2 * glm::dot(z.offset, n));
+    }
+    const float len = glm::length(m);
+    return len > 1e-8f ? m / len : n;
+}
+
 JiggleSkin::JiggleSkin(const ModelData& model, std::vector<Zone> zones, const std::vector<glm::vec3>& modelPositions, float stepHz)
     : m_zones(std::move(zones)), m_clock(stepHz) {
     const std::vector<glm::mat4> rest = restModelTransforms(model);

@@ -111,7 +111,10 @@ TEST(GpuSkin, ShaderMirrorMatchesCpuSkinning) {
         for (uint32_t v = 0; v < in.size(); ++v) {
             glm::vec3 p, n;
             skinVertex(in[v], skin, p, n);
-            if (!z.empty()) p += skinJiggleDisplacement(z, p);
+            if (!z.empty()) {
+                n = skinJiggleNormal(z, p, n);
+                p += skinJiggleDisplacement(z, p);
+            }
             float out[kSkinFloatsPerVertex];
             skinPackedVertex(bind.data(), data.data(), pc, v, out);
             SCOPED_TRACE(testing::Message() << "vertex " << v << (jiggle ? " with jiggle" : ""));
@@ -141,4 +144,23 @@ TEST(GpuSkin, JiggleMovesOnlyVerticesInsideAZone) {
         skinPackedVertex(bind.data(), without.data(), SkinPush{ 5u, 2u, 0u, 0u }, v, b);
         for (uint32_t i = 0; i < kSkinFloatsPerVertex; ++i) EXPECT_EQ(a[i], b[i]);
     }
+}
+
+// G262 r3: a dent bends the normals round it (a stick's dent showed no shading before): on a flat skin facing +z pressed in
+// at the middle, the normals on the rim lean toward the middle, the middle's stays straight, and outside it nothing changes.
+TEST(GpuSkin, ADentBendsTheNormalsRoundIt) {
+    std::vector<SkinJiggleOffset> dent(1);
+    dent[0].center = { 0.0f, 0.0f, 0.0f };
+    dent[0].radius = 0.05f;
+    dent[0].offset = { 0.0f, 0.0f, -0.015f }; // 15 mm in
+    const glm::vec3 up(0.0f, 0.0f, 1.0f);
+    const glm::vec3 middle = skinJiggleNormal(dent, glm::vec3(0.0f), up);
+    EXPECT_NEAR(middle.z, 1.0f, 1e-5f);
+    const glm::vec3 rim = skinJiggleNormal(dent, glm::vec3(0.025f, 0.0f, 0.0f), up);
+    EXPECT_LT(rim.x, -0.2f) << "leans toward the dent's middle";
+    EXPECT_NEAR(glm::length(rim), 1.0f, 1e-5f);
+    // The slope there: d/dx of -0.015 (1 - x^2/r^2)^2 at x = r/2 is 0.015 * 4 * 0.75 * 0.5 / 0.05 = 0.45; the normal (-0.45, 0, 1).
+    EXPECT_NEAR(rim.x / rim.z, -0.45f, 0.01f);
+    const glm::vec3 outside = skinJiggleNormal(dent, glm::vec3(0.06f, 0.0f, 0.0f), up);
+    EXPECT_EQ(outside, up);
 }

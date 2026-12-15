@@ -2469,7 +2469,10 @@ void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex, bool upload)
         for (size_t v = 0; v < bindVertices.size(); ++v) {
             glm::vec3 p, n;
             skinVertex(bindVertices[v], skin, p, n);
-            if (!inst.skinJiggle.empty()) p += skinJiggleDisplacement(inst.skinJiggle, p);
+            if (!inst.skinJiggle.empty()) {
+                n = skinJiggleNormal(inst.skinJiggle, p, n);
+                p += skinJiggleDisplacement(inst.skinJiggle, p);
+            }
             sb.cpu[v] = Vertex{ p, bindVertices[v].position, n, bindVertices[v].uv }; // overlay: bind pose
         }
         if (upload) sb.vertices[frameIndex]->upload(sb.cpu.data(), sb.cpu.size() * sizeof(Vertex));

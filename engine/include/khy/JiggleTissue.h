@@ -36,12 +36,16 @@ struct JiggleCollider {
 // How one soft part bounces, per axis of its own frame: x across the body (left and right), y up, z out of the body
 // (a breast's front, a buttock's back).
 struct TissueSpring {
-    // Bounces per second each way: lower is softer and swings further and slower.
-    glm::vec3 hz{ 3.2f, 2.6f, 3.6f };
+    // Bounces per second each way: lower is softer and swings further and slower. G262 r3 (BUILD films on 3edd1a10e: the
+    // breasts went 81.8 mm up and down at a jog, at a sprint and at the stop alike, every stride at the end of their travel):
+    // up and out were 2.6 and 3.6, right on a jog's and a sprint's steps (2.7-3.4 a second), so each step pumped the
+    // bounce up to its limit. Now over the steps: a step moves the part about half the body's own bob, a stop still swings
+    // it round its middle.
+    glm::vec3 hz{ 3.2f, 4.4f, 4.4f };
     // Share of the damping that stops a bounce without overshoot (0 = bounces on and on, 1 = settles at once).
-    glm::vec3 damping{ 0.2f, 0.14f, 0.3f };
+    glm::vec3 damping{ 0.25f, 0.3f, 0.35f };
     // The most it moves each way (metres): it eases into this, never stops hard on it.
-    glm::vec3 travel{ 0.03f, 0.045f, 0.022f };
+    glm::vec3 travel{ 0.03f, 0.04f, 0.025f };
     // 0..1: 0 = no bounce at all.
     float blend = 1.0f;
 };
