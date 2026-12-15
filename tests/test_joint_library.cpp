@@ -297,6 +297,23 @@ TEST(JointLibrary, TwoNailsOnTheSameBondEachShowWhereTheyWereDriven) {
     EXPECT_NEAR(pb.position.y, 2.0f, 0.01f);
 }
 
+// G822 (Windows 9f0c6592f): the editor's click lands on the outside of the board; the screw sits on the face the board
+// and the stud share (x 0.025 here), not on the board's outer face (x 0.0375), at the height clicked.
+TEST(JointLibrary, APointJointSitsOnTheFaceThePartsShare) {
+    Wall w(true);
+    khy::RigidBreakables::JointDesc d;
+    d.type = "screw";
+    d.partA = 3;
+    d.partB = 1;
+    d.point = glm::vec3(0.0375f, 1.5f, 0.0f); // the board's outer face, where the editor's click lands
+    const auto j = w.rb.addJoint(w.id, d);
+    ASSERT_NE(j, 0u);
+    khy::RigidBreakables::JointAnchor at;
+    ASSERT_TRUE(w.rb.jointAnchor(j, at));
+    EXPECT_NEAR(at.position.x, 0.025f, 0.004f);
+    EXPECT_NEAR(at.position.y, 1.5f, 0.06f);
+}
+
 // A game author's table (breakable.structure, chunk 0.4): two boards thinner than the 0.1 m cell, face to face in z.
 TEST(JointLibrary, PlasterBetweenTwoThinBoardsThinnerThanTheCell) {
     khy::RigidWorld::Settings s;

@@ -490,7 +490,7 @@ public:
         ObjectId object = 0;
         std::string type;
         uint32_t partA = 0, partB = 0;
-        glm::vec3 point{0.0f};                  // world, as given
+        glm::vec3 point{0.0f};                  // world: a point joint's, on the contact face under the point given (G822); a surface joint's, as given
         float count = 1.0f;
         float pull = 0.0f, shear = 0.0f;        // N it adds against pulling / sliding (a surface joint: Pa x the face it covers)
         bool surface = false;

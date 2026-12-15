@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 33
+   "count": 34
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 623,
+ "count": 624,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1369,6 +1369,9 @@
    "editor/bars-fit-their-labels-and-names-yield-to-badges",
    "editor/count-list-room-in-the-rows-it-draws",
    "editor/taller-panel-only-in-the-bottom-panel"
+  ],
+  "G822": [
+   "destruction/a-point-joint-sits-on-the-shared-face"
   ],
   "G829": [
    "editor/bars-fit-their-labels-and-names-yield-to-badges"
@@ -6835,6 +6838,36 @@
    ],
    "path": "destruction/a-barrel-is-what-its-site-uses.md",
    "words": 18
+  },
+  {
+   "id": "destruction/a-point-joint-sits-on-the-shared-face",
+   "title": "An added nail or screw sits on the face the two parts share",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G822"
+   ],
+   "tags": [
+    "joints",
+    "structures",
+    "editor",
+    "nails",
+    "screws"
+   ],
+   "what": "Windows G377 run on 9f0c6592f: a joint added in the editor sat on the wall face nearest the camera (screw at z -4.85), though the board it ties (part 7) is on the far face at z -5.2.",
+   "why": "addJoint kept the clicked point, which is on the outside of part a, as the joint's place; it only used it to pick the nearest bond. Its piece-local spot was also taken in the first bond's piece, not the chosen one.",
+   "how": "A point joint's place is where the clicked spot meets the chosen bond's contact face along its normal (the bond's middle when it has none), kept on that bond's own pieces. Test JointLibrary.APointJointSitsOnTheFaceThePartsShare. [theory: not built]",
+   "purpose": "A joint is shown and pulled where it really ties the two parts.",
+   "source": "Windows G377 9f0c6592f (G377-9f0c6592f-joints.png)",
+   "proof": [
+    "engine/src/RigidBreakables.cpp",
+    "tests/test_joint_library.cpp"
+   ],
+   "related": [],
+   "path": "destruction/a-point-joint-sits-on-the-shared-face.md",
+   "words": 67
   },
   {
    "id": "destruction/a-prop-breaks-as-what-it-is-made-of",

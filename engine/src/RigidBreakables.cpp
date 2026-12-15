@@ -242,8 +242,19 @@ RigidBreakables::JointId RigidBreakables::addJoint(ObjectId id, const JointDesc&
         }
         j.bonds = { best };
         j.placed = true;
-        j.localA = local;
-        j.localB = glm::vec3(glm::inverse(chunkTransform(id, f.bonds[best].b)) * glm::vec4(desc.point, 1.0f));
+        // G822 (Windows 9f0c6592f: the screw sat at z -4.85, on the wall face nearest the camera, while the board it ties
+        // is on the far face at z -5.2): the point clicked is on the outside of part a. The joint sits where that spot
+        // meets the bond's contact face, along the face's normal (the bond's middle when it has none).
+        const RigidFracture::Bond& bb = f.bonds[best];
+        glm::vec3 onFace = bb.centre;
+        if (glm::dot(bb.normal, bb.normal) > 1e-8f) {
+            const glm::vec3 n = glm::normalize(bb.normal);
+            onFace = local - n * glm::dot(local - bb.centre, n);
+        }
+        const glm::vec3 point = glm::vec3(chunkTransform(id, f.bonds[between.front()].a) * glm::vec4(onFace, 1.0f));
+        j.info.point = point;
+        j.localA = glm::vec3(glm::inverse(chunkTransform(id, bb.a)) * glm::vec4(point, 1.0f)); // jointAnchor reads it on bond a's piece
+        j.localB = glm::vec3(glm::inverse(chunkTransform(id, bb.b)) * glm::vec4(point, 1.0f));
     }
     const JointId made = j.info.id;
     o.joints.push_back(std::move(j));
