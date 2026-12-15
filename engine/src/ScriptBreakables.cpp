@@ -2329,8 +2329,15 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 for (const BreakableOwnTriangle& o : im.own[c]) {
                     const uint32_t t = o.from;
                     const uint8_t slot = modelSlot(look->triangleTexture[t]);
-                    const glm::vec3 n0 = glm::cross(o.p[1] - o.p[0], o.p[2] - o.p[0]);
+                    glm::vec3 n0 = glm::cross(o.p[1] - o.p[0], o.p[2] - o.p[0]);
                     if (glm::dot(n0, n0) < 1e-14f) continue;
+                    // (G677, BUILD a00c71acb: a woken town tree's crown drew almost black, one face lit: the model's
+                    // triangles wound the other way round, so the face's own normal pointed into the crown.) It faces the
+                    // way the model's own normals at its corners do.
+                    if (const size_t c0 = size_t(t) * 3; c0 + 2 < look->corners.size()) {
+                        const glm::vec3 own = look->corners[c0].normal + look->corners[c0 + 1].normal + look->corners[c0 + 2].normal;
+                        if (glm::dot(n0, own) < 0.0f) n0 = -n0;
+                    }
                     const glm::vec3 n = glm::normalize(r * n0);
                     for (int k = 0; k < 3; ++k) {
                         Vertex x{};
