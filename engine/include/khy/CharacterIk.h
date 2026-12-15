@@ -687,6 +687,7 @@ private:
     float m_stairDropShown = 0.0f; // G404 r5: the stair drop the hips were given last frame (model m), for the dip limit under 40 fps
     float m_stairHipsWorld = 0.0f; // G404 r6: the hips' world height last stair frame (the dip limit counts the body's own move)
     bool m_stairHipsSet = false;
+    float m_stairOriginWorld = 0.0f; // G851 r3: the body's world height last stair frame (going down, the hips may follow it)
     float m_stairLeft = 0.0f; // G404: m the hips were moved by the stair gait last frame, eased out after it stops (stairLetGo)
     float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
     float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;

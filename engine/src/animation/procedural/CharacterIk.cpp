@@ -1634,12 +1634,21 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         // 15 fps frame) but the body itself came down 3.4 cm that frame as well. Now the hips in the world go down no more than
         // kStairHipsStep a frame, the body's own move counted (raised back up if need be, no more than stairMaxRaise).
         constexpr float kStairHipsStep = 0.04f; // m a frame
+        // G851 r3 (BUILD 61bc88178, 15 fps sprint down the everyday steps f600-613): going down the body itself drops 7-9 cm a
+        // frame, so the 4 cm world cap held the hips back (pelvis over the body 0.81 -> 1.01 m in 10 frames, 4.0 cm a frame),
+        // until the legs could not reach and they fell 16.3 and 17.7 cm in two frames (pelvis minus body +9 cm a frame). Going
+        // down the cap counts the body's own drop: the hips go down at most kStairHipsStep more than the body did.
+        // Climbing (G404's case) unchanged. KHY_STAIR_HIPS_FOLLOW=0 = before.
+        static const bool follow = !(std::getenv("KHY_STAIR_HIPS_FOLLOW") && std::getenv("KHY_STAIR_HIPS_FOLLOW")[0] == '0');
+        const float bodyDrop = follow && m_stairHipsSet && m_stair.goingDown() ? std::max(0.0f, m_stairOriginWorld - toWorld[3].y) : 0.0f;
+        const float step = kStairHipsStep + bodyDrop;
         const float hipsWorld = toWorld[3].y + dipScaleY * (smoothY - drop);
-        if (m_stairHipsSet && hipsWorld < m_stairHipsWorld - kStairHipsStep)
-            drop = std::max(-m_s.stairMaxRaise, smoothY - (m_stairHipsWorld - kStairHipsStep - toWorld[3].y) / dipScaleY);
+        if (m_stairHipsSet && hipsWorld < m_stairHipsWorld - step)
+            drop = std::max(-m_s.stairMaxRaise, smoothY - (m_stairHipsWorld - step - toWorld[3].y) / dipScaleY);
     }
     m_stairDropShown = drop;
     m_stairHipsWorld = toWorld[3].y + dipScaleY * (smoothY - drop);
+    m_stairOriginWorld = toWorld[3].y;
     m_stairHipsSet = true;
     m_stairOnLast = true;
     m_stairLeft = smoothY - drop - now.y; // what the hips are moved this frame (stairLetGo eases it out if the gait stops)
