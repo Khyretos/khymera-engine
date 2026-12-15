@@ -42,6 +42,9 @@ local K = tune.table("rules", { -- Inspector > Game settings > Rules (Kees 2026-
   REACH = 0.06,
   SLACK = 0.25,
   PER_TICK = 60,
+  -- (G849, phone 97edafbf0: the meters cost 0.4 ms of every fixed step) the engine's meter (breakable.standing) is read
+  -- this often, s; the win check still runs every step on the last reading
+  MEASURE_S = 0.1,
 }, "Rules")
 
 shared.cb = shared.cb or {}
@@ -224,6 +227,7 @@ shared.cb.finish = finish -- online.lua: a joiner's match ends when the host's d
 
 local stale = false
 local suddenDeath = false
+local nextMeasure = 0
 hook.Add("Tick", "cb.rules", function()
   tickClock()
   if shared.cb.sandboxDownAt and khy.time() >= shared.cb.sandboxDownAt then
@@ -246,7 +250,10 @@ hook.Add("Tick", "cb.rules", function()
     for team, d in pairs(shared.cb.hostMeter or {}) do shared.cb.demolished[team] = d end
     return
   end
-  for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
+  if not REAL or khy.time() >= nextMeasure then
+    nextMeasure = khy.time() + K.MEASURE_S
+    for team in pairs(meters) do shared.cb.demolished[team] = measure(team) end
+  end
   if not started then return end -- in the lobby: nobody wins or goes out before the walk-out
   for team, d in pairs(shared.cb.demolished) do
     if d >= WIN and not out[team] then return finish(team) end

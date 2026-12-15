@@ -28,11 +28,16 @@ if not (wires and shared.cb.each) then
 end
 if shared.cb.perfOff and shared.cb.perfOff("wire") then return end -- (KHY_OPTION_PERFOFF=wire: _mapgen.lua)
 local last = {}
+-- (G849, phone 97edafbf0: every fixed step went through every wire piece for every person, 0.46 ms) the lowest wire's
+-- bottom: a person whose feet are further under it than the hands or the feet can reach skips the pieces
+local lowest = math.huge
+for _, w in ipairs(wires) do lowest = math.min(lowest, w.lo.y) end
 
 -- The hands hold an edge at `edge` (world y): at the wall's top (just under
 -- the wire) or higher, and the body is next to a piece still standing. A
 -- crate step against the wall is lower: climbing it is fine.
 local function touching(pos, edge)
+  if pos.y <= lowest - K.BELOW or edge <= lowest - K.EDGE then return nil end
   for _, w in ipairs(wires) do
     if not w.gone and edge > w.lo.y - K.EDGE and pos.y > w.lo.y - K.BELOW and pos.y < w.hi.y + 0.5 then
       local dx = math.max(w.lo.x - pos.x, 0, pos.x - w.hi.x)
@@ -45,6 +50,7 @@ end
 -- Feet up in the coils (got on top some other way: rubble, a blast, a
 -- crate stack against a broken bit): that hurts too, once a second.
 local function standing(pos)
+  if pos.y <= lowest - 0.6 then return nil end
   for _, w in ipairs(wires) do
     if not w.gone and pos.y > w.lo.y - 0.6 and pos.y < w.hi.y + 0.3 then
       local dx = math.max(w.lo.x - pos.x, 0, pos.x - w.hi.x)

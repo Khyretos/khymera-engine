@@ -25,6 +25,9 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the 
 shared.cb = shared.cb or {}
 local K = tune.table("minimap", {
   ON = 1,
+  -- redraws a second (G849, phone 97edafbf0: 0.63 ms of script and most of the UI's 2.3 ms a frame); a phone 20
+  DRAW_HZ = 30,
+  PHONE_DRAW_HZ = 20,
   SIZE = 210,   -- dp across
   RANGE = 42,   -- m from the middle to the rim
   CRATE_M = 28, -- m: crates this near you show
@@ -642,7 +645,8 @@ end
 hook.Add("Think", "cb.minimap", function()
   if physics and physics.raycast then blockStep() end
   if khy.time() < nextDraw then return end
-  nextDraw = khy.time() + 1 / 30 -- (30 times a second: smooth enough, a third of the property calls)
+  local hz = (ui and ui.profile and ui.profile() == "phone") and K.PHONE_DRAW_HZ or K.DRAW_HZ
+  nextDraw = khy.time() + 1 / math.max(5, hz) -- (30 times a second on a PC: smooth enough, a third of the property calls)
   destruction()
   local people = shared.cb.people or {}
   for i = 1, 4 do

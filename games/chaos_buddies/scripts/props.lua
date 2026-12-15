@@ -20,6 +20,10 @@ if shared.cb and shared.cb.perfOff and shared.cb.perfOff("props") then shared.cb
 local C, BR = "POLYGON_Construction/", "POLYGON_BattleRoyale/"
 local K = tune.table("baseScene", {
   SCENE_CHECK_S = 1, -- s: with the editor open, how often levels/base.level.json is read again for edits (G552)
+  -- (G849, phone 97edafbf0: following every loose prop's body each frame cost 1.5 ms of a 19 ms frame) a prop still for
+  -- REST_FRAMES frames is looked at every REST_EVERY-th frame only, until something moves it (a shove wakes it at once)
+  REST_FRAMES = 30,
+  REST_EVERY = 4,
 }, "Base scene")
 local RED_MIDDLE_X = -30 -- x of the arena's red base's middle (arena.lua RED_MIDDLE): the base scene's 0
 local GROUP = setmetatable({}, { __index = function(_, team) return tostring(team):gsub("^%l", string.upper) .. " base" end })
@@ -410,19 +414,32 @@ local function each(fn)
     if not p.broken and physics.valid(p.body) then fn(p, physics.position(p.body)) end
   end
 end
+local followFrame = 0
 hook.Add("Think", "cb.props.follow", function()
-  each(function(p, pos)
-    local _, q = physics.rotation(p.body)
-    local l = p.last
-    if not l or (pos - l.pos):length() > 0.002 or math.abs(q.w - l.w) + math.abs(q.x - l.x) + math.abs(q.y - l.y) + math.abs(q.z - l.z) > 0.001 then
-      p.last = { pos = pos, w = q.w, x = q.x, y = q.y, z = q.z }
-      models.aim(p.inst, pos - qrot(q, p.c), qrot(q, Vec(0, 0, 1)), qrot(q, Vec(0, 1, 0)), p.scale or 1)
+  followFrame = followFrame + 1
+  local every = math.max(1, math.floor(K.REST_EVERY))
+  for i, p in ipairs(loose) do
+    -- a resting prop: every `every`-th frame, each on its own frame (i), so the work is spread
+    if not p.broken and ((p.still or 0) < K.REST_FRAMES or (i + followFrame) % every == 0) and physics.valid(p.body) then
+      local pos = physics.position(p.body)
+      local _, q = physics.rotation(p.body)
+      local l = p.last
+      if not l or (pos - l.pos):length() > 0.002 or math.abs(q.w - l.w) + math.abs(q.x - l.x) + math.abs(q.y - l.y) + math.abs(q.z - l.z) > 0.001 then
+        p.last = { pos = pos, w = q.w, x = q.x, y = q.y, z = q.z }
+        p.still = 0
+        models.aim(p.inst, pos - qrot(q, p.c), qrot(q, Vec(0, 0, 1)), qrot(q, Vec(0, 1, 0)), p.scale or 1)
+      else
+        p.still = (p.still or 0) + 1
+      end
     end
-  end)
+  end
 end)
 
 -- ------------------------------------------------------------------ hits push and break them
-local function shove(p, v) pcall(physics.setVelocity, p.body, physics.velocity(p.body) + v) end
+local function shove(p, v)
+  p.still = 0 -- (followed every frame again: cb.props.follow)
+  pcall(physics.setVelocity, p.body, physics.velocity(p.body) + v)
+end
 
 -- explosions: away from the blast, harder near it; the breakable ones inside it break
 hook.Add("CbBlast", "cb.props.blast", function(pos, radius, push)
