@@ -712,9 +712,9 @@ B.look = {
     -- engine draws a ground pattern from the colour and the name.
     layers = {
       -- The pictures: CC0 (Poly Haven), downloaded into assets/textures/ (docs/CREDITS.md); missing, the pattern.
-      { name = "grass", color = Vec(0.30, 0.42, 0.22), scale = 4, texture = "assets/textures/grass_ground/color.jpg" },
-      { name = "rock", color = Vec(0.45, 0.43, 0.40), scale = 8, texture = "assets/textures/cliff_side/color.jpg" },
-      { name = "dirt", color = Vec(0.45, 0.36, 0.27), scale = 4, texture = "assets/textures/dirt_aerial_02/color.jpg" },
+      { name = "grass", color = Vec(0.30, 0.46, 0.18), scale = 4 }, -- Kees 15 Dec 19:24: as Chaos Buddies draws its ground (engine pattern, its colours); the grass/cliff/dirt pictures looked olive and grey
+      { name = "rock", color = Vec(0.46, 0.45, 0.43), scale = 8 },
+      { name = "dirt", color = Vec(0.42, 0.36, 0.28), scale = 4 },
       { name = "asphalt", color = Vec(0.20, 0.20, 0.22), scale = 3, roughness = 0.85, texture = "assets/textures/tarred_gravel/color.jpg" },
     },
     -- Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen,

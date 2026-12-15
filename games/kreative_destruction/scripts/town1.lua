@@ -671,6 +671,8 @@ local function build()
       local c = (plo + phi) * 0.5
       local r = (phi - plo):length() / 2 + 1
       hook.Run("HoleLand", Vec(c.x, 0, c.z), r)
+      -- the water takes its depth from the land under it when made: the land there lowered to the pond floor first (else grey)
+      hook.Run("SinkLand", plo, phi, 0, depth)
       local reach = r + 5
       local cLo, cHi = Vec(c.x - reach, 0, c.z - reach), Vec(c.x + reach, 0, c.z + reach)
       slab(cLo, Vec(plo.x, 0, cHi.z), -0.03, 0.4, wall)
@@ -738,7 +740,17 @@ local function build()
     local rx, rz = P.lake.radius[1], P.lake.radius[2]
     local size = 2 * math.max(rx, rz) * (1 + (T.LAKE_WOBBLE or 0.24) * (T.LAKE_OUT or 0.4)) + 2
     local level = T.LAKE_LEVEL or 0.03
+    local lo2, hi2 = Vec(c.x - size / 2 - 1, 0, c.z - size / 2 - 1), Vec(c.x + size / 2 + 1, 0, c.z + size / 2 + 1)
+    if land then
+      -- (Kees 15 Dec 19:24, the lake had gone grey) the water gets its depth from the land's height under it when it is made
+      -- (0.03 over a flat land: all shallows, grey): sink the land under the lake first, the way the town's ground was
+      -- sunk, and the old green ground back over it, its top 1 cm over the land
+      hook.Run("SinkLand", lo2, hi2, 0, 0.6)
+    end
     water.lake { x = c.x, z = c.z, size = size, level = level, wind = 1 }
+    if land then
+      slab(lo2, hi2, 0.01, 0.5, { color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true })
+    end
     -- each piece of grass wide enough to reach the square's corners from its own bit of shore, no wider (it would cover
     -- the roads by the park)
     local n = math.floor(T.LAKE_SIDES or 48)
