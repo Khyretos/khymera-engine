@@ -36,11 +36,16 @@ AMD::FmVector3 toF(const glm::vec3& v) { return AMD::FmInitVector3(v.x, v.y, v.z
 
 float eased(float x, float travel) { return travel > 0.0f ? travel * std::tanh(x / travel) : 0.0f; }
 
-// G262 r3b: the share of the ball formula's Young's modulus the tet dome gets (see build()). [theory] 0.1: a dynamic throw goes
-// with 1/sqrt(E) to 1/E, so 1.2 mm becomes ~4-12 mm, the heavy gel asked for, under the travel the drawn offset eases into.
-constexpr float kFemfxSoft = 0.1f;
+// G262 r3c: the share of the ball formula's Young's modulus the tet dome gets (see build()). Gate 31 sweep on a96545f02
+// (JiggleTissue.SoftBodiesLagAndComeBack, throw mm after a dead stop from 3 m/s): 0.03/0.1/0.3 -> 0.0, 0.5 -> 0.7,
+// 0.7 -> 1.6, 1 -> 19.3 (Jolt 21.8) [proven]. So Poisson 0.4 -> 0.3 alone took the throw from 1.2 to 19.3 mm (the tets were
+// locking), and the full modulus is right. Softer collapsed because the damping stayed set for the stiffer body:
+// Rayleigh mass damping 2 zeta omega with omega from hz, while the body's own omega goes with sqrt(share): at 0.1 it ran
+// ~3x over critical and crept back without a throw (25 mm still out after 3 s at 0.03) [theory, fits every point].
+// build() now scales the damping by sqrt(share), so a sweep below 1 keeps zeta.
+constexpr float kFemfxSoft = 1.0f;
 
-// kFemfxSoft, or KHY_TISSUE_FEMFX_SOFT (0.01-1) for the gate's sweep.
+// kFemfxSoft, or KHY_TISSUE_FEMFX_SOFT (0.01-1) for a sweep.
 float femfxSoftness() {
     static const float s = [] {
         const char* e = std::getenv("KHY_TISSUE_FEMFX_SOFT");
@@ -229,6 +234,7 @@ private:
         // Damping for the whole scene: the parts' mean bounce and damping up and down.
         float a = 0.0f;
         for (size_t i = 0; i < n; ++i) a += 2.0f * std::clamp(m_zones[i].spring.damping.y, 0.0f, 2.0f) * kTwoPi * m_zones[i].spring.hz.y;
+        a *= std::sqrt(femfxSoftness()); // (r3c: a softer body's omega, so the same zeta)
         AMD::FmSceneControlParams control = AMD::FmGetSceneControlParams(*m_scene);
         control.gravityVector = AMD::FmInitVector3(0.0f);
         control.collisionPlanes.minX = control.collisionPlanes.minY = control.collisionPlanes.minZ = -FLT_MAX;
@@ -261,7 +267,7 @@ private:
             // G262 r3b (gate 29, a96545f02): with the ball formula alone the dome threw 1.2 mm on a dead stop from 3 m/s where
             // the springs of the same hz throw their whole travel (2.5-4 cm): ~20x too stiff [proven by the test line]. Cause
             // [theory]: 72-point linear tets lock, more so nearly incompressible (Poisson 0.4). Poisson 0.3 and a softness
-            // factor (femfxSoftness(): KHY_TISSUE_FEMFX_SOFT, default kFemfxSoft) to be set from the gate's sweep.
+            // factor (femfxSoftness(): KHY_TISSUE_FEMFX_SOFT, default kFemfxSoft = 1 from the gate 31 sweep, r3c).
             m.stiffness = (4.0f / 3.0f) * w * w * r * r * z.density * femfxSoftness();
             m.poissonsRatio = 0.3f;
             m.fractureStressThreshold = 1.0e12f;
