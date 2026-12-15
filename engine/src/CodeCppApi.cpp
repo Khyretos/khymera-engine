@@ -9515,6 +9515,7 @@ constexpr ApiEntry kEntries[] = {
     { "phoneTestBuildShowsFps", "bool phoneTestBuildShowsFps(const HardwareTarget& target)", "True when the target starts with the frame-rate readout on (graphics.fpsCounter 1): a phone or tablet (android, ios) in a build with the developer tools (a t...", "khy/HardwareTarget.h" },
     { "physical", "bool physical() const { return m_state != State::Animated; }", "True when physics is moving the body (not the animation).", "khy/PoweredRagdoll.h" },
     { "Physical", "interact::PartKind::Physical", "One of interact::PartKind: One mesh part of a thing as the editor's Animations screen marks it (G157 A, Kees 2026-11-30: \"see the parts that are physical or ani", "khy/Interactions.h" },
+    { "physicalHeldFor", "double physicalHeldFor(std::string_view action) const", "How long a binding of `action` has been physically down, in seconds as of the last update (0 when none is), whatever its trigger: a Toggle action's held() fl...", "khy/InputMap.h" },
     { "PhysicsBackend", "class khy::PhysicsBackend", "The interface every physics backend implements; RigidWorld owns one and forwards to it.", "khy/PhysicsBackend.h" },
     { "physicsBackendNames", "std::vector<std::string> physicsBackendNames()", "The names of the backends this build has.", "khy/PhysicsBackend.h" },
     { "physicsBlast", "size_t physicsBlast(const glm::vec3& center, float radius, float speed) override", "IPhysicsWorld: pushes every piece within `radius` away; how many it pushed.", "khy/modules/PhysicsModule.h" },

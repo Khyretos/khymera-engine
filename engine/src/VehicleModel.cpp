@@ -518,6 +518,7 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     d.maxRpm = pick(options.rpm, bike ? 10000.0f : 6500.0f, 2000.0f, 20000.0f);
     d.shiftUpRpm = d.maxRpm * 0.8f;
     d.shiftDownRpm = d.maxRpm * 0.3f;
+    d.gearSwitchSeconds = pick(options.shift, d.gearSwitchSeconds, 0.02f, 1.0f);
     if (bike) {
         d.gearRatios = { 2.27f, 1.63f, 1.3f, 1.09f, 0.96f, 0.88f };
         d.differentialRatio = 4.8f;

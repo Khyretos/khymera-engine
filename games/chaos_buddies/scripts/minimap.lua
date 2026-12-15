@@ -79,6 +79,10 @@ for i = 1, VEHICLES do pool[#pool + 1] = string.format('<div class="ve" id="ve%d
 local chevrons = {}
 for i = 1, 12 do chevrons[#chevrons + 1] = string.format('<div class="ra" id="ra%d">&#xEA62;</div>', i) end
 for i = 1, HEADS do pool[#pool + 1] = string.format('<div class="hd" id="hd%d"><div class="hn" id="hn%d"></div></div>', i, i) end
+-- the other teams' bases (Kees 15 Dec 21:35: "every enemy base should have an indicator ... the little house icon with
+-- the color of the enemy"): a house in their colour, on the rim when out of range (tabler home, as your own)
+local ENEMY_BASES = 7
+for i = 1, ENEMY_BASES do pool[#pool + 1] = string.format('<div class="eb" id="eb%d">&#xEAC1;</div>', i) end
 -- the pings (rings.lua) and, on the big map, you where you are
 local PINGS = 8
 for i = 1, PINGS do pool[#pool + 1] = string.format('<div class="pg" id="pg%d"></div>', i) end
@@ -140,6 +144,8 @@ local HTML = string.format([[
         font-size: 16dp; line-height: 16dp; text-align: center; font-weight: bold; font-effect: outline(2dp #1c1424); }
   #base { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
           font-size: 20dp; line-height: 22dp; text-align: center; font-effect: outline(2dp #1c1424); }
+  .eb { position: absolute; display: none; width: 22dp; height: 22dp; margin-left: -11dp; margin-top: -11dp; font-family: tabler-icons;
+         font-size: 20dp; line-height: 22dp; text-align: center; font-effect: outline(2dp #1c1424); }
   #lg { position: absolute; display: none; border: 3dp #ffd04a; border-radius: 50dp; }
   #lgarrow { position: absolute; display: none; width: 14dp; height: 14dp; margin-left: -7dp; margin-top: -7dp; background-color: #ffd04a;
              border: 2dp #1c1424; transform: rotate(45deg); }
@@ -490,6 +496,23 @@ local function drawFor(pid, person, mates)
   else
     show("base", false)
   end
+  -- the enemy bases: always marked, in their colour (KHY_OPTION_ENEMY_BASES=0: none, before)
+  local eb = 0
+  if khy.option("enemy_bases") ~= "0" then
+    for _, other in ipairs(shared.cb.teams or {}) do
+      local b = shared.cb.bases and shared.cb.bases[other]
+      if other ~= team and b and b.centre and eb < ENEMY_BASES then
+        eb = eb + 1
+        local id = "eb" .. eb
+        local bp = pinned(b.centre, mid, turnDeg, markHex(other))
+        show(id, true)
+        at(id, bp.x, bp.z)
+        prop(id, "color", markHex(other))
+        prop(id, "transform", upright)
+      end
+    end
+  end
+  for i = eb + 1, ENEMY_BASES do show("eb" .. i, false) end
   -- (no north mark: Kees 10 Dec, the map has no compass, "take away the north icon")
 
   -- heads: your team's people and buddies

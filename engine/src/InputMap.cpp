@@ -399,6 +399,13 @@ void InputMap::setScreenAxis(const std::string& action, const glm::vec2& value) 
     else m_screenAxes[action] = value;
 }
 
+double InputMap::physicalHeldFor(std::string_view action) const {
+    double most = 0.0;
+    for (size_t i = 0; i < m_bindings.size() && i < m_runtime.size(); ++i)
+        if (m_bindings[i].action == action && m_runtime[i].down) most = std::max(most, m_lastUpdate - m_runtime[i].downAt);
+    return most;
+}
+
 const ActionState& InputMap::state(std::string_view action) const {
     auto it = m_actionIndex.find(action);
     return it == m_actionIndex.end() ? m_none : m_states[it->second];

@@ -355,7 +355,11 @@
       "bed": 2.2,
       "bedFloor": 0.95,
       "bedWall": 0.4,
-      "mass": 1800
+      "mass": 1800,
+      "// handling": "Kees 15 Dec 21:35: slippery, slow, not responsive, stutters accelerating. torque 450 -> 950 Nm (1800 kg on the car's 450 crawled), grip 1 -> 1.6 (slid in turns), shift 0.3 -> 0.08 s (each gear change cut the drive for 0.3 s: the stutter). Delete these three for the before.",
+      "torque": 950,
+      "grip": 1.6,
+      "shift": 0.08
     },
     "bed_crates": {
       "capacity": 4,

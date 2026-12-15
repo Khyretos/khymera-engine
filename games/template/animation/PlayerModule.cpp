@@ -2184,7 +2184,27 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             // player.still (a menu has the pad): the press that closes it (CB's shop: pad B) is not also a crouch
             // 229a: Settings > Controls "Crouch" Hold: crouched while held (InputMap::holdsToggle).
             const bool hold = in.holdsToggle("crouch");
-            if (!padBlocked && !m_controlsTaken) m_crouchToggle = hold ? c : !m_crouchToggle;
+            const bool press = !hold || c; // (a hold binding's release is not a press)
+            if (!padBlocked && !m_controlsTaken) {
+                if (autoPostureNow()) m_crouchToggle = hold ? c : !m_crouchToggle;
+                else if (press) {
+                    // no posture by itself (CB): a press crouches or stands; a second press soon after lies down
+                    if (!m_lie && m_postureClock - m_lastCrouchPress < static_cast<double>(lieDoubleTapS)) m_lie = true, m_crouchToggle = true;
+                    else if (m_lie) m_lie = false, m_crouchToggle = false;
+                    else m_crouchToggle = !m_crouchToggle;
+                    m_lastCrouchPress = m_postureClock;
+                }
+            }
+        }
+        if (!autoPostureNow()) {
+            m_postureClock += dt;
+            // held lieHoldS: lie down (the button itself, whatever the binding's toggle does with the press)
+            if (!m_lie && !m_controlsTaken && in.physicalHeldFor("crouch") >= static_cast<double>(lieHoldS)) {
+                m_lie = true;
+                m_crouchToggle = true;
+                m_lastCrouchPress = -10.0;
+            }
+            if (m_loco->jumped()) m_lie = false;
         }
         updatePosture(li, dt);
     }
@@ -2773,7 +2793,12 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     const float ceiling = probe.room;
     m_ceiling = ceiling;
     const bool onGround = m_loco->state() == khy::Locomotion::State::Ground;
-    const khy::LowGapPosture p = onGround ? khy::choosePosture(ceiling, gap, m_crouchToggle) : khy::LowGapPosture::Stand;
+    khy::LowGapPosture p = onGround ? khy::choosePosture(ceiling, gap, m_crouchToggle) : khy::LowGapPosture::Stand;
+    if (onGround && !autoPostureNow()) {
+        // (CB) only what the player asked for: lying, a crouch or standing. Up where there is no room fails below
+        // (setCharacterHeight: the taller capsule doesn't fit), so the body stays low there until it does.
+        p = m_lie ? khy::LowGapPosture::Crawl : m_crouchToggle ? khy::LowGapPosture::Crouch : khy::LowGapPosture::Stand;
+    }
     const int want = p == khy::LowGapPosture::Crawl ? 2 : p == khy::LowGapPosture::Crouch ? 1 : 0;
     // Lower at once; up only where the taller capsule fits.
     const float height = khy::postureCapsule(p, ceiling, gap);

@@ -136,11 +136,46 @@ local function insideGarage(base, it)
   return nil
 end
 
+-- The real vehicle, in its team's colour (made as the drop starts, or where it lands)
+local function makeVehicle(d, at)
+  local name = modelOf(d.key)
+  local opts = { yaw = d.yaw }
+  for k, v in pairs(items[d.key].vehicle or {}) do if not tostring(k):find("^//") then opts[k] = v end end -- (the pickup's bed, mass, handling)
+  -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
+  -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
+  opts.alpha = { Glass = 0.3, Window = 0.3 }
+  opts.seeThrough = false -- (never faded by the camera: Kees 9 Dec 21:59 "he is semi-transparent")
+  local id, why = vehicle.spawn(name, at, opts)
+  if not id then return nil, why end
+  -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
+  -- like the buddies and drones; a model without that cut keeps its own look
+  -- through the engine's paint slots (G448: materials Paint, Paint2, Paint3, Decal; model_cuts.json cuts the
+  -- body's "Paint"): main = the team's main colour, secondary = its trim where a model has a Paint2 part
+  local okC, main, trim = false, nil, nil
+  if shared.cb.teamColour then okC, main, trim = pcall(shared.cb.teamColour, d.team) end
+  if vehicle.paint and okC and main then
+    local ok, p = pcall(vehicle.paint, id, { main = main, secondary = trim or false })
+    if not ok or not p or #(p.slots or {}) == 0 then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
+  end
+  return id
+end
+-- Kees 15 Dec 21:35: "when the vehicle drops, it drops like 90 degrees off ... it shouldn't like suddenly reappear at a
+-- rotated 90 degrees and with the color. It should already drop with the color" and "fall into place": the real
+-- vehicle comes down under the chute from the start (vehicle.follow holds it on the way, upright, facing as it will
+-- stand), painted; let go just over the ground, it drops and settles on its wheels. The old way (a plain model of it
+-- falling, swapped for the vehicle on landing) is KHY_OPTION_VEHICLE_DROP=model.
+local REAL_DROP = khy.option("vehicle_drop") ~= "model" and vehicle.follow ~= nil
+local LET_GO_M = 0.6 -- m over the ground it is let go to fall into place
+
 -- a drop's falling model and parachute (bought here, or the host's online)
 startDrop = function(d)
   local name = modelOf(d.key)
   local m = name and models.load(name)
-  if m then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
+  if REAL_DROP then
+    local id, why = makeVehicle(d, d.pos)
+    if id then d.id = id else print("vehicles.lua: the falling " .. d.key .. " could not be made (" .. tostring(why) .. "): a model falls") end
+  end
+  if m and not d.id then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
   if chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 1.2, 0), scale = CHUTE_SCALE }) end
   if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
   drops[#drops + 1] = d
@@ -263,6 +298,43 @@ local function nearest(pos, reach)
   end
   return best
 end
+-- Kees 15 Dec 21:35: "I can only get in the car from the right side ... when you're in range ... very close to it ... and
+-- you're looking at it, that you can actually mount it. It should not be dependent on the location": the vehicle whose
+-- body box (vehicle.state bodyMin/bodyMax, its own axes) is within ENTRY_M of you and in front of where you look
+-- (within ENTRY_DEG of the look, flat), from any side. KHY_OPTION_ENTRY_ANY_SIDE=0: the old 3 m round its middle (pad Y)
+-- and the driver's door button (E) only.
+local ENTRY = tune.table("vehicle_entry", { ENTRY_M = 0.5, ENTRY_DEG = 70 }, "Vehicles: getting in")
+local ANY_SIDE = khy.option("entry_any_side") ~= "0"
+local function touching(pos, look)
+  local best, bestD = nil, ENTRY.ENTRY_M
+  for _, v in ipairs(landed) do
+    local ok, s = pcall(vehicle.state, v.id)
+    if ok and s and s.pos and s.bodyMin and s.bodyMax and s.right and s.forward and s.up then
+      local function closest(p)
+        local d = p - s.pos
+        local l = Vec(d:dot(s.right), d:dot(s.up), d:dot(s.forward))
+        local c = Vec(math.max(s.bodyMin.x, math.min(s.bodyMax.x, l.x)), math.max(s.bodyMin.y, math.min(s.bodyMax.y, l.y)),
+          math.max(s.bodyMin.z, math.min(s.bodyMax.z, l.z)))
+        return s.pos + s.right * c.x + s.up * c.y + s.forward * c.z
+      end
+      local waist = pos + Vec(0, 0.9, 0)
+      local near = closest(waist)
+      local d = (near - waist):length()
+      local flat = Vec(near.x - waist.x, 0, near.z - waist.z)
+      local lookFlat = look and Vec(look.x, 0, look.z) or nil
+      local facing = d < 0.05 or not (lookFlat and lookFlat:length() > 1e-3 and flat:length() > 1e-3)
+        or math.deg(math.acos(math.max(-1, math.min(1, flat:normalized():dot(lookFlat:normalized()))))) <= ENTRY.ENTRY_DEG
+      if d <= bestD and facing then best, bestD = v, d end
+    end
+  end
+  return best
+end
+local function lookOf()
+  local p1 = shared.cb.people and shared.cb.people.p1
+  if p1 and p1.eye then local _, dir = p1.eye(); return dir end
+  return nil
+end
+
 shared.cb.inVehicle = function(pid)
   if pid == "p1" or pid == nil then if riding then return true end end
   return pid ~= nil and passengers[pid] ~= nil
@@ -465,38 +537,27 @@ hook.Add("Think", "cb.vehicles", function(dt)
   for i = #drops, 1, -1 do
     local d = drops[i]
     d.pos = d.pos - Vec(0, FALL * dt, 0)
-    if d.pos.y <= d.ground + 0.05 then
+    if d.pos.y <= d.ground + (d.id and LET_GO_M or 0.05) then
       if d.inst then models.remove(d.inst) end
       if d.chute then models.remove(d.chute) end
       table.remove(drops, i)
-      local name = modelOf(d.key)
-      local opts = { yaw = d.yaw }
-      for k, v in pairs(items[d.key].vehicle or {}) do opts[k] = v end -- (the pickup's bed: bed, bedFloor, bedWall, mass)
-      -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
-      -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
-      opts.alpha = { Glass = 0.3, Window = 0.3 }
-      opts.seeThrough = false -- (never faded by the camera: Kees 9 Dec 21:59 "he is semi-transparent")
-      local id, why = vehicle.spawn(name, Vec(d.pos.x, d.ground + 0.4, d.pos.z), opts)
+      local id, why = d.id, nil
+      if not id then id, why = makeVehicle(d, Vec(d.pos.x, d.ground + 0.4, d.pos.z)) end
       if not id then
         print("vehicles.lua: the " .. d.key .. " could not be made: " .. tostring(why))
       else
         local v = { id = id, key = d.key, team = d.team, bed = items[d.key].bed_crates and {} or nil, hp = items[d.key].health, nid = d.nid }
         landed[#landed + 1] = v
-        -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
-        -- like the buddies and drones; a model without that cut keeps its own look
-        -- through the engine's paint slots (G448: materials Paint, Paint2, Paint3, Decal; model_cuts.json cuts the
-        -- body's "Paint"): main = the team's main colour, secondary = its trim where a model has a Paint2 part
-        local okC, main, trim = false, nil, nil
-        if shared.cb.teamColour then okC, main, trim = pcall(shared.cb.teamColour, d.team) end
-        if vehicle.paint and okC and main then
-          local ok, p = pcall(vehicle.paint, id, { main = main, secondary = trim or false })
-          if not ok or not p or #(p.slots or {}) == 0 then print("vehicles.lua: the " .. d.key .. " has no Paint part to colour") end
-        end
+        if d.id then print(string.format("vehicles.lua: the %s let go %.1f m up, upright and painted: it drops onto its wheels", d.key, LET_GO_M)) end
         rideButton(v)
         print(string.format("vehicles.lua: the %s landed for %s (vehicle %d)", d.key, d.team, id))
         hook.Run("CbVehicleLanded", d.team, d.key, id, d.pos)
       end
     else
+      if d.id then
+        local r = math.rad(d.yaw or 0)
+        pcall(vehicle.follow, d.id, d.pos, Vec(math.sin(r), 0, math.cos(r)), Vec(0, 1, 0), Vec(0, -FALL, 0))
+      end
       if d.inst then models.move(d.inst, d.pos, d.yaw) end
       if d.chute then
         if shared.cb.swayChute then shared.cb.swayChute(d.chute, d.pos + Vec(0, 1.2, 0), d.seed or 0, CHUTE_SCALE, d.yaw)
@@ -507,8 +568,23 @@ hook.Add("Think", "cb.vehicles", function(dt)
   -- pad Y (cb_ride) next to a vehicle gets in (its Ride button's press does the same)
   if not riding and not pending and input.pressed("cb_ride") and not (shared.cb.inShop and shared.cb.inShop("p1"))
      and not (shared.cb.ringOpen and shared.cb.ringOpen("p1")) then
-    local v = player.position and nearest(player.position(), 3.0)
+    local v = player.position and (ANY_SIDE and touching(player.position(), lookOf()) or (not ANY_SIDE and nearest(player.position(), 3.0)))
     if v then pending = v end
+  end
+  -- E (interact) touching a vehicle and looking at it gets in from any side, as Y (not with a crate in your arms: E at a
+  -- truck's tailgate loads it, below)
+  if ANY_SIDE and not riding and not pending and input.pressed("interact") and player.position
+     and not (shared.cb.carriedCrate and shared.cb.carriedCrate("p1"))
+     and not (shared.cb.inShop and shared.cb.inShop("p1")) and not (shared.cb.ringOpen and shared.cb.ringOpen("p1")) then
+    local v = touching(player.position(), lookOf())
+    local bc = v and v.bed and #v.bed > 0 and items[v.key].bed_crates
+    if bc then -- (at the tailgate of a loaded truck E takes a crate out, below: not also a ride)
+      local st = vehicle.state(v.id)
+      local fwd = st.forward or Vec(0, 0, 1)
+      local off = player.position() - (st.pos + fwd * (bc.rear_m or -2.4))
+      if Vec(off.x, 0, off.z):length() <= (bc.reach_m or 2.2) then v = nil end
+    end
+    if v then pending = v; print(string.format("vehicles.lua: p1 gets in the %s from where it stands (touching, looking at it)", v.key)) end
   end
   if pending and not riding and standUpIfFallen(pending) then pending = nil end -- (a fallen bike: this press rights it)
   if pending and not riding then

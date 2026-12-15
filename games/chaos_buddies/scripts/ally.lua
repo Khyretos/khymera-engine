@@ -194,7 +194,11 @@ if body then
 end
 local FRONT = body and models.front(body) or 0
 if not body then print("ally: WARNING no buddy model (" .. tostring(A.model or "assets/animations/UAL1_Standard.fbx") .. "): buddies play unseen") end
-local chute = models.load((shared.cb.file("crates") or {}).parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+-- (people's chute, Kees 15 Dec 21:35: "the green parachute is for the characters": data/crates.json
+-- parachute_people_model / parachute_people_texture; the crates' own is parachute_model / parachute_texture)
+local CRATES = shared.cb.file("crates") or {}
+local chute = models.load(CRATES.parachute_people_model or CRATES.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+local CHUTE_TEX = CRATES.parachute_people_texture or ""
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(3.4, 3.0, 3.4), "ally parachute") or 1
 
 local function playOn(inst, name, loop, speed)
@@ -245,6 +249,10 @@ local function startDrop(o)
   paint(d.inst, o.team)
   if o.chute ~= false and chute then d.chute = models.spawn(chute, { pos = d.pos + Vec(0, 2.0, 0), scale = CHUTE_SCALE }) end
   if d.chute and models.seeThrough then models.seeThrough(d.chute, false) end -- (G117: the see-through never hides a parachute)
+  if d.chute and CHUTE_TEX ~= "" and models.texture then
+    local ok, why = pcall(models.texture, d.chute, CHUTE_TEX)
+    if not ok or why == false then print("ally: parachute texture " .. CHUTE_TEX .. " not used: " .. tostring(why)); CHUTE_TEX = "" end
+  end
   if o.clip and d.inst then playOn(d.inst, o.clip, true) end
   drops[#drops + 1] = d
   return d
@@ -587,12 +595,14 @@ local function useTool(a, e)
 end
 
 local dying = {} -- ally -> {at, ragdoll}: knocked out for good, poofs once its body is down (G570)
+local unmark -- (the buddy kinds' marks, below)
 local DEATH = tune.table("allyDeath", { MIN_S = 0.6, MAX_S = 3.0 }, "Buddy death")
 local function poof(a)
   dying[a] = nil
   local at = a.inst and ragdoll and select(2, pcall(ragdoll.info, a.inst))
   local where = (type(at) == "table" and at.pelvis) or a.pos + Vec(0, 0.8, 0)
   if fx and fx.play then fx.play("confetti", where) end
+  unmark(a)
   if a.inst then models.remove(a.inst); a.inst = nil end
   if a.sign then sign.remove(a.sign); a.sign = nil end
   if a.bubble then sign.remove(a.bubble); a.bubble = nil end
@@ -703,6 +713,64 @@ shared.cb.allies = function()
   return list
 end
 
+-- ---------------------------------------------------------------- the buddy kinds' marks
+-- Kees 15 Dec 21:35: "to differentiate the buddies ... the ninja buddy could have a headband ... the cyber buddy ... a
+-- visor ... the soldier buddy ... a soldier helmet, and the superpower buddy just have a cape ... the regular buddy has
+-- nothing". Editor-first: Inspector > Game settings > Buddy marks (x y z m and pitch yaw roll degrees in the bone's
+-- space, scale; the model and bone in MARK_MODEL). A Synty attachment modelled at its place on a whole character (its box reaches over 0.9 m up) rides the
+-- root bone ("root" below: the body's own frame) instead, as it was modelled. KHY_OPTION_BUDDY_MARKS=0: none (before).
+local MARK_MODEL = { -- (the models and bones; the numbers below are editor settings)
+  ninja = { model = "POLYGON_Kids/SM_Chr_Attach_Headband_01", bone = "head" },
+  cyborg = { model = "POLYGON_Construction/SM_Chr_Attach_Goggles_01", bone = "head" },
+  soldier = { model = "POLYGON_BattleRoyale/SM_Chr_Attach_Hat_Mil_01", bone = "head" },
+  super = { model = "POLYGON_Viking_Realm/VikingRealm_Capes", bone = "spine_03" },
+}
+local MARKS = tune.table("buddy_marks", {
+  ninja = { x = 0, y = 0.1, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1 },
+  cyborg = { x = 0, y = 0.08, z = 0.08, pitch = 0, yaw = 0, roll = 0, scale = 1 },
+  soldier = { x = 0, y = 0.12, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1 },
+  super = { x = 0, y = 0, z = -0.12, pitch = 0, yaw = 0, roll = 0, scale = 1 },
+}, "Buddy marks")
+local markModels = {}
+local function markModel(kind)
+  local m = MARK_MODEL[kind]
+  if not m or not m.model or m.model == "" then return nil end
+  if markModels[kind] == nil then
+    local mm, why = models.load(m.model)
+    markModels[kind] = mm or false
+    if mm then
+      local lo, hi = models.bounds(mm)
+      print(string.format("ally: %s mark %s, box %.2f..%.2f m up, %.2f m wide%s", kind, m.model, lo.y, hi.y, hi.x - lo.x,
+        hi.y > 0.9 and " (modelled on a whole body: rides the root)" or ""))
+      markModels[kind] = { model = mm, whole = hi.y > 0.9 }
+    else
+      print(string.format("ally: no %s mark (%s: %s)", kind, m.model, tostring(why)))
+    end
+  end
+  return markModels[kind] or nil
+end
+local marksOn = khy.option("buddy_marks") ~= "0" and slots ~= nil
+local function markBuddy(inst, kind)
+  if not (marksOn and inst) then return nil end
+  local mm, m, at = markModel(kind), MARK_MODEL[kind], MARKS[kind]
+  if not (mm and at) then return nil end
+  local slot = "cb_mark_" .. kind
+  local pos, rot = Vec(at.x, at.y, at.z), Vec(at.pitch, at.yaw, at.roll)
+  local ok, why
+  for _, bone in ipairs(mm.whole and { "root", "pelvis" } or { m.bone }) do
+    ok, why = slots.add(inst, { name = slot, bone = bone, pos = mm.whole and Vec(0, bone == "pelvis" and -0.95 or 0, 0) or pos, rot = mm.whole and Vec(0, 0, 0) or rot })
+    if ok then break end
+  end
+  if not ok then print("ally: " .. kind .. " mark slot not made: " .. tostring(why)) return nil end
+  local item = models.spawn(mm.model, { pos = Vec(0, -80, 0), scale = at.scale or 1 })
+  if not item then return nil end
+  local held, why2 = slots.attach(inst, slot, item)
+  if not held then print("ally: " .. kind .. " mark not attached: " .. tostring(why2)); models.remove(item) return nil end
+  if models.seeThrough then pcall(models.seeThrough, item, false) end
+  return item
+end
+unmark = function(a) if a.mark then models.remove(a.mark); a.mark = nil end end
+
 local function boughtId(team, kind)
   if (kind or "ally") == "ally" then return "ally_" .. team end -- (the regular one keeps its old id)
   return "ally_" .. team .. "_" .. kind
@@ -722,6 +790,7 @@ local function spawnAlly(team, at, extra, kind)
   if out then a.yaw = math.deg(math.atan(out.x, out.z)) end
   a.inst = body and models.spawn(body, { pos = a.pos, yaw = a.yaw + FRONT }) or nil
   paint(a.inst, team, a.spec)
+  a.mark = markBuddy(a.inst, a.kind)
   if character then a.capsule = character.spawn { pos = a.pos, radius = 0.3, height = 1.8, solid = true } end
   allies[a.id] = a
   say(a, line("land"))
@@ -1804,6 +1873,7 @@ local ONCE = { shoot = function() return clips.Pistol_Shoot or clips.Punch_Jab e
 local puppets = {} -- id -> {inst, team, kind, pos, want, yaw, wantYaw, playing}
 local function dropAllLocal()
   for id, a in pairs(allies) do
+    unmark(a)
     if a.inst then models.remove(a.inst) end
     if a.sign then sign.remove(a.sign) end
     if a.bubble then sign.remove(a.bubble) end

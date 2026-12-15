@@ -24,18 +24,38 @@ local RESPAWN = tune.table("respawn", {
   OUT_M = 6, -- m in front of the gate it lands
   HEIGHT = 16, -- m it starts above the ground
   SPEED = 5, -- m/s it comes down
+  -- Kees 15 Dec 21:35: "the characters should be holding like the handles of the parachute itself": 1 = you hang upright
+  -- under it, both hands up on its handles (player.reach), HANDLE_W m apart, HANDLE_Y m over your feet (the canopy's
+  -- foot is 2 m up, ally.lua); 0: lying under it (before)
+  HANDLES = 1,
+  HANDLE_W = 0.5,
+  HANDLE_Y = 1.95,
 }, "Respawn")
 local function chuteBack(who, person, base)
   local gate = base.gate
   local spot = gate and gate.pos and (gate.pos + gate.out * RESPAWN.OUT_M) or base.spawn
   if nav and nav.ready and nav.ready() and nav.nearest then spot = nav.nearest(spot) or spot end
-  person.down(true)
+  local hang = RESPAWN.HANDLES == 1 and person.reach ~= nil
+  if not hang then person.down(true) end
   if person.loseGrip then person.loseGrip() end
+  local said = false
   shared.cb.airDrop {
     at = spot, height = RESPAWN.HEIGHT, speed = RESPAWN.SPEED, team = person.team,
     follow = function(pos)
       -- (a slap's knockout keeps the body until it gets up: it rides the chute after that)
-      if not (shared.cb.isDown and shared.cb.isDown(who)) then person.down(true); person.teleport(pos, gate and gate.out or nil) end
+      if not (shared.cb.isDown and shared.cb.isDown(who)) then
+        if not hang then person.down(true) end
+        person.teleport(pos, gate and gate.out or nil)
+        if hang then
+          local out = gate and gate.out and Vec(gate.out.x, 0, gate.out.z) or Vec(0, 0, 1)
+          out = out:length() > 1e-3 and out:normalized() or Vec(0, 0, 1)
+          local side = Vec(-out.z, 0, out.x) * (RESPAWN.HANDLE_W / 2)
+          local top = pos + Vec(0, RESPAWN.HANDLE_Y, 0)
+          person.reach(top + side, { hand = "right", hold = 0.15, weight = 1 })
+          person.reach(top - side, { hand = "left", hold = 0.15, weight = 1 })
+          if not said then said = true; print(string.format("health: %s hangs on the parachute's handles", who)) end
+        end
+      end
     end,
     onLand = function(pos)
       -- stood up first, so the engine's spawn guard checks the landing spot (it skips a body that is down, G577)

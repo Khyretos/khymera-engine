@@ -71,6 +71,7 @@ struct VehicleModelOptions {
     float steer = 0.0f;  // degrees of front lock (bike 30, car 35)
     float grip = 0.0f;   // x the tyres' grip (1)
     float lean = 0.0f;   // a bike's, degrees (45)
+    float shift = 0.0f;  // s a gear change takes, the drive cut meanwhile (0.3; CB 15 Dec: lower, no lurch at each shift)
     // An open load bed at the back (a pickup's), so what is loaded lies in it and rides along: `bed` m long from the
     // rear (0 = the chassis is one closed box), its floor's top `bedFloor` m up in the model's space (0: just over the
     // wheels' middles), its sides and tailgate `bedWall` m high over the floor (0.45). A car only.

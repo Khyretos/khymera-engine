@@ -327,6 +327,20 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- damage stay the tap's. 0: the short quick tap swing before. Holding past Controls > Tap time (0.1 s) still starts
   -- the charge and its wind-up.
   TAP_ANIM_K = 1,
+  -- Kees 15 Dec 21:35 ("the instant slap is the full extended animation but without the power ... not like the instant
+  -- slap will instantly hit"): s a tap takes to bring the hand from the hip up and back to the wind-up's apex before
+  -- the sweep (it took 0.12 s: it read as an instant hit). 0: the old 0.12 s.
+  TAP_PULL_S = 0.26,
+  -- Kees 15 Dec 21:35: "the arm should look like a spear, so ... the wrist should not be rotated at all": 1 = the fingers
+  -- run on along the forearm through the wind-up and the swing (player.reach's default); 0: fingers turned up (before)
+  SPEAR_HAND = 1,
+  -- Kees 15 Dec 21:35: "he closes his fists after a while": s between re-plays of the open hand clip while you hold
+  -- the charge (the one-shot clip ended and the fist came back). 0: once (before)
+  OPEN_HAND_EVERY_S = 0.35,
+  -- Kees 15 Dec 21:35: "rotate the torso to the left ... to actually extend to try to hit with a lot of force": 1 = the
+  -- chest turns into every slap (TURN_INTO, a tap to full), not only one aimed at a body; a wall in arm's reach ahead
+  -- keeps square to it. 0: only on a body (before)
+  TURN_INTO_ALWAYS = 1,
   ARM = 0.66, -- m: shoulder to wrist, the arm straight
   HAND_R = 0.05, -- m: the palm, for the touch (hurtboxes.lua)
   SKIN_OFF = 0.07, -- m: how far pushOut keeps the wrist off a face or body (the palm's 5 cm and 2 cm)
@@ -390,13 +404,17 @@ local function windUp(person, st, k)
     -- out 0.9 m and into a wall 0.75 m off before the wind-up, cloud wall test 2026-12-02; Kees saw it as "extended
     -- at max length at once")
     person.strike(OPEN_HAND, { rate = 1, mask = { "hand_r" } })
+    st.openAt = khy.time()
+  elseif K.OPEN_HAND_EVERY_S > 0 and khy.time() - (st.openAt or 0) > K.OPEN_HAND_EVERY_S then
+    person.strike(OPEN_HAND, { rate = 1, mask = { "hand_r" } }) -- (the flat hand again: no fist while you hold)
+    st.openAt = khy.time()
   end
   local sh, f, r = bodyFrame(person)
   local deg, rad, up = windPose(windShare(k))
   -- weight 1: the path shows, not the open-hand clip's T-pose arm (Kees 2026-12-01: "extended at max length at once,
   -- the palm facing down"); the palm to the target, fingers up
   local at = arcPoint(sh, f, r, deg, rad, up)
-  handTo(person, at, 0.25, 1, f, Vec(0, 1, 0))
+  handTo(person, at, 0.25, 1, f, K.SPEAR_HAND ~= 1 and Vec(0, 1, 0) or nil)
   if DEBUG_SLAP and person.bone then
     local d, ua = person.bone("hand_r"), person.bone("upperarm_r")
     if d and ua then print(string.format("SLAPDBG wind k %.2f deg %.0f r %.2f up %.2f drawn->at %.3f at-ua %.3f drawn-ua %.3f", k, deg, rad, up, (d - at):length(), (at - ua):length(), (d - ua):length())) end
@@ -499,6 +517,9 @@ release = function(person, cs)
   local afSh, af, ar = frame(person, flatDir(dir) or Vec(0, 0, 1))
   local onBody = crosshairBody(person, afSh)
   local into = onBody and math.rad(mix(TURN_INTO, k)) or 0
+  if not onBody and K.TURN_INTO_ALWAYS == 1 and not physics.raycast(afSh, af, K.ARM + 0.4) then
+    into = math.rad(mix(TURN_INTO, math.max(k, kv * 0.5))) -- (a tap's whole swing turns the chest half a full one's)
+  end
   if onBody then
     -- a face past the palm's reach: the chest turns further into the slap so the shoulder comes forward (Kees
     -- 2026-12-01 "the body turns to extend the reach"). A tap turned 10 deg (3 cm of shoulder), so a face at the
@@ -520,6 +541,8 @@ release = function(person, cs)
     pull = wound and mix(ARC.pull, kv) or ARC.pull[1] + 0.05, -- not wound up at all: a little longer to get there
     sweep = mix(ARC.sweep, kv), follow = mix(ARC.follow, kv),
   }
+  -- a tap's whole swing: the hand rises and goes back to the apex in TAP_PULL_S, seen, then the sweep (Kees 21:35)
+  if not wound and not cs.small and K.TAP_PULL_S > 0 then sw.pull = math.max(sw.pull, K.TAP_PULL_S) end
   -- the turn first: the hand keeps its wind-up beside the turning body until it faces the aim
   sw.pull = math.max(sw.pull, turn / K.TURN_DPS + 0.03)
   sw.hitAt = sw.pull + sw.sweep
@@ -926,7 +949,7 @@ local function swingStep(person, st, dt)
     local u = sw.t < sw.pull and 0 or math.min(1, (sw.t - sw.pull) / math.max(0.02, sw.sweep * 0.35))
     palmTo = (f * (1 - u) + palmWay(f, r, deg) * u):normalized()
   end
-  handTo(person, at, 0.05, 1, palmTo, Vec(0, 1, 0))
+  handTo(person, at, 0.05, 1, palmTo, (K.SPEAR_HAND ~= 1 or sw.wallHit) and Vec(0, 1, 0) or nil) -- (a wall slap: fingers up on it)
   if DEBUG_SLAP then
     local ua = person.bone and person.bone("upperarm_r")
     print(string.format("SLAPDBG t%.3f hitAt %.3f at->point %.3f drawn->at %s at-sh %.3f at-ua %s drawn-ua %s sh-ua %s", sw.t, sw.hitAt,

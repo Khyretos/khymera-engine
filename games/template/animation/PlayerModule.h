@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -88,6 +89,14 @@ public:
     // How hard the feet kick those pieces (CharacterDesc::passKick): 1 kicked along and aside with a little lift, 0 only
     // pushed aside. KHY_RUBBLE_KICK=<n> overrides it.
     float rubblePassKick = 1.0f;
+    // CB (Kees 2026-12-15 21:35: "remove the behavior of automatically going to a crawl position or to a lying position
+    // ... never do the automatic squatting or lying because you detect like it's a lower thing"): false = the body never
+    // crouches or crawls by itself under something low; one crouch press crouches (the next stands), the crouch button held
+    // lieHoldS or pressed twice within lieDoubleTapS lies down (the crawl), a press then stands. It still stays low where
+    // standing up has no room. KHY_AUTO_POSTURE=0/1 overrides it.
+    bool autoPosture = true;
+    float lieHoldS = 0.45f;
+    float lieDoubleTapS = 0.3f;
     void start(const glm::vec3& at, float yaw = 0.0f);
     // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
     // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().
@@ -481,6 +490,14 @@ private:
     bool m_crouchToggle = false;
     bool m_crouchKeyBlocked = false; // crouchKeyBlocked
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
+    // autoPosture, or KHY_AUTO_POSTURE=0/1 when set (read once)
+    bool autoPostureNow() const {
+        static const int env = [] { const char* e = std::getenv("KHY_AUTO_POSTURE"); return e && *e ? (*e == '0' ? 0 : 1) : -1; }();
+        return env < 0 ? autoPosture : env == 1;
+    }
+    bool m_lie = false;            // autoPosture off: lying down (the crawl) on the player's own hold / double press
+    double m_lastCrouchPress = -10.0; // autoPosture off: when the last crouch press was (a second one soon after lies down)
+    double m_postureClock = 0.0;      // autoPosture off: seconds of play, for the double press
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 3.0f; // m_headShare: the duck, m the head bone may be over the floor (G120)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     // Task 122g: seconds since the player last turned the camera (mouse or

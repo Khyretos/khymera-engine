@@ -17,6 +17,13 @@ local K = tune.table("garage", {
   -- button from the packs ... instead of the blockouts". Fitted to the gap from its own box (models.bounds), so another
   -- door model drops in here; one that won't load falls back to the shop shutter / light switch
   MODEL = "POLYGON_Street_Racer/SM_Bld_RepairShop_Large_GarageDoor_01",
+  -- Kees 15 Dec 21:35 (picture: "at a particular angle ... the door disappears"): the pack's garage door has holes for
+  -- its windows; the panes are their own model (<MODEL>_Glass), never spawned, so through them the door read as gone.
+  -- Now the panes ride with the door, GLASS_ALPHA solid (0 clear .. 1 solid). KHY_OPTION_GARAGE_GLASS=0: none (before)
+  GLASS_ALPHA = 0.55,
+  -- Kees 15 Dec 21:35: "the door handle should be more to the left ... it should not cover the door": m the lever moves
+  -- out from the door's frame post, away from the door (0: on the post's middle, before)
+  LEVER_PAST = 0.22,
   -- Kees 15 Dec 20:36: "the garage door lever, it moves the whole item, not the lever itself": a lever whose handle is
   -- its own model (the Generic one is one piece), the base stays, only LEVER_HANDLE turns. Without the handle model:
   -- the whole lever leans, as before
@@ -53,6 +60,7 @@ local function loadOr(want, old)
   return models.load(old), old
 end
 local shutter, shutterName = loadOr(K.MODEL, OLD_SHUTTER)
+local glass = shutterName == K.MODEL and khy.option("garage_glass") ~= "0" and models.load(K.MODEL .. "_Glass") or nil
 local lever, leverName = loadOr(K.LEVER_MODEL, OLD_LEVER)
 local handle = leverName == K.LEVER_MODEL and K.LEVER_HANDLE ~= "" and models.load(K.LEVER_HANDLE) or nil
 -- the garage door's side post, from the model's own pieces: how far in from the door's end its middle is (model units,
@@ -125,6 +133,7 @@ local function put(g)
   local yaw = (gar.turn or 0) + extra
   local centre = Vec(gar.pos.x, gar.pos.y + h / 2 - left / 2, gar.pos.z)
   models.move(g.inst, centre - turnDir(mid, yaw), yaw, scale)
+  if g.glass then models.move(g.glass, centre - turnDir(mid, yaw), yaw, scale) end -- (the panes in the door's own frame)
 end
 
 local function wall(g, on)
@@ -154,6 +163,14 @@ for team, base in pairs(bases) do
     g.inst = models.spawn(shutter, { pos = base.garage.pos, yaw = 0, layers = WALLS })
     if shared.cb.keepSeen then shared.cb.keepSeen(g.inst, base.garage.pos) end -- never cleared up close (door.lua)
     if g.inst and shutterName == OLD_SHUTTER then pcall(models.texture, g.inst, "textures/steel_plain.png") end -- (plain steel: the Shops atlas gives it brick)
+    if glass and g.inst then
+      g.glass = models.spawn(glass, { pos = base.garage.pos, yaw = 0, layers = WALLS })
+      if g.glass then
+        pcall(models.materialAlpha, g.glass, nil, K.GLASS_ALPHA)
+        if shared.cb.keepSeen then shared.cb.keepSeen(g.glass, base.garage.pos) end
+        print(string.format("garage: the %s door's window panes in (%s_Glass, %.0f%% solid)", tostring(team), K.MODEL, K.GLASS_ALPHA * 100))
+      end
+    end
     put(g)
     wall(g, true)
     -- the lever: on the wall inside, by the garage door's person-door end
@@ -184,7 +201,7 @@ for team, base in pairs(bases) do
       local inset, thick, long = framePost()
       local k = len / math.max(0.001, long or len) -- (the model is fitted to the gap's length, its thickness kept)
       local inM = inset and inset * k or K.FRAME_INSET
-      g.leverAt = gar.pos + along * (side * (len / 2 - inM)) + into * ((thick or gar.size.z) / 2 + K.FRAME_OUT)
+      g.leverAt = gar.pos + along * (side * (len / 2 - inM + K.LEVER_PAST)) + into * ((thick or gar.size.z) / 2 + K.FRAME_OUT)
       g.leverAt = Vec(g.leverAt.x, floorY + K.LEVER_Y, g.leverAt.z)
       print(string.format("garage: the %s lever on the door's frame post, %.2f m in from its end (%s), %.2f m off the door's middle",
         tostring(team), inM, inset and "post found" or "no post in the model", (thick or gar.size.z) / 2 + K.FRAME_OUT))

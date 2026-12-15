@@ -85,10 +85,17 @@ local function mood()
   return "match"
 end
 
-local now, playing = nil, nil
+local now, playing, said, saidMissing = nil, nil, nil, false
 timer.Create("cb.music", 0.5, 0, function()
   local m = mood()
   if m == now then return end
+  -- (Kees 15 Dec 21:35: "the music is not playing ... in the game": every change of mood says what it found; a mood
+  -- whose track is missing is tried again next tick instead of being taken as playing)
+  if m ~= said then said = m; print(string.format("music: mood %s (was %s); tracks %s", m, tostring(now), (function()
+    local t = {}
+    for k, v in pairs(tracks) do t[#t + 1] = k .. (v.id and "=ready" or "=decoding") end
+    return #t > 0 and table.concat(t, " ") or "none found"
+  end)())) end
   now = m
   if m == "lobby" then
     audio.music(nil, { fade = FADE }); playing = nil
@@ -99,8 +106,13 @@ timer.Create("cb.music", 0.5, 0, function()
     trackId(key)
     local t = tracks[key]
     if t and t.id and t ~= playing then
-      audio.music(t.id, { fade = FADE, volume = t.volume }); playing = t
-      print("music: " .. m)
+      local ok, why = pcall(audio.music, t.id, { fade = FADE, volume = t.volume })
+      playing = ok and t or nil
+      print("music: " .. m .. (ok and "" or (" failed: " .. tostring(why))))
+    elseif not (t and t.id) then
+      if not saidMissing then print("music: no " .. key .. " track to play (" .. tostring(missing or "not decoded yet") .. ")") end
+      saidMissing = true
+      now = nil -- (tried again next tick)
     end
   end
 end)

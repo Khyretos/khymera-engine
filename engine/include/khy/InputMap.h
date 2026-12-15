@@ -186,6 +186,9 @@ public:
     bool pressed(std::string_view a) const { return state(a).pressed; }
     // Whether it came up this update.
     bool released(std::string_view a) const { return state(a).released; }
+    // How long a binding of `action` has been physically down, in seconds as of the last update (0 when none is), whatever
+    // its trigger: a Toggle action's held() flips per press, this is the button itself (CB's crouch: held long to lie down).
+    double physicalHeldFor(std::string_view action) const;
     // Whether it went down since the last endTick(): for code that runs at a fixed rate, which can miss a frame's pressed().
     bool pressedInTick(std::string_view a) const { return state(a).pressedSinceTick; }
     // Whether it came up since the last endTick().

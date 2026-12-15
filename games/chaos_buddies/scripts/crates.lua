@@ -75,6 +75,17 @@ shared.cb.crateSize = function() return SIZE, HEIGHT end
 -- both sides: the canopy is an open shell, and from below its inside faces away (Kees 2026-11-26 13:01: one falling
 -- in the distance looked cut off, "as if the sky is cutting it off")
 local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
+-- Kees 15 Dec 21:35: "the parachutes for the crates and the items should be the white parachute ... the green parachute
+-- is for the characters": data/crates.json parachute_texture (crates and items) and parachute_people_texture (people,
+-- ally.lua) recolour the pack's chute with one of its atlases (models.texture); "" keeps the model's own
+local CHUTE_TEX = data.parachute_texture or ""
+local function chuteLook(inst)
+  if inst and CHUTE_TEX ~= "" and models.texture then
+    local ok, why = pcall(models.texture, inst, CHUTE_TEX)
+    if not ok or why == false then print("crates: parachute texture " .. CHUTE_TEX .. " not used: " .. tostring(why)) ; CHUTE_TEX = "" end
+  end
+  return inst
+end
 -- no bigger than a canopy over a crate (Kees 2026-11-26 17:01: some pack models import far too big; _fit.lua)
 local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(4, 3.5, 4), "parachute model") or 1
 
@@ -279,7 +290,7 @@ local function drop(zone)
   place(c)
   if c.tier ~= "regular" then print(string.format("crates: a %s crate (worth %d) is dropping in %s", t.label or c.tier, valueOf(c), zone.name)) end
   -- the parachute's middle on the crate's top (no straps to the corners)
-  if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
   if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
 end
 
@@ -378,7 +389,7 @@ hook.Add("Tick", "cb.crates.legendary", function()
     c.zone, c.tier = "legendary", "legendary"
     dress(c)
     place(c)
-    if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+    if parachute then c.chute = chuteLook(models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
     if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
     legend.crate = c
     print("crates: the legendary crate is coming down")
@@ -652,6 +663,7 @@ local function settle(team)
   end
 end
 
+local saidSnap = false
 stack = function(team, c)
   local list = stacks[team]
   if #list >= padMax() then return false end -- full: it stays where it lies
@@ -660,8 +672,16 @@ stack = function(team, c)
   settle(team)
   -- a satisfying snap as it goes onto the pad (Kees 9 Dec 20:03: "some kind of a thunky snap effect")
   if audio and not following() then
-    if not (audio.event and audio.event("cb.crate.snap", { pos = c.pos, volume = 0.9 })) then audio.impact(c.pos, "Wood", 0.9) end
+    local ev = audio.event and audio.event("cb.crate.snap", { pos = c.pos, volume = 0.9 })
+    if not ev then audio.impact(c.pos, "Wood", 0.9) end
     shared.cb.sfx("wall_knock", c.pos, 0.5, "Wood")
+    -- Kees 15 Dec 21:35: "I need some kind of thunk sound for when the crates are placed on the mat": the low punch
+    -- under the snap (the blast's thump, soft), so it lands heavy. KHY_OPTION_PAD_THUNK=0: none (before)
+    if khy.option("pad_thunk") ~= "0" then shared.cb.sfx("blast_thump", c.pos, 0.3) end
+    if not saidSnap then
+      saidSnap = true
+      print(string.format("crates: on the pad: %s + wall_knock + thump", ev and "event cb.crate.snap" or "no cb.crate.snap event, Wood impact"))
+    end
   end
   if fx then fx.play("dust", c.pos - Vec(0, HALF, 0), { scale = 0.5 }) end
   return true
@@ -1270,7 +1290,7 @@ local function dropSupply(team, done, key)
     s.inst = models.spawn(m, { pos = s.pos, group = "crates/supply" })
     models.tint(s.inst, Vec(1.6, 1.25, 0.35))
   end
-  if parachute then s.chute = models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
+  if parachute then s.chute = chuteLook(models.spawn(parachute, { pos = s.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE })) end
   if s.chute and models.seeThrough then models.seeThrough(s.chute, false) end -- (G117: the see-through never hides a parachute)
   supplies[#supplies + 1] = s
 end

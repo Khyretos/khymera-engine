@@ -47,9 +47,11 @@ local cards = {}
 -- then your vehicle's, only while you sit in it (Kees 10 Dec 16:49: "put the vehicle health bar just like the buddies and
 -- the drone ... and the amount of crates inside of it"; "vehicles can be stolen, so you only see the vehicle if you're inside")
 local CARDS = MAX + 2
+local arrived, arrivedN, numShown = {}, 0, {} -- (card numbers in order of arrival: ally id / "drone" -> when it came)
+local ARRIVAL = khy.option("arrival_numbers") ~= "0"
 local DRONE_CARD, CAR_CARD = MAX + 1, MAX + 2
 for i = 1, CARDS do
-  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i)
+  cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num" id="num%d">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i, i)
 end
 -- A card's place is its slot's class "s<k>" (0 first): one row on a PC or a phone on its side, rows of PHONE_PER_ROW
 -- up from the bottom on a phone held upright (the drone's and the vehicle's slot follow the buddies', so no fixed ids)
@@ -368,6 +370,24 @@ hook.Add("Think", "cb.ally_hud", function()
   end
   if want ~= "none" then set("phbase", "bottom", want) end
   local now, list = khy.time(), mine(me.team)
+  -- the card numbers in order of arrival (Kees 15 Dec 21:35: "the drone appears with the number 13 ... in order of
+  -- arrival ... if number one gets destroyed, the number two will become number one"): buddies and the drone by when
+  -- each first showed; gone ones drop out and the rest close up. KHY_OPTION_ARRIVAL_NUMBERS=0: the card's slot (before)
+  local dNow = cb.drones and cb.drones[me.team]
+  local here = {}
+  for _, a in ipairs(list) do here[#here + 1] = a.id end
+  if dNow and dNow.state ~= "fall" then here[#here + 1] = "drone" end
+  if cb.myVehicle and cb.myVehicle("p1") then here[#here + 1] = "vehicle" end
+  local still = {}
+  for _, id in ipairs(here) do still[id] = true; if not arrived[id] then arrivedN = arrivedN + 1; arrived[id] = arrivedN end end
+  for id in pairs(arrived) do if not still[id] then arrived[id] = nil end end
+  table.sort(here, function(x, y) return arrived[x] < arrived[y] end)
+  local numberOf = {}
+  for k, id in ipairs(here) do numberOf[id] = k end
+  local function number(i, id)
+    local n = (ARRIVAL and numberOf[id]) or i
+    if numShown[i] ~= n then numShown[i] = n; text("num" .. i, tostring(n)) end
+  end
   local pic = picture()
   local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's
   for i = 1, MAX do
@@ -375,6 +395,7 @@ hook.Add("Think", "cb.ally_hud", function()
     set(id, "display", a and "block" or "none")
     if a then
       slot(i, i - 1)
+      number(i, a.id)
       local since = now - (a.hitAt or -99)
       local hit = since < SHAKE_S
       class(id, "hit", hit and math.floor(since * 16) % 2 == 0)
@@ -427,6 +448,7 @@ hook.Add("Think", "cb.ally_hud", function()
   set("card" .. di, "display", flying and "block" or "none")
   if flying then
     slot(di, math.min(#list, MAX))
+    number(di, "drone")
     set("card" .. di, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + di * 1.3)))
     set("face" .. di, "background-color", faceHex(d.team))
     local dp = dronePicture()
@@ -447,6 +469,7 @@ hook.Add("Think", "cb.ally_hud", function()
   if it then
     local slots = math.min(#list, MAX) + (flying and 1 or 0)
     slot(vi, slots)
+    number(vi, "vehicle")
     set("card" .. vi, "transform", string.format("scale(%.3f)", 1 + 0.025 * math.sin(now * 2.2 + vi * 1.3)))
     local since = now - (v.hurtAt or -99)
     local hit = since < SHAKE_S
