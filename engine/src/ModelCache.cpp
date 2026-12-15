@@ -3,6 +3,7 @@
 
 #include "khy/CookedFile.h"
 #include "khy/Hash.h"
+#include "khy/Log.h"
 #include "khy/Platform.h"
 #include "khy/RuntimeFolder.h"
 
@@ -16,7 +17,9 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <mutex>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <thread>
 #include <type_traits>
@@ -108,11 +111,46 @@ std::string lower(std::string s) {
 
 } // namespace
 
+namespace {
+// G376 (BUILD 64bfb2a0a: CB's first start with an empty cache folder took 3.6-4.1 s, the next ones 1.4 s): an exported
+// game may carry its caches, warmed on the machine that packed it, in "<program folder>/cache-seed" (the start's model
+// list, the shape fits, the cut parts, the textures: everything under its own cache folder). The first time the folder
+// is asked for, each seed file not here yet is copied in; a file already here is kept. KHY_CACHE_SEED=0 skips it.
+void seedOnce(const std::string& gameDir) {
+    static std::once_flag once;
+    std::call_once(once, [&gameDir] {
+        if (const char* v = std::getenv("KHY_CACHE_SEED"); v && std::string_view(v) == "0") return;
+        const char* program = runtimeBasePath();
+        if (!program) return;
+        std::error_code ec;
+        const fs::path seed = fs::path(reinterpret_cast<const char8_t*>(program)) / "cache-seed";
+        if (!fs::is_directory(seed, ec)) return;
+        const fs::path to = fs::path(reinterpret_cast<const char8_t*>(gameDir.c_str()));
+        int copied = 0, kept = 0;
+        for (auto it = fs::recursive_directory_iterator(seed, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            const fs::path rel = fs::relative(it->path(), seed, ec);
+            if (ec || rel.empty()) continue;
+            const fs::path dst = to / rel;
+            if (fs::exists(dst, ec)) {
+                ++kept;
+                continue;
+            }
+            fs::create_directories(dst.parent_path(), ec);
+            if (fs::copy_file(it->path(), dst, ec) && !ec) ++copied;
+            ec.clear();
+        }
+        log::get("Assets")->info("cache seed: {} file(s) copied from the program's cache-seed, {} already here", copied, kept);
+    });
+}
+} // namespace
+
 std::string folder() {
     if (const char* v = std::getenv("KHY_MODEL_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
     if (base.empty()) return std::string();
     const std::string own = exportedCacheName(); // an exported game has caches of its own (khy/RuntimeFolder.h)
+    if (!own.empty()) seedOnce(base + "/khymera-engine/" + own);
     return base + "/khymera-engine" + (own.empty() ? std::string() : "/" + own) + "/models";
 }
 

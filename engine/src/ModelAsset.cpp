@@ -297,6 +297,22 @@ void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadO
             return;
         }
     }
+    // G670 (BUILD 64bfb2a0a: the Synty bulldozer's tracks drew rainbow stripes): a track material ("Tracks1") whose own
+    // track texture isn't here got the pack atlas or the closest-named file, and the track's long UV strip ran across
+    // every colour patch. A pack's track with no texture of its own here (none found, or only a guess by a close name)
+    // is plain dark steel instead. A game's own "track" material with its own texture is left alone.
+    const auto stem = [](const std::string& f) { return toLower(fs::path(f).stem().string()); };
+    const bool packImport = static_cast<bool>(options.atlasForMissing) || options.atlasForUntextured;
+    if (packImport && toLower(mat.name).find("track") != std::string::npos &&
+        (mat.albedoTexture.empty() || stem(mat.albedoTexture) != stem(mat.albedoTextureOriginal))) {
+        log::get("Assets")->info("material '{}' has no track texture here ({}): drawn plain dark steel", mat.name,
+                                 mat.albedoTexture.empty() ? std::string("none") : fs::path(mat.albedoTexture).filename().string());
+        mat.albedoTexture.clear();
+        mat.baseColor = glm::vec3(0.07f, 0.07f, 0.075f);
+        mat.roughness = 0.75f;
+        mat.metallic = 0.3f;
+        return;
+    }
     // A texture the file names that isn't here (Synty's artist .psd): the pack atlas its name points at.
     if (mat.albedoTexture.empty() && namesTexture && options.atlasForMissing && !mat.albedoTextureOriginal.empty()) {
         if (std::string atlas = options.atlasForMissing(mat.albedoTextureOriginal); !atlas.empty()) {
