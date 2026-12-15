@@ -3892,6 +3892,7 @@ Learned from, written anew (nothing copied):
 - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
 include "khy/Garment.h"
+include "khy/AnimRig.h"
 include "khy/Steps.h"
 ```
 
