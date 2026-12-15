@@ -18,7 +18,9 @@ B.lookPicker = B.lookPicker or {
     { name = "White", c = Vec(0.9, 0.9, 0.88) }, { name = "Grey", c = Vec(0.45, 0.45, 0.47) },
     { name = "Charcoal", c = Vec(0.2, 0.2, 0.22) }, { name = "Brown", c = Vec(0.4, 0.27, 0.16) },
   },
-  parts = { { key = "main", name = "Shirt" }, { key = "second", name = "Trousers and joints" } },
+  -- the rows, top to bottom (Kees 15 Dec 21:44: body type, then primary and secondary colour; more later)
+  parts = { { key = "body", name = "Body type" }, { key = "main", name = "Primary colour" }, { key = "second", name = "Secondary colour" } },
+  bodies = { { id = "male", name = "Male" }, { id = "female", name = "Female" } }, -- player.setBody (UAL mannequins, as CB)
   main = 1, second = 9, -- the first pick: orange shirt, dark trousers
   studio = Vec(-260, 40, -300), -- where the white studio stands (away from the town and the home room)
   camera = { back = 3.0, up = 1.1, look = 0.95, fov = 40 }, -- m in front of you, the lens
@@ -27,25 +29,38 @@ B.lookPicker = B.lookPicker or {
 }
 local L = B.lookPicker
 
+-- Paper style (Kees 15 Dec 21:44: "the paper style ... basic construction worker style, done by hand, a little bit dirty,
+-- rough around the edges"): the work order's paper, tape and Caveat pencil hand (foreman.lua), a sticky note for Accept.
 local doc = ui.open([[
 <rml><head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; color: #1c1c22; }
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; }
   div { display: block; }
-  #panel { display: none; position: absolute; right: 4%; top: 14%; width: 360dp; padding: 14dp 16dp; border-radius: 8dp; background-color: #ffffffee; border: 1dp #d4d4dc; }
-  .title { font-size: 22dp; font-weight: bold; color: #e07a1f; margin-bottom: 4dp; }
-  .row { margin-top: 8dp; padding: 6dp 8dp; border-radius: 6dp; border: 2dp #00000000; }
-  .row.on { border: 2dp #e07a1f; background-color: #e07a1f18; }
-  .label { font-size: 15dp; margin-bottom: 4dp; }
-  .sw { display: inline-block; width: 26dp; height: 26dp; margin: 2dp; border-radius: 4dp; border: 2dp #00000022; cursor: pointer; }
-  .sw.on { border: 3dp #1c1c22; }
-  .btns { margin-top: 12dp; }
-  .b { display: inline-block; padding: 6dp 12dp; margin: 3dp 4dp 3dp 0; border-radius: 5dp; background-color: #1c1c22; color: #ffffff; font-size: 15dp; cursor: pointer; }
-  .b.ok { background-color: #e07a1f; }
-  .keys { font-size: 13dp; color: #55555f; margin-top: 10dp; }
+  #panel { display: none; position: absolute; right: 5%; top: 9%; width: 430dp; padding: 16dp 22dp 18dp 22dp;
+           decorator: image(../ui/paper_order.png cover); transform: rotate(-1deg); box-shadow: #00000070 3dp 5dp 12dp 0dp; }
+  .tape { position: absolute; top: -12dp; width: 70dp; height: 24dp; decorator: image(../ui/tape.png fill); }
+  #tl { left: -16dp; transform: rotate(-28deg); } #tr { right: -16dp; transform: rotate(26deg); }
+  .title { font-size: 36dp; font-weight: bold; border-bottom-width: 2dp; border-color: #3b3a3a; }
+  .sub { font-size: 20dp; color: #5a4a30; margin-bottom: 4dp; }
+  .row { margin-top: 8dp; padding: 4dp 8dp 6dp 8dp; border-width: 2dp; border-color: #00000000; }
+  .row.on { border-color: #b02a1e; background-color: #b02a1e14; }
+  .label { font-size: 26dp; font-weight: bold; }
+  .label .now { color: #b02a1e; }
+  .arrow { color: #b02a1e; font-weight: bold; }
+  .sw { display: inline-block; width: 30dp; height: 30dp; margin: 3dp; border-width: 2dp; border-color: #3b3a3a80; cursor: pointer; }
+  .sw.on { border-width: 4dp; border-color: #3b3a3a; }
+  .opt { display: inline-block; font-size: 24dp; padding: 0dp 12dp; margin: 2dp 6dp 2dp 0dp; border-width: 2dp; border-color: #3b3a3a60; cursor: pointer; }
+  .opt.on { border-color: #b02a1e; color: #b02a1e; font-weight: bold; }
+  .btns { margin-top: 10dp; }
+  .b { display: inline-block; font-size: 24dp; padding: 0dp 12dp; margin: 3dp 8dp 3dp 0dp; border-width: 2dp; border-color: #3b3a3a; cursor: pointer; }
+  #ok { display: block; margin-top: 14dp; padding: 10dp 14dp; text-align: center; font-size: 34dp; font-weight: bold;
+        decorator: image(../ui/sticky_yellow.png fill); transform: rotate(1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; cursor: pointer; }
+  .keys { font-size: 20dp; color: #5a4a30; margin-top: 8dp; }
 </style></head><body><div id="panel"></div></body></rml>]])
 
 local open, row, done, back = false, 1, nil, nil
-local pick = { main = L.main, second = L.second }
+local pick = { body = 1, main = L.main, second = L.second }
+local fresh = false -- the frame it opened: the press that opened it is not read again here
+local bodyShown = nil -- the body type the player has now (player.setBody)
 local had = nil -- what you had when it opened (Back puts it back)
 local yaw = 0
 local built = false
@@ -58,6 +73,13 @@ local function apply(look)
   local body = player.body and player.body()
   if not body or not models.color then return false end
   look = look or ((open or not S.look) and pick or S.look)
+  local b = L.bodies[look.body or 1]
+  if b and b.id ~= bodyShown and player.setBody then
+    local ok, why = player.setBody(b.id)
+    print(("look_picker.lua: %s body%s"):format(b.id, ok and "" or (" not drawn: " .. tostring(why))))
+    bodyShown = b.id
+    body = player.body and player.body() or body -- (a new body: colour that one)
+  end
   local m, t = L.colours[look.main or L.main], L.colours[look.second or L.second]
   if not (m and t) then return false end
   if pcall(models.color, body, "M_Main", m.c) then pcall(models.color, body, "M_Joints", t.c)
@@ -89,23 +111,36 @@ end
 local function draw()
   local rows = {}
   for r, part in ipairs(L.parts) do
-    local sw = {}
-    for i, c in ipairs(L.colours) do
-      sw[#sw + 1] = ('<div class="sw%s" id="%s%d" style="background-color: %s;"></div>'):format(pick[part.key] == i and " on" or "", part.key, i, hex(c.c))
+    local items, now = {}, ""
+    if part.key == "body" then
+      for i, b in ipairs(L.bodies) do
+        items[#items + 1] = ('<div class="opt%s" id="body%d">%s</div>'):format(pick.body == i and " on" or "", i, b.name)
+      end
+      now = L.bodies[pick.body].name
+    else
+      for i, c in ipairs(L.colours) do
+        items[#items + 1] = ('<div class="sw%s" id="%s%d" style="background-color: %s;"></div>'):format(pick[part.key] == i and " on" or "", part.key, i, hex(c.c))
+      end
+      now = L.colours[pick[part.key]].name
     end
-    rows[#rows + 1] = ('<div class="row%s" id="row%d"><div class="label">%s: %s</div>%s</div>'):format(row == r and " on" or "", r,
-      part.name, L.colours[pick[part.key]].name, table.concat(sw))
+    rows[#rows + 1] = ('<div class="row%s" id="row%d"><div class="label">%s%s: <span class="now">%s</span></div>%s</div>'):format(
+      row == r and " on" or "", r, row == r and '<span class="arrow">&gt; </span>' or "", part.name, now, table.concat(items))
   end
-  ui.rml(doc, "panel", '<div class="title">Your work clothes</div>' .. table.concat(rows) ..
-    '<div class="btns"><div class="b" id="turnL">&lt; Turn</div><div class="b" id="turnR">Turn &gt;</div></div>' ..
-    '<div class="btns"><div class="b ok" id="ok">Done</div><div class="b" id="back">Back</div></div>' ..
-    '<div class="keys"><prompt action="ui.up" label=""/><prompt action="ui.down" label="Part"/> &nbsp; ' ..
-    '<prompt action="ui.left" label=""/><prompt action="ui.right" label="Colour"/><br/>' ..
-    '<prompt action="ui.prev" label=""/><prompt action="ui.next" label="Turn"/> &nbsp; ' ..
-    '<prompt action="ui.accept" label="Done"/> &nbsp; <prompt action="ui.back" label="Back"/></div>')
+  ui.rml(doc, "panel", '<div class="tape" id="tl"></div><div class="tape" id="tr"></div>' ..
+    '<div class="title">New worker: you</div><div class="sub">Pick your body and your work clothes.</div>' .. table.concat(rows) ..
+    '<div class="btns"><div class="b" id="turnL">&lt; turn</div><div class="b" id="turnR">turn &gt;</div><div class="b" id="back">undo all</div></div>' ..
+    '<div id="ok"><prompt action="ui.accept" label=""/> ACCEPT: off to work</div>' ..
+    '<div class="keys"><prompt action="ui.up" label=""/><prompt action="ui.down" label="row"/> &nbsp; ' ..
+    '<prompt action="ui.left" label=""/><prompt action="ui.right" label="change"/> &nbsp; ' ..
+    '<prompt action="ui.prev" label=""/><prompt action="ui.next" label="turn"/> &nbsp; <prompt action="ui.back" label="undo"/></div>')
+  for i in ipairs(L.bodies) do
+    ui.onClick(doc, "body" .. i, function() row = 1; pick.body = i; apply(); draw() end)
+  end
   for r, part in ipairs(L.parts) do
-    for i in ipairs(L.colours) do
-      ui.onClick(doc, part.key .. i, function() row = r; pick[part.key] = i; apply(); draw() end)
+    if part.key ~= "body" then
+      for i in ipairs(L.colours) do
+        ui.onClick(doc, part.key .. i, function() row = r; pick[part.key] = i; apply(); draw() end)
+      end
     end
   end
   ui.onClick(doc, "turnL", function() yaw = yaw - L.turnStep; face() end)
@@ -118,15 +153,16 @@ local function close(keep)
   if not open then return end
   open = false
   ui.property(doc, "panel", "display", "none")
-  if not keep and had then pick.main, pick.second = had.main, had.second end
-  S.look = { main = pick.main, second = pick.second }
+  ui.show(doc, false)
+  if not keep and had then pick.body, pick.main, pick.second = had.body, had.main, had.second end
+  S.look = { body = pick.body, main = pick.main, second = pick.second }
   apply(S.look)
   if camera and camera.release then camera.release(0) end
   if back then player.teleport(back.pos, back.facing) end -- back in the room, where you stood
   if player.still then player.still(false) end
   shared.setPanel(false)
   if player.captureMouse then player.captureMouse(true) end
-  print(("look_picker.lua: %s: %s and %s"):format(keep and "done" or "back", L.colours[pick.main].name, L.colours[pick.second].name))
+  print(("look_picker.lua: %s: %s, %s and %s"):format(keep and "accepted" or "undone", L.bodies[pick.body].id, L.colours[pick.main].name, L.colours[pick.second].name))
   hook.Run("LookPicked", S.look)
   local d = done
   done, back = nil, nil
@@ -139,9 +175,11 @@ local function openIt(onDone, backTo)
   if open then return true end
   build()
   open, row, done, back, yaw = true, 1, onDone, backTo, 0
+  fresh = true
+  pick.body = (S.look and S.look.body) or 1
   pick.main = (S.look and S.look.main) or L.main
   pick.second = (S.look and S.look.second) or L.second
-  had = { main = pick.main, second = pick.second }
+  had = { body = pick.body, main = pick.main, second = pick.second }
   shared.setPanel(true)
   if player.captureMouse then player.captureMouse(false) end
   face()
@@ -151,33 +189,44 @@ local function openIt(onDone, backTo)
   if camera and camera.hold then
     camera.hold(L.studio + Vec(0.55, C.up, C.back), L.studio + Vec(0.55, C.look, 0), { blend = 0, fov = C.fov })
   end
+  ui.show(doc, true) -- (a ui.open document starts hidden: the panel never showed, Kees 15 Dec 21:44)
   ui.property(doc, "panel", "display", "block")
-  apply()
+  local body = player.body and player.body()
+  if body and models.visible then models.visible(body, true) end
+  local ok, err = pcall(apply)
+  if not ok then print("look_picker.lua: colouring the body failed: " .. tostring(err)) end
   draw()
+  print("look_picker.lua: the panel is drawn (body type, primary, secondary, ACCEPT)")
   print("look_picker.lua: the character screen is open")
   return true
 end
 
 hook.Add("Think", "look_picker", function()
   if not open then return end
+  if fresh then fresh = false; return end
   local n, parts = #L.colours, #L.parts
   local changed = false
   if input.pressed("ui.up") then row = (row - 2) % parts + 1; changed = true end
   if input.pressed("ui.down") then row = row % parts + 1; changed = true end
   local key = L.parts[row].key
-  if input.pressed("ui.left") then pick[key] = (pick[key] - 2) % n + 1; changed = true end
-  if input.pressed("ui.right") then pick[key] = pick[key] % n + 1; changed = true end
+  local count = key == "body" and #L.bodies or n
+  if input.pressed("ui.left") then pick[key] = (pick[key] - 2) % count + 1; changed = true end
+  if input.pressed("ui.right") then pick[key] = pick[key] % count + 1; changed = true end
   if input.pressed("ui.prev") then yaw = yaw - L.turnStep; face() end
   if input.pressed("ui.next") then yaw = yaw + L.turnStep; face() end
   if changed then apply(); draw() end
-  if input.pressed("ui.accept") then close(true) elseif input.pressed("ui.back") then close(false) end
+  -- Accept: A / Enter, and also Interact (E, pad Y) so the key that opened the wardrobe can close it too
+  if input.pressed("ui.accept") or input.pressed("interact") then close(true) elseif input.pressed("ui.back") then close(false) end
 end)
 
--- your colours on your body whenever it is (re)made (a new body id)
-local was = nil
-hook.Add("Think", "look_picker.keep", function()
+-- your colours on your body, put back four times a second and at once on a new body: in the first try the body stayed
+-- the game's own green (Kees 15 Dec 21:44 picture) [theory: something sets it again after us]
+local was, again = nil, 0
+hook.Add("Think", "look_picker.keep", function(dt)
+  again = again - (dt or 0.016)
   local body = player.body and player.body()
-  if body and body ~= was and S.look then was = body; apply() end
+  if not body or not (S.look or open) then return end
+  if body ~= was or again <= 0 or open then was = body; again = 0.25; pcall(apply) end
 end)
 
 shared.lookPicker = {

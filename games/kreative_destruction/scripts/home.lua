@@ -38,9 +38,10 @@ local doc = ui.open([[
           font-effect: outline(2dp #1c1424); }
   #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
           font-effect: outline(2dp #1c1424); }
-  #mission { position: absolute; left: 3%; top: 6%; width: 420dp; font-size: 18dp; color: #f4f2ee; background-color: #14141acc;
-             padding: 8dp 12dp; border-radius: 4dp; border-left: 4dp #ffd84a; }
-  #mission .tag { display: block; font-size: 13dp; color: #ffd84a; font-weight: bold; }
+  /* the mission on a sticky note, pencil hand (Kees 15 Dec 21:44: the paper style everywhere) */
+  #mission { position: absolute; left: 3%; top: 6%; width: 380dp; padding: 12dp 16dp 14dp 16dp; font-family: Caveat; font-size: 28dp;
+             color: #3b3a3a; decorator: image(../ui/sticky_yellow.png fill); transform: rotate(-1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; }
+  #mission .tag { display: block; font-size: 22dp; color: #b02a1e; font-weight: bold; }
 </style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div><div id="mission"></div></body></rml>]])
 local function line(text, hint)
   ui.text(doc, "line", text or "")
@@ -51,6 +52,14 @@ end
 local function mission(text)
   ui.property(doc, "mission", "display", text and "block" or "none")
   if text then ui.rml(doc, "mission", ('<span class="tag">MISSION</span>%s'):format(text)) end
+end
+-- Kees 15 Dec 21:44: until the wardrobe you see no body of your own (a headless body stood up in front of you in the
+-- wake-up shot); from the wardrobe on it is drawn, first person with your body, then third person out of the door
+local bodyHidden = false
+local function showBody(on)
+  local body = player.body and player.body()
+  if body and models.visible then models.visible(body, on) end
+  bodyHidden = not on
 end
 local function mark(key, at, name, label)
   if not (callout and callout.show) then return end
@@ -131,6 +140,7 @@ local function start()
   player.teleport(room.stand, room.toWardrobe)
   if player.view then player.view("first", -8) end
   if player.viewCycle then player.viewCycle({ { view = "first" } }) end -- V and the wheel stay in first person at home
+  showBody(false)
   if player.still then player.still(true) end
   if camera and camera.hold then
     camera.hold(room.pillow, room.pillow + Vec(0, 2, 0.2), { blend = 0 })
@@ -164,6 +174,7 @@ hook.Add("Think", "home", function(dt)
   -- at home it stays first person (the wheel zoomed out of the room: "a floating square"), except in the character
   -- screen and while the wake-up shot holds the camera
   if (step == "dress" or step == "out") and not picking and player.view and player.view() ~= "first" then player.view("first") end
+  if bodyHidden and not picking then showBody(false) end
   local L = H.lines or {}
   local T = H.seconds or {}
   if step == "wake" and frames >= (H.startFrame or 3) then
@@ -190,6 +201,7 @@ hook.Add("Think", "home", function(dt)
     if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, 2.0, L.wardrobe or "Get dressed") end
     if not picking then mark("home", room.wardrobe, "Wardrobe", L.wardrobe or "Get dressed") end
     local function dressed()
+      showBody(true)
       hook.Run("HomeDressed")
       line(L.dressed or "Overalls on. Boots on.", input.promptText and input.promptText("{interact} at the door") or "The door: off to work")
       mission(L.missionOut or "Go out the front door to work.")
@@ -203,10 +215,12 @@ hook.Add("Think", "home", function(dt)
         line(nil); mission(L.missionLook or "Pick your work clothes' colours.")
         if player.viewCycle then player.viewCycle({}) end
         if player.view then player.view("third") end -- (first person draws no body to colour)
+        showBody(true)
         local here = player.position()
         local td = Vec(room.door.x - here.x, 0, room.door.z - here.z)
         shared.lookPicker.open(function(kept)
           picking = false
+          showBody(true) -- dressed: your body in first person from now on
           if player.view then player.view("first", -8) end
           if player.viewCycle then player.viewCycle({ { view = "first" } }) end
           dressed()
@@ -224,6 +238,7 @@ hook.Add("Think", "home", function(dt)
       if player.view then player.view("third") end -- out of the door: the third person game starts
       line(nil)
       mission(nil); mark("home", nil)
+      showBody(true)
       fadeDir = -1
       S.homeDone = true
       go("done")
@@ -244,6 +259,7 @@ hook.Add("TutorialSkipped", "home", function()
     if player.viewCycle then player.viewCycle({}) end
     if player.still then player.still(false) end
     line(nil); mission(nil); mark("home", nil); ui.show(doc, false)
+    showBody(true)
     S.homeDone = true
     go("done")
   end

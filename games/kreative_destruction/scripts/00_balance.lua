@@ -953,7 +953,7 @@ B.birds = {
 -- a skill point each level, spent on K (pad Y). Three branches; `needs` = the skill before it in its branch. Each skill
 -- changes how you play, not only a number. `cost` in points.
 B.skillPointsPerLevel = 1
-B.skillStart = 1 -- points a new game starts with, so the tree is there from the start
+B.skillStart = 0 -- points a new game starts with (Kees 15 Dec: none at the start, they are earned: level up first)
 B.skills = {
   { id = "quick_hands", branch = "Strength", name = "Quick hands", cost = 1,
     about = "The pull and pry bars fill a third faster, and the driver backs screws out faster." },

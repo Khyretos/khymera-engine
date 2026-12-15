@@ -43,14 +43,16 @@ local doc = ui.open((([[
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; pointer-events: none; }
   div { display: block; }
   #bar { position: absolute; bottom: 18dp; left: 0; width: 100%; text-align: center; }
-  .slot { display: inline-block; width: 58dp; height: 58dp; margin: 0 2dp; border-radius: 8dp;
-          background-color: #10141eb0; border-width: 2dp; border-color: #ffffff30; position: relative; }
-  .slot.empty { background-color: #10141e60; }
-  .slot.on { background-color: #2a2412e0; border-color: #ffcc44; }
+  /* paper style (Kees 15 Dec 21:44, "even the toolbar ... stylized a little bit"): each slot a scrap of paper note with a
+     pencil number, the tool in hand ringed in red pencil */
+  .slot { display: inline-block; width: 58dp; height: 58dp; margin: 0 2dp; position: relative;
+          decorator: image(../ui/paper_note.png cover); border-width: 2dp; border-color: #3b3a3a40; box-shadow: #00000060 1dp 3dp 6dp 0dp; }
+  .slot.empty { opacity: 0.55; }
+  .slot.on { border-width: 3dp; border-color: #b02a1e; }
   .slot.away { opacity: 0.5; }
-  .key { position: absolute; left: 5dp; top: 2dp; font-size: 12dp; color: #c9cbd2; }
-  .slot.on .key { color: #ffcc44; }
-  .name { position: absolute; left: 3dp; right: 3dp; bottom: 5dp; font-size: 11dp; text-align: center; line-height: 1.1; }
+  .key { position: absolute; left: 5dp; top: 0dp; font-family: Caveat; font-size: 18dp; font-weight: bold; color: #3b3a3a; }
+  .slot.on .key { color: #b02a1e; }
+  .name { position: absolute; left: 3dp; right: 3dp; bottom: 3dp; font-family: Caveat; font-size: 15dp; color: #3b3a3a; text-align: center; line-height: 1.0; }
   .pic { position: absolute; left: 3dp; top: 3dp; width: 52dp; height: 52dp; }
   .pic img { width: 52dp; height: 52dp; }
   /* Phone (class "touch" on the body, set from input.style(); the same rule CB's hud.lua uses): the stick sits bottom left and

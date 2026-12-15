@@ -107,32 +107,33 @@ end)
 -- The panel.
 local doc = ui.open([[
 <rml><head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
+  /* paper style (Kees 15 Dec 21:44): the notebook is a work notebook's page, pencil hand, red pencil for what you can do */
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; }
   div { display: block; }
-  #panel { position: absolute; left: 12%; top: 10%; width: 76%; padding: 14dp 18dp; border-radius: 10dp;
-           background-color: #141a26f0; border-width: 2dp; border-color: #ffd84a80; }
-  h1 { display: block; font-size: 22dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
-  #points { font-size: 15dp; margin-bottom: 10dp; }
-  #houses { font-size: 14dp; margin-bottom: 10dp; color: #d8d4cc; }
+  #panel { position: absolute; left: 12%; top: 10%; width: 76%; padding: 16dp 22dp;
+           decorator: image(../ui/paper_card.png cover); transform: rotate(-0.5deg); box-shadow: #00000070 3dp 5dp 12dp 0dp; }
+  h1 { display: block; font-size: 38dp; font-weight: bold; color: #3b3a3a; border-bottom-width: 2dp; border-color: #3b3a3a; margin-bottom: 4dp; }
+  #points { font-size: 24dp; margin-bottom: 10dp; color: #b02a1e; }
+  #houses { font-size: 22dp; margin-bottom: 10dp; color: #5a4a30; }
   #houses .h { display: inline-block; margin-right: 18dp; }
   .branch { display: inline-block; width: 31%; margin-right: 2%; vertical-align: top; }
-  .branch h2 { display: block; font-size: 17dp; font-weight: bold; color: #ffe9a8; margin-bottom: 6dp; }
-  .skill { position: relative; padding: 6dp 8dp 8dp 8dp; margin-bottom: 6dp; border-radius: 6dp; background-color: #ffffff12; }
-  .skill .name { font-size: 15dp; font-weight: bold; }
-  .skill .about { font-size: 13dp; color: #d8d4cc; margin-top: 2dp; }
-  .skill .act { margin-top: 5dp; height: 22dp; line-height: 22dp; text-align: center; font-size: 13dp; border-radius: 5dp; }
-  .learn { background-color: #3f9b4f; color: #ffffff; font-weight: bold; cursor: pointer; }
-  .learn:hover { background-color: #52c266; }
-  .done { color: #9fe0a8; }
-  .no { color: #a8a49c; }
-  .skill.got { background-color: #3f9b4f33; }
-  #close { position: absolute; right: 14dp; top: 12dp; width: 80dp; height: 26dp; line-height: 26dp; text-align: center;
-           border-radius: 5dp; background-color: #ffffff22; cursor: pointer; }
-  #close:hover { background-color: #ffffff44; }
+  .branch h2 { display: block; font-size: 28dp; font-weight: bold; color: #3b3a3a; margin-bottom: 6dp; }
+  .skill { position: relative; padding: 6dp 8dp 8dp 8dp; margin-bottom: 6dp; border-width: 2dp; border-color: #3b3a3a50; }
+  .skill .name { font-size: 24dp; font-weight: bold; }
+  .skill .about { font-size: 20dp; color: #5a4a30; margin-top: 2dp; }
+  .skill .act { margin-top: 5dp; height: 26dp; line-height: 26dp; text-align: center; font-size: 22dp; }
+  .learn { border-width: 2dp; border-color: #b02a1e; color: #b02a1e; font-weight: bold; cursor: pointer; }
+  .learn:hover { background-color: #b02a1e22; }
+  .done { color: #2f6b38; font-weight: bold; }
+  .no { color: #8a8478; }
+  .skill.got { border-color: #2f6b38; }
+  #close { position: absolute; right: 14dp; top: 12dp; width: 80dp; height: 30dp; line-height: 30dp; text-align: center; font-size: 24dp;
+           border-width: 2dp; border-color: #3b3a3a; cursor: pointer; }
+  #close:hover { background-color: #3b3a3a22; }
   /* G432: the town map (townmap.lua), from here too (a pad has no M) */
-  #mapbtn { position: absolute; right: 104dp; top: 12dp; width: 100dp; height: 26dp; line-height: 26dp; text-align: center;
-            border-radius: 5dp; background-color: #2d6fb8; cursor: pointer; }
-  #mapbtn:hover { background-color: #3f86d4; }
+  #mapbtn { position: absolute; right: 104dp; top: 12dp; width: 110dp; height: 30dp; line-height: 30dp; text-align: center; font-size: 24dp;
+            border-width: 2dp; border-color: #2d4f8a; color: #2d4f8a; cursor: pointer; }
+  #mapbtn:hover { background-color: #2d4f8a22; }
   #nudge { position: absolute; left: 1%; top: 30%; font-size: 13dp; color: #ffcc44; display: none; }
   /* phone, portrait: the tool bar is a column down the left edge (slots 6..50dp, to about 65% down) and the work order
      sits right of it up top: the nudge goes under the game's view band (game.json hud.portraitView 0.3-0.7), left,

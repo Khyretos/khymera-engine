@@ -444,15 +444,17 @@ end)
 -- shows on the card; E or walking away closes it.
 local qDoc = ui.open([[
 <rml><head><style>
-  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; }
-  #ask { display: none; position: absolute; left: 30%; bottom: 14%; width: 40%; padding: 10dp 14dp; border-radius: 8dp; background-color: #141a26e8; }
-  .who { font-size: 15dp; font-weight: bold; color: #ffd84a; margin-bottom: 4dp; }
-  .q { display: block; font-size: 15dp; padding: 4dp 8dp; margin-top: 3dp; border-radius: 5dp; background-color: #ffffff14; cursor: pointer; }
-  .q:hover { background-color: #ffffff30; }
-  .q.on { background-color: #e07a1fcc; color: #14141a; }
-  .keys { display: block; font-size: 13dp; color: #c8c4bc; margin-top: 8dp; }
-  .a { font-size: 15dp; color: #e8e4dc; margin: 6dp 0; }
-  #tipF { position: absolute; font-size: 15dp; padding: 3dp 8dp; border-radius: 4dp; background-color: #14141aaa; display: none; }
+  /* paper style (Kees 15 Dec 21:44): his talk on a clipboard sheet in pencil, the picked question circled in red */
+  body { width: 100%; height: 100%; font-family: Caveat; color: #3b3a3a; }
+  #ask { display: none; position: absolute; left: 28%; bottom: 12%; width: 44%; padding: 14dp 20dp 16dp 20dp;
+         decorator: image(../ui/paper_order.png cover); transform: rotate(0.8deg); box-shadow: #00000070 3dp 5dp 12dp 0dp; }
+  .who { font-size: 32dp; font-weight: bold; border-bottom-width: 2dp; border-color: #3b3a3a; margin-bottom: 4dp; }
+  .q { display: block; font-size: 25dp; padding: 1dp 8dp; margin-top: 3dp; border-width: 2dp; border-color: #00000000; cursor: pointer; }
+  .q:hover { border-color: #3b3a3a40; }
+  .q.on { border-color: #b02a1e; color: #b02a1e; font-weight: bold; }
+  .keys { display: block; font-size: 20dp; color: #5a4a30; margin-top: 8dp; }
+  .a { font-size: 25dp; color: #5a4a30; margin: 6dp 0; }
+  #tipF { position: absolute; font-family: Noto Sans; font-size: 15dp; color: #f4f2ee; padding: 3dp 8dp; border-radius: 4dp; background-color: #14141aaa; display: none; }
 </style></head><body><div id="tipF"></div><div id="ask"></div></body></rml>]])
 local asking, answer = false, nil
 -- Kees 15 Dec ("navigate it with your controller ... up, down ... select with A, B to stop"): a picked row (sel), moved
