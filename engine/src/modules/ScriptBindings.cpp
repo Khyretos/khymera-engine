@@ -480,6 +480,11 @@ void ScriptModule::bindModels() {
             return luaL_error(L, "models.load: '%s' must be an asset name or a relative path inside the game's folder", name.c_str());
         id = loadAsset(name, &why, twoSided);
         if (!id) {
+            // G257: a car the demo's level named was "not loaded: nil" for rounds, because its gathered assets/synty was older than
+            // the level and loadAsset gave no reason. Say where it looked and what refreshes it.
+            if (why.empty())
+                why = "'" + name + "' is not in this game's assets (" + std::to_string(catalog().assets.size()) +
+                      " in its catalog); if the game keeps its own copies in assets/synty, refresh them: python3 tools/project/gather_assets.py <game folder>";
             lua_pushnil(L);
             lua_pushstring(L, why.c_str());
             return 2;

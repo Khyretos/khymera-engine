@@ -2,17 +2,70 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (28)
+## Copied here (90)
 
+- `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
+- `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/ice.png` (0.1 KB)
+- `synty/POLYGON_City_SourceFiles/FBX/Veh/SM_Veh_Car_Muscle_01.fbx` (183.7 KB)
+- `synty/POLYGON_City_SourceFiles/MaterialList_PolygonCity.txt` (124.8 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/Emissive_01.png` (14.0 KB)
+- `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_01_A.png` (84.3 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Sledge.fbx` (33.3 KB)
+- `synty/POLYGON_Construction/MaterialList_PolygonConstruction.txt` (163.9 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Pistol.FBX` (118.6 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Rifle.png` (3.7 KB)
+- `synty/POLYGON_Construction/FBX/SK_Veh_Crane_01_WreckingBall_01.fbx` (36.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Wire_01.fbx` (28.7 KB)
+- `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Section_01.fbx` (75.9 KB)
+- `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)
+- `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Slide_01.fbx` (31.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Top_01.fbx` (285.4 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/FBX/Environment/SM_Env_Pine_01.fbx` (459.4 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/MaterialList_PNB_Alpine_Mountain.txt` (48.3 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/MaterialList_PNB_Core.txt` (2.2 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Dirt_Texture_01.png` (203.6 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Grass_Texture_01.png` (207.4 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/IceSheet_Texture_01.png` (138.1 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Ice_Texture_01.png` (2902.7 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Moss_Red_Texture_01.png` (2998.0 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Moss_Rock_Red_Texture_01.png` (2061.2 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Mud_Texture_01.png` (135.8 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/PolygonNatureBiomesS2_Alpine_Texture_01.png` (1810.8 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Rock_Rough_Moss_Red_Texture_01.png` (3036.8 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/Textures/Rock_Texture_01.png` (1225.8 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/FBX/Environment/SM_Env_Pine_02.fbx` (730.4 KB)
+- `synty/POLYGON_NatureBiomes_AlpineMountain/FBX/Environment/SM_Env_Pine_03.fbx` (1710.1 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Rock_01.fbx` (61.6 KB)
+- `synty/POLYGON_Casino/MaterialList_PolygonCasino.txt` (366.2 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Rock_03.fbx` (65.6 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Rock_05.fbx` (74.5 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/MaterialList_PNB_Core.txt` (2.2 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/MaterialList_PNB_Meadow_Forest.txt` (75.0 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/Textures/PolygonNatureBiomes_Meadow_Texture_01.png` (1810.9 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_01.fbx` (135.8 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_02.fbx` (137.8 KB)
+- `synty/POLYGON_Casino/FBX/Environment/SM_Env_Tree_03.fbx` (137.6 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Birch_01.fbx` (2500.3 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Meadow_01.fbx` (5548.0 KB)
+- `synty/POLYGON_NatureBiomes_MeadowForest/FBX/SM_Env_Tree_Meadow_02.fbx` (2694.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_WalkieTalkie_01.fbx` (32.2 KB)
-- `synty/POLYGON_Prototype/OBJ/SM_Prop_C4_01.obj` (38.4 KB)
+- `synty/POLYGON_Prototype/FBX/SM_Prop_C4_01.fbx` (27.4 KB)
+- `synty/POLYGON_Prototype/MaterialList_PolygonPrototype.txt` (89.0 KB)
+- `synty/POLYGON_Prototype/Textures/PolygonPrototype_Texture_01.png` (162.5 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_C4_02.fbx` (22.3 KB)
+- `synty/POLYGON_BattleRoyale/MaterialList_PolygonBattleRoyale.txt` (208.9 KB)
+- `synty/POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png` (290.7 KB)
+- `synty/POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Vehicles_01_Emmision.png` (34.1 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Jackhammer_01.fbx` (39.4 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Jackhammer_01_Bit.fbx` (30.2 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Hammer_Sledge.fbx` (33.3 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Ammo_BulletLarge_01.fbx` (19.8 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Grenade_01.fbx` (34.3 KB)
+- `synty/POLYGON_BattleRoyale/Textures/Weapons/Wep_Skin_01.png` (5.1 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Pistol_Bullet_01.fbx` (22.4 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Pistol_Heavy_01.fbx` (60.0 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Pistol_Revolver_01.fbx` (103.1 KB)
@@ -21,19 +74,90 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Sniper_01.fbx` (117.9 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Sniper_Heavy_01.fbx` (124.5 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Wep_Sniper_Mil_01.fbx` (67.4 KB)
-- `animations/UAL1_Standard.fbx` (23197.9 KB)
-- `animations/UAL2.fbx` (68737.8 KB)
-- `animations/UAL2_RM.fbx` (68806.8 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wood.png` (1.9 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Aim.png` (4.6 KB)
-- `unity-store/RayFire for Unity - Obsolete/khy-baked/concrete.png` (0.1 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/bed.png` (2.9 KB)
+- `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/block.png` (0.5 KB)
+- `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
+- `unity-store/Warrior Animations/Assets/Warrior/Materials/default.tga` (3.0 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
 - `unity-store/RayFire for Unity - Obsolete/khy-baked/glass.png` (0.1 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/grass.png` (1.6 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/gun.png` (10.7 KB)
+- `unity-store/RayFire for Unity - Obsolete/khy-baked/ice.png` (0.1 KB)
+- `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Idle.fbx` (2749.8 KB)
+- `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Line.png` (4.4 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
+- `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
+- `synty/POLYGON_Nature/Textures/Ground_Textures/Snow.png` (212.0 KB)
 - `unity-store/Seamless - Procedural Texture Designer/khy-baked/Soil.png` (0.1 KB)
-- `unity-store/FREE Low Poly Human - RPG Character/Assets/Blink/Art/Animations/Animations_Starter_Pack/Movement/Sprint.fbx` (1739.7 KB)
-- `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Walk.anim` (992.6 KB)
+- `unity-store/Water Shaders V2x/Assets/#NVJOB Water Shaders V2/Example Scenes/Environment/Sound/Sound.ogg` (830.8 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wall.png` (0.7 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wood.png` (1.9 KB)
 
 ## Named but not found (0)
 
 Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
+
+## Guessed: a name in more than one pack (59)
+
+- Concrete is in 3 packs (assets, synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Concrete slab is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Glass is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Ice is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Pistol is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Rifle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Crane_01_WreckingBall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_Wire_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Section_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Slide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Top_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Birch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Meadow_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Meadow_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Item_WalkieTalkie_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_C4_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Prop_C4_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Jackhammer_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Concrete_Breaker_Jackhammer_01_Bit is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Tool_Hammer_Sledge is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Ammo_BulletLarge_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Grenade_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Pistol_Bullet_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Pistol_Heavy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Pistol_Revolver_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Rifle_Assault_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Rifle_Assault_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Sniper_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Sniper_Heavy_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Wep_Sniper_Mil_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Wood is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- aim is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- bed is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- block is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- concrete is in 3 packs (assets, synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- default is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- explosion is in 4 packs (assets, sounds, synty, unity-store); took sounds. Write Pack/Name or name the pack in docs/ASSETS.md.
+- glass is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- grass is in 3 packs (assets, sprites, synty); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- gun is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- ice is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- idle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- line is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- props is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- rock is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- snow is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- soil is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- sound is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- wall is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- wood is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
