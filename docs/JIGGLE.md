@@ -49,7 +49,7 @@ Three solvers move the parts, the same parameters for each
 |---|---|---|
 | Springs (default) | a damped spring per axis, 120 Hz fixed step | 4 parts: microseconds (khy_bench `jiggle_tissue_springs_4`) |
 | Jolt | each part a closed, filled soft body (a dome of ~100 vertices) with its back held on the body, in its own Jolt world | khy_bench `jiggle_tissue_jolt_4` (PC and phone: BUILD) |
-| FEMFX | each part a dome of ~190 tetrahedra (finite elements) with its back held on the body, in its own FEMFX scene; stiffness from `hz`, Rayleigh damping 2 zeta omega | khy_bench `jiggle_tissue_femfx_4` |
+| FEMFX | each part a dome of ~190 tetrahedra (finite elements) with its back held on the body, in its own FEMFX scene; stiffness from `hz` times a softness share (0.1, `KHY_TISSUE_FEMFX_SOFT`: the coarse dome is far stiffer than the ball formula says, G262 r3b), Poisson 0.3, Rayleigh damping 2 zeta omega | khy_bench `jiggle_tissue_femfx_4` |
 
 The soft solvers squash and bulge for real inside; what the skin is given
 of them is where each part's middle went (the mean of its free vertices),

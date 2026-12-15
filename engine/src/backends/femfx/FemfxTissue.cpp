@@ -16,6 +16,7 @@
 #include <array>
 #include <cfloat>
 #include <cstdint>
+#include <cstdlib>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -34,6 +35,20 @@ glm::vec3 toG(const AMD::FmVector3& v) { return { v.x, v.y, v.z }; }
 AMD::FmVector3 toF(const glm::vec3& v) { return AMD::FmInitVector3(v.x, v.y, v.z); }
 
 float eased(float x, float travel) { return travel > 0.0f ? travel * std::tanh(x / travel) : 0.0f; }
+
+// G262 r3b: the share of the ball formula's Young's modulus the tet dome gets (see build()). [theory] 0.1: a dynamic throw goes
+// with 1/sqrt(E) to 1/E, so 1.2 mm becomes ~4-12 mm, the heavy gel asked for, under the travel the drawn offset eases into.
+constexpr float kFemfxSoft = 0.1f;
+
+// kFemfxSoft, or KHY_TISSUE_FEMFX_SOFT (0.01-1) for the gate's sweep.
+float femfxSoftness() {
+    static const float s = [] {
+        const char* e = std::getenv("KHY_TISSUE_FEMFX_SOFT");
+        const float v = e ? static_cast<float>(std::atof(e)) : 0.0f;
+        return v > 0.0f ? std::clamp(v, 0.01f, 1.0f) : kFemfxSoft;
+    }();
+    return s;
+}
 
 // One thread, every task run where it is handed out (as the soft-body lab's test does): a few hundred tets per body.
 int oneThread() { return 1; }
@@ -243,8 +258,12 @@ private:
             const float w = kTwoPi * std::max(z.spring.hz.y, 0.1f);
             Material m;
             m.density = z.density;
-            m.stiffness = (4.0f / 3.0f) * w * w * r * r * z.density;
-            m.poissonsRatio = 0.4f;
+            // G262 r3b (gate 29, a96545f02): with the ball formula alone the dome threw 1.2 mm on a dead stop from 3 m/s where
+            // the springs of the same hz throw their whole travel (2.5-4 cm): ~20x too stiff [proven by the test line]. Cause
+            // [theory]: 72-point linear tets lock, more so nearly incompressible (Poisson 0.4). Poisson 0.3 and a softness
+            // factor (femfxSoftness(): KHY_TISSUE_FEMFX_SOFT, default kFemfxSoft) to be set from the gate's sweep.
+            m.stiffness = (4.0f / 3.0f) * w * w * r * r * z.density * femfxSoftness();
+            m.poissonsRatio = 0.3f;
             m.fractureStressThreshold = 1.0e12f;
             m.plasticYieldThreshold = 1.0e12f;
             softlab::Host::SpawnOptions so;
