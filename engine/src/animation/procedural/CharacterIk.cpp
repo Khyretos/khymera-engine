@@ -1107,7 +1107,14 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 // transfer only once the other foot has the weight (or after
                 // transferWait: both feet up, a run's flight).
                 L.wait += dt;
-                if (!single || L.wait >= f.transferWait) {
+                // G851 (walk_demo runproof 64bfb2a0a at 60 fps, f1080-1088): the trailing foot was still held on the last tread at
+                // the foot of a sprint down while the other foot was in the air, so it waited transferWait (0.15 s) as the body sped
+                // from 1.8 to 5 m/s away from it. The held leg ran out of reach and stand-tall's leg cap pulled the hips down 34 cm
+                // in 6 frames, then the hips came back up as a squat. A held foot the clip lifts lets go once it is
+                // stretched further than one leg can hold (maxStretch: maxStretchSingle on one leg): nothing stands on it any
+                // more. KHY_LOCK_STRETCH_GO=0 = before.
+                static const bool stretchGo = !(std::getenv("KHY_LOCK_STRETCH_GO") && std::getenv("KHY_LOCK_STRETCH_GO")[0] == '0');
+                if (!single || L.wait >= f.transferWait || (stretchGo && stretch > maxStretch)) {
                     L.state = LockState::Free;
                     L.wait = 0.0f;
                 }
