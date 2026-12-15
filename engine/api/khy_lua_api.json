@@ -30171,7 +30171,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/speedbumps.lua",
-       "line": 43
+       "line": 44
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
@@ -38072,7 +38072,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/speedbumps.lua",
-       "line": 39
+       "line": 40
       }
      ]
     },
@@ -50595,7 +50595,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/speedbumps.lua",
-       "line": 98
+       "line": 100
       }
      ]
     },
