@@ -113,7 +113,26 @@ void main() {
 #ifndef SOFTWARE_RAYS
     if (pointTraced) {
         // Facing away from the light: in its own shadow (the lit shader's N.L is 0 there anyway).
-        pointLit = dot(worldN, pointPos - worldPos) <= 0.0 ? 0.0 : (pointBlocked(start, pointPos, pc.pointOpts.x) ? 0.0 : 1.0);
+        if (dot(worldN, pointPos - worldPos) <= 0.0) {
+            pointLit = 0.0;
+        } else if (pc.pointOpts.y <= 0.0) {
+            pointLit = pointBlocked(start, pointPos, pc.pointOpts.x) ? 0.0 : 1.0;
+        } else {
+            // G861: 8 rays to points over a disc of the lamp's radius facing the surface (a soft edge, not a black cut-out);
+            // the spread turns by a per-pixel hash so the 8 steps blur into a gradient.
+            vec3 toL = normalize(pointPos - worldPos);
+            vec3 ax = normalize(cross(toL, abs(toL.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+            vec3 ay = cross(toL, ax);
+            float turn = fract(sin(dot(vec2(p), vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+            float litSum = 0.0;
+            for (int k = 0; k < 8; ++k) {
+                float a = turn + float(k) * 2.3999632; // golden angle
+                float rr = sqrt((float(k) + 0.5) / 8.0) * pc.pointOpts.y;
+                vec3 target = pointPos + (ax * cos(a) + ay * sin(a)) * rr;
+                litSum += pointBlocked(start, target, pc.pointOpts.x) ? 0.0 : 1.0;
+            }
+            pointLit = litSum / 8.0;
+        }
     }
 #endif
     imageStore(shadowOut, p, vec4(lit, -c.z, pointLit, sunTraced ? 1.0 : 0.0));

@@ -18,12 +18,21 @@
 namespace khy {
 
 namespace {
+// G861: a torch's shadow was a solid black cut-out (one ray per pixel to a point). The rays now go to points spread over the
+// lamp's radius, so the edge fades. KHY_POINT_SHADOW_SOFT=metres (default 0.12; 0 = the old single hard ray).
+float pointLampRadius() {
+    static const float r = [] {
+        const char* v = std::getenv("KHY_POINT_SHADOW_SOFT");
+        return v && *v ? std::max(0.0f, static_cast<float>(std::atof(v))) : 0.12f;
+    }();
+    return r;
+}
 
 struct ShadowRayPush {
     glm::mat4 invProj;
     glm::vec4 limits; // size in pixels, KHY's nearest traced distance, the farthest
     glm::vec4 point;  // the ray-shadowed point light: where, w its range (0 = none)
-    glm::vec4 pointOpts; // x: how far short of it rays stop
+    glm::vec4 pointOpts; // x: how far short of it rays stop, y: the lamp's radius for soft edges (m, 0 = one hard ray)
 };
 static_assert(sizeof(ShadowRayPush) <= 128, "push constants: the guaranteed minimum is 128 bytes");
 
@@ -263,7 +272,7 @@ void ShadowRayPass::record(VkCommandBuffer cmd, uint32_t frame, const VulkanRend
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, m_layout, 0, 1, &set, 0, nullptr);
     const ShadowRayPush push{ glm::inverse(proj),
                               glm::vec4(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height), settings.khyFrom, settings.maxDistance),
-                              m_software ? glm::vec4(0.0f) : point, glm::vec4(pointNear, 0.0f, 0.0f, 0.0f) };
+                              m_software ? glm::vec4(0.0f) : point, glm::vec4(pointNear, pointLampRadius(), 0.0f, 0.0f) };
     vkCmdPushConstants(cmd, m_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
     if (m_timing) {
         readTiming(s); // this slot's last measurement: its frame is done
