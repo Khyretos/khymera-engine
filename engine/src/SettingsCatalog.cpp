@@ -650,6 +650,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.surfaceDecals = d.surfaceDecals;
     g.weatherSurfaces = d.weatherSurfaces;
     g.cloudShadows = d.cloudShadows;
+    const float budgetBefore = s.performance.pixelBudgetMpx; // Low keeps the device's picture cap (G849: Low drew 1080x2400 on a phone whose default is 720p)
     s.performance.pixelBudgetMpx = 0.0f;
     s.performance.maxLivePieces = 0.0f;
     s.performance.renderScale = 1.0f;
@@ -666,6 +667,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.cloudVolume = 0.0f; // flat clouds
         g.cloudDetail = 0.5f;
         s.performance.renderScale = 0.75f;
+        s.performance.pixelBudgetMpx = budgetBefore;
         break;
     case QualityPreset::Medium:
         g.shadowResolution = 1024;

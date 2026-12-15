@@ -193,6 +193,13 @@ TEST(SettingsCatalog, PresetsMatchThemselvesAndHighIsTheDefault) {
     khy::applyQualityPreset(medium, khy::QualityPreset::Medium);
     khy::applyQualityPreset(high, khy::QualityPreset::High);
     EXPECT_LT(low.performance.renderScale, medium.performance.renderScale);
+    // G849: Low on a phone must not draw more pixels than the phone's own default (it kept 1080x2400 where the default is 720p).
+    EngineSettings onPhone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_GT(onPhone.performance.pixelBudgetMpx, 0.0f);
+    const float phoneBudget = onPhone.performance.pixelBudgetMpx;
+    khy::applyQualityPreset(onPhone, khy::QualityPreset::Low);
+    EXPECT_FLOAT_EQ(onPhone.performance.pixelBudgetMpx, phoneBudget);
+    EXPECT_FLOAT_EQ(low.performance.pixelBudgetMpx, 0.0f) << "a desktop has no cap, Low adds none";
     EXPECT_LE(medium.graphics.shadowResolution, high.graphics.shadowResolution);
     EXPECT_LT(low.graphics.msaa, medium.graphics.msaa);
     EXPECT_LT(medium.graphics.msaa, high.graphics.msaa);
