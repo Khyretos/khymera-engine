@@ -12,6 +12,7 @@
 #include "khy/Picking.h"
 #include "khy/ScriptVM.h"
 #include "khy/TreeGrowth.h"
+#include "khy/TreeKit.h"
 #include "khy/SphereImpostors.h"
 #include "TerrainLook.h"
 #include "khy/modules/ModelModule.h"
@@ -1490,6 +1491,35 @@ void ScriptTerrain::bind(ScriptVM& vm) {
                       double(bark.b), double(leaves.r), double(leaves.g), double(leaves.b));
         const uint32_t model = m_models->add(treeModel(growTree(g), sides, leafSize, bark, leaves, g.seed), key);
         lua_pushinteger(L, lua_Integer(model));
+        return 1;
+    });
+    // terrain.treeKit{species, seed, maxTriangles} -> model: one of the kit's low-poly trees (khy/TreeKit.h), to place with
+    // terrain.scatter{model =}. species is a name ("oak", "tall oak", "birch", "spruce", "pine", "willow", "bushy", "gnarled") or
+    // 1..8; seed any whole number (8 species x 7 seeds = 56 different trees); maxTriangles 100..4000, default 1400.
+    vm.registerFunction("terrain", "treeKit", [this](lua_State* L) {
+        if (!m_models) return luaL_error(L, "terrain.treeKit: this game has no models module");
+        if (!lua_istable(L, 1)) return luaL_error(L, "terrain.treeKit: the argument is a table {species =, seed =, maxTriangles =}");
+        int species = 0;
+        lua_getfield(L, 1, "species");
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            species = std::clamp(int(lua_tointeger(L, -1)) - 1, 0, kTreeSpeciesCount - 1);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            const std::string want = lua_tostring(L, -1);
+            bool found = false;
+            for (int k = 0; k < kTreeSpeciesCount; ++k)
+                if (want == treeSpeciesName(TreeSpecies(k))) { species = k; found = true; }
+            if (!found) {
+                lua_pop(L, 1);
+                return luaL_error(L, "terrain.treeKit: species is oak, tall oak, birch, spruce, pine, willow, bushy or gnarled (or 1 to 8)");
+            }
+        }
+        lua_pop(L, 1);
+        const uint32_t seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
+        LowPolyTreeOptions o;
+        o.maxTriangles = int(std::clamp(ScriptVM::fieldNumber(L, 1, "maxTriangles", float(o.maxTriangles)), 100.0f, 4000.0f));
+        char key[96];
+        std::snprintf(key, sizeof key, "khy:treekit:%d:%u:%d", species, seed, o.maxTriangles);
+        lua_pushinteger(L, lua_Integer(m_models->add(lowPolyTree(TreeSpecies(species), seed, o), key)));
         return 1;
     });
     // terrain.grass{layer, density, height, color, blades, sway, pos, radius, max, maxSlope, ...}

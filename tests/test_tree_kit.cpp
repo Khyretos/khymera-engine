@@ -1,0 +1,71 @@
+#include "khy/TreeKit.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <set>
+#include <string>
+
+using namespace khy;
+
+namespace {
+// A fingerprint of a model's shape and colours: two trees with the same one are the same tree.
+std::string fingerprint(const ModelData& m) {
+    char buf[200];
+    float sum = 0.0f;
+    for (const ModelMesh& mesh : m.meshes)
+        for (const ModelVertex& v : mesh.vertices) sum += v.position.x * 1.3f + v.position.y * 0.7f + v.position.z * 1.9f;
+    std::snprintf(buf, sizeof buf, "%zu/%.3f/%.3f/%.3f/%.3f", modelTriangleCount(m), double(sum), double(m.materials[1].baseColor.g), double(m.boundsMax.y),
+                  double(m.boundsMax.x));
+    return buf;
+}
+} // namespace
+
+TEST(TreeKit, FiftySixTreesAllDifferAndAllFitTheBudget) {
+    std::set<std::string> seen;
+    for (int s = 0; s < kTreeSpeciesCount; ++s)
+        for (uint32_t seed = 1; seed <= 7; ++seed) {
+            const ModelData m = lowPolyTree(TreeSpecies(s), seed);
+            const size_t tris = modelTriangleCount(m);
+            EXPECT_LE(tris, 1400u) << treeSpeciesName(TreeSpecies(s)) << " seed " << seed;
+            EXPECT_GE(tris, 150u) << treeSpeciesName(TreeSpecies(s)) << " seed " << seed << " is not a stick";
+            ASSERT_GE(m.meshes.size(), 2u);
+            EXPECT_EQ(m.meshes[0].foliage, FoliagePart::Trunk);
+            EXPECT_EQ(m.materials.size(), 3u);
+            for (const ModelMesh& mesh : m.meshes) {
+                ASSERT_EQ(mesh.indices.size() % 3, 0u);
+                for (const uint32_t i : mesh.indices) ASSERT_LT(i, mesh.vertices.size());
+                for (const ModelVertex& v : mesh.vertices) EXPECT_NEAR(glm::length(v.normal), 1.0f, 1e-3f);
+            }
+            EXPECT_LT(m.boundsMin.y, 0.1f) << "its foot is at the ground";
+            EXPECT_GT(m.boundsMax.y, 2.0f);
+            EXPECT_LT(m.boundsMax.y, 14.0f);
+            seen.insert(fingerprint(m));
+        }
+    EXPECT_EQ(seen.size(), 56u) << "8 species x 7 seeds are 56 different trees";
+}
+
+TEST(TreeKit, TheSameSpeciesAndSeedGiveTheSameTree) {
+    const ModelData a = lowPolyTree(TreeSpecies::Birch, 3), b = lowPolyTree(TreeSpecies::Birch, 3);
+    EXPECT_EQ(fingerprint(a), fingerprint(b));
+    EXPECT_NE(fingerprint(a), fingerprint(lowPolyTree(TreeSpecies::Birch, 4)));
+}
+
+TEST(TreeKit, ASmallerBudgetGivesAFewerTriangleTree) {
+    LowPolyTreeOptions small;
+    small.maxTriangles = 500;
+    const ModelData m = lowPolyTree(TreeSpecies::Oak, 2, small);
+    EXPECT_LE(modelTriangleCount(m), 500u);
+    EXPECT_LT(modelTriangleCount(m), modelTriangleCount(lowPolyTree(TreeSpecies::Oak, 2)));
+}
+
+TEST(TreeKit, SpeciesLookDifferent) {
+    // A spruce is tall and narrow, a willow wide and low: the crown's shape, not only its colour, tells them apart.
+    const ModelData spruce = lowPolyTree(TreeSpecies::Spruce, 1), willow = lowPolyTree(TreeSpecies::Willow, 1);
+    const float spruceRatio = (spruce.boundsMax.y - spruce.boundsMin.y) / std::max(spruce.boundsMax.x - spruce.boundsMin.x, 0.1f);
+    const float willowRatio = (willow.boundsMax.y - willow.boundsMin.y) / std::max(willow.boundsMax.x - willow.boundsMin.x, 0.1f);
+    EXPECT_GT(spruceRatio, willowRatio);
+    EXPECT_STRNE(treeSpeciesName(TreeSpecies::Oak), treeSpeciesName(TreeSpecies::Pine));
+}

@@ -71,6 +71,7 @@ add_executable(khy_tests
     test_terrain.cpp
     test_dev_console.cpp
     test_tree_growth.cpp
+    test_tree_kit.cpp
     test_crowd_shapes.cpp
     test_terrain_brush.cpp
     test_city.cpp

@@ -667,6 +667,20 @@ functions:
   returns:
   - {name: model, type: ModelId, doc: "For terrain.scatter or models.spawn"}
   example: local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}
+- name: treeKit
+  tip: One of the kit's 56 low-poly trees (8 species x 7 seeds) as a model.
+  doc: A tapered trunk, pruned branches and faceted leaf blobs, 800 to 1500 triangles, 3 materials (khy/TreeKit.h). The same species and seed give the same tree, made once. Place it with terrain.scatter{model = t}.
+  params:
+  - name: opts
+    type: table
+    doc: Which tree
+    fields:
+    - {name: species, type: any, optional: true, default: "oak", doc: "oak, tall oak, birch, spruce, pine, willow, bushy, gnarled, or 1 to 8"}
+    - {name: seed, type: integer, optional: true, default: "1", doc: "Another seed, another tree of the same kind"}
+    - {name: maxTriangles, type: integer, optional: true, default: "1400", doc: "100 to 4000; thin branches and leaf blobs go until it fits"}
+  returns:
+  - {name: model, type: ModelId, doc: "For terrain.scatter or models.spawn"}
+  example: local birch = terrain.treeKit{species = "birch", seed = 3}; terrain.scatter{model = birch, density = 0.4, spacing = 6}
 - name: graze
   tip: An animal eats the grass round a spot; returns how many tufts it ate.
   doc: Shortens the grass tufts (terrain.grass, never what terrain.scatter placed) within radius of x, z by bite, down to a stub; the grass grows back by itself, all of it in ten minutes.

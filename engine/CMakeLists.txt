@@ -409,6 +409,7 @@ set(ENGINE_SOURCES
     src/SphereImpostors.cpp
     src/Terrain.cpp
     src/TreeGrowth.cpp
+    src/TreeKit.cpp
     src/CrowdShapes.cpp
     src/TerrainBrush.cpp
     src/City.cpp
