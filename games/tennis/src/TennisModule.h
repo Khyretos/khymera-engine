@@ -460,6 +460,7 @@ private:
     bool m_stringTest = false;      // KHY_TENNIS_STRINGTEST: log each racket's pocket (Strings.h)
     int m_closeUp = -1;             // KHY_TENNIS_CLOSEUP=<n>: the camera side on to player n of the first match
     float m_closeUpDistance = 3.8f; // KHY_TENNIS_CLOSEUP_DISTANCE=<m>: how far away (for looking at hands)
+    bool m_lieSearch = true;        // KHY_TENNIS_LIE=0: the racket keeps the stroke's own shaft lie at contact (task 199b, before/after)
     bool m_swingLog = false;        // KHY_TENNIS_SWINGLOG=1: every swing in the log (stroke, timing, power, stamina)
     float m_quitAfter = -1.0f, m_clock = 0.0f, m_reportAt = 10.0f;
     bool m_ballTest = false;

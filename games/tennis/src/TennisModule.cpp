@@ -82,6 +82,7 @@ void TennisModule::init(khy::Application& app) {
     m_seed = static_cast<uint32_t>(envFloat("KHY_TENNIS_SEED", 1.0f));
     m_quitAfter = envFloat("KHY_TENNIS_QUIT", -1.0f);
     m_swingLog = khy::dev::flag("KHY_TENNIS_SWINGLOG");
+    if (const char* lie = khy::dev::env("KHY_TENNIS_LIE")) m_lieSearch = !(lie[0] == '0' && lie[1] == '\0'); // task 199b, for before/after films
     m_timing.on = khy::dev::flag("KHY_TENNIS_TIMING");
     m_timing.hash = khy::dev::flag("KHY_TENNIS_HASH");
     {

@@ -143,6 +143,7 @@ struct SwingPose {
     bool seeBall = false;        // the eyes follow the ball...
     glm::vec3 ballWorld{0.0f};   // ... here
     bool measure = false;        // this frame is contact: note how close the racket came (Body::takeReport)
+    bool lieSearch = true;       // task 199b: near contact, turn the shaft in the strings' plane to a lie the arm can hold (KHY_TENNIS_LIE=0: off)
 };
 
 // One person on screen. Tennis players hold a racket; spectators sit,
@@ -190,10 +191,14 @@ public:
     // was from where the hitting face puts it (m), how far the face turned
     // from the shot's way (degrees), which side of the strings the ball was
     // (m, + in front) and how deep each arm was in the body (m, 0 left, 1 right).
+    // Task 199b: how far the shaft was turned round the face's normal for a
+    // lie the arm can hold (degrees), and the stroke's own lie's score
+    // before (face degrees off + 2 per cm off the ball; -1: not searched).
     struct ContactReport {
         bool fresh = false;
         float gap = 0.0f, faceDegrees = 0.0f, ballInFront = 0.0f;
         float penetration[2] = { 0.0f, 0.0f };
+        float lieTurn = 0.0f, scoreBeforeLie = -1.0f;
     };
     ContactReport takeReport() {
         ContactReport r = m_report;
@@ -212,6 +217,7 @@ private:
     std::unique_ptr<khy::Animator> m_anim;
     khy::Equipment m_equip;                   // this person's: the racket in the right hand
     khy::BodyAvoidState m_avoid[2];           // each arm's way round the body, frame to frame
+    float m_lieTurn = 0.0f;                   // task 199b: the shaft's turn round the face's normal near contact (degrees)
     struct States { int idle = -1, run = -1, sprint = -1, left = -1, right = -1, back = -1, sit = -1, cheer = -1, groan = -1, clap = -1; } m_st;
     bool m_hasRacket = false;
     bool m_visible = true;

@@ -32,6 +32,14 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// Task 199b: the shaft's lie in the strings' plane near contact (Body::pose).
+constexpr float kLieSteps[] = { -30.0f, -10.0f, 10.0f, 30.0f }; // degrees tried each frame round last frame's lie
+constexpr float kLieMost = 90.0f;                 // degrees from the stroke's own lie, at most
+constexpr float kLieGoodEnough = 3.0f;            // score (degrees) under which the stroke's own lie is kept untried
+constexpr float kLieBetterBy = 0.5f;              // a new lie must beat the kept one by this much (no flicker between equals)
+constexpr float kLieMissDegreesPerMetre = 200.0f; // the score: face degrees off the shot + 2 per cm the strings' middle is off the ball
+constexpr float kLieReturn = 240.0f;              // degrees a second back to the stroke's own lie, out of the contact window
+
 void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
     for (const glm::vec3& n : normals) {
@@ -597,6 +605,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     const glm::vec4 sweetLocal(m_rig.strings().centre, 0.0f, 1.0f); // the strings' middle, racket frame
     glm::mat4 racketM(1.0f); // the racket in model space, as the hand holds it
     float penetration[2] = { 0.0f, 0.0f };
+    float lieTurn = 0.0f, scoreBeforeLie = -1.0f; // task 199b: the shaft's turn in the strings' plane, and the score before it
     if (m_hasRacket && rArm.valid()) {
         khy::ArmGoal goal;
         glm::mat4 held(1.0f);
@@ -673,6 +682,96 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                 racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
             }
         }
+        if (!playing || !swing.lieSearch) m_lieTurn = 0.0f;
+        if (playing && swing.lieSearch && (atContact > 0.5f || m_lieTurn != 0.0f)) {
+            // Task 199b: the face is set by the shot, but the shaft may lie
+            // any way in the strings' plane. Where the forearm's twist runs
+            // out (drives met 13-44 degrees off the shot), the shaft turns
+            // round the face's normal (more upright or more laid back) to a
+            // lie the arm can hold: each frame a few lies near last frame's
+            // are solved and moved onto the ball as above, from the same
+            // start, and the one whose DRAWN face is nearest the shot (and
+            // whose strings' middle is on the ball) is kept: at most 30
+            // degrees a frame from where it was, and past the contact window
+            // it eases back to the stroke's own lie.
+            const glm::vec3 wantW = glm::vec3(bodyToWorld * glm::vec4(strikeNormal, 0.0f));
+            const glm::vec3 wantSweet = fr.toModel(rp.head);
+            auto score = [&](const glm::mat4& r) {
+                const glm::vec3 f = glm::normalize(glm::vec3((m_xf * r)[2])) * hitSign;
+                const float off = glm::degrees(std::acos(std::clamp(glm::dot(f, wantW), -1.0f, 1.0f)));
+                const float missed = glm::length(wantSweet - glm::vec3(r * sweetLocal));
+                return off + missed * kLieMissDegreesPerMetre;
+            };
+            const float startScore = score(racketM);
+            if (startScore > kLieGoodEnough || m_lieTurn != 0.0f) {
+                const khy::BodyAvoidResult startGot = got;
+                const khy::Pose startPose = pose;
+                const std::vector<glm::mat4> startWorld = world;
+                const khy::BodyAvoidState startAvoid = m_avoid[1];
+                const glm::vec3 startShaft = shaftBody;
+                float lastTried = 0.0f;
+                bool triedAny = false;
+                auto tryLie = [&](float lie) {
+                    lastTried = lie;
+                    triedAny = true;
+                    pose = startPose;
+                    world = startWorld;
+                    m_avoid[1] = startAvoid;
+                    const glm::vec3 sb = glm::normalize(glm::angleAxis(glm::radians(lie), strikeNormal) * startShaft);
+                    const glm::vec3 hand = rp.head - sb * m_rig.strings().centre.y;
+                    const glm::vec3 sw = glm::normalize(glm::vec3(bodyToWorld * glm::vec4(sb, 0.0f)));
+                    const glm::vec3 y = glm::normalize(toModel * sw);
+                    glm::vec3 z = toModel * racketFace(sw);
+                    z = glm::normalize(z - y * glm::dot(z, y));
+                    const glm::mat4 h(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(hand), 1.0f));
+                    khy::ArmGoal g = m_equip.armGoal(1, racketItem, 0, h);
+                    got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                    racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
+                    for (int pass = 0; pass < 4; ++pass) {
+                        const glm::vec3 miss = wantSweet - glm::vec3(racketM * sweetLocal);
+                        if (glm::length(miss) < 0.004f) break;
+                        glm::mat4 onBall = racketM;
+                        onBall[3] += glm::vec4(miss * atContact, 0.0f);
+                        g = m_equip.armGoal(1, racketItem, 0, onBall);
+                        got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                        racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
+                    }
+                    return score(racketM);
+                };
+                if (atContact <= 0.5f) {
+                    // Out of the contact window: back to the stroke's own lie.
+                    const float back = kLieReturn * dt;
+                    m_lieTurn = std::abs(m_lieTurn) <= back ? 0.0f : m_lieTurn - std::copysign(back, m_lieTurn);
+                }
+                const bool search = atContact > 0.5f;
+                // Lie 0 is what the arm already holds (startScore).
+                float bestScore = m_lieTurn == 0.0f ? startScore : tryLie(m_lieTurn), bestTurn = m_lieTurn;
+                for (float step : kLieSteps) {
+                    if (!search) break;
+                    const float lie = std::clamp(m_lieTurn + step, -kLieMost, kLieMost);
+                    if (lie == m_lieTurn) continue;
+                    const float lieScore = tryLie(lie);
+                    if (lieScore < bestScore - kLieBetterBy) {
+                        bestScore = lieScore;
+                        bestTurn = lie;
+                    }
+                }
+                // Leave the arm as the kept lie solved it (the arm's own,
+                // untouched, when that is lie 0 and nothing beat it).
+                if (bestTurn != 0.0f) {
+                    if (!triedAny || lastTried != bestTurn) tryLie(bestTurn);
+                } else {
+                    pose = startPose;
+                    world = startWorld;
+                    m_avoid[1] = startAvoid;
+                    racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
+                    got = startGot;
+                }
+                m_lieTurn = bestTurn;
+                lieTurn = bestTurn;
+                scoreBeforeLie = startScore;
+            }
+        }
         penetration[1] = got.penetration;
         const glm::mat4 rw = m_xf * racketM;
         handWorld = glm::vec3(rw[3]);
@@ -691,6 +790,8 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             m_report.gap = glm::length(swing.contactWorld - (sweet + hitFace * kBallRadius));
             m_report.faceDegrees = glm::degrees(std::acos(std::clamp(glm::dot(hitFace, wantFace), -1.0f, 1.0f)));
             m_report.ballInFront = glm::dot(swing.contactWorld - sweet, hitFace);
+            m_report.lieTurn = lieTurn;
+            m_report.scoreBeforeLie = scoreBeforeLie;
         }
     }
     // The other hand: on the handle above the right for a two-handed

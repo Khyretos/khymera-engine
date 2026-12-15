@@ -416,6 +416,7 @@ void TennisModule::updateBodies() {
                 // logic's feet), from wherever the body is drawn.
                 aimSwing(*m, p, place.toWorld(glm::vec3(p.feet.x, 0.0f, p.feet.z)), sp);
                 sp.measure = p.hitFrame;
+                sp.lieSearch = m_lieSearch;
                 // The frame of the hit shows contact itself, even when more
                 // than one rules step ran this frame (the next one already
                 // started the follow-through).
@@ -475,9 +476,10 @@ void TennisModule::poseBodies(float dt) {
                       strokeName(p.stroke), static_cast<double>(r.gap * 100.0f), static_cast<double>(r.faceDegrees));
         m_lastContact = line;
         if (m_swingLog)
-            khy::log::get(name())->info("contact: {} {}{}: ball {:.1f} cm off the face's middle, face {:.0f} deg off the shot, ball {:.1f} cm in front, arms in body {:.1f}/{:.1f} cm (met at x {:.2f} y {:.2f} z {:.2f} m)",
+            khy::log::get(name())->info("contact: {} {}{}: ball {:.1f} cm off the face's middle, face {:.0f} deg off the shot, ball {:.1f} cm in front, arms in body {:.1f}/{:.1f} cm (met at x {:.2f} y {:.2f} z {:.2f} m), shaft turned {:.0f} deg in the strings' plane (score before {:.1f})",
                                         p.name, p.backhand ? "backhand " : "", strokeName(p.stroke), r.gap * 100.0f, r.faceDegrees, r.ballInFront * 100.0f,
-                                        r.penetration[0] * 100.0f, r.penetration[1] * 100.0f, p.swingContact.x, p.swingContact.y, p.swingContact.z);
+                                        r.penetration[0] * 100.0f, r.penetration[1] * 100.0f, p.swingContact.x, p.swingContact.y, p.swingContact.z, r.lieTurn,
+                                        r.scoreBeforeLie);
     }
     m_measured.clear();
     if (m_stringTest)
