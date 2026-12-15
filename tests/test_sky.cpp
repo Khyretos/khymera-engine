@@ -363,7 +363,7 @@ TEST(Sky, AMovingFlatAmbientDoesNotRebuildASkyThatLightsTheScene) {
 
 // G709 (row 158 audit): a missing sky picture said "can't read sky image ... (unknown reason)"; it says not found.
 TEST(Sky, AMissingSkyImageSaysNotFoundAndItsPath) {
-    const std::string path = (std::filesystem::temp_directory_path() / "khy_no_such_sky_g709.hdr").string();
+    const std::string path = khy_test::ownTemp("khy_no_such_sky_g709.hdr").string();
     std::error_code ec;
     std::filesystem::remove(path, ec);
     std::string error;
