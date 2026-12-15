@@ -11500,7 +11500,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 279
+       "line": 289
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -11549,7 +11549,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 291
+       "line": 301
       }
      ]
     },
@@ -11743,7 +11743,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 276
+       "line": 286
       }
      ],
      "review": "missing"
@@ -11806,7 +11806,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 298
+       "line": 308
       }
      ]
     },
@@ -11874,7 +11874,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 297
+       "line": 307
       }
      ]
     },
@@ -12074,7 +12074,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 302
+       "line": 312
       }
      ]
     }
@@ -20074,7 +20074,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 770
+       "line": 788
       }
      ]
     }
@@ -23232,7 +23232,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 159
+       "line": 169
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -26518,7 +26518,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 240
+       "line": 250
       }
      ]
     },
@@ -40739,7 +40739,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 283
+       "line": 293
       }
      ]
     },
@@ -43568,7 +43568,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 137
+       "line": 147
       }
      ]
     },
@@ -43595,7 +43595,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 146
+       "line": 156
       }
      ]
     },
@@ -44232,6 +44232,12 @@
       "there is no terrain (make one with terrain.create)",
       "the terrain belongs to another script",
       "the radius must be above 0 (metres)"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/look.lua",
+       "line": 58
+      }
      ]
     },
     {
@@ -44489,7 +44495,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 67
+       "line": 77
       }
      ]
     },
@@ -53369,7 +53375,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
-       "line": 673
+       "line": 691
       }
      ]
     },
