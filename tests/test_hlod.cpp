@@ -10,6 +10,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <span>
 #include <utility>
 
 namespace {
@@ -230,4 +231,45 @@ TEST(Hlod, ATextureFromElsewhereIsCopiedBesideTheObj) {
     while (std::getline(mtl, line))
         if (line.rfind("map_Kd ", 0) == 0) mapKd = line.substr(7);
     EXPECT_EQ(mapKd, "leaf.png");
+}
+
+// G430: a far house stand-in is baked without prune and with a tight error (ScriptBreakablesBake.cpp), because prune dropped the walls of a
+// house of thin disconnected boxes and left only the glass. Twelve thin walls and slabs in one colour keep their surface.
+TEST(Hlod, ThinDisconnectedBoxesKeepTheirSurfaceWithoutPrune) {
+    khy::ModelData m;
+    khy::ModelMaterial mat;
+    mat.name = "plaster";
+    m.materials.push_back(mat);
+    khy::ModelMesh mesh;
+    mesh.name = "house";
+    const glm::vec3 half[12] = { { 5, 1.5f, 0.05f }, { 5, 1.5f, 0.05f }, { 0.05f, 1.5f, 4 }, { 0.05f, 1.5f, 4 }, { 5, 0.05f, 4 }, { 5, 0.05f, 4 },
+                                 { 3, 0.05f, 4 }, { 3, 0.05f, 4 }, { 1, 1, 0.05f }, { 1, 1, 0.05f }, { 0.05f, 1, 1 }, { 0.05f, 1, 1 } };
+    for (int k = 0; k < 12; ++k) {
+        const glm::vec3 c(float(k) * 3.0f, float(k % 3) * 2.0f, float(k % 4) * 2.5f), h = half[k];
+        const uint32_t base = uint32_t(mesh.vertices.size());
+        for (int i = 0; i < 8; ++i) {
+            khy::ModelVertex v;
+            v.position = c + glm::vec3((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z);
+            v.uv = glm::vec2(float(i & 1), float((i >> 1) & 1));
+            mesh.vertices.push_back(v);
+        }
+        const uint32_t f[36] = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
+        for (uint32_t i : f) mesh.indices.push_back(base + i);
+    }
+    m.meshes.push_back(std::move(mesh));
+    auto area = [](const khy::ModelData& d) {
+        double a = 0.0;
+        for (const khy::ModelMesh& me : d.meshes)
+            for (size_t i = 0; i + 2 < me.indices.size(); i += 3)
+                a += 0.5 * double(glm::length(glm::cross(me.vertices[me.indices[i + 1]].position - me.vertices[me.indices[i]].position,
+                                                         me.vertices[me.indices[i + 2]].position - me.vertices[me.indices[i]].position)));
+        return a;
+    };
+    const khy::HlodItem item{ &m, glm::mat4(1.0f) };
+    khy::HlodOptions o;
+    o.ratio = 0.25f;
+    o.prune = false;
+    o.maxError = 0.02f;
+    const khy::HlodResult r = khy::hlodBake(std::span<const khy::HlodItem>(&item, 1), o);
+    EXPECT_GE(area(r.model), 0.5 * area(m)) << "the walls are still there";
 }

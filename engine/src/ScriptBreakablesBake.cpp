@@ -258,12 +258,29 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         const float ratio = lua_isnoneornil(L, 3) ? 1.0f : float(luaL_checknumber(L, 3));
         if (!(ratio > 0.0f && ratio <= 1.0f)) khy::luaError(L, "breakable.bakeStatic: ratio is above 0 and at most 1");
         if (ratio < 1.0f) { // a far stand-in: simplified, the colours kept
+            // G430: meshopt's prune drops disconnected pieces smaller than the error, and a house is thin disconnected boxes (walls,
+            // floors, roof sheets): with the HLOD default (prune on, 5% error) a colour group over 64 triangles lost ALL its walls and the
+            // roof, and only the glass (a group under 64 triangles, never simplified) was left: a far house drawn as window panes
+            // (BUILD phone, 89c8dd72c). So no prune and a tight error here; and a result that lost most of the surface is not used.
+            auto area = [](const ModelData& m) {
+                double a = 0.0;
+                for (const ModelMesh& mesh : m.meshes)
+                    for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
+                        a += 0.5 * double(glm::length(glm::cross(mesh.vertices[mesh.indices[i + 1]].position - mesh.vertices[mesh.indices[i]].position,
+                                                                 mesh.vertices[mesh.indices[i + 2]].position - mesh.vertices[mesh.indices[i]].position)));
+                return a;
+            };
+            const double before = area(model);
             const HlodItem item{ &model, glm::mat4(1.0f) };
             HlodOptions o;
             o.ratio = ratio;
+            o.prune = false;
+            o.maxError = 0.02f;
             HlodResult r = hlodBake(std::span<const HlodItem>(&item, 1), o);
-            trianglesOut = r.trianglesAfter;
-            model = std::move(r.model);
+            if (before > 0.0 && area(r.model) >= 0.5 * before) { // a stand-in that kept at least half the surface; else the full model is the stand-in
+                trianglesOut = r.trianglesAfter;
+                model = std::move(r.model);
+            }
         }
         const std::string folder = sb.writeFolder ? sb.writeFolder() : std::string();
         const std::filesystem::path file = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / name;
