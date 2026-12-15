@@ -58,6 +58,9 @@ local T = (tune and tune.table) and tune.table("town1", {
   PAVEMENT = 1.5,     -- m of pavement either side of a road (no plot may cover it)
   KERB = 0.12,        -- m: the pavement's top over the grass
   ROOF_JOIN = 0.2,    -- m: a roof slope is joined to the walls its box comes this near
+  ROOF_BEARING = 0.05, -- m: how wide a strip of a slope's long edge rests on each wall it joins (its join's area: that
+                      -- times the edge). G677, BUILD a00c71acb KHY_BLAST_LOG: the villas' 8.39 m^3 slopes broke off
+                      -- under their own weight on 2 joins of the engine's default 0.004 m^2 each, nobody near.
   STURDINESS = 3,     -- x the materials' weight limits of a house (breakable.structure sturdiness; hits break it as
                       -- before): at 1 the engine's stress solver, spread over the frames, found houses overloaded
                       -- under their own weight and broke them with nobody near (BUILD on ce0370951: row_1 f925, semi_6
@@ -234,6 +237,7 @@ local function partsOf(plan)
       end
     end
     r.joins = joins
+    r.joinArea = math.min(10, math.max(0.004, math.max(r.size.x, r.size.z) * (T.ROOF_BEARING or 0.05)))
   end
   return parts
 end
@@ -243,7 +247,8 @@ local function onLot(parts, yaw)
   if math.floor((yaw or 0) + 0.5) % 360 ~= 180 then return parts end
   local out = {}
   for i, p in ipairs(parts) do
-    local q = { pos = Vec(-p.pos.x, p.pos.y, -p.pos.z), size = p.size, material = p.material, chunk = p.chunk, joins = p.joins }
+    local q = { pos = Vec(-p.pos.x, p.pos.y, -p.pos.z), size = p.size, material = p.material, chunk = p.chunk, joins = p.joins,
+                joinArea = p.joinArea }
     if p.right then q.right, q.up = Vec(-p.right.x, p.right.y, -p.right.z), Vec(-p.up.x, p.up.y, -p.up.z) end
     out[i] = q
   end
