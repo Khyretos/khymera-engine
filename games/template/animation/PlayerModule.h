@@ -334,6 +334,7 @@ private:
     void applyJumpFeel();
     float m_speedScale = 1.0f, m_appliedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates; KD: the speed stat)
     bool m_sprintAllowed = true; // player.speedScale(x, {sprint = false}): sprint held runs at the run's pace
+    bool m_bodyHidden = false; // player.setBodyVisible(false): the own body is not drawn
     bool m_down = false;       // setDown (Chaos Buddies: knocked out)
     // Spawn guard (khy/SpawnGuard.h, test runs only): the start spot is checked a few frames in, once the game's scripts
     // have built the ground and the buildings around it; a teleport is checked at once.

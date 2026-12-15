@@ -2586,7 +2586,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         m_handsShort = 0.0f;
     }
     // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
-    const bool shown = !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
+    const bool shown = !m_bodyHidden && !m_ride.riding() && !(hideBodyInFirstPerson && firstPerson()); // seated: the copy shows
     if (m_mannequin && !m_down) {
         // Where the player means to go (the stick times the pace asked for): the stair gait's steps lead with it.
         const khy::Locomotion::Settings& ls = m_loco->settings();
@@ -3258,6 +3258,14 @@ void PlayerModule::registerGesturesLua() {
         const PlayerBody::Upper u = mode == "aim" ? PlayerBody::Upper::GunAim : mode == "low" ? PlayerBody::Upper::GunLow : PlayerBody::Upper::None;
         if (u == PlayerBody::Upper::None && mode != "none") return luaL_error(L, "player.gun: mode is none, low or aim");
         m_mannequin->setUpper(u, pitch);
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // player.setBodyVisible(on): draws the player's own body (or not), shadow and all; the physics, the camera and the
+    // animation go on. Kreative Destruction hides it until the wardrobe (Kees 15 Dec: "render the character invisible
+    // until you choose your colours"). models.visible can't: player.body() is not a model a script spawned.
+    vm.registerFunction("player", "setBodyVisible", [this](lua_State* L) {
+        m_bodyHidden = lua_toboolean(L, 1) == 0;
         lua_pushboolean(L, 1);
         return 1;
     });

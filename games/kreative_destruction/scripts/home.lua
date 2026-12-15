@@ -57,8 +57,7 @@ end
 -- wake-up shot); from the wardrobe on it is drawn, first person with your body, then third person out of the door
 local bodyHidden = false
 local function showBody(on)
-  local body = player.body and player.body()
-  if body and models.visible then models.visible(body, on) end
+  if player.setBodyVisible then player.setBodyVisible(on and true or false) end
   bodyHidden = not on
 end
 local function mark(key, at, name, label)

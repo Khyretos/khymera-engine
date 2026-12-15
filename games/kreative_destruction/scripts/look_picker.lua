@@ -191,8 +191,7 @@ local function openIt(onDone, backTo)
   end
   ui.show(doc, true) -- (a ui.open document starts hidden: the panel never showed, Kees 15 Dec 21:44)
   ui.property(doc, "panel", "display", "block")
-  local body = player.body and player.body()
-  if body and models.visible then models.visible(body, true) end
+  if player.setBodyVisible then player.setBodyVisible(true) end -- (the studio shows your body)
   local ok, err = pcall(apply)
   if not ok then print("look_picker.lua: colouring the body failed: " .. tostring(err)) end
   draw()
