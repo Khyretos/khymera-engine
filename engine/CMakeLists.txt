@@ -1388,10 +1388,23 @@ endif()
 # Debug and Release builds are never confused with each other.
 target_compile_definitions(khy_engine PRIVATE KHY_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
 # ...and which code: the release name (the Release workflow passes the tag); the commit is below (khy_build_commit).
-set(KHY_VERSION_NAME "dev" CACHE STRING "Version name written into benchmark reports (the Release workflow sets the tag)")
+# A name counts for the configure it is given to only (G852: the Android tree was configured once with
+# -DKHY_VERSION_NAME=proof-9f0c6592f and, cached, every later build of newer code reported that name). Given again
+# with every configure that wants it (the Release workflow does); otherwise "dev", and the commit says the rest.
+set(_khy_version_name "dev")
+if(DEFINED CACHE{KHY_VERSION_NAME})
+    # Left in the cache by the CMakeLists before G852 (it carries that help text), the stale name is dropped too;
+    # from this configure's command line (-D) it counts.
+    get_property(_khy_version_help CACHE KHY_VERSION_NAME PROPERTY HELPSTRING)
+    if(NOT "${_khy_version_help}" MATCHES "^Version name written into benchmark reports" AND NOT "${KHY_VERSION_NAME}" STREQUAL "")
+        set(_khy_version_name "${KHY_VERSION_NAME}")
+    endif()
+endif()
+unset(KHY_VERSION_NAME CACHE)
+unset(KHY_VERSION_NAME)
 # Only the files that use the name get it: on the whole target, a change rebuilt all of khy_engine for a string.
 set_source_files_properties(src/modules/EditorShellUi.cpp src/backends/sdl/SystemInfo.cpp PROPERTIES
-                            COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${KHY_VERSION_NAME}\"")
+                            COMPILE_DEFINITIONS "KHY_VERSION_NAME=\"${_khy_version_name}\"")
 # G650: the commit actually built (khy/BuildCommit.h), written at every build, not only when the tree was configured
 # (it was, and a tree configured at an older commit kept naming it after newer code was built). Only BuildCommit.cpp
 # includes it, so a new commit rebuilds one file.
