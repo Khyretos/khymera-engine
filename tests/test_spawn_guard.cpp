@@ -229,3 +229,61 @@ TEST(SpawnGuard, ARoundPlayerBesideAWallsEdgePassesAndInTheWallFails) {
     p.centre = glm::vec3(0.1f, p.half.y, -0.5f); // 0.1 m from the wall's face: the capsule is in it
     EXPECT_FALSE(khy::checkSpawn(w, p, {}).ok);
 }
+
+// G777 (QW 14 Dec, theory): "the ground ray may skip invisible static bodies". It can't: the physics world has no
+// visibility at all (a body is drawn by a model, if any; the ray asks Jolt's query layer, which sees every static and
+// moving body), and every body in these tests is a body with no model. Settled here for the kinds a level is made of:
+// a model-less static slab, a static triangle mesh (a Synty floor, even seen from under its back face), a kinematic
+// platform, and a player sunk a little into the slab. What is NOT ground, on purpose: falling
+// rubble (BodyDesc::debris, characters pass through it) and cloth-only proxies, because a player would fall through both.
+TEST(SpawnGuard, InvisibleStaticBodiesAreGroundAndRubbleIsNot) {
+    const auto player = [](glm::vec3 feet) {
+        khy::SpawnShape p;
+        p.what = "player";
+        p.name = "Player";
+        const RigidWorld::CharacterDesc body;
+        p.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+        p.centre = feet + glm::vec3(0.0f, p.half.y, 0.0f);
+        return p;
+    };
+    const khy::SpawnGuardSettings g;
+    {
+        RigidWorld w(single());
+        box(w, { 0, 4.75f, 0 }, { 3, 0.25f, 3 }); // a model-less slab in the air, top at 5 m
+        EXPECT_TRUE(khy::checkSpawn(w, player({ 0, 5.0f, 0 }), g).ok) << "on an invisible static slab";
+        EXPECT_TRUE(khy::checkSpawn(w, player({ 0, 4.8f, 0 }), g).ok) << "sunk 0.2 m into it (within skipBottom)";
+    }
+    {
+        RigidWorld w(single());
+        RigidWorld::BodyDesc d;
+        d.shape = RigidWorld::Shape::Mesh;
+        d.motion = RigidWorld::Motion::Static;
+        d.points = { { -5, 0, -5 }, { 5, 0, -5 }, { 5, 0, 5 }, { -5, 0, 5 } };
+        d.indices = { 0, 2, 1, 0, 3, 2 }; // facing up
+        d.position = glm::vec3(0, 3, 0);
+        w.add(d);
+        EXPECT_TRUE(khy::checkSpawn(w, player({ 0, 3.0f, 0 }), g).ok) << "on a static triangle floor";
+        d.indices = { 0, 1, 2, 0, 2, 3 }; // the same floor wound the other way (an open or flipped Synty mesh)
+        d.position = glm::vec3(20, 3, 0);
+        w.add(d);
+        EXPECT_TRUE(khy::checkSpawn(w, player({ 20, 3.0f, 0 }), g).ok) << "on its back face";
+    }
+    {
+        RigidWorld w(single());
+        box(w, { 0, 0.9f, 0 }, { 2, 0.1f, 2 }, RigidWorld::Motion::Kinematic); // a lift platform, top at 1 m
+        EXPECT_TRUE(khy::checkSpawn(w, player({ 0, 1.0f, 0 }), g).ok) << "on a kinematic platform";
+    }
+    {
+        RigidWorld w(single());
+        RigidWorld::BodyDesc d;
+        d.shape = RigidWorld::Shape::Box;
+        d.motion = RigidWorld::Motion::Dynamic;
+        d.halfExtents = glm::vec3(2, 0.1f, 2);
+        d.position = glm::vec3(0, 0.9f, 0);
+        d.debris = true;
+        w.add(d);
+        const khy::SpawnCheck c = khy::checkSpawn(w, player({ 0, 1.0f, 0 }), g);
+        EXPECT_FALSE(c.ok) << "on falling rubble only: the player passes through it";
+        EXPECT_NE(c.why.find("no ground"), std::string::npos) << c.why;
+    }
+}
