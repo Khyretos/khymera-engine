@@ -515,7 +515,7 @@ void ScriptModule::bindVehicles() {
             for (glm::vec3& c : parts.centres) c *= scale;
             for (float& r : parts.radius) r *= scale;
             for (float& w : parts.width) w *= scale;
-            parts.boundsMin *= scale, parts.boundsMax *= scale, parts.seat *= scale, parts.handle *= scale;
+            parts.boundsMin *= scale, parts.boundsMax *= scale, parts.seat *= scale, parts.handle *= scale, parts.feet *= scale;
             parts.hitch *= scale, parts.drawbar *= scale, parts.handleReach *= scale;
         }
         VehicleModelOptions o;

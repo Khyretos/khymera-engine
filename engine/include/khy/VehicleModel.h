@@ -28,6 +28,10 @@ struct VehicleModelParts {
     bool hasHandle = false;                      // a handlebar or steering wheel part was found
     glm::vec3 handle{0.0f};                      // its middle
     float handleReach = 0.0f;                    // m from its middle to where each hand holds it
+    // G668: where a seated rider's feet go (between them, the soles), when found on a low cab's floor
+    glm::vec3 feet{0.0f};
+    // G668: true when `feet` was found (else vehicleRiderShapes guesses them under the seat at the body's bottom)
+    bool hasFeet = false;
     // Degrees the model was turned about its up axis so it faces +Z (a model built along X, as Synty's
     // POLYGON_Construction trucks are: its wheels then lie along X). 0 when it already did.
     float turned = 0.0f;

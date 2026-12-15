@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 
 namespace khy {
 namespace {
@@ -46,6 +47,57 @@ ModelData emptyLike(const ModelData& m) {
 // wheel; G670).
 constexpr float kSeatBelowWheel = 0.45f;
 constexpr float kSeatBehindWheel = 0.40f;
+
+// G668 (the Pickup, KD G671: feet 0.81 m and legs 0.71 m through its shell at every scale): a low cab's feet. The feet
+// went to the body's lowest point (its chassis, 0.28 m), which hips 0.90 m up could reach, so the legs went straight
+// down through the cab's floor. Now, when the legs can reach that low, the feet stand on the floor under them, this far
+// ahead of the hips (a car's hip point to its pedals), and the hips sit at least this far over that floor.
+constexpr float kCabFeetAhead = 0.75f;
+constexpr float kCabHipsOverFloor = 0.28f;
+// m a seated rider's legs reach down from the hips; a body bottom further down than this is out of their reach
+constexpr float kCabLegReach = 0.85f;
+
+// The highest face of `meshes` straight under (x, z) between heights lo and hi, into `y`; false when there is none.
+bool floorUnder(const std::vector<ModelMesh>& meshes, float x, float z, float lo, float hi, float& y) {
+    bool found = false;
+    for (const ModelMesh& m : meshes) {
+        const size_t n = m.indices.empty() ? m.vertices.size() : m.indices.size();
+        auto at = [&m](size_t k) -> const glm::vec3& { return m.vertices[m.indices.empty() ? k : size_t(m.indices[k])].position; };
+        for (size_t k = 0; k + 2 < n; k += 3) {
+            const glm::vec3 &a = at(k), &b = at(k + 1), &c = at(k + 2);
+            const float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+            if (std::abs(d) < 1e-8f) continue; // an upright face: nothing to stand on
+            const float wa = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+            const float wb = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+            const float wc = 1.0f - wa - wb;
+            if (wa < 0.0f || wb < 0.0f || wc < 0.0f) continue;
+            const float h = wa * a.y + wb * b.y + wc * c.y;
+            if (h < lo || h > hi || (found && h <= y)) continue;
+            y = h;
+            found = true;
+        }
+    }
+    return found;
+}
+
+// G668: the feet on a low cab's floor (see kCabFeetAhead), the hips raised over it; false (nothing changed) when the
+// legs can't reach the body's bottom (a truck's high cab: the feet hang as before) or no floor is found under the feet.
+// KHY_RIDER_CAB_FLOOR=0 = before.
+bool cabFeet(const std::vector<ModelMesh>& meshes, float bottom, glm::vec3& seat, glm::vec3& feet) {
+    static const bool on = !(std::getenv("KHY_RIDER_CAB_FLOOR") && std::getenv("KHY_RIDER_CAB_FLOOR")[0] == '0');
+    if (!on || seat.y - (bottom + 0.05f) > kCabLegReach) return false;
+    const float z = seat.z + kCabFeetAhead;
+    float floor = 0.0f;
+    bool found = false;
+    for (const float x : { seat.x, seat.x + 0.14f, seat.x - 0.14f }) { // between the feet, then each foot
+        float y = 0.0f;
+        if (floorUnder(meshes, x, z, seat.y - kCabLegReach, seat.y - 0.05f, y) && (!found || y > floor)) floor = y, found = true;
+    }
+    if (!found || floor < bottom + 0.15f) return false; // only the chassis under them: no cab floor
+    seat.y = std::max(seat.y, floor + kCabHipsOverFloor);
+    feet = glm::vec3(seat.x, floor + 0.03f, z); // the sole just on it (the ankle goes 0.08 over this point)
+    return true;
+}
 
 // A car's seats are often one part, backrests and all: the driver's cushion is on the left (+X) of the front row
 // (the front 0.8 m of it), its top in the front half of that, where there is no backrest.
@@ -266,8 +318,11 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
         out.seat = glm::vec3(0.0f, body.lo.y + 0.8f * (body.hi.y - body.lo.y), body.middle().z - 0.1f * (body.hi.z - body.lo.z));
     else if (!handle.empty()) // G670: no seat part, a steering wheel: the driver sits behind it (a truck's cab is at its
         // front, so the body's middle put the rider behind the cab, outside it; BUILD 15ad44dee)
+    {
         out.seat = glm::vec3(handle.middle().x, std::max(body.lo.y, handle.middle().y - kSeatBelowWheel),
                              handle.middle().z - kSeatBehindWheel);
+        out.hasFeet = cabFeet(out.body.meshes, body.lo.y, out.seat, out.feet);
+    }
     else if (joystickSeat(out.body.meshes, body.lo.y, out.seat)) {
         // (no wheel: behind its joysticks)
     } else if (glassSeat(out.body.meshes, model.materials, body.lo.y, out.seat)) {
@@ -378,7 +433,9 @@ std::vector<interact::Shape> vehicleRiderShapes(const VehicleModelParts& parts, 
     for (size_t k = out.size() - 2; k < out.size(); ++k) out[k].rotationDegrees = { -135.0f, 0.0f, 90.0f };
     float low = parts.boundsMin.y;
     for (const glm::vec3& c : parts.centres) low = std::max(low, c.y);
-    const glm::vec3 feet = bike ? glm::vec3(0.0f, low, seat.z + 0.2f) : glm::vec3(seat.x, parts.boundsMin.y + 0.05f, seat.z + 0.55f);
+    const glm::vec3 feet = bike ? glm::vec3(0.0f, low, seat.z + 0.2f)
+                                : parts.hasFeet ? parts.feet // G668: on a low cab's floor
+                                                : glm::vec3(seat.x, parts.boundsMin.y + 0.05f, seat.z + 0.55f);
     const float apart = bike ? 0.22f : 0.14f;
     add("foot_l", interact::ShapeKind::Use, feet + glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });
     add("foot_r", interact::ShapeKind::Use, feet - glm::vec3(apart, 0.0f, 0.0f), { 0.06f, 0.0f, 0.1f });

@@ -86,6 +86,59 @@ TEST(VehicleModel, NoSeatPartTheDriverSitsBehindTheSteeringWheel) {
     EXPECT_NEAR(parts.seat.z, 1.95f, 1e-4f) << "0.4 m behind it, in the cab, not the body's middle (-0.5)";
 }
 
+namespace {
+
+// A flat floor (two triangles, facing up) at height y from (x0, z0) to (x1, z1).
+khy::ModelMesh floorQuad(const char* name, float y, float x0, float z0, float x1, float z1) {
+    khy::ModelMesh m;
+    m.name = name;
+    for (const glm::vec3& p : { glm::vec3(x0, y, z0), glm::vec3(x1, y, z0), glm::vec3(x1, y, z1), glm::vec3(x0, y, z1) }) {
+        khy::ModelVertex v{};
+        v.position = p;
+        m.vertices.push_back(v);
+    }
+    m.indices = { 0, 2, 1, 0, 3, 2 };
+    return m;
+}
+
+} // namespace
+
+// G668 (KD G671: the Pickup's rider had feet 0.81 m and legs 0.71 m through its shell at every scale): a low cab's
+// driver puts the feet on the cab's floor ahead of the hips, not at the body's bottom under it, and sits over that
+// floor. The Synty Pickup's sizes: wheel 0.20..0.70 across, 1.13..1.57 up, 0.48..0.79 along; body from 0.23 up.
+TEST(VehicleModel, ALowCabsDriverPutsTheFeetOnItsFloor) {
+    auto pickup = [](float floorY) {
+        khy::ModelData m;
+        m.meshes = { box("Pickup", { -1.27f, 0.23f, -3.0f }, { 1.27f, 2.19f, 3.0f }),
+                     box("Pickup_SteeringW", { 0.20f, 1.13f, 0.48f }, { 0.70f, 1.57f, 0.79f }),
+                     box("Pickup_Wheel_fl", { 0.77f, 0.0f, 1.25f }, { 1.14f, 0.88f, 2.13f }),
+                     box("Pickup_Wheel_fr", { -1.14f, 0.0f, 1.25f }, { -0.77f, 0.88f, 2.13f }),
+                     box("Pickup_Wheel_rl", { 0.77f, 0.0f, -2.26f }, { 1.14f, 0.88f, -1.38f }),
+                     box("Pickup_Wheel_rr", { -1.14f, 0.0f, -2.26f }, { -0.77f, 0.88f, -1.38f }) };
+        if (floorY > 0.0f) m.meshes.push_back(floorQuad("Pickup_Cab", floorY, -0.9f, -0.5f, 0.9f, 1.2f));
+        return m;
+    };
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitVehicleModel(pickup(0.73f), parts, &why)) << why;
+    ASSERT_TRUE(parts.hasFeet);
+    EXPECT_NEAR(parts.feet.y, 0.76f, 1e-4f) << "the soles on the floor, not at the body's bottom (0.28)";
+    EXPECT_NEAR(parts.feet.z, 0.985f, 1e-4f) << "0.75 m ahead of the hips";
+    EXPECT_NEAR(parts.feet.x, 0.45f, 1e-4f) << "in line with the hips";
+    EXPECT_NEAR(parts.seat.y, 1.01f, 1e-4f) << "the hips 0.28 m over the floor (the wheel alone put them at 0.90)";
+    EXPECT_NEAR(parts.seat.z, 0.235f, 1e-4f) << "still 0.4 m behind the wheel";
+    for (const khy::interact::Shape& s : khy::vehicleRiderShapes(parts))
+        if (s.name == "foot_l" || s.name == "foot_r") EXPECT_NEAR(s.position.y, 0.76f, 1e-4f) << s.name;
+
+    // no floor in the cab (or only the chassis just over the bottom): as before
+    for (const float floorY : { 0.0f, 0.30f }) {
+        khy::VehicleModelParts old;
+        ASSERT_TRUE(khy::splitVehicleModel(pickup(floorY), old, &why)) << why;
+        EXPECT_FALSE(old.hasFeet) << floorY;
+        EXPECT_NEAR(old.seat.y, 0.90f, 1e-4f) << floorY;
+    }
+}
+
 // G670 (BUILD be78b53e6: the mini loader's, cherry picker's and excavators' riders sat on the body outside the cab): no
 // seat part and no steering wheel, the driver sits under the cab's glass, at its middle, 0.55 m under its lowest edge.
 TEST(VehicleModel, NoSeatNoWheelTheDriverSitsUnderTheCabsGlass) {
