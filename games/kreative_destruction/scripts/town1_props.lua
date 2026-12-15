@@ -28,6 +28,8 @@ local P = (tune and tune.table) and tune.table("town1props", {
   -- trunk and the stress solver broke it under its own weight, nobody near (as town 1's houses at sturdiness 1). 15: a
   -- big crown ~5 t, a real tree's.
   LEAF_DENSITY = 15,
+  CROWN_KG = 5000,     -- at most this much crown (G867 r2: a 2130 m^3 crown box at LEAF_DENSITY was 32 t, and its trunk broke
+                       -- under it however wide its join, BUILD 4e75ff296): a bigger box gets a lighter leaves material
   CROWN_JOIN = 0.1,    -- share of the crown's footprint its join to the trunk counts as (G867; the engine's default join
                        -- is 0.004 m^2, a 32 t crown box broke off it under its own weight)
   TREE_STURDY = 3,     -- x the materials' weight limits of a woken tree (breakable.structure sturdiness, as town1.lua's houses)
@@ -45,7 +47,8 @@ local P = (tune and tune.table) and tune.table("town1props", {
 -- The garden's materials: the colours town1.lua's static boxes have (GARDEN there), so a woken garden looks the same.
 -- texture "": plain colour as the static boxes. A "like" variant with a colour tints wood's own picture by it, and the
 -- brown wood times the brown colour drew the fences and sheds nearly black (BUILD on ce0370951).
-local MAT = { fence = "town1_fence", hedge = "town1_hedge", shed = "town1_shed", shed_roof = "town1_shed_roof", leaves = "town1_leaves" }
+local MAT = { fence = "town1_fence", hedge = "town1_hedge", shed = "town1_shed", shed_roof = "town1_shed_roof", leaves = "town1_leaves",
+              leaves5 = "town1_leaves5", leaves1 = "town1_leaves1" }
 if materials and materials.define then
   local ok, why = materials.define {
     town1_fence = { like = "wood", label = "Garden fence", texture = "", color = { 0.66, 0.48, 0.30 } },
@@ -53,8 +56,14 @@ if materials and materials.define then
     town1_shed = { like = "wood", label = "Garden shed", texture = "", color = { 0.70, 0.53, 0.35 } },
     town1_shed_roof = { like = "wood", label = "Shed roof", texture = "", color = { 0.38, 0.38, 0.40 } },
     town1_leaves = { like = "wood", label = "Tree crown", texture = "", density = P.LEAF_DENSITY or 120, color = { 0.25, 0.45, 0.2 } },
+    -- (G867 r2) the same crown, lighter: for crown boxes too big to weigh LEAF_DENSITY each m^3 (CROWN_KG)
+    town1_leaves5 = { like = "wood", label = "Tree crown", texture = "", density = 5, color = { 0.25, 0.45, 0.2 } },
+    town1_leaves1 = { like = "wood", label = "Tree crown", texture = "", density = 1.5, color = { 0.25, 0.45, 0.2 } },
   }
-  if not ok then print("town1_props.lua: materials: " .. tostring(why)) MAT = { fence = "wood", hedge = "wood", shed = "wood", shed_roof = "wood", leaves = "wood" } end
+  if not ok then
+    print("town1_props.lua: materials: " .. tostring(why))
+    MAT = { fence = "wood", hedge = "wood", shed = "wood", shed_roof = "wood", leaves = "wood", leaves5 = "wood", leaves1 = "wood" }
+  end
   shared.materialFamily = shared.materialFamily or {}
   for _, id in pairs(MAT) do shared.materialFamily[id] = "wood" end -- tools hit them as wood (sound, chips, rules)
 end
@@ -97,10 +106,18 @@ local function clearStatic(p)
 end
 
 -- The breakable forms.
+-- The crown's leaves material: the heaviest of 15, 5 and 1.5 kg/m^3 that keeps the crown box under CROWN_KG (G867 r2)
+local function crownMaterial(m3)
+  local most = P.CROWN_KG or 5000
+  if m3 * (P.LEAF_DENSITY or 15) <= most then return MAT.leaves, P.LEAF_DENSITY or 15 end
+  if m3 * 5 <= most then return MAT.leaves5, 5 end
+  return MAT.leaves1, 1.5
+end
 local function treeParts(p)
   local lo, hi, k = p.lo, p.hi, p.scale
   local h = (hi.y - lo.y) * k
   local y0 = h * (P.CROWN_FROM or 0.35)
+  local crownMat = crownMaterial((hi.x - lo.x) * k * (h - y0) * (hi.z - lo.z) * k)
   local yaw = math.rad(p.yaw)
   local right, fwd = Vec(math.cos(yaw), 0, -math.sin(yaw)), Vec(math.sin(yaw), 0, math.cos(yaw))
   local function world(x, y, z) return right * x + Y * y + fwd * z end -- the tree's own axes, from its base
@@ -111,7 +128,7 @@ local function treeParts(p)
     { pos = Vec(0, y0 / 2, 0), size = Vec(p.trunk.x, y0, p.trunk.z), right = right, up = Y, material = "wood", grain = "y",
       chunk = P.TRUNK_CHUNK or 0.45, model = p.model, cut = cut },
     { pos = world(mid.x * k, (y0 + h) / 2, mid.z * k), size = Vec((hi.x - lo.x) * k, h - y0, (hi.z - lo.z) * k), right = right, up = Y,
-      material = MAT.leaves, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 },
+      material = crownMat, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 },
       -- G867 (BUILD a00c71acb KHY_BLAST_LOG: 2130 m^3 went "on 1 bond under weight" just after a street of trees woke):
       -- the crown hung on its trunk by one join of the engine's default 0.004 m^2. A crown rests on its whole trunk top
       -- and its branches: CROWN_JOIN x the crown's footprint (at most the engine's 10 m^2).
@@ -169,7 +186,8 @@ local function build(did)
     local sz = (p.hi - p.lo) * p.scale
     local crown = sz.x * sz.y * (1 - (P.CROWN_FROM or 0.35)) * sz.z
     if crown > 300 then
-      print(("town1_props.lua: tree %d woke with a big crown box: %.0f m^3, %.1f t"):format(did, crown, crown * (P.LEAF_DENSITY or 15) / 1000))
+      local _, density = crownMaterial(crown)
+      print(("town1_props.lua: tree %d woke with a big crown box: %.0f m^3, %.1f t (%.1f kg/m^3)"):format(did, crown, crown * density / 1000, density))
     end
   end
   local ms = (now() - t0) * 1000

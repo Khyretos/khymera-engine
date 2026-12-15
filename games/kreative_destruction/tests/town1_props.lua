@@ -235,7 +235,16 @@ hook.Add("Think", "zz_town1_props", function()
       else
         print("TEST " .. t.name .. ": no clear spot within 6 m, the player stays where it is")
       end
-      camera.hold(t.look + Vec(5, 2.5, 4), t.look)
+      -- G677 r2 (BUILD 4e75ff296 sheet: the woken crown near black with one face lit at f680, and the same tree still
+      -- static at f640 just as dark: the camera looked at its shaded side, the sun behind it). The tree is filmed from
+      -- the sun's side, so its crown shows lit before and after it wakes.
+      local from = Vec(5, 2.5, 4)
+      local towards = t.name == "tree" and clock and clock.sun and clock.sun()
+      if towards and towards.x then
+        local flat = Vec(towards.x, 0, towards.z)
+        if flat:length() > 0.1 then from = flat:normalized() * 6.4 + Vec(0, 2.5, 0) end
+      end
+      camera.hold(t.look + from, t.look)
     elseif into == 59 then
       local state = t.did and dormancy.state(t.did) or "-"
       local p = t.did and P.props()[t.did]
