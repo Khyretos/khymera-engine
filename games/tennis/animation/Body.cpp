@@ -39,6 +39,9 @@ constexpr float kLieGoodEnough = 3.0f;            // score (degrees) under which
 constexpr float kLieBetterBy = 0.5f;              // a new lie must beat the kept one by this much (no flicker between equals)
 constexpr float kLieMissDegreesPerMetre = 200.0f; // the score: face degrees off the shot + 2 per cm the strings' middle is off the ball
 constexpr float kLieReturn = 240.0f;              // degrees a second back to the stroke's own lie, out of the contact window
+// 199b r3: the racket carried between points, the shaft's way from the hand: this much forward, this much down.
+constexpr float kCarryForward = 0.8f;
+constexpr float kCarryDown = 0.6f;
 
 void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<khy::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -656,10 +659,25 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             held = glm::mat4(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(handBody), 1.0f));
             goal = m_equip.armGoal(1, racketItem, 0, held);
         } else {
-            // Not playing: the racket in the hand as the clip swings it.
+            // Not playing (walking between points, at the bench): the racket carried in the hand as the clip swings it,
+            // its head forward and down, the strings facing sideways. 199b r3: held by the hand bone's own turn the
+            // walk clip pointed the shaft up the forearm into the arm, and the near player seemed to hold no racket
+            // between points (a96545f02 film, frame t9). KHY_TENNIS_CARRY=0 = before.
+            static const bool carry = [] {
+                const char* e = std::getenv("KHY_TENNIS_CARRY");
+                return !(e && e[0] == '0' && e[1] == '\0');
+            }();
             const glm::mat4& h = bones[static_cast<size_t>(rArm.end)];
-            goal.hand = glm::vec3(h[3]);
-            goal.handRotation = rotationOf(h);
+            if (carry) {
+                const glm::vec3 y = glm::normalize(fr.fwd * kCarryForward - fr.up * kCarryDown);
+                glm::vec3 z = fr.right - y * glm::dot(fr.right, y);
+                z = glm::normalize(z);
+                held = glm::mat4(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), h[3]);
+                goal = m_equip.armGoal(1, racketItem, 0, held);
+            } else {
+                goal.hand = glm::vec3(h[3]);
+                goal.handRotation = rotationOf(h);
+            }
         }
         khy::BodyAvoid avoid;
         avoid.held = m_equip.heldShape(1);
@@ -682,8 +700,11 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                 racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
             }
         }
-        if (!playing || !swing.lieSearch) m_lieTurn = 0.0f;
-        if (playing && swing.lieSearch && (atContact > 0.5f || m_lieTurn != 0.0f)) {
+        // 199b r3: serves and smashes keep the stroke's own lie (a96545f02: the search turned the kick serve 20 deg and met
+        // the ball 18.8 cm off the strings' middle, 5.7 without; the slice serve 17.0, 11.5 without).
+        const bool lieSearch = swing.lieSearch && !(swinging && shapeOf(swing.stroke).overhead);
+        if (!playing || !lieSearch) m_lieTurn = 0.0f;
+        if (playing && lieSearch && (atContact > 0.5f || m_lieTurn != 0.0f)) {
             // Task 199b: the face is set by the shot, but the shaft may lie
             // any way in the strings' plane. Where the forearm's twist runs
             // out (drives met 13-44 degrees off the shot), the shaft turns
@@ -755,6 +776,15 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                         bestScore = lieScore;
                         bestTurn = lie;
                     }
+                }
+                // 199b r3: the arm's own lie (lie 0, already solved: startScore) is always in the running. The search went
+                // round last frame's lie only, so a lie that was best early in the window stayed as the ball came on and met
+                // it worse than the arm's own would have (a drive 24 deg off the shot kept at 10 deg, own 29.7 -> 31.2 score;
+                // a slice 101 deg off on Windows). Back toward it at most 30 deg a frame, as the search moves.
+                if (search && m_lieTurn != 0.0f && startScore < bestScore - kLieBetterBy) {
+                    const float most = kLieSteps[3];
+                    bestTurn = std::abs(m_lieTurn) <= most ? 0.0f : m_lieTurn - std::copysign(most, m_lieTurn);
+                    if (bestTurn != 0.0f) bestScore = tryLie(bestTurn);
                 }
                 // Leave the arm as the kept lie solved it (the arm's own,
                 // untouched, when that is lie 0 and nothing beat it).
