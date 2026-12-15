@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1284,
+  "functions": 1285,
   "documented": 1276,
   "draft": 0,
-  "missing": 8
+  "missing": 9
  },
  "tables": [
   {
@@ -7514,7 +7514,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 67
+       "line": 66
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -21098,7 +21098,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 196
+       "line": 195
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -33209,8 +33209,8 @@
        "line": 1872
       },
       {
-       "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 60
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 73
       }
      ]
     },
@@ -33759,7 +33759,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3434"
+      "games/template/animation/PlayerModule.cpp:3442"
      ],
      "stability": "experimental",
      "examples": [
@@ -33876,7 +33876,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3377"
+      "games/template/animation/PlayerModule.cpp:3385"
      ],
      "stability": "experimental",
      "examples": [
@@ -34077,7 +34077,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3440"
+      "games/template/animation/PlayerModule.cpp:3448"
      ],
      "stability": "experimental",
      "examples": [
@@ -34108,7 +34108,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3403"
+      "games/template/animation/PlayerModule.cpp:3411"
      ],
      "stability": "experimental",
      "examples": [
@@ -34273,7 +34273,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3282"
+      "games/template/animation/PlayerModule.cpp:3290"
      ],
      "stability": "stable",
      "examples": [
@@ -34831,7 +34831,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3395"
+      "games/template/animation/PlayerModule.cpp:3403"
      ],
      "stability": "experimental",
      "examples": [
@@ -35340,7 +35340,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3383"
+      "games/template/animation/PlayerModule.cpp:3391"
      ],
      "stability": "experimental",
      "examples": [
@@ -35612,7 +35612,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3266"
+      "games/template/animation/PlayerModule.cpp:3274"
      ],
      "stability": "stable",
      "examples": [
@@ -35625,6 +35625,32 @@
        "line": 78
       }
      ]
+    },
+    {
+     "id": "lua:player.setBodyVisible",
+     "name": "setBodyVisible",
+     "qualified": "player.setBodyVisible",
+     "signature": "player.setBodyVisible()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/template/animation/PlayerModule.cpp:3267"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 60
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 194
+      }
+     ],
+     "review": "missing"
     },
     {
      "id": "lua:player.skin",
@@ -35649,7 +35675,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3472"
+      "games/template/animation/PlayerModule.cpp:3480"
      ],
      "stability": "experimental",
      "examples": [
@@ -35945,7 +35971,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 144
+       "line": 143
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
@@ -36132,7 +36158,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3294"
+      "games/template/animation/PlayerModule.cpp:3302"
      ],
      "stability": "experimental",
      "examples": [
@@ -36177,7 +36203,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3388"
+      "games/template/animation/PlayerModule.cpp:3396"
      ],
      "stability": "experimental"
     },
@@ -36486,7 +36512,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 142
+       "line": 141
       }
      ]
     },
@@ -36524,7 +36550,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3338"
+      "games/template/animation/PlayerModule.cpp:3346"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",

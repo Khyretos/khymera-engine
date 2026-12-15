@@ -383,6 +383,9 @@ function player.seeThrough(on, share, layers, outside) end
 ---@return string why Why not (no file, other bones, no animated body)
 function player.setBody(kind) end
 
+---
+function player.setBodyVisible() end
+
 --- Pass models.load("SK_Character_...").
 ---@param model integer A model id; nil goes back
 ---@return boolean ok true when changed
