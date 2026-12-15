@@ -3,6 +3,7 @@
 // (its frame, its passes and their lighting inputs). Application.cpp keeps the
 // game loop, the modules and the settings; it calls in here (task 221).
 #include "khy/Application.h"
+#include "khy/BuildCommit.h"
 #include "khy/SettingsCatalog.h"
 #include "khy/Gui.h"
 #include "ApplicationParts.h"
@@ -182,6 +183,7 @@ bool Application::startVulkan(const std::string& title) {
         if (refined.target != m_target.target) {
             m_target = refined;
             log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);
+            setBuildStampNote("target " + m_target.target->name);
             EngineSettings defaults = targetDefaultSettings();
             if (const char* all = dev::env("KHY_USE_EVERYTHING"); all && *all == '1') defaults.performance.useEverything = true;
             setResourceBudget(computeBudget(defaults, usableCpuCount()));

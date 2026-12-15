@@ -524,7 +524,7 @@ void DebugUi::drawBuildStamp() {
     if (!buildStampOnScreen()) return;
     if (buildStampShownInUi(ImGui::GetFrameCount())) return; // G747: the editor's status bar shows it, in its own place
     const BuildStamp& b = buildStamp();
-    const std::string text = b.line();
+    const std::string text = b.line() + (buildStampNote().empty() ? std::string() : " | " + buildStampNote());
     ImFont* font = gui::imFont(ui::font(ui::Font::Ui));
     const float size = font->LegacySize;
     const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, text.c_str());

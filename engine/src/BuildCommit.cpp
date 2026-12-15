@@ -69,6 +69,16 @@ const BuildStamp& buildStamp() {
     return stamp;
 }
 
+namespace {
+std::string& stampNote() {
+    static std::string note;
+    return note;
+}
+} // namespace
+
+void setBuildStampNote(const std::string& note) { stampNote() = note; }
+const std::string& buildStampNote() { return stampNote(); }
+
 bool buildStampOnScreen() {
     static const bool on = [] {
         if (const char* v = dev::env("KHY_BUILD_STAMP"); v && *v) return v[0] != '0';

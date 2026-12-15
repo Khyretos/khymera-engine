@@ -33,6 +33,11 @@ struct BuildStamp {
 const BuildStamp& buildStamp();
 // The same from `start` for `commit` (what buildStamp does with runtimeBasePath and buildCommit; for tests).
 BuildStamp readBuildStamp(const std::filesystem::path& start, const std::string& commit);
+// A note drawn after the build on the stamp line ("target desktop-low"): which hardware target the run chose, so two films of
+// one demo with different shadows or grass can be told apart (G593 follow-up: 64bfb2a0a's films had none, 3edd1a10e's had).
+void setBuildStampNote(const std::string& note);
+// The note set so far (empty when none).
+const std::string& buildStampNote();
 // Whether this run draws the build on every frame (see the top of this file).
 bool buildStampOnScreen();
 

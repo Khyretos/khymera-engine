@@ -267,6 +267,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     m_target = detectHardwareTarget();
     log::get("Application")->info("Hardware target: {} ({}); platform backend: {}", m_target.target->name, m_target.reason,
                                   platform::backendName());
+    setBuildStampNote("target " + m_target.target->name);
     {
         const char* profile = dev::env("KHY_UI_PROFILE");
         m_uiProfile = uiProfileForTarget(m_target.target->name, profile ? profile : "");
