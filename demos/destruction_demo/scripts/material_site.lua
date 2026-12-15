@@ -86,8 +86,18 @@ for i, e in ipairs(CARS) do
   -- file path, the box refused it). The level's model is a pack name (POLYGON_City_SourceFiles/SM_Veh_Car_Muscle_01).
   local model
   if type(p.model) == "string" and p.model ~= "" and models and models.load then
-    local ok, id = pcall(models.load, p.model)
-    if ok and id then model = id else print("material_site: car model " .. p.model .. " not loaded: " .. tostring(id)) end
+    -- models.load answers nil + the reason, which pcall hands on as a third value (the "not loaded: nil" lines of 64bfb2a0a
+    -- hid it). A pack-qualified name that the catalog lacks is tried bare: the demo's own gathered assets/synty may hold the car
+    -- under another pack folder than the level names.
+    local ok, id, why = pcall(models.load, p.model)
+    if ok and not id then
+      local bare = p.model:match("([^/\\]+)$")
+      if bare and bare ~= p.model then
+        local ok2, id2, why2 = pcall(models.load, bare)
+        if ok2 and id2 then ok, id, why = ok2, id2, nil else why = tostring(why) .. "; bare name " .. bare .. ": " .. tostring(ok2 and why2 or id2) end
+      end
+    end
+    if ok and id then model = id else print("material_site: car model " .. p.model .. " not loaded: " .. tostring(ok and why or id)) end
   end
   -- On Jolt: FEMFX's breakable.box has no model (G257 r5, BUILD 18d740028: Muscle_01 loaded, yet the car was a plain dark
   -- box, as femfx = true dropped the model). Jolt draws the model while whole and its pieces after.
