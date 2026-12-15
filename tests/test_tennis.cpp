@@ -662,3 +662,14 @@ TEST(TennisSwing, StaminaWearsAndComesBack) {
 }
 
 } // namespace
+
+// G853: nobody arrives on the promenade's benches (every 14 m along x on the middle line, 2 m by 0.25 m; Scene.cpp).
+TEST(Tennis, NobodyArrivesOnAPromenadeBench) {
+    const SportCenter c;
+    for (int i = 0; i < 60; ++i) {
+        const glm::vec3 p = c.arrival(i);
+        const float nearestBenchX = std::round(p.x / 14.0f) * 14.0f;
+        const bool alongABench = std::abs(p.x - nearestBenchX) < 2.0f + 0.4f;
+        EXPECT_FALSE(alongABench && std::abs(p.z) < 0.25f + 0.4f) << "arrival " << i << " at " << p.x << ", " << p.z;
+    }
+}

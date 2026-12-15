@@ -93,9 +93,11 @@ int SportCenter::courtAt(const glm::vec3& world) const {
 }
 
 glm::vec3 SportCenter::arrival(int index) const {
-    // A loose grid along the promenade, 1.5 m apart.
+    // A loose grid along the promenade, 1.5 m apart. Its rows sit either side of the middle line, never on it: the
+    // promenade's benches stand there (Scene.cpp, every 14 m along x, 0.25 m deep), and the middle row put people on
+    // top of the one at x = 0 (G853: a player in red stood on it for the first 1.4 s).
     const int col = index % 12, row = (index / 12) % 5;
-    return { (static_cast<float>(col) - 5.5f) * 1.5f, 0.0f, (static_cast<float>(row) - 2.0f) * 1.5f };
+    return { (static_cast<float>(col) - 5.5f) * 1.5f, 0.0f, (static_cast<float>(row) - 2.5f) * 1.5f };
 }
 
 std::vector<SportCenter::Seat> SportCenter::seats(int court) const {
