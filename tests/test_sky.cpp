@@ -360,3 +360,15 @@ TEST(Sky, AMovingFlatAmbientDoesNotRebuildASkyThatLightsTheScene) {
     EXPECT_EQ(resolver.rebuilds(), first + 2);
     expectNear(resolver.resolve(sky, fog, glm::vec3(0.4f)).ambient.irradiance(glm::vec3(0, 1, 0)), glm::vec3(0.4f), 1e-5f);
 }
+
+// G709 (row 158 audit): a missing sky picture said "can't read sky image ... (unknown reason)"; it says not found.
+TEST(Sky, AMissingSkyImageSaysNotFoundAndItsPath) {
+    const std::string path = (std::filesystem::temp_directory_path() / "khy_no_such_sky_g709.hdr").string();
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    std::string error;
+    EXPECT_EQ(khy::SkyImage::load(path, &error), nullptr);
+    EXPECT_NE(error.find("not found"), std::string::npos) << error;
+    EXPECT_NE(error.find(path), std::string::npos) << error;
+    EXPECT_EQ(error.find("unknown reason"), std::string::npos) << error;
+}

@@ -441,7 +441,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (127)
+### editor (128)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -453,6 +453,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A greyed button's right-click menu still opens (the assistant's microphone pick)](editor/a-greyed-buttons-menu-still-opens.md) | fix | G297 | The assistant's mic button is greyed until a speech server is set up, and while an answer runs. Its right-click menu, where you pick the microphone, then never opened: a greyed item is not hovered, so beginPopupContextItem never fires. |
 | [A joint is added in the editor by two clicks: the spot, then the part it ties to](editor/a-joint-is-added-by-two-clicks-in-the-scene.md) | fix | G326 | After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned. |
 | [A light's script is one click away, like a model's (E8)](editor/a-lights-script-is-one-click-away.md) | fix | G291 | Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code. |
+| [A missing sky picture says not found and its path, not unknown reason](editor/a-missing-file-says-not-found.md) | fix | G709 | Row 158 audit: the Problems panel said "can't read sky image ... (unknown reason)" when the file was simply missing. |
 | [A model file's preview in the Inspector turns with the mouse](editor/a-model-file-turns-in-the-inspector.md) | fix | G350 | Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse. |
 | [A game area moved mid-frame gets the picture stretched into it, not a black half](editor/a-moved-game-area-is-presented-not-left-black.md) | fix | G784 | On every Ctrl+J, the first frame showed half of the UI view's game picture black (bottom half on close, top on open); the next frames were clean. Same with the game UI hidden and on the build before G760c. |
 | [A new game keeps the engine's .khy folder out of its Git repository](editor/a-new-game-keeps-the-engines-folder-out-of-git.md) | fix | G151 | Windows proof on a8252948f: in a game made from games/template with its own Git repository, the editor's .khy/ folder showed as an uncommitted change. |

@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 127
+   "count": 128
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 621,
+ "count": 622,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1320,6 +1320,9 @@
   ],
   "G703": [
    "editor/the-build-line-goes-in-the-status-bar"
+  ],
+  "G709": [
+   "editor/a-missing-file-says-not-found"
   ],
   "G747": [
    "editor/the-build-line-goes-in-the-status-bar"
@@ -8261,6 +8264,35 @@
    "purpose": "Every thing in the scene leads to the code that drives it, or says plainly why it has none.",
    "path": "editor/a-lights-script-is-one-click-away.md",
    "words": 13
+  },
+  {
+   "id": "editor/a-missing-file-says-not-found",
+   "title": "A missing sky picture says not found and its path, not unknown reason",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G709"
+   ],
+   "tags": [
+    "problems",
+    "sky",
+    "errors",
+    "files"
+   ],
+   "what": "Row 158 audit: the Problems panel said \"can't read sky image ... (unknown reason)\" when the file was simply missing.",
+   "why": "SkyImage::load asked stb for its failure reason, but a file that could not be read never reached stb, so it had none.",
+   "how": "SkyImage::load reads the bytes itself: missing says \"sky image not found: '<path>'\", an empty file says so, a file that would not open gives the reader's reason, and stb's reason only comes when it could not decode the bytes. Test Sky.AMissingSkyImageSaysNotFoundAndItsPath. [theory: not built]",
+   "purpose": "An error names what is wrong in words the author can act on, and where.",
+   "source": "row 158 audit partial on 2267162eb/b10a04365, fault 7",
+   "proof": [
+    "engine/src/Sky.cpp",
+    "tests/test_sky.cpp"
+   ],
+   "related": [],
+   "path": "editor/a-missing-file-says-not-found.md",
+   "words": 43
   },
   {
    "id": "editor/a-model-file-turns-in-the-inspector",

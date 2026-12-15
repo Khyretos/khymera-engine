@@ -15,8 +15,11 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <map>
 #include <mutex>
+#include <string>
+#include <vector>
 
 namespace khy {
 
@@ -114,9 +117,23 @@ glm::vec3 equirectDir(const glm::vec2& uv) {
 
 std::unique_ptr<SkyImage> SkyImage::load(const std::string& path, std::string* error) {
     int w = 0, h = 0, n = 0;
-    float* px = loadAssetImageHdr(path, &w, &h, &n, 3);
+    // G709 (row 158 audit): a missing file said "can't read sky image ... (unknown reason)": stb never saw it, so it had
+    // no reason to give. Missing and empty are said as such; stb's reason only when it could not decode the bytes.
+    std::vector<uint8_t> bytes;
+    if (std::string why; !cooked::readAssetFile(path, bytes, &why)) {
+        std::error_code ec;
+        if (error)
+            *error = !std::filesystem::exists(path, ec) ? "sky image not found: '" + path + "'"
+                                                        : "can't read sky image '" + path + "' (" + (why.empty() ? std::string("not readable") : why) + ")";
+        return nullptr;
+    }
+    if (bytes.empty()) {
+        if (error) *error = "sky image '" + path + "' is an empty file";
+        return nullptr;
+    }
+    float* px = stbi_loadf_from_memory(bytes.data(), static_cast<int>(bytes.size()), &w, &h, &n, 3);
     if (!px) {
-        if (error) *error = "can't read sky image '" + path + "' (" + (stbi_failure_reason() ? stbi_failure_reason() : "unknown reason") + ")";
+        if (error) *error = "can't read sky image '" + path + "' (" + (stbi_failure_reason() ? stbi_failure_reason() : "not a picture stb can read") + ")";
         return nullptr;
     }
     if (w < 8 || h < 4 || h > w) {
