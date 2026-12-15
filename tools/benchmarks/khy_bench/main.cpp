@@ -31,6 +31,7 @@
 #include "khy/BenchmarkReport.h"
 #include "khy/FracturePattern.h"
 #include "khy/ImpactSynth.h"
+#include "khy/JigglePhysics.h"
 #include "khy/JiggleTissue.h"
 #include "khy/LightProbes.h"
 #include "khy/ProbeTransfer.h"
