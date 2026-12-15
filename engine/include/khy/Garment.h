@@ -226,6 +226,16 @@ GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body
 // The names of the ready patterns.
 std::vector<std::string> garmentTemplateNames();
 
+// G729: what an outer garment hides of the layer under it (the body, or a garment worn under it), so the under
+// layer's triangles there are left out of its drawing and can't poke through when both move. A triangle is hidden
+// when a ray from each of its corners and its middle, out along the triangle's front (counter-clockwise winding faces
+// out, as a body's and a garment's do), meets the outer garment within `reach` m. Both meshes in the same place and
+// pose (the dressing pose, as sewn). One flag per under-layer triangle (1 = hidden).
+std::vector<uint8_t> coveredTriangles(const std::vector<glm::vec3>& underPositions, const std::vector<uint32_t>& underIndices,
+                                      const std::vector<glm::vec3>& outerPositions, const std::vector<uint32_t>& outerIndices, float reach = 0.05f);
+// `indices` without the triangles flagged in `hidden` (coveredTriangles()'s answer).
+std::vector<uint32_t> withoutTriangles(const std::vector<uint32_t>& indices, const std::vector<uint8_t>& hidden);
+
 // To and from JSON (the editor's files, a mod's garments).
 std::string garmentPatternToJson(const GarmentPattern& pattern);
 // false (and `error` says why) for text that isn't a pattern.

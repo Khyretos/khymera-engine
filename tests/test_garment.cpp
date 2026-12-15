@@ -648,3 +648,52 @@ TEST(Garment, AGarmentNothingHoldsUpKeepsItsWaistbandInTheSettle) {
     EXPECT_NEAR(kept, sewn, 0.01f);
     EXPECT_EQ(khy::garmentTopBand({ { 0, 1.0f, 0 }, { 0, 0.98f, 0 }, { 0, 0.9f, 0 } }, 0.03f), (std::vector<uint32_t>{ 0, 1 }));
 }
+
+namespace {
+// A flat sheet of n x n squares, `size` m a side, its corner at `at`, facing +y (counter-clockwise seen from above).
+void sheet(int n, float size, const glm::vec3& at, std::vector<glm::vec3>& p, std::vector<uint32_t>& idx) {
+    p.clear();
+    idx.clear();
+    for (int z = 0; z <= n; ++z)
+        for (int x = 0; x <= n; ++x) p.push_back(at + glm::vec3(size * float(x) / float(n), 0.0f, size * float(z) / float(n)));
+    auto v = [n](int x, int z) { return uint32_t(z * (n + 1) + x); };
+    for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) idx.insert(idx.end(), { v(x, z), v(x, z + 1), v(x + 1, z), v(x + 1, z), v(x, z + 1), v(x + 1, z + 1) });
+}
+} // namespace
+
+// G729: the under layer's triangles an outer garment covers are hidden (no poke-through); what it leaves bare, or
+// what lies further than the reach under it, stays drawn.
+TEST(Garment, AnOuterGarmentHidesTheLayerUnderIt) {
+    std::vector<glm::vec3> under, outer;
+    std::vector<uint32_t> underIdx, outerIdx;
+    sheet(8, 0.4f, glm::vec3(0.0f), under, underIdx); // 128 triangles facing up
+    // A shirt 2 cm over all of it: everything hidden.
+    sheet(4, 0.5f, glm::vec3(-0.05f, 0.02f, -0.05f), outer, outerIdx);
+    std::vector<uint8_t> hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx);
+    ASSERT_EQ(hidden.size(), 128u);
+    EXPECT_EQ(std::count(hidden.begin(), hidden.end(), 1), 128);
+    EXPECT_TRUE(khy::withoutTriangles(underIdx, hidden).empty());
+    // Over half of it (x 0 .. 0.2): only that half hidden; the triangles the edge crosses stay drawn.
+    sheet(4, 0.2f, glm::vec3(0.0f, 0.02f, 0.0f), outer, outerIdx);
+    for (glm::vec3& v : outer) v.z *= 2.0f; // 0.2 wide, 0.4 deep
+    hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx);
+    const long half = std::count(hidden.begin(), hidden.end(), 1);
+    EXPECT_GE(half, 56);
+    EXPECT_LE(half, 64);
+    for (size_t t = 0; t < hidden.size(); ++t) {
+        const float x = (under[underIdx[t * 3]].x + under[underIdx[t * 3 + 1]].x + under[underIdx[t * 3 + 2]].x) / 3.0f;
+        if (x > 0.21f) EXPECT_EQ(hidden[t], 0) << "triangle " << t << " at x " << x;
+    }
+    EXPECT_EQ(khy::withoutTriangles(underIdx, hidden).size(), underIdx.size() - size_t(half) * 3u);
+    // A coat 8 cm out, past the 5 cm reach: nothing hidden (the gap shows); with a 10 cm reach, all of it.
+    sheet(4, 0.5f, glm::vec3(-0.05f, 0.08f, -0.05f), outer, outerIdx);
+    hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx);
+    EXPECT_EQ(std::count(hidden.begin(), hidden.end(), 1), 0);
+    hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx, 0.1f);
+    EXPECT_EQ(std::count(hidden.begin(), hidden.end(), 1), 128);
+    // Under it, not over it: the outer layer behind the under layer's front hides nothing.
+    sheet(4, 0.5f, glm::vec3(-0.05f, -0.02f, -0.05f), outer, outerIdx);
+    hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx);
+    EXPECT_EQ(std::count(hidden.begin(), hidden.end(), 1), 0);
+}

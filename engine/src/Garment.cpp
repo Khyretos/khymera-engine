@@ -7,6 +7,7 @@
 
 #include "khy/ModelAsset.h"
 #include "khy/RigidWorld.h"
+#include "khy/TriangleBvh.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -890,6 +891,53 @@ bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::s
     }
     out = std::move(g);
     return true;
+}
+
+std::vector<uint8_t> coveredTriangles(const std::vector<glm::vec3>& underPositions, const std::vector<uint32_t>& underIndices,
+                                      const std::vector<glm::vec3>& outerPositions, const std::vector<uint32_t>& outerIndices, float reach) {
+    const size_t triangles = underIndices.size() / 3;
+    std::vector<uint8_t> hidden(triangles, 0);
+    std::vector<glm::vec3> corners;
+    corners.reserve(outerIndices.size());
+    for (size_t i = 0; i + 2 < outerIndices.size(); i += 3) {
+        if (outerIndices[i] >= outerPositions.size() || outerIndices[i + 1] >= outerPositions.size() || outerIndices[i + 2] >= outerPositions.size())
+            continue;
+        for (int k = 0; k < 3; ++k) corners.push_back(outerPositions[outerIndices[i + size_t(k)]]);
+    }
+    if (corners.empty() || reach <= 0.0f) return hidden;
+    TriangleBvh outer;
+    outer.build(std::move(corners));
+    for (size_t t = 0; t < triangles; ++t) {
+        const uint32_t ia = underIndices[t * 3], ib = underIndices[t * 3 + 1], ic = underIndices[t * 3 + 2];
+        if (ia >= underPositions.size() || ib >= underPositions.size() || ic >= underPositions.size()) continue;
+        const glm::vec3 a = underPositions[ia], b = underPositions[ib], c = underPositions[ic];
+        const glm::vec3 n = glm::cross(b - a, c - a);
+        const float area = glm::length(n);
+        if (area <= 1e-12f) continue; // no front to look out of
+        const glm::vec3 out = n / area;
+        // The corners pulled a little towards the middle (a corner shared with an uncovered neighbour still counts
+        // as this triangle's), and the middle itself; started a hair off the surface so a touching layer is met.
+        const glm::vec3 mid = (a + b + c) / 3.0f;
+        const glm::vec3 probes[4] = { glm::mix(a, mid, 0.1f), glm::mix(b, mid, 0.1f), glm::mix(c, mid, 0.1f), mid };
+        bool all = true;
+        for (const glm::vec3& p : probes)
+            if (!outer.intersect(p - out * 0.0005f, out, reach + 0.0005f).hit) {
+                all = false;
+                break;
+            }
+        hidden[t] = all ? 1 : 0;
+    }
+    return hidden;
+}
+
+std::vector<uint32_t> withoutTriangles(const std::vector<uint32_t>& indices, const std::vector<uint8_t>& hidden) {
+    std::vector<uint32_t> out;
+    out.reserve(indices.size());
+    for (size_t t = 0; t * 3 + 2 < indices.size(); ++t) {
+        if (t < hidden.size() && hidden[t]) continue;
+        out.insert(out.end(), { indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2] });
+    }
+    return out;
 }
 
 } // namespace khy

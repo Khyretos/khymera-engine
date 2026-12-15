@@ -627,6 +627,11 @@ world.addCloth(d);
   in the dressing pose (arms straight out), free to swing a few
   centimetres; with full protection the shirt follows the arms down on a
   MakeHuman body at most 0.8 mm into it (tests/test_garment.cpp).
+- **Layers.** `coveredTriangles()` finds what an outer garment hides of
+  the layer under it (the body, or a shirt under a jacket): a triangle is
+  hidden when rays out of its corners and middle meet the outer garment
+  within a few centimetres. Leave those out of the under layer's drawing
+  (`withoutTriangles()`) and it can't poke through when both move.
 - **Patterns as files.** `garmentPatternToJson()` and
   `garmentPatternFromJson()`: the editor's files and a mod's garments.
 - **Templates:** `tshirt`, `skirt`, `tube` (a sleeve, a scarf).
