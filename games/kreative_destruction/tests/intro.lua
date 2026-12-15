@@ -5,6 +5,7 @@
 -- during the intro and shown after, and its first task. With --shots the camera holds on the contractor, the contract,
 -- the car and the foreman.
 local f, called = 0, false
+local talkLogged = false
 local function nearContractor() return Vec(1.8, 0, 0.2) end
 local SITE = shared.site
 local start = SITE.start
@@ -46,8 +47,13 @@ hook.Add("Think", "zz_intro", function()
     print(("TEST f%d the foreman's clip: %s"):format(f, tostring(shared.foreman.clip)))
   end
   -- (G767, BUILD 15ad44dee: the chase camera behind him showed the player's back, the foreman half hidden behind it.)
-  -- During the talk: a camera over the player's right shoulder, on the foreman's face, as a game's talk view.
-  if (st == "call" or st == "talk") and called then
+  -- While he calls: a camera over the player's right shoulder, on the foreman's face. During the talk the game holds
+  -- its own camera on him (intro.lua talkCamera, G767): the test leaves it alone, so the shots show the game's view.
+  if st == "talk" and not talkLogged then
+    talkLogged = true
+    print(("TEST f%d talk: the game's camera on the foreman %s"):format(f, tostring(shared.intro.cameraHeld and shared.intro.cameraHeld())))
+  end
+  if st == "call" and called then
     local sp, front = shared.foreman.spot, shared.foreman.front or (shared.foreman.spot + Vec(0, 0, 2))
     local to = Vec(sp.x - front.x, 0, sp.z - front.z)
     to = to:length() > 0.01 and to:normalized() or Vec(0, 0, -1)

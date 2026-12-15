@@ -30,6 +30,11 @@ B.intro = B.intro or {
   reach = 2.4,                          -- metres you stand within to talk (E)
   foremanReach = 3.2,
   lineSeconds = 4.5,                    -- a foreman line moves on by itself after this
+  -- G767 (BUILD 322e12fe7/15ad44dee: during the talk the camera faced a dark wall, the foreman half hidden behind you):
+  -- while he talks the camera is held on him: `from` m from his head toward you (at most `share` of the way, so it
+  -- stays in front of you), `up` m over his head's height, `side` m to the side, looking at his head (`headY` m over
+  -- his feet, seated); `blend` s in and out
+  talkCamera = { headY = 1.15, from = 1.4, share = 0.6, up = 0.12, side = 0.3, blend = 0.6 },
   walkSpeed = 1.5, drive = { accel = 3.5, top = 15, seconds = 6.5 },
   defaultName = "New guy",
   lines = {
@@ -217,6 +222,37 @@ local function interact()
   return input.pressed("interact")
 end
 local clock, talkAt = 0, 1
+local held = false -- the talk's camera is on the foreman (G767)
+local function talkCamera(on)
+  local C = I.talkCamera
+  if not (C and camera and camera.hold) then return end
+  if not on then
+    if held and camera.release then camera.release(C.blend or 0.6) end
+    held = false
+    return
+  end
+  local f = shared.foreman and shared.foreman.spot
+  if not f then return end
+  local head = f + Vec(0, C.headY or 1.15, 0)
+  local me = player.position()
+  local d = Vec(me.x - f.x, 0, me.z - f.z)
+  local len = d:length()
+  if len < 0.05 then d, len = Vec(0, 0, 1), 1 end
+  local dir = d * (1 / len)
+  local side = Vec(dir.z, 0, -dir.x)
+  local eye = head + dir * math.min(C.from or 1.4, (C.share or 0.6) * len) + side * (C.side or 0) + Vec(0, C.up or 0, 0)
+  -- kept out of the base's walls (his own box is a body too: start the ray 0.4 m out of his head)
+  local away = eye - head
+  local dist = away:length()
+  if dist > 0.5 and physics and physics.raycast then
+    local n = away * (1 / dist)
+    local hit = physics.raycast(head + n * 0.4, n, dist - 0.4)
+    if hit then eye = head + n * math.max(0.6, 0.4 + hit.distance - 0.15) end
+  end
+  camera.hold(eye, head, { blend = C.blend or 0.6 })
+  held = true
+  print(("intro.lua: the camera is on the foreman for the talk (from %s at his head %s)"):format(tostring(eye), tostring(head)))
+end
 local function go(to)
   step, clock = to, 0
   S.intro = to
@@ -225,6 +261,7 @@ local function go(to)
 end
 
 local function finish(skipped)
+  talkCamera(false)
   cloud(nil)
   say(nil)
   ui.property(doc, "paper", "display", "none")
@@ -372,6 +409,7 @@ hook.Add("Think", "intro", function(dt)
       talkAt = 1
       go("talk")
       cloud(nil)
+      talkCamera(true)
     end
   elseif step == "talk" then
     local t = I.lines.talk[talkAt]
@@ -387,6 +425,7 @@ end)
 
 shared.intro.car = function() return car.pos end -- tests
 shared.intro.press = function() poked = true end -- tests: E, once
+shared.intro.cameraHeld = function() return held end -- tests (G767): the talk's camera is on the foreman
 hook.Add("Init", "intro.spawn", spawnAll)
 hook.Add("TutorialSkipped", "intro", function() if step ~= "done" then finish(true) end end) -- G322 (save.lua)
 hook.Add("NewGame", "intro", function()
