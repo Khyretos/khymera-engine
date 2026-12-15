@@ -3,6 +3,7 @@
 #include "khy/Application.h"
 #include "khy/Log.h"
 #include "khy/RmlTextSafety.h"
+#include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/UiModule.h"
 #include "khy/ui/Page.h"
@@ -162,6 +163,16 @@ void CommandHud::toast(const std::string& text, float seconds) {
 
 void CommandHud::update(const CommandInput::Frame& in, float dt) {
     if (!m_page || !m_page->loaded()) return;
+    // G850: the game's menu (title, pause, settings) has the screen: the squad panel and the order buttons would show through its
+    // see-through box on a phone (Platoon, 64bfb2a0a).
+    if (const auto* shell = m_app.getModule<khy::GameShellModule>()) {
+        const bool covered = shell->coversGame();
+        if (covered == m_page->visible()) {
+            if (covered) m_page->hide();
+            else m_page->show();
+        }
+        if (covered) return;
+    }
     // Window points -> the UI's pixels (the UI covers the screen's safe area).
     const khy::UiModule* ui = m_app.getModule<khy::UiModule>();
     const float scale = m_app.window().pixelsPerPoint();
