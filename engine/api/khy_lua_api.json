@@ -511,7 +511,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 62
+       "line": 85
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -5530,7 +5530,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 345
+       "line": 378
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -7471,6 +7471,10 @@
        "line": 165
       },
       {
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 58
+      },
+      {
        "path": "games/kreative_destruction/scripts/nails.lua",
        "line": 580
       },
@@ -7628,7 +7632,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 217
+       "line": 218
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -8593,7 +8597,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 314
+       "line": 326
       },
       {
        "path": "games/kreative_destruction/scripts/carry_load.lua",
@@ -8902,7 +8906,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 574
+       "line": 586
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -9053,7 +9057,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 512
+       "line": 524
       }
      ]
     },
@@ -20791,7 +20795,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 604
+       "line": 616
       },
       {
        "path": "games/kreative_destruction/tests/touch_carry_buttons.lua",
@@ -20939,8 +20943,12 @@
        "line": 46
       },
       {
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 172
+      },
+      {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 282
+       "line": 307
       }
      ]
     },
@@ -24368,7 +24376,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 185
+       "line": 216
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -24887,7 +24895,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 567
+       "line": 579
       }
      ]
     },
@@ -25646,7 +25654,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 568
+       "line": 580
       }
      ]
     },
@@ -26067,11 +26075,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 196
+       "line": 229
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 166
+       "line": 189
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -26172,7 +26180,13 @@
       "engine/src/modules/ScriptNesting.cpp:346"
      ],
      "stability": "stable",
-     "example": "local ok, why = models.setParent(handle, door)\n"
+     "example": "local ok, why = models.setParent(handle, door)\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/intro.lua",
+       "line": 432
+      }
+     ]
     },
     {
      "id": "lua:models.share",
@@ -26518,7 +26532,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 566
+       "line": 578
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -26607,7 +26621,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 557
+       "line": 569
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -33023,8 +33037,8 @@
        "line": 1872
       },
       {
-       "path": "games/kreative_destruction/scripts/yard_intro.lua",
-       "line": 100
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 46
       }
      ]
     },
@@ -33345,19 +33359,19 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 438
+       "line": 484
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 268
+       "line": 293
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
        "line": 186
       },
       {
-       "path": "games/kreative_destruction/scripts/shop.lua",
-       "line": 118
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 78
       }
      ]
     },
@@ -33538,7 +33552,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 484
+       "line": 489
       }
      ]
     },
@@ -35631,7 +35645,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 589
+       "line": 601
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -35739,7 +35753,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 114
+       "line": 130
       }
      ]
     },
@@ -35796,7 +35810,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 213
+       "line": 238
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -36064,7 +36078,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
-       "line": 512
+       "line": 517
       }
      ]
     },
@@ -41938,11 +41952,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 501
+       "line": 553
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 192
+       "line": 217
       }
      ]
     },
@@ -42491,6 +42505,12 @@
      "example": "slots.add(player.body(), {name = \"hip\", bone = \"pelvis\", pos = Vec(0.15, 0, 0)})",
      "errors": [
       "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/foreman.lua",
+       "line": 192
+      }
      ]
     },
     {
@@ -42537,6 +42557,12 @@
      "example": "slots.attach(player.body(), \"hip\", torch)",
      "errors": [
       "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/foreman.lua",
+       "line": 209
+      }
      ]
     },
     {
@@ -42626,6 +42652,12 @@
      "stability": "stable",
      "errors": [
       "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/foreman.lua",
+       "line": 194
+      }
      ]
     },
     {
@@ -42671,6 +42703,12 @@
      "stability": "stable",
      "errors": [
       "not a model instance"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/foreman.lua",
+       "line": 193
+      }
      ]
     }
    ]
@@ -49359,7 +49397,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 303
+       "line": 335
       }
      ]
     },
@@ -49612,7 +49650,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 288
+       "line": 313
       }
      ]
     },
@@ -50551,7 +50589,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 279
+       "line": 304
       }
      ]
     }
@@ -51941,7 +51979,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 351
+       "line": 383
       }
      ]
     },
