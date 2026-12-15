@@ -30,9 +30,10 @@ local SHAKE_S = tune.number("allyHud.shakeS", 0.45, 0, 2, "Buddy card hit shake 
 local BUBBLE_S = tune.number("allyHud.bubbleS", 3.0, 0, 10, "Buddy bubble time (s)", "How long what a buddy says stays over its card.")
 -- up to 12 buddies (Kees 14 Dec 21:45: "2x4 or 3x4, 12, that would be the max"; KHY_OPTION_TEAM_SIZE up to 13)
 local MAX = 12
--- the phone held upright (Kees 14 Dec 21:45: "stack them in pairs ... towards the top ... just below the toolbar"): the
--- cards in rows of PHONE_PER_ROW down the left edge under the item bar (hud.lua Phone HUD gives its bottom,
--- shared.cb.phoneMap().cardsTop), PHONE_ROW_DP apart, at PHONE_SCALE; buddies first, then the drone, then your vehicle
+-- the phone held upright: the cards in rows of PHONE_PER_ROW, PHONE_ROW_DP apart, at PHONE_SCALE; buddies first, then the
+-- drone, then your vehicle. Kees 15 Dec 07:16 (the 14 Dec "towards the top ... below the toolbar" was read as the top
+-- left): they sit on the crates ("0/64") and stack UP from there toward the item bar; the first row is the lowest.
+-- hud.lua's Phone HUD gives the crates' top (shared.cb.phoneMap().cardsBottom).
 local PHONE_PER_ROW = tune.number("allyHud.phonePerRow", 2, 1, 4, "Buddy cards on a phone upright: cards a row",
   "Phone upright: how many buddy cards sit side by side under the item bar (Kees 14 Dec: rows of 2).")
 local PHONE_ROW_DP = tune.number("allyHud.phoneRowDp", 136, 100, 200, "Buddy cards on a phone upright: row height (dp)",
@@ -51,12 +52,12 @@ for i = 1, CARDS do
   cards[#cards + 1] = string.format([[<div class="card" id="card%d"><div class="bub" id="bub%d"></div><div class="face" id="face%d"><div class="pic" id="pic%d"></div><div class="num">%d</div></div><div class="kb" id="kb%d"></div><div class="bar"><div class="fill" id="fill%d"></div></div><div class="eq" id="eq%d"></div><div class="ord" id="ord%d"></div></div>]], i, i, i, i, i, i, i, i, i)
 end
 -- A card's place is its slot's class "s<k>" (0 first): one row on a PC or a phone on its side, rows of PHONE_PER_ROW
--- down from the top on a phone held upright (the drone's and the vehicle's slot follow the buddies', so no fixed ids)
+-- up from the bottom on a phone held upright (the drone's and the vehicle's slot follow the buddies', so no fixed ids)
 local function slotRules(phone)
   local out = {}
   for k = 0, CARDS - 1 do
     if phone then
-      out[#out + 1] = string.format("body.touch.phcol .card.s%d { left: %ddp; top: %ddp; bottom: auto; }", k,
+      out[#out + 1] = string.format("body.touch.phcol .card.s%d { left: %ddp; top: auto; bottom: %ddp; }", k,
         72 * (k % PHONE_PER_ROW), PHONE_ROW_DP * (k // PHONE_PER_ROW))
     else
       out[#out + 1] = string.format(".card.s%d { left: %ddp; }", k, 72 * k)
@@ -69,7 +70,9 @@ local doc = ui.open(string.format([[
   body { width: 100%%; height: 100%%; font-family: Noto Sans; pointer-events: none; }
   #allies { position: absolute; left: %ddp; bottom: %ddp; width: 362dp; height: 150dp; }
   /* the room above the cards on a phone held upright (its height: the item bar's bottom, set once hud.lua has it) */
-  #phgap { display: none; width: 1dp; height: 0dp; font-size: 1dp; line-height: 1dp; }
+  /* a phone held upright: the cards' base, its bottom just over the crates (set once hud.lua has it); elsewhere it is
+     static, so that bottom means nothing */
+  #phbase { position: static; }
   #grid { position: relative; width: 100%%; height: 150dp; }
   /* the game's look, no box (Kees 9 Dec 21:59: "the ally portrait looks good, but ... more akin to what our UI is, more
      dynamic"): the portrait in a slanted white frame on the team colour, the number big and outlined on its corner, the
@@ -111,8 +114,8 @@ local doc = ui.open(string.format([[
          background-color: #f4f4f0; color: #1c1424; font-size: 12dp; font-weight: bold; border: 2dp #1c1424; }
   @media (orientation: portrait) {
     body.touch #allies { left: 8dp; bottom: %s; }
-    body.touch.phcol #allies { top: 0dp; bottom: auto; height: auto; }
-    body.touch.phcol #phgap { display: block; }
+    body.touch.phcol #allies { top: auto; bottom: 0dp; height: 0dp; }
+    body.touch.phcol #phbase { position: absolute; left: 0dp; bottom: %s; width: 1dp; height: 0dp; }
     /* (G798 at HUD 1.0: a buddy's speech bubble lay over the red house) upright, beside its card, not over it */
     body.touch.phcol .bub { bottom: auto; top: 0dp; left: 140dp; }
     body.touch.phcol #grid { height: 0dp; transform: scale(%.2f); transform-origin: 0dp 0dp; }
@@ -120,10 +123,10 @@ local doc = ui.open(string.format([[
   }
   %s
 </style></head>
-<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards"><div id="phgap">&nbsp;</div><div id="grid">%s</div></div></body></rml>]],
+<body id="allybody"><div id="allies" data-hud="allies" data-hud-label="Buddy cards"><div id="phbase"><div id="grid">%s</div></div></div></body></rml>]],
   LEFT, BOTTOM, slotRules(false), math.floor((44 - PIC_W) / 2), PIC_TOP, PIC_W, PIC_W, PIC_W, PIC_W,
   (TOUCH_BOTTOM_DP > 0 and khy.option("phone_hud") ~= "0") and (math.floor(TOUCH_BOTTOM_DP) .. "dp") or (math.floor(TOUCH_BOTTOM) .. "%"),
-  PHONE_SCALE, slotRules(true),
+  math.floor(TOUCH_BOTTOM_DP) .. "dp", PHONE_SCALE, slotRules(true),
   (SIDE_TOP_DP > 0 and khy.option("phone_hud") ~= "0") and string.format(
     "@media (orientation: landscape) { body.touch #allies { left: 8dp; top: %ddp; bottom: auto; transform: scale(%.2f); transform-origin: 0dp 0dp; } }",
     math.floor(SIDE_TOP_DP), SIDE_SCALE) or "",
@@ -354,17 +357,16 @@ hook.Add("Think", "cb.ally_hud", function()
   local on = me and me.playing() and not cb.over and not cb.inSetup and not (cb.inShop and cb.inShop("p1"))
   if on ~= shown then shown = on; set("allies", "display", on and "block" or "none") end
   if not on then return end
-  -- the room above the cards on a phone held upright: the item bar's bottom (hud.lua loads after this script)
+  -- a phone held upright: the cards' bottom just over the crates (hud.lua loads after this script; Kees 15 Dec 07:16).
+  -- The log says where, and how far the rows may climb before the item bar (cardsTop).
   local pm = cb.phoneMap and cb.phoneMap()
-  -- (G798, phone a96545f02: the cards still sat at the very top, beside the red house and at HUD 1.5 under it, so the
-  -- gap never pushed them down [proven: picture]. Why is not known [theory: RmlUi gave the empty gap no height]: it
-  -- now has a line of its own and min-height too, and the log says the height asked for, or that hud.lua gave none)
-  local want = pm and pm.cardsTop and string.format("%.1fdp", pm.cardsTop) or "none"
+  local want = pm and pm.cardsBottom and string.format("%.1fdp", pm.cardsBottom) or "none"
   if want ~= cardsTopSaid then
     cardsTopSaid = want
-    print("ally_hud: phone upright, the buddy cards' top " .. want .. (pm and "" or " (hud.lua gave no phone map)"))
+    print("ally_hud: phone upright, the buddy cards' bottom " .. want .. " up, stacking up"
+      .. (pm and string.format(" (the item bar's bottom %.0f dp from the top)", pm.cardsTop or -1) or " (hud.lua gave no phone map)"))
   end
-  if want ~= "none" then set("phgap", "height", want); set("phgap", "min-height", want) end
+  if want ~= "none" then set("phbase", "bottom", want) end
   local now, list = khy.time(), mine(me.team)
   local pic = picture()
   local newest, newestAt, newestWords = nil, -1e9, nil -- one speech bubble at a time: the latest speaker's

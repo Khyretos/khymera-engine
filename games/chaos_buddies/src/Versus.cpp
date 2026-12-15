@@ -104,6 +104,13 @@ void VersusModule::init(khy::Application& app) {
             touch.buttons = { "jump", "cb_slap", "interact", "crouch", "cb_drop", "cb_stow", "cb_detonate" };
             touch.maxButtons = 7;
             touch.stickBottomGap = 0.02f;
+            // Kees 2026-12-15 07:13 (phone): the stick 25% bigger; scripts/hud.lua (PH.STICK_SCALE) puts the 4 menu buttons
+            // centred on top of it from the same number. KHY_OPTION_STICK_SCALE=1: the stick before, on the same build.
+            touch.stickScale = 1.25f;
+            if (const char* s = std::getenv("KHY_OPTION_STICK_SCALE")) {
+                const float v = std::strtof(s, nullptr);
+                if (v >= 0.5f && v <= 2.0f) touch.stickScale = v;
+            }
         }
         m_input->setTouchLayout(touch);
     }

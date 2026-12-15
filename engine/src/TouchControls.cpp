@@ -103,6 +103,18 @@ std::string TouchControls::lookAction(const InputMap& map) {
     return {};
 }
 
+namespace {
+// TouchLayoutOptions::stickScale: a stick `scale` times its size, grown away from its corner (`side` 1: the left one,
+// -1: the right one), so its gap to the side and the bottom stays.
+void growStick(TouchControl& c, float scale, float side) {
+    if (!(scale > 0.0f) || scale == 1.0f) return;
+    const float grown = c.size * scale;
+    c.offset.x += side * 0.5f * (grown - c.size);
+    c.offset.y -= 0.5f * (grown - c.size);
+    c.size = grown;
+}
+} // namespace
+
 std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const TouchLayoutOptions& options) {
     bool left = false, right = false;
     for (const Binding& b : map.bindings()) {
@@ -121,6 +133,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.anchor = { 0.0f, 1.0f };
         c.offset = { 0.21f, -0.19f }; // (lower: Kees 2026-12-08 phone, "the buttons are so high up", the middle free)
         c.size = 0.27f;
+        growStick(c, options.stickScale, 1.0f);
         if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
         out.push_back(c);
     }
@@ -139,6 +152,7 @@ std::vector<TouchControl> TouchControls::autoLayout(const InputMap& map, const T
         c.anchor = { 1.0f, 1.0f };
         c.offset = { -0.21f, -0.19f };
         c.size = 0.27f;
+        growStick(c, options.stickScale, -1.0f);
         if (options.stickBottomGap >= 0.0f) c.offset.y = -(options.stickBottomGap + 0.5f * c.size);
         out.push_back(c);
     }

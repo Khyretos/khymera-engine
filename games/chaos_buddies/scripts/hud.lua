@@ -247,8 +247,12 @@ local COL_TOP = tune.number("hud.itemColumn.top", 30, 0, 80, "Phone item bar: to
 -- Kees 14 Dec 21:45 (upright, on the phone): the stick and the buttons low in the bottom corners (Versus.cpp), the 4
 -- menu buttons above the stick, health, stamina and crates above them, the map nearly twice as big, the buddy cards in
 -- rows of 2 under the item bar (ally_hud.lua). The menu buttons stay out of the stick's reach (TouchControls
--- kStickReach 1.6 radii: a finger there is the stick's, not the button's): the stick's middle is 0.155 of the screen's
--- width up (140 dp of 900), its reach 194 dp, so the row's middle is at least 202 dp over it (MENU_BOTTOM 320).
+-- kStickReach 1.6 radii: a finger there is the stick's, not the button's).
+-- Kees 15 Dec 07:13 (phone): the stick 25% bigger (STICK_SCALE, Versus.cpp), the 4 menu buttons right on top of it with
+-- the row's middle over the stick's middle, health, stamina and crates on top of those. The stick is placed in shares
+-- of the screen's short side, the HUD in dp, and a phone's "Menu and HUD size" (graphics.uiScale, 1.5 on Android) makes
+-- the short side 900 / uiScale dp, not 900: the old fixed dp (MENU_LEFT 89, MENU_BOTTOM 320) put the row ~110 dp right
+-- of the stick and high up the screen (G798-G799-a96545f02-phone-hud100.jpg). Now worked out from the stick (phoneStick).
 local PH = tune.table("phoneHud", {
   ON = 1,
   MAP_DP = 200,           -- the map's size upright (dp across, its frame too); minimap.lua places it under the badges
@@ -267,17 +271,24 @@ local PH = tune.table("phoneHud", {
   ICON_BUD = 1.0, ICON_EMO = 1.12, ICON_MAP = 0.88, ICON_PING = 0.76,
   -- (LIST dfa439c21 PC previews: upright, health touched the raised stick's top; on its side, health and the menu
   -- buttons sat over the stick's right half: 176 -> 225, 420 -> 460, 150 -> 200)
-  HEALTH_BOTTOM_DP = 376, -- dp from the bottom to health and crates (over the menu buttons: 320 + 44 + 12)
+  STICK_SCALE = 1.25,     -- the stick's size, x its 0.27 of the short side (Versus.cpp reads the same option:
+                          -- KHY_OPTION_STICK_SCALE=1 is the stick before, on the same build)
+  MENU_GAP = 6,           -- dp between the stick's reach and the menu buttons' bottom
+  HEALTH_GAP = 12,        -- dp between the menu buttons' top and health, stamina and crates
+  -- Kees 15 Dec 07:16: the buddy (drone, vehicle) cards stack UP from the crates ("0/64"), between them and the item
+  -- bar, not at the top left (ally_hud.lua, from shared.cb.phoneMap().cardsBottom)
+  ME_H = 110,             -- dp: crates, health and stamina's height at HUD size 1 (crates' top to stamina's bottom,
+                          -- ~103 dp in G798-G799-a96545f02-phone-hud100.jpg)
+  CARDS_GAP = 14,         -- dp between the crates' top and the lowest cards (their number badges stand 10 dp over them)
   FEED_BOTTOM_DP = 560,   -- dp from the bottom to the event list (over the right buttons, which reach 527 dp up)
   FEED_LEFT_DP = 170,     -- dp from the left edge to the event list upright (right of the buddy cards' 2 columns)
   MENU_SIZE = 44,         -- dp: one menu button
-  MENU_LEFT = 89,         -- dp from the left edge (the row of 4, 200 dp, centred over the stick's middle at 189 dp)
-  MENU_BOTTOM = 320,      -- dp from the bottom, upright: over the stick, out of its reach (above)
+  MENU_SPACE = 8,         -- dp between two menu buttons (.mb margin-right)
   -- on its side
   SIDE_MAP_DP = 88,       -- the map's size (dp across), top left
   SIDE_BAR_SCALE = 0.6,   -- the item bar (a row) under the map, this size
-  SIDE_HEALTH_LEFT = 392, -- dp from the left edge to crates and health, right of the stick's reach (189 + 194 dp; at 200
-                          -- the menu buttons over health were inside it and a tap there moved the stick)
+  SIDE_GAP = 9,           -- on its side: dp from the stick's reach to crates and health on its right (inside the reach
+                          -- the menu buttons over health moved the stick)
   SIDE_HEALTH_BOTTOM = 8, -- dp from the bottom
   SIDE_MENU_BOTTOM = 116, -- dp from the bottom to the 4 menu buttons (over health, same left)
 }, "Phone HUD")
@@ -537,7 +548,7 @@ local function hudRmlRaw() return [[
     body.touch.phcol #me1 { top: auto; bottom: %COLPHSHB%dp; left: %COLPHSLEFT%dp; }
   }
   body.touch.phcol #menus { display: block; }
-  .mb { display: inline-block; position: relative; width: %COLPHMS%dp; height: %COLPHMS%dp; margin-right: 8dp; border-radius: %COLPHMR%dp;
+  .mb { display: inline-block; position: relative; width: %COLPHMS%dp; height: %COLPHMS%dp; margin-right: %COLPHMSP%dp; border-radius: %COLPHMR%dp;
         background-color: #1c1424c0; border: 2dp #ffffff; text-align: center; font-family: tabler-icons; font-size: 22dp;
         line-height: %COLPHMI%dp; color: #ffffff; }
   .mb.on { border-color: #ffcc44; background-color: #4a3a10d0; }
@@ -583,12 +594,15 @@ local function hudRmlRaw() return [[
 local function phoneTopScale() return PHONE and math.min(1, PH.TOP_MAX_SCALE / S) or 1 end
 -- The phone map's top (dp): under the base badges (the same as shared.cb.scoresBottomDp with one view)
 local function phoneMapTop() return (BY + BR) * K * phoneTopScale() + PH.GAP end
+local phoneColumn -- (below: the stick, the menu buttons and health, in dp)
 -- for minimap.lua: where the map goes on a phone, upright and on its side (nil: where it always was)
 shared.cb.phoneMap = function()
   if not PHONE then return nil end
   return { top = phoneMapTop(), left = COL_LEFT, size = PH.MAP_DP, sideTop = PH.GAP, sideSize = PH.SIDE_MAP_DP,
-    -- upright, the buddy cards' top (ally_hud.lua): under the item bar's 3 slots, 12 dp for the cards' badges
-    cardsTop = phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP + 3 * (COL_SLOT + 4 + 6) + 12 }
+    -- upright, the item bar's bottom: the highest the buddy cards may reach (ally_hud.lua)
+    cardsTop = phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP + 3 * (COL_SLOT + 4 + 6) + 12,
+    -- upright, the buddy cards' bottom (dp from the screen's bottom): just over the crates, the cards stack up from it
+    cardsBottom = phoneColumn().healthBottom + PH.ME_H * S + PH.CARDS_GAP }
 end
 -- A phone held upright: the houses' row grows with HUD size only up to PH.TOP_MAX_SCALE (BUILD 97edafbf0 phone, HUD 1.5:
 -- the houses covered the minimap and the pause button; at 1.0 the blue house ends ~230 dp right of the middle, the
@@ -600,6 +614,25 @@ phoneTopRules = function()
     .. "body.touch.phcol #top.four { transform: scale(%.3f); } body.touch.phcol #top.eight { transform: scale(%.3f); } }",
     c, 0.7 * c, 0.4 * c)
 end
+-- Where the stick is, in the HUD's dp (TouchControls::autoLayout: middle 0.21 of the short side in from the left, size
+-- 0.27 of it x STICK_SCALE growing away from the corner, bottom edge 0.02 up; Versus.cpp stickBottomGap/stickScale):
+-- its middle's x and height over the bottom, its radius and its reach (1.6 radii). The short side is 900 / uiScale dp.
+local function phoneStick()
+  local ok, us = pcall(function() return settings and settings.get and tonumber(settings.get("graphics.uiScale")) end)
+  local short = 900 / ((ok and us and us > 0) and us or 1)
+  local scale = tonumber(khy.option and khy.option("stick_scale")) or PH.STICK_SCALE
+  local size = 0.27 * scale
+  local r = 0.5 * size * short
+  return { x = (0.21 + 0.5 * (size - 0.27)) * short, y = 0.02 * short + r, r = r, reach = 1.6 * r, short = short }
+end
+-- upright: the 4 menu buttons' row centred over the stick, just out of its reach; health and crates over them
+phoneColumn = function()
+  local st = phoneStick()
+  local row = 4 * PH.MENU_SIZE + 3 * PH.MENU_SPACE
+  local menuBottom = st.y + st.reach + PH.MENU_GAP
+  return { menuLeft = st.x - row / 2, menuBottom = menuBottom, healthBottom = menuBottom + PH.MENU_SIZE + PH.HEALTH_GAP,
+    sideLeft = st.x + st.reach + PH.SIDE_GAP, stick = st }
+end
 -- a menu button's picture: a square of MENU_ICON x scale of the button, its middle on the button's inside middle
 local function menuIcon(scale)
   local inner = PH.MENU_SIZE - 4
@@ -610,16 +643,22 @@ end
 -- The column's numbers (tune values above) go where %COL...% stands.
 local function hudRml()
   local step = COL_SLOT + 4 + 6 -- slot + its two borders + a gap
+  local pc = phoneColumn()
+  if PHONE then
+    print(string.format("hud: phone stick middle %.0f dp in, %.0f dp up, radius %.0f, reach %.0f (short side %.0f dp); menu row "
+      .. "middle %.0f dp in, bottom %.0f dp up; health bottom %.0f dp up", pc.stick.x, pc.stick.y, pc.stick.r, pc.stick.reach,
+      pc.stick.short, pc.menuLeft + (4 * PH.MENU_SIZE + 3 * PH.MENU_SPACE) / 2, pc.menuBottom, pc.healthBottom))
+  end
   return (hudRmlRaw():gsub("%%(COL[%u%d]+)%%", {
     COLBOTTOM = COL_BOTTOM .. "%", COLFEED = (COL_BOTTOM + 9) .. "%", COLLEFT = tostring(COL_LEFT), COLME = tostring(COL_ME),
     COLBARLEFT = tostring(COL_LEFT + COL_ME), COLW = tostring(COL_SLOT + 4), COLH = tostring(step * 3), COLTOP = COL_TOP .. "%",
     COLSLOT = tostring(COL_SLOT), COLSTEP = tostring(step), COLSTEP2 = tostring(step * 2), COLPIC = tostring(COL_SLOT - 4),
-    COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP), COLPHME = tostring(PH.HEALTH_BOTTOM_DP),
-    COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHFLEFT = tostring(PH.FEED_LEFT_DP), COLPHMLEFT = tostring(PH.MENU_LEFT), COLPHMBOTTOM = tostring(PH.MENU_BOTTOM),
-    COLPHSLEFT = tostring(PH.SIDE_HEALTH_LEFT), COLPHSMENU = tostring(PH.SIDE_MENU_BOTTOM), COLPHSHB = tostring(PH.SIDE_HEALTH_BOTTOM),
+    COLPHTOP = string.format("%.1f", phoneMapTop() + PH.MAP_DP + PH.MAP_BAR_GAP), COLPHME = string.format("%.1f", pc.healthBottom),
+    COLPHFEED = tostring(PH.FEED_BOTTOM_DP), COLPHFLEFT = tostring(PH.FEED_LEFT_DP), COLPHMLEFT = string.format("%.1f", pc.menuLeft), COLPHMBOTTOM = string.format("%.1f", pc.menuBottom),
+    COLPHSLEFT = string.format("%.1f", pc.sideLeft), COLPHSMENU = tostring(PH.SIDE_MENU_BOTTOM), COLPHSHB = tostring(PH.SIDE_HEALTH_BOTTOM),
     COLPHSBTOP = string.format("%.1f", PH.GAP + PH.SIDE_MAP_DP + PH.GAP), COLPHSBS = string.format("%.2f", PH.SIDE_BAR_SCALE),
     -- (the row's box is 0 wide at its middle, its slots 137 dp each way at HUD size S: its left edge on the column)
-    COLPHSBLEFT = string.format("%.1f", COL_LEFT + 137 * S * PH.SIDE_BAR_SCALE), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2),
+    COLPHSBLEFT = string.format("%.1f", COL_LEFT + 137 * S * PH.SIDE_BAR_SCALE), COLPHMS = tostring(PH.MENU_SIZE), COLPHMR = tostring(PH.MENU_SIZE // 2 + 2), COLPHMSP = tostring(PH.MENU_SPACE),
     COLPHMI = tostring(PH.MENU_SIZE - 6),
     -- each picture a square centred in the button's inside (MENU_SIZE less its 2 dp border each side)
     COLPHIBUD = menuIcon(PH.ICON_BUD), COLPHIEMO = menuIcon(PH.ICON_EMO), COLPHIMAP = menuIcon(PH.ICON_MAP),

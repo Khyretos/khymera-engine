@@ -65,6 +65,9 @@ struct TouchLayoutOptions {
     // lowest buttons; below 0: where autoLayout puts them (their middle 0.19 up, bottom edge 0.055 up). CB's phone HUD
     // (Kees 2026-12-14: "the joysticks and the buttons aligned to the bottom"): 0.02.
     float stickBottomGap = -1.0f;
+    // The sticks' size, x the guessed 0.27 of the short side; they grow away from their corner (the gap to the side and
+    // bottom edges stays). CB's phone HUD (Kees 2026-12-15: "give it ... 25% bigger"): 1.25.
+    float stickScale = 1.0f;
     // G267: the gap (dp) the bottom sticks and buttons keep above a bar the game puts along the bottom (InputModule::
     // setTouchKeepClear gives the bar's real top edge), so they clear it on any screen and bar height. KHY_TOUCH_CLEAR_MARGIN=<dp> overrides.
     float keepClearMarginDp = 8.0f;

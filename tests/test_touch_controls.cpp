@@ -545,6 +545,44 @@ TEST(TouchControls, StickBottomGapPutsTheStickLowLevelWithTheButtons) {
     }
 }
 
+// stickScale (CB's phone HUD, Kees 2026-12-15 07:13: the stick 25% bigger): the stick's radius x1.25, its left and
+// bottom gaps to the screen's edges as before, still clear of every one of CB's 7 buttons, upright and on its side.
+// scripts/hud.lua phoneStick() works out the same middle (0.21 + half the growth, bottom gap + radius) for the menu row.
+TEST(TouchControls, StickScaleGrowsTheStickAwayFromItsCorner) {
+    khy::InputMap m = characterMap();
+    const std::vector<std::string> seven = { "b1", "b2", "b3", "b4", "b5", "b6", "b7" };
+    for (const std::string& a : seven) m.defineAction({ a, a, "Game" });
+    khy::TouchLayoutOptions o;
+    o.buttons = seven;
+    o.maxButtons = 7;
+    o.stickBottomGap = 0.02f;
+    for (glm::vec2 size : { glm::vec2(1080, 2400), glm::vec2(2400, 1080) }) {
+        const float shortSide = std::min(size.x, size.y);
+        float radius[2] = { 0.0f, 0.0f }, left[2] = { 0.0f, 0.0f }, bottom[2] = { 0.0f, 0.0f };
+        for (int k = 0; k < 2; ++k) {
+            o.stickScale = k == 0 ? 1.0f : 1.25f;
+            TouchControls t;
+            t.setDefaults(TouchControls::autoLayout(m, o));
+            t.setScreen(size, { 0.0f, 0.0f, size.x, size.y });
+            const TouchControl* stick = nullptr;
+            for (const TouchControl& c : t.layout())
+                if (c.kind == TouchControl::Kind::Stick && c.stick == 0) stick = &c;
+            ASSERT_NE(stick, nullptr);
+            radius[k] = t.radius(*stick) / shortSide;
+            left[k] = (t.centre(*stick).x - t.radius(*stick)) / shortSide;
+            bottom[k] = (size.y - (t.centre(*stick).y + t.radius(*stick))) / shortSide;
+            EXPECT_NEAR(t.centre(*stick).x / shortSide, 0.21f + (radius[k] - 0.135f), 0.002f) << "hud.lua phoneStick's middle";
+            for (const TouchControl& c : t.layout()) {
+                if (c.kind != TouchControl::Kind::Button) continue;
+                EXPECT_GT(glm::length(t.centre(c) - t.centre(*stick)), t.radius(c) + t.radius(*stick)) << c.action << " at " << size.x;
+            }
+        }
+        EXPECT_NEAR(radius[1], 1.25f * radius[0], 0.002f) << size.x << " x " << size.y;
+        EXPECT_NEAR(left[1], left[0], 0.002f) << "the gap to the side stays";
+        EXPECT_NEAR(bottom[1], 0.02f, 0.002f) << "the gap to the bottom stays";
+    }
+}
+
 // input.offer: a game takes a button off while it means nothing (CB's "Set off your C4" with no C4, phone n108).
 TEST(TouchControls, AButtonNotOfferedIsNotDrawnTakesNoFingerAndLetsItsActionGo) {
     Rig r;
