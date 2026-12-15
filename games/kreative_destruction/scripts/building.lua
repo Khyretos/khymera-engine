@@ -399,3 +399,49 @@ function shared.buildingParts(model)
   end
   return parts, nails
 end
+
+-- The cut building stretched to another size (Kees 15 Dec: the bigger shed "doesn't have the same textures as the shed
+-- that we had, and it is also not the roof that was before"): the Synty shed's own pieces, each wearing its share of the
+-- model (cut), every part, nail and the model's place scaled by S (x, y, z) about the footprint's middle. The cut's
+-- scale stretches the model's triangles the same way, so the boards, trims and roof keep the shed's own look. A turned
+-- part (a roof strip) gets its axes from the scaled ones, its box a little thicker so the stretched slope stays inside.
+-- shared.scaleBuildingParts(parts, nails, S) -> parts, nails (changed in place).
+function shared.scaleBuildingParts(parts, nails, S)
+  if not parts or #parts == 0 then return parts, nails end
+  local lo, hi = Vec(1e9, 0, 1e9), Vec(-1e9, 0, -1e9)
+  for _, p in ipairs(parts) do
+    lo = Vec(math.min(lo.x, p.pos.x), 0, math.min(lo.z, p.pos.z))
+    hi = Vec(math.max(hi.x, p.pos.x), 0, math.max(hi.z, p.pos.z))
+  end
+  local c = Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2)
+  local function mul(a, b) return Vec(a.x * b.x, a.y * b.y, a.z * b.z) end
+  local function at(v) return c + mul(S, v - c) end
+  local function unit(v) local l = v:length(); return l > 1e-9 and v * (1 / l) or v end
+  local function cross(a, b) return Vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) end
+  local cuts = {}
+  for _, p in ipairs(parts) do
+    p.pos = at(p.pos)
+    if p.right or p.up then
+      local r, u = p.right or Vec(1, 0, 0), p.up or Vec(0, 1, 0)
+      local f = cross(r, u)
+      local sr, su, sf = mul(S, r), mul(S, u), mul(S, f)
+      local r2 = unit(sr)
+      local f2 = unit(cross(r2, su))
+      local u2 = cross(f2, r2)
+      p.size = Vec(p.size.x * sr:length(), p.size.y * su:length() + 0.01, p.size.z * sf:length())
+      p.right, p.up = r2, u2
+    else
+      p.size = mul(S, p.size)
+    end
+    if p.cut and not cuts[p.cut] then
+      cuts[p.cut] = true
+      p.cut.pos = at(p.cut.pos)
+      p.cut.scale = mul(p.cut.scale or Vec(1, 1, 1), S)
+    end
+  end
+  for _, n in ipairs(nails or {}) do
+    n.pos = at(n.pos)
+    if n.out then n.out = unit(Vec(n.out.x / S.x, n.out.y / S.y, n.out.z / S.z)) end
+  end
+  return parts, nails
+end

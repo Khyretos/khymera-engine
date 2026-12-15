@@ -13,7 +13,7 @@
 -- the side plates and the ridge (joins), the hinges hold the door to its post and the padlock locks it to the other.
 --
 -- shared.modularShedParts() -> parts, nails (a piece whose pack isn't installed is a plain box of its size).
--- The default shed (G635). Turn it off for a run: KHY_OPTION_SHED=cut (the small Synty shed cut into its parts).
+-- Since 15 Dec the default shed is the Synty shed stretched (hut.lua); this one is KHY_OPTION_SHED=modular. KHY_OPTION_SHED=cut: the small Synty shed.
 
 local B = shared.balance
 B.shed = B.shed or {

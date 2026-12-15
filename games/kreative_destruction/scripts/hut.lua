@@ -284,7 +284,13 @@ if HUT.model and not hutModel then print("hut.lua: WARNING: no model " .. tostri
 -- shed of separate Construction planks, beams and iron sheets, B.shed's size (building_shed.lua). KHY_OPTION_SHED=cut:
 -- the small Synty shed's own pieces instead, each board, post, trim, hinge and roof strip its own part wearing its share
 -- of the model (building.lua, Kees 2026-11-30 18:17).
-local modular = hutModel and shared.modularShedParts and not (khy.option and khy.option("shed") == "cut")
+-- Kees 15 Dec ("the shed is bigger, which is good, but the textures are missing ... it is also not the roof that was
+-- before"): the default is now the Synty shed's own pieces (its boards, trims and roof, as before G635) stretched to
+-- B.shed's size (shared.scaleBuildingParts): x and z only, so the walls and the door keep their height. KHY_OPTION_SHED=
+-- modular: the Construction plank shed (G635, the before of this change); KHY_OPTION_SHED=cut: the small Synty shed.
+local shedOpt = khy.option and khy.option("shed") or nil
+local modular = hutModel and shared.modularShedParts and shedOpt == "modular"
+local cutScale = nil -- the stretch of the Synty shed, when it is stretched
 if modular then
   local mp, mn = shared.modularShedParts()
   if mp then
@@ -299,6 +305,16 @@ end
 if hutModel and not modular and shared.buildingParts then
   parts, nails = shared.buildingParts(hutModel)
   hutPos = site.hut + Vec(0, y0, 0) -- the model's floor on the slab
+  local SH = shared.balance.shed
+  if shedOpt ~= "cut" and SH and shared.scaleBuildingParts and parts and parts[1] and parts[1].cut then
+    local mlo, mhi = models.bounds(hutModel)
+    local w, d = mhi.x - mlo.x, mhi.z - mlo.z
+    if w > 0.5 and d > 0.5 then
+      cutScale = Vec(SH.width / w, 1, SH.depth / d)
+      shared.scaleBuildingParts(parts, nails, cutScale)
+      print(("hut.lua: the Synty shed stretched x %.2f, z %.2f to %.1f x %.1f m (its own boards, trims and roof)"):format(cutScale.x, cutScale.z, SH.width, SH.depth))
+    end
+  end
   -- Each part wears its own cut of the model (building.lua wearModel): the parts stay in the model's own space and
   -- the whole model is not drawn over them as well.
   if parts and parts[1] and parts[1].cut then hutModel = nil end
@@ -339,7 +355,7 @@ local inside
 if synty and shared.balance.shed then
   local SH = shared.balance.shed
   inside = { min = Vec(-SH.width / 2 + SH.post, 0, -SH.depth / 2 + SH.post), max = Vec(SH.width / 2 - SH.post, 0, SH.depth / 2 - SH.post),
-             floor = site.hut.y + y0, door = { SH.door.left, SH.door.right } }
+             floor = site.hut.y + y0, door = { SH.door.left * (cutScale and cutScale.x or 1), SH.door.right * (cutScale and cutScale.x or 1) } }
 else
   inside = { min = Vec(-W / 2 + HUT.post, 0, -D / 2 + HUT.post), max = Vec(W / 2 - HUT.post, 0, D / 2 - HUT.post),
              floor = site.hut.y + y0, door = { door[1], door[2] } }
