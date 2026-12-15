@@ -61,6 +61,9 @@ local function riderSizes(body)
     m(dist(pelvis, head)), m(dist(thigh, calf)), m(dist(calf, foot)), m(pelvis and foot and pelvis.y - foot.y)))
 end
 
+-- Needs CB's G670 rider fit (cb-g670-g835: only what shows counts). Without it the old measure counts feet hidden in
+-- the floor's solid as through (0.8-0.9 m deep in G670 a00c71acb) and this test's numbers mislead.
+local fitProbe = false
 hook.Add("Think", "zz_vehicle_scale", function()
   f = f + 1
   if f == 10 then print("TEST at the yard: " .. tostring(shared.yard and shared.yard.enter and shared.yard.enter())) end
@@ -140,13 +143,19 @@ hook.Add("Think", "zz_vehicle_scale", function()
     else
       if not riderDone then riderDone = true; riderSizes(body) end
       local fit = vehicle.riderFit(cur.id, body)
+      if not fitProbe then
+        fitProbe = true
+        if fit.hidden == nil then print("TEST FAIL vehicle_scale: this build's vehicle.riderFit has no 'hidden' (CB's G670 measure not in): the depths below are the old measure") end
+      end
       local out = {}
       for k, p in ipairs(fit.parts or {}) do
         if k <= 4 then out[#out + 1] = ("%s %.3f"):format(p.part, p.depth) end
       end
       j.results[s] = { fits = fit.fits, worst = fit.worst or 0 }
-      print(("TEST vscale %s x%.2f: fits %s worst %.3f (%s)"):format(j.label, s, tostring(fit.fits), fit.worst or 0,
-        #out > 0 and table.concat(out, ", ") or "nothing through"))
+      -- (hidden: points through a surface but inside the vehicle's solid, unseen and not counted: CB's G670 measure;
+      -- nil before it is in the build, where every point through counts and the depths mislead)
+      print(("TEST vscale %s x%.2f: fits %s worst %.3f (%s), hidden %s"):format(j.label, s, tostring(fit.fits), fit.worst or 0,
+        #out > 0 and table.concat(out, ", ") or "nothing through", tostring(fit.hidden)))
     end
   end
   if t == 50 then
