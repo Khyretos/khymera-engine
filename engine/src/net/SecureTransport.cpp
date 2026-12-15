@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <string>
 #include <system_error>
 
 namespace khy::net {
@@ -143,6 +144,7 @@ bool SecureTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
 
 PeerId SecureTransport::connect(const std::string& address, uint16_t port, std::string* error) {
     m_failure.clear();
+    m_dataBeforeHello = 0;
     const PeerId id = m_inner.connect(address, port, error);
     if (id == kNoPeer) return id;
     Peer p;
@@ -207,7 +209,13 @@ bool SecureTransport::serverHandshake(PeerId id, Peer& p, const std::vector<uint
 
 bool SecureTransport::clientHandshake(Peer& p, const std::vector<uint8_t>& hello) {
     if (hello.size() != kServerHelloSize || !hasMagic(hello, kServerHello)) {
-        m_failure = "the server doesn't speak this game's encryption (an older or newer version?)";
+        // Say what came: the same handshake of another version, or something else on that port.
+        if (hello.size() >= 6 && std::memcmp(hello.data(), kMagic, 4) == 0 && hello[4] != kVersion)
+            m_failure = "the server speaks encryption version " + std::to_string(hello[4]) + ", this game " + std::to_string(kVersion) +
+                        " (an older or newer version of the game?)";
+        else
+            m_failure = "the server's answer to the encryption hello wasn't one (" + std::to_string(hello.size()) +
+                        " bytes): another program on that port, or not this game";
         return false;
     }
     Key serverEphemeral, serverStatic;
@@ -269,6 +277,14 @@ void SecureTransport::onReceived(PeerId id, Peer& p, const NetEvent& e, std::vec
         out.push_back({ NetEvent::Type::Connected, id, Channel::Reliable, {} });
         return;
     case State::ClientSentHello:
+        // G857 re-join: a game killed without saying goodbye leaves its session open on the host for 3-10 s, and the
+        // new run on the same port can get that session's encrypted data first. Set it aside: the hello comes after it.
+        if (e.data.size() >= kOverhead && e.data[0] == kData) {
+            if (m_dataBeforeHello++ == 0)
+                log::get("Network")->info("peer {}: got encrypted data before the server's hello (an earlier session from this computer "
+                                          "still open on the host?): set aside, still waiting for the hello", id);
+            return;
+        }
         if (!clientHandshake(p, e.data)) {
             ++m_failedHandshakes;
             fail(id, m_failure, out, true);
@@ -362,7 +378,11 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
     for (PeerId id : late) {
         ++m_failedHandshakes;
         const bool client = m_peers[id].state != State::ServerWaiting;
-        fail(id, "the server didn't answer the encryption handshake", out, client);
+        std::string why = "the server didn't answer the encryption handshake in " + std::to_string(int(handshakeTimeout)) + " s";
+        if (client && m_dataBeforeHello > 0)
+            why += " (it was still sending to an earlier session from this computer, " + std::to_string(m_dataBeforeHello) +
+                   " packets: that run of the game ended without leaving; join again in about 10 s, when the host has dropped it)";
+        fail(id, why, out, client);
     }
 }
 

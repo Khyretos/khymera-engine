@@ -103,12 +103,16 @@ void setBindAddress(const std::string& ip) {
 uint32_t bindHost() { return g_bindHost; }
 
 struct EnetTransport::Enet {
+    // G854: what has gone to and come from one peer since it connected: payload bytes and packets.
+    struct PeerTotals {
+        uint64_t bytesSent = 0, bytesReceived = 0, packetsSent = 0, packetsReceived = 0;
+    };
     ENetHost* host = nullptr;
     std::map<PeerId, ENetPeer*> peers;
     // G854: payload bytes sent to and received from each peer since it connected. ENet's own outgoingDataTotal and
     // incomingDataTotal are its bandwidth throttle's counts, zeroed every throttle interval (host.c), so a meter reading
     // them saw them go down and showed ~0 kbit/s ("all up" / "all down" in the [lanes] lines, G807 run on 64bfb2a0a).
-    std::map<PeerId, std::pair<uint64_t, uint64_t>> totals;
+    std::map<PeerId, PeerTotals> totals;
 };
 
 EnetTransport::EnetTransport() : m_enet(std::make_unique<Enet>()) {
@@ -211,7 +215,11 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
     ENetPacket* packet = enet_packet_create(data, size, flags);
     if (!packet) return;
     if (enet_peer_send(it->second, static_cast<enet_uint8>(channel), packet) != 0) enet_packet_destroy(packet);
-    else m_enet->totals[peer].first += size;
+    else {
+        Enet::PeerTotals& t = m_enet->totals[peer];
+        t.bytesSent += size;
+        ++t.packetsSent;
+    }
 }
 
 void EnetTransport::disconnect(PeerId peer) {
@@ -264,7 +272,11 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
             ++m_waitPackets;
             m_waitSumMs += sincePollMs;
             m_waitMaxMs = std::max(m_waitMaxMs, sincePollMs);
-            if (id != kNoPeer) m_enet->totals[id].second += e.packet->dataLength;
+            if (id != kNoPeer) {
+                Enet::PeerTotals& t = m_enet->totals[id];
+                t.bytesReceived += e.packet->dataLength;
+                ++t.packetsReceived;
+            }
             if (id != kNoPeer && e.channelID < 2)
                 out.push_back({ NetEvent::Type::Received, id, static_cast<Channel>(e.channelID),
                                 std::vector<uint8_t>(e.packet->data, e.packet->data + e.packet->dataLength) });
@@ -326,8 +338,10 @@ PeerStats EnetTransport::stats(PeerId peer) const {
     s.lossPercent = 100.0f * static_cast<float>(p->packetLoss) / static_cast<float>(ENET_PEER_PACKET_LOSS_SCALE);
     // (our own totals: ENet's outgoingDataTotal / incomingDataTotal start again every throttle interval)
     if (const auto t = m_enet->totals.find(peer); t != m_enet->totals.end()) {
-        s.bytesSent = t->second.first;
-        s.bytesReceived = t->second.second;
+        s.bytesSent = t->second.bytesSent;
+        s.bytesReceived = t->second.bytesReceived;
+        s.packetsSent = t->second.packetsSent;
+        s.packetsReceived = t->second.packetsReceived;
     }
     return s;
 }

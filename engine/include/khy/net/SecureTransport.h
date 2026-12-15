@@ -80,6 +80,9 @@ public:
     size_t rejectedPackets() const { return m_rejected; }   // failed checks (tampered, replayed, junk)
     // Peers dropped for a failed handshake.
     size_t failedHandshakes() const { return m_failedHandshakes; }
+    // Encrypted data packets a joining side got while waiting for the server's hello, and set aside (a session the
+    // host still holds for an earlier run of this game on the same computer and port: it ends when the host times it out).
+    size_t dataBeforeHello() const { return m_dataBeforeHello; }
     double handshakeTimeout = 5.0;                         // seconds a peer may take to finish it
     // A gap between polls counts as at most this much handshake time, so a host
     // that hitches (loading, a slow frame) doesn't drop the friend joining it.
@@ -147,7 +150,7 @@ private:
     std::optional<std::array<uint8_t, 32>> m_expectedKey;
     std::map<PeerId, Peer> m_peers;
     std::string m_failure;
-    size_t m_rejected = 0, m_failedHandshakes = 0;
+    size_t m_rejected = 0, m_failedHandshakes = 0, m_dataBeforeHello = 0;
 };
 
 } // namespace khy::net

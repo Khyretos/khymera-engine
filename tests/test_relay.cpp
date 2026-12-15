@@ -226,6 +226,49 @@ TEST(SecureTransport, AHitchingHostDoesNotDropAJoiningFriend) {
     EXPECT_EQ(serverS.failedHandshakes(), 1u) << "a peer that never finishes is still dropped";
 }
 
+// G857 re-join: a game killed without leaving keeps its session open on the host for a few seconds, and the next run
+// on the same port can get that session's encrypted data before the hello. The joiner sets it aside and keeps
+// waiting; an answer that is no hello at all says what came.
+TEST(SecureTransport, AJoinerSetsAsideDataFromAnEarlierSession) {
+    LoopbackNetwork net;
+    LoopbackTransport hostT{ net }, joinT{ net };
+    ASSERT_TRUE(hostT.host(7002, 4));
+    SecureTransport joiner{ joinT };
+    ASSERT_NE(joiner.connect("localhost", 7002), kNoPeer);
+    std::vector<NetEvent> hostIn, joinOut;
+    PeerId seen = kNoPeer;
+    bool hello = false; // the joiner's hello came: it now waits for the server's
+    for (int i = 0; i < 20 && !hello; ++i) {
+        net.advance(1.0 / 60.0);
+        joiner.poll(joinOut);
+        hostIn.clear();
+        hostT.poll(hostIn);
+        for (const NetEvent& e : hostIn) {
+            if (e.type == NetEvent::Type::Connected) seen = e.peer;
+            if (e.type == NetEvent::Type::Received) hello = true;
+        }
+    }
+    ASSERT_NE(seen, kNoPeer);
+    ASSERT_TRUE(hello);
+    // An encrypted data packet (type 3, counter, mac, text) for a session this joiner never had.
+    std::vector<uint8_t> stale(SecureTransport::kOverhead + 12, uint8_t(0x5A));
+    stale[0] = 3;
+    hostT.send(seen, Channel::Unreliable, stale);
+    for (int i = 0; i < 5; ++i) {
+        net.advance(1.0 / 60.0);
+        joiner.poll(joinOut);
+    }
+    EXPECT_EQ(joiner.dataBeforeHello(), 1u);
+    EXPECT_TRUE(joiner.failure().empty()) << joiner.failure();
+    // Then something that is no hello: the failure names it.
+    hostT.send(seen, Channel::Reliable, std::vector<uint8_t>(10, uint8_t(7)));
+    for (int i = 0; i < 5; ++i) {
+        net.advance(1.0 / 60.0);
+        joiner.poll(joinOut);
+    }
+    EXPECT_NE(joiner.failure().find("wasn't one (10 bytes)"), std::string::npos) << joiner.failure();
+}
+
 TEST(SecureTransport, ServerKeyIsKeptAcrossRestarts) {
     const std::string dir = tempDir("key");
     ServerIdentity a, b;

@@ -50,6 +50,9 @@ struct PeerStats {
     float rttMs = 0.0f;
     float lossPercent = 0.0f;
     uint64_t bytesSent = 0, bytesReceived = 0;
+    // Packets behind those bytes (0 where the backend doesn't count them): each carries a layer's own bytes on top,
+    // such as SecureTransport::kOverhead, so a meter can tell that apart from the messages (G854).
+    uint64_t packetsSent = 0, packetsReceived = 0;
 };
 
 // Simulated network conditions (both directions, per packet).

@@ -1148,6 +1148,11 @@ TEST(NetEnet, TwoHostsOnOnePcDiscoveredAndJoined) {
     EXPECT_EQ(ps[0].name, "Beta");
     ASSERT_TRUE(ps[0].hasState);
     EXPECT_NEAR(ps[0].state.position.x, 3.0f, 0.01f);
+    // G854: the transport counts packets beside the bytes, both ways (the [lanes] line splits its bytes with them).
+    const PeerStats cs = client.stats();
+    EXPECT_GT(cs.packetsReceived, 0u);
+    EXPECT_GT(cs.packetsSent, 0u);
+    EXPECT_GE(cs.bytesReceived, cs.packetsReceived);
 }
 
 // VPN tunnels (docs/NETWORKING.md "Finding games"): a host announces

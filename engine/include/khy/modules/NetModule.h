@@ -16,6 +16,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -425,6 +426,9 @@ private:
     double m_lanesLogAt = -1.0;
     size_t m_lanesBodyBytes = 0, m_lanesEventBytes = 0; // at the last log
     size_t m_lanesSnapBytes = 0, m_lanesSnapBodyBytes = 0; // snapshot bytes, and the bodies' part of them, at the last log
+    // G854: the transport's bytes and packets (host: sent to every player, client: received) at the last log, so the
+    // line splits "all" over the same 5 s into messages + encryption per packet.
+    uint64_t m_lanesWireBytes = 0, m_lanesWirePackets = 0;
     // KHY_NET_LANES=1: the "[lanes]" line every 5 s whatever the lanes (a run with deltas and hits off has its numbers too).
     bool m_lanesLog = false;
     // Host: the frame's contacts on replicated bodies as hits (and dents) for the event batches.
@@ -433,6 +437,8 @@ private:
     void onEventBatch(const net::EventBatchMsg& m);
     // Every 5 s: bytes a second on the bodies and events lanes, hits and dents.
     void logLanes(double t);
+    // G854: the transport's bytes and packets so far, in the [lanes] line's direction (host: sent, client: received).
+    std::pair<uint64_t, uint64_t> lanesWire() const;
     uint16_t m_nextLevelBody = 0;
     // A replicated breakable: its handle, what breaks it here, and the borders already sent.
     struct NetBreakable {

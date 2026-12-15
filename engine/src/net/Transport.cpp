@@ -117,6 +117,7 @@ void LoopbackTransport::send(PeerId peer, Channel channel, const uint8_t* data, 
     auto it = m_peers.find(peer);
     if (it == m_peers.end() || !it->second.connected) return;
     it->second.stats.bytesSent += size;
+    ++it->second.stats.packetsSent;
     m_net.post({ 0.0, 0, it->second.port, m_port, it->second.connection, NetEvent::Type::Received, channel,
                  std::vector<uint8_t>(data, data + size) });
 }
@@ -164,6 +165,7 @@ void LoopbackTransport::poll(std::vector<NetEvent>& out) {
         case NetEvent::Type::Received:
             if (id != kNoPeer && m_peers[id].connected) {
                 m_peers[id].stats.bytesReceived += p.data.size();
+                ++m_peers[id].stats.packetsReceived;
                 out.push_back({ NetEvent::Type::Received, id, p.channel, std::move(p.data) });
             }
             break;

@@ -33,6 +33,7 @@
 #include <cstring>
 #include <fstream>
 #include <unordered_map>
+#include <tuple>
 #include <utility>
 
 namespace khy {
@@ -557,6 +558,7 @@ void NetModule::leave() {
     // (the next session's counters start from 0: the [lanes] rates start over with it)
     m_lanesLogAt = -1.0;
     m_lanesBodyBytes = m_lanesEventBytes = m_lanesSnapBytes = m_lanesSnapBodyBytes = 0;
+    m_lanesWireBytes = m_lanesWirePackets = 0;
     if (m_client) m_client->disconnect();
     if (m_relayHost) m_relayHost->stop(); // the code frees at once
     m_relayHost.reset();
@@ -821,11 +823,28 @@ void NetModule::onEventBatch(const net::EventBatchMsg& m) {
     for (const net::BreakMsg& b : m.breaks) applyBreak(b);
 }
 
+std::pair<uint64_t, uint64_t> NetModule::lanesWire() const {
+    uint64_t bytes = 0, packets = 0;
+    if (m_client) {
+        const auto s = m_client->stats();
+        bytes = s.bytesReceived;
+        packets = s.packetsReceived;
+    }
+    if (m_server)
+        for (const auto& p : m_remote) {
+            const auto s = m_server->stats(p.id);
+            bytes += s.bytesSent;
+            packets += s.packetsSent;
+        }
+    return { bytes, packets };
+}
+
 void NetModule::logLanes(double t) {
     if (!m_server && !m_client) return;
     if (!m_lanesLog && !m_config.bodyDeltas && !m_netHits && m_hitsGot == 0) return;
     if (m_lanesLogAt < 0.0) {
         m_lanesLogAt = t;
+        std::tie(m_lanesWireBytes, m_lanesWirePackets) = lanesWire();
         return;
     }
     if (t - m_lanesLogAt < 5.0) return;
@@ -849,6 +868,24 @@ void NetModule::logLanes(double t) {
                                "events {:.0f} B/s, hits got {}, dents got {}, dents pressed {}, all down {:.1f} kbit/s",
                                deltaRate, m_bodies.size(), deltaRate + snapBodyRate, snapRate, snapBodyRate, double(eventBytes - m_lanesEventBytes) / span,
                                m_hitsGot, m_dentsGot, m_dentsApplied, double(m_downKbps));
+    // G854: "all" over the same 5 s, taken apart. The transport counts what it carries: every message plus, when
+    // encrypted, SecureTransport::kOverhead (25 B) on each packet. "other" = the messages the lanes above leave out
+    // (inputs, input acks, body acks, player states, game events, voice, spawns). A player leaving drops its counts:
+    // that window shows "-".
+    const auto [wireBytes, wirePackets] = lanesWire();
+    if (wireBytes >= m_lanesWireBytes && wirePackets >= m_lanesWirePackets) {
+        const double wireRate = double(wireBytes - m_lanesWireBytes) / span;
+        const double packetRate = double(wirePackets - m_lanesWirePackets) / span;
+        const double sealRate = m_secure ? packetRate * double(net::SecureTransport::kOverhead) : 0.0;
+        const double lanesRate = deltaRate + snapRate + double(eventBytes - m_lanesEventBytes) / span;
+        log::get(name())->info("[lanes] {}: wire {:.0f} B/s = {:.1f} packets/s x {} B encryption ({:.0f} B/s) + messages {:.0f} B/s "
+                               "(lanes above {:.0f} B/s, other {:.0f} B/s)",
+                               m_server ? "host" : "client", wireRate, packetRate, m_secure ? net::SecureTransport::kOverhead : size_t(0),
+                               sealRate, wireRate - sealRate, lanesRate, wireRate - sealRate - lanesRate);
+    } else {
+        log::get(name())->info("[lanes] {}: wire - (a player left in this window)", m_server ? "host" : "client");
+    }
+    std::tie(m_lanesWireBytes, m_lanesWirePackets) = lanesWire();
     m_lanesBodyBytes = bodyBytes;
     m_lanesEventBytes = eventBytes;
     m_lanesSnapBytes = snapBytes;

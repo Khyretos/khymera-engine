@@ -11,6 +11,8 @@ engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/items.json da
 # KHY_SCRIPTS_DIR=<repo>/games/showcase/scripts to edit the originals live.
 if(ENGINE_ENABLE_LUA)
     engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/toys.lua scripts/toys.lua)
+    # Day and night (9:00, a 15 minute day); the host sends its clock to every client (ScriptClock).
+    engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua scripts/daynight.lua)
     # The firing range's middle lane on Jolt (builds without FEMFX): glass, a plank, stone walls.
     engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/range_breakables.lua scripts/range_breakables.lua)
     # Break the targets (G248: a section of the showcase now), started at its stand at the range.

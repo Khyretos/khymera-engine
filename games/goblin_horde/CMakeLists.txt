@@ -9,7 +9,9 @@ foreach(data goblin.yml waves.yml foes.yml heroes.yml)
 endforeach()
 # The fort's scenery as a level the editor opens, and the day-night script (G251).
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/levels/fort.level.json levels/fort.level.json)
-engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua scripts/daynight.lua)
+# Into the game's own script folder (GAME_SCRIPTS_INSTALLED), never the shared scripts/: there it
+# replaced the showcase's daynight.lua (G857: online clients started at 17:00 on an 8 minute day).
+engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua games/goblin_horde/scripts/daynight.lua)
 target_compile_definitions(goblin_horde PRIVATE
     GAME_SCRIPTS_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/scripts"
     GAME_SCRIPTS_INSTALLED="games/goblin_horde/scripts")
