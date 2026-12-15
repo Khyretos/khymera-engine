@@ -810,7 +810,9 @@ end
 if proofMode == "vnfight" then
   -- G566 (Kees 10 Dec 22:12: the arm goes out straight to its full reach): the rival this far ahead for the real slap,
   -- on the blind arc's line from the right shoulder (hitDeg -15 crosses the middle ~0.75 m out) inside the arm's reach
-  local G566_AHEAD = tune.number("proof.g566Ahead", 0.95, 0.6, 1.6, "Proof G566: rival distance (m)",
+  -- (0.95 -> 0.68, BUILD dcd9e5c32: the arm went 99% straight but the palm stopped 26.5 cm short of the head's skin,
+  -- "palm came 21.5 cm" + the 5 cm touch: at 0.95 m the face was out of a straight arm's reach; 0.68 puts it in reach)
+  local G566_AHEAD = tune.number("proof.g566Ahead", 0.68, 0.6, 1.6, "Proof G566: rival distance (m)",
     "zz_vn1212 vnfight: how far ahead the rival stands for the filmed charged slap.")
   local say = function(fmt, ...) print("zzvn: " .. string.format(fmt, ...)) end
   local t0, step, gold, crate = nil, 0, nil, nil

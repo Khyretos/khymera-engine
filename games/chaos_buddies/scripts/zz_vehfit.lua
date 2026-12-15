@@ -148,6 +148,7 @@ local function openSpot(from)
   return nil, "no open square and no red base (failed " .. fails.flat .. " flat, " .. fails.wall .. " wall)"
 end
 local spot = nil
+local pending = nil -- G670: the vehicle to spawn 2 frames after you were moved off its spot
 
 hook.Add("Think", "vehfit", function()
   frame = frame + 1
@@ -180,6 +181,19 @@ hook.Add("Think", "vehfit", function()
     local f = player.facing()
     local at = spot or (base + Vec(f.x, 0, f.z):normalized() * 6)
     if spot then player.teleport(spot + Vec(-(reach - 2), 0, 0), Vec(1, 0, 0)) end -- beside it, off its footprint
+    -- (G670, BUILD dcd9e5c32: "bad spawn: the bulldozer stands inside another body", exit 3: the spawn came in the same
+    -- frame as the teleport, so the body was still where you got off the wheel loader. It spawns 2 frames later now)
+    pending = { name = name, e = e, at = at, reach = reach }
+    cur = nil
+    return
+  end
+  if t == 2 and pending then
+    local name, e, at, reach = pending.name, pending.e, pending.at, pending.reach
+    pending = nil
+    local me = player.position()
+    if me then
+      print(string.format("VFITCLEAR %s: you are %.1f m from its spot", name, Vec(me.x - at.x, 0, me.z - at.z):length()))
+    end
     local o = { yaw = 0, alpha = { Glass = 0.3, Window = 0.3 }, seeThrough = false }
     for k, v in pairs(e.opts or {}) do o[k] = v end
     local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), o)
