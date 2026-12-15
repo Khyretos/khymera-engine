@@ -632,6 +632,12 @@ world.addCloth(d);
   hidden when rays out of its corners and middle meet the outer garment
   within a few centimetres. Leave those out of the under layer's drawing
   (`withoutTriangles()`) and it can't poke through when both move.
+- **How it is worn.** Each pattern carries its `wear` (G715): its
+  `layer` (0 next to the skin, 1 a shirt or shorts, 2 a jacket, 3 a coat),
+  `ease` and `backDepth` (how far behind the back the back panel is laid
+  before sewing), saved in its file. `garmentStyleForLayer()` gives a
+  template a layer's usual room; `dressingOrder()` sews an outfit inner
+  layers first.
 - **Patterns as files.** `garmentPatternToJson()` and
   `garmentPatternFromJson()`: the editor's files and a mod's garments.
 - **Templates:** `tshirt`, `skirt`, `tube` (a sleeve, a scarf).

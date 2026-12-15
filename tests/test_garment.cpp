@@ -697,3 +697,47 @@ TEST(Garment, AnOuterGarmentHidesTheLayerUnderIt) {
     hidden = khy::coveredTriangles(under, underIdx, outer, outerIdx);
     EXPECT_EQ(std::count(hidden.begin(), hidden.end(), 1), 0);
 }
+
+// G715: layer order, ease and back depth are data on each garment (kept in its file), with each layer's usual values,
+// so an outfit is dressed inner layers first without hand tuning.
+TEST(Garment, EachGarmentCarriesHowItIsWornAmongOthers) {
+    // The defaults are what the templates were tuned to: a shirt, 6 cm of room, its back laid 4 cm behind the body.
+    const khy::GarmentPattern shirt = khy::garmentTemplate("tshirt");
+    EXPECT_EQ(shirt.wear.layer, 1);
+    EXPECT_FLOAT_EQ(shirt.wear.ease, 0.06f);
+    EXPECT_FLOAT_EQ(shirt.wear.backDepth, 0.04f);
+    const khy::BodyMeasures body;
+    float backZ = 0.0f;
+    for (const khy::PatternPanel& p : shirt.panels)
+        if (p.name == "back") backZ = p.position.z;
+    EXPECT_NEAR(backZ, 0.5f * (body.chestFront + body.chestBack) - 0.5f * (body.chestFront - body.chestBack) - 0.04f, 1e-6f);
+    // Each layer out has 4 to 5 cm more room and a deeper back.
+    for (int layer = 1; layer <= 3; ++layer) {
+        const khy::GarmentWear in = khy::garmentWearForLayer(layer - 1), out = khy::garmentWearForLayer(layer);
+        EXPECT_NEAR(out.ease - in.ease, 0.04f, 0.011f);
+        EXPECT_GT(out.backDepth, in.backDepth);
+    }
+    EXPECT_EQ(khy::garmentWearForLayer(9).layer, 3);
+    // A jacket cut from the layer's style: more room, its back further back, and it says so in its file.
+    const khy::GarmentPattern jacket = khy::garmentTemplate("tshirt", body, khy::garmentStyleForLayer(2));
+    EXPECT_EQ(jacket.wear.layer, 2);
+    float jacketBackZ = 0.0f, jacketHalf = 0.0f, shirtHalf = 0.0f;
+    for (const khy::PatternPanel& p : jacket.panels)
+        if (p.name == "back") jacketBackZ = p.position.z;
+    for (const glm::vec2& v : jacket.panels[0].outline) jacketHalf = std::max(jacketHalf, v.x);
+    for (const glm::vec2& v : shirt.panels[0].outline) shirtHalf = std::max(shirtHalf, v.x);
+    EXPECT_LT(jacketBackZ, backZ - 0.02f);
+    EXPECT_GT(jacketHalf, shirtHalf);
+    khy::GarmentPattern read;
+    ASSERT_TRUE(khy::garmentPatternFromJson(khy::garmentPatternToJson(jacket), read));
+    EXPECT_EQ(read.wear.layer, 2);
+    EXPECT_FLOAT_EQ(read.wear.ease, jacket.wear.ease);
+    EXPECT_FLOAT_EQ(read.wear.backDepth, jacket.wear.backDepth);
+    // An older file with no "wear" is a shirt's.
+    ASSERT_TRUE(khy::garmentPatternFromJson("{\"panels\": []}", read));
+    EXPECT_EQ(read.wear.layer, 1);
+    // Dressing order: inner first, the given order kept within a layer.
+    const khy::GarmentPattern pants = khy::garmentTemplate("skirt"), under = khy::garmentTemplate("tube", body, khy::garmentStyleForLayer(0));
+    const std::vector<khy::GarmentPattern> outfit = { jacket, shirt, under, pants };
+    EXPECT_EQ(khy::dressingOrder(outfit), (std::vector<size_t>{ 2, 1, 3, 0 }));
+}

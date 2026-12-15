@@ -61,13 +61,26 @@ struct PatternSeam {
     bool reversed = true;
 };
 
+// G715: how a garment is worn among others, kept with its pattern instead of hand-tuned per outfit. Outer layers
+// are sewn and settled after inner ones, with more room, and hide what they cover of them (coveredTriangles()).
+struct GarmentWear {
+    int layer = 1;           // 0 next to the skin (underwear, tights), 1 a shirt or shorts, 2 a jacket or jumper, 3 a coat
+    float ease = 0.06f;      // room round the body (m)
+    float backDepth = 0.04f; // how far behind the body's back the back panels are laid before sewing (m)
+};
+// The usual wear of a layer (clamped to 0..3): ease 0.01, 0.06, 0.10, 0.14 m and back depth 0.02, 0.04, 0.07, 0.10 m,
+// so each layer has 4 to 5 cm more room than the one under it.
+GarmentWear garmentWearForLayer(int layer);
 // A sewing pattern: panels, the seams between them and the fabric.
 struct GarmentPattern {
     std::string name;
     std::string fabric = "cotton"; // a clothFabric() preset
     std::vector<PatternPanel> panels;
     std::vector<PatternSeam> seams;
+    GarmentWear wear;
 };
+// The order to dress an outfit in: the garments' indices, inner layers first (the order given among one layer).
+std::vector<size_t> dressingOrder(const std::vector<GarmentPattern>& outfit);
 
 // A garment built from a pattern: a mesh of all panels and the seams.
 struct GarmentBuild {
@@ -220,7 +233,13 @@ struct GarmentStyle {
     float sleeve = 0.24f;
     float length = 0.06f;
     float neckline = 0.35f; // the front neckline's dip, as a share of its width
+    // G715: which layer it is worn as and how far behind the back its back panel is laid (GarmentWear); kept in
+    // the pattern's `wear` with the ease.
+    int layer = 1;
+    float backDepth = 0.04f;
 };
+// A style worn as `layer` (0..3), with that layer's ease and back depth (garmentWearForLayer); the rest as default.
+GarmentStyle garmentStyleForLayer(int layer);
 // A ready pattern for a garment, fitted to a body and style.
 GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& body = {}, const GarmentStyle& style = {});
 // The names of the ready patterns.

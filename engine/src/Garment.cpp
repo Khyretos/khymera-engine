@@ -787,16 +787,16 @@ GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b, c
         const float neckTop = std::max(b.neckY, topAtCuff + 0.02f);
         const std::vector<glm::vec2> t = { { -w, hem },       { w, hem },        { w, armpit },  { cuff, under }, { cuff, topAtCuff },
                                            { neckHalf, neckTop }, { -neckHalf, neckTop }, { -cuff, topAtCuff }, { -cuff, under }, { -w, armpit } };
-        const float mid = 0.5f * (b.chestFront + b.chestBack), gap = 0.5f * (b.chestFront - b.chestBack) + 0.04f;
-        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -std::clamp(style.neckline, 0.0f, 0.6f), 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + gap), glm::vec3(0.0f), 0.0f));
-        g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid - gap), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
+        const float mid = 0.5f * (b.chestFront + b.chestBack), half = 0.5f * (b.chestFront - b.chestBack);
+        g.panels.push_back(panel("front", t, { 0, 0, 0, 0, 0, -std::clamp(style.neckline, 0.0f, 0.6f), 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid + half + 0.04f), glm::vec3(0.0f), 0.0f));
+        g.panels.push_back(panel("back", t, { 0, 0, 0, 0, 0, -0.1f, 0, 0, 0, 0 }, glm::vec3(0.0f, 0.0f, mid - half - std::max(0.0f, style.backDepth)), glm::vec3(0.0f, 180.0f, 0.0f), 0.0f));
         for (auto [front, back] : { std::pair{ 1, 9 }, { 2, 8 }, { 4, 6 }, { 6, 4 }, { 8, 2 }, { 9, 1 } }) g.seams.push_back({ "front", front, "back", back, true });
     } else if (name == "skirt") {
         // An A-line skirt: front and back, sewn up both sides. Edges: 0 hem,
         // 1 side, 2 waist, 3 side.
         const std::vector<glm::vec2> t = { { -0.30f, 0.55f }, { 0.30f, 0.55f }, { 0.19f, 1.00f }, { -0.19f, 1.00f } };
         g.panels.push_back(panel("front", t, { 0.03f, 0, 0.02f, 0 }, glm::vec3(0.0f, 0.0f, 0.06f), glm::vec3(0.0f), 0.2f));
-        g.panels.push_back(panel("back", t, { 0.03f, 0, 0.02f, 0 }, glm::vec3(0.0f, 0.0f, -0.06f), glm::vec3(0.0f, 180.0f, 0.0f), 0.2f));
+        g.panels.push_back(panel("back", t, { 0.03f, 0, 0.02f, 0 }, glm::vec3(0.0f, 0.0f, -0.02f - std::max(0.0f, style.backDepth)), glm::vec3(0.0f, 180.0f, 0.0f), 0.2f));
         g.seams.push_back({ "front", 1, "back", 3, true });
         g.seams.push_back({ "front", 3, "back", 1, true });
     } else if (name == "tube") {
@@ -809,7 +809,35 @@ GarmentPattern garmentTemplate(const std::string& name, const BodyMeasures& b, c
     } else {
         g.name.clear();
     }
+    g.wear.layer = std::clamp(style.layer, 0, 3);
+    g.wear.ease = style.ease;
+    g.wear.backDepth = style.backDepth;
     return g;
+}
+
+GarmentWear garmentWearForLayer(int layer) {
+    static constexpr float kEase[4] = { 0.01f, 0.06f, 0.10f, 0.14f }, kBack[4] = { 0.02f, 0.04f, 0.07f, 0.10f };
+    GarmentWear w;
+    w.layer = std::clamp(layer, 0, 3);
+    w.ease = kEase[w.layer];
+    w.backDepth = kBack[w.layer];
+    return w;
+}
+
+GarmentStyle garmentStyleForLayer(int layer) {
+    const GarmentWear w = garmentWearForLayer(layer);
+    GarmentStyle s;
+    s.layer = w.layer;
+    s.ease = w.ease;
+    s.backDepth = w.backDepth;
+    return s;
+}
+
+std::vector<size_t> dressingOrder(const std::vector<GarmentPattern>& outfit) {
+    std::vector<size_t> order(outfit.size());
+    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return outfit[a].wear.layer < outfit[b].wear.layer; });
+    return order;
 }
 
 std::vector<std::string> garmentTemplateNames() { return { "tshirt", "skirt", "tube" }; }
@@ -832,6 +860,7 @@ std::string garmentPatternToJson(const GarmentPattern& pattern) {
     }
     j["seams"] = nlohmann::json::array();
     for (const PatternSeam& s : pattern.seams) j["seams"].push_back({ { "a", s.panelA }, { "edgeA", s.edgeA }, { "b", s.panelB }, { "edgeB", s.edgeB }, { "reversed", s.reversed } });
+    j["wear"] = { { "layer", pattern.wear.layer }, { "ease", pattern.wear.ease }, { "backDepth", pattern.wear.backDepth } };
     return j.dump(2);
 }
 
@@ -888,6 +917,14 @@ bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::s
             e.reversed = s.value("reversed", true);
             g.seams.push_back(e);
         }
+    }
+    // G715: a file without "wear" (older ones) is worn as its layer's usual (a shirt's, layer 1).
+    if (j.contains("wear")) {
+        const nlohmann::json& w = j["wear"];
+        if (!w.is_object()) return fail("\"wear\" isn't an object");
+        g.wear = garmentWearForLayer(w.value("layer", 1));
+        g.wear.ease = w.value("ease", g.wear.ease);
+        g.wear.backDepth = w.value("backDepth", g.wear.backDepth);
     }
     out = std::move(g);
     return true;
