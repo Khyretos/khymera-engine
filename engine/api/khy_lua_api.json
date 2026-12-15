@@ -20944,7 +20944,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 172
+       "line": 185
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -33038,7 +33038,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 46
+       "line": 58
       }
      ]
     },
@@ -33371,7 +33371,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 78
+       "line": 128
       }
      ]
     },
@@ -35753,7 +35753,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 130
+       "line": 134
+      },
+      {
+       "path": "games/kreative_destruction/scripts/look_picker.lua",
+       "line": 126
       }
      ]
     },
@@ -36275,6 +36279,10 @@
       {
        "path": "games/chaos_buddies/scripts/camera_modes.lua",
        "line": 20
+      },
+      {
+       "path": "games/kreative_destruction/scripts/home.lua",
+       "line": 133
       }
      ]
     },
