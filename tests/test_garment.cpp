@@ -1,9 +1,12 @@
+#include "khy/AnimRig.h"
 #include "khy/BodyProxies.h"
 #include "khy/Garment.h"
 #include "khy/Human.h"
 #include "khy/HumanPack.h"
+#include "khy/ModelAsset.h"
 #include "khy/RigidWorld.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
@@ -496,4 +499,82 @@ TEST(Garment, AnOpenSeamIsListedByName) {
     EXPECT_NE(found[0].find("1 of"), std::string::npos) << found[0];
     // A tunable threshold: 120 mm lets it through.
     EXPECT_TRUE(khy::openStitches(g, open, 0.12f).empty());
+}
+
+// G712: UAL/UBC bone names (upperarm_l, hand_l, neck_01, thigh_l), and a body facing -Z like UAL's mannequin: the dressing
+// pose turns each arm out to the body's own side (its left is -X here), and the measures come in the body's frame.
+TEST(Garment, AUalSkeletonFacingBackIsPosedAndMeasured) {
+    khy::ModelData model;
+    auto bone = [&](const char* name, int parent, glm::vec3 at) {
+        khy::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = glm::translate(glm::mat4(1.0f), at);
+        model.bones.push_back(b);
+        return int(model.bones.size()) - 1;
+    };
+    const int root = bone("root", -1, glm::vec3(0.0f));
+    const int pelvis = bone("pelvis", root, glm::vec3(0, 1.0f, 0));
+    const int spine = bone("spine_01", pelvis, glm::vec3(0, 0.2f, 0));
+    bone("neck_01", spine, glm::vec3(0, 0.45f, 0));
+    int arm[2], hand[2];
+    for (int s = 0; s < 2; ++s) {
+        const float x = s == 0 ? -0.18f : 0.18f; // facing -Z, the left is -X
+        arm[s] = bone(s == 0 ? "upperarm_l" : "upperarm_r", spine, glm::vec3(x, 0.38f, 0));
+        const int fore = bone(s == 0 ? "lowerarm_l" : "lowerarm_r", arm[s], glm::vec3(0, -0.3f, 0)); // hanging down
+        hand[s] = bone(s == 0 ? "hand_l" : "hand_r", fore, glm::vec3(0, -0.26f, 0));
+        bone(s == 0 ? "thigh_l" : "thigh_r", pelvis, glm::vec3(s == 0 ? -0.1f : 0.1f, -0.05f, 0));
+    }
+    // Bind pose = rest pose.
+    std::vector<glm::mat4> rest;
+    for (const khy::ModelBone& b : model.bones) rest.push_back(b.localRest);
+    std::vector<glm::mat4> world(rest.size());
+    for (size_t i = 0; i < rest.size(); ++i) world[i] = model.bones[i].parent >= 0 ? world[size_t(model.bones[i].parent)] * rest[i] : rest[i];
+    for (size_t i = 0; i < rest.size(); ++i) model.bones[i].inverseBind = glm::inverse(world[i]);
+    EXPECT_LT(khy::modelForward(model).z, -0.99f) << "set up facing -Z";
+
+    const std::vector<glm::mat4> pose = khy::dressingPose(model);
+    std::vector<glm::mat4> posed(pose.size());
+    for (size_t i = 0; i < pose.size(); ++i) posed[i] = model.bones[i].parent >= 0 ? posed[size_t(model.bones[i].parent)] * pose[i] : pose[i];
+    for (int s = 0; s < 2; ++s) {
+        const glm::vec3 d = glm::normalize(glm::vec3(posed[size_t(hand[s])][3]) - glm::vec3(posed[size_t(arm[s])][3]));
+        EXPECT_NEAR(d.x, s == 0 ? -1.0f : 1.0f, 1e-3f) << (s == 0 ? "the left arm points out to the body's left (-X)" : "the right arm to +X");
+    }
+    const khy::BodyMeasures m = khy::measureBody(model, khy::computeSkinMatrices(model, pose));
+    EXPECT_NEAR(m.shoulder.x, 0.18f, 1e-3f) << "the left shoulder at +X in the body's frame (the defaults would be 0.18 too, so also:)";
+    EXPECT_NEAR(m.shoulder.y, 1.58f, 1e-3f) << "read from the bones, not the default 1.40";
+    EXPECT_NEAR(m.neckY, 1.65f, 1e-3f);
+    EXPECT_NEAR(m.hipY, 0.95f, 1e-3f);
+    EXPECT_NEAR(m.armLength, 0.56f, 1e-3f);
+}
+
+// G712: Quaternius' UBC woman (the jiggle demo's body, on UAL's skeleton) is read: her arms go out level in the dressing
+// pose and her measures are a person's, not the defaults.
+TEST(Garment, TheUbcBodyIsPosedAndMeasured) {
+    namespace fs = std::filesystem;
+    const fs::path bodyFile = fs::path(KHY_SOURCE_DIR) / "assets/bodies/ubc_female/Superhero_Female_FullBody.fbx";
+    if (!fs::exists(bodyFile)) GTEST_SKIP() << bodyFile << " missing";
+    const khy::ModelData body = khy::loadModel(bodyFile.string());
+    ASSERT_TRUE(body.isSkinned());
+    const std::vector<glm::mat4> skin = khy::computeSkinMatrices(body, khy::dressingPose(body));
+    const khy::BodyMeasures m = khy::measureBody(body, skin);
+    std::printf("UBC body %.2f m: neck at %.2f, shoulder %.2f %.2f, arm %.2f long %.3f thick, chest %.2f wide, %.2f..%.2f deep, hips at %.2f\n", double(m.height),
+                double(m.neckY), double(m.shoulder.x), double(m.shoulder.y), double(m.armLength), double(m.armRadius), double(2.0f * m.chestHalfWidth),
+                double(m.chestBack), double(m.chestFront), double(m.hipY));
+    EXPECT_GT(m.height, 1.4f);
+    EXPECT_LT(m.height, 2.1f);
+    EXPECT_GT(m.neckY, m.shoulder.y);
+    EXPECT_GT(m.shoulder.y, m.hipY);
+    EXPECT_GT(m.shoulder.x, 0.05f) << "her left shoulder on her left (+X in the body's frame)";
+    EXPECT_GT(m.chestFront, m.chestBack);
+    EXPECT_GT(m.chestHalfWidth, 0.08f);
+    EXPECT_LT(m.chestHalfWidth, 0.25f);
+    EXPECT_GT(m.armLength, 0.35f);
+    // In the dressing pose her left hand is level with her shoulder.
+    int wrist = -1;
+    for (size_t i = 0; i < body.bones.size(); ++i)
+        if (wrist < 0 && khy::canonicalBoneName(body.bones[i].name) == "hand_l") wrist = int(i);
+    ASSERT_GE(wrist, 0);
+    const glm::vec3 hand(skin[size_t(wrist)] * glm::inverse(body.bones[size_t(wrist)].inverseBind) * glm::vec4(0, 0, 0, 1));
+    EXPECT_NEAR(hand.y, m.shoulder.y, 0.03f);
 }

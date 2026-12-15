@@ -171,11 +171,14 @@ struct BodyMeasures {
 };
 // The T-pose a body is dressed in: each upper arm turned to point straight
 // out to its side, the rest as it is. Bone locals for computeSkinMatrices().
-// MakeHuman's skeleton (upperarm01.L/R, wrist.L/R); other skeletons are
-// returned at rest.
+// Bones by canonical name (MakeHuman's upperarm01.L / wrist.L and UAL/UBC's
+// upperarm_l / hand_l alike); "its side" from the way the body faces
+// (modelForward: UAL/UBC face -Z). A skeleton without them is returned at rest.
 std::vector<glm::mat4> dressingPose(const ModelData& model);
-// Measures a skinned body (`skin`: computeSkinMatrices() of dressingPose()).
-// MakeHuman's bone names; a body it can't read gives the defaults.
+// Measures a skinned body (`skin`: computeSkinMatrices() of dressingPose()),
+// in the body's own frame (it faces +Z, its left is +X) whichever way the
+// model faces. MakeHuman or UAL/UBC bone names (canonical upperarm_l, hand_l,
+// neck_01, thigh_l/r); a body it can't read gives the defaults.
 BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& skin);
 
 // Wearing it: the garment's vertices skinned to the bones of the skin

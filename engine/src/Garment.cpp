@@ -2,6 +2,7 @@
 // - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
 //   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
 #include "khy/Garment.h"
+#include "khy/AnimRig.h"
 #include "khy/Steps.h"
 
 #include "khy/ModelAsset.h"
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <map>
 #include <unordered_map>
@@ -532,6 +534,20 @@ PatternPanel panel(std::string name, std::vector<glm::vec2> outline, std::vector
     return p;
 }
 
+// G712: a body bone by its canonical name (canonicalBoneName: MakeHuman's upperarm01.L and UAL/UBC's upperarm_l are
+// both "upperarm_l", wrist.L and hand_l "hand_l", neck01 and neck_01 "neck_01", upperleg01.L and thigh_l "thigh_l").
+int dressBone(const ModelData& model, const char* canonical) {
+    for (size_t i = 0; i < model.bones.size(); ++i)
+        if (canonicalBoneName(model.bones[i].name) == canonical) return static_cast<int>(i);
+    return -1;
+}
+
+// The body's own left in model space (MakeHuman faces +Z: +X; UAL/UBC face -Z: -X).
+glm::vec3 bodyLeft(const ModelData& model) {
+    const glm::vec3 f = modelForward(model);
+    return glm::normalize(glm::cross(glm::vec3(0, 1, 0), f));
+}
+
 } // namespace
 
 std::vector<glm::mat4> dressingPose(const ModelData& model) {
@@ -543,14 +559,15 @@ std::vector<glm::mat4> dressingPose(const ModelData& model) {
         for (size_t i = 0; i < local.size(); ++i) w[i] = model.bones[i].parent >= 0 ? w[size_t(model.bones[i].parent)] * local[i] : local[i];
         return w;
     };
-    for (const char* side : { "L", "R" }) {
-        const int arm = model.findBone(std::string("upperarm01.") + side);
-        const int wrist = model.findBone(std::string("wrist.") + side);
+    const glm::vec3 left = bodyLeft(model);
+    for (const char side : { 'l', 'r' }) {
+        const int arm = dressBone(model, side == 'l' ? "upperarm_l" : "upperarm_r");
+        const int wrist = dressBone(model, side == 'l' ? "hand_l" : "hand_r");
         if (arm < 0 || wrist < 0) continue;
         const std::vector<glm::mat4> w = worlds();
         const glm::vec3 joint(w[size_t(arm)][3]), hand(w[size_t(wrist)][3]);
         const glm::vec3 now = glm::normalize(hand - joint);
-        const glm::vec3 want(side[0] == 'L' ? 1.0f : -1.0f, 0.0f, 0.0f);
+        const glm::vec3 want = side == 'l' ? left : -left;
         const float c = std::clamp(glm::dot(now, want), -1.0f, 1.0f);
         if (c > 0.9999f) continue;
         const glm::vec3 axis = glm::normalize(glm::cross(now, want));
@@ -565,23 +582,30 @@ std::vector<glm::mat4> dressingPose(const ModelData& model) {
 
 BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& skin) {
     BodyMeasures m;
-    const int arm = model.findBone("upperarm01.L"), wrist = model.findBone("wrist.L"), neck = model.findBone("neck01");
-    const int hipL = model.findBone("upperleg01.L"), hipR = model.findBone("upperleg01.R");
+    const int arm = dressBone(model, "upperarm_l"), wrist = dressBone(model, "hand_l"), neck = dressBone(model, "neck_01");
+    const int hipL = dressBone(model, "thigh_l"), hipR = dressBone(model, "thigh_r");
     if (arm < 0 || wrist < 0 || neck < 0 || hipL < 0 || hipR < 0 || skin.size() != model.bones.size()) return m;
+    // G712: measured in the body's own frame (it faces +Z, its left is +X), whichever way the model faces: UAL/UBC
+    // bodies face -Z. A turn about y only; MakeHuman (+Z) is unchanged.
+    const glm::vec3 left = bodyLeft(model);
+    const glm::mat3 toBody(glm::vec3(left.x, 0.0f, -left.z), glm::vec3(0, 1, 0), glm::vec3(left.z, 0.0f, left.x));
     // Joints: where each bone's own origin is skinned to (inverse bind back to the mesh, then posed).
-    auto joint = [&](int b) { return glm::vec3(skin[size_t(b)] * glm::inverse(model.bones[size_t(b)].inverseBind) * glm::vec4(0, 0, 0, 1)); };
+    auto joint = [&](int b) { return toBody * glm::vec3(skin[size_t(b)] * glm::inverse(model.bones[size_t(b)].inverseBind) * glm::vec4(0, 0, 0, 1)); };
     m.shoulder = joint(arm);
     m.neckY = joint(neck).y;
     m.hipY = 0.5f * (joint(hipL).y + joint(hipR).y);
     m.armLength = glm::length(joint(wrist) - m.shoulder);
     // The torso's skin: what the spine, chest and collarbones move.
+    // By the lower-case name (MakeHuman's spine05, breast.L; UAL/UBC's spine_01, clavicle_l, pelvis, upperarm_twist_01_l).
     auto torso = [&](const std::string& n) {
         return n == "root" || n.rfind("spine", 0) == 0 || n.rfind("breast", 0) == 0 || n.rfind("clavicle", 0) == 0 || n.rfind("pelvis", 0) == 0;
     };
     std::vector<bool> isTorso(model.bones.size()), isArm(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) {
-        isTorso[b] = torso(model.bones[b].name);
-        isArm[b] = model.bones[b].name.rfind("upperarm", 0) == 0;
+        std::string n = model.bones[b].name;
+        for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        isTorso[b] = torso(n);
+        isArm[b] = n.rfind("upperarm", 0) == 0;
     }
     float lo = 1e9f, hi = -1e9f, width = 0.0f, front = -1e9f, back = 1e9f, top = -1e9f;
     std::vector<float> armDist;
@@ -596,6 +620,7 @@ BodyMeasures measureBody(const ModelData& model, const std::vector<glm::mat4>& s
             if (b >= model.bones.size()) continue;
             glm::vec3 p, nrm;
             skinVertex(v, skin, p, nrm);
+            p = toBody * p;
             lo = std::min(lo, p.y);
             hi = std::max(hi, p.y);
             if (isTorso[b]) {
