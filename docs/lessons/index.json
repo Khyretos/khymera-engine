@@ -16,7 +16,7 @@
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
-   "count": 9
+   "count": 11
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 708,
+ "count": 710,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1379,6 +1379,12 @@
   ],
   "G709": [
    "editor/a-missing-file-says-not-found"
+  ],
+  "G714": [
+   "cloth/a-garment-nothing-holds-up-keeps-its-waistband"
+  ],
+  "G717": [
+   "cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once"
   ],
   "G731": [
    "animation/foot-slide-by-the-part-of-the-lock"
@@ -6448,6 +6454,35 @@
    "words": 482
   },
   {
+   "id": "cloth/a-garment-nothing-holds-up-keeps-its-waistband",
+   "title": "A garment nothing holds up keeps its waistband in the gravity settle",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G714"
+   ],
+   "tags": [
+    "garment",
+    "sewing",
+    "shorts",
+    "settle"
+   ],
+   "what": "Unskinned shorts fell during sewGarment's gravity settle: a shirt hangs on the shoulders, but nothing under the hips held the shorts up.",
+   "why": "The settle turns gravity on before the garment is skinned, so a lower garment has no support.",
+   "how": "sewGarment settles once; if the top band (vertices within holdTopBand of the highest, the waistband) drops more than 2 cm on average, it settles again with that band pinned where it was sewn (SewOptions::holdIfFalls, default on; heldTop reports it). garmentTopBand() finds the band. Test Garment.AGarmentNothingHoldsUpKeepsItsWaistbandInTheSettle. [theory: not built]",
+   "purpose": "Each garment is held where it would be worn while it settles, so it settles in place.",
+   "source": "art thread UBC male outfit test 13 Dec",
+   "proof": [
+    "engine/src/Garment.cpp",
+    "tests/test_garment.cpp"
+   ],
+   "related": [],
+   "path": "cloth/a-garment-nothing-holds-up-keeps-its-waistband.md",
+   "words": 46
+  },
+  {
    "id": "cloth/a-sleeping-body-is-still-an-obstacle",
    "title": "A sleeping body is still an obstacle",
    "area": "cloth",
@@ -6469,6 +6504,35 @@
    "source": "thread lesson file clothes/lesson.md",
    "path": "cloth/a-sleeping-body-is-still-an-obstacle.md",
    "words": 140
+  },
+  {
+   "id": "cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once",
+   "title": "A sleeve caught under a thin arm is sewn again with every seam at once",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G717"
+   ],
+   "tags": [
+    "garment",
+    "sewing",
+    "sleeve",
+    "ubc"
+   ],
+   "what": "Shoulders-first sewing (the default) left the UBC woman's sleeve seam open under her thin arm (107 mm); every seam at once closed it to 7.5 mm. The art tool retried by hand outside the engine.",
+   "why": "Top-down closes the shoulder first, so the sleeve's underside is pulled shut last, round an arm thin enough to slip between the panels.",
+   "how": "sewGarment: when a top-down sewing leaves a stitch wider than maxOpenGap, it sews the same flat panels again with every seam at once and keeps the tighter result (SewOptions::retryAllAtOnce, default on; sewnAllAtOnce reports which). widestStitch() measures it. Test Garment.AnOpenTopDownSewingIsSewnAgainAllAtOnce. [theory: not built]",
+   "purpose": "A workaround a tool keeps outside the engine belongs in the engine, so every game gets it.",
+   "source": "art thread UBC outfit test 13 Dec",
+   "proof": [
+    "engine/src/Garment.cpp",
+    "tests/test_garment.cpp"
+   ],
+   "related": [],
+   "path": "cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once.md",
+   "words": 52
   },
   {
    "id": "cloth/cape-does-not-twitch",

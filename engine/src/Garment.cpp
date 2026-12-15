@@ -385,6 +385,22 @@ void GarmentSewing::end(RigidWorld& world) {
     m_active = false;
 }
 
+std::vector<uint32_t> garmentTopBand(const std::vector<glm::vec3>& positions, float band) {
+    float top = -1e30f;
+    for (const glm::vec3& v : positions) top = std::max(top, v.y);
+    std::vector<uint32_t> out;
+    for (size_t i = 0; i < positions.size(); ++i)
+        if (positions[i].y >= top - band) out.push_back(uint32_t(i));
+    return out;
+}
+
+float widestStitch(const GarmentBuild& build, const std::vector<glm::vec3>& positions) {
+    float widest = 0.0f;
+    for (const auto& [a, b] : build.stitches)
+        if (a < positions.size() && b < positions.size()) widest = std::max(widest, glm::distance(positions[a], positions[b]));
+    return widest;
+}
+
 std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options) {
     const float dt = 1.0f / 60.0f;
     GarmentSewing sewing;
@@ -392,6 +408,26 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
     while (sewing.update(world, dt)) world.step(dt);
     std::vector<glm::vec3> p;
     world.clothPositions(sewing.cloth(), p);
+    bool allAtOnce = !options.topDown;
+    // G717: a top-down sewing that left a seam open (a sleeve caught under a thin arm) is sewn again with every seam at
+    // once, from the same flat panels; the tighter of the two is kept.
+    if (options.topDown && options.retryAllAtOnce) {
+        const float first = widestStitch(build, p);
+        if (first > options.maxOpenGap) {
+            sewing.end(world);
+            SewOptions again = options;
+            again.topDown = false;
+            sewing.begin(world, build, again);
+            while (sewing.update(world, dt)) world.step(dt);
+            std::vector<glm::vec3> q;
+            world.clothPositions(sewing.cloth(), q);
+            if (widestStitch(build, q) < first) {
+                p = std::move(q);
+                allAtOnce = true;
+            }
+        }
+    }
+    if (options.sewnAllAtOnce) *options.sewnAllAtOnce = allAtOnce;
     if (options.problems)
         for (std::string& line : openStitches(build, p, options.maxOpenGap)) options.problems->push_back(std::move(line));
     if (options.settle > 0.0f) {
@@ -404,13 +440,32 @@ std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, 
         d.mesh = weldGarment(build, p, &remap);
         d.gravity = 1.0f;
         d.fabric.damping = options.fabric.damping;
-        const RigidWorld::ClothId id = world.addCloth(d);
         const int settle = int(std::ceil(options.settle / dt));
-        for (int i = 0; i < settle; ++i) world.step(dt);
-        std::vector<glm::vec3> q;
-        world.clothPositions(id, q);
+        auto settled = [&](const ClothDesc& desc) {
+            const RigidWorld::ClothId id = world.addCloth(desc);
+            for (int i = 0; i < settle; ++i) world.step(dt);
+            std::vector<glm::vec3> q;
+            world.clothPositions(id, q);
+            world.removeCloth(id);
+            return q;
+        };
+        std::vector<glm::vec3> q = settled(d);
+        // G714: nothing held it up (shorts): settled again with the waistband pinned where it was sewn.
+        bool held = false;
+        if (options.holdIfFalls && options.holdTopBand > 0.0f) {
+            const std::vector<uint32_t> band = garmentTopBand(d.mesh.positions, options.holdTopBand);
+            float drop = 0.0f;
+            for (uint32_t v : band)
+                if (v < q.size()) drop += d.mesh.positions[v].y - q[v].y;
+            if (!band.empty() && drop / float(band.size()) > 0.02f) {
+                ClothDesc pinned = d;
+                pinned.pinned.insert(pinned.pinned.end(), band.begin(), band.end());
+                q = settled(pinned);
+                held = true;
+            }
+        }
+        if (options.heldTop) *options.heldTop = held;
         for (size_t i = 0; i < p.size(); ++i) p[i] = q[remap[i]];
-        world.removeCloth(id);
     }
     sewing.end(world);
     return p;

@@ -618,6 +618,11 @@ world.addCloth(d);
   a moment, then the seams are welded before gravity comes on, so the
   weight can't pull them open again (long shirts opened up to 18 mm
   before). `GarmentSewing` does the same a step at a time, to watch.
+  When shoulders first leaves a stitch open (a sleeve caught under a thin
+  arm), `sewGarment()` sews it again with every seam at once and keeps the
+  tighter one (`SewOptions::retryAllAtOnce`). A garment nothing holds up
+  in the settle (shorts, a skirt, not skinned yet) has its waistband
+  pinned where it was sewn once it starts to fall (`holdIfFalls`).
 - **Wearing.** `skinGarment()` ties each vertex to the bones nearest it
   in the dressing pose (arms straight out), free to swing a few
   centimetres; with full protection the shirt follows the arms down on a

@@ -578,3 +578,73 @@ TEST(Garment, TheUbcBodyIsPosedAndMeasured) {
     const glm::vec3 hand(skin[size_t(wrist)] * glm::inverse(body.bones[size_t(wrist)].inverseBind) * glm::vec4(0, 0, 0, 1));
     EXPECT_NEAR(hand.y, m.shoulder.y, 0.03f);
 }
+
+// G717: a top-down sewing that leaves a stitch wider than maxOpenGap is sewn again with every seam at once, and the
+// tighter of the two is kept. A gap limit no sewing can meet forces the retry here, so both runs happen.
+TEST(Garment, AnOpenTopDownSewingIsSewnAgainAllAtOnce) {
+    const Dummy body;
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("tshirt", {}, {}), 0.025f);
+    ASSERT_TRUE(g.problems.empty());
+    auto sew = [&](bool topDown, bool retry, float maxGap, bool* allAtOnce) {
+        khy::RigidWorld::Settings st;
+        st.threads = 0;
+        khy::RigidWorld w(st);
+        body.addTo(w);
+        khy::SewOptions o;
+        o.settle = 0.0f;
+        o.topDown = topDown;
+        o.retryAllAtOnce = retry;
+        o.maxOpenGap = maxGap;
+        o.sewnAllAtOnce = allAtOnce;
+        return khy::widestStitch(g, khy::sewGarment(w, g, o));
+    };
+    const float topDown = sew(true, false, 0.02f, nullptr);
+    const float together = sew(false, false, 0.02f, nullptr);
+    bool usedAllAtOnce = false;
+    const float kept = sew(true, true, 1e-6f, &usedAllAtOnce);
+    std::printf("widest stitch: top-down %.1f mm, all at once %.1f mm, kept %.1f mm (%s)\n", double(1000.0f * topDown), double(1000.0f * together),
+                double(1000.0f * kept), usedAllAtOnce ? "all at once" : "top-down");
+    // The retry runs in the world the first sewing left (its cloth removed): as good as either alone, within 2 mm.
+    EXPECT_LE(kept, topDown + 1e-4f);
+    EXPECT_LE(kept, std::min(topDown, together) + 0.002f);
+    if (std::fabs(together - topDown) > 0.004f) EXPECT_EQ(usedAllAtOnce, together < topDown);
+    // A shirt that sews shut top-down is not sewn twice.
+    bool again = true;
+    const float shut = sew(true, true, 0.02f, &again);
+    if (topDown <= 0.02f) {
+        EXPECT_FALSE(again);
+        EXPECT_NEAR(shut, topDown, 1e-4f);
+    }
+}
+
+// G714: a garment nothing holds up (a skirt sewn with no body to rest on, as unskinned shorts) fell in the gravity
+// settle; now its waistband is pinned where it was sewn when it drops, and the rest hangs from it.
+TEST(Garment, AGarmentNothingHoldsUpKeepsItsWaistbandInTheSettle) {
+    const khy::GarmentBuild g = khy::buildGarment(khy::garmentTemplate("skirt"), 0.03f);
+    ASSERT_TRUE(g.problems.empty());
+    auto top = [](const std::vector<glm::vec3>& p) {
+        float y = -1e30f;
+        for (const glm::vec3& v : p) y = std::max(y, v.y);
+        return y;
+    };
+    auto sew = [&](float settle, bool hold, bool* held) {
+        khy::RigidWorld::Settings st;
+        st.threads = 0;
+        khy::RigidWorld w(st);
+        khy::SewOptions o;
+        o.settle = settle;
+        o.holdIfFalls = hold;
+        o.heldTop = held;
+        return top(khy::sewGarment(w, g, o));
+    };
+    const float sewn = sew(0.0f, true, nullptr);
+    bool fellHeld = true, keptHeld = false;
+    const float fell = sew(0.5f, false, &fellHeld);
+    const float kept = sew(0.5f, true, &keptHeld);
+    std::printf("waistband top: sewn %.3f m, settled free %.3f m, settled held %.3f m\n", double(sewn), double(fell), double(kept));
+    EXPECT_FALSE(fellHeld);
+    EXPECT_LT(fell, sewn - 0.05f) << "with nothing under it, it falls";
+    EXPECT_TRUE(keptHeld);
+    EXPECT_NEAR(kept, sewn, 0.01f);
+    EXPECT_EQ(khy::garmentTopBand({ { 0, 1.0f, 0 }, { 0, 0.98f, 0 }, { 0, 0.9f, 0 } }, 0.03f), (std::vector<uint32_t>{ 0, 1 }));
+}

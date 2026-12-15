@@ -120,12 +120,30 @@ struct SewOptions {
     // `problems` is set, every such seam is added to it by name (openStitches()); a bad garment never ships silently.
     float maxOpenGap = 0.02f;
     std::vector<std::string>* problems = nullptr;
+    // G717: shoulders first can trap a sleeve under a thin arm (the UBC woman: one stitch left 107 mm apart; every seam
+    // at once closed it to 7.5 mm). When a top-down sewing leaves a stitch wider than maxOpenGap, sewGarment() sews it
+    // again with every seam at once and keeps whichever closed tighter. False: top-down only, as before.
+    bool retryAllAtOnce = true;
+    // Set (when given) to whether the kept sewing was the all-at-once one.
+    bool* sewnAllAtOnce = nullptr;
+    // G714: a garment nothing holds up (shorts, a skirt: no shoulders to hang on, and not skinned yet) falls during the
+    // settle. When its top band (the vertices within holdTopBand m of its highest point, the waistband) drops more
+    // than 2 cm in the settle, the settle is done again with that band pinned where it was sewn (at the hips), as a
+    // waistband holds. False: it may fall, as before.
+    bool holdIfFalls = true;
+    float holdTopBand = 0.03f;
+    // Set (when given) to whether the top band was held.
+    bool* heldTop = nullptr;
 };
 // Sews the garment in the physics world; returns the positions of its points.
 std::vector<glm::vec3> sewGarment(RigidWorld& world, const GarmentBuild& build, const SewOptions& options = {});
 // The seams of `build` with a stitch further apart than `maxGap` (m) at `positions` (sewGarment's answer before the
 // weld, where both ends of a stitch should meet): "seam a:1 - b:3 is open: 3 of 19 stitches wider than 20 mm, widest 107 mm".
 std::vector<std::string> openStitches(const GarmentBuild& build, const std::vector<glm::vec3>& positions, float maxGap = 0.02f);
+// The vertices of `positions` within `band` m of the highest one (a garment's waistband or collar).
+std::vector<uint32_t> garmentTopBand(const std::vector<glm::vec3>& positions, float band);
+// The widest gap between a stitch's two ends at `positions` (m; 0 with no stitches).
+float widestStitch(const GarmentBuild& build, const std::vector<glm::vec3>& positions);
 // The same a step at a time, to watch it happen (the cloth demo's tailor):
 //   sewing.begin(world, build);
 //   every fixed step: sewing.update(world, dt) (false once it's sewn), world.step(dt)
