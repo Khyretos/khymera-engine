@@ -159,6 +159,20 @@ function shared.modularShedParts()
   end
   -- Gables: rows above the walls, each as wide as the roof line allows at its top, nailed to the gable post.
   local pitch = (S.ridge - S.wall) / (hw - P / 2)
+  -- Kees 15 Dec ("the front ... missing planks"): on the 4.6 m shed a gable's low rows run 2 m out each side of the one
+  -- gable post they were nailed to, and the outer ends gave under their own weight. Studs half way out (S.gableStuds,
+  -- 0: none, the before) hold them: each row is nailed to every stud it crosses.
+  local studs = {}
+  for k = 1, (S.gableStuds == nil and 1 or S.gableStuds) do
+    local sx = (hw - P / 2) * k / ((S.gableStuds or 1) + 1)
+    local top = S.ridge - pitch * sx - 0.06
+    if top - S.wall > 0.15 then
+      for _, sgn in ipairs({ -1, 1 }) do
+        for _, sz in ipairs({ -1, 1 }) do post(sgn * sx, sz * cz, S.wall, top) end
+        studs[#studs + 1] = sgn * sx
+      end
+    end
+  end
   local y = S.wall
   while true do
     local y0, y1 = y + gap / 2, y + bh - gap / 2
@@ -166,7 +180,9 @@ function shared.modularShedParts()
     if half < 0.12 then break end
     for _, sz in ipairs({ -1, 1 }) do
       local plane, out = sz * (hd + T / 2), Z * sz
-      nailTo(board(X, -half, half, y0, y1, plane, out), X, plane, out, y0, y1, { 0 })
+      local at = { 0 }
+      for _, x in ipairs(studs) do if math.abs(x) < half - 0.05 then at[#at + 1] = x end end
+      nailTo(board(X, -half, half, y0, y1, plane, out), X, plane, out, y0, y1, at)
     end
     y = y + bh
   end

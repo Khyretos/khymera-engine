@@ -111,6 +111,7 @@ local function build()
 end
 
 local clock, view0 = 0, nil
+local picking = false -- the colour picker is open at the wardrobe
 local function go(to)
   step, clock = to, 0
   S.home = to
@@ -174,12 +175,22 @@ hook.Add("Think", "home", function(dt)
     end
   elseif step == "dress" then
     if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, 2.0, L.wardrobe or "Get dressed") end
-    mark("home", room.wardrobe, "Wardrobe", L.wardrobe or "Get dressed")
-    if pressed("home.wardrobe") then
+    if not picking then mark("home", room.wardrobe, "Wardrobe", L.wardrobe or "Get dressed") end
+    local function dressed()
       hook.Run("HomeDressed")
-      line(L.dressed or "Overalls on. Boots on. (Pick your look later.)", input.promptText and input.promptText("{interact} at the door") or "The door: off to work")
+      line(L.dressed or "Overalls on. Boots on.", input.promptText and input.promptText("{interact} at the door") or "The door: off to work")
       mission(L.missionOut or "Go out the front door to work.")
       go("out")
+    end
+    if picking then -- the colour picker is open (look_picker.lua): it calls dressed when you are done
+    elseif pressed("home.wardrobe") then
+      mark("home", nil)
+      if shared.lookPicker and shared.lookPicker.open then
+        picking = true
+        line(nil); mission(L.missionLook or "Pick your work clothes' colours.")
+        if player.view then player.view("third") end -- (first person draws no body to colour)
+        shared.lookPicker.open(function() picking = false; if player.view then player.view("first", -8) end; dressed() end)
+      else dressed() end
     end
   elseif step == "out" then
     if shared.interact then shared.interact.offer("home.door", room.door, 2.0, L.door or "Go to work") end
