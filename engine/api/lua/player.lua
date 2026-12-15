@@ -473,6 +473,9 @@ function player.swinging() end
 ---@param opts? {seated?: boolean} {seated = true}: put in a seat (a passenger moved into a vehicle each frame): the test-run spawn guard leaves it unchecked, since a seat is inside the vehicle's body
 function player.teleport(pos, facing, opts) end
 
+---
+function player.traversal() end
+
 --- Read what it found with player.motionReport.
 ---@param on boolean true turns it on
 function player.verifyMotion(on) end
