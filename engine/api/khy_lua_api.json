@@ -25264,7 +25264,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 57
+       "line": 83
       }
      ]
     },
@@ -26100,6 +26100,10 @@
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 295
+      },
+      {
+       "path": "games/kreative_destruction/tests/vehicle_scale.lua",
+       "line": 39
       }
      ]
     },
@@ -36610,7 +36614,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 140
+       "line": 167
       }
      ],
      "review": "missing"
@@ -53458,7 +53462,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 164
+       "line": 191
       }
      ]
     },
@@ -53571,7 +53575,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
-       "line": 145
+       "line": 172
       }
      ],
      "review": "missing"
