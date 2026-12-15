@@ -142,6 +142,7 @@ public:
     // instead of the safe area's (the system's top inset and the profile's margin); the sides and bottom keep theirs.
     // Below 0: the safe area's top (the default).
     void setTopEdge(float dp) { m_topEdgeDp = dp; }
+    // The top edge set with setTopEdge, dp; below 0 while the safe area's top is used.
     float topEdge() const { return m_topEdgeDp; }
     // The context covers the screen's safe area, not the whole window
     // (Application::uiSafeRect), so a point from the window (window points) and a

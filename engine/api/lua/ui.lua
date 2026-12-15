@@ -166,6 +166,14 @@ function ui.show(doc, visible) end
 ---@param text any Shown as text
 function ui.text(doc, id, text) end
 
+--- Normally every page keeps to the screen's safe area: under the status bar's inset or the camera cut-out and inside
+--- the profile's margin (2.5% on a phone). A HUD whose top row should sit right at the top asks for this: the UI's top
+--- then starts that many dp under the screen's top. The sides, the bottom and the touch controls keep the safe area.
+--- Menus move up with it, so a game that opens menus near the top may turn it off while they show.
+---@param dp? number dp from the screen's top, 0 to 200; nil: the safe area's top
+---@return number|nil was The setting before, nil when it was off
+function ui.topEdge(dp) end
+
 --- A reload of the script closes its documents. An id kept in something that outlives the reload (a table the game made once) names nothing after it; check it here and open the document again.
 ---@param doc Handle An id from ui.open or ui.load, or nil
 ---@return boolean valid true when it is a document this script opened and has not closed
