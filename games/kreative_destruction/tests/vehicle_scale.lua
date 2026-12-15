@@ -18,6 +18,32 @@ local f = 0
 local B = shared.balance
 local A = shared.assets
 local function path(name) return A and A.path and A.path(name) or name end -- as fleet.lua
+-- G668 (HARD sets the Pickup's seat; the Synty art is not in the cloud): the numbers it asked for, once, at the first
+-- scale. The seat point in the world and in the vehicle's own axes (x right, y up, z forward from its middle), the body
+-- box and turn the engine gave the model (model space, vehicle.state bodyMin/bodyMax/turned), the model's own box, and
+-- its 14 biggest pieces (models.islands: middle, size, triangles; model space, before the turn and the scale).
+local seatLines = false
+local function v3(v) return v and ("(%.3f, %.3f, %.3f)"):format(v.x, v.y, v.z) or "nil" end
+local function seatReport(id, j, s)
+  local st = vehicle.state(id)
+  if not (st and st.pos) then return end
+  local d = (st.seat or st.pos) - st.pos
+  local r, u, f = st.right or Vec(1, 0, 0), st.up or Vec(0, 1, 0), st.forward or Vec(0, 0, 1)
+  print(("TEST seat %s x%.2f: seat world %s, vehicle space %s; vehicle at %s yaw %.1f"):format(j.label, s, v3(st.seat),
+    v3(Vec(d:dot(r), d:dot(u), d:dot(f))), v3(st.pos), st.yaw or 0))
+  print(("TEST seat %s: body box %s .. %s (model space), turned %s"):format(j.label, v3(st.bodyMin), v3(st.bodyMax), tostring(st.turned)))
+  local m = models and models.load and models.load(path(j.d.model))
+  if not m then print("TEST seat " .. j.label .. ": model not loaded") return end
+  local lo, hi = models.bounds(m)
+  print(("TEST seat %s: model %s box %s .. %s"):format(j.label, tostring(j.d.model), v3(lo), v3(hi)))
+  local isl = models.islands and models.islands(m) or {}
+  table.sort(isl, function(a, b) return a.size.x * a.size.y * a.size.z > b.size.x * b.size.y * b.size.z end)
+  for k = 1, math.min(14, #isl) do
+    local i = isl[k]
+    print(("TEST seat %s piece %d: middle %s size %s right %s tris %d"):format(j.label, k, v3(i.pos), v3(i.size), v3(i.right), i.tris or 0))
+  end
+  print(("TEST seat %s: %d pieces in the model"):format(j.label, #isl))
+end
 local SCALES = {}
 for s in string.gmatch(khy.option("vscale_list") or "", "[^,]+") do SCALES[#SCALES + 1] = tonumber(s) end
 if #SCALES == 0 then SCALES = { 1.0, 1.15, 1.3, 1.5 } end
@@ -136,6 +162,7 @@ hook.Add("Think", "zz_vehicle_scale", function()
       camera.hold(st.pos + r * -d + Vec(0, 1.6 * s, 0), (st.seat or st.pos) + Vec(0, 0.3, 0), { fov = 50, blend = 0 })
     end
   end
+  if t == 41 and j.label == "Pickup" and not seatLines then seatLines = true; seatReport(cur.id, j, s) end
   if t == 40 then
     local body = player.rideBody and player.rideBody()
     if not body then
