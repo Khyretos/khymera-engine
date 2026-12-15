@@ -5683,7 +5683,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 382
+       "line": 416
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5740,7 +5740,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 401
+       "line": 435
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -5864,7 +5864,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 421
+       "line": 456
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -6083,6 +6083,10 @@
      "stability": "stable",
      "example": "breakable.sleep(house)\n",
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/hut.lua",
+       "line": 383
+      },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
        "line": 758
@@ -6538,7 +6542,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
-       "line": 424
+       "line": 459
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -7526,7 +7530,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 342
+       "line": 359
       }
      ]
     },
@@ -7674,7 +7678,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 218
+       "line": 226
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -8455,7 +8459,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 140
+       "line": 144
       },
       {
        "path": "games/kreative_destruction/tests/debris_e.lua",
@@ -8496,7 +8500,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 352
+       "line": 369
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -8550,7 +8554,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 128
+       "line": 132
       },
       {
        "path": "games/kreative_destruction/tests/carry_crouch.lua",
@@ -8600,7 +8604,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 127
+       "line": 131
       },
       {
        "path": "games/kreative_destruction/tests/carry_crouch.lua",
@@ -8643,7 +8647,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 326
+       "line": 334
       },
       {
        "path": "games/kreative_destruction/scripts/carry_load.lua",
@@ -8708,6 +8712,10 @@
        "line": 66
       },
       {
+       "path": "games/kreative_destruction/scripts/hut.lua",
+       "line": 395
+      },
+      {
        "path": "games/kreative_destruction/scripts/job.lua",
        "line": 279
       },
@@ -8718,10 +8726,6 @@
       {
        "path": "games/kreative_destruction/scripts/miniloader.lua",
        "line": 136
-      },
-      {
-       "path": "games/kreative_destruction/scripts/nails.lua",
-       "line": 267
       }
      ]
     },
@@ -8850,7 +8854,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 126
+       "line": 130
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -8956,7 +8960,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 586
+       "line": 596
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
@@ -9055,6 +9059,10 @@
      "stability": "experimental",
      "examples": [
       {
+       "path": "games/kreative_destruction/scripts/hut.lua",
+       "line": 396
+      },
+      {
        "path": "games/kreative_destruction/scripts/nails.lua",
        "line": 275
       },
@@ -9107,7 +9115,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 524
+       "line": 534
       }
      ]
     },
@@ -20949,7 +20957,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 616
+       "line": 627
       },
       {
        "path": "games/kreative_destruction/tests/touch_carry_buttons.lua",
@@ -25830,7 +25838,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 580
+       "line": 590
       }
      ]
     },
@@ -26712,7 +26720,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 578
+       "line": 588
       }
      ]
     },
@@ -26797,7 +26805,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 569
+       "line": 579
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -33214,7 +33222,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 73
+       "line": 74
       }
      ]
     },
@@ -33547,7 +33555,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 164
+       "line": 169
       }
      ]
     },
@@ -33926,7 +33934,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 366
+       "line": 383
       }
      ]
     },
@@ -35626,7 +35634,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 78
+       "line": 81
       }
      ]
     },
@@ -35651,7 +35659,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 194
+       "line": 199
       }
      ],
      "review": "missing"
@@ -35819,7 +35827,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 109
+       "line": 112
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -35867,7 +35875,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 601
+       "line": 611
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -35979,7 +35987,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 162
+       "line": 167
       }
      ]
     },
