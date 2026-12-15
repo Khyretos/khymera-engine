@@ -154,6 +154,7 @@ void NetModule::init(Application& app) {
     if (const char* hz = std::getenv("KHY_NET_EVENT_HZ"); hz && *hz) m_config.eventHz = static_cast<uint16_t>(std::clamp(std::atoi(hz), 1, 120));
     if (const char* h = std::getenv("KHY_NET_HITS"); h && *h) m_netHits = *h != '0';
     if (const char* e = std::getenv("KHY_NET_DENT_EVERY"); e && *e) m_dentEvery = std::max(0, std::atoi(e));
+    if (const char* l = std::getenv("KHY_NET_LANES"); l && *l) m_lanesLog = *l != '0';
     std::snprintf(m_nameInput, sizeof(m_nameInput), "%s", playerName.c_str());
     if (const char* d = std::getenv("KHY_DIRECTORIES"); d && *d) {
         directories.clear();
@@ -553,6 +554,9 @@ std::string NetModule::joinCode() const { return m_relayHost ? m_relayHost->join
 void NetModule::leave() {
     m_joinAgainAt = -1.0; // (a try waiting is called off; the try-again path sets it after this)
     if (m_role == Role::Offline && !m_transport) return;
+    // (the next session's counters start from 0: the [lanes] rates start over with it)
+    m_lanesLogAt = -1.0;
+    m_lanesBodyBytes = m_lanesEventBytes = m_lanesSnapBytes = m_lanesSnapBodyBytes = 0;
     if (m_client) m_client->disconnect();
     if (m_relayHost) m_relayHost->stop(); // the code frees at once
     m_relayHost.reset();
@@ -819,7 +823,7 @@ void NetModule::onEventBatch(const net::EventBatchMsg& m) {
 
 void NetModule::logLanes(double t) {
     if (!m_server && !m_client) return;
-    if (!m_config.bodyDeltas && !m_netHits && m_hitsGot == 0) return;
+    if (!m_lanesLog && !m_config.bodyDeltas && !m_netHits && m_hitsGot == 0) return;
     if (m_lanesLogAt < 0.0) {
         m_lanesLogAt = t;
         return;
@@ -828,18 +832,27 @@ void NetModule::logLanes(double t) {
     const double span = t - m_lanesLogAt;
     const size_t bodyBytes = m_server ? m_server->bodyDeltaBytes() : m_client->bodyDeltaBytes();
     const size_t eventBytes = m_server ? m_server->eventBatchBytes() : m_client->eventBatchBytes();
+    // G807 before/after: the bodies' bytes on whichever path carries them (the delta lane, or inside the snapshots with deltas
+    // off), and the snapshots whole, so one run per mode compares ("bodies all" = deltas + bodies in snapshots).
+    const size_t snapBytes = m_server ? m_server->snapshotBytes() : m_client->snapshotBytes();
+    const size_t snapBodyBytes = m_server ? m_server->snapshotBodyBytes() : m_client->snapshotBodyBytes();
+    const double deltaRate = double(bodyBytes - m_lanesBodyBytes) / span;
+    const double snapRate = double(snapBytes - m_lanesSnapBytes) / span;
+    const double snapBodyRate = double(snapBodyBytes - m_lanesSnapBodyBytes) / span;
     if (m_server)
-        log::get(name())->info("[lanes] host: bodies {:.0f} B/s ({} bodies, deltas {}), events {:.0f} B/s at {} Hz, hits sent {}, dents sent {}, "
-                               "all up {:.1f} kbit/s",
-                               double(bodyBytes - m_lanesBodyBytes) / span, m_bodies.size(), m_config.bodyDeltas ? "on" : "off",
+        log::get(name())->info("[lanes] host: bodies {:.0f} B/s ({} bodies, deltas {}), bodies all {:.0f} B/s, snapshots {:.0f} B/s (bodies in them {:.0f}), "
+                               "events {:.0f} B/s at {} Hz, hits sent {}, dents sent {}, all up {:.1f} kbit/s",
+                               deltaRate, m_bodies.size(), m_config.bodyDeltas ? "on" : "off", deltaRate + snapBodyRate, snapRate, snapBodyRate,
                                double(eventBytes - m_lanesEventBytes) / span, m_config.eventHz, m_hitsSent, m_dentsSent, double(m_upKbps));
     else
-        log::get(name())->info("[lanes] client: bodies {:.0f} B/s ({} bodies), events {:.0f} B/s, hits got {}, dents got {}, dents pressed {}, "
-                               "all down {:.1f} kbit/s",
-                               double(bodyBytes - m_lanesBodyBytes) / span, m_bodies.size(), double(eventBytes - m_lanesEventBytes) / span, m_hitsGot,
-                               m_dentsGot, m_dentsApplied, double(m_downKbps));
+        log::get(name())->info("[lanes] client: bodies {:.0f} B/s ({} bodies), bodies all {:.0f} B/s, snapshots {:.0f} B/s (bodies in them {:.0f}), "
+                               "events {:.0f} B/s, hits got {}, dents got {}, dents pressed {}, all down {:.1f} kbit/s",
+                               deltaRate, m_bodies.size(), deltaRate + snapBodyRate, snapRate, snapBodyRate, double(eventBytes - m_lanesEventBytes) / span,
+                               m_hitsGot, m_dentsGot, m_dentsApplied, double(m_downKbps));
     m_lanesBodyBytes = bodyBytes;
     m_lanesEventBytes = eventBytes;
+    m_lanesSnapBytes = snapBytes;
+    m_lanesSnapBodyBytes = snapBodyBytes;
     m_lanesLogAt = t;
 }
 

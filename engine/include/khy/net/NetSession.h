@@ -272,6 +272,11 @@ public:
     void batchBreak(const BreakMsg& b) { m_batch.brk(b); }
     // Bytes sent so far on the bodies lane as deltas (NetConfig::bodyDeltas), to all clients.
     size_t bodyDeltaBytes() const { return m_bodyDeltaBytes; }
+    // Bytes sent so far as snapshots (players, and the bodies when NetConfig::bodyDeltas is off), to all clients.
+    size_t snapshotBytes() const { return m_snapshotBytes; }
+    // The part of snapshotBytes() that is bodies (0 with bodyDeltas on: they go on their own lane), so the bodies' bytes
+    // compare with bodyDeltaBytes() run for run (G807).
+    size_t snapshotBodyBytes() const { return m_snapshotBodyBytes; }
     // Bytes sent so far as event batches (each batch counted once, whatever the number of clients), and how many batches.
     size_t eventBatchBytes() const { return m_eventBatchBytes; }
     // Event batches sent so far.
@@ -450,6 +455,7 @@ private:
     EventBatcher m_batch;
     uint32_t m_batchTick = 0;
     size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0, m_eventBatches = 0;
+    size_t m_snapshotBytes = 0, m_snapshotBodyBytes = 0;
     bool m_running = false, m_started = false;
     double m_now = 0.0, m_start = 0.0, m_nextSnapshot = 0.0;
     std::string m_hostName, m_hostCharacter;
@@ -566,7 +572,12 @@ public:
 
     // Bytes received so far on the bodies lane as deltas, and as event batches.
     size_t bodyDeltaBytes() const { return m_bodyDeltaBytes; }
+    // Bytes received so far as event batches.
     size_t eventBatchBytes() const { return m_eventBatchBytes; }
+    // Bytes received so far as snapshots, and the part of them that is bodies (as NetServer::snapshotBodyBytes).
+    size_t snapshotBytes() const { return m_snapshotBytes; }
+    // The bodies' part of snapshotBytes().
+    size_t snapshotBodyBytes() const { return m_snapshotBodyBytes; }
 
     // The server's session clock (NetServer::sessionTime) at our time `now`, from the snapshots' send times; -1 until
     // the first one arrived. What waves, music and anything else everyone must see the same way are computed from.
@@ -616,6 +627,7 @@ private:
     std::map<uint16_t, Timeline<NetBodyState>> m_bodies;
     BodyDeltaReader m_bodyReader;      // BodyDeltas from the server
     size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0;
+    size_t m_snapshotBytes = 0, m_snapshotBodyBytes = 0;
     size_t m_badPackets = 0;
     bool m_inputReplay = false;
     uint16_t m_tickHz = 60;

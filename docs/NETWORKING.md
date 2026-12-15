@@ -42,6 +42,7 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 | `KHY_NET_EVENT_HZ` | event batches a second, 1..120 (30) |
 | `KHY_NET_HITS` | `1`: host sends each hit on a replicated body (contacts at >= 1 m/s) in the event batches; both sides log "[lanes]" every 5 s |
 | `KHY_NET_DENT_EVERY` | `N`: with `KHY_NET_HITS`, every Nth hit also dents the body (5 cm), on the host and on every client |
+| `KHY_NET_LANES` | `1`: the "[lanes]" line every 5 s whatever the lanes. It gives bodies on the delta lane, "bodies all" (deltas + bodies inside snapshots, the figure to compare `KHY_NET_DELTAS=1` against `0`), snapshots whole, events, and "all up"/"all down" (payload bytes, without ENet/UDP headers) |
 
 A host takes UDP port 27960, or the next free one up to 27975, so several
 hosts can run on one PC and the LAN search still finds all of them. Over

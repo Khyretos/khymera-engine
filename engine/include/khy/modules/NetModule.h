@@ -424,6 +424,9 @@ private:
     size_t m_hitsSent = 0, m_dentsSent = 0, m_hitsGot = 0, m_dentsGot = 0, m_dentsApplied = 0;
     double m_lanesLogAt = -1.0;
     size_t m_lanesBodyBytes = 0, m_lanesEventBytes = 0; // at the last log
+    size_t m_lanesSnapBytes = 0, m_lanesSnapBodyBytes = 0; // snapshot bytes, and the bodies' part of them, at the last log
+    // KHY_NET_LANES=1: the "[lanes]" line every 5 s whatever the lanes (a run with deltas and hits off has its numbers too).
+    bool m_lanesLog = false;
     // Host: the frame's contacts on replicated bodies as hits (and dents) for the event batches.
     void batchHits();
     // Client: one net tick's events from the host (hits counted, dents pressed into our copies).

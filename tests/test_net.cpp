@@ -1362,6 +1362,44 @@ TEST(NetSession, ABodyPutSomewhereElseJumpsThereAndAFastOneStillSlides) {
     EXPECT_NEAR(interpolate(rocket, 1.025, 0.1).position.x, 15.0f, 0.01f) << "half way: it slides";
 }
 
+// G807 before/after: the bodies' bytes are counted on whichever path carries them, so a run with deltas off compares with one
+// with deltas on ("bodies all" in the [lanes] line: deltas + the bodies inside snapshots), on the host and on the client.
+TEST(NetSession, BodyBytesCountOnTheSnapshotPathAndTheDeltaLaneAlike) {
+    auto bodyBytesPerSecond = [](bool deltas, size_t* clientBodies, size_t* snapshots) {
+        NetConfig cfg;
+        cfg.bodyDeltas = deltas;
+        Match m(1, cfg);
+        m.run(1.0);
+        std::vector<NetBodyState> bodies(28);
+        const size_t d0 = m.server.bodyDeltaBytes(), s0 = m.server.snapshotBodyBytes(), all0 = m.server.snapshotBytes();
+        const size_t c0 = m.clients[0]->bodyDeltaBytes() + m.clients[0]->snapshotBodyBytes();
+        const double start = m.now;
+        for ([[maybe_unused]] const double t : khy::stepsBelow<double>(0, 2.0, 1.0 / 60.0)) {
+            for (size_t i = 0; i < bodies.size(); ++i) {
+                bodies[i].id = static_cast<uint16_t>(10 + i);
+                bodies[i].position = glm::vec3(static_cast<float>(i) + static_cast<float>(m.now), 1.0f, 0.0f);
+            }
+            m.server.setBodies(bodies);
+            m.step();
+        }
+        const double seconds = m.now - start;
+        if (deltas) EXPECT_EQ(m.server.snapshotBodyBytes(), s0) << "with deltas on, no bodies ride in the snapshots";
+        else EXPECT_EQ(m.server.bodyDeltaBytes(), d0) << "with deltas off, nothing on the delta lane";
+        *clientBodies = m.clients[0]->bodyDeltaBytes() + m.clients[0]->snapshotBodyBytes() - c0;
+        *snapshots = m.server.snapshotBytes() - all0;
+        return static_cast<double>(m.server.bodyDeltaBytes() - d0 + m.server.snapshotBodyBytes() - s0) / seconds;
+    };
+    size_t clientOff = 0, clientOn = 0, snapOff = 0, snapOn = 0;
+    const double off = bodyBytesPerSecond(false, &clientOff, &snapOff);
+    const double on = bodyBytesPerSecond(true, &clientOn, &snapOn);
+    std::printf("[ lanes ] 28 moving bodies: snapshots %.0f B/s of bodies, deltas %.0f B/s\n", off, on);
+    EXPECT_GT(off, 1000.0) << "28 moving bodies in the snapshots are counted";
+    EXPECT_GT(on, 100.0);
+    EXPECT_GT(clientOff, 0u) << "the client counts what it got too";
+    EXPECT_GT(clientOn, 0u);
+    EXPECT_GT(snapOff, snapOn) << "the snapshots without the bodies are smaller";
+}
+
 TEST(NetSession, BodiesAsDeltasAndEventBatchesReachAClientThroughLoss) {
     // The Kontact lanes (G807): bodies as deltas against the client's ack, a net tick's hits and dents in one reliable batch.
     NetConfig cfg;

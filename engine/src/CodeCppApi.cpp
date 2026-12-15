@@ -13418,6 +13418,8 @@ constexpr ApiEntry kEntries[] = {
     { "Snapshot", "khy::net::MessageType::Snapshot", "server -> client (unreliable): everyone and the bodies now", "khy/net/Protocol.h" },
     { "Snapshot", "struct khy::Snapshot", "The lines and the cursor before an edit (one undo step).", "khy/CodeBuffer.h" },
     { "Snapshot", "struct khy::fsm::Snapshot", "Everything an instance is, for saves, replays and rollback: copy it out with capture(), put it back with restore() (no hooks run).", "khy/StateMachine.h" },
+    { "snapshotBodyBytes", "size_t snapshotBodyBytes() const { return m_snapshotBodyBytes; }", "The part of snapshotBytes() that is bodies (0 with bodyDeltas on: they go on their own lane), so the bodies' bytes compare with bodyDeltaBytes() run for run ...", "khy/net/NetSession.h" },
+    { "snapshotBytes", "size_t snapshotBytes() const { return m_snapshotBytes; }", "Bytes sent so far as snapshots (players, and the bodies when NetConfig::bodyDeltas is off), to all clients.", "khy/net/NetSession.h" },
     { "SnapshotMsg", "struct khy::net::SnapshotMsg", "The server's picture of all players at a time.", "khy/net/Protocol.h" },
     { "snapshotProjectDungeon", "DungeonSnapshot snapshotProjectDungeon(const std::string& name) const", "The dungeon and tilemap of that name as they are now (for Make dungeon's undo step).", "khy/ScriptTwoD.h" },
     { "snapshotSlots", "int snapshotSlots() const { return m_config.maxPrediction + 2; }", "The number of frames of state a game should keep (a ring of this size, by frame).", "khy/Rollback.h" },

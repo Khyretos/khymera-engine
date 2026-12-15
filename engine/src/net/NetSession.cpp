@@ -25,6 +25,15 @@ void ClockOffset::observe(double senderTime, double localTime) {
 
 namespace {
 
+// G807: how many bits a snapshot's bodies take (each as serialize writes it), to count the bodies' share of snapshot bytes.
+size_t snapshotBodyBits(const SnapshotMsg& m) {
+    if (m.bodies.empty()) return 0;
+    std::vector<uint8_t> scratch;
+    WriteStream w(scratch);
+    for (NetBodyState b : m.bodies) serialize(w, b);
+    return w.bitsWritten();
+}
+
 float lerpYaw(float a, float b, float t) {
     float d = std::fmod(b - a + 540.0f, 360.0f) - 180.0f; // shortest way round
     float y = a + d * t;
@@ -796,7 +805,9 @@ void NetServer::sendSnapshot(Client& c) {
             seen.push_back(b);
         }
         BodyDeltasMsg d{ s.serverTimeMs, c.bodyDeltas.write(m_bodyTick, seen) };
-        m_transport.send(c.peer, Channel::Unreliable, encode(MessageType::Snapshot, s));
+        const std::vector<uint8_t> snap = encode(MessageType::Snapshot, s);
+        m_snapshotBytes += snap.size();
+        m_transport.send(c.peer, Channel::Unreliable, snap);
         const std::vector<uint8_t> data = encode(MessageType::BodyDeltas, d);
         m_bodyDeltaBytes += data.size();
         m_transport.send(c.peer, Channel::Unreliable, data);
@@ -828,7 +839,10 @@ void NetServer::sendSnapshot(Client& c) {
         c.priority[b->id] = 0.0f;
         c.sentSleeping[b->id] = b->sleeping;
     }
-    m_transport.send(c.peer, Channel::Unreliable, encode(MessageType::Snapshot, s));
+    const std::vector<uint8_t> snap = encode(MessageType::Snapshot, s);
+    m_snapshotBytes += snap.size();
+    m_snapshotBodyBytes += snapshotBodyBits(s) / 8;
+    m_transport.send(c.peer, Channel::Unreliable, snap);
     if (c.ackPending) {
         sendMsg(m_transport, c.peer, Channel::Unreliable, MessageType::InputAck, InputAckMsg{ c.ackTick, c.accepted });
         c.ackPending = false;
@@ -1159,6 +1173,8 @@ void NetClient::receive(const NetEvent& e) {
         break;
     case MessageType::Snapshot:
         if (auto m = decode<SnapshotMsg>(*type, d, n)) {
+            m_snapshotBytes += n;
+            m_snapshotBodyBytes += snapshotBodyBits(*m) / 8;
             // Unreliable packets can arrive late: an older snapshot still
             // fills in its time slot (Timeline keeps order).
             const double t = m->serverTimeMs / 1000.0;
