@@ -355,11 +355,57 @@ def g123_mouse_back(ed, out, game):
     ed.move(1700, 300)
     c.settle()
     cap.append(("Ctrl+G again", ed.ask("ping").get("mouseCaptured")))
-    ed.allow_run_keys = False
     c.shot("editor-has-the-mouse")
-    if cap[-1][1]:
+    back = cap[-1][1]
+    # F5 plays in the whole window (the game may take the mouse); F2 brings the editor back and the mouse with it.
+    ed.key("F5")
+    time.sleep(4)
+    c.settle()
+    ping = ed.ask("ping")
+    cap.append(("F5 play", ping.get("mouseCaptured")))
+    c.shot("f5-playing")
+    ed.key("F2")
+    time.sleep(3)
+    c.settle()
+    ping = ed.ask("ping")
+    cap.append(("F2 back", ping.get("mouseCaptured")))
+    ed.allow_run_keys = False
+    c.shot("f2-editor-back")
+    if back:
         raise Missing(f"the mouse stayed captured after Ctrl+G: {cap}")
+    if cap[-1][1] or not ping.get("editor"):
+        raise Missing(f"F2 did not give the editor the mouse back (editor {ping.get('editor')}): {cap}")
     return "mouse captured: " + ", ".join(f"{k} {v}" for k, v in cap)
+
+
+def g124_editor_polish(ed, out, game):
+    """G124: the editor's window size (1920 x 1080 unless pinned or the screen is smaller), the window's own buttons
+    top right, the assistant's top bar in one row. Reports the numbers; the pictures show the spacing."""
+    c = Check(ed, out, "G124")
+    c.keep_trying()
+    fr = c.settle()
+    notes = [f"display {fr.display[0]} x {fr.display[1]}"]
+    buttons = [i for i in fr.dedup() if i.visible and i.tip.startswith(("Minimise the editor", "Maximise the window", "Close the editor"))]
+    if len(buttons) < 3:
+        items_dump(ed, c.dir, "missing-window-buttons")
+        raise Missing(f"window buttons: {len(buttons)} of 3 on screen")
+    right = max(i.rect[2] for i in buttons)
+    notes.append(f"window buttons x {min(i.rect[0] for i in buttons):.0f}..{right:.0f}, y {buttons[0].rect[1]:.0f}")
+    if fr.display[0] and right < fr.display[0] - 80:
+        raise Missing(f"window buttons end at x {right:.0f}, not at the top right of {fr.display[0]}: {notes}")
+    if not [i for i in fr.dedup() if i.visible and i.window and "ssistant" in i.window]:
+        ed.ask("command", "view.assistant")
+        fr = c.settle()
+    mine = [i for i in fr.dedup() if i.visible and i.window and "ssistant" in i.window]
+    c.shot("editor-with-assistant")
+    if not mine:
+        items_dump(ed, c.dir, "missing-assistant")
+        raise Missing("the assistant panel did not open (View > AI Assistant)")
+    top = min(i.rect[1] for i in mine)
+    row = sorted((i for i in mine if i.rect[1] - top < 6), key=lambda i: i.rect[0])
+    below = [i for i in mine if 6 <= i.rect[1] - top < 40]
+    notes.append(f"assistant top row: {len(row)} controls ({', '.join(i.name[:24] for i in row)}); {len(below)} more within 40 px under it")
+    return "; ".join(notes)
 
 
 SESSION = []  # [driver Session, scratch repo] for a check that starts the editor again
@@ -1106,7 +1152,7 @@ def g157_barrow(ed, out, game):
 
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow, "G350": g350_model_preview_turns}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "G124": g124_editor_polish, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow, "G350": g350_model_preview_turns}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
