@@ -214,6 +214,20 @@ hook.Add("Think", "zz_town1_props", function()
     if f > 530 and (last or 0) > WAKE_FRAME_MS then
       print(("TEST slow frame f%d: %.1f ms, %d props built so far, %d waiting"):format(f - 1, last, r.woken, P.queued and P.queued() or 0))
     end
+    -- G719 r2 (BUILD 89c8dd72c: 57.9 ms at f517 and 50.3 at f520, each the frame a tree woke; 41.9 and 36.0 on
+    -- a00c71acb): where such a frame's time went. The engine modules' and GPU passes' last-frame ms (profile.modules /
+    -- profile.gpu "last" = the frame before this one, as profile.frame's third value), the 5 slowest of each.
+    if f >= 504 and (last or 0) > WAKE_FRAME_MS * 0.6 then
+      local function top(list)
+        table.sort(list, function(a, b) return (a.last or 0) > (b.last or 0) end)
+        local out = {}
+        for k = 1, math.min(5, #list) do out[#out + 1] = ("%s %.1f"):format(list[k].name, list[k].last or 0) end
+        return table.concat(out, ", ")
+      end
+      local _, _, _, gpu = profile.frame()
+      print(("TEST where f%d went (%.1f ms, gpu %.1f): modules %s; gpu passes %s"):format(f - 1, last, gpu or -1,
+        top(profile.modules(64) or {}), top(profile.gpu and profile.gpu(32) or {})))
+    end
     if f == 590 then
       print(("TEST worst frame while the props wake (f503-f589): %.1f ms"):format(wakeWorst))
       if not before and wakeWorst > WAKE_FRAME_MS then
