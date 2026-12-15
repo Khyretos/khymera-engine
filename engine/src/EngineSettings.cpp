@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <initializer_list>
 #include <stdexcept>
@@ -404,6 +405,20 @@ EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut, 
         if (errorOut) *errorOut = used.generic_string() + ": " + e.what();
         return defaults;
     }
+}
+
+bool settingsSaveBlocked(std::string* why) {
+    auto set = [](const char* name) {
+        const char* v = std::getenv(name);
+        return v && *v && *v != '0';
+    };
+    if (set("KHY_SETTINGS_SAVE")) return false;
+    for (const char* name : { "KHY_SETTINGS_READONLY", "KHY_QUIT_AT_FRAME", "KHY_SHOTS" })
+        if (set(name)) {
+            if (why) *why = std::string("an automated run (") + name + "; KHY_SETTINGS_SAVE=1 saves anyway)";
+            return true;
+        }
+    return false;
 }
 
 bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {

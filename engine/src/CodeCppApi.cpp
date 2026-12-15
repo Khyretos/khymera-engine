@@ -12841,6 +12841,7 @@ constexpr ApiEntry kEntries[] = {
     { "SettingsModule", "explicit SettingsModule(std::string path = \"settings.json\") : m_path(std::move(path)) {}", "", "khy/modules/SettingsModule.h" },
     { "settingsPage", "void settingsPage()", "", "khy/modules/EditorModule.h" },
     { "settingsReferenceMarkdown", "std::string settingsReferenceMarkdown()", "docs/SETTINGS_REFERENCE.md: every setting, its key, range, default, needs and how to use it (SettingsReference.cpp).", "khy/SettingsCatalog.h" },
+    { "settingsSaveBlocked", "bool settingsSaveBlocked(std::string* why = nullptr)", "G858: true when this run must not write the player's settings file: an automated run (KHY_QUIT_AT_FRAME, KHY_SHOTS or KHY_SETTINGS_READONLY=1 set), unless KH...", "khy/EngineSettings.h" },
     { "settingsTab", "SettingsTab settingsTab() const { return m_settingsTab; }", "The Settings page's tab now.", "khy/modules/GameShellModule.h" },
     { "SettingsTab", "enum class khy::SettingsTab", "Every setting a player can change, described once: its key in settings.json, the tab and heading it sits under, its words, a one-line hint, its range or choi...", "khy/SettingsCatalog.h" },
     { "settingsTabFromName", "bool settingsTabFromName(std::string_view name, SettingsTab& out)", "From a name, any case (\"graphics\"); false when there is no such tab.", "khy/SettingsCatalog.h" },

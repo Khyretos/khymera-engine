@@ -120,6 +120,10 @@ void SettingsModule::apply() {
 
 bool SettingsModule::save() {
     m_settings.sanitize();
+    if (std::string why; settingsSaveBlocked(&why)) {
+        log::get(name())->info("settings not saved to '{}': {}", m_path, why);
+        return true;
+    }
     if (!saveSettingsFile(m_settings, m_path)) {
         log::get(name())->error("could not write settings to '{}'", m_path);
         return false;

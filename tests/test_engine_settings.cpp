@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 using khy::EngineSettings;
@@ -649,4 +650,30 @@ TEST(EngineSettings, PhoneTestBuildsShowTheFrameRate) {
     own.settings = R"({ "graphics": { "fpsCounter": 0 } })";
     EXPECT_FALSE(khy::phoneTestBuildShowsFps(own));
     EXPECT_EQ(khy::settingsForTarget(own).graphics.fpsCounter, 0);
+}
+
+// G858: an automated run (a proof's KHY_QUIT_AT_FRAME or KHY_SHOTS) never writes the player's settings file, so settings a
+// software GPU lowered for one run don't stay behind for the next; KHY_SETTINGS_SAVE=1 lets it.
+TEST(EngineSettings, AutomatedRunsNeverWriteTheSettingsFile) {
+    khy_test::ScopedEnv quit("KHY_QUIT_AT_FRAME", "");
+    khy_test::ScopedEnv shots("KHY_SHOTS", "");
+    khy_test::ScopedEnv readOnly("KHY_SETTINGS_READONLY", "");
+    khy_test::ScopedEnv save("KHY_SETTINGS_SAVE", "");
+    EXPECT_FALSE(khy::settingsSaveBlocked()) << "a player's run saves";
+    {
+        khy_test::ScopedEnv q("KHY_QUIT_AT_FRAME", "650");
+        std::string why;
+        EXPECT_TRUE(khy::settingsSaveBlocked(&why));
+        EXPECT_NE(why.find("KHY_QUIT_AT_FRAME"), std::string::npos);
+        khy_test::ScopedEnv s("KHY_SETTINGS_SAVE", "1");
+        EXPECT_FALSE(khy::settingsSaveBlocked()) << "unless asked to";
+    }
+    {
+        khy_test::ScopedEnv s("KHY_SHOTS", "@shots.txt");
+        EXPECT_TRUE(khy::settingsSaveBlocked());
+    }
+    {
+        khy_test::ScopedEnv r("KHY_SETTINGS_READONLY", "1");
+        EXPECT_TRUE(khy::settingsSaveBlocked());
+    }
 }

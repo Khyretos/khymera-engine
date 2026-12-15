@@ -856,6 +856,10 @@ void GameShellModule::applySettings() {
 bool GameShellModule::saveSettings() {
     if (m_settingsModule) return m_settingsModule->save();
     m_settings.sanitize();
+    if (std::string why; settingsSaveBlocked(&why)) {
+        log::get(name())->info("settings not saved to '{}': {}", m_settingsPath, why);
+        return true;
+    }
     if (!saveSettingsFile(m_settings, m_settingsPath)) {
         log::get(name())->error("could not write settings to '{}'", m_settingsPath);
         return false;

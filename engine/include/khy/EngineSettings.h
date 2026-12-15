@@ -309,6 +309,11 @@ EngineSettings settingsFromJson(const std::string& json, const EngineSettings& d
 EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut = nullptr,
                                 const EngineSettings& defaults = EngineSettings{});
 [[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
+// G858: true when this run must not write the player's settings file: an automated run (KHY_QUIT_AT_FRAME, KHY_SHOTS or
+// KHY_SETTINGS_READONLY=1 set), unless KHY_SETTINGS_SAVE=1. A proof run on a software GPU (llvmpipe) saved its lowered
+// settings (shadows off, render scale 0.75) next to the build when a script called settings.set, and later proof runs from
+// that folder loaded them and lost their shadows. `why` names the switch.
+bool settingsSaveBlocked(std::string* why = nullptr);
 
 // The lighting parts the surface shaders are built without under graphics.liteShading: 2 = cloud shadows (while graphics.cloudShadows
 // is 0), 8 = decals and weather, 256 = ground mist (while groundMist is 0), 512 = the volumetric fog grid (while volumetricFog is off) on surfaces (while surfaceDecals is off and weatherSurfaces 0), 4 = contact and ray shadow lookups (while contact shadows and ray shadows are both off). 1024 = the point lights' glossy highlight (while lampHighlights is off). 2048 = lean surfaces and 4096 = the lean sky (while leanShading is on; with or without liteShading; the lean sky only while cloudVolume is 0, G495). The rest are 0 when liteShading is off.
