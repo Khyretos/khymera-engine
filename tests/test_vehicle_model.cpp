@@ -128,7 +128,9 @@ TEST(VehicleModel, ALowCabsDriverPutsTheFeetOnItsFloor) {
     EXPECT_NEAR(parts.seat.y, 1.01f, 1e-4f) << "the hips 0.28 m over the floor (the wheel alone put them at 0.90)";
     EXPECT_NEAR(parts.seat.z, 0.235f, 1e-4f) << "still 0.4 m behind the wheel";
     for (const khy::interact::Shape& s : khy::vehicleRiderShapes(parts))
-        if (s.name == "foot_l" || s.name == "foot_r") EXPECT_NEAR(s.position.y, 0.76f, 1e-4f) << s.name;
+        if (s.name == "foot_l" || s.name == "foot_r") {
+            EXPECT_NEAR(s.position.y, 0.76f, 1e-4f) << s.name;
+        }
 
     // no floor in the cab (or only the chassis just over the bottom): as before
     for (const float floorY : { 0.0f, 0.30f }) {
