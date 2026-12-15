@@ -839,21 +839,27 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
     }
     std::sort(balls, balls + 6, [](const Ball& a, const Ball& b) { return a.depth < b.depth; });
     const glm::vec2 mouse = gui::mousePos();
+    // G704 (row 158 audit: the cube and its Perspective / Views buttons covered the game's own top-right HUD: tab rows,
+    // a bot's health bar): faint, and the two buttons left out unless on, until the mouse comes near the corner.
+    const float near = reach + ball + fs * 6.0f;
+    const bool quiet = glm::length(mouse - centre) > near;
+    const float k = quiet ? 0.3f : 1.0f;
+    auto col = [k](ui::Colour c, float a = 1.0f) { return ui::colour(c, a * k); };
     const bool overDisc = glm::length(mouse - centre) <= reach + ball + fs * 0.3f;
     int hover = -1;
     for (int i = 0; i < 6; ++i)
         if (glm::length(mouse - balls[i].at) <= ball) hover = i; // the nearest one under the mouse
-    dl.addCircleFilled(centre, reach + ball + fs * 0.3f, ui::colour(ui::Colour::Night, overDisc ? 0.55f : 0.3f), 48);
+    dl.addCircleFilled(centre, reach + ball + fs * 0.3f, col(ui::Colour::Night, overDisc ? 0.55f : 0.3f), 48);
     for (int i = 0; i < 6; ++i) {
         const Ball& b = balls[i];
         const bool positive = b.s->label[0] != 0;
-        if (positive) dl.addLine(centre, b.at, ui::colour(b.s->colour), 2.5f);
-        dl.addCircleFilled(b.at, ball, ui::colour(b.s->colour, positive ? 1.0f : 0.35f), 24);
-        if (!positive) dl.addCircle(b.at, ball, ui::colour(b.s->colour), 24, 1.5f);
-        if (i == hover) dl.addCircle(b.at, ball + 1.5f, ui::colour(ui::Colour::Mist), 24, 2.0f);
+        if (positive) dl.addLine(centre, b.at, col(b.s->colour), 2.5f);
+        dl.addCircleFilled(b.at, ball, col(b.s->colour, positive ? 1.0f : 0.35f), 24);
+        if (!positive) dl.addCircle(b.at, ball, col(b.s->colour), 24, 1.5f);
+        if (i == hover) dl.addCircle(b.at, ball + 1.5f, col(ui::Colour::Mist), 24, 2.0f);
         if (positive) {
             const glm::vec2 sz = gui::calcTextSize(b.s->label);
-            dl.addText(b.at - sz * 0.5f, ui::colour(ui::Colour::Night), b.s->label);
+            dl.addText(b.at - sz * 0.5f, col(ui::Colour::Night), b.s->label);
         }
     }
     // Flat (near orthographic) or the normal lens, under the cube.
@@ -861,15 +867,15 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
     const glm::vec2 lensSize = gui::calcTextSize(lens) + glm::vec2(fs * 0.8f, fs * 0.3f);
     const glm::vec2 lensMin(centre.x - lensSize.x * 0.5f, centre.y + reach + ball + fs * 0.5f);
     const bool overLens = mouse.x >= lensMin.x && mouse.y >= lensMin.y && mouse.x < lensMin.x + lensSize.x && mouse.y < lensMin.y + lensSize.y;
-    dl.addRectFilled(lensMin, lensMin + lensSize, ui::colour(m_flatView ? ui::Colour::Orange : ui::Colour::Night, overLens ? 0.8f : 0.5f), fs * 0.3f);
-    dl.addText(lensMin + glm::vec2(fs * 0.4f, fs * 0.15f), ui::colour(ui::Colour::Mist), lens);
+    if (!quiet || m_flatView) dl.addRectFilled(lensMin, lensMin + lensSize, col(m_flatView ? ui::Colour::Orange : ui::Colour::Night, overLens ? 0.8f : 0.5f), fs * 0.3f);
+    if (!quiet || m_flatView) dl.addText(lensMin + glm::vec2(fs * 0.4f, fs * 0.15f), col(ui::Colour::Mist), lens);
     // Multi-view: the top / front / side panes down the left edge, under the lens button
     const char* multi = m_multiView ? "Views: on" : "Views";
     const glm::vec2 multiSize = gui::calcTextSize(multi) + glm::vec2(fs * 0.8f, fs * 0.3f);
     const glm::vec2 multiMin(centre.x - multiSize.x * 0.5f, lensMin.y + lensSize.y + fs * 0.3f);
     const bool overMulti = mouse.x >= multiMin.x && mouse.y >= multiMin.y && mouse.x < multiMin.x + multiSize.x && mouse.y < multiMin.y + multiSize.y;
-    dl.addRectFilled(multiMin, multiMin + multiSize, ui::colour(m_multiView ? ui::Colour::Orange : ui::Colour::Night, overMulti ? 0.8f : 0.5f), fs * 0.3f);
-    dl.addText(multiMin + glm::vec2(fs * 0.4f, fs * 0.15f), ui::colour(ui::Colour::Mist), multi);
+    if (!quiet || m_multiView) dl.addRectFilled(multiMin, multiMin + multiSize, col(m_multiView ? ui::Colour::Orange : ui::Colour::Night, overMulti ? 0.8f : 0.5f), fs * 0.3f);
+    if (!quiet || m_multiView) dl.addText(multiMin + glm::vec2(fs * 0.4f, fs * 0.15f), col(ui::Colour::Mist), multi);
     static const char* kPane[3] = { "Top", "Front", "Side" };
     int overPane = -1;
     if (m_ownViews) {
@@ -1206,6 +1212,12 @@ void EditorModule::sceneOverlay() {
         else
             std::snprintf(text, sizeof text, "%s  Hold the right mouse button and press W A S D to fly the camera   F focus   Ctrl+G play",
                           ui::utf8(tb::Camera).s);
+        // G705 (row 158 audit: the bar covered the game's own bottom hints in sandbox, rollback_fight and duel): only its
+        // camera mark stays in the corner; the keys show while flying and when the mouse comes down to the view's bottom.
+        const glm::vec2 mouse = gui::mousePos();
+        const bool nearBottom = mouse.x >= rect.x && mouse.x < rect.x + rect.z && mouse.y < rect.y + rect.w &&
+                                mouse.y >= rect.y + rect.w - gui::fontSize() * 4.0f;
+        if (!nearBottom && !m_flying && !m_freeCam) std::snprintf(text, sizeof text, "%s", ui::utf8(tb::Camera).s);
         // At the bottom right: the bottom left is where games put their credits line ("Art: Kenney ..."), which it hid.
         const glm::vec2 size = gui::calcTextSize(text);
         const glm::vec2 at(std::max(rect.x + gui::fontSize() * 0.6f, rect.x + rect.z - size.x - gui::fontSize() * 0.6f), rect.y + rect.w - gui::fontSize() * 1.8f);

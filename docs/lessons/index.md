@@ -442,7 +442,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (129)
+### editor (130)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -523,6 +523,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Every right-click menu has room around its rows, so no letter touches the edge](editor/right-click-menus-have-room.md) | fix | rule | Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows. |
 | [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KHY_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
 | [Scene tree rows are named by their file, never an internal key](editor/scene-tree-names-never-show-internal-keys.md) | fix | G708 | Row 158 audit: the Scene tree named models by internal keys: Character Creator "1117 #1122", Goblin Horde "ual#0.95,0.72,0.25 #1", Biomes "khy:grass:0.400:0.300:0.500:0.160:7". |
+| [The scene view's cube and key hints step back until the mouse comes near](editor/scene-view-marks-step-back-from-the-games-hud.md) | fix | G704, G705 | Row 158 audit: the orientation cube with its Perspective / Views buttons covered games' top-right HUD (Character Creator tabs, rollback_fight's bot health bar, platoon, duel), and the fly-camera hint bar covered their bottom-centre hints. |
 | [A long status-bar message drew over the frame rate and the game's name](editor/status-message-fits-its-room.md) | fix | G758 | BUILD's G290 picture on 1bad4bd02: 'The game was quit: back in the editor...' ran over 60 fps, Vulkan and the game item. |
 | [G351: the Studio's Isolate button was cut at the column edge in a 1200 px window](editor/studio-character-row-gives-way-to-isolate.md) | fix | G351 | BUILD on 15ad44dee, 1200 px window: with the library stacked above, the Studio's first row (character list + Isolate) still ran past the column; Isolate was cut. Tabs showed 'Hold...' and Interactions behind scroll arrows (fixed by the G754 icon tabs patch, merged after this). |
 | [G754: the Studio's tab row showed "Cl" between scroll arrows at 1280 x 720](editor/studio-tabs-show-icons-when-narrow.md) | fix | G754 | BUILD on 18d740028 at 1280x720: the Animation Studio's toolbar wrapped (G754), but its Clips/Holding/Object/Interactions tab row in the narrow player column showed one clipped label, "Cl", and the Clipping toggle sat past the edge. |

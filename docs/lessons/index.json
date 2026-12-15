@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 129
+   "count": 130
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 624,
+ "count": 625,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1320,6 +1320,12 @@
   ],
   "G703": [
    "editor/the-build-line-goes-in-the-status-bar"
+  ],
+  "G704": [
+   "editor/scene-view-marks-step-back-from-the-games-hud"
+  ],
+  "G705": [
+   "editor/scene-view-marks-step-back-from-the-games-hud"
   ],
   "G708": [
    "editor/scene-tree-names-never-show-internal-keys"
@@ -10813,6 +10819,37 @@
    "related": [],
    "path": "editor/scene-tree-names-never-show-internal-keys.md",
    "words": 65
+  },
+  {
+   "id": "editor/scene-view-marks-step-back-from-the-games-hud",
+   "title": "The scene view's cube and key hints step back until the mouse comes near",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-15",
+   "tasks": [
+    "G704",
+    "G705"
+   ],
+   "tags": [
+    "editor",
+    "scene view",
+    "view cube",
+    "hints",
+    "hud",
+    "overlay"
+   ],
+   "what": "Row 158 audit: the orientation cube with its Perspective / Views buttons covered games' top-right HUD (Character Creator tabs, rollback_fight's bot health bar, platoon, duel), and the fly-camera hint bar covered their bottom-centre hints.",
+   "why": "Both were drawn at full strength all the time over the game's own picture, in the corners games use for their HUD.",
+   "how": "The cube draws at 30% and leaves out the two buttons (unless on) while the mouse is more than about 6 lines from it; the hint bar shrinks to its camera mark unless the camera is flying or free, or the mouse is in the view's bottom 4 lines. [theory: not built]",
+   "purpose": "Editor marks over a running game stay out of the game's way until asked for.",
+   "source": "row 158 audit partial on 2267162eb/b10a04365, faults 2 and 3",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp"
+   ],
+   "related": [],
+   "path": "editor/scene-view-marks-step-back-from-the-games-hud.md",
+   "words": 81
   },
   {
    "id": "editor/show-what-it-is-made-of",
