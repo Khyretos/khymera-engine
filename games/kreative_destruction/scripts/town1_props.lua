@@ -28,6 +28,8 @@ local P = (tune and tune.table) and tune.table("town1props", {
   -- trunk and the stress solver broke it under its own weight, nobody near (as town 1's houses at sturdiness 1). 15: a
   -- big crown ~5 t, a real tree's.
   LEAF_DENSITY = 15,
+  CROWN_JOIN = 0.1,    -- share of the crown's footprint its join to the trunk counts as (G867; the engine's default join
+                       -- is 0.004 m^2, a 32 t crown box broke off it under its own weight)
   TREE_STURDY = 3,     -- x the materials' weight limits of a woken tree (breakable.structure sturdiness, as town1.lua's houses)
   FENCE_CHUNK = 0.5,   -- m: fence boards, the hedge and the shed break into pieces this big
   HEDGE_CHUNK = 0.6,
@@ -109,7 +111,11 @@ local function treeParts(p)
     { pos = Vec(0, y0 / 2, 0), size = Vec(p.trunk.x, y0, p.trunk.z), right = right, up = Y, material = "wood", grain = "y",
       chunk = P.TRUNK_CHUNK or 0.45, model = p.model, cut = cut },
     { pos = world(mid.x * k, (y0 + h) / 2, mid.z * k), size = Vec((hi.x - lo.x) * k, h - y0, (hi.z - lo.z) * k), right = right, up = Y,
-      material = MAT.leaves, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 } },
+      material = MAT.leaves, chunk = P.CROWN_CHUNK or 0, model = p.model, cut = cut, joins = { 1 },
+      -- G867 (BUILD a00c71acb KHY_BLAST_LOG: 2130 m^3 went "on 1 bond under weight" just after a street of trees woke):
+      -- the crown hung on its trunk by one join of the engine's default 0.004 m^2. A crown rests on its whole trunk top
+      -- and its branches: CROWN_JOIN x the crown's footprint (at most the engine's 10 m^2).
+      joinArea = math.max(0.004, math.min(10, (hi.x - lo.x) * (hi.z - lo.z) * k * k * (P.CROWN_JOIN or 0.1))) },
   }
 end
 local function gardenParts(p)
@@ -159,6 +165,13 @@ local function build(did)
   -- a garden's parts are not all one body when whole (BUILD on 6fd119ca7: fence 12, hedge 7, shed 21 pieces before a hit),
   -- so "whole" is: no more pieces than it had when built (Windows, no tree pack: no prop went back to static)
   p.wholePieces = breakable.pieces(id)
+  if p.kind == "tree" then -- (G867: what a woken tree weighs, so a fall under its own weight can be told from the log)
+    local sz = (p.hi - p.lo) * p.scale
+    local crown = sz.x * sz.y * (1 - (P.CROWN_FROM or 0.35)) * sz.z
+    if crown > 300 then
+      print(("town1_props.lua: tree %d woke with a big crown box: %.0f m^3, %.1f t"):format(did, crown, crown * (P.LEAF_DENSITY or 15) / 1000))
+    end
+  end
   local ms = (now() - t0) * 1000
   stats.woken, stats.wakeMs = stats.woken + 1, stats.wakeMs + ms
   if ms > stats.worstWakeMs then stats.worstWakeMs = ms end

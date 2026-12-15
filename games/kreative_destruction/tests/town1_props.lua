@@ -245,6 +245,8 @@ hook.Add("Think", "zz_town1_props", function()
       local p = t.did and P.props()[t.did]
       local was = p and p.id and breakable.pieces(p.id) or 0
       local broke = breakable.blast(t.at, HIT.radius, HIT.impulse, HIT.push)
+      -- (G868: the hits here are breakable.blast, not a tool, so the ToolHit hook never saw them: "last tool hit nil")
+      lastHit = { pos = t.at, f = f }
       t.id, t.was, t.broke = p and p.id, was, broke
     elseif into == 100 then
       local now = t.id and breakable.pieces(t.id) or 0
