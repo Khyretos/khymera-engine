@@ -85,6 +85,15 @@ if models then parachute, chuteWhy = models.load(CHUTE_MODEL, { twoSided = true 
 -- SM_Prop_EmergencyDrop_01 is the canopy with its own small crate at its foot, one model (BUILD 15 Dec, 4.4 m wide, 6.7 m
 -- high): drawn round our crate, its foot at the crate's bottom, scaled evenly to CHUTE_M wide so its crate sits inside ours
 local chuteIsDrop = parachute ~= nil and CHUTE_MODEL:find("EmergencyDrop", 1, true) ~= nil
+-- (Kees 15 Dec 23:36: "remove the yellow crate of the emergency drop, each attachment is its own thing"): a copy of the
+-- model without its own crate, the parts named crate/box or lying in its lowest 0.8 m (models.without)
+if chuteIsDrop and models.without then
+  local ok, bare, dropped = pcall(models.without, parachute, { names = { "crate", "box" }, below = 0.8 })
+  if ok and bare then
+    parachute = bare
+    print("crates: drop chute without its own crate, dropped " .. table.concat(dropped or {}, ", "))
+  else print("crates: drop chute keeps its own crate: " .. tostring(bare)) end
+end
 if not parachute and models and CHUTE_MODEL ~= "POLYGON_BattleRoyale/SM_Prop_Parachute_01" then
   print("crates: parachute model " .. CHUTE_MODEL .. " not loaded (" .. tostring(chuteWhy) .. "): the regular one")
   parachute = models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
@@ -123,6 +132,12 @@ if chuteIsDrop then
 end
 -- where a chute's foot goes on a load `half` m high at `pos` (its middle): the top, or the bottom for the drop model
 local function chuteFoot(pos, half) return pos + Vec(0, chuteIsDrop and -half or half, 0) end
+-- how high the drawn chute stands over its foot
+local CHUTE_H = 3
+if parachute then
+  local lo, hi = models.bounds(parachute)
+  CHUTE_H = math.max(0.5, (hi.y - math.max(lo.y, 0)) * CHUTE_SCALE)
+end
 -- the regular chute in white over a weapon case (its own crate would show through the thin case)
 local caseChute = models and models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
 local CASE_CHUTE_SCALE = caseChute and shared.cb.fitScale and shared.cb.fitScale(caseChute, Vec(2.6, 2.3, 2.6), "weapon case parachute") or 1
@@ -158,6 +173,60 @@ shared.cb.swayChute = function(inst, top, seed, scale, yaw)
   if models.aim then models.aim(inst, pos, Vec(math.sin(r), 0, math.cos(r)), up, scale or 1)
   else models.move(inst, pos, yaw or 0, scale or 1) end
 end
+
+-- Crate drops (Kees 15 Dec 23:36): the crate dangles and swings under its chute, a shot through the canopy cuts it
+-- loose (it falls free), it bounces once where it lands with a thump, and the chute folds over and sinks away instead
+-- of vanishing. Only the drawing swings: where the crate lands is its straight line down, the same on every PC.
+-- Inspector > Game settings > Crate drops.
+local HANG = tune.table("crateHang", {
+  DEG = 14,          -- degrees the crate swings each way under the canopy
+  HZ = 0.42,         -- swings a second
+  FADE_M = 3,        -- m over the ground where the swing dies down (it lands upright)
+  BOUNCE_UP = 1.8,   -- m/s it hops up when it lands (0: no bounce)
+  COLLAPSE_S = 1.4,  -- s the landed chute takes to fold over and sink away
+  SHOOT = 1,         -- 1: a shot through the canopy cuts the crate loose
+}, "Crate drops")
+-- the swing's up line and the point it turns about (near the canopy's top)
+local function hangOf(c)
+  local t, seed, fade = khy.time(), c.id or 0, c.hangFade or 1
+  local a = math.rad(HANG.DEG * fade) * math.sin(t * HANG.HZ * 2 * math.pi + seed)
+  local b = math.rad(HANG.DEG * 0.6 * fade) * math.sin(t * HANG.HZ * 1.31 * 2 * math.pi + seed * 1.7)
+  local up = Vec(math.sin(a), 1, math.sin(b)):normalized()
+  return up, chuteFoot(c.pos, HALF) + Vec(0, CHUTE_H * 0.85, 0)
+end
+-- a forward line square to `up` for yaw degrees
+local function squareFwd(yaw, up)
+  local r = math.rad(yaw or 0)
+  local f = Vec(math.sin(r), 0, math.cos(r))
+  return (f - up * f:dot(up)):normalized()
+end
+-- landed or cut chutes folding away: {inst, foot, up, t, scale}
+local folding = {}
+local function foldChute(inst, foot, up, scale)
+  if not inst then return end
+  if (HANG.COLLAPSE_S or 0) <= 0 then models.remove(inst) return end
+  folding[#folding + 1] = { inst = inst, foot = foot, up = up or Vec(0, 1, 0), t = 0, scale = scale or CHUTE_SCALE }
+end
+hook.Add("Tick", "cb.crates.fold", function(dt)
+  for i = #folding, 1, -1 do
+    local f = folding[i]
+    f.t = f.t + dt
+    local k = math.min(1, f.t / HANG.COLLAPSE_S)
+    -- it tips over downwind (to ~80 degrees), flattens and sinks, then goes
+    local w = Vec(SW.WIND_X, 0, SW.WIND_Z)
+    w = w:length() > 0.01 and w:normalized() or Vec(1, 0, 0)
+    local tilt = math.rad(80) * (1 - (1 - k) * (1 - k))
+    local up = (f.up * math.cos(tilt) + w * math.sin(tilt)):normalized()
+    local s = f.scale
+    local flat = 1 - 0.75 * k
+    local sink = k > 0.6 and (k - 0.6) / 0.4 * 0.4 or 0
+    local ok = pcall(models.aim, f.inst, f.foot - Vec(0, sink, 0), squareFwd(0, up), up, Vec(s * (1 + 0.15 * k), s * flat, s * (1 + 0.15 * k)))
+    if not ok or k >= 1 then
+      models.remove(f.inst)
+      table.remove(folding, i)
+    end
+  end
+end)
 
 local crates = {}
 local dress -- a crate's tier light (below)
@@ -224,24 +293,38 @@ local function place(c)
   local moving = crateModel ~= nil and (c.state == "fly" or c.state == "fall")
   c.body = not moving and physics.box { pos = c.pos, size = Vec(SIZE, HEIGHT, SIZE), static = true, yaw = c.yaw,
     color = c.build and BUILD_COLOR or Vec(COLOR.x * tint.x, COLOR.y * tint.y, COLOR.z * tint.z), visible = crateModel == nil } or nil
+  -- under its chute it swings about the canopy (crate and chute turn as one)
+  local hangUp, hangAt
+  if c.chute and c.state == "fall" and models.aim then
+    local pivot
+    hangUp, pivot = hangOf(c)
+    hangAt = pivot - hangUp * (pivot.y - c.pos.y)
+    c.hangUp, c.hangAt = hangUp, hangAt
+  else c.hangUp, c.hangAt = nil, nil end
   if crateModel then
     if not c.inst then c.inst = models.spawn(crateModel, { pos = c.pos, scale = SCALE }) end
     models.visible(c.inst, true)
     if models.seeThrough then models.seeThrough(c.inst, true) end -- set down: the camera may fade it again
-    models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
+    if hangUp then models.aim(c.inst, hangAt - hangUp * (HALF - LIFT), squareFwd(c.yaw, hangUp), hangUp, SCALE)
+    else models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE) end
     models.tint(c.inst, c.build and BUILD_TINT or tint)
   end
-  if c.light then lightDo(light.move, c.light, c.pos + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
-  if c.chute then shared.cb.swayChute(c.chute, chuteFoot(c.pos, HALF), c.id or 0, CHUTE_SCALE, c.yaw) end
+  if c.light then lightDo(light.move, c.light, (hangAt or c.pos) + Vec(0, HEIGHT * 0.5 + 0.3, 0)) end
+  if c.chute then
+    if hangUp then models.aim(c.chute, hangAt + hangUp * (chuteIsDrop and -HALF or HALF), squareFwd(c.yaw, hangUp), hangUp, CHUTE_SCALE)
+    else shared.cb.swayChute(c.chute, chuteFoot(c.pos, HALF), c.id or 0, CHUTE_SCALE, c.yaw) end
+  end
 end
 
 -- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
-local function showAt(c, centre, yaw)
+-- `up` (optional): tilted that way, as a crate swinging on the drone's rope
+local function showAt(c, centre, yaw, up)
   c.shown, c.shownYaw = centre, yaw -- (online: where the others see it)
   if not c.inst then return end
   models.visible(c.inst, true)
   if models.seeThrough then models.seeThrough(c.inst, false) end -- in the arms: never faded by the camera
-  models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE)
+  if up and models.aim then models.aim(c.inst, centre - up * (HALF - LIFT), squareFwd(yaw, up), up, SCALE)
+  else models.move(c.inst, centre - Vec(0, HALF - LIFT, 0), yaw, SCALE) end
   if c.light then lightDo(light.move, c.light, centre + Vec(0, HALF + 0.3, 0)) end -- (the rival calls this from its own script)
 end
 shared.cb.showCarried = showAt
@@ -439,7 +522,7 @@ hook.Add("Tick", "cb.crates.legendary", function()
   local c = legend.crate
   -- (Kees 10 Dec: "the indicator of the gold crate should be immediately removed when the gold crate is picked up"):
   -- a held crate's state is "carried" (shared.cb.grab); this read "carry", so the circle stayed until it was let go
-  if c and (not crates[c] or c.state == "carried" or c.carrier or c.state == "stack" or c.state == "fly") then legendClear() return end
+  if c and (not crates[c] or c.state == "carried" or c.carrier or c.state == "stack" or (c.state == "fly" and not c.hop)) then legendClear() return end
   -- the ring and the beam pulse while it waits
   if legend.beam and models.opacity then pcall(models.opacity, legend.beam, 0.25 + 0.15 * math.sin(now * 4)) end
 end)
@@ -594,6 +677,11 @@ local function step(c, dt)
   local from = c.pos
   if c.state == "fall" then
     c.vel = Vec(0, -FALL, 0)
+    -- the swing dies down over the last HANG.FADE_M (it lands upright)
+    if c.chute and HANG.FADE_M > 0 then
+      local below = physics.raycast(from, Vec(0, -1, 0), HANG.FADE_M + HALF + 0.5)
+      c.hangFade = below and math.max(0, math.min(1, ((from.y - below.pos.y) - HALF) / HANG.FADE_M)) or 1
+    end
   else
     c.vel = c.vel + Vec(0, -GRAVITY * dt, 0)
     -- sideways: stop at a wall
@@ -611,9 +699,11 @@ local function step(c, dt)
     local hit = physics.raycast(from, Vec(0, -1, 0), probe)
     if hit then
       local fallSpeed = -c.vel.y
+      local wasFall = c.state == "fall"
       c.pos = Vec(to.x, hit.pos.y + HALF + 0.001, to.z)
       c.vel = Vec(0, 0, 0)
       c.state = "rest"
+      c.hop = nil
       -- a chunky thunk as it lands (Kees 9 Dec 20:03: "I need a thunk sound when the crates drop")
       if fallSpeed > 1.5 and audio then
         local k = math.min(1, (fallSpeed - 1.5) / 6)
@@ -621,7 +711,13 @@ local function step(c, dt)
           audio.impact(c.pos, "Wood", 0.4 + 0.6 * k)
         end
       end
-      if c.chute then models.remove(c.chute); c.chute = nil end
+      -- the chute folds over and sinks away (Kees 15 Dec 23:36: "collapse instead of vanishing")
+      if c.chute then foldChute(c.chute, chuteFoot(c.pos, HALF), c.hangUp); c.chute = nil end
+      -- one hop where a dropped crate lands (Kees 15 Dec 23:36: "a bounce")
+      if wasFall and not c.bounced and (HANG.BOUNCE_UP or 0) > 0 then
+        c.bounced, c.hop = true, true
+        c.state, c.vel = "fly", Vec(0, HANG.BOUNCE_UP, 0)
+      end
       place(c)
       return
     end
@@ -1367,8 +1463,8 @@ hook.Add("Tick", "cb.crates.supply", function(dt)
     if s.pos.y - HALF <= s.ground then
       table.remove(supplies, i)
       if s.inst then models.remove(s.inst) end
-      if s.chute then models.remove(s.chute) end
       local at = Vec(s.pos.x, s.ground, s.pos.z)
+      if s.chute then foldChute(s.chute, s.box and at + Vec(0, BOX_HALF * 2, 0) or chuteFoot(at + Vec(0, HALF, 0), HALF), nil, s.chuteScale or CHUTE_SCALE) end
       if fx then fx.play("dust", at, { normal = Vec(0, 1, 0), scale = 0.8 }) end
       -- (Kees 9 Dec 20:51: "a nice crunching crate effect ... the wood of that crate fall down and be there for a bit and
       -- then disappear, and then you hear the crate break and the item fall"): it lands with a crunch, its sides and lid
@@ -1676,6 +1772,28 @@ shared.cb.wouldBreak = function(c, damage) return not unbreakable(c) and ((c.hp 
 hook.Add("CbSlap", "cb.crates.hit", function(from, dir, _, damage, reach) hitCrates(from, dir, reach, damage, true) end)
 hook.Add("CbMelee", "cb.crates.hit", function(from, dir, reach, damage) hitCrates(from, dir, reach, damage, true) end)
 hook.Add("CbShot", "cb.crates.hit", function(at, _, damage) hitCrates(at, nil, 0.1, damage, true) end)
+-- A shot through a falling crate's canopy cuts it loose (Kees 15 Dec 23:36): the crate falls free from where it hangs,
+-- the chute folds away. The host decides (a joiner's shots run there).
+hook.Add("CbShot", "cb.crates.chute", function(at, dir)
+  if HANG.SHOOT ~= 1 or following() then return end
+  for _, c in ipairs(all(function(c) return c.state == "fall" and c.chute ~= nil end)) do
+    local up, pivot = hangOf(c)
+    local mid = pivot - up * (CHUTE_H * 0.2) -- the canopy's middle
+    local back = dir and (mid - at):dot(dir * -1) or 0
+    local closest = (dir and back > 0) and (at - dir * back) or at
+    if (closest - mid):length() < CHUTE_M * 0.55 then
+      local hangAt = c.hangAt or c.pos
+      foldChute(c.chute, hangAt + up * (chuteIsDrop and -HALF or HALF), up)
+      c.chute = nil
+      -- it keeps the swing's sideways drift a moment as it drops
+      c.pos, c.state = hangAt, "fly"
+      c.vel = Vec((up.x) * 2, -FALL, (up.z) * 2)
+      c.bounced = true -- a free fall lands with its own thump, no extra hop
+      print(string.format("crates: crate %d's chute shot, it falls free", c.id or 0))
+      place(c)
+    end
+  end
+end)
 hook.Add("CbBlast", "cb.crates.hit", function(at, radius, push, damage)
   hitCrates(at, nil, radius * 0.6, (damage or 0) + 100)
   -- every other crate in reach flies (stacked ones off their stack)
@@ -1794,7 +1912,7 @@ shared.cb.crateNet = {
           c.carrier = carrier ~= "" and carrier or nil
           if state == "fall" and not c.chute and parachute then c.chute = chuteLook(models.spawn(parachute, { pos = chuteFoot(pos, HALF), scale = CHUTE_SCALE })) end
           if c.chute and models.seeThrough then models.seeThrough(c.chute, false) end -- (G117: the see-through never hides a parachute)
-          if state ~= "fall" and c.chute then models.remove(c.chute); c.chute = nil end
+          if state ~= "fall" and c.chute then foldChute(c.chute, chuteFoot(c.hangAt or pos, HALF), c.hangUp); c.chute = nil end
           dress(c)
           if state == "carried" then
             if c.body then physics.remove(c.body); c.body = nil end

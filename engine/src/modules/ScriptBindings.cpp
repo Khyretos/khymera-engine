@@ -1394,6 +1394,58 @@ void ScriptModule::bindModels() {
         }
         return 1;
     });
+    // models.without(model, {names = {"Crate"}, below = 0.8}) -> new model, {dropped mesh names}: a copy of the model with
+    // the meshes whose name holds any of `names` (any case) or whose top lies below `below` m (model space) left out.
+    // A pack model that comes with a part of its own the game draws itself (CB 15 Dec 23:36: the Battle Royale drop chute's
+    // own yellow crate fell inside the game's crate; "each attachment is its own thing"). Same model and options: same copy.
+    vm.registerFunction("models", "without", [models](lua_State* L) {
+        const auto id = ModelModule::ModelId(checkId(L, 1, "models.without"));
+        const ModelData* d = models->model(id);
+        if (!d) return luaL_error(L, "models.without: %d is not a loaded model", int(id));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        std::vector<std::string> names;
+        lua_getfield(L, 2, "names");
+        if (lua_istable(L, -1))
+            for (lua_Integer i = 1;; ++i) {
+                lua_rawgeti(L, -1, i);
+                if (!lua_isstring(L, -1)) {
+                    lua_pop(L, 1);
+                    break;
+                }
+                std::string n = lua_tostring(L, -1);
+                std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+                names.push_back(n);
+                lua_pop(L, 1);
+            }
+        lua_pop(L, 1);
+        const float below = ScriptVM::fieldNumber(L, 2, "below", -1e9f);
+        std::string key = "without:" + std::to_string(id) + ":" + std::to_string(below);
+        for (const std::string& n : names) key += ":" + n;
+        ModelData copy = *d;
+        copy.meshes.clear();
+        lua_newtable(L); // (the dropped names, pushed after the id below)
+        int dropped = 0;
+        for (const ModelMesh& m : d->meshes) {
+            std::string lower = m.name;
+            std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            bool drop = std::any_of(names.begin(), names.end(), [&](const std::string& n) { return !n.empty() && lower.find(n) != std::string::npos; });
+            if (!drop && below > -1e8f && !m.vertices.empty()) {
+                float top = -1e30f;
+                for (const ModelVertex& v : m.vertices) top = std::max(top, v.position.y);
+                drop = top < below;
+            }
+            if (drop) {
+                lua_pushstring(L, m.name.c_str());
+                lua_rawseti(L, -2, ++dropped);
+            } else {
+                copy.meshes.push_back(m);
+            }
+        }
+        const ModelModule::ModelId made = models->find(key) ? models->find(key) : models->add(std::move(copy), key);
+        lua_pushinteger(L, lua_Integer(made));
+        lua_insert(L, -2);
+        return 2;
+    });
     // models.cook(model [, {maxError = 0.02, maxParts = 16, attachShare = 0.15, hullCorners = 24, samples = 600}]) -> {parts, pieces,
     // attachments, boxes, wraps, out_mm, in_mm, ms}: the model's collision made from its own mesh (khy/ShapeCook.h, G816): its
     // islands, attachments (stairs, rails) kept apart, each part a box or a convex wrap, merged while within maxError of the real faces.

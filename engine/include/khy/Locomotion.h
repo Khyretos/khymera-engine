@@ -196,6 +196,9 @@ public:
         Sensor walkSensor{ 0.7f, 1.9f }, sprintSensor{ 1.6f, 2.2f }, airSensor{ 0.5f, 2.1f };
         float stepHeight = 0.4f;                             // lower = the controller steps it
         float vaultMaxHeight = 1.3f, vaultMaxDepth = 1.1f, vaultClearance = 0.15f;
+        // False: no vault, climb or hang (go up only jumps; no auto vault). CB: hands full with a crate (Kees 15 Dec 23:36:
+        // "you have your hands full, so that means you are not able to vault").
+        bool traverse = true;
         float vaultMinTime = 0.35f, vaultMaxTime = 0.8f;
         float climbTime = 0.85f;
         float correctionTime = 0.2f;                         // squaring up to the obstacle

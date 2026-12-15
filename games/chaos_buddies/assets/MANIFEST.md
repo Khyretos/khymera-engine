@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (327)
+## Copied here (332)
 
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
 - `synty/POLYGON_Nature/Textures/Misc/Black.png` (16.9 KB)
@@ -35,10 +35,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Parachute_01.fbx` (54.9 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_EmergencyDrop_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_WeaponCase_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
-- `synty/POLYGON_BattleRoyale/FBX/SM_Chr_Attach_Hat_Mil_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
-- `synty/POLYGON_Kids/FBX/SM_Chr_Attach_Headband_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
-- `synty/POLYGON_Construction/FBX/SM_Chr_Attach_Goggles_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
 - `synty/POLYGON_Viking_Realm/FBX/VikingRealm_Capes.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Kids/FBX/SM_Chr_Attach_Helmet_Samurai_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Kids/FBX/SM_Chr_Attach_Helmet_Soldier_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `synty/POLYGON_Scifi_Space/FBX/SM_Chr_Attach_Junker_Helmet_Glass_01.fbx` (added by hand 15 Dec, gather_assets.py fills in the size)
+- `../models/visor_strip.obj` (0.5 KB)
+- `../models/visor_strip.mtl` (0.0 KB)
+- `../models/pigeon.obj` (3.9 KB)
+- `../models/pigeon_wings.obj` (0.7 KB)
+- `../models/pigeon.mtl` (0.4 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_RadioTower_01.fbx` (64.3 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Spotlight_01.fbx` (24.2 KB)
 - `synty/POLYGON_BattleRoyale/FBX/SM_Prop_Wirespool_01.fbx` (29.5 KB)

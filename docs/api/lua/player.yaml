@@ -716,6 +716,23 @@ functions:
     doc: no jumping now
   source: games/template/animation/PlayerModule.cpp:1032
   stability: experimental
+- name: noVault
+  tip: With on, no vault, climb or hang (Jump still jumps); returns the setting.
+  doc: |
+    player.noVault(true) turns off the automatic vault over low walls, the climb and the ledge hang until
+    player.noVault(false); jumping stays. Chaos Buddies uses it while a crate is held in both hands. Without an
+    argument it only returns the setting.
+  params:
+  - name: on
+    type: boolean
+    doc: 'true: no vault, climb or hang; false: as usual; omit to read the setting'
+    optional: true
+  returns:
+  - name: on
+    type: boolean
+    doc: The setting now
+  source: games/template/animation/PlayerModule.cpp:1309
+  stability: experimental
 - name: onHeld
   tip: Calls fn(top, head, raise) every frame something is held, after the body placed it.
   doc: |

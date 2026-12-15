@@ -526,6 +526,7 @@ void ScriptModule::bindVehicles() {
         o.grip = optNumber(L, 3, "grip", 0.0f, 0.0f, 3.0f);
         o.lean = optNumber(L, 3, "lean", 0.0f, 0.0f, 60.0f);
         o.shift = optNumber(L, 3, "shift", 0.0f, 0.0f, 1.0f);
+        o.gear = optNumber(L, 3, "gear", 0.0f, 0.0f, 8.0f);
         o.bed = optNumber(L, 3, "bed", 0.0f, 0.0f, 20.0f);
         o.bedFloor = optNumber(L, 3, "bedFloor", 0.0f, 0.0f, 5.0f);
         o.bedWall = optNumber(L, 3, "bedWall", 0.0f, 0.0f, 1.5f);

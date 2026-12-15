@@ -970,7 +970,7 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     local d = (door.pos(ME) - pos)
     local dist = Vec(d.x, 0, d.z):length()
     if dist < (door.cpuOpenM and door.cpuOpenM() or 2.2) and not door.isOpen(ME) then
-      door.set(ME, true)
+      door.set(ME, true, pos)
       openedOwn = true
     elseif openedOwn and dist > 3.5 and door.isOpen(ME) then
       door.set(ME, false)

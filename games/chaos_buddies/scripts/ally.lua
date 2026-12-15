@@ -214,6 +214,7 @@ end
 -- the map; ally_hud.lua draws it with models.portrait and then lets it go (shared.cb.allySitterDone).
 local sitters = {}
 local markBuddy -- (the buddy kinds' marks, below: the portrait's copy wears its kind's mark too)
+local markExtras = {} -- mark -> what goes with it (the cyborg's visor strip)
 shared.cb.allySitter = function(team, kind)
   local key = tostring(team) .. "/" .. tostring(kind or "ally")
   local s = sitters[key]
@@ -231,7 +232,10 @@ shared.cb.allySitter = function(team, kind)
 end
 shared.cb.allySitterDone = function(team, kind)
   local s = sitters[tostring(team) .. "/" .. tostring(kind or "ally")]
-  if s and s.mark then models.remove(s.mark); s.mark = nil end
+  if s and s.mark then
+    if markExtras[s.mark] then models.remove(markExtras[s.mark]); markExtras[s.mark] = nil end
+    models.remove(s.mark); s.mark = nil
+  end
   if s and s.inst then models.remove(s.inst); s.inst = nil end
 end
 
@@ -727,11 +731,14 @@ end
 -- nothing". Editor-first: Inspector > Game settings > Buddy marks (x y z m and pitch yaw roll degrees in the bone's
 -- space, scale; the model and bone in MARK_MODEL). A Synty attachment modelled at its place on a whole character (its box reaches over 0.9 m up) rides the
 -- root bone ("root" below: the body's own frame) instead, as it was modelled. KHY_OPTION_BUDDY_MARKS=0: none (before).
+-- Kees 15 Dec 23:39 picked: ninja = the Kids pack's samurai helmet (for now), cyborg = the Scifi Space junker helmet
+-- with a red glowing visor strip, soldier = the Kids soldier helmet in green, super = the Viking cape in red. Helmets
+-- are scaled to `width` m across (the mannequin's head: Synty heads are bigger) and their box middle put at the head.
 local MARK_MODEL = { -- (the models and bones; the numbers below are editor settings)
-  ninja = { model = "POLYGON_Kids/SM_Chr_Attach_Headband_01", bone = "head" },
-  cyborg = { model = "POLYGON_Construction/SM_Chr_Attach_Goggles_01", bone = "head" },
-  soldier = { model = "POLYGON_BattleRoyale/SM_Chr_Attach_Hat_Mil_01", bone = "head" },
-  super = { model = "POLYGON_Viking_Realm/VikingRealm_Capes", bone = "spine_03" },
+  ninja = { model = "POLYGON_Kids/SM_Chr_Attach_Helmet_Samurai_01", bone = "head" },
+  cyborg = { model = "POLYGON_Scifi_Space/SM_Chr_Attach_Junker_Helmet_Glass_01", bone = "head", visor = true },
+  soldier = { model = "POLYGON_Kids/SM_Chr_Attach_Helmet_Soldier_01", bone = "head", color = Vec(0.28, 0.42, 0.16) },
+  super = { model = "POLYGON_Viking_Realm/VikingRealm_Capes", bone = "spine_03", color = Vec(0.75, 0.08, 0.06) },
 }
 -- the mark's model for a buddy kind (ally_hud.lua puts its picture on the buddy's card: models.portrait draws only the
 -- body copy itself, never what is attached to it, so the mark can't be in the portrait; ScriptBindings models.portrait)
@@ -739,11 +746,14 @@ shared.cb.buddyMark = function(kind)
   local m = MARK_MODEL[kind or "ally"]
   return m and m.model ~= "" and m.model or nil
 end
+-- x y z: m off the place it sits (helmets: their middle at the head's middle), width: m across (0: the scale as is)
 local MARKS = tune.table("buddy_marks", {
-  ninja = { x = 0, y = 0.1, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1 },
-  cyborg = { x = 0, y = 0.08, z = 0.08, pitch = 0, yaw = 0, roll = 0, scale = 1 },
-  soldier = { x = 0, y = 0.12, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1 },
-  super = { x = 0, y = 0, z = -0.12, pitch = 0, yaw = 0, roll = 0, scale = 1 },
+  head_y = 1.62, -- m over the feet: the mannequin head's middle (helmets modelled on a whole Synty body ride the root)
+  ninja = { x = 0, y = 0.03, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0.27 },
+  cyborg = { x = 0, y = 0.03, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0.27 },
+  soldier = { x = 0, y = 0.04, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0.27 },
+  super = { x = 0, y = 0, z = -0.12, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0 },
+  visor = { x = 0, y = 0.0, z = 0.13, w = 0.17, h = 0.035, d = 0.02, glow = 6 }, -- the cyborg's red strip, from the helmet's middle
 }, "Buddy marks")
 local markModels = {}
 local function markModel(kind)
@@ -754,36 +764,63 @@ local function markModel(kind)
     markModels[kind] = mm or false
     if mm then
       local lo, hi = models.bounds(mm)
-      print(string.format("ally: %s mark %s, box %.2f..%.2f m up, %.2f m wide%s", kind, m.model, lo.y, hi.y, hi.x - lo.x,
-        hi.y > 0.9 and " (modelled on a whole body: rides the root)" or ""))
-      markModels[kind] = { model = mm, whole = hi.y > 0.9 }
+      local mid = (lo + hi) * 0.5
+      print(string.format("ally: %s mark %s, box %.2f..%.2f m up, %.2f m wide, middle %.2f %.2f %.2f%s", kind, m.model, lo.y, hi.y,
+        hi.x - lo.x, mid.x, mid.y, mid.z, hi.y > 0.9 and " (modelled on a whole body: rides the root)" or ""))
+      markModels[kind] = { model = mm, whole = hi.y > 0.9, mid = mid, wide = math.max(0.01, hi.x - lo.x, hi.z - lo.z) }
     else
       print(string.format("ally: no %s mark (%s: %s)", kind, m.model, tostring(why)))
     end
   end
   return markModels[kind] or nil
 end
+local visorModel = models and models.load("models/visor_strip.obj") or nil
+local visorLit = false
 local marksOn = khy.option("buddy_marks") ~= "0" and slots ~= nil
 markBuddy = function(inst, kind)
   if not (marksOn and inst) then return nil end
   local mm, m, at = markModel(kind), MARK_MODEL[kind], MARKS[kind]
   if not (mm and at) then return nil end
   local slot = "cb_mark_" .. kind
-  local pos, rot = Vec(at.x, at.y, at.z), Vec(at.pitch, at.yaw, at.roll)
+  local scale = (at.scale or 1) * (((at.width or 0) > 0) and (at.width / mm.wide) or 1)
+  local off = Vec(at.x, at.y, at.z)
+  local pos, rot = off, Vec(at.pitch, at.yaw, at.roll)
+  -- a helmet modelled on a whole body: on the root, its middle at the mannequin's head (scaled about that middle)
+  if mm.whole then pos = Vec(0, MARKS.head_y or 1.62, 0) + off - mm.mid * scale end
   local ok, why
   for _, bone in ipairs(mm.whole and { "root", "pelvis" } or { m.bone }) do
-    ok, why = slots.add(inst, { name = slot, bone = bone, pos = mm.whole and Vec(0, bone == "pelvis" and -0.95 or 0, 0) or pos, rot = mm.whole and Vec(0, 0, 0) or rot })
+    ok, why = slots.add(inst, { name = slot, bone = bone, pos = (mm.whole and bone == "pelvis") and pos - Vec(0, 0.95, 0) or pos, rot = mm.whole and Vec(0, 0, 0) or rot })
     if ok then break end
   end
   if not ok then print("ally: " .. kind .. " mark slot not made: " .. tostring(why)) return nil end
-  local item = models.spawn(mm.model, { pos = Vec(0, -80, 0), scale = at.scale or 1 })
+  local item = models.spawn(mm.model, { pos = Vec(0, -80, 0), scale = scale })
   if not item then return nil end
   local held, why2 = slots.attach(inst, slot, item)
   if not held then print("ally: " .. kind .. " mark not attached: " .. tostring(why2)); models.remove(item) return nil end
   if models.seeThrough then pcall(models.seeThrough, item, false) end
+  if m.color and models.color then pcall(models.color, item, nil, m.color) end
+  -- the cyborg's visor: a thin red strip that glows, in front of the helmet's middle (its own slot, same bone)
+  local v = MARKS.visor
+  if m.visor and visorModel and v then
+    local vpos = (mm.whole and (Vec(0, MARKS.head_y or 1.62, 0) + off) or off) + Vec(v.x, v.y, v.z)
+    local vslot = slot .. "_visor"
+    if slots.add(inst, { name = vslot, bone = mm.whole and "root" or m.bone, pos = vpos, rot = mm.whole and Vec(0, 0, 0) or rot }) then
+      local strip = models.spawn(visorModel, { pos = Vec(0, -80, 0), scale = Vec(v.w, v.h, v.d) })
+      if strip and slots.attach(inst, vslot, strip) then
+        if not visorLit and models.glow then visorLit = pcall(models.glow, strip, "", Vec(v.glow, v.glow * 0.04, v.glow * 0.03)) end
+        if models.seeThrough then pcall(models.seeThrough, strip, false) end
+        markExtras[item] = strip
+      elseif strip then models.remove(strip) end
+    end
+  end
   return item
 end
-unmark = function(a) if a.mark then models.remove(a.mark); a.mark = nil end end
+unmark = function(a)
+  if a.mark then
+    if markExtras[a.mark] then models.remove(markExtras[a.mark]); markExtras[a.mark] = nil end
+    models.remove(a.mark); a.mark = nil
+  end
+end
 
 local function boughtId(team, kind)
   if (kind or "ally") == "ally" then return "ally_" .. team end -- (the regular one keeps its old id)
@@ -1535,7 +1572,7 @@ local function doors(a)
   if not door or not bases[a.team].door then return end
   local dist = flatDist(door.pos(a.team), a.pos)
   if dist < math.max(2.4, door.cpuOpenM and door.cpuOpenM() or 2.4) and not door.isOpen(a.team) then
-    door.set(a.team, true)
+    door.set(a.team, true, a.pos)
     a.openedDoor = true
     a.pathAt = 0 -- a new path through it at once (the navmesh lets it through a moment later)
   elseif a.openedDoor and dist > 4 then
@@ -1751,8 +1788,39 @@ end
 local CTRL = tune.table("allyControl", {
   EVERY_S = 1.5,    -- s between two switches
   FEED = 1,         -- 1: the event line says whose body you took
+  BECOME = 1,       -- 1: you become its kind (mark, speed, jump, slap) and it takes yours; 0: only the places swap
 }, "Take control")
 local switchedAt = {}
+-- You BECOME that buddy (Kees 15 Dec 23:36: "take control must make you become that buddy, its kind, abilities and
+-- look"): the kinds swap with the bodies. You take its mark and what the player's body can do of its kind: its speed
+-- (x speed), no jump (cyborg), harder slaps (super: x push_x, x damage_x) and the katana's reach and bite (ninja);
+-- the buddy you left takes your kind. Not yet for a player: the cyborg's laser eyes, the super's flying, the ninja's
+-- wall walking (they are the buddy brain's moves) [untested].
+shared.cb.bodyKind = shared.cb.bodyKind or {}  -- pid -> the buddy kind your body is ("ally" = regular)
+shared.cb.bodySpec = shared.cb.bodySpec or {}  -- pid -> that kind's spec (slap.lua reads push_x, damage_x, inherent)
+shared.cb.bodySpeed = shared.cb.bodySpeed or {} -- pid -> x the walk speed (_people.lua multiplies every speed call)
+local playerMarks = {} -- pid -> {inst, mark}
+local function becomeKind(pid, person, kind)
+  kind = KINDS[kind] and kind or "ally"
+  local sp = KINDS[kind].spec or {}
+  shared.cb.bodyKind[pid], shared.cb.bodySpec[pid] = kind, sp
+  shared.cb.bodySpeed[pid] = sp.speed or 1
+  if person.speed then person.speed((shared.cb.lastSpeed or {})[pid] or 1) end -- (again, with the new kind's pace)
+  local nj = sp.no_jump == true
+  if pid == "p1" then if player.noJump then pcall(player.noJump, nj) end
+  elseif players and players[tonumber(pid:sub(2)) or 0] and players[tonumber(pid:sub(2))].noJump then pcall(players[tonumber(pid:sub(2))].noJump, nj) end
+  local old = playerMarks[pid]
+  if old and old.mark then
+    if markExtras[old.mark] then models.remove(markExtras[old.mark]); markExtras[old.mark] = nil end
+    models.remove(old.mark)
+  end
+  playerMarks[pid] = nil
+  local body = person.body and person.body()
+  if body and kind ~= "ally" then playerMarks[pid] = { inst = body, mark = markBuddy(body, kind) } end
+  print(string.format("ally: %s is a %s now (speed x%.2f, jump %s, mark %s)", pid, sp.kind or kind, sp.speed or 1,
+    nj and "off" or "on", playerMarks[pid] and playerMarks[pid].mark and "on" or "none"))
+end
+shared.cb.becomeKind = becomeKind
 local function takeControl(pid, a, person)
   local now = khy.time()
   local why
@@ -1778,7 +1846,20 @@ local function takeControl(pid, a, person)
   if a.inst then models.move(a.inst, a.pos, a.yaw + FRONT) end
   if a.capsule and character then character.teleport(a.capsule, a.pos) end
   a.path, a.goal = nil, nil
-  if CTRL.FEED == 1 and shared.cb.feed and pid == "p1" then shared.cb.feed("You took over " .. a.title) end
+  local took = a.title
+  -- the kinds swap with the bodies: you are its kind now, it is yours (Kees 15 Dec 23:36). CTRL.BECOME 0: as before.
+  if CTRL.BECOME == 1 and not a.n then
+    local mine2, theirs2 = shared.cb.bodyKind[pid] or "ally", a.kind or "ally"
+    if mine2 ~= theirs2 then
+      becomeKind(pid, person, theirs2)
+      a.kind, a.spec = mine2, (KINDS[mine2] or KINDS.ally).spec
+      a.gear = newGear(a.spec)
+      if a.inst then unmark(a); a.mark = markBuddy(a.inst, a.kind) end
+      local base = TEAM_NAME[a.team] or ""
+      a.title = base .. " " .. (((KINDS[a.kind] or KINDS.ally).item or {}).label or "Buddy"):lower()
+    end
+  end
+  if CTRL.FEED == 1 and shared.cb.feed and pid == "p1" then shared.cb.feed("You took over " .. took) end
   print(string.format("ally: %s took over %s (%.1f %.1f %.1f)", pid, a.id, theirs.x, theirs.y, theirs.z))
   return true
 end

@@ -30,6 +30,10 @@ local K = tune.table("door", { -- Inspector > Game settings > Door (Kees 2026-12
   BOTTOM = 0.16, -- m clear under the swinging leaf (PC check 10 Dec: at 0.015 it dragged on the raised street slab
                  -- outside the gate and stuck 13 degrees open; 0.16 swung fully open)
   OUTWARD = 1, -- 1: the door swings out of the base (Kees 2026-12-09: "door should open outwards"), 0: into it
+  -- Kees 15 Dec 23:36 ("instead of it opening to one certain direction ... it will always be a push door ... that way AI
+  -- and enemies will not get stuck on the doors"): 1 = the door swings away from whoever opens it (into the base from
+  -- outside, out of it from inside); OUTWARD only for an opener not known (online mirror). 0: always OUTWARD (before).
+  PUSH_DOOR = 1,
   -- Kees 14 Dec: "use any other door from the same pack [Synty racing] ... the small door for players". Drawn over the
   -- door's body, fitted to it from its own box (models.bounds); "" or a model that won't load: the plain steel slab
   -- Door_02, not Door_01 (BUILD a06b61f67 G788 FAIL "an empty frame"): the pack's Door_01 is only the frame, its pane
@@ -92,7 +96,8 @@ local function label(d) return d.open and "Close door" or "Open door" end
 local function hingeOf(d)
   local door = d.base.door
   local hinge = door.pos - door.slide * (door.width / 2)
-  local s, inward = door.slide, d.base.gate.out * (K.OUTWARD > 0.5 and 1 or -1) -- the way it swings (named from when it was always in)
+  local away = d.away ~= nil and d.away or (K.OUTWARD > 0.5 and 1 or -1) -- +1 out of the base, -1 into it (set())
+  local s, inward = door.slide, d.base.gate.out * away -- the way it swings (named from when it was always in)
   local turned = Vec(s.z, 0, -s.x) -- slide turned +90 degrees about up
   return hinge, (turned.x * inward.x + turned.z * inward.z) > 0 and 1 or -1
 end
@@ -134,16 +139,25 @@ local function place(d)
   d.relabel = true -- in this script's own hook: buttons belong to the script that placed them
 end
 
-local function set(team, open)
+-- from: where the one opening it stands (a push door swings away from them); nil keeps the way it swung last
+local function set(team, open, from, away)
   local d = doors[team]
   if not d or d.open == open then return end
+  -- (only from shut: a door swinging or open keeps its way until it is shut and fixed again)
+  if open and not d.joint and K.PUSH_DOOR == 1 then
+    if away then d.away = away
+    elseif from then
+      local off = Vec(from.x - d.base.door.pos.x, 0, from.z - d.base.door.pos.z)
+      d.away = off:dot(d.base.gate.out) > 0 and -1 or 1 -- outside: it swings in; inside: out
+    end
+  end
   d.open = open
   d.swinging = true -- until it has swung shut (then it is made fixed again) or open
   -- moved in this script's own hook (below): a body can only be removed by the script that
   -- made it, and set() is also called from rival.lua's hook
   d.replace = true
   shared.cb.sfx("metal_hit", d.base.door.pos, 0.4, "Metal")
-  hook.Run("CbDoor", team, open) -- (online.lua: the same door on the other PCs)
+  hook.Run("CbDoor", team, open, d.away) -- (online.lua: the same door on the other PCs, swinging the same way)
 end
 
 for team, base in pairs(bases) do
@@ -166,7 +180,7 @@ for team, base in pairs(bases) do
   -- player 1 gets the engine button on its own team's door only: an enemy can't open it (both doors
   -- have one, the other team's is off: online, a joiner's player 1 plays blue)
   if button then
-    d.button = button.add { pos = base.door.pos, label = label(d), reach = K.REACH, press = function() set(team, not d.open) end }
+    d.button = button.add { pos = base.door.pos, label = label(d), reach = K.REACH, press = function() local p1 = shared.cb.people and shared.cb.people.p1; set(team, not d.open, p1 and p1.pos()) end }
     -- its white outline while the prompt shows (outline.lua): the door where it is, shut or slid open
     if callout and button.prompt then button.prompt(d.button, false) end -- the pickup callout says it
     shared.cb.outlineShapes = shared.cb.outlineShapes or {}
@@ -237,7 +251,7 @@ hook.Add("Think", "cb.door.p2", function()
     if (shared.cb.inShop and shared.cb.inShop(person.id)) or (shared.cb.ringOpen and shared.cb.ringOpen(person.id)) then return end -- the shop has Y (items.lua)
     local d = doors[person.team]
     if shared.cb.crateInReach and shared.cb.crateInReach(person) then return end
-    if d and (person.pos() - d.base.door.pos):length() < K.REACH + 0.6 then set(person.team, not d.open) end
+    if d and (person.pos() - d.base.door.pos):length() < K.REACH + 0.6 then set(person.team, not d.open, person.pos()) end
   end)
 end)
 
@@ -266,7 +280,7 @@ shared.cb.door = {
     local d = doors[team]
     if not (WAIT_ON and d and d.open and d.swinging and d.joint) then return false end
     local hinge = hingeOf(d)
-    local side = d.base.gate.out * (K.OUTWARD > 0.5 and 1 or -1)
+    local side = d.base.gate.out * (d.away ~= nil and d.away or (K.OUTWARD > 0.5 and 1 or -1))
     local r = d.base.door.width + K.SWING_PAD + (carrying and K.CRATE_PAD or 0)
     local function off(p) return Vec(p.x - hinge.x, 0, p.z - hinge.z) end
     local a, b = off(from), off(to)

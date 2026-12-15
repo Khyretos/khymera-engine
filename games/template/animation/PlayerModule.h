@@ -480,6 +480,7 @@ private:
     bool m_noJump = false; // player.noJump: the game has Jump for something else
     bool m_traversalOff = false;              // player.traversal(false): no vaults, climbs or ledge grabs
     std::array<float, 3> m_traversalSaved{};  // the walk, sprint and air sensors' maxHeight before it
+    bool m_noVault = false; // player.noVault: no vault, climb or hang (Locomotion::Settings::traverse)
     glm::vec3 m_faceWay{ 0.0f };
     bool m_faceBackOnly = false; // faceWay holds only while the stick points back from it // faceWay: this frame's held facing (zero: none)
     bool m_faceCamera = false, m_controlsTaken = false, m_grabClick = false, m_sideWanted = false, m_autoWalk = false;

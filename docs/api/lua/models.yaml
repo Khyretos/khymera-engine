@@ -347,6 +347,19 @@ functions:
   - {name: islands, type: table, doc: "{{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count"}
   errors: ["not a loaded model"]
   example: for _, s in ipairs(models.islands(shed)) do print(s.pos, s.size) end
+- name: without
+  tip: A copy of a model with some of its meshes left out (by name, or all below a height).
+  doc: |
+    For a pack model that comes with a part the game draws itself: names = parts of mesh names (any case), below = m in
+    the model's own space (a mesh whose top is under it goes). The same model and options give the same copy.
+  params:
+  - {name: model, type: ModelId, doc: "From models.load"}
+  - {name: options, type: table, doc: "{names = {\"Crate\"}, below = 0.8}"}
+  returns:
+  - {name: model, type: ModelId, doc: "The copy"}
+  - {name: dropped, type: table, doc: "The names of the meshes left out"}
+  errors: ["not a loaded model"]
+  example: local chute, gone = models.without(models.load("POLYGON_BattleRoyale/SM_Prop_EmergencyDrop_01"), { below = 0.8 })
 - name: cook
   tip: The model's collision made from its own mesh, parts kept within 2 cm of the real faces.
   stability: experimental

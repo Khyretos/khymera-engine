@@ -392,3 +392,11 @@ function models.visible(inst, on) end
 ---@return number height Height of the walking face, model space
 function models.walkTop(model) end
 
+--- For a pack model that comes with a part the game draws itself: names = parts of mesh names (any case), below = m in
+--- the model's own space (a mesh whose top is under it goes). The same model and options give the same copy.
+---@param model ModelId From models.load
+---@param options table {names = {"Crate"}, below = 0.8}
+---@return ModelId model The copy
+---@return table dropped The names of the meshes left out
+function models.without(model, options) end
+

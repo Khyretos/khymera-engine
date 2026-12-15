@@ -218,7 +218,7 @@ end
 -- bottom left: health
 local function meRml(n)
   -- the crate counter sits above the health (2026-12): just the crate picture and "free/on pad", no box
-  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100%%</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d">]] .. (OLD1213 and '<span class="ti sico">&#xEA38;</span>' or '<span class="sicof">&#x10021;</span>') .. [[<div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n)
+  return string.format([[<div class="me" id="me%d" data-hud="health%d" data-hud-label="Health and crates"><div class="crates" id="crates%d"><div class="cpic" id="cratepic%d"></div><div class="cnum" id="cratenum%d">0</div><div class="ctier" id="cratetier%d"></div><div class="cline" id="crateline%d"></div></div><div class="hp"><div class="plus"><div class="pv rim"></div><div class="ph rim"></div><div class="pv"></div><div class="ph"></div></div><div class="hbar"><div class="hfill" id="hfill%d"></div></div><div class="hpnum" id="health%d">100%%</div><div class="veh" id="veh%d"><span class="ti vico">&#xEBBB;</span><div class="vbar"><div class="vfill" id="vfill%d"></div></div><div class="vnum" id="vnum%d">100</div></div></div><div class="stam" id="stam%d">]] .. (OLD1213 and '<span class="ti sico">&#xEA38;</span>' or '<span class="sicof">&#x10021;</span>') .. [[<div class="sbar"><div class="sfill" id="sfill%d"></div></div></div></div>]], n, n, n, n, n, n, n, n, n, n, n, n, n, n)
 end
 -- An open hand (the slap), drawn from rounded boxes, none rotated: palm, four fingers, thumb.
 local HAND = table.concat({
@@ -513,6 +513,10 @@ local function hudRmlRaw() return [[
   .cnum { position: absolute; left: 70dp; top: 0; font-size: 36dp; font-weight: bold; color: #ffffff;
           font-effect: outline(3dp #1c1424); }
   .cline { display: none; }
+  .ctier { position: absolute; left: 172dp; top: 10dp; white-space: nowrap; }
+  .ctier .ct { display: inline-block; margin-right: 6dp; }
+  .ctier img { width: 26dp; height: 26dp; vertical-align: middle; }
+  .ctier .cx { font-size: 20dp; font-weight: bold; color: #ffffff; vertical-align: middle; }
 ]]) .. [[
   .hurt { display: none; position: absolute; top: 0; height: 100%; box-sizing: border-box; border-width: 26dp; border-color: #ff2a2a00; }
 ]] .. sdp([[
@@ -1254,6 +1258,8 @@ shared.cb.lineIcon = function(kind)
   if kind == "gun" then return '<span class="gunico"><span class="gb"></span><span class="gg"></span><span class="gt"></span></span>' end
   return '<span class="ti">' .. (LINE[kind] or LINE.tool) .. '</span>'
 end
+-- the crate tiers' colours on the crate counter (blue, purple, gold: data/crates.json tiers)
+local TIER_ICON = { { tier = "rare", color = "#5aaeff" }, { tier = "epic", color = "#c35cff" }, { tier = "legendary", color = "#ffc629" } }
 local CRATE = { model = (shared.cb.file("crates") or {}).model or "POLYGON_Construction/SM_Prop_Crate_01" } -- the crate counter's
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
@@ -1455,6 +1461,22 @@ hook.Add("Think", "cb.hud.me", function()
         local k = "cratepic" .. n
         if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
       end
+      -- the coloured ones among them (Kees 15 Dec 23:36: "small coloured crate icons, blue, purple, gold, with x N next
+      -- to the brown one"): a small crate in the tier's colour and how many, only the tiers the pad has
+      local counts = {}
+      for _, c in ipairs(cbs.padCrates and cbs.padCrates(person.team) or {}) do
+        if c.tier and c.tier ~= "regular" and not c.build then counts[c.tier] = (counts[c.tier] or 0) + 1 end
+      end
+      local parts = {}
+      for _, t in ipairs(TIER_ICON) do
+        if (counts[t.tier] or 0) > 0 then
+          parts[#parts + 1] = string.format('<span class="ct">%s<span class="cx">x%d</span></span>',
+            cpic and string.format('<img src="%s" style="image-color: %s;"/>', rmlAttr(cpic), t.color)
+              or string.format('<span class="cx" style="color: %s;">&#x25A0;</span>', t.color), counts[t.tier])
+        end
+      end
+      local tk, tinner = "cratetier" .. n, table.concat(parts)
+      if last[tk] ~= tinner then last[tk] = tinner; ui.rml(hud, tk, tinner) end
     end
     local function catPic(id, kind)
       local inner = shared.cb.lineIcon(kind)

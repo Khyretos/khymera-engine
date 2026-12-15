@@ -141,12 +141,18 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   -- gloves on (G553, gloves.lua): harder
   local gx = shared.cb.gloveX and shared.cb.gloveX(person.id) or 1
   push, damage = push * gx, damage * gx
+  -- the body's kind (ally.lua becomeKind, Kees 15 Dec 23:36): a super's slap x push_x / x damage_x, a ninja's katana bites
+  local bs = shared.cb.bodySpec and shared.cb.bodySpec[person.id]
+  if bs then
+    push, damage = push * (bs.push_x or 1), damage * (bs.damage_x or 1) * (bs.inherent == "katana" and (bs.katana_x or 1.5) or 1)
+  end
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = aimed or aimDir(person)
   local slide = slideOf(person) or (cs.slideExit and "slide") or nil -- (the slide slap lands as the slide ends: G508)
   local air = airborne(person) or slide == "slidejump"
   if air then damage = damage * 2 end
   local reach = S.reach_m * cs.radius -- a harder slap reaches further
+  if bs and bs.inherent == "katana" then reach = reach * (bs.katana_reach_x or 1.4) end -- (the ninja body's katana)
   if slide then
     -- the push follows the slide (the way the body travels), and the slide carries the hand further
     dir = person.facing()
@@ -351,6 +357,19 @@ local K = tune.table("slap", { -- Inspector > Game settings > Slap (Kees 2026-12
   -- swing (player.reach twist / lean). The legs stay; a tap plays it all as fast. BODY_SHAPE 0: the reach's own small
   -- turn toward the hand (before).
   BODY_SHAPE = 1,
+  -- Kees 15 Dec 23:36 ("his hand does not stretch out entirely ... it looks like he's hooking"): the arc's points were
+  -- measured from a guessed shoulder, and the chest's turn (BODY_SHAPE) moved the real one toward them, so the elbow
+  -- bent. 1: from the wind-up's apex through the sweep the hand goes the drawn arm's whole length (SPEAR_REACH of it)
+  -- from the drawn shoulder, the way the arc points: a straight arm, like a spear. 0: the arc's own radius (before).
+  SPEAR_ARM = 1,
+  SPEAR_REACH = 0.99,
+  -- Kees 15 Dec 23:36: "if you hold the button for 150 milliseconds, then the charge animation bumps in. Otherwise ... an
+  -- instant slap": s a press may last and still be a tap (the shared Controls > Tap time, 0.1 s, was shorter than a
+  -- quick press, so most taps started the charge and swung the charge's small first share)
+  TAP_HOLD_S = 0.15,
+  -- 1: every slap's arm plays the whole wind-up and swing (a tap, a short hold and a full charge look alike); the charge
+  -- only sets the strength, and how far back the held pose goes. 0: a part-charged release swung a part-size arc (before)
+  ALWAYS_FULL_SWING = 1,
   WIND_TWIST = -75,
   WIND_LEAN = 12,
   HIT_TWIST = 25,
@@ -415,6 +434,7 @@ local function bodyFrame(person) return frame(person, flatDir(person.facing()) o
 
 -- While F is held: the hand goes out to the side and back at shoulder height, wider the longer.
 -- It winds up round the body as it stands (the turn to the aim comes on letting go).
+local spear -- (below, by armOf: the arc's point made a straight arm)
 local function windUp(person, st, k)
   if not st.still then st.still = true; person.headStill(true) end
   if not st.wound then
@@ -434,6 +454,7 @@ local function windUp(person, st, k)
   -- weight 1: the path shows, not the open-hand clip's T-pose arm (Kees 2026-12-01: "extended at max length at once,
   -- the palm facing down"); the palm to the target, fingers up
   local at = arcPoint(sh, f, r, deg, rad, up)
+  at = spear(person, sh, at, math.max(0, (share - 0.35) / 0.65)) -- (straight from the raised pose on to the apex)
   local body = K.BODY_SHAPE == 1 and { twist = K.WIND_TWIST * share, lean = K.WIND_LEAN * share, ease = K.WIND_EASE_S } or nil
   handTo(person, at, 0.25, 1, f, K.SPEAR_HAND ~= 1 and Vec(0, 1, 0) or nil, body)
   if DEBUG_SLAP and person.bone then
@@ -455,6 +476,15 @@ local function armOf(person, sh)
   local arm = (la - ua):length() + (hand - la):length()
   if arm < 0.3 or arm > 1.0 then return sh, K.ARM end
   return ua, arm
+end
+-- the arc's point `at` made a straight arm: the drawn arm's whole length from the drawn shoulder, the same way (SPEAR_ARM)
+spear = function(person, sh, at, share)
+  if K.SPEAR_ARM ~= 1 or (share or 1) <= 0 then return at end
+  local ua, arm = armOf(person, sh)
+  local d = at - ua
+  if d:length() < 0.05 then return at end
+  local straight = ua + d:normalized() * (arm * K.SPEAR_REACH)
+  return at + (straight - at) * math.min(1, share or 1)
 end
 local crosshairBody -- (below, by the sweep's aim)
 local release
@@ -530,6 +560,9 @@ release = function(person, cs)
   if not cs.small and st.wound == nil and K.TAP_ANIM_K > kv then
     print(string.format("slap: %s tap: the whole swing (as charge %.2f), its strength stays charge %.2f", person.id, K.TAP_ANIM_K, k))
     kv = K.TAP_ANIM_K
+  elseif not cs.small and K.ALWAYS_FULL_SWING == 1 and kv < 1 then
+    print(string.format("slap: %s let go at charge %.2f: the whole swing, that charge's strength", person.id, k))
+    kv = 1
   end
   local dir = aimDir(person)
   -- the crosshair on someone: the body faces a little left of the aim, more the more it is charged, so the right
@@ -759,6 +792,11 @@ local function swingStep(person, st, dt)
     up = sw.hitUp + (sw.followUp - sw.hitUp) * u
   end
   local at = arcPoint(sh, f, r, deg, rad, up)
+  -- a straight arm from the apex through the sweep to the hit (SPEAR_ARM); the follow-through bends in again
+  if sw.t < sw.hitAt then
+    local share = sw.t >= sw.pull and 1 or (sw.fromRest and math.max(0, (math.min(1, sw.t / math.max(0.01, sw.pull)) - 0.35) / 0.65) or 1)
+    at = spear(person, sh, at, share)
+  end
   if sw.pointed and not sw.hit and sw.t >= sw.hitAt then
     -- the point follows what the crosshair is on while the hand waits (the face moves: an idle sways the head, a
     -- push moves the body); off every body, the last point stays
@@ -1186,7 +1224,7 @@ hook.Add("Think", "cb.slap", function(dt)
       if cs.released then
         st.charging = false
         release(person, cs)
-      elseif khy.time() - st.start >= shared.cb.tapS() then
+      elseif khy.time() - st.start >= math.max(shared.cb.tapS(), K.TAP_HOLD_S) then
         windUp(person, st, cs.charge) -- (a tap goes straight to the slap: no wind-up shown, Kees 2026-12-09)
       end
     end

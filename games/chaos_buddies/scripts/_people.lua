@@ -79,7 +79,13 @@ local p1 = {
   depth = function(a) return padDepth(a) end,
   hold = function(m, o) if player.hold then return player.hold(m, o) end end,
   holdAdjust = function(m) if player.holdAdjust then player.holdAdjust(m) end end,
-  speed = function(x, opts) if player.speedScale then player.speedScale(x, opts) end end,
+  -- x the body's kind pace (a ninja's body is faster: ally.lua becomeKind, shared.cb.bodySpeed); lastSpeed: asked for
+  speed = function(x, opts)
+    shared.cb.lastSpeed = shared.cb.lastSpeed or {}
+    shared.cb.lastSpeed.p1 = x
+    local k = shared.cb.bodySpeed and shared.cb.bodySpeed.p1 or 1
+    if player.speedScale then player.speedScale(math.max(0.1, math.min(4, x * k)), opts) end
+  end,
   still = function(on) if player.still then player.still(on) end end, -- (a menu has the sticks: no walk, jump or vault)
   -- Carrying a crate keeps the arms still round it, as with the sledgehammer (Kees 2026-11-27: the arms still
   -- flailed while walking with a box). The balance arm-waving, the free hand reaching out and the hand touching
@@ -90,6 +96,9 @@ local p1 = {
     if select("#", ...) > 0 and player.gestures then
       local holding = (...) ~= nil
       player.gestures({ balance = not holding, reach = not holding, wallTouch = not holding })
+      -- hands full: no vault or climb, Jump still jumps (Kees 15 Dec 23:36 "you need to commit to the crate").
+      -- KHY_OPTION_CRATE_VAULT=1: vaults as before
+      if player.noVault and khy.option("crate_vault") ~= "1" then player.noVault(holding) end
     end
     return player.carry(...)
   end,
@@ -153,12 +162,18 @@ local function other(i)
     depth = function(a) return call("actionHeld", a) and 1 or 0 end, -- (no trigger depth of their own: held or not)
     hold = function(m, o) return call("hold", m, o) end,
     holdAdjust = function(m) call("holdAdjust", m) end,
-    speed = function(x, opts) call("speedScale", x, opts) end,
+    speed = function(x, opts)
+      local k = shared.cb.bodySpeed and shared.cb.bodySpeed["p" .. i] or 1
+      shared.cb.lastSpeed = shared.cb.lastSpeed or {}
+      shared.cb.lastSpeed["p" .. i] = x
+      call("speedScale", math.max(0.1, math.min(4, x * k)), opts)
+    end,
     still = function(on) call("still", on) end,
     carry = function(...)
       if select("#", ...) > 0 then
         local holding = (...) ~= nil
         call("gestures", { balance = not holding, reach = not holding, wallTouch = not holding })
+        if khy.option("crate_vault") ~= "1" then call("noVault", holding) end -- (hands full: no vault or climb)
       end
       return call("carry", ...)
     end,

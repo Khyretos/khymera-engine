@@ -29,6 +29,9 @@ local K = tune.table("rings", {
   LABEL_ONE_LINE = 11, -- letters: a longer entry name goes on two lines (its first word over the rest)
   HINT_GAP = 10,    -- dp between the minimap's bottom and the D-pad hint (centred under the map, minimap.lua minimapBox)
   HINT_SIZE = 30,   -- dp: one arm's box
+  HINT_ROW = 30,    -- dp a line of the D-pad list (icon, button, name)
+  HINT_LIST_W = 170, -- dp the D-pad list's width
+  WEDGE = 1,        -- 1: the picked entry is a filled wedge from the hub to the ring's edge (Kees 15 Dec 23:36)
   AFTER_S = 0.3,    -- s after a ring closes its buttons still do nothing (the press that closed it)
 }, "Rings")
 
@@ -578,11 +581,18 @@ local entriesHtml = {}
 for i = 1, MAX do
   entriesHtml[#entriesHtml + 1] = string.format('<div class="re" id="re%d"><div class="ri" id="ri%d"></div><div class="rl" id="rl%d"></div><div class="rs" id="rs%d"></div></div>', i, i, i, i)
 end
+-- the picked entry's wedge (Kees 15 Dec 23:36: "a filled pizza slice from the centre circle to the outer edge"): thin
+-- bars turned round the ring's middle, side by side, fill the slice (no shader needed)
+local WEDGE_BARS = 40
+local wedgeHtml = {}
+for i = 1, WEDGE_BARS do wedgeHtml[#wedgeHtml + 1] = string.format('<div class="wb" id="wb%d"></div>', i) end
 local pingHtml = {}
 for i = 1, 12 do pingHtml[#pingHtml + 1] = string.format('<div class="pm" id="pm%d"><div class="pi" id="pi%d"></div><div class="pd" id="pd%d"></div></div>', i, i, i) end
 local H = K.HINT_SIZE
 -- the hint centred under the round map (Kees 10 Dec 16:49: "that ticks off my OCD"); the phone's map is drawn smaller
-local HINT_W = 3 * H + 4
+-- (Kees 15 Dec 23:36: always a list, pad and keyboard: icon, button, name, on a dark plate with a light edge)
+local HINT_W = K.HINT_LIST_W
+local HINT_H = 4 * K.HINT_ROW + 10
 local mTop, mRight, mW, mPhone = 96, 22, 224, 0.7
 if shared.cb.minimapBox then mTop, mRight, mW, mPhone = shared.cb.minimapBox() end
 local hintTop, hintRight = mTop + mW + K.HINT_GAP, mRight + mW / 2 - HINT_W / 2
@@ -594,44 +604,42 @@ local doc = ui.open(string.format([[
   /* the ring: entries round a hub in the middle of the screen, the game's outlined letters, the picked one big and yellow */
   #ring { display: none; position: absolute; left: 50%%; top: 50%%; width: 0; height: 0; }
   #rbg { position: absolute; left: -%ddp; top: -%ddp; width: %ddp; height: %ddp; border-radius: %ddp; background-color: #10121ab8; }
-  #rhub { position: absolute; left: -48dp; top: -48dp; width: 96dp; height: 96dp; border-radius: 48dp; background-color: #1c1f2ae0;
-          border: 3dp #f4f4f0; }
+  #rhub { position: absolute; left: -48dp; top: -48dp; width: 96dp; height: 96dp; border-radius: 48dp; background-color: #1c1f2af0; }
+  .wb { display: none; position: absolute; background-color: #5a6286; }
   #rtitle { position: absolute; left: -90dp; top: -10dp; width: 180dp; text-align: center; font-family: Black Ops One; font-size: 14dp;
             color: #ffffff; font-effect: outline(2dp #1c1424); }
   /* the dot is on the ring's middle itself (PC playtest 10 Dec: inside the hub it sat off by the hub's own corner) */
   #rdot { position: absolute; left: -7dp; top: -7dp; width: 14dp; height: 14dp; border-radius: 7dp; background-color: #ffcc44; }
   .re { display: none; position: absolute; width: 130dp; margin-left: -65dp; margin-top: -26dp; text-align: center; }
   .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
-        border: 3dp #f4f4f0; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
+        border: 3dp #00000000; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
   .ri img { width: 40dp; height: 40dp; margin-top: 4dp; } /* a POLYGON Icons picture (G801) */
-  .rl { font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
+  .rl { margin-top: 4dp; font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
   /* the picked one lighter than the rest (Kees 10 Dec 16:49: "a lighter color of the original menu"): its circle and a
      light plate behind its words */
-  .re.sel { background-color: #ffffff38; border-radius: 14dp; }
-  .re.sel .ri { border-color: #ffcc44; color: #ffcc44; background-color: #5a6286f8; transform: scale(1.18); }
+  /* (Kees 15 Dec 23:36: the wedge behind it shows the pick; no plate, no ring, no growing icon over its words) */
+  .re.sel .ri { color: #ffcc44; background-color: #00000000; }
   .re.sel .rl { color: #ffcc44; font-size: 16dp; }
   .re.soon { opacity: 0.45; }
   /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap.
      G592 (Kees 10 Dec 22:54): on a pad one big D-pad glyph (the pad's own) with the four icons at its ends, no box, no
      border; on a keyboard a column of the four icons, each with its key. */
-  #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; }
+  #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; background-color: #10121ad0; border: 2dp #f4f4f0c0;
+          border-radius: 8dp; }
   .hk { position: absolute; width: 24dp; height: 24dp; line-height: 24dp; font-family: tabler-icons; font-size: %ddp; color: #ffffff;
         text-align: center; font-effect: outline(2dp #1c1424); }
   .hk.on { color: #ffcc44; }
   #hkm { display: none; }
-  #hkm img { width: 44dp; height: 44dp; }
-  .hp { position: absolute; font-size: 12dp; font-weight: bold; white-space: nowrap; color: #ffffff; font-effect: outline(2dp #1c1424); }
-  .hp img { width: 18dp; height: 18dp; vertical-align: middle; }
-  #hint.pad .hp { display: none; }
-  #hint.pad #hkm { display: block; left: 25dp; top: 25dp; width: 44dp; height: 44dp; }
-  #hint.pad #hku { left: 35dp; top: 0dp; }   #hint.pad #hkl { left: 0dp; top: 35dp; }
-  #hint.pad #hkr { left: 70dp; top: 35dp; }  #hint.pad #hkd { left: 35dp; top: 70dp; }
-  #hint.kb #hku { left: 0dp; top: 0dp; }  #hint.kb #hkl { left: 0dp; top: 28dp; }
-  #hint.kb #hkr { left: 0dp; top: 56dp; } #hint.kb #hkd { left: 0dp; top: 84dp; }
-  #hint.kb #hpu { left: 30dp; top: 4dp; }  #hint.kb #hpl { left: 30dp; top: 32dp; }
-  #hint.kb #hpr { left: 30dp; top: 60dp; } #hint.kb #hpd { left: 30dp; top: 88dp; }
+  .hp { position: absolute; left: 40dp; font-size: 12dp; font-weight: bold; white-space: nowrap; color: #ffffff; font-effect: outline(2dp #1c1424); }
+  .hp img { width: 22dp; height: 22dp; vertical-align: middle; }
+  .hn { position: absolute; left: 74dp; font-family: Black Ops One; font-size: 14dp; white-space: nowrap; color: #ffffff;
+        font-effect: outline(2dp #1c1424); }
+  #hku { left: 8dp; top: 6dp; }   #hpu { top: 8dp; }   #hnu { top: 9dp; }
+  #hkl { left: 8dp; top: 36dp; }  #hpl { top: 38dp; }  #hnl { top: 39dp; }
+  #hkr { left: 8dp; top: 66dp; }  #hpr { top: 68dp; }  #hnr { top: 69dp; }
+  #hkd { left: 8dp; top: 96dp; }  #hpd { top: 98dp; }  #hnd { top: 99dp; }
   /* the pings: an icon in its colour over the spot and how far it is */
   .pm { display: none; position: absolute; width: 34dp; height: 52dp; margin-left: -17dp; margin-top: -40dp; text-align: center; }
   .pi { width: 30dp; height: 30dp; line-height: 30dp; border-radius: 15dp; border: 3dp #ffffff; background-color: #1c1f2ae0;
@@ -642,14 +650,15 @@ local doc = ui.open(string.format([[
   }
 </style></head>
 <body><div id="rw">%s
-<div id="ring"><div id="rbg"></div><div id="rhub"></div><div id="rdot"></div><div id="rtitle"></div>%s</div>
+<div id="ring"><div id="rbg"></div>%s<div id="rhub"></div><div id="rdot"></div><div id="rtitle"></div>%s</div>
 <div id="hint"><div class="hk" id="hku">&#xEBF2;</div><div class="hk" id="hkl">&#xEAF4;</div><div class="hk" id="hkr">&#xEAE9;</div><div class="hk" id="hkd">&#xEAE8;</div><div class="hk" id="hkm"></div>
-<div class="hp" id="hpu"></div><div class="hp" id="hpl"></div><div class="hp" id="hpr"></div><div class="hp" id="hpd"></div></div>
+<div class="hp" id="hpu"></div><div class="hp" id="hpl"></div><div class="hp" id="hpr"></div><div class="hp" id="hpd"></div>
+<div class="hn" id="hnu">Buddies</div><div class="hn" id="hnl">Emotes</div><div class="hn" id="hnr">Map</div><div class="hn" id="hnd">Ping</div></div>
 </div></body></rml>]],
   K.RADIUS + 70, K.RADIUS + 70, 2 * (K.RADIUS + 70), 2 * (K.RADIUS + 70), K.RADIUS + 70,
-  math.floor(hintTop), math.floor(hintRight), HINT_W, HINT_W,
+  math.floor(hintTop), math.floor(hintRight), HINT_W, HINT_H,
   math.floor(H * 0.6), math.floor(phoneTop), math.floor(phoneRight),
-  table.concat(pingHtml), table.concat(entriesHtml)))
+  table.concat(pingHtml), table.concat(wedgeHtml), table.concat(entriesHtml)))
 
 local last = {}
 local function set(id, name, value) local k = id .. "." .. name; if last[k] ~= value then last[k] = value; ui.property(doc, id, name, value) end end
@@ -717,22 +726,16 @@ hook.Add("Think", "cb.rings.draw", function()
   end
   if style ~= hintStyle then
     hintStyle = style
-    local padImg
+    -- each line's button: the pad's own D-pad arrow picture or the key (the whole-D-pad picture of G592 is gone: a list now)
     for id, act in pairs(HINT_ACT) do
       local okP, glyph = false, ""
       if style ~= "touch" and input.promptText then okP, glyph = pcall(input.promptText, "{" .. act .. "}") end
       rml(id, okP and glyph or "")
-      -- the whole D-pad: the pad's own picture of it (assets/prompts/xelu: <pad>_Dpad_Up.png -> <pad>_Dpad.png)
-      if okP and glyph and not padImg then
-        local whole, n = glyph:gsub("_Dpad_%a+%.png", "_Dpad.png")
-        if n == 0 then whole, n = glyph:gsub("_Left_Track_%a+%.png", "_Left_Track.png") end
-        if n > 0 then padImg = whole end
-      end
     end
     local pad = style ~= "keyboard" and style ~= "touch"
     class("hint", "pad", pad)
     class("hint", "kb", not pad)
-    rml("hkm", pad and padImg or "")
+    rml("hkm", "")
   end
   -- the hint's 4 icons: the phone's menu pictures (hud.lua shared.cb.menuPics, POLYGON Icons) once drawn, the line
   -- icon until then (and for good without the pack)
@@ -783,6 +786,27 @@ hook.Add("Think", "cb.rings.draw", function()
       local a = math.rad((ring.sel - 1) * 360 / n)
       dx, dy = math.sin(a), math.cos(a)
     end
+    -- the picked entry's wedge: from the hub's edge to the ring's, as wide as its share of the ring
+    local outer, inner = K.RADIUS + 70, 48
+    local count = 0
+    if K.WEDGE == 1 and ring.sel and n > 0 then
+      local span = 360 / n
+      count = math.min(WEDGE_BARS, math.max(4, math.ceil(span / 3)))
+      local step = span / count
+      local w = math.ceil(2 * outer * math.sin(math.rad(step / 2))) + 2
+      local mid = (ring.sel - 1) * span
+      for b = 1, count do
+        local id = "wb" .. b
+        set(id, "display", "block")
+        set(id, "left", string.format("%ddp", -math.floor(w / 2)))
+        set(id, "top", string.format("%ddp", -outer))
+        set(id, "width", string.format("%ddp", w))
+        set(id, "height", string.format("%ddp", outer - inner))
+        set(id, "transform-origin", string.format("50%% %ddp", outer))
+        set(id, "transform", string.format("rotate(%.2fdeg)", mid - span / 2 + (b - 0.5) * step))
+      end
+    end
+    for b = count + 1, WEDGE_BARS do set("wb" .. b, "display", "none") end
     local DOT_R = 34
     set("rdot", "left", string.format("%ddp", -7 + (dx and math.floor(dx * DOT_R + 0.5) or 0)))
     set("rdot", "top", string.format("%ddp", -7 - (dy and math.floor(dy * DOT_R + 0.5) or 0)))

@@ -28,7 +28,8 @@ end
 -- Birds ---------------------------------------------------------------------------------------------
 local birdModel = models.load("models/bird.obj")
 local birds = {}
-if birdModel then
+-- (Kees 15 Dec 23:36: KD's pigeons fly here now, birds.lua; these far-off V birds only without them)
+if birdModel and not (shared.cb and shared.cb.pigeons) then
   for i = 1, 7 do
     birds[i] = { inst = models.spawn(birdModel, { pos = Vec(0, 30, 0), scale = 2.2, group = "Life/Birds" }),
       radius = 34 + (i % 3) * 7, height = 26 + (i % 4) * 2.5, speed = 0.16 + (i % 2) * 0.03, angle = i * 0.55,

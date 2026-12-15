@@ -21,7 +21,7 @@ local items = assert(shared.cb.file("items"))
 local D = items.drone or {}
 local SPEED = D.speed_mps or 4.5      -- flying
 local CRUISE = D.cruise_m or 6.5      -- over the 4.5 m walls
-local LIFT = D.lift_m or 1.1          -- above a crate when it hooks it
+local LIFT = D.lift_m or 2.2          -- above a crate when it hooks it (the rope's length + the crate)
 local HIT_R = D.hit_m or 0.9          -- how near a hit must be to count
 local GRAVITY = 9.81
 local T = tune.table("drone", { -- Inspector > Game settings > Drone (Kees 9 Dec)
@@ -77,6 +77,7 @@ end
 local function hide(d)
   hum(d, false)
   if d.inst then models.remove(d.inst); d.inst = nil end
+  if d.links then models.remove(d.links); d.links = nil end
   if d.box then physics.remove(d.box); d.box = nil end
 end
 
@@ -153,7 +154,67 @@ end
 -- disappearing"): it was let go at crate.pos, which is where it was picked up (a carried crate's pos is not moved,
 -- only its model: crates.lua showCarried), so it vanished from under the pad and lay back at its old spot.
 local function hangAt(d)
+  if d.crate and d.ropeTop and d.ropeUp then return d.ropeTop - d.ropeUp * ((select(2, shared.cb.crateSize())) / 2) end
   return d.pos - Vec(0, LIFT, 0) + Vec(0, (select(2, shared.cb.crateSize())) / 2, 0)
+end
+-- The rope (Kees 15 Dec 23:36: "the drones carry the crates on a short rope or chain so the crate dangles"): a chain
+-- from the drone's belly to the crate's top, the crate a pendulum that lags and swings as the drone moves.
+-- Inspector > Game settings > Drone rope.
+local ROPE = tune.table("droneRope", {
+  on = 1,       -- 0: the crate hangs stiff under the drone (before 15 Dec)
+  damp = 1.4,   -- how fast a swing dies down (per second)
+  belly = 0.15, -- m under the drone's middle where the chain starts
+}, "Drone rope")
+local ROPE_PITCH = 0.05
+local linkModel = models and models.aim and models.load("models/chain_link.obj") or nil
+local function ropeDraw(d, a, b)
+  d.links = d.links or {}
+  local n = 0
+  if linkModel and a and b then
+    local dv = b - a
+    local len = dv:length()
+    n = math.max(0, math.min(80, math.floor(len / ROPE_PITCH)))
+    local fwd = len > 1e-4 and dv * (1 / len) or Vec(0, -1, 0)
+    local side = fwd:cross(Vec(1, 0, 0))
+    if side:length() < 1e-3 then side = Vec(0, 0, 1) end
+    side = side:normalized()
+    local up = side:cross(fwd)
+    for i = 1, n do
+      local l = d.links[i]
+      if not l then
+        l = models.spawn(linkModel, { pos = a })
+        if l and models.seeThrough then pcall(models.seeThrough, l, false) end
+        d.links[i] = l
+      end
+      if l then
+        models.visible(l, true)
+        models.aim(l, a + fwd * ((i - 0.5) * ROPE_PITCH), fwd, i % 2 == 0 and up or side)
+      end
+    end
+  end
+  for i = n + 1, #d.links do models.visible(d.links[i], false) end
+end
+-- one step of the hanging crate; sets d.ropeTop (the crate's top) and d.ropeUp (crate's up, along the rope)
+local function ropeStep(d, dt)
+  if ROPE.on ~= 1 or not d.crate or dt <= 0 then
+    d.ropeTop, d.ropeUp, d.ropeVel = nil, nil, nil
+    ropeDraw(d)
+    return
+  end
+  local h = select(2, shared.cb.crateSize())
+  local anchor = d.pos - Vec(0, ROPE.belly, 0)
+  local L = math.max(0.3, LIFT - ROPE.belly - h)
+  local top = d.ropeTop or (anchor - Vec(0, L, 0))
+  local v = (d.ropeVel or Vec(0, 0, 0)) + Vec(0, -GRAVITY * dt, 0)
+  v = v * math.max(0, 1 - ROPE.damp * dt)
+  local p = top + v * dt
+  local off = p - anchor
+  local len = off:length()
+  p = len > 1e-4 and anchor + off * (L / len) or anchor - Vec(0, L, 0)
+  d.ropeVel = (p - top) * (1 / dt)
+  d.ropeTop = p
+  d.ropeUp = (anchor - p):normalized()
+  ropeDraw(d, anchor, p)
 end
 local function down(d, why)
   if d.state == "fall" then return end
@@ -223,6 +284,7 @@ hook.Add("Tick", "cb.drone", function(dt)
       elseif flyTo(d, c.pos + Vec(0, LIFT, 0), dt * 0.6) then
         shared.cb.grab(c, "drone")
         d.crate, d.target = c, nil
+        d.ropeTop, d.ropeVel = nil, nil
         d.state = "carry"
         print(string.format("drone: the %s drone lifts a crate", team))
       end
@@ -253,7 +315,8 @@ hook.Add("Tick", "cb.drone", function(dt)
     end
     if drones[team] then
       hum(d, true)
-      if d.crate then shared.cb.showCarried(d.crate, hangAt(d), d.yaw) end
+      ropeStep(d, dt)
+      if d.crate then shared.cb.showCarried(d.crate, hangAt(d), d.yaw, d.ropeUp) end
       look(d)
     end
   end

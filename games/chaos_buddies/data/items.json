@@ -290,7 +290,7 @@
     "count": 1,
     "speed_mps": 4.5,
     "cruise_m": 6.5,
-    "lift_m": 1.1,
+    "lift_m": 2.2,
     "hit_m": 0.9
   },
   "cart_small": {
@@ -357,9 +357,11 @@
       "bedWall": 0.4,
       "mass": 1800,
       "// handling": "Kees 15 Dec 21:35: slippery, slow, not responsive, stutters accelerating. torque 450 -> 950 Nm (1800 kg on the car's 450 crawled), grip 1 -> 1.6 (slid in turns), shift 0.3 -> 0.08 s (each gear change cut the drive for 0.3 s: the stutter). Delete these three for the before.",
+      "// handling 2": "Kees 15 Dec 23:36: still slippery and stuttering accelerating, 'arcade, not a simulation'. gear 2.4: one forward gear, no shifting at all (each automatic change cut the drive); grip 1.6 -> 2.4. Delete gear for the 5-speed box.",
       "torque": 950,
-      "grip": 1.6,
-      "shift": 0.08
+      "grip": 2.4,
+      "shift": 0.08,
+      "gear": 2.4
     },
     "bed_crates": {
       "capacity": 4,

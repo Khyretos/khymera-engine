@@ -462,6 +462,7 @@ void Locomotion::jump(const Input& in, JumpKind kind, float load) {
 }
 
 bool Locomotion::tryTraversal(const Input& in, const Sensor& sensor, bool inAir) {
+    if (!m_settings.traverse) return false; // hands full (Settings::traverse)
     // Look where the player is steering, or straight ahead when standing.
     glm::vec3 wish = flat(in.move);
     glm::vec3 look = glm::length(wish) > 0.1f ? glm::normalize(wish) : m_facing;
@@ -954,6 +955,7 @@ bool Locomotion::findEdge(const glm::vec3& feet, const glm::vec3& normal, float 
 
 bool Locomotion::tryHang(const Input& in) {
     const Settings& s = m_settings;
+    if (!s.traverse) return false;
     if (m_regrab > 0.0f) return false;
     const glm::vec3 look = glm::normalize(flat(in.move));
     const glm::vec3 feet = m_world.characterPosition(m_id);

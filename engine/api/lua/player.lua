@@ -285,6 +285,13 @@ function player.motionResets() end
 ---@return boolean on no jumping now
 function player.noJump(on) end
 
+--- player.noVault(true) turns off the automatic vault over low walls, the climb and the ledge hang until
+--- player.noVault(false); jumping stays. Chaos Buddies uses it while a crate is held in both hands. Without an
+--- argument it only returns the setting.
+---@param on? boolean true: no vault, climb or hang; false: as usual; omit to read the setting
+---@return boolean on The setting now
+function player.noVault(on) end
+
 --- A flame moved from an update lags a frame behind the torch; this does not.
 ---@param fn function fn(top, head, raise); nil to stop
 function player.onHeld(fn) end

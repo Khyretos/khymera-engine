@@ -1325,6 +1325,16 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, !m_traversalOff);
         return 1;
     });
+    // player.noVault([on]) -> on: no vault, climb or hang while on (Jump still jumps): Chaos Buddies' crate in both hands
+    // (Kees 15 Dec 23:36: "you need to release that to vault"). Without on, the setting now.
+    vm.registerFunction("player", "noVault", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) {
+            m_noVault = lua_toboolean(L, 1) != 0;
+            if (m_loco) m_loco->settings().traverse = !m_noVault;
+        }
+        lua_pushboolean(L, m_noVault);
+        return 1;
+    });
     // player.still([on]) -> on: the sticks and jump drive something else (Chaos Buddies' shop menu, Kees 2026-12-08: the
     // stick picking cards walked him and A vaulted him over the computer): he stands still and does not jump, vault or crouch;
     // the camera still turns. Without on, the setting now.
@@ -2108,6 +2118,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     // call, from what it sees in front of the character.
     const glm::vec2 move = m_controlsTaken ? glm::vec2(0.0f) : in.axis2("move");
     if (m_controlsTaken || m_noJump) m_jumpQueued = false;
+    m_loco->settings().traverse = !m_noVault; // (every frame: a settings copy put back elsewhere keeps it)
     khy::Locomotion::Input li;
     li.move = m_rig.forward() * move.y + m_rig.right() * move.x;
     li.move.y = 0.0f;

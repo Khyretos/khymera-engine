@@ -164,9 +164,9 @@ hook.Add("CbPickupTaken", "cb.online", function(id)
   if mirroring or shared.cb.netItemsMirroring or not online() or not id then return end
   net.send("cb.take", { id = id, by = myId(0) })
 end)
-hook.Add("CbDoor", "cb.online", function(team, open)
+hook.Add("CbDoor", "cb.online", function(team, open, away)
   if mirroring or not online() then return end
-  net.send("cb.door", { team = team, open = open == true, by = myId(0) })
+  net.send("cb.door", { team = team, open = open == true, away = away, by = myId(0) })
 end)
 -- Bodies (Kees 13 Dec, the friends demo: online every friend was the male mannequin): each PC says once a second which
 -- body its players picked (shared.cb.bodyKey: male, female, human_male, human_female); each PC draws its friends so.
@@ -615,7 +615,7 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
     mirroring = false
   elseif name == "cb.door" and shared.cb.door and type(data.team) == "string" then
     mirroring = true
-    shared.cb.door.set(data.team, data.open == true)
+    shared.cb.door.set(data.team, data.open == true, nil, tonumber(data.away))
     mirroring = false
   elseif name == "cb.allies" and shared.cb.netAllies and not isHost() then
     local seq, i, n = tonumber(data.s), tonumber(data.i), tonumber(data.n)
