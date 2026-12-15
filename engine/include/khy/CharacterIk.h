@@ -630,6 +630,8 @@ private:
         glm::vec3 balVel{0.0f};   // world: the speed of that offset's easing (Settings::Balance::smoothOmega)
         glm::vec3 balanced{0.0f}; // world: how far Settings::Balance moved the swinging foot last frame (a hold takes it from there)
         float yaw = 0.0f;         // degrees: the hips' yaw (turnTo) when it took hold or last stepped (FootLock::turnStep)
+        bool single = false;      // this frame: on one leg's rules (the other foot is not down), set by lockFeet for standTall
+        bool reachGo = false;     // G851 r2: standTall found it out of the legs' reach while the clip lifts it: let go next frame
     };
     Lock m_lock[2];
     float m_landFloor[2] = { 0.0f, 0.0f }; // world floor under each foot when it last took hold (leadFloor)

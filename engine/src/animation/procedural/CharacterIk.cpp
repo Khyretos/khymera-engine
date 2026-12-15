@@ -991,6 +991,9 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         const bool single = f.weightTransfer && (L.state != LockState::Free ? L.byBall || walking : walking) && !otherDown;
         const float maxStretch = single ? std::max(f.maxStretch, f.maxStretchSingle) : f.maxStretch;
         const float stretch = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z));
+        L.single = single;
+        const bool reachGo = L.reachGo;
+        L.reachGo = false;
         // The clip has the foot down but the drawn sole is still well in the air over the ground under it.
         auto inAirOverGround = [&]() {
             if (f.holdMaxAir <= 0.0f || !ground) return false;
@@ -1114,7 +1117,9 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 // stretched further than one leg can hold (maxStretch: maxStretchSingle on one leg): nothing stands on it any
                 // more. KHY_LOCK_STRETCH_GO=0 = before.
                 static const bool stretchGo = !(std::getenv("KHY_LOCK_STRETCH_GO") && std::getenv("KHY_LOCK_STRETCH_GO")[0] == '0');
-                if (!single || L.wait >= f.transferWait || (stretchGo && stretch > maxStretch)) {
+                // G851 r2 (a96545f02: r1 changed nothing, the clip's foot stays near the held spot as the body runs off it, so the
+                // stretch never passed 0.35 m): standTall saw the held leg pull the hips down out of reach (reachGo, last frame).
+                if (!single || L.wait >= f.transferWait || (stretchGo && stretch > maxStretch) || reachGo) {
                     L.state = LockState::Free;
                     L.wait = 0.0f;
                 }
@@ -1399,6 +1404,13 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
     float caps[3] = { wantRise, 0.0f, 0.0f };
     const float dipModel = m_dip / std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
     glm::vec3 ankle[2];
+    // G851 r2 (walk_demo runproof 64bfb2a0a/a96545f02, 60 fps, foot of the sprint down, f1080-1090): the trailing foot, held on
+    // its ball while the clip lifts it and the other foot is in the air, bound the hips through its leg cap as the body ran
+    // 0.8 m off it: rise 0.15 -> 0.00 in 4 frames, then the same again while it let go (pelvis -9.9, -8.8, -9.1 cm a frame).
+    // Nothing stands on such a foot: it no longer pulls the hips down past kReachGoDrop under where they are, and it lets
+    // go next frame (Lock::reachGo). KHY_LOCK_REACH_GO=0 = before.
+    static const bool reachGoOn = !(std::getenv("KHY_LOCK_REACH_GO") && std::getenv("KHY_LOCK_REACH_GO")[0] == '0');
+    constexpr float kReachGoDrop = 0.03f; // model m (~world m): a lifted held foot may lower the hips this much under the last frame's
     for (int i = 0; i < 2; ++i) {
         const Lock& L = m_lock[i];
         const float down = (L.planted || L.state == LockState::Locked) && m_footW[i] <= 0.0f ? 1.0f : 0.0f;
@@ -1412,6 +1424,16 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
         // standing jump's 14 cm squat showed as none, its landing "stiff", the jump proof 2026-11-30, KHY_JUMP_TRACE).
         caps[i + 1] = (ankle[i].y - hip.y) + std::sqrt(std::max(0.0f, R * R - h2)) + (1.0f - m_tallDown[i]) * s.slack + dipModel;
     }
+    if (reachGoOn && m_haveTall)
+        for (int i = 0; i < 2; ++i) {
+            Lock& L = m_lock[i];
+            const bool liftedHeld = !L.planted && L.single && (L.state == LockState::Locked || (L.out >= 0.0f && L.weight > 0.0f));
+            if (!liftedHeld || caps[i + 1] >= m_tall - kReachGoDrop) continue;
+            if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
+                std::fprintf(stderr, "ST reach go %c cap %.3f tall %.3f\n", i == 0 ? 'L' : 'R', caps[i + 1], m_tall);
+            caps[i + 1] = std::max(caps[i + 1], std::min(caps[0], caps[2 - i]));
+            if (L.state == LockState::Locked) L.reachGo = true;
+        }
     // The lowest of the three, rounded (a soft minimum over `soften` m):
     // where one leg takes over from the other the pelvis turns smoothly,
     // not with a kink the knees would snap through (a near-straight knee
