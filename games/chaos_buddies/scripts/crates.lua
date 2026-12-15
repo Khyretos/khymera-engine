@@ -80,13 +80,16 @@ local parachute = models and models.load(data.parachute_model or "POLYGON_Battle
 -- ally.lua) recolour the pack's chute with one of its atlases (models.texture); "" keeps the model's own
 -- Editor-first (Inspector > Game settings > Crates): the atlas from a list of the pack's twelve (BUILD 15 Dec: one chute
 -- model, PolygonBattleRoyale_Texture_01..04 in variants A, B, C); "" its own
-shared.cb.chuteTextures = shared.cb.chuteTextures or { "", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_C.png" }
+shared.cb.chuteTextures = shared.cb.chuteTextures or { "", "textures/chute_white.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_01_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_02_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_03_C.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_A.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_B.png", "POLYGON_BattleRoyale/Textures/PolygonBattleRoyale_Texture_04_C.png" }
 local CHUTE_TEX = tune.text("crates.chuteTexture", data.parachute_texture or "", "Crate parachute texture",
   "The pack's atlas the crates' and items' parachute is drawn with (white, Kees 15 Dec); empty: the model's own", shared.cb.chuteTextures)
 local function chuteLook(inst)
   if inst and CHUTE_TEX ~= "" and models.texture then
     local ok, why = pcall(models.texture, inst, CHUTE_TEX)
     if not ok or why == false then print("crates: parachute texture " .. CHUTE_TEX .. " not used: " .. tostring(why)) ; CHUTE_TEX = "" end
+    -- (BUILD 15 Dec: no Battle Royale atlas is white; the plain off-white picture, textures/chute_white.png, is ours)
+    -- a texture multiplies the material's colour, so that one also gets a white colour in place of the material's
+    if CHUTE_TEX:find("chute_white", 1, true) and models.color then pcall(models.color, inst, nil, Vec(1, 1, 1)) end
   end
   return inst
 end
