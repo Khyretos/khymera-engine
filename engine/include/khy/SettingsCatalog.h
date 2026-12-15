@@ -116,8 +116,17 @@ bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::stri
 // decals and weather surfaces off, 250 loose pieces), for a weak PC or an integrated GPU.
 enum class QualityPreset : uint8_t { Low, Medium, High, Ultra, PhoneLike };
 inline constexpr int kQualityPresetCount = 5;
-// Sets the settings to a quality preset.
+// Sets the settings to a quality preset. On a phone or tablet build every preset keeps the phone's picture-size limit,
+// and Low is never costlier than the phone's own profile (the overload below, with the android target's settings).
 void applyQualityPreset(EngineSettings& s, QualityPreset preset);
+// The same on a device whose profile is `device` (nullptr: a desktop, no floor): every preset keeps the device's
+// picture-size limit, and Low takes, setting by setting, the cheaper of the preset and the device profile (G849: Low
+// on a phone was rebuilt from the desktop defaults and turned the sun's shadows, decals, mist and 8x anisotropy back
+// on, so it ran slower than the phone's default).
+void applyQualityPreset(EngineSettings& s, QualityPreset preset, const EngineSettings* device);
+// Low never costlier than `device`: each costly setting the cheaper of the two (a switch off when either has it off,
+// a level the lower one, lite/lean shading on when either has it on, the smaller picture limit).
+void keepNoCostlierThan(EngineSettings& s, const EngineSettings& device);
 // The preset the settings match, or -1 ("Custom") once one of its settings was changed by hand.
 int matchingQualityPreset(const EngineSettings& s);
 

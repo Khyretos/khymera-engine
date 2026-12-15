@@ -10,6 +10,10 @@
 #include <cstdio>
 #include <utility>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 namespace khy {
 
 namespace {
@@ -618,7 +622,59 @@ bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::stri
     return false;
 }
 
-void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
+namespace {
+// The device profile presets keep to on a phone or tablet build (the android target's, as Phone-like reads it);
+// nullptr on desktop builds.
+const EngineSettings* phoneBuildProfile() {
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+    static const EngineSettings profile = settingsForTarget(*findHardwareTarget("android"));
+    return &profile;
+#else
+    return nullptr;
+#endif
+}
+// A picture-size limit: 0 is none, so the smaller limit of two is the smaller positive one.
+float tighterLimit(float a, float b) { return a <= 0.0f ? b : b <= 0.0f ? a : std::min(a, b); }
+} // namespace
+
+void keepNoCostlierThan(EngineSettings& s, const EngineSettings& device) {
+    auto& g = s.graphics;
+    const auto& p = device.graphics;
+    // Switches that cost when on: off when either has it off.
+    for (auto [mine, theirs] : { std::pair{ &g.shadows, p.shadows }, std::pair{ &g.contactShadows, p.contactShadows },
+                                 std::pair{ &g.instantBounce, p.instantBounce }, std::pair{ &g.globalIllumination, p.globalIllumination },
+                                 std::pair{ &g.volumetricFog, p.volumetricFog }, std::pair{ &g.smaa, p.smaa }, std::pair{ &g.taa, p.taa },
+                                 std::pair{ &g.bloom, p.bloom }, std::pair{ &g.depthOfField, p.depthOfField }, std::pair{ &g.motionBlur, p.motionBlur },
+                                 std::pair{ &g.surfaceDecals, p.surfaceDecals }, std::pair{ &g.lampHighlights, p.lampHighlights },
+                                 std::pair{ &g.probeVisibility, p.probeVisibility } })
+        *mine = *mine && theirs;
+    // Savers: on when either has them on.
+    g.liteShading = g.liteShading || p.liteShading;
+    g.leanShading = g.leanShading || p.leanShading;
+    // Levels: the lower one.
+    g.msaa = std::min(g.msaa, p.msaa);
+    g.shadowResolution = std::min(g.shadowResolution, p.shadowResolution);
+    g.anisotropy = std::min(g.anisotropy, p.anisotropy);
+    g.hairShadowDetail = std::min(g.hairShadowDetail, p.hairShadowDetail);
+    g.lodBias = std::min(g.lodBias, p.lodBias);
+    g.textureDetail = std::min(g.textureDetail, p.textureDetail);
+    for (auto [mine, theirs] : { std::pair{ &g.groundMist, p.groundMist }, std::pair{ &g.weatherSurfaces, p.weatherSurfaces },
+                                 std::pair{ &g.cloudVolume, p.cloudVolume }, std::pair{ &g.cloudDetail, p.cloudDetail },
+                                 std::pair{ &g.cloudShadows, p.cloudShadows } })
+        *mine = std::min(*mine, theirs);
+    if (g.shadowRays != "off" && p.shadowRays == "off") g.shadowRays = "off";
+    if (g.reflections != "off" && p.reflections == "off") g.reflections = "off";
+    if (p.upscaler != "auto") g.upscaler = p.upscaler; // the device's own (a phone: plain bilinear)
+    s.performance.renderScale = std::min(s.performance.renderScale, device.performance.renderScale);
+    s.performance.pixelBudgetMpx = tighterLimit(s.performance.pixelBudgetMpx, device.performance.pixelBudgetMpx);
+    if (device.performance.maxLivePieces > 0.0f)
+        s.performance.maxLivePieces = s.performance.maxLivePieces > 0.0f ? std::min(s.performance.maxLivePieces, device.performance.maxLivePieces)
+                                                                         : device.performance.maxLivePieces;
+}
+
+void applyQualityPreset(EngineSettings& s, QualityPreset preset) { applyQualityPreset(s, preset, phoneBuildProfile()); }
+
+void applyQualityPreset(EngineSettings& s, QualityPreset preset, const EngineSettings* device) {
     auto& g = s.graphics;
     const EngineSettings::Graphics d; // High: the engine's defaults
     g.shadows = true;
@@ -651,7 +707,8 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
     g.weatherSurfaces = d.weatherSurfaces;
     g.cloudShadows = d.cloudShadows;
     const float budgetBefore = s.performance.pixelBudgetMpx; // Low keeps the device's picture cap (G849: Low drew 1080x2400 on a phone whose default is 720p)
-    s.performance.pixelBudgetMpx = 0.0f;
+    // Every preset keeps the device's picture-size limit (a phone: High from the menu cleared it, and a later Low kept the 0).
+    s.performance.pixelBudgetMpx = device ? device->performance.pixelBudgetMpx : 0.0f;
     s.performance.maxLivePieces = 0.0f;
     s.performance.renderScale = 1.0f;
     switch (preset) {
@@ -667,7 +724,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.cloudVolume = 0.0f; // flat clouds
         g.cloudDetail = 0.5f;
         s.performance.renderScale = 0.75f;
-        s.performance.pixelBudgetMpx = budgetBefore;
+        s.performance.pixelBudgetMpx = tighterLimit(budgetBefore, s.performance.pixelBudgetMpx);
         break;
     case QualityPreset::Medium:
         g.shadowResolution = 1024;
@@ -713,6 +770,7 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset) {
         g.lodBias = 3.0f;
         break;
     }
+    if (device && preset == QualityPreset::Low) keepNoCostlierThan(s, *device); // never costlier than the device's own profile
 }
 
 int matchingQualityPreset(const EngineSettings& s) {

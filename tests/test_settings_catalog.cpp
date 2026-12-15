@@ -682,3 +682,56 @@ TEST(SettingsCatalog, ThePhoneLikePresetIsThePhoneProfilesCostlySettings) {
     EXPECT_FLOAT_EQ(s.performance.maxLivePieces, 0.0f);
     EXPECT_EQ(khy::matchingQualityPreset(s), static_cast<int>(khy::QualityPreset::High));
 }
+
+// G849 r4 (phone 61bc88178: Low kept 647x1438 but still ran slower than the default, CB 20.8 vs 28.0 fps, KD 42.7 vs
+// 59.9): Low was rebuilt from the desktop defaults, so on a phone it turned the sun's shadows, decals, lamp highlights,
+// mist, cloud shadows and 8x anisotropy back on. On a device Low is never costlier than the device's own profile.
+TEST(SettingsCatalog, LowOnAPhoneTurnsNothingOnThatThePhoneHasOff) {
+    const EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    for (const EngineSettings& start : { phone, EngineSettings{} }) { // from the phone's default, and from High (the menu route)
+        EngineSettings low = start;
+        khy::applyQualityPreset(low, khy::QualityPreset::Low, &phone);
+        const auto& g = low.graphics;
+        const auto& p = phone.graphics;
+        EXPECT_TRUE(!g.shadows || p.shadows) << "sun shadows";
+        EXPECT_TRUE(!g.contactShadows || p.contactShadows);
+        EXPECT_TRUE(!g.instantBounce || p.instantBounce);
+        EXPECT_TRUE(!g.globalIllumination || p.globalIllumination);
+        EXPECT_TRUE(!g.volumetricFog || p.volumetricFog);
+        EXPECT_TRUE(!g.smaa || p.smaa);
+        EXPECT_TRUE(!g.taa || p.taa);
+        EXPECT_TRUE(!g.bloom || p.bloom);
+        EXPECT_TRUE(!g.surfaceDecals || p.surfaceDecals) << "decals";
+        EXPECT_TRUE(!g.lampHighlights || p.lampHighlights) << "lamp highlights";
+        EXPECT_TRUE(g.liteShading || !p.liteShading) << "lite shading kept";
+        EXPECT_TRUE(g.leanShading || !p.leanShading) << "lean shading kept";
+        EXPECT_LE(g.msaa, p.msaa);
+        EXPECT_LE(g.shadowResolution, p.shadowResolution);
+        EXPECT_LE(g.anisotropy, p.anisotropy) << "anisotropy (8 on desktop, 2 on the phone)";
+        EXPECT_LE(g.lodBias, p.lodBias);
+        EXPECT_LE(g.textureDetail, p.textureDetail);
+        EXPECT_LE(g.groundMist, p.groundMist);
+        EXPECT_LE(g.weatherSurfaces, p.weatherSurfaces);
+        EXPECT_LE(g.cloudVolume, p.cloudVolume);
+        EXPECT_LE(g.cloudShadows, p.cloudShadows);
+        EXPECT_EQ(g.upscaler, p.upscaler);
+        EXPECT_GT(low.performance.pixelBudgetMpx, 0.0f);
+        EXPECT_LE(low.performance.pixelBudgetMpx, phone.performance.pixelBudgetMpx) << "the phone's 720p limit, whatever came before";
+        EXPECT_LE(low.performance.renderScale, phone.performance.renderScale);
+        // And it is still Low: what Low lowers stays lowered.
+        EXPECT_EQ(g.msaa, 1);
+        EXPECT_FALSE(g.bloom);
+        EXPECT_FLOAT_EQ(low.performance.renderScale, 0.75f);
+    }
+    // Every other preset keeps the phone's picture limit too (High from the menu used to clear it).
+    for (khy::QualityPreset preset : { khy::QualityPreset::Medium, khy::QualityPreset::High, khy::QualityPreset::Ultra }) {
+        EngineSettings s = phone;
+        khy::applyQualityPreset(s, preset, &phone);
+        EXPECT_FLOAT_EQ(s.performance.pixelBudgetMpx, phone.performance.pixelBudgetMpx) << static_cast<int>(preset);
+    }
+    // A desktop (no device): the presets as before, no limit.
+    EngineSettings desktop;
+    khy::applyQualityPreset(desktop, khy::QualityPreset::Low, nullptr);
+    EXPECT_FLOAT_EQ(desktop.performance.pixelBudgetMpx, 0.0f);
+    EXPECT_TRUE(desktop.graphics.shadows);
+}
