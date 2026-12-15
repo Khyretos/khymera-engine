@@ -125,4 +125,11 @@ for d in data levels textures assets; do
 done || true
 art "$base/play-games/goblin_horde" goblin_horde
 folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruction_demo
+# Kees 15 Dec: the editor and launcher the desktop entry and ~/.local/bin/khy start ($repo/play, a link to $base/play-editor)
+# follow every install. It was a 9 Dec copy nothing refreshed, so both editors ran an old build and fixes looked lost. The
+# build's own khy script (tools/launcher/khy.sh) refuses to start a build that is not the newest head.
+if [ -d "$base/play-editor" ] && [ -f "$bin/editor/khy_editor" ]; then
+    $low rsync -a $keep --exclude=tests "$bin/" "$base/play-editor/"
+    echo "  $base/play-editor <- $bin ($(awk 'NR==1{print $1}' "$bin/build-stamp.txt"))"
+fi
 echo DONE

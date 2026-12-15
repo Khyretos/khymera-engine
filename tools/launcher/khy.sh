@@ -155,6 +155,25 @@ remove_icon() {
 }
 cmd="$1"
 shift
+
+# Stale-build guard (Kees 15 Dec: both editors ran the 9 Dec install, so fixes looked lost): a program that opens for a person
+# (editor, game, demo, open, run) refuses to start when this folder's build is not the newest integration head in the source
+# folder. The test is refresh-playable.sh's: the build's stamp against claude/integration over engine, games, demos.
+# KHY_ALLOW_STALE=1 starts it anyway (a build of another branch on purpose).
+stale_guard() {
+	[ -z "${KHY_ALLOW_STALE:-}" ] || return 0
+	local r stamp
+	r="$(repo 2>/dev/null)" || return 0
+	[ -e "$r/.git" ] || return 0
+	git -C "$r" rev-parse --verify -q claude/integration >/dev/null 2>&1 || return 0
+	stamp="$(awk 'NR==1{print $1}' "$here/build-stamp.txt" 2>/dev/null || true)"
+	[ -n "$stamp" ] || die "no build-stamp.txt in $here: this is not a build of the newest head (KHY_ALLOW_STALE=1 starts it anyway)"
+	git -C "$r" cat-file -e "$stamp^{commit}" 2>/dev/null || die "the build $stamp is not in $r's history (KHY_ALLOW_STALE=1 starts it anyway)"
+	git -C "$r" diff --quiet "$stamp" claude/integration -- engine games demos plugins cmake CMakeLists.txt ||
+		die "REFUSED: this build is $stamp, the newest head claude/integration is $(git -C "$r" rev-parse --short claude/integration): open the newest install (KHY_ALLOW_STALE=1 starts it anyway)"
+}
+case "$cmd" in editor | game | demo | open | run) stale_guard ;; esac
+
 case "$cmd" in
 editor)
 	# ./khy editor: the start screen (recent projects, every game and demo, Open folder, New game).
