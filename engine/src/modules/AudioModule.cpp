@@ -342,9 +342,16 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
     }
     if (!sound) {
         if (m_missingEvents.insert(std::string(event)).second) {
-            if (p.path.empty())
-                log::get(name())->warn("No sound for '{}' in the sound library{}: silent{}", event, m_library.empty() ? " (there is none)" : "",
-                                       settings.generatedSounds ? " (playing the generated one)" : "");
+            // G707 (row 158 audit: the showcase listed "No sound for footstep.default / impact.*" in Problems): with no
+            // library at all, loadLibrary already said so once (info); each event then says it only in the log. A library
+            // that lacks the event is a real gap and stays a warning, unless a generated sound plays in its place.
+            if (p.path.empty()) {
+                if (m_library.empty() || settings.generatedSounds)
+                    log::get(name())->info("No sound for '{}'{}: {}", event, m_library.empty() ? " (no sound library)" : " in the sound library",
+                                           settings.generatedSounds ? "the generated one plays" : "silent");
+                else
+                    log::get(name())->warn("No sound for '{}' in the sound library: silent", event);
+            }
         }
         return false;
     }

@@ -1,5 +1,7 @@
 #include "khy/ui/Panel.h"
 
+#include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 #include "khy/Gui.h"
 
 #include <cstring>
@@ -16,6 +18,9 @@ bool Panel::begin(const std::string& title, bool* open, glm::vec2 pos, glm::vec2
         gui::setNextWindowPos(scaled(pos), gui::Cond::FirstUseEver);
         gui::setNextWindowSize(scaled(size), gui::Cond::FirstUseEver);
     }
+    // G706 (row 158 audit: the showcase's "Khymera Showcase" tab sat bare among the editor's icon tabs in the bottom dock):
+    // a game's panel gets the module-panel mark, as the engine's own panels have theirs. Its id stays "###<title>".
+    if (title.find("##") == std::string::npos) return gui::begin(ui::title(ui::icons::tb::Tool, title.c_str()).c_str(), open);
     return gui::begin(title.c_str(), open);
 }
 
