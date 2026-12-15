@@ -19,23 +19,12 @@ hook.Add("Think", "zz_town1_dormant", function()
   local o = Vec(L.origin[1], L.origin[2], L.origin[3])
   if f == 600 then player.teleport(o + Vec(lot.pos[1] - 14, 0.5, lot.pos[2] - 14)) end
   if f == 700 then print("TEST player", tostring(player.position())) counts("at first lot") end
-  -- G430 r2: "far away" is the point of the town farthest from every lot (the old fixed 220 m south of lot 1 lay 22 m from lot 4
-  -- and 47 m from lot 3, whose houses are right to be awake: the PARTIAL "far away awake 2" on 61bc88178 was this test, not dormancy)
+  -- G430 r3: "far away" is 200 m west of the town's edge, where nothing of the town stands. r1 stood 220 m south of lot 1 (22 m from
+  -- lot 4); r2 stood at the point farthest from every lot, which is in the park by the lake, where its ring of trees (their own
+  -- dormancy entries, 8 m wake) kept 2 awake: DORMANT=0 showed the same 2 (rows-gate36-89c8dd72c).
   if f == 720 then
-    local best, bx, bz = -1, lot.pos[1], lot.pos[2]
-    for i = 1, #L.lots do
-      for j = i + 1, #L.lots do
-        for k = 0, 10 do
-          local x = L.lots[i].pos[1] + (L.lots[j].pos[1] - L.lots[i].pos[1]) * k / 10
-          local z = L.lots[i].pos[2] + (L.lots[j].pos[2] - L.lots[i].pos[2]) * k / 10
-          local m = math.huge
-          for _, l in ipairs(L.lots) do m = math.min(m, math.sqrt((l.pos[1] - x) ^ 2 + (l.pos[2] - z) ^ 2)) end
-          if m > best then best, bx, bz = m, x, z end
-        end
-      end
-    end
-    print(("TEST town1_dormant far point: %.0f m from the nearest lot"):format(best))
-    player.teleport(o + Vec(bx, 0.5, bz))
+    print("TEST town1_dormant far point: 200 m west of the town's edge")
+    player.teleport(o + Vec(-200, 0.5, L.size[2] / 2))
   end
   if f == 1000 then print("TEST player", tostring(player.position())) counts("far away") end
 end)
