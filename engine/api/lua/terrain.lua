@@ -186,6 +186,11 @@ function terrain.streamStop() end
 ---@return ModelId model For terrain.scatter or models.spawn
 function terrain.tree(opts) end
 
+--- A tapered trunk, pruned branches and faceted leaf blobs, 800 to 1500 triangles, 3 materials (khy/TreeKit.h). The same species and seed give the same tree, made once. Place it with terrain.scatter{model = t}.
+---@param opts {species?: any, seed?: integer, maxTriangles?: integer} Which tree
+---@return ModelId model For terrain.scatter or models.spawn
+function terrain.treeKit(opts) end
+
 --- Every thing in it.
 ---@param group integer From scatter or grass
 function terrain.unscatter(group) end
