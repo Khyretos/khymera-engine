@@ -1374,6 +1374,7 @@ private:
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)
+    float m_clockLogIn = 0.0f;                // KHY_CLOCK_LOG=1: the next "clock:" line (G857)
     bool m_clockWasSent = false;
     ScriptBehavior m_behavior;                // bt.* (khy/ScriptBehavior.h)
     ScriptStateMachine m_fsm;                 // fsm.* (khy/ScriptStateMachine.h)

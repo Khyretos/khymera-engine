@@ -54,6 +54,13 @@ bool ShowcaseModule::onlineClient() const {
 #endif
 }
 
+glm::vec3 ShowcaseModule::ownSpawn() const {
+#if KHY_ENABLE_NET
+    if (m_net && m_net->connected()) return m_spawn + glm::vec3(1.2f * static_cast<float>(m_net->localPlayerId()), 0.0f, 0.0f);
+#endif
+    return m_spawn;
+}
+
 bool ShowcaseModule::onlineHost() const {
 #if KHY_ENABLE_NET
     return m_net && m_net->role() == khy::NetModule::Role::Host;
@@ -310,12 +317,16 @@ void ShowcaseModule::updateOnlineDemo(float dt, khy::Locomotion::Input& in) {
     switch (m_demoOnlineStep) {
     case 0: // ask the host for a crate
         if (t >= 3.0f) {
+            m_demoOnlineAsked = m_props.size();
             spawnRow(kRowCrate);
             next();
         }
         break;
     case 1: // walk up to it once it arrives
-        if (!m_props.empty() && m_props.size() >= 2) {
+        // G856 (2-PC run on 64bfb2a0a, joins 2 and 3: FAILED, no crate in reach): this waited for two props, the host's barrel
+        // and our crate, but the host spawns its barrel only once (its demo clock runs from its first player), so on a later
+        // join the crate alone came and it waited out the 15 s. It waits for one more prop than there were when it asked.
+        if (!m_props.empty() && m_props.size() > m_demoOnlineAsked) {
             glm::vec3 to = w.position(m_props.back().body) - me;
             to.y = 0.0f;
             if (glm::length(to) < 1.3f) {

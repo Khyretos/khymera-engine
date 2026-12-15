@@ -2805,6 +2805,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
     // The clouds drawn now (last frame's weather) dim the moonlit sky's glow (task 133b).
     m_clock->clock().cloudCover = m_app ? m_app->lighting().weather.clouds : 0.0f;
     m_clock->update(ctx.dt, *m_vm);                         // time of day: the sun, the sky, Dawn/Dusk/Hour hooks
+    // G857 (2-PC run on 64bfb2a0a: on the client the day turned to night in about 40 s, though the showcase's day takes 15 minutes):
+    // KHY_CLOCK_LOG=1 logs the clock every 5 s (hour, day length, running) on host and client, to see which side runs it fast.
+    if (static const bool clockLog = std::getenv("KHY_CLOCK_LOG") && std::getenv("KHY_CLOCK_LOG")[0] == '1'; clockLog && m_clock->active() &&
+        tickDown(m_clockLogIn, ctx.dt)) {
+        const ScriptClock::Sync s = m_clock->syncState();
+        log::get(name())->info("clock: hour {:.2f}, day length {:.0f} s, {}, frame dt {:.4f} s", double(s.hour), double(s.dayLength),
+                               s.running ? "running" : "stopped", double(ctx.dt));
+        m_clockLogIn = 5.0f;
+    }
 #if KHY_ENABLE_NET
     // A host sends its clock every few seconds while it runs (and once when it stops).
     if (auto* net = m_app->getModule<NetModule>(); net && net->role() == NetModule::Role::Host) {

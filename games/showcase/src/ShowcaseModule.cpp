@@ -1397,7 +1397,7 @@ void ShowcaseModule::update(const khy::UpdateContext& ctx) {
     // Face where Locomotion says (it turns at a limited rate, squares up
     // to obstacles), or where we look in first person.
     m_facing = m_rig.mode == khy::CameraRig::Mode::FirstPerson || m_aimWanted ? m_rig.yaw : m_loco->facingYaw();
-    if (feet.y < -20.0f) m_loco->teleport(m_spawn); // fell out of the world
+    if (feet.y < -20.0f) m_loco->teleport(ownSpawn()); // fell out of the world
 
     {
         KHY_SHOWCASE_PART(m_app, "animation");
@@ -1844,7 +1844,7 @@ void ShowcaseModule::renderUi() {
             P::tooltip(m_scenes[k].file.description);
             P::popId();
         }
-        if (P::button("Back to the course")) { m_loco->teleport(m_spawn); m_rig.yaw = 0.0f; }
+        if (P::button("Back to the course")) { m_loco->teleport(ownSpawn()); m_rig.yaw = 0.0f; }
     }
     if (P::section("Movement")) {
         // One name per khy::Locomotion::State, in order.

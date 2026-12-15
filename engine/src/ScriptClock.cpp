@@ -1,5 +1,6 @@
 #include "khy/ScriptClock.h"
 #include "khy/LuaAux.h"
+#include "khy/Log.h"
 
 #include "khy/Application.h"
 #include "khy/Mood.h"
@@ -78,7 +79,13 @@ void ScriptClock::applySync(const Sync& s, float tolerance) {
     m_clock.sunset = s.sunset;
     m_clock.moonPhase = s.moon;
     m_clock.running = s.running;
-    if (!wasActive || diff > tolerance || !s.running) m_clock.hour = s.hour;
+    if (!wasActive || diff > tolerance || !s.running) {
+        // G857: a snap is rare (a join, a jump in time): say so, with both hours and the day length that came.
+        if (s.running && wasActive)
+            log::get("Scripts")->info("clock: took the host's time {:.2f} (ours {:.2f}), day length {:.0f} s", double(s.hour), double(m_clock.hour),
+                                      double(s.dayLength));
+        m_clock.hour = s.hour;
+    }
     m_active = true;
     m_owner = "host"; // no local script owns it
     m_mood = m_app ? m_app->mood().name : std::string();

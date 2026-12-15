@@ -328,6 +328,9 @@ private:
     void setupOnline();
     bool onlineClient() const;  // joined to someone else's game
     bool onlineHost() const;    // hosting, with or without players yet
+    // G855: where this player goes back to (Back to the course, fell out of the world): the course's spawn, online side by side
+    // with the others by player id (as replaySpawn), so two players never land inside each other.
+    glm::vec3 ownSpawn() const;
     bool replicating() const;   // spawnProp shares what it makes (the host, inside spawnRowAt)
     void shareProp(Prop& p, const glm::quat& rotation, float density, uint32_t material, float restitution);
     void forgetProp(const Prop& p); // host: gone everywhere
@@ -344,6 +347,7 @@ private:
     float m_demoOnline = -1.0f; // KHY_DEMO_ONLINE: seconds since joined, -1 = off
     int m_demoOnlineStep = 0;
     float m_demoOnlineMark = 0.0f; // when the step began
+    size_t m_demoOnlineAsked = 0;  // G856: props there when the crate was asked for (it is the next one to arrive)
     void updateOnlineDemo(float dt, khy::Locomotion::Input& in);
     struct Held {
         khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody;

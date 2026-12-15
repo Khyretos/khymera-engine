@@ -11442,7 +11442,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:272"
+      "engine/src/ScriptClock.cpp:279"
      ],
      "stability": "stable"
     },
@@ -11463,7 +11463,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:212"
+      "engine/src/ScriptClock.cpp:219"
      ],
      "stability": "stable",
      "examples": [
@@ -11494,7 +11494,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:224"
+      "engine/src/ScriptClock.cpp:231"
      ],
      "stability": "stable",
      "examples": [
@@ -11534,7 +11534,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:196"
+      "engine/src/ScriptClock.cpp:203"
      ],
      "stability": "stable",
      "example": "clock.mode(settings.get(\"mygame.dayNight\"))",
@@ -11577,7 +11577,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:241"
+      "engine/src/ScriptClock.cpp:248"
      ],
      "stability": "stable"
     },
@@ -11605,7 +11605,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:247"
+      "engine/src/ScriptClock.cpp:254"
      ],
      "stability": "stable",
      "example": "clock.moonLight(1.5)",
@@ -11660,7 +11660,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:267"
+      "engine/src/ScriptClock.cpp:274"
      ],
      "stability": "stable",
      "example": "clock.moonSky(0.5)",
@@ -11715,7 +11715,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:261"
+      "engine/src/ScriptClock.cpp:268"
      ],
      "stability": "stable",
      "example": "clock.nightExposure(0.4)",
@@ -11737,7 +11737,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:254"
+      "engine/src/ScriptClock.cpp:261"
      ],
      "stability": "stable",
      "examples": [
@@ -11759,7 +11759,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:176"
+      "engine/src/ScriptClock.cpp:183"
      ],
      "stability": "stable",
      "examples": [
@@ -11800,7 +11800,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:180"
+      "engine/src/ScriptClock.cpp:187"
      ],
      "stability": "stable",
      "examples": [
@@ -11827,7 +11827,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:228"
+      "engine/src/ScriptClock.cpp:235"
      ],
      "stability": "stable"
     },
@@ -11848,7 +11848,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:168"
+      "engine/src/ScriptClock.cpp:175"
      ],
      "stability": "stable",
      "example": "clock.set(18.5)",
@@ -11947,7 +11947,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:149"
+      "engine/src/ScriptClock.cpp:156"
      ],
      "stability": "stable",
      "example": "clock.start{hour = 7, dayLength = 1200}",
@@ -11992,7 +11992,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:189"
+      "engine/src/ScriptClock.cpp:196"
      ],
      "stability": "stable",
      "examples": [
@@ -12024,7 +12024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:233"
+      "engine/src/ScriptClock.cpp:240"
      ],
      "stability": "stable",
      "examples": [
@@ -12051,7 +12051,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptClock.cpp:217"
+      "engine/src/ScriptClock.cpp:224"
      ],
      "stability": "stable",
      "example": "ui.text(hud, \"clock\", clock.time())",
