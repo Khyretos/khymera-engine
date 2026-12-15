@@ -38,7 +38,7 @@ local doc = ui.open([[
           font-effect: outline(2dp #1c1424); }
   #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
           font-effect: outline(2dp #1c1424); }
-  #mission { position: absolute; left: 3%; top: 6%; max-width: 34%; font-size: 18dp; color: #f4f2ee; background-color: #14141acc;
+  #mission { position: absolute; left: 3%; top: 6%; width: 420dp; font-size: 18dp; color: #f4f2ee; background-color: #14141acc;
              padding: 8dp 12dp; border-radius: 4dp; border-left: 4dp #ffd84a; }
   #mission .tag { display: block; font-size: 13dp; color: #ffd84a; font-weight: bold; }
 </style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div><div id="mission"></div></body></rml>]])
@@ -110,7 +110,7 @@ local function build()
   end
 end
 
-local clock, view0 = 0, nil
+local clock = 0
 local picking = false -- the colour picker is open at the wardrobe
 local function go(to)
   step, clock = to, 0
@@ -126,7 +126,11 @@ local function start()
   if step == "done" then return end
   build()
   local L = H.lines or {}
-  player.teleport(room.stand, Vec(0, 0, 1))
+  local tw = Vec(room.wardrobe.x - room.stand.x, 0, room.wardrobe.z - room.stand.z)
+  room.toWardrobe = tw:length() > 0.01 and tw * (1 / tw:length()) or Vec(1, 0, 0)
+  player.teleport(room.stand, room.toWardrobe)
+  if player.view then player.view("first", -8) end
+  if player.viewCycle then player.viewCycle({ { view = "first" } }) end -- V and the wheel stay in first person at home
   if player.still then player.still(true) end
   if camera and camera.hold then
     camera.hold(room.pillow, room.pillow + Vec(0, 2, 0.2), { blend = 0 })
@@ -157,18 +161,27 @@ hook.Add("Think", "home", function(dt)
   end
   if step == "done" then return end
   clock = clock + dt
+  -- at home it stays first person (the wheel zoomed out of the room: "a floating square"), except in the character
+  -- screen and while the wake-up shot holds the camera
+  if (step == "dress" or step == "out") and not picking and player.view and player.view() ~= "first" then player.view("first") end
   local L = H.lines or {}
   local T = H.seconds or {}
   if step == "wake" and frames >= (H.startFrame or 3) then
     -- the ceiling, then sitting up: the room
-    if clock > (T.ceiling or 2.0) and clock - dt <= (T.ceiling or 2.0) and camera and camera.hold then
-      camera.hold(room.pillow + Vec(0.15, 0.1, 0.4), room.door, { blend = T.sitUp or 1.2 })
+    -- Kees 15 Dec 21:24 ("you see yourself getting out of bed, your camera looks to the left, and you just stand up,
+    -- basically your camera moving up"): the ceiling, the head turns left to the room, then the eye rises to standing
+    -- height looking at the wardrobe; then you have the first person view there
+    local t1, t2 = T.ceiling or 2.0, (T.ceiling or 2.0) + (T.look or 1.0)
+    if clock > t1 and clock - dt <= t1 and camera and camera.hold then
+      camera.hold(room.pillow + Vec(0.1, 0.05, 0.1), room.pillow + Vec(2.5, -0.2, 1.2), { blend = T.look or 1.0 })
+    end
+    if clock > t2 and clock - dt <= t2 and camera and camera.hold then
+      camera.hold(room.stand + Vec(0, H.eye or 1.62, 0), room.wardrobe, { blend = T.sitUp or 1.2 })
     end
     if clock > (T.ceiling or 2.0) + (T.sitUp or 1.2) + (T.look or 1.0) then
-      if camera and camera.release then camera.release() end
-      if player.still then player.still(false) end
-      view0 = player.view and player.view() or nil
       if player.view then player.view("first", -8) end
+      if camera and camera.release then camera.release(0.25) end
+      if player.still then player.still(false) end
       line(L.dress or "Work clothes first.", input.promptText and input.promptText("{interact} at the wardrobe") or "The wardrobe")
       mission(L.missionDress or "Get your work clothes from the wardrobe.")
       go("dress")
@@ -188,8 +201,16 @@ hook.Add("Think", "home", function(dt)
       if shared.lookPicker and shared.lookPicker.open then
         picking = true
         line(nil); mission(L.missionLook or "Pick your work clothes' colours.")
+        if player.viewCycle then player.viewCycle({}) end
         if player.view then player.view("third") end -- (first person draws no body to colour)
-        shared.lookPicker.open(function() picking = false; if player.view then player.view("first", -8) end; dressed() end)
+        local here = player.position()
+        local td = Vec(room.door.x - here.x, 0, room.door.z - here.z)
+        shared.lookPicker.open(function(kept)
+          picking = false
+          if player.view then player.view("first", -8) end
+          if player.viewCycle then player.viewCycle({ { view = "first" } }) end
+          dressed()
+        end, { pos = here, facing = td:length() > 0.01 and td * (1 / td:length()) or Vec(0, 0, 1) })
       else dressed() end
     end
   elseif step == "out" then
@@ -199,7 +220,8 @@ hook.Add("Think", "home", function(dt)
     if fadeDir > 0 and fadeT >= 1 then
       local at = SITE.start or Vec(0, 0, 11)
       player.teleport(at, SITE.startFacing or Vec(0, 0, -1))
-      if player.view then player.view(view0 or "third") end
+      if player.viewCycle then player.viewCycle({}) end
+      if player.view then player.view("third") end -- out of the door: the third person game starts
       line(nil)
       mission(nil); mark("home", nil)
       fadeDir = -1
@@ -216,7 +238,10 @@ hook.Add("NewGame", "home", function()
 end)
 hook.Add("TutorialSkipped", "home", function()
   if step ~= "done" then
+    if shared.lookPicker and shared.lookPicker.isOpen() then shared.lookPicker.close(true) end
+    picking = false
     if camera and camera.release then camera.release() end
+    if player.viewCycle then player.viewCycle({}) end
     if player.still then player.still(false) end
     line(nil); mission(nil); mark("home", nil); ui.show(doc, false)
     S.homeDone = true
