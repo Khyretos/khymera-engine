@@ -26,7 +26,10 @@ B.shed = B.shed or {
                       -- top row with nothing behind its nails, which fell off by itself)
   ridge = 2.95,       -- m, the ridge beam's top (the 3.4 m shed's pitch kept on the wider span)
   post = 0.17,        -- m, a post's and a plate's square
-  shoe = 0.03,        -- m, the steel shoe under each post on the slab (held by the world; the post is bonded to it, G431)
+  -- m, the steel shoe under each post on the slab (held by the world; the post is bonded to it, G431). Over 0.05 m: a
+  -- breakable.structure on the ground holds every piece within 0.05 m of its foot (ScriptBreakables anchorBottom), so
+  -- on a 3 cm shoe the post was still held by the ground itself (3 of 17 stayed up, BUILD 3edd1a10e)
+  shoe = 0.08,
   postEvery = 1.6,    -- m: a wall longer than this between posts gets posts in between (the boards nailed to each)
   board = { height = 0.24375, thick = 0.05, gap = 0.004 }, -- the boards: 8 rows up to the door's top
   door = { left = -0.447, right = 0.475, top = 1.95, planks = 3 },
