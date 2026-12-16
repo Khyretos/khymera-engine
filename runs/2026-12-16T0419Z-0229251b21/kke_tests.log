@@ -1,0 +1,1433 @@
+Running main() from _deps/googletest-src/googletest/src/gtest_main.cc
+1000 boxes, 1 thread: avg 1.05 ms, worst 4.31 ms per step
+../tests/test_locomotion.cpp:446: Skipped
+Synty packs not in assets/synty/
+
+../tests/test_locomotion.cpp:456: Skipped
+Synty packs not in assets/synty/
+
+../tests/test_locomotion.cpp:465: Skipped
+Synty packs not in assets/synty/
+
+[2026-12-16 05:04:53.172][engine][Data][?][warning]: pack.yml and pack.json in C:\Users\WINDOW~1\AppData\Local\Temp\kke_datafile_2604702694819982025 differ: using pack.yml, the most recently changed. Delete the other one to silence this.
+[2026-12-16 05:04:53.174][engine][Data][?][warning]: pack.json and pack.yml in C:\Users\WINDOW~1\AppData\Local\Temp\kke_datafile_2604702694819982025 differ: using pack.json, the most recently changed. Delete the other one to silence this.
+[2026-12-16 05:04:53.998][engine][Data][?][warning]: info.yml and info.json in C:\Users\WINDOW~1\AppData\Local\Temp\kke_datafile_4407902152590595922 differ: using info.yml, the most recently changed. Delete the other one to silence this.
+[2026-12-16 05:04:54.000][engine][Data][?][warning]: info.json and info.yml in C:\Users\WINDOW~1\AppData\Local\Temp\kke_datafile_4407902152590595922 differ: using info.json, the most recently changed. Delete the other one to silence this.
+edges through the other sheets (sampled): 8846 with the pass after each step, 0 between sub-steps
+../tests/test_content_packs.cpp:447: Skipped
+can't make symlinks here: Function not implemented
+
+[2026-12-16 05:04:55.640][engine][Sky][?][warning]: can't read sky image 'no/such/sky.hdr' (can't fopen); showing the gradient sky instead
+red wall: 15 cm away visibility 0.766 bounce (0.234 0.000 0.000); 70 cm away 0.969 (0.031 0.000 0.000)
+thin pole: visibility with the bitmask 0.891, horizon-based 0.828
+unknown file: Failure
+C++ exception with description "filesystem error: directory iterator cannot open directory: No such file or directory [/workspace/khyretos/khymera-engine\shaders]" thrown in the test body.
+
+[  FAILED  ] Lights.EveryShaderCopyOfTheUboHasAllLights (0 ms)
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_A.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_B.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_X.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Y.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_View.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Menu.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Left_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Right_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_LB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_RB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Dpad_Up.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Dpad_Down.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Dpad_Left.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Dpad_Right.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Share.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_LT.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+xbox_series/XboxSeriesX_RT.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Cross.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Circle.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Square.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Triangle.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Share.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Options.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Left_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Right_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_L1.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_R1.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Dpad_Up.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Dpad_Down.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Dpad_Left.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Dpad_Right.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Microphone.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Touch_Pad.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_L2.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+ps5/PS5_R2.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_B.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_A.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Y.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_X.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Minus.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Home.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Plus.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Left_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Right_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_LB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_RB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Dpad_Up.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Dpad_Down.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Dpad_Left.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Dpad_Right.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Square.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_LT.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+switch/Switch_RT.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_A.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_B.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_X.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Y.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Square.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Steam.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Menu.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Left_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Right_Stick_Click.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_L1.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_R1.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Dpad_Up.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Dpad_Down.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Dpad_Left.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Dpad_Right.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Dots.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_R4.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_L4.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_R5.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_L5.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Left_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_Right_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_L2.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+steam_deck/SteamDeck_R2.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_A.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_B.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_X.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Y.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Back.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_System.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Start.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Stick.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Right_Track_Center.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_LB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_RB.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Left_Track_Up.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Left_Track_Down.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Left_Track_Left.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Left_Track_Right.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Right_Grip.png
+
+../tests/test_button_prompts.cpp:77: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Left_Grip.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Stick.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Right_Track.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_Right_Track.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_LT.png
+
+../tests/test_button_prompts.cpp:83: Failure
+Value of: exists(f)
+  Actual: false
+Expected: true
+others/steam/Steam_RT.png
+
+../tests/test_button_prompts.cpp:95: Failure
+Value of: exists(ButtonPrompts::mouseFile(m))
+  Actual: false
+Expected: true
+1
+
+../tests/test_button_prompts.cpp:96: Failure
+Value of: exists(ButtonPrompts::mouseFile(m, true))
+  Actual: false
+Expected: true
+1
+
+../tests/test_button_prompts.cpp:95: Failure
+Value of: exists(ButtonPrompts::mouseFile(m))
+  Actual: false
+Expected: true
+2
+
+../tests/test_button_prompts.cpp:96: Failure
+Value of: exists(ButtonPrompts::mouseFile(m, true))
+  Actual: false
+Expected: true
+2
+
+../tests/test_button_prompts.cpp:95: Failure
+Value of: exists(ButtonPrompts::mouseFile(m))
+  Actual: false
+Expected: true
+3
+
+../tests/test_button_prompts.cpp:96: Failure
+Value of: exists(ButtonPrompts::mouseFile(m, true))
+  Actual: false
+Expected: true
+3
+
+../tests/test_button_prompts.cpp:95: Failure
+Value of: exists(ButtonPrompts::mouseFile(m))
+  Actual: false
+Expected: true
+4
+
+../tests/test_button_prompts.cpp:96: Failure
+Value of: exists(ButtonPrompts::mouseFile(m, true))
+  Actual: false
+Expected: true
+4
+
+../tests/test_button_prompts.cpp:95: Failure
+Value of: exists(ButtonPrompts::mouseFile(m))
+  Actual: false
+Expected: true
+5
+
+../tests/test_button_prompts.cpp:96: Failure
+Value of: exists(ButtonPrompts::mouseFile(m, true))
+  Actual: false
+Expected: true
+5
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Space_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Space_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Enter_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Enter_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Esc_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Esc_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Tab_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Tab_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Shift_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Shift_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Shift_Alt_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Shift_Alt_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Ctrl_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Ctrl_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Alt_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Alt_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Win_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Win_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Arrow_Up_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Arrow_Up_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Arrow_Down_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Arrow_Down_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Arrow_Left_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Arrow_Left_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Arrow_Right_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Arrow_Right_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Backspace_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Backspace_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Del_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Del_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Page_Up_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Page_Up_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/7_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/7_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/F1_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/F1_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/F12_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/F12_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/A_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/A_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Z_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Z_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/0_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/0_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/9_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/9_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Minus_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Minus_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Plus_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Plus_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Semicolon_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Semicolon_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Quote_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Quote_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Tilda_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Tilda_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Bracket_Left_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Bracket_Left_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Bracket_Right_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Bracket_Right_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Mark_Left_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Mark_Left_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Mark_Right_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Mark_Right_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Slash_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Slash_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Enter_Tall_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Enter_Tall_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Plus_Tall_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Plus_Tall_Key_Light.png
+
+../tests/test_button_prompts.cpp:103: Failure
+Value of: exists(dark.file)
+  Actual: false
+Expected: true
+keyboard_dark/Asterisk_Key_Dark.png
+
+../tests/test_button_prompts.cpp:104: Failure
+Value of: exists(light.file)
+  Actual: false
+Expected: true
+keyboard_light/Asterisk_Key_Light.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+tap -> others/gestures/Gesture_Tap.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+double_tap -> others/gestures/Gesture_Double_Tap.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+hold -> others/gestures/Gesture_Hold.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+swipe_up -> others/gestures/Gesture_Swipe_Up.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+swipe_left -> others/gestures/Gesture_Swipe_Left.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+zoom_in -> others/gestures/Gesture_Zoom_In.png
+
+../tests/test_button_prompts.cpp:108: Failure
+Value of: exists(glyph.file)
+  Actual: false
+Expected: true
+Scroll_Down -> others/gestures/Gesture_Scroll_Down.png
+
+[  FAILED  ] ButtonPrompts.EveryMappedGlyphIsInThePack (42 ms)
+../tests/test_scene_file.cpp:71: Skipped
+
+
+../tests/test_sidekick.cpp:86: Skipped
+KKE_ASSETS_DIR not set
+
+../tests/test_climb_mountains.cpp:25: Failure
+Failed
+/workspace/khyretos/khymera-engine/games/climb_race/mountains: no mountains folder
+
+../tests/test_climb_mountains.cpp:31: Failure
+Expected: (tour.size()) >= (6u), actual: 0 vs 6
+
+[  FAILED  ] ClimbMountains.TheTourLoadsInOrderWithoutProblems (0 ms)
+../tests/test_climb_mountains.cpp:25: Failure
+Failed
+/workspace/khyretos/khymera-engine/games/climb_race/mountains: no mountains folder
+
+[  FAILED  ] ClimbMountains.EveryMountainCanBeClimbedByTheBot (0 ms)
+../tests/test_climb_mountains.cpp:25: Failure
+Failed
+/workspace/khyretos/khymera-engine/games/climb_race/mountains: no mountains folder
+
+../tests/test_climb_mountains.cpp:97: Failure
+Value of: tour.empty()
+  Actual: true
+Expected: false
+
+[  FAILED  ] ClimbMountains.TheRaceSetupCarriesTheMountainExactly (0 ms)
+../tests/test_climb_mountains.cpp:25: Failure
+Failed
+/workspace/khyretos/khymera-engine/games/climb_race/mountains: no mountains folder
+
+../tests/test_climb_mountains.cpp:133: Failure
+Expected: (tour.size()) >= (3u), actual: 0 vs 3
+
+[  FAILED  ] ClimbProgress.FinishingAMountainOpensTheNext (0 ms)
+../tests/test_climb_mountains.cpp:25: Failure
+Failed
+/workspace/khyretos/khymera-engine/games/climb_race/mountains: no mountains folder
+
+../tests/test_climb_mountains.cpp:164: Failure
+Expected: (tour.size()) >= (2u), actual: 0 vs 2
+
+[  FAILED  ] ClimbProgress.SavesAndLoadsAndRandomHasNoRecords (0 ms)
+../tests/test_human.cpp:41: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:71: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:93: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:112: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:124: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:144: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:184: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:233: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:270: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:284: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_human.cpp:305: Skipped
+assets/humans/makehuman.kkhpack missing
+
+../tests/test_body_shape.cpp:71: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:97: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:107: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:152: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:166: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:198: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:220: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_body_shape.cpp:248: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_character_ik.cpp:59: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_character_ik.cpp:96: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_character_ik.cpp:120: Skipped
+assets/animations/UAL1_Standard.fbx missing
+
+../tests/test_anim_rig.cpp:295: Skipped
+POLYGON Dogs not installed
+
+../tests/test_anim_rig.cpp:512: Skipped
+UAL or the Synty packs not installed
+
+../tests/test_anim_rig.cpp:636: Skipped
+UAL or POLYGON Town not installed
+
+[2026-12-16 05:05:17.839][engine][Assets][?][warning]: can't read 'C:\Users\WINDOW~1\AppData\Local\Temp\kke_catalog_user\POLYGON_Town\Textures': listing the folder: Input/output error (after 3 attempts)
+[2026-12-16 05:05:17.902][engine][Assets][?][warning]: can't read 'C:\Users\WINDOW~1\AppData\Local\Temp\kke_catalog_user\POLYGON_Prototype\OBJ': listing the folder: Permission denied
+[2026-12-16 05:05:17.903][engine][Assets][?][warning]: can't read 'C:\Users\WINDOW~1\AppData\Local\Temp\kke_catalog_user\POLYGON_Town\OBJ': listing the folder: Permission denied
+../tests/test_asset_catalog.cpp:347: Skipped
+no packs in assets/synty
+
+../tests/test_ragdoll.cpp:167: Skipped
+Synty Prototype pack not installed in assets/synty
+
+../tests/test_ragdoll.cpp:387: Skipped
+Quaternius Farm Animals not installed (KKE_ASSETS_DIR)
+
+../tests/test_model_asset.cpp:234: Skipped
+Synty Prototype pack not installed in assets/synty
+
+[2026-12-16 05:05:18.108][engine][Marketplace][?][info]: imported 'com.test.one' (Alpha (first import))
+[2026-12-16 05:05:18.109][engine][Marketplace][?][info]: re-imported existing game 'com.test.one' (was at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha, now at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha_copy)
+[2026-12-16 05:05:18.117][engine][Marketplace][?][info]: imported 'com.test.one' (Alpha)
+[2026-12-16 05:05:18.118][engine][Marketplace][?][info]: re-imported existing game 'com.test.one' (was at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha, now at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha)
+[2026-12-16 05:05:18.123][engine][Marketplace][?][info]: imported 'com.test.one' (Alpha)
+[2026-12-16 05:05:18.127][engine][Marketplace][?][info]: imported 'com.test.two' (Beta)
+[2026-12-16 05:05:18.128][engine][Marketplace][?][warning]: skipping C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\broken: C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\broken\game.json: invalid JSON: [json.exception.parse_error.101] parse error at line 1, column 4: syntax error while parsing object key - invalid literal; last read: '{ no'; expected string literal
+[2026-12-16 05:05:18.134][engine][Marketplace][?][info]: imported 'com.test.one' (Alpha)
+[2026-12-16 05:05:18.139][engine][Marketplace][?][info]: re-imported existing game 'com.test.one' (was at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha, now at C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\alpha_copy)
+[2026-12-16 05:05:18.140][engine][Marketplace][?][info]: imported 'com.test.two' (Beta)
+[2026-12-16 05:05:18.142][engine][Marketplace][?][warning]: not a directory, skipping scan: C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\does_not_exist
+[2026-12-16 05:05:18.144][engine][Marketplace][?][warning]: skipping C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\no_manifest: no game.json (or game.yml) found in: C:\Users\WINDOW~1\AppData\Local\Temp\kke_marketplace_index_test\no_manifest
+[2026-12-16 05:05:18.146][engine][Marketplace][?][info]: imported 'com.test.one' (Alpha)
+[2026-12-16 05:05:18.147][engine][Marketplace][?][info]: imported 'com.test.two' (Beta)
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_VALKEY to a server to test it
+
+../tests/test_storage.cpp:37: Skipped
+set KKE_TEST_POSTGRES to a server to test it
+
+[==========] 1356 tests from 243 test suites ran. (48629 ms total)
+[  PASSED  ] 1302 tests.
+[  SKIPPED ] 47 tests.
