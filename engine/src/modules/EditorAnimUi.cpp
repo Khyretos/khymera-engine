@@ -505,14 +505,22 @@ void EditorModule::animList(float height) {
         gui::alignTextToFramePadding();
         if (l.speed != 1.0f) gui::textColored(colourVec(ui::Colour::Warn), "x%.2f", double(l.speed));
         }
+        // The layer's states as a tree, with the shared guide lines (ui::treeGuide) from a blend to its parts.
+        std::vector<int> layerDepth;
+        for (const editor::AnimRow& r : rows)
+            if (r.layer == l.index) layerDepth.push_back(r.depth);
+        const std::vector<gui::edges::TreeRow> guides = gui::edges::treeRows(layerDepth);
+        size_t guideAt = 0;
         for (const editor::AnimRow& r : rows) {
             if (r.layer != l.index) continue;
+            const gui::edges::TreeRow& guide = guides[guideAt++];
             gui::tableNextRow(gui::TableRowFlags::None, gui::frameHeight());
             gui::pushId(r.state);
             gui::tableSetColumnIndex(0);
             gui::alignTextToFramePadding();
             const bool picked = a.state == r.state;
             const float indent = fs * (0.6f + 1.1f * float(r.depth));
+            const float cellX = gui::cursorScreenPos().x;
             gui::setCursorPosX(gui::cursorPosX() + indent);
             const glm::vec2 rowStart = gui::cursorScreenPos();
             if (gui::selectable("##row", picked, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick,
@@ -557,6 +565,13 @@ void EditorModule::animList(float height) {
                 if (r.copy) why += "\nA copy of a state played again from the start while it still showed: it fades out, then goes.";
                 why += "\nClick to see it in the inspector; double-click (or right-click) to play it.";
                 ui::explain(r.label.c_str(), why.c_str());
+            }
+            {
+                // The line hangs under the parent's icon middle; the dash stops a small gap before this row's icon.
+                const float cellPadY = gui::style().cellPadding.y;
+                ui::treeGuide(gui::windowDrawList(), guide, cellX + fs * (0.6f + 0.5f), fs * 1.1f, rowStart.y - cellPadY,
+                              rowStart.y + gui::frameHeight() + cellPadY, rowStart.y + gui::frameHeight() * 0.5f,
+                              rowStart.x - std::max(2.0f, std::round(fs * 0.15f)));
             }
             gui::setCursorScreenPos(rowStart);
             ui::icon(kindIcon(r.kind), ui::colour(kindColour(r.kind), r.shows > 0.001f ? 1.0f : 0.5f));

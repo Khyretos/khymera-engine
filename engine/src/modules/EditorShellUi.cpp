@@ -80,9 +80,9 @@ using Kind = EditorModule::Item::Kind;
 
 namespace {
 
-// The guide lines of every tree (Scene, Project): white as the text, not violet on the violet panels (Kees 2026-11-29:
-// "purple on purple doesn't work... make those lines white").
-uint32_t treeLineColour() { return ui::colour(ui::Colour::Mist, 0.55f); }
+// The guide lines of every tree (Scene, Project, bones, states): ui::treeLineColour, white as the text, not violet on
+// the violet panels (Kees 2026-11-29: "purple on purple doesn't work... make those lines white").
+using ui::treeLineColour;
 
 // A tree row's fold arrow with its point on the guide line's pixel column `lineX` (the line drawn by ui::line at a
 // whole x fills the pixel from lineX to lineX + 1): ImGui's arrow shape, centred on lineX + 0.5 so the point and the
@@ -2782,7 +2782,7 @@ void EditorModule::errorToast(uint32_t errors) {
     gui::setNextWindowBgAlpha(1.0f); // solid: a panel's text under the error note showed through at 96% (G519)
     gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::Border, ui::colour(ui::Colour::Bad));
-    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 2.0f);
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 1.0f); // red, but one pixel like every other border (Kees 19 Dec)
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings |
                       gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNav | gui::WindowFlags::NoDocking;
     if (gui::begin("##errorToast", nullptr, flags)) {
@@ -4186,21 +4186,15 @@ void EditorModule::filesView() {
             // Guide lines as the Scene tree's: from under the folder's arrow down to each row in it, a dash to the row's
             // arrow or icon; the lines of the folders further out run on past rows of folders inside them. The top
             // level has none (the Scene tree's root rows neither).
-            if (depth > 0) {
-                const uint32_t lineCol = treeLineColour();
+            if (depth > 0) { // the shared tree lines (ui::treeGuide): column d runs on while the ancestor one level in has rows after it
+                gui::edges::TreeRow guide;
+                guide.depth = depth;
+                guide.last = last;
+                for (int d = 0; d + 1 < depth; ++d) guide.through.push_back(more[size_t(d + 1)]);
                 const float gap = std::max(2.0f, std::round(fs * 0.15f));
-                const float bottom = std::round(rowBottom);
-                for (int d = 0; d + 1 < depth; ++d) // column d runs on while the row's ancestor one level in has rows after it
-                    if (more[size_t(d + 1)]) {
-                        const float lx = std::round(start.x + float(d) * indentW + fs * kArrowW * 0.5f);
-                        ui::line(dl, glm::vec2(lx, std::round(start.y)), glm::vec2(lx, bottom), lineCol);
-                    }
-                const float lineX = std::round(start.x + float(depth - 1) * indentW + fs * kArrowW * 0.5f);
-                ui::line(dl, glm::vec2(lineX, std::round(start.y)), glm::vec2(lineX, last ? midY : bottom), lineCol);
                 const float arrowLeft = x + (fs * kArrowW - fs * 0.8f) * 0.5f;
                 const float iconLeft = std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f));
-                const float endX = std::round((f.folder ? arrowLeft : iconLeft) - gap);
-                if (endX > lineX + 1.0f) ui::line(dl, glm::vec2(lineX, midY), glm::vec2(endX, midY), lineCol);
+                ui::treeGuide(dl, guide, start.x + fs * kArrowW * 0.5f, indentW, start.y, rowBottom, midY, (f.folder ? arrowLeft : iconLeft) - gap);
             }
             dl.addText(glm::vec2(x + fs * kTextL, midY - gui::textLineHeight() * 0.5f), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
             if (gui::beginPopupContextItem("file")) {
@@ -4482,7 +4476,13 @@ void EditorModule::centre() {
     const uint32_t frameLine = inView ? ui::colour(ui::Colour::Orange) : gui::colorU32(gui::StyleColor::Border);
     const float frameWidth = ui::panelEdgeWidth(inView), frameInset = ui::panelEdgeWidth(true); // the same room either way: the game doesn't resize
     if (framed) gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
-    gui::pushStyleColor(gui::StyleColor::WindowBg, framed ? 0u : ui::colour(ui::Colour::Night));
+    // The strip wears the panels' own grey (Kees 19 Dec 16:09 NL: "instead of making it black, just give it the regular
+    // panel color ... now it's black on black"). Inside the Scene view panel it is a child, which fills with ChildBg,
+    // not WindowBg (a see-through ChildBg let the black gap colour under the panel show): both get the panel colour.
+    // tools/ci/check_panel_style.py keeps it so.
+    const uint32_t stripFill = framed ? 0u : gui::colorU32(gui::StyleColor::WindowBg);
+    gui::pushStyleColor(gui::StyleColor::WindowBg, stripFill);
+    gui::pushStyleColor(gui::StyleColor::ChildBg, stripFill);
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
     if (inScenePanel ? gui::beginChild("##EditorTabs", glm::vec2(size.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding, flags & ~gui::WindowFlags::NoDocking)
@@ -4539,12 +4539,12 @@ void EditorModule::centre() {
     }
     if (inScenePanel) {
         gui::endChild();
-        gui::popStyleColor();
+        gui::popStyleColor(2);
         gui::popStyleVar(framed ? 3 : 2);
         gui::end(); // the Scene view panel
     } else {
         gui::end();
-        gui::popStyleColor();
+        gui::popStyleColor(2);
         gui::popStyleVar(framed ? 3 : 2);
     }
     // The game draws in the space left under the strip: its own view, at

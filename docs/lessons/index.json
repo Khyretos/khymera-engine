@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 150
+   "count": 151
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 653,
+ "count": 654,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1430,6 +1430,7 @@
    "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
+   "editor/every-border-one-pixel-every-tree-its-lines",
    "editor/move-into-scene-takes-lights-colours-and-friction"
   ],
   "G901": [
@@ -9865,6 +9866,36 @@
    ],
    "path": "editor/events-graph-who-runs-who-listens.md",
    "words": 159
+  },
+  {
+   "id": "editor/every-border-one-pixel-every-tree-its-lines",
+   "title": "Every border one pixel, the Scene toolbar in panel grey, every tree with its lines",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "ui",
+    "style",
+    "tree"
+   ],
+   "what": "At twice the size ImGui's ScaleAllSizes made every border 2 px (1 x 2.0), tooltips pushed fs*0.09 px and the error note 2 px; the Scene view's toolbar strip was a child that filled with the see-through ChildBg, so the black gap showed; the Studio and Clip Viewer bone lists and the Animation states were trees with no guide lines.",
+   "why": "User 19 Dec 16:09 NL: borders of all windows 1 pixel, the sides look thicker; the toolbar black on black; every tree view needs the lines, icon centred next to them.",
+   "how": "EditorUi.cpp bordersOnePixel after ScaleAllSizes; tooltip and error note borders 1. The strip pushes the theme's WindowBg as WindowBg and ChildBg. khy/PanelEdges.h edges::treeRows(depths) says which lines pass each row; ui::treeGuide draws them; Project, bones and states use it. check_panel_style.py rules 4-6 enforce all three.",
+   "purpose": "One look in every panel, kept by a check rather than by memory.",
+   "source": "EDITOR, user messages 19 Dec 16:09 NL",
+   "proof": [
+    "engine/include/khy/PanelEdges.h",
+    "engine/src/backends/imgui/EditorUi.cpp",
+    "tests/test_panel_edges.cpp",
+    "tools/ci/check_panel_style.py"
+   ],
+   "path": "editor/every-border-one-pixel-every-tree-its-lines.md",
+   "words": 72
   },
   {
    "id": "editor/every-control-has-a-tooltip",

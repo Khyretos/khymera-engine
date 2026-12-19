@@ -56,3 +56,34 @@ TEST(PanelEdges, ADividerRunsThePanelsWidthLessTheInset) {
     const auto t = divider(0.0f, 10.0f, 8.0f); // narrower than two insets: never backwards
     EXPECT_LE(t.left, t.right);
 }
+
+// root
+// |- a
+// |  |- a1
+// |  `- a2
+// `- b
+//    `- b1
+TEST(PanelEdges, ATreesGuideLinesStopAtEachParentsLastRow) {
+    const auto rows = khy::gui::edges::treeRows({ 0, 1, 2, 2, 1, 2 });
+    ASSERT_EQ(rows.size(), 6u);
+    EXPECT_EQ(rows[0].depth, 0);
+    EXPECT_TRUE(rows[0].through.empty());
+    EXPECT_FALSE(rows[1].last); // a: b comes after it
+    EXPECT_FALSE(rows[2].last); // a1: a2 after it
+    ASSERT_EQ(rows[2].through.size(), 1u);
+    EXPECT_TRUE(rows[2].through[0]); // root's column runs on past a1 down to b
+    EXPECT_TRUE(rows[3].last);       // a2 is a's last
+    EXPECT_TRUE(rows[3].through[0]);
+    EXPECT_TRUE(rows[4].last); // b is root's last
+    EXPECT_TRUE(rows[5].last);
+    ASSERT_EQ(rows[5].through.size(), 1u);
+    EXPECT_FALSE(rows[5].through[0]); // nothing of root's after b: its column stops at b
+}
+
+TEST(PanelEdges, ATreeOfOnlyTopRowsHasNoLines) {
+    for (const auto& r : khy::gui::edges::treeRows({ 0, 0, 0 })) {
+        EXPECT_EQ(r.depth, 0);
+        EXPECT_TRUE(r.through.empty());
+    }
+    EXPECT_TRUE(khy::gui::edges::treeRows({}).empty());
+}

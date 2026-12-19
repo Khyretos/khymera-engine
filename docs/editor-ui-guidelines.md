@@ -140,6 +140,19 @@ grows a borderless scrolled part that reaches the panel's right side (or fills t
 Assistant's chat, Output) keeps the padding round the border. Never call `ImGui::BeginChild` or `ImGui::Separator`
 directly or set a scroll bar's size or colours in a panel: `tools/ci/check_panel_style.py` refuses it.
 
+**Every border is one pixel** (Kees 19 Dec: "the borders of all of the windows ... 1 pixel wide"). The theme sets each
+border back to 1 after scaling (`bordersOnePixel`: at twice the size ImGui made them 2), a panel's outline is 1
+(`ui::panelEdgeWidth`), and a pushed border size is 0 or 1, never more (the error note's red edge too).
+
+**The Scene view's toolbar strip is panel grey**, the theme's WindowBg, not the black of the gaps (Kees 19 Dec: "black
+on black").
+
+**Every tree shows its guide lines** (Kees 19 Dec: "the lines are very important for me ... and the icon centred next
+to the lines"). `gui::treeNode` gets them from the theme (DrawLinesToNodes). A list drawn as a tree by hand (bones,
+animation states, files) takes each row's lines from `gui::edges::treeRows(depths)` and draws them with `ui::treeGuide`:
+a line under the parent's icon, a dash at the row's middle that stops a small gap before its icon. The check fails a
+row stepped in by depth with no lines.
+
 ## 7. Wrap, don't clip
 
 **No message is ever cut off at the panel's edge.** Warnings, errors,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/Gui.h"
+#include "khy/PanelEdges.h"
 #include "khy/Printf.h"
 
 #include <cstdint>
@@ -109,6 +110,15 @@ float contentRight();
 // centres. ImGui 1.93 took the hidden half-pixel shift out of
 // ImDrawList::AddLine, so custom drawing goes through this instead.
 void line(gui::DrawList dl, const glm::vec2& a, const glm::vec2& b, uint32_t colour, float thickness = 1.0f);
+// Every tree's guide lines (Kees 19 Dec 16:09 NL: "everything that is a tree view ... should have the indicator lines
+// ... and of course the icon centred next to the lines"): white as the text at 55%, never violet on the violet panels.
+uint32_t treeLineColour();
+// Draws one row's guide lines (khy/PanelEdges.h edges::treeRows says which): column d's line at x = left + d * indent,
+// from the row's top to its bottom (to its middle on a parent's last row), and a dash at midY from the row's own column
+// to endX, a small gap before its arrow, icon or tick box, so the icon sits centred on the dash's height.
+// tools/ci/check_panel_style.py fails a tree drawn by depth that does not call this (or draw its lines in
+// treeLineColour, as the Scene and Project trees do).
+void treeGuide(gui::DrawList dl, const gui::edges::TreeRow& row, float left, float indent, float top, float bottom, float midY, float endX);
 
 // The brand colours as ImGui colours (uint32_t), already converted when the
 // swapchain needs it: pass them to draw lists and PushStyleColor.

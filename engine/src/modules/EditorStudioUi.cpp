@@ -63,6 +63,17 @@ using editor_windows::kStudio;
 
 namespace {
 
+// The Studio's bone lists step in this many font sizes a level (0.6 left no room for a guide line's dash).
+constexpr float kBoneIndent = 0.8f;
+// A bone row's guide lines (ui::treeGuide, Kees 19 Dec: every tree shows where each row stems from): the line hangs
+// under the parent's first 0.3 font sizes and its dash stops a small gap before the row's tick box or name. Call it
+// right after the row's item; rowAt is where the row started, before its indent.
+void boneTreeGuide(const gui::edges::TreeRow& row, const glm::vec2& rowAt, float fs) {
+    const glm::vec2 lo = gui::itemRectMin(), hi = gui::itemRectMax();
+    ui::treeGuide(gui::windowDrawList(), row, rowAt.x + fs * 0.3f, fs * kBoneIndent, rowAt.y, hi.y + gui::style().itemSpacing.y, (lo.y + hi.y) * 0.5f,
+                  lo.x - std::max(2.0f, std::round(fs * 0.15f)));
+}
+
 struct StudioFile {
     std::string path;   // on this machine
     std::string shown;  // "project/anims/run.fbx", "assets/animations/UAL1_Standard.fbx"
@@ -2144,16 +2155,28 @@ void EditorModule::studioHoldSection() {
         const int p = s.rig->bones[b].parent;
         depth[b] = p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0;
     }
-    for (size_t b = 0; b < s.rig->bones.size(); ++b) {
+    // The tree's guide lines (ui::treeGuide), over the rows that are listed (a bone with no key has none).
+    std::vector<size_t> listed;
+    std::vector<int> listedDepth;
+    for (size_t b = 0; b < s.rig->bones.size(); ++b)
+        if (!boneKey(*s.rig, int(b)).empty()) {
+            listed.push_back(b);
+            listedDepth.push_back(std::min(depth[b], 24));
+        }
+    const std::vector<gui::edges::TreeRow> guides = gui::edges::treeRows(listedDepth);
+    for (size_t li = 0; li < listed.size(); ++li) {
+        const size_t b = listed[li];
         const std::string bkey = boneKey(*s.rig, int(b));
-        if (bkey.empty()) continue;
         const std::vector<std::string> now = had ? had->stillBones : std::vector<std::string>{};
         bool still = false;
         for (const std::string& n : now)
             if (boneOfKey(*s.rig, n) == int(b)) still = true;
         gui::pushId(int(b));
-        gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
-        if (gui::checkbox(s.rig->bones[b].name.c_str(), &still)) {
+        const glm::vec2 rowAt = gui::cursorScreenPos();
+        gui::setCursorPosX(gui::cursorPosX() + float(listedDepth[li]) * fs * kBoneIndent);
+        const bool ticked = gui::checkbox(s.rig->bones[b].name.c_str(), &still);
+        boneTreeGuide(guides[li], rowAt, fs);
+        if (ticked) {
             interact::Entry next = had ? *had : interact::Entry{};
             std::vector<std::string> list;
             for (const std::string& n : next.stillBones)
@@ -2882,18 +2905,22 @@ void EditorModule::studioBoneList() {
     std::vector<int> depth(s.rig->bones.size(), 0);
     for (size_t b = 0; b < s.rig->bones.size(); ++b) {
         const int p = s.rig->bones[b].parent;
-        depth[b] = p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0;
+        depth[b] = std::min(p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0, 24);
     }
+    const std::vector<gui::edges::TreeRow> guides = gui::edges::treeRows(depth); // the tree's guide lines (ui::treeGuide)
     for (size_t b = 0; b < s.rig->bones.size(); ++b) {
         const std::string& name = s.rig->bones[b].name;
         gui::pushId(int(b));
-        gui::setCursorPosX(gui::cursorPosX() + float(std::min(depth[b], 24)) * fs * 0.6f);
+        const glm::vec2 rowAt = gui::cursorScreenPos();
+        gui::setCursorPosX(gui::cursorPosX() + float(depth[b]) * fs * kBoneIndent);
         const bool isPicked = int(b) == pickedBone;
         const std::string turned = own ? std::string(interact::kBoneRotationPrefix) + rotationName(*s.rig, int(b)) : std::string();
         // Picking a bone adds its handle unturned; it says "turned" once E has turned it (Kees's PC 2026-11-30).
         const int at = own ? own->find(turned) : -1;
         const bool hasTurn = at >= 0 && glm::length(own->shapes[size_t(at)].rotationDegrees) > 0.01f;
-        if (gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked)) {
+        const bool clicked = gui::selectable(hasTurn ? (name + "  (turned)").c_str() : name.c_str(), isPicked);
+        boneTreeGuide(guides[b], rowAt, fs);
+        if (clicked) {
             if (studioPoseBone(int(b), false)) studioFrameBone(int(b));
         }
         if (isPicked && s.boneListScroll) {

@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <vector>
 
 namespace khy::gui::edges {
 
@@ -47,6 +49,38 @@ struct Span {
 inline Span divider(float innerLeft, float innerRight, float inset) {
     const float in = std::max(0.0f, inset);
     return { innerLeft + in, std::max(innerLeft + in, innerRight - in) };
+}
+
+// One row of a tree drawn as an indented list (bones, states, files): which guide lines pass it (Kees 19 Dec 16:09 NL:
+// "everything that is a tree view ... should have the indicator lines ... where you can actually see where it stems
+// from"). A row at depth 0 has none; a row deeper down has its own column (depth - 1): from its top to its middle when
+// it is the last of its parent's rows (`last`), to its bottom otherwise, and a dash to its icon. A column further out (d
+// below depth - 1) runs on past it while the row's ancestor at depth d + 1 still has rows after it (`through[d]`).
+struct TreeRow {
+    int depth = 0;                // how far in the row is (0: a top row, no lines)
+    bool last = true;             // the last of its parent's rows: its own line stops at its middle
+    std::vector<bool> through;    // depth - 1 entries (none at depth 0 or 1)
+};
+// The guide lines of every row, from the rows' depths in the order they are drawn (a child right under its parent,
+// one level deeper). One pass from the bottom up.
+inline std::vector<TreeRow> treeRows(const std::vector<int>& depth) {
+    // One answer per row, in the same order.
+    std::vector<TreeRow> rows(depth.size());
+    std::vector<bool> later; // later[k]: a row at depth k comes further down before any row nearer the left
+    for (size_t i = depth.size(); i-- > 0;) {
+        const int k = std::max(0, depth[i]);
+        if (later.size() <= size_t(k)) later.resize(size_t(k) + 1, false);
+        TreeRow& r = rows[i];
+        r.depth = k;
+        r.last = !later[size_t(k)];
+        if (k > 1) {
+            r.through.resize(size_t(k - 1));
+            for (int d = 0; d + 1 < k; ++d) r.through[size_t(d)] = later[size_t(d + 1)];
+        }
+        later[size_t(k)] = true;
+        for (size_t d = size_t(k) + 1; d < later.size(); ++d) later[d] = false; // this row ends the runs of deeper ones
+    }
+    return rows;
 }
 
 } // namespace khy::gui::edges

@@ -905,8 +905,8 @@ struct TooltipLook {
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::round(fs * 0.95f), std::round(fs * 0.8f)));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, round);
         ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, round);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, std::max(1.0f, std::round(fs * 0.09f)));
-        ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, std::max(1.0f, std::round(fs * 0.09f)));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f); // every border one pixel (Kees 19 Dec), tooltips too
+        ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 1.0f);
     }
     ~TooltipLook() { ImGui::PopStyleVar(5); }
     TooltipLook(const TooltipLook&) = delete;

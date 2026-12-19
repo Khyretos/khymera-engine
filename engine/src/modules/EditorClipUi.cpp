@@ -1411,6 +1411,10 @@ void EditorModule::clipSide() {
             const int p = rig.bones[b].parent;
             depth[b] = p >= 0 && size_t(p) < b ? depth[size_t(p)] + 1 : 0;
         }
+        // The tree's guide lines (ui::treeGuide), from each bone's dot to its children's; a filtered list is flat.
+        std::vector<int> shown(rig.bones.size(), 0);
+        for (size_t b = 0; b < rig.bones.size(); ++b) shown[b] = std::min(depth[b], 14);
+        const std::vector<gui::edges::TreeRow> guides = want.empty() ? gui::edges::treeRows(shown) : std::vector<gui::edges::TreeRow>{};
         for (size_t b = 0; b < rig.bones.size(); ++b) {
             const std::string& name = rig.bones[b].name;
             if (!want.empty() && lower(name).find(want) == std::string::npos) continue;
@@ -1439,6 +1443,9 @@ void EditorModule::clipSide() {
             gui::DrawList dl = gui::windowDrawList();
             const float y = at.y + 1.0f;
             const ui::Colour col = over ? ui::Colour::Bad : sideColour(sideOf(name));
+            if (b < guides.size())
+                ui::treeGuide(dl, guides[b], at.x + fs * 0.45f, fs * 0.65f, at.y, at.y + gui::textLineHeightWithSpacing(), y + fs * 0.55f,
+                              at.x + indent + fs * (0.45f - 0.26f) - std::max(2.0f, std::round(fs * 0.15f)));
             dl.addCircleFilled(glm::vec2(at.x + indent + fs * 0.45f, y + fs * 0.55f), fs * 0.26f, ui::colour(col));
             dl.addText(glm::vec2(at.x + indent + fs * 1.0f, y), ui::colour(ui::Colour::Mist), name.c_str());
             float right = at.x + gui::contentRegionAvail().x - fs * 0.2f;

@@ -303,6 +303,14 @@ void keepMinimised(ImGuiContext* ctx, ImGuiContextHook*) {
     g_restore.clear();
 }
 
+// Every border one pixel at every scale (Kees 19 Dec 16:09 NL: "the borders of all of the windows ... 1 pixel wide"):
+// ScaleAllSizes truncates 1 x 2.0 to 2, so at twice the size (a 4K screen) every edge was two pixels. A border that is on
+// is 1, one that is off stays 0. tools/ci/check_panel_style.py checks the theme calls this after ScaleAllSizes.
+void bordersOnePixel(ImGuiStyle& s) {
+    for (float* b : { &s.WindowBorderSize, &s.ChildBorderSize, &s.PopupBorderSize, &s.FrameBorderSize, &s.TabBorderSize })
+        *b = *b > 0.0f ? 1.0f : 0.0f;
+}
+
 // Writes the theme into ImGui's style, from a fresh style each time so a
 // change of theme while the editor runs leaves nothing of the last one.
 void applyTheme() {
@@ -358,6 +366,7 @@ void applyTheme() {
     if (l.line) s.FrameBorderSize = 1;
     if (l.bevel) s.TabBorderSize = 1;
     s.ScaleAllSizes(g_scale * g_zoom);
+    bordersOnePixel(s); // after the scaling: an edge stays one pixel
     s.FontScaleMain = g_zoom; // ImGui 1.92+ fonts are drawn at any size: no atlas rebuild
 
     const uint32_t night = l.hex[0], tabRow = l.tabRow ? l.tabRow : night, plum = l.hex[1], panel = l.hex[2], violet = l.hex[3], lilac = l.hex[4], orange = l.hex[6], mist = l.hex[7], muted = l.hex[8];
@@ -584,6 +593,23 @@ void line(gui::DrawList list, const glm::vec2& a, const glm::vec2& b, uint32_t c
     if (a.x == b.x) dl->AddLineV(a.x, std::min(a.y, b.y), std::max(a.y, b.y), colour, thickness, ImDrawFlags_StrokeCenterBiased);
     else if (a.y == b.y) dl->AddLineH(std::min(a.x, b.x), std::max(a.x, b.x), a.y, colour, thickness, ImDrawFlags_StrokeCenterBiased);
     else dl->AddLine(ImVec2(a.x + 0.5f, a.y + 0.5f), ImVec2(b.x + 0.5f, b.y + 0.5f), colour, thickness);
+}
+
+uint32_t treeLineColour() { return colour(Colour::Mist, 0.55f); }
+
+void treeGuide(gui::DrawList dl, const gui::edges::TreeRow& row, float left, float indent, float top, float bottom, float midY, float endX) {
+    if (row.depth <= 0) return; // a top row stems from nothing drawn
+    const uint32_t c = treeLineColour();
+    const float y0 = std::round(top), y1 = std::round(bottom), mid = std::round(midY);
+    for (size_t d = 0; d < row.through.size(); ++d)
+        if (row.through[d]) {
+            const float x = std::round(left + float(d) * indent);
+            line(dl, glm::vec2(x, y0), glm::vec2(x, y1), c);
+        }
+    const float own = std::round(left + float(row.depth - 1) * indent);
+    line(dl, glm::vec2(own, y0), glm::vec2(own, row.last ? mid : y1), c);
+    const float end = std::round(endX);
+    if (end > own + 1.0f) line(dl, glm::vec2(own, mid), glm::vec2(end, mid), c);
 }
 
 gui::Font* fontFor(IconSet set) {

@@ -75,7 +75,7 @@ float place(const BtNode& n, int depth, std::vector<int>& path, int parent, floa
         }
         y = (first + last) * 0.5f;
     }
-    out[size_t(me)].pos = glm::vec2(float(depth) * (kNodeW + kGapX), y);
+    out[size_t(me)].pos = glm::vec2(float(depth) * (kNodeW + kGapX), y); // not a tree list: a node graph, its links are its lines
     return y;
 }
 

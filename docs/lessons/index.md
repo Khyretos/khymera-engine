@@ -446,7 +446,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (150)
+### editor (151)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -504,6 +504,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The editor read every project.json several times a frame to find its own project](editor/editor-read-every-project-file-each-frame.md) | fix | rule | Editor.renderUi made 7651 allocations (2.1 MB) a frame in voxel_demo on the PC, 7831 (2.7 MB) in the cloud: more than every other module together. |
 | [A greyed Open with an empty path box says the box is empty](editor/empty-path-tooltip-says-the-box-is-empty.md) | fix | G782 | The Dependencies panel's greyed Open said 'No file at  yet' when its path box was empty; the Process panel's had the same text. |
 | [The UI view said an engine page had no source file](editor/engine-made-pages-show-their-cpp-source.md) | fix | G600 | Picking the lobby page (khy_lobby.rml) in the UI view said 'Made in code with no file', and a hidden element said its box was 0dp x 0dp. |
+| [Every border one pixel, the Scene toolbar in panel grey, every tree with its lines](editor/every-border-one-pixel-every-tree-its-lines.md) | fix | G899 | At twice the size ImGui's ScaleAllSizes made every border 2 px (1 x 2.0), tooltips pushed fs*0.09 px and the error note 2 px; the Scene view's toolbar strip was a child that filled with the see-through ChildBg, so the black gap showed; the Studio and Clip Viewer bone lists and the Animation states were trees with no guide lines. |
 | [Every demo and game opens in the editor, with its effects, sounds, scripts and events](editor/every-demo-opens-in-the-editor.md) | fix | 158 | Kees could not open a demo in the editor and see how it was made: particle effects, where they sit and when they emit or finish, sounds, scripts and events were not listed. |
 | [Camera, mood, body, probe, portal and material rows were hand-written](editor/every-inspector-section-from-a-description.md) | fix | G627, 99 | After the light and model, the Inspector's Camera, Look (mood), Physics body, Probes, Portal and Made of sections still had a hand-written row per value: about 50 rows with their tips, ranges and steps typed into the drawing code. |
 | [The Animation and Assets views fill the middle with their own tools, the stage beside](editor/every-workspace-has-its-own-middle.md) | fix | G348, G351 | Kees 6 Dec: the Animation view showed the scene tree, the assets and the scene, the same as the Scene view, its tools closed in the bottom panel. The Assets view repeated Scene too. Built that way (82d00f3bd, Nov 23), not broken later. |
