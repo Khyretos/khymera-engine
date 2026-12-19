@@ -206,7 +206,7 @@ described in one line.
 | `run`, `shot` | Run the game headless for a few seconds (errors, warnings, prints), and take a picture. |
 | `new` | Make a new game from the starter game. |
 | `live` | Work in the editor that is open: run an editor command (`view.timeline` opens the Timeline), list or pick scene objects, list the controls on screen, run Lua in the running game, take a picture, read the problems. |
-| `point` | Show you a button, field or menu row: the glowing frame, arrow and note above. It opens the panel first when the control is not on screen. |
+| `point` | Show you the part it means: a button, field or menu row, a panel (its tab, or all of it as "Inspector panel") or a thing's row in the Scene tree (by its name). The glowing frame, arrow and note above. It opens the panel first when the part is not on screen. |
 | your MCP servers' tools | Blender's, for instance: make a model and save it into the project's `assets/`. |
 
 `live` needs the editor's live link. `./khy editor` and the Projects page

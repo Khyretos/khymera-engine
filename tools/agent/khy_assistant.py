@@ -88,7 +88,7 @@ TOOLS = {
     "export": "Make the open game's release (a folder and archive with all its assets) for linux, windows or android, after the person's yes. Takes minutes.",
     "build": "Compile the engine and games after a C++ change (the person's yes first); errors come back with file and line.",
     "play": "Play the game in the open editor as a player does (menus, picking up, using items, walking, aiming): give steps, get a picture back. Test what you built with it.",
-    "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
+    "point": "Show the person the part of the editor you mean: a glowing frame and arrow with your note, until they click it. A button or field by its name, a panel's tab by its name ('Inspector') or all of a panel as '<name> panel' ('Inspector panel'), a thing's row in the Scene tree by its name ('Lamp 3'). Open its panel first if it is not on screen.",
     "add": "Add a thing to the scene the person sees (cube, sphere, light...), as + Add does: it is picked, and Ctrl+Z takes it away.",
     "component": "Give the picked thing a component, as + Add component does: Spin (turns while the game runs), Rigid body (falls), Collider, Player control...",
     "goto": "Open a file in the editor's Code view at a line, so the person sees it.",
@@ -107,7 +107,8 @@ the open editor (open panels, pick things, run Lua) with your tools. Look things
 use engine functions the docs name. Before a big change, say your plan in a few steps; for a small one, just do it and \
 say what you did. After changing a script, `run` the game and fix any error it prints. When something the game needs \
 is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. When the person \
-should click or fill in something in the editor, show them where with `point` (open its panel first with `live` command \
+should click or fill in something in the editor, or when you talk about a panel or a thing in the scene, show them where \
+with `point` (a control, '<name> panel', or the thing's Scene tree row by its name; open its panel first with `live` command \
 view.<panel>) and tell them what it does, one step at a time. To put something in the scene, use `add` and then \
 `component` on it, so the person sees it happen and can undo it with Ctrl+Z: "a spinning cube" is add cube, then \
 component Spin; "a ball that falls" is add sphere, then component Rigid body. To show code, `goto` the file and `highlight` the lines; \

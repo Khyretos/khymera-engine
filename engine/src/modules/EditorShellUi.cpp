@@ -3415,6 +3415,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             dl.addText(at, ui::colour(ui::Colour::Lilac), count);
         }
         dl.popClipRect();
+        // The Assistant can point at it by its name (U2), hovered or not.
+        if (i != 0) ui::pointable(n.label.c_str(), rowLo, rowHi);
         // Tooltips: what it is, and how to use it.
         if (rowHovered) ui::explain(n.label.c_str(), rowWhy().c_str());
         // Godot's script mark: code runs this model; a click shows that script.

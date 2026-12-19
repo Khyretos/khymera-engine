@@ -145,7 +145,8 @@ GameManifest loadGameManifest(const std::string& gameFolderPath);
 // The manifest of the project this program runs: KHY_PROJECT_DIR (a project opened from the launcher, which may be a
 // Lua game run by another game's program), else `fallbackFolder`. Never throws: a game.json without "id" or "title"
 // still gives its modules, packs and mood (the folder's name stands in for both); no or an unreadable game.json gives an
-// empty manifest that wants every module and every pack.
+// empty manifest that wants every module and every pack (titled with the folder's name when KHY_PROJECT_DIR names it, so a
+// Lua game run by the starter game's program is never called "Starter Game").
 GameManifest currentProjectManifest(const std::string& fallbackFolder);
 
 // The game folder of a scripts-folder run (KHY_SCRIPTS_DIR=games/scribble_dungeon/scripts ./starter_game): the folder one up

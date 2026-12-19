@@ -1605,7 +1605,7 @@ OPS = {
     "play": (op_play, [arg("--step", action="append", help="one step: a key (Return, E, Space, w:1.5 held 1.5 s), click:X,Y (pixels of a live shot), look:DX,DY or wait:SECONDS"),
                        arg("--stay", action="store_true", help="leave the keys with the game afterwards"),
                        arg("--port", type=int, help="the live port (default 7357, or KHY_LIVE_PORT)")]),
-    "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
+    "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it (Play, Save, Filter nodes), a panel's tab (Inspector), all of a panel (Inspector panel) or a Scene tree row (the thing's name)"),
                          arg("--note", help="a short line on what to do there, shown next to it"),
                          arg("--port", type=int, help="the live port (default 7357, or KHY_LIVE_PORT)")]),
 }

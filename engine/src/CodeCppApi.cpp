@@ -10152,6 +10152,7 @@ constexpr ApiEntry kEntries[] = {
     { "Point", "struct khy::Point", "One clip at its place on the line.", "khy/Animator.h" },
     { "Point", "struct snapshots::Point", "A named point in time for the whole project: every wanted file, by hash.", "khy/ProjectHistory.h" },
     { "point", "void point(const char* name, const char* note = nullptr)", "Points at the control that best fits `name`, with `note` in the bubble.", "khy/EditorUi.h" },
+    { "pointable", "void pointable(const char* name, const glm::vec2& min, const glm::vec2& max)", "The Assistant's pointer (ui::point, U2) can find this part by `name`: a Scene tree row by its object's name, drawn at min..max (screen pixels).", "khy/EditorUi.h" },
     { "pointBounds", "bool pointBounds(const std::vector<glm::vec3>& points, glm::vec3& lo, glm::vec3& hi)", "The box round `points` (lo, hi), for anything held in a palm: a grenade, a charge, a detonator. False if there are none.", "khy/HandheldFit.h" },
     { "PointCandidate", "struct khy::PointCandidate", "Task 148c: a point light's shadow faces test only the copies near it.", "khy/modules/ModelModule.h" },
     { "pointCandidates", "const std::vector<PointCandidate>& pointCandidates(int light)", "The copies near point light `light` (box within its shadow range), gathered once per frame.", "khy/modules/ModelModule.h" },

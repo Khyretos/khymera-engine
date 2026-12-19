@@ -316,3 +316,27 @@ TEST_F(GameManifestTest, TheLevelsScriptsBuildAreListed) {
     writeGameJson(R"({"id": "com.test.l", "title": "L", "levels": "site"})");
     EXPECT_TRUE(khy::loadGameManifest(root.string()).levels.empty());
 }
+
+// U2: a game opened from the launcher (KHY_PROJECT_DIR) is called by its own name, never by the program it runs in ("Starter
+// Game"), also when its game.json is missing or broken: its folder's name stands in. Without KHY_PROJECT_DIR nothing changes.
+TEST(GameManifest, AnOpenedGameWithABrokenGameJsonIsCalledByItsFolder) {
+    namespace fs = std::filesystem;
+    const fs::path root = khy_test::ownTemp("manifest_opened_name");
+    fs::remove_all(root);
+    fs::create_directories(root / "Lost Game");
+    fs::create_directories(root / "Broken Game");
+    { std::ofstream(root / "Broken Game" / "game.json") << "{ \"title\": "; } // cut off
+    {
+        const khy_test::ScopedEnv opened("KHY_PROJECT_DIR", (root / "Lost Game").string());
+        EXPECT_EQ(khy::currentProjectManifest("").title, "Lost Game") << "no game.json";
+    }
+    {
+        const khy_test::ScopedEnv opened("KHY_PROJECT_DIR", (root / "Broken Game").string() + "/");
+        EXPECT_EQ(khy::currentProjectManifest("").title, "Broken Game") << "a broken game.json, the path with a trailing slash";
+    }
+    {
+        const khy_test::ScopedEnv none("KHY_PROJECT_DIR", "");
+        EXPECT_EQ(khy::currentProjectManifest((root / "Lost Game").string()).title, "") << "not opened from the launcher: as before";
+    }
+    fs::remove_all(root);
+}

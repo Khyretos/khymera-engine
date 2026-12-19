@@ -202,8 +202,17 @@ std::string gameFolderOfScripts(const std::string& scriptsDir) {
 
 GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     std::string folder = fallbackFolder;
-    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) folder = project;
+    const char* project = std::getenv("KHY_PROJECT_DIR");
+    if (project && *project) folder = project;
     if (folder.empty()) return GameManifest{};
+    // U2: a project opened from the launcher is never called by the program it runs in ("Starter Game"), also when its
+    // game.json is missing or broken: its folder's name stands in, as it does for a game.json without a title.
+    GameManifest none;
+    if (project && *project) {
+        std::filesystem::path name = std::filesystem::path(folder);
+        if (!name.has_filename()) name = name.parent_path(); // "games/x/"
+        none.title = name.filename().string();
+    }
     try {
         return readManifest(folder, false);
     } catch (const std::exception&) {
@@ -215,7 +224,7 @@ GameManifest currentProjectManifest(const std::string& fallbackFolder) {
         if (!name.empty() && name != "." && name != "..") return readManifest((std::filesystem::path("marketplace") / name).string(), false);
     } catch (const std::exception&) {
     }
-    return GameManifest{};
+    return none;
 }
 
 } // namespace khy

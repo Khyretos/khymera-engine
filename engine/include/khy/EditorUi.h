@@ -212,6 +212,9 @@ void tabTips();
 void reveal(const char* name);
 // The item just drawn takes part in reveal()/pulse() under `name` (a list row, a tile): scrolled to and outlined when asked for.
 void revealItem(const char* name);
+// The Assistant's pointer (ui::point, U2) can find this part by `name`: a Scene tree row by its object's name, drawn at
+// min..max (screen pixels). Panels need nothing: their tab is found by its name and all of a panel by "<name> panel".
+void pointable(const char* name, const glm::vec2& min, const glm::vec2& max);
 // The same, pulsing for `seconds` (1 to 3) instead of a steady outline: the AI's "here it is" (task 236, khy/AiTools.h pulse).
 void pulse(const char* name, double seconds);
 // The name ui::reveal is waiting for, or "" (tests).

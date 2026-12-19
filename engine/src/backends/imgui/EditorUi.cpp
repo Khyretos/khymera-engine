@@ -730,7 +730,8 @@ void icon(Icon ic, uint32_t tint) {
 namespace {
 int g_quietTips = 0; // > 0: the widget's own tip is left out (an explain() follows it)
 const char* g_tipLabel = nullptr; // the visible name of the control tip() is called for (button, menu row...), for ui::point
-void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max);
+// scroll: the window drawing it is scrolled to show it (false for a panel or its tab, which no window scrolls to).
+void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max, bool scroll = true);
 bool revealHere(const char* name, ImVec2 min, ImVec2 max);
 } // namespace
 
@@ -1010,6 +1011,10 @@ bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
 
 void revealItem(const char* name) { revealHere(name, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()); }
 
+void pointable(const char* name, const glm::vec2& min, const glm::vec2& max) {
+    if (name && *name) pointHere(name, nullptr, ImVec2(min.x, min.y), ImVec2(max.x, max.y));
+}
+
 
 
 // ---------------------------------------------------------------- the assistant's pointer (ui::point)
@@ -1054,7 +1059,7 @@ int pointScore(std::string_view label, std::string_view tipText) {
 void drawPointer(ImGuiContext* ctx, ImGuiContextHook*);
 
 // Every named control comes by here with its rect: the best fit of the frame is the one pointed at.
-void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max) {
+void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max, bool scroll) {
     if (g_point.state == PointState::None && !ImGui::GetCurrentContext()) return;
     const char* labelEnd = label ? ImGui::FindRenderedTextEnd(label) : nullptr;
     const std::string_view l = label ? std::string_view(label, size_t(labelEnd - label)) : std::string_view();
@@ -1069,7 +1074,7 @@ void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max) {
     if (score <= g_point.bestScore) return;
     g_point.bestScore = score;
     g_point.best = ImRect(min, max);
-    g_point.bestWindow = ImGui::GetCurrentWindow();
+    g_point.bestWindow = scroll ? ImGui::GetCurrentWindow() : nullptr;
     g_point.bestName = std::string(l.empty() && tipText ? std::string_view(tipText).substr(0, 60) : l);
 }
 
@@ -1280,6 +1285,14 @@ void tabTips() {
         // The mouse tests and the AI read the tip in every view, also for a tab whose panel this view does not show this
         // frame (b43: Project Health's tab had an empty tip in the Code and Assets views); only the drawn tooltip waits for a shown tab.
         uiprobe::noteTipFor(w->TabId, all.c_str());
+        // The Assistant's pointer (ui::point, U2: "point at the part I mean") finds a panel by its name: its tab, and
+        // "<name> panel" for all of it while it shows.
+        {
+            const std::string tabName = t->what.substr(0, t->what.find(": "));
+            const ImRect& tab = w->DC.DockTabItemRect;
+            if (!node->IsHiddenTabBar() && tab.GetWidth() > 0.0f) pointHere(tabName.c_str(), all.c_str(), tab.Min, tab.Max, false);
+            if (w->DockTabIsVisible) pointHere((tabName + " panel").c_str(), all.c_str(), w->Pos, ImVec2(w->Pos.x + w->Size.x, w->Pos.y + w->Size.y), false);
+        }
         if (node->IsHiddenTabBar() || !(w->Active || w->WasActive)) continue;
         // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
         if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
