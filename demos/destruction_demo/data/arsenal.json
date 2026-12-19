@@ -38,8 +38,7 @@
         "POLYGON_BattleRoyale/SM_Wep_Rifle_Assault_02"
       ],
       "sledge": [
-        "POLYGON_Construction/SM_Tool_Hammer_Sledge",
-        "POLYGON_Construction/SM_Tool_Sledgehammer_01"
+        "POLYGON_Construction/SM_Tool_Hammer_Sledge"
       ]
     },
     "Hand breaker": {

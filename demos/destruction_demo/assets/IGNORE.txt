@@ -1,0 +1,11 @@
+# Names in this demo's code and data that are not files to bake (read by tools/project/gather_assets.py and
+# tools/ci/check_bake_complete.py; one per line, a line starting with "#" is a comment).
+# Row 24 step 2: mesh parts (nodes) inside SK_Veh_Excavator_02.fbx, named by interactions.json's vehicle rig, not files.
+SK_Veh_Excavator_02_Top
+SK_Veh_Excavator_02_Arm_01
+SK_Veh_Excavator_02_Arm_02
+SK_Veh_Excavator_02_Bucket_03
+SK_Veh_Excavator_02_Joystick_01
+SK_Veh_Excavator_02_Joystick_02
+SK_Veh_Excavator_02_Lever_01
+SK_Veh_Excavator_02_Lever_02
