@@ -112,8 +112,11 @@ Build time (G876, Windows PC, Debug, 19 Dec: an engine-header change took 10.5 m
 the engine archive 130 s): the list is read from the engine's object files, only the ones that changed (a cache beside
 the `.def`), while the archive is written; the `.def` and import library are rewritten only when a name came or went,
 so nothing relinks otherwise; with Ninja the game's own objects no longer wait for the list. Hot-reload MinGW builds
-write thin archives (`KHY_THIN_ARCHIVES`: the archive names its objects instead of copying them). `-DKHY_LINKER=lld`
-links with LLVM's linker (the KD Debug link with GNU ld: 181-260 s).
+write thin archives (`KHY_THIN_ARCHIVES`: the archive names its objects instead of copying them). MinGW builds that are not
+Release link with LLVM's lld when the compiler can use it (`KHY_LINKER=auto`, the default; install it with
+`pacman -S mingw-w64-x86_64-lld`): the KD Debug link took 5-7 s instead of 181-260 s with GNU ld, and a change to the
+player module rebuilt in 30-45 s instead of 4-5 min. `-DKHY_LINKER=` (empty) goes back to the compiler's own linker; a
+build folder configured before keeps the empty value it had until you pass `-DKHY_LINKER=auto`.
 
 Turn it on with `cmake -DKHY_HOT_RELOAD=ON` in an MSYS2 build. The rest works as on Linux: `KHY_HOT_MODULES` (split by
 `;` only, since `C:` has a colon), `bin/hot/lib<target>.dll`, and the same log lines.

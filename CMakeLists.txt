@@ -155,12 +155,25 @@ if(KHY_THIN_ARCHIVES)
         set(CMAKE_${_khy_lang}_ARCHIVE_APPEND "<CMAKE_AR> qT <TARGET> <LINK_FLAGS> <OBJECTS>")
     endforeach()
 endif()
-# G876: the warm Debug link of KD took 181-260 s with GNU ld on the Windows PC. KHY_LINKER=lld (MSYS2:
-# mingw-w64-x86_64-lld) links with LLVM's linker instead [theory: many times faster on big Debug programs]; empty = the
-# compiler's own. The A/B is in proof-recipes-1213/hard.md "G876 build speed".
-set(KHY_LINKER "" CACHE STRING "Linker for gcc/clang builds (-fuse-ld=...): empty = the compiler's own, lld = LLVM's")
-if(KHY_LINKER)
-    add_link_options(-fuse-ld=${KHY_LINKER})
+# G876: the warm Debug link of KD took 181-260 s with GNU ld on the Windows PC; LLVM's lld (MSYS2: mingw-w64-x86_64-lld)
+# took 5-7 s, and a player change rebuilt in 30-45 s instead of 225-245 (Windows PC, 19 Dec, proof-progress-1219-windows-
+# g876-speed-2250.txt; the game starts and hot swaps). KHY_LINKER: auto (the default) = lld on MinGW builds that are not
+# Release when the compiler can use it, else the compiler's own; empty = the compiler's own; lld, gold, ... = that one.
+set(KHY_LINKER "auto" CACHE STRING "Linker for gcc/clang builds (-fuse-ld=...): auto = lld on MinGW non-Release builds when found, empty = the compiler's own")
+set(_khy_linker "${KHY_LINKER}")
+if(_khy_linker STREQUAL "auto")
+    set(_khy_linker "")
+    if(MINGW AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+        include(CheckLinkerFlag)
+        check_linker_flag(CXX "-fuse-ld=lld" KHY_HAS_LLD)
+        if(KHY_HAS_LLD)
+            set(_khy_linker lld)
+        endif()
+    endif()
+endif()
+if(_khy_linker)
+    message(STATUS "Linking with ${_khy_linker} (KHY_LINKER=${KHY_LINKER})")
+    add_link_options(-fuse-ld=${_khy_linker})
 endif()
 # 205: the GCC runtimes go inside every program, on every MinGW build, not only in the cross build's toolchain
 # file: a native MSYS2 build linked libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll, which are not
