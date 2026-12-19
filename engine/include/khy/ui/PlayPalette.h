@@ -47,6 +47,9 @@ public:
     void setVisible(bool visible);
     // Sets the hint and the cells.
     void set(const std::string& hint, const std::vector<Cell>& cells);
+    // The same, and `colours` (by cell index) gives a cell's picture its own background, "#rgb" / "#rrggbb"
+    // (alpha optional); empty or not a hex colour = the usual grey. The tool in hand stays yellow.
+    void set(const std::string& hint, const std::vector<Cell>& cells, const std::vector<std::string>& colours);
     // What graphs say and the score, big at the top (empty: none).
     void setWords(const std::string& said, const std::string& score);
 

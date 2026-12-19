@@ -12224,6 +12224,7 @@ constexpr ApiEntry kEntries[] = {
     { "set", "void set(const glm::ivec3& p, Sample s)", "Writes the sample at a point (ignored outside the grid); a uniform chunk gets its own samples.", "khy/VoxelField.h" },
     { "set", "void set(const std::string& asset, const std::string& material)", "Chooses what `asset` is made of; \"\" goes back to the guess.", "khy/PropMaterials.h" },
     { "set", "void set(const std::string& hint, const std::vector<Cell>& cells)", "Sets the hint and the cells.", "khy/ui/PlayPalette.h" },
+    { "set", "void set(const std::string& hint, const std::vector<Cell>& cells, const std::vector<std::string>& colours)", "The same, and `colours` (by cell index) gives a cell's picture its own background, \"#rgb\" / \"#rrggbb\" (alpha optional); empty or not a hex colour = the usual...", "khy/ui/PlayPalette.h" },
     { "set", "void set(const std::string& key, bool v) { put(key, Value(v)); }", "Stores a bool under a name.", "khy/ai/BehaviorTree.h" },
     { "set", "void set(const std::string& key, const char* v) { put(key, Value(std::string(v))); }", "Stores text.", "khy/ai/BehaviorTree.h" },
     { "set", "void set(const std::string& key, const glm::vec3& v) { put(key, Value(v)); }", "Stores a vector.", "khy/ai/BehaviorTree.h" },

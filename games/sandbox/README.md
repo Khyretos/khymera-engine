@@ -79,6 +79,7 @@ Environment variables (all read in `SandboxModule::init()` or
 | `KHY_SANDBOX_MODE=build` | Starts in the editor. `play` (the default) starts in Play mode; `walk` starts in Play mode walking as the person (the shared player body); anything else logs a warning. |
 | `KHY_SANDBOX_LAYOUT=file` | Loads a level at startup (screenshots, sharing). |
 | `KHY_SANDBOX_SAVE=file` | Saves the level right after startup. With `KHY_SANDBOX_LAYOUT` it converts an old layout file to a `khy.scene`. |
+| `KHY_SANDBOX_BUILD_BAR=file` | Build mode's big touch buttons from this file instead of the game's `build_bar.json` or the sandbox's own [build_bar.json](build_bar.json) (actions move, rotate, scale, copy, delete, undo, redo, save, play; a label, a big word or an icon, a colour each). Developer builds. |
 | `KHY_SANDBOX_REPLAY=file` | Plays timed finger and virtual-gamepad input (see "Replays" below). |
 | `KHY_SANDBOX_LOOK=bat` or `level` | Starts with that graph open. Any block id works (`sheep`, `person`...). Read with `khy::dev::env`, so it is compiled out of shipping builds. |
 

@@ -549,6 +549,16 @@ private:
     PlayPalette m_palette;
     PlayPalette m_buildBar; // G265: Build mode's big touch buttons (Move, Rotate, Scale, Copy, Delete, Undo, Play) in the same RmlUi row, for a finger
     void buildBarPressed(const std::string& id);
+    // G265 slice 2: the bar's buttons as data (games/sandbox/build_bar.json, a game's own build_bar.json, or
+    // KHY_SANDBOX_BUILD_BAR); the built-in list when none reads. Each button: an action ("do"), label, word, icon, colour.
+    struct BuildButton {
+        std::string action, label, word, icon, colour;
+    };
+    std::vector<BuildButton> m_buildButtons;
+    std::string m_buildHint, m_buildHintPicked;
+    std::string m_buildNote;        // "Saved!" after the Save button, until the next press or a few seconds
+    double m_buildNoteUntil = 0.0;  // steady seconds
+    void loadBuildBar();
     // Build mode's panels (RmlUi): the asset pictures, the tools and
     // settings, and the way back to Play.
     FormPanel m_assetsPanel{ "assets", "left: 10dp; top: 10dp; width: 300dp;" };

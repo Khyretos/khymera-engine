@@ -5,6 +5,8 @@
 #include "khy/RmlTextSafety.h"
 
 
+#include <algorithm>
+#include <cctype>
 #include <string>
 #include <utility>
 #include <vector>
@@ -62,6 +64,12 @@ div { display: block; }
 </rml>)RML";
 
 std::string esc(const std::string& s) { return khy::escapeRmlText(s); }
+// A cell's own colour, only as "#" and 3, 4, 6 or 8 hex digits (it goes into a style attribute).
+bool hexColour(const std::string& c) {
+    if (c.size() != 4 && c.size() != 5 && c.size() != 7 && c.size() != 9) return false;
+    if (c[0] != '#') return false;
+    return std::all_of(c.begin() + 1, c.end(), [](char ch) { return std::isxdigit(static_cast<unsigned char>(ch)) != 0; });
+}
 
 // More pictures than this and they are drawn smaller (#bar.compact).
 constexpr size_t kRoomyCells = 12;
@@ -109,11 +117,17 @@ void PlayPalette::setVisible(bool visible) {
     else m_doc.hide();
 }
 
-void PlayPalette::set(const std::string& hint, const std::vector<Cell>& cells) {
+void PlayPalette::set(const std::string& hint, const std::vector<Cell>& cells) { set(hint, cells, {}); }
+
+void PlayPalette::set(const std::string& hint, const std::vector<Cell>& cells, const std::vector<std::string>& colours) {
     if (!m_doc) return;
     std::string rml;
-    for (const Cell& c : cells) {
-        rml += "<div class=\"cell" + std::string(c.on ? " on" : "") + "\" data-cell=\"" + esc(c.id) + "\"><div class=\"pic\">";
+    for (size_t i = 0; i < cells.size(); ++i) {
+        const Cell& c = cells[i];
+        // The tool in hand keeps the yellow "on" look; any other cell may carry its own colour.
+        const std::string& colour = i < colours.size() ? colours[i] : std::string();
+        const std::string style = !c.on && hexColour(colour) ? " style=\"background-color: " + colour + ";\"" : "";
+        rml += "<div class=\"cell" + std::string(c.on ? " on" : "") + "\" data-cell=\"" + esc(c.id) + "\"><div class=\"pic\"" + style + ">";
         if (!c.image.empty()) rml += "<img src=\"" + esc(c.image) + "\"/>";
         else rml += "<span class=\"word\">" + esc(c.word.empty() ? c.label : c.word) + "</span>";
         rml += "</div><div class=\"label\">" + esc(c.label) + "</div></div>";

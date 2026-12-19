@@ -40,11 +40,13 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <iterator>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -185,6 +187,7 @@ void SandboxModule::init(khy::Application& app) {
         if (!m_gameFolder.empty()) loadBlockFiles((std::filesystem::path(m_gameFolder) / "blocks").string());
     }
     m_blockAssets.assign(m_blocks.size(), {});
+    loadBuildBar();
     initGraphs(); // before a level loads: levels carry graphs
     bool startWalking = false;
     if (const char* mode = std::getenv("KHY_SANDBOX_MODE")) {
@@ -2490,15 +2493,18 @@ void SandboxModule::updatePalette() {
     m_buildBar.setVisible(build && !(m_shell && m_shell->menuOpen()));
     if (build) {
         const bool any = !m_selection.empty();
-        std::vector<PlayPalette::Cell> cells = {
-            { "b:move", "Move", "Move", "", m_gizmo == Gizmo::Move },
-            { "b:rotate", "Turn", "Turn", "", m_gizmo == Gizmo::Rotate },
-            { "b:scale", "Size", "Size", "", m_gizmo == Gizmo::Scale },
-            { "b:copy", "Copy", "Copy", "", false },
-            { "b:delete", "Delete", "Delete", "", false },
-            { "b:undo", "Undo", "Undo", "", false },
-            { "b:play", "Play", "Play!", "", false } };
-        m_buildBar.set(any ? "Drag the arrows to change it. Copy, Delete and Undo work on what is picked." : "Tap something in the world to pick it, then Move, Turn or Size it.", cells);
+        std::vector<PlayPalette::Cell> cells;
+        std::vector<std::string> colours;
+        cells.reserve(m_buildButtons.size());
+        for (const BuildButton& b : m_buildButtons) {
+            const bool on = (b.action == "move" && m_gizmo == Gizmo::Move) || (b.action == "rotate" && m_gizmo == Gizmo::Rotate) ||
+                            (b.action == "scale" && m_gizmo == Gizmo::Scale);
+            cells.push_back({ "b:" + b.action, b.label, b.word, b.icon, on });
+            colours.push_back(b.colour);
+        }
+        const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (!m_buildNote.empty() && now > m_buildNoteUntil) m_buildNote.clear();
+        m_buildBar.set(!m_buildNote.empty() ? m_buildNote : any ? m_buildHintPicked : m_buildHint, cells, colours);
         m_paletteCells = m_buildBar.cellCentres();
         return;
     }
@@ -2578,13 +2584,74 @@ void SandboxModule::updatePalette() {
 // G265: the Build bar's buttons do what the editor's keys do.
 void SandboxModule::buildBarPressed(const std::string& id) {
     if (m_mode != Mode::Build) return;
+    m_buildNote.clear();
     if (id == "b:move") m_gizmo = Gizmo::Move;
     else if (id == "b:rotate") m_gizmo = Gizmo::Rotate;
     else if (id == "b:scale") m_gizmo = Gizmo::Scale;
     else if (id == "b:copy") duplicateSelection();
     else if (id == "b:delete") deleteSelection();
     else if (id == "b:undo") undo();
-    else if (id == "b:play") setMode(Mode::Play);
+    else if (id == "b:redo") redo();
+    else if (id == "b:save") {
+        // Build, Play to test, back to Build (the level as placed comes back), Save: the Mario-Maker loop on one bar.
+        const bool ok = saveLayout(m_layoutPath);
+        m_buildNote = ok ? "Saved! Press Play to try it." : "Could not save: " + m_status;
+        m_buildNoteUntil = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() + 3.0;
+    } else if (id == "b:play") setMode(Mode::Play);
+}
+
+// G265 slice 2: the Build bar from data. First that reads: KHY_SANDBOX_BUILD_BAR, the game's build_bar.json,
+// the sandbox's own (sandbox_build_bar.json next to the program); else the built-in seven.
+void SandboxModule::loadBuildBar() {
+    static const char* const kActions[] = { "move", "rotate", "scale", "copy", "delete", "undo", "redo", "save", "play" };
+    m_buildHint = "Tap something in the world to pick it, then Move, Turn or Size it.";
+    m_buildHintPicked = "Drag the arrows to change it. Copy, Delete and Undo work on what is picked.";
+    m_buildButtons = { { "move", "Move", "Move", "", "" },       { "rotate", "Turn", "Turn", "", "" }, { "scale", "Size", "Size", "", "" },
+                       { "copy", "Copy", "Copy", "", "" },       { "delete", "Delete", "Delete", "", "" },
+                       { "undo", "Undo", "Undo", "", "" },       { "play", "Play", "Play!", "", "" } };
+    std::vector<std::filesystem::path> candidates;
+    if (const char* file = khy::dev::env("KHY_SANDBOX_BUILD_BAR"); file && *file) candidates.emplace_back(file);
+    if (!m_gameFolder.empty()) candidates.push_back(std::filesystem::path(m_gameFolder) / "build_bar.json");
+    const char* exeDir = khy::runtimeBasePath();
+    candidates.push_back(std::filesystem::path(exeDir ? exeDir : "") / "sandbox_build_bar.json");
+    std::error_code ec;
+    for (const std::filesystem::path& file : candidates) {
+        if (!std::filesystem::is_regular_file(file, ec)) continue;
+        try {
+            khy::isolation::ifstream in(file, std::ios::binary);
+            std::stringstream text;
+            text << in.rdbuf();
+            const nlohmann::json j = nlohmann::json::parse(text.str());
+            std::vector<BuildButton> buttons;
+            for (const auto& b : j.at("buttons")) {
+                BuildButton bb;
+                bb.action = b.value("do", std::string());
+                if (std::find(std::begin(kActions), std::end(kActions), bb.action) == std::end(kActions)) {
+                    khy::log::get(name())->warn("{}: button action '{}' is not one of move, rotate, scale, copy, delete, undo, redo, save, play; skipped",
+                                                file.string(), bb.action);
+                    continue;
+                }
+                bb.label = b.value("label", bb.action);
+                bb.word = b.value("word", bb.label);
+                bb.colour = b.value("colour", std::string());
+                if (std::string icon = b.value("icon", std::string()); !icon.empty())
+                    bb.icon = std::filesystem::path(icon).is_absolute() ? icon : (file.parent_path() / icon).string();
+                buttons.push_back(std::move(bb));
+            }
+            if (buttons.empty()) {
+                khy::log::get(name())->warn("{}: no buttons; trying the next build bar", file.string());
+                continue;
+            }
+            m_buildButtons = std::move(buttons);
+            m_buildHint = j.value("hint", m_buildHint);
+            m_buildHintPicked = j.value("hint_picked", m_buildHintPicked);
+            khy::log::get(name())->info("build bar: {} button(s) from {}", m_buildButtons.size(), file.string());
+            return;
+        } catch (const std::exception& e) {
+            khy::log::get(name())->warn("{}: {}; trying the next build bar", file.string(), e.what());
+        }
+    }
+    khy::log::get(name())->info("build bar: the built-in {} buttons", m_buildButtons.size());
 }
 
 void SandboxModule::palettePressed(const std::string& id) {

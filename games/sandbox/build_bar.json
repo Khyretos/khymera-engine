@@ -1,0 +1,16 @@
+{
+  "_comment": "G265: Build mode's big touch buttons, left to right. 'do' is the action: move, rotate, scale, copy, delete, undo, redo, save, play. 'word' is the big text when there is no 'icon' (a PNG next to this file or a full path); 'colour' is the button's background (#rrggbb). A game may put its own build_bar.json in its folder; KHY_SANDBOX_BUILD_BAR=file picks another.",
+  "hint": "Tap something in the world to pick it, then Move, Turn or Size it.",
+  "hint_picked": "Drag the arrows to change it. Copy, Delete and Undo work on what is picked.",
+  "buttons": [
+    { "do": "move",   "label": "Move",   "word": "Move",  "colour": "#bfe0ff" },
+    { "do": "rotate", "label": "Turn",   "word": "Turn",  "colour": "#c9f0c4" },
+    { "do": "scale",  "label": "Size",   "word": "Size",  "colour": "#e6d4ff" },
+    { "do": "copy",   "label": "Copy",   "word": "Copy",  "colour": "#fff0b8" },
+    { "do": "delete", "label": "Delete", "word": "Bin",   "colour": "#ffc9c2" },
+    { "do": "undo",   "label": "Undo",   "word": "Undo",  "colour": "#e8ebf2" },
+    { "do": "redo",   "label": "Redo",   "word": "Redo",  "colour": "#e8ebf2" },
+    { "do": "save",   "label": "Save",   "word": "Save",  "colour": "#c4ecec" },
+    { "do": "play",   "label": "Play",   "word": "Play!", "colour": "#9fe3a0" }
+  ]
+}
