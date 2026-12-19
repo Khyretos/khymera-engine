@@ -1,0 +1,3 @@
+# Run-time asset names that are not baked on purpose (tools/ci/check_bake_complete.py): "file.lua: prefix  # why".
+scripts/town.lua: models/town/  # G485: the TOWN scenario bakes each generated house itself (house.plan bake) and loads that file
+scripts/town.lua:  # G485: models.load(file .. ".obj") of that same baked house (an extension join has no prefix)
