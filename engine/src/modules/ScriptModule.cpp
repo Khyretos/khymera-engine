@@ -1403,10 +1403,14 @@ void ScriptModule::bindAll() {
     });
 
     // light.*: lamps a script places, khy/ScriptLights.h: free slots of Lighting::lights after the sun, taken back when the script goes
-    vm.registerFunction("light", "point", [this, app](lua_State* L) {
+    // light.point{...} and light.spot{...} (G837: light.point with a cone round dir; a light.point given outer is one too)
+    auto placeLight = [this, app](lua_State* L, bool spot) -> int {
         luaL_checktype(L, 1, LUA_TTABLE);
         ScriptLights::Desc d;
         d.position = ScriptVM::fieldVec3(L, 1, "pos", d.position);
+        d.direction = ScriptVM::fieldVec3(L, 1, "dir", d.direction);
+        d.spotInner = ScriptVM::fieldNumber(L, 1, "inner", spot ? 25.0f : 0.0f);
+        d.spotOuter = ScriptVM::fieldNumber(L, 1, "outer", spot ? 35.0f : 0.0f);
         d.color = ScriptVM::fieldVec3(L, 1, "color", d.color);
         d.intensity = ScriptVM::fieldNumber(L, 1, "intensity", d.intensity);
         d.range = ScriptVM::fieldNumber(L, 1, "range", d.range);
@@ -1423,6 +1427,11 @@ void ScriptModule::bindAll() {
             d.color = edit->second.color;
             d.intensity = edit->second.intensity;
             d.range = edit->second.range;
+            if (edit->second.spotOuter > 0.0f) { // G837: a cone set in the editor
+                d.direction = edit->second.travels;
+                d.spotInner = edit->second.spotInner;
+                d.spotOuter = edit->second.spotOuter;
+            }
         }
         const int slot = m_lights.add(app->lighting(), src, d);
         if (slot >= 0) {
@@ -1443,7 +1452,9 @@ void ScriptModule::bindAll() {
         }
         lua_pushinteger(L, slot);
         return 1;
-    });
+    };
+    vm.registerFunction("light", "point", [placeLight](lua_State* L) { return placeLight(L, false); });
+    vm.registerFunction("light", "spot", [placeLight](lua_State* L) { return placeLight(L, true); });
     auto ownLight = [this](lua_State* L, const char* what) -> int {
         const int slot = static_cast<int>(luaL_checkinteger(L, 1));
         if (!m_lights.owns(slot, m_vm->currentSource())) khy::luaError(L, "%s: %d is not a light this script placed", what, slot);
@@ -1475,6 +1486,9 @@ void ScriptModule::bindAll() {
         l.castsShadows = ScriptVM::fieldBool(L, 2, "shadows", l.castsShadows);
         l.rayShadows = ScriptVM::fieldBool(L, 2, "rays", l.rayShadows);
         l.inverseSquare = ScriptVM::fieldBool(L, 2, "inverseSquare", l.inverseSquare);
+        l.direction = ScriptVM::fieldVec3(L, 2, "dir", l.direction); // G837: a spot's cone (outer 0: a point light again)
+        l.spotInner = ScriptVM::fieldNumber(L, 2, "inner", l.spotInner);
+        l.spotOuter = ScriptVM::fieldNumber(L, 2, "outer", l.spotOuter);
         l.enabled = ScriptVM::fieldBool(L, 2, "on", l.enabled);
         if (placed && placed->baked) l.enabled = false; // its copy in the scene is the one that shines
         return 0;

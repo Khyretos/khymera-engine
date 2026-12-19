@@ -545,6 +545,33 @@ its 32 bytes: the intensity goes up negative, and the light loop divides by
 describes for Unreal Engine 4 ("Real Shading in Unreal Engine 4", SIGGRAPH
 2013 course notes); ours keeps its 1 m soft core instead of a source radius.
 
+**Spot lights (G837 step 1, 2026-12-19).** A lamp that shines in a cone: a
+street lamp's pool, a headlamp, a stage light. `Light::spotOuter` above 0
+makes a point light a spot round `Light::direction` (straight down by
+default): full light within `spotInner` degrees of its axis, nothing past
+`spotOuter` (both from the axis, at most 89), and in between the clamped
+scale and offset on the cosine, squared, as Frostbite does (Lagarde and de
+Rousiers 2014, section 4.7.1). The cone sits on top of the range, the
+inverse square and the clip box, and is the same in every place that lights
+with a lamp (`khy::spotCone` and `khy::spotShare` in khy/SpotLight.h:
+`Light::falloffAt` and so the light probes, the lightmap baker's lamps
+(`LightmapLights::Point::cone`), the lit shaders' `lightFalloff`,
+the volumetric fog and the ground mist's lamps, the clustered many lights,
+and the GL tier's folded key lights). The key lights' cones ride at the end of
+the lighting block (`spotCones`, 16 x 16 bytes), so the vertex shaders' shorter
+copies of it keep their offsets; a many-light record grows to 80 bytes. A
+light that is no spot has the cone (0, 0, 0, 1): the test lets it through
+everywhere, so every scene made before keeps its look.
+Lua: `light.spot{pos, dir, inner = 25, outer = 35, ...}` (or `light.point`
+with `outer`), `light.set(id, {dir, inner, outer})`, `editor.light`. The
+Inspector shows Cone (and, once it is above 0, Travels and Full light within)
+for a light and for a prefab's light part (which shines down its own -y, so
+its Turn aims it); `editor_placed.json` keeps a script spot's cone as
+`"spot": {"travels", "inner", "outer"}`, and Move into Scene keeps it in the
+scene light's prefab. Not yet: spot shadows (step 2) and the editor's cone
+gizmo (step 3); a spot with `shadows` keeps the point light's six-face
+shadow until then.
+
 **Street lamps and the shop fronts' dark bands (task 133f, 2026-11-14).**
 Broad dark diagonal bands lay across the town's shop fronts at night. They
 were not shadows (they stay with every shadow off): with the range fade

@@ -13,6 +13,7 @@ struct ManyLight {
     vec4 colorIntensity;
     vec4 clipCentreRange; // the shading's (lighting_ubo.glsl); the cells list by positionRange alone
     vec4 clipHalfYaw;
+    vec4 cone; // G837: the shading's; a spot is listed by its sphere all the same
 };
 layout(std430, set = 0, binding = 0) readonly buffer ManyLights { ManyLight lights[]; };
 layout(std430, set = 0, binding = 1) writeonly buffer ClusterCounts { uint counts[]; };

@@ -720,6 +720,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 g.colorIntensity = glm::vec4(l.color, l.inverseSquare ? -l.intensity : l.intensity);
                 g.clipCentreRange = glm::vec4(l.clipCentre, l.range > 0.0f ? l.range : Lighting::kDefaultManyRange);
                 if (l.clipped()) g.clipHalfYaw = glm::vec4(l.clipHalf, l.clipYaw);
+                g.cone = l.spotCone(); // G837
                 manyLights.push_back(g);
             }
         if (!manyLights.empty()) {

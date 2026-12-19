@@ -1,6 +1,7 @@
 // The lightmap baker for still levels (khy/Lightmap.h, task 87 step 1).
 #include "TestEnv.h"
 #include "khy/Lightmap.h"
+#include "khy/SpotLight.h"
 #include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
 
@@ -184,6 +185,27 @@ TEST(Lightmap, ALampLightsOnlyWithinItsRangeAndNotThroughTheBlock) {
     const auto beyond = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, -4.9f }); // 5.13 m off
     ASSERT_TRUE(beyond);
     EXPECT_EQ(brightness(lightAt(image, *beyond)), 0.0f) << "past the lamp's range";
+}
+
+TEST(Lightmap, ASpotLampLightsOnlyInsideItsCone) {
+    Scene s;
+    s.lights.sunColor = glm::vec3(0.0f);
+    s.lights.skyColor = glm::vec3(0.0f);
+    // 3 m up, pointing straight down: full light within 20 degrees, none past 30.
+    s.lights.points.push_back({ .position = { -3.0f, 3.0f, 0.0f }, .color = { 4.0f, 4.0f, 4.0f }, .range = 8.0f,
+                                .cone = khy::spotCone({ 0.0f, -1.0f, 0.0f }, 20.0f, 30.0f) });
+    const khy::LightmapLayout layout = khy::layoutLightmap(s.meshes, { .texelsPerMeter = 8.0f });
+    ASSERT_EQ(layout.error, "");
+    const khy::LightmapImage image = khy::bakeLightmap(s.meshes, layout, s.lights);
+    const auto inside = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 0.9f });  // about 18 degrees off the axis
+    const auto outside = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 2.6f }); // about 41 degrees off
+    ASSERT_TRUE(inside && outside);
+    EXPECT_GT(brightness(lightAt(image, *inside)), 0.5f);
+    EXPECT_EQ(brightness(lightAt(image, *outside)), 0.0f) << "past the outer cone";
+    // The same lamp all round lights that spot.
+    s.lights.points[0].cone = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    const khy::LightmapImage round = khy::bakeLightmap(s.meshes, layout, s.lights);
+    EXPECT_GT(brightness(lightAt(round, *outside)), 0.1f);
 }
 
 TEST(Lightmap, TheSameSeedBakesTheSamePictureOnAnyNumberOfThreads) {

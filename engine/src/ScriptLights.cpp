@@ -28,6 +28,9 @@ int ScriptLights::addKey(Lighting& lighting, const std::string& owner, const Des
         l.castsShadows = desc.shadows;
         l.rayShadows = desc.rays;
         l.inverseSquare = desc.inverseSquare;
+        l.direction = desc.direction; // G837: a spot's cone
+        l.spotInner = desc.spotInner;
+        l.spotOuter = desc.spotOuter;
         m_entries.push_back({i, owner});
         return i;
     }
@@ -54,6 +57,9 @@ int ScriptLights::addMany(Lighting& lighting, const std::string& owner, const De
     // G593 r5 (Windows 4e75014fb: still one broad lit road, no pool per post): the many lights kept the plain falloff
     // whatever the script asked, so every street lamp and room light past the first 14 lit a flat disk to its range.
     l.inverseSquare = desc.inverseSquare;
+    l.direction = desc.direction; // G837: a spot's cone (the many lights shade it too)
+    l.spotInner = desc.spotInner;
+    l.spotOuter = desc.spotOuter;
     const int slot = Lighting::kMaxLights + static_cast<int>(many);
     m_entries.push_back({slot, owner});
     return slot;

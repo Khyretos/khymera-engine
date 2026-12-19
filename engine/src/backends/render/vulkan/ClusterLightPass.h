@@ -32,8 +32,11 @@ public:
         // The cells list by positionRange alone.
         glm::vec4 clipCentreRange{ 0.0f };
         glm::vec4 clipHalfYaw{ 0.0f };
+        // G837: a spot's cone (Light::spotCone): (0, 0, 0, 1), no spot, lets the light through everywhere. The cells list a
+        // spot by its whole sphere all the same.
+        glm::vec4 cone{ 0.0f, 0.0f, 0.0f, 1.0f };
     };
-    static_assert(sizeof(GpuLight) == 64, "the shaders' ManyLight (lighting_ubo.glsl, cluster_lights.comp)");
+    static_assert(sizeof(GpuLight) == 80, "the shaders' ManyLight (lighting_ubo.glsl, cluster_lights.comp)");
 
     ClusterLightPass(VulkanDevice& device, const ClusterGrid& grid);
     ~ClusterLightPass();

@@ -325,7 +325,8 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     lighting.cutouts[1] = two.cutout();
     auto blockCutout = [&lighting](const glm::vec3& cameraAt) {
         const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
-        constexpr size_t kCutoutFromEnd = 4 * sizeof(glm::vec4); // cutout, then mistSlab, cutoutView and toon (LightingBlockData.h)
+        // cutout, then mistSlab, cutoutView and toon, then (G837) the 16 spot cones (LightingBlockData.h)
+        constexpr size_t kCutoutFromEnd = size_t(4 + khy::Lighting::kMaxLights) * sizeof(glm::vec4);
         glm::vec4 c(0.0f);
         if (block.size() >= kCutoutFromEnd) std::memcpy(&c, block.data() + block.size() - kCutoutFromEnd, sizeof(c));
         return c;
@@ -345,7 +346,7 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
         const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f), nullptr, 0, {}, 0.0f,
                                                                        nullptr, nullptr, nullptr, nullptr, own);
         glm::vec4 c(0.0f);
-        std::memcpy(&c, block.data() + block.size() - 4 * sizeof(glm::vec4), sizeof(c));
+        std::memcpy(&c, block.data() + block.size() - size_t(4 + khy::Lighting::kMaxLights) * sizeof(glm::vec4), sizeof(c)); // past the spot cones (G837)
         return c;
     };
     EXPECT_NEAR(ownBlock(camOne.position, 0).x, lighting.cutouts[0].point.x, 1e-4f) << "the block carries the view's own player's circle";

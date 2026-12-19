@@ -571,8 +571,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                    "Made from the project's id and where the script placed it; saved ids win."));
         }
         out.push_back(readOnly("Light", "Type", "Directional lights shine the same way everywhere (like the sun); point lights shine from a place.",
-                               PropKind::Text, [at] { return PropValue(std::string(at() && at()->isDirectional ? "directional" : "point")); },
-                               "Fixed when the light is made."));
+                               PropKind::Text, [at] { return PropValue(std::string(!at() ? "point" : at()->isDirectional ? "directional" : at()->isSpot() ? "spot" : "point")); },
+                               "Directional is fixed when the light is made; a point light with a Cone above 0 is a spot (G837)."));
         // Its values are made from the light's description (task 99, khy/EngineKinds.h): name, tip, range, unit and step once.
         const parts::KindDesc& desc = parts::lightKind();
         auto read = [at](const parts::FieldDesc& f) { return at() ? propValue(f, parts::lightValue(*at(), f.name)) : propValue(f, f.def); };
@@ -580,13 +580,16 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             // A light a script placed (light.point): position, colour, strength and range are kept by Save.
             out.push_back(readOnly("Light", "Saved as", "Its stable name for saved edits: the script and which of its light.point calls made it.",
                                    PropKind::Text, [key] { return PropValue(key); }, "Made from where the script placed it."));
-            describedProps(desc, { "position", "color", "intensity", "range" }, "Light", read,
+            // G837: Cone above 0 makes it a spot; then which way it points and where its full light ends show too.
+            std::vector<const char*> kept{ "position", "color", "intensity", "range", "spotOuter" };
+            if (li->isSpot()) kept.insert(kept.end(), { "travels", "spotInner" });
+            describedProps(desc, kept, "Light", read,
                            [self, at, key](const parts::FieldDesc& f, const PropValue& v) {
                                const Light* t = at();
                                if (!t) return;
                                Light next = *t;
                                parts::setLightValue(next, f.name, partValue(f, v));
-                               self->applyLight(key, LightOverride{ next.position, next.color, next.intensity, next.range, next.enabled });
+                               self->applyLight(key, LightOverride::of(next));
                            },
                            kPlacedKept, out, false);
         } else {
@@ -596,6 +599,11 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             names.push_back("color");
             names.push_back("intensity");
             if (!li->isDirectional) names.push_back("range");
+            if (!li->isDirectional) names.push_back("spotOuter"); // G837: above 0, a spot
+            if (li->isSpot()) {
+                names.push_back("travels");
+                names.push_back("spotInner");
+            }
             describedProps(desc, names, "Light", read,
                            [at](const parts::FieldDesc& f, const PropValue& v) {
                                if (Light* t = at()) parts::setLightValue(*t, f.name, partValue(f, v));

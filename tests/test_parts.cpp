@@ -665,7 +665,7 @@ TEST(EngineKinds, APrefabPartsRowsAreDescribedAndFollowItsKind) {
             if (prefabPartUsesField(part, f.name)) out.push_back(f.name);
         return out;
     };
-    EXPECT_EQ(rows(K::Light), (std::vector<std::string>{ "position", "turn", "color", "intensity", "range", "shadows", "inverseSquare", "name" }));
+    EXPECT_EQ(rows(K::Light), (std::vector<std::string>{ "position", "turn", "color", "intensity", "range", "shadows", "inverseSquare", "spotOuter", "name" }));
     EXPECT_EQ(rows(K::Effect), (std::vector<std::string>{ "position", "turn", "effect", "scale", "name" }));
     EXPECT_EQ(rows(K::Sound), (std::vector<std::string>{ "position", "turn", "sound", "volume", "name" }));
     EXPECT_EQ(rows(K::Model), (std::vector<std::string>{ "position", "turn", "model", "scale", "name" }));
@@ -690,6 +690,14 @@ TEST(EngineKinds, APrefabPartsRowsAreDescribedAndFollowItsKind) {
     EXPECT_TRUE(setPrefabPartValue(torch, "inverseSquare", true));
     EXPECT_TRUE(torch.inverseSquare);
     EXPECT_EQ(std::get<bool>(prefabPartValue(torch, "inverseSquare")), true);
+    // G837: a Cone above 0 makes the light a spot, and only then is "Full light within" a row of it.
+    EXPECT_FALSE(prefabPartUsesField(torch, "spotInner"));
+    EXPECT_TRUE(setPrefabPartValue(torch, "spotOuter", 120.0));
+    EXPECT_FLOAT_EQ(torch.spotOuter, khy::kSpotMaxDegrees) << "a cone is at most 89 degrees from its axis";
+    EXPECT_TRUE(setPrefabPartValue(torch, "spotOuter", 35.0));
+    EXPECT_TRUE(setPrefabPartValue(torch, "spotInner", 20.0));
+    EXPECT_TRUE(prefabPartUsesField(torch, "spotInner"));
+    EXPECT_DOUBLE_EQ(std::get<double>(prefabPartValue(torch, "spotInner")), 20.0);
     EXPECT_TRUE(setPrefabPartValue(torch, "color", glm::vec3(2.0f, 0.5f, -1.0f)));
     EXPECT_EQ(torch.color, glm::vec3(1.0f, 0.5f, 0.0f)) << "a colour is 0..1";
     EXPECT_TRUE(setPrefabPartValue(torch, "name", std::string("flame")));

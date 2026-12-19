@@ -6,6 +6,7 @@
 #include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
 #include "khy/SoftwareBvh.h"
+#include "khy/SpotLight.h"
 
 #include <stb_image_write.h>
 #include <xatlas.h>
@@ -319,7 +320,7 @@ LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const Lightm
             if (facing <= 0.0f || glm::dot(t.face, to) <= 0.0f) continue;
             const float reach = glm::length(lamp.position - origin);
             if (compressedBvhOccluded(bvh, origin, (lamp.position - origin) / std::max(reach, 1e-6f), std::max(0.0f, reach - options.bias))) continue;
-            light += lamp.color * (facing * lampFalloff(dist, lamp.range, lamp.inverseSquare));
+            light += lamp.color * (facing * lampFalloff(dist, lamp.range, lamp.inverseSquare) * spotShare(lamp.cone, -to));
         }
         // Cosine-weighted: the share of rays that get out is the share of the sky's light that arrives.
         if (sky) light += lights.skyColor * skyShare(bvh, t, origin, options.skyRays, options.skyReach, options.seed, uint32_t(i));

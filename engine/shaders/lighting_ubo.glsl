@@ -87,6 +87,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y), z = a lamp's reach in the per-step mist (m)
     vec4 cutoutView;        // the wide see-through circle (camera_cutout.glsl): x = the share of the screen it clears (0 = none), y = how see-through the rest of the wall in the way is (0 solid .. 1 gone), z = inside it at the middle, w = 0 the old cut, 1 + the rim's amount for the camera fade
     vec4 toon;              // toon light (khy::Lighting::Toon, pbr_common.glsl toonLight): x = bands (0 = off), y = band edge softness, z = kinds (1 terrain, 2 boxes and breakables, 4 models and the rest), w = strength (0 smooth .. 1 banded)
+    vec4 spotCones[MAX_LIGHTS]; // G837: each key light's spot cone (khy::Light::spotCone, khy/SpotLight.h): xyz = axis / (cos inner - cos outer), w = -cos outer times the same; (0, 0, 0, 1) = no spot. Last, so the vertex shaders' shorter copies of this block keep their offsets
 } lighting;
 
 // 0..1 value noise on a plane (smooth, cheap): the weather's patches and clouds.
@@ -160,6 +161,7 @@ struct ManyLight {
     // room's size (x 0: no room, it lights everything in reach), w = the room's turn about +y (radians).
     vec4 clipCentreRange;
     vec4 clipHalfYaw;
+    vec4 cone; // G837: a spot's cone (khy::Light::spotCone): (0, 0, 0, 1) for a light that is no spot
 };
 // Not on the GL tier (KHY_GL_TIER: OpenGL ES 3 / WebGL2 have no storage buffers;
 // docs/plans/rhi.md): there the 16 key lights light everything and decals are off.
@@ -522,15 +524,26 @@ int skyKind() { return int(lighting.skyZenith.a + 0.5); }
 
 // How much of light i reaches worldPos: 1 for the sun and for point lights with no range, params.x <= 0; otherwise (1 - (d / range)^4)^2, 1 at the light and 0 at range, as khy::Light::falloffAt.
 // params.w = 1: times 1 / (1 + d^2) as well (khy::Light::inverseSquare).
+// G837: how much of key light i's cone reaches worldPos: 1 inside the inner cone and for a light that is no spot
+// (its cone is (0, 0, 0, 1)), 0 past the outer one, smooth between (khy::spotShare, squared).
+float spotShare(int i, vec3 worldPos) {
+    vec4 cone = lighting.spotCones[i];
+    vec3 away = worldPos - lighting.lights[i].directionOrPosition.xyz;
+    float len = length(away);
+    if (len <= 1e-6) return 1.0; // at the lamp itself, as khy::Light::falloffAt
+    float t = clamp(dot(away / len, cone.xyz) + cone.w, 0.0, 1.0);
+    return t * t;
+}
+
 float lightFalloff(int i, vec3 worldPos) {
     if (lighting.lights[i].directionOrPosition.w < 0.5) return 1.0;
     float range = lighting.lights[i].params.x;
     float d = length(lighting.lights[i].directionOrPosition.xyz - worldPos);
-    float w = 1.0;
+    float w = spotShare(i, worldPos); // G837: a spot's cone; 1 for a point light
     if (range > 0.0) {
         float t = d / range;
-        w = clamp(1.0 - t * t * t * t, 0.0, 1.0);
-        w *= w;
+        float f = clamp(1.0 - t * t * t * t, 0.0, 1.0);
+        w *= f * f;
     }
     return lighting.lights[i].params.w > 0.5 ? w / (1.0 + d * d) : w;
 }
@@ -890,7 +903,7 @@ vec3 groundMistAlong(vec3 color, vec3 ro, vec3 rd, float dist) {
                 float d = length(lighting.lights[i].directionOrPosition.xyz - at);
                 if (d >= reach) continue;
                 float k = 1.0 - d / reach;
-                lampsAlong += w * lighting.lights[i].colorIntensity.rgb * intensity * (k * k / (1.0 + d * d));
+                lampsAlong += w * lighting.lights[i].colorIntensity.rgb * intensity * (k * k / (1.0 + d * d)) * spotShare(i, at); // G837: a spot lights only the mist in its cone
             }
         }
         through *= t;

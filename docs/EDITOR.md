@@ -953,7 +953,7 @@ its crackle sound, a candle that stands on a table. One file per prefab,
 
 | Part kind | What it becomes | Fields |
 |---|---|---|
-| Light | a point light (`light.point`) | colour, intensity, range, shadows |
+| Light | a point light (`light.point`), or a spot with a Cone above 0 (G837; it shines down the part's -y, Turn aims it) | colour, intensity, range, shadows, cone |
 | Effect | a particle effect by name (`fx.names()`), started with the copy | name, size |
 | Sound | a looping 3D sound event (`audio.play` names) | event, volume |
 | Model | another model that moves with this one | asset, scale |
@@ -2951,7 +2951,7 @@ models files them all; the Scene tree's filter also finds a group by name.
 |---|---|---|
 | Models a script placed (`models.spawn`) | position, turn, scale, tint, visible | yes: `editor_placed.json` in the scripts folder |
 | Groups (Put in group) | the folder a model is filed under in the scene tree | models a script placed: `editor_placed.json` ("groups"); others: until the game stops |
-| Lights a script placed (`light.point`) | position, colour, intensity, range | yes: `editor_placed.json`, as `level.lua light#2` |
+| Lights a script placed (`light.point`, `light.spot`) | position, colour, intensity, range, a spot's cone (G837) | yes: `editor_placed.json`, as `level.lua light#2` |
 | The sun and fill light | in the look (they are the mood's) | with the mood |
 | Lights C++ code set | colour, intensity, direction or position, range | no (live only) |
 | Camera | position, looks at, field of view, near, far | not yet (live only) |

@@ -613,8 +613,14 @@ std::string EditorModule::sceneLightPrefab(const Light& light, std::string* why)
     char colour[8];
     std::snprintf(colour, sizeof colour, "%02x%02x%02x", byte(light.color.r), byte(light.color.g), byte(light.color.b));
     const long strength = std::lround(std::max(0.0f, light.intensity) * 100.0f), reach = std::lround(std::max(0.1f, light.range) * 10.0f);
+    // G837: a spot's cone and aim in whole degrees: the prefab's name and its part's numbers alike.
+    const glm::vec3 aim = light.isSpot() ? glm::round(prefab::rotationForTravels(light.direction)) : glm::vec3(0.0f);
+    const float inner = std::round(light.spotInner), outer = std::max(1.0f, std::round(light.spotOuter));
+    const std::string spotName = light.isSpot() ? "_s" + std::to_string(int(inner)) + "-" + std::to_string(int(outer)) + "_p" +
+                                                      std::to_string(int(aim.x)) + "_y" + std::to_string(int(aim.y))
+                                                : std::string();
     const std::string kName = std::string("scene_light_") + colour + "_i" + std::to_string(strength) + "_r" + std::to_string(reach) +
-                              (light.inverseSquare ? "_sq" : "") + (light.castsShadows ? "_sh" : "");
+                              (light.inverseSquare ? "_sq" : "") + (light.castsShadows ? "_sh" : "") + spotName;
     prefab::Library& lib = scripts->prefabs();
     lib.refresh();
     if (lib.get(kName)) return "prefab:" + kName;
@@ -631,6 +637,11 @@ std::string EditorModule::sceneLightPrefab(const Light& light, std::string* why)
     part.range = float(reach) / 10.0f;
     part.shadows = light.castsShadows;
     part.inverseSquare = light.inverseSquare;
+    if (light.isSpot()) { // G837: the part shines down its -y, turned to where the light pointed
+        part.spotInner = inner;
+        part.spotOuter = outer;
+        part.rotationDegrees = aim;
+    }
     p.parts.push_back(part);
     p.about = "A light a script placed (light.point), moved into the scene with Move into Scene: the diamond marks it in the editor, "
               "the game shows only the light. Every copy of this prefab shines the same; change one copy's look by making it a "

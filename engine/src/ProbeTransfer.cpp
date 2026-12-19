@@ -1,6 +1,7 @@
 // Credit: see khy/LightProbes.h.
 #include "khy/ProbeTransfer.h"
 #include "khy/Index.h"
+#include "khy/SpotLight.h"
 
 #include <algorithm>
 #include <cmath>
@@ -361,7 +362,13 @@ void ProbeTransfer::update(LightProbeGrid& grid, const ProbeScene& scene) {
             if (ndl > 0.0f) m_sunLight[p] = scene.sun * (ndl / kPi * m_sunSeen[p]);
         }
     for (size_t l = 0; l < scene.lamps.size(); ++l)
-        for (const auto& [p, g] : m_lamps[l].lit) m_light[p] += scene.lamps[l].light * g;
+        for (const auto& [p, g] : m_lamps[l].lit) {
+            // G837: a spot's cone, at the patch's middle (the traced shares stay as they are when the lamp only turns)
+            const glm::vec3 away = m_patches[p].position - scene.lamps[l].position;
+            const float len = glm::length(away);
+            const float cone = len > 1e-6f ? spotShare(scene.lamps[l].cone, away / len) : 1.0f;
+            m_light[p] += scene.lamps[l].light * (g * cone);
+        }
     const std::vector<LightProbeGrid::Coeffs>& old = grid.m_probes;
     const std::vector<float>& oldShare = grid.m_sunShare;
     m_rad.resize(patches);

@@ -73,6 +73,7 @@ struct ProbeScene {
         glm::vec3 light{0.0f}; // colour * intensity
         float range = 0.0f;    // as khy::Light::range: 0 = everywhere, else fading to nothing there
         bool inverseSquare = false; // khy::Light::inverseSquare
+        glm::vec4 cone{ 0.0f, 0.0f, 0.0f, 1.0f }; // G837: a spot's cone (khy::Light::spotCone, khy/SpotLight.h); (0, 0, 0, 1) = none
     };
     std::vector<Lamp> lamps;
     // How much glowing surfaces (ProbeHit::emissive) light the probes: 1 as they are, 0 not at all.

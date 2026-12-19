@@ -33,6 +33,7 @@
 #include "khy/LightProbes.h"
 #include "khy/LightPortals.h"
 #include "khy/ClusteredLights.h"
+#include "khy/SpotLight.h"
 #include "khy/RayMaterial.h"
 #include "khy/ScreenGi.h"
 #include "khy/ShadowMap.h"
@@ -111,7 +112,8 @@ struct Camera {
 };
 
 // One light — either directional (uses `direction`, ignores `position`)
-// or a point light (uses `position`, ignores `direction`). Kept as one
+// or a point light (uses `position`; `direction` too when it is a spot,
+// spotOuter > 0). Kept as one
 // struct with a type flag rather than two separate types: the GPU-side
 // UBO this feeds needs a fixed-layout array either way, and a shared
 // CPU-side struct keeps LightingBuffer's upload code simple (see
@@ -120,7 +122,7 @@ struct Camera {
 struct Light {
     bool enabled = false;
     bool isDirectional = true;
-    glm::vec3 direction{0.0f, -1.0f, 0.0f}; // meaningful only if isDirectional
+    glm::vec3 direction{0.0f, -1.0f, 0.0f}; // the way the light goes: a directional light's, a spot's axis
     glm::vec3 position{0.0f};               // meaningful only if !isDirectional
     glm::vec3 color{1.0f, 1.0f, 1.0f};
     float intensity = 1.0f;
@@ -186,8 +188,22 @@ struct Light {
     float falloffAt(const glm::vec3& at) const {
         if (isDirectional) return 1.0f;
         if (!insideClip(at)) return 0.0f;
-        return lampFalloff(glm::length(at - position), range, inverseSquare); // khy/LightProbes.h
+        const float d = glm::length(at - position);
+        const float share = lampFalloff(d, range, inverseSquare); // khy/LightProbes.h
+        return isSpot() && d > 1e-6f ? share * spotShare(spotCone(), (at - position) / d) : share;
     }
+
+    // Spot lights (G837, khy/SpotLight.h): a point light that shines only in a cone round `direction`
+    // (straight down by default). spotOuter > 0 makes it a spot: full light within spotInner degrees of
+    // the axis, fading to none at spotOuter (both from the axis, up to kSpotMaxDegrees). The range, the
+    // inverse square and the clip box still apply on top. 0: a point light, as before.
+    float spotInner = 0.0f;
+    float spotOuter = 0.0f;
+    // A point light with a cone.
+    bool isSpot() const { return !isDirectional && spotOuter > 0.0f; }
+    // The cone as the shaders take it (khy::spotCone; LightingUBO spotCones, a many light's cone): (0, 0, 0, 1) for
+    // a light that is no spot, which lets its light through everywhere.
+    glm::vec4 spotCone() const { return isSpot() ? khy::spotCone(direction, spotInner, spotOuter) : glm::vec4(0.0f, 0.0f, 0.0f, 1.0f); }
 };
 
 // Same reasoning as Camera just above: nearly every module that draws

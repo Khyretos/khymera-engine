@@ -432,19 +432,22 @@ void EditorModule::bindLua() {
         m_undo.push({ "Mood " + after.name, [app, before] { app->setMoodValues(before); }, [app, after] { app->setMoodValues(after); } });
         return 0;
     });
-    // editor.light(slot, {pos=, color=, intensity=, range=}) -> its saved key: a light a script placed (light.point)
+    // editor.light(slot, {pos=, color=, intensity=, range=, dir=, inner=, outer=}) -> its saved key: a light a script placed (light.point, light.spot)
     vm.registerFunction("editor", "light", [this, scripts](lua_State* L) {
         const int slot = int(luaL_checkinteger(L, 1));
         luaL_checktype(L, 2, LUA_TTABLE);
         const std::string key = scripts->lightKey(slot);
         if (key.empty()) return luaL_error(L, "editor.light: %d is not a light a script placed", slot);
         const Light& li = m_app->lighting().at(slot);
-        const LightOverride before{ li.position, li.color, li.intensity, li.range, li.enabled };
+        const LightOverride before = LightOverride::of(li);
         LightOverride after = before;
         after.position = ScriptVM::fieldVec3(L, 2, "pos", after.position);
         after.color = ScriptVM::fieldVec3(L, 2, "color", after.color);
         after.intensity = ScriptVM::fieldNumber(L, 2, "intensity", after.intensity);
         after.range = ScriptVM::fieldNumber(L, 2, "range", after.range);
+        after.travels = ScriptVM::fieldVec3(L, 2, "dir", after.travels); // G837: a spot's cone
+        after.spotInner = ScriptVM::fieldNumber(L, 2, "inner", after.spotInner);
+        after.spotOuter = ScriptVM::fieldNumber(L, 2, "outer", after.spotOuter);
         applyLight(key, after);
         m_undo.push({ "Edit " + key, [this, key, before] { applyLight(key, before); }, [this, key, after] { applyLight(key, after); } });
         lua_pushstring(L, key.c_str());
@@ -1374,7 +1377,7 @@ bool EditorModule::setLightHidden(const Item& item, bool hidden) {
     const std::string key = scripts ? scripts->lightKey(slot) : std::string();
     if (!key.empty()) { // a light a script placed: the saved "visible" is the truth, as for models
         const Light& li = m_app->lighting().at(slot);
-        const LightOverride before{ li.position, li.color, li.intensity, li.range, li.enabled };
+        const LightOverride before = LightOverride::of(li);
         LightOverride after = before;
         after.visible = !hidden;
         applyLight(key, after);
@@ -1966,12 +1969,7 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
     auto* scripts = m_app->getModule<ScriptModule>();
     if (!scripts) return;
     if (const int slot = scripts->lightSlot(key); slot >= 0) {
-        Light& l = m_app->lighting().at(slot);
-        l.position = o.position;
-        l.color = o.color;
-        l.intensity = o.intensity;
-        l.range = o.range;
-        l.enabled = o.visible;
+        o.applyTo(m_app->lighting().at(slot)); // place, colour, strength, range, on and (G837) a spot's cone
     }
     scripts->setLightOverride(key, o);
 }

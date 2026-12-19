@@ -59,6 +59,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     for (int i = 0; i < Lighting::kMaxLights; ++i) {
         const Light& src = lighting.lights[static_cast<size_t>(i)];
         GPULight& dst = data.lights[i];
+        data.spotCones[i] = src.spotCone(); // G837: (0, 0, 0, 1) unless it is a spot, so every light passes the shaders' cone test
         if (!src.enabled) {
             dst.colorIntensity.a = 0.0f; // the shader's own "disabled" convention
             continue;

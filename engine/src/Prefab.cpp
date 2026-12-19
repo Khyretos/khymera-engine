@@ -62,6 +62,21 @@ glm::mat4 Part::local() const {
     return m;
 }
 
+glm::vec3 lightTravels(const glm::mat4& partWorld) {
+    const glm::vec3 down = -glm::vec3(partWorld[1]);
+    const float len = glm::length(down);
+    return len > 1e-6f ? down / len : glm::vec3(0.0f, -1.0f, 0.0f);
+}
+
+glm::vec3 rotationForTravels(const glm::vec3& travels) {
+    // local() turns by yaw, then pitch (Ry * Rx): -y goes to (-sin p sin y, -cos p, -sin p cos y).
+    const float len = glm::length(travels);
+    const glm::vec3 t = len > 1e-6f ? travels / len : glm::vec3(0.0f, -1.0f, 0.0f);
+    const float pitch = std::acos(std::clamp(-t.y, -1.0f, 1.0f));
+    const float yaw = (std::abs(t.x) + std::abs(t.z) > 1e-6f) ? std::atan2(-t.x, -t.z) : 0.0f;
+    return glm::vec3(glm::degrees(pitch), glm::degrees(yaw), 0.0f);
+}
+
 int Prefab::find(const std::string& partName) const {
     for (size_t i = 0; i < parts.size(); ++i)
         if (parts[i].name == partName) return int(i);
@@ -239,6 +254,8 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             part.range = pj.value("range", part.range);
             part.shadows = pj.value("shadows", part.shadows);
             part.inverseSquare = pj.value("inverseSquare", part.inverseSquare);
+            part.spotInner = pj.value("spotInner", part.spotInner); // G837
+            part.spotOuter = pj.value("spotOuter", part.spotOuter);
             part.asset = pj.value("asset", std::string());
             part.scale = pj.value("scale", part.scale);
             part.volume = pj.value("volume", part.volume);
@@ -358,6 +375,10 @@ std::string toJson(const Prefab& prefab) {
             pj["range"] = tidy(part.range);
             if (part.shadows) pj["shadows"] = true;
             if (part.inverseSquare) pj["inverseSquare"] = true;
+            if (part.spotOuter > 0.0f) { // G837: only a spot says so
+                pj["spotInner"] = tidy(part.spotInner);
+                pj["spotOuter"] = tidy(part.spotOuter);
+            }
             break;
         case PartKind::Effect:
         case PartKind::Model:

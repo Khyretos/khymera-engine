@@ -510,7 +510,8 @@ TEST(EngineSettings, TheWatersEdgeSlidersReachTheLightingBlock) {
     khy::Lighting lighting;
     lighting.water = { s.graphics.waterFoam, s.graphics.waterShore }; // as SettingsModule::apply does
     const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
-    constexpr size_t kGlowFromEnd = 7 * sizeof(glm::vec4); // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView, toon
+    // cloudGlow, then mistGrid, mistShape, cutout, mistSlab, cutoutView, toon, then (G837) the 16 spot cones
+    constexpr size_t kGlowFromEnd = size_t(7 + khy::Lighting::kMaxLights) * sizeof(glm::vec4);
     ASSERT_GE(block.size(), kGlowFromEnd);
     glm::vec4 glow;
     std::memcpy(&glow, block.data() + block.size() - kGlowFromEnd, sizeof(glow));

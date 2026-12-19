@@ -375,6 +375,7 @@ add_executable(khy_tests
     test_kd_hot_state.cpp
     test_world_signs.cpp
     test_parts.cpp
+    test_spot_lights.cpp
     test_pad_pointer.cpp
     test_script_parts.cpp
     test_music.cpp

@@ -2,6 +2,7 @@
 #include <array>
 #include "khy/Isolation.h"
 #include "khy/EditorEdits.h"
+#include "khy/Application.h"
 
 #include "khy/Uuid.h"
 
@@ -90,6 +91,30 @@ bool readVec(const nlohmann::json& j, const char* key, glm::vec3& out) {
 
 } // namespace
 
+LightOverride LightOverride::of(const Light& light) {
+    LightOverride o;
+    o.position = light.position;
+    o.color = light.color;
+    o.intensity = light.intensity;
+    o.range = light.range;
+    o.visible = light.enabled;
+    o.travels = light.direction;
+    o.spotInner = light.spotInner;
+    o.spotOuter = light.spotOuter;
+    return o;
+}
+
+void LightOverride::applyTo(Light& light) const {
+    light.position = position;
+    light.color = color;
+    light.intensity = intensity;
+    light.range = range;
+    light.enabled = visible;
+    light.direction = travels;
+    light.spotInner = spotInner;
+    light.spotOuter = spotOuter;
+}
+
 bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
     models.clear();
     lights.clear();
@@ -132,6 +157,14 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (l.contains("visible")) {
                 if (!l["visible"].is_boolean()) return fail("lights." + key + ".visible is not true or false");
                 o.visible = l["visible"].get<bool>();
+            }
+            if (l.contains("spot")) { // G837: {"travels": [x, y, z], "inner": deg, "outer": deg}
+                const auto& s = l["spot"];
+                if (!s.is_object() || !readVec(s, "travels", o.travels) || !s.contains("outer") || !s["outer"].is_number() ||
+                    (s.contains("inner") && !s["inner"].is_number()))
+                    return fail("lights." + key + ".spot is not {\"travels\": [x, y, z], \"inner\": degrees, \"outer\": degrees}");
+                o.spotOuter = s["outer"].get<float>();
+                o.spotInner = s.value("inner", 0.0f);
             }
             lights[key] = o;
         }
@@ -360,6 +393,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     for (const auto& [key, l] : lights) {
         ls[key] = { { "position", vec(l.position) }, { "color", vec(l.color) }, { "intensity", tidy(l.intensity) }, { "range", tidy(l.range) } };
         if (!l.visible) ls[key]["visible"] = false;
+        if (l.spotOuter > 0.0f) ls[key]["spot"] = { { "travels", vec(l.travels) }, { "inner", tidy(l.spotInner) }, { "outer", tidy(l.spotOuter) } };
     }
     if (!ls.empty()) j["lights"] = ls;
     if (!groups.empty()) j["groups"] = groups;

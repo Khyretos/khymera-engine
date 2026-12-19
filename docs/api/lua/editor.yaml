@@ -60,7 +60,7 @@ functions:
   returns: []
   errors: ["no models in this game"]
 - name: light
-  tip: Edits a light a script placed (pos, color, intensity, range); returns its saved key.
+  tip: Edits a script's light (pos, color, intensity, range, cone); returns its saved key.
   doc: Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
   params:
   - {name: light, type: Handle, doc: "From light.point"}
@@ -72,6 +72,9 @@ functions:
     - {name: color, type: Color, optional: true, doc: "Colour"}
     - {name: intensity, type: number, optional: true, doc: "Brightness"}
     - {name: range, type: number, optional: true, doc: "Metres"}
+    - {name: dir, type: Vec, optional: true, doc: "A spot's axis, the way it points (G837)"}
+    - {name: inner, type: number, optional: true, doc: "A spot: degrees from its axis inside which the light is full"}
+    - {name: outer, type: number, optional: true, doc: "A spot: degrees from its axis where the light has faded out; 0 makes it a point light"}
   returns: [{name: key, type: string, doc: "The key the edit is saved under"}]
   errors: ["not a light a script placed"]
 - name: look

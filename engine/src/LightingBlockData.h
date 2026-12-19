@@ -85,8 +85,12 @@ struct LightingUBOData {
     glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y), z = a lamp's reach in the per-step mist (m)
     glm::vec4 cutoutView;        // the wide see-through circle (khy::Lighting::CameraCutout::screenShare): x = the share of the screen (0 = none), y = how see-through the rest of the wall in the way is, z = how see-through inside the circle (Lighting::CameraCutout::inner), w = 1 for the camera fade (Lighting::seeThroughBlend: no pattern)
     glm::vec4 toon;              // khy::Lighting::Toon: x = bands (0 off), y = edge softness, z = kinds mask, w = strength (0 smooth .. 1 banded)
+    // G837: each key light's spot cone (Light::spotCone, khy/SpotLight.h): xyz = axis / (cos inner - cos outer), w = -cos outer
+    // times the same; (0, 0, 0, 1) for a light that is no spot. Last in the block, so the shaders that declare only its
+    // start (the vertex shaders' own copies of GPULight) keep their offsets.
+    glm::vec4 spotCones[Lighting::kMaxLights];
 };
-static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 5 * 16 + 16, "must match shaders/lighting_ubo.glsl");
+static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 5 * 16 + 16 + Lighting::kMaxLights * 16, "must match shaders/lighting_ubo.glsl");
 static_assert(ShadowMap::kMaxPointShadows <= Lighting::kMaxLights, "every point-shadow slot needs a light");
 
 

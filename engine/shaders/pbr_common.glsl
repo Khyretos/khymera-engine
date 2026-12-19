@@ -496,6 +496,10 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             float invD = inversesqrt(max(d2, 1e-8));
             vec3 L = toLight * invD;
             NdotL *= invD;
+            // G837: a spot lights only its cone (khy::spotShare; the cone is (0, 0, 0, 1) for a light that is no spot).
+            float cone = clamp(dot(-L, m.cone.xyz) + m.cone.w, 0.0, 1.0);
+            fade *= cone * cone;
+            if (fade <= 0.0) continue;
             if ((kLite & 1024) != 0) { // lite: diffuse only
                 Lo += albedo * (1.0 - metallic) / PI * m.colorIntensity.rgb * intensity * fade * NdotL;
                 continue;

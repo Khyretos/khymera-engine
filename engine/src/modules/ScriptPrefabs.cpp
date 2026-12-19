@@ -135,6 +135,9 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
             d.range = part.range;
             d.shadows = part.shadows;
             d.inverseSquare = part.inverseSquare;
+            d.direction = prefab::lightTravels(world); // G837: a spot shines down the part's -y
+            d.spotInner = part.spotInner;
+            d.spotOuter = part.spotOuter;
             lp.light = m_lights.add(m_app->lighting(), live.source, d);
             if (lp.light < 0) log::get(name())->warn("prefab {}: part {}: no free light slot", live.name, part.name);
             break;
@@ -359,7 +362,11 @@ void ScriptModule::updatePrefabs(float dt) {
                 for (size_t i = 0; i < p->parts.size() && i < live.parts.size(); ++i) {
                     const glm::mat4 world = prefab::partWorld(at, p->parts[i]);
                     const LivePart& lp = live.parts[i];
-                    if (lp.light >= 0) m_app->lighting().at(lp.light).position = glm::vec3(world[3]);
+                    if (lp.light >= 0) {
+                        Light& l = m_app->lighting().at(lp.light);
+                        l.position = glm::vec3(world[3]);
+                        l.direction = prefab::lightTravels(world); // G837: a spot turns with its copy
+                    }
                     if (lp.fx) fxLibrary().move(ParticleLibrary::EmitterId(lp.fx), spotOf(world, p->parts[i].scale));
                     if (lp.voice && audio) audio->mixer().setPosition(lp.voice, glm::vec3(world[3]));
                     if (lp.model)

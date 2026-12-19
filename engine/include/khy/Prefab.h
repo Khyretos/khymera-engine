@@ -54,6 +54,10 @@ struct Part {
     float range = 6.0f;
     bool shadows = false;
     bool inverseSquare = false; // fades with the square of the distance too, as light.point's inverseSquare (a street lamp's pool)
+    // G837: a spot when spotOuter > 0 (degrees from its axis; full light within spotInner): it shines along the part's
+    // own -y, turned by rotationDegrees and the copy, so a lamp turned over shines up. 0: a point light.
+    float spotInner = 0.0f;
+    float spotOuter = 0.0f;
     // Effect, Sound, Model, Prefab: what it is (an effect name, a sound event, a model asset, a prefab's name)
     std::string asset;
     float scale = 1.0f;  // Effect: size; Model, Prefab: uniform scale
@@ -61,6 +65,11 @@ struct Part {
 
     glm::mat4 local() const; // its place and turn in the model's space
 };
+
+// G837: which way a light part shines in the world: its world matrix's -y (prefab::partWorld), unit length.
+glm::vec3 lightTravels(const glm::mat4& partWorld);
+// The rotationDegrees (pitch, yaw; roll 0) that turn a light part's -y to `travels` (a spot moved into the scene).
+glm::vec3 rotationForTravels(const glm::vec3& travels);
 
 // Components (the Inspector's "+ Add component", docs/EDITOR.md "Components"): what a copy does in the game, beside
 // what it looks like. Each one is off until added; a file without them loads as before.

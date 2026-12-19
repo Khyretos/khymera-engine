@@ -80,6 +80,7 @@ struct LightmapLights {
         glm::vec3 color{ 1.0f };
         float range = 8.0f;         // m: the light fades to nothing here, as the engine fades a lamp (khy::lampFalloff)
         bool inverseSquare = false; // also 1 / (1 + d^2), as khy::Light::inverseSquare
+        glm::vec4 cone{ 0.0f, 0.0f, 0.0f, 1.0f }; // a spot lamp's cone (khy::spotCone; this default = all round, as khy::Light::spotCone)
     };
     std::vector<Point> points;
 };

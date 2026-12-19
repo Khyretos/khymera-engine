@@ -93,6 +93,8 @@ struct PlacedOverride {
     bool visible = true;
 };
 
+struct Light;
+
 // A point light a script placed (light.point), as the editor last left it.
 struct LightOverride {
     glm::vec3 position{0.0f};
@@ -100,6 +102,14 @@ struct LightOverride {
     float intensity = 1.0f;
     float range = 10.0f;
     bool visible = true; // the Scene tree's eye: off = the light is switched off (saved as "visible": false)
+    // G837: a spot's cone (Light::direction, spotInner, spotOuter; light.spot). Saved only for a spot (spotOuter > 0).
+    glm::vec3 travels{0.0f, -1.0f, 0.0f};
+    float spotInner = 0.0f;
+    float spotOuter = 0.0f;
+    // What the editor keeps of a live light: its place, colour, strength, range, on and cone.
+    static LightOverride of(const Light& light);
+    // Puts these numbers into a live light (its place, colour, strength, range, on and cone).
+    void applyTo(Light& light) const;
 };
 
 // The edits to things scripts placed, by a stable key: the script file and

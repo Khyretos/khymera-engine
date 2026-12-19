@@ -12,7 +12,7 @@ namespace khy {
 
 // Manages the point lights scripts place.
 class ScriptLights {
-// A light's description: place, colour and range.
+// A light's description: place, colour and range (and a spot's cone).
 public:
     struct Desc {
         glm::vec3 position{0.0f};
@@ -22,6 +22,10 @@ public:
         bool shadows = false;
         bool rays = false; // shadows ray-traced where the shadow rays trace (Light::rayShadows)
         bool inverseSquare = false; // fades with the square of the distance too (Light::inverseSquare; key lights only)
+        // G837: a spot (Light::spotOuter > 0): its cone round `direction` (the way it points), degrees from the axis.
+        glm::vec3 direction{ 0.0f, -1.0f, 0.0f };
+        float spotInner = 0.0f;
+        float spotOuter = 0.0f;
     };
     // Adds a new point light to the first available free slot and returns its index, or -1 if none are free.
     // With the 16 key slots full, a light without shadows goes to Lighting::manyLights (slot 16 and up).

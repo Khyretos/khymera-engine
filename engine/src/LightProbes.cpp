@@ -3,6 +3,7 @@
 #include "khy/Isolation.h"
 
 #include "khy/Index.h"
+#include "khy/SpotLight.h"
 
 #include <algorithm>
 #include <cmath>
@@ -222,7 +223,7 @@ LightProbeGrid::Coeffs LightProbeGrid::traceProbe(size_t i, const ProbeScene& sc
                 const glm::vec3 l = to / dist;
                 const float ndlLamp = glm::dot(n, l);
                 if (ndlLamp <= 0.0f) continue;
-                const float falloff = lampFalloff(dist, lamp.range, lamp.inverseSquare); // as the shaders light with it
+                const float falloff = lampFalloff(dist, lamp.range, lamp.inverseSquare) * spotShare(lamp.cone, -l); // as the shaders light with it (G837: and a spot's cone)
                 if (scene.trace && scene.trace(p + n * 0.02f, l, dist - 0.05f).hit) continue;
                 light += lamp.light * (falloff * ndlLamp / kPi);
             }

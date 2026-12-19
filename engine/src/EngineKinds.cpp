@@ -54,6 +54,12 @@ const KindDesc& lightKind() {
                       0.0, 0.0, "", 0.0, "Shadows"),
             described("shadowRange", "Shadow reach", FT::Float, 20.0, "How far from the light its shadows are drawn.", 0.5, 200.0, "m", 0.1,
                       "Shadows"),
+            // G837: a spot (khy/SpotLight.h): a cone round Travels. Cone 0 is a point light; the Inspector shows Travels for a spot too.
+            described("spotInner", "Full light within", FT::Float, 0.0, "Spot: degrees from its axis (Travels) inside which the light is full.", 0.0,
+                      double(kSpotMaxDegrees), "deg", 0.25, "Spot"),
+            described("spotOuter", "Cone", FT::Float, 0.0,
+                      "Spot: degrees from its axis where the light has faded to nothing (half the cone's full angle). 0: a point light, every way.",
+                      0.0, double(kSpotMaxDegrees), "deg", 0.25, "Spot"),
         };
         return k;
     }();
@@ -92,6 +98,8 @@ Value lightValue(const Light& light, std::string_view field) {
     if (field == "range") return double(light.range);
     if (field == "shadows") return light.castsShadows;
     if (field == "shadowRange") return double(light.shadowRange);
+    if (field == "spotInner") return double(light.spotInner);
+    if (field == "spotOuter") return double(light.spotOuter);
     return std::string();
 }
 
@@ -107,7 +115,9 @@ bool setLightValue(Light& light, std::string_view field, const Value& value) {
     else if (field == "intensity") light.intensity = float(std::get<double>(v));
     else if (field == "range") light.range = float(std::get<double>(v));
     else if (field == "shadows") light.castsShadows = std::get<bool>(v);
-    else light.shadowRange = float(std::get<double>(v)); // shadowRange: the last field described
+    else if (field == "spotInner") light.spotInner = float(std::get<double>(v));
+    else if (field == "spotOuter") light.spotOuter = float(std::get<double>(v));
+    else light.shadowRange = float(std::get<double>(v)); // shadowRange: the one left
     return true;
 }
 
@@ -760,6 +770,12 @@ const KindDesc& prefabPartKind() {
             described("inverseSquare", "Falls off with distance squared", FT::Bool, d.inverseSquare,
                       "Fades as real light does (inverse square), so a lamp makes a pool under it instead of an even disk; as "
                       "light.point's inverseSquare."),
+            described("spotOuter", "Cone", FT::Float, double(d.spotOuter),
+                      "A spot (G837): degrees from its axis where the light has faded to nothing; it shines down the part's own -y, so Turn "
+                      "aims it. 0: a point light, every way.",
+                      0.0, double(kSpotMaxDegrees), "deg", 0.25),
+            described("spotInner", "Full light within", FT::Float, double(d.spotInner), "A spot: degrees from its axis inside which the light is full.",
+                      0.0, double(kSpotMaxDegrees), "deg", 0.25),
             described("effect", "Effect", FT::String, d.asset, "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."),
             described("sound", "Sound", FT::String, d.asset,
                       "A sound file of the game's (assets/sounds/fire.ogg) or an event of the sound library (fire.torch). Enter applies."),
@@ -787,6 +803,8 @@ Value prefabPartValue(const prefab::Part& part, std::string_view field) {
     if (field == "range") return double(part.range);
     if (field == "shadows") return part.shadows;
     if (field == "inverseSquare") return part.inverseSquare;
+    if (field == "spotOuter") return double(part.spotOuter);
+    if (field == "spotInner") return double(part.spotInner);
     if (isPrefabWhat(field)) return part.asset;
     if (field == "scale") return double(part.scale);
     if (field == "volume") return double(part.volume);
@@ -806,6 +824,8 @@ bool setPrefabPartValue(prefab::Part& part, std::string_view field, const Value&
     else if (field == "range") part.range = num(v);
     else if (field == "shadows") part.shadows = std::get<bool>(v);
     else if (field == "inverseSquare") part.inverseSquare = std::get<bool>(v);
+    else if (field == "spotOuter") part.spotOuter = num(v);
+    else if (field == "spotInner") part.spotInner = num(v);
     else if (isPrefabWhat(field)) part.asset = std::get<std::string>(v);
     else if (field == "scale") part.scale = num(v);
     else if (field == "volume") part.volume = num(v);
@@ -817,7 +837,9 @@ bool prefabPartUsesField(const prefab::Part& part, std::string_view field) {
     using K = prefab::PartKind;
     const K kind = part.kind;
     if (field == "position" || field == "turn" || field == "name") return true;
-    if (field == "color" || field == "intensity" || field == "range" || field == "shadows" || field == "inverseSquare") return kind == K::Light;
+    if (field == "color" || field == "intensity" || field == "range" || field == "shadows" || field == "inverseSquare" || field == "spotOuter")
+        return kind == K::Light;
+    if (field == "spotInner") return kind == K::Light && part.spotOuter > 0.0f; // G837: only once it is a spot
     if (field == "effect") return kind == K::Effect;
     if (field == "sound" || field == "volume") return kind == K::Sound;
     if (field == "model") return kind == K::Model;
