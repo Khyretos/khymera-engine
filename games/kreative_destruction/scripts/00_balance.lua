@@ -12,6 +12,9 @@ local function fromData(name)
   if not t then error("00_balance.lua: data/" .. name .. ".json: " .. tostring(why)) end
   return t
 end
+-- The plain-value tables (loadout, shop, prices, houses, town map, HUD notes, slab): data/balance.json, each where its
+-- comment below says what it is.
+local BAL = fromData("balance")
 
 -- The tools. power is what the shop shows (1 = the claw hammer). A swing breaks the bonds
 -- within `radius` metres of where the head lands with `impulse` newton-seconds, times your
@@ -206,20 +209,12 @@ end)
 -- magnet is always on you and doesn't count). E on a tool on the wall takes it if there is room; E on the wall with a
 -- tool in your hands hangs it back. `onBack`: the big tools (the rest go on the belt). Slots: where each is drawn,
 -- m (right, up, forward) from the hips (belt) or the upper back (back), and turned `tilt` degrees from hanging
--- straight down. Editor: Game settings > loadout.
-B.loadout = {
-  belt = 4, back = 2,
-  onBack = { sledge = true, vacuum = true, breaker = true, jackhammer = true },
-  beltSlots = { { 0.19, -0.04, 0.06 }, { 0.17, -0.04, -0.10 }, { -0.19, -0.04, 0.08 }, { 0.0, -0.02, -0.17 } },
-  backSlots = { { 0.10, 0.10, -0.17, 25 }, { -0.10, 0.10, -0.17, -25 } },
-  scale = 1.0,
-}
+-- straight down. Editor: Game data > balance > loadout.
+B.loadout = BAL.loadout -- data/balance.json
 
 -- The shop (M7, scripts/shop.lua): every tool above with a price is for sale; these show greyed,
--- "coming later", so you can see what the game grows into. Change a name or the line about it here.
-B.shopLater = {
-  { name = "Excavator", about = "Drive it in and tear the whole house down (later)." },
-}
+-- "coming later", so you can see what the game grows into. Change a name or the line about it in data/balance.json.
+B.shopLater = BAL.shopLater -- data/balance.json
 -- How close (metres) you stand to the base's computer to use it, when the level's shop_computer has no range.
 B.shopRange = 1.8
 
@@ -264,7 +259,7 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 
 -- Money (D-08, SPEC "Progression"): a delivered piece pays mass (kg) x its material's price ($/kg)
 -- x a size bonus: the longest side from 0.3 m (x1) to 2 m (x3), bigger pays more. Dust (under 5 cm) pays nothing.
-B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10, drywall = 0.08, roofing = 0.30, frame = 0.30, furniture = 0.30, appliance = 1.00 }
+B.price = BAL.price -- data/balance.json ($ per kg by material)
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
 -- K7 (Kees 2026-12-03): pieces lighter than this can't be picked up by hand, only vacuumed (vacuum.lua).
@@ -279,25 +274,11 @@ B.jobRecycledAt = 0.75 -- phase 2 (Kees 2026-12-14: "destroying and recycling, i
 -- G431 (Kees 8 Dec 10:34 / 11:33): every house shows how much of it is down; medals at bronze 50%, silver 75%, gold 90%,
 -- and gold counts as done (debris and lost pieces make 100% unreliable). Each house: its shared.structures key, its
 -- name on the sign over it, the sign's height (m over its origin). Medals are saved per house (S.medals).
-B.houses = {
-  bannerSeconds = 3.5, -- how long the medal banner stays up top
-  medals = { { at = 0.5, name = "Bronze", color = "#d08a4a" }, { at = 0.75, name = "Silver", color = "#d8dce4" },
-             { at = 0.9, name = "Gold", color = "#ffd84a" } },
-  -- tutorial (Kees 2026-12-15 23:16: "this is a tutorial level ... the medals will not count for that, and the hut
-  -- either"): no medal banner or medal for it, its sign only says how much is destroyed and thrown away (job.lua).
-  list = { { key = "hut", name = "The shed", signUp = 4.2, kind = "shed", tutorial = true },
-           { key = "meteorHouse", name = "The house", signUp = 7.0, kind = "house", tutorial = true } },
-}
+B.houses = BAL.houses -- data/balance.json: the medals, the houses (the hut and the meteor house are tutorials)
 -- G432 (townmap.lua, M or the notebook's button): the blueprint of the town. width/height dp of the drawing, margin m
 -- round the buildings, maxParts drawn at most, range m from you a building may stand to be drawn; advice: what to bring, by a house's `kind` in B.houses.list (a villa is
 -- sturdier and needs more than a row house). ESTIMATES: tune after you play.
-B.townMap = { width = 720, height = 460, margin = 12, maxParts = 900, range = 150,
-  advice = { shed = "Claw hammer, crowbar: thin planks and nails",
-             house = "Sledge, crowbar, breaker: brick, beams, a roof",
-             row = "Sledge, crowbar: brick walls, light roof beams",
-             semi = "Sledge, crowbar, breaker: brick, a concrete floor, a bigger roof",
-             villa = "Jackhammer, grinder, C4: concrete, steel, many rooms",
-             default = "Sledge and crowbar to start" } }
+B.townMap = BAL.townMap -- data/balance.json
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
 -- pick-up for a piece that would pay $0.00 (a crumb or a 0.01 kg splinter).
 B.payFor = function(mass, material, longest)
@@ -756,10 +737,8 @@ B.tileTextures = { SM_Env_Road_01 = "assets/synty/POLYGON_Town/Textures/PolygonT
 B.tileTints = { SM_Env_Road_01 = Vec(2.5, 2.5, 2.5) }
 -- World signs (name tags, speech clouds) keep this share of the screen's width clear at the left and right edges
 -- (engine sign.clearSides): the tool slots run down the left edge on an upright phone (phone n109: "Foreman" over them).
-B.signSides = { 0.1, 0 }
-B.hudNotes = { time = 0.35, tuckedOpacity = 0.85,
-  money = { side = "left", width = 272, strip = 34, ring = { 82, 22 }, ringSize = 48 },
-  order = { side = "right", width = 336, strip = 34, ring = { 82, false }, ringSize = 48 } } -- order's ring height: foreman.lua #card_ring
+B.signSides = BAL.signSides -- data/balance.json
+B.hudNotes = BAL.hudNotes -- data/balance.json (the order note's ring height: foreman.lua #card_ring)
 -- amount 0.99: the middle round you clear (0.95 left 5% of every faded layer, and a wreck's stacked boards, studs and
 -- drywall added up to ghost lines, PC n105; exactly 1 drew the middle hazier in the cloud, n114, an engine fault left to
 -- the fade's owner); outside 0.5: the rest of the wall in the way half see-through (Kees 2026-12-07 17:37 on the phone:
@@ -905,4 +884,4 @@ shared.balance = B
 
 -- K5 (Kees 2026-12-03): every generated house stands on its own concrete slab, `margin` m past its walls all round
 -- ("like 50 cm going outside of the house"), `thick` m; it breaks like the hut's (chunk, smallest, growth: hut.lua).
-B.houseSlab = { margin = 0.25, thick = 0.15, chunk = 0.35, material = "concrete", smallest = 0.12, growth = 0.6 }
+B.houseSlab = BAL.houseSlab -- data/balance.json

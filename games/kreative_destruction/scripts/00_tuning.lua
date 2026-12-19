@@ -64,8 +64,11 @@ hook.Add("Init", "00_tuning", function()
     for _, y in ipairs(B.yardLevels or {}) do declare("yard_level_" .. y.level, y, nil, 0) end
     for _, v in ipairs(B.vehicles or {}) do declare("vehicle_" .. v.kind, v, nil, 0) end
   end
+  -- (loadout is in data/balance.json, Game data, 19 Dec: listed here too it would put old values back;
+  -- KHY_OPTION_KD_DATA_TUNE=1 lists it as before)
+  local inData = { loadout = not (khy and khy.option and khy.option("kd_data_tune") == "1") }
   for _, name in ipairs(TUNED) do
-    if type(B[name]) == "table" then declare(name, B[name], nil, 0) end
+    if type(B[name]) == "table" and not inData[name] then declare(name, B[name], nil, 0) end
   end
   print(("00_tuning.lua: %d numbers and switches in the editor (Inspector > Game settings)"):format(#entries))
 end)

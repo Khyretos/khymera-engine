@@ -1,0 +1,51 @@
+{
+  "//": "What the editor's Game data rows for data/balance.json say (khy/EditorData.h).",
+  "/houseSlab/margin": {
+    "max": 2,
+    "min": 0,
+    "unit": "m"
+  },
+  "/houseSlab/material": {
+    "choices": [
+      "concrete",
+      "stone",
+      "brick",
+      "wood"
+    ],
+    "label": "Material"
+  },
+  "/houseSlab/thick": {
+    "max": 1,
+    "min": 0.02,
+    "unit": "m"
+  },
+  "/houses/list/*/signUp": {
+    "label": "Sign height",
+    "max": 30,
+    "min": 0,
+    "unit": "m"
+  },
+  "/houses/medals/*/at": {
+    "label": "At (share destroyed)",
+    "max": 1,
+    "min": 0
+  },
+  "/houses/medals/*/color": {
+    "label": "Colour (#rrggbb)"
+  },
+  "/loadout/back": {
+    "label": "Tools on the back",
+    "max": 4,
+    "min": 0
+  },
+  "/loadout/belt": {
+    "label": "Tools on the belt",
+    "max": 8,
+    "min": 0
+  },
+  "/price/*": {
+    "max": 20,
+    "min": 0,
+    "unit": "$/kg"
+  }
+}

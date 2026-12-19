@@ -1,0 +1,164 @@
+{
+  "//": "KD's balance tables that are plain values (19 Dec; 00_balance.lua reads them with data.load(\"balance\")). What each field means: the comment above it in 00_balance.lua. Edit them in the editor: Inspector, nothing picked > Game data > balance.",
+  "houseSlab": {
+    "chunk": 0.35,
+    "growth": 0.6,
+    "margin": 0.25,
+    "material": "concrete",
+    "smallest": 0.12,
+    "thick": 0.15
+  },
+  "houses": {
+    "// bannerSeconds": "how long the medal banner stays up top",
+    "// list": "tutorial (Kees 2026-12-15 23:16: \"this is a tutorial level ... the medals will not count for that, and the hut either\"): no medal banner or medal for it, its sign only says how much is destroyed and thrown away (job.lua).",
+    "bannerSeconds": 3.5,
+    "list": [
+      {
+        "key": "hut",
+        "kind": "shed",
+        "name": "The shed",
+        "signUp": 4.2,
+        "tutorial": true
+      },
+      {
+        "key": "meteorHouse",
+        "kind": "house",
+        "name": "The house",
+        "signUp": 7.0,
+        "tutorial": true
+      }
+    ],
+    "medals": [
+      {
+        "at": 0.5,
+        "color": "#d08a4a",
+        "name": "Bronze"
+      },
+      {
+        "at": 0.75,
+        "color": "#d8dce4",
+        "name": "Silver"
+      },
+      {
+        "at": 0.9,
+        "color": "#ffd84a",
+        "name": "Gold"
+      }
+    ]
+  },
+  "hudNotes": {
+    "// order": "order's ring height: foreman.lua #card_ring",
+    "money": {
+      "ring": [
+        82,
+        22
+      ],
+      "ringSize": 48,
+      "side": "left",
+      "strip": 34,
+      "width": 272
+    },
+    "order": {
+      "ring": [
+        82,
+        false
+      ],
+      "ringSize": 48,
+      "side": "right",
+      "strip": 34,
+      "width": 336
+    },
+    "time": 0.35,
+    "tuckedOpacity": 0.85
+  },
+  "loadout": {
+    "// belt": "Tools are physical (G313/G314, loadout.lua): at most `belt` small tools on your belt and `back` big ones on your back; onBack: the big tools; slots: m (right, up, forward) from the hips (belt) or the upper back (back), and `tilt` degrees.",
+    "back": 2,
+    "backSlots": [
+      [
+        0.1,
+        0.1,
+        -0.17,
+        25
+      ],
+      [
+        -0.1,
+        0.1,
+        -0.17,
+        -25
+      ]
+    ],
+    "belt": 4,
+    "beltSlots": [
+      [
+        0.19,
+        -0.04,
+        0.06
+      ],
+      [
+        0.17,
+        -0.04,
+        -0.1
+      ],
+      [
+        -0.19,
+        -0.04,
+        0.08
+      ],
+      [
+        0.0,
+        -0.02,
+        -0.17
+      ]
+    ],
+    "onBack": {
+      "breaker": true,
+      "jackhammer": true,
+      "sledge": true,
+      "vacuum": true
+    },
+    "scale": 1.0
+  },
+  "price": {
+    "// wood": "$ per kg a delivered piece pays (D-08), times its size bonus. sheet_steel, cladding and shed_board (building.lua) are as steel, wood and cladding.",
+    "appliance": 1.0,
+    "brick": 0.2,
+    "cladding": 0.3,
+    "concrete": 0.1,
+    "drywall": 0.08,
+    "frame": 0.3,
+    "furniture": 0.3,
+    "glass": 0.05,
+    "roofing": 0.3,
+    "shed_board": 0.3,
+    "sheet_steel": 1.0,
+    "steel": 1.0,
+    "stone": 0.1,
+    "wood": 0.3
+  },
+  "shopLater": [
+    {
+      "about": "Drive it in and tear the whole house down (later).",
+      "name": "Excavator"
+    }
+  ],
+  "signSides": [
+    0.1,
+    0
+  ],
+  "townMap": {
+    "advice": {
+      "default": "Sledge and crowbar to start",
+      "house": "Sledge, crowbar, breaker: brick, beams, a roof",
+      "row": "Sledge, crowbar: brick walls, light roof beams",
+      "semi": "Sledge, crowbar, breaker: brick, a concrete floor, a bigger roof",
+      "shed": "Claw hammer, crowbar: thin planks and nails",
+      "villa": "Jackhammer, grinder, C4: concrete, steel, many rooms"
+    },
+    "height": 460,
+    "margin": 12,
+    "maxParts": 900,
+    "range": 150,
+    "width": 720
+  }
+}
