@@ -129,7 +129,7 @@ const char* toString(HitReaction r);
 // Why a body went limp: a hit past what it takes, the combat said so (knocked down, killed), or
 // while reacting it leaned past fallTilt, sank past fallDrop, or ran out of balance.
 enum class FallCause : uint8_t { None, Hit, Forced, Tilt, Drop, Balance, Limp, Wall };
-const char* toString(FallCause c);
+const char* toString(FallCause c); // the cause's name, for logs
 
 // The rule above, alone: what a push of `speed` m/s does to a body at `balance` 0..1 with a
 // guard braced `brace` 0..1. `forceFall` (the combat says knocked down or killed) always falls.
@@ -184,6 +184,8 @@ public:
     // `animTargets`: the bodies as the clip has them at `root` (ragdollTargetsFromPose of the
     // animated skeleton, world space; the caller recomputes them at root() every frame).
     void update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets);
+    // What the joint motors should do now: the clip's targets (with the braced lean and a
+    // buckled knee), each joint's strength and the balance assist. Empty while animated.
     RagdollDrive drive() const;
 
     // What the body is doing.
@@ -194,9 +196,9 @@ public:
     float skinBlend() const;
     // Rising: 0..1 of the way up.
     float rise() const;
-    float balance() const { return m_balance; }
-    float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
-    float stateTime() const { return m_time; }
+    float balance() const { return m_balance; } // 0..1: what the body has left to stay up with
+    float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; } // 0..1 of joint's motor (hits near it weaken it)
+    float stateTime() const { return m_time; } // seconds in the current state
     float buckle() const { return m_buckle; } // how far a leg hit has buckled the knees now (0 none, 1 full)
     int pelvisIndex() const { return m_pelvis; } // the pelvis part's index (-1: none), for traces and tests
     // Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
@@ -212,7 +214,8 @@ public:
     // root (and its combat feet) there while the ragdoll is physical. Stepping moves it; a
     // braced hit slides it; lying and rising it is under the pelvis.
     const glm::vec3& root() const { return m_root; }
-    const glm::vec3& facing() const { return m_facing; }
+    const glm::vec3& facing() const { return m_facing; } // flat unit direction
+    // Puts the root (and the way it faces) there; the pelvis height is measured from it.
     void setRoot(const glm::vec3& root, const glm::vec3& facing);
     // The floor's height under a world point (the face-down get-up's hands go on it). Unset: the floor is flat, as the lying body has it.
     void setFloorQuery(std::function<float(const glm::vec3&)> floorAt) { m_floorAt = std::move(floorAt); }
@@ -222,9 +225,9 @@ public:
     // Stepping: the feet's planned places (world, on the floor) and how far through the swing
     // the moving foot is (0..1, -1 = both planted). Leg 0 left, 1 right.
     const glm::vec3& footTarget(int leg) const { return m_foot[leg & 1]; }
-    int steppingLeg() const { return m_stepLeg; }
-    float stepPhase() const { return m_stepLeg >= 0 ? m_stepT : -1.0f; }
-    int stepsTaken() const { return m_steps; }
+    int steppingLeg() const { return m_stepLeg; } // the leg in the air (-1: both planted)
+    float stepPhase() const { return m_stepLeg >= 0 ? m_stepT : -1.0f; } // 0..1 through the swing, -1 planted
+    int stepsTaken() const { return m_steps; } // steps since this reaction began
     // Plants the feet where the clip has them now (on entering Reacting the caller passes them).
     void plantFeet(const glm::vec3& left, const glm::vec3& right);
     // How far a foot lifts on the way at phase t (0..1).
@@ -232,14 +235,14 @@ public:
 
     // The lean the braced guard adds to the torso target (degrees, about this axis), easing out.
     float braceLeanDegrees() const { return m_lean; }
-    const glm::vec3& braceLeanAxis() const { return m_leanAxis; }
+    const glm::vec3& braceLeanAxis() const { return m_leanAxis; } // the axis braceLeanDegrees turns about
 
 private:
-    void enter(State s);
-    void fall(FallCause why);
-    bool isLimb(int body) const;
-    void planStep(const glm::vec3& capture);
-    void weaken(int body, float speed);
+    void enter(State s);                     // switches state and resets what the new state starts from
+    void fall(FallCause why);                // goes limp for `why` and counts the fall
+    bool isLimb(int body) const;             // an arm or leg part, by its name
+    void planStep(const glm::vec3& capture); // the foot further from `capture` steps toward it (at most maxStep)
+    void weaken(int body, float speed);      // a hit on `body` weakens its joints and, less, those hitSpread joints on
     RagdollDesc m_desc;
     Settings m_s;
     State m_state = State::Animated;

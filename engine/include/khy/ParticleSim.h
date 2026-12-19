@@ -22,7 +22,7 @@ namespace khy {
 // firework's shell bursting).
 class ParticleSim {
 public:
-    explicit ParticleSim(size_t maxParticles = 6000);
+    explicit ParticleSim(size_t maxParticles = 6000); // room for at most this many at once
 
     // Smoke: soft lit puffs (alpha). Spark: hot streaks along their
     // velocity (added light). Glow: soft round light (flames, embers, magic,
@@ -109,8 +109,10 @@ public:
     uint16_t addCurve(const OverLife& curve);
     // nullptr for 0 or an index never added.
     const OverLife* curve(uint16_t index) const;
+    // A curve's value at life t (0..1): keys evenly spaced over the life, blended in between;
+    // `fallback` when there are none.
     static float sample(const std::vector<float>& keys, float t, float fallback);
-    static glm::vec3 sample(const std::vector<glm::vec3>& keys, float t, const glm::vec3& fallback);
+    static glm::vec3 sample(const std::vector<glm::vec3>& keys, float t, const glm::vec3& fallback); // the same for colours
 
     // A ray from `from` to `to` against the game's world: true with the
     // first hit's point and surface normal. Without one, collide does
@@ -129,8 +131,9 @@ public:
     // turbulence or collides, see khy/ParticleStep.h); otherwise it is
     // emit()ted like any other. It must not need the CPU: no onDeath or curve.
     void emitGpu(const Particle& p);
-    void setGpuBorn(bool on) { m_gpuBorn = on; }
-    bool gpuBorn() const { return m_gpuBorn; }
+    void setGpuBorn(bool on) { m_gpuBorn = on; } // emitGpu records particles for the GPU (else emits them here)
+    bool gpuBorn() const { return m_gpuBorn; }    // whether it does
+    // A particle emitGpu recorded, and when.
     struct Born {
         Particle particle;
         float time; // time() when it was born
@@ -140,7 +143,7 @@ public:
     void takeBorn(std::vector<Born>& out);
     // Seconds of update() so far, and the wind of the last one.
     float time() const { return m_time; }
-    const glm::vec3& wind() const { return m_wind; }
+    const glm::vec3& wind() const { return m_wind; } // m/s
     // A puff of smoke: `color` grey-white for tyres, near-black for an engine fire.
     void smoke(const glm::vec3& position, const glm::vec3& velocity, const glm::vec3& color, float radius = 0.35f, float life = 2.2f,
                float opacity = 0.55f);
@@ -151,10 +154,10 @@ public:
     void carry(uint32_t carrier, const glm::vec3& delta);
     // Moves and ages every particle; `wind` (m/s) carries smoke with it.
     void update(float dt, const glm::vec3& wind = glm::vec3(0.0f));
-    void clear();
-    size_t count() const { return m_particles.size(); }
-    size_t capacity() const { return m_max; }
-    const std::vector<Particle>& particles() const { return m_particles; }
+    void clear();                                                          // every particle, death and GPU birth gone
+    size_t count() const { return m_particles.size(); }                    // particles alive on the CPU
+    size_t capacity() const { return m_max; }                              // the most there can be
+    const std::vector<Particle>& particles() const { return m_particles; } // the CPU particles, to draw
 
     // The particles with an onDeath that died of age in the last update().
     struct Death {
@@ -169,6 +172,8 @@ public:
     float random01();
 
 private:
+    // The particle moved from `from`: if the ray says it went through something, it is put
+    // back on the surface: sparks, glows and flakes bounce, smoke slides along (a flake landing on a ledge settles).
     void collide(Particle& p, const glm::vec3& from);
 
     size_t m_max;

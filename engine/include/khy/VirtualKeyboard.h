@@ -66,7 +66,7 @@ public:
 
     // The keys of the shown layer, row by row, and where each row starts in keys().
     const std::vector<KeyDef>& keys() const { return m_keys; }
-    const std::vector<size_t>& rowStarts() const { return m_rowStarts; }
+    const std::vector<size_t>& rowStarts() const { return m_rowStarts; } // index in keys() of each row's first key
     // The keys laid out to fill width x height (a gap of `gap` pixels between them); every row is as tall as the others.
     std::vector<Box> boxes(float width, float height, float gap = 4.0f) const;
     // The key at a point of that area, -1 for none.
@@ -76,12 +76,12 @@ public:
 
     // A pointer (a finger id, 0 for the mouse) goes down on a key, or lifts. Down on a new key while one is held moves on.
     void press(uint64_t pointer, int index);
-    void release(uint64_t pointer);
+    void release(uint64_t pointer); // the pointer lifts: its key goes up (a held modifier is spent if a key was typed)
     // The key (not a modifier) this pointer holds down now, -1 for none: a finger that slides onto another key moves on.
     int keyHeldBy(uint64_t pointer) const; // the key a finger holds down, -1 for none
     // The same by position.
     void pointerDown(uint64_t pointer, float x, float y, float width, float height, float gap = 4.0f);
-    void pointerUp(uint64_t pointer) { release(pointer); }
+    void pointerUp(uint64_t pointer) { release(pointer); } // the same as release
     // From code: a key held for one frame (text for a character). false for an unknown key name.
     bool tap(Key key, const std::string& text = {});
     // Typed text, one tap per character that has a key (the rest goes out as text only).
@@ -105,14 +105,15 @@ public:
 
     // The state of Shift, Ctrl and Alt, Caps, and whether a key is held now.
     Mod shift() const { return m_shift; }
-    Mod ctrl() const { return m_ctrl; }
-    Mod alt() const { return m_alt; }
-    bool caps() const { return m_caps; }
-    bool held(int index) const;
+    Mod ctrl() const { return m_ctrl; }  // off, for one key, or locked, as shift()
+    Mod alt() const { return m_alt; }    // the same for Alt
+    bool caps() const { return m_caps; } // caps lock on
+    bool held(int index) const;          // key `index` is down under some pointer now
     // Changes whenever what is drawn changes (a layer, a modifier, caps): the drawing redraws labels then.
     uint32_t serial() const { return m_serial; }
 
 private:
+    // A key a pointer holds down, and its key-repeat clock.
     struct Down {
         uint64_t pointer = 0;
         int index = -1;
@@ -126,18 +127,20 @@ private:
         bool down = false, used = false;
     };
     ModHold m_hold[3]; // Shift, Ctrl, Alt
+    // A key tapped from code: it goes up after `frames` more ticks.
     struct Tap {
         Key key;
         int frames;
     };
-    void rebuild();
+    void rebuild(); // lays out the shown layer's keys and rows again
+    // A modifier key pressed: off -> once, once -> locked (a quick double tap, if `doubleTapLocks`) or off, locked -> off.
     void modPress(Mod& m, Key key, bool doubleTapLocks);
     // Remembers which pointer holds Shift, Ctrl or Alt (which = 0, 1, 2) and in what state, so a held one stays on while another pointer types.
     void holdMod(int which, uint64_t pointer, Mod now);
-    void setMod(Mod& m, Mod to, Key key);
-    void emitKey(Key key, bool down);
-    std::string textOf(const KeyDef& k) const;
-    void afterKey();
+    void setMod(Mod& m, Mod to, Key key);      // sets a modifier; `key` goes down or up when it turns on or off
+    void emitKey(Key key, bool down);          // tells the sink (Unknown keys are not sent)
+    std::string textOf(const KeyDef& k) const; // what a character key types now (Shift and caps applied)
+    void afterKey();                           // a key was typed: one-shot modifiers not held down turn off
 
     Sink m_sink;
     Layer m_layer = Layer::Letters;

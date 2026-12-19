@@ -135,7 +135,7 @@ public:
     // How far the resting pattern has drifted since the start (metres, x and z), and how far its
     // rolling has turned: the GPU works the pattern out from these.
     glm::vec2 driftOffset() const { return m_shift; }
-    float rollPhase() const { return m_roll; }
+    float rollPhase() const { return m_roll; } // how far the rolling has turned (radians), with driftOffset
     // The change grid drifts with the wind: cells() hold the change at the map's cells moved by this
     // many metres (0 .. one cell along x and z). The ground stays on the map's cells.
     glm::vec2 changeOffset() const { return m_driftCells * cellSize(); }
@@ -157,7 +157,7 @@ public:
     // The mist cells.
     const std::vector<Cell>& cells() const { return m_cells; }
     glm::vec2 origin() const { return glm::vec2(m_originCell) * cellSize(); } // world x, z
-    float cellSize() const { return m_settings.extent / static_cast<float>(m_settings.size); }
+    float cellSize() const { return m_settings.extent / static_cast<float>(m_settings.size); } // metres per map cell
 
     // The mist at a world point, 0..1 (0 outside the map): for gameplay
     // ("is the player hidden?") and tests.
@@ -185,13 +185,13 @@ public:
     // The drawn grid (what ground_mist_bake.comp writes): cells per side, and (mist, ground) at a
     // drawn cell's middle, worked out from scratch.
     uint32_t drawnSize() const { return m_settings.size * m_settings.drawDetail; }
-    glm::vec2 drawnCell(uint32_t x, uint32_t z) const;
+    glm::vec2 drawnCell(uint32_t x, uint32_t z) const; // (mist, ground) at drawn cell (x, z)'s middle
 
     // How the stirred air moves now, for tests and the demo's log (task 96d's "heavier" measure):
     // the fastest cell (m/s) and the sum of every cell's velocity (m/s, x and z: its sign shows
     // whether the mist is still going the way it was shoved, or sloshing back).
     float fastestStir() const;
-    glm::vec2 totalStir() const;
+    glm::vec2 totalStir() const; // the sum of every cell's air velocity (m/s, x and z)
 
     // How many fixed steps update() has run (for tests and replays).
     uint64_t steps() const { return m_steps; }
@@ -201,11 +201,13 @@ public:
     uint32_t pushesLanded() const { return m_pushesLanded; }
 
 private:
+    // A body moving through the mist this step: where, how big and how fast.
     struct Push {
         glm::vec3 position;
         float radius;
         glm::vec3 velocity;
     };
+    // A burst of air spreading out from `origin` (one gust call), given out over its length.
     struct Gust {
         glm::vec3 origin;
         glm::vec2 direction; // unit, or zero: all ways out
@@ -213,17 +215,17 @@ private:
         float left;          // seconds of its burst still to come (heaviness: the air takes a moment)
         float length;        // seconds the whole burst lasts
     };
-    void reset();
-    void step(float dt);
-    void applyPushes(float dt);
-    void applyGusts(float dt);
-    void swirlAndSlump(float dt);
-    void advect(float dt);
-    bool findActive();
-    void shiftChange(const glm::ivec2& by);
+    void reset();                           // every cell back at rest, no air moving
+    void step(float dt);                    // one fixed step: pushes, gusts, swirl, advection, drift
+    void applyPushes(float dt);             // this step's pushes stir the air and shove the mist
+    void applyGusts(float dt);              // the gusts still blowing do the same
+    void swirlAndSlump(float dt);           // the stirred air curls and slows; pushed mist sinks back to rest
+    void advect(float dt);                  // the mist rides the stirred air
+    bool findActive();                      // the box of cells with any change or motion (and the pushes'): false when none
+    void shiftChange(const glm::ivec2& by); // moves the change grid by whole cells as the drift goes; what leaves is lost
     float restAtCell(int x, int z) const; // the resting pattern at a map cell's middle
-    float groundAt(int cx, int cz) const;
-    size_t at(int x, int z) const { return static_cast<size_t>(z) * m_settings.size + static_cast<size_t>(x); }
+    float groundAt(int cx, int cz) const; // the ground height under a world cell's middle (baseHeight with no ground)
+    size_t at(int x, int z) const { return static_cast<size_t>(z) * m_settings.size + static_cast<size_t>(x); } // map cell index
 
     GroundMistSettings m_settings;
     std::function<float(float, float)> m_ground;

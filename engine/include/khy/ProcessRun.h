@@ -39,7 +39,13 @@ public:
 
 // What happened in the run, in order (the live view and the `process.*` hooks read these).
 struct ProcessEvent {
-    enum class Kind : uint8_t { Entered, Left, Failed, Ended } kind = Kind::Entered;
+    // What kind of thing happened.
+    enum class Kind : uint8_t {
+        Entered, // a token arrived at `node`
+        Left,    // a token left `node` along an edge
+        Failed,  // a step at `node` failed (`text` says why)
+        Ended    // the run is over: `text` is the outcome
+    } kind = Kind::Entered;
     std::string node;     // the node ("" for Ended)
     std::string text;     // Failed: why; Ended: "win" or "lose"
 };
@@ -67,7 +73,7 @@ public:
 
     // Facts the Either, Any and Loop conditions read ("score >= 10"); the host sets them.
     Facts& facts() { return m_facts; }
-    const Facts& facts() const { return m_facts; }
+    const Facts& facts() const { return m_facts; } // the same, read-only
 
     bool running() const { return m_started && m_outcome.empty(); } // started and not yet won or lost
     // "" while it runs, then "win" or "lose".
@@ -76,13 +82,15 @@ public:
     std::vector<std::string> tokens() const;
     // The nodes the tokens have been on, in the order they were first entered (the path travelled).
     const std::vector<std::string>& path() const { return m_path; }
+    // What happened since the last call, in order; the list starts empty again.
     std::vector<ProcessEvent> takeEvents();
 
     // The state as JSON, and back: tokens, counters, waits, facts, outcome.
     nlohmann::json saveState() const;
-    [[nodiscard]] bool loadState(const nlohmann::json& state, std::string* error = nullptr);
+    [[nodiscard]] bool loadState(const nlohmann::json& state, std::string* error = nullptr); // false (and why, in `error`) when it is not a saved state of this diagram
 
 private:
+    // One place the run has got to: the node it waits on and what it has counted there.
     struct Token {
         int node = -1;
         double waited = 0.0;     // Timer
@@ -92,15 +100,17 @@ private:
         int act = -1;            // the Act node it runs in, -1 at the top
         int from = -1;           // the edge it came by (All joins)
     };
-    void enter(int node, int act, int from, int group);
-    void leave(const Token& token, int node);
+    void enter(int node, int act, int from, int group); // a token arrives at `node` (by edge `from`) and settles
+    void leave(const Token& token, int edge);           // the token goes on along edge index `edge`
     void settle(Token token, bool ready = false); // ready: a Loop that has waited its update and now asks
-    bool conditionHolds(const std::string& text) const;
-    void finish(const std::string& outcome);
+    bool conditionHolds(const std::string& text) const; // the condition `text` parses and holds on the facts
+    void finish(const std::string& outcome);             // the run is over ("win" or "lose"): every token goes
     void note(ProcessEvent::Kind kind, const std::string& node, const std::string& text = {});
+    // A step failed `on` ("die", "timeout", ...): the token takes a matching Recover edge, else its
+    // act recovers, else the game is lost.
     void failToken(const Token& t, const std::string& on, const std::string& why);
-    int indexOf(const std::string& id) const;
-    std::vector<int> outsOf(int node, bool recover) const;
+    int indexOf(const std::string& id) const;              // the node with this id (-1: none)
+    std::vector<int> outsOf(int node, bool recover) const; // the node's outgoing edges, Recover ones or plain ones
 
     const Process& m_process;
     ProcessHost* m_host;
