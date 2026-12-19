@@ -20,6 +20,7 @@
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/ScriptTerrain.h"
 #include "khy/modules/UiModule.h"
 #include "khy/ui/Element.h"
 
@@ -557,6 +558,7 @@ bool EditorModule::pickAt(float x, float y) {
                 if (found == bodyBoxes.end() || (scripts && scripts->bodyUnseen(it.id))) continue;
                 const RigidWorld::BodyBox& one = found->second;
                 if (one.halfExtents.x > 500.0f && one.halfExtents.z > 500.0f) continue; // the terrain
+                if (const ScriptTerrain* land = scriptTerrain(); land && it.id == land->collisionBody()) continue; // met by a ray below
                 const glm::quat back = glm::inverse(one.rotation);
                 Ray local;
                 local.origin = back * (ray.origin - one.center);
@@ -591,6 +593,20 @@ bool EditorModule::pickAt(float x, float y) {
         if (best) m_underMouse.push_back(*best);
         for (const auto& [t, it] : hits)
             if (it != best) m_underMouse.push_back(*it);
+        // Nothing else under the mouse: the land a script made, where the ray meets it (G917: a click on the KD ground
+        // picked a loose mesh, or nothing). Picks the Terrain row (its Inspector: the generator; Del: Cut hole).
+        if (!best)
+            if (const ScriptTerrain* land = scriptTerrain(); land && !land->hidden())
+                if (auto* rb = m_app->getModule<RigidBodyModule>())
+                    for (const Item& it : items) {
+                        if (it.kind != Kind::Body || it.id != land->collisionBody()) continue;
+                        if (itemLocked(it)) break;
+                        const uint32_t ground = it.id;
+                        const RigidWorld::RayHit h = rb->world().raycast(ray.origin, ray.direction, 20000.0f,
+                                                                         [ground](RigidWorld::BodyId b, RigidWorld::Motion) { return b == ground; });
+                        if (h.hit) best = &it;
+                        break;
+                    }
         if (!best) { // then the meshes modules draw themselves (cloth, water...): their boxes are big, so only when nothing else is hit
             owners.clear();
             boxes.clear();

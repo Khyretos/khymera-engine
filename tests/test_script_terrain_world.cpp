@@ -399,3 +399,29 @@ TEST(Packaging, ABakedGamesImpostorCardsAreCopiedNextToItsScripts) {
     // The folder the engine reads at run time.
     EXPECT_NE(slurp(root / "engine/src/modules/ScriptModule.cpp").find("/ \"impostors\""), std::string::npos);
 }
+
+// G917: the editor's eye on the Terrain row hides the land's chunks for the run; the body stays (things stand on it), and
+// the editor's pick ray (only the land's body accepted) meets it where the ground is.
+TEST(ScriptTerrain, AHiddenLandStillHoldsThingsUpAndThePickRayMeetsIt) {
+    khy::RigidWorld world(single());
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, &world);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true })", "w.lua")) << lastError(vm);
+    const uint32_t ground = st.collisionBody();
+    ASSERT_NE(ground, khy::RigidWorld::kNoBody);
+    EXPECT_FALSE(st.hidden());
+    st.setHidden(true);
+    EXPECT_TRUE(st.hidden());
+    EXPECT_EQ(st.collisionBody(), ground);
+    EXPECT_EQ(world.bodyCount(), 1u);
+    EXPECT_FALSE(st.drawsWith(nullptr));
+    EXPECT_FALSE(st.drawsWith(&world)); // not one of its chunks
+    const khy::RigidWorld::RayHit h = world.raycast(glm::vec3(5.0f, 50.0f, 5.0f), glm::vec3(0.0f, -1.0f, 0.0f), 200.0f,
+                                                    [ground](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion) { return b == ground; });
+    ASSERT_TRUE(h.hit);
+    EXPECT_EQ(h.body, ground);
+    EXPECT_NEAR(h.point.y, st.terrain()->heightAt(5.0f, 5.0f), 0.05f);
+    st.setHidden(false);
+    EXPECT_FALSE(st.hidden());
+}

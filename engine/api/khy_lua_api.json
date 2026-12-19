@@ -16370,7 +16370,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:493"
+      "engine/src/modules/EditorModule.cpp:494"
      ],
      "stability": "stable",
      "examples": [
@@ -16422,7 +16422,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:638"
+      "engine/src/modules/EditorModule.cpp:639"
      ],
      "stability": "stable"
     },
@@ -16449,7 +16449,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:709"
+      "engine/src/modules/EditorModule.cpp:710"
      ],
      "stability": "stable",
      "errors": [
@@ -16473,7 +16473,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:733"
+      "engine/src/modules/EditorModule.cpp:734"
      ],
      "stability": "stable",
      "examples": [
@@ -16506,7 +16506,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:726"
+      "engine/src/modules/EditorModule.cpp:727"
      ],
      "stability": "stable",
      "errors": [
@@ -16541,7 +16541,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:699"
+      "engine/src/modules/EditorModule.cpp:700"
      ],
      "stability": "stable",
      "errors": [
@@ -16565,7 +16565,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:550"
+      "engine/src/modules/EditorModule.cpp:551"
      ],
      "stability": "stable",
      "examples": [
@@ -16597,7 +16597,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:453"
+      "engine/src/modules/EditorModule.cpp:454"
      ],
      "stability": "stable",
      "errors": [
@@ -16633,7 +16633,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:471"
+      "engine/src/modules/EditorModule.cpp:472"
      ],
      "stability": "experimental"
     },
@@ -16691,7 +16691,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:435"
+      "engine/src/modules/EditorModule.cpp:436"
      ],
      "stability": "stable",
      "errors": [
@@ -16733,7 +16733,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:396"
+      "engine/src/modules/EditorModule.cpp:397"
      ],
      "stability": "experimental"
     },
@@ -16792,7 +16792,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:415"
+      "engine/src/modules/EditorModule.cpp:416"
      ],
      "stability": "stable",
      "errors": [
@@ -16827,7 +16827,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:603"
+      "engine/src/modules/EditorModule.cpp:604"
      ],
      "stability": "stable"
     },
@@ -16862,7 +16862,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:676"
+      "engine/src/modules/EditorModule.cpp:677"
      ],
      "stability": "stable"
     },
@@ -16906,7 +16906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:623"
+      "engine/src/modules/EditorModule.cpp:624"
      ],
      "stability": "stable",
      "errors": [
@@ -16942,7 +16942,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:716"
+      "engine/src/modules/EditorModule.cpp:717"
      ],
      "stability": "stable"
     },
@@ -16970,7 +16970,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:364"
+      "engine/src/modules/EditorModule.cpp:365"
      ],
      "stability": "stable",
      "examples": [
@@ -17015,7 +17015,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:531"
+      "engine/src/modules/EditorModule.cpp:532"
      ],
      "stability": "stable",
      "examples": [
@@ -17048,7 +17048,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:506"
+      "engine/src/modules/EditorModule.cpp:507"
      ],
      "stability": "stable",
      "examples": [
@@ -17118,7 +17118,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:370"
+      "engine/src/modules/EditorModule.cpp:371"
      ],
      "stability": "stable",
      "errors": [
@@ -17161,7 +17161,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:683"
+      "engine/src/modules/EditorModule.cpp:684"
      ],
      "stability": "stable"
     },
@@ -17182,7 +17182,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:732"
+      "engine/src/modules/EditorModule.cpp:733"
      ],
      "stability": "stable",
      "examples": [
@@ -17214,7 +17214,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:461"
+      "engine/src/modules/EditorModule.cpp:462"
      ],
      "stability": "experimental"
     },
@@ -17240,7 +17240,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:467"
+      "engine/src/modules/EditorModule.cpp:468"
      ],
      "stability": "experimental"
     },
@@ -17267,7 +17267,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:516"
+      "engine/src/modules/EditorModule.cpp:517"
      ],
      "stability": "stable",
      "examples": [
@@ -17315,7 +17315,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:735"
+      "engine/src/modules/EditorModule.cpp:736"
      ],
      "stability": "stable",
      "examples": [
@@ -17342,7 +17342,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:695"
+      "engine/src/modules/EditorModule.cpp:696"
      ],
      "stability": "stable",
      "errors": [
@@ -17388,7 +17388,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:632"
+      "engine/src/modules/EditorModule.cpp:633"
      ],
      "stability": "stable"
     },
@@ -17415,7 +17415,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:556"
+      "engine/src/modules/EditorModule.cpp:557"
      ],
      "stability": "stable",
      "examples": [
@@ -17460,7 +17460,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:651"
+      "engine/src/modules/EditorModule.cpp:652"
      ],
      "stability": "stable"
     },
@@ -17508,7 +17508,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:585"
+      "engine/src/modules/EditorModule.cpp:586"
      ],
      "stability": "stable",
      "examples": [
@@ -17553,7 +17553,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:521"
+      "engine/src/modules/EditorModule.cpp:522"
      ],
      "stability": "stable",
      "examples": [
@@ -17580,7 +17580,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:731"
+      "engine/src/modules/EditorModule.cpp:732"
      ],
      "stability": "stable",
      "examples": [
@@ -17619,7 +17619,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:407"
+      "engine/src/modules/EditorModule.cpp:408"
      ],
      "stability": "experimental"
     },
@@ -17651,7 +17651,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:663"
+      "engine/src/modules/EditorModule.cpp:664"
      ],
      "stability": "stable"
     }
@@ -44330,7 +44330,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1256"
+      "engine/src/ScriptTerrain.cpp:1291"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -44385,7 +44385,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1366"
+      "engine/src/ScriptTerrain.cpp:1401"
      ],
      "stability": "experimental"
     },
@@ -44406,7 +44406,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1456"
+      "engine/src/ScriptTerrain.cpp:1491"
      ],
      "stability": "experimental",
      "examples": [
@@ -44439,7 +44439,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1434"
+      "engine/src/ScriptTerrain.cpp:1469"
      ],
      "stability": "experimental",
      "examples": [
@@ -44466,7 +44466,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1420"
+      "engine/src/ScriptTerrain.cpp:1455"
      ],
      "stability": "experimental",
      "examples": [
@@ -44622,7 +44622,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:875"
+      "engine/src/ScriptTerrain.cpp:910"
      ],
      "stability": "stable",
      "example": "terrain.create{size = 240, resolution = 257, height = 22, seed = 3, pos = Vec(0, -8, 0)}",
@@ -44694,7 +44694,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1214"
+      "engine/src/ScriptTerrain.cpp:1249"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -44734,7 +44734,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1131"
+      "engine/src/ScriptTerrain.cpp:1166"
      ],
      "stability": "stable",
      "examples": [
@@ -44794,7 +44794,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1314"
+      "engine/src/ScriptTerrain.cpp:1349"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -44906,7 +44906,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1596"
+      "engine/src/ScriptTerrain.cpp:1631"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -44971,7 +44971,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1659"
+      "engine/src/ScriptTerrain.cpp:1694"
      ],
      "stability": "stable"
     },
@@ -44998,7 +44998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1197"
+      "engine/src/ScriptTerrain.cpp:1232"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -45040,7 +45040,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1162"
+      "engine/src/ScriptTerrain.cpp:1197"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -45109,7 +45109,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1499"
+      "engine/src/ScriptTerrain.cpp:1534"
      ],
      "stability": "stable",
      "errors": [
@@ -45141,7 +45141,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1136"
+      "engine/src/ScriptTerrain.cpp:1171"
      ],
      "stability": "stable",
      "errors": [
@@ -45183,7 +45183,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1511"
+      "engine/src/ScriptTerrain.cpp:1546"
      ],
      "stability": "stable",
      "errors": [
@@ -45212,7 +45212,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1331"
+      "engine/src/ScriptTerrain.cpp:1366"
      ],
      "stability": "stable",
      "errors": [
@@ -45237,7 +45237,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1342"
+      "engine/src/ScriptTerrain.cpp:1377"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -45269,7 +45269,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1302"
+      "engine/src/ScriptTerrain.cpp:1337"
      ],
      "stability": "stable",
      "errors": [
@@ -45307,7 +45307,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1180"
+      "engine/src/ScriptTerrain.cpp:1215"
      ],
      "stability": "stable",
      "errors": [
@@ -45353,7 +45353,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1321"
+      "engine/src/ScriptTerrain.cpp:1356"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -45416,7 +45416,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1297"
+      "engine/src/ScriptTerrain.cpp:1332"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -45451,7 +45451,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1669"
+      "engine/src/ScriptTerrain.cpp:1704"
      ],
      "stability": "stable",
      "errors": [
@@ -45520,7 +45520,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1233"
+      "engine/src/ScriptTerrain.cpp:1268"
      ],
      "stability": "stable",
      "errors": [
@@ -45566,7 +45566,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1021"
+      "engine/src/ScriptTerrain.cpp:1056"
      ],
      "stability": "stable",
      "errors": [
@@ -45720,7 +45720,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1518"
+      "engine/src/ScriptTerrain.cpp:1553"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -45773,7 +45773,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1665"
+      "engine/src/ScriptTerrain.cpp:1700"
      ],
      "stability": "stable",
      "examples": [
@@ -45812,7 +45812,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1191"
+      "engine/src/ScriptTerrain.cpp:1226"
      ],
      "stability": "stable",
      "errors": [
@@ -45847,7 +45847,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1308"
+      "engine/src/ScriptTerrain.cpp:1343"
      ],
      "stability": "stable",
      "errors": [
@@ -45988,7 +45988,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1045"
+      "engine/src/ScriptTerrain.cpp:1080"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
@@ -46016,7 +46016,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1104"
+      "engine/src/ScriptTerrain.cpp:1139"
      ],
      "stability": "stable",
      "examples": [
@@ -46037,7 +46037,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1127"
+      "engine/src/ScriptTerrain.cpp:1162"
      ],
      "stability": "stable"
     },
@@ -46163,7 +46163,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1533"
+      "engine/src/ScriptTerrain.cpp:1568"
      ],
      "stability": "stable",
      "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
@@ -46214,7 +46214,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1567"
+      "engine/src/ScriptTerrain.cpp:1602"
      ],
      "stability": "stable",
      "example": "local birch = terrain.treeKit{species = \"birch\", seed = 3}; terrain.scatter{model = birch, density = 0.4, spacing = 6}"
@@ -46236,7 +46236,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1646"
+      "engine/src/ScriptTerrain.cpp:1681"
      ],
      "stability": "stable",
      "errors": [
@@ -46262,7 +46262,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1469"
+      "engine/src/ScriptTerrain.cpp:1504"
      ],
      "stability": "stable"
     }

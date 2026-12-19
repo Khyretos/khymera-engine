@@ -34,6 +34,7 @@
 #include "khy/Mood.h"
 #include "khy/LiveWatch.h"
 #include "khy/ScriptVM.h"
+#include "khy/ScriptTerrain.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
@@ -1262,6 +1263,8 @@ Light* lightSlotPtr(Application& app, uint32_t slot) {
 
 bool EditorModule::itemHidden(const Item& item) const {
     if (!m_app) return false;
+    if (item.kind == Item::Kind::Body && !terrainOwnerOf(item.id).empty()) // the Terrain row: the land's own eye (G917)
+        if (const ScriptTerrain* land = scriptTerrain()) return land->hidden();
     if (const std::string key = editKey(item); !key.empty()) return m_app->getModule<ScriptModule>()->bodyHidden(key);
     if (item.kind == Item::Kind::Light) {
         const Light* l = lightSlotPtr(*m_app, item.id);
@@ -1277,6 +1280,18 @@ bool EditorModule::itemHidden(const Item& item) const {
 bool EditorModule::setItemHidden(const Item& item, bool hidden) {
     m_builderNote.clear();
     if (!m_app) return false;
+    if (item.kind == Item::Kind::Body && !terrainOwnerOf(item.id).empty() && scriptTerrain()) {
+        // The Terrain row (G917): every chunk of the land not drawn, for this run; it still holds things up.
+        if (itemHidden(item) == hidden) return true;
+        auto apply = [this](bool h) {
+            if (ScriptTerrain* land = scriptTerrain()) land->setHidden(h);
+        };
+        apply(hidden);
+        m_undo.push({ (hidden ? "Hide " : "Show ") + item.label, [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = hidden ? "The land is not drawn for this run (it still holds things up). Take part of it away with Cut hole in the Terrain panel."
+                               : "The land is drawn again.";
+        return true;
+    }
     if (const std::string key = editKey(item); !key.empty()) {
         if (itemHidden(item) == hidden) return true;
         auto apply = [this, key](bool h) {

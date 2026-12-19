@@ -18,6 +18,7 @@
 #include "khy/TuneScript.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
+#include "khy/ScriptTerrain.h"
 #include "khy/Platform.h"
 
 #include "EditorAnimSources.h"
@@ -648,7 +649,11 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
     }
     for (size_t i = 0; i < w.scripts.size(); ++i) out.push_back({ Kind::Script, uint32_t(i), fileName(w.scripts[i].path) });
     for (size_t i = 0; i < w.events.size(); ++i) out.push_back({ Kind::Event, uint32_t(i), w.events[i] });
-    for (const editor::watch::Mesh& m : w.meshes) out.push_back({ Kind::Mesh, m.slot, meshLabel(m) });
+    // The land's chunks are the Terrain row (G917: a click on the KD ground picked a loose "Mesh 10" that Delete and the
+    // eye could not really change): they are not listed, or picked, on their own.
+    const ScriptTerrain* land = scriptTerrain();
+    for (const editor::watch::Mesh& m : w.meshes)
+        if (!land || !land->drawsWith(m.mesh)) out.push_back({ Kind::Mesh, m.slot, meshLabel(m) });
 #if KHY_ENABLE_FEMFX
     for (const PhysicsModule::ObjectView& o : w.softs)
         out.push_back({ Kind::Soft, o.handle,

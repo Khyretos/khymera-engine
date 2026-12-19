@@ -5,6 +5,7 @@
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
+#include "khy/EditorWatch.h"
 #include "khy/GrassField.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
@@ -33,6 +34,7 @@
 #include <cstdio>
 #include <cstddef>
 #include <exception>
+#include <filesystem>
 #include <string>
 #include <system_error>
 
@@ -169,8 +171,38 @@ void ScriptTerrain::streamMesh(StreamedTile& tile, size_t chunk, TerrainStream::
     tile.indexCounts[chunk] = mesh.indices.size();
     tile.bounds[chunk] = { mesh.lo, mesh.hi };
     if (!m_app || mesh.indices.empty()) return;
-    if (!tile.meshes[chunk]) tile.meshes[chunk] = std::make_unique<DynamicMeshRenderer>(*m_app);
+    if (!tile.meshes[chunk]) {
+        tile.meshes[chunk] = std::make_unique<DynamicMeshRenderer>(*m_app);
+        meshMade(*tile.meshes[chunk], chunk);
+    }
     tile.meshes[chunk]->upload(mesh.vertices, mesh.indices);
+}
+
+void ScriptTerrain::meshMade(DynamicMeshRenderer& mesh, size_t chunk) {
+    mesh.setHidden(m_hidden);
+    if constexpr (dev::kEnabled) {
+        const std::string by = m_owner.empty() ? std::string("a script") : std::filesystem::path(m_owner).filename().string();
+        editor::watch::name(&mesh, "Terrain chunk " + std::to_string(chunk) + " (made by " + by + ")");
+    }
+}
+
+void ScriptTerrain::setHidden(bool hidden) {
+    m_hidden = hidden;
+    for (const auto& m : m_meshes)
+        if (m) m->setHidden(hidden);
+    for (auto& [name, tile] : m_tiles)
+        for (const auto& m : tile.meshes)
+            if (m) m->setHidden(hidden);
+}
+
+bool ScriptTerrain::drawsWith(const void* mesh) const {
+    if (!mesh) return false;
+    for (const auto& m : m_meshes)
+        if (m.get() == mesh) return true;
+    for (const auto& [name, tile] : m_tiles)
+        for (const auto& m : tile.meshes)
+            if (m.get() == mesh) return true;
+    return false;
 }
 
 void ScriptTerrain::stopStream() {
@@ -586,7 +618,10 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
         v.clear();
         idx.clear();
         m_terrain->buildMesh(c.x0, c.z0, m_chunks->cells(), m_chunks->cells(), step, skirt, v, idx);
-        if (!m_meshes[i]) m_meshes[i] = std::make_unique<DynamicMeshRenderer>(*m_app);
+        if (!m_meshes[i]) {
+            m_meshes[i] = std::make_unique<DynamicMeshRenderer>(*m_app);
+            meshMade(*m_meshes[i], i);
+        }
         if (!idx.empty()) m_meshes[i]->upload(v, idx);
         m_meshIndices[i] = idx.size();
         // Its bounds, for culling (vertices are in world space; skirts included).

@@ -118,6 +118,12 @@ public:
     // Where the brush work is kept: the game's folder (or the working folder) / terrain_editor.kkterrain.
     std::filesystem::path editsFile() const;
     uint32_t collisionBody() const { return m_body; }
+    // The editor's eye on the Terrain row (G917: the eye on the land changed its icon and the ground stayed drawn): no
+    // chunk is drawn while hidden, the ones made later included; the land still holds things up. For this run only.
+    void setHidden(bool hidden);
+    bool hidden() const { return m_hidden; } // setHidden(true) and not shown again yet
+    // Whether `mesh` is one of this land's chunks (the editor shows them as the one Terrain row, not as loose meshes).
+    bool drawsWith(const void* mesh) const;
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
     size_t chunkCount() const { return m_meshes.size(); }
     size_t drawnLastFrame() const { return m_drawnLastFrame; } // chunks in view last frame
@@ -220,6 +226,10 @@ private:
     std::vector<std::pair<glm::vec3, glm::vec3>> m_bounds;      // per chunk: world bounds of its mesh
     size_t m_drawnLastFrame = 0;
     std::string m_owner;
+    bool m_hidden = false; // setHidden()
+    // A new chunk mesh: named in the editor's list as the land's ("Terrain chunk 3 (made by look.lua)") and hidden
+    // when the land is.
+    void meshMade(DynamicMeshRenderer& mesh, size_t chunk);
     std::map<std::string, std::vector<float>> m_madeWith; // madeWith()
     std::map<std::string, std::vector<float>> m_given;    // given()
     std::string m_from;                                    // from()

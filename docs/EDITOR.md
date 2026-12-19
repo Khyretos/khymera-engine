@@ -2582,6 +2582,8 @@ Where the change is kept: with the scene (`editor_placed.json` "terrain", Save),
 
 Delete on this row does not take the land away (there would be nothing to stand on): it opens the Terrain panel for Cut hole, and says to use Size for a smaller land.
 
+A click on the ground in the Scene view picks this row (the ray meets the land itself, after everything standing on it). The land's chunk meshes are not listed on their own (they used to show as a loose "Mesh 10 (Scripts, own material)" that Delete and the eye could not change). The eye on this row hides the whole land for this run (the chunks made later too); it still holds things up, and the status line says so. Ctrl+Z shows it again.
+
 Live link: `command terrain.set=size:300` (`pos` takes `x,y,z`; one undo step), `command terrain.clear=size` (or `all`), `command terrain.remake`.
 
 ## The Timeline panel (task 64)
