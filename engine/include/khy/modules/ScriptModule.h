@@ -18,6 +18,7 @@
 #include "khy/Module.h"
 #include "khy/Uuid.h"
 #include "khy/Vehicle.h"
+#include "khy/VehicleFlex.h"
 #include "khy/SceneLoader.h"
 #include "khy/ScriptBehavior.h"
 #include "khy/ScriptStateMachine.h"
@@ -47,6 +48,7 @@
 #include "khy/EditorPanels.h"
 #include "khy/TuneScript.h"
 #include "khy/GameData.h"
+#include "khy/VehicleKinds.h"
 #include "khy/ScriptGameData.h"
 #include "khy/ScriptVM.h"
 #include "khy/VehicleModel.h"
@@ -78,6 +80,7 @@
 namespace khy {
 
 struct MaterialTuning;
+class VehicleWreck;
 
 // Where Lua's video.record(asked) may write (security, 2026-11-28): a relative .webm under `project`, or
 // "user://<name>.webm" under `recordings`; any other path, "..", or a link leading out gives "" and the reason.
@@ -100,6 +103,7 @@ class ScriptSight;
 class ScriptSurf;
 struct SurfSpray;
 class ScriptBreakables;
+class FellingWorld;
 class ScriptTwoD;
 class ParticleEffects;
 class ParticleLibrary;
@@ -720,6 +724,9 @@ public:
     ScriptPanels& scriptPanels() { return m_scriptPanels; }
     // data.*: the game's data files (khy/GameData.h), which the editor's Data panel edits; null before init.
     GameData* gameData() { return m_gameData.get(); }
+    // The game's kinds of vehicle from data/vehicles.json (G942, khy/VehicleKinds.h; vehicle.kinds and vehicle.spawnKind),
+    // read again whenever the file changed on disk since the last ask. Empty without the file.
+    const VehicleKinds& vehicleKinds();
     // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
     [[nodiscard]] bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
@@ -962,6 +969,7 @@ private:
         ModelModule::InstanceId from = 0;
         glm::mat4 fromAt{1.0f};
         std::string asset; // the interactions.json key of a vehicle spawned from a model's name
+        std::string kind;  // vehicle.spawnKind: its kind in data/vehicles.json ("" for vehicle.spawn's own)
         std::vector<interact::Shape> guesses; // khy::vehicleRiderShapes of its model
         bool towed = false;   // a trailer (khy::VehicleDesc::towed): vehicle.drive only brakes it
         int towedBy = 0;      // vehicle.hitch: the vehicle pulling it (0: none)
@@ -1019,9 +1027,31 @@ private:
         int gateBox = -1;
         VehicleDamage damage; // vehicle.damage (G438): off until a script turns it on
         std::vector<std::vector<glm::vec3>> dented; // its body's vertices with the dents pressed in (model space), per mesh part
-        int dentsApplied = 0;                       // of damage.hits, how many are in `dented`
+        int dentsApplied = 0;                       // of damage.hits, how many are in `dented` (or `metal`)
+        // Task 200: its body cut finer where it was dented and the dents pressed in like metal (khy/VehicleFlex.h);
+        // KHY_VEHICLE_METAL=0 dents its own vertices as before (`dented`).
+        std::shared_ptr<DentedBody> metal;
+        // Task 200 step 2: its shell on a cage that bends like sheet metal, its doors and bumpers bent loose and torn off
+        // (khy/VehicleWreck.h). vehicle.damage(id, {cage, parts, solver}); made at its first hit. KHY_VEHICLE_WRECK=1 turns
+        // it on for every vehicle with damage on (=springs / =femfx picks the cage's solver), =0 off for all.
+        std::shared_ptr<VehicleWreck> wreck;
+        bool wreckCage = false, wreckParts = false; // asked for by vehicle.damage
+        std::string wreckSolver;                    // "femfx", "springs" or "" (FEMFX when the build has it)
+        float bedLength = 0.0f;                     // vehicle.spawn bed (m): no door is looked for along it
+        // Task 200: each wheel's tyre as drawn, squashed under its load (KHY_TYRE_FLEX=0 off, a number scales it).
+        struct TyreDrawn {
+            WheelShape shape;                            // the wheel model's measure (model units)
+            bool measured = false;
+            float squash = 0.0f;                         // model units it is drawn squashed (0: as made)
+            glm::vec3 down{ 0.0f };                      // the way to the road then (wheel model space)
+            std::vector<std::vector<glm::vec3>> positions; // the squashed vertices, per mesh part
+        };
+        std::vector<TyreDrawn> tyres;
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
+    VehicleKinds m_vehicleKinds;                          // data/vehicles.json as last read (vehicleKinds())
+    std::filesystem::path m_vehicleKindsFile;             // the file it came from ("" none)
+    std::filesystem::file_time_type m_vehicleKindsTime{}; // when that file was written
     /// One hit that cost a vehicle health (vehicle.hits).
     struct VehicleHit { int id; float speed, hurt; glm::vec3 point; };
     std::vector<VehicleHit> m_vehicleHits; // vehicle.hits(): the hits that cost health this frame (G438)
@@ -1398,6 +1428,8 @@ private:
     // The vehicle goes, and the model it was made from shows again.
     void dropVehicle(const ScriptVehicle& v);
     void stepRamp(ScriptVehicle& v, RigidBodyModule& rb); // vehicle.ramp on its way (ScriptVehicles.cpp)
+    // Task 200: wheel `wheel`'s tyre drawn squashed under its load; the turn that lowers it onto the road (ScriptVehicles.cpp).
+    glm::mat4 drawTyre(ScriptVehicle& v, size_t wheel, const VehicleWheelState& ws, const glm::mat4& wheelAt, const glm::mat4& tickToDrawn);
     // Takes out the vehicles a script made (null: every one).
     void releaseVehicles(const std::string* source);
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
@@ -1544,6 +1576,7 @@ private:
     std::unordered_set<std::string> m_piecePicturesQueued; // stored picture names queuePiecePictures sent already
     size_t m_piecePicturesFrom = 0;                        // the breakables it has looked at (ScriptBreakables::itemCount)
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
+    std::unique_ptr<FellingWorld> m_felling;             // felling.* (task 180): trees cut where an axe hits them
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

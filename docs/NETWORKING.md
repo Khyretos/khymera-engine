@@ -690,6 +690,70 @@ simulated network with lag, jitter and loss a Locomotion player vaults
 the same on both sides, a client with a wall missing from its level is
 stopped by the host's, and a cheat's fast clock buys nothing.
 
+## Storm test (row 80)
+
+How many players can a machine carry, and does a server stay in its tick
+budget while somebody throws junk at it? `tools/khy_storm` answers with
+three programs in one, run on separate machines or terminals:
+
+```bash
+# the machine under test: 4 game servers on UDP 27960-27963, 250 players each
+./tools/khy_storm serve --servers 4 --players 250 --seconds 600 --report serve.jsonl --label 1k
+# another machine: 1000 bots, 100 joining per second, spread over the 4 ports
+./tools/khy_storm bots --to game.example.org --servers 4 --count 1000 --join-rate 100 --threads 8 --seconds 600 --report bots.jsonl --label 1k
+# a third (optional): bad traffic at the same time
+./tools/khy_storm bad --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --seconds 600 --report bad.jsonl
+```
+
+- **serve** hosts DedicatedServers (what `khy_server` runs) on consecutive
+  ports, each on its own thread, and every `--window` seconds (5) prints
+  each one's milliseconds per tick: average, p50, p99, longest, and how
+  many ticks went over the budget (1000 / `--tick`, 16.7 ms at 60 Hz),
+  with its players, bad packets, corrections and packets the
+  per-connection limits dropped. `--interest METRES` and `--deltas 1`
+  turn on row 81's savers (each player is sent only who is near; players
+  as changes since the client's ack), the same as `interestRadius` and
+  `playerDeltas` in server.json: run a rung once without and once with
+  them for the before/after.
+- **bots** are headless players, encrypted like real ones
+  (SecureTransport over ENet, one socket each). Each walks out from a
+  home point and back at its own pace, stands or emotes now and then,
+  jumps every few seconds, and reports an animation state (idle, walk,
+  run, jump, emote) with `--extra` bytes per state standing in for
+  animation layers. Every motion follows from the bot's seed, so a run
+  repeats exactly, and stays inside the server's movement limits: a
+  correction in the server's report means a real problem. Reported:
+  players in, joining, refused, dropped, bytes per player per second up
+  and down, round trip, loss, and how many others a bot is shown.
+- **bad** sends: `--flood` connections a second that finish ENet's
+  handshake and then say nothing (the server drops each at its hello
+  timeout, 5 s); `--junk` raw datagrams a second that aren't ENet at all,
+  their first byte walking through every value; `--badmsg` connections
+  that finish the encryption handshake and then send garbage messages
+  (the game's parser sees them; the server kicks each after
+  `maxBadPackets`, and it comes straight back); `--slow` real players
+  that read their socket only every `--slow-every` seconds (3).
+
+Every option can also be set as `KHY_STORM_<OPTION>` (`--join-rate` is
+`KHY_STORM_JOIN_RATE`); a flag wins. `--report` appends one JSON object
+a line, with `kind` `server`, `bots` or `bad` and the `--label`. Reports
+carry no addresses, so they can be posted as they are.
+
+Limits to know: a server takes at most 254 players (player ids are one
+byte), so 1,000 players are 4 servers, 10,000 are 40; one server for
+everyone waits for the grid (row 81). Each bot needs a socket and a file
+descriptor: the tool raises its soft limit to the hard one and prints
+it; raise the hard one (`ulimit -Hn`) for big rungs. Bots on one machine
+share its CPU: past a few thousand, spread them over machines (each with
+its own `--seed`) and add the reports up.
+
+The ladder (1k, 5k, 10k, 50k players) runs one rung at a time on a PC;
+the numbers go into a table here once measured.
+Tests: `tests/test_storm.cpp` (bots repeat exactly, never pass run pace
+or leave their area, play every state; the tick meter; junk covers
+every first byte; JSON lines; twelve bots on a real DedicatedServer over
+the loopback network are never corrected and all see each other).
+
 ## Rollback
 
 Fighting games (GGPO, Skullgirls, Street Fighter 6) do not wait for the other
@@ -835,6 +899,46 @@ the same map in any order). Both ride in the sessions since protocol 11: `NetCon
 `NetServer::batchHit` / `batchDent` / `batchBreak` go out as one reliable `EventBatch` per net tick (`NetConfig::eventHz`, 30 by
 default); clients get them in `NetClient::onEventBatch`. `bodyDeltaBytes()` and `eventBatchBytes()` on both sides count the bytes.
 Next: a 2-PC run in a game with bytes per second and matching hits and dents.
+
+## Animation sync (row 82)
+
+Other players' characters are posed on every machine from the same clips: what travels is what their
+animator shows, never bones (`khy/net/AnimSync.h`). Per layer: which state (an index into names both ends
+agree on), where it started on the session's shared clock, how fast it plays and the layer's weight; then the
+mixers' parameters (speed, direction). Two layers and two parameters are 13 bytes, at most 38. It rides in
+`NetPlayerState::anim` (protocol 12) next to the position.
+
+```cpp
+khy::net::AnimSync sync({ "Idle", "Walk", "Run", "Climb", "Vault" }, { "speed" }); // the same on every machine
+// The player's own machine, each state it sends:
+state.anim = sync.write(sync.capture(myAnimator, client.serverTime(now)));
+// Every other machine, each frame, before the animator's update:
+khy::net::AnimSyncState shown;
+if (sync.read(remote.state.anim, drawClock, shown)) sync.apply(theirAnimator, shown, drawClock, dt);
+theirAnimator.update(dt);
+```
+
+`drawClock` is the shared clock at which remote players are drawn (`serverTime` less
+`NetConfig::interpolationDelay`). A state's place follows from its start on the clock, so a lost packet changes
+nothing and lag only delays a change: at 100 ms lag and 5% loss the remote copy plays the same clip at the same
+place within one frame (test `AnimSync.TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss`). A
+change seen a packet late is caught up over a tenth of a second instead of jumping. Climb Race's and the
+locomotion's own replays move onto it next.
+
+## Many players on one server (row 81)
+
+Three settings on the server (`NetConfig`) for big games. They act on the server only; clients need nothing:
+
+| Setting | What it does |
+|---|---|
+| `interestRadius` (metres, 0 = off) | Each client is sent only the players and bodies within this distance of one of its screen's players (`khy/net/InterestGrid.h`: a grid of cells on the ground, rebuilt each snapshot round, so a query costs about the neighbours). A player already sent stays until it is `interestKeep` (1.25) times as far, so the edge doesn't flicker. A screen with no position yet is sent everyone; fog of war and groups still apply on top. A body that leaves the area stays where it was last sent. |
+| `playerDeltas` | The players go as deltas against the snapshot the client acked (`khy/net/PlayerDeltas.h`, `Snapshot::playerDeltas`, answered by `PlayerAck`; protocol 13): a still player costs its id and 2 bits, a running one its position change (8 or 14 bits an axis), velocity change, yaw change and only the other fields that changed. The snapshot's player budget counts those bits, so far more players fit one packet. |
+| `flood` (`FloodLimits`) | What one connection may send: 600 packets and 128 KB a second, with up to a second of it saved up. More is dropped before it is read (`NetServer::floodDropped()` counts them), and a connection that floods for 5 s on end is dropped ("flooding"). A legal screen of 8 players stays well under it. On by default. |
+
+Tests: `tests/test_net_scale.cpp` (the grid against a loop over everyone; a flood kept to its allowance and kicked, the real
+client untouched; 40 players through 10% loss exact to the snapshot's steps in under half the bytes; a session where the edge
+holds). The storm ladder (row 80, `tools/khy_storm`) measures the same over real sockets. Ids stay one byte (254 players a
+server): more players means more servers.
 
 ## Not yet
 

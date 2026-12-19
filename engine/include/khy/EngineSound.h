@@ -3,6 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 
+// Credit: the engine model is Andy Farnell's (Farnell 2010, Designing Sound, MIT Press, "Practical 24: Motors /
+// Cars"; idea only, nothing copied). noise() is Marsaglia's xorshift32, shifts 13, 17, 5 (Marsaglia 2003, "Xorshift
+// RNGs", Journal of Statistical Software 8(14), doi:10.18637/jss.v008.i14).
+
 namespace khy {
 
 // A car's sound, synthesized: the engine and the tyres, from nothing but
@@ -32,6 +36,7 @@ namespace khy {
 // the car (games/racing/src/Sound.cpp, docs/AUDIO.md "Engines and tyres").
 class EngineSound {
 public:
+    // What the engine is: its cylinders, revs and the character of its sound.
     struct Params {
         int cylinders = 4;
         float idleRpm = 900.0f, maxRpm = 7000.0f;
@@ -39,18 +44,18 @@ public:
         float unevenness = 0.05f;   // 0..0.3: firing-time wobble per cylinder (a V8's lope)
         float roughness = 0.2f;     // 0..1: loudness difference between cylinders
         float brightness = 0.5f;    // 0..1: how much top end under full throttle
-        float intakeNoise = 0.25f;  // 0..1
+        float intakeNoise = 0.25f;  // 0..1: the intake's hiss
         float pops = 0.5f;          // 0..1: exhaust pops off the throttle at high revs
         float gain = 1.0f;
         uint32_t seed = 1;          // the per-cylinder differences (two cars of a kind differ)
     };
     // Presets for common engines.
     static Params inline4();
-    static Params inline6();
-    static Params v8();
-    static Params v10();
+    static Params inline6(); // six in line: smooth
+    static Params v8();      // eight, with a lope
+    static Params v10();     // ten, revving high
 
-    explicit EngineSound(const Params& p = inline4());
+    explicit EngineSound(const Params& p = inline4()); // a four-cylinder unless told otherwise
     // Sets the sound's settings.
     void setParams(const Params& p);
     // The sound's settings.
@@ -80,7 +85,7 @@ public:
     };
 
 private:
-    float noise();
+    float noise(); // white noise -1..1 (xorshift)
     Params m_p;
     float m_cylGain[16] = {}, m_cylTime[16] = {};
     // Targets (set) and where the last render ended (glides between).

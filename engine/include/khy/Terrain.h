@@ -64,6 +64,7 @@ public:
     // Heights relative to corner().y, row-major (z * samples + x).
     const std::vector<float>& heights() const { return m_heights; }
     float sample(int x, int z) const; // clamped to the grid
+    // Sets one sample's height (relative to corner().y); ignored off the grid or when not finite.
     void setSample(int x, int z, float h);
 
     // True when the point is over the terrain.
@@ -107,6 +108,7 @@ public:
     // black is 0, white is `height` metres; resampled to the grid. False
     // with `error` when it can't be read.
     [[nodiscard]] bool loadImage(const std::filesystem::path& file, float height, std::string* error = nullptr);
+    // Every sample at height `h` (relative to corner().y): flat ground.
     void fill(float h);
     // One tile of a world without edges (ENG-F78, khy::TerrainStream): the same noise as generate(), but read at world
     // positions and scaled by a fixed rule instead of to this tile's own lowest and highest point, so neighbouring tiles
@@ -128,7 +130,10 @@ public:
         void add(const Rect& o);
     };
     Rect raise(const glm::vec3& at, float radius, float metres);   // negative lowers
+    // Each sample moves toward the mean of its 3 x 3 neighbours, by `strength` (0..1) times the brush's falloff.
     Rect smooth(const glm::vec3& at, float radius, float strength = 0.5f);
+    // Pulls the ground toward `worldHeight` (world y): fully out to 60% of the radius (a flat top a building fits on),
+    // easing to nothing at the rim; `strength` 0..1.
     Rect flatten(const glm::vec3& at, float radius, float worldHeight, float strength = 1.0f);
 
     // ---- weathering (ENG-F77). Hydraulic erosion: `droplets` raindrops,
@@ -191,6 +196,8 @@ public:
     };
     // The moisture the rules see at a sample (0..1).
     float moistureAt(int x, int z, const Biomes& biomes) const;
+    // Paints the ground layers over the whole terrain by the rules (each rule's layer where its height, slope and
+    // moisture fit, blended at the edges of its ranges); returns the samples painted.
     Rect paintBiomes(const Biomes& biomes);
 
     // ---- ground layers. Layer 0 is everywhere at first; painting moves
@@ -229,6 +236,7 @@ public:
     // from the collision alike (Jolt's no-collision samples), so things
     // fall through where the ground isn't drawn.
     Rect hole(const glm::vec3& at, float radius, bool cut = true); // cut = false fills holes back in
+    // One sample a hole (true) or ground again (false); ignored off the grid.
     void setHole(int x, int z, bool hole);
     bool holeSample(int x, int z) const; // false off the grid
     // Over a triangle a hole took away (false off the terrain).
@@ -251,9 +259,9 @@ public:
     template <typename Level> Rect markWater(const glm::vec2& lo, const glm::vec2& hi, float bank, Level&& level);
     float wetSample(int x, int z) const; // 0 off the grid
     float wetAt(float worldX, float worldZ) const; // bilinear
-    bool anyWet() const { return !m_wet.empty(); }
-    void clearWater() { m_wet.clear(); ++m_version; }
-    size_t holeCount() const { return m_holeCount; }
+    bool anyWet() const { return !m_wet.empty(); } // markWater has marked something
+    void clearWater() { m_wet.clear(); ++m_version; } // every sample dry again
+    size_t holeCount() const { return m_holeCount; } // how many samples are holes
     // Any hole sample in [x0, x1] x [z0, z1] (inclusive, clamped).
     bool holesIn(int x0, int z0, int x1, int z1) const;
     // heights() with every hole sample set to RigidWorld::kHeightHole, for the collision.
@@ -309,7 +317,7 @@ public:
 
     // Bumps with every change to heights; paintVersion with every paint.
     uint64_t version() const { return m_version; }
-    uint64_t paintVersion() const { return m_paintVersion; }
+    uint64_t paintVersion() const { return m_paintVersion; } // bumps with every paint (layers, biomes)
 
     // The mesh for samples [x0, x0+cellsX] x [z0, z0+cellsZ], every `step`
     // samples (1 = full detail; halved until it divides both). With
@@ -329,8 +337,8 @@ public:
     float drawnHeightAt(float worldX, float worldZ, int x0, int z0, int step) const;
 
 private:
-    Rect brushRect(const glm::vec3& at, float radius) const;
-    float falloff(float dx, float dz, float radius) const;
+    Rect brushRect(const glm::vec3& at, float radius) const; // the samples a brush at `at` with `radius` can reach
+    float falloff(float dx, float dz, float radius) const; // a brush's weight at (dx, dz) from its middle: (1 - d^2/r^2)^2, 0 past r
     int m_n = 0;
     float m_size = 0.0f;
     glm::vec3 m_corner{0.0f};
@@ -393,6 +401,7 @@ std::vector<uint8_t> terrainGroundPattern(const std::string& kind, const glm::ve
 // mesh (their step changed, or the terrain changed under them).
 class TerrainChunks {
 public:
+    // One chunk: where it starts, the step it is drawn at, and whether it must be built again.
     struct Chunk {
         int x0 = 0, z0 = 0;   // first sample
         int step = 0;         // drawn at; 0 = not built yet
@@ -407,6 +416,7 @@ public:
     const std::vector<Chunk>& chunks() const { return m_chunks; }
     // Marks the chunks touching `r` (samples) dirty.
     void touch(const Terrain::Rect& r);
+    // Marks every chunk dirty (the whole terrain changed).
     void touchAll();
     // The step a chunk wants from `camera`.
     int stepFor(const Chunk& c, const glm::vec3& camera) const;

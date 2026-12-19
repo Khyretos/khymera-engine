@@ -3,10 +3,14 @@
 #include "khy/net/Authority.h"
 #include "khy/net/BodyDeltas.h"
 #include "khy/net/EventBatch.h"
+#include "khy/net/FloodGuard.h"
 #include "khy/net/InputReplay.h"
+#include "khy/net/InterestGrid.h"
+#include "khy/net/PlayerDeltas.h"
 #include "khy/net/Protocol.h"
 #include "khy/net/Transport.h"
 
+#include <bitset>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -83,6 +87,18 @@ struct NetConfig {
     // instead of whole in the snapshots. Every body the client may see goes, changed ones only: no per-packet body budget.
     bool bodyDeltas = false;
     uint16_t eventHz = 30;          // server: event batches (batchHit, batchDent, batchBreak) a second, 1..120
+    // Row 81 (network scale-up), server side; all off by default but the flood limits.
+    // > 0: each client is sent only the players and bodies within this many metres of one of its screen's players
+    // (khy/net/InterestGrid.h); one already sent stays until it is interestKeep times as far, so the edge doesn't flicker.
+    // A screen with no position yet is sent everyone. Fog of war and groups still apply. 0 = everyone, as before.
+    float interestRadius = 0.0f;
+    float interestKeep = 1.25f;     // a player already sent stays until it is this many times interestRadius away
+    // Players go to each client as deltas against the snapshot it acked (khy/net/PlayerDeltas.h, Snapshot::playerDeltas):
+    // only what changed, in fewer bits.
+    bool playerDeltas = false;
+    // What one connection may send (khy/net/FloodGuard.h): more is dropped unread (NetServer::floodDropped), and a
+    // connection that keeps flooding is dropped.
+    FloodLimits flood;
 };
 
 // How far a player may move between two of its states (server check).
@@ -281,6 +297,8 @@ public:
     size_t eventBatchBytes() const { return m_eventBatchBytes; }
     // Event batches sent so far.
     size_t eventBatches() const { return m_eventBatches; }
+    // Packets dropped unread by the per-connection limits (NetConfig::flood), since start.
+    size_t floodDropped() const { return m_floodDropped; }
 
     // Call every frame with the time.
     void update(double now);
@@ -404,6 +422,9 @@ private:
         uint32_t ackTick = 0;         // input replay: the input the state is after
         bool ackPending = false;
         BodyDeltaWriter bodyDeltas;   // NetConfig::bodyDeltas: what this client holds, against its BodyAck
+        PlayerDeltaWriter playerDeltas; // NetConfig::playerDeltas: the players this client holds, against its PlayerAck
+        FloodGuard flood;             // NetConfig::flood: what this connection may still send
+        std::bitset<256> interest;    // NetConfig::interestRadius: the players this screen is sent now
     };
     Client* byPeer(PeerId peer);                  // the connection (slot 0)
     // The guest in slot `slot` (1..) on connection `peer` that has its id, or null.
@@ -455,6 +476,8 @@ private:
     EventBatcher m_batch;
     uint32_t m_batchTick = 0;
     size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0, m_eventBatches = 0;
+    size_t m_floodDropped = 0;            // packets dropped unread by NetConfig::flood
+    InterestGrid m_playerGrid, m_bodyGrid; // NetConfig::interestRadius: where everyone is this snapshot round
     size_t m_snapshotBytes = 0, m_snapshotBodyBytes = 0;
     bool m_running = false, m_started = false;
     double m_now = 0.0, m_start = 0.0, m_nextSnapshot = 0.0;
@@ -626,6 +649,7 @@ private:
     void askGuest(uint8_t slot, Guest& g);
     std::map<uint16_t, Timeline<NetBodyState>> m_bodies;
     BodyDeltaReader m_bodyReader;      // BodyDeltas from the server
+    PlayerDeltaReader m_playerReader;  // Snapshot::playerDeltas from the server
     size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0;
     size_t m_snapshotBytes = 0, m_snapshotBodyBytes = 0;
     size_t m_badPackets = 0;

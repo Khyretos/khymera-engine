@@ -166,6 +166,7 @@ set(ENGINE_SOURCES
     src/EditorPanels.cpp
     src/GameData.cpp
     src/Teams.cpp
+    src/VehicleKinds.cpp
     src/Orders.cpp
     src/ToolWheel.cpp
     src/OrderScript.cpp
@@ -189,6 +190,7 @@ set(ENGINE_SOURCES
     src/SoftBodyLab.cpp
     src/backends/femfx/SoftBodyLabScene.cpp
     src/backends/femfx/FemfxTissue.cpp
+    src/backends/femfx/FemfxVehicleCage.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
     src/ImpactFracture.cpp
@@ -196,6 +198,9 @@ set(ENGINE_SOURCES
     src/Dents.cpp
     src/WakeZones.cpp
     src/AutoSeeInside.cpp
+    src/VehicleFlex.cpp
+    src/VehicleCage.cpp
+    src/VehicleParts.cpp
     src/Structure.cpp
     src/FractureModes.cpp
     src/MaterialLibrary.cpp
@@ -260,6 +265,7 @@ set(ENGINE_SOURCES
     src/Inventory.cpp
     src/ProceduralAnim.cpp
     src/PoweredRagdoll.cpp
+    src/RagdollBumps.cpp
     src/ClimbWall.cpp
     src/AssetBundle.cpp
     src/CookedFile.cpp
@@ -268,6 +274,8 @@ set(ENGINE_SOURCES
     src/Climber.cpp
     src/HoldClimbPose.cpp
     src/Combat.cpp
+    src/Wounds.cpp
+    src/BoneCut.cpp
     src/CombatTargeting.cpp
     src/EnemyBrain.cpp
     src/Moveset.cpp
@@ -278,6 +286,7 @@ set(ENGINE_SOURCES
     src/Sidekick.cpp
     src/MeshLod.cpp
     src/Hlod.cpp
+    src/Lightmap.cpp
     src/ResourceGovernor.cpp
     src/DynamicResolution.cpp
     src/HardwareTarget.cpp
@@ -321,6 +330,10 @@ set(ENGINE_SOURCES
     src/net/BodyDeltas.cpp
     src/net/EventBatch.cpp
     src/net/InputReplay.cpp
+    src/net/AnimSync.cpp
+    src/net/FloodGuard.cpp
+    src/net/InterestGrid.cpp
+    src/net/PlayerDeltas.cpp
     src/net/ScriptSpawns.cpp
     src/net/SecureTransport.cpp
     src/net/Relay.cpp
@@ -329,6 +342,7 @@ set(ENGINE_SOURCES
     src/net/WebSocket.cpp
     src/net/Matchmaking.cpp
     src/net/SyncedTables.cpp
+    src/net/Storm.cpp
     src/server/ServerConfig.cpp
     src/server/ServerFiles.cpp
     src/server/ServerAccess.cpp
@@ -826,6 +840,7 @@ if(KHY_UNITY_BUILD)
     # namespace named like another file's, a header library's implementation, a type with internal linkage in a class) is built on its
     # own: the list below. Trim it by renaming a file's private helpers; docs/BUILDING.md "Unity build" says how.
     set(KHY_UNITY_SKIP
+        src/net/PlayerDeltas.cpp # its anonymous helpers share names with BodyDeltas.cpp's
         src/AnimEdits.cpp
         src/AnimPlayer.cpp
         src/AnimRig.cpp
@@ -964,6 +979,15 @@ if(KHY_UNITY_BUILD)
         third_party_impl/cgltf.cpp
         third_party_impl/stb_image.cpp
         third_party_impl/stb_image_write.cpp
+        src/Felling.cpp # task 180: private helpers (kPi, clipMesh, addFace...)
+        src/FellingWorld.cpp
+        src/ScriptFelling.cpp
+        src/VehicleFlex.cpp # task 200: private helpers (Tri, length2, smooth01...)
+        src/RagdollBumps.cpp # task 176: private helpers (onSegment...)
+        src/Wounds.cpp # task 186: private helpers (lower, has, endsWith, sideOf)
+        src/VehicleCage.cpp # task 200 step 2: private helpers (SpringCage)
+        src/VehicleParts.cpp # (lower, inBox, outside, doorName)
+        src/backends/femfx/FemfxVehicleCage.cpp # (toG, toF, oneThread... as FemfxTissue.cpp)
     )
     set_source_files_properties(${KHY_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     set_target_properties(khy_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
@@ -1040,12 +1064,12 @@ endif()
 foreach(shader see_through_fade.frag logo.vert logo.frag logo_backdrop.vert logo_backdrop.frag splash_art.vert splash_art.frag sky.vert sky.frag cloth_pairs.comp fluid_neighbours.comp mpm_p2g.comp mpm_p2g_tiled.comp mpm_sort_count.comp mpm_sort_scan.comp mpm_sort_scatter.comp mpm_grid.comp mpm_bodies.comp mpm_g2p.comp skin.comp gpu_cull.comp hiz_build.comp
                rml_fullscreen.vert rml_filter.frag rml_layer.frag tonemap_post.frag xr_mirror.frag screen_gi.comp screen_gi_ms.comp screen_ao.comp screen_ao_ms.comp screen_gin.comp screen_gin_ms.comp fxaa.comp cmaa.comp reflect.comp reflect_ms.comp ray_reflect.comp ray_reflect_ms.comp path_trace.comp ray_selftest.comp behind.comp behind_ms.comp translucent_absorb.frag translucent_light.frag translucent_refract.frag translucent_refract_rays.frag volumetric_scatter.comp volumetric_integrate.comp ground_mist_bake.comp ocean.vert ocean.frag clouds.comp smaa_edges.comp smaa_weights.comp smaa_blend.comp taa.comp taa_ms.comp shadow_rays.comp shadow_rays_ms.comp shadow_rays_sw.comp shadow_rays_sw_ms.comp sw_refit.comp sw_gather.comp sw_selftest.comp contact_shadows.comp contact_shadows_ms.comp motion_vectors.comp motion_objects.vert motion_objects.frag cluster_lights.comp bloom_down.comp bloom_up.comp dof_focus.comp dof_focus_ms.comp dof_half.comp dof_half_ms.comp dof_gather.comp dof_composite.comp dof_composite_ms.comp motion_blur.comp motion_blur_ms.comp effect_step.comp effect_step_ms.comp depth_map.comp depth_map_ms.comp shading_rate.comp
                motion_instanced.vert model_feedback.frag model_fade.frag effect.vert effect_gpu.vert effect_trail.vert effect_trail_gpu.vert effect_trail.frag effect_sort.comp effect_smoke.frag effect_spark.frag effect_glow.frag effect_haze.frag effect_flake.frag effect_ring.frag effect_spray.frag sprite2d.vert sprite2d.frag
-               terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp grass.vert grass.frag voxel_ground.frag)
+               terrain_vt.frag terrain_vt_bake.vert terrain_vt_bake.frag vt_pack_bc3.comp grass.vert grass.frag voxel_ground.frag lightmapped.frag)
     engine_add_shader(khy_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # The GL tier's variants (docs/plans/rhi.md R2): the lit shaders without storage buffers or compute-made images.
 foreach(shader sky.frag cube.frag model.frag model_fade.frag model_toon.frag terrain.frag voxel_ground.frag ocean.frag grass.frag glow.frag cloth.frag translucent_absorb.frag translucent_light.frag see_through_fade.frag sprite2d.frag
-               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag crowd.vert crowd_shadow.vert)
+               effect.vert effect_trail.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag effect_spray.frag effect_trail.frag impostor.frag crowd.vert crowd_shadow.vert lightmapped.frag)
     engine_add_gl_shader(khy_engine ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Bold.ttf)
@@ -1147,6 +1171,7 @@ target_link_libraries(khy_engine PRIVATE ${CMAKE_DL_LIBS}) # khy/HotModule.h: dl
 target_link_libraries(khy_engine PRIVATE khy_spirv_cross) # the GL backend's shaders (khy/rhi/GlDevice.h)
 target_link_libraries(khy_engine PRIVATE khy_rmlui_gl3) # the game UI on the GL tier (UiModule)
 target_link_libraries(khy_engine PRIVATE box2d) # khy/RigidWorld2D.h only (2D rigid bodies)
+target_link_libraries(khy_engine PRIVATE xatlas) # khy/Lightmap.h only (the lightmap unwrap)
 # cgltf (MIT, one vendored header, third_party/cgltf/KHY_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.
 target_include_directories(khy_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cgltf)
@@ -1223,7 +1248,7 @@ target_sources(khy_engine PRIVATE src/backends/PhysicsBackends.cpp)
 set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_PHYSICS_DEFAULT=\"${KHY_PHYSICS_BACKEND}\"")
 set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_AUDIO_DEFAULT=\"${KHY_AUDIO_BACKEND}\"")
 if(KHY_ENABLE_JOLT)
-    target_sources(khy_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/backends/jolt/JoltDistanceMap.cpp src/backends/jolt/JoltProfile.cpp src/DistanceMap.cpp src/CarryFit.cpp src/BodyProxies.cpp src/BonePieces.cpp src/BodyContact.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/RigidBreakablesSnapshot.cpp src/BreakableBake.cpp src/ScriptBreakablesBake.cpp src/ScriptBreakablesPieces.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/JointLibrary.cpp src/JoinTouching.cpp src/ScriptJoints.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
+    target_sources(khy_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/backends/jolt/JoltDistanceMap.cpp src/backends/jolt/JoltProfile.cpp src/DistanceMap.cpp src/CarryFit.cpp src/BodyProxies.cpp src/BonePieces.cpp src/BodyContact.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/RigidBreakablesSnapshot.cpp src/BreakableBake.cpp src/ScriptBreakablesBake.cpp src/ScriptBreakablesPieces.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/JointLibrary.cpp src/JoinTouching.cpp src/ScriptJoints.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp src/Felling.cpp src/FellingWorld.cpp src/ScriptFelling.cpp src/VehicleWreck.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
     target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_JOLT=1)
     target_link_libraries(khy_engine PUBLIC Jolt)

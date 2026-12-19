@@ -51,8 +51,9 @@ campfire:
         life: [0.5, 0.8], drag: 2.5, rise: 1.2 }
     - { kind: glow, flame: 1.5, rate: 10, speed: [0, 0.06], spread: 10, up: true, jitter: 0.09,
         colors: [[0.61, 0.25, 0.05]], colorEnd: [0.41, 0.13, 0.02], radius: [0.14, 0.2], life: [0.25, 0.4], drag: 4, rise: 0.3 }
-    - { kind: spark, rate: 3, speed: [0.6, 1.4], spread: 25, up: true, jitter: 0.1,
-        colors: [[5, 1.6, 0.3]], radius: [0.008, 0.014], life: [1.2, 2.2], drag: 0.4, rise: 1.2, stretch: 0.05 }
+    - { kind: spark, rate: 3, speed: [0.3, 0.8], spread: 30, up: true, jitter: 0.12,
+        colors: [[1.6, 0.45, 0.07]], colorEnd: [0.8, 0.1, 0.015], radius: [0.007, 0.012], life: [1.2, 2.2], drag: 1.2, rise: 0.8,
+        stretch: 0.012 }
     - { kind: smoke, rate: 3, delay: 0.4, speed: [0.4, 0.7], spread: 15, up: true, jitter: 0.08,
         colors: [[0.35, 0.34, 0.33]], radius: [0.12, 0.2], growth: 0.35, opacity: 0.3, life: [2.5, 3.5], drag: 1, rise: 0.6 }
 torch:

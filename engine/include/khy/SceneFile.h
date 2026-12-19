@@ -59,6 +59,7 @@ namespace khy {
 // save()/toJson() write the same format back (defaults left out), so a
 // scene round-trips: load -> edit -> save -> load gives the same scene.
 struct SceneObject {
+    // Its static collision: the model's own triangles, its bounds as a box, or none.
     enum class Collision : uint8_t { Mesh, Box, None };
     std::string id;                 // its UUID (khy/Uuid.h; "id" in the file), "" until SceneFile::ensureIds
     std::string asset;              // file stem, e.g. "SM_Bld_Shop_01"
@@ -156,6 +157,7 @@ struct SceneFile {
     // naming the file if it can't be written; it writes to a temporary
     // file first and renames, so a crash mid-save never leaves half a level.
     std::string toJson() const;
+    // Writes toJson() to `path` (see above).
     void save(const std::string& path) const;
 
     // The scene as .kkb bytes (FlatBuffers, engine/schemas/scene.fbs),
@@ -173,7 +175,7 @@ struct SceneFile {
     static glm::mat4 placement(const SceneObject& o, const glm::vec3& boundsMin, const glm::vec3& boundsMax, glm::ivec2 cell = {0, 0});
     // How many times each asset is placed (grids counted), by name.
     std::map<std::string, int> assetsUsed() const;
-    size_t instanceCount() const;
+    size_t instanceCount() const; // every copy it places, grid cells counted
     // Gives every object without a UUID (or sharing one) a new one (task 234); true when it changed any. Save the file after.
     bool ensureIds();
     // The object with this UUID, or null.

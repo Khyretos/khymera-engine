@@ -54,6 +54,8 @@
 #include "khy/Hearing.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/BreakableBake.h"
+#include "khy/FellingWorld.h"
+#include "khy/ScriptFelling.h"
 #include <stb_image.h>
 #include <chrono>
 #include <cstdlib>
@@ -406,6 +408,7 @@ void ScriptModule::init(Application& app) {
         if (m_water) m_water->release(source);
         if (m_sight) m_sight->release(source);
         if (m_rigidBreakables) m_rigidBreakables->release(source);
+        if (m_felling) m_felling->release(source);
         if (m_twod) m_twod->release(source);
         if (m_clock) m_clock->release(source);
         m_behavior.release(source);
@@ -563,6 +566,20 @@ void ScriptModule::init(Application& app) {
             const std::vector<std::string> made = m_rigidBreakables ? m_rigidBreakables->materialsOfBody(body) : std::vector<std::string>();
             return made.empty() ? std::string() : made.front();
         });
+#if KHY_ENABLE_JOLT
+        // felling.* (task 180): trees cut where an axe hits them; their wood from the game's materials/, then the engine's.
+        if (auto* models = app.getModule<ModelModule>()) {
+            m_felling = std::make_unique<FellingWorld>(*breakWorld, *models);
+            for (const std::filesystem::path& file : { std::filesystem::path(gameFolder()) / "materials" / "wood.pieces.json",
+                                                        std::filesystem::path("assets") / "materials" / "wood.pieces.json" }) {
+                std::string text, why;
+                if (!datafile::readText(file, text)) continue;
+                if (woodPiecesFromText(text, m_felling->pieces, &why)) break;
+                log::get(name())->warn("{}: {} (the wood keeps the engine's defaults)", file.string(), why);
+            }
+            bindFelling(*m_vm, *m_felling);
+        }
+#endif
         bindRigidReplication();
     }
     bindAll();
@@ -3244,6 +3261,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         PartTime t(zone);
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
     }
+    if (m_felling) m_felling->update(ctx.dt); // felling.*: falling tops drawn where they are, hinges tearing, TreeFall
     slowFrame.mark("breakables.update");
     // G450: the settings' cap on loose broken bits (0 = the engine default).
     if (m_rigidBreakables) {
@@ -3924,6 +3942,7 @@ void ScriptModule::shutdown() {
     unbindRigidReplication();
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     if (m_rigidBreakables) MaterialLibrary::shared().setBodyLookup({});
+    m_felling.reset();         // felling.*'s pieces and bodies, before the physics world (and the models) go
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
     m_scoreDoc.close(); // the pickups' score line

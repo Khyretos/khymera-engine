@@ -31,7 +31,7 @@ class RigidBodyModule;
 // Jolt moves them. A few per step, so a shattering pane doesn't spike.
 class PhysicsBridgeModule : public Module {
 public:
-    const char* name() const override { return "PhysicsBridge"; }
+    const char* name() const override { return "PhysicsBridge"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
@@ -65,7 +65,7 @@ public:
     size_t rubbleHandedOff() const { return m_rubbleTotal; }
     // The Jolt body a handed-off piece became (kNoBody if it isn't rubble).
     RigidWorld::BodyId rubbleBody(uint32_t piece) const;
-    size_t pushesLastStep() const { return m_pushes; }
+    size_t pushesLastStep() const { return m_pushes; } // FEMFX pushes given to Jolt bodies in the last step
 
 private:
     PhysicsModule* m_physics = nullptr;
@@ -75,9 +75,9 @@ private:
     std::vector<RigidWorld::BodyBox> m_found;
     std::vector<BridgeBox> m_boxes;
     size_t m_pushes = 0;
-    void applyPushes();
-    void syncRubble(RigidWorld& w);
-    void handOffRubble(RigidWorld& w);
+    void applyPushes();               // what FEMFX's pieces did to bodies, given to Jolt before it steps
+    void syncRubble(RigidWorld& w);   // rubble Jolt moved is drawn there; rubble FEMFX dropped leaves Jolt
+    void handOffRubble(RigidWorld& w); // small FEMFX pieces become Jolt bodies (a few a step)
     std::unordered_map<uint32_t, RigidWorld::BodyId> m_rubble;   // PhysicsModule piece -> Jolt body
     std::unordered_set<RigidWorld::BodyId> m_rubbleBodyIds;
     std::deque<uint32_t> m_rubbleOrder;                          // oldest first

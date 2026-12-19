@@ -37,7 +37,7 @@ namespace khy {
 // in shadow.
 class ShadowMap {
 public:
-    virtual ~ShadowMap() = default;
+    virtual ~ShadowMap() = default; // each backend has its own
 
     ShadowMap(const ShadowMap&) = delete;
     ShadowMap& operator=(const ShadowMap&) = delete;
@@ -138,7 +138,7 @@ public:
     // The tile size the map grows to while it has room (EngineSettings'
     // shadowResolution). Takes effect at the next setTiles().
     void setBaseTileResolution(uint32_t texels) { m_baseTile = texels; }
-    uint32_t tiles() const { return m_grid * m_grid; }
+    uint32_t tiles() const { return m_grid * m_grid; } // tiles in the map now
     // Where tile `tile` is in the map: x, y (top left) and width, height
     // in 0..1 texture coordinates.
     glm::vec4 tileRect(uint32_t tile) const;
@@ -146,7 +146,7 @@ public:
     uint32_t tileResolution() const { return m_tile; }     // one tile (one view's shadows)
 
 protected:
-    explicit ShadowMap(uint32_t resolution) : m_baseTile(resolution), m_tile(resolution), m_resolution(resolution) {}
+    explicit ShadowMap(uint32_t resolution) : m_baseTile(resolution), m_tile(resolution), m_resolution(resolution) {} // a backend's: one tile of `resolution` texels to start
 
     uint32_t m_baseTile;   // texels across a tile when the map has room (the constructor's resolution)
     uint32_t m_tile;       // texels across one tile (one cascade of one view)

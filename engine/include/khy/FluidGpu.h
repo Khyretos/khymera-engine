@@ -29,17 +29,19 @@ class Device;
 // to whichever of GPU and CPU is faster on this machine.
 class FluidGpu : public FluidNeighbourSearch {
 public:
+    // The search on `device`, or null (see above: no compute queue of its own, KHY_FLUID_GPU=0, or its shader failed).
     static std::shared_ptr<FluidGpu> create(rhi::Device& device);
-    ~FluidGpu() override;
+    ~FluidGpu() override; // waits for a search in flight
     FluidGpu(const FluidGpu&) = delete;
     FluidGpu& operator=(const FluidGpu&) = delete;
 
+    // One substep's neighbour lists, found on the GPU; false hands the search back to the CPU.
     bool search(const Query& q, uint32_t& stride, std::vector<uint32_t>& list, std::vector<uint32_t>& counts) override;
-    bool checkAgainstCpu() const override { return m_check; }
+    bool checkAgainstCpu() const override { return m_check; } // KHY_FLUID_GPU_CHECK=1
 
 private:
     struct Impl;
-    explicit FluidGpu(std::unique_ptr<Impl> impl);
+    explicit FluidGpu(std::unique_ptr<Impl> impl); // create() makes it
     std::unique_ptr<Impl> m_impl;
     bool m_check = false;
     std::vector<uint32_t> m_words, m_out;

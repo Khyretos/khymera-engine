@@ -22,6 +22,7 @@ namespace khy::server {
 // e.g. a server script, submits).
 class Leaderboard {
 public:
+    // One player's best on a board.
     struct Entry {
         std::string name;
         int32_t score = 0;
@@ -39,9 +40,11 @@ public:
     // The player's best on this board; true when it improved (or is new).
     // false for a bad board or player name, or a new board past kMaxBoards.
     bool submit(const std::string& board, const std::string& player, int32_t score, uint64_t time);
+    // The best `count` entries, best first (none for an unknown board).
     std::vector<Entry> top(const std::string& board, size_t count) const;
     // 1-based rank, if the player is on the board.
     [[nodiscard]] std::optional<size_t> rank(const std::string& board, const std::string& player) const;
+    // Lower scores win on this board (times); makes the board if needed and re-sorts it.
     void setLowerIsBetter(const std::string& board, bool lower);
     // A shared leaderboard's copy (docs/SERVER_HOSTING.md "Shared
     // leaderboards"): the board's entries become these, best first.
@@ -49,9 +52,9 @@ public:
     // Every score that went in (submit() returned true): a game server
     // passes them on to the shared leaderboard server.
     std::function<void(const std::string& board, const std::string& player, int32_t score, uint64_t time)> onSubmit;
-    bool reset(const std::string& board);
-    std::vector<std::string> boards() const;
-    bool dirty() const { return m_dirty; }
+    bool reset(const std::string& board);    // empties the board; false when there is none
+    std::vector<std::string> boards() const; // the board names
+    bool dirty() const { return m_dirty; }   // changed since the last save
 
     // The boards as JSON text.
     std::string toJson() const;
@@ -66,12 +69,13 @@ public:
     [[nodiscard]] bool save(storage::Store& store, std::string* error = nullptr); // clears dirty
 
 private:
+    // A board's order and its entries.
     struct Board {
         bool lowerIsBetter = false;
         std::vector<Entry> entries; // sorted best first
     };
-    bool better(const Board& b, int32_t x, int32_t y) const { return b.lowerIsBetter ? x < y : x > y; }
-    void sort(Board& b) const;
+    bool better(const Board& b, int32_t x, int32_t y) const { return b.lowerIsBetter ? x < y : x > y; } // x beats y
+    void sort(Board& b) const; // best first; on a tie, whoever got there first stays ahead
     std::map<std::string, Board> m_boards;
     bool m_dirty = false;
 };

@@ -681,6 +681,30 @@ foreach(_webp_t webp webpdemux sharpyuv)
 endforeach()
 
 # ---------------------------------------------------------------------------
+# xatlas — the lightmap unwrap (khy/Lightmap.h, task 87): every still mesh's
+# charts packed into one atlas, a second UV per vertex. MIT, one .cpp/.h pair,
+# no dependencies. No CMakeLists of its own, so pinned to a commit and built
+# here: single-threaded (the bake itself spreads over the cores), always
+# optimized, its warnings not ours (SYSTEM include, -w).
+# ---------------------------------------------------------------------------
+FetchContent_Declare(
+    xatlas
+    GIT_REPOSITORY https://github.com/jpcy/xatlas.git
+    GIT_TAG        f700c7790aaa030e794b52ba7791a05c085faf0c
+)
+FetchContent_MakeAvailable(xatlas)
+add_library(xatlas STATIC ${xatlas_SOURCE_DIR}/source/xatlas/xatlas.cpp)
+target_include_directories(xatlas SYSTEM PUBLIC ${xatlas_SOURCE_DIR}/source/xatlas)
+target_compile_definitions(xatlas PRIVATE XA_MULTITHREADED=0)
+set_target_properties(xatlas PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(MSVC)
+    target_compile_options(xatlas PRIVATE /w)
+else()
+    target_compile_options(xatlas PRIVATE -w)
+endif()
+target_compile_options(xatlas PRIVATE $<$<NOT:$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>>:$<IF:$<CXX_COMPILER_ID:MSVC>,/O2,-O2>>)
+
+# ---------------------------------------------------------------------------
 # Monocypher — BLAKE2b hashing and EdDSA signatures for sealed game data
 # (khy/PackSeal.h, docs/ANTI_CHEAT.md). BSD-2 / CC0, one .c/.h pair, no
 # dependencies, constant-time. Always optimized: hashing a whole pack at
@@ -2004,6 +2028,7 @@ if(EMSCRIPTEN AND KHY_ENABLE_NET)
 endif()
 if(KHY_NET_UDP)
     add_subdirectory(tools/khy_server)
+    add_subdirectory(tools/khy_storm) # row 80: network storm test (bots, bad traffic, tick times)
     add_subdirectory(tools/send_run)
 endif()
 if(KHY_ENABLE_FEMFX)

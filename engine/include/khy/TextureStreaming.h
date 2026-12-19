@@ -57,7 +57,7 @@ uint32_t requestedResolution(uint32_t mask);
 // pixel: the resolution that maps one texel onto it (2 .. 32768).
 uint32_t feedbackBit(const glm::vec2& dx, const glm::vec2& dy);
 // Bytes of the levels from `top` down of a texture of this format (its KTX2 file's pixel format) and size.
-size_t residentBytes(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top);
+size_t residentBytes(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels, uint32_t top); // (see above)
 // The smallest top level kept: the first whose levels down fit kTailBytes.
 uint32_t tailTop(uint32_t pixelFormat, uint32_t width, uint32_t height, uint32_t levels);
 
@@ -82,8 +82,8 @@ public:
     using Id = uint32_t; // 0: not streamed
     static constexpr uint32_t kMaxSlots = 16384; // feedback slots (materials); slot 0 means none
 
-    explicit TextureStreamer(Application& app);
-    ~TextureStreamer();
+    explicit TextureStreamer(Application& app); // starts its loading thread
+    ~TextureStreamer();                          // stops the thread (loads in flight are dropped)
     TextureStreamer(const TextureStreamer&) = delete;
     TextureStreamer& operator=(const TextureStreamer&) = delete;
 
@@ -93,11 +93,11 @@ public:
     bool enabled() const { return m_enabled && m_supported; }
     // The GPU can write feedback and KHY_TEXTURE_STREAMING isn't 0 (the player may still turn it off).
     bool supported() const { return m_supported; }
-    void setEnabled(bool on);
+    void setEnabled(bool on); // (see enabled)
     // 0.25 .. 1: the resolution the screen asks for, scaled (the player's "Texture
     // detail": 0.5 keeps every texture at half the size it would have).
     void setDetail(float detail);
-    float detail() const { return m_detail; }
+    float detail() const { return m_detail; } // (see setDetail)
     // Bytes the streamed textures may hold (the player's textureMemory); 0: as much as
     // the GPU's video-memory budget allows (it counts as short past 80%).
     void setMemoryBudget(size_t bytes) { m_budget = bytes; }
@@ -105,14 +105,14 @@ public:
     // A streamed texture for `path` (colour when `srgb`), with only its small levels
     // loaded; 0 when it doesn't stream (off, no KTX2 copy, already small).
     Id open(const std::string& path, bool srgb);
-    const Texture* texture(Id id) const;
+    const Texture* texture(Id id) const; // its texture now (it changes as levels come and go; see onReplaced)
     // A feedback slot for a material that samples these textures with one UV set;
     // its number goes in model.frag's keep.w. 0 when none of them stream.
     uint32_t feedbackSlot(std::span<const Id> ids);
     // Keep these at full size whatever the screen says (an impostor bake, a
     // thumbnail), until unpin; loads them now.
     void pin(Id id);
-    void unpin(Id id);
+    void unpin(Id id); // one pin less: the screen decides again once none is left
 
     // Called with each texture after it changes (its Texture is new): rebuild what binds it.
     std::vector<std::function<void(Id)>> onReplaced;
@@ -136,6 +136,7 @@ public:
     Stats stats() const;
 
 private:
+    // One streamed texture: its file, size, the levels it has and wants.
     struct Entry {
         std::string path, source;
         bool srgb = true;
@@ -146,21 +147,23 @@ private:
         bool loading = false;
         std::unique_ptr<Texture> texture;
     };
+    // A load for the thread: a texture from its top level down.
     struct Job {
         Id id = 0;
         std::string source;
         uint32_t top = 0;
     };
+    // A finished load, waiting for frame() to upload it.
     struct Done {
         Id id = 0;
         uint32_t top = 0;
         std::unique_ptr<ktx2::Image> image; // null: the load failed
     };
-    void worker();
-    void request(Id id, uint32_t top);
-    void finishLoads();
-    bool shortOfMemory() const;
-    size_t residentBytes() const;
+    void worker();                      // the loading thread: reads each job's levels from the KTX2 file
+    void request(Id id, uint32_t top);  // queues a load at that top level (not while one is running for it)
+    void finishLoads();                 // uploads the finished loads and swaps the textures in
+    bool shortOfMemory() const;         // past the budget, or past 80% of the GPU's own
+    size_t residentBytes() const;       // what the streamed textures hold on the GPU now
 
     Application& m_app;
     bool m_supported = false, m_enabled = true;

@@ -52,6 +52,12 @@ struct GestureSettings {
     float slopeDownShare = 0.5f;
     // m from the shoulder to a wall a hand brushes
     float wallTouchReach = 0.62f;
+    // Task 207: a wall right ahead (walking into it, or standing close and facing it): the free hands go flat on it,
+    // palms on the stone at shoulder height, both or the one not holding something. Off by default (a game's own
+    // swings at walls, KD's hammer, keep their arms); the dungeon turns it on.
+    bool wallPush = false;
+    // m from the chest to a wall ahead the hands go to
+    float wallPushReach = 0.7f;
     // how far the head turns to what it looks at (0..1)
     float lookWeight = 0.85f;
     // How much of a reach holds while a swing clip plays on the arms (PlayerBody::strike): 0 the clip (and its

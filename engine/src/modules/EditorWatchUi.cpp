@@ -1763,14 +1763,8 @@ void EditorModule::demoSettingsPanel() {
     const std::vector<DemoPanelModule::ViewSection> sections = panel->view();
     if (sections.empty()) return;
     const std::string title = std::string(ui::utf8(tb::Settings).s) + "  " + panel->title() + editor_windows::kDemo;
-    if (!m_demoDocked && m_openFrames >= 3) {
-        m_demoDocked = true;
-        // With the inspector, as a tab: the rows are long, the bottom panel short.
-        gui::dock::Window inspector;
-        if (gui::dock::window(gui::hash(editor_windows::kInspector), inspector) && inspector.dockId != 0 &&
-            !gui::dock::hasSettings(gui::hash(editor_windows::kDemo)))
-            gui::dock::put(title.c_str(), inspector.dockId);
-    }
+    // Docked as a tab in the bottom panel like every game and demo panel (EditorModule.cpp, the panel sweep: G706 +
+    // G908), also when an earlier run left it floating.
     if (!gui::begin(title.c_str(), &m_showDemo)) {
         gui::end();
         return;

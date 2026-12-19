@@ -24,11 +24,11 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 34
+   "count": 35
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 18
+   "count": 19
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 23
+   "count": 24
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -76,11 +76,11 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 40
+   "count": 41
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 30
+   "count": 32
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 698,
+ "count": 704,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -721,7 +721,8 @@
    "animation/weight-means-intention-not-slowness"
   ],
   "187": [
-   "animation/weight-means-intention-not-slowness"
+   "animation/weight-means-intention-not-slowness",
+   "physics/an-arrow-pierces-by-the-energy-it-brings-across-the-surface"
   ],
   "188": [
    "feel/a-gun-shoots-along-its-barrel",
@@ -771,6 +772,9 @@
    "camera/cameras-look-through-fences",
    "physics/a-net-catches-like-a-pocket"
   ],
+  "200": [
+   "destruction/a-low-poly-panel-needs-more-corners-where-it-dents"
+  ],
   "201": [
    "testing/run-it-the-way-the-person-runs-it"
   ],
@@ -783,6 +787,7 @@
    "assets/bake-id-mask-materials-and-find-renamed-textures"
   ],
   "203": [
+   "effects/a-spark-streak-is-its-speed-times-its-stretch",
    "effects/fire-is-tongues-not-dots"
   ],
   "208": [
@@ -1221,8 +1226,14 @@
   "G399": [
    "platforms/hud-editor-parts-kept-apart"
   ],
+  "G409": [
+   "process/a-build-break-the-cloud-cannot-see-gets-a-static-check"
+  ],
   "G415": [
    "platforms/hud-editor-band-text-off-game-cards"
+  ],
+  "G438": [
+   "destruction/a-low-poly-panel-needs-more-corners-where-it-dents"
   ],
   "G439": [
    "process/an-apk-must-be-built-from-the-commit-it-names"
@@ -1319,8 +1330,15 @@
   "G650": [
    "editor/the-build-line-goes-in-the-status-bar"
   ],
+  "G668": [
+   "testing/one-sheet-per-vehicle-with-the-rider-seated"
+  ],
+  "G669": [
+   "testing/one-sheet-per-vehicle-with-the-rider-seated"
+  ],
   "G670": [
-   "assets/vehicle-glass-is-see-through-by-default"
+   "assets/vehicle-glass-is-see-through-by-default",
+   "testing/one-sheet-per-vehicle-with-the-rider-seated"
   ],
   "G675": [
    "lighting/motion-vectors-use-the-scenes-own-position-sum"
@@ -1474,6 +1492,9 @@
   "G906": [
    "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
    "editor/breakables-move-into-the-scene-as-wreck-files"
+  ],
+  "G913": [
+   "process/an-isolation-rule-a-test-checks-gets-a-static-copy"
   ],
   "G914": [
    "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
@@ -7061,6 +7082,35 @@
    ],
    "path": "destruction/a-barrel-is-what-its-site-uses.md",
    "words": 18
+  },
+  {
+   "id": "destruction/a-low-poly-panel-needs-more-corners-where-it-dents",
+   "title": "A low-poly panel needs more corners where it dents, cut alike on both sides of every seam",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "200",
+    "G438"
+   ],
+   "tags": [
+    "vehicles",
+    "dents",
+    "metal",
+    "synty",
+    "mesh",
+    "refine",
+    "tyres",
+    "crack"
+   ],
+   "what": "Kees 2026-11-15 (racing): crashes do not dent like metal and the wheels do not flex like tyres. The engine already pressed G438's dents into the drawn body, but a Synty door is four corners: moving the vertices near a hit showed nothing.",
+   "why": "A dent can only bend the corners a mesh has. Cutting a model finer everywhere costs memory on every car (a 4.5 m body at 10 cm edges is 24,000 triangles, three corners each); cutting each triangle on its own leaves T-junctions that open as cracks once the corners move.",
+   "how": "khy/VehicleFlex.h: refineNear cuts only triangles within the dent's reach (any of the triangle, not its corners: a door hit in its middle has no corner near the hit) on their longest edge, and any triangle on an edge some face already cut cuts it too, across mesh parts, so every seam stays closed (edges named by their ends' places, the soup's copies of a corner being one place). Then dentMetal pushes with a flat bottom and steep rim, normals turned with each face. Tyres: tyreDeflection from load and air, flexTyre flattens the tread on the road and bulges the sidewalls, the wheel drawn lower by the squash.",
+   "purpose": "Car crashes look like bent metal on any low-poly model, without remaking the art.",
+   "source": "engine/src/VehicleFlex.cpp; tests/test_vehicle_flex.cpp; engine/src/modules/ScriptVehicles.cpp",
+   "path": "destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md",
+   "words": 19
   },
   {
    "id": "destruction/a-point-joint-sits-on-the-shared-face",
@@ -13909,6 +13959,34 @@
    "words": 260
   },
   {
+   "id": "effects/a-spark-streak-is-its-speed-times-its-stretch",
+   "title": "A spark's streak is its speed times its stretch, so a slow ember needs a small stretch",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "203"
+   ],
+   "tags": [
+    "particles",
+    "sparks",
+    "embers",
+    "campfire",
+    "tone mapping"
+   ],
+   "what": "The campfire's embers looked like pale rods on the Windows PC (dungeon_demo AT=hall, 49e3e11e1): they rose to 3 m/s and drew 0.05 s of travel, 15 cm by 2 cm, in a light of (5, 1.6, 0.3).",
+   "why": "stretch is seconds of travel, not a length: a shower spark (stretch 0.05, gone in half a second) and a drifting ember can't share it. Their top speed is rise over drag, and a light far above 1 is bleached white by tone mapping.",
+   "how": "Campfire embers: rise 0.8 over drag 1.2 (0.67 m/s at most), stretch 0.012, light (1.6, 0.45, 0.07) cooling to red. ParticleSim::streakOf is the streak the renderer draws, and the test measures it.",
+   "purpose": "Embers read as orange specks drifting up, not as white rods.",
+   "source": "Windows list E on 49e3e11e1 (QW, 19 Dec 2026)",
+   "proof": [
+    "tests/test_particle_library.cpp"
+   ],
+   "path": "effects/a-spark-streak-is-its-speed-times-its-stretch.md",
+   "words": 110
+  },
+  {
    "id": "effects/carried-flames-follow-their-torch",
    "title": "A carried flame rides with its torch; a lying piece is held by its long side",
    "area": "effects",
@@ -18473,6 +18551,34 @@
    "words": 289
   },
   {
+   "id": "physics/an-arrow-pierces-by-the-energy-it-brings-across-the-surface",
+   "title": "An arrow pierces by the energy it brings across the surface, or glances off hard ones",
+   "area": "physics",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "187"
+   ],
+   "tags": [
+    "arrows",
+    "bow",
+    "ballistics",
+    "ricochet",
+    "projectiles"
+   ],
+   "what": "Bow arrows in khy::Projectiles (Type::arrow, bullet.fire{kind = \"arrow\"}): drop and drag, then through, glance or stick by speed, angle and hardness.",
+   "why": "A bullet's rules don't fit an arrow: the Recht-Ipson limit speed is for small fast rounds, and an angle-only ricochet can't make a slow arrow bounce off a helmet that a fast one pierces.",
+   "how": "Through when 0.5 m (v cos)^2, the energy into the surface, beats a quarter of the material's bullet_resistance times the path (thickness / cos). Short of it: off a material with a ricochet angle (hard), into one without (soft), as deep as energy / resistance goes. Drag 0.0024 /m from Cd 2 on 5e-5 m^2 for 30 g.",
+   "purpose": "One rule set gives the plan's cases: a slow arrow bounces off a metal helmet, a fast one pierces it and stops in the head, the same fast one on the slant glances off.",
+   "source": "LIST row 187 (QW, 19 Dec 2026), research/souls-dungeon-tools.md 5b",
+   "proof": [
+    "tests/test_projectiles.cpp"
+   ],
+   "path": "physics/an-arrow-pierces-by-the-energy-it-brings-across-the-surface.md",
+   "words": 107
+  },
+  {
    "id": "physics/bullets-hit-push-and-stick",
    "title": "Bullets fly, hit both physics worlds, push with their momentum and stay stuck",
    "area": "physics",
@@ -18563,7 +18669,7 @@
    "title": "Cut wood stays the same model; each piece is classed by its volume",
    "area": "physics",
    "kind": "direction",
-   "status": "open",
+   "status": "queued",
    "date": "2026-11-15",
    "tasks": [
     "180",
@@ -18580,7 +18686,7 @@
    ],
    "what": "A tree is cut where it is hit, falls by gravity, its branches snap off, and the same model is cut into pieces that become items by their measured volume.",
    "why": "Swapping the tree for ready-made logs breaks the feel; health bars instead of real cuts feel fake. Rules by volume give items without hand-made pieces.",
-   "how": "Notch cuts and a hinge on clipSolid (144); branches break off on landing; bucking cuts the same mesh. A data file (wood.pieces.json) gives each class a minimum volume and shape: log, block, plank, splinter, debris; debris fades after a while.",
+   "how": "Step 1 (khy/Felling.h, khy::FellingWorld, felling.* in Lua): chops cut a notch, the wood left holds the weight until its bending strength is less than the lean's moment, then the same model is cut (clipped triangles, fresh-wood caps) into stump and top and the top falls on a hinge that tears. assets/materials/wood.pieces.json gives each class a minimum volume and shape: log, block, plank, splinter, debris. Later steps: branches break off on landing; bucking cuts the same mesh; debris fades.",
    "purpose": "Any cuttable material that turns into items: define the classes by volume in data, measure each piece.",
    "kees": "instead of it falling and then being replaced by other pieces or logs, what should happen is that same model stays ... each is just a determined amount of volume, a minimum amount of volume ... we just defined rules for what is each piece and how much volume it should have.",
    "source": "Kees 2026-11-15 03:44 UTC",
@@ -18588,7 +18694,7 @@
     "destruction/feels-detailed-not-is-detailed"
    ],
    "path": "physics/cut-pieces-are-classed-by-volume.md",
-   "words": 16
+   "words": 56
   },
   {
    "id": "physics/determinism-and-baked-data",
@@ -19711,6 +19817,35 @@
    "words": 108
   },
   {
+   "id": "process/a-build-break-the-cloud-cannot-see-gets-a-static-check",
+   "title": "A build break the cloud threads can't see gets a static check in the hand gate",
+   "area": "process",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G409"
+   ],
+   "tags": [
+    "gate",
+    "guard",
+    "const",
+    "cpp",
+    "cloud"
+   ],
+   "what": "HARD's G409 patch called CharacterIk::settings() (non-const only) from the const PlayerBody::logStats(); only the PC's build said so, a gate round later.",
+   "why": "Cloud threads hand-check C++ (no builds there), and a const call is easy to miss by eye.",
+   "how": "tools/ci/check_const_calls.py: in every const member function, a call to a by-value member's or the class's own function that has no const version. It flags the G409 line, and nothing on the merged tree (which builds). In gate_hand_checks.sh and both CI files.",
+   "purpose": "A mistake a compiler would catch is caught in seconds where there is no compiler.",
+   "source": "Windows list E on 49e3e11e1 (QW, 19 Dec 2026)",
+   "proof": [
+    "tools/ci/check_const_calls.py",
+    "tools/ci/test_check_const_calls.py"
+   ],
+   "path": "process/a-build-break-the-cloud-cannot-see-gets-a-static-check.md",
+   "words": 123
+  },
+  {
    "id": "process/a-callback-that-keeps-a-reference",
    "title": "A callback that keeps a reference outlives what it points at",
    "area": "process",
@@ -19940,6 +20075,35 @@
    "purpose": "Phone proof always comes from the build it names.",
    "path": "process/an-apk-must-be-built-from-the-commit-it-names.md",
    "words": 18
+  },
+  {
+   "id": "process/an-isolation-rule-a-test-checks-gets-a-static-copy",
+   "title": "An isolation rule the C++ tests check also runs as a static check in the hand gate",
+   "area": "process",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G913"
+   ],
+   "tags": [
+    "gate",
+    "guard",
+    "isolation",
+    "R7",
+    "cloud"
+   ],
+   "what": "Raw readers and writers round khy::isolation were caught only by Isolation.NoRawReadersOrOpenSettingsInGamesAndDemos and IsolationWrites.NoRawWritersInTheEditor, which need a PC build (Known mistake 48). Games' own writes were not checked at all: 17 raw writes in games and demos on 404fd35ac.",
+   "why": "The cloud threads have no compiler, so a raw std::ofstream in an editor panel cost a whole gate round; a game's raw write leaks once an editor runs that game's code with the write guard armed.",
+   "how": "tools/ci/check_isolation_io.py: the tests' rules line by line (the editor's file list read from the test itself, so they never differ) plus raw writes in games/ and demos/; file:line for each; 'R7 allowed' and why on purpose. Game writes now use isolation::ofstream, makeFolders, rename; env-named dumps and the player's own saves say R7 allowed.",
+   "purpose": "An isolation slip is caught in a second where there is no build.",
+   "source": "LIST row G913 (QW, 19 Dec 2026)",
+   "proof": [
+    "tools/ci/check_isolation_io.py",
+    "tools/ci/test_check_isolation_io.py"
+   ],
+   "path": "process/an-isolation-rule-a-test-checks-gets-a-static-copy.md",
+   "words": 105
   },
   {
    "id": "process/an-override-says-whose-choice-it-replaces",
@@ -21449,6 +21613,31 @@
    ],
    "path": "testing/numbers-in-any-spelling.md",
    "words": 320
+  },
+  {
+   "id": "testing/one-sheet-per-vehicle-with-the-rider-seated",
+   "title": "G669: one labelled sheet per vehicle with the rider seated, from six views",
+   "area": "testing",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G669",
+    "G668",
+    "G670"
+   ],
+   "tags": [
+    "vehicles",
+    "rider",
+    "proof",
+    "tools"
+   ],
+   "what": "The vehicle fit run gave five loose shots per vehicle (one side only) and log numbers apart from them; in the bus, school bus and town truck the close view showed only body panels, so a rider through the shell could not be seen.",
+   "why": "The shots were named by frame and nothing tied them to a vehicle, a view or the fit numbers, and the close camera sat inside a big cab with the body drawn solid.",
+   "how": "zz_vehfit.lua holds six views (front, back, left, right, top, close), draws the body 0.3 see-through (models.opacity) in the close view, and logs VFITSHOT <vehicle> | <view> | <frame>. tools/vehicles/vehfit_sheet.py reads those lines with VFIT, VFITP and VFITTILT and the build line, finds each shot by its frame number and writes one labelled sheet per vehicle plus an index.md with the flagged parts.",
+   "purpose": "Judge a seat fix (G668, G648) on the same sheets before and after: the flagged list in index.md going to 0, every view of every vehicle side by side.",
+   "path": "testing/one-sheet-per-vehicle-with-the-rider-seated.md",
+   "words": 17
   },
   {
    "id": "testing/recording-without-vsync",

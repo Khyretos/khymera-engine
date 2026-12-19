@@ -34,8 +34,8 @@ namespace khy::editor::watch {
 // Application around each module call. Cheap (a pointer swap).
 class OwnerScope {
 public:
-    explicit OwnerScope(const char* owner);
-    ~OwnerScope();
+    explicit OwnerScope(const char* owner); // `owner` runs now (until this scope ends)
+    ~OwnerScope();                          // the one before it runs again
     OwnerScope(const OwnerScope&) = delete;
     OwnerScope& operator=(const OwnerScope&) = delete;
 
@@ -73,9 +73,10 @@ void setOwner(const void* poolOrLibrary, const std::string& owner);
 
 // Copies, for the editor's main-thread reads.
 std::vector<Pool> pools();
-std::vector<Library> libraries();
+std::vector<Library> libraries(); // (copies, as pools())
 // The library in `slot`, or null when it is gone.
 ParticleLibrary* library(uint32_t slot);
+// The pool in `pools` that plays into `sim`, or null.
 const Pool* findPool(const std::vector<Pool>& pools, const ParticleSim* sim);
 
 // Meshes a module builds and draws itself (cloth, water, melting blocks,
@@ -106,6 +107,7 @@ void removeMesh(const void* meshOrSpheres);
 void name(const void* meshOrSpheres, const std::string& name);
 // The owner, if it has none yet: the module running now (called at a draw).
 void adoptOwner(const void* meshOrSpheres);
+// A copy of the meshes (meshesInto reuses rows instead).
 std::vector<Mesh> meshes();
 
 // Its address, whichever kind it is.
@@ -147,6 +149,6 @@ std::vector<Melt> melts();
 // The editor's frame count, bumped once a frame while the editor runs: a
 // mesh keeps the tick it was last drawn at, so "drawn now" is a compare.
 void tick();
-uint64_t frameTick();
+uint64_t frameTick(); // the count tick() has reached
 
 } // namespace khy::editor::watch

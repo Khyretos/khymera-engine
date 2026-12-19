@@ -213,13 +213,14 @@ public:
     int feed(const Frame& frame);
     // This frame's violations as one line ("calf_r 12 deg past, both feet up"): empty when clean.
     const std::string& lastLine() const { return m_lastLine; }
-    Report report() const;
-    void clear();
+    Report report() const; // everything fed so far, summed up
+    void clear();          // forgets every frame fed (a new run)
 
     // The deepest a toe tip has been under the ground under it, in m (task 46; 0 with no ground query).
     float tipSinkWorst() const { return m_tipSinkWorst; }
 
 private:
+    // Counts one violation of this frame: adds it to lastLine and to that kind and part's tally (frames, worst).
     void add(Kind kind, const std::string& part, float over, float limit, const char* unit, const std::string& context);
 
     const ModelData* m_rig = nullptr;
@@ -286,7 +287,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& scena
 // could do; handled gracefully means no glitch (no joint past its limit, no both feet up): stop, climb or step
 // over, never a pop. `film` is what the PC films to look at it; `what` says it in plain words.
 struct SuiteScenario {
-    enum class Tier { Ok, Hard, Impossible };
+    enum class Tier { Ok, Hard, Impossible }; // (see above)
     LocomotionScenario scenario;
     Tier tier = Tier::Ok;
     std::string what, film;

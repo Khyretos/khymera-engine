@@ -29,7 +29,7 @@ public:
     [[nodiscard]] bool start(const std::string& address, const std::string& gameId, const std::string& playerName, const std::string& board,
                const std::string& replayText, std::string* error = nullptr);
     void update(double now); // seconds, any clock that goes up
-    void cancel();
+    void cancel(); // disconnects; a send in progress goes back to Idle
 
     // Where it is.
     State state() const { return m_state; }
@@ -38,7 +38,7 @@ public:
     const RunResult& result() const { return m_result; } // Verified / Rejected / Refused: what the server said
     // One line for the player: "Sending 40%", "Verified: 0:36.816, 1st".
     std::string statusText() const;
-    const std::string& board() const { return m_board; }
+    const std::string& board() const { return m_board; } // the board start() was given
 
     std::string password;         // the server's, if it has one
     double connectTimeout = 10.0; // seconds

@@ -65,8 +65,9 @@ public:
     };
 
     VoiceHudModule() = default;
-    explicit VoiceHudModule(const Settings& s) : settings(s) {}
-    const char* name() const override { return "VoiceHud"; }
+    explicit VoiceHudModule(const Settings& s) : settings(s) {} // with these settings
+    const char* name() const override { return "VoiceHud"; } // in logs and the module list
+    bool drawsOnGlTier() const override { return true; } // RmlUi markers and list (task 205)
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
@@ -108,6 +109,7 @@ private:
     ui::Element m_selfEl = nullptr;
     std::vector<ui::Element> m_marks, m_arrows;
     size_t m_marksShown = 0, m_arrowsShown = 0;
+    // One talker's row in the voice list: its elements and the text shown now (set only on change).
     struct SlotEls {
         ui::Element row = nullptr;
         ui::Element chev = nullptr;

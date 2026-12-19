@@ -5,6 +5,7 @@
 #include "khy/Application.h"
 #include "khy/ConvexPieces.h"
 #include "khy/DemoControls.h"
+#include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/UserData.h"
 #include "khy/modules/DebugDrawModule.h"
@@ -683,7 +684,7 @@ void PhysicsTheoryModule::runBench() {
         });
         const char* named = std::getenv("KHY_THEORY_BENCH_FILE");
         const std::string path = named ? std::string(named) : khy::userDataFolder("physics_theory") + "kontact-bench.txt";
-        std::ofstream file(path);
+        khy::isolation::ofstream file(path);
         for (const std::string& line : lines) file << line << '\n';
         if (file) khy::log::get("Kontact")->info("benchmark written to {}", path);
         else khy::log::get("Kontact")->warn("benchmark not written: {} cannot be opened (the lines are in this log)", path);

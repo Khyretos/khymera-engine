@@ -31,6 +31,7 @@ public:
     std::function<std::string()> writeFolder, readFolder;
     // The shared clock, seconds (NetModule::sharedTime); without it the time Lua passes or 0.
     std::function<double()> clock;
+    // Adds the surf.* functions to a script.
     void bind(ScriptVM& vm);
 
     // The spot in use (none: !loaded()).
@@ -39,7 +40,7 @@ public:
     const SurfWaves& waves() const { return m_waves; }
     // Swaps the spot in use (the editor's live edits); `file` is where it came from (empty: made in Lua).
     void setSpot(const SurfSpot& spot, const std::string& file);
-    const std::string& file() const { return m_file; }
+    const std::string& file() const { return m_file; } // where the spot came from (empty: made in Lua)
     // The game time the waves are at, in seconds.
     double now() const { return clock ? clock() : 0.0; }
     // <folder>/surf/<name>.surf.json for a bare name; a path ending in .json as it is.

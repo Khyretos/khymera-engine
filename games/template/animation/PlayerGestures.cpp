@@ -186,6 +186,22 @@ void Gestures::sense(const glm::vec3& feet, const glm::vec3& fwd, const glm::vec
         m_touchW[i] += (w - m_touchW[i]) * fade(dt, w > m_touchW[i] ? 6.0f : 4.0f);
     }
 
+    // Task 207: a wall right ahead of the chest, for the hands to go flat on.
+    float ahead = 0.0f;
+    if (m_s.wallPush && onGround && squeeze < 0.05f) {
+        const Ray a = ray(chest, fwd, m_s.wallPushReach + 0.3f);
+        // Facing it: the wall's normal comes back toward the body (a wall met at a glance is the side brush's).
+        if (wall(a) && glm::dot(a.normal, -fwd) > 0.6f) {
+            ahead = smooth01((m_s.wallPushReach - a.distance) / 0.15f);
+            if (ahead > 0.0f) {
+                if (m_aheadW < 0.02f) m_aheadPoint = a.point;
+                else m_aheadPoint += (a.point - m_aheadPoint) * fade(dt, 14.0f);
+                m_aheadNormal = glm::normalize(glm::vec3(a.normal.x, 0.0f, a.normal.z));
+            }
+        }
+    }
+    m_aheadW += (ahead - m_aheadW) * fade(dt, ahead > m_aheadW ? 6.0f : 4.0f);
+
     // A drop on both sides of the feet: a wall top, a beam.
     float balance = 0.0f;
     if (m_s.balance && onGround && m_s.balanceArms > 0.0f) {
@@ -250,7 +266,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     };
 
     if (ray) sense(feet, fwd, right, onGround, ray, dt);
-    else m_squeezeW = m_balanceW = m_touchW[0] = m_touchW[1] = 0.0f;
+    else m_squeezeW = m_balanceW = m_touchW[0] = m_touchW[1] = m_aheadW = 0.0f;
 
     // ---- the pick-up's timeline: down, grab, up.
     float crouch = 0.0f;
@@ -411,6 +427,37 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         m_reachShort = std::max(m_reachShort, glm::length(m_reach[k].point - shoulder[i]) - m_armLength * 0.97f);
     }
     bool used[2] = { false, false };
+    // The hand bone turned so its palm faces `palm` (a wall: minus its normal), the fingers along `fingers` or, left out,
+    // on along the arm (up the wall where the arm goes into it), eased in by `w` from the clip's turn. None when the
+    // palm's frame is not known for that hand.
+    auto palmTurn = [&](int i, const glm::vec3& palm, const std::optional<glm::vec3>& fingers, const glm::vec3& to,
+                        float w) -> std::optional<glm::quat> {
+        if (!m_palmKnown[i] || glm::length(palm) < 1e-4f) return std::nullopt;
+        const glm::vec3 n = glm::normalize(palm);
+        // The fingers along the wall the way the arm goes; where the arm goes mostly into the wall (a wall ahead) that
+        // way is short and turns the wrist past its range, so they lean up the wall instead, as a hand pressed on a
+        // wall ahead points up (G242 test: the palm 45 degrees off flat before, 7 after).
+        glm::vec3 f;
+        if (fingers) f = *fingers - n * glm::dot(*fingers, n);
+        else {
+            const glm::vec3 arm = glm::length(to - shoulder[i]) > 1e-4f ? glm::normalize(to - shoulder[i]) : fwd;
+            const glm::vec3 along = arm - n * glm::dot(arm, n);
+            const glm::vec3 upWall = up - n * glm::dot(up, n);
+            f = along + upWall * std::max(0.0f, 1.0f - glm::length(along));
+        }
+        if (glm::length(f) < 1e-3f) f = up - n * glm::dot(up, n);
+        if (glm::length(f) <= 1e-3f) return std::nullopt;
+        auto frame = [](const glm::vec3& a, const glm::vec3& b) {
+            const glm::vec3 bb = glm::normalize(b - a * glm::dot(b, a));
+            return glm::mat3(a, bb, glm::cross(a, bb));
+        };
+        const glm::mat3 world = frame(n, glm::normalize(f));
+        const glm::mat3 local = frame(m_palmLocal[i], m_fingersLocal[i]);
+        const glm::quat want = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
+        const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
+        const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[i])]);
+        return glm::slerp(clipRot, want, std::clamp(w, 0.0f, 1.0f));
+    };
     // A surface the hand must stay out of (task 122b): a thin box behind it.
     auto keepOutOf = [&](int i, const glm::vec3& point, const glm::vec3& normal) {
         glm::vec3 n = glm::length(normal) > 1e-4f ? glm::normalize(normal) : up;
@@ -484,34 +531,28 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
         // The palm flat to `palm` (CB 2026-12-01: a slap lands with the palm on the wall, not the knuckles): the hand bone
         // turned so its palm normal goes that way and its fingers on along the arm (or `fingers`), eased in with the reach.
         std::optional<glm::quat> rot;
-        if (r.palm && m_palmKnown[i]) {
-            const glm::vec3 n = *r.palm;
-            // The fingers along the wall the way the arm goes; where the arm goes mostly into the wall (a wall ahead) that
-            // way is short and turns the wrist past its range, so they lean up the wall instead, as a hand pressed on a
-            // wall ahead points up (G242 test: the palm 45 degrees off flat before, 7 after).
-            glm::vec3 f;
-            if (r.fingers) f = *r.fingers - n * glm::dot(*r.fingers, n);
-            else {
-                const glm::vec3 arm = glm::length(to - shoulder[i]) > 1e-4f ? glm::normalize(to - shoulder[i]) : fwd;
-                const glm::vec3 along = arm - n * glm::dot(arm, n);
-                const glm::vec3 upWall = up - n * glm::dot(up, n);
-                f = along + upWall * std::max(0.0f, 1.0f - glm::length(along));
-            }
-            if (glm::length(f) < 1e-3f) f = up - n * glm::dot(up, n);
-            if (glm::length(f) > 1e-3f) {
-                auto frame = [](const glm::vec3& a, const glm::vec3& b) {
-                    const glm::vec3 bb = glm::normalize(b - a * glm::dot(b, a));
-                    return glm::mat3(a, bb, glm::cross(a, bb));
-                };
-                const glm::mat3 world = frame(n, glm::normalize(f));
-                const glm::mat3 local = frame(m_palmLocal[i], m_fingersLocal[i]);
-                const glm::quat want = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
-                const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
-                const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[i])]);
-                rot = glm::slerp(clipRot, want, std::clamp(reachWs[k], 0.0f, 1.0f));
+        if (r.palm) rot = palmTurn(i, *r.palm, r.fingers, to, reachWs[k]);
+        setHand(i, to, reachWs[k], shoulder[i] + sideOf(i) * 0.4f - up * 0.35f, rot);
+    }
+    // Task 207: a wall right ahead: the free hands flat on it at shoulder height, a shoulder's width apart (one hand, the
+    // one not holding something, a little nearer the middle). Not over a swing.
+    const float pushW = m_aheadW * (1.0f - m_strikeW);
+    if (pushW > 0.01f) {
+        const glm::vec3 n = m_aheadNormal;
+        const int hands = heldRight ? 1 : 2;
+        for (int i = 0; i < 2; ++i) {
+            if (i == 1 && heldRight) continue;
+            glm::vec3 across = sideOf(i) - n * glm::dot(sideOf(i), n);
+            across = glm::length(across) > 1e-4f ? glm::normalize(across) : sideOf(i);
+            glm::vec3 to = m_aheadPoint + n * 0.035f + across * (hands == 2 ? 0.2f : 0.12f);
+            to.y = feet.y + m_shoulderHeight * 0.95f;
+            const std::optional<glm::quat> rot = palmTurn(i, -n, std::nullopt, to, pushW);
+            if (!used[i]) {
+                setHand(i, to, pushW, shoulder[i] + sideOf(i) * 0.35f - up * 0.3f, rot);
+                if (!m_s.handsThroughThings) keepOutOf(i, to - n * 0.035f, n);
+                m_state.wallPush[i] = pushW;
             }
         }
-        setHand(i, to, reachWs[k], shoulder[i] + sideOf(i) * 0.4f - up * 0.35f, rot);
     }
     // Balancing: arms out to the sides, slowly see-sawing.
     if (m_balanceW > 0.01f) {

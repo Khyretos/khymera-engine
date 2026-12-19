@@ -597,6 +597,10 @@ void NetServer::receive(Client& c, const NetEvent& e) {
         if (auto m = decode<BodyAckMsg>(*type, e.data.data(), e.data.size())) c.bodyDeltas.ack(m->tick); // an unknown tick changes nothing
         else bad(c, "body ack");
         break;
+    case MessageType::PlayerAck:
+        if (auto m = decode<PlayerAckMsg>(*type, e.data.data(), e.data.size())) c.playerDeltas.ack(m->tick); // an unknown tick changes nothing
+        else bad(c, "player ack");
+        break;
     case MessageType::Voice:
         if (auto m = decode<VoiceMsg>(*type, e.data.data(), e.data.size())) {
             if (m_now - c.voiceWindow >= 1.0) { c.voiceWindow = m_now; c.voiceInWindow = 0; }
@@ -685,7 +689,15 @@ void NetServer::update(double now) {
             }
             break;
         case NetEvent::Type::Received:
-            if (Client* c = byPeer(e.peer)) receive(*c, e);
+            if (Client* c = byPeer(e.peer)) {
+                // Row 81: over its allowance, a packet is dropped unread, and a connection that keeps it up is dropped.
+                if (!c->flood.admit(now, e.data.size(), m_config.flood)) {
+                    ++m_floodDropped;
+                    if (c->flood.persistent(m_config.flood)) drop(*c, "flooding");
+                    break;
+                }
+                receive(*c, e);
+            }
             break;
         }
     }
@@ -700,6 +712,21 @@ void NetServer::update(double now) {
         const double interval = 1.0 / std::max<uint16_t>(1, m_config.snapshotHz);
         m_nextSnapshot = std::max(m_nextSnapshot + interval, now);
         ++m_bodyTick;
+        // Row 81: where everyone is, once a round, so each client's neighbours cost about the neighbours.
+        if (m_config.interestRadius > 0.0f) {
+            if (m_playerGrid.cellSize() != std::max(1.0f, m_config.interestRadius)) {
+                m_playerGrid = InterestGrid(m_config.interestRadius);
+                m_bodyGrid = InterestGrid(m_config.interestRadius);
+            }
+            m_playerGrid.clear();
+            if (m_hasLocal) m_playerGrid.add(0, m_local.position);
+            for (const auto& [slot, g] : m_localGuests)
+                if (g.id && g.hasState) m_playerGrid.add(g.id, g.state.position);
+            for (const Client& o : m_clients)
+                if (o.id && o.peer != kNoPeer && o.hasState) m_playerGrid.add(o.id, o.accepted.position);
+            m_bodyGrid.clear();
+            for (const NetBodyState& b : m_bodies) m_bodyGrid.add(b.id, b.position);
+        }
         for (Client& c : m_clients)
             if (c.id && c.slot == 0 && c.peer != kNoPeer) sendSnapshot(c);
     }
@@ -750,15 +777,47 @@ const InputQueue* NetServer::inputs(uint8_t id) const {
 void NetServer::sendSnapshot(Client& c) {
     SnapshotMsg s;
     s.serverTimeMs = timeMs();
-    if (m_hasLocal && mayShow(c, 0)) s.players.push_back({ 0, m_local });
+    // Row 81 (NetConfig::interestRadius): only the players and bodies near one of this screen's players. One sent already stays
+    // until it is interestKeep times as far; a screen with no position yet is sent everyone.
+    const float radius = m_config.interestRadius;
+    const float keep = radius * std::max(1.0f, m_config.interestKeep);
+    std::vector<glm::vec3> eyes;
+    if (radius > 0.0f)
+        for (const Client& v : m_clients)
+            if (v.peer == c.peer && v.id && v.hasState) eyes.push_back(v.accepted.position);
+    const bool interest = !eyes.empty();
+    std::vector<uint16_t> nearBodies;
+    if (interest) {
+        std::vector<InterestGrid::Hit> hits;
+        for (const glm::vec3& eye : eyes) m_playerGrid.within(eye, keep, hits);
+        const std::bitset<256> was = c.interest;
+        c.interest.reset();
+        for (const InterestGrid::Hit& h : hits)
+            if (h.id < 256 && (h.distance <= radius || was.test(h.id))) c.interest.set(h.id);
+        hits.clear();
+        for (const glm::vec3& eye : eyes) m_bodyGrid.within(eye, keep, hits);
+        nearBodies.reserve(hits.size());
+        for (const InterestGrid::Hit& h : hits) nearBodies.push_back(h.id);
+        std::sort(nearBodies.begin(), nearBodies.end());
+        nearBodies.erase(std::unique(nearBodies.begin(), nearBodies.end()), nearBodies.end());
+    } else {
+        c.interest.reset();
+    }
+    auto nearby = [&](uint8_t id) { return !interest || c.interest.test(id); };
+    auto bodyNearby = [&](uint16_t id) { return !interest || std::binary_search(nearBodies.begin(), nearBodies.end(), id); };
+    if (m_hasLocal && nearby(0) && mayShow(c, 0)) s.players.push_back({ 0, m_local });
     for (const auto& [slot, g] : m_localGuests)
-        if (g.hasState && mayShow(c, g.id)) s.players.push_back({ g.id, g.state });
+        if (g.hasState && nearby(g.id) && mayShow(c, g.id)) s.players.push_back({ g.id, g.state });
     // Not the players on the client's own screen: it has them already.
     for (const Client& o : m_clients)
-        if (o.id && o.peer != c.peer && o.hasState && mayShow(c, o.id)) s.players.push_back({ o.id, o.accepted });
-    // Bits: header 5+32+8+8+1, player ~127 + its extra bytes, body ~130 asleep / ~175 awake.
+        if (o.id && o.peer != c.peer && o.hasState && nearby(o.id) && mayShow(c, o.id)) s.players.push_back({ o.id, o.accepted });
+    // Bits: header 5+32+8+8+1, player ~133 + its extra and anim bytes, body ~130 asleep / ~175 awake.
     int64_t budget = static_cast<int64_t>(m_config.snapshotBytes) * 8 - 54;
-    auto playerCost = [](const SnapshotMsg::Player& p) { return 127 + 8 * static_cast<int64_t>(p.state.extra.size()); };
+    // With NetConfig::playerDeltas a player costs what its delta takes (a still one: its id and 2 bits).
+    auto playerCost = [&](const SnapshotMsg::Player& p) {
+        if (m_config.playerDeltas) return c.playerDeltas.bits(p);
+        return 133 + 8 * static_cast<int64_t>(p.state.extra.size() + p.state.anim.size());
+    };
     int64_t allPlayers = 0;
     for (const SnapshotMsg::Player& p : s.players) allPlayers += playerCost(p);
     if (allPlayers > budget * 6 / 10) {
@@ -793,11 +852,18 @@ void NetServer::sendSnapshot(Client& c) {
     } else {
         budget -= allPlayers;
     }
+    if (m_config.playerDeltas) {
+        // Row 81: the same players and present list, as deltas against what this client acked (PlayerAck).
+        s.playerDeltas = c.playerDeltas.write(m_bodyTick, s.players, s.present);
+        s.players.clear();
+        s.present.clear();
+    }
     if (m_config.bodyDeltas) {
         // The bodies lane on its own (G807): every body this client may see, only what changed since its ack.
         std::vector<NetBodyState> seen;
         seen.reserve(m_bodies.size());
         for (const NetBodyState& b : m_bodies) {
+            if (!bodyNearby(b.id)) continue;
             if (!m_bodyGroups.empty()) {
                 const auto g = m_bodyGroups.find(b.id);
                 if (!sees(c, g == m_bodyGroups.end() ? 0 : g->second)) continue;
@@ -820,6 +886,7 @@ void NetServer::sendSnapshot(Client& c) {
     std::vector<std::pair<float, const NetBodyState*>> order;
     order.reserve(m_bodies.size());
     for (const NetBodyState& b : m_bodies) {
+        if (!bodyNearby(b.id)) continue;
         if (!m_bodyGroups.empty()) {
             const auto g = m_bodyGroups.find(b.id);
             if (!sees(c, g == m_bodyGroups.end() ? 0 : g->second)) continue;
@@ -967,6 +1034,9 @@ void NetClient::disconnect() {
     m_bodies.clear();
     m_clock.reset();
     m_haveSnapshot = false;
+    // A new connection's deltas start again from tick 1: what the last one held must not count as their baselines.
+    m_playerReader.reset();
+    m_bodyReader = BodyDeltaReader();
     // Guests stay registered: a later connect() brings them in again.
     for (auto& [slot, g] : m_guests) {
         g.id = 0;
@@ -1175,10 +1245,24 @@ void NetClient::receive(const NetEvent& e) {
         if (auto m = decode<SnapshotMsg>(*type, d, n)) {
             m_snapshotBytes += n;
             m_snapshotBodyBytes += snapshotBodyBits(*m) / 8;
+            // Row 81: players as deltas (NetConfig::playerDeltas on the server) are read into players and present first.
+            bool playersRead = true;
+            if (!m->playerDeltas.empty()) {
+                uint32_t tick = 0;
+                playersRead = m_playerReader.read(m->playerDeltas.data(), m->playerDeltas.size(), m->players, m->present, tick);
+                // Acked every time, so the server's baseline moves on (a copy or a late one acks the newest held again).
+                if (m_playerReader.newestTick() != 0)
+                    sendMsg(m_transport, m_server, Channel::Unreliable, MessageType::PlayerAck, PlayerAckMsg{ m_playerReader.newestTick() });
+            }
             // Unreliable packets can arrive late: an older snapshot still
             // fills in its time slot (Timeline keeps order).
             const double t = m->serverTimeMs / 1000.0;
             m_clock.observe(t, m_now);
+            if (!playersRead) {
+                // A copy, or its baseline is gone: its bodies still count, its players come with the next one.
+                for (const NetBodyState& b : m->bodies) m_bodies[b.id].push(t, b);
+                break;
+            }
             const bool newest = !m_haveSnapshot || static_cast<int32_t>(m->serverTimeMs - m_lastSnapshotMs) > 0;
             const uint32_t previousNewest = m_lastSnapshotMs;
             const bool hadSnapshot = m_haveSnapshot;

@@ -52,6 +52,7 @@ public:
         float slope = 0.0f;     // degrees, + uphill ahead
         float lean = 0.0f;      // degrees the slope layer leans (+ forward)
         float wallTouch[2] = { 0.0f, 0.0f }; // per hand, 0..1
+        float wallPush[2] = { 0.0f, 0.0f };  // per hand, 0..1: flat on a wall ahead (task 207)
         float reach = 0.0f;     // 0..1 (the reaching hand out)
         float crouch = 0.0f;    // 0..1 (picking up)
         float reachBow = 0.0f;  // degrees the back bends for a reach the arms can't make upright (G516)
@@ -196,6 +197,8 @@ private:
     float m_squeezeW = 0.0f, m_balanceW = 0.0f, m_touchW[2] = { 0.0f, 0.0f }, m_lean = 0.0f;
     glm::vec3 m_touchPoint[2]{};  // where each hand brushes the wall (world)
     glm::vec3 m_touchNormal[2]{};
+    float m_aheadW = 0.0f;           // task 207: a wall ahead, 0..1
+    glm::vec3 m_aheadPoint{0.0f}, m_aheadNormal{0.0f, 0.0f, 1.0f}; // where the chest's ray met it (world), its normal
     float m_slope = 0.0f;
 };
 

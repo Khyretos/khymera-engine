@@ -27,6 +27,6 @@ glm::vec4 cloudDetailNoiseAt(const glm::vec3& uvw); // 0..1 each, a = 1
 
 // size^3 texels, RGBA8, x fastest; made on every hardware thread.
 std::vector<uint8_t> makeCloudShapeNoise(int size = kCloudShapeSize);
-std::vector<uint8_t> makeCloudDetailNoise(int size = kCloudDetailSize);
+std::vector<uint8_t> makeCloudDetailNoise(int size = kCloudDetailSize); // (as makeCloudShapeNoise)
 
 } // namespace khy

@@ -132,6 +132,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Rendering and looks](../RENDERING_PRINCIPLES.md)
   - [Moods: sky, fog, look](../MOODS.md)
   - [Levels of detail](../LOD.md)
+  - [Lightmaps for still levels](../LIGHTMAPS.md)
   - [Decals](../DECALS.md)
   - [Particle effects](../PARTICLE_EFFECTS.md)
   - [Impact feedback: shake, hit-stop, speed lines](../IMPACT.md)

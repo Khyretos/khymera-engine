@@ -132,16 +132,17 @@ public:
     // False with the reason when the data is wrong.
     [[nodiscard]] static bool fromJson(const nlohmann::json& j, City& out, std::string* error = nullptr);
     [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
-    [[nodiscard]] static bool load(const std::filesystem::path& file, City& out, std::string* error = nullptr);
+    [[nodiscard]] static bool load(const std::filesystem::path& file, City& out, std::string* error = nullptr); // fromJson() on a file
 
     static constexpr size_t kMaxNodes = 3000, kMaxBlocks = 1500, kMaxLotsPerBlock = 400;
 
 private:
-    int cellIndex(int x, int z) const { return z * params.cells + x; }
-    int addNode(const glm::vec2& p);
-    void addEdgeIfNew(int a, int b, uint8_t kind, bool manual);
-    void splitEdge(size_t edge, int middle);
-    void fillLots(Block& b) const;
+    int cellIndex(int x, int z) const { return z * params.cells + x; } // a grid cell's index, row by row
+    int addNode(const glm::vec2& p);  // a new road node; its index
+    void addEdgeIfNew(int a, int b, uint8_t kind, bool manual); // a road a-b unless one joins them already
+    void splitEdge(size_t edge, int middle); // the road now ends at `middle`; a new one goes on to its old end
+    void fillLots(Block& b) const;    // cuts the block into building lots (parks get none)
+    // A style the player gave a block, and where that block lay.
     struct StyleMemory {
         glm::vec2 at;
         Style style;

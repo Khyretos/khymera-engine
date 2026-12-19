@@ -692,12 +692,14 @@ void Application::resolveInitOrder() {
     if (m_glFrame) {
         // The GL tier runs the modules that draw there, and those whose
         // required modules all stay; the rest are kept (the game may hold
-        // them) but never started or called.
+        // them) but never started or called. The log says what each one
+        // takes with it (task 205: a clear line, not a silent gap).
         std::string leftOut;
         for (bool changed = true; changed;) {
             changed = false;
             for (auto it = m_modules.begin(); it != m_modules.end();) {
                 bool keep = (*it)->drawsOnGlTier();
+                std::string why = keep ? std::string() : std::string((*it)->glTierLoss());
                 for (const auto& dep : (*it)->dependencies()) {
                     if (!keep || !dep.required) continue;
                     bool present = false;
@@ -706,18 +708,25 @@ void Application::resolveInitOrder() {
                         present = present || std::type_index(typeid(o)) == dep.type;
                     }
                     keep = present;
+                    if (keep) continue;
+                    why = "needs ";
+                    for (const auto& gone : m_glLeftOut) {
+                        const Module& g = *gone;
+                        if (std::type_index(typeid(g)) == dep.type) why += g.name();
+                    }
+                    if (why == "needs ") why += "a module that is not there";
                 }
                 if (keep) {
                     ++it;
                     continue;
                 }
-                leftOut += (leftOut.empty() ? "" : ", ") + std::string((*it)->name());
+                leftOut += (leftOut.empty() ? "" : ", ") + std::string((*it)->name()) + (why.empty() ? std::string() : " (" + why + ")");
                 m_glLeftOut.push_back(std::move(*it));
                 it = m_modules.erase(it);
                 changed = true;
             }
         }
-        if (!leftOut.empty()) log::get("Application")->info("GL tier: left out {}", leftOut);
+        if (!leftOut.empty()) log::get("Application")->info("GL tier: left out {}; they need the Vulkan renderer", leftOut);
     }
     m_moduleByType.clear();
     for (auto& m : m_modules) {
@@ -2072,6 +2081,13 @@ void Application::joinLiveLightProbes() {
 
 void Application::prepareVolumetricClouds() {
     if (m_cloudNoise || m_cloudNoiseJob) return;
+    if (m_glFrame) {
+        // Task 205: the GL tier has no cloud pass (its noise is compute-made and marched in compute), so the noise
+        // would be made for nothing; the flat cloud layer stays. Said once.
+        if (!m_glCloudsSaid) log::get("Application")->info("volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer");
+        m_glCloudsSaid = true;
+        return;
+    }
     m_cloudNoiseJob = std::make_unique<CloudNoiseJob>();
     m_cloudNoiseJob->asked = std::chrono::steady_clock::now();
     CloudNoiseJob* job = m_cloudNoiseJob.get();

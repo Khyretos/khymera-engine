@@ -79,6 +79,7 @@ const char* toString(NodeKind kind);
 const char* toString(EdgeKind kind);
 // False for an unknown name. "item"/"items", "leads-to"/"leadsTo"/"leads_to" are all fine.
 [[nodiscard]] bool parseNodeKind(const std::string& name, NodeKind& out);
+// The same for edge kinds; false for an unknown name.
 [[nodiscard]] bool parseEdgeKind(const std::string& name, EdgeKind& out);
 
 // One node: its id, kind and label, whether one of its needs is enough, and whether it is optional.
@@ -119,14 +120,14 @@ public:
     int addNode(Node node);
     // Adds an edge between existing ids; false (with `error`) when one is missing or it loops on itself.
     bool addEdge(const std::string& from, const std::string& to, EdgeKind kind, std::string* error = nullptr);
-    bool addEdge(Edge edge, std::string* error = nullptr);
+    bool addEdge(Edge edge, std::string* error = nullptr); // the same, by node index (Edge::from/to)
 
     int find(const std::string& id) const; // -1 when missing
-    const std::vector<Node>& nodes() const { return m_nodes; }
-    const std::vector<Edge>& edges() const { return m_edges; }
-    Node& node(int index) { return m_nodes[static_cast<size_t>(index)]; }
-    const Node& node(int index) const { return m_nodes[static_cast<size_t>(index)]; }
-    size_t size() const { return m_nodes.size(); }
+    const std::vector<Node>& nodes() const { return m_nodes; } // every node, in the order added
+    const std::vector<Edge>& edges() const { return m_edges; } // every edge, in the order added
+    Node& node(int index) { return m_nodes[static_cast<size_t>(index)]; } // by index (no bounds check)
+    const Node& node(int index) const { return m_nodes[static_cast<size_t>(index)]; } // the same, read only
+    size_t size() const { return m_nodes.size(); } // how many nodes
 
     // The start: the "start" node (the first one when there are several), -1 none.
     int start() const;
@@ -139,10 +140,10 @@ public:
 
     // Edges in and out of each node (rebuilt on demand after adds).
     const std::vector<int>& in(int node) const;
-    const std::vector<int>& out(int node) const;
+    const std::vector<int>& out(int node) const; // edge indices leaving `node`
 
 private:
-    void index() const;
+    void index() const; // builds m_in and m_out once after a change
     std::vector<Node> m_nodes;
     std::vector<Edge> m_edges;
     mutable std::vector<std::vector<int>> m_in, m_out;
@@ -153,7 +154,9 @@ private:
 
 // Reads the format above. False with `error` naming the node or edge at fault.
 [[nodiscard]] bool fromJson(const nlohmann::json& data, Graph& out, std::string* error = nullptr);
+// fromJson() on a file (format from its extension, datafile::loadFile); `error` names the file.
 [[nodiscard]] bool loadFile(const std::filesystem::path& file, Graph& out, std::string* error = nullptr);
+// The graph in the format above (name, goal and players only when set).
 nlohmann::json toJson(const Graph& graph);
 
 struct Report;
@@ -218,7 +221,7 @@ struct Report {
     int warnings() const;
     // Every problem and the numbers, one per line, for a terminal.
     std::string text(const Graph& graph) const;
-    nlohmann::json toJson(const Graph& graph) const;
+    nlohmann::json toJson(const Graph& graph) const; // the same as JSON: problems, order, critical path, acts (nodes by id)
 };
 
 // Runs every check and every measure.

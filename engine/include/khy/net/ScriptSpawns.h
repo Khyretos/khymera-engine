@@ -101,8 +101,8 @@ std::vector<uint8_t> encode(const BallSpawn& b);
 std::vector<uint8_t> encode(const RigidBoxSpawn& b);
 // nullopt: malformed, out of range or not finite (it came off the network).
 [[nodiscard]] std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data);
-[[nodiscard]] std::optional<BreakableBoxSpawn> decodeBreakableBox(const std::vector<uint8_t>& data);
-[[nodiscard]] std::optional<BallSpawn> decodeBall(const std::vector<uint8_t>& data);
-[[nodiscard]] std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data);
+[[nodiscard]] std::optional<BreakableBoxSpawn> decodeBreakableBox(const std::vector<uint8_t>& data); // same checks
+[[nodiscard]] std::optional<BallSpawn> decodeBall(const std::vector<uint8_t>& data); // same checks
+[[nodiscard]] std::optional<RigidBoxSpawn> decodeRigidBox(const std::vector<uint8_t>& data); // same checks
 
 } // namespace khy::script_net

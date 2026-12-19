@@ -57,12 +57,12 @@ public:
               const std::function<std::string(const std::string&)>& resolve = {}) const;
     // The models that have any.
     std::vector<std::string> models() const;
-    bool empty() const { return m_all.empty(); }
-    void clear() { m_all.clear(); }
+    bool empty() const { return m_all.empty(); } // no model has any
+    void clear() { m_all.clear(); }              // every override gone
 
     // From data (the model_materials.json format above); false with `error` (and nothing taken) when it is wrong.
     bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
-    nlohmann::json toJson() const;
+    nlohmann::json toJson() const; // the same format back
 
 private:
     std::map<std::string, std::map<std::string, ModelMaterialOverride>> m_all;

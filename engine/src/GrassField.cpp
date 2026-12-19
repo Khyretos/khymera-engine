@@ -1,3 +1,5 @@
+// Credit: see khy/GrassField.h.
+
 #include "khy/GrassField.h"
 
 #include "khy/Application.h"

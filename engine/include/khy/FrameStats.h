@@ -14,6 +14,7 @@ namespace khy {
 // tested in tests/test_frame_stats.cpp; the scenario lives in the game.
 class FrameStats {
 public:
+    // One frame's numbers.
     struct Frame {
         double frameMs = 0.0;   // wall time since the previous frame
         double gpuMs = -1.0;    // Renderer::lastGpuFrameTimeMs (-1 = unknown)
@@ -35,8 +36,8 @@ public:
 
     // Frames added after this belong to `name`.
     void beginPhase(const std::string& name);
-    void add(const Frame& f);
-    void clear();
+    void add(const Frame& f); // one frame, to the current phase
+    void clear();              // every phase and frame gone
 
     // The summary of each phase.
     std::vector<Summary> phases() const;
@@ -45,7 +46,7 @@ public:
     // One row per second of frames: t_s, phase, fps, frame_avg_ms,
     // frame_max_ms, gpu_avg_ms, physics_avg_ms, bodies.
     std::vector<std::vector<double>> windows() const;
-    static std::vector<std::string> windowColumns();
+    static std::vector<std::string> windowColumns(); // the names of windows()' columns
 
     // "smooth" (1% low >= 55 fps), "playable" (>= 30), "struggles" (>= 15),
     // "too slow" below that.
@@ -56,7 +57,7 @@ public:
     void fill(BenchmarkReport& report) const;
 
 private:
-    static Summary summarize(const std::string& name, const std::vector<Frame>& frames);
+    static Summary summarize(const std::string& name, const std::vector<Frame>& frames); // one Summary from these frames
     std::vector<std::string> m_names;
     std::vector<std::vector<Frame>> m_frames; // per phase
 };

@@ -51,6 +51,15 @@ at the bottom shows what each button does now.
 | torch shadows: ray-traced, shadow map, off | RB / LB | Tab / ` |
 | start again (all lamps out) | hold Y | R |
 
+What you can do is shown on the thing itself (task 207): near the torch a dot
+on it and "E  TAKE" by the crosshair, near a wall torch or the brazier while
+your torch burns "E  LIGHT", at a barred door "E  OPEN" (the pickup callout,
+`docs/CALLOUT.md`). The hands do it: the right hand goes to the torch's stick
+on the wall and takes it there; to light a lamp it holds your torch's flame
+to the lamp's and the lamp catches when they meet (0.45 s); a door gets the
+left palm as it opens. Walk up to a wall and the free hands go flat on it,
+both, or the left one while the torch is out (`player.gestures{wallPush}`).
+
 The Settings menu (Esc, then the Game tab) has the demo's own settings:
 torch brightness, torch reach, flame flicker, the hall's mist and how many
 of the wall torches nearest you cast shadows. The engine's own ones

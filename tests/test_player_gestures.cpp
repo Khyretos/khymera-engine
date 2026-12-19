@@ -353,7 +353,7 @@ TEST(PlayerGestures, ReachWithAPalmLaysTheHandFlatOnTheWall) {
     auto palmAngle = [&](const glm::vec3& point, const glm::vec3& into, bool withPalm, std::optional<glm::vec3> fingers = std::nullopt) {
         khy::CharacterIk ik(b.rig, &b.rig);
         Gestures g(b.rig);
-        if (withPalm) EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f, into, fingers));
+        if (withPalm) { EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f, into, fingers)); }
         else EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f));
         const khy::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
         const std::vector<glm::mat4> w = khy::poseToModel(b.rig, p);
@@ -603,4 +603,74 @@ TEST(PlayerGestures, TheGazeStaysInsideAHeadsTurn) {
     std::printf("[ gaze ] a target behind: the view turns %.0f deg (limit %.0f)\n", yaw, gaze.settings().maxYaw);
     EXPECT_LT(yaw, gaze.settings().maxYaw + 12.0f);
     EXPECT_GT(yaw, 45.0f) << "it does turn toward it";
+}
+
+// Task 207: a wall right ahead (z = -0.55, the body facing -Z): the free hands go flat on it at shoulder height.
+TEST(PlayerGestures, AWallAheadTakesTheFreeHandsFlatOnIt) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const float wallZ = -0.55f;
+    const Gestures::RayQuery ahead = [wallZ](const glm::vec3& from, const glm::vec3& dir, float length) {
+        Gestures::Ray r;
+        if (dir.y < -0.5f) {
+            if (from.y >= 0.0f && from.y <= length) {
+                r.hit = true;
+                r.point = glm::vec3(from.x, 0.0f, from.z);
+                r.distance = from.y;
+            }
+            return r;
+        }
+        if (dir.z < -0.1f) {
+            const float d = (wallZ - from.z) / dir.z;
+            if (d >= 0.0f && d <= length) {
+                r.hit = true;
+                r.distance = d;
+                r.point = from + dir * d;
+                r.normal = glm::vec3(0.0f, 0.0f, 1.0f);
+            }
+        }
+        return r;
+    };
+    const int hand[2] = { boneOf(b.rig, "hand_l"), boneOf(b.rig, "hand_r") };
+    ASSERT_GE(hand[0], 0);
+    ASSERT_GE(hand[1], 0);
+    // Runs a second standing still, the right hand holding something or not; the gesture state and the solved pose.
+    auto stand = [&](bool push, bool heldRight, Gestures::State& state) {
+        khy::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        g.settings().wallPush = push;
+        khy::Pose solved = b.clip;
+        auto ground = [](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
+            hit = glm::vec3(from.x, 0.0f, from.z);
+            normal = glm::vec3(0, 1, 0);
+            return true;
+        };
+        for (int i = 0; i < 60; ++i) {
+            khy::Pose pose = b.clip;
+            g.apply(b.rig, pose, b.toWorld, glm::vec3(0, 0, -1), 0.0f, true, heldRight, ik, ahead, 1.0f / 60.0f);
+            solved = pose;
+            ik.apply(b.rig, solved, b.toWorld, ground, glm::vec3(0.0f), 1.0f / 60.0f);
+        }
+        state = g.state();
+        return solved;
+    };
+    Gestures::State off, both, one;
+    stand(false, false, off);
+    EXPECT_LT(off.wallPush[0] + off.wallPush[1], 0.01f) << "off by default";
+    const khy::Pose p = stand(true, false, both);
+    EXPECT_GT(both.wallPush[0], 0.9f);
+    EXPECT_GT(both.wallPush[1], 0.9f);
+    const glm::vec3 shoulderL = worldOf(b, b.clip, boneOf(b.rig, "upperarm_l"));
+    for (int i = 0; i < 2; ++i) {
+        const glm::vec3 h = worldOf(b, p, hand[i]);
+        std::printf("hand %d on the wall ahead: z %.3f (wall %.2f), y %.2f (shoulder %.2f), x %.2f\n", i, h.z, wallZ, h.y, shoulderL.y, h.x);
+        EXPECT_GT(h.z, wallZ - 0.01f) << i << ": not into the wall";
+        EXPECT_LT(h.z, wallZ + 0.15f) << i << ": on it, not short of it";
+        EXPECT_NEAR(h.y, shoulderL.y, 0.2f) << i;
+    }
+    EXPECT_LT(worldOf(b, p, hand[0]).x, worldOf(b, p, hand[1]).x) << "the left hand on the left";
+    // Holding something in the right hand: only the left goes to the wall.
+    stand(true, true, one);
+    EXPECT_GT(one.wallPush[0], 0.9f);
+    EXPECT_LT(one.wallPush[1], 0.01f);
 }

@@ -72,7 +72,7 @@ bool driftMoodClouds(const Mood& mood, WeatherLook& look, float dt);
 
 // Direction towards the sun (y up) from azimuth/elevation in degrees, and back.
 glm::vec3 sunDirectionFrom(float azimuthDegrees, float elevationDegrees);
-float azimuthOf(const glm::vec3& towardsSun);
+float azimuthOf(const glm::vec3& towardsSun); // 0..360 degrees, 0 = towards -z, 90 = towards +x
 
 // Reads a mood from parsed data. `baseDir` resolves relative sky image
 // paths. False with `error` for a bad value (the message names the field).
@@ -101,7 +101,7 @@ std::vector<std::string> listMoods();
 // The running game's own moods folder (<game>/moods, set by ScriptModule):
 // looked in first by name, so a game's edited copy of an engine mood wins.
 void setGameMoodFolder(const std::filesystem::path& folder);
-const std::filesystem::path& gameMoodFolder();
+const std::filesystem::path& gameMoodFolder(); // empty when no game set one
 
 // Writes `edited` as a mood file at `to`, starting from the file it was
 // read from (edited.file: comments, layout and every other field kept) and
@@ -120,11 +120,11 @@ const std::filesystem::path& gameMoodFolder();
 // them (no extension), sorted: next to the mood, in skies/ (luts/) beside its
 // folder, then assets/skies (assets/luts).
 std::vector<std::string> listSkyImages(const std::filesystem::path& moodDir);
-std::vector<std::string> listLuts(const std::filesystem::path& moodDir);
+std::vector<std::string> listLuts(const std::filesystem::path& moodDir); // the same for .cube looks (luts/)
 // The path a mood in `moodDir` gets for sky image `name` (Sky::image), and
 // back: the name to write for a path (its name when it resolves the same).
 std::string findSkyImage(const std::string& name, const std::filesystem::path& moodDir);
-std::string skyImageName(const std::string& path, const std::filesystem::path& moodDir);
+std::string skyImageName(const std::string& path, const std::filesystem::path& moodDir); // the back way
 // Reads LUT `name` as a mood in `moodDir` finds it. Null with `error` when it can't.
 std::shared_ptr<const ColorLut> findMoodLut(const std::string& name, const std::filesystem::path& moodDir, std::string* error = nullptr);
 // The preset ColorGrade::preset() names that `grade` is ("golden"), or "" when it is none of them.

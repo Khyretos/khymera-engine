@@ -219,6 +219,13 @@ void main() {
         vec3 overlay = triplanarOverlay(fragOverlayPos, normalize(fragOverlayNormal), cellSize);
         albedo *= mix(vec3(1.0), overlay, pc.material.w);
     }
+    // A lightmapped still copy (ModelModule::setLightmap, material.z -1): its baked mask is in set 3 where the overlay
+    // would be, read at the lightmap uv model.vert passes in fragOverlayPos (task 87, docs/LIGHTMAPS.md).
+    if (cellSize < 0.0) {
+        vec2 baked = texture(overlayTexture, fragOverlayPos.xy).rg;
+        bakedSun = baked.r;
+        bakedSky = baked.g;
+    }
     if (pc.emissive.r + pc.emissive.g + pc.emissive.b > 0.0) surfaceEmissive = pc.emissive.rgb * texture(emissiveTexture, fragUV).rgb;
 #ifdef KHY_MODEL_FADE
     // model_fade.frag: blended over what is behind at the copy's opacity (the pipeline keeps the target's alpha).

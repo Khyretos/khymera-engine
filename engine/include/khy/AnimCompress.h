@@ -82,7 +82,7 @@ public:
     // How many keys it holds.
     size_t keyCount() const;
     size_t byteSize() const; // what serialize() writes
-    std::vector<uint8_t> serialize() const;
+    std::vector<uint8_t> serialize() const; // the clip as bytes, for a file (deserialize reads them)
     // False with a reason for bytes that are not a packed clip (nothing is
     // trusted: sizes, orders and ranges are all checked).
     [[nodiscard]] static bool deserialize(const std::vector<uint8_t>& bytes, PackedClip& out, std::string* error = nullptr);
@@ -92,6 +92,7 @@ public:
 private:
     friend bool packFrames(const std::vector<Pose>&, const std::string&, float, float, const AnimCompressionOptions&, PackedClip&,
                            AnimCompressionStats*, std::string*);
+    // One bone's position, rotation or scale keys.
     struct Channel {
         std::vector<uint16_t> frames;  // frames holding a key, ascending, the first is 0
         std::vector<float> raw;        // 3 per key (a rotation: x, y, z, w x 4) when not quantized
@@ -99,13 +100,15 @@ private:
         std::vector<uint8_t> largest;  // rotations: the component left out (0-3)
         float lo[3] = { 0, 0, 0 };     // translations and scales: value = lo + quant * step
         float step[3] = { 0, 0, 0 };
-        size_t keys() const { return frames.size(); }
+        size_t keys() const { return frames.size(); } // how many keys it holds
     };
+    // One bone's three channels.
     struct Track {
         Channel pos, rot, scl;
     };
-    glm::vec3 vec3At(const Channel& c, size_t key) const;
-    glm::quat quatAt(const Channel& c, size_t key) const;
+    glm::vec3 vec3At(const Channel& c, size_t key) const;  // a position or scale key, unpacked
+    glm::quat quatAt(const Channel& c, size_t key) const;  // a rotation key, unpacked (its left-out component rebuilt)
+    // The channel at `frame`: its key there, else `mix` of the keys either side (the last key past the end).
     template <typename T, typename Get, typename Mix>
     T evaluate(const Channel& c, size_t frame, Get get, Mix mix) const;
 

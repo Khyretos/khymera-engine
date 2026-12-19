@@ -218,6 +218,7 @@ public:
     virtual bool useFsr3() const = 0;
     // The camera jitter for this frame number, for the temporal upscaler.
     virtual glm::vec2 fsr2Jitter(uint32_t frame) const = 0;
+    // What the FSR2 upscaler needs of the camera each frame.
     struct Fsr2Camera {
         glm::mat4 jitteredViewProj{1.0f}, viewProj{1.0f};
         glm::vec2 jitterPixels{0.0f};

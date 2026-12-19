@@ -9,6 +9,8 @@
 //
 //   patrol -> alert -> approach -> circle -> attack -> (guard | dodge) -> circle ...
 //   wounded (holds the wound, screams) -> flee when its morale is gone -> cower, then back to alert once it has recovered
+//   a limb cut off (task 186): wounded at once (it screams, holds the stump); without its weapon arm it flees and never
+//   comes back; without a leg it crawls away
 //
 // AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
 #include "khy/Combat.h"
@@ -45,10 +47,13 @@ struct Personality {
     float allyDeathMorale = 0.2f;  // morale lost when an ally nearby dies
     float moraleRecovery = 0.03f;  // morale back per second
     float cowerTime = 3.0f;        // s it cowers once it got away
+    float maimMorale = 0.5f;       // morale lost per limb cut off (task 186)
+    float crawlSpeed = 0.45f;      // m/s it crawls away without a leg
 };
 
 // What the enemy is doing.
-enum class Mode : uint8_t { Patrol, Alert, Approach, Circle, Attack, Guard, Dodge, Retreat, Wounded, Flee, Cower, Dead };
+// Crawl (task 186): a leg was cut off; it drags itself away from its target.
+enum class Mode : uint8_t { Patrol, Alert, Approach, Circle, Attack, Guard, Dodge, Retreat, Wounded, Flee, Cower, Dead, Crawl };
 // The mode's name ("patrol", "circle" ...).
 const char* modeName(Mode m);
 
@@ -66,6 +71,10 @@ struct Senses {
     SwingFrom targetSwingFrom = SwingFrom::Any;  // where the target's swing comes from, as the target sees it
     float targetWindupLeft = 0.0f;        // s until the target's swing lands (while it winds up)
     int alliesDeadNearby = 0;             // how many allies near are dead (it counts the new ones)
+    // Task 186, wounds (Combatant::wounds()): limbs that lost a part, whether it still holds its weapon, whether it crawls.
+    int limbsOff = 0;
+    bool armed = true;
+    bool crawling = false;
 };
 
 // What the enemy wants to do this frame.
@@ -77,7 +86,7 @@ struct Decision {
     Action action = Action::None;
     SwingFrom side = SwingFrom::Any;      // Light and Heavy: the side the swing starts from; GuardUp: the side the swing it answers starts from (as its attacker sees it; the guard goes to the matching side)
     Mode mode = Mode::Patrol;
-    bool wounded = false;                 // true on the frame it starts to hold its wound (play the scream)
+    bool wounded = false;                 // true on the frame it starts to hold its wound or a limb comes off (play the scream)
     bool parry = false;                   // GuardUp: the guard goes up late on purpose, for a parry
 };
 
@@ -136,6 +145,7 @@ private:
     float m_morale = 0.7f;
     float m_lastHealth = 1.0f;
     int m_alliesDead = 0;
+    int m_limbsOff = 0;            // limbs it knew were cut off (task 186)
     bool m_woundedDone = false;    // it has held its wound once for this fight
     std::vector<glm::vec3> m_patrol;
     size_t m_patrolAt = 0;

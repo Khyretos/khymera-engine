@@ -24,7 +24,7 @@ struct VolumetricFogSettings {
 // the distance from the camera where continuous slice coordinate `s`
 // (0 .. slices) lies, and the inverse.
 float volumetricSliceDistance(const VolumetricFogSettings& s, float slice);
-float volumetricSliceOf(const VolumetricFogSettings& s, float distance);
+float volumetricSliceOf(const VolumetricFogSettings& s, float distance); // (and the inverse)
 
 // One cell's light: what it sends towards the camera per unit of fog
 // (rgb, the fog's colour as lit there) and how thick it is (extinction per metre).

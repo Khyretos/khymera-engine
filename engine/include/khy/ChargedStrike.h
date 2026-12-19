@@ -53,7 +53,7 @@ struct ChargeState {
 class ChargedStrike {
 public:
     ChargedStrike() = default;
-    explicit ChargedStrike(const ChargeSettings& s) : m_settings(s) {}
+    explicit ChargedStrike(const ChargeSettings& s) : m_settings(s) {} // with these settings
     // The numbers in use; change them between charges (another item in hand).
     ChargeSettings& settings() { return m_settings; }
     // The numbers in use.
@@ -62,12 +62,12 @@ public:
     void update(float dt, bool held);
     // Drops a charge without striking (knocked out, the item changed).
     void cancel();
-    const ChargeState& state() const { return m_state; }
+    const ChargeState& state() const { return m_state; } // the charge now (and whether it was just released)
 
     // The numbers for a charge (0..1) held `heldS` seconds: what a release at that moment would give.
     static bool sweetAt(const ChargeSettings& s, float charge, float heldS);
-    static float forceAt(const ChargeSettings& s, float charge);
-    static float radiusAt(const ChargeSettings& s, float charge);
+    static float forceAt(const ChargeSettings& s, float charge); // forceMin..forceMax along forceCurve
+    static float radiusAt(const ChargeSettings& s, float charge); // radiusMin..radiusMax, straight
 
 private:
     ChargeSettings m_settings;

@@ -26,10 +26,10 @@ public:
     LocomotionReplay(const LocomotionReplay&) = delete;
     LocomotionReplay& operator=(const LocomotionReplay&) = delete;
 
-    void step(const InputFrame& in, float dt) override;
-    void save(size_t slot) override;
-    void load(size_t slot) override;
-    NetPlayerState state() const override;
+    void step(const InputFrame& in, float dt) override; // one input through the Locomotion
+    void save(size_t slot) override;     // keeps the Locomotion and the character body in `slot`
+    void load(size_t slot) override;     // puts both back from `slot`
+    NetPlayerState state() const override; // what others see, then describe()
     // Position and velocity; a different movement state starts the
     // Locomotion afresh there (a vault or hang can't be rebuilt from a
     // snapshot: it continues as walking or falling until the server's
@@ -48,6 +48,7 @@ public:
     Locomotion& locomotion() { return m_loco; }
 
 private:
+    // One saved moment: the Locomotion and its physics body.
     struct Slot {
         std::optional<Locomotion> loco;
         RigidWorld::CharacterState character;

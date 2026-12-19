@@ -46,7 +46,7 @@ public:
     // Reads in place, without download()'s copy: the first `bytes` bytes of a Readback
     // buffer (null where the backend can't); unmapRead() once read.
     virtual const void* mapRead(uint64_t /*bytes*/) const { return nullptr; }
-    virtual void unmapRead() const {}
+    virtual void unmapRead() const {} // (see mapRead)
     // Where it is in GPU memory, for shaders and the ray tracer (kRayInput
     // buffers on a GPU with buffer addresses), else 0.
     virtual uint64_t gpuAddress() const { return 0; }
@@ -103,7 +103,7 @@ struct SamplerDesc {
 class Sampler {
 public:
     virtual ~Sampler() = default;
-    virtual uint64_t handle() const = 0;
+    virtual uint64_t handle() const = 0; // the backend's own sampler (VkSampler, GL sampler name)
 };
 
 // What a texture is: its size, mips, format and use.
@@ -150,6 +150,7 @@ public:
     // `initial` (desc.size bytes) fills the buffer when it is made; Device
     // memory without it starts undefined (for buffers the GPU writes).
     virtual std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, const void* initial = nullptr) = 0;
+    // A descriptor set layout with these bindings.
     virtual std::unique_ptr<BindGroupLayout> createBindGroupLayout(std::span<const BindingLayout> bindings) = 0;
     // A bind group of `layout`, kept until the device goes; {0} when none can be made.
     virtual BindGroup createBindGroup(const BindGroupLayout& layout) = 0;
@@ -186,7 +187,7 @@ public:
     virtual bool softwareGpu() const { return false; }
     // The GPU samples BC7 (desktop) or ASTC 4x4/6x6 LDR (phones) as they are.
     virtual bool bc7Supported() const { return false; }
-    virtual bool astcSupported() const { return false; }
+    virtual bool astcSupported() const { return false; } // (see bc7Supported)
     // The GPU draws many indirect commands in one call (drawIndexedIndirect with a count above 1).
     virtual bool multiDrawIndirect() const { return false; }
     // A job on `queue`; null where the backend has no compute or the GPU has no compute queue of its own.

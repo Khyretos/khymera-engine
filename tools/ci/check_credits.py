@@ -86,8 +86,12 @@ def files():
                     yield rel
 
 
-def comment_text(line):
+def comment_text(line, hash_comments=True):
+    """A comment line's text, or None. '#' starts a comment only where `hash_comments` (Python): in C, C++ and GLSL a
+    '#' line is #include, #pragma, #version ..., which must not join the credit above it (CREDITS.md listed them)."""
     m = re.match(r"\s*(//+|#|--|\*|/\*+)\s?(.*)", line)
+    if m and m.group(1) == "#" and not hash_comments:
+        return None
     return m.group(2) if m else None
 
 
@@ -99,8 +103,9 @@ def credit_blocks(rel):
     except OSError:
         return [], []
     blocks, cur, start = [], [], 0
+    hash_comments = rel.endswith(".py")
     for i, line in enumerate(lines + [""]):
-        t = comment_text(line)
+        t = comment_text(line, hash_comments)
         if t is not None:
             if not cur:
                 start = i + 1

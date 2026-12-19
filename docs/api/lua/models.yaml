@@ -229,6 +229,37 @@ functions:
   source: engine/src/modules/ScriptBindings.cpp
   stability: experimental
   example: models.seeThrough(inst, false)
+- name: lightmap
+  tip: Bakes a lightmap for still model copies and draws them with it; true, or nil and why.
+  doc: |
+    For things that never move (a park, a fixed indoor map; docs/LIGHTMAPS.md): one atlas for all of them, baked on
+    the CPU (sun shadows from the key light as it stands, and how much of the sky each spot sees) and saved as a PNG
+    in the game's folder. Each copy is then drawn with it: still things' shadows come baked, moving things still
+    shade them live. bake = false loads the file baked before instead (the same copies in the same order and
+    places, the same options). An option: live light stays the default.
+  params:
+  - {name: insts, type: table, doc: "The still model copies, {inst, ...} (no skinned models)"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Where and how"
+    fields:
+    - {name: file, type: string, optional: true, default: "\"lightmaps/level.png\"", doc: "The PNG, inside the game's folder"}
+    - {name: bake, type: boolean, optional: true, default: "true", doc: "false: load the file baked before"}
+    - {name: sun, type: Vec, optional: true, doc: "Toward the sun; default the key light's"}
+    - {name: texelsPerMeter, type: number, optional: true, default: "8", doc: "How fine, 0.25..64"}
+    - {name: maxSize, type: integer, optional: true, default: "4096", doc: "The atlas side at most, 64..8192"}
+    - {name: sky, type: integer, optional: true, default: "64", doc: "Sky rays per texel, 1..1024"}
+    - {name: sunRays, type: integer, optional: true, default: "4", doc: "Rays over the sun's disc per texel, 1..64"}
+    - {name: sunAngle, type: number, optional: true, default: "0.5", doc: "Degrees from the sun's middle to its rim, 0..20"}
+    - {name: dilate, type: integer, optional: true, default: "4", doc: "Texels the light spreads into the padding, 0..16"}
+  returns:
+  - {name: ok, type: boolean|nil, doc: "True when they are drawn with it"}
+  - {name: reason, type: string|nil, doc: "A skinned model, no file baked yet, or the file could not be written"}
+  errors: ["expected an id", "file is a path inside the game's folder"]
+  source: engine/src/modules/ScriptBindings.cpp
+  stability: experimental
+  example: 'models.lightmap({court, standNorth, standSouth}, {file = "lightmaps/park.png"})'
 - name: color
   tip: Gives one instance its own colour in place of a material's (nil puts it back).
   doc: |
@@ -444,6 +475,27 @@ functions:
   params: [{name: model, type: ModelId, doc: "From models.load"}]
   returns: [{name: degrees, type: number, doc: "0 or 180 for most, in degrees"}]
   errors: ["not a loaded model"]
+- name: cutBones
+  tip: Draws those bones and everything under them cut off (the stump closes at the joint).
+  doc: |
+    Task 177. Each named bone and its branch shrink to that bone's joint just before skinning, after clips, pose
+    modifiers and ragdolls, so the skin there closes into the stump. Bone places (anim, attached items) are not
+    changed. combat.body {wounds = true} does it by itself when a limb comes off. nil or {} puts them back.
+  params:
+  - {name: instance, type: integer, doc: "A model instance"}
+  - {name: bones, type: table|nil, doc: "Bone names, e.g. {\"lowerarm_r\"}"}
+  errors: ["not a model instance", "the model has no bone of that name"]
+  example: |
+    models.cutBones(body, { "lowerarm_r" })
+- name: keepBones
+  tip: Draws only that bone's branch, for the loose piece of a cut.
+  doc: |
+    Task 177. Everything outside the named bone's branch shrinks to its joint: spawn a second copy of the body where
+    the cut was, keep the cut bone, and let it fall (a physics box or a ragdoll). nil draws the whole body again.
+  params:
+  - {name: instance, type: integer, doc: "A model instance"}
+  - {name: bone, type: string|nil, doc: "The cut bone's name"}
+  errors: ["not a model instance", "the model has no bone of that name"]
 - name: boneNames
   tip: Names bones retargeting can't place; or lists every bone's meaning.
   doc: |

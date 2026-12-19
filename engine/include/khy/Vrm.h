@@ -40,6 +40,7 @@ struct VrmExpression {
 
 // MToon (VRM's toon shader): what shades a material.
 struct VrmToon {
+    // From the material's blend mode: Opaque, Cutout (alpha cut at `cutoff`) or Blend (see-through).
     enum class Alpha : uint8_t { Opaque, Cutout, Blend };
     Alpha alpha = Alpha::Opaque;
     float cutoff = 0.5f;

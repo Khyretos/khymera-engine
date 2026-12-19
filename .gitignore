@@ -40,6 +40,11 @@ __pycache__/
 
 # khy_server data from build-setup/docker/server/docker-compose.yml
 build-setup/docker/server/data/
+# the server kit (row 83): its data and its filled-in settings, never committed
+build-setup/docker/server/kit/
+build-setup/docker/server/.env
+# tools/khy_fleet: your fleet file names your machines
+tools/khy_fleet/fleet.txt
 build-setup/docker/server/directory/
 build-setup/docker/server/valkey/
 build-setup/docker/server/postgres/
@@ -78,6 +83,8 @@ demos/*/assets/**
 !demos/*/assets/MANIFEST.md
 !demos/*/assets/RUNTIME_OK.txt
 !games/*/assets/IGNORE.txt
+!games/*/assets/MISSING_OK.txt
+!demos/*/assets/MISSING_OK.txt
 !demos/*/assets/IGNORE.txt
 !games/*/assets/MANIFEST.md
 !demos/*/assets/MANIFEST.md

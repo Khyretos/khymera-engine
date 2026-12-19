@@ -26,12 +26,14 @@ namespace khy::net {
 //   velocity  +-64 m/s per axis, 1/128 m/s steps
 //   rotation  smallest-three quaternion, ~0.001 per component
 //   yaw       0..360 degrees, 1024 steps (0.35 degrees)
-constexpr uint16_t kProtocolVersion = 11; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
+constexpr uint16_t kProtocolVersion = 13; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
                                           // 6: several players per connection (Guest, GuestAck), NetPlayerState::extra;
                                           // 7: extra up to 32 bytes; 8: up to 254 players, snapshots say who is
                                           // there but not in this one (Snapshot::present); 9: script bodies can be
                                           // glass or invisible (script_net::BodySpawn::look); 10: a player's name and
-                                          // look change while in the game (Profile); 11: BodyDeltas, BodyAck, EventBatch (Kontact lanes, G807)
+                                          // look change while in the game (Profile); 11: BodyDeltas, BodyAck, EventBatch (Kontact lanes, G807);
+                                          // 12: NetPlayerState::anim (khy/net/AnimSync.h, row 82);
+                                          // 13: Snapshot::playerDeltas, PlayerAck (khy/net/PlayerDeltas.h, row 81)
 constexpr size_t kMaxPlayers = 254;       // ids 1..254 (a sport center's lobby: ~100 people)
 constexpr size_t kMaxNameLength = 24;
 constexpr size_t kMaxGameIdLength = 32;
@@ -48,6 +50,7 @@ constexpr size_t kMaxVoiceBytes = 256;     // one Opus frame (20 ms at up to ~10
 constexpr size_t kMaxInputsPerMsg = 16;    // the newest unacknowledged inputs, resent until acknowledged
 constexpr size_t kMaxLocalPlayers = 8;     // players on one connection (split screen online, a host's bots): slot 0 + 7 guests
 constexpr size_t kMaxPlayerExtraBytes = 32; // NetPlayerState::extra (game-defined, e.g. where the hands are)
+constexpr size_t kMaxPlayerAnimBytes = 48;  // NetPlayerState::anim (khy::net::AnimSync's bytes; kMaxAnimBytes)
 
 constexpr float kWorldXZ = 4096.0f;
 constexpr float kWorldYMin = -512.0f, kWorldYMax = 1536.0f;
@@ -77,6 +80,7 @@ enum class MessageType : uint8_t {
     BodyDeltas,      // server -> client (unreliable): the bodies changed since its BodyAck (NetConfig::bodyDeltas, khy/net/BodyDeltas.h)
     BodyAck,         // client -> server (unreliable): the newest BodyDeltas tick I hold
     EventBatch,      // server -> clients (reliable): one net tick's hits, dents and breaks (khy/net/EventBatch.h)
+    PlayerAck,       // client -> server (unreliable): the newest Snapshot::playerDeltas tick I hold (NetConfig::playerDeltas)
     Count
 };
 
@@ -96,6 +100,10 @@ struct NetPlayerState {
     // (a climber's hands and feet, an aim direction). Not interpolated:
     // the nearer of the two samples, like `state` and `flags`.
     std::vector<uint8_t> extra{};
+    // Row 82: what its animator shows (khy/net/AnimSync.h: each layer's state, its place on the shared clock,
+    // speed and weight, and the mixers' parameters; never bones). Empty when the game doesn't sync animation.
+    // The nearer of two samples, like extra: a state's place follows from the clock, so it needs no blending.
+    std::vector<uint8_t> anim{};
 };
 // Flag bits the engine itself understands (the rest are the game's).
 constexpr uint8_t kPlayerTeleported = 1u << 7; // a legitimate jump in position (spawn, scene change)
@@ -200,6 +208,7 @@ struct BreakMsg {
 // its own; the server passes it to whoever should hear it (VoiceRules),
 // with `speaker` set to who really said it.
 enum class VoiceChannel : uint8_t { Proximity = 0, Team = 1, All = 2 };
+// One voice frame and who said it on which channel.
 struct VoiceMsg {
     uint8_t speaker = 0;       // filled in by the server, never trusted from a client
     VoiceChannel channel = VoiceChannel::Proximity;
@@ -208,6 +217,7 @@ struct VoiceMsg {
 };
 // Consecutive ticks, oldest first.
 struct InputMsg { std::vector<InputFrame> frames; };
+// The server's answer to inputs: how far it got and the player then.
 struct InputAckMsg {
     uint32_t tick = 0;         // the last of your inputs the server played
     NetPlayerState state;      // your player after it
@@ -229,7 +239,13 @@ struct SnapshotMsg {
     // game sends far ones less often). Anyone in neither list is hidden
     // from it (fog of war, another group).
     std::vector<uint8_t> present;
+    // NetConfig::playerDeltas (khy/net/PlayerDeltas.h, row 81): the players as one PlayerDeltaWriter packet instead of
+    // `players` and `present` (both empty then); the client reads it into them.
+    std::vector<uint8_t> playerDeltas{};
 };
+constexpr size_t kMaxPlayerDeltaBytes = 8192; // Snapshot::playerDeltas at most (every player whole is ~5 KB)
+// The client holds player deltas tick `tick` (deltas from now on are taken against it).
+struct PlayerAckMsg { uint32_t tick = 0; };
 
 constexpr size_t kMaxBodyDeltaBytes = 1400; // one BodyDeltas packet's body bytes at most
 // The bodies lane as deltas (khy/net/BodyDeltas.h): the server's time and one BodyDeltaWriter packet.
@@ -258,6 +274,7 @@ void serialize(Stream& s, NetPlayerState& p) {
     s.real(p.progress, 0.0f, 1.0f, 1.0f / 63.0f);
     s.real(p.aux, 0.0f, 32.0f, 32.0f / 255.0f);
     s.bytes(p.extra, kMaxPlayerExtraBytes);
+    s.bytes(p.anim, kMaxPlayerAnimBytes);
 }
 
 // Reads or writes a NetBodyState: the same code for both directions.
@@ -410,6 +427,9 @@ template <typename Stream> void serialize(Stream& s, SnapshotMsg& m) {
         m.bodies.resize(s.ok() ? bodies : 0);
     }
     for (NetBodyState& b : m.bodies) serialize(s, b);
+    bool deltas = !m.playerDeltas.empty();
+    s.boolean(deltas);
+    if (deltas) s.bytes(m.playerDeltas, kMaxPlayerDeltaBytes);
     // present: a bit per id up to the highest (none: one bit).
     bool any = !m.present.empty();
     s.boolean(any);
@@ -438,6 +458,8 @@ template <typename Stream> void serialize(Stream& s, BodyDeltasMsg& m) {
 }
 // Reads or writes a BodyAckMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, BodyAckMsg& m) { s.bits(m.tick, 32); }
+// Reads or writes a PlayerAckMsg: the same code for both directions.
+template <typename Stream> void serialize(Stream& s, PlayerAckMsg& m) { s.bits(m.tick, 32); }
 
 // Whole messages: the type, then the body. decode() returns nullopt for
 // anything malformed (wrong type, truncated, out of range, trailing junk
@@ -446,7 +468,7 @@ template <typename Msg>
 std::vector<uint8_t> encode(MessageType type, Msg& msg) {
     std::vector<uint8_t> out;
     {
-        WriteStream w(out);
+        WriteStream w(out); // flushes when the block ends
         w.bits(static_cast<uint32_t>(type), 5);
         serialize(w, msg);
     }
@@ -459,7 +481,7 @@ std::vector<uint8_t> encode(MessageType type, Msg& msg) {
 // Reads a Msg from bytes; empty when they are not one.
 template <typename Msg>
 [[nodiscard]] std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size) {
-    ReadStream r(data, size);
+    ReadStream r(data, size); // the packet, type bits first
     uint32_t type = r.readBits(5);
     if (!r.ok() || type != static_cast<uint32_t>(expected)) return std::nullopt;
     Msg msg{};

@@ -106,7 +106,7 @@ struct HairStyle {
 // that need a shape as well (an afro, a puff, bantu knots) are
 // hairstyleOnHead(). Unknown names give straight.
 HairStyle hairStyle(const std::string& name);
-std::vector<std::string> hairStyleNames();
+std::vector<std::string> hairStyleNames(); // the names hairStyle() knows
 
 // What the hair is: its guide roots, directions and stiffness.
 struct HairDesc {
@@ -140,7 +140,7 @@ struct HairDesc {
     // to it, then a Puff bursts out from there in a ball, a Knot winds
     // round into a knot `size` across and a Hang hangs down from it.
     struct Tie {
-        enum class Shape : uint8_t { Puff, Knot, Hang };
+        enum class Shape : uint8_t { Puff, Knot, Hang }; // (see above)
         glm::vec3 at{0.0f};          // on the scalp (bind pose, world)
         float reach = 1.0f;          // m, over the scalp
         float size = 0.03f;          // m: a knot's width
@@ -176,7 +176,7 @@ void hairScalp(HairDesc& desc, const glm::vec3& center, float radius, int count,
 // sphere: HumanHair passes a lower one). False for unknown names.
 bool hairstyleOnHead(HairDesc& desc, const std::string& name, const glm::vec3& center, float radius, int guides,
                      const glm::vec3& up = glm::vec3(0, 1, 0), const glm::vec3& front = glm::vec3(0, 0, 1), float hairline = 1.0f);
-std::vector<std::string> hairstyleNames();
+std::vector<std::string> hairstyleNames(); // the names hairstyleOnHead() knows
 
 // Vertices per guide strand: the root, the follicle (both follow the head)
 // and one per segment.

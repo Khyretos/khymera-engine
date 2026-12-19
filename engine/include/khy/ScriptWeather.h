@@ -35,6 +35,7 @@ public:
     std::function<void(const glm::vec3& wind)> wind; // for the particles that drift
     // The game asked for volumetric clouds (sky.cloudVolume > 0): get their noise ready while it loads.
     std::function<void()> wantsCloudVolume;
+    // The scene lighting the weather darkens, fogs and flashes (null: none).
     void attach(Lighting* lighting) { m_lighting = lighting; }
     // The player's weather settings (Application::weatherQuality), on top of the game's own scales.
     void setQuality(const WeatherQuality* quality) { m_quality = quality; }
@@ -42,9 +43,8 @@ public:
     void setSkyQuality(const SkyQuality* quality) { m_skyQuality = quality; }
     // The game's own scales (weather.particles(x), weather.surfaces(x), weather.clouds(x)): 0 = off.
     float particleScale() const { return m_particleScale; }
-    float surfaceScale() const { return m_surfaceScale; }
-    float cloudScale() const { return m_cloudScale; }
-    void setFolder(std::string f) { m_folder = std::move(f); }
+    float surfaceScale() const { return m_surfaceScale; } // wet and snowy surfaces
+    float cloudScale() const { return m_cloudScale; }     // cloud cover
 
     // Adds the weather.* functions to a script.
     void bind(ScriptVM& vm);
@@ -71,6 +71,7 @@ public:
     float rainHeight = 10.0f, snowHeight = 7.5f, groundBelow = 1.8f;
 
 private:
+    // The lighting fields the weather changes, as last read or written.
     struct Applied {
         float sun = 0.0f, exposure = 1.0f, fogDensity = 0.0f, saturation = 1.0f;
         bool fogEnabled = false, sunEnabled = false;
@@ -80,15 +81,19 @@ private:
                    sunEnabled == o.sunEnabled && ambient == o.ambient;
         }
     };
-    static Applied read(const Lighting& l);
-    static void write(Lighting& l, const Applied& a);
+    static Applied read(const Lighting& l);         // those fields of `l`
+    static void write(Lighting& l, const Applied& a); // sets them on `l`
+    // The base lighting scaled by the weather (sun, exposure, ambient, fog,
+    // flash); a field something else changed since becomes the new base.
     void applyLighting();
+    // Each field goes back to its base unless something else changed it since.
     void restoreLighting();
+    // Rain, snow and wind particles off.
     void stopParticles();
 
     Weather m_weather;
     Lighting* m_lighting = nullptr;
-    std::string m_folder, m_owner;
+    std::string m_owner;
     bool m_active = false, m_particles = true, m_lightingOn = true;
     bool m_haveSet = false;
     Applied m_base, m_set;

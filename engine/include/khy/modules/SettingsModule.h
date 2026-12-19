@@ -21,9 +21,9 @@ namespace khy {
 //   khy/Capabilities.h).
 class SettingsModule : public Module {
 public:
-    explicit SettingsModule(std::string path = "settings.json") : m_path(std::move(path)) {}
+    explicit SettingsModule(std::string path = "settings.json") : m_path(std::move(path)) {} // the file it loads and saves
 
-    const char* name() const override { return "Settings"; }
+    const char* name() const override { return "Settings"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
     void init(Application& app) override;
 
@@ -36,7 +36,7 @@ public:
     bool save();             // write settings() to disk; it becomes saved()
     void revert();           // settings() = saved(), then apply()
     void resetToDefaults();  // settings() = the hardware target's defaults, then apply() (not saved until save())
-    bool hasUnsavedChanges() const { return m_settings != m_saved; }
+    bool hasUnsavedChanges() const { return m_settings != m_saved; } // settings() differs from saved()
     const std::string& path() const { return m_path; }
 
 private:

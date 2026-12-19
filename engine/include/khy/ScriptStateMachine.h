@@ -47,6 +47,7 @@ class ScriptVM;
 // long as the script that made them.
 class ScriptStateMachine {
 public:
+    // Adds the fsm table (fsm.new, send, go, update ...) to `vm`.
     void bind(ScriptVM& vm);
     // Frees the machines, definitions and functions `source` made.
     void release(const std::string& source);
@@ -94,11 +95,13 @@ public:
     // when there is no such machine or state, or a Lua function failed;
     // send's `taken` says whether a transition listened.
     bool send(int id, const std::string& event, bool* taken = nullptr, std::string* error = nullptr);
-    bool go(int id, const std::string& state, std::string* error = nullptr);
+    bool go(int id, const std::string& state, std::string* error = nullptr); // jumps straight to `state`
 
     static constexpr size_t kMaxMachines = 4096;
 
 private:
+    // A definition made from Lua: the fsm::Definition plus the refs of its
+    // enter/exit/update and `when` functions, freed with it.
     struct LuaDef {
         LuaDef() = default;
         LuaDef(const LuaDef&) = delete;
@@ -111,6 +114,7 @@ private:
         std::map<std::string, int> conditions; // "lua#3" -> ref (inline `when` functions)
         std::vector<int> refs;                 // everything to unref
     };
+    // One running machine: its definition, state, hooks and what it drives (model, thing, trees).
     struct Machine {
         int id = 0;
         std::string source;
@@ -133,16 +137,28 @@ private:
         std::string error;
     };
 
+    // A definition from the JSON text or Lua table at `index`; its state
+    // functions become refs. Null (with `error`) when it doesn't read.
     std::shared_ptr<LuaDef> build(lua_State* L, int index, const std::string& source, std::string& error);
+    // The Lua value at `index` as the JSON Definition::fromJson reads; a
+    // function becomes a "lua#N" name whose ref `def` keeps (max 64 deep).
     bool toSpec(lua_State* L, int index, int depth, LuaDef& def, nlohmann::json& out, std::string& error);
+    // The machine with that id, or null.
     Machine* find(int id);
+    // Sets the machine's hooks: entering a state plays its anim, starts its
+    // behaviour tree and calls its enter function; leaving calls exit and stops the trees.
     void makeHooks(Machine& m);
+    // Calls the function `ref` with what `push` pushes: inside a binding on the
+    // caller's Lua state (first error kept), else through ScriptVM::callRef.
+    // `result`, when given, gets its answer as a boolean.
     bool callFunction(int ref, const std::string& source, const std::function<int(lua_State*)>& push, bool* result);
+    // Runs the StateChanged hook ({machine, state, from, thing}) when the active path is no longer `from`.
     void fireChanged(Machine& m, const std::string& from);
     // Runs `op` on the machine with hooks able to call into Lua, then fires
     // StateChanged when the active states changed. False with `error` set
     // when a Lua function failed.
     bool run(Machine& m, lua_State* L, const std::function<void()>& op, std::string& error);
+    // Stops the machine's trees and forgets it.
     void destroy(int id);
     // Stops the behaviour trees the machine's states run (G158).
     void dropTrees(Machine& m);

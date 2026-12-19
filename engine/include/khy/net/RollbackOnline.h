@@ -61,24 +61,30 @@ public:
 
     // The match, once hosting or joining (nullptr while a code is looked up or a match searched).
     RollbackLink* link() { return m_link.get(); }
-    const RollbackLink* link() const { return m_link.get(); }
-    const std::string& status() const { return m_status; }
+    const RollbackLink* link() const { return m_link.get(); } // the match (read only)
+    const std::string& status() const { return m_status; }    // a line for the UI: hosting, searching, why it failed
     std::string joinCode() const;     // hosting through a relay: what friends type ("K7M-Q2P@relay")
     uint16_t port() const;            // the UDP port in use
-    bool searching() const { return m_search != nullptr || m_tapeMatch; }
+    bool searching() const { return m_search != nullptr || m_tapeMatch; } // looking for a match (findMatch)
     bool busy() const { return m_link || m_search || m_join || m_tapeJoin || m_tapeMatch; } // anything going on
-    bool playingTape() const { return static_cast<bool>(m_config.tape.next); }
+    bool playingTape() const { return static_cast<bool>(m_config.tape.next); } // playing a replay back (no network)
 
     // The settings, to change.
     RollbackOnlineConfig& config() { return m_config; }
 
 private:
+    // ENet, with the simulated conditions, encryption and the replay tape over it (or the tape alone, playing a
+    // replay); listening on `port` when hosting. False (and `error`) when the port can't be had.
     [[nodiscard]] bool openTransport(bool listen, uint16_t port, std::string* error);
+    // Makes the match's link over the tape, with a seed: the config's, the replay's, or a fresh random one (noted).
     void startLink();
+    // Hosting with a relay: asks it for a join code (status says why when there is none).
     void startRelayHost();
+    // A code was looked up: joins the address the relay gave, trusting only the key it vouched for.
     void connectJoined();
     void note(const std::string& line);              // recording: a line of the replay
     const std::string* tapeLine(const char* prefix); // playing: the next line if it starts with prefix
+    // Playing: the matchmaker's choices (host, search again, join, stop) as the recording made them.
     void updateFromTape();
     RollbackGame m_game;
     RollbackOnlineConfig m_config;

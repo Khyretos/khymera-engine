@@ -1,0 +1,2 @@
+# Names the code loads that the bake can not copy (tools/ci/check_bake_complete.py, kind 1): made at run time.
+lightmaps/tennis-park.png  # KHY_TENNIS_LIGHTMAP=1 bakes it into the game folder on the first run; =load reads it (87 step 2b)

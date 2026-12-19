@@ -22,11 +22,12 @@ namespace khy {
 
 // What one acoustic ray found: whether it hit, how far and what material.
 struct AcousticRay {
-    bool hit = false;
-    float distance = 0.0f;
+    bool hit = false;        // false: it escaped
+    float distance = 0.0f;   // m to the hit
     uint32_t material = 0;   // AudioMaterialTable id of what was hit
     glm::vec3 normal{0.0f, 1.0f, 0.0f}; // of the surface hit: floors aren't walls
 };
+// Casts one ray for probeRoom (AudioModule: a ray into the physics world).
 using AcousticRayFn = std::function<AcousticRay(const glm::vec3& from, const glm::vec3& dir, float maxDistance)>;
 
 // A way out of the listener's room found by the level ring of rays: a ray
@@ -40,8 +41,8 @@ struct RoomOpening {
 
 // One ray of the level ring, kept for echoes.
 struct RoomSample {
-    glm::vec3 dir{0.0f};
-    AcousticRay ray;
+    glm::vec3 dir{0.0f}; // unit, level
+    AcousticRay ray;     // what it hit
 };
 
 // What the listener's surroundings are like: enclosure, size and how much they absorb.
@@ -58,10 +59,10 @@ struct RoomAcoustics {
     float preDelay = 0.0f;      // s, before the first reflections
     float openness = 0.0f;      // 0..1, share of the level ring that found a way out
     float ceilingHeight = 0.0f; // m above the listener (0: none found)
-    uint32_t ceilingMaterial = 0;
+    uint32_t ceilingMaterial = 0; // AudioMaterialTable id of the ceiling
     glm::vec3 openingDir{0.0f}; // unit, the average way out (0 if none)
-    std::vector<RoomOpening> openings;
-    std::vector<RoomSample> ring;
+    std::vector<RoomOpening> openings; // every way out found
+    std::vector<RoomSample> ring;      // the level ring's rays, for echoes
 };
 
 // How to probe a room: how many rays and how far.
@@ -88,9 +89,9 @@ RoomAcoustics probeRoom(const glm::vec3& at, const AcousticRayFn& ray, const Aud
 // An echo off one wall: from `dir` (unit, world), `delay` s after the
 // sound, `gain` relative to it.
 struct EchoTap {
-    glm::vec3 dir{0.0f};
-    float delay = 0.0f;
-    float gain = 0.0f;
+    glm::vec3 dir{0.0f};  // unit, world
+    float delay = 0.0f;   // s after the sound
+    float gain = 0.0f;    // relative to the sound
 };
 
 // Probes over time -> the room the listener is in, steady. Each probe is
@@ -108,8 +109,8 @@ public:
         int openingMemory = 6;     // probes an opening is remembered for
         int bins = 24;             // echo directions around the listener
     };
-    RoomTracker() : RoomTracker(Settings{}) {}
-    explicit RoomTracker(const Settings& s);
+    RoomTracker() : RoomTracker(Settings{}) {} // the default Settings
+    explicit RoomTracker(const Settings& s);   // starts with no room (reset)
     // Moves the room tracking forward with a new probe.
     void update(const glm::vec3& listener, const RoomAcoustics& probe, const AudioMaterialTable& materials);
     // Forgets the room.
@@ -121,21 +122,22 @@ public:
     // and back) and the surface's absorption. At most `maxTaps`.
     std::vector<EchoTap> echoes(int maxTaps, const AudioMaterialTable& materials) const;
 
-    Settings settings;
+    Settings settings; // may be changed between updates
 
 private:
+    // What lies in one echo direction around the listener.
     struct Bin {
-        bool hit = false;
-        float distance = 0.0f;
-        uint32_t material = 0;
+        bool hit = false;          // a wall there
+        float distance = 0.0f;     // m to it
+        uint32_t material = 0;     // what it is made of
         int age = 1 << 20;         // probes since a ray last landed here
     };
-    struct Remembered { RoomOpening opening; int age; };
-    RoomAcoustics m_room;
-    bool m_have = false;
-    glm::vec3 m_at{0.0f};
-    std::vector<Bin> m_bins;
-    std::vector<Remembered> m_openings;
+    struct Remembered { RoomOpening opening; int age; }; // an opening and the probes since it was seen
+    RoomAcoustics m_room;             // room()
+    bool m_have = false;              // a probe has come in since reset
+    glm::vec3 m_at{0.0f};             // where the last probe was
+    std::vector<Bin> m_bins;          // settings.bins directions (at least 4)
+    std::vector<Remembered> m_openings; // openings of the last few probes
 };
 
 // A Freeverb-style reverb (Jezar's public-domain algorithm): per channel 8
@@ -145,33 +147,35 @@ private:
 // the room says. Mono send in, stereo wet added to the output.
 class Reverb {
 public:
-    explicit Reverb(int sampleRate = 48000);
+    explicit Reverb(int sampleRate = 48000); // delay lengths for this rate (8000 at least)
     // Targets; the reverb glides to them over a block (no zipper noise).
     void setRoom(float rt60, float damping, float wet, float preDelay);
     // `in`: the mono send, `frames` samples. Adds the wet stereo signal to
     // `out` (interleaved L R).
     void process(const float* in, float* out, int frames);
-    void clear();
-    float wet() const { return m_wet; }
+    void clear();                              // silences the tail (every delay line to 0)
+    float wet() const { return m_wet; }        // the wet level now (gliding to the target)
 
 private:
+    // A damped feedback comb filter.
     struct Comb {
-        std::vector<float> buf;
-        size_t idx = 0;
-        float store = 0.0f, feedback = 0.0f;
+        std::vector<float> buf;  // the delay line
+        size_t idx = 0;          // where it reads and writes
+        float store = 0.0f, feedback = 0.0f; // the damping filter's last value; gain per pass
     };
+    // An all-pass filter: smears the echoes without colouring them.
     struct AllPass {
-        std::vector<float> buf;
-        size_t idx = 0;
+        std::vector<float> buf;  // the delay line
+        size_t idx = 0;          // where it reads and writes
     };
-    void updateFeedback();
-    int m_rate;
-    Comb m_comb[2][8];
-    AllPass m_allpass[2][4];
+    void updateFeedback();       // each comb's gain from m_rt60: g = 10^(-3 d / RT60), at most 0.985
+    int m_rate;                  // samples a second
+    Comb m_comb[2][8];           // per channel
+    AllPass m_allpass[2][4];     // per channel
     std::vector<float> m_pre;     // pre-delay ring
     size_t m_preIdx = 0;
-    float m_rt60 = 0.5f, m_damp = 0.3f, m_wet = 0.0f, m_preDelay = 0.0f;
-    float m_targetRt60 = 0.5f, m_targetDamp = 0.3f, m_targetWet = 0.0f, m_targetPre = 0.0f;
+    float m_rt60 = 0.5f, m_damp = 0.3f, m_wet = 0.0f, m_preDelay = 0.0f; // now
+    float m_targetRt60 = 0.5f, m_targetDamp = 0.3f, m_targetWet = 0.0f, m_targetPre = 0.0f; // setRoom()
 };
 
 } // namespace khy

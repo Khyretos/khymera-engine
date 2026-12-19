@@ -97,7 +97,7 @@ void captureConsoleOutput();
 
 // Aligned heap memory; free it with alignedFree(), never free().
 void* alignedAlloc(size_t size, size_t alignment);
-void alignedFree(void* ptr);
+void alignedFree(void* ptr); // nullptr is fine
 
 // What khy/HardwareTarget.h looks at to recognise the device it runs on.
 // A backend fills in what it can and leaves the rest empty.
@@ -129,7 +129,7 @@ bool openUrl(const std::string& url, std::string* error = nullptr);
 
 // The text on the system clipboard ("" when empty), and replacing it.
 std::string clipboardText();
-void setClipboardText(const std::string& text);
+void setClipboardText(const std::string& text); // replaces what is on it
 
 // The folder the running program sits in, ending in a separator ("" when unknown).
 std::string programFolder();
@@ -170,6 +170,6 @@ bool isTouchDevice();
 
 // Milliseconds and nanoseconds since the program started. Steady (never goes back); the same clock the input events are stamped with.
 uint64_t ticksMs();
-uint64_t ticksNs();
+uint64_t ticksNs(); // the same, in nanoseconds
 
 } // namespace khy::platform

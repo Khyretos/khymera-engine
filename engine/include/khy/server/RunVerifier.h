@@ -66,7 +66,9 @@ struct VerdictSummary {
 // threads, each in its own process. Results are collected with poll().
 class RunVerifier {
 public:
+    // Whether a run's score stands.
     enum class Outcome : uint8_t { Verified, Rejected };
+    // One finished verify: whose run, which board, the outcome and its score or reason.
     struct Result {
         uint32_t id = 0;
         int player = -1;
@@ -75,9 +77,10 @@ public:
         int32_t score = 0;  // Verified: the board's score
         std::string reason; // Rejected: why, for the player and the log
         double seconds = 0; // how long the verify took
-        std::string replayPath;
+        std::string replayPath; // where the run's replay was kept
     };
 
+    // Starts settings.jobs workers; runs are kept as replay files in `runsDir` (made if needed).
     RunVerifier(VerifySettings settings, std::string runsDir);
     ~RunVerifier(); // kills verifies still running
     RunVerifier(const RunVerifier&) = delete;
@@ -86,10 +89,10 @@ public:
     // Queues a run: its id, or 0 and `why` (unknown board, too big, queue
     // full, not a replay, no claim for this board). Cheap checks only.
     uint32_t submit(int player, const std::string& playerName, const std::string& board, const std::string& replayText, std::string& why);
-    std::vector<Result> poll();
-    size_t waiting() const;
-    size_t running() const;
-    const VerifySettings& settings() const;
+    std::vector<Result> poll();             // the verifies finished since the last poll
+    size_t waiting() const;                 // runs queued, not started
+    size_t running() const;                 // verifies running now
+    const VerifySettings& settings() const; // the settings it was made with
 
 private:
     struct State;

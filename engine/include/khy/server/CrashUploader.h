@@ -17,18 +17,20 @@ namespace khy::server {
 // a time; update() moves it along and says when everything queued is done.
 class CrashSender {
 public:
-    explicit CrashSender(net::NetClient& client);
+    explicit CrashSender(net::NetClient& client); // sends over `client` (connected by the caller)
     // Takes the client's onEvent: the server's answers come through it.
     void hook();
+    // Adds a report file to send after the ones already queued.
     void queue(const std::string& fileName, const std::string& contents);
     // False while files are being sent or waited on.
     bool update(double now);
-    bool idle() const { return m_files.empty() && !m_current; }
-    int stored() const { return m_stored; }
-    int refused() const { return m_refused; }
-    const std::string& lastError() const { return m_lastError; }
+    bool idle() const { return m_files.empty() && !m_current; } // nothing queued or on the way
+    int stored() const { return m_stored; }                     // files the server kept
+    int refused() const { return m_refused; }                   // files refused (too big, or by the server)
+    const std::string& lastError() const { return m_lastError; } // why the last one was refused
 
 private:
+    // A file waiting to be sent.
     struct File {
         std::string name, contents;
     };

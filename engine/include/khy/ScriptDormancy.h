@@ -29,6 +29,7 @@ public:
     const Dormancy& logic() const { return m_dormancy; }
 
 private:
+    // A watched thing's script and its wake and sleep callbacks.
     struct Entry {
         std::string source;
         int onWake = 0, onSleep = 0; // Lua function refs (0: none)

@@ -1,5 +1,6 @@
 #include "Ghost.h"
 
+#include "khy/Isolation.h"
 #include "khy/net/BitStream.h"
 
 #include <algorithm>
@@ -82,19 +83,19 @@ std::optional<Ghost> Ghost::decode(const std::vector<uint8_t>& bytes) {
 
 bool Ghost::save(const std::filesystem::path& file, std::string* error) const {
     std::error_code ec;
-    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
     const std::vector<uint8_t> bytes = encode();
     // Via a temporary file and a rename: a crash never leaves half a ghost.
     const std::filesystem::path tmp = file.string() + ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         if (!out) {
             if (error) *error = "could not write " + tmp.string();
             return false;
         }
     }
-    std::filesystem::rename(tmp, file, ec);
+    khy::isolation::rename(tmp, file, ec);
     if (ec) {
         if (error) *error = ec.message();
         return false;

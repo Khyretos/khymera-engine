@@ -47,13 +47,13 @@ public:
     // Places an agent on the mesh nearest `position`; 0 when it's off the
     // mesh or the crowd is full. Ids of removed agents are used again.
     AgentId add(const glm::vec3& position, const CrowdAgentParams& params = {});
-    void remove(AgentId id);
-    void setParams(AgentId id, const CrowdAgentParams& params);
+    void remove(AgentId id); // takes the agent out (its id may be given out again)
+    void setParams(AgentId id, const CrowdAgentParams& params); // new speed, radius and the rest for one agent
     // Walk to `target` (snapped to the mesh; false when it's off it).
     bool moveTo(AgentId id, const glm::vec3& target);
     // Walk with this velocity instead (a player-steered or flocking agent).
     bool setVelocity(AgentId id, const glm::vec3& velocity);
-    bool stop(AgentId id);
+    bool stop(AgentId id); // forgets its target (Detour resetMoveTarget); false for an unknown id
 
     // Moves the crowd forward by dt seconds.
     void update(float dt);
@@ -69,8 +69,8 @@ public:
     // Close enough to its target to stop (within `radius` metres).
     bool arrived(AgentId id, float radius = 0.5f) const;
     size_t count() const;
-    std::vector<AgentId> agents() const;
-    int capacity() const;
+    std::vector<AgentId> agents() const; // the ids of every agent in the crowd
+    int capacity() const;                // the most agents it can hold
 
 private:
     struct Impl;

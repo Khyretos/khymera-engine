@@ -520,7 +520,7 @@ void SandboxModule::writeThingLua(uint32_t id) {
     const std::string file = (block.empty() ? std::string("thing") : block) + "_" + std::to_string(id) + ".lua";
     const std::string path = scriptPath(file);
     std::error_code ec;
-    std::filesystem::create_directories(scriptFolder(), ec);
+    khy::isolation::makeFolders(scriptFolder(), ec);
     if (!std::filesystem::exists(path, ec)) {
         // Its graph, as the Lua it already stood for ("Show Lua"), without
         // its own number: the file gets `me` when it runs.
@@ -539,7 +539,7 @@ void SandboxModule::writeThingLua(uint32_t id) {
                   "  play.say(\"Hello!\")\n"
                   "end)\n";
         }
-        std::ofstream out(path, std::ios::binary);
+        khy::isolation::ofstream out(path, std::ios::binary);
         out << "-- " << (block.empty() ? o->asset : block) << " " << id
             << "'s own Lua. `me` is this thing; play.*, hook.Add and timer.* are in docs/SCRIPTING.md.\n"
             << "-- Saving this file changes it in the game at once.\n"

@@ -218,7 +218,7 @@ public:
 private:
     [[nodiscard]] bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
                   std::string* error) const;
-    void applyLook(MaterialInfo& m) const;
+    void applyLook(MaterialInfo& m) const; // the look edits for its id (texture, size, tint) laid over it
     std::map<std::string, MaterialInfo> m_materials;
     std::map<std::string, MaterialLook> m_looks;
     std::vector<std::string> m_order;

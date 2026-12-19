@@ -57,6 +57,12 @@ class CheckCredits(unittest.TestCase):
         ok = check_credits.block_problems("a.cpp", [(3, "Learned from https://github.com/x/y (MIT)")])
         self.assertEqual(ok, [])
 
+    def test_an_include_under_a_credit_is_not_part_of_it(self):
+        self.assertIsNone(check_credits.comment_text('#include "khy/Terrain.h"', hash_comments=False))
+        self.assertIsNone(check_credits.comment_text("#version 450", hash_comments=False))
+        self.assertEqual(check_credits.comment_text("// Learned from Perlin 2002", hash_comments=False), "Learned from Perlin 2002")
+        self.assertEqual(check_credits.comment_text("# Learned from Perlin 2002"), "Learned from Perlin 2002")
+
     def test_the_tree_is_clean(self):
         self.assertEqual(check_credits.main([]), 0)
 

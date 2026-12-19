@@ -4,12 +4,18 @@
 #include "khy/DevTools.h"
 #include "khy/EditorWatch.h"
 #include "khy/GlFrame.h"
+#include "khy/Log.h"
+#include "khy/Texture.h"
 
 #include <algorithm>
 #include <cstring>
+#include <exception>
+#include <filesystem>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
+#include <system_error>
 #include <tuple>
 
 namespace khy {
@@ -231,10 +237,74 @@ Pipeline& DynamicMeshRenderer::culledPipeline(bool textured, int mode) {
     return *slot;
 }
 
+struct DynamicMeshRenderer::Lightmask {
+    Application* app = nullptr;
+    std::unique_ptr<Texture> texture;
+    rhi::BindGroup group{};
+    ~Lightmask() {
+        if (app && group.handle) app->gpu().releaseBindGroup(group);
+    }
+};
+
+bool DynamicMeshRenderer::setLightmap(const std::string& maskFile) {
+    std::shared_ptr<Lightmask> mask;
+    if (!maskFile.empty()) {
+        // One per file and time it was written, for every mesh of the application: a new bake (a newer file) loads anew,
+        // the meshes still on the old one keep it until they move over.
+        static std::mutex lock;
+        static std::map<std::tuple<Application*, std::string, int64_t>, std::weak_ptr<Lightmask>> cache;
+        std::error_code ec;
+        const auto written = std::filesystem::last_write_time(maskFile, ec);
+        const int64_t stamp = ec ? 0 : static_cast<int64_t>(written.time_since_epoch().count());
+        const std::lock_guard<std::mutex> hold(lock);
+        std::weak_ptr<Lightmask>& slot = cache[{ &m_app, maskFile, stamp }];
+        mask = slot.lock();
+        if (!mask) {
+            mask = std::make_shared<Lightmask>();
+            try {
+                // Data, not colour: the mask holds shares (khy::writeLightmaskPng).
+                mask->texture = std::make_unique<Texture>(m_app.gpu(), maskFile, Texture::LinearData{});
+                mask->group = m_app.gpu().createBindGroup(m_app.materialTextureLayout());
+                mask->app = &m_app;
+                if (mask->group.handle) {
+                    const rhi::BindingWrite write{ .binding = 0, .texture = mask->texture->ref() };
+                    m_app.gpu().writeBindGroup(mask->group, m_app.materialTextureLayout(), { &write, 1 });
+                }
+            } catch (const std::exception& e) {
+                log::get("Lightmap")->warn("lightmap '{}' failed to load ({})", maskFile, e.what());
+                mask.reset();
+            }
+            if (mask && !mask->group.handle) mask.reset();
+            if (mask) slot = mask;
+        }
+    }
+    // Frames in flight may still draw with the old one: it goes once they are done.
+    if (m_lightmask && m_lightmask != mask) m_app.retire(std::shared_ptr<void>(m_lightmask));
+    m_lightmask = mask;
+    m_lightmapFile = mask ? maskFile : std::string();
+    return mask || maskFile.empty();
+}
+
 void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
     noteDraw("lit", model);
     if (m_hidden) return; // the editor's eye (setHidden): still listed where it was, not drawn
+    if (m_lightmask) {
+        if (!m_lightmapPipeline) {
+            Application& app = m_app;
+            m_lightmapPipeline = sharedPipeline(app, app.scenePass(), "mesh lightmapped", [&app] {
+                PipelineConfig config;
+                config.cullMode = rhi::CullMode::None;
+                config.fullRateShading = true; // lightmapped.frag cuts walls the see-through hides
+                config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
+                config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+                return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/lightmapped.frag.spv"), config);
+            });
+        }
+        bindAndDraw(ctx, *m_lightmapPipeline, model, metallic, roughness);
+        if (m_app.recordingRays() && ctx.viewIndex == 0 && !m_pieceDraws) m_app.recordRayDraw(this, model);
+        return;
+    }
     if (m_texture.handle && !m_texturedPipeline) { // glow.frag reads uv.x as glow: a picture is drawn with cube.frag
         Application& app = m_app;
         m_texturedPipeline = sharedPipeline(app, app.scenePass(), "mesh textured", [&app] {
@@ -416,7 +486,11 @@ void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeli
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
     pipeline.bind(*ctx.list);
-    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_texture.handle ? m_texture : ctx.defaultMaterialGroup };
+    // Set 2: the mask for the lightmapped pipeline (setLightmap), else the picture (setTexture) or plain white.
+    const rhi::BindGroup surface = m_lightmask && &pipeline == m_lightmapPipeline.get() ? m_lightmask->group
+                                 : m_texture.handle                                  ? m_texture
+                                                                                     : ctx.defaultMaterialGroup;
+    const rhi::BindGroup sets[] = { ctx.lightingGroup, ctx.shadowMapGroup, surface };
     ctx.list->bindGroups(pipeline, 0, std::span<const rhi::BindGroup>(sets, 3));
     if (raySet.handle) ctx.list->bindGroups(pipeline, 3, std::span<const rhi::BindGroup>(&raySet, 1));
     ctx.list->bindVertexBuffer(0, fb.vertices->ref(), 0);

@@ -51,6 +51,7 @@ struct FluidMaterial {
 // `stride` words per slot.
 class FluidNeighbourSearch {
 public:
+    // One substep's particles in cell order and the hash table that finds their cells.
     struct Query {
         const glm::vec3* positions = nullptr; // per slot (cell order)
         size_t count = 0;
@@ -111,7 +112,7 @@ public:
     // Adds a particle; returns false (and drops it) at the capacity cap —
     // the fluid's budget (docs/OPTIMIZATION.md rule 5).
     bool add(const glm::vec3& position, const glm::vec3& velocity, float temperature, uint8_t material = 0);
-    void clear();
+    void clear(); // every particle gone (the settings and colliders stay)
     // Removes particles for which `pred(index)` is true (order not kept).
     void removeIf(const std::function<bool(size_t)>& pred);
 
@@ -132,6 +133,7 @@ public:
     // substep, as khy::ClothGpu does. Its lists match the CPU's but for a
     // rare pair right at the kernel's edge (float rounding).
     void setNeighbourSearch(std::shared_ptr<FluidNeighbourSearch> search) { m_search = std::move(search); }
+    // How the neighbour search went: elsewhere (the GPU) or on the CPU, and how long each took.
     struct SearchStats {
         uint64_t elsewhere = 0;  // substeps whose lists came from the search set above
         uint64_t declined = 0;   // ...that it handed back to the CPU
@@ -161,14 +163,20 @@ public:
     const std::vector<uint8_t>& materials() const { return m_material; }
     // Density of each particle from the last step (kg/m^3), for tests/debug.
     const std::vector<float>& densities() const { return m_density; }
-    float kernelRadius() const { return m_h; }
+    float kernelRadius() const { return m_h; } // h: how far a particle's neighbours reach (m)
 
 private:
+    // Counting-sorts the particles into the spatial hash (cells of h; table at least twice the particles).
     void buildGrid(const std::vector<glm::vec3>& p);
+    // The non-empty hash buckets of cell c and its 26 neighbours (each once); returns how many.
     int bucketsAround(const glm::ivec3& c, uint32_t (&out)[27]) const;
+    // The neighbours within h of slots begin..end, appended to `list`.
     void findNeighbours(size_t begin, size_t end, std::vector<uint32_t>& list);
+    // Every slot's neighbour list: from the search set above when it is faster (1024 particles or more), else the CPU.
     void buildNeighbourLists();
+    // The same on the CPU, split over the pool's workers.
     void buildNeighbourListsOnCpu();
+    // Keeps a particle above the ground, inside the bounds and out of the colliders, taking off some sliding (friction).
     void collide(glm::vec3& p, const glm::vec3& prev) const;
 
     static constexpr size_t kGrain = 256; // particles per task, at least
@@ -189,7 +197,7 @@ private:
     std::vector<Collider> m_colliders;
     FluidMaterial m_materials[8];
     bool m_materialSet[8] = {};
-    FluidMaterial materialOf(uint8_t id) const;
+    FluidMaterial materialOf(uint8_t id) const; // its material, or one made of the fluid's own settings
 
     // Counting-sorted spatial hash: slots of cell bucket c are
     // m_cellStart[c] .. m_cellStart[c+1]; slot s holds particle m_sorted[s].

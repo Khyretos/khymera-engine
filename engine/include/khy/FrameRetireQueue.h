@@ -19,6 +19,7 @@ namespace khy {
 // Pure bookkeeping (no Vulkan), so it is unit-tested in tests/.
 class FrameRetireQueue {
 public:
+    // Keeps `resource` until frame newestRecordedFrame has completed (see above).
     void retire(uint64_t newestRecordedFrame, std::shared_ptr<void> resource) {
         if (resource) m_entries.push_back({ newestRecordedFrame, std::move(resource) });
     }
@@ -51,6 +52,7 @@ public:
     size_t pending() const { return m_entries.size(); }
 
 private:
+    // One resource and the frame it waits for.
     struct Entry {
         uint64_t frame;
         std::shared_ptr<void> resource;

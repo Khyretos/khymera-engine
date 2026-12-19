@@ -1,5 +1,7 @@
 #pragma once
 // Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games).
+// The bend curves' slopes (MotionWarp.cpp monotoneSlopes): Fritsch and Carlson 1980, "Monotone Piecewise Cubic Interpolation",
+// with the harmonic-mean slopes of Fritsch and Butland 1984; learned from, written anew.
 
 #include <glm/glm.hpp>
 
@@ -45,6 +47,7 @@ struct WarpWindow {
 // edge, the floor it left, the top it lands on). `offset`: where it is
 // from the body (the clip's frame) when the contact starts.
 enum WarpLimb : uint8_t { WarpHandL, WarpHandR, WarpFootL, WarpFootR };
+// One such hold: which limb (WarpLimb), when, and where from the body.
 struct WarpContact {
     uint8_t limb = WarpHandL;
     float start = 0.0f, end = 0.0f; // clip seconds
@@ -69,7 +72,7 @@ struct WarpTrack {
     float duration() const { return path.size() > 1 ? static_cast<float>(path.size() - 1) / sampleRate : 0.0f; }
     // Linear between samples, clamped.
     glm::vec3 at(float time) const;
-    const WarpWindow* window(const std::string& target) const;
+    const WarpWindow* window(const std::string& target) const; // the window aimed at `target`, or null
     // The first contact of `limb` that holds at `time`, or null.
     const WarpContact* contactAt(uint8_t limb, float time) const;
     // The highest point of the path (metres above frame 0).
@@ -82,7 +85,7 @@ struct WarpTrack {
     // Missing fields keep their value, unknown ones are errors (a typo
     // shows), windows come out sorted.
     [[nodiscard]] bool fromJson(const std::string& json, std::string* error = nullptr);
-    std::string toJson() const;
+    std::string toJson() const; // the same format back
 };
 
 // The path of `bone` (the pelvis) through `clip` as a WarpTrack with no
@@ -134,14 +137,15 @@ public:
                float heightScale = 1.0f, float startTime = 0.0f);
     // Feet at clip time `time` (world).
     glm::vec3 at(float time) const;
-    float startTime() const { return m_startTime; }
-    float duration() const { return m_track ? m_track->duration() : 0.0f; }
-    bool active() const { return m_track != nullptr; }
-    void stop() { m_track.reset(); }
-    const WarpTrack* track() const { return m_track.get(); }
-    float heightScale() const { return m_scale; }
+    float startTime() const { return m_startTime; }                              // clip seconds it started at
+    float duration() const { return m_track ? m_track->duration() : 0.0f; }      // the track's length (s)
+    bool active() const { return m_track != nullptr; }                           // started and not stopped
+    void stop() { m_track.reset(); }                                             // ends the move
+    const WarpTrack* track() const { return m_track.get(); }                     // the track playing, or null
+    float heightScale() const { return m_scale; }                                // real obstacle height / the clip's
 
 private:
+    // A point of a bend curve: its time, value and slope there.
     struct Knot {
         float time = 0.0f, value = 0.0f, slope = 0.0f;
     };

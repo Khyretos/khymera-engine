@@ -34,7 +34,7 @@ namespace khy {
 // other RmlUi-content module in this engine.
 class MaterialGridModule : public Module {
 public:
-    const char* name() const override { return "MaterialGrid"; }
+    const char* name() const override { return "MaterialGrid"; } // in logs and the module list
     ~MaterialGridModule();
     // Same reasoning, same defaults-preserve-existing-behavior
     // approach, as khy::LightingControlsModule's own left/top
@@ -50,8 +50,8 @@ public:
     // The same five materials for other UIs (a controller-driven panel,
     // a script): wood, stone, iron, rubber, glass.
     static int presetCount();
-    static const char* presetLabel(int index);
-    static Material presetMaterial(int index);
+    static const char* presetLabel(int index); // "" outside 0..presetCount()-1
+    static Material presetMaterial(int index); // a default Material outside 0..presetCount()-1
 
 private:
     Application* m_app = nullptr;

@@ -45,6 +45,7 @@ public:
     static constexpr bool kReading = false;
     static constexpr bool kWriting = true;
 
+    // Appends to `out`; the last partial byte lands on flush().
     explicit WriteStream(std::vector<uint8_t>& out) : m_out(out) {}
     ~WriteStream() { flush(); }
 
@@ -58,13 +59,17 @@ public:
     // Clamped to [min, max], stored in steps of `resolution`.
     void real(float& v, float min, float max, float resolution);
     void vec3(glm::vec3& v, float range, float resolution); // each axis in [-range, range]
-    void vec3(glm::vec3& v, const glm::vec3& min, const glm::vec3& max, float resolution);
+    void vec3(glm::vec3& v, const glm::vec3& min, const glm::vec3& max, float resolution); // each axis in its own [min, max]
     void quat(glm::quat& q);                                 // "smallest three", 2 + 3 x 11 bits
+    // Writes the length, then up to maxLength characters (longer is cut).
     void string(std::string& s, size_t maxLength);
+    // Writes the length, then up to maxLength bytes (longer is cut).
     void bytes(std::vector<uint8_t>& data, size_t maxLength);
     // Whole bytes so far (the last one padded). Called by the destructor.
     void flush();
+    // Bits written so far.
     size_t bitsWritten() const { return m_bitCount; }
+    // Writing never fails; here so serialize() reads the same for both streams.
     bool ok() const { return true; }
 
 private:

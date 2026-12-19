@@ -31,17 +31,17 @@ namespace khy {
 //     that rule exists for (see docs/HISTORY.md's marketplace security note).
 class MarketplaceUiModule : public Module {
 public:
-    explicit MarketplaceUiModule(std::string marketplaceDirectory);
+    explicit MarketplaceUiModule(std::string marketplaceDirectory); // the folder of listings it shows
     ~MarketplaceUiModule() override;
 
-    const char* name() const override { return "MarketplaceUi"; }
+    const char* name() const override { return "MarketplaceUi"; } // in logs and the module list
     std::vector<ModuleDependency> dependencies() const override;
 
     void init(Application& app) override;
     void shutdown() override;
 
 private:
-    std::string buildDocumentRml() const;
+    std::string buildDocumentRml() const; // the page as RmlUi markup
 
     std::string m_marketplaceDirectory;
     MarketplaceIndex m_index;

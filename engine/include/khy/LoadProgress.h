@@ -36,13 +36,13 @@ public:
     const std::string& label() const { return m_label; }
     // True when the label is a module's own words (sub() with words), not the step's name.
     bool saidWords() const { return m_current < m_names.size() && m_label != m_names[m_current]; }
-    size_t current() const { return m_current; }
-    size_t steps() const { return m_names.size(); }
+    size_t current() const { return m_current; } // the step now, from 0
+    size_t steps() const { return m_names.size(); } // how many steps there are
 
     // Each step's time this start, for the file; and that file's text and back.
     const std::map<std::string, double>& measured() const { return m_measured; }
-    static std::string save(const std::map<std::string, double>& ms);
-    static std::map<std::string, double> load(const std::string& text);
+    static std::string save(const std::map<std::string, double>& ms); // "khy-load-times 1", then "<ms> <name>" lines
+    static std::map<std::string, double> load(const std::string& text); // empty for other text; bad lines skipped
 
     static constexpr double kGuessMs = 40.0; // a step never measured
     static constexpr double kMinMs = 2.0;    // a step that took nothing still shows

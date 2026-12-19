@@ -43,7 +43,7 @@ uint32_t codeBackground();
 // and the language: "JSON", "Lua"), codeLines draws lines in the Code view's colours. `diff`: each line starts with
 // git's +, - or space, drawn in green, red or dim with the rest coloured as code.
 void codeBadge(const std::string& path);
-void codeLines(const std::string& path, const std::vector<std::string>& lines, bool diff = false);
+void codeLines(const std::string& path, const std::vector<std::string>& lines, bool diff = false); // see above
 
 // The Markdown reader of the Code view's preview, with the pictures `page` (the page's file) shows read beside it (G454).
 // Gives back the target of a page link clicked (as written; web links open in the browser themselves), else empty.

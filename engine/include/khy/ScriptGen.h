@@ -54,6 +54,7 @@ public:
     static void pushResult(lua_State* L, const gen::Generator& g, const gen::Params& params, const gen::Result& r);
 
 private:
+    // One generator run on the worker: its params, cancel flag and callback.
     struct Job {
         std::string source;
         std::shared_ptr<const gen::Generator> generator;
@@ -62,8 +63,8 @@ private:
         std::shared_ptr<BackgroundJobs::TypedTicket<gen::Result>> ticket;
         int callback = 0;
     };
-    void keep(const Job& job, gen::Result result);
-    BackgroundJobs& jobs();
+    void keep(const Job& job, gen::Result result); // the run's result for recent() (at most kMaxKept)
+    BackgroundJobs& jobs();                        // one worker, made on first use
     std::unique_ptr<BackgroundJobs> m_jobs;
     std::map<int, Job> m_running;
     std::vector<Kept> m_kept;

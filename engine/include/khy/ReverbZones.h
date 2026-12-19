@@ -23,7 +23,7 @@ struct ReverbParams {
 
 // The named presets; false for an unknown name.
 bool reverbPreset(const std::string& name, ReverbParams& out);
-const std::vector<std::string>& reverbPresetNames();
+const std::vector<std::string>& reverbPresetNames(); // every preset's name ("outdoors", "room"...)
 
 // A reverb zone: its place, size and sound.
 struct ReverbZone {
@@ -40,9 +40,9 @@ struct ReverbZone {
 class ReverbZones {
 public:
     uint32_t add(ReverbZone zone); // returns its id
-    bool remove(uint32_t id);
-    void clear() { m_zones.clear(); }
-    size_t size() const { return m_zones.size(); }
+    bool remove(uint32_t id); // false when there is no such zone
+    void clear() { m_zones.clear(); } // removes them all
+    size_t size() const { return m_zones.size(); } // zones now
 
     // How much `zone` holds a listener at `p`: 1 inside, falling to 0 at
     // `fade` metres outside.

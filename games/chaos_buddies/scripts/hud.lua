@@ -1216,6 +1216,11 @@ end)
 local pics, picTried = {}, {}
 local function picOf(it)
   if not (it and models and models.icon) then return nil end
+  -- a vehicle item ("vehicle": its kind in data/vehicles.json, G942) is drawn from its kind's model and stand-in
+  if type(it.vehicle) == "string" and vehicle and vehicle.kind then
+    local k = vehicle.kind(it.vehicle)
+    if k then it = { model = k.model, standin = k.standin } end
+  end
   local name = it.model or it.head_model or it.standin -- (chain weapons have only their head: meteor hammer, morning star)
   if not name then return nil end
   if pics[name] then return pics[name] end

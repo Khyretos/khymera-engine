@@ -54,6 +54,28 @@
   args:
     - {name: id, type: Handle, doc: "The fastener"}
     - {name: f, type: table, doc: "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"}
+- name: TreeFall
+  side: both
+  tip: A tree being felled (felling.chop) started to fall.
+  doc: "felling.*: t is as felling.get gives it (top_class \"log\", stump_class, volumes). Take away the tree's own collider, play the crack."
+  args:
+    - {name: id, type: Handle, doc: "The tree"}
+    - {name: t, type: table, doc: "{standing, chops, cut_height, top_class, stump_class, top_volume, stump_volume, top, stump, ...}"}
+- name: TreeLand
+  side: both
+  tip: A felled tree's top hit the ground; its branches that stopped hardest snapped off.
+  doc: "felling.* (task 180 step 2): t.pieces lists the log and the snapped branches ({inst, log, class, volume, from, to}); chops now buck the log. Play the crash, spawn leaves."
+  args:
+    - {name: id, type: Handle, doc: "The tree"}
+    - {name: t, type: table, doc: "As felling.get gives it, with landed = true and pieces"}
+- name: RagdollBump
+  side: both
+  tip: A ragdoll knocked or flung into another body passed the blow on.
+  doc: "ragdoll.*: body is the one run into, by the one that ran into it; r.reaction is flinch, stagger, fall or braced (as ragdoll.hit gives it), r.part the struck part, r.push m/s. Take damage, play the thud. KHY_RAGDOLL_BUMPS=1 logs each."
+  args:
+    - {name: body, type: Handle, doc: "The body run into"}
+    - {name: by, type: Handle, doc: "The body that ran into it"}
+    - {name: r, type: table, doc: "{reaction, part, push}"}
 - name: JointLetGo
   side: both
   tip: A joint (nail, screw, plaster, glue...) let go of two parts of a structure.

@@ -77,7 +77,7 @@ public:
     };
 
     InteractionModule();
-    const char* name() const override { return "Interaction"; }
+    const char* name() const override { return "Interaction"; } // in logs and the module list
     std::vector<ModuleDependency> dependencies() const override;
     bool drawsOnGlTier() const override { return true; } // RmlUi and ImGui drawing only
 
@@ -119,9 +119,10 @@ public:
     static constexpr const char* kListContext = "interact.list";
 
 private:
-    bool blocked() const;
+    bool blocked() const; // a menu is open or a game blocker says so: nothing can be used
+    // Records the event, logs it and calls the thing's onAction (on a copy).
     void fire(const Interactable& thing, const InteractAction& action);
-    void updatePrompt();
+    void updatePrompt(); // the prompt for the focused thing: one action, or a short list
     void layoutOutline(); // UiModule::addBeforeLayout: this frame's camera
 
     Application* m_app = nullptr;

@@ -1723,8 +1723,10 @@ bool SandboxModule::saveLayout(const std::string& path) {
     try {
         const khy::SceneFile scene = toScene();
         // A game's first level: its assets/scenes/ folder may not exist yet.
-        if (!m_gameFolder.empty() && std::filesystem::path(path).has_parent_path())
-            std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+        if (!m_gameFolder.empty() && std::filesystem::path(path).has_parent_path()) {
+            std::error_code ec;
+            if (!khy::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec)) throw std::filesystem::filesystem_error("cannot make the folder", path, ec);
+        }
         scene.save(path);
         m_status = "Saved " + std::to_string(m_objects.size()) + " objects to " + path;
         khy::log::get(name())->info("{} (assets: {})", m_status, scene.assetsUsed().size());

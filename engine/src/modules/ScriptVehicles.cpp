@@ -6,6 +6,7 @@
 // seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
 #include "khy/modules/ScriptModule.h"
 
+#include "khy/DataFile.h"
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
 #include "khy/RiderFit.h"
@@ -16,6 +17,7 @@
 #include "khy/VehicleModel.h"
 #include "khy/modules/ModelModule.h"
 #if KHY_ENABLE_JOLT
+#include "khy/VehicleWreck.h"
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
@@ -30,7 +32,9 @@
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace khy {
@@ -306,7 +310,76 @@ void ScriptModule::updateVehicles(float dt) {
         // ON since 16 Dec (CB, Kees: hitting trees and lamps "should deform the vehicle"); KHY_VEHICLE_DENTS=0 off. It was off
         // because the drawn body disappeared in the cloud (llvmpipe; the deformed draw not reached) [PC check owed].
         static const bool kDents = [] { const char* e = std::getenv("KHY_VEHICLE_DENTS"); return !(e && e[0] == '0'); }();
-        if (kDents && (v.damage.on || !v.dented.empty())) {
+        // Task 200: the body cut finer where a dent lands and pressed in like metal (khy/VehicleFlex.h): a Synty car's
+        // big flat panels have too few corners to show a dent of their own. KHY_VEHICLE_METAL=0: the old way below.
+        static const bool kMetal = [] { const char* e = std::getenv("KHY_VEHICLE_METAL"); return !(e && e[0] == '0'); }();
+        // Task 200 step 2: the shell on a cage, doors and bumpers that come off (khy/VehicleWreck.h), when asked for.
+        static const char* kWreck = std::getenv("KHY_VEHICLE_WRECK");
+        const bool wreckAllOff = kWreck && kWreck[0] == '0';
+        const bool wreckAllOn = kWreck && kWreck[0] && !wreckAllOff;
+        const bool wreckWanted = kDents && !wreckAllOff && (v.wreckCage || v.wreckParts || wreckAllOn);
+        if (wreckWanted && (v.damage.on || v.wreck)) {
+            const ModelModule::ModelId bodyModel = models->instanceModel(v.body);
+            const ModelData* md = models->model(bodyModel);
+            RigidWorld& w = rb->world();
+            const RigidWorld::BodyId chassis = w.vehicleBody(v.vehicle);
+            if (md && v.damage.dents.empty() && v.wreck && v.dentsApplied > 0) { // repaired: the new body, every part back on
+                v.wreck->repair(&w, models, v.body);
+                v.dentsApplied = 0;
+            } else if (md && v.damage.hits > v.dentsApplied && !v.damage.dents.empty()) {
+                if (!v.wreck) {
+                    VehicleWreck::Options o;
+                    o.cage = v.wreckCage || wreckAllOn;
+                    o.parts = v.wreckParts || wreckAllOn;
+                    o.solver = wreckAllOn && std::string(kWreck) != "1" ? std::string(kWreck) : v.wreckSolver;
+                    VehicleShape shape;
+                    shape.min = v.bodyMin;
+                    shape.max = v.bodyMax;
+                    shape.bedLength = v.bedLength;
+                    const glm::mat4 inv = glm::inverse(w.transform(chassis));
+                    if (w.vehicleState(v.vehicle, state))
+                        for (const VehicleWheelState& ws : state.wheels) {
+                            shape.wheels.push_back(glm::vec3(inv * ws.transform[3]));
+                            shape.radius.push_back(ws.radius);
+                        }
+                    v.wreck = std::make_shared<VehicleWreck>(*md, bodyModel, v.scale, shape, o);
+                    log::get("Scripts")->info("vehicle {}: wreck on: cage {} ({} corners, {}{}), {} part(s), body {} triangles", v.id, o.cage ? "on" : "off",
+                                              v.wreck->cageCorners(), v.wreck->solverName(),
+                                              v.wreck->solverWhy().empty() ? std::string() : "; " + v.wreck->solverWhy(), v.wreck->parts().size(),
+                                              v.wreck->triangles());
+                }
+                const size_t fresh = std::min(size_t(v.damage.hits - v.dentsApplied), v.damage.dents.size());
+                for (size_t k = v.damage.dents.size() - fresh; k < v.damage.dents.size(); ++k) {
+                    const VehicleDamage::Dent& d = v.damage.dents[k];
+                    v.wreck->hit(d.at, d.dir, d.depth);
+                }
+                v.dentsApplied = v.damage.hits;
+            }
+            if (v.wreck) v.wreck->update(m_dt, w, *models, chassis, v.body);
+        } else if (kDents && kMetal && (v.damage.on || v.metal)) {
+            const ModelData* md = models->model(models->instanceModel(v.body));
+            if (md && v.damage.dents.empty() && v.metal) {
+                models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again (its finer cut goes too)
+                v.metal.reset();
+                v.dentsApplied = 0;
+            } else if (md && v.damage.hits > v.dentsApplied && !v.damage.dents.empty()) {
+                if (!v.metal) v.metal = std::make_shared<DentedBody>(makeDentedBody(*md));
+                const size_t had = v.metal->triangles();
+                const float s = std::max(v.scale, 1e-3f); // dents are in metres, body space; the model is drawn `scale` times
+                const size_t fresh = std::min(size_t(v.damage.hits - v.dentsApplied), v.damage.dents.size());
+                for (size_t k = v.damage.dents.size() - fresh; k < v.damage.dents.size(); ++k) {
+                    const VehicleDamage::Dent& d = v.damage.dents[k];
+                    const float radius = 0.35f + d.depth * 2.5f;
+                    dentMetal(*v.metal, d.at / s, d.dir, d.depth / s, radius / s, 0.25f / s, 0.07f / s);
+                }
+                v.dentsApplied = v.damage.hits;
+                // A finer cut is new geometry for the drawn body; the same cut only moves its corners.
+                if (v.metal->triangles() != had || !models->isDeformed(v.body)) models->setDeformedTopology(v.body, v.metal->rest);
+                models->setDeformedVertices(v.body, v.metal->positions, v.metal->normals, true);
+                if (std::getenv("KHY_VEHICLE_STATS"))
+                    log::get("Scripts")->info("vehicle {}: {} dent(s) pressed in, body {} triangles (was {})", v.id, fresh, v.metal->triangles(), had);
+            }
+        } else if (kDents && (v.damage.on || !v.dented.empty())) {
             const ModelData* md = models->model(models->instanceModel(v.body));
             if (md && v.damage.dents.empty() && !v.dented.empty()) {
                 models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again
@@ -358,9 +431,68 @@ void ScriptModule::updateVehicles(float dt) {
             // A bent wheel (G438) toes out as far as it is bent (about 20 degrees at most).
             const float bend = i < size_t(VehicleDamage::kMaxWheels) ? v.damage.bent[i] : 0.0f;
             const glm::mat4 bent = bend > 0.0f ? glm::rotate(glm::mat4(1.0f), bend * 0.35f, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::mat4(1.0f);
-            models->setTransform(v.wheels[i], tickToDrawn * state.wheels[i].transform * bent * drawn);
+            const glm::mat4 wheelAt = tickToDrawn * state.wheels[i].transform * bent * drawn;
+            models->setTransform(v.wheels[i], wheelAt * drawTyre(v, i, state.wheels[i], wheelAt, tickToDrawn));
         }
     }
+}
+
+// Task 200: a tyre drawn squashed under its load (khy/VehicleFlex.h): its tread flattened where it meets the road and its
+// sidewalls bulged, the wheel lowered so the flat patch sits on the road (the physics wheel is a rigid circle). Returns
+// the lowering, in the wheel model's own space (identity when it is drawn as made). KHY_TYRE_FLEX=0 off, a number
+// scales the squash. Only while it touches the ground and turns or its squash changes; a tyre that's gone isn't.
+glm::mat4 ScriptModule::drawTyre(ScriptVehicle& v, size_t wheel, const VehicleWheelState& ws, const glm::mat4& wheelAt, const glm::mat4& tickToDrawn) {
+    static const float kFlex = [] {
+        const char* e = std::getenv("KHY_TYRE_FLEX");
+        return e && *e ? std::max(0.0f, float(std::atof(e))) : 1.0f;
+    }();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models || wheel >= v.wheels.size()) return glm::mat4(1.0f);
+    if (v.tyres.size() < v.wheels.size()) v.tyres.resize(v.wheels.size());
+    ScriptVehicle::TyreDrawn& tyre = v.tyres[wheel];
+    const ModelData* wm = models->model(models->instanceModel(v.wheels[wheel]));
+    if (!wm) return glm::mat4(1.0f);
+    if (!tyre.measured) {
+        tyre.shape = measureWheel(*wm);
+        tyre.measured = true;
+    }
+    const float s = std::max(v.scale, 1e-3f);
+    const float art = tyre.shape.radius * s; // m: the drawn tyre's radius
+    float squash = 0.0f; // m
+    float lower = 0.0f;  // m the wheel is drawn lower
+    glm::vec3 downWorld(0.0f);
+    if (kFlex > 0.0f && ws.contact && ws.condition != TyreCondition::Rim && art > 0.0f) {
+        TyreFlex flex;
+        flex.scale = kFlex;
+        squash = tyreDeflection(flex, ws.load, ws.pressure, art);
+        // A flat tyre: the physics wheel already sits lower (its radius now); the drawn one is squashed down to it.
+        if (ws.condition == TyreCondition::Flat) squash = std::max(squash, std::min(art - ws.radius, 0.6f * art));
+        downWorld = glm::vec3(tickToDrawn * glm::vec4(ws.contactPoint, 1.0f)) - glm::vec3(wheelAt[3]);
+        if (glm::length(downWorld) < 1e-4f) squash = 0.0f;
+        else downWorld = glm::normalize(downWorld);
+        // The centre is the physics wheel's radius over the road: lower it until the flat patch meets the road.
+        lower = std::clamp(ws.radius - (art - squash), 0.0f, squash);
+    }
+    if (squash < 5e-4f) {
+        if (tyre.squash > 0.0f) models->setDeformedVertices(v.wheels[wheel], {}, {}); // drawn as made again
+        tyre.squash = 0.0f;
+        return glm::mat4(1.0f);
+    }
+    const glm::mat3 toWheel = glm::inverse(glm::mat3(wheelAt)); // world -> the wheel model's space (its scale too)
+    const glm::vec3 down = toWheel * downWorld;
+    const float model = squash / s;
+    // The tyre turns under its squash as the wheel rolls: draw it again once the patch has moved a little round it or
+    // the load has changed a few tenths of a millimetre.
+    const float dl = glm::length(down);
+    const bool moved = tyre.squash <= 0.0f || std::fabs(model - tyre.squash) > 3e-4f / s ||
+                       (dl > 1e-6f && glm::length(tyre.down) > 1e-6f && glm::dot(down / dl, glm::normalize(tyre.down)) < 0.9995f);
+    if (moved && flexTyre(*wm, tyre.shape, TyreFlex{}, down, model, tyre.positions)) {
+        models->setDeformedVertices(v.wheels[wheel], tyre.positions, {}, true);
+        tyre.squash = model;
+        tyre.down = down;
+    }
+    const glm::vec3 downUnit = dl > 1e-6f ? down / dl : glm::vec3(0.0f);
+    return glm::translate(glm::mat4(1.0f), downUnit * (lower / s)); // model units: the wheel is drawn `scale` times
 }
 
 // The ramp on its way (vehicle.ramp): the tailgate's box leaves the chassis as it starts out and comes back once it is
@@ -435,6 +567,7 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
     if (rb && v.dragJoint && rb->world().hasJoint(v.dragJoint)) rb->world().removeJoint(v.dragJoint);
     if (rb && v.dragBody) rb->world().remove(v.dragBody);
     if (rb && v.ramp.body) rb->world().remove(v.ramp.body);
+    if (v.wreck) v.wreck->release(rb ? &rb->world() : nullptr, m_app->getModule<ModelModule>()); // its loose doors and bumpers
     if (rb) rb->world().removeVehicle(v.vehicle);
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -459,7 +592,7 @@ void ScriptModule::bindVehicles() {
     };
     // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, glass, tracks}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
-    vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
+    auto spawn = [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
         const ModelModule::InstanceId from = fromPlaced ? ModelModule::InstanceId(lua_tointeger(L, 1)) : 0;
         std::string asset = fromPlaced ? std::string() : std::string(luaL_checkstring(L, 1));
@@ -637,6 +770,7 @@ void ScriptModule::bindVehicles() {
         v.scale = scale;
         v.boxes = d.boxes;
         v.tray = tray;
+        v.bedLength = o.bed;
         float gateZ = 1e9f; // a trailer's tailgate: its rearmost side
         for (size_t i = 0; d.towed && i < d.boxes.size(); ++i)
             if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
@@ -819,6 +953,82 @@ void ScriptModule::bindVehicles() {
         updateVehicles();
         lua_pushinteger(L, m_scriptVehicles.back().id);
         return 1;
+    };
+    vm.registerFunction("vehicle", "spawn", spawn);
+    // vehicle.kinds() -> { entry, ... }: data/vehicles.json's entries as written (the game's own fields too), each with
+    // kind and label filled in (G942)
+    auto pushKind = [](lua_State* L, const VehicleKind& k) {
+        ScriptVM::pushJson(L, k.entry, true);
+        lua_pushstring(L, k.kind.c_str());
+        lua_setfield(L, -2, "kind");
+        lua_pushstring(L, (k.label.empty() ? k.kind : k.label).c_str());
+        lua_setfield(L, -2, "label");
+    };
+    vm.registerFunction("vehicle", "kinds", [this, pushKind](lua_State* L) {
+        const std::vector<VehicleKind>& all = vehicleKinds().all();
+        lua_createtable(L, static_cast<int>(all.size()), 0);
+        for (size_t i = 0; i < all.size(); ++i) {
+            pushKind(L, all[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        return 1;
+    });
+    // vehicle.kind(name) -> entry or nil
+    vm.registerFunction("vehicle", "kind", [this, pushKind](lua_State* L) {
+        const VehicleKind* k = vehicleKinds().find(luaL_checkstring(L, 1));
+        if (k) pushKind(L, *k);
+        else lua_pushnil(L);
+        return 1;
+    });
+    // vehicle.spawnKind(kind, pos [, opts]) -> id, or nil + why: vehicle.spawn with the kind's model (its stand-in when
+    // the model can't be made) and its options, `opts` over them
+    vm.registerFunction("vehicle", "spawnKind", [this, fail, spawn](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const VehicleKind* k = vehicleKinds().find(name);
+        if (!k) return fail(L, "there is no vehicle kind '" + name + "' in data/vehicles.json");
+        std::vector<std::string> tries;
+        if (!k->model.empty()) tries.push_back(k->model);
+        if (!k->standin.empty() && k->standin != k->model) tries.push_back(k->standin);
+        if (tries.empty()) return fail(L, name + " has no model or standin in data/vehicles.json");
+        const nlohmann::json options = k->options; // (copied: the file may be read again before we are done)
+        // 1 the model (below), 2 pos, 3 the kind's options with the caller's over them
+        lua_settop(L, 3);
+        const bool callerOpts = lua_istable(L, 3);
+        lua_createtable(L, 0, static_cast<int>(options.size()) + 4); // 4
+        ScriptVM::pushJson(L, options, true);                        // 5
+        lua_pushnil(L);
+        while (lua_next(L, 5) != 0) {
+            lua_pushvalue(L, -2);
+            lua_insert(L, -2);
+            lua_settable(L, 4);
+        }
+        lua_pop(L, 1);
+        if (callerOpts) {
+            lua_pushnil(L);
+            while (lua_next(L, 3) != 0) {
+                lua_pushvalue(L, -2);
+                lua_insert(L, -2);
+                lua_settable(L, 4);
+            }
+        }
+        lua_replace(L, 3);
+        std::string why;
+        for (const std::string& model : tries) {
+            lua_settop(L, 3);
+            lua_pushstring(L, model.c_str());
+            lua_replace(L, 1);
+            const int n = spawn(L);
+            if (n >= 1 && lua_isinteger(L, -n)) {
+                const int id = static_cast<int>(lua_tointeger(L, -n));
+                for (ScriptVehicle& v : m_scriptVehicles)
+                    if (v.id == id) v.kind = name;
+                log::get("Scripts")->info("vehicle.spawnKind {}: vehicle {} from {}", name, id, model);
+                return n;
+            }
+            why = n >= 2 && lua_isstring(L, -n + 1) ? lua_tostring(L, -n + 1) : "it could not be made";
+            log::get("Scripts")->info("vehicle.spawnKind {}: {} not made ({})", name, model, why);
+        }
+        return fail(L, name + ": " + why);
     });
     // vehicle.drive(id, {throttle, brake, steer, handBrake})
     vm.registerFunction("vehicle", "drive", [this, vehicle](lua_State* L) {
@@ -847,6 +1057,10 @@ void ScriptModule::bindVehicles() {
         lua_createtable(L, 0, 14);
         ScriptVM::pushVec3(L, glm::vec3(t[3]));
         lua_setfield(L, -2, "pos");
+        if (!v.kind.empty()) {
+            lua_pushstring(L, v.kind.c_str());
+            lua_setfield(L, -2, "kind");
+        }
         lua_pushnumber(L, static_cast<lua_Number>(glm::degrees(std::atan2(forward.x, forward.z))));
         lua_setfield(L, -2, "yaw");
         // Its own axes in the world (unit): a point's place on it is (p - pos) dotted with each, also when it leans or
@@ -1246,8 +1460,8 @@ void ScriptModule::bindVehicles() {
         }
         return 1;
     });
-    // vehicle.damage(id [, {on, toughness, wade}]) -> {on, health (1..0), drowned, totalled, hits, bent = {per wheel 0..1},
-    // dents (count), power (engine scale)}. Damage is off until on = true (G438): a hit costs health and dents the body
+    // vehicle.damage(id [, {on, toughness, wade, cage, parts}]) -> {on, health (1..0), drowned, totalled, hits, bent = {per wheel
+    // 0..1}, dents (count), power (engine scale), cage (its solver), parts = {{name, state, harm}, ...}}. Damage is off until on = true (G438): a hit costs health and dents the body
     // where it landed, a hit at a corner bends that wheel (less grip, the car pulls), health below 1 weakens the
     // engine (half at 0), and 0.6 m of water over the body for 1.2 s drowns it (no power until vehicle.repair).
     vm.registerFunction("vehicle", "damage", [this, vehicle](lua_State* L) {
@@ -1262,6 +1476,18 @@ void ScriptModule::bindVehicles() {
             v->damage.toughness = optNumber(L, 2, "toughness", v->damage.toughness, 0.1f, 20.0f);
             v->damage.wadeDepth = optNumber(L, 2, "wade", v->damage.wadeDepth, 0.0f, 5.0f);
             v->damage.dirty = true;
+            // Task 200 step 2 (khy/VehicleWreck.h): cage = true / "femfx" / "springs", parts = true. Read at the first hit.
+            lua_getfield(L, 2, "cage");
+            if (lua_isstring(L, -1) && lua_type(L, -1) == LUA_TSTRING) {
+                v->wreckCage = true;
+                v->wreckSolver = lua_tostring(L, -1);
+            } else if (!lua_isnil(L, -1)) {
+                v->wreckCage = lua_toboolean(L, -1) != 0;
+            }
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "parts");
+            if (!lua_isnil(L, -1)) v->wreckParts = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
         }
         const VehicleDamage& d = v->damage;
         lua_createtable(L, 0, 8);
@@ -1285,6 +1511,24 @@ void ScriptModule::bindVehicles() {
             lua_rawseti(L, -2, i + 1);
         }
         lua_setfield(L, -2, "bent");
+        // Task 200 step 2: the cage's solver ("femfx", "springs"; "none" before the first hit or without a cage) and the
+        // doors and bumpers: {name, state = "on" | "hanging" | "off", harm (m of dent near it)}.
+        lua_pushstring(L, v->wreck ? v->wreck->solverName() : "none");
+        lua_setfield(L, -2, "cage");
+        const size_t partCount = v->wreck ? v->wreck->parts().size() : 0;
+        lua_createtable(L, static_cast<int>(partCount), 0);
+        for (size_t i = 0; i < partCount; ++i) {
+            const VehiclePart& p = v->wreck->parts()[i];
+            lua_createtable(L, 0, 3);
+            lua_pushstring(L, p.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, partStateName(p.state));
+            lua_setfield(L, -2, "state");
+            lua_pushnumber(L, static_cast<lua_Number>(p.harm));
+            lua_setfield(L, -2, "harm");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "parts");
         return 1;
     });
     // vehicle.hit(id, speed [, pos [, push]]) -> health lost (0..1): a hit from a script (a falling load, a meteor) at world
@@ -1409,5 +1653,36 @@ void ScriptModule::releaseVehicles(const std::string*) {}
 void ScriptModule::bindVehicles() {}
 
 #endif
+
+// (with or without Jolt: the kinds are data, the editor and scripts read them either way)
+const VehicleKinds& ScriptModule::vehicleKinds() {
+    const std::filesystem::path folder = m_gameData ? m_gameData->dataFolder() : std::filesystem::path();
+    const std::vector<std::filesystem::path> files = folder.empty() ? std::vector<std::filesystem::path>{} : datafile::variants(folder, "vehicles");
+    if (files.empty()) {
+        m_vehicleKinds.clear();
+        m_vehicleKindsFile.clear();
+        return m_vehicleKinds;
+    }
+    std::error_code ec;
+    const auto written = std::filesystem::last_write_time(files.front(), ec);
+    if (files.front() == m_vehicleKindsFile && !ec && written == m_vehicleKindsTime) return m_vehicleKinds;
+    m_vehicleKindsFile = files.front();
+    m_vehicleKindsTime = written;
+    datafile::Loaded loaded;
+    std::string why;
+    std::vector<std::string> warnings;
+    if (!datafile::load(folder, "vehicles", loaded, &why)) {
+        log::get("Scripts")->warn("vehicles: {} not read ({}): the kinds stay as they were", m_vehicleKindsFile.string(), why);
+        return m_vehicleKinds;
+    }
+    if (GameData::likesOn()) GameData::fillLikes(loaded.data); // (as data.load reads it)
+    if (!m_vehicleKinds.load(loaded.data, &why, &warnings)) {
+        log::get("Scripts")->warn("vehicles: {} not read ({}): the kinds stay as they were", m_vehicleKindsFile.string(), why);
+        return m_vehicleKinds;
+    }
+    for (const std::string& w : warnings) log::get("Scripts")->warn("vehicles: {}", w);
+    log::get("Scripts")->info("vehicles: {} kinds from {}", m_vehicleKinds.all().size(), m_vehicleKindsFile.string());
+    return m_vehicleKinds;
+}
 
 } // namespace khy

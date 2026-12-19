@@ -2010,7 +2010,6 @@ private:
     bool m_showLook = false; // Lighting: opened from View or the toolbar, not on every start (a calm workspace, Kees 2026-11-23)
     bool m_showCloth = false; // the Cloth panel (EditorClothUi.cpp)
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
-    bool m_demoDocked = false; // docked with the inspector once, the first time it shows
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
     mutable std::shared_ptr<ZonesViewState> m_zonesView;
@@ -2080,7 +2079,7 @@ private:
     // Called every frame: applies or lifts the idle frame cap by the rule above.
     void throttleWhenIdle();
     double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
-    std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
+    std::set<unsigned> m_seenWindows; // ImGui windows placed for this run: a game's or module's panel outside the layout goes in with Problems
     // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back
     // (G54: the Scripts (Lua) panel came back as a loose window over Problems). Counts down frames to that.
     std::map<unsigned, unsigned> m_dockedBeforePlay;

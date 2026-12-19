@@ -63,16 +63,17 @@ public:
     void open();
     // One press. True when the screen changed.
     bool input(MenuInput in);
-    MenuView view() const;
-    bool done() const { return m_screen == Screen::Played; }
+    MenuView view() const; // what to draw now
+    bool done() const { return m_screen == Screen::Played; } // the kid chose to play the made game
     // The diagram made (empty game until the kid has made one).
     ProcessEdit& edit() { return m_edit; }
 
 private:
+    // Where the kid is: picking a goal, setting it up, the game made, playing.
     enum class Screen : uint8_t { Goals, Params, Made, Played };
-    std::vector<std::string> names(const GoalParam& p) const;
-    std::string valueText(const GoalParam& p, size_t index) const;
-    void make();
+    std::vector<std::string> names(const GoalParam& p) const; // setNames' list for p's kind, or the preset's default name
+    std::string valueText(const GoalParam& p, size_t index) const; // param `index`'s value as the row shows it
+    void make(); // makeGoal() with the values picked, into edit()
 
     Screen m_screen = Screen::Goals;
     size_t m_goal = 0, m_focus = 0;

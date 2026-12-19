@@ -113,11 +113,13 @@ public:
     uint64_t capacity(bool index) const { return index ? m_indices.capacity : m_vertices.capacity; }
 
 private:
+    // One GPU buffer (vertices or indices): its size, the bytes taken, and the bytes recorded into it.
     struct Store {
         B buffer{};
         uint64_t capacity = 0, used = 0, written = 0;
         bool moving = false; // a move of its old contents is still to be recorded
     };
+    // A bigger buffer (1.5x what is needed, at least the minimum) when `more` bytes don't fit; what was recorded moves over.
     void grow(Store& s, bool index, uint64_t more) {
         if (s.used + more <= s.capacity) return;
         const uint64_t size = std::max<uint64_t>((s.used + more) * 3 / 2, m_min);
@@ -131,6 +133,7 @@ private:
         s.buffer = std::move(bigger);
         s.capacity = size;
     }
+    // Takes `from`'s bytes at the end: a copy to record.
     void add(Store& s, bool index, const Source& from) {
         if (from.bytes > 0) m_copies.push_back({ from.src, index, s.used, from.bytes });
         s.used += from.bytes;

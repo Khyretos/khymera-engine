@@ -20,6 +20,7 @@ class AssetWarningModule : public Module {
 public:
     // The module's name, "AssetWarning".
     const char* name() const override { return "AssetWarning"; }
+    bool drawsOnGlTier() const override { return true; } // the banner is RmlUi (task 205)
     // It draws on the UI module when there is one.
     std::vector<ModuleDependency> dependencies() const override;
     // Remembers the application, for the UI.

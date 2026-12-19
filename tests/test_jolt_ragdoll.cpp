@@ -637,7 +637,7 @@ TEST(JoltRagdoll, AFaceDownBodyGetsUpInASecondToo) { riseFrom(true, 0.0f, true);
 TEST(JoltRagdoll, AFaceDownGetUpOntoARaisedFloorPutsTheHandsOnIt) { riseFrom(true, 0.12f); }
 
 // Task 176: the reaction cases (from the souls-like devlog's list: hit from behind, from the side, guard hit, guard break, heavy blow,
-// heavy chain, into the wall, folds around the impact, headshot, leg hit). One scripted blow (or two) on a standing active ragdoll;
+// heavy chain, into the wall, folds around the impact, headshot, leg hit, arrow to the leg, heavy kick, backstab, sweep). One scripted blow (or two) on a standing active ragdoll;
 // the numbers say what the body did. KHY_REACT_REPORT=1 prints a line per case.
 namespace {
 struct ReactCase {
@@ -743,6 +743,11 @@ TEST(ReactionCases, EveryCaseReportsWhatTheBodyDid) {
         { "headshot", "head", { 0, 0, -3.0f } },
         { "leg hit", "calf_l", { 0, 0, -4.0f } },
         { "belly folds", "pelvis", { 0, 0, -3.0f } },
+        // More of the souls-like devlog's cases (task 176), reported for the film and the tuning (KHY_REACT_REPORT=1).
+        { "arrow to the leg", "calf_r", { 0, 0, -1.5f } },
+        { "heavy kick", "pelvis", { 0, 0, -7.0f } },
+        { "backstab", "torso", { 0, 0, 5.0f } },
+        { "sweep", "calf_l", { 6.0f, 0, 0 } },
     };
     for (const ReactCase& c : cases) reactTo(c);
     // A blow on a leg buckles the knee (2026-11-25): the hips sink well below a plain stagger's 5 cm, and it is up again, standing, at the end.

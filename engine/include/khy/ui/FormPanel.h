@@ -56,6 +56,7 @@ public:
     // now: seconds (for + and - repeating); mouse: window points and the
     // left button, the gamepad's cursor included.
     void begin(double now, glm::vec2 mouse, bool mouseDown);
+    // After the frame's rows: the panel's page is rebuilt when the rows changed, else only their values refreshed.
     void end();
 
     // A title that folds what follows: returns whether it is open.
@@ -67,7 +68,7 @@ public:
     // A small square button, for an on-screen keyboard's keys; newline()
     // starts the next row.
     bool key(const std::string& label);
-    void newline();
+    void newline(); // the next keys start a new row
     // An on/off box; true on the frame it changed.
     bool toggle(const std::string& label, bool& value);
     // < value >: the arrows step, a click on the value steps forward.
@@ -134,7 +135,9 @@ private:
     size_t add(Kind kind, const std::string& sig);
     // Takes the events gathered for a row.
     std::vector<Event> take(size_t row);
+    // Writes the whole page again from the rows.
     void build();
+    // Puts the rows' values, bars and states into the page, touching only what changed.
     void refresh();
     // The markup of one row.
     std::string rowRml(size_t i) const;

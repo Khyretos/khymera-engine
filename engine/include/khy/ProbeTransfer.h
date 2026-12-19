@@ -59,7 +59,8 @@ public:
     // on the main thread): begin(), then buildMore() until it returns true. Until then empty().
     void begin(const LightProbeGrid& grid, const ProbeScene& scene, const ProbeBakeSettings& settings, const ProbeTransferSettings& transfer = {});
     bool buildMore(const LightProbeGrid& grid, const ProbeScene& scene, size_t probes); // traces up to `probes` more probes; true once built
-    [[nodiscard]] bool building() const { return m_next < m_buildProbes; }
+    [[nodiscard]] bool building() const { return m_next < m_buildProbes; } // begun and not finished
+    // 0..1 through the build (1 when not building).
     float buildProgress() const { return m_buildProbes ? static_cast<float>(m_next) / static_cast<float>(m_buildProbes) : 1.0f; }
 
     // True when it has nothing.
@@ -76,13 +77,14 @@ public:
 
     // Numbers for probes.info() and the docs.
     size_t patches() const { return m_patches.size(); }
-    size_t links() const { return m_links.size(); }
-    size_t bytes() const;
-    size_t lastShadowRays() const { return m_lastRays; }
+    size_t links() const { return m_links.size(); }        // probe-to-patch links
+    size_t bytes() const;                                  // what it holds in memory
+    size_t lastShadowRays() const { return m_lastRays; }  // shadow rays the last update traced
     // Whether the sun's shadows are still being tested again after it turned (a slice a frame).
     bool sunCatchingUp() const { return m_sunNext < m_patches.size(); }
 
 private:
+    // A small piece of surface the probes' rays hit: where, which way, its colour and glow, and its shadow points.
     struct Patch {
         glm::vec3 position{0.0f}; // the mean of its hits
         glm::vec3 normal{0.0f, 1.0f, 0.0f};
@@ -92,10 +94,12 @@ private:
         std::array<uint32_t, 8> probes{};      // the grid's eight probes around it (bounce light), and their weights
         std::array<float, 8> weights{};
     };
+    // A probe sees a patch: how much of each of its coefficients the patch's light gives.
     struct Link {
         uint32_t patch = 0;
         std::array<float, 4> y{}; // the patch's share of each of the probe's four coefficients (SH basis x solid angle)
     };
+    // One lamp's shadows on the patches, kept until it moves.
     struct LampShadow {
         glm::vec3 position{0.0f}; // where its shadows were traced
         glm::vec3 weighedAt{0.0f}; // where `lit` was last weighed (the lamp's place in the last update)
@@ -111,6 +115,7 @@ private:
         float count = 0.0f;
         std::vector<glm::vec3> samples;
     };
+    // A probe inside a solid: its light is grown from these neighbours' mean.
     struct Fill {
         uint32_t probe = 0;
         uint32_t first = 0, count = 0; // m_fillFrom[first, +count): the probes its light is the mean of
@@ -123,6 +128,7 @@ private:
     // A lamp at `at`: traced (seen gets the sample points it reaches) or weighed with `seen` from
     // an earlier trace (no rays).
     float lampSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& at, float range, bool inverseSquare, size_t& rays, uint16_t& seen) const;
+    // A lamp's light on patch p from its sample points' `seen` bits only (no rays).
     float lampWeigh(uint32_t p, const glm::vec3& at, float range, bool inverseSquare, uint16_t seen) const;
 
     glm::ivec3 m_dims{0};
@@ -151,7 +157,7 @@ private:
     size_t m_next = 0, m_buildProbes = 0;
     std::vector<Building> m_building;
     std::unordered_map<uint64_t, uint32_t> m_byKey; // patch key -> m_building index
-    void finishBuild(const LightProbeGrid& grid);
+    void finishBuild(const LightProbeGrid& grid); // the gathered hits become patches, links and fills
     // Cached shadows.
     std::vector<float> m_sunSeen; // per patch
     glm::vec3 m_sunDir{0.0f};     // what m_sunSeen was tested along (0: never)

@@ -21,6 +21,7 @@
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/SettingsModule.h"
 #include "khy/modules/StatsModule.h"
+#include "khy/modules/CalloutModule.h"
 #include "khy/modules/UiModule.h"
 
 #include "Coop.h"         // task 179: a second player on the same screen
@@ -44,6 +45,7 @@ int main() {
         app.addModule<khy::RigidBodyModule>();                    // Jolt: the character, the walls, the crates
         app.addModule<khy::ModelModule>();                        // the Synty pieces (models.* in Lua)
         app.addModule<khy::UiModule>();                           // HUD and menus
+        app.addModule<khy::CalloutModule>();                      // "E  TAKE" on the thing (task 207)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         // KHY_OPTION_SPAR=auto plays a fight by itself (scripts/sparring.lua): it starts at once, not on
         // the title menu, which waited for a click with nothing to say so (task 201, Kees: "it takes 2 to 3

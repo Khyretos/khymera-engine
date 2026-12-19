@@ -1,3 +1,5 @@
+// Credit: see khy/BreakableBake.h.
+
 // ScriptBreakables::bake / unbake and Lua's breakable.save / breakable.load: a baked wreck (G331, khy/BreakableBake.h).
 #include "khy/BreakableBake.h"
 #include "khy/Hlod.h"

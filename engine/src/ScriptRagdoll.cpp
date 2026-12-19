@@ -501,6 +501,93 @@ void ScriptRagdoll::skin(Body& b, ModelModule& models, const std::vector<glm::ma
     models.setBoneWorldOverride(b.instance, poseToModel(*b.rig, pose));
 }
 
+HitReaction ScriptRagdoll::hitBody(Body& b, const glm::vec3& point, const glm::vec3& push, float brace, bool fall, const glm::vec3* from,
+                                   const glm::vec3& guard, float wall, ModelModule& models, IRagdollPhysics& physics, int* part) {
+    if (!b.handle && !start(b, models, physics)) return HitReaction::None;
+    std::vector<glm::mat4> bodies;
+    physics.ragdollBodyTransforms(b.handle, bodies);
+    const RagdollDesc& desc = b.powered.desc();
+    int nearest = 0;
+    float best = 1e9f;
+    for (size_t i = 0; i < bodies.size() && i < desc.bodies.size(); ++i) {
+        const float d = distanceToBody(bodies[i], desc.bodies[i].halfExtents, point);
+        if (d < best) {
+            best = d;
+            nearest = static_cast<int>(i);
+        }
+    }
+    if (part) *part = nearest;
+    const glm::vec3 toward = from ? *from - b.powered.root() : glm::vec3(0.0f);
+    if (wall >= 0.0f) b.powered.setWallQuery([wall](const glm::vec3&, const glm::vec3&) { return wall; });
+    else b.powered.setWallQuery(nullptr);
+    const HitReaction r = b.powered.hit(nearest, push, brace, fall, toward, guard);
+    const std::vector<glm::vec3>& pushes = b.powered.pushes();
+    for (size_t i = 0; i < pushes.size(); ++i)
+        if (glm::length(pushes[i]) > 1e-4f) physics.pushRagdollBody(b.handle, static_cast<int>(i), pushes[i]);
+    if (r == HitReaction::Fall) ++b.falls;
+    return r;
+}
+
+void ScriptRagdoll::bumpBodies(float dt, ModelModule& models, IRagdollPhysics& physics) {
+    // The bodies as the check sees them: a ragdoll's parts (now and a frame ago), else a standing capsule at its feet.
+    auto shapeOf = [&](const Body& b) {
+        BumpBody s;
+        const glm::mat4 at = models.transform(b.instance);
+        s.feet = glm::vec3(at[3]);
+        if (b.rig) {
+            const float tall = (b.rig->boundsMax.y - b.rig->boundsMin.y) * glm::length(glm::vec3(at[1]));
+            if (tall > 0.3f && tall < 6.0f) s.height = tall;
+        }
+        if (b.handle && !b.partsNow.empty()) {
+            s.parts = b.partsNow;
+            s.before = b.partsBefore;
+            for (const RagdollBody& rb : b.powered.desc().bodies) s.halfExtents.push_back(rb.halfExtents);
+        }
+        return s;
+    };
+    for (auto& [moverId, mover] : m_bodies) {
+        if (!mover.bumps || !mover.handle || mover.partsNow.empty() || mover.partsBefore.size() != mover.partsNow.size()) continue;
+        const BumpBody moving = shapeOf(mover);
+        const glm::vec3 moverAt = mover.powered.root();
+        for (auto& [struckId, struck] : m_bodies) {
+            if (struckId == moverId || !struck.bumps || struck.bumpWait > 0.0f) continue;
+            if (!models.model(models.instanceModel(struck.instance))) continue;
+            const BumpBody other = shapeOf(struck);
+            const glm::vec3 gap = other.feet - moverAt;
+            if (glm::dot(glm::vec2(gap.x, gap.z), glm::vec2(gap.x, gap.z)) > 9.0f) continue; // more than 3 m apart: no part reaches
+            const std::optional<RagdollBump> bump = findBump(moving, other, dt, m_bumpRules);
+            if (!bump) continue;
+            int part = -1;
+            const HitReaction r = hitBody(struck, bump->point, bump->push, 0.0f, false, &moverAt, glm::vec3(0.0f), -1.0f, models, physics, &part);
+            struck.bumpWait = 0.35f; // one bump a blow, not one a frame while they touch
+            if (r == HitReaction::None) continue;
+            const std::string partName = part >= 0 && size_t(part) < struck.powered.desc().bodies.size() ? struck.powered.desc().bodies[size_t(part)].name : std::string();
+            if (std::getenv("KHY_RAGDOLL_BUMPS"))
+                log::get("Scripts")->info("ragdoll: {} ran into {} at {:.1f} m/s: {} on its {}", mover.instance, struck.instance, bump->closing, toString(r), partName);
+            if (m_vm) {
+                const uint32_t a = struck.instance, by = mover.instance;
+                const float speed = glm::length(bump->push);
+                m_vm->callHookWith("RagdollBump", [a, by, r, speed, partName](lua_State* L) {
+                    lua_pushinteger(L, static_cast<lua_Integer>(a));
+                    lua_pushinteger(L, static_cast<lua_Integer>(by));
+                    lua_createtable(L, 0, 3);
+                    lua_pushstring(L, toString(r));
+                    lua_setfield(L, -2, "reaction");
+                    lua_pushstring(L, partName.c_str());
+                    lua_setfield(L, -2, "part");
+                    lua_pushnumber(L, static_cast<lua_Number>(speed));
+                    lua_setfield(L, -2, "push");
+                    return 3;
+                });
+            }
+        }
+    }
+    for (auto& [id, b] : m_bodies) {
+        b.partsBefore = b.partsNow;
+        b.bumpWait = std::max(0.0f, b.bumpWait - dt);
+    }
+}
+
 void ScriptRagdoll::update(float dt) {
     if (m_bodies.empty() || !(dt > 0.0f)) return;
     ModelModule* models = m_models ? m_models() : nullptr;
@@ -508,6 +595,7 @@ void ScriptRagdoll::update(float dt) {
     if (!models || !physics) return;
     dt = std::min(dt, 0.1f);
     for (auto& [id, b] : m_bodies) {
+        b.partsNow.clear(); // filled below while it is a ragdoll (the bumps' check)
         if (!b.handle) continue;
         if (!models->model(models->instanceModel(b.instance))) {
             stop(b, *models, physics);
@@ -537,6 +625,7 @@ void ScriptRagdoll::update(float dt) {
             continue;
         }
         physics->driveRagdoll(b.handle, b.powered.drive());
+        b.partsNow = bodies;
         if (std::getenv("KHY_RISE_TRACE") && b.powered.state() == PoweredRagdoll::State::Rising) {
             const RagdollDrive dd = b.powered.drive();
             const size_t pi = static_cast<size_t>(b.powered.pelvisIndex());
@@ -544,6 +633,7 @@ void ScriptRagdoll::update(float dt) {
         }
         skin(b, *models, bodies, animModel);
     }
+    bumpBodies(dt, *models, *physics);
 }
 
 void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std::function<IRagdollPhysics*()> physics) {
@@ -564,6 +654,7 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
             mass = ScriptVM::fieldNumber(L, 2, "mass", mass);
             tname = ScriptVM::fieldString(L, 2, "tuning", tname);
         }
+        const bool bumps = !lua_istable(L, 2) || ScriptVM::fieldBool(L, 2, "bump", true);
         if (!(mass >= 5.0f && mass <= 1000.0f)) return luaL_error(L, "ragdoll.add: mass must be 5 to 1000 kg");
         if (rig->bones.empty() || findRagdollBone(*rig, "Pelvis") < 0) {
             lua_pushnil(L);
@@ -575,6 +666,7 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         b.source = m_vm ? m_vm->currentSourceCopy() : std::string();
         b.rig = rig;
         b.mass = mass;
+        b.bumps = bumps;
         std::string why;
         b.tuningName = tname;
         if (const RagdollTuning* t = tuning(tname, &why)) b.tuning = *t;
@@ -644,31 +736,14 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
             lua_setfield(L, -2, "why");
             return 1;
         }
-        if (!b->handle && !start(*b, *mm, *physics)) {
+        int nearest = 0;
+        const HitReaction r = hitBody(*b, point, push, brace, fall, haveFrom ? &from : nullptr, guard, wall, *mm, *physics, &nearest);
+        if (!b->handle) {
             lua_pushstring(L, "none");
             lua_setfield(L, -2, "reaction");
             return 1;
         }
-        std::vector<glm::mat4> bodies;
-        physics->ragdollBodyTransforms(b->handle, bodies);
         const RagdollDesc& desc = b->powered.desc();
-        int nearest = 0;
-        float best = 1e9f;
-        for (size_t i = 0; i < bodies.size() && i < desc.bodies.size(); ++i) {
-            const float d = distanceToBody(bodies[i], desc.bodies[i].halfExtents, point);
-            if (d < best) {
-                best = d;
-                nearest = static_cast<int>(i);
-            }
-        }
-        const glm::vec3 toward = haveFrom ? from - b->powered.root() : glm::vec3(0.0f);
-        if (wall >= 0.0f) b->powered.setWallQuery([wall](const glm::vec3&, const glm::vec3&) { return wall; });
-        else b->powered.setWallQuery(nullptr);
-        const HitReaction r = b->powered.hit(nearest, push, brace, fall, toward, guard);
-        const std::vector<glm::vec3>& pushes = b->powered.pushes();
-        for (size_t i = 0; i < pushes.size(); ++i)
-            if (glm::length(pushes[i]) > 1e-4f) physics->pushRagdollBody(b->handle, static_cast<int>(i), pushes[i]);
-        if (r == HitReaction::Fall) ++b->falls;
         lua_pushstring(L, toString(r));
         lua_setfield(L, -2, "reaction");
         lua_pushstring(L, nearest < static_cast<int>(desc.bodies.size()) ? desc.bodies[static_cast<size_t>(nearest)].name.c_str() : "");

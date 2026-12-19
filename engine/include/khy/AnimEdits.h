@@ -86,6 +86,7 @@ struct ClipEdit {
     bool trimmed() const { return trimStart > 0.0f || trimEnd >= 0.0f; }
     // Something the game sees: a trim or a fix that is on (marks are only notes).
     bool changesPose() const;
+    // Nothing in it at all: no trim, marks, fixes, warp windows, contacts or events.
     bool empty() const { return !trimmed() && marks.empty() && fixes.empty() && warpWindows.empty() && warpContacts.empty() && events.empty(); }
 };
 
@@ -106,8 +107,10 @@ struct AnimEdits {
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_animation.json"; }
     // A missing file: empty and true. A damaged one: false and why (and nothing changes).
     [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    // Writes the file (false and why when it can't).
     [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
-    std::string toJson() const;
+    std::string toJson() const; // the file's text
+    // Reads the file's text: false and why for a damaged one (and nothing changes).
     [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
 
     // The edit of a clip by name, or null.
@@ -182,6 +185,7 @@ struct ClipLayer {
 
 // The limits a set holds its bones to (the enforced ones).
 struct LimitLayer {
+    // One held bone: its rest turn, the direction it points and its limit.
     struct Held {
         int bone = -1;
         glm::quat rest{ 1.0f, 0.0f, 0.0f, 0.0f };
@@ -198,6 +202,7 @@ struct LimitLayer {
 std::shared_ptr<const ClipLayer> makeClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
 // The same for a clip that mirrors the one `edit` was made on (the fixes land mirrored; the trim is the same).
 std::shared_ptr<const ClipLayer> makeMirroredClipLayer(const ModelData& rig, const ClipEdit& edit, float sampleRate, float duration);
+// The enforced limits of `edits` for `rig`'s bones; null when none is enforced.
 std::shared_ptr<const LimitLayer> makeLimitLayer(const ModelData& rig, const AnimEdits& edits);
 
 // Lays `edits` over `set`: each clip it names gets its layer, a mirrored
@@ -211,6 +216,7 @@ size_t applyAnimEdits(AnimationSet& set, const ModelData& rig, const AnimEdits& 
 
 // ---- the checker
 struct ClipFinding {
+    // A bone past its limit, or one that turned too far in a single frame.
     enum class Kind { Limit, Jump };
     Kind kind = Kind::Limit;
     int frame = 0;

@@ -36,10 +36,10 @@ public:
     struct Settings {
         bool enabled = false;                    // opt-in; games can turn it on by default
         float ringScale = 0.40f;                 // ring radius, fraction of the smaller screen side
-        float markScale = 1.0f;
-        float opacity = 0.85f;
-        float minLoudness = 0.02f;
-        bool captions = true;
+        float markScale = 1.0f;                  // mark size, x (0.25..4)
+        float opacity = 0.85f;                   // of the marks and captions
+        float minLoudness = 0.02f;               // quieter sounds get no mark (0..1)
+        bool captions = true;                    // names beside the marks and at the bottom
         float holdSeconds = 0.8f;                // how long a mark stays after the sound
         // Which categories of sound are shown.
         bool showCategory[size_t(SoundCategory::Count)] = {true, true, true, true, true, true, true};
@@ -55,17 +55,18 @@ public:
         };
     };
 
+    // Settings are read from and saved to `settingsPath`.
     explicit SoundVisualizerModule(std::string settingsPath = "accessibility.json");
     const char* name() const override { return "SoundVisualizer"; }
     bool drawsOnGlTier() const override { return true; } // an ImGui panel
-    std::vector<ModuleDependency> dependencies() const override;
-    void init(Application& app) override;
-    void frameStart(const UpdateContext& ctx) override;
-    void renderUi() override;
-    void shutdown() override;
+    std::vector<ModuleDependency> dependencies() const override; // AudioModule and UiModule, both optional
+    void init(Application& app) override;                 // finds AudioModule, load()s the settings
+    void frameStart(const UpdateContext& ctx) override;    // draws (or clears) the ring overlay
+    void renderUi() override;                              // the ImGui settings window while showPanel
+    void shutdown() override;                              // closes the overlay document
 
-    Settings settings;
-    bool showPanel = false;
+    Settings settings;      // the player's choices (load/save)
+    bool showPanel = false; // the settings window is open
 
     // Reads the settings from a file.
     bool load(); // false: no file or a bad one (logged); the defaults stay
@@ -82,35 +83,35 @@ public:
     // of the place and never stops, so a caption for it would never leave
     // the screen (task 128c: "[Default Ambient]" floated over the editor).
     static std::string bottomCaption(const ActiveSound& s, const std::string& materialName, uint32_t moodBed);
+    // A material's name as a caption shows it: empty for the default
+    // material (id 0, or a table entry named "Default"), which says nothing
+    // about the sound.
+    static std::string captionMaterial(uint32_t material, const std::string& name);
     // The caption beside a mark on the ring: the materials heard from that
     // direction and the category, "Wood + Stone Impact", "(muffled)" when
     // every one of them came through a wall. The caller leaves the default
     // material out of `materials`, so a plain hit reads "Impact", not
     // "Default Impact" (task 152).
-    // A material's name as a caption shows it: empty for the default
-    // material (id 0, or a table entry named "Default"), which says nothing
-    // about the sound.
-    static std::string captionMaterial(uint32_t material, const std::string& name);
     static std::string ringCaption(const std::vector<std::string>& materials, SoundCategory category, bool muffled);
 
 private:
-    void drawOverlay(float dt);
-    bool makeDocument();
-    ui::Element pooled(std::vector<ui::Element>& pool, size_t index, const char* cls);
-    void drawPanel();
+    void drawOverlay(float dt); // the marks and captions for this frame
+    bool makeDocument();        // the overlay document, once (false without a running UiModule, logged once)
+    ui::Element pooled(std::vector<ui::Element>& pool, size_t index, const char* cls); // pool[index], made with class `cls` if new
+    void drawPanel();           // the ImGui settings window
 
-    Application* m_app = nullptr;
-    AudioModule* m_audio = nullptr;
-    struct Mark { ActiveSound sound; float level = 0.0f; };
-    std::unordered_map<uint32_t, Mark> m_marks;
-    std::string m_path;
-    ui::Document m_doc = nullptr;
-    ui::Element m_marksEl = nullptr;
-    ui::Element m_bottomEl = nullptr;
+    Application* m_app = nullptr;    // set in init()
+    AudioModule* m_audio = nullptr;  // the sounds to show (null: nothing to show)
+    struct Mark { ActiveSound sound; float level = 0.0f; }; // a sound held on screen; level fades after it stops
+    std::unordered_map<uint32_t, Mark> m_marks; // by the sound's id
+    std::string m_path;              // the settings file
+    ui::Document m_doc = nullptr;    // the overlay
+    ui::Element m_marksEl = nullptr; // the marks' parent
+    ui::Element m_bottomEl = nullptr; // the bottom caption line
     std::vector<ui::Element> m_bars, m_captionEls; // reused every frame; extras hidden
-    size_t m_barsShown = 0, m_captionsShown = 0;
-    std::string m_bottomShown;
-    bool m_noUiLogged = false;
+    size_t m_barsShown = 0, m_captionsShown = 0; // how many of each were shown last frame
+    std::string m_bottomShown;       // the bottom caption last written
+    bool m_noUiLogged = false;       // the "needs a UiModule" warning was given
 };
 
 } // namespace khy

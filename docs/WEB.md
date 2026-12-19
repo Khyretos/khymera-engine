@@ -9,9 +9,11 @@ which every current browser has.
 Status (P5, [plans/rhi.md](plans/rhi.md) R3): **starter_game builds and
 plays in a browser** (checked in headless Chromium on a software GPU). What
 the GL tier draws today (models, Lua, the sky, shadows, the menus, the tone
-map) draws on the web the same way; what it doesn't draw yet (terrain,
-ocean, particles, the Lua 2D layer: R2 part 5c) isn't there on the web
-either.
+map, terrain, the ocean, particle effects, the Lua 2D layer, the day and
+night cycle) draws on the web the same way; what it doesn't draw
+(volumetric clouds, hair strands, the editor: compute or Vulkan only, see
+[plans/rhi.md](plans/rhi.md)) isn't there on the web either. The log's
+"GL tier: left out" line names what a game goes without.
 
 ## Build and export
 

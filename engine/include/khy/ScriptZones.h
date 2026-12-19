@@ -25,10 +25,10 @@ public:
     // The project's zone edits (zones.json): zones the editor made are added now, and a script's zone by that name
     // takes its place and size from them.
     void setEdits(ZoneEdits edits);
-    const ZoneEdits& edits() const { return m_edits; }
+    const ZoneEdits& edits() const { return m_edits; } // the editor's zones and changes, as zones.json keeps them
     // Things a script reports itself (zone.track): their positions are asked for, by a Lua function, each frame.
     void tracked(ScriptVM& vm, std::vector<ZoneSubject>& out);
-    size_t trackedCount() const { return m_tracked.size(); }
+    size_t trackedCount() const { return m_tracked.size(); } // how many things zone.track follows
     // One frame: where the things are. Tells the scripts what happened.
     void update(float dt, ScriptVM& vm, std::span<const ZoneSubject> subjects);
     // Told about every Enter and Leave after the scripts were (the wires listen here).
@@ -44,20 +44,24 @@ public:
     std::string sourceOf(int id) const;
     // The editor's: a zone made by the editor (it will be saved), and a change to any zone.
     int addEditorZone(ZoneDesc desc);
+    // Changes zone `id` (kept in the edits: the editor's own by order, a named one in `changed`); false when there is none.
     bool changeZone(int id, const ZoneDesc& desc);
+    // Removes zone `id` and its callbacks (an editor zone leaves the edits too); false when there is none.
     bool removeZone(int id);
     // A zone made for something else (a thing's zone part): never saved in zones.json, goes when removeOwnedZone says.
     int addOwnedZone(ZoneDesc desc, const std::string& source);
-    bool removeOwnedZone(int id);
+    bool removeOwnedZone(int id); // removes an addOwnedZone zone; false when there is none
     // What a zone has done: how many times something entered it.
     uint64_t entered(int id) const;
 
 private:
+    // A zone's owner script ("" = the editor), its callbacks and how often it was entered.
     struct Entry {
         std::string source;
         int onEnter = 0, onLeave = 0, inside = 0; // Lua function refs (0: none)
         uint64_t entered = 0;
     };
+    // One zone.track subject: its kind and id, and the Lua function that gives its position.
     struct Tracked {
         std::string kind;
         uint32_t id = 0;

@@ -23,13 +23,15 @@ public:
     void setWires(WireSet wires);
     // Once a frame: delayed wires that are due, and zones that were added, moved or removed as things to wire.
     void update(float dt, ScriptVM& vm, ScriptZones& zones);
+    // A script unloaded: the wires and wire.on listeners it made go.
     void release(const std::string& source);
-    WireBus& bus() { return m_bus; }
-    const WireBus& bus() const { return m_bus; }
+    WireBus& bus() { return m_bus; }             // the bus that carries outputs to inputs
+    const WireBus& bus() const { return m_bus; } // the bus (read only)
     // A zone fired: wires from it go (called by ScriptZones' owner).
     void zoneFired(const std::string& zone, const std::string& output, const std::string& kind, uint32_t id);
 
 private:
+    // One wire.on: the thing's output it hears, its function and whether it fires once.
     struct Listener {
         std::string thing, output, source;
         int ref = 0;

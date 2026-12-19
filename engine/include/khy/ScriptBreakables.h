@@ -87,6 +87,7 @@ class ScriptBreakables {
 public:
     // Set by ScriptModule: the look of a model by the id models.load gave (null when there is no such model).
     std::function<std::shared_ptr<const BreakableLook>(long long)> modelLook;
+    // The boxes' pieces live in `world`.
     explicit ScriptBreakables(RigidWorld& world);
     ~ScriptBreakables();
     ScriptBreakables(const ScriptBreakables&) = delete;
@@ -115,6 +116,7 @@ public:
     // Local only for now: not offered to the network. 0 when the world is full.
     uint32_t makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options, std::vector<glm::vec3> chunkColors,
                            const std::string& source);
+    // Takes a box away (onGone for its network id, onRemoved).
     void remove(uint32_t id);
 
     // The editor's Delete: every breakable whose key (keyOf) is in `keys` is taken out of the world (not drawn, not
@@ -187,7 +189,7 @@ public:
     // Hosting began: offer every box without a network id to onMade again.
     // Hosting ended: forget them all.
     void replicateAll();
-    void forgetNetIds();
+    void forgetNetIds(); // hosting ended: every box loses its network id
     // For a client: a box built from the host's description takes its id.
     void setNetId(uint32_t id, uint16_t netId);
     // A box's description and owner (world saves); null / "" when unknown.
@@ -343,6 +345,7 @@ private:
         std::map<uint32_t, glm::vec3> moved; // how far from where it was made
         bool operator==(const PieceEdits& o) const { return removed == o.removed && hidden == o.hidden && moved == o.moved; }
     };
+    // One box (or structure, or model with dents): its pieces in m_rigid plus what the script gave it.
     struct Item {
         uint32_t id = 0;
         std::string source;
@@ -390,7 +393,7 @@ private:
     // A blow on a whole model with dents (Item::dents): a dent, and past the material's crease a fold through the
     // hit. `point` and `velocity` in the world. True when it moved.
     bool dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);
-    void offer(Item& item);
+    void offer(Item& item); // hands a box to the network (onMade) once; structures stay local
     // How burnt a piece is (0..1), its parent's when it was cut after the charring.
     float charOf(const Item& item, const RigidFracture& f, uint32_t chunk) const;
     static std::string homeKey(const std::string& source, const glm::vec3& at, const RigidFracture* f); // "break:<script>@<cm x,y,z>:<pieces>": its saved key
@@ -402,6 +405,8 @@ private:
     static constexpr unsigned kAllLists = 15u;
     static_assert(kHeldBit == 1u << kHeldList && kLooseBit == 1u << kLooseList && kGlassBit == 1u << kGlassList && kRestBit == 1u << kRestList);
     unsigned refreshMeshes() const; // the pieces that moved or opened made again; returns the lists that changed (bits)
+    // A box's pieces as last drawn, kept so only what moved, opened or was dented is made again: each piece's place,
+    // triangles (plain and with pictures), the model's own triangles inside it, its caps and the list it is drawn in.
     struct ItemMesh {
         uint64_t version = 0;
         std::vector<glm::mat4> at;
@@ -430,6 +435,7 @@ private:
     bool m_onlyOn = false;     // setOnly: only m_only's breakables drawn
     std::set<uint32_t> m_only;
     void redrawAll(); // every piece looked at and drawn again (after the cut or Isolate changed)
+    // What the lists were last made from (each box's id and version), so only a change remakes them.
     struct Drawn {
         std::vector<std::pair<uint32_t, uint64_t>> items; // id, version
         std::vector<Vertex> lists[kLists];                 // held, loose, glass, resting
@@ -474,6 +480,7 @@ private:
     mutable std::unordered_set<uint64_t> m_bucketDirty;
     mutable std::unordered_map<uint64_t, std::vector<PieceRange>> m_bucketPieces; // instancedPieces: the pieces' runs of a loose bucket
     mutable std::unordered_map<uint64_t, std::vector<Vertex>> m_buckets;
+    // A metal plate that dents where something hits it fast enough (plateSpeed).
     struct Plate {
         Dents dents;
         RigidWorld::BodyId body = RigidWorld::kNoBody;
@@ -487,7 +494,7 @@ private:
     std::vector<Plate> m_plates;
     float m_time = 0.0f;
     static constexpr uint32_t kPlateIds = 0xffff0000u; // bucket ids of plates: kPlateIds + index
-    void platesFromContacts(const std::vector<RigidWorld::Contact>& contacts);
+    void platesFromContacts(const std::vector<RigidWorld::Contact>& contacts); // the step's fast contacts dent the plates they touch
 };
 
 } // namespace khy

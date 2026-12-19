@@ -57,6 +57,7 @@ public:
     // From the network (the owner routes kTableSubscribe / kTableUnsubscribe
     // / kTableRows here).
     void received(uint16_t kind, int fromPlayer, const std::vector<uint8_t>& payload);
+    // A player left: the server forgets their watches.
     void playerLeft(int player);
     // Follows the role (hosting, joined, offline), sends what changed, and
     // runs the watchers' callbacks.
@@ -67,16 +68,25 @@ public:
     std::function<void(const std::string& line)> warn;
 
 private:
+    // Where rows come from: nowhere (offline), this machine's server (host) or the host.
     enum class Source : uint8_t { None, Local, Remote };
+    // One net.watch: its callback and the script that made it.
     struct View {
         int ref = 0; // callback (0: none)
         std::string source;
     };
+    // Sends what the server has queued: the local client's share straight in, the rest over the link.
     void flush();
+    // The Lua value at `index` as a row: all of it encoded, plus its top-level
+    // string-keyed scalars as filter fields; false (and `error`) when too big or unsupported.
     bool rowFromLua(lua_State* L, int index, net::TableRow& row, std::string& error) const;
+    // A boolean, string or number encoded for filters (3.0 is stored as 3); false for anything else.
     static bool scalar(lua_State* L, int index, std::string& out);
+    // A row key: a string or a whole number, else a Lua error naming `what`.
     static bool keyFromLua(lua_State* L, int index, std::string& out, const char* what);
+    // The id of the watch passed as argument 1, else a Lua error (stopped or not a watch).
     uint32_t viewArg(lua_State* L, const char* what) const;
+    // The name of the table passed as argument 1 (tbl:fn(...)); a Lua error unless this machine serves.
     std::string tableArg(lua_State* L, const char* what) const;
 
     ScriptVM& m_vm;

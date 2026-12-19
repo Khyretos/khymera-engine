@@ -20,7 +20,7 @@ functions:
     alpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),
     seeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),
     trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,
-    four or six wheel parts, or there are 32 vehicles already.
+    four or six wheel parts, or there are 32 vehicles already. A vehicle kind from data/vehicles.json: vehicle.spawnKind.
   returns_vary: true
   params:
   - {name: model, type: "string|InstanceId", doc: "A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model"}
@@ -33,6 +33,41 @@ functions:
   example: |
     local bike = vehicle.spawn("POLYGON_Street_Racer/SM_Veh_Motorbike_01", Vec(3, 0.5, 0))
     player.ride(bike)
+- name: spawnKind
+  tip: Makes a vehicle of a kind in the game's data/vehicles.json (its model and options).
+  doc: |
+    G942. The kind's model, or its standin when the model can't be made (its pack is not installed), with the kind's
+    "vehicle" options and opts over them; then the same as vehicle.spawn (and the same spawn guard in test runs).
+    vehicle.state gives its kind. data/vehicles.json is a list: {kind, label, model, standin, vehicle = {...}} plus the
+    game's own fields, which the engine leaves alone. The editor's Game data panel edits it; a save is read at the next call.
+  returns_vary: true
+  params:
+  - {name: kind, type: string, doc: "The kind's name in data/vehicles.json"}
+  - {name: pos, type: Vec, doc: "Where its origin goes (a little above street or yard ground)"}
+  - {name: opts, type: table, optional: true, doc: "vehicle.spawn's options over the kind's own (yaw, mayFall, ...)"}
+  returns:
+  - {name: id, type: integer, doc: "The vehicle, or nil"}
+  - {name: why, type: string, doc: "Why not, when it is nil"}
+  errors: []
+  example: |
+    local truck = vehicle.spawnKind("pickup_truck", Vec(4, 0.4, 10), { yaw = 90 })
+- name: kinds
+  tip: The game's kinds of vehicle from data/vehicles.json, in the file's order.
+  doc: Each entry as written, the game's own fields too (a price, a load), with kind and label filled in. Empty without the file.
+  params: []
+  returns:
+  - {name: kinds, type: table, doc: "{ {kind, label, model, standin, vehicle, ...}, ... }"}
+  errors: []
+  example: for _, k in ipairs(vehicle.kinds()) do print(k.kind, k.label) end
+- name: kind
+  tip: One kind of vehicle from data/vehicles.json, or nil.
+  doc: The entry as written, with kind and label filled in (label is the kind when the file has none).
+  params:
+  - {name: name, type: string, doc: "The kind's name"}
+  returns:
+  - {name: kind, type: table, doc: "{kind, label, model, standin, vehicle, ...} or nil"}
+  errors: []
+  example: local k = vehicle.kind("motorbike"); print(k and k.model)
 - name: drive
   tip: Sets a vehicle's throttle, brake and steering.
   doc: |
@@ -45,10 +80,10 @@ functions:
   errors: ["there is no such vehicle"]
 - name: state
   tip: Where a vehicle is and how fast it goes.
-  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper''s, vehicle.tip), trayHinge (what the tray turns about: its floor''s back bottom edge, in the model''s space), bodyMin and bodyMax (its body''s box in the model''s space after any turn to face +Z), turned (that turn: +90 the model''s +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
+  doc: '{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper''s, vehicle.tip), trayHinge (what the tray turns about: its floor''s back bottom edge, in the model''s space), bodyMin and bodyMax (its body''s box in the model''s space after any turn to face +Z), turned (that turn: +90 the model''s +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body''s model copy), kind (its kind in data/vehicles.json, vehicle.spawnKind), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike''s, degrees, + to its right)}.'
   params:
   - {name: id, type: integer, doc: "The vehicle"}
-  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, fallen, lean}"}]
+  returns: [{name: state, type: table, doc: "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, kind, fallen, lean}"}]
   errors: ["there is no such vehicle"]
 - name: upright
   tip: Stands a fallen bike back on its wheels where it lies.
@@ -228,6 +263,23 @@ functions:
   returns: [{name: paint, type: table, doc: "{main, secondary, tertiary, decal, slots} as models.paint"}]
   errors: ["there is no such vehicle"]
   example: vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})
+- name: damage
+  tip: Turns a vehicle's damage on and reads it; a cage that bends and parts that come off.
+  doc: |
+    Off until on = true (G438): a hit costs health and dents the body where it landed, a hit at a corner bends that
+    wheel, health below 1 weakens the engine, deep water drowns it (vehicle.repair mends it). cage = true puts the
+    body on a cage that bends like sheet metal (task 200: FEMFX when the build has it, else springs; "femfx" or
+    "springs" picks one); parts = true lets doors and bumpers hang after a hard hit near them and tear off after more
+    (docs/VEHICLES.md "A cage that bends, doors and bumpers that come off"). Both are set up at the first hit.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: opts, type: table, optional: true, doc: "{on, toughness (2 = half the hurt), wade (m of water that drowns it), cage (true, \"femfx\" or \"springs\"), parts}"}
+  returns:
+  - {name: state, type: table, doc: "{on, health, drowned, totalled, hits, bent, dents, power, cage (the solver or \"none\"), parts = {{name, state, harm}, ...}}"}
+  errors: ["there is no such vehicle"]
+  example: |
+    vehicle.damage(car, {on = true, cage = true, parts = true})
+    for _, p in ipairs(vehicle.damage(car).parts) do print(p.name, p.state) end
 - name: woke
   tip: The parked vehicles that woke this frame.
   doc: Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.

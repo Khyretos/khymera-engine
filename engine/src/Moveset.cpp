@@ -187,9 +187,12 @@ void readAttack(const nlohmann::json& j, AttackDesc& a) {
     a.feintUntil = num(j, "feintUntil", a.feintUntil);
     a.feintCost = num(j, "feintCost", a.feintCost);
     a.momentum = num(j, "momentum", a.momentum);
+    a.bladeMass = num(j, "bladeMass", a.bladeMass);
     a.unblockable = flag(j, "unblockable", a.unblockable);
     a.sweep = flag(j, "sweep", a.sweep);
     a.wallRecoil = flag(j, "wallRecoil", a.wallRecoil);
+    // Task 186: "blunt", "edge" or "point" (khy/Wounds.h); anything else keeps what it was.
+    if (StrikeCut cut = a.cut; strikeCutNamed(text(j, "cut", ""), cut)) a.cut = cut;
     auto window = [&](const char* key, AttackWindowKind kind) {
         auto it = j.find(key);
         if (it != j.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() && (*it)[1].is_number())
@@ -284,6 +287,8 @@ bool loadWeapon(const std::string& textIn, Weapon& out, std::string* error) {
         // a 1.5 rad arc of arm + blade over the active part).
         if (m.attack.momentum <= 0.0f)
             m.attack.momentum = w.mass * 1.5f * (w.length + 0.6f) / std::max(m.attack.active, 0.05f);
+        // Task 177: the blade's mass for its cutting energy (only targets with cut resistance read it).
+        if (m.attack.bladeMass <= 0.0f) m.attack.bladeMass = w.mass;
         w.moves.push_back(std::move(m));
     }
     const std::vector<std::string> problems = w.check();

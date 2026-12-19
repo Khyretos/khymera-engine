@@ -1412,6 +1412,23 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     // This is the "Sleeping" state from docs/PERFORMANCE_NOTES.md's RayFire/
     // Chaos research, and FEMFX already had it built in.
     AMD::FmEnableSleeping(fm(m_scene), obj->tetMesh, true);
+    // How still is still (Windows list E on 49e3e11e1, 220-autofire: wood splinters stood on their points after the
+    // wall broke). FEMFX's defaults are tuned loose: every vertex under 2 m/s and their average under 0.15 m/s for 20
+    // steps (a third of a second here). A tall splinter left nearly upright starts to tip slowly: one 1 m long, 2 degrees
+    // off upright, still averages about 0.11 m/s after 0.33 s, so it went to sleep mid-fall and stayed standing. Now the
+    // average must stay under 0.03 m/s and every vertex under 0.25 m/s for 45 steps (0.75 s): by then the same splinter
+    // turns at over 1 rad/s and falls. Resting pieces still sleep, a little later. Fracture pieces inherit these
+    // (FEMFXMeshConnectedComponents copies them). KHY_FEMFX_SLEEP=old gives FEMFX's own, to compare;
+    // KHY_PIECE_POISE=1 logs how many sleeping pieces rest off balance (offBalanceSleepers).
+    static const bool oldSleep = [] {
+        const char* e = std::getenv("KHY_FEMFX_SLEEP");
+        return e && std::string(e) == "old";
+    }();
+    if (!oldSleep) {
+        AMD::FmSetSleepMaxSpeedThreshold(obj->tetMesh, 0.25f);
+        AMD::FmSetSleepAvgSpeedThreshold(obj->tetMesh, 0.03f);
+        AMD::FmSetSleepStableCount(obj->tetMesh, 45);
+    }
 
     obj->sceneBufferId = AMD::FmAddTetMeshBufferToScene(fm(m_scene), obj->tetMeshBuffer);
     obj->material = material;
@@ -1694,6 +1711,15 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
         collectImpacts(ctx.fixedDt);
     }
     own[PartImpacts] = lap.lapMs();
+    // KHY_PIECE_POISE=1: every 5 s, the broken pieces asleep with their centre of mass outside what they stand on.
+    static const bool poiseLog = std::getenv("KHY_PIECE_POISE") != nullptr;
+    if (poiseLog && m_physicsTick % 300 == 0) {
+        float worst = 0.0f;
+        int pieces = 0;
+        const int off = offBalanceSleepers(&worst, &pieces);
+        log::get(name())->info("pieces asleep off balance: {} of {} sleeping broken pieces (worst: centre {:.1f} cm past its footing){}", off, pieces,
+                               100.0f * worst, std::getenv("KHY_FEMFX_SLEEP") ? " [FEMFX's own sleep]" : "");
+    }
     {
         KHY_PROFILE_SCOPE("Physics.breakables");
         updateBreakables();

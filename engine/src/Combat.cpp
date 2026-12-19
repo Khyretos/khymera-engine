@@ -178,6 +178,8 @@ bool Combatant::attack(const AttackDesc& a) {
     if ((m_state != State::Idle && !inWindow(AttackWindowKind::Cancel) && !dodgeChains()) || m_blockHold > 0.0f) return false;
     // A tired fighter can still swing with some stamina left, not with none.
     if (m_stamina <= 0.0f || m_stamina < a.staminaCost * 0.5f) return false;
+    // Its weapon arm was cut off (task 186): the weapon is on the floor and it is in no state to fight.
+    if (!m_wounds.armed()) return false;
     m_attack = a;
     m_blocking = false;
     m_hitThisSwing.clear();
@@ -218,8 +220,14 @@ bool Combatant::dodge() {
 void Combatant::getUp() {
     if (m_state == State::Knockdown) {
         m_poise = m_stats.maxPoise;
-        enter(State::Idle);
+        // Without a leg it does not stand up again: it crawls (task 186).
+        enter(m_wounds.crawling() ? State::Crawling : State::Idle);
     }
+}
+
+bool Combatant::holdsWound() const {
+    if (m_state == State::Dead || m_state == State::Knockdown || m_state == State::Crawling) return false;
+    return healthFraction() < m_stats.holdWoundBelow;
 }
 
 void Combatant::heal(float amount) {
@@ -237,11 +245,16 @@ void Combatant::reset() {
     m_hold = 0.0f;
     m_hitThisSwing.clear();
     m_partHealth = m_partMax; // the horns grow back for the next round
+    m_wounds.clear();         // and the limbs
+    m_bledOut = false;
+    m_lastCutBy = 0;
     enter(State::Idle);
 }
 
 void Combatant::setHurtBoxes(const std::vector<HurtBox>& boxes) {
     m_hurt = boxes;
+    // A part that was cut off is no longer there to hit (task 186).
+    if (m_wounds.limbsOff() > 0) std::erase_if(m_hurt, [&](const HurtBox& h) { return m_wounds.off(h.part); });
     if (m_hurt.empty()) return;
     glm::vec3 lo = m_hurt[0].shape.a, hi = lo;
     for (const HurtBox& h : m_hurt) {
@@ -267,6 +280,7 @@ void Combatant::setParts(const HitboxSet& set) {
     m_partMax.assign(set.capsules.size(), 0.0f);
     for (size_t i = 0; i < set.capsules.size(); ++i) m_partMax[i] = std::max(0.0f, set.capsules[i].breakHealth);
     m_partHealth = m_partMax;
+    m_wounds.setParts(set);
 }
 
 float Combatant::partHealth(int part) const {
@@ -279,7 +293,7 @@ bool Combatant::partBroken(int part) const {
 }
 
 void Combatant::stun(float seconds) {
-    if (m_state == State::Dead || m_state == State::Knockdown) return;
+    if (m_state == State::Dead || m_state == State::Knockdown || m_state == State::Crawling) return;
     m_stunLength = seconds;
     enter(State::Stunned);
 }
@@ -303,6 +317,16 @@ void Combatant::update(float dt) {
     m_blockTime += dt;
     m_blockHold = std::max(0.0f, m_blockHold - dt);
     if (m_state == State::Dead) return;
+    // Task 177: a cut-off limb bleeds.
+    if (m_stats.bleed > 0.0f && m_wounds.limbsOff() > 0) {
+        m_health = std::max(0.0f, m_health - m_stats.bleed * static_cast<float>(m_wounds.limbsOff()) * dt);
+        if (m_health <= 0.0f) {
+            m_bledOut = true;
+            m_blocking = false;
+            enter(State::Dead);
+            return;
+        }
+    }
     if (m_sinceSpend >= m_stats.regenDelay && m_state != State::Knockdown) {
         const float rate = m_stats.staminaRegen * (blocking() ? m_stats.blockRegenScale : 1.0f);
         m_stamina = std::min(m_stats.maxStamina, m_stamina + rate * dt);
@@ -402,6 +426,30 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     e.damage = damage;
     m_health = std::max(0.0f, m_health - damage);
     m_poise -= a.poiseDamage * (box ? box->poiseScale : 1.0f) * e.strikeScale;
+    // Task 186, wounds: a point into a vital part kills, an edge that has cut deep enough takes the part off.
+    e.cut = attacker.strikeCut();
+    // Task 177: what an edged blade carries into the part (its mass and momentum), when the attack says.
+    float energy = -1.0f;
+    if (e.cut == StrikeCut::Edge && a.bladeMass > 0.0f && a.momentum > 0.0f) energy = a.momentum * a.momentum / (2.0f * a.bladeMass) * e.strikeScale;
+    WoundResult wound;
+    if (box) wound = m_wounds.take(box->part, damage, e.cut, m_stats.leftHanded, energy);
+    if (energy >= 0.0f) {
+        e.energy = energy;
+        e.absorbed = wound.absorbed;
+        e.cutThrough = wound.through;
+        e.stuck = wound.stuck;
+        // The momentum it lost (it goes as the square root of the energy), back toward the attacker.
+        const float kept = energy > 0.0f ? std::sqrt(std::max(0.0f, wound.energyLeft) / energy) : 1.0f;
+        e.bladeBack = -away * (a.momentum * (1.0f - kept));
+    }
+    if (wound.severed) m_lastCutBy = attacker.id();
+    e.vital = wound.vital;
+    e.severed = wound.severed;
+    e.limb = wound.limb;
+    e.dropsWeapon = wound.dropsWeapon;
+    e.pain = wound.pain;
+    e.crawls = wound.crawls;
+    if (wound.kills) m_health = 0.0f;
     if (box && box->part >= 0 && static_cast<size_t>(box->part) < m_partHealth.size()) {
         float& part = m_partHealth[static_cast<size_t>(box->part)];
         if (m_partMax[static_cast<size_t>(box->part)] > 0.0f && part > 0.0f) {
@@ -415,6 +463,21 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     if (m_health <= 0.0f) {
         e.outcome = HitOutcome::Killed;
         enter(State::Dead);
+    } else if (m_state == State::Crawling) {
+        // Already crawling: hurt, nothing more (it can't fall further).
+        e.outcome = HitOutcome::Hit;
+        m_poise = std::max(m_poise, 0.0f);
+    } else if (wound.crawls) {
+        // A leg off: down, and it stays down (getUp() then crawls).
+        e.outcome = HitOutcome::Knockdown;
+        m_poise = 0.0f;
+        enter(State::Knockdown);
+    } else if (wound.pain) {
+        // An arm off: held in pain (it screams, holds the stump), through super armour too.
+        e.outcome = HitOutcome::Hit;
+        m_blockHold = 0.0f;
+        m_stunLength = std::max(m_stats.painTime, a.hitStun);
+        enter(State::Stunned);
     } else if (superArmor()) {
         // Takes it without flinching: the move goes on, nothing pushes it.
         e.outcome = HitOutcome::Hit;
@@ -500,6 +563,18 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_fightersCulled = m_boxesCulled = 0;
     for (auto& c : m_all)
         if (c) c->update(dt);
+    // Task 177: who bled to death this step, as a Killed event of its own.
+    for (auto& c : m_all) {
+        if (!c || !c->takeBledOut()) continue;
+        HitEvent e;
+        e.attacker = c->lastCutBy();
+        e.target = c->id();
+        e.outcome = HitOutcome::Killed;
+        e.attack = "bleeding";
+        e.bled = true;
+        e.point = c->feet();
+        m_events.push_back(std::move(e));
+    }
     rebuildGrid();
     // How far any body reaches out from its feet (arms out, a long tail),
     // so the grid search below can't miss one.
@@ -617,7 +692,14 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                 a.hold(e.hitStop);
                 t.hold(e.hitStop);
             }
+            const bool stuck = e.stuck;
             m_events.push_back(std::move(e));
+            if (stuck) {
+                // Task 177: the blade stopped in the body: the swing ends there, and pulling it out holds the attacker.
+                a.markHit(0);
+                a.stun(atk.recoilStun);
+                break;
+            }
             if (!atk.sweep) {
                 a.markHit(0); // "landed": no second target this swing
                 break;

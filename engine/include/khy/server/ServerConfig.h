@@ -27,6 +27,7 @@ struct ServerConfig {
     std::vector<std::string> directories; // "host:port" of directories to register with (public servers)
     bool isPublic = false;             // "public": register with `directories`
     uint16_t directoryPort = 27950;    // UDP, when this server has the directory role
+    std::string directoryHost;         // directory role: this machine's public name, for servers on its own network (row 83)
     std::string relay;                 // "host[:port]" of a relay: players join by code, no port forwarding
     uint16_t relayPort = 27970;        // UDP, when this server has the relay role
     uint16_t relaySlots = 64;          // relay role: players relayed at once, each on a port above relayPort
@@ -34,6 +35,8 @@ struct ServerConfig {
     std::string storage;               // where the server keeps data (docs/STORAGE.md); "" = sqlite:<saveDir>/server.db
     bool clientScores = false;         // leaderboard: players may send their own scores (easy to cheat; see the docs)
     bool browsers = true;              // also take browser players: WebSocket on TCP `port` (docs/SERVER_HOSTING.md "Browser players")
+    uint16_t interestRadius = 0;       // metres: each player is sent only the players and bodies this near (0 = everyone; row 81)
+    bool playerDeltas = false;         // players go to each client as deltas against what it acked (row 81, protocol 13)
     bool fogOfWar = false;             // physics: each player is only sent the players they could see or hear (docs/ANTI_CHEAT.md)
     bool worldSave = true;             // scripts: what they spawned (where it lies, what broke) survives a restart (docs/SERVER_HOSTING.md "Saves")
     bool returnPlayers = true;         // a returning player starts where they left
@@ -65,6 +68,7 @@ struct ServerConfig {
     // what it couldn't use; what it could use is applied either way.
     [[nodiscard]] bool loadJson(const std::string& text, std::vector<std::string>& errors);
     bool loadFile(const std::string& path, std::vector<std::string>& errors); // a missing file is fine: defaults
+    // KHY_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS ... from `getenv` (empty = unset).
     bool applyEnv(const std::function<const char*(const char*)>& getenv, std::vector<std::string>& errors);
     // argv without the program name: --name X --port N --max-players N
     // --password X --game X --roles a,b --scene X --save-dir X --public

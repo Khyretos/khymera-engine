@@ -41,8 +41,9 @@ const char* gpuBackendName(GpuBackend backend); // "Vulkan", "OpenGL", "OpenGL E
 // over it: "auto" (Vulkan where it starts, else GL, else GLES), "vulkan",
 // "gl" or "gles". Anything else is auto.
 enum class GpuChoice : uint8_t { Auto, Vulkan, Gl, Gles };
-GpuChoice gpuChoiceFromName(const std::string& name);
+GpuChoice gpuChoiceFromName(const std::string& name); // "vulkan", "gl", "gles"; anything else is Auto
 const char* gpuChoiceName(GpuChoice choice); // "auto", "vulkan", "gl", "gles"
+// Which renderer to start with and who chose it.
 struct GpuStart {
     GpuChoice choice = GpuChoice::Auto;
     bool forced = false;  // KHY_RENDERER: that API or nothing (a developer testing it)
@@ -92,9 +93,9 @@ public:
     // Set 0 (the lighting block, the sky's reflections) and set 1 (the
     // shadow map twice: cascades, point shadows) of every lit pipeline.
     const rhi::BindGroupLayout& lightingLayout() const { return *m_lightingLayout; }
-    const rhi::BindGroupLayout& shadowLayout() const { return *m_shadowLayout; }
-    rhi::BindGroup lightingGroup() const { return m_lightingGroup; }
-    rhi::BindGroup shadowGroup() const { return m_shadowGroup; }
+    const rhi::BindGroupLayout& shadowLayout() const { return *m_shadowLayout; } // set 1's layout
+    rhi::BindGroup lightingGroup() const { return m_lightingGroup; }              // set 0 itself
+    rhi::BindGroup shadowGroup() const { return m_shadowGroup; }                  // set 1 itself
 
     // The shadow atlas: one tile per cascade, `tileResolution()` texels a side.
     uint32_t tileResolution() const { return m_tileResolution; }
@@ -104,7 +105,7 @@ public:
     // when it changed. Off async, every frame waits for the reflections
     // (screenshots).
     const SkyEnvironment& prepareSky(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
-    void setSkyAsync(bool on);
+    void setSkyAsync(bool on); // (see prepareSky)
 
     // The lighting block for this frame (LightingBuffer::compose).
     void updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
@@ -124,9 +125,9 @@ public:
     // own conventions there: bottom row first), then swap() shows it
     // (`capture`: the window's picture read back first, top row first).
     void present();
-    void swap(std::vector<uint8_t>* capture);
-    uint32_t windowWidth() const { return m_windowWidth; }
-    uint32_t windowHeight() const { return m_windowHeight; }
+    void swap(std::vector<uint8_t>* capture); // (see present)
+    uint32_t windowWidth() const { return m_windowWidth; }   // the window's back buffer, pixels
+    uint32_t windowHeight() const { return m_windowHeight; } // (and its height)
 
     // The width.
     uint32_t width() const { return m_width; }

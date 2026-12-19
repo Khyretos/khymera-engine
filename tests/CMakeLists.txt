@@ -60,6 +60,7 @@ add_executable(khy_tests
     test_picking.cpp
     test_play_blocks.cpp
     test_orders.cpp
+    test_vehicle_kinds.cpp
     test_node_graph.cpp
     test_node_blocks.cpp
     test_node_variables.cpp
@@ -158,11 +159,15 @@ add_executable(khy_tests
     test_sword_form.cpp
     test_weapon_form.cpp
     test_powered_ragdoll.cpp
+    test_ragdoll_bumps.cpp # khy/RagdollBumps.h: bodies react to each other (task 176)
+    test_wounds.cpp # khy/Wounds.h: vital points and wounds (task 186)
+    test_blade_cut.cpp # task 177: blade resistance, bleeding, khy/BoneCut.h
     test_hitboxes.cpp
     test_hitbox_history.cpp
     test_sidekick.cpp
     test_mesh_lod.cpp
     test_hlod.cpp
+    test_lightmap.cpp
     test_big_crowd.cpp
     test_starter_clips.cpp
     test_life_sim.cpp
@@ -170,6 +175,7 @@ add_executable(khy_tests
     test_town_grammar.cpp
     test_floor_plan.cpp
     test_town_rules.cpp
+    test_server_kit.cpp # row 83: server, relay and directory on one machine
     test_gen.cpp
     test_kit.cpp
     test_art_guard.cpp
@@ -195,6 +201,8 @@ add_executable(khy_tests
     test_camera_fade_ease.cpp # khy/CameraFadeEase.h: the camera fade eased per script body, a fade group as a whole (G433c)
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)
     test_vehicle_damage.cpp # khy/VehicleDamage.h: hits, bent wheels, drowning, repair (G438)
+    test_vehicle_flex.cpp # khy/VehicleFlex.h: bodies that dent like metal, tyres that flex (task 200)
+    test_vehicle_cage.cpp # khy/VehicleCage.h + VehicleParts.h: a cage that bends, doors and bumpers that come off (task 200 step 2)
     test_vehicle_rig.cpp # khy/VehicleRig.h: sticks, arm joints, tank drive, parts on parts (KD gap 3)
     test_roomchoice.cpp
     test_missiongrammar.cpp
@@ -382,6 +390,8 @@ add_executable(khy_tests
     test_event_batch.cpp # khy::net event batches: a net tick's hits, dents and breaks in one message (G807)
     test_websocket.cpp
     test_input_replay.cpp
+    test_anim_sync.cpp # khy::net::AnimSync: one animation sync for multiplayer (row 82)
+    test_net_scale.cpp # khy::net row 81: interest grid, player deltas, per-connection flood limits
     test_random.cpp
     test_server.cpp
     test_relay.cpp
@@ -389,6 +399,7 @@ add_executable(khy_tests
     test_online_replay.cpp
     test_matchmaking.cpp
     test_synced_tables.cpp
+    test_storm.cpp # row 80: storm test bots, tick meter, junk datagrams
     test_voice.cpp
     test_storage.cpp
     test_save_slots.cpp
@@ -515,7 +526,7 @@ if(KHY_HOT_RELOAD)
 endif()
 target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src/backends/femfx) # FemfxHandles.h, for the soft-body tests
 if(KHY_ENABLE_JOLT)
-    target_sources(khy_tests PRIVATE test_rigid_world.cpp test_bone_pieces.cpp test_body_contact.cpp test_low_gap.cpp test_charged_strike.cpp test_impact_feedback.cpp test_rigid_breakables.cpp test_structures.cpp test_material_library.cpp test_material_impact.cpp test_material_cost.cpp test_prop_materials.cpp test_fracture_modes.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp test_crane_pad.cpp test_shape_prebuild.cpp test_vehicle_model.cpp test_breakable_materials.cpp test_sheet_bullets.cpp test_collision_shapes.cpp test_distance_map.cpp test_carry_fit.cpp test_fasteners.cpp test_joint_library.cpp test_join_touching.cpp test_day_night_module.cpp test_house_cost.cpp test_still_parts_rest.cpp test_break_cost.cpp test_spawn_guard.cpp test_build_commit.cpp)
+    target_sources(khy_tests PRIVATE test_rigid_world.cpp test_bone_pieces.cpp test_body_contact.cpp test_low_gap.cpp test_charged_strike.cpp test_impact_feedback.cpp test_rigid_breakables.cpp test_structures.cpp test_material_library.cpp test_material_impact.cpp test_material_cost.cpp test_prop_materials.cpp test_fracture_modes.cpp test_impact_fracture.cpp test_melt_pieces.cpp test_projectiles.cpp test_ray_debris.cpp test_shot_trails.cpp test_bullet_damage.cpp test_gun_aim.cpp test_rigid_joints.cpp test_cloth.cpp test_body_proxies.cpp test_garment.cpp test_cloth_settle.cpp test_cloth_look.cpp test_cloth_bench.cpp test_hair.cpp test_locomotion.cpp test_jolt_ragdoll.cpp test_move_check.cpp test_scene_prepare.cpp test_crane_pad.cpp test_shape_prebuild.cpp test_vehicle_model.cpp test_breakable_materials.cpp test_sheet_bullets.cpp test_collision_shapes.cpp test_distance_map.cpp test_carry_fit.cpp test_fasteners.cpp test_joint_library.cpp test_join_touching.cpp test_day_night_module.cpp test_house_cost.cpp test_still_parts_rest.cpp test_break_cost.cpp test_spawn_guard.cpp test_build_commit.cpp test_felling.cpp)
 endif()
 if(ENGINE_ENABLE_LUA)
     target_sources(khy_tests PRIVATE test_script_vm.cpp test_cookbook.cpp test_override_guide.cpp test_lua_check.cpp)

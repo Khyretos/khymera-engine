@@ -57,7 +57,7 @@ public:
     float heightAndSlope(const glm::vec2& xz, float t, glm::vec2& slope) const;
     // Surface normal and the water's own velocity at (x, z).
     glm::vec3 normal(const glm::vec2& xz, float t) const;
-    glm::vec3 velocity(const glm::vec2& xz, float t) const;
+    glm::vec3 velocity(const glm::vec2& xz, float t) const; // (see normal)
 
     // Packed for engine/shaders/ocean.vert's push constants (7 vec4):
     // out[0..3] = vec4(dir.x, dir.y, k = 2 pi / wavelength, amplitude) per wave,

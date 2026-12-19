@@ -26,11 +26,12 @@ inline constexpr uint32_t kValid = 1u << 31;
 struct Layout {
     uint32_t pages = 1;
     uint32_t mips() const;                        // log2(pages) + 1
-    uint32_t pagesAt(uint32_t mip) const { return pages >> mip; }
+    uint32_t pagesAt(uint32_t mip) const { return pages >> mip; } // pages per side at that mip
     size_t offsetOf(uint32_t mip) const;          // first feedback bit of a mip
     size_t totalPages() const;                    // every mip's pages
+    // A page's feedback bit.
     size_t bitOf(uint32_t mip, uint32_t x, uint32_t y) const { return offsetOf(mip) + size_t(y) * pagesAt(mip) + x; }
-    uint32_t texels() const { return pages * kPage; }
+    uint32_t texels() const { return pages * kPage; } // per side at mip 0
 };
 
 // Pages per side for `metres` across at `texelsPerMetre`: the power of two that
@@ -46,20 +47,21 @@ struct PageId {
 // What the shader wants at a pixel (terrain_vt.frag's vtLod and its feedback):
 // `uv` in 0..1 over the whole texture, `dx`/`dy` how it moves to the next pixel.
 float lodFor(const Layout& layout, const glm::vec2& dx, const glm::vec2& dy, float bias);
+// The page of that mip under `uv` (clamped to the texture).
 PageId pageFor(const Layout& layout, const glm::vec2& uv, uint32_t mip);
 
 // A page table entry: an atlas slot and the mip of the page in it.
 inline uint32_t entry(uint32_t slotX, uint32_t slotY, uint32_t mip) { return kValid | (mip << 16) | (slotY << 8) | slotX; }
-inline uint32_t entryMip(uint32_t e) { return (e >> 16) & 15u; }
-inline uint32_t entrySlotX(uint32_t e) { return e & 255u; }
-inline uint32_t entrySlotY(uint32_t e) { return (e >> 8) & 255u; }
+inline uint32_t entryMip(uint32_t e) { return (e >> 16) & 15u; }  // an entry's mip
+inline uint32_t entrySlotX(uint32_t e) { return e & 255u; }        // an entry's atlas slot, across
+inline uint32_t entrySlotY(uint32_t e) { return (e >> 8) & 255u; } // and down
 
 // The CPU side of the page table: every page of every mip points at the finest page
 // in the cache that covers it (itself once it is there). map and unmap keep that
 // true for the whole subtree below the page and note what changed per mip.
 class PageTable {
 public:
-    explicit PageTable(const Layout& layout);
+    explicit PageTable(const Layout& layout); // every entry empty, the whole table dirty (uploaded first)
     // How the pages are laid out.
     const Layout& layout() const { return m_layout; }
     // What is stored at a mip and page.
@@ -70,7 +72,7 @@ public:
     void map(const PageId& p, uint32_t slotX, uint32_t slotY);
     // The page left the cache: its area falls back to the next coarser page there.
     void unmap(const PageId& p);
-    const std::vector<uint32_t>& level(uint32_t mip) const { return m_mips[mip]; }
+    const std::vector<uint32_t>& level(uint32_t mip) const { return m_mips[mip]; } // a mip's whole table, row by row
 
     // The rectangle of the table that changed.
     struct Dirty {
@@ -84,6 +86,7 @@ public:
     void clearDirty();
 
 private:
+    // One entry, its change noted in that mip's dirty rectangle.
     void set(uint32_t mip, uint32_t x, uint32_t y, uint32_t e);
     // Sets every entry under (mip, x, y) that `replace` accepts to `e`, stopping at pages finer than `stop`.
     void fill(uint32_t mip, uint32_t x, uint32_t y, uint32_t e, uint32_t stop, bool mapping);
@@ -106,9 +109,10 @@ public:
     // wanted since `notSince` and isn't pinned. Returns false when every page is still in use.
     // `evicted` gets the page that left (valid only when `wasEvicted`).
     bool acquire(const PageId& p, uint64_t notSince, uint32_t& slot, PageId& evicted, bool& wasEvicted);
-    void release(uint32_t slot);
-    void touch(uint32_t slot, uint64_t frame) { m_slots[slot].lastWanted = frame; }
-    void pin(uint32_t slot) { m_slots[slot].pinned = true; }
+    void release(uint32_t slot);                                                   // the slot is free again
+    void touch(uint32_t slot, uint64_t frame) { m_slots[slot].lastWanted = frame; } // its page was wanted in this frame
+    void pin(uint32_t slot) { m_slots[slot].pinned = true; }                        // never given up (the coarsest mip's page)
+    // One atlas slot: its page, when it was last wanted, and whether it is used, pinned or out of date.
     struct Slot {
         PageId page;
         uint64_t lastWanted = 0;

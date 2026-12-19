@@ -63,6 +63,7 @@ void ThumbnailModule::init(Application& app) {
 // ------------------------------------------------------------------ GPU
 
 void ThumbnailModule::createGpu() {
+    for (auto& pending : m_pendingReadback) pending.clear();
     // A small studio: a warm key light from the upper left, a cool fill
     // from the right, generous ambient; no shadows (there is no floor).
     Lighting light;
@@ -79,9 +80,16 @@ void ThumbnailModule::createGpu() {
     light.lights[1].direction = glm::normalize(glm::vec3(-0.8f, -0.2f, -0.4f));
     light.lights[1].color = glm::vec3(0.75f, 0.82f, 1.0f);
     light.lights[1].intensity = 0.35f;
-    m_gpu = ThumbnailGpu::make(*m_app, kTile, kAtlas, uint32_t(settings.rendersPerFrame), uint32_t(settings.uploadsPerFrame), kFrames, light);
-    if (m_gpu) m_turnGpu = ThumbnailGpu::make(*m_app, kTurnTile, kTurnTile, 1, 1, kFrames, light);
-    for (auto& pending : m_pendingReadback) pending.clear();
+    std::string why;
+    m_gpu = ThumbnailGpu::make(*m_app, kTile, kAtlas, uint32_t(settings.rendersPerFrame), uint32_t(settings.uploadsPerFrame), kFrames, light, &why);
+    if (!m_gpu) {
+        // G939: say why, once; get() and turntable() then answer Failed with this instead of waiting for ever.
+        m_unavailable = why.empty() ? std::string("no thumbnails: the GPU side could not be made") : why;
+        log::get(name())->warn("{}", m_unavailable);
+        return;
+    }
+    m_turnGpu = ThumbnailGpu::make(*m_app, kTurnTile, kTurnTile, 1, 1, kFrames, light, &why);
+    if (!m_turnGpu) log::get(name())->warn("no turntable previews: {}", why);
 }
 
 void ThumbnailModule::destroyGpu() {

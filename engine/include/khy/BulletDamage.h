@@ -52,7 +52,7 @@ bool breakablePieceAt(const RigidBreakables& rb, RigidWorld::BodyId body, const 
 // hammer driven on through).
 class PieceWear {
 public:
-    explicit PieceWear(ScriptBreakables& breakables) : m_b(breakables) {}
+    explicit PieceWear(ScriptBreakables& breakables) : m_b(breakables) {} // breakables must outlive this
     float scale = 1.0f; // x how much a piece takes
     // The material of breakables made of one (glass panes, planks) and their crumbs.
     std::unordered_map<uint32_t, std::string> objectStuff;
@@ -74,8 +74,8 @@ public:
     // Crumbles a piece now (a grenade's or a charge's blast): pieces a
     // third its size thrown `push`. The new object's id, 0 if it can't.
     uint32_t crumble(uint32_t object, uint32_t chunk, float spread, const glm::vec3& push);
-    float worn(uint32_t object, uint32_t chunk) const;
-    void clear() { m_worn.clear(); }
+    float worn(uint32_t object, uint32_t chunk) const; // J taken so far by a piece that hasn't broken (0 if none)
+    void clear() { m_worn.clear(); } // forgets all wear
 
 private:
     ScriptBreakables& m_b;

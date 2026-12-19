@@ -43,8 +43,9 @@ std::string sanitizePackFolder(const std::string& pack);
 // sphere from the front, a little right and above (a 3/4 view, like a
 // shop catalogue). proj has Vulkan's Y flip applied.
 glm::mat4 thumbnailFraming(const glm::vec3& boundsMin, const glm::vec3& boundsMax);
-glm::mat4 thumbnailView();
-glm::mat4 thumbnailProj();
+glm::mat4 thumbnailView(); // looking at the unit sphere from thumbnailCameraPosition
+glm::mat4 thumbnailProj(); // 30 degrees, square, Vulkan's Y flip applied
+// Front, a little right and above, far enough that the unit sphere just fits.
 glm::vec3 thumbnailCameraPosition();
 
 // A posed copy of a skinned model, for a portrait (Kees 2026-12-09: the buddy card showed the T-pose from the back):
@@ -65,7 +66,7 @@ void addPortraitPart(ModelData& posed, const ModelData& body, const ModelData& i
 // used this frame (it's on screen). Keys are asset paths.
 class ThumbnailSlots {
 public:
-    explicit ThumbnailSlots(int capacity);
+    explicit ThumbnailSlots(int capacity); // tiles in the atlas (at least 1)
     // How many thumbnails fit.
     int capacity() const { return int(m_slots.size()); }
     // The tile holding `key`, or -1.
@@ -76,8 +77,8 @@ public:
     // least recently used one from before `frame` (whose old key is
     // returned in `evicted`). -1 if every tile is in use this frame.
     int acquire(const std::string& key, uint64_t frame, std::string* evicted = nullptr);
-    void release(const std::string& key);
-    size_t used() const { return m_byKey.size(); }
+    void release(const std::string& key); // frees its tile (nothing if it has none)
+    size_t used() const { return m_byKey.size(); } // tiles that hold a thumbnail
 
 private:
     struct Slot {
@@ -104,5 +105,16 @@ struct PostParams;
 // the CPU tone map (ENG-G17). ThumbnailModule passes the default curve
 // (AgX, exposure 1, no look), as thumbnails are cached for every game.
 void thumbnailToDisplay(const uint16_t* rgbaHalf, size_t pixels, const PostParams& post, uint8_t* rgbaOut);
+
+// G939: what the GPU can do with the two formats thumbnails need: the scene's HDR colour (drawn into, then copied out
+// for the read back) and the atlas (copied into, then sampled by the tool UI).
+struct ThumbnailFormatSupport {
+    bool sceneDrawn = false;    // the scene colour format can be a colour attachment
+    bool sceneCopiedOut = false; // ... and a copy source
+    bool atlasCopiedIn = false; // the atlas format can be a copy destination
+    bool atlasSampled = false;  // ... and sampled
+};
+// Why thumbnails can't be made with that support (ThumbnailModule::unavailable() shows it), or "" when they can.
+std::string thumbnailsUnavailableWhy(const ThumbnailFormatSupport& support);
 
 } // namespace khy

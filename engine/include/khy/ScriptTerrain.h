@@ -50,10 +50,13 @@ public:
     void setModels(ModelModule* models) { m_models = models; }
     // Chunk meshes for the camera at `camera`, and the collision when it's due.
     void update(float dt, const glm::vec3& camera);
+    // Draws the chunks in view (and the streamed tiles, the grass blades).
     void render(const RenderContext& ctx);
+    // Draws the chunks into the shadow map.
     void renderShadow(const ShadowRenderContext& ctx);
     // Takes the terrain away if `source` made it.
     void release(const std::string& source);
+    // Takes the terrain away whoever made it: what was scattered, its collision, blades, look and chunks.
     void clear();
 
     // The terrain.
@@ -70,7 +73,7 @@ public:
     // glossy), and takes away what was scattered there (trees in a river). `level` gives
     // the water's height near (x, z), false away from it. Returns how many things went.
     size_t waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank, const std::function<bool(const glm::vec2&, float&)>& level);
-    const std::string& owner() const { return m_owner; }
+    const std::string& owner() const { return m_owner; } // the script (source) that made the terrain
     // The generator's settings (the editor's Terrain row, 19 Dec: "be able to see the script ... and adjust some parameters,
     // the position, the size, the mountains"): what terrain.create was given, each as numbers (a flag 0 or 1, the place
     // three), and the editor's changes laid over them the next time the script makes the land.
@@ -117,7 +120,7 @@ public:
     [[nodiscard]] bool saveEdits(std::string* where = nullptr, std::string* error = nullptr) const;
     // Where the brush work is kept: the game's folder (or the working folder) / terrain_editor.kkterrain.
     std::filesystem::path editsFile() const;
-    uint32_t collisionBody() const { return m_body; }
+    uint32_t collisionBody() const { return m_body; } // its height-field body in the RigidWorld (kNoBody when none)
     // The editor's eye on the Terrain row (G917: the eye on the land changed its icon and the ground stayed drawn): no
     // chunk is drawn while hidden, the ones made later included; the land still holds things up. For this run only.
     void setHidden(bool hidden);
@@ -125,11 +128,11 @@ public:
     // Whether `mesh` is one of this land's chunks (the editor shows them as the one Terrain row, not as loose meshes).
     bool drawsWith(const void* mesh) const;
     size_t chunksBuilt() const { return m_chunksBuilt; } // meshes made so far (all chunks, all rebuilds)
-    size_t chunkCount() const { return m_meshes.size(); }
+    size_t chunkCount() const { return m_meshes.size(); } // the chunks it is drawn in
     size_t drawnLastFrame() const { return m_drawnLastFrame; } // chunks in view last frame
     // terrain.stream (ENG-F78): the streamed tiles, null when not streaming.
     TerrainStream* stream() { return m_stream.get(); }
-    size_t streamedTiles() const { return m_tiles.size(); }
+    size_t streamedTiles() const { return m_tiles.size(); } // tiles loaded now (terrain.stream)
     // The largest streamed world a script may describe (tiles in all).
     size_t maxStreamTiles = 65536;
     // terrain.blades (khy::GrassField): the grass drawn blade by blade on a layer, null when off.
@@ -155,7 +158,9 @@ public:
     size_t scatteredCount() const;
 
 private:
+    // These samples changed: their chunks, the look's paint, the blades and what stands there follow.
     void touched(const Terrain::Rect& r);
+    // The height-field body again from the heights now (holes have no collision).
     void rebuildCollision();
     // A ground body FEMFX must not see as a box (PhysicsBridgeModule::ignore).
     void notMirrored(uint32_t body);
@@ -178,15 +183,20 @@ private:
         int cellsX = 0, cellsZ = 0;
     };
     static constexpr float kGrazeCell = 8.0f;
+    // terrain.grass: puts each tuft in its 8 m cell (once, on the first bite), so grazing finds the near ones fast.
     void indexGrass(ScatterGroup& g);
     // A placement's transform as drawn (grazed grass shorter).
     static glm::mat4 shown(const ScatterGroup& g, size_t i);
+    // Grazed tufts grow back (grassRegrowth a second), drawn taller as they do.
     void regrow(float dt);
+    // Takes a scattered group's models and bodies away.
     void removeGroup(ScatterGroup& g);
     // terrain.scatter's work after the model is known (terrain.grass uses it too):
     // the rule from the table at 1, the placements, sway and tint. Pushes group, count.
     int scatterLua(lua_State* L, Terrain& t, uint32_t model, const ModelData* data, float defaultSway, float tintSpread);
+    // A solid scattered thing's static capsule (a tree trunk), when the group is solid.
     void addBody(ScatterGroup& g, const Terrain::Placement& p);
+    // What was scattered over these samples back onto the ground (and off it where water or a hole came).
     void reground(const Terrain::Rect& r);
     // Puts what was scattered on the chunks rebuilt this frame onto the ground
     // as those chunks draw it (Terrain::drawnHeightAt). Bodies stay on the true ground.
@@ -218,6 +228,7 @@ private:
     float m_lookTexelsPerMetre = 64.0f, m_lookLiveSteepness = 1.0f;
     int m_lookBakesPerFrame = 24;
     VirtualTextureOptions m_lookVirtualOptions;
+    // Hands the terrain.look settings to the textured look (the cheap look override turns the costly parts off).
     void applyLook();
     // An image a layer names (relative): where it is, "" when nowhere.
     std::string findFile(const std::string& name) const;
@@ -243,17 +254,20 @@ private:
 
     // terrain.stream: the tiles' meshes and collision, by tile (TerrainStream::Sink).
     class StreamSink;
+    // One streamed tile: a mesh per chunk, its index counts and bounds, and its collision body.
     struct StreamedTile {
         std::vector<std::unique_ptr<DynamicMeshRenderer>> meshes;
         std::vector<size_t> indexCounts;
         std::vector<std::pair<glm::vec3, glm::vec3>> bounds;
         uint32_t body = 0xffffffffu;
     };
+    // A tile's chunk mesh arrived from the stream: uploaded to that chunk's renderer.
     void streamMesh(StreamedTile& tile, size_t chunk, TerrainStream::ChunkMesh& mesh);
     std::unique_ptr<StreamSink> m_sink;
     std::unique_ptr<TerrainStream> m_stream;
     std::map<std::string, StreamedTile> m_tiles;
     std::string m_streamOwner;
+    // Ends terrain.stream: every tile out, the stream gone.
     void stopStream();
 };
 

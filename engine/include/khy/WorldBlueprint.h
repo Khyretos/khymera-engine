@@ -57,6 +57,7 @@ int nodeOfCell(const Graph& graph, glm::ivec2 cell);
 
 // The 3D pane's boxes, in the layout's own space (metres, y up).
 struct Box {
+    // What the box is. The 3D pane colours doors and items apart; navInput keeps floors, walls, windows and colliders.
     enum class Kind : uint8_t { Floor, Wall, Door, Window, Collider, Gate, Item };
     Kind kind = Kind::Floor;
     glm::vec3 lo{ 0.0f }, hi{ 0.0f };
@@ -71,7 +72,7 @@ void navInput(const std::vector<Box>& boxes, std::vector<glm::vec3>& vertices, s
 // The generator's stage names, in order (the view's stage slider), and the stopAfter for the slider at `index`:
 // "" for the last stage (everything).
 std::vector<std::string> stageNames(const gen::Generator& generator);
-std::string stopAfterFor(const gen::Generator& generator, int index);
+std::string stopAfterFor(const gen::Generator& generator, int index); // see stageNames
 
 // The cell under a point on the floor (layout space x, z); (-1,-1) off the grid.
 glm::ivec2 cellAt(const gen::Layout& layout, glm::vec2 xz);

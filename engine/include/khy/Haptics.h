@@ -57,10 +57,11 @@ public:
 
     // Advances by dt seconds and returns what the motors should do now.
     HapticMix update(float dt);
-    size_t active() const { return m_pulses.size() + m_levels.size(); }
+    size_t active() const { return m_pulses.size() + m_levels.size(); } // pulses playing + steady sources
 
 private:
-    struct Running { HapticPulse pulse; float t = 0.0f; };
+    struct Running { HapticPulse pulse; float t = 0.0f; }; // a pulse and how far into it
+    // A steady source by name: its level and shape.
     struct Level { std::string name; float level = 0.0f; HapticPulse shape; float t = 0.0f; };
     std::vector<Running> m_pulses;
     std::vector<Level> m_levels;

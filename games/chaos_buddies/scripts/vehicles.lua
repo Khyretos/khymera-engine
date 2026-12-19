@@ -42,18 +42,33 @@ local chute = models.load(crates.parachute_vehicle_model or "POLYGON_BattleRoyal
 local CHUTE_TEX = crates.parachute_vehicle_texture or ""
 local CHUTE_SCALE = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(4, 3.5, 4), "parachute model") or 1
 
+-- Its kind in data/vehicles.json (G942, the engine's vehicle.kind): the model, the stand-in and the handling.
+-- items.json's "vehicle" names it (the item's own key when it says nothing more).
+local function kindName(key)
+  local it = items[key] or {}
+  return type(it.vehicle) == "string" and it.vehicle or key
+end
+local function kindOf(key)
+  return vehicle.kind and vehicle.kind(kindName(key)) or nil
+end
+
 -- The model a vehicle is made from: the pack's when installed, else the stand-in (said once).
-local chosen = {}
+local chosen = {} -- its kind's model -> the model drawn
 local function modelOf(key)
-  if chosen[key] == nil then
-    local it = items[key]
-    if it.model and models.load(it.model) then chosen[key] = it.model
+  local k = kindOf(key)
+  local want = k and (k.model or k.standin)
+  if not want then
+    if chosen["none:" .. key] == nil then chosen["none:" .. key] = false; print("vehicles.lua: no vehicle kind " .. kindName(key) .. " in data/vehicles.json") end
+    return nil
+  end
+  if chosen[want] == nil then
+    if k.model and models.load(k.model) then chosen[want] = k.model
     else
-      chosen[key] = it.standin or false
-      print(string.format("vehicles.lua: %s is not installed; the stand-in %s shows", tostring(it.model), tostring(it.standin)))
+      chosen[want] = k.standin or false
+      print(string.format("vehicles.lua: %s is not installed; the stand-in %s shows", tostring(k.model), tostring(k.standin)))
     end
   end
-  return chosen[key] or nil
+  return chosen[want] or nil
 end
 
 local function groundUnder(pos)
@@ -162,14 +177,14 @@ end
 -- CB's own health, hurt() below, still decides when it is wrecked). KHY_OPTION_VEHICLE_DENTS=0: no dents (before).
 local DENTS = khy.option("vehicle_dents") ~= "0"
 local function makeVehicle(d, at, aloft)
-  local name = modelOf(d.key)
   local opts = { yaw = d.yaw, mayFall = aloft == true } -- (aloft: the air drop, made up in the air: the test-run guards let it fall)
-  for k, v in pairs(items[d.key].vehicle or {}) do if not tostring(k):find("^//") then opts[k] = v end end -- (the pickup's bed, mass, handling)
   -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
   -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
   opts.alpha = { Glass = 0.3, Window = 0.3 }
   opts.seeThrough = false -- (never faded by the camera: Kees 9 Dec 21:59 "he is semi-transparent")
-  local id, why = vehicle.spawn(name, at, opts)
+  -- (G942: the model, its stand-in and the handling (the pickup's bed, mass, one gear, arcade grip) are its kind's in
+  -- data/vehicles.json; these options go over them)
+  local id, why = vehicle.spawnKind(kindName(d.key), at, opts)
   if not id then return nil, why end
   if DENTS and vehicle.damage then pcall(vehicle.damage, id, { on = true }) end
   -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted

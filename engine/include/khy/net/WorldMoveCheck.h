@@ -59,10 +59,13 @@ public:
 
     // The pieces, public for tests and debug views.
     bool pathClear(const glm::vec3& fromFeet, const glm::vec3& toFeet) const;
+    // Ground under the feet, or a wall or ledge beside the body to hold.
     bool supported(const glm::vec3& feet) const;
 
 private:
+    // No static body on the straight line a -> b.
     bool segmentClear(const glm::vec3& a, const glm::vec3& b) const;
+    // One player's time off the ground: since when, how high it rose.
     struct Air {
         bool inAir = false;
         double time = 0.0;

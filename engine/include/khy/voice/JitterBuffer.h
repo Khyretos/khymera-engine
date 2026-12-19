@@ -19,6 +19,7 @@ namespace khy::voice {
 // or the speaker restarted) starts over from there.
 class JitterBuffer {
 public:
+    // The cushion before playing, the most that may queue, and how many lost frames are hidden.
     struct Settings {
         int startFrames = 3;   // 60 ms cushion before a talk spurt plays
         int maxFrames = 25;    // 500 ms: more than that queued, skip ahead
@@ -35,7 +36,7 @@ public:
     };
 
     JitterBuffer() = default;
-    explicit JitterBuffer(const Settings& s) : m_settings(s) {}
+    explicit JitterBuffer(const Settings& s) : m_settings(s) {} // with these settings
 
     // Puts in a frame with its sequence number.
     void push(uint16_t seq, std::vector<uint8_t> data);
@@ -74,8 +75,8 @@ public:
     float hangover = 0.3f;       // s
     // One frame of mono samples (-1..1) lasting `seconds`; true = voice.
     bool process(const float* samples, size_t count, float seconds);
-    float levelDb() const { return m_levelDb; }
-    float noiseDb() const { return m_noiseDb; }
+    float levelDb() const { return m_levelDb; } // the last frame's level (dBFS)
+    float noiseDb() const { return m_noiseDb; } // the background noise floor it tracks (dBFS)
 
 private:
     float m_levelDb = -100.0f, m_noiseDb = -60.0f, m_open = 0.0f;

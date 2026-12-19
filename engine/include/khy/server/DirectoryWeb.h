@@ -27,8 +27,8 @@ public:
     // `host`: a name or IP (ws://host:port/), or a ws:// / wss:// URL.
     bool query(const std::string& host, uint16_t port, const std::string& game, std::string* error = nullptr);
     void update(); // connects, asks, collects pages
-    const std::vector<DirectoryEntry>& servers() const { return m_servers; }
-    bool done() const { return m_done; }
+    const std::vector<DirectoryEntry>& servers() const { return m_servers; } // the servers found so far
+    bool done() const { return m_done; }                                     // the last page came, or it ended early
     const std::string& error() const { return m_error; } // why it ended early ("" = fine)
 
     static constexpr size_t kMaxReply = size_t{64} * 1024; // a bigger page ends the query
@@ -39,13 +39,14 @@ private:
     std::string m_game, m_error;
     std::vector<DirectoryEntry> m_servers;
     bool m_done = true;
-    void finish(const std::string& error);
+    void finish(const std::string& error); // done, with `error` ("" = fine); disconnects
 };
 
 // The directory's side: answers queries on TCP (DirectoryService owns one).
 // Desktop builds only (a browser can't listen).
 class DirectoryWebListener {
 public:
+    // `transport`: null = a WebSocket server transport (tests pass their own).
     explicit DirectoryWebListener(std::unique_ptr<net::ITransport> transport = nullptr);
     ~DirectoryWebListener();
     DirectoryWebListener(const DirectoryWebListener&) = delete;

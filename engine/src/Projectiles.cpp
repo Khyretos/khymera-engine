@@ -100,8 +100,8 @@ void Projectiles::step(float dt) {
             const ProjectileMaterial m = materialAt ? materialAt(hit) : material(hit.material);
             const float cosIn = std::clamp(-glm::dot(dir, hit.normal), 0.0f, 1.0f);
             const float offSurface = 90.0f - glm::degrees(std::acos(cosIn));
-            if (m.ricochetBelow > 0.0f && offSurface < m.ricochetBelow) {
-                // Bounces off, slower.
+            // Bounces off, slower.
+            auto bounceOff = [&] {
                 const glm::vec3 out = glm::reflect(s.velocity, hit.normal) * m.bounce;
                 h.ricochet = true;
                 push(hit.body, s.type.mass * (s.velocity - out), hit.point);
@@ -110,6 +110,9 @@ void Projectiles::step(float dt) {
                 s.position = hit.point + hit.normal * 1e-3f;
                 left *= m.bounce;
                 if (s.hits >= s.type.maxHits) alive = false;
+            };
+            if (m.ricochetBelow > 0.0f && offSurface < m.ricochetBelow) {
+                bounceOff();
                 continue;
             }
             // How thick it is here: a ray back from beyond, against this body only.
@@ -141,8 +144,23 @@ void Projectiles::step(float dt) {
             }
             // What is left of its speed coming out (0: it stays in).
             float out = 0.0f;
-            float spend = m.resistance * thick;
-            if (exits && m.limitSpeed > 0.0f) {
+            float spend = m.resistance * s.type.resistanceScale * thick;
+            if (s.type.arrow) {
+                // Task 187: an arrow's head has to cut in across the surface. What it brings across it (the energy of its
+                // speed into the surface, (v cos)^2) against what the material takes to cut through here (the path is
+                // longer on the slant) decides: through with what is left; off a hard surface it can't cut (one that
+                // ricochets, steel, stone) it glances away, a slow arrow off a helmet; into a soft one (wood, flesh) it
+                // sticks, as deep as its energy goes.
+                const float across = 0.5f * s.type.mass * speed * speed * cosIn * cosIn;
+                if (exits && across > spend) {
+                    out = std::sqrt(2.0f * std::max(h.energy - spend, 0.0f) / s.type.mass);
+                } else if (m.ricochetBelow > 0.0f) {
+                    bounceOff();
+                    continue;
+                } else {
+                    h.depth = std::min(h.energy / std::max(m.resistance * s.type.resistanceScale, 1.0f), exits ? thick : m.maxThickness);
+                }
+            } else if (exits && m.limitSpeed > 0.0f) {
                 // Recht-Ipson: through only above the limit speed; the plug it punches out takes its share.
                 const float limit = m.limitSpeed * thick / std::max(s.type.diameter, 1e-4f);
                 const float r = 0.5f * s.type.diameter;

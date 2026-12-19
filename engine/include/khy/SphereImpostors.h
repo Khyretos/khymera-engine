@@ -9,6 +9,7 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace khy {
@@ -23,7 +24,7 @@ class Application;
 // buffer per frame in flight, grown to the high-water mark, one draw.
 class SphereImpostorRenderer {
 public:
-    explicit SphereImpostorRenderer(Application& app);
+    explicit SphereImpostorRenderer(Application& app); // draws through app's renderer; listed in the editor
     ~SphereImpostorRenderer();
     SphereImpostorRenderer(const SphereImpostorRenderer&) = delete; // the editor lists it by address
     SphereImpostorRenderer& operator=(const SphereImpostorRenderer&) = delete;
@@ -65,7 +66,7 @@ private:
 // reused; nothing allocated per frame unless the mesh grows.
 class DynamicMeshRenderer {
 public:
-    explicit DynamicMeshRenderer(Application& app);
+    explicit DynamicMeshRenderer(Application& app); // draws through app's renderer; nothing until upload()
     ~DynamicMeshRenderer();
     DynamicMeshRenderer(const DynamicMeshRenderer&) = delete;
     DynamicMeshRenderer& operator=(const DynamicMeshRenderer&) = delete;
@@ -87,6 +88,13 @@ public:
     uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
     void setTexture(rhi::BindGroup texture) { m_texture = texture; }
+    // A baked lightmap for draw() (task 87, docs/LIGHTMAPS.md): a still mesh whose uv is its place in the mask file
+    // (khy::writeLightmaskPng). The key light's live shadow on it is never lighter than the baked one and its sky light
+    // is the baked share; no glow, no picture. Loaded once per file for every mesh, again when the file changed (a new
+    // bake). "" = none (as before). False when the file won't load (then none).
+    bool setLightmap(const std::string& maskFile);
+    // The mask file draw() uses ("" = none).
+    const std::string& lightmap() const { return m_lightmapFile; }
     // Hidden by the editor's eye on its Scene tree row (19 Dec: every row can be made invisible): nothing drawn, shadow
     // included, while its owner keeps uploading it; shown again with false.
     void setHidden(bool hidden) { m_hidden = hidden; }
@@ -174,13 +182,14 @@ public:
     // How many triangles there are.
     size_t triangleCount() const { return m_indices.size() / 3; }
     glm::vec3 boundsLo() const { return m_lo; } // model space
-    glm::vec3 boundsHi() const { return m_hi; }
+    glm::vec3 boundsHi() const { return m_hi; } // (as boundsLo)
 
 private:
-    void noteDraw(const char* how, const glm::mat4& model);
+    void noteDraw(const char* how, const glm::mat4& model); // tells the editor how and where it drew this frame (developer builds)
     Seen m_seen;
+    // One frame in flight's copy of the mesh on the GPU.
     struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0; };
-    void ensureUploaded(uint32_t frame);
+    void ensureUploaded(uint32_t frame); // that frame's buffers hold the newest mesh (grown when needed)
     Application& m_app;
     // Shared by every DynamicMeshRenderer of the application (made once).
     std::shared_ptr<Pipeline> m_pipeline, m_shadowPipeline;
@@ -196,6 +205,10 @@ private:
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
     std::vector<Vertex> m_vertices;
     std::shared_ptr<Pipeline> m_texturedPipeline; // draw() with setTexture
+    std::shared_ptr<Pipeline> m_lightmapPipeline; // draw() with setLightmap (lightmapped.frag), made on first use
+    struct Lightmask;                             // a mask file's texture and set, shared by the meshes on it
+    std::shared_ptr<Lightmask> m_lightmask;
+    std::string m_lightmapFile;
     std::shared_ptr<Pipeline> m_culledPipelines[2][2]; // [textured][back=0, front=1], setFaceCull
     int m_faceCull = 0;
     // The culled lit pipeline for setFaceCull, made on first use.

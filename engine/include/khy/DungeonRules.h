@@ -92,7 +92,7 @@ const std::vector<std::string>& conditionNames();
 void addParams(Generator& generator);
 // Whether the params carry this book's parameters, and the tier they name (nullptr: "custom").
 bool tiered(const Params& params);
-const Tier* tierOf(const Params& params);
+const Tier* tierOf(const Params& params); // the tier named, or nullptr ("custom" or no book params)
 // What the parameters ask for once the tier's defaults are filled in.
 struct Wanted {
     // False for a plain dungeon (tier custom, no sections, forks or fortress): the stages leave it as
@@ -121,9 +121,9 @@ Wanted wanted(const Params& params);
 // The stages (GenDungeon.cpp puts them in order): mission after the graph, puzzles after the 195
 // rules, populate after dress (GenDungeon runs it instead of the plain spawns when active), check last.
 Stage missionStage();
-Stage puzzlesStage();
-Stage populateStage();
-Stage checkStage();
+Stage puzzlesStage(); // sections as room clear conditions, the seal, the lure, dead-end rewards, doors by rule
+Stage populateStage(); // enemies, guard, boss and props by the rules; a fortress's heights and stairs
+Stage checkStage(); // the dungeon as a khy::dep graph, checked with the rules; made again when it fails
 
 // ---------------------------------------------------------------- the check
 

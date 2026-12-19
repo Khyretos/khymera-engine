@@ -26,6 +26,7 @@ namespace khy::ui {
 // cursor are the mouse, so they press pictures the same way.
 class PlayPalette {
 public:
+    // One picture in the row: its id (what onPress gets), label, word or picture.
     struct Cell {
         std::string id, label;
         std::string word;  // big text when there is no picture ("Hand", "Up!")

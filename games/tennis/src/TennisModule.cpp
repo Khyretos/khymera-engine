@@ -614,7 +614,7 @@ void TennisModule::update(const khy::UpdateContext& ctx) {
             if (p.look) p.look->dumpPose(all);
         for (const Walker& w : m_walkers)
             if (w.look) w.look->dumpPose(all);
-        if (FILE* f = std::fopen(m_timing.dumpFile.c_str(), "wb")) {
+        if (FILE* f = std::fopen(m_timing.dumpFile.c_str(), "wb")) { // R7 allowed: the dump file KHY_TENNIS_POSEDUMP names
             std::fwrite(all.data(), sizeof(float), all.size(), f);
             std::fclose(f);
         }

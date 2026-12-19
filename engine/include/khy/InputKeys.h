@@ -309,8 +309,8 @@ enum class MouseButton : int32_t { Left = 1, Middle = 2, Right = 3, X1 = 4, X2 =
 
 // The number behind a key, button or axis, for code that stores them as plain ints (an InputSource's `code`).
 constexpr int asInt(Key k) { return static_cast<int>(k); }
-constexpr int asInt(PadButton b) { return static_cast<int>(b); }
-constexpr int asInt(PadAxis a) { return static_cast<int>(a); }
-constexpr int asInt(MouseButton b) { return static_cast<int>(b); }
+constexpr int asInt(PadButton b) { return static_cast<int>(b); } // a pad button's
+constexpr int asInt(PadAxis a) { return static_cast<int>(a); } // a pad axis's
+constexpr int asInt(MouseButton b) { return static_cast<int>(b); } // a mouse button's
 
 } // namespace khy

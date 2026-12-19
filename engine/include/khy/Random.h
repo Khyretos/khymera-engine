@@ -79,7 +79,7 @@ public:
     // The biggest number it gives.
     static constexpr result_type max() { return 0xffffffffu; }
 
-    constexpr Rng() : Rng(0) {}
+    constexpr Rng() : Rng(0) {} // seed 0, the default stream
     // `stream` picks one of 2^63 independent sequences for the same seed.
     constexpr explicit Rng(uint64_t seed, uint64_t stream = 0xda3e39cb94b95bdbull) : m_inc((stream << 1u) | 1u) {
         next();
@@ -128,8 +128,8 @@ public:
     }
     // [0, 1), 24 bits: every value exactly representable as a float.
     constexpr float unit() { return static_cast<float>(next() >> 8) * (1.0f / 16777216.0f); }
-    constexpr float range(float lo, float hi) { return lo + (hi - lo) * unit(); }
-    constexpr bool chance(float p) { return unit() < p; }
+    constexpr float range(float lo, float hi) { return lo + (hi - lo) * unit(); } // [lo, hi)
+    constexpr bool chance(float p) { return unit() < p; } // true with probability p
     // Roughly normal, mean 0, sd 1, never past +-6: the sum of 12 unit()s
     // minus 6. Only adds, so the same on every platform, unlike
     // std::normal_distribution.

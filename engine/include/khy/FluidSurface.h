@@ -43,8 +43,8 @@ class Application;
 // window size changes.
 class FluidSurfaceRenderer {
 public:
-    explicit FluidSurfaceRenderer(Application& app);
-    ~FluidSurfaceRenderer();
+    explicit FluidSurfaceRenderer(Application& app); // GPU blur passes (sphere dots on the GL tier); listed in the editor
+    ~FluidSurfaceRenderer();                          // leaves the editor's list
     FluidSurfaceRenderer(const FluidSurfaceRenderer&) = delete; // the editor lists it by address
     FluidSurfaceRenderer& operator=(const FluidSurfaceRenderer&) = delete;
 
@@ -63,6 +63,7 @@ public:
     //               count fully, ones behind it are dropped, ones in front
     //               clamped. Flat water comes out flat, edges stay sharp.
     enum class Filter : uint8_t { Bilateral, NarrowRange };
+    // How the surface is made and how it looks.
     struct Settings {
         float blurWorldRadius = 0.06f;   // metres: how much neighbouring particles merge
         float depthFalloff = 0.05f;      // metres: depth step that counts as a separate surface
@@ -92,6 +93,8 @@ public:
     // last and passes how many come before them: the same picture for less
     // drawing (PF2). Default: every particle.
     void prepass(const PrepassContext& ctx, const std::vector<Particle>& particles, size_t depthCount = SIZE_MAX);
+    // Opaque liquid (lava, molten metal): lays the prepass's surface over the frame (one view only; clear water
+    // draws in drawWater instead).
     void draw(const RenderContext& ctx);
     // Clear water: call from Module::renderTranslucent() (after every
     // opaque thing, so what's behind it can show through).

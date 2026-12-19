@@ -47,6 +47,7 @@ projected into that half and the label sits by that half's crosshair (Chaos Budd
 | khy_demo | items, cars, plane, flowers (`ShowcaseModule::offerInteractions`) |
 | Kreative Destruction | the piece you can pick up (`scripts/carry.lua`): name = material, detail = kg |
 | Chaos Buddies | crates (condition = how built), items on the pad, the door, the computer (`scripts/outline.lua`) |
+| Dungeon by Torchlight | the torch to take, wall torches and the brazier to light, barred doors (`scripts/dungeon.lua` prompts, task 207) |
 
 ## Files
 

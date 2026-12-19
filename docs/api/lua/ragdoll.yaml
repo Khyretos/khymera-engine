@@ -27,6 +27,7 @@ functions:
     fields:
     - {name: mass, type: number, optional: true, default: "75", doc: "kg, 5..1000"}
     - {name: tuning, type: string, optional: true, default: "humanoid", doc: "The tuning file's name"}
+    - {name: bump, type: boolean, optional: true, default: "true", doc: "Runs into others and is run into (task 176): false keeps it out of it"}
   returns:
   - {name: ok, type: boolean|nil, doc: "true, or nil when the model has no humanoid skeleton"}
   - {name: why, type: string|nil, doc: "Why not"}

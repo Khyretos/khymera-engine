@@ -76,11 +76,11 @@ public:
 
     // Starts where `c` is, looking where it looks, standing still.
     static DroneCamera from(const Camera& c);
-    void placeAt(const Camera& c);
+    void placeAt(const Camera& c); // the same as from(), on this drone (its settings kept)
 
     glm::vec3 forward() const; // where it looks
     glm::vec3 right() const;   // level
-    glm::vec3 flatForward() const;
+    glm::vec3 flatForward() const; // where it looks, level
 
     // One frame. `viewHeightPixels`: for panning by pixels (0 = no pan).
     void update(float dt, const Input& in, const GroundFn& ground = {}, float viewHeightPixels = 0.0f);
@@ -89,7 +89,7 @@ public:
 
     // The speed now, metres a second (tests, the panel).
     float speedNow() const { return glm::length(m_velocity); }
-    const glm::vec3& velocity() const { return m_velocity; }
+    const glm::vec3& velocity() const { return m_velocity; } // m/s, world
     // Height over the ground under it at the last update (or over y = 0 without a ground).
     float heightOverGround() const { return m_height; }
     // Stops at once (a new place, a cut).

@@ -17,6 +17,7 @@
 #include "khy/Equipment.h"
 #include "khy/PoweredRagdoll.h"
 #include "khy/Ragdoll.h"
+#include "khy/RagdollBumps.h"
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -125,11 +126,24 @@ private:
         // The tuning file it uses.
         std::string tuningName = "humanoid";
         int falls = 0, steps = 0, rises = 0;
+        // Task 176, bodies react to each other: its ragdoll's parts this frame and the one before (world), how long until
+        // a bump can land on it again, and whether it takes part (ragdoll.add {bump = false}: never).
+        std::vector<glm::mat4> partsNow, partsBefore;
+        float bumpWait = 0.0f;
+        bool bumps = true;
     };
     // The body for the Lua argument at `index`; a Lua error naming `fn` when it has none.
     Body* body(lua_State* L, int index, const char* fn);
     // Builds the humanoid ragdoll from the model's pose now, tuned, in the physics; false when the rig lacks a bone.
     [[nodiscard]] bool start(Body& b, ModelModule& models, IRagdollPhysics& physics);
+    // A hit on `b` at world `point` with `push` m/s (ragdoll.hit's rules: its nearest part, the reaction, the pushes into its
+    // bodies); starts its ragdoll if it has none. `from`: where the blow came from (null: unknown). None when it can't
+    // have a ragdoll. `part`: the struck part's index.
+    HitReaction hitBody(Body& b, const glm::vec3& point, const glm::vec3& push, float brace, bool fall, const glm::vec3* from, const glm::vec3& guard,
+                        float wall, ModelModule& models, IRagdollPhysics& physics, int* part);
+    // Task 176: the moving ragdolls' parts that run into another body pass the blow on (khy/RagdollBumps.h; the
+    // RagdollBump hook says so).
+    void bumpBodies(float dt, ModelModule& models, IRagdollPhysics& physics);
     // Destroys the physics ragdoll and gives the bones back to the animation.
     void stop(Body& b, ModelModule& models, IRagdollPhysics* physics);
     // Where the ragdoll's root is, turned to its facing, at the instance's own scale.
@@ -149,6 +163,7 @@ private:
     std::function<ModelModule*()> m_models;
     std::function<IRagdollPhysics*()> m_physics;
     ScriptVM* m_vm = nullptr;
+    BumpRules m_bumpRules; // task 176: when a body running into another passes the blow on
 };
 
 } // namespace khy

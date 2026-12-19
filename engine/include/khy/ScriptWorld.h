@@ -65,7 +65,7 @@ private:
     std::function<uint32_t(const std::string&)> m_spawnHlod;
     std::function<void(uint32_t)> m_removeHlod;
     std::vector<HlodSwap> m_hlods;
-    void dropHlods();
+    void dropHlods(); // takes every stand-in out of the world and forgets them
     WorldStreamer m_streamer;
     std::map<std::string, std::vector<CellItem>> m_contents;
     std::unique_ptr<Backend> m_backend;

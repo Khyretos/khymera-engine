@@ -30,16 +30,17 @@ public:
     void update(float dt, ScriptVM& vm);
     // Frees the diagrams `source` loaded.
     void release(const std::string& source);
+    // The game's folder: process.load reads diagrams inside it.
     void setFolder(std::string f) { m_folder = std::move(f); }
 
     // The ids of the diagrams there are, oldest first (the editor's live view).
     std::vector<int> ids() const;
     // The diagram and how it is running, or null.
     const Process* process(int id) const;
-    const ProcessRun* run(int id) const;
+    const ProcessRun* run(int id) const; // how diagram `id` is running, or null
     // The script that loaded diagram `id`, and the file it came from, relative to the game's folder.
     std::string sourceOf(int id) const;
-    std::string fileOf(int id) const;
+    std::string fileOf(int id) const; // "" when there is no such diagram
 
     // Something happened in the game that every running diagram may be waiting for (what process.signal does for one).
     void signalAll(const std::string& kind, const std::string& key, double amount = 1.0, double total = 0.0);
@@ -49,12 +50,15 @@ public:
 private:
     struct Entry;
     struct Host;
+    // A step to tell the scripts: diagram `process` entered `node`, or ended with `outcome`.
     struct Item {
         int process = 0;
         bool ended = false;
         std::string node, outcome;
     };
+    // Queues what diagram `id`'s run did since the last look (up to kMaxPending).
     void collect(int id, Entry& e);
+    // Runs the ProcessEnter / ProcessEnd hooks for what was queued.
     void deliver(ScriptVM& vm);
 
     std::string m_folder;

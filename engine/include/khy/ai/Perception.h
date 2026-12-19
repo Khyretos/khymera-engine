@@ -75,6 +75,7 @@ float hearingStrength(const glm::vec3& ear, const Senses& s, const Noise& n);
 // `smell * baseRange` metres, further downwind of it.
 class ScentField {
 public:
+    // One spot of scent a source left behind.
     struct Mark {
         glm::vec3 position{0.0f};
         float strength = 1.0f; // fades to 0
@@ -88,7 +89,7 @@ public:
     // Leaves a mark if `source` moved far enough since its last one.
     void emit(uint32_t source, const glm::vec3& position, float strength = 1.0f);
     void update(float dt);
-    void forget(uint32_t source);
+    void forget(uint32_t source); // drops all of a source's marks (and where it last left one)
     // The strongest mark per source that `nose` smells, as stimuli.
     struct Smelled {
         uint32_t source = 0;
@@ -104,13 +105,13 @@ public:
 
 private:
     std::vector<Mark> m_marks;
-    struct Last { uint32_t source; glm::vec3 position; };
+    struct Last { uint32_t source; glm::vec3 position; }; // where each source left its last mark
     std::vector<Last> m_last;
     // Marks by grid cell (made in update): smell looks only at the cells in
     // reach, not every mark of every animal. Marks after m_gridCount (dropped
     // since) are looked at one by one.
     static constexpr float kCell = 16.0f;
-    struct CellMark { int64_t cell; uint32_t mark; };
+    struct CellMark { int64_t cell; uint32_t mark; }; // a mark's index under its grid cell
     std::vector<CellMark> m_grid;
     size_t m_gridCount = 0;
     void rebuildGrid();

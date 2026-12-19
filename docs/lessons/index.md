@@ -260,12 +260,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (34)
+### destruction (35)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
 | [A road barrel is plastic and a site drum is steel, not wood](destruction/a-barrel-is-what-its-site-uses.md) | fix | 224 | Synty Construction's orange traffic barrel, blue water barrel and grey drum were all taken for wood. |
+| [A low-poly panel needs more corners where it dents, cut alike on both sides of every seam](destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md) | fix | 200, G438 | Kees 2026-11-15 (racing): crashes do not dent like metal and the wheels do not flex like tyres. The engine already pressed G438's dents into the drawn body, but a Synty door is four corners: moving the vertices near a hit showed nothing. |
 | [An added nail or screw sits on the face the two parts share](destruction/a-point-joint-sits-on-the-shared-face.md) | fix | G822 | Windows G377 run on 9f0c6592f: a joint added in the editor sat on the wall face nearest the camera (screw at z -4.85), though the board it ties (part 7) is on the far face at z -5.2. |
 | [A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment](destruction/a-thrown-stone-is-a-rigid-sphere.md) | fix | 122g | In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying. |
 | [A charge on a wall throws its pieces out through the wall, not along it](destruction/blast-throws-pieces-out-not-along.md) | fix | 218, 225 | Chaos Buddies: a C4 broke a wall, but its pieces stayed where they were. Thrown straight out from the charge on the wall's face, they went along the wall into each other, the frame and the ground and stopped within 0.1 s. The heap's calming also slowed pieces still flying. |
@@ -299,11 +300,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Very fast throws of thin hollow things need 4 physics steps a frame](destruction/very-fast-thin-throws-need-four-steps.md) | technique | rule | Kontact section 59: a cup thrown into a cup at 20 m/s and more passed through about 1 throw in 100 with 2 steps a frame; with 4, none. Spin made no difference. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (18)
+### effects (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
+| [A spark's streak is its speed times its stretch, so a slow ember needs a small stretch](effects/a-spark-streak-is-its-speed-times-its-stretch.md) | fix | 203 | The campfire's embers looked like pale rods on the Windows PC (dungeon_demo AT=hall, 49e3e11e1): they rose to 3 m/s and drew 0.05 s of travel, 15 cm by 2 cm, in a light of (5, 1.6, 0.3). |
 | [A carried flame rides with its torch; a lying piece is held by its long side](effects/carried-flames-follow-their-torch.md) | fix | 133j | In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand. |
 | [The crack decal has pale chipped edges, so it shows on a dark wall](effects/crack-decal-shows-on-dark-walls.md) | fix | 218, 225 | PC batch 34 (CB, zz_hammer): sledgehammer hits 1-4 showed dust but no crack growing. The game places the built-in 'crack' decal each hit, but it drew only thin near-black lines: on a dark red panel in shade they vanished. |
 | [A game's own decal textures are looked for in its folder, then the packs](effects/decals-found-like-textures.md) | fix | 224 | decal.place("mud") only found assets/decals/mud.png under the run folder, never under games/<game>/assets/decals. |
@@ -713,7 +715,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (23)
+### physics (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -734,6 +736,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A bullet goes through a sheet by its limit speed; one-sided art needs a thickness](physics/a-bullet-through-a-sheet-needs-its-limit-speed.md) | technique | 188 | Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
+| [An arrow pierces by the energy it brings across the surface, or glances off hard ones](physics/an-arrow-pierces-by-the-energy-it-brings-across-the-surface.md) | technique | 187 | Bow arrows in khy::Projectiles (Type::arrow, bullet.fire{kind = "arrow"}): drop and drag, then through, glance or stick by speed, angle and hardness. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
 | [Collision layers follow the editor's picker and change while the game runs](physics/layers-change-while-it-runs.md) | technique | G43 | The editor's layer picker only reached a prefab copy's body when it was made, brushes had no layers, and a script could not change a body's layers. |
 | [Metal plates fold along a crease and tear where they stretch most](physics/metal-folds-and-tears.md) | technique | 220 | Steel and aluminium plates only dimpled: no crease from a big blow, and nothing ever tore, so steel and aluminium looked alike and Kevlar never frayed. |
@@ -822,7 +825,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (40)
+### testing (41)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -859,6 +862,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Check the docs against the code, mechanically](testing/check-the-docs-against-the-code.md) | method | earlier | API docs for hundreds of functions can read well and be wrong. |
 | [Count a chaotic pile where the cause was, not across the whole object](testing/count-a-chaotic-pile-where-the-cause-was.md) | method | 107c | The Lua brick-wall blast test failed on the low-end (no AVX2) build: 6 bricks thrown out of 64 where it wanted an eighth of the wall (8). |
 | [Measure the symptom before guessing the cause](testing/measure-before-guessing.md) | method | 121, 134, 133c, 144c, PF4 | Most of Kees's look bugs had a different cause than the first guess: arm flips were ground-speed spikes, the cape twitch was sub-step skinning, the dark dungeon was the light's law, the missing crater was a steel column. |
+| [G669: one labelled sheet per vehicle with the rider seated, from six views](testing/one-sheet-per-vehicle-with-the-rider-seated.md) | method | G669, G668, G670 | The vehicle fit run gave five loose shots per vehicle (one side only) and log numbers apart from them; in the bus, school bus and town truck the close view showed only body panels, so a rider through the shell could not be seen. |
 | [Rule out the cheap cause first: reverse the walk and compare](testing/rule-out-the-cheap-cause-first.md) | method | 146 | The suspect was walk order; the real failure was a libclang without its builtin headers. |
 | [Run Renovate's validator and a dry run; a bad key made it ignore the whole config](testing/run-the-bot-yourself-before-trusting-its-config.md) | method | 102i, 102h | .github/renovate.json had dependencyDashboard as an object; Renovate wants a boolean and reports the whole file invalid. Fixed, and CI runs renovate-config-validator. |
 | [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |
@@ -867,7 +871,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (30)
+### process (32)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -894,7 +898,9 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A borrowed idea names its source where it is used](process/borrowed-ideas-name-their-source.md) | technique | rule | Ideas learned from papers, talks and repositories were credited in some files and not in others, with no way to see which. |
 | [The Process window, the kids' menu and the tests all edit through one class](process/edit-a-diagram-through-one-class.md) | technique | 209 | khy::ProcessEdit is the only way a game process diagram is changed: add, join, remove, set, undo, check, save; the window only draws it. |
 | [Crash reports are grouped by reason and the first game frames, not by address](process/grouping-crash-reports.md) | technique | F68 | Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs. |
+| [A build break the cloud threads can't see gets a static check in the hand gate](process/a-build-break-the-cloud-cannot-see-gets-a-static-check.md) | method | G409 | HARD's G409 patch called CharacterIk::settings() (non-const only) from the const PlayerBody::logStats(); only the PC's build said so, a gate round later. |
 | [An agent reads the part of a big doc it needs, and a build's errors, not its whole output](process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build.md) | method | rule | Kees's housekeeping review 2026-11-30: agents read docs/SCRIPTING.md (about 21k tokens), AGENT_TOOLS.md (9k) and AI_GUIDE.md (4k) whole, and pasted full build and test output into their context, filling it with lines nobody needed. |
+| [An isolation rule the C++ tests check also runs as a static check in the hand gate](process/an-isolation-rule-a-test-checks-gets-a-static-copy.md) | method | G913 | Raw readers and writers round khy::isolation were caught only by Isolation.NoRawReadersOrOpenSettingsInGamesAndDemos and IsolationWrites.NoRawWritersInTheEditor, which need a PC build (Known mistake 48). Games' own writes were not checked at all: 17 raw writes in games and demos on 404fd35ac. |
 | [An override switch should say whose choice it replaces](process/an-override-says-whose-choice-it-replaces.md) | method | 138b | KHY_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing. |
 | [Before changing a setting's value, check how every reader parses it](process/check-every-reader-of-a-setting.md) | method | 104 | Making relative KHY_* paths absolute also turned KHY_NET_REPLAY=0 into a path, which reads as 'on'. |
 | [Check what the engine already does before writing code](process/check-what-exists-before-building.md) | method | earlier | Getting tennis playable on the phone mostly needed what already existed. |

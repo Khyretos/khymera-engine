@@ -72,6 +72,7 @@ enum class CursorShape : uint8_t { Arrow, Text, Move, ResizeUpDown, ResizeLeftRi
 // The game window: events, mouse state, size, displays and the surface to draw on.
 class Window {
 public:
+    // Called with every SDL event pollEvents() takes (the engine's own side).
     using EventCallback = std::function<void(const SDL_Event&)>;
 
     // Per-frame mouse state. Deltas are "since the last pollEvents() call",
@@ -90,10 +91,11 @@ public:
         float y = 0.0f;
     };
 
+    // Opens the window for the first GPU API in the start order that gets one (see backend()).
     Window(const std::string& title, uint32_t width, uint32_t height);
-    ~Window();
+    ~Window(); // frees the cursors, closes the extra and main windows, quits SDL
 
-    Window(const Window&) = delete;
+    Window(const Window&) = delete;            // one window object per window
     Window& operator=(const Window&) = delete;
 
     // The Vulkan library this window loaded itself (khy/VulkanLibrary.h:
@@ -110,7 +112,7 @@ public:
     GpuBackend backend() const { return m_backend; }
     // Where the choice came from ("KHY_RENDERER", "settings", "default") and whether it was forced.
     const std::string& backendSource() const { return m_backendSource; }
-    bool backendForced() const { return m_backendForced; }
+    bool backendForced() const { return m_backendForced; } // KHY_RENDERER or settings asked for it outright
     // The device for backend() would not start: makes the window again for
     // the next API in the start order. False when there is none left.
     [[nodiscard]] bool openNextBackend();
@@ -120,7 +122,7 @@ public:
     bool reopen(GpuBackend backend) { return open(backend); }
     // APIs that were passed over, and why, for the log (the window opens before it).
     const std::vector<std::string>& backendNotes() const { return m_backendNotes; }
-    void noteBackend(std::string note) { m_backendNotes.push_back(std::move(note)); }
+    void noteBackend(std::string note) { m_backendNotes.push_back(std::move(note)); } // adds one to that list
     // A box with one OK button over the window, for what the player must know before anything can be drawn in it.
     void showError(const std::string& title, const std::string& text);
 
@@ -193,14 +195,14 @@ public:
     // lets the mouse go when it loses focus (alt-tab), and a capture asked for while away or since comes back only with a
     // click inside the window (mouseCaptured() is false until then).
     void setMouseCaptured(bool captured);
-    bool mouseCaptured() const;
+    bool mouseCaptured() const; // the capture is on now
     // Which modifier keys are held now (khy::Mod flags).
     uint16_t heldMods() const;
     // The GL tier: a GL function's address in the window's context (null when it has none).
     static void* glProcAddress(const char* name);
     // The player is typing into a text field (khy::EventType::TextInput arrives).
     bool textInputActive() const;
-    void setTextInput(bool on);
+    void setTextInput(bool on); // starts or stops text input (a phone shows or hides its keyboard)
     // Where the text field being typed into sits (window points), so the system's input method puts its popup beside it.
     void setTextInputArea(int x, int y, int width, int height);
     // True while that key is held (the keyboard's own state, as of the last pollEvents()).
@@ -216,7 +218,7 @@ public:
     void postQuit() const;
     // The mouse: its position in window points, and whether any button is down.
     void mousePosition(float& x, float& y) const;
-    bool anyMouseButtonDown() const;
+    bool anyMouseButtonDown() const; // the real mouse's buttons, asked now
     // The mouse pointer is over this window (not over another program's).
     bool mouseOver() const;
     // The pointer's look; set every frame or only on a change, either is cheap.
@@ -230,7 +232,7 @@ public:
     bool minimized() const;
     // A title bar's buttons, for a window drawn without one (the editor on Hyprland).
     void minimize();
-    void toggleMaximize();
+    void toggleMaximize(); // a pinned size (KHY_WINDOW) lets go for the rest of the run
     // A press in the top `height` window points moves the window (a title bar drawn by the program); 0: none. Set it
     // each frame the pointer is on an empty part of that bar, as the system asks when the button goes down.
     void setTitleBarDrag(int height) { m_titleDrag = height; }
@@ -259,11 +261,11 @@ public:
     // Make the engine hear something the player didn't do, for pad-as-mouse, replays and on-screen buttons. It arrives like the real
     // thing (onInput, the UI, the tools), one frame later. Points are window points.
     void warpMouse(float x, float y);
-    void injectMouseButton(MouseButton button, bool down);
+    void injectMouseButton(MouseButton button, bool down); // a press or release at the pointer
     // The pointer moves to (x, y) window points without touching the real one (UI tests: tools/editor/uitest).
     void injectMouseMove(float x, float y);
-    void injectMouseWheel(float dx, float dy);
-    void injectKey(Key key, bool down);
+    void injectMouseWheel(float dx, float dy); // a wheel turn, in SDL's wheel steps
+    void injectKey(Key key, bool down);        // a key press or release; held modifiers count in heldMods() and keyHeld()
     // A controller's button or stick (-1..1, triggers 0..1), as a pad sends them: pad play tests and the live link without a pad.
     void injectPadButton(PadButton button, bool down);
     // A pad stick or trigger moved to `value`, as injectPadButton does for a button.
@@ -274,7 +276,7 @@ public:
     void injectFileDrop(const std::string& path);
     // type: TouchDown, TouchUp or TouchMove; x, y 0..1 of the window.
     void injectTouch(EventType type, uint64_t finger, float x, float y);
-    bool isFullscreen() const;
+    bool isFullscreen() const; // the window is full screen now
     // Monitors (ENG-F46). Names are made unique (" (2)" on a second
     // identical one), so a saved name finds the same screen next time.
     struct DisplayInfo {
@@ -342,11 +344,12 @@ public:
     std::vector<int> takeCloseRequests();
 
 private:
-    void loadVulkanLibrary();
-    [[nodiscard]] bool open(GpuBackend backend);
+    void loadVulkanLibrary(); // the Vulkan loader, before a Vulkan window (KHY_VULKAN_LIBRARY overrides)
+    [[nodiscard]] bool open(GpuBackend backend); // makes the SDL window for that API; false (and a backend note) when it fails
 
     int m_titleDrag = 0; // setTitleBarDrag
     SDL_Window* m_window = nullptr;
+    // The mode applyMode() last set, so the same one asked again changes nothing.
     struct AppliedMode {
         bool set = false, fullscreen = false, exclusive = false;
         int width = 0, height = 0;

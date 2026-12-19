@@ -155,7 +155,7 @@ public:
     };
 
     StairGait() = default;
-    explicit StairGait(const Settings& s) : m_s(s) {}
+    explicit StairGait(const Settings& s) : m_s(s) {} // with these settings
     // The settings, to change.
     Settings& settings() { return m_s; }
     // The settings.
@@ -200,7 +200,7 @@ public:
     void holdWeight(float w) { m_hold = w; }
     // The stairs go down ahead (the next riser along the walk is a drop).
     bool goingDown() const { return m_down; }
-    const Foot& foot(int i) const { return m_foot[i & 1]; }
+    const Foot& foot(int i) const { return m_foot[i & 1]; } // foot 0 or 1 (other numbers wrap)
     // The floor (world y) under the foot that landed last, both planted or not.
     float leadFloor() const;
     // The floor the body is drawn over: up stairs the lead foot's (it rises after the foot lands);
@@ -230,10 +230,12 @@ public:
     bool coarseProfile() const { return m_coarse; }
 
 private:
+    // The ground along the walk, sampled and cut into treads where it jumps.
     void profile(const glm::vec3& origin, const glm::vec3& dir, const Ground& ground);
-    int treadAt(float s) const;
+    int treadAt(float s) const; // the tread s m along the walk is on (the last past the end; -1 with none)
     // heelShare: how far back toward the heel's end the heel sample is (0.7: 30% in from it; 1: the heel's end)
     float floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok, float heelShare = 0.7f) const;
+    // Plans foot i's next step onto a tread and takes it if it lands with the body half a step behind.
     bool planStep(int i, float speed, bool force = false);
 
     Settings m_s;

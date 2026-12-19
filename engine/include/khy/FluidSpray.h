@@ -40,8 +40,8 @@ class Application;
 // thousand drops are a fraction of a millisecond on any GPU with blending.
 class FluidSprayRenderer {
 public:
-    explicit FluidSprayRenderer(Application& app);
-    ~FluidSprayRenderer();
+    explicit FluidSprayRenderer(Application& app); // draws through app's renderer
+    ~FluidSprayRenderer();                          // frees its pipeline and buffers
     FluidSprayRenderer(const FluidSprayRenderer&) = delete;
     FluidSprayRenderer& operator=(const FluidSprayRenderer&) = delete;
 
@@ -82,12 +82,12 @@ private:
         glm::vec3 streak;   // velocity x stretch (m)
         glm::vec2 extra;    // (0, mist)
     };
-    Pipeline& pipeline();
+    Pipeline& pipeline(); // made on first use: blended, no depth writes, both sides
 
     Application& m_app;
     Settings m_settings;
     std::unique_ptr<Pipeline> m_pipeline;
-    struct Slot { std::unique_ptr<rhi::Buffer> buffer; size_t capacity = 0; };
+    struct Slot { std::unique_ptr<rhi::Buffer> buffer; size_t capacity = 0; }; // a drop buffer and how many drops it holds
     std::vector<Slot> m_slots[Renderer::kMaxFramesInFlight]; // one per view
     std::vector<GpuInstance> m_scratch;
     size_t m_drawn = 0;

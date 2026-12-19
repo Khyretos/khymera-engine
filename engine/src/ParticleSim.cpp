@@ -40,6 +40,11 @@ void ParticleSim::setLookDrawn(uint16_t index, bool drawn) {
     if (index >= 1 && index <= m_looks.size()) m_looks[index - 1].drawn = drawn;
 }
 
+glm::vec3 ParticleSim::streakOf(const Particle& p) {
+    if (p.kind != Kind::Spark) return glm::vec3(0.0f);
+    return p.velocity * p.stretch + glm::vec3(0.0f, 1e-3f, 0.0f);
+}
+
 float ParticleSim::sample(const std::vector<float>& keys, float t, float fallback) {
     if (keys.empty()) return fallback;
     if (keys.size() == 1) return keys[0];

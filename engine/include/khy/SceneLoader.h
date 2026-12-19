@@ -53,6 +53,7 @@ void unloadScene(LoadedScene& scene, ModelModule& models, RigidWorld* world);
 // and parsing every model file it needs, and building the triangle trees of its mesh collisions) on a worker thread, the rest
 // (GPU upload, spawning, adding the bodies to the world) on the main thread, so a streamed world loads its cells while the game runs.
 struct PreparedScene {
+    // One model the scene needs, parsed on the worker.
     struct Model {
         std::string path;
         ModelData data;

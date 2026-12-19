@@ -1,13 +1,16 @@
 -- zz_vehfit.lua (G669, Kees 13 Dec: "taking a picture of each perspective of the vehicle with the character in it, to see
--- where he's misaligning"): each vehicle in turn is spawned beside the player, the player sits in it, and five views are
--- held (front, side, back, top, cockpit) with a shot of each (KHY_SHOTS by frame, below); vehicle.riderFit says which
--- parts of the seated body are through the shell and how deep. Logs one "VFIT" line per vehicle and "VFITP" per part.
+-- where he's misaligning"): each vehicle in turn is spawned beside the player, the player sits in it, and six views are
+-- held (front, back, left, right, top, close) with a shot of each (KHY_SHOTS by frame, below); vehicle.riderFit says which
+-- parts of the seated body are through the shell and how deep. Logs one "VFIT" line per vehicle and "VFITP" per part,
+-- and one "VFITSHOT <vehicle> | <view> | <frame>" line per shot: tools/vehicles/vehfit_sheet.py makes one labelled
+-- sheet per vehicle from them (G669). The close view draws the body 0.3 see-through (models.opacity), so the rider
+-- shows inside a big cab (G669: the bus, school bus and town truck close views showed only body panels).
 -- KHY_OPTION_VEHFIT=1 runs it; KHY_OPTION_VEHFIT_LIST="a,b" picks the models (pack paths or .obj); a model that is not
 -- installed is skipped (logged). KHY_OPTION_VEHFIT_AT="x,y,z": where the player stands first (an open spot); without it
 -- open ground near the red base's field is found (G750, "VFITSPOT" line) and every vehicle goes there. Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
--- +90, +105, +120 (shot on the last frame of each view: +74, +89, +104, +119, +134), off and removed at +140.
+-- +90, +105, +120, +135 (shot on the last frame of each view: +74, +89, +104, +119, +134, +149), off and removed at +155.
 if khy.option("vehfit") ~= "1" then return end
-local START, STEP = 40, 150
+local START, STEP = 40, 165
 local list = {}
 for name in string.gmatch(khy.option("vehfit_list") or "", "[^,]+") do list[#list + 1] = name end
 -- each entry: a model, or {model, opts (vehicle.spawn's), look (a model drawn on the body, KD fleet.lua's way)}.
@@ -39,27 +42,29 @@ local function entry(e)
   if type(e) == "table" then return e end
   return { model = e }
 end
-local views = { "front", "side", "back", "top", "cockpit" }
+local views = { "front", "back", "left", "right", "top", "close" }
 local frame, cur, idx, base = 0, nil, 0, nil
 local shots = {}
 for i = 1, #list do
   for k = 1, #views do shots[#shots + 1] = START + (i - 1) * STEP + 60 + k * 15 - 1 end
 end
 print("VFITSHOTS " .. table.concat(shots, " "))
+print("VFITVIEWS " .. table.concat(views, " "))
 
 local function hold(view, s, d)
   d = d or 5 -- m out (the vehicle's size: its longest half plus 3, at least 5)
   local p, f, r, u = s.pos, s.forward, s.right, s.up
   local eye, look
   if view == "front" then eye, look = p + f * d + u * 1.4, p + u * 0.8
-  elseif view == "side" then eye, look = p - r * d + u * 1.2, p + u * 0.8 -- the driver's side (left, +X is left)
   elseif view == "back" then eye, look = p - f * d + u * 1.6, p + u * 0.8
+  elseif view == "left" then eye, look = p - r * d + u * 1.2, p + u * 0.8 -- the driver's side (+X is left)
+  elseif view == "right" then eye, look = p + r * d + u * 1.2, p + u * 0.8
   elseif view == "top" then eye, look = p + u * (d + 1) + f * 0.05, p
-  else -- cockpit: from beside the seat, at the head, looking across the body
+  else -- close: from beside the seat, a little out and above the head, looking at the rider (the body see-through, below)
     local seat = s.seat or p
-    eye, look = seat + r * 0.9 + u * 0.9 + f * 0.6, seat + u * 0.3
+    eye, look = seat + r * 1.4 + u * 1.0 + f * 0.8, seat + u * 0.4
   end
-  camera.hold(eye, look, { fov = view == "cockpit" and 70 or 50, blend = 0 })
+  camera.hold(eye, look, { fov = view == "close" and 70 or 50, blend = 0 })
 end
 
 -- G750 (BUILD e9955afe5: the truck stood partly inside the yard wall and a brick wall cut through the pickup's side
@@ -205,6 +210,7 @@ hook.Add("Think", "vehfit", function()
     if not id then print("VFITSKIP " .. name .. " " .. tostring(why)); cur = nil; return end
     local label = e.label and (name .. " (" .. e.label .. ")") or name
     cur = { id = id, name = label, reach = reach }
+    for k = 1, #views do print(string.format("VFITSHOT %s | %s | %d", label, views[k], frame + 58 + k * 15 - 1)) end
     local lookModel = e.look and models.load(e.look)
     if e.look and not lookModel then print("VFITLOOK " .. e.look .. " not installed: the bare body") end
     if lookModel then
@@ -232,10 +238,17 @@ hook.Add("Think", "vehfit", function()
     local ok, why = player.ride(cur.id, { drive = false })
     if not ok then print("VFITSKIP " .. cur.name .. " ride: " .. tostring(why)) end
   end
-  if t >= 60 and t < 135 then
+  if t >= 60 and t < 150 then
     local k = math.floor((t - 60) / 15) + 1
     local s = vehicle.state(cur.id)
     if s then hold(views[k], s, cur.reach) end
+    -- the close view: the body (and a drawn-on look) 0.3 see-through, so the seated rider shows inside any cab
+    local see = views[k] == "close" and 0.3 or 1
+    if s and s.body and see ~= cur.see then
+      models.opacity(s.body, see)
+      if cur.look and cur.look.inst then models.opacity(cur.look.inst, see) end
+      cur.see = see
+    end
     if t == 60 and s and s.up then
       -- (G670: how far it leans once settled, so a tilt is in the log and not only in the picture)
       local lean = math.deg(math.acos(math.max(-1, math.min(1, s.up.y / math.max(1e-4, s.up:length())))))
@@ -257,7 +270,7 @@ hook.Add("Think", "vehfit", function()
       end
     end
   end
-  if t == 140 then
+  if t == 155 then
     camera.release()
     player.ride()
     vehicle.remove(cur.id)

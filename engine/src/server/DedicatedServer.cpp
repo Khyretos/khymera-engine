@@ -217,6 +217,8 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         nc.maxPlayers = m_config.maxPlayers;
         nc.password = m_config.password;
         nc.dedicated = true;
+        nc.interestRadius = static_cast<float>(m_config.interestRadius); // row 81
+        nc.playerDeltas = m_config.playerDeltas;
         m_net = std::make_unique<net::NetServer>(*m_secure, nc);
         std::string error;
         if (!m_net->start(m_config.port, m_config.name, {}, &error)) {
@@ -370,6 +372,10 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
     if (m_config.hasRole("directory")) {
         m_directory = std::make_unique<DirectoryService>();
         m_directory->log = [this](const std::string& s) { info(s); };
+        if (!m_config.directoryHost.empty()) {
+            m_directory->registry().setLocalHost(m_config.directoryHost);
+            info("directory: servers on this machine's own network are listed at " + m_config.directoryHost);
+        }
         std::string error;
         if (!m_directory->start(m_config.directoryPort, &error, m_config.browsers)) {
             errors.push_back("directory: " + error);

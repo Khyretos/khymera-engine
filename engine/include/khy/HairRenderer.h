@@ -33,7 +33,7 @@ class Application;
 // (as the cloth demo does when it changes scene).
 class HairRenderer {
 public:
-    explicit HairRenderer(Application& app);
+    explicit HairRenderer(Application& app); // shares its pipelines with the app's other heads; nothing on the GL tier (no compute)
     ~HairRenderer();
     HairRenderer(const HairRenderer&) = delete;
     HairRenderer& operator=(const HairRenderer&) = delete;
@@ -51,14 +51,16 @@ public:
     // wider so the hair stays as full: for slower GPUs and phones. Far
     // away heads draw fewer by themselves (level of detail).
     void setDetail(float detail);
-    float detail() const { return m_detail; }
+    float detail() const { return m_detail; } // (see setDetail)
     // 0..1 (HairStyle::volume, set with RigidWorld::setHairVolume): the
     // drawn hairs rise off the scalp and fan out from their guides towards
     // the tips, up to twice as wide, so the hair looks fuller (the guides
     // are pushed apart too). HairStrands::setVolume.
     void setVolume(float volume) { m_strands.setVolume(volume); }
-    float volume() const { return m_strands.volume(); }
+    float volume() const { return m_strands.volume(); } // (see setVolume)
+    // Draws the hairs compute() built (nothing before it has run); fewer far away (level of detail).
     void draw(const RenderContext& ctx);
+    // Draws them into a shadow map: per sun cascade only when worth it (shadowWorthDrawing), with shadowLod.
     void drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight);
     static constexpr float kMinShadowTexels = 8.0f; // shadowWorthDrawing's least width in texels
     // PF6: whether hair inside this sphere is worth drawing into a sun shadow tile (lightViewProj, an
@@ -97,14 +99,15 @@ public:
     uint64_t shadowStrandsDrawn() const { return m_shadowStrands; }
     // Shadow tiles drawShadow() drew and skipped since the last reset (tests, the PF6 sheet).
     uint32_t shadowTilesDrawn() const { return m_shadowDrawn; }
-    uint32_t shadowTilesSkipped() const { return m_shadowSkipped; }
-    size_t hairs() const { return m_strands.hairs(); }
+    uint32_t shadowTilesSkipped() const { return m_shadowSkipped; } // (see shadowTilesDrawn)
+    size_t hairs() const { return m_strands.hairs(); }               // every hair the description makes
     // Hairs the last draw() drew: fewer than hairs() when the head is small
     // on screen (level of detail, docs/HAIR.md).
     size_t drawnHairs() const;
-    const HairStrands& strands() const { return m_strands; }
+    const HairStrands& strands() const { return m_strands; } // the hairs' CPU side
 
 private:
+    // One frame in flight's buffer of points for the shaders, and its bind group.
     struct FrameData {
         std::unique_ptr<rhi::Buffer> buffer;
         size_t capacity = 0; // bytes
@@ -115,10 +118,10 @@ private:
     // The descriptor set layout and pipelines, shared by every HairRenderer
     // of an application (compiling them per head took about 20 ms each).
     struct Shared;
-    void prepare(uint32_t frame);
-    uint32_t vertexCount() const;
-    void chooseDetail(float pixel, const glm::vec3& camera);
-    [[nodiscard]] bool ready() const;
+    void prepare(uint32_t frame);                            // that frame's buffer: grown and filled when the hair changed
+    uint32_t vertexCount() const;                            // what draw() draws: 6 per segment of each drawn hair
+    void chooseDetail(float pixel, const glm::vec3& camera); // every n-th hair for how big the head is on screen and setDetail
+    [[nodiscard]] bool ready() const;                        // compute() has built this frame's points at this detail
 
     Application& m_app;
     HairStrands m_strands;

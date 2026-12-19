@@ -187,6 +187,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     str("storage", storage);
     list("directories", directories);
     num("directoryPort", directoryPort, 1, 65535);
+    str("directoryHost", directoryHost);
     str("relay", relay);
     str("leaderboardServer", leaderboardServer);
     str("serviceKey", serviceKey);
@@ -195,6 +196,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     num("tickRate", tickRate, 10, 240);
     num("backups", backups, 0, 1000);
     num("backupMinutes", backupMinutes, 1, 10080);
+    num("interestRadius", interestRadius, 0, 10000);
     if (j.contains("public")) {
         if (j["public"].is_boolean()) isPublic = j["public"].get<bool>();
         else errors.push_back("server.json \"public\": expected true or false");
@@ -211,7 +213,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         if (j["fogOfWar"].is_boolean()) fogOfWar = j["fogOfWar"].get<bool>();
         else errors.push_back("server.json \"fogOfWar\": expected true or false");
     }
-    for (auto [key, to] : { std::pair<const char*, bool*>{ "worldSave", &worldSave }, { "returnPlayers", &returnPlayers } })
+    for (auto [key, to] : { std::pair<const char*, bool*>{ "worldSave", &worldSave }, { "returnPlayers", &returnPlayers }, { "playerDeltas", &playerDeltas } })
         if (j.contains(key)) {
             if (j[key].is_boolean()) *to = j[key].get<bool>();
             else errors.push_back(std::string("server.json \"") + key + "\": expected true or false");
@@ -232,9 +234,9 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         }
     }
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
-                                                "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
+                                                "directories", "directoryPort", "directoryHost", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
-                                                "returnPlayers", "leaderboardServer", "serviceKey" };
+                                                "returnPlayers", "leaderboardServer", "serviceKey", "interestRadius", "playerDeltas" };
     for (auto it = j.begin(); it != j.end(); ++it)
         if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
             errors.push_back("server.json \"" + it.key() + "\": not a setting (a typo?)");
@@ -276,6 +278,7 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     if (const char* v = get("KHY_SERVER_SCENE")) scene = v;
     if (const char* v = get("KHY_SERVER_SCRIPTS")) scripts = v;
     if (const char* v = get("KHY_SERVER_RELAY")) relay = v;
+    if (const char* v = get("KHY_SERVER_DIRECTORY_HOST")) directoryHost = v;
     if (const char* v = get("KHY_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
     if (const char* v = get("KHY_SERVER_SERVICE_KEY")) serviceKey = v;
     portVar("KHY_SERVER_RELAY_PORT", relayPort);
@@ -296,6 +299,9 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     };
     countVar("KHY_SERVER_BACKUPS", backups, 0, 1000);
     countVar("KHY_SERVER_BACKUP_MINUTES", backupMinutes, 1, 10080);
+    countVar("KHY_SERVER_INTEREST_RADIUS", interestRadius, 0, 10000);
+    if (const char* v = get("KHY_SERVER_PLAYER_DELTAS"); v && !parseBool(v, playerDeltas))
+        errors.push_back(std::string("KHY_SERVER_PLAYER_DELTAS='") + v + "': expected true or false");
     portVar("KHY_SERVER_DIRECTORY_PORT", directoryPort);
     if (const char* v = get("KHY_SERVER_PUBLIC"); v && !parseBool(v, isPublic)) errors.push_back(std::string("KHY_SERVER_PUBLIC='") + v + "': expected true or false");
     if (const char* v = get("KHY_SERVER_CLIENT_SCORES"); v && !parseBool(v, clientScores))
@@ -341,6 +347,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--scene") { if (value(v)) scene = v; }
         else if (a == "--scripts") { if (value(v)) scripts = v; }
         else if (a == "--relay") { if (value(v)) relay = v; }
+        else if (a == "--directory-host") { if (value(v)) directoryHost = v; }
         else if (a == "--leaderboard-server") { if (value(v)) leaderboardServer = v; }
         else if (a == "--relay-slots") {
             uint16_t n = 0;
@@ -364,6 +371,14 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--public") isPublic = true;
         else if (a == "--client-scores") clientScores = true;
         else if (a == "--fog-of-war") fogOfWar = true;
+        else if (a == "--player-deltas") playerDeltas = true;
+        else if (a == "--interest-radius") {
+            uint16_t n = 0;
+            if (value(v)) {
+                if ((parsePort(v, n) || v == "0") && n <= 10000) interestRadius = n;
+                else errors.push_back(concat(a, " ", v, ": expected 0 to 10000 metres"));
+            }
+        }
         else if (a == "--no-browsers") browsers = false;
         else if (a == "--no-world-save") worldSave = false;
         else if (a == "--no-return") returnPlayers = false;
@@ -453,6 +468,8 @@ std::string ServerConfig::describe() const {
     if (!scene.empty()) out += "\n  scene: " + scene;
     if (hasRole("scripts")) out += "\n  scripts: " + scripts;
     if (fogOfWar) out += "\n  fog of war: players are sent only who they could see or hear";
+    if (interestRadius) out += "\n  interest: players are sent only who is within " + std::to_string(interestRadius) + " m";
+    if (playerDeltas) out += "\n  player deltas: players are sent as changes since what each client acked";
     if (!leaderboardServer.empty()) out += "\n  leaderboard: shared, on " + leaderboardServer;
     if (hasRole("leaderboard") && !serviceKey.empty()) out += "\n  leaderboard: takes scores from game servers with the service key";
     if (hasRole("scripts")) out += std::string("\n  world save: ") + (worldSave ? "on (what scripts spawned survives a restart)" : "off");
@@ -491,11 +508,14 @@ std::string ServerConfig::usage() {
            "  --public              register with the directories below\n"
            "  --directory HOST:PORT a directory to register with (repeatable)\n"
            "  --directory-port N    UDP port of this server's directory role (default 27950)\n"
+           "  --directory-host NAME directory role: this machine's public name, for servers on its own network\n"
            "  --client-scores       leaderboard: players may send their own scores\n"
            "  --relay HOST[:PORT]   get a join code from this relay: players join without port forwarding\n"
            "  --relay-port N        UDP port of this server's relay role (default 27970)\n"
            "  --relay-slots N       relay role: players relayed at once, one UDP port each above it (default 64)\n"
            "  --fog-of-war          physics: send each player only who they could see or hear\n"
+           "  --interest-radius M   send each player only the players and bodies within M metres (0 = everyone)\n"
+           "  --player-deltas       send players as changes since what each client acked (cheaper with many)\n"
            "  --no-browsers         don't take browser players (WebSocket on TCP --port)\n"
            "  --no-world-save       scripts: start the world fresh on every start\n"
            "  --no-return           returning players start at the spawn, not where they left\n"
@@ -506,7 +526,8 @@ std::string ServerConfig::usage() {
            "Environment: KHY_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS, _PASSWORD, _MOTD, _ROLES,\n"
            "  _SCENE, _SCRIPTS, _SAVE_DIR, _DIRECTORIES, _DIRECTORY_PORT, _PUBLIC, _CLIENT_SCORES,\n"
            "  _FOG_OF_WAR, _BROWSERS, _STORAGE, _RELAY, _RELAY_PORT, _RELAY_SLOTS,\n"
-           "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS, _LEADERBOARD_SERVER, _SERVICE_KEY\n"
+           "  _BACKUPS, _BACKUP_MINUTES, _WORLD_SAVE, _RETURN_PLAYERS, _LEADERBOARD_SERVER, _SERVICE_KEY,\n"
+           "  _INTEREST_RADIUS, _PLAYER_DELTAS\n"
            "  (flags win over them).\n";
 }
 

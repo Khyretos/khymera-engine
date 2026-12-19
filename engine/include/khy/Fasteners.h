@@ -120,15 +120,16 @@ public:
     float creep = 1.5f;
 
 private:
-    void letGo(Id id, Fastener& f);
-    void dropJoint(Fastener& f);
+    void letGo(Id id, Fastener& f); // loose now: its joint goes, onLetGo is told (once)
+    void dropJoint(Fastener& f); // removes its joint from the world, if it has one
     // Each piece's bounds in its object's space, per object, made again when the object's version changes: add()
     // asks which piece holds a point several times per fastener, and a wall's voxel hulls have many corners.
     struct PieceBounds {
         uint64_t version = 0;
         std::vector<std::pair<glm::vec3, glm::vec3>> box;
     };
-    const PieceBounds& boundsOf(uint32_t object);
+    const PieceBounds& boundsOf(uint32_t object); // made again when the object changed
+    // The breakable piece of `body` at `point` (of those whose box holds it, the smallest); false when body is no breakable's.
     bool pieceHolding(RigidWorld::BodyId body, const glm::vec3& point, uint32_t& object, uint32_t& chunk);
     RigidBreakables& m_rb;
     std::unordered_map<Id, Fastener> m_list;

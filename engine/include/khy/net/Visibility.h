@@ -57,6 +57,7 @@ public:
         glm::vec3 velocity{0.0f};
     };
 
+    // `clear` answers the line-of-sight rays (usually a physics ray cast).
     explicit Visibility(RayClear clear) : m_clear(std::move(clear)) {}
 
     // Brings every pair up to date for `now`. Players not in the list are
@@ -64,6 +65,7 @@ public:
     void update(double now, const std::vector<Player>& players);
     // May `viewer` be told about `subject`? Unknown pairs: false.
     bool visible(uint8_t viewer, uint8_t subject) const;
+    // Drops every pair with this player in it (it left).
     void forget(uint8_t id);
 
     VisibilitySettings settings;
@@ -71,12 +73,13 @@ public:
     size_t tracedPairs = 0;    // pairs traced (not decided by distance) in the last update()
 
 private:
+    // What one viewer knows of one subject, and when to look again.
     struct Pair {
         bool visible = false;
         double nextCheck = -1e300;
         double lastSeen = -1e300;
     };
-    bool sees(const Player& viewer, const Player& subject);
+    bool sees(const Player& viewer, const Player& subject); // rays from eyes (now, led) to body points
 
     RayClear m_clear;
     std::map<std::pair<uint8_t, uint8_t>, Pair> m_pairs; // (viewer, subject)

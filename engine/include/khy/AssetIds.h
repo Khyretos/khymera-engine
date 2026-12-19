@@ -77,15 +77,15 @@ public:
     // The asset with this id; nullptr when the project has none.
     const AssetRecord* find(const Uuid& id) const;
     const AssetRecord* find(const std::string& id) const;        // text form; nullptr when it is not a UUID
-    const AssetRecord* findPath(const std::string& relative) const;
-    const std::vector<AssetRecord>& records() const { return m_records; }
+    const AssetRecord* findPath(const std::string& relative) const; // by path under the root; nullptr when unknown
+    const std::vector<AssetRecord>& records() const { return m_records; } // every asset known
     // The id of the asset at this path, made (and written) when it has none yet. nullopt for a non-asset or an unwritable folder.
     [[nodiscard]] std::optional<Uuid> idOf(const std::string& relative, bool create = true);
     // Moves or renames an asset with its sidecar, so its id survives. False and why when it cannot.
     bool move(const std::string& from, const std::string& to, std::string* error = nullptr);
 
 private:
-    void index();
+    void index(); // the id and path lookups again, from m_records
     std::filesystem::path m_root;
     std::vector<AssetRecord> m_records;
     std::map<Uuid, size_t> m_byId;

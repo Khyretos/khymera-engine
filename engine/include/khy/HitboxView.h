@@ -21,8 +21,8 @@ class DebugDrawModule;
 class HitboxView {
 public:
     bool visible() const { return m_visible; }
-    void setVisible(bool on) { m_visible = on; }
-    void toggle() { m_visible = !m_visible; }
+    void setVisible(bool on) { m_visible = on; } // whether the game draws it (it keeps hits either way)
+    void toggle() { m_visible = !m_visible; } // shown <-> hidden
     // Keeps this step's hits to show for a while; ages the older ones.
     void update(float dt, const std::vector<HitEvent>& hits);
     // Also takes the hits update() kept into what is shown.
@@ -31,6 +31,7 @@ public:
     float hitLinger = 0.5f;
 
 private:
+    // A kept hit: the hurt box it landed on and how long it has shown.
     struct Shown {
         HitEvent hit;
         Capsule box;     // the hurt box it landed on, as it was

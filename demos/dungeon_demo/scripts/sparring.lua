@@ -47,9 +47,11 @@
 -- a blade stops at the skin of what it hits. Health bars (RmlUi) over both fighters and on the HUD.
 --   SPAR_KERB=<cm>      a raised floor in front of the partner (hand IK of a face-down get-up, with FALL=facedown)
 --   RAGDOLL=0       the 175b clip falls instead of the ragdoll (the before)
+--   SPAR_WOUNDS=1   the partner's limbs come off (a stump is drawn), a thrust into its neck kills, its body stops a
+--                   blade that carries too little, cut limbs bleed (tasks 186, 177). A parry's thrown-back swing and a
+--                   blade stopped in you push the partner's arm (its ragdoll) either way.
 --
--- Not yet (later list items): blades that slow in what they cut and limbs that come off (177),
--- stick-direction targeting (184), real enemy AI (185), your own body as a ragdoll.
+-- Not yet: the cut-off piece falling as its own body (models.keepBones makes its copy), your own body as a ragdoll.
 
 local rawOpt = khy.option or function() return nil end
 local WORLD_KEYS = { spar = true, foe = true, foe_build = true } -- online: the host's (dungeon.lua's opt)
@@ -77,6 +79,12 @@ local useRagdoll = opt("ragdoll") ~= "0" and ragdoll ~= nil
 -- stagger, a heavy finisher or a hammer on an open guard a fall (assets/ragdoll/humanoid.ragdoll.json
 -- holds the balance's numbers).
 local PART_PUSH = 1.5
+-- Task 177: a parry's thrown-back swing and a blade stopped in a body push the attacker's arm (the arm and its weapon
+-- weigh about this much, kg): the ragdoll's own rules decide flinch or stagger.
+local ARM_KG = 8
+-- Tasks 186/177, SPAR_WOUNDS=1: the partner's limbs can be cut off (drawn as a stump), a thrust into its neck kills,
+-- its parts resist the blade and cut limbs bleed. Off by default.
+local wounds = opt("spar_wounds") == "1"
 local BUILD_MASS = { light = 60, medium = 75, heavy = 95 }
 
 local SIDES = { "left", "right", "top", "thrust" }
@@ -286,7 +294,7 @@ local function begin()
     -- Idle_Loop, not Sword_Idle (UAL's sword stance stands side-on); the partner faces you through
     -- FRONT above (Kees, 175 video: it had its back to you). Its hurt boxes ride its bones (combat.body).
     anim.play(body, "Idle_Loop", 0.2)
-    combat.body(foe, body)
+    combat.body(foe, body, { wounds = wounds })
     -- Task 196: a powered ragdoll under the clips (Jolt), from the first blow on.
     if useRagdoll then
       local ok, why = ragdoll.add(body, { mass = BUILD_MASS[theirs.build] or 75, tuning = "humanoid" })
@@ -509,6 +517,15 @@ local function feel(e)
     if e.outcome == "parried" then say("your swing is thrown back: you are open") end
   end
   if e.attacker == foe and e.outcome == "parried" then playFoe({ "Hit_Head", "Hit_Chest" }, { fade = 0.04 }) end
+  -- Task 177: the force goes back into the partner's arm (the part nearest where the blades met).
+  if e.attacker == foe and useRagdoll and body and not foeDown then
+    local back = e.outcome == "parried" and e.returned or (e.stuck and e.bladeBack) or nil
+    if back and back:length() > 0.01 then ragdoll.hit(body, e.point, back * (1 / ARM_KG), { brace = 0, from = e.point - back }) end
+  end
+  if e.target == foe and (e.severed or e.vital or e.stuck or e.bled) then
+    say(string.format("%s%s%s%s", e.vital and "a vital point: " or "", e.severed and ("the partner's " .. e.limb .. " comes off") or "",
+      e.stuck and string.format("the blade stops in its %s (%.0f of %.0f J)", e.part, e.absorbed, e.energy) or "", e.bled and "it bled out" or ""))
+  end
 end
 
 -- ------------------------------------------------------------------ online (task 181)

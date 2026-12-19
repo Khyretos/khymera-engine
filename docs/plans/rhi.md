@@ -155,6 +155,17 @@ That halves the RHI: the ~20 compute passes stay as they are, behind a
   GPU-born particles, GPU stepping or sort on GL (their records are storage
   buffers); `tierShader` maps a vertex shader with a `.gl` variant too.
   The grid module draws on GL too (one RHI pipeline, no storage buffers; checked on llvmpipe in imgui_demo).
+  Task 205 point 3: the day and night cycle (`DayNightModule`, 23 demos and
+  games: it only lights the scene), the missing-assets banner, the on-screen
+  keyboard, voice chat and its markers and the in-game code page (RmlUi and
+  ImGui only) run on GL too. Volumetric clouds stay Vulkan's: on GL
+  `prepareVolumetricClouds` makes no noise (it used to make it on a worker
+  thread for nothing) and says once "volumetric clouds need the Vulkan
+  renderer"; the flat cloud layer draws (a closer GL cloud look is G911).
+  What is still left out is named in one line with what the game goes
+  without (`Module::glTierLoss`), e.g. "GL tier: left out Editor, Thumbnails
+  (the asset browser's model pictures); they need the Vulkan renderer"; the
+  editor also says so in a window when it was asked for (`startGpu`).
   R3, the web export, is its own thread.
 - **R3, the web export.** Emscripten (SDL3, Jolt, Lua, RmlUi, miniaudio all
   build for it) and the GL backend as WebGL2. `khy_export web <game>`

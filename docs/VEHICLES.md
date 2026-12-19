@@ -35,6 +35,37 @@ optionally `elbow_l`/`elbow_r`/`knee_l`/`knee_r` (use) to aim the elbows and kne
 move them with the Interactions section's gizmos; the rider follows at once. Missing ones are guessed from the model's
 parts. `khy::riderPoints` and `khy::RiderRig` (khy/RiderPose.h) give the same pose without a running game.
 
+## Vehicles as data (G942)
+
+A game lists its kinds of vehicle in `data/vehicles.json` (`khy/VehicleKinds.h`), so the
+editor's Game data panel edits them and a script spawns one by name:
+
+```json
+[
+  { "kind": "pickup_truck", "label": "Pickup truck",
+    "model": "POLYGON_Construction/SK_Veh_Pickup_01", "standin": "models/pickup_standin.obj",
+    "vehicle": { "mass": 1800, "torque": 950, "bed": 2.2, "arcadeGrip": 12 },
+    "cost": 3 }
+]
+```
+
+```lua
+local truck = vehicle.spawnKind("pickup_truck", Vec(4, 0.4, 10), { yaw = 90 })
+for _, k in ipairs(vehicle.kinds()) do print(k.kind, k.label, k.cost) end
+```
+
+- `kind` its name, `label` what players read, `model` what it is made from, `standin`
+  the model used when the model's pack isn't installed.
+- `vehicle`: `vehicle.spawn`'s options. One that spawn doesn't read is logged as a likely
+  typo ("vehicles: pickup_truck: vehicle.torq is not a vehicle.spawn option").
+- Every other field is the game's own (a price, a load, a catalogue line): the engine leaves
+  it alone, and `vehicle.kind(name)` / `vehicle.kinds()` give it back.
+- `vehicle.spawnKind(kind, pos [, opts])` is `vehicle.spawn` with the kind's model and
+  options, `opts` over them, so it gets the same spawn guard in test runs (ground under it,
+  nothing in its way, on the map). Place it on street or yard ground. `vehicle.state(id).kind`
+  says which kind it is.
+- A save is read at the next call.
+
 ## A car in a few lines
 
 ```cpp
@@ -199,8 +230,67 @@ frame for one vehicle, `KHY_VEHICLE_STATS=1` logs it); a few floats and at most 
 - `vehicle.repair(id [, amount])` mends (1 = all); wheels straighten twice as fast; full health clears dents and drowning.
 - `vehicle.hit(id, speed [, pos [, push]])` is a hit from a script (a falling load, a meteor). `vehicle.hits()` lists the
   frame's hits `{id, speed, hurt, pos}` for sparks and sounds.
-- A bent wheel is drawn toed out. `KHY_VEHICLE_DENTS=1` presses the dents into the drawn body (experimental: the body
-  disappears in the cloud renderer, not fixed yet).
+- A bent wheel is drawn toed out. The dents are pressed into the drawn body (on by default since 16 Dec;
+  `KHY_VEHICLE_DENTS=0` off), like metal: see the next section.
+
+## Metal that dents, tyres that flex (task 200)
+
+Step 1, the version that runs on every device (khy/VehicleFlex.h). Step 2 (next section) puts a cage under the body so
+the dents spread as a car's shell gives, and doors and bumpers come off.
+
+- **Metal.** A Synty car is low-poly: a door can be four corners, so pushing its own vertices showed no dent. Each dent
+  now first cuts the body finer where it lands (edges there at most 7 cm; an edge two faces share, also two mesh parts
+  such as paint and trim, is cut alike on both, so a dent never opens a seam), then pushes it in: a flat bottom over the
+  inner 40% of the dent and a steep rim (`khy::metalDentShape`), never more than 25 cm from where the panel was made.
+  The faces' normals turn with the metal, so the dent catches the light. Only dented places grow (a few hundred
+  triangles a dent; at most 40,000 for a body), and the body is uploaded only when a dent lands.
+  `KHY_VEHICLE_METAL=0` dents the model's own vertices as before (the "before" film); `KHY_VEHICLE_STATS=1` logs
+  "vehicle N: K dent(s) pressed in, body T triangles (was U)".
+- **Tyres.** A loaded tyre squashes where it meets the road: `khy::tyreDeflection` = load / (carcass 30 kN/m + 200 kN/m
+  x pressure / 2.2 bar), so a car's 4 kN corner squashes ~1.7 cm, a soft tyre more, a flat one down to its sidewalls
+  (at most 45% of them). The drawn wheel's tread is flattened there, its sidewalls bulge out along the axle, the rim
+  (inside 68% of the radius) keeps its shape, and the wheel is drawn lower by the squash so the flat patch sits on the
+  road (the physics wheel stays a rigid circle). Redrawn while it rolls or its load changes; a wheel in the air or on
+  its rim is drawn as made. `KHY_TYRE_FLEX=0` off, `KHY_TYRE_FLEX=3` three times the squash (to see it).
+
+## A cage that bends, doors and bumpers that come off (task 200, step 2)
+
+`vehicle.damage(id, {on = true, cage = true, parts = true})` (C++: khy::VehicleWreck, made at the vehicle's first hit).
+Both are off unless asked for, so a game's cars stay as they were. `KHY_VEHICLE_WRECK=1` turns both on for every
+vehicle with damage on (a proof run with no script change), `=springs` or `=femfx` also picks the cage's solver, `=0`
+turns them off for all (the "before" film).
+
+- **The cage** (khy/VehicleCage.h). The body is filled with tetrahedra (khy::voxelizeToTets, 0.3 m cells, at most 260;
+  a saloon is about 450 corners). The corners inside the volume and on its floor are held: the chassis. The skin's
+  corners bend. A hit (each khy::VehicleDamage dent: its place, its push, its depth from the crash's speed) pushes the
+  skin corners near it, the full depth over the inner 40% of its reach and less to its rim, and the cage takes it:
+  the push spreads to the corners round it, and past a small strain (2%) the metal keeps what it was bent to. No
+  corner goes more than 25 cm from where it was made. The drawn body is glued to the cage (each corner to its tet,
+  khy::TetEmbedding) and cut finer where a dent lands first (khy::refineNear, as step 1), so a big flat panel bends
+  instead of tilting. Its normals turn with their tet, so the dent catches the light. The cage is stepped only while
+  it moves (about a second after a hit); a standing car costs nothing.
+- **Two solvers.** FEMFX's plastic finite elements (AMD FEMFX, the build's soft-body library; a scene of its own with
+  no gravity, the held corners pinned) when the build has it, else the engine's own springs (every tet edge a spring
+  that stays stretched or squashed past its yield; every device, phones too). `cage = "springs"` or `"femfx"` picks one;
+  `vehicle.damage(id).cage` says which one runs. FEMFX's numbers are first guesses: `KHY_VEHICLE_CAGE_E` (Pa, 2e6) and
+  `KHY_VEHICLE_CAGE_YIELD` (Pa, 4e4) change them for a tuning run.
+- **Doors and bumpers** (khy/VehicleParts.h). A mesh part named "door" or "bumper" is that part whole. On a one-piece
+  Synty shell they are found by where they sit: a door is the side faces between the wheel arches, from the sill to
+  the window line (a front door up to 1.15 m long, and a rear one behind it when there is room, as on a saloon; none
+  along a pickup's `bed`), a bumper the low faces of the nose and the tail past the wheels. Each hit near a part adds
+  its dent depth to the part's harm. A door hangs at 0.10 m and comes off at 0.28 m; a bumper hangs at 0.07 m and comes
+  off at 0.18 m (one hit at about 10 m/s dents 0.12 m). A hanging part is a body of its own: a hull of its triangles,
+  debris, so characters pass through it. It hangs on a hinge to the chassis that does not collide with it. A door
+  hangs on its front edge and swings out up to 80 degrees. A bumper hangs from the end the hit was not on, and its free
+  end drops. Torn off, the hinge goes and it falls with a small shove away from the car. It is drawn as a copy of the
+  body's model that shows only its own triangles, dented as they were, in the body's paint. The body stops drawing
+  them. `vehicle.damage(id).parts` lists `{name, state = "on" | "hanging" | "off", harm}`. A full `vehicle.repair`
+  puts every part back on and the cage as made.
+- The log says `vehicle N: wreck on: cage on (C corners, femfx), P part(s), body T triangles` at the first hit, and
+  `vehicle wreck: door_front_left hangs` / `came off` as they go.
+- Not yet: the hood and the boot, glass that breaks, a part that hits the ground hard bending too. The hinge angles
+  assume Jolt measures a hinge as the second body's turn about the axis: if a door swings into the car on the film,
+  flip `partHinge`'s door limits.
 
 ## Parked vehicles (G451)
 
@@ -242,6 +332,21 @@ cuts those windows out into a `Window` material for the packs it knows. Every ga
 `model_cuts.json` adds to them, and its own cut of the same name for the same model replaces the engine's. To find a
 window's rectangle, run with `KHY_UV_PROBE=<part of the model's name>`. This logs the atlas cells with their faces,
 box and facing; windows sit high on the cab, facing out.
+
+## Does the rider fit? (G669)
+
+`khy::checkRiderFit` (khy/RiderFit.h, Lua `vehicle.riderFit(id, body)`) says which parts of the seated rider go
+through the vehicle's shell, and how deep. The picture check runs it on every vehicle: Chaos Buddies with
+`KHY_OPTION_VEHFIT=1` (`games/chaos_buddies/scripts/zz_vehfit.lua`) spawns each vehicle on open ground, seats the
+player and holds six views (front, back, left, right, top, close; the close view draws the body 0.3 see-through so
+the rider shows in any cab). It logs `VFIT` (fits or not, the worst depth), `VFITP` (each part through the shell),
+`VFITTILT` and one `VFITSHOT <vehicle> | <view> | <frame>` per view. Take a shot at each of those frames
+(`KHY_SHOTS`), then
+
+    python3 tools/vehicles/vehfit_sheet.py LOG SHOTS_FOLDER OUT
+
+writes one labelled sheet per vehicle (the six views, the build line, the fit and the flagged parts) and an
+`index.md` with the flagged list for the whole run. `KHY_OPTION_VEHFIT_LIST="a,b"` picks the vehicles.
 
 ## Sound
 

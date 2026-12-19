@@ -35,16 +35,16 @@ public:
     // What it sees (input names) and what it picks from (action names).
     // Forgets any examples and training.
     void setup(std::vector<std::string> features, std::vector<std::string> actions, int hidden = 8);
-    const std::vector<std::string>& features() const { return m_features; }
-    const std::vector<std::string>& actions() const { return m_actions; }
+    const std::vector<std::string>& features() const { return m_features; } // the input names, in order
+    const std::vector<std::string>& actions() const { return m_actions; }   // the action names, in order
 
     // ---- Examples
     // `features` in features() order; `action` an index into actions().
     // The oldest go once there are maxExamples (a long session doesn't
     // grow without end).
     bool addExample(const std::vector<float>& features, int action);
-    size_t exampleCount() const { return m_examples.size(); }
-    void clearExamples() { m_examples.clear(); }
+    size_t exampleCount() const { return m_examples.size(); } // examples kept
+    void clearExamples() { m_examples.clear(); }             // forgets them (training stays)
     size_t maxExamples = 2000;
 
     // ---- Training
@@ -57,7 +57,7 @@ public:
     // every example is right and the loss is small. False result
     // (epochs 0) when there are no examples.
     Result train(int epochs = 400, float learningRate = 0.5f, uint64_t seed = 1);
-    bool trained() const { return m_trained; }
+    bool trained() const { return m_trained; } // train() ran, or trained weights were loaded (forget() clears it)
     void forget(); // back to untrained; examples kept
 
     // How much it would pick each action, summing to 1. Empty when not
@@ -73,6 +73,7 @@ public:
     [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
 
 private:
+    // One recorded choice: the inputs and the action taken.
     struct Example {
         std::vector<float> features;
         int action = 0;
@@ -83,7 +84,7 @@ private:
     std::vector<Example> m_examples;
     std::unique_ptr<Net> m_net;
     bool m_trained = false;
-    void makeNet();
+    void makeNet(); // a fresh net: features in, one hidden layer of m_hidden, actions out
 };
 
 } // namespace khy::ai

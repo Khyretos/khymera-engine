@@ -72,8 +72,8 @@ public:
 
     // Slots in use or free, the highest index + 1: the shader's range.
     uint32_t size() const { return static_cast<uint32_t>(m_slots.size()); }
-    const std::vector<uint32_t>& dirty() const { return m_dirty; }
-    void clearDirty();
+    const std::vector<uint32_t>& dirty() const { return m_dirty; } // slots changed since clearDirty (to upload)
+    void clearDirty();                                            // they were uploaded
 
 private:
     std::vector<GpuCullSlot> m_slots;

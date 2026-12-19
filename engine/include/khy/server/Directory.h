@@ -4,6 +4,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy::server {
@@ -50,13 +51,24 @@ public:
     std::string heartbeat(DirectoryEntry e, const std::string& sourceAddress, double now);
     // A server stopping: gone at once (only from its own address).
     bool bye(const std::string& sourceAddress, uint16_t port);
-    void expire(double now);
+    void expire(double now); // drops servers with no heartbeat for kDirectoryTimeoutSeconds
     // Servers of `game` ("" = every game), in a stable order.
     std::vector<DirectoryEntry> list(const std::string& game) const;
-    size_t size() const { return m_entries.size(); }
+    size_t size() const { return m_entries.size(); } // servers listed
+
+    // Row 83 (server kit): the public name of the directory's own machine ("" = none, the default). A server whose
+    // heartbeats come from a private or loopback address (the same machine, a Docker network, the same LAN: only
+    // the directory's own operator's network) is listed at this host instead, so a server, a relay and a directory
+    // started together (build-setup/docker/server/docker-compose.kit.yml) list a server players can reach. Public
+    // sources are still listed where they come from: nobody can list someone else's machine.
+    void setLocalHost(std::string host) { m_localHost = std::move(host); }
+    const std::string& localHost() const { return m_localHost; }
+    // 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10 (carrier NAT), ::1, fc00::/7, fe80::/10.
+    static bool isPrivateAddress(const std::string& address);
 
 private:
-    struct Live { DirectoryEntry entry; double lastSeen = 0; };
+    struct Live { DirectoryEntry entry; double lastSeen = 0; std::string source; }; // a listed server and its last heartbeat
+    std::string m_localHost;
     std::map<std::string, Live> m_entries; // "address:port"
 };
 
@@ -68,7 +80,7 @@ public:
     bool allow(const std::string& address, double now);
 
 private:
-    struct Bucket { double tokens = 0, last = 0; };
+    struct Bucket { double tokens = 0, last = 0; }; // one address's tokens and when they were last topped up
     std::map<std::string, Bucket> m_buckets;
     double m_burst, m_rate;
 };

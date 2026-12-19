@@ -43,6 +43,7 @@ public:
     void setClusterFirst(std::function<bool()> wanted) { m_clusterFirst = std::move(wanted); }
 
 private:
+    // A light a script made: its slot and the script.
     struct Entry {
         int slot;
         std::string owner;

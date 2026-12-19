@@ -42,8 +42,8 @@ struct GarmentInfo {
 // Every garment, by slot: tops, outerwear, bottoms, dresses, socks,
 // shoes, gloves. garmentSlots() lists the slots in wearing order.
 const std::vector<GarmentInfo>& garments();
-const std::vector<std::string>& garmentSlots();
-const GarmentInfo* findGarment(const std::string& id);
+const std::vector<std::string>& garmentSlots(); // "top", "outer", "bottom", "dress", "socks", "shoes", "gloves"
+const GarmentInfo* findGarment(const std::string& id); // nullptr when there is none
 // Can't be worn together: the same slot, or a dress with a top or bottom.
 bool garmentSlotsClash(const std::string& a, const std::string& b);
 
@@ -116,7 +116,7 @@ ModelMaterial garmentMaterial(const GarmentInfo& garment, const glm::vec3& colou
 // keepOutside() then pushes every garment vertex out along that skin
 // vertex's normal until it is at least `gap` over the skin.
 std::vector<uint32_t> skinUnder(const ModelMesh& garment, const ModelMesh& skin);
-void keepOutside(ModelMesh& garment, const ModelMesh& skin, const std::vector<uint32_t>& under, float gap);
+void keepOutside(ModelMesh& garment, const ModelMesh& skin, const std::vector<uint32_t>& under, float gap); // each vertex at least `gap` over its skinUnder vertex
 // The other way round: the garment is coarser than the skin, so a bump of skin between two garment
 // vertices (a full buttock under shorts) came through even with every garment vertex outside.
 // skinOver() pairs each skin vertex under the garment (within `reach` of the garment vertex nearest it)

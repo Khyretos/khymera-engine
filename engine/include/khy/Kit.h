@@ -141,15 +141,15 @@ Kit guessKit(const std::string& pack, const std::vector<std::string>& names,
 // (khy::modelHandleEnd's rule: a cross guard near the handle, a head at the far end) and the
 // guard as the widest slice in the handle's half, and puts the hilt between the end and it.
 bool guessGrip(const Piece& piece, Grip& out);
-Grip gripFromShape(const std::vector<glm::vec3>& points, const Grip& byName);
+Grip gripFromShape(const std::vector<glm::vec3>& points, const Grip& byName); // the shape version, starting from the name's grip
 
 // ---------------------------------------------------------------- files
 
 // format "khy.kit" v1; keys and numbers written the same way every time (diff-friendly).
 std::string toJson(const Kit& kit);
-[[nodiscard]] bool fromJson(const std::string& text, Kit& out, std::string* error = nullptr);
-[[nodiscard]] bool load(const std::filesystem::path& file, Kit& out, std::string* error = nullptr);
-[[nodiscard]] bool save(const Kit& kit, const std::filesystem::path& file, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& text, Kit& out, std::string* error = nullptr); // false with the reason
+[[nodiscard]] bool load(const std::filesystem::path& file, Kit& out, std::string* error = nullptr); // fromJson() on a file
+[[nodiscard]] bool save(const Kit& kit, const std::filesystem::path& file, std::string* error = nullptr); // toJson() to a file
 
 // ---------------------------------------------------------------- asking
 
@@ -193,7 +193,7 @@ float accuracy(const Kit& kit, const std::map<std::string, Role>& truth, std::ve
 // chest), "city" (road, crossing, pavement, building, street lamp, tree, bench, bin), "weapons"
 // (a sword, a shield, a bow, a hammer). Each line names the want. Unknown scenario: one line saying so.
 std::vector<std::string> missing(const Kit& kit, const std::string& scenario);
-std::vector<std::string> scenarios();
+std::vector<std::string> scenarios(); // the scenario names missing() knows
 
 // ---------------------------------------------------------------- the library
 
@@ -205,7 +205,7 @@ const Kit* find(const std::string& pack);
 std::vector<const Kit*> all();
 // Tests and tools: look only in these folders from now on (clears what was loaded).
 void setFolders(std::vector<std::filesystem::path> folders);
-std::vector<std::filesystem::path> folders();
+std::vector<std::filesystem::path> folders(); // the folders looked in now (setFolders', or the defaults)
 // Why the last file failed to load ("" none failed).
 std::string lastProblem();
 

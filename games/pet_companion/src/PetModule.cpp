@@ -472,7 +472,7 @@ void PetModule::writeSave() const {
     nlohmann::json bowls = nlohmann::json::array();
     for (const Bowl& b : m_bowls) bowls.push_back(b.level);
     j["bowls"] = bowls;
-    std::ofstream f(kSaveFile);
+    std::ofstream f(kSaveFile); // R7 allowed: the player's own save
     if (f) f << j.dump(2) << "\n";
 }
 

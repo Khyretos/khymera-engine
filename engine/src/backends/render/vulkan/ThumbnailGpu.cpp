@@ -12,6 +12,9 @@
 #include "VulkanRenderer.h"
 
 #include <array>
+#include <exception>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -250,8 +253,28 @@ void VulkanThumbnailGpu::endFrame(rhi::CommandList& list, bool rendered) {
 } // namespace
 
 std::unique_ptr<ThumbnailGpu> ThumbnailGpu::make(Application& app, uint32_t tile, uint32_t atlas, uint32_t renders, uint32_t uploads,
-                                                 uint32_t frames, const Lighting& light) {
-    return std::make_unique<VulkanThumbnailGpu>(app, tile, atlas, renders, uploads, frames, light);
+                                                 uint32_t frames, const Lighting& light, std::string* why) {
+    // G939: the formats first, so a GPU without them says so instead of failing half way through the images.
+    VulkanRenderer& r = app.vulkanRenderer();
+    const VkPhysicalDevice gpu = app.device().physicalDevice();
+    VkFormatProperties scene{}, atlasProps{};
+    vkGetPhysicalDeviceFormatProperties(gpu, r.colorFormat(), &scene);
+    vkGetPhysicalDeviceFormatProperties(gpu, r.outputEncodesSrgb() ? VK_FORMAT_R8G8B8A8_SRGB : VK_FORMAT_R8G8B8A8_UNORM, &atlasProps);
+    ThumbnailFormatSupport support;
+    support.sceneDrawn = (scene.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT) != 0;
+    support.sceneCopiedOut = (scene.optimalTilingFeatures & VK_FORMAT_FEATURE_TRANSFER_SRC_BIT) != 0;
+    support.atlasCopiedIn = (atlasProps.optimalTilingFeatures & VK_FORMAT_FEATURE_TRANSFER_DST_BIT) != 0;
+    support.atlasSampled = (atlasProps.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) != 0;
+    if (std::string problem = thumbnailsUnavailableWhy(support); !problem.empty()) {
+        if (why) *why = std::move(problem);
+        return nullptr;
+    }
+    try {
+        return std::make_unique<VulkanThumbnailGpu>(app, tile, atlas, renders, uploads, frames, light);
+    } catch (const std::exception& e) { // VK_CHECK: out of GPU memory and the like
+        if (why) *why = std::string("no thumbnails: ") + e.what();
+        return nullptr;
+    }
 }
 
 } // namespace khy

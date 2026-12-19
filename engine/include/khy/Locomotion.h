@@ -316,7 +316,7 @@ public:
     const Ladder& ladder() const { return m_ladder; }
     // How far up the ladder the feet are, along it (m from its base), and how fast they go (m/s, + = up).
     float ladderHeight() const { return m_ladderS; }
-    float ladderSpeed() const { return m_ladderV; }
+    float ladderSpeed() const { return m_ladderV; } // (see ladderHeight)
     // Stepping off the ladder's top onto what it leans on: 0..1 through it (-1: not stepping off).
     float ladderStepOff() const { return m_ladderExit; }
     // Respawn: cancels any vault/climb and puts the feet there, standing still.
@@ -425,8 +425,8 @@ public:
     // G876: every number and on/off of `s` by its field name with `prefix` in front ("locomotion." for a game's
     // player_tuning.json), so a game tunes its walk from data or Lua (khy/SettingRefs.h). The refs point into `s`.
     static std::vector<SettingRef> settingRefs(Settings& s, const std::string& prefix = "");
-    Settings& settings() { return m_settings; }
-    const Settings& settings() const { return m_settings; }
+    Settings& settings() { return m_settings; }             // the walk's settings, to change
+    const Settings& settings() const { return m_settings; } // (read only)
 
     // y = a x^2 + b x through (0,0) and (xl, yl), peaking `overshoot`
     // above yl (PointDown's ledge-leap parabola). Returns (a, b); the peak
@@ -576,7 +576,7 @@ private:
     void updateLadder(const Input& in, float dt);
     // Where the feet are at `s` up the ladder (the capsule kept ladderStandOff out from its rungs).
     glm::vec3 ladderFeet(float s) const;
-    float ladderLength() const;
+    float ladderLength() const; // base to top along the ladder (m)
 
     // Wall run.
     glm::vec3 m_wallNormal{0.0f}, m_wallAlong{0.0f}, m_lastWall{0.0f};

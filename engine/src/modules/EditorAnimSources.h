@@ -12,6 +12,7 @@ class AnimationSet;
 class Application;
 struct ModelData;
 
+// One animation player the editor's animation panels can show (a game's character or a placed model).
 struct AnimSource {
     std::string key;   // "w:Player" (a game's, by name) or "m:12" (a model a script placed)
     std::string label;

@@ -42,8 +42,8 @@ std::vector<glm::mat4> modelSpaceBones(const ModelData& rig, const std::vector<g
 // A pose played on the other side (khy/AnimRig.h mirrorAnimation, one pose at a time).
 class PoseMirror {
 public:
-    PoseMirror() = default;
-    explicit PoseMirror(const ModelData& rig);
+    PoseMirror() = default;                    // not set up (valid() false)
+    explicit PoseMirror(const ModelData& rig); // pairs the rig's left and right bones
     // True when the mirror is set up.
     bool valid() const { return !m_partner.empty(); }
     // `locals` (each bone's local transform) mirrored in place.

@@ -31,6 +31,7 @@ public:
     size_t count(const std::string& owner) const;
 
 private:
+    // An emitter and the script that started it.
     struct Entry {
         EmitterId id;
         std::string owner;

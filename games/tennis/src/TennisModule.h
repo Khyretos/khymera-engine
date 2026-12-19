@@ -358,6 +358,11 @@ private:
     void offerGates();                   // the sport center's gates as interactables (Center.cpp, task 208)
     khy::InteractionModule* m_interact = nullptr;
     void rebuildNets();                  // every net again (the panel's Net mesh)
+    // KHY_TENNIS_LIGHTMAP (task 87's A/B, docs/LIGHTMAPS.md): the ground and the stands drawn with a baked lightmap.
+    // 1: bake it now (the key light as the sun) into KHY_TENNIS_LIGHTMAP_FILE (lightmaps/tennis-park.png), at
+    // KHY_TENNIS_LIGHTMAP_TEXELS a metre (4); load: draw with the one baked before. Unset or 0: live light (as before).
+    void lightmapPark(std::vector<khy::Vertex>& court, std::vector<uint32_t>& courtIndices, std::vector<khy::Vertex>& stands,
+                      std::vector<uint32_t>& standIndices);
     bool m_eyesOnBall = true;            // the players' gaze follows the ball (panel)
     std::string m_lastContact = "Last hit: none yet"; // the panel's line: how close the last racket came
     void aimSwing(const Match& m, const Player& p, const glm::vec3& feetWorld, SwingPose& sp) const;

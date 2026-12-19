@@ -32,6 +32,7 @@ namespace khy {
 // chose (wait() on that frame), so the world changes on the same tick in every run.
 class BackgroundJobs {
 public:
+    // A queued job as the caller holds it: done, cancel, wait.
     class Ticket {
     public:
         virtual ~Ticket() = default;
@@ -46,8 +47,8 @@ public:
 
     private:
         friend class BackgroundJobs;
-        virtual void run() = 0;
-        void finish();
+        virtual void run() = 0; // the job itself, on a worker thread
+        void finish();          // marks it done and wakes wait()
         std::atomic<bool> m_done{ false }, m_cancel{ false };
         std::mutex m_mutex;
         std::condition_variable m_cv;
@@ -56,12 +57,12 @@ public:
     template <class T>
     class TypedTicket final : public Ticket {
     public:
-        explicit TypedTicket(std::function<T()> fn) : m_fn(std::move(fn)) {}
+        explicit TypedTicket(std::function<T()> fn) : m_fn(std::move(fn)) {} // `fn` is the job
         // The result, once done() (moved out: call it once).
         T take() { return std::move(m_result); }
 
     private:
-        void run() override { m_result = m_fn(); }
+        void run() override { m_result = m_fn(); } // runs the job, keeps its result
         std::function<T()> m_fn;
         T m_result{};
     };
@@ -84,11 +85,11 @@ public:
     int threads() const { return static_cast<int>(m_threads.size()); }
     // Jobs waiting for a thread, and running now.
     size_t queued() const;
-    size_t running() const { return m_running.load(); }
+    size_t running() const { return m_running.load(); } // jobs running now
 
 private:
-    void push(std::shared_ptr<Ticket> t);
-    void loop();
+    void push(std::shared_ptr<Ticket> t); // queues it and wakes a thread
+    void loop();                          // a thread: runs queued jobs (skips cancelled ones) until stopped
     mutable std::mutex m_mutex;
     std::condition_variable m_wake;
     std::deque<std::shared_ptr<Ticket>> m_queue;

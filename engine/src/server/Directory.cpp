@@ -3,7 +3,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdio>
 #include <cstring>
+#include <utility>
 
 namespace khy::server {
 
@@ -72,18 +75,40 @@ std::vector<uint8_t> frame(const nlohmann::json& j) {
 
 std::string DirectoryRegistry::heartbeat(DirectoryEntry e, const std::string& sourceAddress, double now) {
     if (!sane(e)) return "the heartbeat's fields are out of range";
-    e.address = sourceAddress;
+    // Listed where it comes from; from the operator's own network, at the directory's public name (setLocalHost).
+    e.address = !m_localHost.empty() && isPrivateAddress(sourceAddress) ? m_localHost : sourceAddress;
     const std::string key = sourceAddress + ":" + std::to_string(e.port);
     auto it = m_entries.find(key);
     if (it != m_entries.end()) {
-        it->second = { std::move(e), now };
+        it->second = { std::move(e), now, sourceAddress };
         return {};
     }
-    const size_t fromHere = static_cast<size_t>(std::count_if(m_entries.begin(), m_entries.end(), [&](const auto& kv) { return kv.second.entry.address == sourceAddress; }));
+    const size_t fromHere = static_cast<size_t>(std::count_if(m_entries.begin(), m_entries.end(), [&](const auto& kv) { return kv.second.source == sourceAddress; }));
     if (fromHere >= kMaxPerAddress) return "too many servers from this address";
     if (m_entries.size() >= kMaxEntries) return "the directory is full";
-    m_entries.emplace(key, Live{ std::move(e), now });
+    m_entries.emplace(key, Live{ std::move(e), now, sourceAddress });
     return {};
+}
+
+bool DirectoryRegistry::isPrivateAddress(const std::string& a) {
+    if (a == "::1" || a == "localhost") return true;
+    const std::string lower = [&] {
+        std::string s = a;
+        for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    }();
+    if (lower.find(':') != std::string::npos) { // IPv6: unique local fc00::/7, link-local fe80::/10, v4-mapped
+        if (lower.rfind("::ffff:", 0) == 0) return isPrivateAddress(lower.substr(7));
+        return lower.rfind("fc", 0) == 0 || lower.rfind("fd", 0) == 0 || lower.rfind("fe8", 0) == 0 || lower.rfind("fe9", 0) == 0 ||
+               lower.rfind("fea", 0) == 0 || lower.rfind("feb", 0) == 0;
+    }
+    unsigned o[4] = { 0, 0, 0, 0 };
+    char end = 0;
+    if (std::sscanf(a.c_str(), "%u.%u.%u.%u%c", &o[0], &o[1], &o[2], &o[3], &end) != 4) return false;
+    for (unsigned v : o)
+        if (v > 255) return false;
+    return o[0] == 127 || o[0] == 10 || (o[0] == 172 && o[1] >= 16 && o[1] <= 31) || (o[0] == 192 && o[1] == 168) ||
+           (o[0] == 169 && o[1] == 254) || (o[0] == 100 && o[1] >= 64 && o[1] <= 127);
 }
 
 bool DirectoryRegistry::bye(const std::string& sourceAddress, uint16_t port) { return m_entries.erase(sourceAddress + ":" + std::to_string(port)) > 0; }

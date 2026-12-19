@@ -25,6 +25,7 @@ script in the repository, `tools/bake`: [BAKING.md](BAKING.md).
 | [khy_license](#khy_license) | Licence files for games that want a licence check | Developers who choose to use Kreative DRM |
 | [khy_packs](#khy_packs) | Make and check DLC and mod packs, see their load order | Modders and developers with DLC |
 | [khy_server](#khy_server) | A server that runs without a window: join codes, server lists, 24/7 worlds | Whoever hosts |
+| `khy_storm` | Network storm test: servers with tick times, thousands of headless bots, bad traffic | Whoever sizes servers ([NETWORKING.md](NETWORKING.md#storm-test-row-80)) |
 | `khy_cook` | Encrypts art for a private download, and seals an exported game's art and sounds into one file | `tools/bake` and Export Game run it ([COOKED_ART.md](COOKED_ART.md)) |
 | `khy_bench`, `benchmark/khy_benchmark` | Measure performance | [BENCHMARKS.md](BENCHMARKS.md) |
 | `khy_audio_preview` | Listen to the engine's synthesised sounds | [AUDIO.md](AUDIO.md) |

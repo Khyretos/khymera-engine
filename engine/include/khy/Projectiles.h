@@ -74,8 +74,8 @@ struct ProjectileMaterial {
 
 // Bullets that fly, drop, hit, push, go through or bounce.
 class Projectiles {
-// A kind of bullet: its mass, drag, damage and what it does on a hit.
 public:
+    // A kind of bullet: its mass, drag, damage and what it does on a hit.
     struct Type {
         float mass = 0.008f;         // kg
         float drag = 0.002f;         // 1/m: speed lost per metre per (m/s) (a = -drag v |v|)
@@ -83,10 +83,19 @@ public:
         float life = 4.0f;           // s
         int maxHits = 6;             // walls it may go through or bounce off
         float diameter = 0.009f;     // m: how wide it is (ProjectileMaterial::limitSpeed)
+        // Task 187: an arrow (or a bolt): it goes through only with the energy it brings ACROSS the surface, glances off
+        // a hard one (ProjectileMaterial::ricochetBelow > 0) it can't cut and sticks in a soft one (Hit::depth). The
+        // energy rule (resistance) always, never the sheet's limitSpeed.
+        bool arrow = false;
+        float resistanceScale = 1.0f; // x ProjectileMaterial::resistance (a broad arrow head cuts, 0.25)
     };
     static Type pistol() { return Type{}; }                                             // ~9 mm, fired at ~380 m/s
     static Type rifle() { return Type{ 0.0095f, 0.0012f, 40.0f, 4.0f, 8, 0.00762f }; }  // ~7.62 mm, fired at ~850 m/s
     static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2, 0.0084f }; }   // a shotgun pellet (00 buck)
+    // A 30 g war arrow, shot at 45-70 m/s by a bow: drag 0.0024 /m (0.5 x air 1.2 x Cd 2 x 5e-5 m^2 / 0.03 kg: a fletched
+    // shaft loses about a tenth of 70 m/s over 40 m), drops 3 m over 40 m; a 1.5 mm steel helmet (steelSheet) stops it
+    // below about 55 m/s straight on, and below about 30 degrees off its surface at any speed.
+    static Type arrow() { return Type{ 0.03f, 0.0024f, 2.0f, 10.0f, 3, 0.01f, true, 0.25f }; }
 
     // A hit: which shot, what body, where and how.
     struct Hit {
@@ -102,6 +111,7 @@ public:
         bool through = false;        // went through (on the entry hit)
         bool ricochet = false;
         bool stopped = false;        // stuck in it
+        float depth = 0.0f;          // m it went in, when it stuck (arrows: Type::arrow)
         bool other = false;          // in the other world (otherCast): body is kNoBody, otherBody names it
         uint64_t otherBody = 0;
     };
@@ -115,7 +125,7 @@ public:
         RigidWorld::BodyId ignore = RigidWorld::kNoBody; // the shooter
     };
 
-    explicit Projectiles(RigidWorld& world);
+    explicit Projectiles(RigidWorld& world); // bullets fly and hit in `world`
 
     // The material of a body (by its BodyDesc::material id); default: brick-like.
     std::function<ProjectileMaterial(uint32_t material)> materialOf;
@@ -148,11 +158,11 @@ public:
 
     // Materials for the usual things (ids are the game's: pass them on as BodyDesc::material).
     static ProjectileMaterial wood() { return { 4000.0f, 0.0f, 0.3f, 0.5f }; }
-    static ProjectileMaterial brick() { return { 15000.0f, 8.0f, 0.3f, 0.5f }; }
-    static ProjectileMaterial concrete() { return { 25000.0f, 10.0f, 0.3f, 0.6f }; }
-    static ProjectileMaterial steel() { return { 120000.0f, 30.0f, 0.5f, 0.1f }; }
-    static ProjectileMaterial glass() { return { 1500.0f, 0.0f, 0.2f, 0.05f }; }
-    static ProjectileMaterial flesh() { return { 2500.0f, 0.0f, 0.2f, 0.6f }; }
+    static ProjectileMaterial brick() { return { 15000.0f, 8.0f, 0.3f, 0.5f }; } // ricochets below 8 degrees
+    static ProjectileMaterial concrete() { return { 25000.0f, 10.0f, 0.3f, 0.6f }; } // harder than brick
+    static ProjectileMaterial steel() { return { 120000.0f, 30.0f, 0.5f, 0.1f }; } // the hardest here; glances off below 30 degrees
+    static ProjectileMaterial glass() { return { 1500.0f, 0.0f, 0.2f, 0.05f }; } // easy to go through
+    static ProjectileMaterial flesh() { return { 2500.0f, 0.0f, 0.2f, 0.6f }; } // a body
     // How a shared material takes bullets (khy/MaterialLibrary.h: bullet_resistance, bullet_limit, ricochet,
     // shell as the sheet, density for the plug), so a game tunes them with materials.define. An unknown id: brick().
     static ProjectileMaterial fromMaterial(const std::string& id);
@@ -161,9 +171,9 @@ public:
     // Sheets by the Recht-Ipson rule (limitSpeed): a 2 mm steel container wall, 1 mm aluminium, 5 mm cardboard,
     // 6 mm plastic. Tunable per game: they are only numbers.
     static ProjectileMaterial steelSheet() { return { 120000.0f, 30.0f, 0.5f, 0.1f, 0.002f, 700.0f, 7850.0f, 2.0f }; }
-    static ProjectileMaterial aluminiumSheet() { return { 60000.0f, 20.0f, 0.5f, 0.1f, 0.001f, 450.0f, 2700.0f, 2.0f }; }
-    static ProjectileMaterial cardboard() { return { 300.0f, 0.0f, 0.2f, 0.1f, 0.005f, 6.0f, 120.0f, 2.0f }; }
-    static ProjectileMaterial plastic() { return { 2000.0f, 0.0f, 0.3f, 0.1f, 0.006f, 40.0f, 950.0f, 2.0f }; }
+    static ProjectileMaterial aluminiumSheet() { return { 60000.0f, 20.0f, 0.5f, 0.1f, 0.001f, 450.0f, 2700.0f, 2.0f }; } // 1 mm
+    static ProjectileMaterial cardboard() { return { 300.0f, 0.0f, 0.2f, 0.1f, 0.005f, 6.0f, 120.0f, 2.0f }; } // 5 mm
+    static ProjectileMaterial plastic() { return { 2000.0f, 0.0f, 0.3f, 0.1f, 0.006f, 40.0f, 950.0f, 2.0f }; } // 6 mm
 
 private:
     RigidWorld& m_world;

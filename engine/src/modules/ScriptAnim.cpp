@@ -633,6 +633,47 @@ void ScriptModule::bindAnim() {
         return 1;
     });
 
+    // models.cutBones(instance, {"lowerarm_r", ...} | nil) (task 177): those bones and everything under each are drawn
+    // cut off, the skin closing into the stump at each one's joint (khy/BoneCut.h). nil or {} puts them back.
+    vm.registerFunction("models", "cutBones", [models](lua_State* L) {
+        if (!lua_isinteger(L, 1)) return luaL_error(L, "models.cutBones: expected a model instance");
+        const auto inst = ModelModule::InstanceId(lua_tointeger(L, 1));
+        const ModelData* d = models->model(models->instanceModel(inst));
+        if (!d) return luaL_error(L, "models.cutBones: %d is not a model instance", int(inst));
+        std::vector<int> bones;
+        if (lua_istable(L, 2)) {
+            const lua_Integer n = luaL_len(L, 2);
+            for (lua_Integer i = 1; i <= n; ++i) {
+                lua_rawgeti(L, 2, i);
+                const char* name = lua_tostring(L, -1);
+                const int b = name ? d->findBone(name) : -1;
+                lua_pop(L, 1);
+                if (b < 0) return luaL_error(L, "models.cutBones: the model has no bone '%s'", name ? name : "?");
+                bones.push_back(b);
+            }
+        } else if (!lua_isnoneornil(L, 2)) {
+            return luaL_error(L, "models.cutBones: expected a list of bone names or nil");
+        }
+        models->setBoneCut(inst, std::move(bones));
+        return 0;
+    });
+    // models.keepBones(instance, "lowerarm_r" | nil) (task 177): only that bone's branch is drawn, the rest shrunk to its
+    // joint: a second copy of the body as the loose piece of a cut. nil draws the whole body again.
+    vm.registerFunction("models", "keepBones", [models](lua_State* L) {
+        if (!lua_isinteger(L, 1)) return luaL_error(L, "models.keepBones: expected a model instance");
+        const auto inst = ModelModule::InstanceId(lua_tointeger(L, 1));
+        const ModelData* d = models->model(models->instanceModel(inst));
+        if (!d) return luaL_error(L, "models.keepBones: %d is not a model instance", int(inst));
+        int b = -1;
+        if (!lua_isnoneornil(L, 2)) {
+            const std::string name = luaL_checkstring(L, 2);
+            b = d->findBone(name);
+            if (b < 0) return luaL_error(L, "models.keepBones: the model has no bone '%s'", name.c_str());
+        }
+        models->setBoneKeep(inst, b);
+        return 0;
+    });
+
     // models.boneNames(model, {["Hip_Ctrl"] = "pelvis", ...}): bones whose
     // names retargeting and mirroring can't place; nil clears.
     // models.boneNames(model) -> {file name = canonical name} for every bone,
