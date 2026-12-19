@@ -41,33 +41,34 @@ class ThumbnailGpu;
 // scrolled away longest ago gives up its tile.
 class ThumbnailModule : public Module {
 public:
-    static constexpr int kTile = 128;
-    static constexpr int kAtlas = 2048;
+    static constexpr int kTile = 128;   // a thumbnail's size, px
+    static constexpr int kAtlas = 2048; // the atlas they share, px (256 tiles)
 
     // How many thumbnails are drawn and uploaded per frame.
     struct Settings {
-        int rendersPerFrame = 2;
-        int uploadsPerFrame = 16;
+        int rendersPerFrame = 2;  // models drawn per frame (at least 1)
+        int uploadsPerFrame = 16; // cached pictures copied to the atlas per frame (at least 1)
         std::string cacheRoot;   // empty: khy::defaultThumbnailCacheRoot()
-        bool diskCache = true;
+        bool diskCache = true;   // false: never read or write the PNG cache
     };
-    ThumbnailModule();
+    ThumbnailModule(); // the default Settings
     explicit ThumbnailModule(const Settings& settings);
     ~ThumbnailModule() override;
 
     const char* name() const override { return "Thumbnails"; }
     const char* glTierLoss() const override { return "the asset browser's model pictures"; } // drawn offscreen and shown through Vulkan
-    std::vector<ModuleDependency> dependencies() const override;
-    void init(Application& app) override;
-    void prepass(const PrepassContext& ctx) override;
-    void frameEnd() override { ++m_frame; }
-    void shutdown() override;
+    std::vector<ModuleDependency> dependencies() const override; // ModelModule: its lit pipeline draws them
+    void init(Application& app) override;                 // settings checked, the worker and the GPU side started
+    void prepass(const PrepassContext& ctx) override;      // reads back, uploads and renders this frame's share
+    void frameEnd() override { ++m_frame; }               // counts frames for "last asked for"
+    void shutdown() override;                              // saves renders not yet read back, stops the worker
 
     // NoMesh: the file loads but has nothing to draw (an animation-only
     // FBX): not an error, the browser just shows it has no picture.
     enum class State : uint8_t { Missing, Working, Ready, Failed, NoMesh };
+    // A thumbnail as get() or turntable() gives it.
     struct View {
-        State state = State::Missing;
+        State state = State::Missing; // Ready: texture and uv are set
         uint64_t texture = 0; // the picture as the tools' image id (ui::Panel); 0 when not Ready
         glm::vec2 uv0{ 0.0f }, uv1{ 1.0f }; // the part of it that is this thumbnail
         const std::string* error = nullptr; // Failed: why (also logged once); NoMesh: what it is
@@ -100,53 +101,56 @@ public:
 
     // Why thumbnails can't be made at all (no GPU format for them), or empty.
     const std::string& unavailable() const { return m_unavailable; }
+    // Counts for a stats line: entries by state, and renders, disk reads and PNG writes so far.
     struct Stats { size_t ready = 0, working = 0, failed = 0, rendered = 0, fromDisk = 0, written = 0; };
-    Stats stats() const;
+    Stats stats() const; // counts now
 
-    Settings settings;
+    Settings settings; // change before init()
 
 private:
+    // One asked-for picture.
     struct Entry {
         State state = State::Missing;
         uint64_t wanted = 0;           // frame last asked for
-        std::string error;
+        std::string error;             // Failed / NoMesh: why
         glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // boxOf, once `boxed`
         bool boxed = false;
     };
     // Work coming back from the worker thread.
     struct Loaded {
-        std::string path;
+        std::string path;              // the asset
         std::vector<uint8_t> rgba;     // a cached picture (kTile x kTile), or
         std::unique_ptr<ModelData> model; // a model to render
         std::string cacheFile;         // where its picture is (or goes) on disk
-        std::string error;
+        std::string error;             // why it could not be loaded
         bool rendered = false;         // rgba was just drawn here (not read from disk)
         bool turn = false;             // for turntable(): kept loaded, drawn at each new angle
         glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // a cached picture's box (its .box file), when `boxed`
         bool boxed = false;
     };
-    struct Job { std::string path, pack; ModelLoadOptions options; bool turn = false; };
-    struct Readback { std::string path, cacheFile; uint32_t index; };
+    struct Job { std::string path, pack; ModelLoadOptions options; bool turn = false; }; // a load for the worker
+    struct Readback { std::string path, cacheFile; uint32_t index; }; // a render to read back (index: its tile in the frame)
+    // A file for the worker to write: a PNG, or a picture's .box text.
     struct WriteJob {
         std::string file;
         std::vector<uint8_t> rgba;
         std::string text; // not empty: the file is this text (a picture's .box), not a PNG
     };
 
-    static constexpr uint32_t kMaxTurnFrames = Renderer::kMaxFramesInFlight;
+    static constexpr uint32_t kMaxTurnFrames = Renderer::kMaxFramesInFlight; // frame slots a turntable render may be in
     // turntable()'s one model: uploaded once, drawn into its tile ("turn:" + path) whenever the angle changes.
     struct Turn {
-        std::string path;
+        std::string path;              // the model file
         uint32_t model = 0;            // ModelModule's id; 0 until loaded
-        glm::mat4 framing{ 1.0f };
-        float yaw = 0.0f, pitch = 0.0f;
-        float drawnYaw = -1000.0f, drawnPitch = -1000.0f;
-        bool loading = false;
+        glm::mat4 framing{ 1.0f };     // fits its bounds in the picture
+        float yaw = 0.0f, pitch = 0.0f; // the angle asked for, degrees
+        float drawnYaw = -1000.0f, drawnPitch = -1000.0f; // the angle last drawn (-1000: none)
+        bool loading = false;          // the worker is loading it
         bool noMesh = false;           // error says it has nothing to draw (not a failure)
         std::string error;             // why there is no picture of it
         uint64_t wanted = 0;           // frame last asked for: let go when nobody looks
     };
-    Turn m_turn;
+    Turn m_turn;                       // turntable()'s model
     // Forgets the turn being made.
     void dropTurn();
     static constexpr int kTurnTile = 512;          // the turntable's own picture: big enough for the Inspector
@@ -154,33 +158,33 @@ private:
     bool m_turnPending[kMaxTurnFrames] = {};       // a frame slot holds a turntable render to read back
     bool m_turnShown = false;                      // its picture is in m_turnGpu's atlas
 
-    void workerLoop();
-    void createGpu();
-    void destroyGpu();
-    void failed(const std::string& path, const std::string& why);
+    void workerLoop();  // the worker: loads and decodes jobs, writes PNGs, until m_stop
+    void createGpu();   // the studio lights and the GPU targets
+    void destroyGpu();  // frees them
+    void failed(const std::string& path, const std::string& why); // marks it Failed and logs why
 
-    Application* m_app = nullptr;
-    ModelModule* m_models = nullptr;
-    std::string m_unavailable;
-    uint64_t m_frame = 1;
-    std::unordered_map<std::string, Entry> m_entries;
+    Application* m_app = nullptr;      // set in init()
+    ModelModule* m_models = nullptr;   // draws the models
+    std::string m_unavailable;         // unavailable() (nothing sets it at present)
+    uint64_t m_frame = 1;              // frames so far (frameEnd)
+    std::unordered_map<std::string, Entry> m_entries; // by asset path
     std::unordered_map<std::string, std::string> m_files; // pictureFile: the PNGs found on disk
     std::unordered_map<std::string, std::string> m_made;  // pictureFileOf: asked this run, key -> its PNG (not yet written)
-    ThumbnailSlots m_slots{(kAtlas / kTile) * (kAtlas / kTile)};
+    ThumbnailSlots m_slots{(kAtlas / kTile) * (kAtlas / kTile)}; // which tile holds which picture, oldest asked given up first
 
     // Worker thread: loads and decodes, writes PNGs.
-    std::thread m_worker;
-    mutable std::mutex m_mutex;
-    std::condition_variable m_wake;
-    bool m_stop = false;
+    std::thread m_worker;              // workerLoop()
+    mutable std::mutex m_mutex;        // guards the queues and the counts below
+    std::condition_variable m_wake;    // wakes the worker
+    bool m_stop = false;               // the worker ends
     std::vector<Job> m_queue;           // to load (entry state Working); the worker never touches m_entries
-    std::deque<Loaded> m_done;
-    std::deque<WriteJob> m_writes;
-    size_t m_rendered = 0, m_fromDisk = 0, m_written = 0;
+    std::deque<Loaded> m_done;          // loaded, for prepass() to render or upload
+    std::deque<WriteJob> m_writes;      // PNGs for the worker to write
+    size_t m_rendered = 0, m_fromDisk = 0, m_written = 0; // Stats counts
 
     // GPU.
-    static constexpr uint32_t kFrames = Renderer::kMaxFramesInFlight;
-    std::vector<Readback> m_pendingReadback[kFrames];
+    static constexpr uint32_t kFrames = Renderer::kMaxFramesInFlight; // frame slots
+    std::vector<Readback> m_pendingReadback[kFrames]; // renders each slot will read back once its fence passed
     std::unique_ptr<ThumbnailGpu> m_gpu; // the scratch target, atlas and read back buffers (engine/src/ThumbnailGpu.h)
 };
 
