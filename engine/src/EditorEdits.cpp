@@ -515,6 +515,57 @@ std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<boo
     return back;
 }
 
+namespace {
+// How deep two turned boxes go into each other along `axis` (unit), below 0 when that axis separates them.
+float overlapAlong(const OverlapBox& a, const glm::mat3& ra, const OverlapBox& b, const glm::mat3& rb, const glm::vec3& axis) {
+    float ea = 0.0f, eb = 0.0f;
+    for (int i = 0; i < 3; ++i) {
+        ea += std::abs(glm::dot(ra[i], axis)) * a.half[i];
+        eb += std::abs(glm::dot(rb[i], axis)) * b.half[i];
+    }
+    return ea + eb - std::abs(glm::dot(b.centre - a.centre, axis));
+}
+} // namespace
+
+std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<OverlapBox>& boxes, float depth, size_t most) {
+    std::vector<std::pair<size_t, size_t>> out;
+    // Each box's world bounds, swept along x: only boxes whose x spans meet are tried.
+    struct Span {
+        float lo, hi;
+        size_t at;
+    };
+    std::vector<Span> spans;
+    spans.reserve(boxes.size());
+    std::vector<glm::mat3> turns(boxes.size());
+    std::vector<glm::vec3> reach(boxes.size());
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        turns[i] = glm::mat3_cast(glm::normalize(boxes[i].turn));
+        glm::vec3 r(0.0f);
+        for (int k = 0; k < 3; ++k) r += glm::abs(turns[i][k]) * boxes[i].half[k];
+        reach[i] = r;
+        spans.push_back({ boxes[i].centre.x - r.x, boxes[i].centre.x + r.x, i });
+    }
+    std::sort(spans.begin(), spans.end(), [](const Span& a, const Span& b) { return a.lo < b.lo; });
+    for (size_t s = 0; s < spans.size() && out.size() < most; ++s)
+        for (size_t t = s + 1; t < spans.size() && spans[t].lo <= spans[s].hi - depth && out.size() < most; ++t) {
+            const size_t i = std::min(spans[s].at, spans[t].at), j = std::max(spans[s].at, spans[t].at);
+            const OverlapBox &a = boxes[i], &b = boxes[j];
+            if (!(a.moves || b.moves) || (a.group != 0 && a.group == b.group)) continue;
+            const glm::vec3 gap = glm::abs(b.centre - a.centre) - (reach[i] + reach[j]);
+            if (gap.y > -depth || gap.z > -depth) continue; // their bounds don't go that deep into each other
+            bool deep = true;
+            for (int k = 0; k < 3 && deep; ++k) deep = overlapAlong(a, turns[i], b, turns[j], turns[i][k]) > depth && overlapAlong(a, turns[i], b, turns[j], turns[j][k]) > depth;
+            for (int k = 0; k < 3 && deep; ++k)
+                for (int m = 0; m < 3 && deep; ++m) {
+                    const glm::vec3 axis = glm::cross(turns[i][k], turns[j][m]);
+                    const float len = glm::length(axis);
+                    if (len > 1e-4f) deep = overlapAlong(a, turns[i], b, turns[j], axis / len) > depth;
+                }
+            if (deep) out.emplace_back(i, j);
+        }
+    return out;
+}
+
 std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle) {
     int thin = 0;
     for (int i = 1; i < 3; ++i)

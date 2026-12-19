@@ -691,6 +691,61 @@ void EditorModule::setIsolated(bool on) {
     m_statusUntil = float(gui::time()) + 8.0f;
 }
 
+bool EditorModule::findOverlaps() {
+    auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!rb) return false;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    std::vector<RigidWorld::BodyBox> all;
+    rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), all);
+    std::vector<OverlapBox> boxes;
+    std::vector<uint32_t> ids;
+    for (const RigidWorld::BodyBox& b : all) {
+        if (b.halfExtents.x > 500.0f && b.halfExtents.z > 500.0f) continue; // the land
+        if (!terrainOwnerOf(b.id).empty() || (scripts && scripts->bodyTakenOut(b.id))) continue;
+        OverlapBox o;
+        o.centre = b.center;
+        o.turn = b.rotation;
+        o.half = b.halfExtents;
+        o.group = scripts ? scripts->bodyBreakable(b.id) : 0u; // a breakable's own pieces touch by design
+        o.moves = b.motion == RigidWorld::Motion::Dynamic;
+        boxes.push_back(o);
+        ids.push_back(b.id);
+    }
+    constexpr float kDeep = 0.03f; // 3 cm: a prop resting on a floor or against a wall is not one
+    const std::vector<std::pair<size_t, size_t>> pairs = overlappingBoxes(boxes, kDeep);
+    if (pairs.empty()) {
+        m_status = "No overlapping things: nothing should burst apart on Play (" + std::to_string(boxes.size()) + " bodies checked).";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    }
+    // Each body as its row: a breakable's piece is its breakable's row.
+    std::unordered_map<uint32_t, Item> rowOf;
+    for (const Item& it : frameItems())
+        if (it.kind == Kind::Body) rowOf.emplace(it.id, it);
+    if (scripts)
+        for (const Item& it : frameItems())
+            if (it.kind == Kind::Soft)
+                if (const uint32_t of = breakableObject(it.id); of != 0)
+                    for (const uint32_t body : ids)
+                        if (scripts->bodyBreakable(body) == of) rowOf.emplace(body, it);
+    auto rowName = [&](uint32_t body) {
+        const auto at = rowOf.find(body);
+        return at != rowOf.end() ? at->second.label : "Body " + std::to_string(body);
+    };
+    for (const auto& [i, j] : pairs)
+        log::get(name())->info("overlap: {} and {}", rowName(ids[i]), rowName(ids[j]));
+    const size_t first = boxes[pairs[0].first].moves ? pairs[0].first : pairs[0].second;
+    if (const auto at = rowOf.find(ids[first]); at != rowOf.end()) {
+        m_selected = at->second;
+        m_hasSelection = true;
+        m_alsoPicked.clear();
+    }
+    m_status = std::to_string(pairs.size()) + (pairs.size() >= 200 ? "+" : "") + " overlapping pairs (they burst apart on Play): " + rowName(ids[pairs[0].first]) +
+               " and " + rowName(ids[pairs[0].second]) + " first, picked; the log lists them all. Move one apart, or press F and H to look.";
+    m_statusUntil = float(gui::time()) + 10.0f;
+    return true;
+}
+
 void EditorModule::isolateTick() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!m_isolated || !models) return;
@@ -708,6 +763,31 @@ bool EditorModule::frameSelection() {
     if (!m_freeCam) setFreeCamera(true);
     const float aspect = m_sceneRect.h > 0.0f ? m_sceneRect.w / m_sceneRect.h : 16.0f / 9.0f;
     m_fly.frameTight(lo, hi, m_app->gameCamera().fovDegrees, aspect, 0.8f); // fills the view (task 158-13)
+    // Something between the camera and it (G924: F on shed furniture put the camera in the roof, and the furniture was
+    // not to be seen): the cut-away goes on a storey over its floor, so walls and roof round it are not drawn.
+    if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+        const glm::vec3 middle = (lo + hi) * 0.5f, back = m_fly.position - middle;
+        const float reach = glm::length(back);
+        const glm::vec3 lo2 = lo - glm::vec3(0.02f), hi2 = hi + glm::vec3(0.02f);
+        if (reach > 0.05f) {
+            // Not its own body or pieces: only what is outside its box (asked before the ray: the ray's filter runs with
+            // the body locked, so it must not ask the world anything).
+            std::vector<RigidWorld::BodyBox> inBox;
+            rb->world().bodiesInBox(lo2, hi2, inBox);
+            std::unordered_set<RigidWorld::BodyId> own;
+            for (const RigidWorld::BodyBox& b : inBox)
+                if (glm::all(glm::greaterThanEqual(b.center, lo2)) && glm::all(glm::lessThanEqual(b.center, hi2))) own.insert(b.id);
+            const RigidWorld::RayHit h = rb->world().raycast(middle, back / reach, reach,
+                                                             [&own](RigidWorld::BodyId b, RigidWorld::Motion) { return own.count(b) == 0; });
+            if (h.hit && h.distance < reach - 0.05f && !m_cutAway) {
+                m_cutAway = true;
+                m_cutHeight = lo.y + 1.5f;
+                m_status = "F: walls or a roof stood between the camera and " + m_selected.label +
+                           ", so Cut away is on (the toolbar's layers button turns it off). H isolates it.";
+                m_statusUntil = float(gui::time()) + 7.0f;
+            }
+        }
+    }
     return true;
 }
 
@@ -1738,6 +1818,10 @@ void EditorModule::sceneOverlay() {
                          "Only the picked things are drawn and can be clicked, so a chair in a house or a sign on a wall is easy to see and "
                          "work on. Only the editor's view: the game, its physics, Play and Save see everything. H again shows it all."))
             setIsolated(!m_isolated);
+        if (ui::menuItem(tb::BoxMultiple, "Find overlapping things", "", false,
+                         "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's "
+                         "moving one; the log lists every pair."))
+            findOverlaps();
         // See inside a house (Kees 19 Dec): the cut-away one storey over its floor, or the flat plans with what is inside.
         glm::vec3 seeLo, seeHi;
         if (selectionBounds(m_selected, seeLo, seeHi) &&

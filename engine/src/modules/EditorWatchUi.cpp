@@ -1092,8 +1092,15 @@ void EditorModule::watchProps(const Item& item, std::vector<Prop>& out) const {
                                        "further in play and Bake wreck again to keep the new state."));
                 out.push_back(text("Breakable", "Broken in", b.bodies <= 1 ? std::string("one piece (whole)") : std::to_string(b.bodies) + " parts",
                                    "How many separate moving parts it has broken into so far."));
-                out.push_back(text("Breakable", "Moving", b.asleep ? "asleep (nothing moves)" : "awake",
-                                   "Asleep: the physics skips it until something touches it."));
+                // Paused, nothing moves whatever the physics says (G924: "Moving: awake" while paused read as a fault).
+                const bool paused = m_app->isPaused();
+                out.push_back(text("Breakable", "Moving",
+                                   b.asleep ? "asleep (nothing moves)" : paused ? "paused (it would move: awake)" : "awake",
+                                   "Asleep: the physics skips it until something touches it. Awake while paused: it was moving when the game "
+                                   "paused, or it overlaps something and will move on Play (right-click in the view > Find overlapping things)."));
+                out.push_back(text("Breakable", "Collision", std::to_string(b.pieces) + (b.pieces == 1 ? " piece, its own shape" : " pieces, each its own shape"),
+                                   "Every piece collides with its own convex shape (the cut it was made from), on the layers its script gave it. "
+                                   "Show colliders (toolbar) draws the boxes round them; a prop's own collider is set in its Physics section."));
                 out.push_back(prop("Breakable", "Loose pieces' gravity",
                                    "Gravity times this for the pieces that break off, every breakable: above 1 rubble drops and settles "
                                    "faster and reads heavier (1 = real). Pieces that break off from now on.",

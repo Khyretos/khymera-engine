@@ -221,6 +221,19 @@ bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec
 // / "west" for an upright one on that side of `middle` (north is -z, east +x), "Block" for anything not thin.
 std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle);
 
+// The settle check (G924: props placed into each other burst out on Play): a turned box, the group it belongs to (a
+// breakable's pieces share one, 0: its own) and whether it can move.
+struct OverlapBox {
+    glm::vec3 centre{0.0f};
+    glm::quat turn{1.0f, 0.0f, 0.0f, 0.0f};
+    glm::vec3 half{0.5f};
+    uint32_t group = 0;
+    bool moves = false;
+};
+// The pairs (i < j) that go into each other deeper than `depth` metres on every side (separating axes), where at least
+// one can move and the two are not of the same group; in the order found, at most `most` of them.
+std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<OverlapBox>& boxes, float depth, size_t most = 200);
+
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
 // stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's
 // Shown as Play begins; stop() answers the things whose Shown is different now, with what it was, for the editor to

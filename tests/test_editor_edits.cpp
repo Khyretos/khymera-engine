@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using khy::EditorOverrides;
@@ -463,4 +464,30 @@ TEST(EditorEdits, ABoxMadeBiggerInTheEditorReadsBack) {
     ASSERT_EQ(bad.sizedBodies.size(), 1u);
     EXPECT_EQ(bad.sizedBodies.count("c"), 1u);
     std::filesystem::remove_all(dir);
+}
+
+// G924: the settle check finds props placed into each other (they burst out on Play), not ones resting on a floor,
+// not two pieces of one breakable, not two walls that never move, and not a turned box whose bounds only meet.
+TEST(EditorEdits, TheSettleCheckFindsPropsPlacedIntoEachOther) {
+    using khy::OverlapBox;
+    const glm::quat none(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::quat eighth = glm::angleAxis(glm::radians(45.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    std::vector<OverlapBox> boxes;
+    boxes.push_back({ glm::vec3(0.0f, -0.25f, 0.0f), none, glm::vec3(5.0f, 0.25f, 5.0f), 0, false }); // 0: the floor
+    boxes.push_back({ glm::vec3(0.0f, 0.5f, 0.0f), none, glm::vec3(0.5f), 0, true });                  // 1: a crate on it
+    boxes.push_back({ glm::vec3(0.6f, 0.5f, 0.0f), none, glm::vec3(0.5f), 0, true });                  // 2: a crate in crate 1
+    boxes.push_back({ glm::vec3(20.0f, 1.0f, 0.0f), none, glm::vec3(1.0f), 7, true });                 // 3, 4: one breakable's pieces
+    boxes.push_back({ glm::vec3(20.5f, 1.0f, 0.0f), none, glm::vec3(1.0f), 7, true });
+    boxes.push_back({ glm::vec3(40.0f, 1.0f, 0.0f), none, glm::vec3(1.0f), 0, false });                // 5, 6: two walls in each other
+    boxes.push_back({ glm::vec3(40.5f, 1.0f, 0.0f), none, glm::vec3(1.0f), 0, false });
+    boxes.push_back({ glm::vec3(60.0f, 0.5f, 0.0f), none, glm::vec3(0.5f), 0, true });                 // 7, 8: bounds meet, boxes don't
+    boxes.push_back({ glm::vec3(60.95f, 0.5f, 0.95f), eighth, glm::vec3(0.5f), 0, true });
+    const auto pairs = khy::overlappingBoxes(boxes, 0.03f);
+    ASSERT_EQ(pairs.size(), 1u);
+    EXPECT_EQ(pairs[0], std::make_pair(size_t(1), size_t(2)));
+    // Turned so a corner goes into the other: found.
+    boxes[8].centre = glm::vec3(61.1f, 0.5f, 0.0f);
+    const auto again = khy::overlappingBoxes(boxes, 0.03f);
+    ASSERT_EQ(again.size(), 2u);
+    EXPECT_EQ(again[1], std::make_pair(size_t(7), size_t(8)));
 }

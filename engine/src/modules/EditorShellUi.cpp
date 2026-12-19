@@ -1307,6 +1307,18 @@ void EditorModule::registerCommands() {
         "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
     add("scene.frame", "Scene", "Frame Selection", "F", tb::Target, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
         [this] { return m_hasSelection; });
+    add("scene.isolate", "Scene", "Isolate Picked", "H", tb::Focus2,
+        "Only the picked things are drawn and can be clicked (the editor's view only: physics, Play and Save see everything). Again: all.",
+        [this] { setIsolated(!m_isolated); });
+    add("scene.overlaps", "Scene", "Find Overlapping Things", "", tb::BoxMultiple,
+        "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's moving "
+        "one and lists every pair in the log.",
+        [this] { findOverlaps(); });
+    add("scene.colliders", "Scene", "Toggle Colliders and Invisible Walls", "", tb::BoxMultiple,
+        "Every physics box near the camera as lines, invisible walls and floors in magenta (clickable while shown).", [this] {
+            m_prefs.showColliders = !m_prefs.showColliders;
+            editor::savePrefs(m_prefs);
+        });
     add("scene.top", "Scene", "Top View", "Numpad 7", tb::Target,
         "The free camera straight above everything shown, looking down, north at the top: the level's plan, to see how its pieces are turned.",
         [this] { topView(); });
