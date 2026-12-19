@@ -103,7 +103,7 @@ The demo hangs its own jobs on the shared actions in [DestructionDemoModule.cpp]
 
 Ball speed and mass, bullet damage (x the bonds' wear) and push (x the
 momentum handed over), toggles for chips and holes, and the holes' size. Per scene: the
-wrecking ball's mass and the crane's turn speed; the charges' power, the
+wrecking ball's mass, its look (round or heavy) and the crane's turn speed; the charges' power, the
 delay between the core and the outside and how many floors are charged;
 the jackhammer's blows per second (8: you see each one) and power, the breaker's distance from your feet, the hand squeeze (how far a palm presses into a grip) and the lean limit (how far you bend over it); the game speed (slow motion); the grenade's fuse and
 power; the breach hole's width; the speed at which loose pieces break up
@@ -131,6 +131,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 | `KHY_DESTRUCT_CAB=1` | In the crane's cab from the start, the camera turning slowly round it (pictures of the third-person crane camera) |
 | `KHY_DESTRUCT_SWING=m/s[@frame]` | At that frame (90 if not given) push the wrecking ball away from the building; it swings out on its rope and back into it at about that speed, about 3.5 s later (7 or more cuts a crater; 5 only taps it). The ball hangs before the middle of a brick panel, and the camera films that wall from the side, close in, so the crater shows (task 144c) |
 | `KHY_DESTRUCT_CHAIN=0/1` | The wrecking ball on a chain of steel links (on by default, task 144d) or, at 0, on the old plain wire (before/after pictures) |
+| `KHY_DESTRUCT_CRANE_BALL=1/2` | Which Synty ball hangs on the chain: 1 the round wrecking ball (the default), 2 the heavy pear-shaped one (SK_Veh_Crane_01_WreckingBall_02; also "Ball look" in the panel). Only the look: the ball's body, size and mass stay the same. Without the heavy ball installed the round one hangs, and without POLYGON_Construction the boxes |
 | `KHY_DESTRUCT_HITCAM=0` | With `KHY_DESTRUCT_SWING`: keep the normal camera instead of the one on the side the ball hits (`KHY_DESTRUCT_VIEW` also wins over it) |
 | `KHY_DESTRUCT_PROFILE=1` | Log where a frame's CPU time goes (physics step, breakables, meshes, the demo) every 30 frames and on any frame over 8 ms |
 | `KHY_DESTRUCT_HITSCAN=1` | Guns hit at once along the aim (the panel's Hitscan), for comparing with flown bullets |

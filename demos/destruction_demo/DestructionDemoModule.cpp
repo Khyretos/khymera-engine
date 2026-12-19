@@ -198,6 +198,7 @@ void DestructionDemoModule::init(khy::Application& app) {
     }
     if (const char* e = std::getenv("KHY_DESTRUCT_EXACT")) m_exactCut = khy::toInt(e) != 0;
     if (const char* e = std::getenv("KHY_DESTRUCT_CHAIN")) m_craneChainOn = khy::toInt(e) != 0; // 0: the old wire (144d before)
+    if (const char* e = std::getenv("KHY_DESTRUCT_CRANE_BALL")) m_craneBallModel = khy::toInt(e) == 2 ? 1 : 0; // 2: the heavy ball (row 23)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(khy::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -1298,7 +1299,7 @@ void DestructionDemoModule::showCraneModels() {
         m_craneLook.top = load("SM_Bld_Crane_Top_01");
         m_craneLook.slide = load("SM_Bld_Crane_Slide_01");
         m_craneLook.wire = load("SM_Bld_Crane_Hook_Wire_01");
-        m_craneLook.ball = load("SK_Veh_Crane_01_WreckingBall_01");
+        m_craneLook.ball = m_craneLook.roundBall = load("SK_Veh_Crane_01_WreckingBall_01");
         if (!m_craneLook.section || !m_craneLook.top || !m_craneLook.ball)
             khy::log::get(name())->info("crane: POLYGON_Construction's tower crane isn't installed here; the crane is drawn as boxes");
         // The trolley runs under the jib, which sits high in the top piece (the soucouyant picture 2026-11-28: the trolley
@@ -1314,6 +1315,44 @@ void DestructionDemoModule::showCraneModels() {
                 khy::log::get(name())->info("crane: the Synty jib's underside is {:.2f} m above the mast's top: the trolley runs there", lowest);
             }
         }
+    }
+    // Row 23: the ball chosen in the panel (again whenever it changes). The heavy ball's shape is measured from its mesh;
+    // when it isn't installed or can't be measured, the round one hangs (and without either, the boxes' ball).
+    if (m_craneLook.ballModel != m_craneBallModel) {
+        m_craneLook.ballModel = m_craneBallModel;
+        if (m_craneLook.ballInst) {
+            models->remove(m_craneLook.ballInst);
+            m_craneLook.ballInst = 0;
+        }
+        if (m_craneBallModel == 1 && !m_craneLook.heavyTried) {
+            m_craneLook.heavyTried = true;
+            auto* scripts = m_app->getModule<khy::ScriptModule>();
+            std::string why;
+            const khy::ModelModule::ModelId heavy = scripts ? scripts->loadAsset("POLYGON_Construction/SK_Veh_Crane_01_WreckingBall_02", &why) : khy::ModelModule::ModelId(0);
+            const khy::ModelData* data = heavy ? models->model(heavy) : nullptr;
+            glm::vec3 lo(1e9f), hi(-1e9f);
+            if (data)
+                for (const khy::ModelMesh& mesh : data->meshes)
+                    for (const khy::ModelVertex& v : mesh.vertices) { lo = glm::min(lo, v.position); hi = glm::max(hi, v.position); }
+            const float r = data ? 0.5f * std::max(hi.x - lo.x, hi.z - lo.z) : 0.0f;
+            if (!heavy) {
+                khy::log::get(name())->info("crane: POLYGON_Construction/SK_Veh_Crane_01_WreckingBall_02 not loaded: {}; the round ball hangs", why.empty() ? std::string("no script module") : why);
+            } else if (r < 0.05f || hi.y - lo.y < 2.0f * r) {
+                khy::log::get(name())->info("crane: the heavy ball's mesh couldn't be measured ({:.3f} x {:.3f} m); the round ball hangs", double(2.0f * r), double(data ? hi.y - lo.y : 0.0f));
+            } else {
+                m_craneLook.heavyBall = heavy;
+                m_craneLook.heavyMiddle = glm::vec3(0.5f * (lo.x + hi.x), lo.y + r, 0.5f * (lo.z + hi.z)); // the sphere that fits its bottom
+                khy::log::get(name())->info("crane: the heavy ball is {:.3f} m wide, {:.3f} m high; its sphere's middle at ({:.3f}, {:.3f}, {:.3f}), its shank's top {:.3f} m above it",
+                                            double(2.0f * r), double(hi.y - lo.y), double(m_craneLook.heavyMiddle.x), double(m_craneLook.heavyMiddle.y), double(m_craneLook.heavyMiddle.z), double(hi.y - m_craneLook.heavyMiddle.y));
+                m_craneLook.heavyRadius = r;
+                m_craneLook.heavyChainTop = hi.y - m_craneLook.heavyMiddle.y;
+            }
+        }
+        const bool heavy = m_craneBallModel == 1 && m_craneLook.heavyBall;
+        m_craneLook.ball = heavy ? m_craneLook.heavyBall : m_craneLook.roundBall;
+        m_craneLook.ballRadius = heavy ? m_craneLook.heavyRadius : 0.751f; // the round ball's 144d numbers
+        m_craneLook.ballChainTop = heavy ? m_craneLook.heavyChainTop : 1.953f;
+        m_craneLook.ballMiddle = heavy ? m_craneLook.heavyMiddle : glm::vec3(0.0f);
     }
     // 144d r6 (Kees 14 Dec: "the tower itself looks like loose pieces together ... gaps between the building blocks"):
     // the sections were stacked 6.891 m apart and the top set at the boom's height, both typed by hand, with the
@@ -1376,7 +1415,7 @@ void DestructionDemoModule::showCraneModels() {
     }
     m_craneLook.have = true;
     khy::RigidWorld& w = m_rigid->world();
-    constexpr float kSection = 6.891f, kBallRadius = 0.751f, kChainTop = 1.953f, kWire = 6.853f;
+    constexpr float kSection = 6.891f, kWire = 6.853f;
     // model +z along the boom: (cos yaw, 0, sin yaw) is the rotation by 90 - yaw degrees about y
     const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), glm::radians(90.0f - m_crane.yaw), glm::vec3(0.0f, 1.0f, 0.0f));
     // The sections: each one's bottom on the one below's top (its measured height apart), the highest one's top at the
@@ -1484,16 +1523,16 @@ void DestructionDemoModule::showCraneModels() {
     up = glm::length(up) > 1e-3f ? glm::normalize(up) : glm::vec3(0.0f, 1.0f, 0.0f);
     const glm::vec3 x = glm::normalize(glm::cross(up, std::fabs(up.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0)));
     const glm::mat4 hang(glm::vec4(x, 0.0f), glm::vec4(up, 0.0f), glm::vec4(glm::cross(x, up), 0.0f), glm::vec4(at, 1.0f));
-    const float s = m_craneBallRadius / kBallRadius;
-    m_craneLook.chainTop = at + up * (kChainTop * s); // the chain hooks on here (rebuildMeshes)
+    const float s = m_craneBallRadius / m_craneLook.ballRadius;
+    m_craneLook.chainTop = at + up * (m_craneLook.ballChainTop * s); // the chain hooks on here (rebuildMeshes)
     if (!m_craneLook.ballInst) m_craneLook.ballInst = models->spawn(m_craneLook.ball);
-    models->setTransform(m_craneLook.ballInst, hang * glm::scale(glm::mat4(1.0f), glm::vec3(s)));
+    models->setTransform(m_craneLook.ballInst, hang * glm::scale(glm::mat4(1.0f), glm::vec3(s)) * glm::translate(glm::mat4(1.0f), -m_craneLook.ballMiddle));
     if (m_craneLook.wire && !m_crane.links.empty() && m_craneLook.wireInst) {
         models->remove(m_craneLook.wireInst); // the links are the chain now (144d)
         m_craneLook.wireInst = 0;
     }
     if (m_craneLook.wire && m_crane.links.empty()) {
-        const glm::vec3 chain = at + up * (kChainTop * s);
+        const glm::vec3 chain = at + up * (m_craneLook.ballChainTop * s);
         const float len = glm::length(tip - chain);
         if (!m_craneLook.wireInst) m_craneLook.wireInst = models->spawn(m_craneLook.wire);
         glm::mat4 m = hang;
@@ -1606,6 +1645,7 @@ void DestructionDemoModule::buildPanel() {
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} moves the ball the way the camera looks, the mouse turns the camera round the crane (the wheel brings it in), {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
     s.slider("Wrecking ball", &m_craneBallMass, 500.0f, 6000.0f, "%.0f kg", [this] { loadScene(m_scene); }, 100.0f).showIf([this] { return m_scene == kCrane; });
+    s.choice("Ball look", &m_craneBallModel, { "Round wrecking ball", "Heavy ball (Synty WreckingBall_02)" }).showIf([this] { return m_scene == kCrane; });
     s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
     s.text("Jackhammer: it stands in front of you; hold {fire} and walk it over the street.").showIf([this] { return m_scene == kStreet; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });

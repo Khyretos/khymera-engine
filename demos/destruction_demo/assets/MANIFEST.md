@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (90)
+## Copied here (91)
 
 - `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
 - `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
@@ -18,6 +18,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Pistol.FBX` (118.6 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Rifle.png` (3.7 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Crane_01_WreckingBall_01.fbx` (36.5 KB)
+- `synty/POLYGON_Construction/FBX/SK_Veh_Crane_01_WreckingBall_02.fbx` (38.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Wire_01.fbx` (28.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Section_01.fbx` (75.9 KB)
 - `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)

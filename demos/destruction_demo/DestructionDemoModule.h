@@ -406,6 +406,16 @@ private:
         float latticePost = 0.0f;
         bool measured = false, gapLogged = false;
         khy::ModelModule::InstanceId topInst = 0, slideInst = 0, wireInst = 0, ballInst = 0;
+        // Row 23: the ball model loaded now (m_craneBallModel, -1 none yet) and its shape: the round ball's typed 144d
+        // numbers, or for the heavy ball measured from its mesh (half its widest width; its shank's top above the
+        // middle of the sphere that fits its bottom; that middle in the model's own space).
+        int ballModel = -1;
+        khy::ModelModule::ModelId roundBall = 0, heavyBall = 0;
+        bool heavyTried = false;
+        float heavyRadius = 0.0f, heavyChainTop = 0.0f; // the heavy ball's, measured once
+        glm::vec3 heavyMiddle{ 0.0f };
+        float ballRadius = 0.751f, ballChainTop = 1.953f;
+        glm::vec3 ballMiddle{ 0.0f };
     } m_craneLook;
     float m_craneJibDrop = 0.0f; // m from the mast's top up to where the trolley runs (Synty's jib; 0 with the boxes)
     void showCraneModels();
@@ -420,6 +430,10 @@ private:
     float m_craneBallMass = 2500.0f; // kg
     float m_craneTurn = 20.0f;       // degrees per second
     float m_craneBallRadius = 0.6f;
+    // Row 23: which Synty ball hangs on the chain: 0 SK_Veh_Crane_01_WreckingBall_01 (the round one, as before), 1
+    // SK_Veh_Crane_01_WreckingBall_02 (the heavy, pear-shaped one). Only the look: the body stays a sphere of
+    // m_craneBallRadius and m_craneBallMass. KHY_DESTRUCT_CRANE_BALL=2 starts on the heavy ball; 1 (or unset) is the old.
+    int m_craneBallModel = 0;
     // Charges on the columns, set off from the inside out so it falls in on itself.
     std::vector<khy_destruct::Charge> m_charges;
     khy_destruct::FrameBuilding m_frame; // the last frame building put up (its columns: where the charges go)
