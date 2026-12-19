@@ -24,7 +24,7 @@ struct WorldFont {
 // "ja" and anything else -> JP, "ko" -> KR, "zh" / "zh-CN" / "zh-Hans" -> SC,
 // "zh-TW" / "zh-Hant" -> TC, "zh-HK" / "zh-MO" -> HK.
 enum class CjkRegion : uint8_t { Japanese, Korean, SimplifiedChinese, TraditionalChinese, HongKong };
-CjkRegion cjkRegionFor(const std::string& language);
+CjkRegion cjkRegionFor(const std::string& language); // as listed above
 // The face index of that region in NotoSansCJK-Regular.ttc (JP 0, KR 1, SC 2, TC 3, HK 4).
 int notoCjkFaceIndex(CjkRegion region);
 

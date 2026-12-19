@@ -63,7 +63,7 @@ std::string machineId(const std::string& game);
 
 // The exact bytes that are signed (stable across platforms).
 std::string canonical(const License& l);
-void sign(License& l, const seal::SecretKey& secret);
+void sign(License& l, const seal::SecretKey& secret); // fills l.signature over canonical(l)
 // Checks signature, game, expiry, then machine. `now` in unix seconds.
 Check verify(const License& l, const seal::PublicKey& publicKey, const std::string& game, const std::string& machine, int64_t now);
 

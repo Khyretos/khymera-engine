@@ -66,6 +66,7 @@ public:
     float largestOffsetDegrees() const;
 
 private:
+    // One bone's offset still being eased out: rotation and position, with their rates.
     struct Bone {
         glm::vec3 rot{0.0f}, rotVel{0.0f};   // offset, rotation vector (radians) and its rate
         glm::vec3 pos{0.0f}, posVel{0.0f};   // offset, metres and m/s

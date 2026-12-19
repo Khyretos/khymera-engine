@@ -307,6 +307,7 @@ SizeRange sizeRange(Type type);
 // raised to it and over `hi` lowered, so the field never shows a size that is not built (G433 PC n125).
 float sizeField(float typed, float lo, float hi);
 
+// A house from the params (the same params, the same house), checked into house.report.
 House generate(const Params& params);
 
 // The livable check of a house's rooms, walls, stairs, plot and fixtures (generate() runs it into house.report and

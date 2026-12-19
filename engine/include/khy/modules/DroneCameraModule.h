@@ -38,7 +38,7 @@ class InputModule;
 class DroneCameraModule : public Module {
 public:
     DroneCameraModule();
-    const char* name() const override { return "DroneCamera"; }
+    const char* name() const override { return "DroneCamera"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // draws nothing; sets the camera
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;

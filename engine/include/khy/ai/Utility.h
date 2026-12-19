@@ -63,7 +63,7 @@ struct Curve {
 // Parses "linear", "inverse", "quadratic", "logistic", "logit", "step",
 // "constant" (case-insensitive). False for anything else.
 bool curveKindFromName(const std::string& name, Curve::Kind& out);
-const char* curveKindName(Curve::Kind kind);
+const char* curveKindName(Curve::Kind kind); // "linear", "quadratic"...: the names back
 
 // Inputs are read by name from whatever describes the agent right now
 // (AiWorld fills: hunger, thirst, tiredness, fear, threat, threat_near,

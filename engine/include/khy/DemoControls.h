@@ -91,7 +91,7 @@ std::vector<std::string> audit(const InputMap& m, const std::vector<std::string>
 // trigger", sorted by action: the controls report each demo writes
 // (KHY_CONTROLS_REPORT) and the test prints.
 std::vector<std::string> describe(const InputMap& m);
-std::string describe(const InputSource& s);
+std::string describe(const InputSource& s); // one key, button or axis as text
 
 // Whether `s` is a keyboard/mouse source (else a controller, joystick,
 // gyro or touch one).

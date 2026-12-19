@@ -44,7 +44,7 @@ namespace khy::ai {
 //   "Crosses"     { who, kind, from, to } set off over a navmesh link: "jump", "ladder", "drop"
 //   "Lands"       { who, kind, at }      reached the link's far end
 std::vector<ApiFunction> aiApiFunctions();
-std::vector<ApiEvent> aiApiEvents();
+std::vector<ApiEvent> aiApiEvents(); // the events above, documented the same way
 
 #if KHY_ENABLE_LUA
 // Where a thing is, for ai.add (the game knows its things). False = no such thing.

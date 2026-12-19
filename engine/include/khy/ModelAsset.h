@@ -166,7 +166,7 @@ struct ModelData {
     // True when the model has a skeleton.
     bool isSkinned() const;
     int findBone(const std::string& name) const; // -1 if absent (exact, case-sensitive)
-    size_t triangleCount() const;
+    size_t triangleCount() const; // every mesh's triangles together
 };
 
 // How to load a model: extra folders for textures and more.

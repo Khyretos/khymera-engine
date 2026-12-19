@@ -49,6 +49,6 @@ double peakResidentMemoryMb();
 
 // "20260925_231108" in local time, for file names.
 std::string timestampForFileName();
-std::string hostNameForFileName();
+std::string hostNameForFileName(); // this machine's name, for file names
 
 } // namespace khy

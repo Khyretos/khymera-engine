@@ -21,7 +21,7 @@ inline std::span<const unsigned char> bytes(std::string_view text) {
 // text ends up negative, so clang-tidy asks for it to go through unsigned
 // char first (bugprone-signed-char-misuse): this is that, once.
 constexpr int int8Value(unsigned char byte) { return byte < 128 ? byte : byte - 256; }
-constexpr int int8Value(signed char value) { return int8Value(static_cast<unsigned char>(value)); }
+constexpr int int8Value(signed char value) { return int8Value(static_cast<unsigned char>(value)); } // the same from a signed char
 
 static_assert(int8Value(static_cast<unsigned char>(255)) == -1 && int8Value(static_cast<signed char>(-128)) == -128 && int8Value(static_cast<unsigned char>(127)) == 127);
 

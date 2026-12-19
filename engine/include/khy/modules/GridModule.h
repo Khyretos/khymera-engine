@@ -14,7 +14,7 @@ namespace khy {
 // implement render(), draw with no vertex/index buffers at all.
 class GridModule : public Module {
 public:
-    const char* name() const override { return "Grid"; }
+    const char* name() const override { return "Grid"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // one pipeline through the RHI, no storage buffers
 
     void init(Application& app) override;

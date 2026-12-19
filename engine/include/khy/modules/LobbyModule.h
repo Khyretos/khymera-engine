@@ -73,7 +73,7 @@ public:
     void setStyle(std::string rcss);
     // The class on the menu's root element (`#lobby`), for rules such as `.site .card { ... }`; "" for none.
     void setTheme(std::string theme);
-    const std::string& theme() const { return m_theme; }
+    const std::string& theme() const { return m_theme; } // as setTheme left it
 
     // The menu screen: open, or closed for the game (toasts still show,
     // and controllers can still join).

@@ -76,7 +76,7 @@ public:
     // The rules.
     const std::vector<Rule>& rules() const { return m_rules; }
     size_t violations(const std::string& rule) const; // broken so far
-    size_t checks() const { return m_checks; }
+    size_t checks() const { return m_checks; } // times check() ran so far
     // Takes away the rule(s) with this name; false if there were none.
     bool remove(const std::string& name);
     void clear();

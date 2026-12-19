@@ -44,7 +44,7 @@ bool buildStampOnScreen();
 // G683: the share of the window's height (0..1) along its bottom that other UI covers now (the on-screen keyboard while
 // it is open): the line is drawn just over it, never over a key. VirtualInputModule sets it; 0 = the bottom is free.
 void setBuildStampBottomCovered(float share);
-float buildStampBottomCovered();
+float buildStampBottomCovered(); // what setBuildStampBottomCovered set
 
 // G747 (G703): a UI that shows the build line itself (the editor's status bar) says so each frame it draws it, with its frame
 // number; the overlay then stays off, so the two never draw over each other. A note counts for that frame and the next

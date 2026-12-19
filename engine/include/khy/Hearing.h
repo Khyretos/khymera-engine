@@ -127,7 +127,7 @@ struct Alert {
 };
 // Adds what was heard (nullptr: nothing this step) and ages it by dt. Returns the state.
 Alert::State update(Alert& alert, const Heard* heard, float dt);
-const char* toString(Alert::State state);
+const char* toString(Alert::State state); // "calm", "curious" or "alerted"
 
 } // namespace khy::hearing
 

@@ -34,6 +34,6 @@ RefractionSample refractedSample(const glm::mat4& viewProj, const glm::vec3& cam
 // is two faces: the tint over the ray's refracted path (n = 1.5) and each
 // face's Fresnel loss, so a clear pane stays clear at a glancing angle.
 glm::vec3 bodyTransmittance(const glm::vec3& tint, float density, float milkiness, float NdotV);
-glm::vec3 thinPaneTransmittance(const glm::vec3& tint, float density, float NdotV);
+glm::vec3 thinPaneTransmittance(const glm::vec3& tint, float density, float NdotV); // the thin pane, as above
 
 } // namespace khy

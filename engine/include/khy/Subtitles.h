@@ -32,7 +32,7 @@ public:
     // Shows a caption; returns its id. The same text and speaker already on
     // screen is renewed, not repeated. Does nothing but return 0 when off.
     int say(const std::string& text, const Options& options);
-    int say(const std::string& text) { return say(text, Options{}); }
+    int say(const std::string& text) { return say(text, Options{}); } // with the default options
     void remove(int id);
     void clear();
     // Time passes: lines whose time is up go.

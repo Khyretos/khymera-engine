@@ -49,6 +49,6 @@ std::string display(std::string_view utf8, Direction base = Direction::Auto);
 
 // UTF-8 <-> code points (invalid bytes become U+FFFD).
 std::u32string decode(std::string_view utf8);
-std::string encode(std::u32string_view text);
+std::string encode(std::u32string_view text); // and back to UTF-8
 
 } // namespace khy::bidi

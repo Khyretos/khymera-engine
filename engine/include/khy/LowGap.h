@@ -65,6 +65,6 @@ float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s);
 // with the inverse of the model's transform). A head already lower leaves the pose alone. The legs and hips are not
 // touched, so foot IK done before stays. Returns the forward bend used (degrees, at most maxBend).
 float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight = 1.0f, float maxBend = 70.0f);
-float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadY, float weight = 1.0f, float maxBend = 70.0f);
+float duckHead(const ModelData& rig, std::vector<glm::mat4>& modelBones, float maxHeadY, float weight = 1.0f, float maxBend = 70.0f); // the same on model-space bones
 
 } // namespace khy

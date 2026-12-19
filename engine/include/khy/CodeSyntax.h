@@ -16,7 +16,7 @@ enum class Lang : uint8_t { Plain, Lua, Cpp, Json, Yaml, Markup, Markdown, Pytho
 
 // The language a file's name says (.lua, .cpp/.h/..., .json, .yaml/.yml, .rml/.rcss/.xml/.html, .md, .py, CMakeLists.txt/.cmake).
 Lang langForPath(const std::string& path);
-const char* langName(Lang lang);
+const char* langName(Lang lang); // "Lua", "C++"...: for the editor
 
 // What a stretch of code is: a keyword, type, string, number and so on.
 enum class Tok : uint8_t { Plain, Keyword, Type, String, Number, Comment, Punct, Tag, Attribute, Key, Heading };

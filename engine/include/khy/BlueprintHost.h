@@ -42,7 +42,7 @@ inline glm::vec2 blueprintDocToWorld(const BlueprintBuilding& b, glm::vec2 p) {
 inline glm::vec2 blueprintWorldToDoc(const BlueprintBuilding& b, glm::vec2 w) {
     const float r = glm::radians(b.yaw), c = std::cos(r), s = std::sin(r);
     const glm::vec2 d = w - glm::vec2(b.origin.x, b.origin.z);
-    const glm::vec2 local(d.x * c - d.y * s, d.x * s + d.y * c);
+    const glm::vec2 local(d.x * c - d.y * s, d.x * s + d.y * c); // turned into the building's frame
     return local - glm::vec2(float(b.doc.width), float(b.doc.height)) * b.doc.cell * 0.5f;
 }
 

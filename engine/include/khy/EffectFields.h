@@ -40,7 +40,7 @@ struct EffectField {
 
 // Every key a layer takes, grouped, in the order the panel shows them.
 std::span<const EffectField> effectFields();
-const EffectField* effectField(std::string_view key);
+const EffectField* effectField(std::string_view key); // nullptr for a key no layer takes
 // The groups in order.
 std::span<const char* const> effectFieldGroups();
 

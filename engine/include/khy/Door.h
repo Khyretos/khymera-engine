@@ -85,7 +85,7 @@ struct Settings {
 
 // The handle's position (closed door, rotated by angle), and the door's middle.
 glm::vec3 handleAt(const Door& d);
-glm::vec3 middleAt(const Door& d);
+glm::vec3 middleAt(const Door& d); // halfway along the turned leaf, at handle height
 // Which side of the closed door `p` stands on: true = the push side.
 bool onPushSide(const Door& d, const glm::vec3& p);
 

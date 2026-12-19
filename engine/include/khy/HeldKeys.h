@@ -18,7 +18,7 @@ public:
     void onEvent(const InputEvent& e);
     // True when the key is held. `key` is a khy::Key (a keyboard position number).
     bool held(int key) const { return key > 0 && key < keyCount && m_down.test(static_cast<size_t>(key)); }
-    bool held(Key key) const { return held(static_cast<int>(key)); }
+    bool held(Key key) const { return held(static_cast<int>(key)); } // the same for a Key
     // Forgets all keys.
     void clear() { m_down.reset(); }
 

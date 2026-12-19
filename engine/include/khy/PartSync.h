@@ -23,7 +23,7 @@ public:
 
     // How big the last encode was, and what it was spent on (kind name -> bytes, rounded up per record).
     size_t lastBytes() const { return m_lastBytes; }
-    const std::map<std::string, size_t>& bytesByKind() const { return m_byKind; }
+    const std::map<std::string, size_t>& bytesByKind() const { return m_byKind; } // as above, by kind
     // Forget what the other side has: the next encode sends everything.
     void reset() { m_known.clear(); }
 

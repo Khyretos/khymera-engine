@@ -53,7 +53,7 @@ BodyMeasure measurePoints(const std::vector<glm::vec3>& skin, const std::vector<
 // Measures bodies of one pack: finds the skin and the arms once.
 class BodyMeasurer {
 public:
-    explicit BodyMeasurer(const HumanPack& pack);
+    explicit BodyMeasurer(const HumanPack& pack); // pack must outlive this
     // The tape-measure numbers of this human's baked body.
     BodyMeasure measure(const Human& human) const;
 

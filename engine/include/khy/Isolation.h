@@ -101,7 +101,7 @@ public:
     // The same for a stream made first and opened later.
     template <class Path>
     void open(const Path& file, std::ios_base::openmode openMode = std::ios_base::out) {
-        const std::filesystem::path p(file);
+        const std::filesystem::path p(file); // the path the guard checks
         if (checkWrite(p)) std::ofstream::open(p, openMode);
         else setstate(std::ios_base::failbit);
     }

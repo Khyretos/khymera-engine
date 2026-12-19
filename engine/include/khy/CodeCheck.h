@@ -46,6 +46,6 @@ std::string hover(Lang lang, std::string_view text, size_t offset);
 
 // Byte offset of a 1-based line and column (clamped to the text), and the other way round.
 size_t offsetOf(std::string_view text, int line, int col);
-void lineColOf(std::string_view text, size_t offset, int& line, int& col);
+void lineColOf(std::string_view text, size_t offset, int& line, int& col); // the other way round
 
 } // namespace khy::code

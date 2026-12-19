@@ -169,6 +169,7 @@ public:
     }
 
 private:
+    // Hashes a DrawGroupKey (model, texture, overlay) for the group map.
     struct KeyHash {
         size_t operator()(const DrawGroupKey& k) const {
             uint64_t h = k.model * 0x9e3779b97f4a7c15ull;

@@ -42,7 +42,7 @@ const KnownPack* knownPack(const std::string& nameOrFolder);
 // "polygon street racer v2" -> "polygonstreetracer". Two names are the
 // same pack when their keys are equal.
 std::string packKey(const std::string& nameOrFolder);
-bool samePack(const std::string& a, const std::string& b);
+bool samePack(const std::string& a, const std::string& b); // packKey(a) == packKey(b)
 
 // Which pack a folder holds and how that was known.
 struct PackIdentity {

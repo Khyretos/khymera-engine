@@ -78,7 +78,7 @@ struct Point {
 };
 // Keeps every wanted file of the project now and writes the point's list. Returns its id ("" when nothing could be kept).
 std::string takePoint(const std::filesystem::path& projectDir, const std::string& label);
-std::vector<Point> points(const std::filesystem::path& projectDir);
+std::vector<Point> points(const std::filesystem::path& projectDir); // every point kept, by id
 // What putting the project back to a point would change: files that differ, files the point has that are gone now,
 // and files made since (listed, never deleted).
 struct PointDiff {

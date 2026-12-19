@@ -13,6 +13,6 @@ float fsrEasuWeight(float d2, float lob);
 // The reversible tone map the upscaler filters in, and its inverse:
 // c / (1 + max channel), so bright HDR pixels don't ring.
 void fsrToFilterSpace(const float in[3], float out[3]);
-void fsrFromFilterSpace(const float in[3], float out[3]);
+void fsrFromFilterSpace(const float in[3], float out[3]); // and back: c / (1 - max channel)
 
 } // namespace khy

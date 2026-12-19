@@ -28,7 +28,7 @@ struct ClothTune {
 
 // A description's tune, and a tune laid over a description.
 ClothTune clothTuneOf(const ClothDesc& desc);
-void applyClothTune(ClothDesc& desc, const ClothTune& tune);
+void applyClothTune(ClothDesc& desc, const ClothTune& tune); // the tune's values into desc
 bool operator==(const ClothTune& a, const ClothTune& b);
 inline bool operator!=(const ClothTune& a, const ClothTune& b) { return !(a == b); }
 

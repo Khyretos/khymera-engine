@@ -37,7 +37,7 @@ namespace khy {
 // no equivalent quirk to work around.
 class LightingControlsModule : public Module {
 public:
-    const char* name() const override { return "LightingControls"; }
+    const char* name() const override { return "LightingControls"; } // in logs and the module list
     ~LightingControlsModule();
     // left/top let more than one RmlUi content module share a screen
     // without hardcoded overlap — a real, hit problem once a second

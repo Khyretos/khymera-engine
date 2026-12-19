@@ -18,7 +18,7 @@ namespace khy {
 //     broke and why, without the whole session crashing to tell you.
 class DebugControlModule : public Module {
 public:
-    const char* name() const override { return "DebugControl"; }
+    const char* name() const override { return "DebugControl"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // an ImGui panel
 
     void init(Application& app) override;

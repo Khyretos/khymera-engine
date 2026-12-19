@@ -43,7 +43,7 @@ struct Magazine {
     bool full() const { return loaded >= capacity; }
     // 0..1 through the reload (for a ring or a bar on the HUD).
     float reloadProgress() const { return reloading() && reloadSeconds > 0.0f ? 1.0f - reloadLeft / reloadSeconds : 0.0f; }
-    void fill(int rounds) { loaded = std::clamp(rounds, 0, capacity); }
+    void fill(int rounds) { loaded = std::clamp(rounds, 0, capacity); } // sets the rounds loaded (0..capacity)
 
     // Starts a reload: false when it's already reloading, full, or there is
     // nothing in `reserve` to load.

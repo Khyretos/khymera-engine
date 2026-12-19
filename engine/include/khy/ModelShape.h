@@ -60,7 +60,7 @@ HeldShape modelHeldShape(const ModelData& d, float grip, float lyingRatio = 1.5f
 // has vertices only at its two ends). modelHeldShape uses it: a sword standing point down in its
 // file is held by the hilt, not the blade.
 int modelHandleEnd(const ModelData& d, int axis);
-int modelHandleEnd(const std::vector<glm::vec3>& points, int axis);
+int modelHandleEnd(const std::vector<glm::vec3>& points, int axis); // the same from bare points
 
 // `grip` (item space, +Y along the blade) turned about its +Y so that its +Z is the blade's thin
 // side: the palm faces the flat, the edge leads (task 202b). A round or square item (its spread

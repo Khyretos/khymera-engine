@@ -45,7 +45,7 @@ public:
     // file, independent of whatever order the filesystem happens to
     // return subdirectories in.
     void save(const std::string& marketplaceJsonPath) const;
-    void load(const std::string& marketplaceJsonPath);
+    void load(const std::string& marketplaceJsonPath); // and back (a missing file is no index; a bad one is warned and skipped)
 
 private:
     std::vector<GameManifest> m_games;

@@ -52,6 +52,6 @@ struct ImageFileInfo {
 
 // From the file's bytes (the whole file or at least its start; Ogg and MP3 need the end or the whole file for length).
 SoundFileInfo readSoundInfo(const std::vector<uint8_t>& bytes);
-ImageFileInfo readImageInfo(const std::vector<uint8_t>& bytes);
+ImageFileInfo readImageInfo(const std::vector<uint8_t>& bytes); // the same for a picture
 
 } // namespace khy

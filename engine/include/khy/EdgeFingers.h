@@ -65,7 +65,7 @@ public:
     };
 
     EdgeFingers() = default;
-    explicit EdgeFingers(const EdgeFingerSettings& s) : m_s(s) {}
+    explicit EdgeFingers(const EdgeFingerSettings& s) : m_s(s) {} // with these settings
     // The settings, to change.
     EdgeFingerSettings& settings() { return m_s; }
     // The settings.

@@ -14,6 +14,7 @@ namespace khy {
 struct MaterialList;
 struct MaterialListSlot;
 struct MeshTexture;
+// Which part of a plant a mesh is: leaves or trunk (khy/ModelAsset.h).
 enum class FoliagePart : uint8_t;
 
 // Finds model files in a folder of asset packs, whatever their layout —

@@ -22,7 +22,7 @@ namespace khy {
 // and how far it is, and fades out a moment after hide().
 class LoadingBarModule : public Module {
 public:
-    const char* name() const override { return "LoadingBar"; }
+    const char* name() const override { return "LoadingBar"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // RmlUi
     bool playerUi() const override { return true; }
     std::vector<ModuleDependency> dependencies() const override;
