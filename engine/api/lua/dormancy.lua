@@ -22,8 +22,10 @@ function dormancy.add(spec) end
 ---@param id integer From dormancy.add
 function dormancy.changed(id) end
 
---- wake and sleep are metres from a building's edge (sleep is kept above wake), settle is seconds.
----@param spec table {wake = 8, sleep = 16, settle = 2}: any of them
+--- wake and sleep are metres from a building's edge (sleep is kept above wake), settle is seconds. sleepsPerFrame (1; 0 = no
+--- limit) is the most buildings put to sleep in one frame: each sleep may bake a static mesh, and eight at once on town 1's
+--- first visit took 7 s in one phone frame (G430); the others wait, ready, for the next frames.
+---@param spec table {wake = 8, sleep = 16, settle = 2, sleepsPerFrame = 1}: any of them
 function dormancy.config(spec) end
 
 --- Awake first, then dormant.

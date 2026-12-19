@@ -83,15 +83,18 @@ void ScriptDormancy::bind(ScriptVM& vm) {
         lua_pushinteger(L, static_cast<lua_Integer>(m_dormancy.dormantCount()));
         return 2;
     });
-    // dormancy.config{wake, sleep, settle}: distances (m, from a building's edge) and seconds; given values replace the settings.
+    // dormancy.config{wake, sleep, settle, sleepsPerFrame}: distances (m, from a building's edge), seconds and the most buildings put
+    // to sleep in one frame (1; 0 = no limit); given values replace the settings.
     vm.registerFunction("dormancy", "config", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         Dormancy::Config c = m_dormancy.config();
         c.wakeDistance = ScriptVM::fieldNumber(L, 1, "wake", c.wakeDistance);
         c.sleepDistance = ScriptVM::fieldNumber(L, 1, "sleep", c.sleepDistance);
         c.settleSeconds = ScriptVM::fieldNumber(L, 1, "settle", c.settleSeconds);
-        if (!(c.wakeDistance >= 0.0f && c.wakeDistance <= 1000.0f && c.sleepDistance <= 1000.0f && c.settleSeconds >= 0.0f && c.settleSeconds <= 600.0f))
-            khy::luaError(L, "dormancy.config: wake and sleep are 0 to 1000 m, settle is 0 to 600 s");
+        c.sleepsPerStep = static_cast<int>(ScriptVM::fieldNumber(L, 1, "sleepsPerFrame", static_cast<float>(c.sleepsPerStep)));
+        if (!(c.wakeDistance >= 0.0f && c.wakeDistance <= 1000.0f && c.sleepDistance <= 1000.0f && c.settleSeconds >= 0.0f && c.settleSeconds <= 600.0f &&
+              c.sleepsPerStep >= 0 && c.sleepsPerStep <= 1000))
+            khy::luaError(L, "dormancy.config: wake and sleep are 0 to 1000 m, settle is 0 to 600 s, sleepsPerFrame 0 (no limit) to 1000");
         m_dormancy.setConfig(c);
         return 0;
     });

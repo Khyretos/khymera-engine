@@ -89,12 +89,15 @@ functions:
   source: engine/src/ScriptDormancy.cpp:75
   stability: experimental
 - name: config
-  tip: Sets the wake and sleep distances and the settle time.
-  doc: wake and sleep are metres from a building's edge (sleep is kept above wake), settle is seconds.
+  tip: Sets the wake and sleep distances, the settle time and the sleeps per frame.
+  doc: |
+    wake and sleep are metres from a building's edge (sleep is kept above wake), settle is seconds. sleepsPerFrame (1; 0 = no
+    limit) is the most buildings put to sleep in one frame: each sleep may bake a static mesh, and eight at once on town 1's
+    first visit took 7 s in one phone frame (G430); the others wait, ready, for the next frames.
   params:
-  - {name: spec, type: table, doc: "{wake = 8, sleep = 16, settle = 2}: any of them"}
+  - {name: spec, type: table, doc: "{wake = 8, sleep = 16, settle = 2, sleepsPerFrame = 1}: any of them"}
   returns: []
-  errors: ["wake and sleep are 0 to 1000 m, settle is 0 to 600 s"]
+  errors: ["wake and sleep are 0 to 1000 m, settle is 0 to 600 s, sleepsPerFrame 0 (no limit) to 1000"]
   example: dormancy.config { wake = 10, sleep = 25 }
   source: engine/src/ScriptDormancy.cpp:81
   stability: experimental

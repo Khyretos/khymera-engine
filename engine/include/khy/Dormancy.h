@@ -28,6 +28,9 @@ public:
         float wakeDistance = 8.0f;   // a viewer this close (or closer) wakes a dormant building
         float sleepDistance = 16.0f; // every viewer must be at least this far to put an awake one back to sleep
         float settleSeconds = 2.0f;  // ... for this long, with its pieces at rest
+        // Buildings put to sleep in one update at most (0 = no limit): each sleep may bake its static mesh, and town 1's first
+        // eight in one frame took 7 s on the phone (G430, 521b9f99a); the rest wait, still ready, for the next updates.
+        int sleepsPerStep = 1;
     };
     // Whether a building's pieces exist (Awake) or it is the one static mesh (Dormant).
     enum class State : unsigned char { Dormant, Awake };

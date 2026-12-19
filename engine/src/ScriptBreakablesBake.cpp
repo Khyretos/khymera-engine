@@ -4,6 +4,7 @@
 #include "khy/BreakableBake.h"
 #include "khy/Hlod.h"
 #include "khy/Impostor.h"
+#include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptBreakables.h"
@@ -239,6 +240,7 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
     // shown without its bodies). card = true (G487): an impostor card of it too, beside the OBJ, so the model loaded from it
     // is drawn as one card under cardAt of the view's height; card is then true, or false and why. nil, why when it could not.
     vm.registerFunction("breakable", "bakeStatic", [&sb](lua_State* L) {
+        const auto start = std::chrono::steady_clock::now();
         std::vector<uint32_t> ids;
         if (lua_isinteger(L, 1)) ids.push_back(uint32_t(lua_tointeger(L, 1)));
         else if (lua_istable(L, 1)) {
@@ -331,6 +333,9 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
             lua_pushstring(L, why.c_str());
             return 2;
         }
+        // G430: a bake is a frame's work (town 1's first eight took 7 s in one phone frame): a slow one says how slow.
+        if (const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(); ms > 50.0)
+            log::get("Scripts")->info("breakable.bakeStatic: {} ({} triangles from {} pieces) took {:.0f} ms", file.string(), trianglesOut, pieces, ms);
         lua_pushinteger(L, lua_Integer(trianglesOut));
         lua_pushinteger(L, lua_Integer(pieces));
         if (!card) return 2;

@@ -52,6 +52,7 @@ void Dormancy::setAtRest(int id, bool atRest) {
 
 std::vector<Dormancy::Event> Dormancy::update(std::span<const glm::vec3> viewers, float dt) {
     std::vector<Event> events;
+    int sleeps = 0;
     for (size_t i = 0; i < m_entries.size(); ++i) {
         Entry& e = m_entries[i];
         if (!e.alive) continue;
@@ -69,7 +70,9 @@ std::vector<Dormancy::Event> Dormancy::update(std::span<const glm::vec3> viewers
         e.touched = false; // already awake
         if (nearest >= m_config.sleepDistance && e.atRest) {
             e.farFor += dt;
-            if (e.farFor >= m_config.settleSeconds) {
+            const bool room = m_config.sleepsPerStep <= 0 || sleeps < m_config.sleepsPerStep; // else it waits, ready, for the next update
+            if (e.farFor >= m_config.settleSeconds && room) {
+                ++sleeps;
                 events.push_back({ static_cast<int>(i), Change::Sleep, e.changed });
                 e.state = State::Dormant;
                 e.changed = false;

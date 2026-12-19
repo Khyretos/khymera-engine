@@ -107,6 +107,25 @@ TEST(Dormancy, EveryPlayerCountsAndPiecesInMotionKeepItAwake) {
     EXPECT_EQ(e.state(x), Dormancy::State::Dormant);
 }
 
+// G430 (phone 521b9f99a): town 1's first eight houses went to sleep in one frame, each baking its static mesh: a 7 s frame.
+// One sleep a step by default; the others stay ready and go in the next steps. Wakes are never held back.
+TEST(Dormancy, HousesGoToSleepOneAStepAndTheRestWaitReady) {
+    Dormancy d({ 8.0f, 16.0f, 2.0f });
+    for (int i = 0; i < 3; ++i) d.add({ float(i) * 30.0f, 0, 0 }, 5.0f, true);
+    const std::vector<glm::vec3> far = { { 1000, 0, 0 } };
+    EXPECT_EQ(d.update(far, 2.5f).size(), 1u);
+    EXPECT_EQ(d.awakeCount(), 2u);
+    EXPECT_EQ(d.update(far, 0.016f).size(), 1u) << "the next one goes at once: it was ready";
+    EXPECT_EQ(d.update(far, 0.016f).size(), 1u);
+    EXPECT_EQ(d.dormantCount(), 3u);
+    // All three wake together (a player among them), and with no limit all three sleep together.
+    const std::vector<glm::vec3> among = { { 30, 0, 0 } };
+    d.setConfig({ 100.0f, 200.0f, 2.0f, 0 });
+    EXPECT_EQ(d.update(among, 0.016f).size(), 3u);
+    d.setConfig({ 8.0f, 16.0f, 2.0f, 0 });
+    EXPECT_EQ(d.update(far, 2.5f).size(), 3u);
+}
+
 TEST(Dormancy, TownOneAsOneBodyAHouseAgainstAllItsPieces) {
     const khy::streetplan::Town town = khy::streetplan::sampleTown();
     // Before: every piece of every house a body (asleep, as they rest when built).
