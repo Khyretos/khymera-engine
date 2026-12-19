@@ -1607,6 +1607,7 @@ std::string EditorModule::breakableKey(uint32_t row) const {
 }
 
 bool EditorModule::deleteBreakable() {
+    if (!pieceKeyPicked().empty()) return deletePiece(); // one piece of it picked (G943): only that piece
     const std::string key = breakableKey(m_selected.id);
     if (key.empty()) {
         m_builderNote = "Delete works on a breakable a Lua script made; this one can't be deleted here.";
@@ -1634,6 +1635,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         return;
     }
     if (item.kind == Kind::Soft && isBreakableRow(item.id)) {
+        pieceInspector(); // one piece of it on its own (EditorPiecesUi.cpp)
         breakableBakeExtras(item);
         jointInspector(); // its joints (EditorJointGizmos.cpp)
         return;

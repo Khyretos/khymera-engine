@@ -785,6 +785,31 @@ The file is JSON with the long lists (corners, faces, bonds) as base64 numbers; 
 in it, so it does not need the models loaded. About 10 KB a piece (each piece's hull): the test wall blown
 into 80 pieces is 0.85 MB. Test: tests/test_breakable_bake.cpp.
 
+## One piece edited on its own in the editor (G943)
+
+A house's wall panel, post or beam can be picked, hidden, deleted or moved alone. In the editor, pick the
+breakable, then double-click one of its pieces (or right-click it > **Select this piece**): the outline goes
+round that piece, the move handle moves only it, Del deletes only it, right-click > **Hide this piece** hides
+only it, and the Inspector's **Pieces** section shows it with Show/Hide, Delete, Put back and Whole house.
+Each is one undo step and Save keeps it. A piece is a structure's part (every bit cut from it since goes with
+it), else one piece of a plain breakable.
+
+The edits are saved in `editor_placed.json` beside the whole breakables' ones, by the breakable's key and the
+piece: `"break:town.lua@1200,0,-450:1316/42"` (khy/ScriptBreakables.h `pieceKey`).
+
+- Hidden: only not drawn. Its physics stays and nothing wakes; a click goes through it to what is behind.
+- Deleted: taken out with its bonds (`RigidBreakables::takeChunks`). What it held stands or falls on its own
+  when the game runs, and the rest breaks as before round the gap.
+- Moved: its bonds to the rest break (`RigidBreakables::detach`) and it goes that far. It is held by the world
+  only when it stands on the ground (an anchor); otherwise it is a loose piece, asleep where it was put until
+  something touches it. It is not bonded again to what it touches.
+- Taken back (Ctrl+Z, Put back): the breakable is made again as it was before its first piece edit (a
+  snapshot kept then), with the same id and its joints' ids, and the edits still wanted go on again.
+
+**Move into Scene** writes a breakable as it lies, so its deleted and moved pieces are in the file; its hidden
+pieces stay hidden on the scene's copy. Test: tests/test_breakable_buckets.cpp
+`OnePieceIsHiddenDeletedOrMovedAloneAndComesBack`.
+
 ## Where it's used
 
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,

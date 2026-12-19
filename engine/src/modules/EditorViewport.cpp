@@ -1141,6 +1141,7 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
         return false;
     }
     case Kind::Soft: {
+        if (m_hasSelection && item.id == m_selected.id && pieceGizmo(out)) return true; // one piece of it picked (G943)
         const std::string key = editKey(item);
         auto* scripts = m_app->getModule<ScriptModule>();
         glm::vec3 lo, hi;
@@ -1650,7 +1651,13 @@ void EditorModule::sceneOverlay() {
     glm::vec3 lo, hi;
     if (m_prefs.showOutlines && m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
         box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
-    if (m_prefs.showOutlines && m_hasSelection && !(m_selected.kind != Kind::Model && itemHidden(m_selected)) && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    if (m_prefs.showOutlines && m_hasSelection && !(m_selected.kind != Kind::Model && itemHidden(m_selected)) && selectionBounds(m_selected, lo, hi)) {
+        // One piece of a breakable picked (G943): the piece in orange, the rest of it faint round it.
+        glm::vec3 pieceLo, pieceHi;
+        const bool piece = pieceBox(pieceLo, pieceHi);
+        box(lo, hi, ui::colour(ui::Colour::Orange, piece ? 0.3f : 0.95f), piece ? 1.0f : 1.5f);
+        if (piece) box(pieceLo, pieceHi, ui::colour(ui::Colour::Orange, 0.95f), 2.0f);
+    }
     // A picked model's pivot (G926: Synty tiles turn about a corner, which only showed once they turned): a dot where its
     // own origin is, the point Move and Turn hold and typed X/Y/Z place.
     if (m_prefs.showOutlines && m_hasSelection && m_selected.kind == Kind::Model && !m_gameInput)
@@ -1905,6 +1912,7 @@ void EditorModule::sceneOverlay() {
                     }
             m_selected = m_underMouse[next];
             m_alsoPicked.clear();
+            m_piece = UINT32_MAX; // the whole of it
             m_status = "Tab: " + std::to_string(next + 1) + " of " + std::to_string(m_underMouse.size()) + " under the mouse: " + m_selected.label +
                        " (Tab again for the next)";
             m_statusUntil = float(gui::time()) + 6.0f;
@@ -1934,6 +1942,16 @@ void EditorModule::sceneOverlay() {
         if (picked && also) pickAlso(before, Item(m_selected));
         else if (picked) m_alsoPicked.clear();
         if (picked) jointPartAt(m_click->x, m_click->y); // a structure: the piece hit, so only its joints show
+        if (picked) {
+            // A click picks the whole breakable; the same one twice in a row, quickly, the piece under the mouse (G943:
+            // a wall panel or a post on its own).
+            const double now = gui::time();
+            const bool again = m_selected.kind == Kind::Soft && !also && m_lastClickSoft == m_selected.id && now - m_lastClickSoftAt < 0.4;
+            m_piece = UINT32_MAX;
+            if (again) pickPieceAt(m_click->x, m_click->y);
+            m_lastClickSoft = m_selected.kind == Kind::Soft ? m_selected.id : 0;
+            m_lastClickSoftAt = again ? -1.0 : now;
+        }
         if (picked && m_selected.kind == Kind::Model) {
             // The same model twice in a row, quickly: with the colliders shown, the collider editor (Kees 19 Dec: "a
             // double-click collider editor"); else look at it as an asset (its axes, forward, grips).
@@ -1961,6 +1979,8 @@ void EditorModule::sceneOverlay() {
     if (m_contextClick) {
         const bool hit = pickAt(m_contextClick->x, m_contextClick->y);
         m_sceneMenuAt = *m_contextClick; // where the menu was asked for (Edit colliders picks the part there)
+        // A piece of this breakable picked (G943): the menu is for the piece under the mouse now (none there: the whole).
+        if (hit && m_piece != UINT32_MAX && m_pieceRow == m_selected.id) pickPieceAt(m_contextClick->x, m_contextClick->y);
         if (hit) gui::openPopup("##sceneMenu");
         else if (groundAt(m_contextClick->x, m_contextClick->y, m_groundMenuAt)) gui::openPopup("##groundMenu"); // empty ground: what can go there
         m_contextClick.reset();
@@ -1991,8 +2011,22 @@ void EditorModule::sceneOverlay() {
         gui::endPopup();
     }
     if (gui::beginPopup("##sceneMenu")) {
-        gui::textDisabled("%s", m_selected.label.c_str());
+        const std::string pieceNow = pieceName(); // one piece of a breakable picked (G943)
+        if (pieceNow.empty()) gui::textDisabled("%s", m_selected.label.c_str());
+        else gui::textDisabled("%s of %s", pieceNow.c_str(), m_selected.label.c_str());
         gui::separator();
+        RigidBreakables* pieceRb = nullptr;
+        uint32_t pieceObject = 0;
+        if (pieceNow.empty() && jointTarget(pieceRb, pieceObject) &&
+            ui::menuItem(tb::Puzzle, "Select this piece", "double-click", false,
+                         "Only the piece under the mouse (a wall panel, a post): the move handle moves only it, Del deletes only it, "
+                         "Hide hides only it. A click on the house picks all of it again.") &&
+            !pickPieceAt(m_sceneMenuAt.x, m_sceneMenuAt.y)) {
+            m_status = "No piece of it there: right-click right on the piece.";
+            m_statusUntil = float(gui::time()) + 5.0f;
+        }
+        if (!pieceNow.empty() && ui::menuItem(tb::Home, "Select the whole of it", "click", false, "All of it again, not only this piece."))
+            m_piece = UINT32_MAX;
         if (ui::menuItem(tb::AdjustmentsHorizontal, "Open definition", "", false,
                          "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
             m_showInspector = true;
@@ -2035,7 +2069,13 @@ void EditorModule::sceneOverlay() {
         if (ui::menuItem(tb::ArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
         gui::separator();
         // Its eye and lock, as on its Scene tree row (tester 19 Dec row 30: a house had no Hide here).
-        if (kindHasEye(m_selected.kind) || m_selected.kind == Kind::Model || !editKey(m_selected).empty()) {
+        if (const std::string pieceKey = pieceKeyPicked(); !pieceKey.empty()) {
+            auto* pieceScripts = m_app->getModule<ScriptModule>();
+            const bool hidden = pieceScripts && pieceScripts->bodyHidden(pieceKey);
+            if (ui::menuItem(hidden ? tb::Eye : tb::EyeOff, hidden ? "Show this piece" : "Hide this piece", "", false,
+                             "Only this piece is not drawn (its physics stays, nothing wakes or falls). Save keeps it. Ctrl+Z takes it back."))
+                setPieceHidden(!hidden);
+        } else if (kindHasEye(m_selected.kind) || m_selected.kind == Kind::Model || !editKey(m_selected).empty()) {
             const bool hidden = itemHidden(m_selected);
             if (ui::menuItem(hidden ? tb::Eye : tb::EyeOff, hidden ? "Show" : "Hide", "", false,
                              "Not drawn and not picked (only the picture: its physics stays, nothing wakes or falls). Save keeps it. Ctrl+Z takes it back.") &&
@@ -2079,7 +2119,10 @@ void EditorModule::sceneOverlay() {
             editor::savePrefs(m_prefs);
         }
         gui::separator();
-        if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
+        if (ui::menuItem(tb::Trash, pieceNow.empty() ? "Delete" : "Delete this piece", "Del", false,
+                         pieceNow.empty() ? "Remove it from the scene (Ctrl+Z brings it back)."
+                                          : "Only this piece goes, its bonds with it: what it held stands or falls on its own when the game runs (Ctrl+Z brings it back)."))
+            runCommand("edit.delete");
         gui::endPopup();
     }
     // How to move about: always in view while editing, so the keys are never a secret.

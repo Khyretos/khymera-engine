@@ -5308,6 +5308,7 @@ include "khy/ui/Ring.h"
 - `engine/src/modules/EditorLookUi.cpp`: see `khy/ToneMap.h`
 - `engine/src/modules/EditorMaterialUi.cpp`: see `khy/ModelMaterialOverrides.h`
 - `engine/src/modules/EditorModule.cpp`: see `khy/EditorShell.h`
+- `engine/src/modules/EditorPiecesUi.cpp`: see `khy/EditorShell.h`
 - `engine/src/modules/EditorPrefabUi.cpp`: see `khy/EditorShell.h`
 - `engine/src/modules/EditorProjectsUi.cpp`: see `khy/EditorShell.h`
 - `engine/src/modules/EditorShellUi.cpp`: see `khy/Wfc.h`

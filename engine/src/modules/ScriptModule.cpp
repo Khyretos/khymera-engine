@@ -2925,7 +2925,28 @@ glm::vec3 ScriptModule::breakableShift(const std::string& key) const {
 }
 
 void ScriptModule::shiftBreakable(const std::string& key, const glm::vec3& shift) {
+#if KHY_ENABLE_JOLT
+    // One piece (G943) back where it was made is not moved: its bonds come back with it (ScriptBreakables::setEdits).
+    std::string home;
+    uint32_t piece = 0;
+    if (ScriptBreakables::splitPieceKey(key, home, piece) && glm::dot(shift, shift) < 1e-8f) {
+        m_placed.movedBodies.erase(key);
+        takeOutRemovedBodies();
+        return;
+    }
+#endif
     m_placed.movedBodies[key] = { shift.x, shift.y, shift.z, 1.0f, 0.0f, 0.0f, 0.0f };
+    takeOutRemovedBodies();
+}
+
+void ScriptModule::carryHiddenPieces(const std::string& from, const std::string& to) {
+    if (from.empty() || to.empty() || from == to) return;
+    std::vector<std::string> carried;
+    for (const std::string& key : m_placed.hiddenBodies)
+        if (key.size() > from.size() + 1 && key.compare(0, from.size(), from) == 0 && key[from.size()] == '/')
+            carried.push_back(to + key.substr(from.size()));
+    if (carried.empty()) return;
+    m_placed.hiddenBodies.insert(carried.begin(), carried.end());
     takeOutRemovedBodies();
 }
 

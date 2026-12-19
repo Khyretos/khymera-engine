@@ -1433,6 +1433,22 @@ public:
     // with none says how to make it solid. Double-click a model with colliders shown, or right-click > Edit colliders.
     bool editColliders(uint32_t instance, const Ray* ray = nullptr);
     glm::vec2 m_sceneMenuAt{ 0.0f }; // where the scene view's right-click menu was asked for, in screen pixels
+    // One piece of a breakable house (G943, EditorPiecesUi.cpp): a double-click on a picked breakable (or right-click >
+    // Select this piece) picks the piece under the mouse; the handles move only it, Del deletes only it, Hide hides only
+    // it, each one undo step and kept by Save. A click on the house picks all of it again.
+    bool pickPieceAt(float x, float y);
+    bool piecePicked(uint32_t& object, uint32_t& piece) const; // the picked breakable's picked piece; false: all of it is picked
+    std::string pieceKeyPicked() const;                        // that piece's saved key, "" when none is picked
+    std::string pieceName() const;                             // "Part 12 (wood)", "" when none is picked
+    bool pieceBox(glm::vec3& lo, glm::vec3& hi) const;         // where the picked piece is now (its outline)
+    bool pieceGizmo(GizmoTarget& out);                         // the move handle on the picked piece
+    bool deletePiece();                                        // deletes the picked piece, one undo step
+    bool setPieceHidden(bool hidden);                          // hides or shows the picked piece, one undo step
+    void pieceInspector();                                     // the Inspector's Pieces section of a picked breakable
+    uint32_t m_piece = UINT32_MAX;                             // the picked piece (UINT32_MAX: the whole breakable)
+    uint32_t m_pieceRow = 0;                                   // the Scene tree row it is a piece of
+    uint32_t m_lastClickSoft = 0;                              // the breakable row clicked last (a second click soon picks a piece)
+    double m_lastClickSoftAt = -1.0;                           // when
     // A grip picked on a small item (under 60 cm): the camera frames the item so the ghost hand is big enough to see.
     void frameSmallGrip(const std::string& shape);
 private:

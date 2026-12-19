@@ -123,6 +123,7 @@ public:
     // Deleted ones are out of the world and not drawn; hidden ones are only not drawn (a hidden one stays listed, and
     // in the physics: hiding wakes and moves nothing, the real KD check 19 Dec: hiding breakables woke 13 -> 324 bodies
     // and what stood on them fell). `moved` shifts one by its first three numbers from where it was made.
+    // A key "<keyOf>/<piece>" (pieceKey) edits one piece of it alone (G943), see the pieces below.
     void setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden, const std::map<std::string, std::array<float, 7>>& moved);
     // The editor's cut-away (Kees 19 Dec: "the items inside the house are hard to reach"): pieces whose middle is higher
     // than `y` are not drawn, so a house shows its rooms from above. Only the picture: the physics keeps every piece.
@@ -133,6 +134,30 @@ public:
     // The editor's Isolate (G923, H): on, only the breakables in `keep` are drawn (the picture only: every one keeps its
     // physics). Off draws them all again.
     void setOnly(bool on, std::set<uint32_t> keep);
+    // One piece of a breakable, for the editor (G943, Kees 19 Dec: "everything can be selected and manipulated", a wall
+    // panel or a post of a house on its own): a structure's part (every bit cut from it since goes with it), else one of
+    // its pieces. Its key, "<keyOf>/<piece>", goes in setEdits' sets like a whole one's:
+    //  - hidden: not drawn (its physics stays, nothing wakes);
+    //  - deleted: taken out (RigidBreakables::takeChunks), its bonds with it, so what it held stands or falls on its own
+    //    and the rest breaks as before round the gap;
+    //  - moved: its bonds to the rest break (RigidBreakables::detach) and it goes that far from where it was made, held
+    //    by the world only if it stands on the ground (an anchor); otherwise it is a loose piece, asleep where it was put
+    //    until something touches it.
+    // Taking a delete or a move back makes the breakable again as it was before its first one (a snapshot taken then),
+    // with the same id, and puts the edits still wanted on it.
+    static constexpr uint32_t kNoPiece = UINT32_MAX;
+    std::string pieceKey(uint32_t id, uint32_t piece) const; // "<keyOf>/<piece>", "" when it has no key
+    // Splits a piece key into its breakable's key and the piece; false for a whole breakable's key.
+    static bool splitPieceKey(const std::string& key, std::string& home, uint32_t& piece);
+    uint32_t pieceCount(uint32_t id) const; // a structure's parts, else its pieces (0 for an unknown id)
+    bool isStructure(uint32_t id) const;    // its pieces are a structure's parts (breakable.structure)
+    // The drawn piece a ray meets first (nearest), kNoPiece for none; `distance` gets how far along the ray. A piece not
+    // drawn (hidden, over the cut-away, isolated away) is passed through, so a click reaches what is inside.
+    uint32_t pieceOnRay(uint32_t id, const glm::vec3& origin, const glm::vec3& direction, float* distance = nullptr) const;
+    // Where a piece is now, a box round its bits in the world; false when it has none left (deleted or unknown).
+    bool pieceBounds(uint32_t id, uint32_t piece, glm::vec3& lo, glm::vec3& hi) const;
+    // What a piece is made of (its first bit's material, "" when unknown).
+    std::string pieceMaterial(uint32_t id, uint32_t piece) const;
     uint32_t idOfKey(const std::string& key) const; // the breakable with that saved key, 0 for none
     // The same breakable again after a restart: the script that made it, where it was made and how many pieces it has.
     std::string keyOf(uint32_t id) const;
@@ -312,6 +337,12 @@ public:
     float plateHitEvery = 0.15f;    // s: one blow per body per plate in this long (a bouncing ball, not every step)
 
 private:
+    // G943: the editor's edits of single pieces of one breakable, by piece number (pieceKey).
+    struct PieceEdits {
+        std::set<uint32_t> removed, hidden;
+        std::map<uint32_t, glm::vec3> moved; // how far from where it was made
+        bool operator==(const PieceEdits& o) const { return removed == o.removed && hidden == o.hidden && moved == o.moved; }
+    };
     struct Item {
         uint32_t id = 0;
         std::string source;
@@ -345,7 +376,17 @@ private:
         uint64_t charStamp = 0;                    // counts the charrings (its pieces are drawn again)
         std::shared_ptr<const MaterialInfo> tuned; // its material with its own tuning (khy::MaterialTuning), when it has one
         std::unordered_map<RigidWorld::BodyId, float> lastBlow; // plateHitEvery, per body that hit it
+        PieceEdits pieces;                                      // G943: the piece edits on it now
+        std::shared_ptr<RigidBreakables::Snapshot> beforePieces; // as it was before its first deleted or moved piece
+        glm::vec3 beforeShift{0.0f};                             // its whole move (shifted) when that was taken
+        std::vector<uint8_t> chunkHidden;                        // per bit: a hidden or deleted piece's, not drawn
     };
+    // The bits (chunks) of piece `piece` of an item now: a structure's part's, else that one piece.
+    std::vector<uint32_t> chunksOfPiece(const Item& item, uint32_t piece) const;
+    // Puts `want` on an item: hidden ones by the picture only, deletes and moves in the physics (made again from
+    // beforePieces first when one is taken back). ScriptBreakablesPieces.cpp.
+    void applyPieceEdits(Item& item, const PieceEdits& want);
+    void redrawItem(uint32_t id); // every bit of one breakable drawn again (or dropped) on the next meshes
     // A blow on a whole model with dents (Item::dents): a dent, and past the material's crease a fold through the
     // hit. `point` and `velocity` in the world. True when it moved.
     bool dentItem(Item& item, const glm::vec3& point, const glm::vec3& velocity, float mass, float radius);

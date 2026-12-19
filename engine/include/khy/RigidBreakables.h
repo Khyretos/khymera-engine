@@ -411,6 +411,10 @@ public:
     // Many at once: each body they were in is split once, not once per
     // piece (a breach takes dozens). Returns how many were taken.
     size_t takeChunks(ObjectId object, const std::vector<uint32_t>& chunks);
+    // The editor's move of one piece (G943): every bond between `chunks` and the rest of the object breaks, so they are
+    // a body (or bodies) of their own, held by the world only where one of them is an anchor; nothing is taken out and
+    // nothing is pushed. Returns the bonds broken.
+    size_t detach(ObjectId object, const std::vector<uint32_t>& chunks);
 
     // True when the object is breakable here.
     bool has(ObjectId object) const { return m_objects.count(object) != 0; }
@@ -575,12 +579,15 @@ public:
         std::vector<JointInfo> joints;
         std::vector<std::vector<uint32_t>> jointBonds;
     };
-    // The object as it lies now. False for an unknown object.
-    bool snapshot(ObjectId object, Snapshot& out) const;
+    // The object as it lies now. False for an unknown object. keepJointIds: its joints keep their ids (JointInfo::id),
+    // for a restore() in its own place (the editor taking a piece edit back, G943); a file never keeps them.
+    bool snapshot(ObjectId object, Snapshot& out, bool keepJointIds = false) const;
     // Makes an object from a snapshot, every body where it was plus `offset`, all of them asleep (the weight solver
     // leaves it as it lies until a bond breaks: sleep()). `from`: the object it was crumbled from (crumbs), 0 none.
     // 0 when the snapshot does not hold together (a body names a piece it does not have) or the world is full; `why` says.
-    ObjectId restore(const Snapshot& snapshot, const glm::vec3& offset, ObjectId from = 0, std::string* why = nullptr);
+    // `as`: made again in that object's place (it is removed first), keeping its id and its joints' kept ids, so whoever
+    // holds them (a script, the editor's selection) still has it (G943: a deleted or moved piece put back).
+    ObjectId restore(const Snapshot& snapshot, const glm::vec3& offset, ObjectId from = 0, std::string* why = nullptr, ObjectId as = 0);
     // The object it was crumbled from (ScriptBreakables::crumble), 0: none or unknown.
     ObjectId madeFrom(ObjectId object) const;
 

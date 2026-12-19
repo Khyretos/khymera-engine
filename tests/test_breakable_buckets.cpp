@@ -548,3 +548,116 @@ TEST(BreakableBuckets, TheCutAwayDrawsOnlyThePiecesUnderItsHeight) {
     s.take();
     EXPECT_EQ(s.total(), whole);
 }
+
+// G943: one piece of a breakable edited on its own (Kees 19 Dec: "everything can be selected and manipulated"; a wall
+// panel or a post of a house). Its key is the breakable's with "/<piece>"; hidden is only not drawn, deleted takes it
+// out with its bonds, moved breaks its bonds and takes it that far; taking an edit back makes the breakable again as it
+// was, with the same id. A level started again with the same edits gets the same result, and the rest still breaks.
+TEST(BreakableBuckets, OnePieceIsHiddenDeletedOrMovedAloneAndComesBack) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    s.step(120);
+    s.take();
+    const size_t whole = s.total();
+    ASSERT_GT(whole, 0u);
+    const std::vector<uint32_t> ids = s.sb.ids();
+    ASSERT_EQ(ids.size(), 1u);
+    const uint32_t id = ids[0];
+    ASSERT_TRUE(s.sb.isStructure(id));
+    EXPECT_EQ(s.sb.pieceCount(id), 250u);
+    // The brick in the middle column (x 0), top row (y 2.75): part 12 * 10 + 1 + 8.
+    const uint32_t brick = 129;
+    float along = 0.0f;
+    EXPECT_EQ(s.sb.pieceOnRay(id, glm::vec3(0.0f, 2.75f, 5.0f), glm::vec3(0.0f, 0.0f, -1.0f), &along), brick);
+    EXPECT_NEAR(along, 4.85f, 0.02f) << "the ray meets its front face";
+    const std::string key = s.sb.pieceKey(id, brick);
+    ASSERT_EQ(key, s.sb.keyOf(id) + "/129");
+    std::string home;
+    uint32_t piece = 0;
+    ASSERT_TRUE(khy::ScriptBreakables::splitPieceKey(key, home, piece));
+    EXPECT_EQ(home, s.sb.keyOf(id));
+    EXPECT_EQ(piece, brick);
+    EXPECT_FALSE(khy::ScriptBreakables::splitPieceKey(s.sb.keyOf(id), home, piece)) << "a whole breakable's key is no piece's";
+    const khy::RigidFracture* f = s.sb.rigid().fracture(id);
+    ASSERT_NE(f, nullptr);
+    auto bonded = [&s, id](uint32_t part) { // how many bonds of that part still hold
+        const khy::RigidFracture* fr = s.sb.rigid().fracture(id);
+        size_t n = 0;
+        for (uint32_t c = 0; c < fr->chunks.size(); ++c)
+            if (fr->partOf(c) == part)
+                for (const uint32_t k : fr->bondsOfChunk[c]) n += fr->bonds[k].broken() ? 0u : 1u;
+        return n;
+    };
+    const size_t bondsBefore = bonded(brick);
+    ASSERT_GT(bondsBefore, 0u);
+    glm::vec3 lo, hi;
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_NEAR((lo.z + hi.z) * 0.5f, 0.0f, 0.01f);
+    EXPECT_NEAR((lo.y + hi.y) * 0.5f, 2.75f, 0.01f);
+    std::vector<khy::RigidWorld::BodyBox> all;
+    s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), all);
+    const size_t inWorld = all.size();
+
+    // Hidden: not drawn, a click goes through it, the physics as it was.
+    s.sb.setEdits({}, { key }, {});
+    s.take();
+    EXPECT_LT(s.total(), whole);
+    EXPECT_GT(s.total(), whole * 9 / 10) << "only the one brick is not drawn";
+    EXPECT_EQ(s.sb.pieceOnRay(id, glm::vec3(0.0f, 2.75f, 5.0f), glm::vec3(0.0f, 0.0f, -1.0f)), khy::ScriptBreakables::kNoPiece);
+    EXPECT_EQ(bonded(brick), bondsBefore);
+    s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), all);
+    EXPECT_EQ(all.size(), inWorld);
+    s.sb.setEdits({}, {}, {});
+    s.take();
+    EXPECT_EQ(s.total(), whole) << "shown again";
+
+    // Deleted: gone with its bonds; the rest stays one breakable.
+    s.sb.setEdits({ key }, {}, {});
+    s.take();
+    EXPECT_FALSE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_EQ(bonded(brick), 0u) << "a deleted piece's bonds go with it";
+    EXPECT_LT(s.total(), whole);
+    // Taken back: the same id, the brick and its bonds again.
+    s.sb.setEdits({}, {}, {});
+    s.take();
+    EXPECT_EQ(s.sb.ids(), ids);
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_EQ(bonded(brick), bondsBefore);
+    EXPECT_EQ(s.total(), whole);
+
+    // Moved 1 m out, then 2 m: loose from the rest, the brick under it where it was.
+    glm::vec3 underLo, underHi;
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick - 1, underLo, underHi));
+    s.sb.setEdits({}, {}, { { key, { 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f } } });
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_NEAR((lo.z + hi.z) * 0.5f, 1.0f, 0.01f);
+    EXPECT_EQ(bonded(brick), 0u) << "a moved piece is loose from the rest";
+    s.sb.setEdits({}, {}, { { key, { 0.0f, 0.0f, 2.0f, 1.0f, 0.0f, 0.0f, 0.0f } } });
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_NEAR((lo.z + hi.z) * 0.5f, 2.0f, 0.01f);
+    glm::vec3 nowLo, nowHi;
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick - 1, nowLo, nowHi));
+    EXPECT_NEAR(glm::distance(nowLo, underLo) + glm::distance(nowHi, underHi), 0.0f, 1e-3f);
+    // Put back (the editor's Ctrl+Z, or Put back): where it was made, bonded again.
+    s.sb.setEdits({}, {}, {});
+    ASSERT_TRUE(s.sb.pieceBounds(id, brick, lo, hi));
+    EXPECT_NEAR((lo.z + hi.z) * 0.5f, 0.0f, 0.01f);
+    EXPECT_EQ(bonded(brick), bondsBefore);
+
+    // The level started again with one piece deleted and another moved (Save, then a restart): the same keys, the same result.
+    Scene again;
+    ASSERT_TRUE(again.vm.runString(kWall, "level.lua"));
+    again.step(120);
+    const uint32_t id2 = again.sb.ids().front();
+    ASSERT_EQ(again.sb.keyOf(id2), s.sb.keyOf(id));
+    const std::string moved = again.sb.pieceKey(id2, brick - 10); // the brick beside it
+    again.sb.setEdits({ again.sb.pieceKey(id2, brick) }, {}, { { moved, { 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f } } });
+    EXPECT_FALSE(again.sb.pieceBounds(id2, brick, lo, hi));
+    ASSERT_TRUE(again.sb.pieceBounds(id2, brick - 10, lo, hi));
+    EXPECT_NEAR((lo.z + hi.z) * 0.5f, 1.0f, 0.01f);
+    // And the rest still breaks as before round the gap.
+    const size_t brokenBefore = again.sb.rigid().brokenBorderCount(id2);
+    ASSERT_TRUE(again.vm.runString("assert(breakable.blast(Vec(-2.0, 1.0, 0.3), 0.45, 400000, 4) > 0)", "level.lua"));
+    again.step(10);
+    EXPECT_GT(again.sb.rigid().brokenBorderCount(id2), brokenBefore);
+}

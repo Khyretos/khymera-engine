@@ -9,7 +9,7 @@
 
 namespace khy {
 
-bool RigidBreakables::snapshot(ObjectId id, Snapshot& out) const {
+bool RigidBreakables::snapshot(ObjectId id, Snapshot& out, bool keepJointIds) const {
     const auto it = m_objects.find(id);
     if (it == m_objects.end()) return false;
     const Object& o = it->second;
@@ -34,8 +34,9 @@ bool RigidBreakables::snapshot(ObjectId id, Snapshot& out) const {
         out.bodies.push_back(std::move(b));
     }
     for (const Object::Joint& j : o.joints) {
+        if (j.dead) continue; // let go: not one still holding
         JointInfo info = j.info;
-        info.id = 0;
+        if (!keepJointIds) info.id = 0;
         info.object = 0;
         out.joints.push_back(std::move(info));
         out.jointBonds.push_back(j.bonds);
@@ -48,7 +49,7 @@ RigidBreakables::ObjectId RigidBreakables::madeFrom(ObjectId id) const {
     return it == m_objects.end() ? 0 : it->second.from;
 }
 
-RigidBreakables::ObjectId RigidBreakables::restore(const Snapshot& s, const glm::vec3& offset, ObjectId from, std::string* why) {
+RigidBreakables::ObjectId RigidBreakables::restore(const Snapshot& s, const glm::vec3& offset, ObjectId from, std::string* why, ObjectId as) {
     auto fail = [why](const std::string& reason) -> ObjectId {
         if (why) *why = reason;
         return 0;
@@ -95,15 +96,21 @@ RigidBreakables::ObjectId RigidBreakables::restore(const Snapshot& s, const glm:
             o.fracture.bondsOfChunk[o.fracture.bonds[k].b].push_back(k);
         }
     }
-    const ObjectId id = m_next++;
+    // In its own place (as): the old one goes first, its id and its joints' ids are kept.
+    if (as) remove(as);
+    const ObjectId id = as ? as : m_next++;
     for (size_t i = 0; i < s.joints.size(); ++i) {
         Object::Joint j;
         j.info = s.joints[i];
-        j.info.id = m_nextJoint++;
+        const bool keep = as && j.info.id != 0 && j.info.id < m_nextJoint && !m_jointObject.count(j.info.id);
+        j.info.id = keep ? j.info.id : m_nextJoint++;
         j.info.object = id;
         j.info.point += offset;
         j.bonds = s.jointBonds[i];
+        m_jointObject[j.info.id] = id; // removeJoint and unjoint find it (a restored wreck's joints were not listed)
         o.joints.push_back(std::move(j));
+        // Indexed as addJoint does: their strength goes on the bonds they sit on (a restored wreck's nails held nothing).
+        indexJoint(o, uint32_t(o.joints.size() - 1));
     }
     if (o.options.structural) buildStress(o, o.rotation); // joints first: they add to the bonds' limits
     float vol = 0.0f;

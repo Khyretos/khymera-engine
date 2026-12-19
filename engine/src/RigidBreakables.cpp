@@ -2206,6 +2206,23 @@ size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chu
     return take.size();
 }
 
+size_t RigidBreakables::detach(ObjectId id, const std::vector<uint32_t>& chunks) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return 0;
+    Object& o = it->second;
+    const RigidFracture& f = o.fracture;
+    std::vector<uint8_t> mine(f.chunks.size(), 0);
+    for (const uint32_t c : chunks)
+        if (c < mine.size()) mine[c] = 1;
+    std::vector<std::pair<uint32_t, uint32_t>> borders;
+    for (const RigidFracture::Bond& b : f.bonds)
+        if (!b.broken() && mine[b.a] != mine[b.b]) borders.emplace_back(b.a, b.b);
+    if (borders.empty()) return 0;
+    const size_t broke = applyBrokenBorders(id, borders);
+    o.stressDirty = true;
+    return broke;
+}
+
 size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, size_t upTo, std::vector<glm::vec3>* where, bool evenHeld) {
     KHY_PROFILE_SCOPE("RigidBreakables.pulverize");
     size_t gone = 0;

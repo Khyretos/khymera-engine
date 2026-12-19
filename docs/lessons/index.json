@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 191
+   "count": 192
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 695,
+ "count": 696,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1491,6 +1491,7 @@
   "G923": [
    "editor/h-isolates-the-picked-things-in-the-view",
    "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete",
+   "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone",
    "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it"
   ],
   "G924": [
@@ -1521,6 +1522,9 @@
   ],
   "G935": [
    "editor/every-default-panel-reads-on-a-1080p-screen"
+  ],
+  "G943": [
+   "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone"
   ],
   "M2": [
    "feel/game-vision"
@@ -11792,6 +11796,37 @@
    ],
    "path": "editor/one-building-model.md",
    "words": 228
+  },
+  {
+   "id": "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone",
+   "title": "One piece of a breakable house is picked, hidden, deleted or moved alone",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G943",
+    "G923"
+   ],
+   "tags": [
+    "editor",
+    "breakables",
+    "selection",
+    "undo",
+    "save"
+   ],
+   "what": "A breakable house could only be picked, hidden, deleted or moved whole: a wall panel or a post could not be reached on its own, against the rule that everything in a level is selectable, movable, deletable and saved.",
+   "why": "Kees 19 Dec: everything can be selected and manipulated; items inside houses hard to reach. LIST G943, split from G923.",
+   "how": "Piece keys '<breakable key>/<piece>' go in the saved hiddenBodies/removedBodies/movedBodies. ScriptBreakables::setEdits hides a piece's bits from the picture, deletes it with takeChunks (bonds go with it), moves it after RigidBreakables::detach; taking one back restores a snapshot taken before the first edit into the same id (restore as=). Editor: double-click or right-click picks the piece; handles, Del, Hide, Inspector Pieces.",
+   "purpose": "Any single part of a breakable house can be picked and edited, undone and saved, and the rest still breaks normally.",
+   "source": "EDITOR, LIST G943 19 Dec",
+   "proof": [
+    "engine/src/ScriptBreakablesPieces.cpp",
+    "engine/src/modules/EditorPiecesUi.cpp",
+    "tests/test_breakable_buckets.cpp"
+   ],
+   "path": "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone.md",
+   "words": 86
   },
   {
    "id": "editor/open-in-editor-asks-before-a-second-editor",

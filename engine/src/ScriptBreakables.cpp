@@ -2198,7 +2198,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
         im.version = version;
         // A box with a model is its model while it is whole (one body), its pieces once it breaks.
         // (Part models: each piece is always its own share of its part's model, so whole and broken look the same.)
-        const bool asModel = item.model && item.partModelled.empty() && m_rigid.bodyCount(item.id) <= 1;
+        const bool asModel = item.model && item.partModelled.empty() && m_rigid.bodyCount(item.id) <= 1 && item.chunkHidden.empty(); // (a hidden piece: its pieces)
         const bool charredNow = im.charStamp != item.charStamp; // breakable.char since: every piece drawn again
         if (asModel != im.wasModel || charredNow) {
             im.wasModel = asModel;
@@ -2226,7 +2226,8 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // physics but moves with its carrier: loose.
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             // Over the editor's cut-away (setCutAbove): not drawn, as if gone (its body stays).
-            const bool overCut = (m_onlyOn && !m_only.count(item.id)) || // isolated away (setOnly)
+            const bool overCut = (m_onlyOn && !m_only.count(item.id)) ||                // isolated away (setOnly)
+                                 (c < item.chunkHidden.size() && item.chunkHidden[c] != 0) || // a hidden piece (G943)
                                  (m_cutAbove < kNoCut && bodyNow != RigidWorld::kNoBody &&
                                   (m_rigid.chunkTransform(item.id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y > m_cutAbove);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) || overCut ? kNoList
@@ -2716,16 +2717,26 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
             if (moving) m_rigid.sleep(i.id); // or its own loose pieces fall on the moved ones and break them
         }
         i.physicsOut = gone;
-        if (out != i.takenOut || moving) { // its pictures are made again (or dropped)
-            for (uint8_t l = 0; l < kLists; ++l)
-                if (const auto it = m_meshes.find(i.id); it != m_meshes.end())
-                    for (size_t c = 0; c < it->second.at.size(); c += kBucketPieces)
-                        for (size_t t = 0; t <= m_textures.size(); ++t) m_bucketDirty.insert(bucketKey(i.id, l, uint32_t(c), uint8_t(t)));
-            m_meshes.erase(i.id);
-            m_drawn.fresh = true;
-        }
+        if (out != i.takenOut || moving) redrawItem(i.id); // its pictures are made again (or dropped)
         i.takenOut = out;
         i.shifted = shift;
+    }
+    // G943: single pieces ("<keyOf>/<piece>"), gathered per breakable and put on each whose edits changed.
+    std::map<std::string, PieceEdits> pieces;
+    std::string home;
+    uint32_t piece = kNoPiece;
+    for (const std::string& key : removed)
+        if (splitPieceKey(key, home, piece)) pieces[home].removed.insert(piece);
+    for (const std::string& key : hidden)
+        if (splitPieceKey(key, home, piece)) pieces[home].hidden.insert(piece);
+    for (const auto& [key, v] : moved)
+        if (splitPieceKey(key, home, piece)) pieces[home].moved[piece] = glm::vec3(v[0], v[1], v[2]);
+    const PieceEdits none;
+    for (Item& i : m_items) {
+        if (i.home.empty()) continue;
+        const auto it = pieces.find(i.home);
+        const PieceEdits& want = it == pieces.end() ? none : it->second;
+        if (!(want == i.pieces)) applyPieceEdits(i, want);
     }
 }
 

@@ -3554,6 +3554,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     m_selected = *item;
                     m_hasSelection = true;
                     m_alsoPicked.clear();
+                    m_piece = UINT32_MAX; // its row picks the whole of it (G943)
                 }
                 m_treeSeen = true; // picked here: it is in view already
                 m_treeSeenKind = item->kind;

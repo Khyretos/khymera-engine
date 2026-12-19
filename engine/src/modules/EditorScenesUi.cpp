@@ -794,11 +794,14 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
                 continue;
             }
             scripts->setBodyRemoved(w.key, true);
-            if (scripts->addSceneWreck(file, w.key, &why).empty()) {
+            const std::vector<uint32_t> put = scripts->addSceneWreck(file, w.key, &why);
+            if (put.empty()) {
                 scripts->setBodyRemoved(w.key, false);
                 ++left["breakables not put back (" + why + ")"];
                 continue;
             }
+            // Its deleted and moved pieces are in the file as they lie; its hidden ones stay hidden on the copy (G943).
+            if (put.size() == 1) scripts->carryHiddenPieces(w.key, sb->keyOf(put.front()));
             wrecked->push_back({ file, w.key });
         }
 #endif

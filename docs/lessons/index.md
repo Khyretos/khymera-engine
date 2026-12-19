@@ -446,7 +446,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (191)
+### editor (192)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -557,6 +557,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [G351: narrow Studio showed icon-only tabs and a two-row library](editor/narrow-tabs-keep-the-open-ones-name.md) | fix | G351 | BUILD g46 on be78b53e6 at 1200x1000: Isolate was whole, but the Studio's tabs were four bare icons (no way to tell which is open) and the stacked library showed two rows. |
 | [Number fields step from the keyboard; a point's numbers bring its gizmo](editor/numbers-step-from-the-keyboard-and-points-take-the-gizmo.md) | fix | rule | Setting hand poses in the Weapon Styles view, Kees typed numbers, pressed Save, looked, and typed again. The three numbers had no X, Y or Z on them. The weapon's turn was only a tip and an edge direction. Nothing showed in the scene where a number lives. Ctrl+S did not save the style. |
 | [The Animation Studio's Object tab cut buttons and the Lua line off when docked narrow](editor/object-tab-rows-wrap-when-narrow.md) | fix | G351, G157 | Docked beside the scene (about 300 px), the Object tab cut the part's Top button to 3 px, ran each id row's Lua line past the edge, and squeezed an animation's pivot into three boxes too small to read. |
+| [One piece of a breakable house is picked, hidden, deleted or moved alone](editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone.md) | fix | G943, G923 | A breakable house could only be picked, hidden, deleted or moved whole: a wall panel or a post could not be reached on its own, against the rule that everything in a level is selectable, movable, deletable and saved. |
 | [Open in editor asks before starting a second editor on a game](editor/open-in-editor-asks-before-a-second-editor.md) | fix | G899 | Projects > Open in editor always started another editor window: the first stayed open with its unsaved changes and no question, and two editors on one game folder could overwrite each other's saves. |
 | [Opening a level marked the editor as having an unsaved change](editor/opening-a-level-is-no-unsaved-change.md) | fix | G602 | Opening a level (Open in Level, the levels list) put a 1 on the Save button with nothing changed. |
 | [Overlapping props ease apart the shallow way, in one undo step](editor/overlapping-props-ease-apart-the-shallow-way.md) | fix | G924 | Find overlapping things only named props placed into each other; each had to be dragged apart by hand, or it burst out on Play. Kees asked for a gentle settle of overlapping props. |

@@ -628,7 +628,10 @@ public:
     // false when it is not a box.
     bool sizeBody(const std::string& key, uint32_t body, const glm::vec3& halfExtents);
     glm::vec3 breakableShift(const std::string& key) const; // how far the editor moved a breakable from where it was made (0: not moved)
-    void shiftBreakable(const std::string& key, const glm::vec3& shift); // moves a breakable that far from where it was made, kept by Save
+    void shiftBreakable(const std::string& key, const glm::vec3& shift); // moves a breakable (or one piece, G943) that far from where it was made, kept by Save
+    // The pieces of breakable `from` hidden in the editor ("<from>/<piece>") are hidden on `to` too: Move into Scene's
+    // copy of a house shows what its original showed (G943).
+    void carryHiddenPieces(const std::string& from, const std::string& to);
     bool bodyUnseen(uint32_t body) const;                     // a script body that is never drawn
     bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; } // the Scene tree's padlock is shut on it
     // Locks or unlocks the model or light placed under `key`.
