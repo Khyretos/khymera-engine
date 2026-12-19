@@ -3,6 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 
+// Credit: the engine model is Andy Farnell's (Farnell 2010, Designing Sound, MIT Press, "Practical 24: Motors /
+// Cars"; idea only, nothing copied). noise() is Marsaglia's xorshift32, shifts 13, 17, 5 (Marsaglia 2003, "Xorshift
+// RNGs", Journal of Statistical Software 8(14), doi:10.18637/jss.v008.i14).
+
 namespace khy {
 
 // A car's sound, synthesized: the engine and the tyres, from nothing but

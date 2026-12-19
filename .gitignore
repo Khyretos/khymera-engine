@@ -78,6 +78,8 @@ demos/*/assets/**
 !demos/*/assets/MANIFEST.md
 !demos/*/assets/RUNTIME_OK.txt
 !games/*/assets/IGNORE.txt
+!games/*/assets/MISSING_OK.txt
+!demos/*/assets/MISSING_OK.txt
 !demos/*/assets/IGNORE.txt
 !games/*/assets/MANIFEST.md
 !demos/*/assets/MANIFEST.md

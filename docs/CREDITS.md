@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**314 files cited, 0 still to trace** (the list is in
+**315 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -710,6 +710,14 @@ sets of numbers, and difficulty is how fast it reads a swing and how often it re
   comes back; without a leg it crawls away
 
 AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
+```
+
+## `engine/include/khy/EngineSound.h`
+
+```text
+Credit: the engine model is Andy Farnell's (Farnell 2010, Designing Sound, MIT Press, "Practical 24: Motors /
+Cars"; idea only, nothing copied). noise() is Marsaglia's xorshift32, shifts 13, 17, 5 (Marsaglia 2003, "Xorshift
+RNGs", Journal of Statistical Software 8(14), doi:10.18637/jss.v008.i14).
 ```
 
 ## `engine/include/khy/EnvMap.h`
