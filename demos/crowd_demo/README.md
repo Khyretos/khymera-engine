@@ -187,6 +187,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | `KHY_WILD_DENSITY=<percent>` | how many animals (100) |
 | `KHY_WILD_FOLLOW=1` | the camera follows an animal |
 | `KHY_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
+| `KHY_OPTION_CROWD_AUTO_WALLS=off` | the walls no longer go off by themselves while the Follow camera follows someone inside a shop or cottage (row 31; as before) |
 | `KHY_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |
 | `KHY_TOWN_LIGHT_BRIGHT=<x>` | times their brightness (1) |
 | `KHY_TOWN_LAMP_GLOW=<x>` | times the street lamps' lens glow (1; 0 = unlit glass) |

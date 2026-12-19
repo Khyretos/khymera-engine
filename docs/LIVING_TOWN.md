@@ -118,6 +118,12 @@ placed by measured bounds inside rooms of the modular buildings below.
 The panel's **Walls off (see inside)** hides the walls, ceilings, roofs and
 upper storeys and leaves the ground floors, so every shop and cottage shows
 from above with its people. `KHY_CROWD_WALLS=0` starts with the walls off.
+While the **Follow** camera follows someone into a furnished place (at a
+bed, a seat or behind the counter, in sight), the walls go off by
+themselves after 0.3 s and come back 0.8 s after they are out
+(khy::AutoSeeInside, row 31). Walls you switched off by hand stay off, and
+walls you put back while it has them off stay until the one followed is out
+again. `KHY_OPTION_CROWD_AUTO_WALLS=off`: never by themselves (as before).
 
 ## Buildings
 

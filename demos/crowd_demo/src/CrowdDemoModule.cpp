@@ -1456,6 +1456,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     bakeBodies();
     if (const char* v = std::getenv("KHY_WILD"); v && *v) m_wildOn = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_CROWD_WALLS"); v && *v) m_wallsOff = khy::toInt(v) == 0;
+    if (const char* v = std::getenv("KHY_OPTION_CROWD_AUTO_WALLS"); v && (std::string(v) == "off" || std::string(v) == "0")) m_autoWalls.enabled = false;
     // KHY_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KHY_TOWN_LIGHT_BRIGHT=<x>.
     if (const char* v = std::getenv("KHY_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
     if (const char* v = std::getenv("KHY_TOWN_LIGHT_BRIGHT"); v && *v) m_lampBright = std::clamp(static_cast<float>(khy::toDouble(v)), 0.0f, 10.0f);
@@ -1946,6 +1947,13 @@ const char* CrowdDemoModule::freeViewName() const {
 }
 
 void CrowdDemoModule::setView(View view) {
+    // Row 31: the walls the Follow camera took off come back when the camera goes elsewhere (before the floor plans
+    // note how the walls were).
+    if (view != View::Follow && m_autoWalls.active()) {
+        m_autoWalls.reset();
+        m_wallsOff = false;
+        applyWalls();
+    }
     if (view == View::Free && m_orbit) {
         // The free camera starts where the flight was.
         const khy::Camera& c = m_app->camera();
@@ -2023,7 +2031,10 @@ bool CrowdDemoModule::directCamera(khy::Camera& camera, float dt) {
     m_viewTime += dt;
     if (m_view == View::Free) return false;
     if (m_view == View::Drone && m_scene == Scene::Plane) return droneCamera(camera, dt);
-    if (m_view == View::Follow && m_scene == Scene::Town) return followCamera(camera, dt);
+    if (m_view == View::Follow && m_scene == Scene::Town) {
+        autoWalls(dt);
+        return followCamera(camera, dt);
+    }
     if (m_view == View::Shops && m_scene == Scene::Town && tourCamera(camera)) return true;
     if (m_view == View::Inside && m_scene == Scene::Town && insideCamera(camera)) return true;
     const float t = m_viewTime;
@@ -2312,6 +2323,26 @@ bool CrowdDemoModule::followCamera(khy::Camera& camera, float dt) {
     camera.position = m_followEye;
     camera.target = focus + glm::vec3(0.0f, 1.3f, 0.0f);
     return true;
+}
+
+// Row 31: is the one followed inside a furnished place (in sight at a bed, a seat or behind the counter, not hidden at
+// the door)? Then the walls go off (khy::AutoSeeInside: after a moment, and back a moment after they are out).
+void CrowdDemoModule::autoWalls(float dt) {
+    bool inside = false;
+    const bool following = m_followAnimal < 0 && m_lifeOn && m_follow >= 0 && static_cast<size_t>(m_follow) < m_life.size() &&
+                           static_cast<size_t>(m_follow) < m_agents.size();
+    if (following) {
+        const size_t i = static_cast<size_t>(m_follow);
+        const khy::LifeResident& r = m_life.residents()[i];
+        const std::vector<khy::LifePlace>& places = m_life.places();
+        inside = r.at >= 0 && static_cast<size_t>(r.at) < places.size() && places[static_cast<size_t>(r.at)].interior && !m_town.hidden(i);
+    }
+    const khy::AutoSeeInside::Change c = m_autoWalls.update(following, inside, m_wallsOff, dt);
+    if (c.changed) {
+        m_wallsOff = c.on;
+        applyWalls();
+        khy::log::get(name())->info("follow: walls {} by themselves (the one followed is {})", c.on ? "off" : "back", inside ? "inside" : "out");
+    }
 }
 
 std::string CrowdDemoModule::lifeLine(size_t k) const {

@@ -92,6 +92,7 @@ add_executable(khy_tests
     test_melt_volume.cpp
     test_stress_solver.cpp
     test_wake_zones.cpp # wake-up zones: what a hit wakes, the awake-tet budget (row 29c)
+    test_auto_see_inside.cpp # walls off by themselves while following someone inside (row 31)
     test_particle_library.cpp
     test_level_collision.cpp
     test_voronoi_fracture.cpp

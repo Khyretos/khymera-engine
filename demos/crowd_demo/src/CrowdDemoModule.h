@@ -7,6 +7,7 @@
 // people (khy::CrowdTown), flies the camera and shows what it all costs.
 
 #include "khy/AssetCatalog.h"
+#include "khy/AutoSeeInside.h"
 #include "khy/BigCrowd.h"
 #include "khy/BlueprintHost.h"
 #include "khy/LifeSim.h"
@@ -222,6 +223,10 @@ private:
     std::vector<CottageRoom> m_cottageRooms;
     bool m_wallsOff = false; // KHY_CROWD_WALLS=0
     bool m_wallsBeforePlans = false; // the walls as they were before the floor plans camera turned them off
+    // Row 31: the walls go off by themselves while the Follow camera follows someone inside a furnished place (a shop,
+    // a cottage), and come back once they are out. KHY_OPTION_CROWD_AUTO_WALLS=off: never (as before).
+    khy::AutoSeeInside m_autoWalls;
+    void autoWalls(float dt);
     bool planSpotsReady();
     std::vector<glm::vec3> m_planSpots; // task 156c, KHY_CROWD_VIEW=plans: the buildings with a stair, from above
     void applyWalls();
