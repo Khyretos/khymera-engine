@@ -186,12 +186,15 @@ set(ENGINE_SOURCES
     src/SoftBodyLab.cpp
     src/backends/femfx/SoftBodyLabScene.cpp
     src/backends/femfx/FemfxTissue.cpp
+    src/backends/femfx/FemfxVehicleCage.cpp
     src/BreakGraph.cpp
     src/RigidFracture.cpp
     src/ImpactFracture.cpp
     src/StressSolver.cpp
     src/Dents.cpp
     src/VehicleFlex.cpp
+    src/VehicleCage.cpp
+    src/VehicleParts.cpp
     src/Structure.cpp
     src/FractureModes.cpp
     src/MaterialLibrary.cpp
@@ -964,6 +967,9 @@ if(KHY_UNITY_BUILD)
         src/VehicleFlex.cpp # task 200: private helpers (Tri, length2, smooth01...)
         src/RagdollBumps.cpp # task 176: private helpers (onSegment...)
         src/Wounds.cpp # task 186: private helpers (lower, has, endsWith, sideOf)
+        src/VehicleCage.cpp # task 200 step 2: private helpers (SpringCage)
+        src/VehicleParts.cpp # (lower, inBox, outside, doorName)
+        src/backends/femfx/FemfxVehicleCage.cpp # (toG, toF, oneThread... as FemfxTissue.cpp)
     )
     set_source_files_properties(${KHY_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     set_target_properties(khy_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
@@ -1223,7 +1229,7 @@ target_sources(khy_engine PRIVATE src/backends/PhysicsBackends.cpp)
 set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_PHYSICS_DEFAULT=\"${KHY_PHYSICS_BACKEND}\"")
 set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KHY_AUDIO_DEFAULT=\"${KHY_AUDIO_BACKEND}\"")
 if(KHY_ENABLE_JOLT)
-    target_sources(khy_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/backends/jolt/JoltDistanceMap.cpp src/backends/jolt/JoltProfile.cpp src/DistanceMap.cpp src/CarryFit.cpp src/BodyProxies.cpp src/BonePieces.cpp src/BodyContact.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/RigidBreakablesSnapshot.cpp src/BreakableBake.cpp src/ScriptBreakablesBake.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/JointLibrary.cpp src/JoinTouching.cpp src/ScriptJoints.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp src/Felling.cpp src/FellingWorld.cpp src/ScriptFelling.cpp
+    target_sources(khy_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/backends/jolt/JoltDistanceMap.cpp src/backends/jolt/JoltProfile.cpp src/DistanceMap.cpp src/CarryFit.cpp src/BodyProxies.cpp src/BonePieces.cpp src/BodyContact.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/RigidBreakablesSnapshot.cpp src/BreakableBake.cpp src/ScriptBreakablesBake.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/ScriptBullets.cpp src/Fasteners.cpp src/ScriptFasteners.cpp src/JointLibrary.cpp src/JoinTouching.cpp src/ScriptJoints.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp src/Felling.cpp src/FellingWorld.cpp src/ScriptFelling.cpp src/VehicleWreck.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
     target_compile_definitions(khy_engine PUBLIC KHY_ENABLE_JOLT=1)
     target_link_libraries(khy_engine PUBLIC Jolt)

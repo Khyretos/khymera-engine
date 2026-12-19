@@ -79,6 +79,7 @@
 namespace khy {
 
 struct MaterialTuning;
+class VehicleWreck;
 
 // Where Lua's video.record(asked) may write (security, 2026-11-28): a relative .webm under `project`, or
 // "user://<name>.webm" under `recordings`; any other path, "..", or a link leading out gives "" and the reason.
@@ -1017,6 +1018,13 @@ private:
         // Task 200: its body cut finer where it was dented and the dents pressed in like metal (khy/VehicleFlex.h);
         // KHY_VEHICLE_METAL=0 dents its own vertices as before (`dented`).
         std::shared_ptr<DentedBody> metal;
+        // Task 200 step 2: its shell on a cage that bends like sheet metal, its doors and bumpers bent loose and torn off
+        // (khy/VehicleWreck.h). vehicle.damage(id, {cage, parts, solver}); made at its first hit. KHY_VEHICLE_WRECK=1 turns
+        // it on for every vehicle with damage on (=springs / =femfx picks the cage's solver), =0 off for all.
+        std::shared_ptr<VehicleWreck> wreck;
+        bool wreckCage = false, wreckParts = false; // asked for by vehicle.damage
+        std::string wreckSolver;                    // "femfx", "springs" or "" (FEMFX when the build has it)
+        float bedLength = 0.0f;                     // vehicle.spawn bed (m): no door is looked for along it
         // Task 200: each wheel's tyre as drawn, squashed under its load (KHY_TYRE_FLEX=0 off, a number scales it).
         struct TyreDrawn {
             WheelShape shape;                            // the wheel model's measure (model units)

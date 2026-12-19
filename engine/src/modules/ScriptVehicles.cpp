@@ -16,6 +16,7 @@
 #include "khy/VehicleModel.h"
 #include "khy/modules/ModelModule.h"
 #if KHY_ENABLE_JOLT
+#include "khy/VehicleWreck.h"
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
@@ -309,7 +310,50 @@ void ScriptModule::updateVehicles(float dt) {
         // Task 200: the body cut finer where a dent lands and pressed in like metal (khy/VehicleFlex.h): a Synty car's
         // big flat panels have too few corners to show a dent of their own. KHY_VEHICLE_METAL=0: the old way below.
         static const bool kMetal = [] { const char* e = std::getenv("KHY_VEHICLE_METAL"); return !(e && e[0] == '0'); }();
-        if (kDents && kMetal && (v.damage.on || v.metal)) {
+        // Task 200 step 2: the shell on a cage, doors and bumpers that come off (khy/VehicleWreck.h), when asked for.
+        static const char* kWreck = std::getenv("KHY_VEHICLE_WRECK");
+        const bool wreckAllOff = kWreck && kWreck[0] == '0';
+        const bool wreckAllOn = kWreck && kWreck[0] && !wreckAllOff;
+        const bool wreckWanted = kDents && !wreckAllOff && (v.wreckCage || v.wreckParts || wreckAllOn);
+        if (wreckWanted && (v.damage.on || v.wreck)) {
+            const ModelModule::ModelId bodyModel = models->instanceModel(v.body);
+            const ModelData* md = models->model(bodyModel);
+            RigidWorld& w = rb->world();
+            const RigidWorld::BodyId chassis = w.vehicleBody(v.vehicle);
+            if (md && v.damage.dents.empty() && v.wreck && v.dentsApplied > 0) { // repaired: the new body, every part back on
+                v.wreck->repair(&w, models, v.body);
+                v.dentsApplied = 0;
+            } else if (md && v.damage.hits > v.dentsApplied && !v.damage.dents.empty()) {
+                if (!v.wreck) {
+                    VehicleWreck::Options o;
+                    o.cage = v.wreckCage || wreckAllOn;
+                    o.parts = v.wreckParts || wreckAllOn;
+                    o.solver = wreckAllOn && std::string(kWreck) != "1" ? std::string(kWreck) : v.wreckSolver;
+                    VehicleShape shape;
+                    shape.min = v.bodyMin;
+                    shape.max = v.bodyMax;
+                    shape.bedLength = v.bedLength;
+                    const glm::mat4 inv = glm::inverse(w.transform(chassis));
+                    if (w.vehicleState(v.vehicle, state))
+                        for (const VehicleWheelState& ws : state.wheels) {
+                            shape.wheels.push_back(glm::vec3(inv * ws.transform[3]));
+                            shape.radius.push_back(ws.radius);
+                        }
+                    v.wreck = std::make_shared<VehicleWreck>(*md, bodyModel, v.scale, shape, o);
+                    log::get("Scripts")->info("vehicle {}: wreck on: cage {} ({} corners, {}{}), {} part(s), body {} triangles", v.id, o.cage ? "on" : "off",
+                                              v.wreck->cageCorners(), v.wreck->solverName(),
+                                              v.wreck->solverWhy().empty() ? std::string() : "; " + v.wreck->solverWhy(), v.wreck->parts().size(),
+                                              v.wreck->triangles());
+                }
+                const size_t fresh = std::min(size_t(v.damage.hits - v.dentsApplied), v.damage.dents.size());
+                for (size_t k = v.damage.dents.size() - fresh; k < v.damage.dents.size(); ++k) {
+                    const VehicleDamage::Dent& d = v.damage.dents[k];
+                    v.wreck->hit(d.at, d.dir, d.depth);
+                }
+                v.dentsApplied = v.damage.hits;
+            }
+            if (v.wreck) v.wreck->update(m_dt, w, *models, chassis, v.body);
+        } else if (kDents && kMetal && (v.damage.on || v.metal)) {
             const ModelData* md = models->model(models->instanceModel(v.body));
             if (md && v.damage.dents.empty() && v.metal) {
                 models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again (its finer cut goes too)
@@ -520,6 +564,7 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
     if (rb && v.dragJoint && rb->world().hasJoint(v.dragJoint)) rb->world().removeJoint(v.dragJoint);
     if (rb && v.dragBody) rb->world().remove(v.dragBody);
     if (rb && v.ramp.body) rb->world().remove(v.ramp.body);
+    if (v.wreck) v.wreck->release(rb ? &rb->world() : nullptr, m_app->getModule<ModelModule>()); // its loose doors and bumpers
     if (rb) rb->world().removeVehicle(v.vehicle);
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
@@ -722,6 +767,7 @@ void ScriptModule::bindVehicles() {
         v.scale = scale;
         v.boxes = d.boxes;
         v.tray = tray;
+        v.bedLength = o.bed;
         float gateZ = 1e9f; // a trailer's tailgate: its rearmost side
         for (size_t i = 0; d.towed && i < d.boxes.size(); ++i)
             if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
@@ -1331,8 +1377,8 @@ void ScriptModule::bindVehicles() {
         }
         return 1;
     });
-    // vehicle.damage(id [, {on, toughness, wade}]) -> {on, health (1..0), drowned, totalled, hits, bent = {per wheel 0..1},
-    // dents (count), power (engine scale)}. Damage is off until on = true (G438): a hit costs health and dents the body
+    // vehicle.damage(id [, {on, toughness, wade, cage, parts}]) -> {on, health (1..0), drowned, totalled, hits, bent = {per wheel
+    // 0..1}, dents (count), power (engine scale), cage (its solver), parts = {{name, state, harm}, ...}}. Damage is off until on = true (G438): a hit costs health and dents the body
     // where it landed, a hit at a corner bends that wheel (less grip, the car pulls), health below 1 weakens the
     // engine (half at 0), and 0.6 m of water over the body for 1.2 s drowns it (no power until vehicle.repair).
     vm.registerFunction("vehicle", "damage", [this, vehicle](lua_State* L) {
@@ -1347,6 +1393,18 @@ void ScriptModule::bindVehicles() {
             v->damage.toughness = optNumber(L, 2, "toughness", v->damage.toughness, 0.1f, 20.0f);
             v->damage.wadeDepth = optNumber(L, 2, "wade", v->damage.wadeDepth, 0.0f, 5.0f);
             v->damage.dirty = true;
+            // Task 200 step 2 (khy/VehicleWreck.h): cage = true / "femfx" / "springs", parts = true. Read at the first hit.
+            lua_getfield(L, 2, "cage");
+            if (lua_isstring(L, -1) && lua_type(L, -1) == LUA_TSTRING) {
+                v->wreckCage = true;
+                v->wreckSolver = lua_tostring(L, -1);
+            } else if (!lua_isnil(L, -1)) {
+                v->wreckCage = lua_toboolean(L, -1) != 0;
+            }
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "parts");
+            if (!lua_isnil(L, -1)) v->wreckParts = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
         }
         const VehicleDamage& d = v->damage;
         lua_createtable(L, 0, 8);
@@ -1370,6 +1428,24 @@ void ScriptModule::bindVehicles() {
             lua_rawseti(L, -2, i + 1);
         }
         lua_setfield(L, -2, "bent");
+        // Task 200 step 2: the cage's solver ("femfx", "springs"; "none" before the first hit or without a cage) and the
+        // doors and bumpers: {name, state = "on" | "hanging" | "off", harm (m of dent near it)}.
+        lua_pushstring(L, v->wreck ? v->wreck->solverName() : "none");
+        lua_setfield(L, -2, "cage");
+        const size_t partCount = v->wreck ? v->wreck->parts().size() : 0;
+        lua_createtable(L, static_cast<int>(partCount), 0);
+        for (size_t i = 0; i < partCount; ++i) {
+            const VehiclePart& p = v->wreck->parts()[i];
+            lua_createtable(L, 0, 3);
+            lua_pushstring(L, p.name.c_str());
+            lua_setfield(L, -2, "name");
+            lua_pushstring(L, partStateName(p.state));
+            lua_setfield(L, -2, "state");
+            lua_pushnumber(L, static_cast<lua_Number>(p.harm));
+            lua_setfield(L, -2, "harm");
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        lua_setfield(L, -2, "parts");
         return 1;
     });
     // vehicle.hit(id, speed [, pos [, push]]) -> health lost (0..1): a hit from a script (a falling load, a meteor) at world

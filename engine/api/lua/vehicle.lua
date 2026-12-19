@@ -9,8 +9,15 @@
 --- it reloads.
 vehicle = {}
 
----
-function vehicle.damage() end
+--- Off until on = true (G438): a hit costs health and dents the body where it landed, a hit at a corner bends that
+--- wheel, health below 1 weakens the engine, deep water drowns it (vehicle.repair mends it). cage = true puts the
+--- body on a cage that bends like sheet metal (task 200: FEMFX when the build has it, else springs; "femfx" or
+--- "springs" picks one); parts = true lets doors and bumpers hang after a hard hit near them and tear off after more
+--- (docs/VEHICLES.md "A cage that bends, doors and bumpers that come off"). Both are set up at the first hit.
+---@param id integer The vehicle
+---@param opts? table {on, toughness (2 = half the hurt), wade (m of water that drowns it), cage (true, "femfx" or "springs"), parts}
+---@return table state {on, health, drowned, totalled, hits, bent, dents, power, cage (the solver or "none"), parts = {{name, state, harm}, ...}}
+function vehicle.damage(id, opts) end
 
 --- The drag point (its own space: at, default its hitch point, a trailer's drawbar eye) is held to target (world) by
 --- a spring that touches nothing else; call it every frame with where the hands are, and nil to let go. Bring the

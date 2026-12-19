@@ -228,6 +228,23 @@ functions:
   returns: [{name: paint, type: table, doc: "{main, secondary, tertiary, decal, slots} as models.paint"}]
   errors: ["there is no such vehicle"]
   example: vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})
+- name: damage
+  tip: Turns a vehicle's damage on and reads it; a cage that bends and parts that come off.
+  doc: |
+    Off until on = true (G438): a hit costs health and dents the body where it landed, a hit at a corner bends that
+    wheel, health below 1 weakens the engine, deep water drowns it (vehicle.repair mends it). cage = true puts the
+    body on a cage that bends like sheet metal (task 200: FEMFX when the build has it, else springs; "femfx" or
+    "springs" picks one); parts = true lets doors and bumpers hang after a hard hit near them and tear off after more
+    (docs/VEHICLES.md "A cage that bends, doors and bumpers that come off"). Both are set up at the first hit.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: opts, type: table, optional: true, doc: "{on, toughness (2 = half the hurt), wade (m of water that drowns it), cage (true, \"femfx\" or \"springs\"), parts}"}
+  returns:
+  - {name: state, type: table, doc: "{on, health, drowned, totalled, hits, bent, dents, power, cage (the solver or \"none\"), parts = {{name, state, harm}, ...}}"}
+  errors: ["there is no such vehicle"]
+  example: |
+    vehicle.damage(car, {on = true, cage = true, parts = true})
+    for _, p in ipairs(vehicle.damage(car).parts) do print(p.name, p.state) end
 - name: woke
   tip: The parked vehicles that woke this frame.
   doc: Each parked vehicle that woke by itself (hit, pushed, driven) once, in the frame it woke. One call a frame covers every vehicle.

@@ -194,6 +194,7 @@ add_executable(khy_tests
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)
     test_vehicle_damage.cpp # khy/VehicleDamage.h: hits, bent wheels, drowning, repair (G438)
     test_vehicle_flex.cpp # khy/VehicleFlex.h: bodies that dent like metal, tyres that flex (task 200)
+    test_vehicle_cage.cpp # khy/VehicleCage.h + VehicleParts.h: a cage that bends, doors and bumpers that come off (task 200 step 2)
     test_vehicle_rig.cpp # khy/VehicleRig.h: sticks, arm joints, tank drive, parts on parts (KD gap 3)
     test_roomchoice.cpp
     test_missiongrammar.cpp

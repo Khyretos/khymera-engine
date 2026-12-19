@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**297 files cited, 5 still to trace** (the list is in
+**302 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2738,6 +2738,34 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 (https://github.com/jrouwe/JoltPhysics, MIT).
 ```
 
+## `engine/include/khy/VehicleCage.h`
+
+```text
+pragma once
+A car body on a cage that bends like sheet metal (task 200, step 2; step 1 is khy/VehicleFlex.h). Kees 2026-11-15:
+"crashes do not dent like metal". Step 1 pressed each dent into the drawn body by itself; here the body rides on a
+coarse cage of tetrahedra filling it (khy::voxelizeToTets, 0.3 m cells), and a hit pushes the cage: the push spreads
+through the cage as it does through a car's shell (a door gives with its neighbours, the roof stays), the cage
+yields past a small strain and keeps what it was bent to, and the drawn body follows the cage (each corner glued
+to its tet, khy::TetEmbedding; normals turned by the tet's own turn).
+
+  khy::VehicleCage cage = khy::buildVehicleCage(bodyModel, scale);   // corners inside and on the floor are held
+  auto solver = khy::makeCageSolver(cage, options, "");              // FEMFX when the build has it, else springs
+  khy::CageSkin skin = khy::skinOnCage(cage, dentedBody, scale);
+  solver->push(khy::cagePushes(cage, now, hitPoint, pushDirection, depth, radius));
+  while (solver->step(dt, now)) khy::moveSkin(cage, skin, now, dentedBody);   // a second or so after each hit
+
+The cage lives in the body's own space with the chassis held still (its inside and floor corners): the car's own
+speeding up and slowing down does not shake it, only hits bend it, and it stops being stepped once it stands.
+Two solvers: AMD FEMFX's plastic finite elements (the build's soft-body library, src/backends/femfx/) and a cheap
+one of its own (edge springs that stay stretched past a yield strain, position-based, every device).
+docs/VEHICLES.md "A cage that bends, doors and bumpers that come off".
+Learned from, written anew (nothing copied):
+- Mueller, Heidelberger, Hennix, Ratcliff 2007, "Position Based Dynamics" (Journal of Visual Communication and Image
+  Representation 18(2)): the springs, distance constraints put right in Gauss-Seidel passes.
+- O'Brien, Bargteil, Hodgins 2002, "Graphical modeling and animation of ductile fracture" (SIGGRAPH): plastic flow.
+```
+
 ## `engine/include/khy/VehicleRider.h`
 
 ```text
@@ -4414,11 +4442,35 @@ include "khy/TwoHandBody.h"
 include "khy/AnimRig.h"
 ```
 
+## `engine/src/VehicleCage.cpp`
+
+```text
+A car body on a cage that bends like sheet metal (khy/VehicleCage.h, task 200 step 2).
+Learned from, written anew (nothing copied):
+- Mueller, Heidelberger, Hennix, Ratcliff 2007, "Position Based Dynamics" (Journal of Visual Communication and Image
+  Representation 18(2)): the springs' cage, distance constraints put right in Gauss-Seidel passes, velocity from the
+  move.
+- O'Brien, Bargteil, Hodgins 2002, "Graphical modeling and animation of ductile fracture" (SIGGRAPH): plastic flow as
+  the rest shape taking the strain past yield, here per edge.
+```
+
 ## `engine/src/VehicleModel.cpp`
 
 ```text
 Credit: original (finding a vehicle's wheels by the part names the art packs use).
 include "khy/VehicleModel.h"
+```
+
+## `engine/src/VehicleParts.cpp`
+
+```text
+A car's doors and bumpers (khy/VehicleParts.h, task 200 step 2). Credit: original.
+```
+
+## `engine/src/VehicleWreck.cpp`
+
+```text
+A vehicle body that crashes like a car (khy/VehicleWreck.h, task 200 step 2). Credit: original.
 ```
 
 ## `engine/src/VoxelField.cpp`
@@ -4589,6 +4641,14 @@ include "khy/WeaponForm.h"
 Credit: built on AMD FEMFX, the finite-element soft body library (MIT, https://gpuopen.com/femfx/), vendored with our
 changes (docs/DEPENDENCIES.md, third_party/FEMFX/KHY_FORK.md). The dome, its drive and the parameter mapping are
 original (khy/JiggleTissue.h, G262 r2).
+```
+
+## `engine/src/backends/femfx/FemfxVehicleCage.cpp`
+
+```text
+Credit: built on AMD FEMFX, the finite-element soft body library (MIT, https://gpuopen.com/femfx/), vendored with our
+changes (docs/DEPENDENCIES.md, third_party/FEMFX/KHY_FORK.md). The cage, its held corners and the push are original
+(khy/VehicleCage.h, task 200 step 2); the scene set-up follows FemfxTissue.cpp.
 ```
 
 ## `engine/src/backends/femfx/PhysicsModuleRubble.cpp`

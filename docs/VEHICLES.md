@@ -204,8 +204,8 @@ frame for one vehicle, `KHY_VEHICLE_STATS=1` logs it); a few floats and at most 
 
 ## Metal that dents, tyres that flex (task 200)
 
-Step 1, the version that runs on every device (khy/VehicleFlex.h). The later step puts a FEMFX cage under the body so
-dents come from the crash's own forces and doors and bumpers come off (TASKS 200's plan).
+Step 1, the version that runs on every device (khy/VehicleFlex.h). Step 2 (next section) puts a cage under the body so
+the dents spread as a car's shell gives, and doors and bumpers come off.
 
 - **Metal.** A Synty car is low-poly: a door can be four corners, so pushing its own vertices showed no dent. Each dent
   now first cuts the body finer where it lands (edges there at most 7 cm; an edge two faces share, also two mesh parts
@@ -221,6 +221,45 @@ dents come from the crash's own forces and doors and bumpers come off (TASKS 200
   (inside 68% of the radius) keeps its shape, and the wheel is drawn lower by the squash so the flat patch sits on the
   road (the physics wheel stays a rigid circle). Redrawn while it rolls or its load changes; a wheel in the air or on
   its rim is drawn as made. `KHY_TYRE_FLEX=0` off, `KHY_TYRE_FLEX=3` three times the squash (to see it).
+
+## A cage that bends, doors and bumpers that come off (task 200, step 2)
+
+`vehicle.damage(id, {on = true, cage = true, parts = true})` (C++: khy::VehicleWreck, made at the vehicle's first hit).
+Both are off unless asked for, so a game's cars stay as they were. `KHY_VEHICLE_WRECK=1` turns both on for every
+vehicle with damage on (a proof run with no script change), `=springs` or `=femfx` also picks the cage's solver, `=0`
+turns them off for all (the "before" film).
+
+- **The cage** (khy/VehicleCage.h). The body is filled with tetrahedra (khy::voxelizeToTets, 0.3 m cells, at most 260;
+  a saloon is about 450 corners). The corners inside the volume and on its floor are held: the chassis. The skin's
+  corners bend. A hit (each khy::VehicleDamage dent: its place, its push, its depth from the crash's speed) pushes the
+  skin corners near it, the full depth over the inner 40% of its reach and less to its rim, and the cage takes it:
+  the push spreads to the corners round it, and past a small strain (2%) the metal keeps what it was bent to. No
+  corner goes more than 25 cm from where it was made. The drawn body is glued to the cage (each corner to its tet,
+  khy::TetEmbedding) and cut finer where a dent lands first (khy::refineNear, as step 1), so a big flat panel bends
+  instead of tilting. Its normals turn with their tet, so the dent catches the light. The cage is stepped only while
+  it moves (about a second after a hit); a standing car costs nothing.
+- **Two solvers.** FEMFX's plastic finite elements (AMD FEMFX, the build's soft-body library; a scene of its own with
+  no gravity, the held corners pinned) when the build has it, else the engine's own springs (every tet edge a spring
+  that stays stretched or squashed past its yield; every device, phones too). `cage = "springs"` or `"femfx"` picks one;
+  `vehicle.damage(id).cage` says which one runs. FEMFX's numbers are first guesses: `KHY_VEHICLE_CAGE_E` (Pa, 2e6) and
+  `KHY_VEHICLE_CAGE_YIELD` (Pa, 4e4) change them for a tuning run.
+- **Doors and bumpers** (khy/VehicleParts.h). A mesh part named "door" or "bumper" is that part whole. On a one-piece
+  Synty shell they are found by where they sit: a door is the side faces between the wheel arches, from the sill to
+  the window line (a front door up to 1.15 m long, and a rear one behind it when there is room, as on a saloon; none
+  along a pickup's `bed`), a bumper the low faces of the nose and the tail past the wheels. Each hit near a part adds
+  its dent depth to the part's harm. A door hangs at 0.10 m and comes off at 0.28 m; a bumper hangs at 0.07 m and comes
+  off at 0.18 m (one hit at about 10 m/s dents 0.12 m). A hanging part is a body of its own: a hull of its triangles,
+  debris, so characters pass through it. It hangs on a hinge to the chassis that does not collide with it. A door
+  hangs on its front edge and swings out up to 80 degrees. A bumper hangs from the end the hit was not on, and its free
+  end drops. Torn off, the hinge goes and it falls with a small shove away from the car. It is drawn as a copy of the
+  body's model that shows only its own triangles, dented as they were, in the body's paint. The body stops drawing
+  them. `vehicle.damage(id).parts` lists `{name, state = "on" | "hanging" | "off", harm}`. A full `vehicle.repair`
+  puts every part back on and the cage as made.
+- The log says `vehicle N: wreck on: cage on (C corners, femfx), P part(s), body T triangles` at the first hit, and
+  `vehicle wreck: door_front_left hangs` / `came off` as they go.
+- Not yet: the hood and the boot, glass that breaks, a part that hits the ground hard bending too. The hinge angles
+  assume Jolt measures a hinge as the second body's turn about the axis: if a door swings into the car on the film,
+  flip `partHinge`'s door limits.
 
 ## Parked vehicles (G451)
 
