@@ -1151,8 +1151,80 @@ def g157_barrow(ed, out, game):
     return "; ".join(notes)
 
 
+# G899: a street a script builds every run: three torches and three boxes it never touches again (one an invisible wall),
+# a torch it moves after making it and a tilted ramp (both stay with the script).
+STREET_LUA = """-- G899 proof: what Move into Scene takes, and what it leaves with the script.
+local torch = models.load("torch")
+for i = 1, 3 do models.spawn(torch, { pos = Vec(-3 + i * 1.5, 0, -6), group = "G899 street" }) end
+local walker = models.spawn(torch, { pos = Vec(3, 0, -8) })
+models.move(walker, Vec(3.5, 0, -8)) -- moved by its script: stays with it
+physics.box { pos = Vec(0, -0.2, -6), size = Vec(8, 0.4, 2), static = true, color = Vec(0.62, 0.62, 0.64) }
+physics.box { pos = Vec(0, -0.15, -4.25), size = Vec(8, 0.3, 1.5), static = true, color = Vec(0.74, 0.72, 0.68) }
+physics.box { pos = Vec(4.5, 1, -6), size = Vec(0.2, 2, 2), static = true, visible = false }
+physics.box { pos = Vec(-5, 0.2, -6), size = Vec(1, 0.2, 2), static = true, rot = Vec(15, 0, 0) } -- tilted: stays
+"""
+
+
+def g899_move_into_scene(ed, out, game):
+    """G899: File > Move Script Content into Scene > g899_street.lua: 3 torches and 3 boxes become the editor's own, the moved
+    torch and the tilted ramp stay with the script; Ctrl+S keeps it (bakedModels, removedBodies); Ctrl+Z gives it back."""
+    c = Check(ed, out, "G899")
+    c.keep_trying()
+    c.click("Scene", window="ActivityBar")
+    c.shot("before")
+    menu(c, "File", "Move Script Content into Scene")
+    rows = [i for i in ed.frame().dedup() if i.visible and i.enabled and i.text.strip().startswith("g899_street.lua")]
+    if not rows:
+        items_dump(ed, c.dir, "missing-script-row")
+        raise Missing("g899_street.lua is not listed under File > Move Script Content into Scene")
+    c.shot("submenu")
+    ed.click(rows[0])
+    c.settle()
+    c.shot("moved")
+    log = "\n".join(l if isinstance(l, str) else str(l.get("text", l)) for l in ed.log_lines(400))
+    said = [l for l in log.splitlines() if "move into scene:" in l]
+    if not said:
+        raise Missing("no 'move into scene:' line in the log")
+    note = said[-1].split("move into scene:", 1)[1].strip()
+    if "Moved 3 model(s) and 3 box(es)" not in note:
+        raise Missing(f"expected 3 models and 3 boxes moved: {note}")
+    ed.key("S", "ctrl")
+    c.settle()
+    placed = json.loads((pathlib.Path(game) / "scripts" / "editor_placed.json").read_text())
+    baked, removed = placed.get("bakedModels", []), placed.get("removedBodies", [])
+    if len(baked) != 3 or len(removed) != 3:
+        raise Missing(f"editor_placed.json after Save: {len(baked)} bakedModels, {len(removed)} removedBodies (want 3 and 3)")
+    (c.dir / "editor_placed-after-save.json").write_text(json.dumps(placed, indent=1) + "\n")
+    ed.key("Z", "ctrl")
+    c.settle()
+    c.shot("undone")
+    ed.key("Y", "ctrl")
+    c.settle()
+    c.shot("redone")
+    return note
+
+
+def g901_snap_steps(ed, out, game):
+    """G901: the scene view's Snapping steps popup has quick steps; 2.5 m sets the move step to 2.50."""
+    c = Check(ed, out, "G901")
+    c.click("Scene", window="ActivityBar")
+    arrow = [i for i in ed.frame().dedup() if i.visible and i.enabled and "snapSteps" in (i.label or "")]
+    if not arrow:
+        items_dump(ed, c.dir, "missing-snap-arrow")
+        raise Missing("no Snapping steps arrow in the scene view's toolbar")
+    ed.click(arrow[0])
+    c.settle()
+    c.shot("popup")
+    c.click("2.5 m")
+    c.shot("step-2.5")
+    if not [i for i in ed.frame().dedup() if i.visible and "2.50" in i.text]:
+        items_dump(ed, c.dir, "missing-step-value")
+        raise Missing("the Move step field does not read 2.50 after the 2.5 m button")
+    return "move step 2.50 after one click"
+
+
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
-          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "G124": g124_editor_polish, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow, "G350": g350_model_preview_turns}
+          "G100": g100_delete_file, "G263": g263_melt_presets, "G251": g251_fort_level, "G254": g254_biome_buttons, "G247d": g247d_time_of_day, "G152": g152_motion_recorder, "G79": g79_colour_pin, "G259": g259_farm_mud, "183": m183_collider_from_mesh, "G101": g101_shown_after_play, "128": m128_mood_title, "G91": g91_health_big_model, "G123": g123_mouse_back, "G124": g124_editor_polish, "72d": m72d_stream_budget, "G291": g291_add_script, "G454": g454_design_docs, "G132": g132_panel_menu, "G133": g133_chat_history, "G157": g157_barrow, "G350": g350_model_preview_turns, "G899": g899_move_into_scene, "G901": g901_snap_steps}
 BEFORE_OPEN = {"53": m53_launcher, "U2": u2_open_folder}
 
 
@@ -1174,6 +1246,10 @@ def run(sess, args):
     if "G157" in only:  # the wheelbarrow stand-in, only for its own check (it would show in every other picture)
         (game / "models" / "barrow.obj").write_text(barrow_obj())
         (game / "scripts" / "g157_barrow.lua").write_text(BARROW_LUA)
+    if "G899" in only:  # the scripted street, only for its own check (it would show in every other picture)
+        (game / "scripts" / "g899_street.lua").write_text(STREET_LUA)
+    else:
+        (game / "scripts" / "g899_street.lua").unlink(missing_ok=True)
     if "72d" in only:
         import os
         os.environ["KHY_EDITOR_WORLD_STEPS"] = "focus:0:0,budget:9,streamopen,fit"
