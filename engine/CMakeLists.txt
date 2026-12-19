@@ -108,6 +108,7 @@ set(ENGINE_SOURCES
     src/ModelShape.cpp
     src/GltfAsset.cpp
     src/Ragdoll.cpp
+    src/ModelRagdoll.cpp
     src/Random.cpp
     src/Ground.cpp
     src/Wfc.cpp
@@ -718,6 +719,7 @@ set(ENGINE_HEADERS
     include/khy/EngineSettings.h
     include/khy/ModelAsset.h
     include/khy/Ragdoll.h
+    include/khy/ModelRagdoll.h
     include/khy/BenchmarkReport.h
     include/khy/BenchRecorder.h
     include/khy/CookedFile.h

@@ -52,6 +52,7 @@ add_executable(khy_tests
     test_model_asset.cpp
     test_gltf_asset.cpp
     test_ragdoll.cpp
+    test_model_ragdoll.cpp # a limp body pulled along by one of its bodies (row 30)
     test_benchmark_report.cpp
     test_asset_catalog.cpp
     test_material_list.cpp
